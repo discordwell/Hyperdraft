@@ -263,10 +263,14 @@ export type TimelineOptions = {
    * the engine gives them. The classic four when absent (X4c, ask T4-fold-client).
    */
   readonly statuses?: StatusTable;
+  /** Whether the replay stands still where it is: something he opened lies over the page it plays on. Never when absent. */
+  readonly waits?: () => boolean;
 };
 
 export class Timeline {
   private readonly clock: Clock;
+  /** Whether what plays stands still now, the replay and every motion on its clock (stage/clock.ts). */
+  readonly waits: () => boolean;
   private readonly strict: boolean;
   private readonly statuses: StatusTable;
   private presented: View;
@@ -283,6 +287,7 @@ export class Timeline {
   private id = 0;
   private readonly listeners = new Set<(d: Delivered) => void>();
   private readonly settleListeners = new Set<(s: Settled) => void>();
+  private readonly dropListeners = new Set<() => void>();
   speed: Speed = "normal";
   /** The last replay's fold check (SPEC §14.2 foldOk). */
   lastFoldOk = true;
@@ -292,6 +297,7 @@ export class Timeline {
     this.clock = clock;
     this.presented = view;
     this.strict = opts.strict;
+    this.waits = opts.waits ?? (() => false);
     this.statuses = opts.statuses ?? CLASSIC_STATUSES;
   }
 
@@ -337,6 +343,12 @@ export class Timeline {
     return () => this.settleListeners.delete(fn);
   }
 
+  /** `fn` is called whenever what was told is taken back (`drop`): no cue says so. */
+  onDrop(fn: () => void): () => void {
+    this.dropListeners.add(fn);
+    return () => this.dropListeners.delete(fn);
+  }
+
   /** Snaps to a view with no replay: a load, an undo, a new session. */
   reset(view: View): void {
     this.end();
@@ -350,6 +362,7 @@ export class Timeline {
     this.stopped = false;
     this.current = null;
     this.reset(view);
+    for (const fn of this.dropListeners) fn();
   }
 
   /** Starts a replay from the presented View. A replay still running jumps to its end first. */
@@ -422,8 +435,10 @@ export class Timeline {
   private frame(id: number): boolean {
     if (!this.running || this.stopped || id !== this.id) return false;
     const now = this.clock.now();
-    this.t += (now - this.lastNow) * this.rate;
+    const waits = this.waits();
+    if (!waits) this.t += (now - this.lastNow) * this.rate;
     this.lastNow = now;
+    if (waits) return true;
     this.deliverUntil(this.t, false);
     if (this.stopped) return false;
     if (this.t >= this.total) {

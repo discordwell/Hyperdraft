@@ -72,6 +72,8 @@ const MS = {
   // Food falls from whoever drops it, and is there with the event that tells it.
   falls: { on: 230, off: 0 },
   drop: { on: 50, off: 0 },
+  // Food off the heap, into the card it pays for.
+  pays: { on: 260, off: 0 },
   sting: { on: 200, off: 120 },
   // The threads on a foe draw tight, and with the next event they burn.
   cramps: { on: 110, off: 0 },
@@ -154,7 +156,12 @@ const MS = {
   covers: { on: 420, off: 160 },
   clears: { on: 300, off: 120 },
   steals: { on: 420, off: 160 },
+  partFell: { on: 760, off: 220 },
+  broods: { on: 560, off: 160 },
   drops: { on: 900, off: 240 },
+  blinds: { on: 620, off: 220 },
+  secondLamp: { on: 900, off: 240 },
+  splits: { on: 1100, off: 240 },
 } as const;
 type Move = keyof typeof MS;
 /** How long the cards of a look nobody is asked about are there, coming in it, and how far they are on their way before anything else. */
@@ -911,6 +918,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const h = FIG.foe(foe ?? hunterOf(at) ?? 0);
         return [own(lv, "meal", eaten ?? h, { to: h, n: e.n }, eaten === null ? 0.3 : 1)];
       }
+      case FALL_EV.paid:
+        return [own(lv, "pays", FIG.hero, { n: e.n })];
       // What a body left is told again as food that dropped.
       case FALL_EV.drop:
         return isEv(kids[i - 1], FALL_EV.sink) && mechOf(kids[i - 1])!.n === e.n ? [] : [own(lv, "drop", by, { n: e.n })];
@@ -1003,6 +1012,15 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return foe === undefined ? [] : [own(lv, "bare", FIG.foe(foe))];
       case FALL_EV.mad:
         return [own(lv, "mad", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];
+      case FALL_EV.partFell:
+        return [own(lv, "partFell", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];
+      case FALL_EV.broods:
+        return actor === null ? [] : [own(lv, "broods", FIG.foe(actor), { n: e.n })];
+      case FALL_EV.blinds:
+      case FALL_EV.secondLamp:
+        return [own(lv, e.ev === FALL_EV.blinds ? "blinds" : "secondLamp", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];
+      case FALL_EV.splits:
+        return [own(lv, "splits", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];
       case FALL_EV.steals:
       case FALL_EV.drops:
         return [own(lv, e.ev === FALL_EV.steals ? "steals" : "drops", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];

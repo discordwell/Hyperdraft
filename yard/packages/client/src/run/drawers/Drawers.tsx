@@ -297,6 +297,7 @@ function Notebook(props: { readonly act: number }) {
 }
 
 const KEYS: readonly (readonly [string, string])[] = [
+  ["W or ?", "the wiki; on what you point at, its page. Held down, only a look"],
   ["1 to 9, 0", "select hand card 1 to 10"],
   ["P or Enter", "play the selected card, or aim it"],
   ["1 to 6 while aiming", "pick that enemy"],

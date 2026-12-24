@@ -9,8 +9,9 @@ import type { Manifest } from "../packages/core/node/manifest.ts";
 import { run as ten } from "../packages/run/test/ten-lines.ts";
 import { headsOf } from "./heads.ts";
 import type { E } from "./own-player.ts";
-import { doorPick } from "./own-player.ts";
+import { anyPick, doorPick, fightOf } from "./own-player.ts";
 import { ownSaid, walkOwn } from "./own-walk.ts";
+import { chooseRun } from "./page-run.ts";
 
 type Fight = { readonly you: number; readonly foe: number; readonly left: number };
 type State = { readonly act: number; readonly place: { readonly at: "fight"; readonly fight: Fight } };
@@ -72,5 +73,31 @@ describe("a game walked by its own rules", () => {
     expect(kind({ step: () => null })).toBe("refused");
     expect(kind({ step: () => { throw new Error("no such foe"); } })).toBe("crash");
     expect(kind({ step: (f) => f }, 50)).toBe("no-end");
+  });
+
+  // Regression (2026-12-24): PONDEROUS has no door and a run of its own shape, so "a player that wins one fight" picked at random there, and one seed that was given and did not end was called twenty.
+  it("is played in the page by its own newcomer where its pack has no door, who wins a fight and then lets the turns go by", () => {
+    /** Two fights, one after the other, its place said in a word. */
+    type Own = { readonly place: string; readonly fight: Fight; readonly won: number };
+    const e = {
+      ...toy(),
+      newRun: (): Own => ({ place: "fight", fight: { you: 5, foe: 3, left: 3 }, won: 0 }),
+      legal: (s: Own) => (s.place === "fight" ? offered(s.fight) : ["on"]).map((key) => ({ key, action: { key, kind: key === "f:end" ? "end" : "act" } })),
+      step: (s: Own, key: string) => {
+        if (s.place !== "fight") return { ok: true, state: { ...s, place: "fight", fight: { you: 5, foe: 30, left: 3 } }, log: [] };
+        const fight = next(s.fight, key);
+        return { ok: true, state: fight.foe <= 0 ? { place: "stop", fight, won: s.won + 1 } : { ...s, fight }, log: fight.you <= 0 ? ["lost"] : [] };
+      },
+    } as unknown as E;
+    const looks = { said: "its own", make: () => (s: unknown) => [(((at) => (at.place !== "fight" ? "on" : at.fight.left > 0 ? "f:hit" : "f:end"))(s as Own)) as ActionKey] };
+    const run = chooseRun(e, { door: null, looks }, null), pick = run.newPick();
+    expect(run.said).toBe("a player that wins one fight and then lets the turns go by, seed 1");
+    let s = e.newRun({ seed: 1, difficulty: "regular", variant: null }, null as never);
+    const taken: string[] = [];
+    for (let i = 0; i < 6; i++) for (const key of pick(s)) taken.push(key), (s = ((r) => (r.ok ? r.state : s))(e.step(s, key)));
+    expect(taken).toEqual(["f:hit", "f:hit", "f:hit", "on", "f:end", "f:end"]);
+    expect(fightOf({ place: "stop", fight: null } as never)).toBeNull();
+    expect(chooseRun(e, { door: null, looks: { said: "any", make: (seed) => anyPick(e, seed), blind: true } }, 7).said).toMatch(/^a player that picks from what is offered, seed 7/);
+    expect(chooseRun(toy({ step: (f) => f }), { door, looks }, 7).said).toBe("a player that picks from what is offered, seed 7 (it never ended in 600 actions)");
   });
 });

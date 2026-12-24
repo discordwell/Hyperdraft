@@ -90,7 +90,7 @@ it("draws one who does nothing as the pause, whatever the reason, and over one w
 // Regression (a reader, 2026-12-24): at Dutch Albrecht's Funeral four men's "+1" and "if you hit him" chips ran into one
 // another in one row, his 3x1 in letters 11 px high.
 it("a man's row too long for his place stands in two lines before it is drawn smaller", () => {
-  const at = (own: number, tail: number, w: number, lids: readonly { x: number; y: number; w: number; h: number }[] = []) => rowFit({ own, tail, high: 80 }, 6, { x: 400, w, foot: 200 }, 24, lids);
+  const at = (own: number, tail: number, w: number, lids: readonly { x: number; y: number; w: number; h: number }[] = []) => rowFit({ own, tail, line: 37, high: 80 }, 6, { x: 400, w, foot: 200 }, 24, lids);
   // Dutch's men have 179 each: "+1" is 78 wide and what your hit makes of it 96 to 108.
   expect(at(78, 108, 179)).toEqual({ lines: 2, natural: 108, k: 1, from: 400 });
   expect(at(72, 96, 179)).toEqual({ lines: 2, natural: 96, k: 1, from: 400 });
@@ -231,6 +231,20 @@ describe("an intent's chips", () => {
     expect(away()).toEqual([true]);
     store.timeline.finish();
     expect(away()).toEqual([false]);
+  });
+
+  // Regression (the truth test's long run, 2026-12-24): on Dips on the Trolley the coin at the heart said −21, the points
+  // that were not blocked, and $42 went.
+  it("says the money that goes in place of health as the purse then loses it, and what is left of it once the purse is empty", () => {
+    const two = end(noir, firstTurnState(noir, "dips_on_the_trolley_act1"));
+    for (const gold of [200, 5]) {
+      const s = structuredClone(two);
+      s.run.gold = gold;
+      const heart = heartOf(endTurnPlan(noir, s, "")!, encOf(s), String)!, after = end(noir, s);
+      expect([heart.gold, heart.loss]).toEqual([gold - after.run.gold, s.run.hp - after.run.hp]);
+      expect(heart.gold).toBeGreaterThan(0);
+      expect(heart.tip.line).not.toContain("Block");
+    }
   });
 
   it("draws every rat's bite as what it does, and the heart tag sums them with no Block", () => {

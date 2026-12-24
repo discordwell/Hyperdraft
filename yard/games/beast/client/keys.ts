@@ -31,6 +31,12 @@ ${DRAWER} h2 { font-weight: 700; }
 .ink[data-region="drawer-videos"] button[data-video]:is(:hover, :focus-visible) { background: var(--paper); color: var(--on-paper); }
 `;
 
+/** The way back (the shell's WayBack.tsx) in the look of his keys (2026-12-24, asked for so): white on dark glass in a white frame, the line one stands at marked in his pink. */
+export const WAY_BACK_CSS = `
+[data-region="way-back"] .tip { --line: var(--btn-frame); --shadow-hard: none; --radius: 0px; background: color-mix(in srgb, var(--btn) 90%, transparent); color: var(--on-btn); }
+[data-region="way-back"] [data-way-where="here"] { box-shadow: inset 3px 0 0 var(--focus) !important; }
+`;
+
 /** Over the shell's sheet: every button is a key, but for one with a look of its own in its style. */
 export const KEY_CSS = `
 button { background: ${GLASS}; border-width: var(--stroke); border-radius: 0; }

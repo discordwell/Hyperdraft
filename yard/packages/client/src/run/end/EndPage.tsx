@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { END_PEOPLE } from "../../shared/app/parts.ts";
 import { useLater } from "../../shared/app/later.tsx";
 import { useDesignBox } from "../../../../shell/src/app/box.ts";
+import { endScale } from "../../shared/layout/end.ts";
 import { PHONE, useFrameNow } from "../../shared/layout/phone.ts";
 import type { EndPerson } from "../../stage/end-people.tsx";
 import { ownStage } from "../../../../shell/src/cinema/available.ts";
@@ -13,15 +14,13 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { useAnim } from "../parts.tsx";
 import "../style.ts";
 
-const DRAWN = { w: 1728, h: 934 } as const;
-
 /** The page in its own pixels: how large it is in this window, and how much smaller it is drawn (`k`). */
 export type EndSize = { readonly w: number; readonly h: number; readonly k: number; readonly phone: boolean };
 
 export function useEndSize(): EndSize {
   const frame = useFrameNow();
-  const size = frame?.size ?? DRAWN;
-  const k = Math.min(size.w / DRAWN.w, size.h / DRAWN.h);
+  const size = frame?.size ?? { w: 1728, h: 934 };
+  const k = endScale(size);
   return { w: size.w / k, h: size.h / k, k, phone: frame?.form === "phone" };
 }
 

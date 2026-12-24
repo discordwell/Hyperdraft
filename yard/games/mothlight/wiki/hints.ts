@@ -28,7 +28,7 @@ export const hints: Hints = {
     { name: "The Ash: burn your own cards", cards: of("kindling", "moult", "ember", "tinder", "kiln", "sunrise"), lines: ["Burn the cards you don't need. The good ones come back sooner, and Live Ember and Daybreak hit harder for each card burned.", "What it lacks: a strong first turn. Add cards that burn by themselves, such as Dusk Oil or Blood Moon, and Rock Salt, which marks every foe as it burns."] },
     { name: "The Brine: make them bleed", cards: of("salt", "buoy", "rust", "prism", "spines", "shark"), lines: ["Bleeding ignores Block and gets under a hide. Mark early, then play Blood in the Water, Urchin Spines or Blood Moon.", "What it lacks: Block for the turn or two it takes. Add Life Raft or Turn the Wave. Cold Current makes the wait shorter."] },
     { name: "The Tide: set things for the next turn", cards: of("ripples", "tonight", "comet", "swell", "hush", "highwater"), lines: ["Ripples strikes twice, Moonrise brings Flame, and High Water makes everything you set for the next turn happen twice.", "What it lacks: help in the turn you play it. Add cards that strike at once. Sandbar gives Block for all you have set. Hush makes a foe miss its move while you wait."] },
-    { name: "The Wings: many small cards", cards: of("openjar", "foam", "swarm", "dance", "stream", "echo"), lines: ["Fireflies cost nothing. Play them first, then the cards that count how many you have played, such as Echo Chamber and Slipstream.", "What it lacks: large hits. A hide stops small ones, so add Flame, with Moonrise or Strike a Match, or Sandflies: Bleeding gets under it."] },
+    { name: "The Wings: many small cards", cards: of("openjar", "foam", "goesround", "dance", "stream", "echo"), lines: ["Fireflies cost nothing. Play them first, then the cards that count how many you have played, such as Echo Chamber and Slipstream.", "What it lacks: large hits. A hide stops small ones, so add Flame, with Moonrise or Strike a Match, or Sandflies: Bleeding gets under it."] },
   ],
   mistakes: [
     "You wait for 1 energy to win on. Take the light when it comes. In our counts, players who let a foe live a turn longer for it won less often.",
@@ -38,7 +38,7 @@ export const hints: Hints = {
     "You forget that Flame counts in every hit. With 6 Flame, a card that hits three times gains 18 damage and a card that hits once gains 6.",
     "You take one kind of card and leave every other. In our counts such decks almost never won. The ones that won had a few cards of five or six kinds.",
     "You play on without looking at the mark under a foe. Nearly every foe has one rule, and it is written there.",
-    "You sail out of a beacon with a dark lantern. From the second act on, that costs a card of your first hand and gives every foe Flame. Shelter the Lamp keeps a light through any win.",
+    "You sail out of a beacon with a dark lantern. From the second act on, that costs a card of your first hand and gives every foe Flame. With an upgraded Leave a Light On in your hand you win lit on any energy but none.",
     "You beat the first shape of a boss with no Block up. Some bosses come back as something else, and what comes strikes in the same turn.",
     "You take Soot lightly. It can't be played, a shop can't take it out, and it is a dead card in every hand it comes to.",
   ],

@@ -12,6 +12,8 @@ type Thing = { readonly name: string; readonly says: string; readonly worth: num
 type Data = { readonly things: readonly Thing[]; readonly movers: EnemyId };
 const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
 
+const ONE_MORE = 1;
+
 type Flat = { readonly left: number };
 const leftOf = (es: EncSim, s: Flat | null): number => s?.left ?? dataOf(es).things.length;
 
@@ -34,7 +36,7 @@ export const moversRule: RoomRule<Flat | null> = {
       if (s === null) keep(es, { left: dataOf(es).things.length });
       // The case's optional step carries something back in, again and again, asking one more each time.
       const back = es.enc.progress.optional;
-      if (back?.filled === true) es.enc.progress.optional = { def: { ...back.def, goal: { ...back.def.goal, count: back.def.goal.count + 1 } }, placed: 0, filled: false };
+      if (back?.filled === true) es.enc.progress.optional = { def: { ...back.def, goal: { ...back.def.goal, count: back.def.goal.count + ONE_MORE } }, placed: 0, filled: false };
     },
   },
   counter: (es, s) => leftOf(es, s),
@@ -45,6 +47,8 @@ export const moversRule: RoomRule<Flat | null> = {
   observe: (es, s) => {
     const { things } = dataOf(es), left = leftOf(es, s), out = things.length - left;
     return {
+      // The step comes back once filled, asking this much more (the sign of it on the step: client band.ts).
+      regrows: ONE_MORE,
       things: things.map((t, i) => ({ name: t.name, says: t.says, inside: i >= out })),
       ...(left === 0 ? { short: "The flat is empty", sign: { off: true } } : { short: `Next out: ${things[out]!.name.toLowerCase()}`, left: { n: left, of: things.length, says: `${left} ${left === 1 ? "thing" : "things"} still inside` } }),
     };

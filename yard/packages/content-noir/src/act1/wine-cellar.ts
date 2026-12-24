@@ -72,10 +72,10 @@ export const wineCellar: CaseDef = {
       // Investigation or Knowledge (either works) to find the wine."; and of that example, 2026-12-04 (BRIEF 5.2): "it's
       // way too easy to just blitz through resolving fights, like if you just resolve it in a couple turns". Measured
       // (encounter v2 6.1): at 2 the expert closes in a median of 2 turns and 11% in one; at 3, a median of 3 and 4%.
-      step("find_the_bottle", "Find the bottle", [symbols(3, "lens", "book")], { at: 0.28, pose: "lens" }),
+      step("find_the_bottle", "Find the bottle", [symbols(3, "lens", "book")], { at: 0.28, pose: "lens", subject: { thing: "the wine rack", at: 0.33 } }),
     ),
     // Bridget follows him to the stair foot, then up the stairs behind him.
-    { steps: [step("the_locked_door", "The locked door", [symbols(2, "key")], { at: theDoor, pose: "key" })], people: [bridget({ x: 0.42, lift: 0.04 })] },
+    { steps: [step("the_locked_door", "The locked door", [symbols(2, "key")], { at: theDoor, pose: "key", subject: { thing: "the cellar door", at: { x: 0.58, lift: 0.34 } } })], people: [bridget({ x: 0.42, lift: 0.04 })] },
     // His hand out to her (the lips pose), whether a boot or a talk fills it.
     // His hand out to her on the stairs below him, at his left.
     { steps: [step("get_her_out", "Get her out", [symbols(1, "boot", "lips")], { at: theDoor, pose: "lips", faces: "left", subject: { person: BRIDGET } })], people: [bridget({ x: 0.48, lift: 0.22 })] },

@@ -1,7 +1,7 @@
 // A figure in a move of its own, as the 3D stage draws it (cinema/scene.tsx `mover`): it lands on the one it strikes as
 // the blow lands, and it is never somewhere else from one frame to the next, whatever ends its move.
 
-import { Group, Vector3 } from "three";
+import { BoxGeometry, Group, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import type { Cast as Figure } from "../../src/cinema/scene.tsx";
 import { mover } from "../../src/cinema/scene.tsx";
@@ -148,5 +148,17 @@ describe("a figure the shell carries", () => {
     const seen = draw();
     expect(seen.away).toBeGreaterThan(0);
     expect(seen.at.map((x) => x + 0)).toEqual([0, 0]);
+  });
+});
+
+// Regression (2026-12-24): a hand built with her and out of sight above her made her measure three times her height, and the
+// light of a blow from afar stood before her, at the fingertips of whoever struck.
+describe("how high a figure is", () => {
+  it("is what is seen of it, and not what is built with it and kept out of sight", () => {
+    const root = new Group(), body = new Mesh(new BoxGeometry(0.4, 1, 0.4)), later = new Mesh(new BoxGeometry(1, 1, 1));
+    later.position.y = 3;
+    later.visible = false;
+    root.add(body, later);
+    expect(mover({ root, animate: () => {} }).body).toEqual({ low: -0.5, high: 0.5 });
   });
 });

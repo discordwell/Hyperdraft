@@ -7,6 +7,7 @@ import type { Delivered } from "../../src/shared/timeline/cue.ts";
 import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import type { Store } from "../../src/shared/app/store.ts";
+import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { augieOf, rowOf, splitRow } from "../../src/encounter/model.ts";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { figureCounts } from "../../src/shared/layout/figures.ts";
@@ -63,8 +64,8 @@ export type Mounted = {
  * Leave it off to read the rigs at past times. `painted`: which of art top-up 4's paintings a figure (by its id) has
  * loaded, as app.ts reads them off its views; none without it.
  */
-export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduced?: boolean; readonly prune?: boolean; readonly painted?: (id: string, pose: string) => boolean } = {}): Mounted {
-  const { store, clock } = testStore();
+export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduced?: boolean; readonly prune?: boolean; readonly painted?: (id: string, pose: string) => boolean; /** What the browser keeps. */ readonly storage?: KeyValueStore } = {}): Mounted {
+  const { store, clock } = testStore(noir, opts.storage ?? null);
   store.setSettings({ speed: opts.speed ?? "normal" });
   let driver: StageDriver | null = null;
   let unsubscribe = () => {};
@@ -90,10 +91,14 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
       driver = d;
       // As the stage canvas does: the store times each enemy's act by its step out of the row, and a play by Augie's dash.
       stageReach(store).set({ step: (uid) => d.director.stepOut(uid), dash: (uid) => d.director.dash(uid), hand: () => null, chest: () => null, struck: () => null, foot: () => null, enters: () => undefined });
-      unsubscribe = store.timeline.subscribe((cue) => {
-        d.onCue(cue);
-        if (!cue.snap) cues.push({ d: cue, t: d.time.of(cue).t });
-      });
+      const stops = [
+        store.timeline.subscribe((cue) => {
+          d.onCue(cue);
+          if (!cue.snap) cues.push({ d: cue, t: d.time.of(cue).t });
+        }),
+        store.timeline.onDrop(() => d.director.anew()),
+      ];
+      unsubscribe = () => stops.forEach((stop) => stop());
     }
     driver.place(scene);
     if (opts.prune === true) driver.director.prune(driver.time.now());

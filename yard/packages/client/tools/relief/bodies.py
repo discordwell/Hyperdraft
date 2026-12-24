@@ -909,7 +909,7 @@ def build(name, spec, cutter, readings, out):
     print(name, len(P), "corners", len(F), "triangles", *size, "KB", flush=True)
 
 
-MOVES = ("strike", "acts", "clasp", "rest", "stirs", "runs")
+MOVES = ("strike", "acts", "clasp", "rest", "stirs", "runs", "falls")
 
 
 def moves(spec):

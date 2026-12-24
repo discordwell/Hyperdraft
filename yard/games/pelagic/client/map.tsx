@@ -16,7 +16,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
 import type { Layers, Look } from "../skin/map/stops.ts";
 import { p } from "../skin/palette.ts";
-import { mapGlyphs } from "./grid.tsx";
+import { mapGlyphs, whoAt } from "./grid.tsx";
 import { DRAWINGS, type Drawings } from "./later.tsx";
 import type { Chart, Point, Way } from "./map-lie.ts";
 import { along } from "./map-lie.ts";
@@ -138,6 +138,8 @@ const DRESS = `
 [data-lives-how="next"] { scale: 1.14; }
 [data-lives-how="taken"] { opacity: .74; }
 [data-lives-how="passed"] { opacity: .3; }
+/* The wiki lights them with the others: at rest's paleness each was an empty square in the dark. */
+:root:has(.wk-table) [data-lives-how="passed"] { opacity: .85; }
 [data-lives][data-pointed] { scale: 1.2; z-index: 2; }
 [data-lives-how="next"][data-pointed] { scale: 1.34; }
 ${LOOKS.map((k) => `:has(> [data-sea-key] [data-kind="${k}"]:hover) [data-lives-kind="${k}"]:not([data-lives-how="passed"], [data-lives-how="taken"])`).join(", ")} { scale: 1.3; z-index: 2; }
@@ -223,7 +225,7 @@ export function SeaMap(props: { readonly map: MapFacts; readonly act: number; re
       {alive && !dark && <Drift ways={drifts} />}
       {map.stops.some((s) => s.kind === "last" && props.next.includes(s.id)) && <i data-calls="boss" aria-hidden="true" style={{ left: chart.boss.x - 1.3 * chart.boss.rx, top: chart.boss.y - 1.7 * chart.boss.ry, width: 2.6 * chart.boss.rx, height: 3.4 * chart.boss.ry }} />}
       {map.stops.map((s) => { const p = chart.at(s.id); return <Lives key={s.id} stop={s} act={act} how={s.been ?? (s.id === map.at ? "taken" : next.split(" ").includes(s.id) ? "next" : "ahead")} x={p.x} y={p.y} w={picture.w} h={picture.h} pointed={pointed === s.id} pressed={pressed === s.id} />; })}
-      <RunMap map={map} open={open} w={chart.w} h={chart.h} glyphs={mapGlyphs()} direction="down" legend={false} inks={UNSEEN} drawn={drawn} who={Object.fromEntries(map.stops.flatMap((s) => (s.kind === "last" && s.name !== undefined ? [[s.id, { name: s.name, head: () => null }]] : [])))} {...(it !== null || dark ? { here: "" } : {})} />
+      <RunMap map={map} open={open} w={chart.w} h={chart.h} glyphs={mapGlyphs()} direction="down" legend={false} inks={UNSEEN} drawn={drawn} who={Object.fromEntries(Object.entries(whoAt(map, act)).map(([id, who]) => [id, { ...who, head: () => null }]))} {...(it !== null || dark ? { here: "" } : {})} />
     </div>
   );
 }

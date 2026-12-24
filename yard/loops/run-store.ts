@@ -5,9 +5,10 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readRunLog } from "../packages/protocol/src/index.ts";
+import { type RunLogLine, readRunLog } from "../packages/protocol/src/index.ts";
 import { stateHash } from "../packages/protocol/src/runlog/hash.ts";
-import { replayShellRun } from "../packages/shell/node/replay.ts";
+import { type ShellRun, replayShellRun } from "../packages/shell/node/replay.ts";
+import type { GameShape } from "../packages/shell/src/engine.ts";
 import { removeDir, tempDir } from "../packages/tmp/src/index.ts";
 import { Hosted, LIMITS, realDeps } from "../tools/play-server/hosted.ts";
 import type { Client } from "./whole.ts";
@@ -22,6 +23,14 @@ export type RunStore = {
   judge(client: Client, final: unknown, waitMs?: number): Promise<string | null>;
   close(): void;
 };
+
+/** What a page's save holds of its run's record (session/record.ts): the lines that stand, and those an undo may still take back. */
+export type Kept = { readonly lines: readonly RunLogLine[]; readonly tentative: readonly { readonly line: RunLogLine }[] };
+/** The run a page has played by its own record, or null where these rules do not play it. */
+export function keptRun(client: Client, { lines, tentative }: Kept): ShellRun<GameShape> | null {
+  const r = replayShellRun(client, readRunLog([...lines, ...tentative.map((t) => t.line)].map((l) => JSON.stringify(l)).join("\n")).log, null);
+  return r.ok ? r.run : null;
+}
 
 export async function openRunStore(): Promise<RunStore> {
   const dir = tempDir("yard-run-store-");

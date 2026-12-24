@@ -543,11 +543,14 @@ A card has two halves, one per use: the play on top and the spend band at the bo
 2. **Press** the upper part of a card to select it. It lifts whole and two buttons appear above it **(owner)**:
    - PLAY, for a card with no target or with exactly one legal target, whom the aim line shows. AIM, when two or more are (§6.2). Disabled with a reason under it when no `play` action names the card (request K5; until then "You cannot play this now.").
    - SPEND, which stages the card (§6.3). Absent on Junk.
-3. **Drag** a card, and two drop zones light at once: the stage, labelled PLAY, and the clip with the case band, labelled SPEND. A card that names a target draws no PLAY frame: the aim's rings under every enemy it can reach are its zone. The band's frame goes round its panel, its SPEND label beside it clear of any chip row (screen look 2, defect 10).
-   - A card with no target plays when dropped anywhere on the stage.
-   - A targeted card plays when dropped on a legal enemy: its sprite, plate or bubble, with 24 px of slop. Dropped on the empty stage it plays when exactly one target is legal, and otherwise returns with "Pick a target."
-   - A card that cannot be played returns to the hand with a short shake and the reason.
+3. **Drag** a card, or lift it by a press or its key, and every place that takes it is marked at once, and none that would refuse it (the owner, 2026-12-24, of every game where something is carried: "we should show highlights of the acceptable positions"). `encounter/places.ts` is the one list the marks, a drop and the numbers read.
+   - Red is played: a dashed ring, its floor lit, under every man the card is played on, and a frame round the room for a card that names nobody. Yellow is spent: the next free slot, each step of the case its symbols go on, the optional step, and the box that stops a man, he himself too where the card is not played on him.
+   - A place where it does more wears a second line: it fells the man, stops a blow, fills the step or closes the case.
+   - The card comes under the pointer with its middle, whatever part of it was taken, and its middle decides the place. A place reaches half the carried card beyond its edge, the nearest first.
+   - Over a place it lies there before it is let go: on the man, under the step or the box, in the slot. His bar, the step's rings, the struck move, the symbols counted and the heart's red number are those it would leave.
+   - Let go anywhere else it goes home and nothing is spent. One that cannot be played says why.
 4. Press the selected card again, or Esc, to cancel.
+5. A scry's cards are carried the same way (`ScryPanel.tsx`): the row, its numbers and the tray stand as they would with the card where it lies. A click of the mouse lifts one, and the next puts it down.
 
 ### 6.2 Targeting
 
@@ -555,7 +558,7 @@ AIM numbers each legal enemy's plate from 1, left to right, and lights it. Press
 
 ### 6.3 Spending
 
-1. A press anywhere on a card, its spend band too, lifts it and spends nothing. Stage a lifted card in any of three ways: press SPEND beside it, press the clip (a card lifted by its spend band lights the slot it would go into), or press its key. Or drag it, lifted or not, to the clip or the case band. The card snaps into the next free slot with a paper-clip sound and a 4 degree tilt.
+1. A press anywhere on a card, its spend band too, lifts it and spends nothing. Stage a lifted card in any of three ways: press SPEND beside it, press the lit slot or a lit step, or press its key. Or drag it, lifted or not, to the clip or a step. The card snaps into the next free slot with a paper-clip sound and a 4 degree tilt.
 2. Press a card in the clip to return it to its place in the hand. Drag it from the clip to the stage to play it instead, which unstages it first.
 3. A full clip refuses another card, and the card returns with "2 of 2 spends used."
 4. When some legal `endTurn` holds the window's front card (Ahead of the Story), that window row grows a spend band too.
@@ -615,13 +618,27 @@ END TURN sends the legal `endTurn` whose spend equals the staged set in ascendin
 
 ### 6.9 Undo
 
+The owner, 2026-12-24: "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet".
+
+On REGULAR:
+
+- Every step goes back, to where the act's last boss fell or the run began: draws, the foes' turns, whole cases, days, and the case the run was lost in. Rolls are keyed by what they decide (rule 129), so whoever goes back and does the same gets the same.
+- A lost run that is gone back into has not ended: its count, the profile's death and the record's end go with it, and what was sent of the record stands, the next line saying to where he went back (`back`). Lost again, it counts once.
+- UNDO held, or right-clicked, lists the way back: a line a turn of the case he stands in, a line a case, reward and morning before it, and under them why it ends there. A press on a line goes there; what he went back over stays on the list, to go forward by again, until he does something else.
+- The save keeps nothing more for it. A run opened again is done over from its seed and its journal's keys between the page's frames (`Session.recall`), and where it does not come out at the run as saved, the way back begins at the reload.
+
+On HARD, and in the tutorial:
+
 - In a case a step is undoable when its action is `play`, `chooseCard` or `doneChoosing`, and its events hold no `cardMoved` out of `unseen`, no move into `revealed`, no `shuffled`, no `intent`, no `arrived`, no `turnStarted`, no `encounterEnded` and no `runEnded`.
 - The client keeps the state before each undoable step. The stack clears at the first step that is not undoable, so in a case undo never crosses a draw, a scry, a shuffle, a new intent, an arrival or the end of a turn.
-- Between two cases every choice can be taken back until he goes out to the next case, from the map too: what he bought, took, passed, had taken out or made better, a day off, an answer to a caller, with its money and health. The last goes first, and all that one press did goes at once. A step stands only if chance showed something by it that nobody could know: it is run again with all that is hidden drawn anew, and what then comes out otherwise was unknown (`session/undo.ts`). What the new day brings does not count. On HARD a day off is a new stop too, and what was chosen on the day before it stands.
+- Between two cases every choice can be taken back until he goes out to the next case, from the map too: what he bought, took, passed, had taken out or made better, a day off, an answer to a caller, with its money and health. The last goes first, and all that one press did goes at once. A step stands only if chance showed something by it that nobody could know: it is run again with all that is hidden drawn anew, and what then comes out otherwise was unknown (`session/undo.ts`). What the new day brings does not count. A day off is a new stop too, and what was chosen on the day before it stands.
+
+On both:
+
 - UNDO stands left of END TURN, and at that same place on every page between two cases while there is something to take back; its tooltip names it ("Takes back: Kickflip bought"). Z, Ctrl+Z or Command+Z does the same.
 - An undo restores the state, the observation and the journal, rewrites the save, and snaps the drawing back. It plays nothing in reverse. A page between two cases stands as it stood when he chose, still: what it plays as it opens is not played, heard or paid a second time.
 
-Rolls are keyed by what they decide (rule 129), so undoing and replaying a play gives the same result. An undoable step showed only what its preview showed, so undo takes back a misclick and nothing more.
+Rolls are keyed by what they decide (rule 129), so undoing and replaying a play gives the same result. On HARD an undoable step showed only what its preview showed, so undo takes back a misclick and nothing more.
 
 ### 6.10 Input during a replay
 
@@ -845,13 +862,12 @@ With none eligible, Strand reads back one true line from the dead run (story sec
 
 ### 7.9 The title and a new run
 
-- The Act 1 plate, still, with rain drawn in code.
-- "HYPERDRAFT YARD" in small capitals over the title, "Four Dollars", and "Harrow, 1931" under it. The title is a theme token **(owner: HYPERDRAFT in capitals)**.
-- CONTINUE, when a save loads, with that save's act, day and HP.
-- NEW RUN, then REGULAR or HARD. HARD notes "The rules are on the wiki's difficulty page." with the link.
-- THE WINE CELLAR, GUIDED, with "5 minutes. The rules beside you." It sits first on the very first launch.
-- WIKI opens the wiki in a new tab, at the relative link `wiki/index.html` (a theme token).
-- SETTINGS and CREDITS.
+What starts a run is the same on every game's title (`docs/yard/shell/starts.md`: the words, the order, what is lit, what a press asks); Harrow draws it by itself.
+
+- "HYPERDRAFT YARD" in small capitals over "Harrow, 1931". The title is a theme token **(owner: HYPERDRAFT in capitals)**.
+- CONTINUE, when a save loads, with that save's day and HP.
+- REGULAR, HARD and TUTORIAL, each one press. Over a saved run REGULAR and HARD first ask in their own place: "You have a run in act 2 on Hard. Press again to give it up". While a button asks, it alone is lit.
+- THE LAST RUN after a run that is over, WIKI, SETTINGS and CREDITS, small.
 
 The first press anywhere on the title starts the audio context.
 
@@ -1539,7 +1555,7 @@ S7 `encounter-stalling` and S8 `encounter-long-fight` went with Stalling (encoun
 - **Who acts.** For every `enemyAct` block in 50 recorded runs, the derived actor's name equals the block's label, and when the block's first enemy event is a Block removal or Bleeding, its uid equals the derived uid.
 - **Previews show nothing hidden.** Across sampled states, no kept preview event is a `cardMoved` out of `unseen` or into `revealed`, a `shuffled`, an `intent` or an `arrived`. A spend preview's case events (`spent`, `hunch`, `floor`, `placed`, `symbolsLost`, `stepFilled`, `rewritten`, `meter`) equal the real step's whenever no reveal precedes them.
 - **Draw order never reaches the page.** After shuffles in a recorded run, the DOM's order of unseen cards is sorted by name and holds no `shuffled.order`.
-- **Undo never crosses a reveal.** A property test applies random legal actions with random undos and checks that no undone step held a reveal, and that undo then the same action gives an identical state.
+- **On HARD undo never crosses a reveal.** A property test applies random legal actions with random undos and checks that no undone step held a reveal, and that undo then the same action gives an identical state.
 - **The guided cellar survives a stray.** Leaving the script at each of its actions, then playing 3 turns of random legal actions, never throws.
 - **An enemy turn fits its budget.** Every enemy turn in 50 recorded runs takes at most 3,000 ms at Normal on the timeline's clock.
 - **No literal colours outside the theme**, by lint.

@@ -1,0 +1,57 @@
+// The way back as a list (UNDO held): from now down to where the act's last boss fell or the run began. A line for each
+// turn of the case he stands in, and for each case, reward and morning before it; what he went back over stays on it, to
+// go forward by again. Pure; ui/WayBack.tsx draws it.
+
+import type { JournalEntry } from "./journal.ts";
+
+/** A line: the step of the way it stands before, what it says, the day where another begins, and where it lies from him. */
+export type Line = { readonly at: number; readonly says: string; readonly day: number | null; readonly where: "ahead" | "here" | "behind" };
+
+export type WayList = { readonly lines: readonly Line[]; readonly ends: string };
+
+const ENDS = {
+  run: "The run began here.",
+  boss: "The last boss stays beaten: this is as far back as you can go.",
+  save: "This is as far back as you can go.",
+} as const;
+
+type Entry = Pick<JournalEntry, "act" | "day" | "caseName" | "turn" | "t">;
+
+/** What is chosen of a reward: the way begins at the boss's, with no case before it on the list. */
+const REWARDS: ReadonlySet<string> = new Set(["takeRelic", "leaveRelic", "takeCard", "skipCard", "takeThing", "leavePiece"]);
+
+/** The steps of a way he took in one place, one after another: a case, its reward, or a morning. */
+type Part = { readonly act: number; readonly day: number; readonly name: string; readonly fight: boolean; readonly from: number; to: number };
+
+function partsOf(steps: readonly Entry[]): readonly Part[] {
+  const parts: Part[] = [];
+  for (const [i, e] of steps.entries()) {
+    const fight = e.turn !== undefined;
+    const last = parts.at(-1);
+    const sameDay = last !== undefined && last.act === e.act && last.day === e.day;
+    if (sameDay && last.fight === fight && (!fight || e.turn! >= steps[last.to]!.turn!)) last.to = i;
+    else {
+      const reward = last === undefined ? REWARDS.has(e.t) : sameDay && last.fight;
+      parts.push({ act: e.act, day: e.day, name: fight ? (e.caseName ?? "The case") : reward ? "Reward" : "Morning", fight, from: i, to: i });
+    }
+  }
+  return parts;
+}
+
+/** The lines, the newest first. He stands before the step numbered `at`. */
+export function wayOf(way: { readonly steps: readonly Entry[]; readonly at: number; readonly begins: keyof typeof ENDS }): WayList {
+  const { steps, at } = way;
+  const marks: { readonly at: number; readonly says: string; readonly day: number }[] = [];
+  const parts = partsOf(steps);
+  for (const p of parts) {
+    // The last step's end is where he stands with nothing ahead of him: its case is his still, and its turns are told.
+    const his = p.fight && at >= p.from && (at <= p.to || (at === steps.length && p === parts.at(-1)));
+    if (!his) marks.push({ at: p.from, says: p.name, day: p.day });
+    else for (let i = p.from; i <= p.to; i++) if (i === p.from || steps[i]!.turn !== steps[i - 1]!.turn) marks.push({ at: i, says: i === p.from ? `${p.name}: turn ${steps[i]!.turn}` : `Turn ${steps[i]!.turn}`, day: p.day });
+  }
+  marks.push({ at: steps.length, says: at === steps.length ? "Now" : "Where you were", day: steps.at(-1)?.day ?? 1 });
+  // He stands in the part that began last before here.
+  const here = marks.findLastIndex((m) => m.at <= at);
+  const lines = marks.map((m, i): Line => ({ at: m.at, says: m.says, day: i === marks.length - 1 || marks[i + 1]!.day !== m.day ? m.day : null, where: i > here ? "ahead" : i === here ? "here" : "behind" }));
+  return { lines: lines.reverse(), ends: ENDS[way.begins] };
+}

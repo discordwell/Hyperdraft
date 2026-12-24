@@ -200,7 +200,7 @@ export const act2Boss: readonly EnemyDef[] = [
 ];
 
 const CATWALK = wayId("catwalk_ladder");
-const vault: Place = { plate: "bg/case/sluice_gate_nine", mirror: false, ways: [{ id: CATWALK, at: { x: 0.88, lift: 0.35 } }] };
+const vault: Place = { plate: "bg/case/sluice_gate_nine", mirror: false, ways: [{ id: CATWALK, at: { x: 0.88, lift: 0.35, comes: { how: "jumps", by: { x: 0.82, lift: 0.3 } } } }] };
 
 /** The water's level, the rival's filled boxes (run-whole.md section 9, Act 2 item 3: "Build it"). */
 const LEVEL = { count: "meterFilled" } as const;

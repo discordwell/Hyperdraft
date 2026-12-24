@@ -29,7 +29,7 @@ export type WoodRule =
   | { readonly is: "throws"; readonly casts?: true }
   | { readonly is: "rasps"; readonly on: string }
   | { readonly is: "lid"; readonly shell: number; readonly then: string }
-  | { readonly is: "limbs" }
+  | { readonly is: "limbs"; /** With less Shell than this on as it is done with her, she is a limb short. */ readonly left: number }
   /**
    * A ball between her and it, `far` damage from the one to the other. It begins `from` short of the beast, comes `back` toward her with
    * each of its moves, and weighs `heavy`, and `more` each time it has come back. `over`: by the move, what that is when the ball gets to her.
@@ -247,7 +247,7 @@ export const WOOD: Table<WoodRule> = {
   throws: {
     words: {
       name: "The fall",
-      says: (r) => (r.casts === true ? "When it throws you, you lose health equal to your Shell. It throws your old shell at you instead if that has more." : "When it throws you, the fall takes health equal to the Shell you are wearing."),
+      says: (r) => (r.casts === true ? "When it throws you, you lose health equal to your Shell plus its Might. If your old shell has more in it, it throws that instead." : "When it throws you, you lose health equal to the Shell you are wearing, plus its Might."),
     },
     live: true,
     // 2026-12-24: 44 of 73 decks lost nothing to it. A moult in the turn it throws was always the answer; now that leaves something to throw.
@@ -291,18 +291,19 @@ export const WOOD: Table<WoodRule> = {
       a.e.cursor.taken = then.order.length + then.order.indexOf(actionId(r.then)) + 1;
     },
   },
-  // done: it has taken a limb this turn.
+  // done: a hit of its move has landed on her.
   limbs: {
-    words: { name: "Takes limbs", says: () => "Each turn that it reaches your health, it takes a limb. When you have none to spare it carries you off, until you moult." },
+    words: { name: "Takes limbs", says: (r) => `If it hits you and leaves you less than ${r.left} Shell, it takes a limb. With none to spare it carries you off, until you moult.` },
     live: true,
     put: (a) => (spare(a) ? null : "carries"),
-    landed(a, _r, hit) {
-      if ((hit.lost ?? 0) <= 0 || a.mine.done || !spare(a)) return;
-      a.mine.done = true;
+    landed: (a) => void (a.mine.done = true),
+    acted(a, r) {
+      const hit = a.mine.done;
+      a.mine.done = false;
+      if (!hit || a.es.enc.player.block >= r.left || !spare(a)) return;
       say(a, "takesLimb", 1, "Takes a limb.");
       pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
     },
-    acted: (a) => void (a.mine.done = false),
   },
   // n: the damage that is still to be done before the ball is there; more: what it has gained in weight; done: it has been there this turn.
   ball: {

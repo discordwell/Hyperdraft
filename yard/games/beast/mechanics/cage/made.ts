@@ -38,7 +38,7 @@ export const madeFace = (face: CardFace, made: MadeCard | undefined): CardFace =
 /** And the whole card with both its faces so, for the words that read a card by its tier. */
 export const madeCard = (def: CardDef, made: MadeCard | undefined): CardDef => (made === undefined || def.type === "junk" ? def : { ...def, base: madeFace(def.base, made), upgraded: madeFace(def.upgraded, made) } as CardDef);
 
-/** A thing makes something else of a card of his (types.ts `CagePort.remake`). */
+/** A thing, or a card of his own, makes something else of a card of his (types.ts `CagePort.remake`). */
 export function remake(es: EncSim, uid: CardUid, to: Remade, n: number): boolean {
   const card = es.run.deck[uid];
   const block = blockOf(es.run);
@@ -58,6 +58,8 @@ export function remake(es: EncSim, uid: CardUid, to: Remade, n: number): boolean
     if (card.tier >= topTier(es.game)) return false;
     es.run.deck[uid] = { ...card, tier: card.tier + 1 };
     now(uid, { ...was, was: was.was ?? card.tier });
+  } else if (to === "louder") {
+    now(uid, { ...was, louder: (was.louder ?? 0) + n });
   } else if (to === "half") {
     now(uid, { ...was, halved: (was.halved ?? 0) + 1, ...(was.louder === undefined ? {} : { louder: Math.ceil(was.louder / 2) }) });
   } else {

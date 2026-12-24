@@ -44,7 +44,7 @@ export const nobodyMove: Fight = {
     // He is spoken to and she is walked out in either order; with him down, both are done.
     beats: [
       together(
-        step("her_way_out", "Her way out", [symbols(4, "boot", "key"), defeat(PIKE)], { at: 0.16, pose: "key", onFill: [fleeAll(AGNES)] }),
+        step("her_way_out", "Her way out", [symbols(4, "boot", "key"), defeat(PIKE)], { at: 0.16, pose: "key", subject: { thing: "the teller's cage", at: 0.2 }, onFill: [fleeAll(AGNES)] }),
         step("get_him_talking", "Get him talking", [symbols(4, "lips", "book"), defeat(PIKE)], { at: 0.3, pose: "lips", onFill: [apply("shaken", 2, { sel: "named", enemy: PIKE })], names: PIKE }),
         step("take_pike", "Beat Pike", [defeat(PIKE)], { at: 0.36, names: PIKE }),
       ),

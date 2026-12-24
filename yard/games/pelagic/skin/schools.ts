@@ -1,5 +1,6 @@
 import { p } from './palette.ts'
 import { eye, type Joint, type Knot } from './sculpt.ts'
+import { gapes } from './jaws.ts'
 import type { Rig } from './poses.ts'
 
 // Length behind the gill, depth, iris radius, back, belly.
@@ -90,6 +91,16 @@ export function eel({ body, moves }: Rig, id: keyof typeof long) {
   if (blind) {
     for (let i=-2;i<=2;i++) body.tube(base,[[33,4,i*3,1.2],[42,3+i,5,1],[48,i*6,3,0]])
     for (let i=0;i<9;i++) body.oval(p.rose,6-i*2,2,8,.57)
+    // It has no jaw: a round mouth between the barbels, that turns out with its combs of teeth as it bites.
+    const mouth = body.joint(34,2,4)
+    mouth.oval(p.rose,0,0,0,7.4,8.6,3.4)
+    mouth.oval(p.wine,.6,0,2.4,5.4,6.6,2.6)
+    for (const s of [1,-1]) for (let i=0;i<3;i++) mouth.tube(p.cream,[[-3+3*i,5.6*s,4.4,1.5],[-2.4+2.6*i,1.6*s,5.4,0]])
+    moves.push(({ strike }) => {
+      const open = gapes(strike,0,1)
+      mouth.scale.set(.3+.6*open,.02+.95*open,.1+.8*open)
+      mouth.visible = open > .02
+    })
   } else {
     eye(body,21,h*.56,h*.86,thin ? 7.4 : 3.4,p.cream)
     if (id === 'moray') {

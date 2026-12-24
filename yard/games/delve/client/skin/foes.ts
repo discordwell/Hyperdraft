@@ -42,8 +42,18 @@ const BLOWS = {
   roll: { keys: [[0,STILL],[.14,{low:1,spin:14}],[.36,{up:9,spin:-210,low:0}],[.5,{up:3,spin:-360},fall],[.7,{up:8,spin:-200},out],[.88,{up:0,spin:-30}],[1,STILL]], backs: { up: 9, spin: -250 } },
   /** What it holds goes up behind its head and comes down on her. */
   chop: { keys: [[0,STILL],[.33,{arm:166,wrist:-166,tilt:14,stride:-14,rise:-5},out],[.5,{arm:62,wrist:-152,rise:-2,tilt:-20,stride:30,low:1},fall],[.66,{arm:48,wrist:-150,tilt:-23}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
+  /** The same from one who stands no higher than her belt: it comes down in her middle, and not at her feet. */
+  hew: { keys: [[0,STILL],[.33,{arm:166,wrist:-166,tilt:14,stride:-14,rise:-5},out],[.5,{arm:104,wrist:-172,rise:-2,tilt:-20,stride:30,low:1},fall],[.66,{arm:92,wrist:-172,tilt:-23}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
+  /** What lies back over him goes further back, and all of it comes over his head and down in her middle: upright it would be out of the picture. */
+  fells: { keys: [[0,STILL],[.34,{arm:162,wrist:-88,tilt:15,stride:-16,low:2},out],[.5,{arm:104,wrist:-172,tilt:-20,stride:32,low:1},fall],[.66,{arm:92,wrist:-172,tilt:-23}],[1,STILL]], backs: { arm: 158, tilt: 10, wrist: -96, low: 1 } },
+  /** What is too heavy to lift goes back along the ground behind him, and round, and up into her. */
+  sweeps: { keys: [[0,STILL],[.32,{arm:-66,wrist:-180,tilt:12,stride:-14,nod:4},out],[.5,{arm:84,wrist:-180,tilt:-14,stride:28,nod:0},fall],[.64,{arm:104,wrist:-180,tilt:-6}],[1,STILL]], backs: { arm: -48, wrist: -180, tilt: 9 } },
+  /** His hand goes back over his shoulder for the next pick, has it, and it comes down on her. */
+  draws: { keys: [[0,STILL],[.2,{arm:158,wrist:0,tilt:9,nod:6,rise:-3},out],[.27,{arm:150,wrist:-30,tilt:12}],[.36,{arm:168,wrist:-166,tilt:13,stride:-12,rise:-5},out],[.5,{arm:84,wrist:-160,rise:-2,tilt:-18,stride:28,low:1,nod:0},fall],[.66,{arm:72,wrist:-158,tilt:-21}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
   /** Drawn back level, and run in at her. */
   jab: { keys: [[0,STILL],[.32,{hand:6,wrist:-70,tilt:10,stride:-10,arm:8},out],[.5,{hand:-9,wrist:-90,tilt:-16,stride:32,arm:4},fall],[.62,{hand:-7}],[1,STILL]], backs: { hand: 5, tilt: 4 } },
+  /** He straightens under what is on his back, and goes down on his stick, and it all comes over his head at her. */
+  tips: { keys: [[0,STILL],[.32,{tilt:14,low:1,stride:-8,nod:6},out],[.5,{tilt:-36,low:3,stride:30,arm:38,nod:8},fall],[.64,{tilt:-31,arm:32}],[1,STILL]], backs: { tilt: 9, low: 1 } },
   /** From down behind it, up into her. */
   swing: { keys: [[0,STILL],[.32,{arm:-96,tilt:10,wrist:-20,stride:-10},out],[.5,{arm:38,tilt:-14,wrist:-8,stride:26},fall],[.68,{arm:66,tilt:-8}],[1,STILL]], backs: { arm: -70, tilt: 6 } },
   /** The King in gold rocks back on the rim of all he wears, and forward, and his fist comes out of it in a gauntlet much too large. */
@@ -84,11 +94,11 @@ const BLOWS = {
   gnaw: { keys: [[0,STILL],[.3,{low:1,nod:4,jaw:2}],[.42,{nod:16,jaw:6,up:2},out],[.5,{up:0,nod:-14,jaw:1,reach:-5,low:2,tilt:-7},fall],[.55,{nod:10}],[.6,{nod:-16}],[.65,{nod:12}],[.7,{nod:-14,reach:-5}],[.78,{nod:18,reach:3,tilt:7,low:0},out],[.88,{nod:8,jaw:2}],[1,STILL]] },
 
   /** Home first; then its mattock goes into the ground at its feet, and again, and it goes down after it. */
-  burrow: { keys: [[0,STILL],[.4,STILL],[.5,{arm:150,wrist:-160,tilt:10}],[.58,{arm:34,wrist:-140,tilt:-30,low:3},fall],[.68,{arm:146,wrist:-160,tilt:6}],[.76,{arm:34,wrist:-140,tilt:-28},fall],[.86,{arm:140,tilt:4}],[.95,{arm:40,tilt:-24},fall],[1,STILL]] },
+  burrow: { keys: [[0,STILL],[.4,STILL],[.5,{arm:158,wrist:-92,tilt:12}],[.58,{arm:34,wrist:-140,tilt:-30,low:3},fall],[.68,{arm:154,wrist:-92,tilt:8}],[.76,{arm:34,wrist:-140,tilt:-28},fall],[.86,{arm:140,tilt:4}],[.95,{arm:40,tilt:-24},fall],[1,STILL]] },
   /** Down with its forepaws into the ground at its feet, again and again, a little deeper each time. */
   scrape: { keys: [[0,STILL],[.14,{tilt:9,nod:6}],[.26,{tilt:-7,low:3,nod:-12},fall],[.38,{tilt:5,low:2}],[.5,{tilt:-8,low:5,nod:-14},fall],[.62,{tilt:4,low:4}],[.74,{tilt:-8,low:7,nod:-16},fall],[.88,{tilt:0,low:8,nod:-10}],[1,STILL]] },
   /** Its mattock comes out first, over its head; then it shakes the earth off, and stands. */
-  erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-70,tilt:2}],[.31,{arm:168,wrist:-80,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
+  erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-170,tilt:2}],[.2,{arm:168,wrist:-160}],[.31,{arm:166,wrist:-96,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
 
   /** Two strokes and he is in the ground at his own place (`TUNNEL.down`); then he shakes his way up out of it somewhere else, his mouth open. */
   tunnel: { keys: [[0,STILL],[.05,{tilt:9,nod:6}],[.1,{tilt:-8,low:4,nod:-14},fall],[.15,{tilt:5,low:3}],[.2,{tilt:-9,low:7,nod:-16},fall],[.24,{tilt:4,nod:16,jaw:4}],[.4,{tilt:9,nod:20,jaw:6}],[.47,{tilt:-8,nod:12,jaw:5}],[.53,{tilt:7,nod:14,jaw:4}],[.6,{tilt:-3,nod:6,jaw:2}],[.7,STILL],[1,STILL]] },
@@ -181,9 +191,9 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
   bear: ["maul", "roar"], badger: ["maul", "roar"], thaw: ["gore", "roar"],
   stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], geode: ["snap", "stand"], pebble: ["roll", "stand"],
-  noonman: ["chop", "stand"], delver: ["chop", "stand"], delver2: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
-  hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
-  household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
+  noonman: ["hew", "stand"], delver: ["fells", "stand"], delver2: ["fells", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["sweeps", "stand"],
+  hod: ["tips", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
+  household: ["draws", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
   eel: ["lash", "stand"], serpent: ["lash", "stand"], adder: ["lash", "stand"],
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"], toad: ["gulp", "stand"],
 };
@@ -257,7 +267,8 @@ export const RING = { after: 30, struck: { blow: "grind", ms: 430 }, next: { blo
 /** From its last blow to its end, and a call from its beginning. */
 const AFTER = 360, CALL = 680;
 
-type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** How much of its motion it makes, 0 to 1; absent: all of it. */ readonly much?: number; /** Felled: how far back it is thrown. It lies there until it is gone. */ readonly thrown?: number; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
+type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** How much of its motion it makes, 0 to 1; absent: all of it. */ readonly much?: number; /** Felled: how far back it is thrown, and how far down the stage. It lies there until it is gone. */ readonly thrown?: Thrown; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
+export type Thrown = { readonly x: number; readonly y: number };
 /** How far across and down from its own place, and how much of the act is over as it turns for home. */
 type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start, or from so much of the act on (`after`): it comes up out of the ground. */ readonly there?: true; readonly after?: number; /** It comes in from there, facing the way it goes: with so much of the act over it is home, up on the stage's floor well before. */ readonly home?: number };
 const NOWHERE = { x: 0, y: 0 } as const;
@@ -287,7 +298,10 @@ export class Foes {
   /** How far from its own place a thing it does by itself has `who` at `t`, across and down. */
   off(who: FigureId, t: number): { readonly x: number; readonly y: number } {
     const a = this.acts.get(who);
-    if (a?.thrown !== undefined) return { x: a.thrown*out(Math.min(1, Math.max(0, (t-a.began)/(a.over!-a.began))/FALLS.down)), y: 0 };
+    if (a?.thrown !== undefined) {
+      const u = Math.min(1, Math.max(0, (t-a.began)/(a.over!-a.began))/FALLS.down);
+      return { x: a.thrown.x*out(u), y: a.thrown.y*u };
+    }
     if (a?.from !== undefined) {
       const left = 1-Math.min(1, Math.max(0, (t-a.began)/ONWARD));
       return { x: a.from.way.x*left, y: a.from.way.y*left };
@@ -311,8 +325,8 @@ export class Foes {
     a.contacts[a.landed++] = t;
   }
 
-  /** The blow that lands at `t` fells it: `ms` until it lies still, `thrown` back by it. */
-  falls(who: FigureId, blow: BlowName, t: number, ms: number, thrown: number) {
+  /** The blow that lands at `t` fells it: `ms` until it lies still, `thrown` so far by it. */
+  falls(who: FigureId, blow: BlowName, t: number, ms: number, thrown: Thrown) {
     this.acts.set(who, { blow, began: t, of: 0, contacts: [t+ms*.5], landed: 1, over: t+ms, thrown });
   }
   /** How far one that is felled has come to the ground at `t`, 0 to 1, where it then lies; null for any other. */

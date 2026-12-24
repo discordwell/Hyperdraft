@@ -61,7 +61,7 @@ export const croupier: Fight = {
     faceUp: 1,
     beats: [
       together(
-        step("the_house_book", "The house book", [symbols(4, "lips", "book")], { at: 0.28, pose: "book", onFill: [exposes(ORR, 3), fleeAll(USHER)] }),
+        step("the_house_book", "The house book", [symbols(4, "lips", "book")], { at: 0.28, pose: "book", subject: { thing: "the house's table", at: 0.45 }, onFill: [exposes(ORR, 3), fleeAll(USHER)] }),
         step("defeat_orr", "Defeat Valentine Orr", [defeat(ORR)], { at: 0.36, pose: "boot", names: ORR }),
       ),
     ],

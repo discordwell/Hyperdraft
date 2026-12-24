@@ -36,6 +36,9 @@ export const KEEP_CLEAR = [
   // "This one is optional." across the third).
   "[data-step-key]",
   ".enc-beat",
+  // The slips that hang beside it: what the case pays, and the sign of its own rule.
+  '[data-region="pays"]',
+  '[data-region="rule-sign"]',
   ".enc-tab",
   '[data-region="rival"]',
   "[data-enemy-uid]",
@@ -69,8 +72,21 @@ export const COVERS = [
   "[data-cannot-play]",
 ].join(", ");
 
-/** The case's own rule across the picture's foot, through its first turn: a note never lies on it (2026-12-23: a Hunch's lay across its middle). */
-export const RULE = ".enc-says";
+/**
+ * What he reads before anything else: the case's own rule across the picture's foot, through its first turn (2026-12-23: a
+ * Hunch's note lay across its middle), and on a phone his health, right under the case's first step (2026-12-24, on film:
+ * the first note's line struck out its number), and the name of somebody he meets for the first time (seen at Royce's,
+ * 2026-12-24: the note about the slots lay on Dot's). A note never lies on any of them.
+ */
+export const RULE = '.enc-says, [data-region="his-health"], [data-name-under]';
+
+/**
+ * What a hand goes to next, its own thing first: a note never lies on one, and its line runs through none but its own
+ * (2026-12-24, a first player: a line ran through the symbols of the step beside the one it named, and a strip lay over a
+ * pin). The case's other way, by the fists, is a tile of the same band and names no step (the same day, on film: on a phone
+ * the first note covered it whole).
+ */
+export const PRESSES = "[data-pin], [data-pin-tag], [data-step-key], [data-fist], [data-fist-barred], [data-dayoff], .enc-hand-card";
 
 /** Who stands in the picture: a note never lies on a face (2026-12-22: the landlady's, in the last case's hall). */
 export const FACES = "[data-stander], [data-enemy-hit]";
@@ -93,6 +109,9 @@ function overlap(a: Box, b: Box): number {
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > 0 && h > 0 ? w * h : 0;
 }
+
+/** Whether one lies on the other at all. */
+export const cross = (a: Box, b: Box): boolean => overlap(a, b) > 0;
 
 /** How much of the way from `a` to `b` runs inside `k`. */
 function within(a: Point, b: Point, k: Box): number {
@@ -130,59 +149,98 @@ export function coveredShare(thing: Box, covers: readonly Box[]): number {
 /** The face at the top of a figure's box. */
 export const faceOf = (figure: Box): Box => ({ x: figure.x + figure.w / 2 - 0.17 * figure.h, y: figure.y, w: 0.34 * figure.h, h: 0.24 * figure.h });
 
+/** How far into its thing a note's line ends. */
+export const LINE_IN = 4;
+/** How far apart the places are that are tried once none near the thing is clear. */
+const GRID = 24;
+
+export type Place = { readonly note: Box; readonly from: Point; readonly to: Point };
+
 /**
- * The note's box and its arrow, from the note's edge nearest the thing to the thing's edge. The places tried, nearest
- * first and then in order of preference: above the thing, below it, to its right, to its left, each centred on it and
- * then flush with either end, then below it on either side, every one held inside `bounds`. The first that stands over
- * nothing in `keep` and not on the thing wins, its arrow counted with it; when none does, the one over the least of
- * them. Null when every place, or its arrow, lies on one of `never`: the note waits.
+ * How large each note was as it was drawn, on a page as wide as this one; null before it has been. Each has its own.
+ * Regression (2026-12-24, an act played by a finger): every note was taken to be as large as the one that stood there. A long one that
+ * had no room gave way to a short one, whose size then gave it room again, and so on without end, until the page went blank for good.
  */
-export function placeNote(thing: Box, size: { readonly w: number; readonly h: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = []): { readonly note: Box; readonly from: Point; readonly to: Point } | null {
-  const { w, h } = size;
+export class NoteSizes {
+  private readonly known = new Map<string, { readonly w: number; readonly h: number }>();
+  drawn(line: string, page: number, size: { readonly w: number; readonly h: number }): void {
+    if (size.w > 0 && size.h > 0) this.known.set(`${page} ${line}`, size);
+  }
+  of(line: string, page: number): { readonly w: number; readonly h: number } | null {
+    return this.known.get(`${page} ${line}`) ?? null;
+  }
+}
+
+/**
+ * The note's box and its line, from the note's edge nearest the thing to just inside the thing's own edge. The one rule
+ * for every note: it never lies over what it names, nor on one of `never`, and its line ends on what it names. The places
+ * tried, nearest first and then in order of preference: above the thing, below it, to its right, to its left, each
+ * centred on it and then flush with either end, then below it on either side, every one held inside `bounds`. The first
+ * that stands over nothing in `keep` wins, its line counted with it. When none does, any place in the window: the one
+ * over the least of `keep`, and of those the one with the shortest line. Null when there is none at all: the note waits.
+ */
+export function placeNote(thing: Box, size: { readonly w: number; readonly h: number; /** How much of `h` its turn makes. */ readonly tilt?: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = []): Place | null {
+  const { w, h, tilt = 0 } = size;
   const midX = thing.x + thing.w / 2;
   const midY = thing.y + thing.h / 2;
   const xs = [midX - w / 2, thing.x, thing.x + thing.w - w];
   const ys = [midY - h / 2, thing.y, thing.y + thing.h - h];
-  // Nearest first: each ring of places a step further out than the last, the arrow longer.
-  const tries: Point[] = [0, 1, 2, 3, 4].flatMap((k) => {
+  let best: (Place & { readonly cost: number }) | null = null;
+  // The cost of a place that is allowed at all, kept where it is the least so far; whether it lies on nothing.
+  const clear = (p: Point): boolean => {
+    const note = { x: clamp(p.x, bounds.x, bounds.x + bounds.w - w), y: clamp(p.y, bounds.y, bounds.y + bounds.h - h), w, h };
+    if (overlap(note, thing) > 0) return false;
+    const line = arrowBetween(note, thing);
+    const from = atPaper(line.from, note, tilt);
+    const { to } = line;
+    const over = (k: Box) => overlap(note, k) + within(from, to, k) * ARROW_W;
+    if (never.some((k) => over(k) > 0)) return false;
+    const cost = keep.reduce((sum, k) => sum + over(k), 0);
+    const len = Math.hypot(to.x - from.x, to.y - from.y) / 1000;
+    if (best === null || cost + len < best.cost) best = { note, from, to, cost: cost + len };
+    return cost === 0;
+  };
+  // Nearest first: each ring of places a step further out than the last, the line longer.
+  for (const k of [0, 1, 2, 3, 4]) {
     const gap = NOTE_GAP + k * STEP;
-    return [
+    const ring = [
       ...xs.map((x) => ({ x, y: thing.y - gap - h })),
       ...xs.map((x) => ({ x, y: thing.y + thing.h + gap })),
       ...ys.map((y) => ({ x: thing.x + thing.w + gap, y })),
       ...ys.map((y) => ({ x: thing.x - gap - w, y })),
       ...[0, 2, 4, 6].flatMap((n) => [thing.x + thing.w + NOTE_GAP + n * STEP, thing.x - NOTE_GAP - n * STEP - w].map((x) => ({ x, y: thing.y + thing.h + gap }))),
     ];
-  });
-  let best: { readonly note: Box; readonly from: Point; readonly to: Point; readonly cost: number } | null = null;
-  for (const p of tries) {
-    const box = { x: clamp(p.x, bounds.x, bounds.x + bounds.w - w), y: clamp(p.y, bounds.y, bounds.y + bounds.h - h), w, h };
-    const arrow = arrowBetween(box, thing);
-    const over = (k: Box) => overlap(box, k) + within(arrow.from, arrow.to, k) * ARROW_W;
-    if (never.some((k) => over(k) > 0)) continue;
-    const cost = overlap(box, thing) * 4 + keep.reduce((sum, k) => sum + over(k), 0);
-    if (best === null || cost < best.cost) best = { note: box, ...arrow, cost };
-    if (cost === 0) break;
+    for (const p of ring) {
+      best = null;
+      if (clear(p)) return best;
+    }
   }
+  best = null;
+  for (let y = bounds.y; y <= bounds.y + bounds.h - h; y += GRID) for (let x = bounds.x; x <= bounds.x + bounds.w - w; x += GRID) clear({ x, y });
   return best;
 }
 
-/** From the note's edge facing the thing to the thing's facing edge, along whichever axis parts them. */
+/** Where a line that leaves by the note's top or foot meets the turned paper, whose edge lies higher at its right end and lower at its left. */
+function atPaper(from: Point, note: Box, tilt: number): Point {
+  const off = tilt / 2 - tiltOf(from.x - (note.x + note.w / 2));
+  return from.y === note.y ? { ...from, y: from.y + off } : from.y === note.y + note.h ? { ...from, y: from.y - tilt + off } : from;
+}
+
+/** From the note's edge facing the thing to just inside the thing's facing edge, along whichever axis parts them. */
 function arrowBetween(note: Box, thing: Box): { readonly from: Point; readonly to: Point } {
-  const span = (a0: number, a1: number, b0: number, b1: number) => {
-    // Overlapping spans: both ends at the middle of their overlap (inset from the note's corners).
-    const lo = Math.max(a0, b0);
-    const hi = Math.min(a1, b1);
-    return (lo + hi) / 2;
-  };
+  // Overlapping spans: both ends at the middle of their overlap (inset from the note's corners).
+  const span = (a0: number, a1: number, b0: number, b1: number) => (Math.max(a0, b0) + Math.min(a1, b1)) / 2;
+  const inX = Math.min(8, thing.w / 2);
+  const inY = Math.min(8, thing.h / 2);
+  const deep = Math.min(LINE_IN, thing.w / 2, thing.h / 2);
   if (note.y + note.h <= thing.y || note.y >= thing.y + thing.h) {
     const above = note.y + note.h <= thing.y;
-    const x = note.x + note.w <= thing.x || note.x >= thing.x + thing.w ? null : span(note.x + 16, note.x + note.w - 16, thing.x + 8, thing.x + thing.w - 8);
+    const x = note.x + note.w - 16 <= thing.x + inX || note.x + 16 >= thing.x + thing.w - inX ? null : span(note.x + 16, note.x + note.w - 16, thing.x + inX, thing.x + thing.w - inX);
     const fx = x ?? clamp(thing.x + thing.w / 2, note.x + 16, note.x + note.w - 16);
-    const tx = x ?? clamp(fx, thing.x + 8, thing.x + thing.w - 8);
-    return { from: { x: fx, y: above ? note.y + note.h : note.y }, to: { x: tx, y: above ? thing.y - 4 : thing.y + thing.h + 4 } };
+    const tx = x ?? clamp(fx, thing.x + inX, thing.x + thing.w - inX);
+    return { from: { x: fx, y: above ? note.y + note.h : note.y }, to: { x: tx, y: above ? thing.y + deep : thing.y + thing.h - deep } };
   }
   const left = note.x + note.w <= thing.x;
-  const y = span(note.y + 4, note.y + note.h - 4, thing.y + 8, thing.y + thing.h - 8);
-  return { from: { x: left ? note.x + note.w : note.x, y }, to: { x: left ? thing.x - 4 : thing.x + thing.w + 4, y } };
+  const y = span(note.y + 4, note.y + note.h - 4, thing.y + inY, thing.y + thing.h - inY);
+  return { from: { x: left ? note.x + note.w : note.x, y }, to: { x: left ? thing.x + deep : thing.x + thing.w - deep, y: clamp(y, thing.y + deep, thing.y + thing.h - deep) } };
 }

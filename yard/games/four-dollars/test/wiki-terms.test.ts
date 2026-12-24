@@ -86,7 +86,9 @@ describe("Harrow's terms", () => {
       expect(page.get("t:drunk")!.makes).not.toContain(id);
       expect(page.get("t:drunk")!.reads).toContain(id);
     }
-    for (const [id, qs] of Object.entries(terms.questions ?? {})) for (const x of qs) expect(page.get(id)!.text, id).toContain(questionLine(x));
+    // A later act's foe has its page among those held back until then.
+    const all = new Map([...f.pages, ...(f.later ?? [])].map((p) => [p.id, p]));
+    for (const [id, qs] of Object.entries(terms.questions ?? {})) for (const x of qs) expect(all.get(id)!.text, id).toContain(questionLine(x));
     expect(f.pages.flatMap((p) => [...p.links, ...(p.makes ?? []), ...(p.reads ?? [])].filter((l) => !page.has(l)))).toEqual([]);
   });
 });

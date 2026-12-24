@@ -6,29 +6,21 @@
 // Codex: no intro, no row scene, no act seam's or ending's pictures).
 
 import type { CardView } from "../../../packages/core/src/index.ts";
+import { swungOf } from "./dig-times.ts";
 import { dugBy, paysAt } from "./place-times.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
-import { hintsAfter } from "./hints.tsx";
-import { lineKeyOf } from "./table.tsx";
+import { encounterOf, lineKeyOf, packOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
-import type { DelveEvent, DelveObs, Fell, Gained, GivenNow, HintId, Local, Opening, PaidNow, Raised, Shape, Spent } from "./shape.tsx";
-import { HINT_IDS, actWord } from "./shape.tsx";
+import type { DelveEvent, DelveObs, DelveView, Fell, Gained, GivenNow, Local, Opening, PaidNow, Raised, Shape, Spent } from "./shape.tsx";
+import { actWord } from "./shape.tsx";
 import { tookOff } from "./taken.tsx";
 import { walkOf } from "./walk.tsx";
 
-// G2 (the architect, 2026-12-12): a card's peek held open, the first-time hints done and the credits are local too
-// (shape.tsx `Local`). A step closes the peek and the credits; the hints done grow with each step (hints.tsx
-// `hintsAfter`) and a reload keeps them (`kept`); Escape closes the peek, then lets go of the pick.
-const NONE: Local = { aim: null, raised: null, opening: null, rested: 0, peek: null, hintsDone: [], credits: false };
-
-/** The hints done as a save keeps them: ids of the game's hints, in order, each once. */
-const hintsRead = (raw: unknown): readonly HintId[] | null => {
-  if (typeof raw !== "object" || raw === null || !Array.isArray((raw as { hintsDone?: unknown }).hintsDone)) return null;
-  const ids = (raw as { hintsDone: readonly unknown[] }).hintsDone;
-  return HINT_IDS.filter((h) => ids.includes(h));
-};
+// G2 (the architect, 2026-12-12): a card's peek held open and the credits are local too (shape.tsx `Local`). A step
+// closes both; Escape closes the peek, then lets go of the pick.
+const NONE: Local = { aim: null, raised: null, opening: null, rested: 0, peek: null, credits: false };
 
 /** What a fight's end put in the run, as a save keeps it; null for anything else. */
 function gainedRead(raw: unknown): Gained | null {
@@ -43,20 +35,26 @@ function gainedRead(raw: unknown): Gained | null {
   return g.gold === 0 && ore.length === 0 ? null : { gold: g.gold, ore };
 }
 
-/** Who lies there after a fight won: the last of those that stood as its last Work began, and where among them. */
-export function fellOf(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "fell">): Fell | null {
+/**
+ * Who lies there after a fight won: the one its last Work felled last, and where he stood in the line as that Work began, with
+ * whoever came in during it at its end. Regression (2026-12-24): it was the last in the line, whoever fell last, and he whom the
+ * last blow threw down in front of him was gone from the page after it.
+ */
+export function fellOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">, local: Pick<Local, "fell">): Fell | null {
   if (leavesReward(step)) return local.fell ?? null;
   if (step.after.inner.screen.view !== "reward") return null;
   const was = step.before.inner.screen;
   if (was.view !== "encounter") return local.fell ?? null;
-  const last = was.enemies.at(-1);
-  return last === undefined ? null : { enemy: last.enemy, i: was.enemies.length - 1, of: was.enemies.length };
+  const told = events(step.shown), line = new Map(was.enemies.map((x) => [x.uid as unknown as number, x.enemy as string]));
+  for (const e of told) if (e.e === "arrived" && !line.has(e.enemy as unknown as number)) line.set(e.enemy as unknown as number, e.def);
+  const last = told.findLast((e): e is Extract<DelveEvent, { readonly e: "defeated" }> => e.e === "defeated" && e.how !== "fled"), all = [...line], at = last === undefined ? -1 : all.findIndex(([uid]) => uid === (last.enemy as unknown as number)), i = at < 0 ? all.length - 1 : at;
+  return all[i] === undefined ? null : { enemy: all[i][1], i, of: all.length, pack: packOf(step.before, was) };
 }
 /** The same as a save keeps it. */
 function fellRead(raw: unknown): Fell | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { enemy, i, of } = raw as { readonly enemy?: unknown; readonly i?: unknown; readonly of?: unknown };
-  return typeof enemy === "string" && Object.hasOwn(game.content.enemies, enemy) && Number.isInteger(i) && Number.isInteger(of) && (i as number) >= 0 && (of as number) > (i as number) && (of as number) < 9 ? { enemy, i: i as number, of: of as number } : null;
+  const { enemy, i, of, pack } = raw as { readonly enemy?: unknown; readonly i?: unknown; readonly of?: unknown; readonly pack?: unknown };
+  return typeof enemy === "string" && Object.hasOwn(game.content.enemies, enemy) && Number.isInteger(i) && Number.isInteger(of) && (i as number) >= 0 && (of as number) > (i as number) && (of as number) < 9 ? { enemy, i: i as number, of: of as number, ...(Number.isInteger(pack) && (pack as number) > 0 && (pack as number) < 20 ? { pack: pack as number } : {}) } : null;
 }
 
 /** What the forge raised on the kind of page that stands there; null on any other. */
@@ -200,14 +198,24 @@ export const cancel = (l: Local): Local | null => {
   return l.aim === null ? null : { ...l, aim: null };
 };
 /** What only a page's films are told by. A page gone back to has none of it, as after a reload, and stands finished (as asked, 2026-12-24). */
-const TOLD = { walk: null, passes: null, given: null, paid: null, dug: null, took: null } as const;
+const TOLD = { walk: null, passes: null, given: null, paid: null, dug: null, swung: null, took: null } as const;
+
+/**
+ * The view on the page it is seen on. A Work's replay is over once whoever walks stands in his place, and its last event,
+ * the row cleared, comes before that: till the page turns to the next turn, the Work on it stays done. Regression
+ * (2026-12-24): for that while the walls it had built were gone from their blocks, and its old forecast stood there again.
+ */
+function viewOn(page: DelveObs | null, v: DelveView | null): DelveView | null {
+  const was = encounterOf(page?.inner ?? null)?.turn, now = v?.inner.encounter?.turn;
+  return v === null || v.fired > 0 || page?.turn == null || was === undefined || now === undefined || was === now ? v : { ...v, fired: page.turn.fires.length };
+}
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i) => ({
     obs: i.obs,
     shown: i.shown,
-    view: i.view,
+    view: viewOn(i.shown ?? i.obs, i.view),
     legal: i.legal,
     aim: i.local.aim,
     raised: raisedOn(i.local.raised, i.shown ?? i.obs),
@@ -222,7 +230,6 @@ export const slice: Slice<Shape> = {
     night: i.local.night ?? null,
     nightPick: i.local.nightPick ?? null,
     peek: i.local.peek ?? null,
-    hintsDone: i.local.hintsDone ?? [],
     credits: i.local.credits ?? false,
     removed: i.local.removed ?? null,
     removing: i.local.removing ?? false,
@@ -231,6 +238,7 @@ export const slice: Slice<Shape> = {
     given: i.local.given ?? null,
     paid: i.local.paid ?? null,
     dug: i.local.dug ?? null,
+    swung: i.local.swung ?? null,
     picked: i.local.picked ?? null,
     refused: i.local.refused ?? null,
     walk: i.local.walk ?? null,
@@ -264,24 +272,13 @@ export const slice: Slice<Shape> = {
   // put in the run is kept, while its reward stands, so a reload there still says it
   // (G2 r2, looker-first-timer F10: after a reload on the reward page, "+15 gold +4 ore" was gone from beside "You won
   // the fight.").
-  // A save from before the hints were the device's keeps its hints done too, read beside the device's.
   kept: {
     write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null, fell: local.fell ?? null, hand: local.hand ?? null }),
     read: (raw) => {
       if (typeof raw !== "object" || raw === null) return null;
       const r = raw as { readonly healed?: unknown; readonly gained?: unknown; readonly fell?: unknown; readonly hand?: unknown };
       const count = (n: unknown): number => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
-      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained), fell: fellRead(r.fell), hand: count(r.hand) || null };
-    },
-  },
-  // The hints done are the device's, across runs (`Slice.device`; ask G2-device-flags, answered by harness HV-c,
-  // dfadb46ca). Regression (the join of block world's two lines, 2026-12-13): they rode the save, which a new run
-  // replaces, so every new run showed every first-fight hint again.
-  device: {
-    write: (local) => ({ hintsDone: local.hintsDone ?? [] }),
-    read: (raw, local) => {
-      const kept = hintsRead(raw) ?? [];
-      return { ...local, hintsDone: HINT_IDS.filter((h) => kept.includes(h) || (local.hintsDone ?? []).includes(h)) };
+      return { ...NONE, healed: count(r.healed), gained: gainedRead(r.gained), fell: fellRead(r.fell), hand: count(r.hand) || null };
     },
   },
   // A forge's raise is kept for its page, so the page shows the card raised and keeps the forge's place (T7 r1 p1 fixer,
@@ -317,7 +314,6 @@ export const slice: Slice<Shape> = {
       night: null,
       nightPick: null,
       peek: null,
-      hintsDone: hintsAfter(step, local.hintsDone ?? []),
       credits: false,
       removed: removedBy(step),
       removing: false,
@@ -326,6 +322,7 @@ export const slice: Slice<Shape> = {
       given: givenBy(step, night),
       paid: paidBy(step),
       dug: dugBy(step.before.event, step.after.event),
+      swung: swungOf(step.before.event?.dig, step.after.event?.dig),
       picked: null,
       refused: null,
       walk: walkOf(step.before, step.after),

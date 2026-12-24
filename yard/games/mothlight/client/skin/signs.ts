@@ -18,7 +18,7 @@ const ORDER = ["grit", "exposed", "shaken", "bleeding"];
 const chipsOf = (who: FigureId): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(`[data-status-of="${who}"]`)];
 const chipOf = (who: FigureId, glyph: string): HTMLElement | null => document.querySelector<HTMLElement>(`[data-status-of="${who}"][data-status="${glyph}"]`);
 
-/** Where the middle of a mark's glyph stands on its plate, or will once it is there: `late` others come before it. */
+/** Where the middle of a mark's glyph stands on its plate, or will once it is there: `late` others come before it. Under a plate with none, which opens for the first. */
 function placeOf(who: FigureId, glyph: string, late: number): { readonly x: number; readonly y: number } | null {
   const inside = (r: Box, across = 0) => ({ x: r.x + across + Math.min(16, r.w / 2), y: r.y + r.h / 2 }), own = chipOf(who, glyph);
   if (own !== null) return inside(designRect(own));
@@ -28,7 +28,7 @@ function placeOf(who: FigureId, glyph: string, late: number): { readonly x: numb
   const row = document.querySelector(`[data-status-row="${who}"]`), plate = document.querySelector(`[data-plate-of="${who}"]`);
   if (row === null && plate === null) return null;
   const r = designRect(row ?? plate);
-  return row !== null ? inside(r, 44 * late) : { x: r.x + 24 + 44 * late, y: r.y + r.h - 14 };
+  return row !== null ? inside(r, 44 * late) : { x: r.x + 24 + 44 * late, y: r.y + r.h + 13 };
 }
 
 /** Where what is no mark on a plate stands. */

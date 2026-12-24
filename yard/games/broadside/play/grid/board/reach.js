@@ -25,6 +25,8 @@ export function reach(t) {
   function board(key) {
     const [what, id] = key.split(':'), given = button(key === 'end' ? '.tb-end' : `[data-key="${key}"]`); if (given || !['card', 'send'].includes(what)) return press(given)
     const way = t.ways(id).find((q) => q.key === key), to = way && middles(way)[0], over = to && document.elementFromPoint(...to), up = (p) => (p && over && over !== canvas && !t.held ? { drag: [p, to] } : press(p))
+    // a space that no point of the glass shows is in nobody's reach, and nothing is taken up for it
+    if (way?.cells && !over && !point(middles(way), (x, y) => { const at = sc.cellUnder(x, y, way.own || way.him != null ? sc.UP : 0); return way.cells.some((c) => [0, 1].every((i) => Math.abs(c[i] - at[i]) <= 0.5)) })) return null
     if (t.held === id) return way ? press(point(middles(way), (x, y) => { const q = t.under(x, y); return q?.key === key || (!!q?.pick && q.pick === way.of) })) : null
     if (what === 'card') { const e = root.querySelector(`.tb-hand .card[data-uid="${id}"]`); return e && up(met(e)) }
     // while something else is in the hand, a press on her ship may send that there: then it is put down first

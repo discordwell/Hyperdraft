@@ -32,7 +32,7 @@
 // rule too.
 
 import type { CardUid, EnemyUid } from "../ids.ts";
-import type { Op } from "../ops.ts";
+import type { Effect, Op } from "../ops.ts";
 import type { EffectCtx } from "../state.ts";
 import type { EncSim, EventLog, LandedHit, TextCtx } from "../rules.ts";
 import { cloneState } from "../engine/clone.ts";
@@ -83,12 +83,13 @@ export function partsNow(es: EncSim, uid: CardUid): (part: number) => EncSim {
 
 /**
  * The same as text contexts, for a module that words its cards itself: who plays, whether a number can still be told
- * (`countsUnknown`), and the only enemy there is as the target, where there is one alone.
+ * (`countsUnknown`), and the only enemy there is as the target, where there is one alone. `effect`: what the module would
+ * make of the card's own as it is played (mechanic.ts `playing`), where that is another.
  */
-export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
+export function partsInHand(es: EncSim, uid: CardUid, effect?: Effect): PartCtx {
   const face = faceNow(es, uid);
   const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
-  return playParts(es, uid, only !== undefined && others.length === 0 ? only : null);
+  return playParts(es, uid, only !== undefined && others.length === 0 ? only : null, effect);
 }
 
 /**
@@ -97,7 +98,7 @@ export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
  * part the attacks it landed. The copy's hidden parts are drawn again from
  * public information, so nothing it reads is hidden.
  */
-function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
+function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null, made?: Effect): PartCtx {
   const state = cloneState(es.state, es.game);
   redrawPiles(state, SCREEN_SEED);
   // During the play only the card's own hits are attacks (rule 64): a relic's or a Habit's damage is not.
@@ -125,7 +126,7 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
   const { face, ctx } = startCardPlay(sim, uid, target);
   // The effect the play runs (a relic's scry after a Drink card's, form F6): its printed parts come first, so each is read
   // as the play reads it.
-  const effect = playedEffect(sim, face);
+  const effect = made ?? playedEffect(sim, face);
   const at: TextCtx[] = [];
   // A module's step of the play may have ended the fight before the card's own words.
   let unknown = sim.enc.outcome !== null;
@@ -136,7 +137,8 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
       return;
     }
     // The last part runs only for the hits a damage part lands: nothing after it reads it.
-    if (i === effect.length - 1 && op.op !== "damage" && op.op !== "if") {
+    const hitsIn = op.op === "damage" || op.op === "if" || op.op === "repeat";
+    if (i === effect.length - 1 && !hitsIn) {
       at.push({ game: es.game, combat: { es: sim, ctx } });
       return;
     }
@@ -145,7 +147,7 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
     hitUnseen = false;
     // The damage operation whose hits this part lands, read before it runs as the `if` reads its condition.
     const by = landedBy(sim, op, ctx);
-    landed = op.op === "damage" || op.op === "if" ? [] : null;
+    landed = hitsIn ? [] : null;
     runEffect(sim, [op], ctx, null);
     const hits: readonly LandedHit[] = landed ?? [];
     landed = null;
@@ -165,13 +167,14 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
 
 /**
  * The damage operation a part's hits come from: the part, or the one damage operation of the branch an `if` part runs
- * now (By the Book's second 8, Blackjack's Paired three). Null for any other part, and for a branch with more than one
- * damage operation, or an `if` of its own, whose hits the list could not tell apart.
+ * now (By the Book's second 8, Blackjack's Paired three) or of what a `repeat` part does again and again (Sucker Punch,
+ * upgraded). Null for any other part, and for a branch with more than one damage operation, or an `if` of its own, whose
+ * hits the list could not tell apart.
  */
 function landedBy(es: EncSim, op: Op, ctx: EffectCtx): Op | null {
   if (op.op === "damage") return op;
-  if (op.op !== "if") return null;
-  const branch = evalCondition(es, op.cond, ctx) ? op.then : op.else;
+  if (op.op !== "if" && op.op !== "repeat") return null;
+  const branch = op.op === "repeat" ? op.effect : evalCondition(es, op.cond, ctx) ? op.then : op.else;
   const damage = branch.filter((o) => o.op === "damage");
   return damage.length === 1 && !branch.some((o) => o.op === "if") ? damage[0]! : null;
 }

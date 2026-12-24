@@ -12,6 +12,7 @@ import { expect, test } from "@playwright/test";
 import type { Finger, Point } from "./finger.ts";
 import { ACT_MS, AIMED, fightWhere, finger, handOfPresses, opened, revision } from "./finger.ts";
 import type { Gesture, ShellHooks } from "../../src/page.ts";
+import { holding } from "../holding.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -117,10 +118,13 @@ async function dragged(page: Page, way: Way): Promise<void> {
   if (way.kind === "finger") {
     await way.f.down(card.at);
     for (let i = 1; i <= 12; i++) await way.f.move(at(i));
+    await way.f.move(await holding(page, to));
   } else {
     await page.mouse.move(card.at.x, card.at.y);
     await page.mouse.down();
     for (let i = 1; i <= 12; i++) await page.mouse.move(at(i).x, at(i).y);
+    const over = await holding(page, to);
+    await page.mouse.move(over.x, over.y);
   }
   await expect.poll(() => lit(page, card, rest).then((r) => r.length), "a target ringed mid-drag").toBeGreaterThan(0);
   if (way.kind === "finger") await way.f.up();

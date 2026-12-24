@@ -34,7 +34,7 @@ export const victor: Fight = {
     beats: [
       together(
         step("beat_victor", "Beat Victor", [defeat(VICTOR)], { at: 0.34 }),
-        step("under_his_straw", "What's under his straw", [symbols(4, "lens", "key")], { at: 0.28, pose: "lens" }),
+        step("under_his_straw", "What's under his straw", [symbols(4, "lens", "key")], { at: 0.28, pose: "lens", subject: { thing: "the straw", at: 0.34 } }),
       ),
     ],
     optional: { key: stepKey("the_honey_cake"), name: "The honey cake", goal: symbols(3, "lips", "key"), reward: [{ op: "changeIntent", target: allEnemies, to: "hesitate" }, { op: "reward", grant: { grant: "more", of: "relics", n: 1 } }] },

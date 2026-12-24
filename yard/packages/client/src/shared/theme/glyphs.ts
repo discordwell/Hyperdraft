@@ -35,8 +35,12 @@ export const symbolGlyphs: { readonly [S in CardSymbol]: GlyphPath } = {
   key: { d: "M7 8a4 4 0 1 0 0.01 0z M11 12h10 M17 12v4 M20 12v3", solid: "M6 7.2a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6z M6 9.9a2.1 2.1 0 1 1 0 4.2a2.1 2.1 0 1 1 0-4.2z M11.1 10.6H23v2.8H11.1z M16.4 13.4h2.3v4.4h-2.3z M20.4 13.4H23v3.1h-2.6z" },
   // An open book: two pages fanned from a split spine.
   book: { d: "M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1z M12 6v14", solid: "M11.1 6.4C8.9 4.8 5.6 4.2 1.5 4.9v14.4c4.1-.6 7.4 0 9.6 1.5z M12.9 6.4c2.2-1.6 5.5-2.2 9.6-1.5v14.4c-4.1-.6-7.4 0-9.6 1.5z" },
-  // An open diamond with four ticks: a wild.
-  wild: { d: "M12 5l7 7l-7 7l-7-7z M12 1v2 M12 21v2 M1 12h2 M21 12h2", solid: "M12 3.2L20.8 12L12 20.8L3.2 12z M12 7.6L7.6 12L12 16.4L16.4 12z M10.9 0h2.2v2.4h-2.2z M10.9 21.6h2.2V24h-2.2z M0 10.9h2.4v2.2H0z M21.6 10.9H24v2.2h-2.4z" },
+  // The joker, the card that stands for any other: his cap, a bell on each point, and his face under it.
+  wild: {
+    d: "M5.6 14.6C5.6 10.2 5 7.6 3 7.8C3.8 3.2 9 2.2 12 7.2C15 2.2 20.2 3.2 21 7.8C19 7.6 18.4 10.2 18.4 14.6z M6 17h12c0 3.6-2.4 5.8-6 5.8S6 20.6 6 17z",
+    solid:
+      "M5.6 14.6C5.6 10.2 5 7.6 3 7.8C3.8 3.2 9 2.2 12 7.2C15 2.2 20.2 3.2 21 7.8C19 7.6 18.4 10.2 18.4 14.6z M2.7 8.4a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 1 0 0-3.8z M21.3 8.4a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 1 0 0-3.8z M6 16h12c0 4.4-2.4 6.8-6 6.8S6 20.4 6 16z M9.2 16.7a.9.9 0 1 0 0 1.8a.9.9 0 1 0 0-1.8z M14.8 16.7a.9.9 0 1 0 0 1.8a.9.9 0 1 0 0-1.8z M8.8 19.2c1.8 1 4.6 1 6.4 0c-.4 1.7-1.6 2.5-3.2 2.5s-2.8-.8-3.2-2.5z",
+  },
 };
 
 export type UiGlyph = "energy" | "drunk" | "gold" | "hp" | "clip" | "lamp";

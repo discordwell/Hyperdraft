@@ -52,6 +52,36 @@ describe("a line of speech, the case band and the odd rule's line", () => {
   });
 });
 
+// Regression (2026-12-24, looked for on a phone): Captain Royce's line lay on his own health and on his man's, pushed down
+// there by the slip of his odd rule under the band.
+describe("a line of speech and everybody's health", () => {
+  it.each([
+    [1728, 934],
+    [844, 390],
+  ] as const)("never meet at %i by %i, whoever says it, with the odd rule out", async (fw, fh) => {
+    await assets();
+    const met: string[] = [];
+    for (const id of Object.keys(noir.content.cases)) {
+      const t = testStore();
+      t.store.load(firstTurnSession(noir, id));
+      t.clock.advance(400);
+      const f = frameOf({ w: fw, h: fh });
+      if (!f.ok) throw new Error("no frame");
+      const m = encounterModel(t.store.getSnapshot(), f.frame, noir.content);
+      const line = m?.enc.stage.line;
+      if (m == null || line == null) continue;
+      const l = m.layout, u = l.u;
+      // Three lines of speech at their widest, and an odd rule of five beside his health.
+      const [w, h] = [330 * u, 84 * u];
+      const band: Rect = { x: l.band.x, y: l.band.y, w: l.band.w, h: l.band.h };
+      const says: Rect = { x: l.band.x + 110 * u, y: band.y + band.h, w: 240 * u, h: 182 * u };
+      const p = bubblePlace(m, line, w, h, m.enc.scene.intent !== null, [], [band, says]);
+      for (const r of [...l.enemyPlates, l.playerPlate, ...(l.health === undefined ? [] : [l.health])]) if (overlaps({ x: p.x, y: p.y, w, h }, r)) met.push(`${id} ${JSON.stringify(p)} on ${JSON.stringify(r)}`);
+    }
+    expect(met).toEqual([]);
+  });
+});
+
 describe("a line's tail", () => {
   it("runs through no chip row standing between the bubble and the speaker's face", async () => {
     await assets();

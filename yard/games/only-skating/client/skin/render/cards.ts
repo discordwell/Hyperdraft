@@ -7,14 +7,15 @@
 // art-runs/yard-only-skating/final/vigil/card.<key>.webp, which the client's build picks up by itself, and two sheets to
 // look at in /tmp/cards/: hand.png (each picture at the size a hand draws it, twice over for a sharp screen) and
 // held.png (as it is drawn large). Add --draft to write nothing but the sheets. SHEETS=<folder> puts them elsewhere: two who
-// draw on one machine at the same time would write over each other's.
+// draw on one machine at the same time would write over each other's. A card whose picture is a painting is drawn on the
+// sheets alone (studio.ts PAINTED).
 //
 // To find a framing: `cards.ts <key> --try '[{"from":[35,-28,0.95]},{"from":[70,-20,0.9],"at":0.4}]'` draws the card once
 // for each change to its line, into the sheets alone.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT, openStudio } from "./studio.ts";
+import { PAINTED, ROOT, openStudio } from "./studio.ts";
 
 /** Twice the largest a card's picture is drawn (a card held or offered), and as heavy as one may be on the owner's line. */
 const W = 640, H = 320, MOST = 22_000;
@@ -47,7 +48,8 @@ try {
       const { url, quality } = (await page.evaluate(`window.__cards.draw(${JSON.stringify(id)}, ${W}, ${H}, ${MOST}, ${JSON.stringify(job.change)})`)) as { url: string; quality: number };
       const file = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
       urls.set(job, url);
-      if (!draft) { mkdirSync(FINAL, { recursive: true }); writeFileSync(join(FINAL, `card.${id}.webp`), file); }
+      if (PAINTED.has(`card.${id}`)) console.log(`${id}: a painting, left alone`);
+      else if (!draft) { mkdirSync(FINAL, { recursive: true }); writeFileSync(join(FINAL, `card.${id}.webp`), file); }
       console.log(`${job.name}: ${(file.length / 1000).toFixed(1)} KB at ${quality.toFixed(2)}, ${Date.now() - t} ms`);
     }
   }));

@@ -150,6 +150,7 @@ function piecesIn(el: HTMLElement, pieces: string, ax: Axis): readonly (Lies & {
     const r = e.getBoundingClientRect(), last = rows.at(-1), top = place(r[ax.from]), foot = place(r[ax.to]);
     if (r[ax.long] < 1) return rows;
     if (last === undefined || top > last.foot - 1) return [...rows, { top, foot, of: [e] }];
+    last.top = Math.min(last.top, top);
     last.foot = Math.max(last.foot, foot);
     last.of.push(e);
     return rows;
@@ -173,13 +174,15 @@ function standWhole(el: HTMLElement, pieces: string, ax: Axis): void {
 const OVER_ROW = 10;
 /**
  * How far a press on the cue takes the list on, in its own px: cards by whole rows, the first that is cut at the foot, or
- * stands under it, up to the top; anything else, and a row higher than the list, by most of a screen. Regression (played by
- * a machine at 1440 by 900, 2026-12-24): six rows of three to a screen took three screens, the last row of each shown twice.
+ * stands under it, up to the top; anything else, and a row higher than the list, by most of a screen. `pieces`: the pieces
+ * of a list that rests at whole ones, in place of the cards. Regression (played by a machine at 1440 by 900, 2026-12-24):
+ * six rows of three to a screen took three screens, the last row of each shown twice.
  */
-export function onwards(el: HTMLElement): number {
-  const box = el.getBoundingClientRect(), most = el.clientHeight * 0.8, k = el.offsetHeight > 0 && box.height > 0 ? box.height / el.offsetHeight : 1;
-  const next = Math.min(...[...el.querySelectorAll(".card")].map((c) => c.getBoundingClientRect()).filter((r) => r.height > 0 && r.bottom > box.top + el.clientHeight * k + 1).map((r) => (r.top - box.top) / k - OVER_ROW));
-  return Number.isFinite(next) && next > el.clientHeight * 0.1 ? Math.min(next, el.clientHeight) : most;
+export function onwards(el: HTMLElement, pieces?: string, ax: Axis = AXES.down): number {
+  const at = el[ax.at], room = el[ax.room], { next } = seenWhole(piecesIn(el, pieces ?? ".card", ax), at, room);
+  const by = next === null ? 0 : next - at - (pieces === undefined ? OVER_ROW : 0);
+  // No further than what is in sight: words may stand between two rows.
+  return by > room * 0.1 ? Math.min(by, room) : room * 0.8;
 }
 
 /**
@@ -191,7 +194,8 @@ export function onwards(el: HTMLElement): number {
  * was a dark box round the button (the deck a card is taken out of, on a phone). `whole`: what of the list is never cut at
  * its foot, by its selector (a row of a list of words), at its top and where a press leads; while it is scrolled by hand its
  * rows go under the strip's edge as they come. `pieces`: what finds the list's pieces (its cards), each of which is seen
- * whole or not at all wherever the list rests, by hand too, and a press goes to the next; a list has one of the two.
+ * whole or not at all wherever the list rests, by hand too; a list has one of the two. A press goes on to the next of them, as it
+ * does by rows of cards in a list that names neither (`onwards`).
  * Regression (a stall by finger, 2026-12-24, at 667 by 331): the list of her cards ended in the middle of a card's sentence.
  * `across`: the list is a row that scrolls to its right, and the cue stands at its right end; `whole` and `foot` are for one
  * that scrolls down.
@@ -303,11 +307,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
         onClick={() => {
           const el = props.list.current;
           if (el === null) return;
-          if (whole === undefined) {
-            if (pieces === undefined && !across) return el.scrollBy({ top: onwards(el), behavior: "smooth" });
-            const next = pieces === undefined ? null : seenWhole(piecesIn(el, pieces, ax), el[ax.at], el[ax.room]).next;
-            return el.scrollBy({ [ax.from]: next === null ? el[ax.room] * 0.8 : next - el[ax.at], behavior: "smooth" });
-          }
+          if (whole === undefined) return el.scrollBy({ [ax.from]: onwards(el, pieces, ax), behavior: "smooth" });
           const { to, room } = onToWhole(el, given, whole);
           led.current = { to, goes: true };
           setGiven(room);

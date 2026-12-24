@@ -200,7 +200,7 @@ describe("the parts at work", () => {
         lost.push(on.run.hp - r.state.run.hp);
         // The button says what the ride does, and why.
         expect(price.takes).toBe(lost[i]);
-        expect(price.words.includes("Every foe loses its turn.")).toBe(heard[i] === 1);
+        expect(price.words.includes("Every foe loses its turn, and nobody closes in.")).toBe(heard[i] === 1);
         on = r.state;
       }
       expect(heard).toEqual([0, 1, 0]);
@@ -464,6 +464,36 @@ describe("the parts at work", () => {
     expect(landing(ready([])).seven20).toBe(false);
     expect(lineIn(game, s).bar.spin).toBe(3);
     expect(seen(endTurn(game, s, `land:${firstFoe(s)}`).events)).toContainEqual(["grip_tape_halo", 1]);
+  });
+
+  // Regression (2026-12-24): its words are for the bar wherever it is counted, and only a landing counted the one more:
+  // three grinds rode as three, and a Carve on two spins had the points of two.
+  it("Grip Tape Halo: a ride and a card count each kind as one more too; decay, Grip and what a card spends go by the bar itself", () => {
+    const barred = (parts: readonly PartKey[], hand: readonly CardKey[], bar: Partial<Bar>): GameState =>
+      edit(game, at(parts, hand, {}, RAIL, [...DECK, ...hand]), (es) => {
+        const l = es.enc.mech!["line"] as unknown as LineState;
+        es.enc.player.block = 900;
+        Object.assign(l.bar, bar);
+        l.grip = 1;
+      });
+    const HALO = ["grip_tape_halo"] as const;
+    const rode = (parts: readonly PartKey[], bar: Partial<Bar>) => {
+      const s = play(game, barred(parts, ["ollie"], bar), one(barred(parts, ["ollie"], bar), "ollie")).state;
+      const r = endTurn(game, s, "ride");
+      const view = lineView(s);
+      return { lead: view.lead, says: view.ride.godTrick, block: read(game, r.state).enc.player.block > 0, grinds: lineIn(game, r.state).bar.grind, seen: seen(r.events).some(([k]) => k === "grip_tape_halo") };
+    };
+    expect(rode(HALO, { grind: 3 })).toEqual({ lead: "grind", says: "lastRail", block: true, grinds: 2, seen: true });
+    expect(rode([], { grind: 3 })).toEqual({ lead: null, says: null, block: false, grinds: 2, seen: false });
+    expect(rode(HALO, { grind: 2 }).says).toBeNull();
+    // A card that counts the bar: points, Block and all; the one that spends the bar gets no more off it than is there.
+    const points = (parts: readonly PartKey[], k: CardKey, bar: Partial<Bar>): number => { const s = barred(parts, [k], bar); return lineIn(game, play(game, s, one(s, k)).state).trickPoints; };
+    expect([points([], "carve", { spin: 2 }), points(HALO, "carve", { spin: 2 }), points(HALO, "carve", { grind: 2 })]).toEqual([9, 12, 3]);
+    expect([points([], "bank_it", { spin: 2, grind: 1 }), points(HALO, "bank_it", { spin: 2, grind: 1 })]).toEqual([15, 25]);
+    // A hand trick with a Grip for it: the one more has none.
+    expect([points([], "hold_tight", { hands: 1 }), points(HALO, "hold_tight", { hands: 1 })]).toEqual([12, 12]);
+    const grips = (parts: readonly PartKey[]): number => { const s = barred(parts, ["nose_grab"], {}); return lineIn(game, play(game, s, one(s, "nose_grab")).state).grip; };
+    expect([grips([]), grips(HALO)]).toEqual([2, 2]);
   });
 
   it("Bald Grip Tape: a ride nobody hurt her on takes a Grip and draws two cards, and with no Grip health in its place, never her last", () => {

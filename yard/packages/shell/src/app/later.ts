@@ -6,6 +6,7 @@
 // stage's own drawing in the page) until it is asked for again.
 
 import { useSyncExternalStore } from "react";
+import { ahead } from "../art/ahead.ts";
 import { askFor, quiet } from "../art/coming.ts";
 
 /** The part once it is here (null until then), and whether the last asking gave up on it. */
@@ -97,6 +98,6 @@ export async function behind(parts: readonly Later<unknown>[], still: () => Prom
  */
 export async function behindTitle(stage: Later<unknown> | null, others: readonly Later<unknown>[], goneOn: Promise<void>, still: () => Promise<void> = quiet): Promise<void> {
   if (stage !== null) await behind([stage], () => Promise.race([still(), goneOn]));
-  await behind(others, still);
+  await behind(others, () => still().then(() => ahead.between()));
   await still();
 }

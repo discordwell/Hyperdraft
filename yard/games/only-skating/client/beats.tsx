@@ -36,7 +36,7 @@ import type { Game, GameEvent, HowDone, Observation, UnitRef, Zone } from "../..
 import { cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, MotionLevel, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
-import { GOES_DOWN, READ_MS } from "../../../packages/shell/src/stage/timing.ts";
+import { GOES_DOWN, READ_MS, RETURN_MS } from "../../../packages/shell/src/stage/timing.ts";
 import { melee } from "../../../packages/shell/src/stage/beats.ts";
 import { blowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { game } from "../content/index.ts";
@@ -51,8 +51,9 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf } from "./playback.ts";
-import { FALL, HAULS_MS } from "./hung-at.ts";
-import { flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, volley, withOf } from "./blows.ts";
+import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
+import { TIPS } from "./tips.ts";
+import { HELD, JUMPS_OUT, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
@@ -154,9 +155,10 @@ const ENDS_HER = { force: 0.8, jolt: 14, after: 214, lies: 330, ms: 1250 } as co
  * then, or she comes off her board. As she rides on her push is alone for `push`; the front one puts his boot in (`boot`,
  * what he draws back for that), stands beside her at the most for `stands`, and has only to raise his weapon for his own
  * blow (`again`). Where he has no more for her, what follows starts so soon after his boot (`goesOn`), and he goes home under it.
- * One who swings as he steps in lands it so long after he came into the picture (`stepsIn`), and what follows starts `after` it.
+ * One who swings as he steps in lands it so long after he came into the picture (`stepsIn`), as she is home on her place and not still
+ * on her way there under his arm, and what follows starts `after` it.
  */
-export const COMES = { raises: 150, push: 200, boot: 90, again: 90, goesOn: 60, stands: 1600, home: 350, stepsIn: 480, after: 80 } as const;
+export const COMES = { raises: 150, push: 200, boot: 90, again: 90, goesOn: 60, stands: 1600, home: 350, stepsIn: 560, after: 80 } as const;
 /** Her board up between her and a blow her Block is there for: it is up when he comes, and down again after his last. */
 const GUARDS = { ms: 1050, more: 290, both: 750 } as const;
 
@@ -219,6 +221,15 @@ function velvetIn(at: At): number | null {
   return v === undefined ? null : (v.uid as number);
 }
 
+type Stands = { readonly uid: number; readonly hp: number };
+/** Velvet stopped at 1: held up by her collar, she goes over to nobody. */
+const heldUp = (x: Stands, at: At): boolean => x.uid === velvetIn(at) && x.hp <= lineTuning(playedBy(at.before ?? at.obs)).velvetFloor;
+/** Who puts his boot in as she comes by: whoever stands in front, and the next one after him for one who is held up where she is. */
+function bootOf(foes: readonly Stands[], at: At): Stands | undefined {
+  const up = foes.filter((x) => x.hp > 0);
+  return up.find((x) => !heldUp(x, at)) ?? up[0];
+}
+
 /** Whether foe `uid` is the last boss, before the step or after it. */
 const isReceiver = (uid: number, at: At): boolean => [at.before, at.obs].some((o) => foesIn(o).some((x) => x.uid === uid && foeLineOf(playedBy(o), x.enemy)?.role === "receiver"));
 
@@ -264,11 +275,13 @@ function felled(uid: number, cue: EventCue, at: At, held: number): readonly Beat
   if (own.length > 0) return last ? [...own, over(held)] : own;
   if (!fells(uid, cue) || goesOver(uid, cue)) return [];
   const weight = weightOf(FIG.foe(uid as never), at);
-  if (weight === "boss" && at.level !== "off") return [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight, own: { ms: BOSS_GOES.ms, knocks: BOSS_GOES.knocks } }, { beat: "hold", ms: BOSS_GOES.ms, press: "ends" }, ...(last ? [over(held)] : [])];
+  if (weight === "boss" && at.level !== "off") return [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight, own: { ms: BOSS_GOES.ms, knocks: BOSS_GOES.knocks } }, { beat: "hold", ms: fallsLong(uid, at) ? held + fallsIn(uid, at) : BOSS_GOES.ms, press: "ends" }, ...(last ? [over(held)] : [])];
   return [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight }, ...(last ? [over(held, slowsBy(held, fallsIn(uid, at)))] : [])];
 }
 /** How long the body of foe `uid` takes to lie from the end of the blow that fells him. */
 const fallsIn = (uid: number, at: At): number => fallsFor(foeAt(at, FIG.foe(uid as never)) ?? "");
+/** Whether a boss is still coming down when any other lies (`BOSS_GOES`): what holds the page for him goes by his own body, and he is seen lying after it. */
+const fallsLong = (uid: number, at: At): boolean => at.level !== "off" && weightOf(FIG.foe(uid as never), at) === "boss" && fallsIn(uid, at) > BOSS_GOES.knocks[1];
 
 /** Whether the blow of this event on foe `uid` is the last of the fight: he goes with it, nobody goes after him, and the step leaves no fight behind. */
 export function lastBlow(uid: number, cue: EventCue, at: At): boolean {
@@ -311,11 +324,11 @@ function thrownBefore(cue: EventCue): boolean {
  */
 const over = (held: number, rate = 1): Beat => ({ beat: "pace", rate, press: "ends", nears: Math.max(TRAVELS.after, held) });
 /**
- * From the last blow on, `held` long, everything goes slower until he lies: .6 of its pace for one who falls as most do.
+ * From the last blow on, `held` long, everything goes slower until he lies: so much of its pace for one who falls as most do.
  * Whoever takes longer to fall is slowed by less, and lies at the same hour. Regression (filmed, 2026-12-24): a Greedygut
  * goes over in 580, and the page turned as he met the floor.
  */
-const SLOWS = 0.6;
+const SLOWS = 0.68;
 const slowsBy = (held: number, falls: number): number => (SLOWS * (held + falls)) / (held + GOES_DOWN.fall);
 /** A boss's name comes over the stage as he comes to a stop, `there` after his fight's first turn is told, stands to be read and goes, ms at Normal. */
 export const BOSS_COMES = { there: 360, comes: 160, stands: 900, goes: 120 } as const;
@@ -329,8 +342,14 @@ function bossComes(at: At): boolean {
   return at.before?.screen.view !== "encounter" && now?.view === "encounter" && now.turn === 1 && now.enemies.some((e) => foeWeight(e.enemy) === "boss");
 }
 
-/** The quiet once he lies, back at the replay's own pace. */
-const LIES_THERE: readonly Beat[] = [{ beat: "pace", rate: 1 }, { beat: "hold", ms: PACE.quiet, press: "ends" }];
+/**
+ * The quiet once the last of them lies, back at the replay's own pace, ms at Normal, and no less than so much of the page's own:
+ * he has to be seen lying, and a body goes on settling for a moment after it has met the floor. Regression (filmed, 2026-12-24):
+ * the page came 160 ms after he was down, and at Fast before he was.
+ */
+const LIES = { long: 400, least: 240 } as const;
+const LIES_SO: readonly Beat[] = [{ beat: "hold", ms: LIES.least, real: true, press: "ends" }];
+const LIES_THERE: readonly Beat[] = [{ beat: "pace", rate: 1 }, { beat: "hold", ms: LIES.long, press: "ends" }, ...LIES_SO];
 
 /** How a cue ends the fight on the page, and how long after it begins what she plays with goes, or null for one that does not: the last of them goes, or she does, and who struck her. */
 export function endingIn({ beats, replay, at }: { readonly beats: readonly Beat[]; readonly replay: number; readonly at: number }): Ends | null {
@@ -390,10 +409,10 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     [HAULS]: { sounds: [{ sound: "foe.block", rate: 0.62, gain: -5, after: 250 }, { sound: "foe.breech", rate: 0.62, after: 330 }, { sound: "foe.block", rate: 0.5, gain: -7, after: HAULS_MS - 60 }], ms: HAULS_MS },
   },
   // The wall goes past her, lower with every step (the way up again is her landing's own, `landingBeats`); and his cart,
-  // whose sand is on her as his blow lands: heavier the deeper she is.
+  // whose health goes as the sand is on her, his blow after it: heavier the deeper she is.
   "a3-deep": {
     "": (n) => (n === 0 ? { sounds: [], ms: 0 } : { sounds: [{ sound: "case.floor", rate: Math.max(0.42, 0.95 - 0.13 * n), gain: Math.min(2, n - 3) }, { sound: "mark.sanded", rate: Math.max(0.45, 0.8 - 0.08 * n), gain: -6, after: 160 }], ms: 520 }),
-    cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 560 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 960 } as const] : [])], ms: 420 }),
+    cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 300 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: SAND_CART.strikes } as const] : [])], ms: SAND_CART.strikes }),
   },
 };
 /** Whether what he does comes to her as a thing of the place already: his cart, or a piece of the park he lets go over her. */
@@ -431,13 +450,17 @@ function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
 }
 /** One of Old No's signs whips down at her from where it stands: it is on a pole, and goes nowhere. What it does to her follows. */
 const whips = (sign: number, at: At): readonly Beat[] => [{ beat: "pose", who: FIG.foe(sign), pose: STRIKES, as: "attack", ms: WHIP }, { beat: "sound", sound: "foe.block", rate: 1.2, gain: -5, after: WHIP * STRIKES_AT }, hold(WHIP * STRIKES_AT, at.level)];
+/** Whether these (`felled`) are the last of the fight going by an end of his own. */
+const byHisOwn = (goes: readonly Beat[]): boolean => goes.some((b) => b.beat === "pace") && goes.some((b) => b.beat === "pose" && b.lies === true);
 /** Whether these (`felled`) are the last of the fight going over by the stage's own fall, slowed; no boss does. */
 const slowed = (goes: readonly Beat[]): boolean => goes.some((b) => b.beat === "pace") && goes.some((b) => b.beat === "defeat" && b.own === undefined);
-/** Whether foe `uid`, whose `defeated` this is, went over on the fight's last blow, slowed. */
+/** Whether foe `uid`, whose `defeated` this is, went over on the fight's last blow, slowed or by an end of his own, and nothing else holds the page. */
 function fellLast(uid: number, cue: EventCue, at: At): boolean {
   const { list, i } = placeOf(cue);
   const hit = list.slice(0, i).findLast((x) => !isBlock(x) && isFoeHit(x) && x.target.uid === uid);
-  return hit !== undefined && !isBlock(hit) && slowed(felled(uid, { ...cue, event: hit }, at, 0));
+  if (hit === undefined || isBlock(hit)) return false;
+  const goes = felled(uid, { ...cue, event: hit }, at, 0);
+  return slowed(goes) || byHisOwn(goes);
 }
 
 /** How one that flees goes, where it does not run off the edge: a paid Bailiff walks, and one that came out of the ground goes back into it (2026-12-23: a Crawler whose hole caved in ran off backwards, through the one beside it). */
@@ -497,6 +520,11 @@ function swingIn(list: readonly (GameEvent | Block<GameEvent>)[]): { readonly by
   }
   return { by: [...last.values()].slice(0, hits.length), hits };
 }
+/** Whether the next of them walk in after this blow of hers, and she strikes nobody before they do. */
+function nextWalksIn(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), rest = list.slice(i + 1).flatMap((x) => (isBlock(x) ? [] : [x])), wave = rest.findIndex((x) => x.e === "waveIn");
+  return wave >= 0 && !rest.slice(0, wave).some(isFoeHit);
+}
 /** Whether foe `uid`, one that gets back up, falls after this event: it is back on the board where it lay, or is kept down. */
 function goesOver(uid: number, cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
@@ -509,8 +537,6 @@ const THUD = { sound: "case.floor", rate: 0.72, dip: 16 } as const;
 /** The spot's trick done, as its thing gives way; and the place doing something by itself. */
 const TRICK = { sound: "case.floor", rate: 0.8, after: 60, dip: 8 } as const;
 const PLACE = { sound: "case.floor", rate: 1.1, gain: -5 } as const;
-/** A thing full of something goes over before what was in it comes down on them: how long until it is down, ms at Normal (skin/spots/camp.ts `LAND` of the trick's time). */
-const TIPS_MS = 530;
 const STAMP = { sound: "case.floor", rate: 0.86, after: 620, dip: 6 } as const;
 /** How long the turn waits for one that walks in (the shell's stage/timing.ts); and the ground broken from under it by one that comes up. */
 const WALKS_IN = 350;
@@ -532,10 +558,11 @@ function ofHerHit(cue: EventCue): boolean {
   const was = list.slice(0, i).findLast((x) => !isBlock(x) && ((x.e === "hit" && x.target.unit === "player" && x.amount > x.absorbed) || (x.e === "hp" && x.unit.unit === "player")));
   return was !== undefined && !isBlock(was) && was.e === "hit";
 }
-/** Whether what came just before this event is the bell of a clock that strikes at her. */
-function struckBefore(cue: EventCue): boolean {
+/** Whose thing came over to her just before this event, to cost her as it is there: the bell of a clock that strikes at her, or Lord Alabaster's cart of sand. */
+function struckBy(cue: EventCue): FigureId | null {
   const { list, i } = placeOf(cue), last = list[i - 1];
-  return last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.spotMoved) && (last.about?.own as SpotMoved | undefined)?.thing === "bell";
+  if (last === undefined || isBlock(last) || !isMech(last, LINE, LINE_EV.spotMoved) || last.about?.foe === undefined) return null;
+  return ["bell", "cart"].includes((last.about.own as SpotMoved | undefined)?.thing ?? "") ? FIG.foe(last.about.foe as number) : null;
 }
 /** Whether foe `uid` was defeated earlier among the events beside this one. */
 function fellBefore(uid: number, cue: EventCue): boolean {
@@ -569,7 +596,7 @@ const hold = (ms: number, level: MotionLevel | undefined): Beat => ({ beat: "hol
 const stamp = (who: FigureId, glyph: GlyphName, delta = 1, by: number | null = null): Beat => ({ beat: "status", who, glyph, delta: Math.max(1, delta), ...(by === null ? {} : { by: FIG.foe(by) }) });
 
 /** Coin of hers a foe has taken, on its way over to him: three to six pieces for how much of it there was. */
-const toHim = (foe: number, coin: number): Beat => ({ beat: "status", who: FIG.foe(foe), glyph: "gold", delta: Math.max(1, coin), by: HERO, pieces: Math.min(6, Math.max(Math.min(3, coin), Math.ceil(coin / 5))) });
+const toHim = (foe: number, coin: number, after = 0): Beat => ({ ...(after === 0 ? {} : { after }), beat: "status", who: FIG.foe(foe), glyph: "gold", delta: Math.max(1, coin), by: HERO, pieces: Math.min(6, Math.max(Math.min(3, coin), Math.ceil(coin / 5))) });
 
 // ---- a card played -----------------------------------------------------------------------------------------------
 
@@ -591,6 +618,8 @@ const goesOnLine = (block: Block<GameEvent>, card: number): boolean => joinsLine
 /** Whether a block feeds a card to the Wood Chipper: no trick of hers, but a card gone into the machine and others out of it. */
 const feeds = (block: Block<GameEvent>): boolean => flat(block).some((e) => isMech(e, LINE, LINE_EV.fed));
 
+/** The card that sends her round, and how much of its move is over when she is back before them: only then does the lap pay, and only then does anybody step up to her. */
+const LAP_CARD = "lap_of_honour", BACK_ROUND = 0.92;
 /** She does the trick of this name, for as long as that trick takes. */
 const move = (name: string, as: string): Beat => ({ beat: "pose", who: HERO, pose: name, as, ms: trickFor(name).ms });
 
@@ -605,6 +634,8 @@ function playBeats(block: Block<GameEvent>, at: At): readonly Beat[] {
   const trick = moved !== undefined && joinsLine(block, moved.card);
   // The card leaves her hand on the press itself, and the trick begins with it (`ontoLine`).
   if (moved !== undefined && goesOnLine(block, moved.card)) return [];
+  // One that sends her round goes to her first, and she is off with it (`LINE_EV.lapped`).
+  if (block.children.some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.lapped))) return [];
   const pose = card === null ? ({ beat: "pose", who: HERO, pose: AS.card } as const) : move(cardSlug(card), trick ? AS.trick : AS.card);
   if (block.children.some((x) => !isBlock(x) && cardLanding(x) !== null)) return trick ? [] : [pose, hold("ms" in pose ? pose.ms * 0.8 : HOLD.line, at.level)];
   const hits = flat(block).filter(isFoeHit).map((e) => FIG.foe(e.target.uid));
@@ -788,7 +819,7 @@ function actBeats(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at
   const turn: Beat = { beat: "turn", who };
   if (hits === 0 && !acts) return [turn];
   const swing = swingOf(uid, at), theirs = theirTurn(at), there = theirs.boots === uid && theirs.stays && act === theirs.first;
-  const guard = there && theirs.guards ? [] : guardsHer(evs, at), using = madeWith(uid, at), by = { swing, weight: weightOf(who, at), ...(using === undefined ? {} : { with: using }), ...(pullsHer(using) ? { pulls: true as const } : {}) };
+  const guard = there && theirs.guards ? [] : guardsHer(evs, at), using = madeWith(uid, at), by = { swing, weight: weightOf(who, at), ...(using === undefined ? {} : { with: using }), ...(pullsHer(using) ? { pulls: true as const } : {}), ...(shakesHer(using) ? { shakes: true as const } : {}) };
   if (hits === 0 || at.level === "off" || !(melee(swing) || swing === "sweep"))
     return [turn, ...guard, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, ...by, ...(swing === "shot" ? { flies: flightOf(foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy) } : {}) }];
   const shown = actOf(uid, at)?.shown, sends = shown === undefined || comesOver(at) ? undefined : sentBy(shown);
@@ -816,7 +847,7 @@ function theirTurn(at: At): Theirs {
   const hers = of("endTurn")?.children ?? [], i = hers.findIndex((x) => !isBlock(x) && (isMech(x, LINE, LINE_EV.rode) || isMech(x, LINE, LINE_EV.closedIn)));
   const hit = i < 0 ? undefined : hers[i + 1], gone = hers.slice(0, Math.max(0, i)).flatMap((x) => (isBlock(x) || x.e !== "defeated" ? [] : [x.enemy as number]));
   const booted = hit !== undefined && !isBlock(hit) && isHerHit(hit) ? hit : null;
-  const boots = booted === null ? null : ((foesIn(at.before).find((x) => x.hp > 0 && !gone.includes(x.uid as number))?.uid as number | undefined) ?? null);
+  const boots = booted === null ? null : (bootOf(foesIn(at.before).filter((x) => !gone.includes(x.uid)), at)?.uid ?? null);
   const stays = boots !== null && first !== null && comes(first) && actorOf(first, [turn], at) === boots, last = acts.findLast(comes) ?? null;
   return {
     boots, stays, first, last, bails: last === null && (at.log ?? []).flatMap(flat).some((e) => isMech(e, LINE, LINE_EV.wipedOut)),
@@ -861,7 +892,7 @@ function lootOf(cue: EventCue, at: At): readonly Beat[] {
   for (let j = i - 1; j >= 0; j--) {
     const x = list[j]!;
     if (isBlock(x) || x.e === "hit") break;
-    if (x.e === "gold" && x.delta < 0) out.unshift(toHim(by, -x.delta));
+    if (x.e === "gold" && x.delta < 0) out.unshift(toHim(by, -x.delta, shakesHer(madeWith(by, at)) ? JUMPS_OUT : 0));
   }
   return out;
 }
@@ -872,9 +903,37 @@ function landedForce(e: Of<"hit">, cue: EventCue, at: At): number | undefined {
   const of = landingAt(list, i);
   if (of === null || !isFoeHit(e)) return undefined;
   const own = cardLanding(of.landed);
+  const pot = pouredBy(e, of);
+  // Each pot comes down harder than the one before it, the last of them as hard as the whole landing.
+  if (pot !== null && pot.at === 0) return forceOf(own!.landing.deals) * (0.4 + (0.6 * pot.n) / pot.pots);
   if (own !== null) return forceOf(own.all ? e.amount : own.landing.deals);
   const first = of.entries.find((x) => !isBlock(x) && isFoeHit(x));
   return forceOf(first === e ? (landingOn(at.before, landedOn(of.entries))?.deals ?? e.amount) : e.amount);
+}
+
+/**
+ * Which of the pots a landing tips (`pots` of them) this hit comes out of, `n` from 1, and which it is of the hits that
+ * one makes: whoever is hit again is hit by the next. Null for a landing that tips nothing.
+ */
+function pouredBy(e: Of<"hit">, of: NonNullable<ReturnType<typeof landingAt>>): { readonly pots: number; readonly n: number; readonly at: number; readonly of: number } | null {
+  const pours = cardLanding(of.landed)?.landing.pours;
+  if (pours === undefined) return null;
+  const each: Of<"hit">[][] = [];
+  for (const x of of.entries) {
+    if (isBlock(x) || !isFoeHit(x)) continue;
+    const now = each.at(-1);
+    if (now === undefined || now.some((y) => y.target.unit === "enemy" && y.target.uid === x.target.uid)) each.push([x]);
+    else now.push(x);
+  }
+  const n = each.findIndex((xs) => xs.includes(e));
+  return { pots: each.length, n: n + 1, at: each[n]!.indexOf(e), of: each[n]!.length };
+}
+
+/** Each pot is heard to come down, deeper than the one before it, and the next to give way behind it. */
+function poursOut(e: Of<"hit">, cue: EventCue): readonly Beat[] {
+  const { list, i } = placeOf(cue), of = landingAt(list, i), pot = of === null ? null : pouredBy(e, of);
+  if (pot === null || pot.at > 0) return [];
+  return [{ beat: "sound", sound: "case.floor", rate: 0.78 - 0.09 * pot.n, gain: 1.5 * pot.n - 4 }, ...(pot.n < pot.pots ? [{ beat: "sound", sound: "foe.breech", rate: 0.66 - 0.05 * pot.n, gain: -6, after: TIPS.apart - TIPS.falls } as const] : [])];
 }
 
 /** How many times over the place counts the landing this hit is the first of; 1 for any other. */
@@ -951,6 +1010,13 @@ function goesOn(e: Of<"hit">, hit: Beat, cue: EventCue): { readonly pause?: numb
   const { list, i } = placeOf(cue);
   const of = landingAt(list, i);
   if (of === null || !isFoeHit(e) || hit.beat !== "hit") return {};
+  const pot = pouredBy(e, of);
+  if (pot !== null) {
+    // It is over all of them in one wave; the next is on its way as this one's reaches the last, and the last of all is held.
+    const along = TIPS.along / Math.max(1, pot.of - 1);
+    if (pot.at < pot.of - 1) return { pause: THROUGH.pause, next: along };
+    return pot.n < pot.pots ? { pause: THROUGH.pause, next: TIPS.apart - (pot.of > 1 ? TIPS.along : 0) } : {};
+  }
   const hits = of.entries.filter((x): x is Of<"hit"> => !isBlock(x) && isFoeHit(x));
   const n = hits.indexOf(e);
   const pause = n > 0 ? { pause: THROUGH.pause } : {};
@@ -1038,17 +1104,22 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.rode:
     case LINE_EV.closedIn: {
       // Whoever stands in front puts his boot into her as she comes by, and is back in his place for his own turn.
-      const front = closesIn(cue) ? (at.view.encounter?.enemies.find((x) => x.hp > 0)?.uid as number | undefined) : undefined;
-      if (front === undefined) return [hold(HOLD.ride, at.level)];
-      const enemy = foesIn(at.before ?? at.obs).find((x) => x.uid === front)?.enemy as string;
+      const boots = closesIn(cue) ? bootOf(at.view.encounter?.enemies ?? [], at) : undefined, front = boots?.uid;
+      if (boots === undefined || front === undefined) return [hold(HOLD.ride, at.level)];
+      const enemy = foesIn(at.before ?? at.obs).find((x) => x.uid === front)?.enemy as string, held = heldUp(boots, at);
+      // With nobody but the one who hangs there, what has hold of her reaches out for it.
+      const does = held ? ({ with: HELD, sends: "cord" } as const) : ({ with: BOOT } as const);
       // With nothing moving he stands with his boot out for as long as its number stands.
-      if (at.level === "off") return [hold(HOLD.ride, at.level), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: staysPut(enemy) ? "sweep" : "blow", weight: "small", with: BOOT }];
+      if (at.level === "off") return [hold(HOLD.ride, at.level), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: held || staysPut(enemy) ? "sweep" : "blow", weight: "small", ...does }];
       if (isSign(enemy)) return whips(front, at);
       const theirs = theirTurn(at), stays = theirs.boots === front && theirs.stays, { list, i } = placeOf(cue);
       const met = list.slice(i + 1, i + 2).filter((x): x is GameEvent => !isBlock(x));
-      const put = staysPut(enemy);
-      return [...guardsHer(met, at, theirs.guards), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: put ? "sweep" : "blow", weight: "small", with: BOOT, ...(put ? {} : { raises: COMES.boot }), ...(stays ? { holds: COMES.stands } : { home: COMES.home, ...(theirs.bails ? {} : { overlaps: true as const }) }) }];
+      const put = held || staysPut(enemy);
+      return [...guardsHer(met, at, theirs.guards), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: put ? "sweep" : "blow", weight: "small", ...does, ...(put ? {} : { raises: COMES.boot }), ...(stays ? { holds: COMES.stands } : { home: COMES.home, ...(theirs.bails ? {} : { overlaps: true as const }) }) }];
     }
+    case LINE_EV.lapped:
+      // The mark is what each time round does, and the card's own effect: it goes from her hand to her and on to its pile, and does not wait there for the hit they answer with.
+      return [stamp(HERO, "ride"), ...(at.level === "off" ? [] : [move(LAP_CARD, AS.card), hold(Math.round(trickFor(LAP_CARD).ms * BACK_ROUND), at.level)])];
     case LINE_EV.fired:
       // The Wood Chipper chews (chipper.tsx) before anything comes out of it.
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];
@@ -1167,7 +1238,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const blow = list.findIndex((x, j) => j >= of.from && !isBlock(x) && isFoeHit(x));
   // The place's trick done before the blow is what the blow comes out of: a pot that goes over has its own moment, and the rest waits.
   const tips = (x: GameEvent): boolean => isMech(x, LINE, LINE_EV.spotDone);
-  if (i < blow) return tips(cue.event) ? [{ beat: "sound", ...TRICK }, hold(TIPS_MS, at.level)] : [];
+  if (i < blow) return tips(cue.event) ? [{ beat: "sound", ...TRICK }, hold(TIPS.down, at.level)] : [];
   const before = i === blow ? list.slice(from, i).flatMap((x) => (isBlock(x) || tips(x) ? [] : ownBeats({ ...cue, event: x }, at))) : [];
   return [...ownBeats(cue, at), ...before];
 }
@@ -1194,8 +1265,13 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         const times = landedTimes(e, cue, at), hit = hitBeat(e, landedForce(e, cue, at), landingReaches(e, cue, at), times);
         const blow = { ...hit, ...goesOn(e, hit, cue) } as Extract<Beat, { readonly beat: "hit" }>;
         const held = blowPause({ ...blow, by: blow.by ?? HERO_WEIGHT }), goes = felled(e.target.uid, cue, at, held);
-        // The last of them is seen to lie: the quiet begins as he does, however long his body takes for it.
-        return [slowed(goes) ? { ...blow, next: held + fallsIn(e.target.uid as number, at) } : blow, ...again(times), ...goes];
+        // The last of them is seen to lie: the quiet begins as he does, however long his body takes for it. And the next of
+        // them, who else walks in through him, sets out as he does: a blow's own way home (`RETURN_MS`) is over by then.
+        const lies = held + fallsIn(e.target.uid as number, at), walks = goes.some((b) => b.beat === "defeat" && b.own === undefined) && nextWalksIn(cue);
+        const next = slowed(goes) ? { next: lies } : walks ? { next: Math.max(held + GOES_DOWN.fall, lies - RETURN_MS) } : {};
+        // The Two Brothers' plank creaks over as one of them is lighter for it.
+        const tips: readonly Beat[] = keyAt(at) === "a2-plank" && e.amount > e.absorbed ? [{ beat: "sound", sound: "foe.breech", rate: 0.52, gain: -5, after: held + 60 }] : [];
+        return [{ ...blow, ...next }, ...again(times), ...poursOut(e, cue), ...tips, ...goes];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
       if (e.amount > e.absorbed && endsHer(cue, at)) return [lastOfHer(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), ...goesDownForGood(at)];
@@ -1229,10 +1305,11 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       if (thrownBefore(cue)) return [{ beat: "hold", ms: 0 }];
       if (e.unit.unit === "player" && e.delta < 0) {
         const last = e.after <= 0 && at.obs?.run.hp === 0;
-        // The clock's strike is a blow to her: the number at her body and her bar on the frame it is with her, not as the hammer goes up.
-        if (struckBefore(cue)) {
-          const strikes = { ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null } as const, clock = foesIn(at.before).find((x) => x.enemy === "town_clock");
-          return last ? [lastOfHer(strikes, clock && FIG.foe(clock.uid as number)), ...goesDownForGood(at)] : [strikes];
+        // The clock's strike is a blow to her, and so is his sand: the number at her body and her bar on the frame it is with her, not as the hammer goes up.
+        const striker = struckBy(cue);
+        if (striker !== null) {
+          const strikes = { ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null } as const;
+          return last ? [lastOfHer(strikes, striker), ...goesDownForGood(at)] : [strikes];
         }
         // Her last health spent, with no blow to it.
         if (last && !ofHerHit(cue)) return goesDownForGood(at);
@@ -1247,7 +1324,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       // cue with no beat at all is placed with the one before it, and took his plate and him away as he began to fall.
       if (goesOver(e.enemy, cue)) return [{ beat: "hold", ms: 0 }];
       // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
-      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...outBy(e, cue, at) }, ...(e.how === "fled" ? [...trickStands(cue, at), ...paidIsRead(e.enemy as number, cue)] : [])];
+      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : e.how !== "fled" && fallsLong(e.enemy as number, at) ? LIES_SO : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...outBy(e, cue, at) }, ...(e.how === "fled" ? [...trickStands(cue, at), ...paidIsRead(e.enemy as number, cue)] : [])];
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":

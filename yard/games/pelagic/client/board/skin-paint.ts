@@ -98,10 +98,10 @@ export const PLATE = {
  * A current from `s0` to `s1` along a way, its darts flying the way it goes. `blunt`: something stands in it. `surge`: how
  * far along the blow itself has come, while it is struck. `swells`: how far along each softer swell is, while the turn is
  * only planned (rehearse.ts). `quiet`: how much of its end carries no darts, for a number. `wide`: how broad it is so far
- * along, where that is no straight line.
+ * along, where that is no straight line. `yet`: it does not come yet, and is pale, still and dashed, as all is here that is only to come.
  */
-export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: number, L: Look, clock: number, o: { readonly blunt?: boolean; readonly alpha?: number; readonly surge?: number; readonly swells?: readonly number[]; readonly quiet?: number; readonly pace?: number; readonly wide?: (s: number) => number } = {}): void {
-  const { blunt = false, alpha = 1, surge = -1, swells = [], quiet = 0, pace = 78, wide = (s: number): number => lerp(w0, w1, (s - s0) / (s1 - s0)) } = o;
+export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: number, L: Look, clock: number, o: { readonly blunt?: boolean; readonly alpha?: number; readonly surge?: number; readonly swells?: readonly number[]; readonly quiet?: number; readonly pace?: number; readonly wide?: (s: number) => number; readonly yet?: boolean } = {}): void {
+  const { blunt = false, alpha = 1, surge = -1, swells = [], quiet = 0, pace = 78, yet = false, wide = (s: number): number => lerp(w0, w1, (s - s0) / (s1 - s0)) } = o;
   const len = s1 - s0;
   if (len < 6 || alpha < 0.02) return;
   const n = Math.max(8, Math.ceil(len / 11));
@@ -138,6 +138,17 @@ export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: 
   f.addColorStop(0.85, L.head);
   f.addColorStop(1, L.head);
   g.fillStyle = f;
+  if (yet) {
+    g.fillStyle = L.tail;
+    g.globalAlpha = alpha * 0.55;
+    g.fill(body);
+    g.globalAlpha = alpha;
+    g.setLineDash([15, 11]);
+    g.strokeStyle = L.edge;
+    g.lineWidth = 3;
+    g.stroke(body);
+    return g.restore();
+  }
   g.fill(body);
   g.strokeStyle = "rgba(24,18,40,.36)";
   g.lineWidth = 6.4;
@@ -430,16 +441,16 @@ function hook(g: G, x: number, y: number, rot: number, r: number, col: string): 
 }
 export const armOf = (art: string): Arm => (/phantom/.test(art) ? "ribbon" : /brisinga/.test(art) ? "ray" : /thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
 
-/** A dotted way from one place to another, over `lift`, its dots going along it: who goes where, before they do. */
-export function dots(g: G, from: Pt, to: Pt, lift: number, clock: number, ink: string, alpha = 1): void {
+/** A dotted way from one place to another, over `lift`, its dots going along it: who goes where, before they do. `k`: how large the dots are, of the usual ones. */
+export function dots(g: G, from: Pt, to: Pt, lift: number, clock: number, ink: string, alpha = 1, k = 1): void {
   g.save();
   g.lineCap = "round";
-  g.setLineDash([2, 13]);
+  g.setLineDash([2 * k, 13 * k]);
   g.lineDashOffset = -clock * 16;
   g.globalAlpha = alpha;
   for (const [w, col] of [[9, C.ink], [5, ink]] as const) {
     g.strokeStyle = col;
-    g.lineWidth = w;
+    g.lineWidth = w * k;
     g.beginPath();
     g.moveTo(from.x, from.y);
     g.quadraticCurveTo((from.x + to.x) / 2, Math.min(from.y, to.y) - lift, to.x, to.y);
@@ -648,6 +659,9 @@ export function rim(cx: number, cy: number, rx: number, ry: number, square: numb
   return path;
 }
 
+/** A place that takes what is held: its edge, and the water in the large ones, whose green stays green on violet. */
+export const TAKES = "#c3e670";
+const TAKES_WASH = "#3fae58";
 /** `lit`: a held fish may go here. `over`: it is here. `rest`: how much shows with nothing held, a shade in the water. `gap`: a hole in a lane's current. */
 export function pool(g: G, path: Path2D, c: Pt, r: number, lit: number, over: number, rest = 0, gap = false): void {
   const show = Math.max(rest, lit);
@@ -660,9 +674,12 @@ export function pool(g: G, path: Path2D, c: Pt, r: number, lit: number, over: nu
     g.fill(path);
   }
   const light = 0.13 * lit + 0.2 * over;
-  if (gap) {
-    g.globalAlpha = smooth(0.5, 0.64, lit) * (0.86 - 0.86 * over);
-    g.fillStyle = "#c3e670";
+  // While a fish is held, green is where it may go (the owner, 2026-12-24: "we should show highlights of the acceptable
+  // positions"): full in the way of a strike, where it matters most, and a wash of it in the large places.
+  const takes = smooth(0.5, 0.64, lit) * (1 - over);
+  if (takes > 0.01) {
+    g.globalAlpha = takes * (gap ? 0.86 : 0.3);
+    g.fillStyle = gap ? TAKES : TAKES_WASH;
     g.fill(path);
     g.globalAlpha = 1;
   }
@@ -679,8 +696,8 @@ export function pool(g: G, path: Path2D, c: Pt, r: number, lit: number, over: nu
   g.lineWidth = 5.5 + 2.5 * lit + 3 * over;
   g.stroke(path);
   g.globalAlpha = Math.max(0.5 * rest, 0.95 * lit * (0.72 + 0.28 * over));
-  g.strokeStyle = C.foam;
-  g.lineWidth = 2 + 1.2 * lit + 2 * over;
+  g.strokeStyle = takes > 0.5 ? TAKES : C.foam;
+  g.lineWidth = 2 + 1.2 * lit + (gap ? 0 : 1.2 * takes) + 2 * over;
   if (lit < 0.05) g.setLineDash([2, 9]);
   g.lineCap = "round";
   g.stroke(path);
@@ -796,6 +813,19 @@ export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "noguard"
 
 // ---- food, bubbles, marks ----------------------------------------------------------------------------------------------
 
+/** A ring round a food the held card would take for its cost, in the green of all that takes a held card. */
+export function taken(g: G, p: Pt & { readonly r: number }, k: number): void {
+  g.save();
+  g.globalAlpha *= k;
+  for (const [w, col] of [[8, C.ink], [4.4, TAKES]] as const) {
+    g.beginPath();
+    g.arc(p.x, p.y, p.r + 4.5, 0, TAU);
+    g.lineWidth = w;
+    g.strokeStyle = col;
+    g.stroke();
+  }
+  g.restore();
+}
 export function pearl(g: G, x: number, y: number, r: number, i = 0, alpha = 1, ghost = false): void {
   if (alpha < 0.02 || r < 0.3) return;
   g.save();

@@ -18,7 +18,8 @@ export const neutralRelics: readonly RelicDef[] = [
   },
   {
     id: relicId("umbrella"), name: "Umbrella", rarity: "common",
-    passives: { triggers: [{ on: "encounterStart", when: null, effect: [block(8)] }], statics: [] },
+    // Nobody hits you on turn 1 (Tuning.firstInWait), so Block you start with was gone before anybody could.
+    passives: { triggers: [{ on: "firstHit", when: null, effect: [block(8)] }], statics: [] },
   },
   {
     // Uncommon: it burns a card a turn, and a common may be handed over unasked (refusable.test.ts).
@@ -35,9 +36,10 @@ export const neutralRelics: readonly RelicDef[] = [
   },
   {
     // tune-fights (2026-12-06): two boxes off a rival's meter on turn 3 did something in two cases of the act and was
-    // worth nothing (0.6 a bench fight, 0.9 HP over Act 1). The ward boss's name makes the room nervous.
+    // worth nothing (0.6 a bench fight, 0.9 HP over Act 1). The ward boss's name makes the room nervous. On turn 2, when
+    // they first swing (Tuning.firstInWait): a Shaken put on them as they walk in is spent by then.
     id: relicId("ward_bosss_card"), name: "Ward Boss's Card", rarity: "uncommon",
-    passives: { triggers: [{ on: "encounterStart", when: null, effect: [apply("shaken", 2, allEnemies)] }], statics: [] },
+    passives: { triggers: [{ on: "turnStart", when: { cond: "turnIs", turn: 2 }, effect: [apply("shaken", 2, allEnemies)] }], statics: [] },
   },
   {
     id: relicId("dime_novel"), name: "Dime Novel", rarity: "uncommon",

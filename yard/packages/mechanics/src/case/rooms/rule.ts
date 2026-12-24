@@ -2,7 +2,7 @@
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
 import type { CardSymbol, EffectCtx, EncSim, EnemyState, EnemyUid, Json, Mechanic, StepKey } from "@yard/core";
-import { caseDef, enemyDef } from "@yard/core";
+import { HESITATE, caseDef, enemyByUid, enemyDef, hesitate, showEnemyIntent } from "@yard/core";
 import type { Pool } from "../place.ts";
 
 /**
@@ -60,11 +60,13 @@ export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; 
  */
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;
-  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "cardDone" | "statusApplied" | "turnEnd" | "blockComing">>;
-  /** The turn's symbols and wilds before they are put on the case and its optional step: what goes on to them is what is returned, `over` on to the optional step alone. */
-  readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool & { readonly over?: Pool };
-  /** A card fills this much in your turn, any symbol: how much of it goes on to the case here. */
+  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "scried" | "cardPlayed" | "cardDone" | "statusApplied" | "turnEnd" | "blockComing">>;
+  /** The turn's symbols and wilds before they are put on the case and its optional step: what goes on to them is what is returned, `over` on to the optional step alone. `tried`: the cards were used on it, whatever came of it, so they are no bad hand (rule 29). */
+  readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool & { readonly over?: Pool; readonly tried?: true };
+  /** A card fills this much in your turn, any symbol: how much of it goes on to the case here. Asked for the card's own words too, so it changes nothing. */
   readonly fills?: (es: EncSim, s: S, n: number) => number;
+  /** So much of it is going on to the case now. */
+  readonly hasFilled?: (es: EncSim, s: S, n: number) => void;
   /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
   readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
   /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
@@ -95,5 +97,22 @@ export function saysOf(es: EncSim): Says | null {
   return roomOf(es).says ?? null;
 }
 
-/** The people whose moves this room's rule says (`PatternDef.ruled`). Whoever else came along, a policeman who joins every case say, keeps his own. */
+/** The people whose moves this room's rule says (`PatternDef.ruled`). Whoever else came along, the man more a kind of lead brings say, has moves of his own. */
 export const ruledFoes = (es: EncSim): EnemyState[] => es.enc.enemies.filter((e) => enemyDef(es.game.content, e.enemy).pattern?.ruled === true);
+export const isRuled = (es: EncSim, foe: EnemyUid): boolean => ruledFoes(es).some((e) => e.uid === foe);
+
+/**
+ * What somebody with moves of his own does while the place has him wait as it has its own people: nothing. Regression
+ * (2026-12-24): the man more who comes with Cash Up Front hit from the back of the line on the stairs, where no card
+ * reached him.
+ */
+export const WAITS = HESITATE.id;
+
+/** His wait is over in the middle of a turn: he shows the next of his own moves. One stopped meanwhile stays stopped. */
+export function waitsNoMore(es: EncSim, foe: EnemyUid): void {
+  const e = enemyByUid(es, foe);
+  if (e?.intent?.action !== WAITS) return;
+  const stopped = e.intent.hesitate;
+  showEnemyIntent(es, foe, es.enc.turn + (e.justIn ? 1 : 0));
+  if (stopped) hesitate(es, foe);
+}

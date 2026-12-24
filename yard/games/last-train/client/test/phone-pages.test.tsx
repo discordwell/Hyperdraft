@@ -206,7 +206,6 @@ const smallText = (html: string, least: number): string[] => [...html.matchAll(/
 /** The pages between fights as the game's facts make them, each with the page it is. */
 const PAGES: readonly (readonly [string, string])[] = [
   ["title", "title"],
-  ["new-run", "new-run"],
   ["reward", "reward"],
   ["reward-relic", "reward"],
   ["shop", "shop"],
@@ -303,20 +302,18 @@ describe("the pages between fights on a phone", () => {
       }
   });
 
-  it("draws the title's and the new-run page's buttons, and the two marks on the title a finger tall", () => {
-    for (const id of ["title", "new-run"])
-      for (const size of PHONES) {
-        const { markup } = onPhone(id, size);
-        const where = `${id} ${size.w}x${size.h}`;
-        const ctl = id === "title" ? ["new-run", "settings"] : ["back", "start"];
-        for (const c of ctl) expect(tagsWith(markup, { "data-control": c }).length, `${where}: ${c}`).toBe(1);
-        for (const m of id === "title" ? ["cowtrain", "cowtrans"] : []) {
-          const t = tagsWith(markup, { "data-logo": m });
-          expect(t.length, `${where}: ${m}`).toBe(1);
-          const r = boxOf(t[0]!);
-          expect(Math.min(r.w, r.h), `${where}: ${m}`).toBeGreaterThanOrEqual(TAP);
-        }
+  it("draws the title's ways to start and its two marks a finger tall", () => {
+    for (const size of PHONES) {
+      const { markup } = onPhone("title", size);
+      const where = `${size.w}x${size.h}`;
+      for (const of of [{ "data-control": "new-regular" }, { "data-control": "new-hard" }, { "data-control": "lesson" }, { "data-logo": "cowtrain" }, { "data-logo": "cowtrans" }]) {
+        const t = tagsWith(markup, of);
+        expect(t.length, `${where}: ${Object.values(of)}`).toBe(1);
+        const r = boxOf(t[0]!);
+        expect(Math.min(r.w, r.h), `${where}: ${Object.values(of)}`).toBeGreaterThanOrEqual(TAP);
       }
+      expect(tagsWith(markup, { "data-control": "settings" }).length, where).toBe(1);
+    }
   });
 });
 

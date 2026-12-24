@@ -21,7 +21,7 @@ import { BELOW, lastOf } from "../plan.ts";
 import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
-import { besideShown, cellAt, fightLayout, foesDid, layoutOfModel, lying, stillDone, wallsHit } from "../table.tsx";
+import { besideShown, cellAt, courseNow, fightLayout, foesDid, layoutOfModel, lying, stillDone, wallsHit } from "../table.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { signsOf } from "../signs.tsx";
 
@@ -62,6 +62,15 @@ describe("what the foes have on the course", () => {
     };
     expect(hit(90)).toEqual([[undefined, "cracks"], undefined]);
     expect(hit(20)).toEqual([[undefined, "cracks", "falls"], undefined]);
+  });
+
+  // Regression (2026-12-24, seen on the page): the wall One Last Job had thrown down stood on its block, whole and at 24
+  // health, as both foes hit her past it.
+  it("has what One Last Job throws down off its block from then on, before a foe hits her", () => {
+    const f = foeFight([{ key: "hallminer" }], [{ stands: { kind: "wall", health: 9 } }, "lastjob"], { lit: true }), [wall, job] = f.uids as unknown as [number, number];
+    const s: DelveState = { inner: f.s, row: [{ uid: job, at: 0 }] }, o = engine.observe(s), { laid } = flights(s);
+    const stands = laid.map((c) => courseNow({ obs: o, shown: o, view: c.view })!.blocks[0]!.stands?.uid), hurt = laid.findIndex((c) => c.view.inner.hp < laid[0]!.view.inner.hp);
+    expect([[...new Set(stands)], hurt > 0, stands[hurt]]).toEqual([[wall, undefined], true, undefined]);
   });
 
   it("draws nothing for a foe with no block of its own", () => {
@@ -164,7 +173,7 @@ describe("what the foes have on the course", () => {
 });
 
 describe("what a foe holds or does on the stage", () => {
-  const told = { will: [], done: [], reaches: false, blows: 0, ore: { left: 0, goes: 0, open: false } } as const;
+  const told = { will: [], done: [], reaches: false, blows: 0, ore: { left: 0, goes: 0, open: false }, stones: 0 } as const;
   const sign = (kind: FoeSign["kind"], foe = 7): FoeSign => ({ foe, kind, on: { block: 0 } });
   const does = (f: object, t: object = {}): string | null => doingOf({ uid: 7, ...f } as never, { ...told, ...t });
 
@@ -180,7 +189,20 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "shell" }, { done: [sign("stops")] })).toBe("shut");
   });
 
-  it("puts the horn to his lips only while the row as laid lets him call", () => {
+  // 2026-12-24, as asked: "takes the stone off his own tower and the tower gets lower".
+  it("takes a stone off the Hod-carrier's tower for each that lies on the course, and for each as he drops it", () => {
+    expect([does({ ask: "hod" }), does({ ask: "hod" }, { stones: 3 }), does({ ask: "hod" }, { stones: 3, done: [sign("stone"), sign("stone", 8), sign("stone")] }), does({ ask: "hod" }, { stones: 12 })]).toEqual([null, "tower-7", "tower-5", "tower-0"]);
+    const high = [0, 1, 5, 9].map((left) => modelOf(`enemy/delve_hod+tower-${left}`, "idle").project().h);
+    expect(high.every((h, i) => i === 0 || h >= high[i - 1]!)).toBe(true);
+    expect(high[3]!).toBeGreaterThan(high[1]! + 10);
+    expect(modelOf("enemy/delve_hod", "idle").project().h).toBeGreaterThanOrEqual(high[3]!);
+  });
+
+  it("has the King's Miner's hand empty while his pick lies on her block, and the next one in it as that strikes", () => {
+    expect([does({ ask: "household" }), does({ ask: "household", at: 3 }), does({ ask: "household" }, { done: [sign("pick")] })]).toEqual([null, "laid", "drew"]);
+  });
+
+  it("has the Horn-blower at his horn only while the row as laid lets him call", () => {
     expect(does({ ask: "hornblower" }, { will: [sign("calls")] })).toBe("horn");
     expect(does({ ask: "hornblower" }, { will: [sign("calls", 8)] })).toBeNull();
   });
@@ -325,8 +347,15 @@ describe("what a foe holds or does on the stage", () => {
     const f = foeFight([{ key: "badger", move: "Sleep" }], ["wall", "pick"], { meadow: true, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, asleep: { heals: 10, turns: 3, woken: 0 } }) }), who = foeFigure(f.foes[0]!);
     const { laid, beats } = flights({ inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) });
     expect(beats.flatMap((b): unknown[] => (b.beat === "own" && b.who === who ? [[b.move, b.n]] : b.beat === "attack" && b.who === who ? ["strikes"] : []))).toEqual([[WOKEN_UP, undefined], [TUNNELS, 1], "strikes"]);
+    // Regression (2026-12-24): he was seen to wake and nothing was heard. His snarl is over before he goes under for his blow.
+    const wakes = laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === WOKEN_UP))!;
+    expect(wakes.beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : []))).toEqual(["wind.snarl"]);
     const down = laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === TUNNELS))!, strikes = laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who === who))!;
     expect(strikes.at - down.at).toBeGreaterThanOrEqual(down.dur);
+    // He winds up as loud as the blow that comes is heard to land.
+    const gain = (sound: string) => laid.flatMap((c) => c.beats).flatMap((b) => (b.beat === "sound" && b.sound === sound ? [b.gain] : []));
+    expect(gain("wind.boss")).toEqual(gain("hit.wren"));
+    expect(gain("wind.boss")).toEqual([expect.any(Number)]);
   });
 
   // The coordinator, 2026-12-22: "They happen as the foe falls, so the fall and the act must be one movement, and the player

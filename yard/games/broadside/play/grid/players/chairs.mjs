@@ -12,7 +12,7 @@ const next = (b, s = null) => { const mass = s?.mass, fast = C.gripped(b), nth =
 /** What still holds it after this turn. It is asked for one turn after the other with the same s, so the turn in which it is free comes nearer instead. */
 const held = (a, s) => (s && a.bound?.until ? (a.bound.until > s.turn + 1 ? { ...a.bound, until: a.bound.until - 1 } : null) : a.bound)
 /** The armor that something flying one way meets on this great ship, by that way against its face: from behind, on a side, on the bow, on a side. A bow wears. */
-const FACED = ['stern', 'port', 'bow', 'starboard'], armor = (q, way) => C.platesOf(q, FACED[way]) + (q.bound?.armor ?? 0)
+const FACED = ['stern', 'port', 'bow', 'starboard'], armor = (q, way) => C.barelyAt(q, FACED[way])
 /** The parts of a great ship a small one can lie beside: its bays, its bow, its stern. */
 const WHERE = [0, 1, 2, 3, 4, 5, 'bow', 'stern'], SIDES = [{ side: 'stern', where: ['stern'] }, { side: 'port', where: [0, 1, 2] }, { side: 'starboard', where: [3, 4, 5] }, { side: 'bow', where: ['bow'] }]
 /** Can ship p get beside that part of the other: { there: it is there already }, or null. to: what ways() gave for it. */
@@ -50,7 +50,7 @@ function flies(s, p) {
 }
 export const M = { ...G, flies, turned, swap, blind, mixed, next, armor, WHERE, besideHim, rel, lays, D,
   him: (s) => s.him, ships: (s, mine) => (mine ? s.ships : s.him.ships), torps: (s, mine) => s.torps.filter((p) => !!p.mine === !!mine && p.kind === 'torpedo'),
-  sides: (s) => SIDES.map((q) => ({ ...q, armor: C.platesOf(s.him, q.side) + (s.him.bound?.armor ?? 0) })),
+  sides: (s) => SIDES.map((q) => ({ ...q, armor: C.barelyAt(s.him, q.side) })),
   /** The key with which p comes to side q of the other, `to` being what ways() gives for it: '' when it is there, null when it cannot: beside an empty bay before a full one, for there it is the hull that is hit. */
   reaches: (s, p, q, to) => { const l = q.where.map((w) => ({ w, at: besideHim(s, w, to, p) })).filter((e) => e.at); if (!l.length) return null; const e = l.find((e) => e.at.there) ?? l.find((e) => typeof e.w === 'number' && !s.him.bays[e.w]) ?? l[0]; return e.at.there ? '' : `him:${e.w}` },
   on: (a, x, y) => { const [t, o] = rel(a, x, y); return Math.abs(t) <= 3 && Math.abs(o) <= 1 },

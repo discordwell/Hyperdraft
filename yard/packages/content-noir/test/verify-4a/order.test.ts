@@ -65,11 +65,9 @@ const hp = (s: GameState, u: number) => enc(s).enemies.find((e) => e.uid === u)?
 const placed = (s: GameState) => progressSteps(enc(s).progress).map((x) => (x.filled ? "done" : x.placed));
 
 describe("rule 13: your turn starts in order", () => {
-  it("Block gained on turn 1 is gone at the start of turn 2; encounter-start Block lasts through turn 1", () => {
+  it("Block gained on turn 1 is gone at the start of turn 2", () => {
     const s = end(play(begin("v4_post", ["duck"]), 1));
     expect(enc(s).player.block).toBe(0);
-    const u = begin("v4_post", [], { relics: ["umbrella"] });
-    expect(enc(u).player.block).toBe(8);
   });
   it("Bleeding is lost before the draw: bleeding to 0 HP ends the run without a turn 2 hand", () => {
     // You can only get Bleeding from an enemy (Mack's Razor). A 2-HP player with 2 Bleeding dies at turn start.

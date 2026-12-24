@@ -27,3 +27,22 @@ export function playPose(def: CardDef, aimed: boolean): AugiePose {
   if (ops[0]?.op === "scry") return "lens";
   return "book";
 }
+
+/** What he strikes with where it is not his fist (stage/things.ts). */
+export type ThingId = "gun" | "sap" | "bottle" | "plank" | "book" | "chair" | "cue" | "stick";
+
+/** The cards he strikes with something in his hand, as their paintings have it (audio/blows.ts `CARD_BLOWS` has their sound). */
+export const THING_OF: Readonly<Record<string, ThingId>> = {
+  smoking_gun: "gun",
+  blackjack: "sap",
+  double_cross: "sap",
+  needle_beer: "bottle",
+  burned_bridges: "plank",
+  bar_brawl: "chair",
+  called_shot: "cue",
+  lit_stick: "stick",
+  throw_the_book: "book",
+  by_the_book: "book",
+  paper_trail: "book",
+  public_record: "book",
+};

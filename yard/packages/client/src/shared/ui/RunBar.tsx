@@ -1,9 +1,9 @@
 // What the bar that lay over every page left behind: the days of an act, the swell of what takes a landing, the mark of a run
 // played by another variant, and the health filling between two acts. What the bar said, his own things say (His.tsx).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Landing } from "../app/air.ts";
-import { onLanding } from "../app/air.ts";
+import { leaves, onLanding } from "../app/air.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { paced } from "../app/pace.ts";
 import { variantsOf } from "@yard/core";
@@ -60,22 +60,27 @@ export function HealBar(props: { readonly heal: BarHeal; readonly large?: boolea
   const store = useStore();
   const h = props.heal;
   const [hp, setHp] = useState(h.ms === 0 ? h.to : h.from);
-  useEffect(() => {
+  // Before the page is drawn, or the slip in the corner has the whole of it for a frame.
+  useLayoutEffect(() => {
     if (h.ms === 0) {
       setHp(h.to);
       return;
     }
     const clock = store.clock;
     const t0 = clock.now();
-    let live = true;
+    const lands = leaves("heart", h.to - h.from);
+    let live = true, at = h.from;
     clock.loop(() => {
       if (!live) return false;
       const f = Math.min(1, (clock.now() - t0) / h.ms);
-      setHp(Math.round(h.from + (h.to - h.from) * f));
+      const now = Math.round(h.from + (h.to - h.from) * f);
+      lands(now - at);
+      setHp((at = now));
       return f < 1;
     });
     return () => {
       live = false;
+      lands();
     };
   }, [store, h.from, h.to, h.ms]);
   const share = (n: number) => `${(100 * Math.max(0, Math.min(n, h.max))) / Math.max(1, h.max)}%`;

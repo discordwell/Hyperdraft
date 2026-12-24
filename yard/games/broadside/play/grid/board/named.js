@@ -4,5 +4,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 export const PLUS = '<sup class="plus" role="img" aria-label="refitted">+</sup>'
 /** A name, or a sentence with names in it, as html: one piece (`bdi`), so that nothing it lies in lays the + beside the name. */
 export const named = (t) => { const text = esc(t), is = text.replace(/(\p{L})\+(?![\p{L}\d])/gu, `$1${PLUS}`); return is === text ? text : `<bdi>${is}</bdi>` }
+/** What stands on Undo when it takes `t` back. The button of a phone has two lines: behind a longer name nothing is added, and what is a whole sentence is left out (undo.check.mjs tries everything there is). */
+export const takesBack = (t, phone) => { const [name] = t.split(','), says = !phone || t.length < 14 ? t : name.length < 23 ? name : ''; return says ? `Undo ${named(says)}` : 'Undo' }
 /** The same where it is only heard: a label that nobody sees. */
 export const heard = (t) => String(t ?? '').replace(/(\p{L})\+(?![\p{L}\d])/gu, '$1, refitted')

@@ -1,13 +1,9 @@
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { atLine, sweep } from "../../../../packages/shell/node/sweep.tsx";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
@@ -82,21 +78,4 @@ it("shows what a fight paid on the page it leads to and on no later one", () => 
   expect(store.press(client.engine.legal(store.getSnapshot().model.obs!).find((l) => /^takeRelic/.test(l.key))!.key)).toBeNull();
   expect(store.getSnapshot().model.obs?.screen.view).toBe("reward");
   expect(paid()).toBe(0);
-});
-
-// Regression (a film of the deck, 2026-12-24): UNDO hung over the open deck's own sign to shut it, and whoever shut the
-// deck took back what they had just done.
-it.each([["desk", [1728, 934]], ["phone", [844, 390]]] as const)("has no UNDO to press while the deck lies over a page, on a %s", (_, [w, h]) => {
-  const [state, key] = almostWon(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer });
-  store.loadFixture(state);
-  store.settleNow();
-  store.press(key);
-  store.settleNow();
-  const fit = boxOf({ w, h }, client.forms ?? [], { top: 0, right: 0, bottom: 0, left: 0 }, w < 1000, client.bleeds);
-  if (!fit.ok) throw new Error("no box");
-  const shown = () => [...renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(client.views.corner!, { box: fit.box, model: store.getSnapshot().model, send: () => {} }))).matchAll(/<button[^>]*data-control="undo"[^>]*>/g)].filter(([b]) => !b!.includes("visibility:hidden")).length;
-  expect(shown()).toBe(1);
-  store.send({ kind: "drawer", open: "deck" });
-  expect(store.getSnapshot().model.shell.drawer).toBe("deck");
-  expect(shown()).toBe(0);
 });

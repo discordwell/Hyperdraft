@@ -22,7 +22,7 @@ const settled = async (): Promise<void> => { for (let k = 0; k < 50; k++) await 
 /** A queue whose pictures come back only when told, on a page with `idle` ms to spare in every moment. */
 function desk(idle: number) {
   const begun: string[] = [], back = new Map<string, () => void>();
-  let moments = 0;
+  let moments = 0, dones = 0;
   const queue = pictureQueue(
     async (card, pause) => {
       await pause();
@@ -32,8 +32,9 @@ function desk(idle: number) {
     },
     // A page that is never idle is looked at for a while and no longer, so that a test of it ends.
     async () => (++moments > 200 ? new Promise<number>(() => {}) : idle),
+    () => void dones++,
   );
-  return { queue, begun, back };
+  return { queue, begun, back, dones: () => dones };
 }
 
 describe("which picture is drawn next", () => {
@@ -61,6 +62,22 @@ describe("which picture is drawn next", () => {
     queue.soon([], ["rest-1", "rest-2"]);
     await settled();
     expect(begun).toEqual([]);
+  });
+
+  // Regression (2026-12-24, over a whole run): what draws the pictures, some 25 MB, stood for the page's life, though the
+  // last of them was drawn by the third fight.
+  it("says when the game's last is drawn, and not while one is in hand or yet to come", async () => {
+    const { queue, back, dones } = desk(50), come = async (card: string) => { back.get(card)!(); await settled(); };
+    queue.ask("a", () => {});
+    await settled();
+    await come("a");
+    expect(dones()).toBe(0);
+    queue.soon(["b"], ["a", "b", "c"]);
+    await settled();
+    await come("c");
+    expect(dones()).toBe(0);
+    await come("b");
+    expect(dones()).toBe(1);
   });
 
   it("tells every card that waits, and asks again for none that is drawn", async () => {

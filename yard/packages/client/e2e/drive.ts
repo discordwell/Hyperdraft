@@ -4,11 +4,59 @@
 // the card; every other action is one button. Before each final press it
 // checks that exactly one enabled element carries the action's key (§14.1).
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { Action } from "@yard/core";
 import { parseSpendPayload } from "@yard/core";
-import { dragPlay } from "./drag-play.ts";
+import type { Finger, Point } from "../gfx/input/finger.ts";
+import { finger } from "../gfx/input/finger.ts";
+import { dragPlay, openGround } from "./drag-play.ts";
+
+/** The pages worked by a finger (`byFinger`): no key and no pointer there, so whatever Esc or a letter does is a press on the page. */
+const fingers = new WeakMap<Page, Finger>();
+
+/** From here on this page, on a phone's screen, is worked by a finger. */
+export async function byFinger(page: Page): Promise<void> {
+  fingers.set(page, await finger(page, "chromium"));
+}
+
+const once = (page: Page, what: Locator, position?: Point): Promise<void> => (fingers.has(page) ? what.tap(position === undefined ? {} : { position }) : what.click(position === undefined ? {} : { position }));
+
+/**
+ * Presses a control, and again if the page did not let the press through. What has just come up takes none until it stands
+ * (client shared/ui/aim.ts), and on a slow page it slides on after it was waited for, a frame later than the wait could
+ * see: BUY at the office door (2026-12-24). A person presses again.
+ */
+export async function press(page: Page, what: Locator): Promise<void> {
+  for (let i = 0; i < 4; i++) {
+    const heard = await what.evaluateHandle((el) => {
+      const h = { click: false };
+      el.addEventListener("click", () => (h.click = true), { once: true });
+      return h;
+    });
+    await once(page, what);
+    // The page may have gone on to another address with the press.
+    if (await heard.evaluate((h) => new Promise<boolean>((done) => (h.click ? done(true) : setTimeout(() => done(h.click), 300)))).catch(() => true)) return;
+    await waitIdle(page);
+  }
+  throw new Error(`the page let none of four presses through to ${String(what)}`);
+}
+
+/** What takes a finger back a place, the uppermost first: where the keyboard has Esc. */
+const BACK = ["[data-region=cutscene]", "[data-region=heal]", "[data-region=act-beat]", "[data-region=prologue]", "[data-control=look-back]", "[data-control=close-door]", "[data-control=close-lead]", "[data-control=close-file]", "[data-control=back-map]", "[data-control=back-office]", "[data-region=close]", "[data-region=walk]"];
+
+/** A place back: Esc, or a tap on what the page has for it. */
+export async function goBack(page: Page): Promise<void> {
+  if (!fingers.has(page)) return page.keyboard.press("Escape");
+  for (const css of BACK) {
+    const at = page.locator(css).first();
+    // A walk home goes on under the finger, and it is taken wherever it is touched.
+    if (await at.isVisible()) return at.tap({ force: true, timeout: 2000 }).catch(() => undefined);
+  }
+}
+
+/** The case file, from the office. */
+export const openFile = (page: Page): Promise<void> => (fingers.has(page) ? page.locator("[data-thing=case_file]").first().tap() : page.keyboard.press("f"));
 
 const sel = (key: string): string => `[data-action-key="${key.replace(/["\\]/g, "\\$&")}"]`;
 
@@ -21,7 +69,7 @@ async function pressKey(page: Page, key: string): Promise<void> {
   await expect(enabled, `exactly one enabled control carries ${key}`).toHaveCount(1);
   // What has just come up takes no press yet (client shared/ui/aim.ts).
   await waitIdle(page);
-  await enabled.click();
+  await press(page, enabled);
 }
 
 async function visible(page: Page, css: string): Promise<boolean> {
@@ -35,7 +83,7 @@ async function visible(page: Page, css: string): Promise<boolean> {
  */
 export async function followSeam(page: Page): Promise<void> {
   for (let i = 0; i < 40 && (await visible(page, "body[data-seam]")); i++) {
-    await page.keyboard.press("Escape");
+    await goBack(page);
     await waitIdle(page);
   }
   await expect(page.locator("body[data-seam]")).toHaveCount(0);
@@ -44,8 +92,11 @@ export async function followSeam(page: Page): Promise<void> {
 /** A day with a case of its own (the boss's, an act's late case) has its morning first: home to the office, and out of its door to the case. */
 export async function followMorning(page: Page): Promise<void> {
   const door = "[data-region=office]:not(:has([data-region=case-file])) [data-control=day-case]";
-  for (let i = 0; i < 3 && !(await visible(page, door)); i++) await page.keyboard.press("Escape");
-  await page.locator(door).click();
+  for (let i = 0; i < 8 && !(await visible(page, door)); i++) {
+    await goBack(page);
+    await waitIdle(page);
+  }
+  await press(page, page.locator(door));
   await expect(page.locator("body[data-morning]")).toHaveCount(0);
   await waitIdle(page);
 }
@@ -64,11 +115,51 @@ async function oneWayOn(page: Page): Promise<boolean> {
 
 /** A card spent by two presses: one on its symbols lifts it, and lights the slot that takes the other. */
 export async function spendCard(page: Page, uid: number): Promise<void> {
+  // Who owes him one, and any card under a finger: a press raises it, and SPEND stands with it.
+  const raises = page.locator(fingers.has(page) ? `[data-select="${uid}"]` : `[data-favor][data-select="${uid}"]`).first();
+  if ((await raises.count()) > 0) {
+    if ((await page.locator(`[data-spend-selected="${uid}"]`).count()) === 0) await press(page, raises);
+    await press(page, page.locator(`[data-spend-selected="${uid}"]`));
+    return;
+  }
   // A person points at the left of its symbols, clear of the chain that lies over the edge of two paired cards (Hand.tsx `TIE`).
   const band = page.locator(`[data-select="${uid}"] .enc-band, [data-spend="${uid}"]`).first();
   const box = await band.boundingBox();
-  await band.click(box === null ? {} : { position: { x: Math.min(24, box.width / 2), y: box.height / 2 } });
-  await page.locator('.enc-clip-slot[data-lit="true"]').click();
+  await once(page, band, box === null ? undefined : { x: Math.min(24, box.width / 2), y: box.height / 2 });
+  await once(page, page.locator('.enc-clip-slot[data-lit="true"]'));
+}
+
+/** A finger's drag of a card's tab onto its enemy, or onto the open stage. */
+async function dragByFinger(page: Page, f: Finger, card: number, target: number | null): Promise<void> {
+  const middle = async (css: string): Promise<Point> => {
+    const b = await page.locator(css).first().boundingBox();
+    if (b === null) throw new Error(`nothing on the page is ${css}`);
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  const from = await middle(`[data-hand-uid="${card}"]`);
+  const to = target === null ? await openGround(page) : await middle(`[data-enemy-uid="${target}"]`);
+  await f.down(from);
+  for (let i = 1; i <= 12; i++) await f.move({ x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 });
+  await f.up();
+}
+
+/** A scry answered by taps: each card it lets go on the tray, and each kept one, where it stands wrong, before the card it goes in front of. */
+async function scryByFinger(page: Page, shown: readonly number[], want: readonly number[]): Promise<void> {
+  const card = (uid: number): Locator => page.locator(`[data-scry-card="${uid}"]`);
+  const kept = shown.filter((u) => want.includes(u));
+  for (const uid of shown.filter((u) => !want.includes(u))) {
+    await card(uid).tap();
+    await page.locator("[data-scry-tray]").tap();
+  }
+  for (let i = 0; i < want.length; i++) {
+    const j = kept.indexOf(want[i]!);
+    if (j === i) continue;
+    const b = await card(kept[i]!).boundingBox();
+    await card(want[i]!).tap();
+    if (b !== null) await page.touchscreen.tap(b.x + b.width * 0.2, b.y + b.height / 2);
+    kept.splice(j, 1);
+    kept.splice(i, 0, want[i]!);
+  }
 }
 
 export async function perform(page: Page, key: string, action: Action): Promise<void> {
@@ -77,7 +168,15 @@ export async function perform(page: Page, key: string, action: Action): Promise<
   if (await visible(page, "body[data-morning]")) await followMorning(page);
   switch (action.t) {
     case "play": {
-      await dragPlay(page, action.card, action.target);
+      const f = fingers.get(page);
+      if (f === undefined) await dragPlay(page, action.card, action.target);
+      else await dragByFinger(page, f, action.card, action.target);
+      return;
+    }
+    case "answer": {
+      // What stops his move: the card is raised by a press, then his slot is pressed; a price is the slot's press alone.
+      if (action.card !== null && (await page.locator(sel(key)).count()) === 0) await press(page, page.locator(`[data-select="${action.card}"]`).first());
+      await pressKey(page, key);
       return;
     }
     case "endTurn": {
@@ -86,7 +185,7 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
         await spendCard(page, uid);
       }
-      if (sp.optionalFirst) await page.locator("[data-control=optional-first]").click();
+      if (sp.optionalFirst) await press(page, page.locator("[data-control=optional-first]"));
       // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.
       if (await visible(page, `${sel(key)}[data-arms]`)) await pressKey(page, key);
       await pressKey(page, key);
@@ -100,6 +199,11 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         return [...p.window, ...p.revealed].map((c) => c.uid);
       });
       const want = action.window as readonly number[];
+      if (fingers.has(page)) {
+        await scryByFinger(page, shown, want);
+        await pressKey(page, key);
+        return;
+      }
       let kept = [...shown];
       const digit = async (n: number) => {
         for (const ch of n === 10 ? "0" : String(n)) await page.keyboard.press(ch);
@@ -137,9 +241,9 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       // its own button.
       if (await visible(page, "[data-open=remove]")) {
         const tile = `[data-region=remove-dialog] [data-card-uid="${action.card}"]`;
-        await page.locator("[data-open=remove]").click();
+        await press(page, page.locator("[data-open=remove]"));
         if (!(await visible(page, tile))) return actItself(page, key);
-        await page.locator(tile).click();
+        await press(page, page.locator(tile));
       }
       await pressKey(page, key);
       return;
@@ -152,7 +256,7 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       // and the door, the one control that carries the key.
       if (await oneWayOn(page)) {
         const office = "[data-region=office]:not(:has([data-region=case-file]))";
-        for (let i = 0; i < 3 && !(await visible(page, office)); i++) await page.keyboard.press("Escape");
+        for (let i = 0; i < 3 && !(await visible(page, office)); i++) await goBack(page);
         await expect(page.locator(`${sel(key)}.hot-lit`), `the office's door carries ${key}`).toHaveCount(1);
         await pressKey(page, key);
         return;
@@ -163,22 +267,33 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       const at = action.t === "offDuty" ? `[data-ask-off="${action.what}"]` : null;
       for (let i = 0; i < 3 && !(await visible(page, `${sel(key)}:not([disabled])`)) && !(at !== null && (await visible(page, `[data-region=office]:not(:has([data-region=case-file])) ${at}, [data-region=map] ${at}`))); i++) {
         if (await visible(page, "[data-region=office]:not(:has([data-region=case-file]))")) {
-          await page.keyboard.press(action.t === "follow" ? "f" : action.t === "offDuty" ? "m" : "Escape");
-        } else await page.keyboard.press("Escape");
+          if (action.t === "follow") await openFile(page);
+          else if (action.t === "offDuty") await press(page, page.locator("[data-thing=wall_map]"));
+          else await goBack(page);
+        } else await goBack(page);
       }
       // A day off's place asks first (hub look, defect 2): its sign or the office's cot or lamp opens the question.
       if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) {
         await waitIdle(page);
-        await page.locator(at).first().click();
+        await press(page, page.locator(at).first());
       }
       await pressKey(page, key);
       return;
     }
+    case "chooseCard": {
+      // On a phone a card of the hand is chosen by its tab, which is no button of its own.
+      const tab = page.locator(`[data-hand-uid="${action.card}"]`);
+      if (fingers.has(page) && !(await visible(page, sel(key))) && (await tab.count()) > 0) await press(page, tab);
+      else await pressKey(page, key);
+      return;
+    }
     default:
+      // A step that a case sells for money, health or a card: its coin.
+      if (key.startsWith("mech:case:buy:")) return press(page, page.locator(`[data-coin-of="${key.slice("mech:case:buy:".length)}"]`));
       // What somebody at the office door has: he is seen once the case file is shut, his tag opens it, and the press that
       // buys it is on it.
-      if (key.startsWith("mech:case:door:") && !(await visible(page, pickSel(key)))) await page.keyboard.press("Escape");
-      if (await visible(page, pickSel(key))) await page.locator(pickSel(key)).click();
+      if (key.startsWith("mech:case:door:") && !(await visible(page, pickSel(key)))) await goBack(page);
+      if (await visible(page, pickSel(key))) await press(page, page.locator(pickSel(key)));
       await pressKey(page, key);
   }
 }
@@ -189,7 +304,7 @@ const pickSel = (key: string): string => `[data-pick-up="${key.replace(/["\\]/g,
 /** Picks up the card of the list that `key` works on and presses what works on it. */
 async function pickAndDo(page: Page, key: string): Promise<void> {
   if (!(await visible(page, pickSel(key)))) return actItself(page, key);
-  await page.locator(pickSel(key)).click();
+  await press(page, page.locator(pickSel(key)));
   await pressKey(page, key);
 }
 
@@ -198,16 +313,24 @@ async function actItself(page: Page, key: string): Promise<void> {
   const done = await page.evaluate((k) => (window as unknown as { __yard: { act(key: string): Promise<{ readonly ok: boolean }> } }).__yard.act(k), key);
   expect(done.ok, `the page takes ${key}`).toBe(true);
 }
+
+/** A page of a witness's draft: each pick lifted where it lies, by its place on the page, then the one button that takes them. */
+export async function performDraft(page: Page, picks: readonly number[]): Promise<void> {
+  await waitIdle(page);
+  for (const at of picks) await press(page, page.locator("[data-region=draft] [data-drafts]").nth(at));
+  await press(page, page.locator("[data-control=draft-take]:not([disabled])"));
+}
+
 const lookSel = (key: string): string => `[data-look-key="${key.replace(/["\\]/g, "\\$&")}"]`;
 
 /** Goes to a day off's place (Act 1's cot and lamp in the office, else its building's sign on the map) and opens its look. */
 export async function openDayOff(page: Page, what: "rest" | "study" | "fence"): Promise<void> {
   const at = `[data-ask-off="${what}"]`;
   for (let i = 0; i < 3 && !(await visible(page, `[data-region=office]:not(:has([data-region=case-file])) ${at}, [data-region=map] ${at}`)); i++) {
-    if (await visible(page, "[data-region=office]:not(:has([data-region=case-file]))")) await page.locator("[data-thing=wall_map]").click();
-    else await page.keyboard.press("Escape");
+    if (await visible(page, "[data-region=office]:not(:has([data-region=case-file]))")) await press(page, page.locator("[data-thing=wall_map]"));
+    else await goBack(page);
   }
-  await page.locator(at).first().click();
+  await press(page, page.locator(at).first());
   await expect(page.locator(`[data-region=dayoff-look][data-look=${what}]`)).toBeVisible();
 }
 
@@ -219,17 +342,17 @@ export async function performLook(page: Page, what: "study" | "fence", then: str
   await waitIdle(page);
   if (action.t === "leaveFence" || action.t === "finishStudy") throw new Error(`the client takes no day off that does nothing there: ${what} then ${then}`);
   await openDayOff(page, what);
-  if (action.t === "removeCard") await page.locator("[data-region=dayoff-look] [data-open=remove]").click();
+  if (action.t === "removeCard") await press(page, page.locator("[data-region=dayoff-look] [data-open=remove]"));
   // A card its list shows by another, equal one.
   const stacked = action.t === "removeCard" ? `[data-region=remove-dialog] [data-card-uid="${action.card}"]` : action.t === "upgrade" ? `[data-region=dayoff-look] ${pickSel(then)}` : null;
   if (stacked !== null && !(await visible(page, stacked))) {
     await actItself(page, `offDuty:${what}`);
     return actItself(page, then);
   }
-  if (action.t === "removeCard") await page.locator(stacked!).click();
-  if (action.t === "upgrade" || action.t === "buyCard" || action.t === "buyRelic") await page.locator(`[data-region=dayoff-look] ${pickSel(then)}`).click();
+  if (action.t === "removeCard") await press(page, page.locator(stacked!));
+  if (action.t === "upgrade" || action.t === "buyCard" || action.t === "buyRelic") await press(page, page.locator(`[data-region=dayoff-look] ${pickSel(then)}`));
   const enabled = page.locator(`[data-region=dayoff-look] ${lookSel(then)}:not([disabled])`);
   await expect(enabled, `exactly one enabled control in the look carries ${then}`).toHaveCount(1);
   await waitIdle(page);
-  await enabled.click();
+  await press(page, enabled);
 }

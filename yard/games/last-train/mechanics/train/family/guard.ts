@@ -138,8 +138,8 @@ export const GUARD: Family<
     },
     blockCars: {
       reads: (ctx) => Object.values(ctx.s.run.blockBy).filter((n) => n > 0).length,
-      each: { played: "carriage that gained you Block in the last pass", coupled: "carriage that gained you Block this pass" },
-      asks: (least, face) => `if ${least === 1 ? "a carriage" : `${numberWord(least)} carriages`} ${face === "played" ? "gained you Block in the last pass" : `${least === 1 ? "has" : "have"} gained you Block this pass`}`,
+      each: "carriage that just gained you Block",
+      asks: (least) => `if ${least === 1 ? "a carriage" : `${numberWord(least)} carriages`} just gained you Block`,
       mean: 1.5,
       grows: SCALE_COUNTS.walls,
     },

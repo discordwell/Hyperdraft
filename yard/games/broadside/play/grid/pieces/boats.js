@@ -5,6 +5,7 @@ import * as T from 'three'
 import { Light } from './light.js'
 import { sound } from './sound.js'
 import { bars, BOATS, boatOf, body, CELL, chips, clamp, lerp, parted, rnd, SIZE, smooth, sunAt } from './hulls.js'
+import { sparks } from '../her/seam.js'
 import { there } from '../her/ship.js'
 import { calm } from '../her/weight.js'
 import * as blows from './blows.js'
@@ -243,7 +244,7 @@ export function frame(camera, seconds) {
   greats = there(); const dt = clamp(seconds - clock, 0, 0.1), she = greats[0] ?? null; clock = seconds; look = camera.position; sunAt(SUNNY.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); bits.count = marks.count = 0
   for (const p of all) { step(p, dt); if (p.parent) lie(p, dt) } claw.frame(seconds, dt); for (const g of greats) sweep(g, dt)
   shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); pricks = pricks.filter(pricked)
-  blows.frame(seconds, { light }); ridges.frame(seconds, { ships: greats, light, small: [...all].filter((p) => p.parent && p.visible && !p.over && !isTorpedo(p) && !greats.includes(p)) }); hurt.frame(seconds, { light, she }); light.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0; marks.instanceMatrix.needsUpdate = marks.instanceColor.needsUpdate = true; marks.visible = marks.count > 0
+  blows.frame(seconds, { light }); ridges.frame(seconds, { ships: greats, light, small: [...all].filter((p) => p.parent && p.visible && !p.over && !isTorpedo(p) && !greats.includes(p)) }); hurt.frame(seconds, { light, she }); for (const p of new Set([...all, ...greats])) sparks(p, seconds, light); light.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0; marks.instanceMatrix.needsUpdate = marks.instanceColor.needsUpdate = true; marks.visible = marks.count > 0
 }
 /** whether a great ship can stand before it: it lies on the far side of it, and near */
 const hidden = ({ x, z }) => greats.some((g) => { const [u, v] = local(g, x, z), [a, b] = local(g, look.x, look.z); return (Math.abs(u) < 230 && v * b < 0 && Math.abs(v) < 130) || (Math.abs(v) < 110 && u * a < 0 && Math.abs(u) < 310) /* before the bow of one who flies away from us, or behind the stern of one who comes: a Corvette of hers lay half under his bow, and its −1 stood on him (act 2 by hand, 2026-12-23) */ })

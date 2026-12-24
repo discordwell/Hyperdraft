@@ -18,7 +18,7 @@ import type { G } from "./skin-paint.ts";
 import { WATER, dots, tentacle } from "./skin-paint.ts";
 import type { Bite } from "./sparks.ts";
 import { PRAMS, farOff, glareAt, lampAt, owedBy, takesPrams } from "./sparks.ts";
-import { byHunter, den, fishSize, hunterSize, hunterTag } from "./stand.ts";
+import { MAREN, byHunter, den, fishSize, hunterSize, hunterTag } from "./stand.ts";
 
 /** One long tooth, its point at (x, y), standing back from there the way `rot` points. */
 function fang(g: G, x: number, y: number, rot: number, long: number, alpha: number): void {
@@ -369,11 +369,20 @@ function hook(g: G, s: Scene, H: Actor): void {
   const { hook: q } = s.sparks;
   if (q.who === null || q.way < 0.03) return;
   const from = { x: H.x - H.w * 0.3, y: H.y - H.h * 0.12 };
-  const under = q.y > H.y + 40;
+  const { m } = s;
+  // Behind Maren it goes for that one round her: over her head, or under her and her life to those lowest down.
+  const behind = q.x < m.maren.x;
+  const under = q.y > (behind ? m.maren.y : H.y) + 40;
   const size = s.actor(q.who);
   // It stops over that one's back, or before it, and the claws go round it.
   const T = { x: q.x + (size?.w ?? 60) * 0.3, y: q.y + (under ? -0.44 : -0.46) * (size?.h ?? 50) - 6 };
   const mid = { x: lerp(from.x, T.x, 0.5), y: under ? Math.max(from.y, T.y) + 34 : Math.max(14, Math.min(from.y, T.y) - 110) };
+  if (behind) {
+    const u = (m.maren.x - from.x) / (T.x - from.x);
+    const there = under ? m.marenBar.y + 74 : m.maren.y - MAREN().h / 2 - 48;
+    const y = (there - (1 - u) ** 2 * from.y - u * u * T.y) / (2 * u * (1 - u));
+    mid.y = under ? Math.max(mid.y, y) : Math.min(mid.y, y);
+  }
   const at = (u: number): Pt => ({ x: (1 - u) ** 2 * from.x + 2 * u * (1 - u) * mid.x + u * u * T.x, y: (1 - u) ** 2 * from.y + 2 * u * (1 - u) * mid.y + u * u * T.y });
   const way = clamp(q.way);
   const joints = [0, 0.36, 0.72, 1].map((u) => at(u * way));

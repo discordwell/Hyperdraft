@@ -24,7 +24,7 @@ import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { Card } from "./pictured.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_RIGHT_CLICK, TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import type { BeastFace } from "./table.tsx";
@@ -396,6 +396,7 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
     <span
       ref={wrap}
       data-raisable={String(props.uid)}
+      {...TAKES_RIGHT_CLICK}
       data-raised-open={isOpen ? "true" : undefined}
       onContextMenu={onContextMenu}
       onPointerDown={onPointerDown}

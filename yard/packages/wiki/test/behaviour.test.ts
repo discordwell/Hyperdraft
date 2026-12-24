@@ -131,7 +131,7 @@ describe("how a foe picks its next move, its moves named only", () => {
   });
 
   it("says what changes it", () => {
-    expect(order(RAGMAN)).toContain("Once the step “Read out their debts” fills, Two Hooks replaces Call Another Debtor, and Hooked Pole replaces Collect.");
+    expect(order(RAGMAN)).toContain("Once the step “Read out their debts” fills, Two Hooks replaces Call Another Debtor, Hooked Pole replaces Collect, and Hesitate replaces Call a Debtor.");
   });
 });
 
@@ -569,7 +569,7 @@ describe("swap sentences against the engine (review R35)", () => {
     // The maintainer's ruling 1 (2026-12-04): after the read he fights. The two swaps on one step share a sentence; since
     // teeth (2026-12-06) his cycle names Two Hooks first, so the swap names it alone. Names and the flag's meaning in the
     // words table's words (2026-12-09).
-    expect(real.sentences).toContain("Once the step “Read out their debts” fills, Two Hooks replaces Call Another Debtor, and Hooked Pole replaces Collect.");
+    expect(real.sentences).toContain("Once the step “Read out their debts” fills, Two Hooks replaces Call Another Debtor, Hooked Pole replaces Collect, and Hesitate replaces Call a Debtor.");
     expect(real.sentences).toContain("If you took a cufflink off Mr. Ashworth's desk when the fight starts, Hesitate replaces Call a Debtor for the whole fight.");
     // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he fights from his first turn; the cufflink's
     // Hesitate, tried first, still wins Call a Debtor (rule 139).

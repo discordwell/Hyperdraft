@@ -4,16 +4,25 @@
 // The owner, 2026-12-24: "If it provides gameplay hints I think that's actually good"; and of a hint that gives the answer:
 // "I don't want to destroy the magic".
 
+import { useEffect, useRef } from "react";
 import type { DeckEntry } from "../../../../../wiki/src/entries.ts";
-import { CARD_W, CardBox, Copy, Head, Pic, Plain, SmallAsks, To, Txt } from "../bits.tsx";
+import { hintAt } from "../../../../../wiki/src/entries.ts";
+import { CARD_W, CardBox, Copy, Head, Pic, Plain, SmallAsks, To, Txt, cls } from "../bits.tsx";
 import { entry, headOf } from "../made.ts";
 import { useFrame } from "../state.ts";
 
 /** How many of a way's first cards stand beside it, laid over each other. */
 const BEGINS = 3;
 
-export function HintsPage() {
+/** `asked`: the place of the hint that led here, which stands lit and in sight. */
+export function HintsPage(props: { readonly asked: string | null }) {
   const { w, form, draw } = useFrame();
+  const lit = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    lit.current?.scrollIntoView({ block: "center" });
+  }, [props.asked]);
+  /** What the hint with this head has on it: the one that is asked for is lit. */
+  const marks = (head: string, own: string) => (hintAt(head) === props.asked ? { className: cls(own, "wk-asked-for"), ref: (el: HTMLElement | null) => void (lit.current = el) } : { className: own });
   const { plans, mistakes, say, sections } = w.e;
   const wide = CARD_W[form].step;
   return (
@@ -27,7 +36,7 @@ export function HintsPage() {
             const begins = p.begins ?? [], cards = begins.filter((to) => to.startsWith("c:")).slice(0, BEGINS);
             const n = p.group === undefined ? 0 : w.e.cards.filter((c) => c.group === p.group).length;
             return (
-              <div key={p.name} className="wk-aboutc">
+              <div key={p.name} {...marks(p.name, "wk-aboutc")}>
                 <div className="wk-begin" style={{ width: wide + (BEGINS - 1) * (wide - 34), height: Math.round(wide / draw.shape) }}>
                   {cards.map((to) => (
                     <CardBox key={to} id={to.slice(2)} at="step" />
@@ -64,8 +73,8 @@ export function HintsPage() {
           <h2>What one gets wrong at first</h2>
           <ol className="wk-wrongs">
             {mistakes.map((m) => (
-              <li key={m.head} className="wk-wrong">
-                <Pic pic={m.pic ?? say.helper?.pic ?? null} w={form === "phone" ? 72 : 104} h={form === "phone" ? 60 : 84} />
+              <li key={m.head} {...marks(m.head, "wk-wrong")}>
+                <Pic pic={m.pic ?? say.helper?.pic ?? null} w={form !== "desk" ? 72 : 104} h={form !== "desk" ? 60 : 84} />
                 <div>
                   <b>{m.head}</b>
                   <p>
@@ -88,7 +97,7 @@ function DeckTile(props: { readonly of: DeckEntry }) {
   const { of } = props;
   return (
     <To to={`d:${of.id}`} className="wk-evt">
-      <Pic pic={of.pic ?? (of.cards[0] === undefined ? null : `c:${of.cards[0].id}`)} w={form === "phone" ? 180 : 260} h={form === "phone" ? 100 : 146} fit="cover" />
+      <Pic pic={of.pic ?? (of.cards[0] === undefined ? null : `c:${of.cards[0].id}`)} w={form !== "desk" ? 180 : 260} h={form !== "desk" ? 100 : 146} fit="cover" />
       <b>{of.name}</b>
       <p>
         <Plain text={of.line} />

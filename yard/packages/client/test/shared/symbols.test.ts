@@ -58,9 +58,9 @@ describe("the symbol table", () => {
     expect(words("hook", { n: 5 })).toEqual({ title: "Hook 5", line: "", page: "t:attack" });
   });
 
-  it("has a page of the game's wiki for every symbol but the undo's and the log's", () => {
+  it("has a page of the game's wiki for every symbol but the log's", () => {
     const none = SYMBOL_NAMES.filter((n) => SYMBOL_PAGE[n] === null);
-    expect(none).toEqual(["undo", "log"]);
+    expect(none).toEqual(["log"]);
     expect(SYMBOL_NAMES.filter((n) => SYMBOL_PAGE[n] !== null && !hasPage(SYMBOL_PAGE[n]))).toEqual([]);
   });
 

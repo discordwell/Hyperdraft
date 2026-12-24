@@ -13,7 +13,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, Send, Size } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, Rect, Send, Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -26,8 +26,9 @@ import { game } from "../content/index.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { isRider } from "../content/riders.ts";
 import { STOP_SCENES } from "../content/seams.ts";
+import { CountOver, round } from "./train-said.tsx";
 import type { StopNow, Way, WayWords } from "../mechanics/road/stops.ts";
-import { art } from "./art.tsx";
+import { art, aspectOf } from "./art.tsx";
 import type { Laid } from "./bench.tsx";
 import { Bench, PaysTag, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { BILLED_CARD } from "./faces.ts";
@@ -49,7 +50,7 @@ import { choiceOf, stopOf, wayKey, waysOf } from "./stopnow.ts";
 import { useWayOn } from "./way.tsx";
 import type { Staging, Stood } from "./staged.tsx";
 import { Wreck } from "./wreck.tsx";
-import { Front, Moving, ON_RAIL, PAINTED_LOW, Standing, moves, painted, shownOf, standsStill, trainWith } from "./staged.tsx";
+import { Front, Moving, ON_RAIL, PAINTED_LOW, PLACE, Standing, moves, painted, shownOf, standsStill, trainWith } from "./staged.tsx";
 
 // ---- what the stop is ------------------------------------------------------------------------------------------------
 
@@ -89,18 +90,26 @@ const IN_THE_MIDDLE: readonly string[] = ["panel/a2_deal"];
 
 /**
  * The stop's place in `box`: the run's own train on the line, every carriage of it in the window. A painted scene stands
- * alone. `rail`: the rail's row, in px from the box's top. `clear`: how far from its left she stops, in px, for what stands there.
+ * alone. `rail`: the rail's row, in px from the box's top; `cars`: where the carriages and the caboose stand, null for no train. `clear`: how far from its left she stops, in px, for what stands there.
  */
-export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: Size, usual: number, clear = 0): { readonly staging: Staging; readonly rail: number } {
+export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: Size, usual: number, clear = 0): { readonly staging: Staging; readonly rail: number; readonly cars: Rect | null } {
   const { act } = o.inner.run;
   const picture = paintedStop(act, stop.key);
   const low = (picture === null ? undefined : PAINTED_LOW[picture]) ?? usual;
   const s = shownOf(box, low);
   const rail = ((ON_RAIL - s.top) / s.h) * box.h;
-  if (picture !== null) return { staging: { picture, low, stood: [] }, rail };
+  if (picture !== null) return { staging: { picture, low, stood: [] }, rail, cars: null };
   const from = Math.max(0.02, clear / box.w);
-  const train = trainWith(trainNow(o), { x: s.from + from * s.w, w: (0.98 - from) * s.w, feet: ON_RAIL, h: Math.min(0.17, (ON_RAIL - s.top) * 0.8) });
-  return { staging: { picture: backdropOf(act), low, focus: 0.5, stood: train.map((f): Stood => ({ ...f, goes: "in" })) }, rail };
+  const run = trainNow(o);
+  const train = trainWith(run, { x: s.from + from * s.w, w: (0.98 - from) * s.w, feet: ON_RAIL, h: Math.min(0.17, (ON_RAIL - s.top) * 0.8) });
+  const [w, h] = [box.w / s.w, box.h / s.h];
+  const cars = round(
+    train.flatMap((f) => {
+      const long = (f.h * aspectOf(f.art)) / PLACE;
+      return f.art === ART.caboose || run.cars.includes(f.art) ? [{ x: (f.x - long / 2 - s.from) * w, y: (f.feet - f.h - s.top) * h, w: long * w, h: f.h * h }] : [];
+    }),
+  );
+  return { staging: { picture: backdropOf(act), low, focus: 0.5, stood: train.map((f): Stood => ({ ...f, goes: "in" })) }, rail, cars };
 }
 
 /** Her train as it is now on an act's land, as wide as a window: what a scene with no picture of its own yet is told over. */
@@ -142,10 +151,10 @@ export function collecting(o: LtObs): Staging | null {
 // ---- a choice's words ----------------------------------------------------------------------------------------------------
 
 /** What a choice takes or gives that has a sign of the game's own: its glyph, the number, and what comes after it. */
-type Mark = { readonly glyph: string; readonly text: string };
+export type Mark = { readonly glyph: string; readonly text: string };
 
 /**
- * What it asks, as signs: "5 health", "30 money", "12 health for good", "all your money, 200"; null for one said in words.
+ * What it asks, as signs: "5 health", "6 money", "12 health for good", "all your money, 40"; null for one said in words.
  * Regression (a player's run, 2026-12-23): the auction's bid said "−65" of all her money, and stood shut over "You have 65":
  * no word said that it takes all of it, or that it takes 120 at the least.
  */
@@ -165,23 +174,33 @@ export function leftAfter(asks: string, hp: number): string {
   return m === null || hp <= Number(m[1]) ? "" : `, ${hp - Number(m[1])} left`;
 }
 
-/** What it gives, its plain gains as signs and every other sentence as it is said, without those the page says elsewhere (`said`). */
-export function givenMarks(gives: string, said: readonly string[] = []): { readonly marks: readonly Mark[]; readonly text: string } {
+/**
+ * What it gives, its plain gains as signs and every other sentence as it is said, without those the page says elsewhere
+ * (`said`). `signed`: the sentences the signs stand for, which the choice says when it is pointed at.
+ */
+export function givenMarks(gives: string, said: readonly string[] = []): { readonly marks: readonly Mark[]; readonly text: string; readonly signed: string } {
   const marks: Mark[] = [];
+  const signed: string[] = [];
   const rest = said.reduce((t, x) => t.replace(x, ""), gives).trim().match(/[^.]+\.(?=\s|$)|[^.]+$/g) ?? [];
   const text = rest.map((x) => x.trim()).filter((s) => {
     const money = /^Get (\d+) money\.$/.exec(s);
     const heal = /^Heal (\d+)\.$/.exec(s);
     const more = /^(\d+) more health for good\.$/.exec(s);
-    const cars = /^(One more carriage|\d+ more carriages)\.$/.exec(s);
+    const cars = /^(One|\d+) more carriages?\.$/.exec(s);
+    // A full train says that it is, and what comes for a carriage: "Your train is full, 8 of 8: you get 3 money instead."
+    const full = /^Your train is full, (\d+) of (\d+).*: you get (\d+) money instead\.$/.exec(s);
+    const over = /^Then your train is full, and you get (\d+) money\.$/.exec(s);
     if (money !== null) marks.push({ glyph: "gold", text: `+${money[1]}` });
     else if (heal !== null) marks.push({ glyph: "health", text: `+${heal[1]}` });
     else if (more !== null) marks.push({ glyph: "health", text: `+${more[1]} for good` });
-    else if (cars !== null) marks.push({ glyph: "flatcar", text: cars[1]! });
+    else if (cars !== null) marks.push({ glyph: "flatcar", text: `+${cars[1] === "One" ? 1 : cars[1]}` });
+    else if (full !== null) marks.push({ glyph: "flatcar", text: `${full[1]}/${full[2]}` }, { glyph: "gold", text: `+${full[3]}` });
+    else if (over !== null) marks.push({ glyph: "gold", text: `+${over[1]}` });
     else return true;
+    signed.push(s);
     return false;
   });
-  return { marks, text: text.join(" ") };
+  return { marks, text: text.join(" "), signed: signed.join(" ") };
 }
 
 export const MarkSaid = (props: { readonly mark: Mark; readonly px: number }) => (
@@ -274,7 +293,7 @@ const BARE: CSSProperties = { padding: 0, border: "none", background: "transpare
 /** A choice: the control that takes it, or, where it can't be taken now, the same drawn grey with why on it. */
 export function Choice(props: { readonly way: Way; readonly page: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const { way: w } = props;
-  const tip = useTip({ title: w.name, line: w.asks === "" ? "" : `Takes ${w.asks}.` }, { focusable: false, page: props.page });
+  const tip = useTip({ title: w.name, line: [w.asks === "" ? "" : `Takes ${w.asks}.`, givenMarks(w.gives).signed].filter((x) => x !== "").join(" ") }, { focusable: false, page: props.page });
   if (!w.can)
     return (
       <span data-way-shut={w.payload} role="img" aria-label={[`${w.name}${w.asks === "" ? "" : `: takes ${w.asks}`}.`, w.short ?? ""].join(" ").trim()} style={props.style}>
@@ -349,7 +368,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
   // On a painted scene the post stands before the picture, its foot behind the choices.
   const next = takesHealth(stop) && !stop.asking ? oneOn(o, lt.bosses) : [];
   const post = next.length === 0 ? null : postLay(next, stop.kind === "wreck" ? rail + (phone ? 6 : 14) : area.h, phone);
-  const { staging } = stopStaging(lt, stop, area, low, post === null ? 0 : left + post.right);
+  const { staging, cars } = stopStaging(lt, stop, area, low, post === null ? 0 : left + post.right);
   const place = (
     <div style={{ position: "absolute", left: -left, right: -right, top: 0, bottom: 0 }}>
       <Front s={props.model.back === true ? standsStill(staging) : staging} />
@@ -379,6 +398,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
       <style>{LIT}</style>
       <div data-region="stop" data-stop={stop.key ?? stop.kind} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, ...L.line }}>
         {place}
+        <CountOver count={lt.count} rect={cars === null ? null : { ...cars, x: cars.x - left }} />
         {/* Over the picture's top left corner, where no scene is painted with a face. */}
         <span data-region="stop-name" style={{ position: "absolute", left: phone ? 10 : 28, top: phone ? 6 : 16 }}>
           <CutTitle px={phone ? 24 : 58}>{nameOfStop(o)}</CutTitle>

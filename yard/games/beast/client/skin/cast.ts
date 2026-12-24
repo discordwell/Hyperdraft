@@ -22,6 +22,7 @@ import { UNITS_THREE } from './units3.ts';
 import { NUMBERS_ONE } from './numbers1.ts';
 import { NUMBERS_TWO } from './numbers2.ts';
 import { NUMBERS_THREE } from './numbers3.ts';
+import { FODDER } from './fodder/index.ts';
 import { whoOf } from './prisoners.ts';
 import { makeGiant } from './scp_2317.ts';
 import { FALLS, SITS, WON, type Won } from './acts.ts';
@@ -62,6 +63,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...SIDE_DOOR_FIGURE,
   // The Mobile Task Forces (2026-12-24).
   ...STAFF_FIGURES, a2_scp_049: doctor, ...UNITS_ONE, ...UNITS_TWO, ...UNITS_THREE, ...NUMBERS_ONE, ...NUMBERS_TWO, ...NUMBERS_THREE,
+  ...FODDER,
 };
 
 /** SCP-2317, which has a builder of its own: it has no feet, and stands in its cage as the page says (chains-now.ts). */
@@ -96,6 +98,8 @@ export type Figure = {
   readonly becomes?: (key: string) => boolean;
   /** Looks into the lens (the shell's cinema/sight.ts): only he does. */
   readonly sees?: (at: Sight) => void;
+  /** How far before its middle its blow ends, in its own heights, for one whose blow reaches far out of its place (the shell's cinema/scene.tsx `Cast`). */
+  readonly reach?: () => number;
   /** How far it looks into the lens, 0 to 1 (the shell's cinema/scene.tsx `Cast`). */
   readonly lens?: (held: number) => void;
   /** Stands the Beast in a stance of a picture's own (hero.ts `poses`): only he does. */
@@ -169,7 +173,7 @@ export function makeCast(key: string, close = false, small = false): Figure {
   let gaze = 0, gazes = false, left: number | null = null;
   /** How far he has turned his head away from it, 0 to 1: at once, and back after a moment. */
   const away = (): number => { const t = left === null ? LOOKS_AWAY : last - left; return Math.max(0, min(1, t / .16, (LOOKS_AWAY - t) / .5)); };
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, seeks: 0, pale: 0, comes: null };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null, own: 0 };
   let last = 0;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
   let idle = 0;
@@ -192,6 +196,8 @@ export function makeCast(key: string, close = false, small = false): Figure {
   let trained: Trained | null = null, wearing: Worn | null = null;
   let ended: Act | null = null, won: Won | typeof SITS | null = null;
   let goes: Goes | null = null;
+  // How far to its side of the middle its blow ends, in the rig's units, where it has said so.
+  let strikes: number | null = null;
   // Shut while it sleeps (asked for 2026-12-22; `STANCES.sleeps`). The card that wakes it snaps them open on the frame it
   // lands, wide with fright until he is off it and the flash of the hit is gone, or nobody sees it.
   const lids: Kit['lids'] = (open, shut) => {
@@ -277,7 +283,7 @@ export function makeCast(key: string, close = false, small = false): Figure {
   const build = FIGURES[kind];
   if (build !== undefined) {
     const face: Kit['face'] = (head, aside = 0) => { faces.push({ head, own: head.quaternion.clone(), to: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), aside) }); };
-    const kit: Kit = { who: whoOf(key), body, joint, eyes, face, gone: share => { gone.value = share; root.userData['gone'] = share; }, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, man: him => { trained = him; }, turn: value => { turn = value; }, facing };
+    const kit: Kit = { who: whoOf(key), body, joint, eyes, face, gone: share => { gone.value = share; root.userData['gone'] = share; }, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, reaches: across => { strikes = across; }, stands, wears, mood, man: him => { trained = him; }, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
@@ -429,7 +435,7 @@ export function makeCast(key: string, close = false, small = false): Figure {
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
     blow = own !== null ? Math.max(0, leant) : attack;
-    idle += (time - last) * (its === 'person' || its === 'trained' ? 1 : 1 - (pose?.down ?? 0));
+    idle += (time - last) * (its === 'person' || its === 'trained' || its === 'small' ? 1 : 1 - (pose?.down ?? 0));
     if (time === 0) idle = 0;
     last = time;
     mood.eyes = pose?.eyes ?? 1;
@@ -438,6 +444,9 @@ export function makeCast(key: string, close = false, small = false): Figure {
     mood.across = own === null ? 0 : pose?.across ?? 0;
     mood.seeks = pose?.seeks ?? 0;
     mood.comes = pose?.comes ?? null;
+    mood.lays = pose?.lays ?? null;
+    mood.hatches = pose?.hatches ?? null;
+    mood.own = pose?.own ?? 0;
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;
@@ -493,6 +502,8 @@ export function makeCast(key: string, close = false, small = false): Figure {
   rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
   bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
   rig.position.copy(middle);
+  // And one more to the small fry, whose bones are all over them, so that whoever measures one as it was built finds them where they are (2026-12-24).
+  if (its === 'small') root.updateMatrixWorld(true);
   measured = true;
   // Out of the paintings (body/two.ts): he goes where the drawn one's joints go, and that one is unseen. Until his bodies are here it is his picture that does, and between two movements of his the stage builds him anew (the shell's `Cast.stale`).
   let waits: Pick<Figure, 'stale' | 'comes'> = {};
@@ -529,7 +540,7 @@ export function makeCast(key: string, close = false, small = false): Figure {
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
   if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { runs: man.runs, face: man.face, shades: man.shades }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
-  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...waits };
+  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }), ...waits };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

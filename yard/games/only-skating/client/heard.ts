@@ -93,6 +93,9 @@ export function trickAsks(t: Trick, ms: number, from: number): readonly Ask[] {
       return [{ sound: "card.slide", after: at(0.05), gain: 2 }];
     case "slide":
       return [{ sound: "board.push", after: at(0.02), rate: 0.9 }];
+    // Off, and in again on the other side.
+    case "lap":
+      return [{ sound: "board.push", after: at(0.05) }, { sound: "board.roll", after: at(0.52) }];
     case "raise":
       // She stamps the tail and catches the board.
       return [{ sound: "board.pop", after: at(0.1) }, { sound: "mark.grip", after: at(0.3) }];
@@ -340,7 +343,7 @@ const DONE_TO_HER: Readonly<Partial<Record<GlyphName, SkateSound>>> = { whistled
 
 function stampAsks(b: BeatOf<"status">): readonly Ask[] {
   if (b.delta <= 0) return [];
-  if (b.who !== HERO) return [{ sound: b.glyph === "gold" ? "coin.spent" : "mark.foe" }];
+  if (b.who !== HERO) return [{ sound: b.glyph === "gold" ? "coin.spent" : "mark.foe", ...(b.after === undefined ? {} : { after: b.after }) }];
   switch (b.glyph) {
     // The golden hand's coin falls in its own sound; what she tells the crowd is answered by the crowd; a fall is heard as she falls.
     case "gold":

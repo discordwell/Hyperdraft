@@ -14,7 +14,7 @@
 
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { DesignBox, FigureId, PageKind, Rect, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
-import { aspectOf, figureId, hasOwnCar } from "./art.tsx";
+import { aspectOf, figureId, hasOwnCar, isPainted } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLayout } from "./shape.tsx";
 import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, ridersOn, trainInFight, trainNow, trainWon } from "./road.tsx";
@@ -22,15 +22,17 @@ import { ART, FIG, atStation, cardKind, pageObs } from "./shape.tsx";
 import { comingIn } from "./arrival.ts";
 import { BOARDS } from "./blow.ts";
 import { BOSSES } from "./said.ts";
-import { encounterOf, holdsFor, hookedBy, layoutInputOf, weightOf } from "./table.tsx";
-import { LEVER, RAIL, bareTrain, leverPlace, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
+import { encounterOf, foeRole, holdsFor, hookedBy, isUp, layoutInputOf, weightOf } from "./table.tsx";
+import { LEVER, RAIL, bareTrain, goesUnder, leverPlace, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { isLow, nearEnd } from "./beds.ts";
+import type { Copied } from "./rail/copies.ts";
 import { aboardOf } from "./rail/parts.ts";
+import type { HouseUp } from "./rail/house.ts";
 import { startPage, startRail, startTrain } from "./start.tsx";
 import type { Night } from "./front.ts";
-import { INK_OF, newRunLayout, titleLayout } from "./front.ts";
+import { BOARD_ART, INK_OF, goesOnWith, titleLayout } from "./front.ts";
 import { landLay, landModel, lastFoe, lostUnder } from "./land.tsx";
 import LIES from "./rail/lies.json" with { type: "json" };
 import { nearOf, overCards, shedLay } from "./near.ts";
@@ -66,8 +68,12 @@ export const facesOf = (f: Pick<FoeSpot, "place" | "feet">, hero: number): Stage
  * The figures a layout stands: the train from the engine to the caboose, Daisy riding the engine, then each foe, its
  * weight by its kind, one aboard riding its car.
  */
-export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: ReadonlySet<number> = new Set()): StageFigure[] {
+export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: ReadonlySet<number> = new Set(), { thrown, burst }: Pick<LtView, "thrown" | "burst"> = { thrown: null, burst: null }): StageFigure[] {
   const kinds = new Map(foes.map((f) => [f.uid, f.kind]));
+  // The Company Town stands with the houses it has left, and nobody stands where the one it threw will come down.
+  // Regression (a player's look, 2026-12-24): Old Bessemer burst with a bang and was whole again at once, even as he fell.
+  const now = (f: FoeSpot): string => (thrown?.foe != null && foeRole(kinds.get(f.uid) ?? "") === "town" ? ART.townLeft : burst?.cracked === true && burst.foe === f.uid ? ART.cracked : f.art);
+  const artOf = (f: FoeSpot): string => (isPainted(now(f).slice("enemy/".length)) ? now(f) : f.art);
   return [
     figure(l.engine, "heavy"),
     // A car that sits the next run out is drawn in the dark on the train itself (Drag, a foe on it), not only on its chip
@@ -75,8 +81,8 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: Reado
     ...l.cars.map((c) => ({ ...figure(c, "medium"), width: c.box.w, ...(sits.has(c.flatcar) ? { value: SITS } : {}) })),
     figure(l.caboose, "medium"),
     figure(l.hero, "medium", "left", FIG.engine),
-    ...l.foes.map((f) => {
-      const stands = figure(f, weightOf(kinds.get(f.uid) ?? ""), facesOf(f, l.hero.feet.x), f.place.at === "aboard" ? FIG.car(f.place.flatcar) : undefined);
+    ...l.foes.filter((f) => !isUp({ thrown }, f.uid)).map((f) => {
+      const stands = figure({ ...f, art: artOf(f) }, weightOf(kinds.get(f.uid) ?? ""), facesOf(f, l.hero.feet.x), f.place.at === "aboard" ? FIG.car(f.place.flatcar) : undefined);
       return f.place.at === "aboard" ? { ...stands, climbs: { over: stepsTo(l, f.place.flatcar, f.height), after: BOARDS.after, leap: BOARDS.leaps } } : stands;
     }),
   ];
@@ -88,7 +94,7 @@ const SITS = 0.48;
 /** What the scenery reads of a scene (rail/scenery.ts): numbers and names, each by its name here. */
 export type Running = {
   /** The page it stands on: the land and the camera go from one to the next. */
-  readonly page: "title" | "newRun" | "run" | "fight";
+  readonly page: "title" | "run" | "fight";
   readonly act: number;
   /** The rail's row, in stage px. */
   readonly rail: number;
@@ -108,12 +114,16 @@ export type Running = {
   readonly aboard?: string;
   /** How large the land is drawn against its pictures, where that is not the train's own size (rail/land.ts). */
   readonly land?: number;
-  /** The moon over the title and the new-run page, and who rides before it (front.ts `Night`), in JSON. */
+  /** The moon over the title, and who rides before it (front.ts `Night`), in JSON. */
   readonly night?: string;
   /** Daisy's Block as the replay has it now: the plates on the engine's side (rail/plates.ts); absent for none. */
   readonly block?: number;
   /** The carriages each foe's hook holds, by its figure, in JSON (rail/lost.ts `holds`); absent for none. */
   readonly hooked?: string;
+  /** The copies a foe has cast of her carriages, on its own line (rail/copies.ts `Copied`), in JSON; absent where nobody casts any. */
+  readonly copies?: string;
+  /** What a foe that bets has on her rake, by her figure (rail/pot.ts `Pots`), in JSON; absent for none. */
+  readonly pot?: string;
   /** How the boss comes who is on his way (arrival.ts `Coming.how`); absent for none. */
   readonly comes?: string;
   /** The run is lost here: the fire is out, and she comes to a stand. */
@@ -126,6 +136,8 @@ export type Running = {
   readonly field?: string;
   /** The kinds of the cards laid, whose carriages come as the turn ends: their pictures are fetched before; absent for none. */
   readonly laid?: string;
+  /** Where the house the Company Town threw will come down, while it is up (rail/house.ts `HouseUp`), in JSON; absent for none. */
+  readonly house?: string;
 };
 
 /** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */
@@ -141,15 +153,29 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const lost = m.land !== undefined && m.land.fell === null;
   const hp = m.view.inner.hp;
   const hers: Pick<Running, "heat" | "over" | "low" | "out"> = lost ? { heat: 0, over: 1, out: 1 } : { heat: o.fight.train.heat, ...(hp <= 0 ? { out: 1 } : isLow(hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }) };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.shell?.busy === true), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view), ...castBy(m.view, input.foes) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
-  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...bills], acting: null, bandTop: l.bandTop, scenery };
+  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && (m.view?.cars[String(f.flatcar)] !== undefined || m.view?.lays.some((x) => x.flatcar === f.flatcar) === true) ? [f.flatcar] : []))), m.view).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...bills], acting: null, bandTop: l.bandTop, scenery };
 }
 
-/** What the scenery reads of a fight's Block, its hooks and what is laid (`Running`), each left out where there is none. */
-function bearing(view: LtView, o: LtObs): Pick<Running, "block" | "hooked" | "laid"> {
+/** Where the house on its way will stand (`Running.house`), or nothing. */
+function houseUp(l: TrainLayout, view: LtView): Pick<Running, "house"> {
+  const f = l.foes.find((x) => isUp(view, x.uid));
+  return f === undefined ? {} : { house: JSON.stringify({ who: f.id, x: f.feet.x, y: f.feet.y, h: f.height } satisfies HouseUp) };
+}
+
+/** Who goes under her train with one of its own, and which of her carriages it has a copy of (rail/copies.ts). */
+function castBy(view: LtView, foes: LayoutInput["foes"]): Pick<Running, "copies"> {
+  const by = foes.find((f) => goesUnder(f.kind));
+  if (by === undefined) return {};
+  const cards = Object.fromEntries(Object.entries(view.cars).filter(([, card]) => card != null && view.riding.copies?.[String(card)] !== undefined));
+  return { copies: JSON.stringify({ who: FIG.foe(by.uid), cards } as Copied) };
+}
+
+/** What the scenery reads of a fight's Block, its hooks, what is bet and what is laid (`Running`), each left out where there is none. */
+function bearing(view: LtView, o: LtObs, busy: boolean): Pick<Running, "block" | "hooked" | "laid" | "pot"> {
   const block = view.inner.encounter?.block ?? 0;
   const foes = o.inner.screen.view === "encounter" ? o.inner.screen.enemies : [];
   const kindOf = (name: string): string | undefined => o.inner.run.deck.find((c) => cardLabel(c) === name)?.card as string | undefined;
@@ -159,8 +185,9 @@ function bearing(view: LtView, o: LtObs): Pick<Running, "block" | "hooked" | "la
       return kinds.length === 0 ? [] : [[FIG.foe(e.uid as number), kinds.map(ART.car)] as const];
     }),
   );
+  const pots = Object.fromEntries(view.bets.map(({ foe, ...bet }) => [FIG.foe(foe), { ...bet, ...(busy ? { told: true } : {}) }]));
   const laid = view.lays.flatMap((l) => (cardKind(o.inner, l.card) === null ? [] : [ART.car(cardKind(o.inner, l.card)!)]));
-  return { ...(block > 0 ? { block } : {}), ...(Object.keys(hooked).length > 0 ? { hooked: JSON.stringify(hooked) } : {}), ...(laid.length > 0 ? { laid: laid.join(" ") } : {}) };
+  return { ...(block > 0 ? { block } : {}), ...(Object.keys(hooked).length > 0 ? { hooked: JSON.stringify(hooked) } : {}), ...(laid.length > 0 ? { laid: laid.join(" ") } : {}), ...(Object.keys(pots).length > 0 ? { pot: JSON.stringify(pots) } : {}) };
 }
 
 const actOf = (o: LtObs): number => Math.max(1, Math.min(3, o.inner.run.act));
@@ -187,34 +214,27 @@ function pictured(id: FigureId, art: string, weight: Weight, r: Rect, rides?: Fi
   return { ...figure({ id, art, feet: { x: r.x + ink.feetX * k, y: r.y + ink.bottom * k }, height: (ink.bottom - ink.top) * k, box: r }, weight, "left", rides), bare: true };
 }
 
-/** The night of the title and of the new-run page: her train alone on Act 1's line, under the moon. */
-function nightScene(box: DesignBox, page: "title" | "newRun", l: { readonly rail: number; readonly land: number; readonly night: Night; readonly engine: number }, figures: readonly StageFigure[]): StageScene {
-  const scenery: Running = { page, act: 1, rail: l.rail, engine: l.engine, flatcars: 0, heat: 0, fight: 0, land: l.land, night: JSON.stringify(l.night) };
-  return { rect: { x: 0, y: 0, ...box.size }, backdrop: backdropOf(1), figures, acting: null, bandTop: null, scenery };
-}
-
-type Pictures = ReturnType<typeof titleLayout>["pictures"];
-const trainOf = (p: Pictures): readonly StageFigure[] => [pictured(FIG.engine, ART.engine, "heavy", p.engine), pictured(FIG.menu, ART.menu, "medium", p.car), pictured(FIG.caboose, ART.caboose, "medium", p.caboose), pictured(FIG.hero, ART.hero, "medium", p.daisy, FIG.engine)];
-
 const formOf = (box: DesignBox) => box.form ?? "desk";
 
-/** The title: the engine she stole, the car the menu is lettered on, and her caboose, past the window's right side. */
-export function titleScene(box: DesignBox): StageScene {
-  const l = titleLayout(box.size, formOf(box));
-  return nightScene(box, "title", l, trainOf(l.pictures));
-}
-
-/** How far under his painting's lowest hoof the Devil's horse comes down at a gallop, a share of how tall he is painted: there lies his shadow. */
-const REACH = 0.06;
-
-/** The new-run page: the same train pulled on, so that its caboose stands there, and the Devil after it, far off or at its steps. */
-export function newRunScene(m: Pick<Model, "asks">, box: DesignBox): StageScene {
-  const l = newRunLayout(box.size, formOf(box), m.asks === "hard");
-  const devil = pictured(FIG.devil, ART.foe("devil"), "boss", l.devil);
-  return nightScene(box, "newRun", l, [
-    ...trainOf(l.pictures),
-    ...(m.asks === undefined ? [] : [{ ...devil, feet: { x: devil.feet.x, y: devil.feet.y + REACH * devil.height }, lifts: { idle: REACH } }]),
-  ]);
+/**
+ * The title: the engine she stole alone on Act 1's line under the moon, the goods cars its words are lettered on behind
+ * her, and her caboose after them. While HARD is pointed at, the Devil gallops beside its car, on the far side of the
+ * train, and his shadow has left the moon.
+ */
+export function titleScene(m: Pick<Model, "asks" | "shell">, box: DesignBox): StageScene {
+  const l = titleLayout(box.size, formOf(box), goesOnWith(m.shell.save));
+  const rides = m.asks === "hard";
+  const night: Night = rides ? { ...l.night, rider: null } : l.night;
+  const { engine, daisy, caboose } = l.pictures;
+  const scenery: Running = { page: "title", act: 1, rail: l.rail, engine: l.engine, flatcars: 0, heat: 0, fight: 0, land: l.land, night: JSON.stringify(night) };
+  const figures: readonly StageFigure[] = [
+    pictured(FIG.engine, ART.engine, "heavy", engine),
+    ...l.boards.map((b) => pictured(FIG.board(b.id), BOARD_ART[b.id], "medium", b.car)),
+    pictured(FIG.caboose, ART.caboose, "medium", caboose),
+    pictured(FIG.hero, ART.hero, "medium", daisy, FIG.engine),
+    ...(rides ? [pictured(FIG.devil, ART.foe("devil"), "boss", l.devil)] : []),
+  ];
+  return { rect: { x: 0, y: 0, ...box.size }, backdrop: backdropOf(1), figures, acting: null, bandTop: null, scenery };
 }
 
 /** The riders on a train, each where she sits (road.tsx `ridersOn`), and the Devil's bills on its carriages: each goes with what it is on. */
@@ -386,12 +406,12 @@ function fieldScene(m: Model, box: DesignBox): StageScene {
 
 /** What the stage stands on each page (StageTable.pages): one stage across the title, the run and its fights. */
 export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): StageScene | null {
-  if (page === "title") return titleScene(box);
-  if (page === "newRun") return newRunScene(m, box);
+  if (page === "title") return titleScene(m, box);
   // A run lost stands on the fight's page until the last one opens, the fight itself over.
   if (page === "fight") return sceneOf(m.land !== undefined && m.land.fell === null ? { ...m, ...landModel(m) } : m, box, aspectOf);
   const o = pageObs(m);
-  if (o !== null && startPage(m) !== null) return startScene(o, m, box);
+  const past = startPage(m);
+  if (o !== null && past !== null) return startScene(o, m, box);
   if (page === "reward") return landScene(m, box, offerUnder(box));
   // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered.
   if (page === "run" && box.form === "phone" && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder(box), false);

@@ -103,7 +103,7 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
   const { model: m, o } = props;
   const waits = usePurseWaits(m);
   const gold = useMoney(m) ?? o.run.gold;
-  const deck = useDeckSays(useDeckNow(m, o));
+  const deck = useDeckSays(useDeckNow(m, o), stopNow(m) !== null);
   const hp = m.view?.hp ?? o.run.hp;
   const bar = phoneBar(props.box.size, barNeedsOf(o, m.shell.saveError !== null, undoStands(m)));
   const folds = new Set(bar.folds);

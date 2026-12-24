@@ -1,12 +1,13 @@
 // What lies on the grip beside her hand (docs/yard/only-skating/frame.md; the owner's sheet, 2026-12-24): her energy as a
 // wheel, with the coin a card's cost is written on for its hub and a piece of tyre for each energy of the turn; the cards
 // still to draw on their faces, and those she has played, the last one picture up; and UNDO, a strip of paper under the
-// first of them, only while there is something to take back.
+// first of them.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import { UndoPaper, WOULD_LINE } from "./cost.tsx";
@@ -117,11 +118,13 @@ export function Pile(props: { readonly form: Form; readonly x: number; readonly 
 
 // ---- taking back ------------------------------------------------------------------------------------------------------------
 
-/** UNDO, its right edge at `right` on the drawn page. It is gone while there is nothing to take back (sheet.ts). */
+/** UNDO, its right edge at `right` on the drawn page. On Regular it stands all through, on Hard and in the tutorial while there is something to take back. */
 export function Undo(props: { readonly form: Form; readonly right: number }) {
   const z = AT[props.form].undo;
+  const store = useStore(), snap = useSnap();
+  if (!undoStands(snap) || (snap.shell.undoDepth === 0 && store.inTutorial() !== null)) return null;
   return (
-    <UndoPaper sign={z.sign} attrs={{ "data-goes": "" }} style={{ position: "absolute", left: 0, width: u(props.right), top: u(z.y), display: "flex", justifyContent: "flex-end", pointerEvents: "none" }}>
+    <UndoPaper sign={z.sign} lies={props.form === "phone" ? "over" : "row"} attrs={{ "data-goes": "" }} style={{ position: "absolute", left: 0, width: u(props.right), top: u(z.y), display: "flex", justifyContent: "flex-end", pointerEvents: "none" }}>
       <UndoButton style={{ pointerEvents: "auto", flexDirection: props.form === "phone" ? "column" : "row", gap: u(props.form === "phone" ? 0 : 6), minWidth: 0, minHeight: 0, height: u(z.h), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), border: "none", borderRadius: 0, fontSize: u(z.f), letterSpacing: "0.02em" }} />
     </UndoPaper>
   );

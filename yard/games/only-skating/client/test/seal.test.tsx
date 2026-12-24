@@ -24,7 +24,8 @@ import { volley } from "../blows.ts";
 import client from "../index.tsx";
 import type { Costs } from "../costs.ts";
 import { costsOf } from "../costs.ts";
-import { LandMark, landLine } from "../land.tsx";
+import { sumLine } from "../bill-words.ts";
+import { LandMark } from "../land.tsx";
 import type { End, Shape } from "../shape.tsx";
 import { ThrownCards } from "../thrown.tsx";
 import { turnOf } from "../turn.tsx";
@@ -34,7 +35,7 @@ const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client
 const costs = (s: GameState, asked: string | null = null): Costs => costsOf(turnOf(s), null, asked, { hp: s.run.hp, block: read(game, s).enc.player.block }, null);
 /** The strip of this landing, as it lies on its foe. */
 const strip = (s: GameState, e: End): string =>
-  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandMark, { end: e, at: { x: 0, y: 0 }, look: { size: "wide", parts: true }, name: () => "", hp: s.run.hp, price: costs(s).prices.get(e.key)!, points: false, aimed: false, parts: costs(s).strips.get(e.key) ?? [], thing: null, taken: false })));
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandMark, { end: e, at: { x: 0, y: 0 }, look: { size: "wide", parts: 1 }, name: () => "", his: 1, hp: s.run.hp, block: 0, price: costs(s).prices.get(e.key)!, points: false, aimed: false, parts: costs(s).strips.get(e.key) ?? [], thing: null, taken: false })));
 /** What it says it takes of her: a number, all she has where who goes down lies by it, or null where some of it is hidden. */
 function drawn(s: GameState, e: End): number | null {
   const html = strip(s, e), hp = s.run.hp, said = /data-price="([^"]*)"/.exec(html)![1]!;
@@ -121,7 +122,7 @@ describe("a landing's button", () => {
     const s = tricksFor(at, THREE), e = lands(s)[0]!, inHand = read(game, s).enc.piles.hand.length;
     expect(inHand).toBeGreaterThan(0);
     expect(costs(s).place!.n).toBe(THREE.length + inHand);
-    expect(landLine(e, () => "", s.run.hp)).toContain(`the three cards you land and the ${["", "one", "two", "three", "four", "five", "six"][inHand]!} in your hand for ${THREE.length + inHand}`);
+    expect(sumLine(e, 0)).toContain(`${THREE.length + inHand} from the three cards you land and the ${["", "one", "two", "three", "four", "five", "six"][inHand]!} in your hand`);
     const thrown = flat(endTurn(game, s, e.key.replace("endTurn:", "")).events).find((x) => x.e === "mech" && x.ev === "thrown") as unknown as { readonly about: { readonly own: { readonly landed: readonly number[]; readonly hand: readonly number[] } } };
     expect([thrown.about.own.landed.length, thrown.about.own.hand.length]).toEqual([THREE.length, inHand]);
   });

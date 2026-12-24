@@ -6,6 +6,9 @@ export { SLAM_LANDS };
 /** A boss stands in the angle of the blow, sinks by two knocks and lies: when each is, and how long until the page goes on, ms at Normal. */
 export const BOSS_GOES = { knocks: [700, 1100], ms: 1500 } as const;
 
+/** Anybody else who goes down into a wreck of his own drawn (theatre.tsx `sinking`), from when the blow lets go of him, ms: on his knees, and down on his hands. */
+export const WRECKED = { knocks: [230, 460] } as const;
+
 /** Her push as she rides on: the street goes by under it (street.ts). */
 export const RIDES_ON = 'ride_on';
 

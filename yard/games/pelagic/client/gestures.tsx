@@ -12,6 +12,8 @@
 //                                                                                  place; or its number, then a letter)
 //   order:<id>:s>…, e>…             the same twice: its strike or its meal, then    turn.tsx `putAt`
 //                                   the strike it guards against
+//   light:<strike>…                 press the number of the strike a Dazzle is to     board/light.tsx (or drag the Dazzle there
+//                                   lie on                                          from the number of the one it lies on)
 //   pack mech:fall:act:…            drag the follower to the seabed's second       board/water.tsx `Acting`
 //                                   button; one that names a thing then waits,
 //                                   and a press on the thing is it
@@ -30,7 +32,7 @@
 import type { Action } from "../../../packages/core/src/index.ts";
 import type { Gesture, Gestures, Legal } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
-import { isRefused, parseAct } from "../mechanics/how.ts";
+import { inkOnce, isRefused, parseAct } from "../mechanics/how.ts";
 import type { FallAct } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { actKey } from "./board/act.ts";
@@ -115,6 +117,12 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
     switch (c.t) {
       case "order":
         return inTurn(placesTo(obs, c.follower, c.order).map((o) => carried(c.follower, DROP.place(o))));
+      case "light": {
+        const lights = obs?.turn?.lights ?? { lit: [], may: [] };
+        const to = c.on.find((x) => !lights.lit.includes(x));
+        const from = lights.lit.find((x) => !c.on.includes(x));
+        return to === undefined || from === undefined || from === lights.lit[0] ? { kind: "click", at: sel.action(key) } : { kind: "drag", from: sel.control(CONTROL.light(from)), to: sel.drop(DROP.light(to)) };
+      }
       case "spendOpen":
         return { kind: "click", at: sel.control(CONTROL.endTurn) };
       case "spendBack":
@@ -127,7 +135,8 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   if (mine?.act === "act") return actGesture(obs, key, mine);
   if (mine?.act === "rise") return carried(mine.follower, DROP.rise);
   if (mine?.act === "stones") return inTurn(mine.colours.map((c): Gesture => ({ kind: "click", at: sel.control(`stone:${c}`) })));
-  if (mine?.act === "ink") return inTurn(mine.cards.flatMap((c): Gesture[] => [{ kind: "click", at: sel.card(c.card) }, { kind: "click", at: spot(c.colour === undefined ? DROP.maren : DROP.pearl(c.colour)) }]));
+  // One that is several colours stands in as many arms, and each is asked in turn.
+  if (mine?.act === "ink") return inTurn(inkOnce(mine.cards).flatMap(({ card, colours }): Gesture[] => [{ kind: "click", at: sel.card(card) }, { kind: "click", at: spot(colours.length === 1 ? DROP.pearl(colours[0]!) : DROP.maren) }, ...(colours.length < 2 ? [] : colours.map((c): Gesture => ({ kind: "click", at: sel.control(`${DROP.pearl(c)}:${card}`) })))]).concat((mine.places ?? []).map((id): Gesture => ({ kind: "click", at: sel.control(CONTROL.whose(id)) }))));
   const a = packOf(l);
   if (a?.t === "play") return playGesture(obs, key, a.card as number, a.target as number | null);
   if (a?.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };

@@ -21,7 +21,7 @@ const HORSES: readonly { readonly name: string; readonly lengths: number; readon
 ];
 const keyOf = (name: string): StepKey => stepKey(name.toLowerCase().replaceAll(" ", "_"));
 const [favorite, ...field] = HORSES.map((h, i): CaseStepDef =>
-  step(keyOf(h.name), h.name, [symbols(h.lengths, h.runs)], { at: 0.2 + i * 0.05, pose: "key", onFill: [{ op: "reward", grant: { grant: "gold", amount: h.odds } }] }),
+  step(keyOf(h.name), h.name, [symbols(h.lengths, h.runs)], { at: 0.2 + i * 0.05, pose: "key", subject: { thing: "the counter", at: 0.25 + i * 0.05 }, onFill: [{ op: "reward", grant: { grant: "gold", amount: h.odds } }] }),
 );
 
 export const tinDerby: Fight = {

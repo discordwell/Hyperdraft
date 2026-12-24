@@ -22,9 +22,9 @@ export const STARTER_CARDS: readonly string[] = STARTER.filter((k) => !BASICS.ha
 const COMMONS = {
   shoal: "krill bristlemouth little-fry krill spawning-run bristlemouth",
   rise: "lanternfish glass-shrimp snipe-eel undertow moray lanternfish",
-  bones: "sea-spider swimming-cucumber grenadier old-bones kitefin-shark swimming-cucumber",
-  vent: "vent-shrimp boil-up settle eelpout giant-larvacean vent-shrimp",
-  gulp: "sea-cucumber settle grenadier glass-shrimp sea-spider settle",
+  bones: "sea-spider swimming-cucumber grenadier old-bones giant-larvacean swimming-cucumber",
+  vent: "vent-shrimp boil-up spout eelpout giant-larvacean vent-shrimp",
+  gulp: "sea-cucumber stir-the-silt grenadier glass-shrimp sea-spider stir-the-silt",
 } as const;
 
 /** A drafted deck of each build as Act 2 begins, three keepsakes and three cards practised; and what Act 2 adds to it. */
@@ -38,21 +38,29 @@ const DRAFTED = {
     keepsakes: "egg_case barnacles cork", late: "salp octopus-squid moray", more: "brass_pulley bill_chip",
   },
   bones: {
-    cards: "sea-spider king-crab+ swimming-cucumber swimming-cucumber grenadier+ vent-shrimp barrel-shrimp settle cannonball down-they-go the-bones-rise coelacanth kitefin-shark+",
+    cards: "sea-spider king-crab+ swimming-cucumber swimming-cucumber grenadier+ vent-shrimp barrel-shrimp giant-larvacean cannonball down-they-go the-bones-rise coelacanth eelpout+",
     keepsakes: "rusty_bell picked_bones bit_of_amber", late: "immortal-jelly humboldt-squid bone-worm", more: "rib_cage torn_sail",
   },
   vent: {
-    cards: "vent-shrimp+ vent-shrimp boil-up+ boil-up eelpout eelpout settle ventworm+ vent-skate giant-larvacean down-they-go wreckfish wreckfish",
-    keepsakes: "kettle pumice lunch_tin", late: "barrel-shrimp king-crab settle", more: "ash_tray bill_chip",
+    cards: "vent-shrimp+ vent-shrimp boil-up+ boil-up eelpout eelpout spout ventworm+ vent-skate giant-larvacean down-they-go wreckfish wreckfish",
+    keepsakes: "kettle pumice lunch_tin", late: "barrel-shrimp king-crab spout", more: "ash_tray bill_chip",
   },
   gulp: {
-    cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider sea-spider settle settle+ humboldt-squid wreckfish sea-pigs handsaw-fish",
+    cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider sea-spider stir-the-silt stir-the-silt+ humboldt-squid wreckfish sea-pigs handsaw-fish",
     keepsakes: "jawbone gizzard_stone lunch_tin", late: "immortal-jelly squat-lobster humboldt-squid", more: "sunken_log bill_chip",
   },
 } as const;
 
 /** Who comes to the whale with most runs: the piece each has, and those of two fights of Act 3. */
 const KIT_OF_MOST: readonly KitPiece[] = ["kit-first", "kit-deserter-late", "kit-unfed"];
+
+/** Two decks built on the twelve new cards of 2026-12-24, for Act 3 and without keepsakes, each beside the same deck with the old cards that do nearest the same (`-old`). They were bought by no run: they are held beside `hand-3.1` and `hand-3.3`. */
+const TWELVE = {
+  pays: "grouper wreckfish chum chum stargazer stargazer remora tongue-louse sea-cucumber feather-star punch it-grows-back what-falls ocean-sunfish",
+  "pays-old": "grouper wreckfish marine-snow marine-snow elephant-seal elephant-seal remora tongue-louse sea-cucumber feather-star punch sixgill-shark what-falls ocean-sunfish",
+  few: "goatfish loneliest-whale loneliest-whale pilotfish cloak-anemone deep-mantis-shrimp grab punch cannonball trade-teeth says-who no-vacancy feel-around nine-brains",
+  "few-old": "goatfish coelacanth coelacanth pilotfish cloak-anemone deep-mantis-shrimp grab punch cannonball numb little-fry jet-away feel-around nine-brains",
+} as const;
 
 const starterWith = (more: readonly string[]): Deck => ({ cards: [...STARTER_CARDS, ...more], keepsakes: [], act: 1 });
 
@@ -68,6 +76,7 @@ const OF_RUNS: Readonly<Record<string, Deck>> = Object.fromEntries(
 
 export const DECKS: Readonly<Record<string, Deck>> = {
   starter: starterWith([]),
+  ...Object.fromEntries(Object.entries(TWELVE).map(([name, cards]) => [name, { cards: words(cards), keepsakes: [], act: 3 }])),
   ...OF_RUNS,
   ...Object.fromEntries(Object.entries(COMMONS).flatMap(([build, six]) => [3, 6].map((n) => [`${build}-${n}`, starterWith(words(six).slice(0, n))]))),
   ...Object.fromEntries(Object.entries(DRAFTED).flatMap(([build, d]) => [

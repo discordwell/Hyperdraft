@@ -45,7 +45,7 @@ export type Limbs = {
   turn(part: string, x: number, y: number, z: number): void;
   /** Lays an arm: over the elbow to the hand. His arms are as long as they are, so what is told are the ways. */
   reach(side: number, elbow: Pt, hand: Pt): void;
-  /** Lays a leg over the knee to the ankle, its foot turned back to the ground. */
+  /** Lays a leg over the knee to the ankle, its foot as level as it was. */
   bendLeg(side: number, knee: Pt, ankle: Pt): void;
   /** A place in his hand that goes with it: its axes are the picture's as he is now, its unit is a 94th of him. */
   hand(side: number): T.Group;
@@ -108,6 +108,13 @@ export function limbs(a: T.Object3D): Limbs {
     },
     bendLeg(side, knee, ankle) {
       const leg = named(`leg${side}`), shin = named(`shin${side}`), bent = seen(knee), down = new T.Vector3(0, -1, 0);
+      // One whose file has his knees and his feet: a foot is where its bone is.
+      if (!build.more.some(({ name }) => name === shin.name)) {
+        const foot = named(`shoe${side}`), stood = turnOf(foot);
+        lay(leg, placeOf(shin), bent.clone().sub(placeOf(leg)));
+        lay(shin, placeOf(foot), seen(ankle).sub(bent));
+        return by(foot, stood.multiply(turnOf(foot).invert()));
+      }
       lay(leg, placeOf(shin), bent.clone().sub(placeOf(leg)));
       by(shin, new T.Quaternion().setFromUnitVectors(down.clone().applyQuaternion(turnOf(leg)).normalize(), seen(ankle).sub(bent).normalize()));
     },

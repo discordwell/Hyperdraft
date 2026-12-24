@@ -7,6 +7,7 @@
 
 import type { Game, OpModule, TextCtx } from "../rules.ts";
 import type { MechOp } from "../ops.ts";
+import type { WordHit } from "../mechanic.ts";
 import { mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText, mechOwnOp, mechOwnOpText, modulesOf } from "../mechanic.ts";
 import { evalAmount, selectEnemies } from "../engine/interpreter.ts";
 import { enemyByUid } from "../engine/lookup.ts";
@@ -31,12 +32,12 @@ export const mech: OpModule<"mech"> = {
 };
 
 /** The number of a foe's word on the fight this text is of (Mechanic.enemyOp `now`), and what it lands for where it is a hit's (`hit`); absent off a fight and for no foe's word, where it is as written. */
-function shownNow(op: MechOp, tc: TextCtx): { n: number; lands?: number } | undefined {
+function shownNow(op: MechOp, tc: TextCtx): { n: number; lands?: number; says?: WordHit["says"] } | undefined {
   const by = tc.combat?.ctx.source;
   if (tc.combat === null || by?.src !== "enemy" || enemyByUid(tc.combat.es, by.enemy) === null) return undefined;
   const n = mechEnemyOpNow(tc.combat.es, op, evalAmount(tc.combat.es, op.n, tc.combat.ctx), by.enemy);
   const hit = mechEnemyOpHit(tc.combat.es, op, n, by.enemy);
-  return hit === null ? { n } : { n, lands: hit.n > 0 ? shownAttack(tc, hit.n) : 0 };
+  return hit === null ? { n } : { n, lands: hit.n > 0 ? shownAttack(tc, hit.n) : 0, ...(hit.says === undefined ? {} : { says: hit.says }) };
 }
 
 /** Whether the module a mech operation names takes a card's operation (`cardOp`). */

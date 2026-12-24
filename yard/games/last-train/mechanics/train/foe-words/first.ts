@@ -3,7 +3,7 @@
 
 import type { FoeCar, FoeView, TrainCtx } from "../../types.ts";
 import { at } from "../../types.ts";
-import { byRole, foeOwn, holds } from "../foes.ts";
+import { byRole, foeOwn, holds, throwsAtHalf, thrownStands } from "../foes.ts";
 import { happens } from "../hear.ts";
 import { holding } from "../holds.ts";
 import { numberWord } from "../say.ts";
@@ -49,10 +49,10 @@ export function townBuilds(town: { readonly hp: number; readonly step: number },
 /** Whether nobody builds the Town a model this turn, or mends one: the gangs she fed have downed tools (`notes.idle`, the turns it lasts; mechanics/road/fights.ts). */
 const idle = (ctx: TrainCtx): boolean => ctx.port.turn() <= (ctx.s.fight.notes["idle"] ?? 0);
 
-/** What the Town `by` builds now (`townBuilds`), among `foes`; undefined for a foe with no town data. */
+/** What the Town `by` builds now (`townBuilds`), among `foes`: nothing while the house it threw is on its way or on the line. Undefined for a foe with no town data. */
 function buildsNow(ctx: TrainCtx, by: number | null, foes: readonly FoeView[]): number | null | undefined {
   const own = by === null ? undefined : foeOwn(ctx, by)?.town;
-  if (own !== undefined && idle(ctx)) return null;
+  if (own !== undefined && (idle(ctx) || thrownStands(ctx))) return null;
   return own === undefined ? undefined : townBuilds(own, ctx.s.built, byRole(foes, "model").length, foes.find((f) => f.uid === by)?.hp ?? 0, ctx.t.townModels);
 }
 
@@ -71,7 +71,10 @@ function town(ctx: TrainCtx, { n, by }: Said): void {
   if (by !== null && foeOwn(ctx, by)?.mends === true && !idle(ctx)) mendModels(ctx, by);
   const next = buildsNow(ctx, by, ctx.port.foes());
   if (by === null || next === undefined) throw new Error(`the Company Town's word from foe ${by}, which has no town data`);
-  if (next !== null) {
+  // What it pays for its models can take it to half: then the house goes, and nothing is built this turn.
+  const own = ctx.port.foes().find((f) => f.uid === by);
+  const threw = own !== undefined && throwsAtHalf(ctx, own, own.hp - (next ?? 0));
+  if (next !== null && !threw) {
     const { model, harder = 0 } = foeOwn(ctx, by)!.town!;
     ctx.port.pay(by, next);
     // The night shift, aboard with her, leaves each of them the weaker for it (`notes.lighter`).
@@ -80,6 +83,7 @@ function town(ctx: TrainCtx, { n, by }: Said): void {
     ctx.s.built += 1;
     ctx.port.emit("build", ctx.s.built);
   } else if (idle(ctx)) ctx.port.emit("noOne", 0);
+  if (!standing(ctx, by)) return;
   ctx.port.foeHit(by, n, []);
   // An answer to the first shell can fell it.
   if (standing(ctx, by)) ctx.port.foeHit(by, n, ["car:rear"]);

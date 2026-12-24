@@ -13,6 +13,7 @@ import { story } from "../../bible/story.ts";
 import type { TrainRun } from "../types.ts";
 import { inForce } from "../train/bolted.ts";
 import { handOver } from "./handed.ts";
+import { countParts, fullWords, trainCount } from "../train/carriages.ts";
 import { restedOn, runNumber } from "../train/family/road.ts";
 import { berthsHeld, trainHub, trainRunInit } from "../train/runstate.ts";
 import { billWords, collect, rehang } from "./bills.ts";
@@ -42,6 +43,12 @@ export function owes(game: Game, run: RunState, r: TrainRun | null): string[] {
   ];
 }
 
+/** What a Pick-up brings, said before she goes there: a carriage and how many she has, or, of a full train, the money that comes instead. */
+function pickUpSays(game: Game, run: RunState, r: TrainRun): string {
+  const c = trainCount(game, run, r);
+  return c.full ? `one of two riders, with some help. ${fullWords(game, c, "a rider brings")}` : `one of two riders, with a carriage and some help. You have ${countParts(c)[0]!}`;
+}
+
 /** The module's acts between fights: the train's own, and the road's. */
 export const roadHub: HubActs<TrainRun> = {
   ...trainHub,
@@ -60,7 +67,8 @@ export const roadHub: HubActs<TrainRun> = {
   },
   atFence: true,
   trap: (_game, payload) => TRAPS.has(payload),
-  stands: (_game, run, r, stop) => {
+  stands: (game, run, r, stop) => {
+    if (stop.kind === "pickup") return r === null || [...(run.map?.taken ?? []), ...(run.map?.passed ?? [])].includes(stop.id) ? null : { says: pickUpSays(game, run, r) };
     const key = standsAt(run, r, stop);
     if (key === "deal") return { name: titleOf(`a${run.act}-deal`)!, says: "the Devil, with two offers" };
     // One of each name: a choice worded by what the run did is one choice.

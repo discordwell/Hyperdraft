@@ -98,8 +98,8 @@ describe("text: each relic prints part 4's text", () => {
     monocle: "Whenever you spend a lens card, next turn, draw 1 card.",
     range_finder: "Start each case with 1 Grit. Each time you gain any Grit, deal 3 damage to all enemies, plus 2 for each card in your window.",
     party_line: "Whenever you spend a lips card, apply 1 Shaken to all enemies.",
-    dossier: "At the start of each case, apply 1 Shaken to all enemies. Each time you apply any Shaken to an enemy, deal 3 damage to it, plus 2 for each card in your window.",
-    two_headed_coin: "Whenever a card you draw becomes Paired, apply 1 Bleeding to all enemies.",
+    dossier: "At the start of turn 2, apply 1 Shaken to all enemies. Each time you apply any Shaken to an enemy, deal 3 damage to it, plus 2 for each card in your window.",
+    two_headed_coin: "Whenever a card in your hand becomes Paired, apply 1 Bleeding to all enemies. A pair you draw counts once.",
     shiner: "Whenever an enemy attacks you, deal 2 damage to it for each health it took.",
     ink_blotter: "At the end of your turn, if you spend 3 or more different symbols, apply 2 Bleeding to all enemies.",
     police_gazette: "At the start of each case, get a Hunch. Whenever you get a Hunch, deal 6 damage to all enemies, plus 4 for each card in your window.",
@@ -547,15 +547,16 @@ describe("doubled pool: Grifter", () => {
     expect(applied(spend([3]), "shaken")).toEqual([0, 0, 0]);
   });
 
-  it("Dossier: every enemy starts the case with 1 Shaken, and its 3 damage", () => {
-    const s = begin("x_three", ["x_boot"], ["dossier"]);
-    expect([hp(s), enc(s).enemies.map((e) => e.statuses.shaken)]).toEqual([[2, 2, 197], [1, 1, 1]]);
+  it("Dossier: every enemy gets 1 Shaken as turn 2 starts, and its 3 damage", () => {
+    const s = begin("x_three", ["x_boot"], ["dossier"]), next = end(G, s);
+    expect([hp(s), enc(s).enemies.map((e) => e.statuses.shaken)]).toEqual([[5, 5, 200], [0, 0, 0]]);
+    expect([hp(next), enc(next).enemies.map((e) => e.statuses.shaken)]).toEqual([[2, 2, 197], [1, 1, 1]]);
   });
 
   it("Dossier: Shaken applied to an enemy deals 3 damage to that enemy, and 2 more for each card in the window", () => {
     const talk = (window: number[]) => hp(play(G, withWindow(begin("x_three", ["x_talk"], ["dossier"]), window), 1, 3));
-    expect(talk([7, 8, 9])).toEqual([2, 2, 197 - 9]);
-    expect(talk([])).toEqual([2, 2, 197 - 3]);
+    expect(talk([7, 8, 9])).toEqual([5, 5, 200 - 9]);
+    expect(talk([])).toEqual([5, 5, 200 - 3]);
   });
 
   it("Dossier beside Party Line: one lips card spent shakes every enemy, and each takes the window's damage", () => {

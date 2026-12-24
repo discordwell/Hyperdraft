@@ -6,7 +6,7 @@
 // He, the arch and its door are a figure of the stage's (skin/scp_457.ts), which stands where this has its box; the card in
 // his hand is here. Where the page has no 3D all three are drawn here too, him as a dark cut-out in his fire.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -15,13 +15,15 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Fire } from "../mechanics/types.ts";
+import { usePace } from "./door.tsx";
 import type { CageView, FoeSign, Model } from "./shape.tsx";
 import { ZONE, thingFigure } from "./shape.tsx";
 import type { SignsProps } from "./signs.tsx";
 import { ARCH, HAND, eaten } from "./skin/fire-now.ts";
+import { MIDDLE_LAMP } from "./skin/last-lights.tsx";
 import { PALETTE } from "./skin/palette.ts";
-import { furnaceNow, lineOf } from "./table.tsx";
-import { FURNACE_COMES, FURNACE_OPENS } from "./unlocks.ts";
+import { furnaceNow, inForGood, lineOf } from "./table.tsx";
+import { FURNACE_COMES, FURNACE_OPENS, FURNACE_SHUTS } from "./unlocks.ts";
 
 /** The arch's box as it is drawn in, and how wide it is for its height (shares.ts lays it out by this). */
 const BOX = ARCH;
@@ -33,21 +35,31 @@ const CARD = 0.24;
 const ORANGE = "#F58A2E";
 const MOUTH = "M30 300V116Q30 32 117 32Q204 32 204 116V300Z";
 
-/** The iron arch round the fire: darker than the Doorman beside it, who is the one he fights, and its light falls on the floor to him. */
-function Arch() {
+const IRON = "M3 300V112Q3 3 117 3Q231 3 231 112V300Z";
+
+/** So many ms at Normal, at the speed the page plays at (`--pace`, on the furnace's own box). */
+const paced = (ms: number): string => `calc(${ms}ms * var(--pace, 1))`;
+/** Opacity `o`, in `ms` and after `after`; at once with motion off. */
+const fades = (still: boolean, o: number, ms: number, after = 0) => ({ opacity: o, ...(still ? {} : { transition: `opacity ${paced(ms)} ease-in ${paced(after)}` }) });
+/** The iron while the room's lamps are out, and until the one over it is up again (last-lights.tsx draws the stage's dark, which lies under this page). */
+const shade = (still: boolean, dark: boolean) => (dark ? fades(still, 0.6, 40) : fades(still, 0, MIDDLE_LAMP.ms, MIDDLE_LAMP.after));
+
+/** The iron arch round the fire: darker than the Doorman beside it, who is the one he fights, and its light falls on the floor to him while it is `lit`. */
+function Arch(props: { readonly lit: boolean; readonly dark: boolean; readonly still: boolean }) {
   const rivets = [[15, 280], [15, 220], [15, 160], [18, 102], [40, 52], [78, 24], [117, 17], [156, 24], [194, 52], [216, 102], [219, 160], [219, 220], [219, 280]] as const;
   return (
     <>
-      <ellipse cx={190} cy={301} rx={210} ry={15} fill={PALETTE.lemon} opacity={0.35} />
-      <path d="M3 300V112Q3 3 117 3Q231 3 231 112V300Z" fill={PALETTE.grease} stroke={PALETTE.ink} strokeWidth={6} strokeLinejoin="round" />
+      <ellipse cx={190} cy={301} rx={210} ry={15} fill={PALETTE.lemon} style={fades(props.still, props.lit ? 0.35 : 0, FURNACE_SHUTS.out)} />
+      <path d={IRON} fill={PALETTE.grease} stroke={PALETTE.ink} strokeWidth={6} strokeLinejoin="round" />
       {rivets.map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r={4} fill={PALETTE.steelDark} stroke={PALETTE.ink} strokeWidth={1.6} />)}
+      <path d={IRON + MOUTH} fillRule="evenodd" fill={PALETTE.ink} style={shade(props.still, props.dark)} />
       <path d={MOUTH} fill={PALETTE.greaseRed} stroke={PALETTE.ink} strokeWidth={5} />
     </>
   );
 }
 
 /** The burning man, dark in his fire, as big as `big` (0 to 1) of what the arch holds. Down is up for him: his hair, his tie and his coat stand up from him. */
-function BurningMan(props: { readonly big: number; readonly still: boolean }) {
+function BurningMan(props: { readonly big: number; /** Out, he is a dark man and no more. */ readonly burns: boolean; readonly still: boolean }) {
   const tall = BOX.h * (0.46 + 0.24 * props.big), x = BOX.w * (0.43 + 0.14 * props.big), foot = 0.96 * BOX.h;
   const y = (k: number): number => foot - tall * k;
   const w = (k: number): number => tall * k;
@@ -55,13 +67,15 @@ function BurningMan(props: { readonly big: number; readonly still: boolean }) {
   const lick = (k: number): object => (props.still ? {} : { className: "furnace-lick", style: { animationDelay: `${-k * 370}ms` } });
   const flame = (cx: number, base: number, wide: number, high: number): string =>
     `M${cx - wide} ${base}Q${cx - wide * 1.1} ${base - high * 0.45} ${cx - wide * 0.35} ${base - high * 0.62}Q${cx - wide * 0.3} ${base - high * 0.86} ${cx + wide * 0.1} ${base - high}Q${cx + wide * 0.2} ${base - high * 0.7} ${cx + wide * 0.62} ${base - high * 0.55}Q${cx + wide * 1.15} ${base - high * 0.36} ${cx + wide} ${base}Z`;
-  const fire = 0.6 + 0.4 * props.big;
+  const fire = 0.6 + 0.4 * props.big, burns = fades(props.still, props.burns ? 1 : 0, FURNACE_SHUTS.out);
   return (
     <>
-      <path {...lick(0)} d={flame(117, 304, 96, 292 * fire)} fill={ORANGE} />
-      <path {...lick(1)} d={flame(66, 304, 44, 214 * fire)} fill={PALETTE.lemon} />
-      <path {...lick(2)} d={flame(168, 304, 44, 232 * fire)} fill={PALETTE.lemon} />
-      <path {...lick(3)} d={flame(118, 304, 62, 262 * fire)} fill={PALETTE.lemon} />
+      <g style={burns}>
+        <path {...lick(0)} d={flame(117, 304, 96, 292 * fire)} fill={ORANGE} />
+        <path {...lick(1)} d={flame(66, 304, 44, 214 * fire)} fill={PALETTE.lemon} />
+        <path {...lick(2)} d={flame(168, 304, 44, 232 * fire)} fill={PALETTE.lemon} />
+        <path {...lick(3)} d={flame(118, 304, 62, 262 * fire)} fill={PALETTE.lemon} />
+      </g>
       <g fill={PALETTE.ink} stroke={PALETTE.ink} strokeLinejoin="round" strokeLinecap="round">
         <path d={`M${x - w(0.085)} ${y(0.8)}Q${x} ${y(0.86)} ${x + w(0.085)} ${y(0.8)}L${x + w(0.07)} ${y(0.42)}H${x - w(0.07)}Z`} strokeWidth={4} />
         <path d={`M${x - w(0.035)} ${y(0.44)}L${x - w(0.045)} ${y(0.02)}M${x + w(0.035)} ${y(0.44)}L${x + w(0.05)} ${y(0.02)}`} strokeWidth={w(0.062)} fill="none" />
@@ -70,12 +84,12 @@ function BurningMan(props: { readonly big: number; readonly still: boolean }) {
         <path d={`M${x - w(0.07)} ${y(0.78)}Q${(x + hand.x) / 2} ${y(0.6)} ${hand.x} ${hand.y + 12}M${hand.x} ${hand.y + 14}L${hand.x - 5} ${hand.y}M${hand.x} ${hand.y + 14}L${hand.x + 6} ${hand.y}`} strokeWidth={w(0.045)} fill="none" />
         <ellipse cx={x} cy={y(0.905)} rx={w(0.052)} ry={w(0.068)} strokeWidth={2} />
       </g>
-      <g fill={ORANGE}>
+      <g fill={ORANGE} style={burns}>
         <path {...lick(1)} d={flame(x, y(0.945), w(0.05), w(0.16))} />
         <path {...lick(2)} d={flame(x + w(0.1), y(0.5), w(0.035), w(0.2))} />
         <path {...lick(0)} d={flame(x - w(0.09), y(0.52), w(0.03), w(0.15))} />
       </g>
-      <g fill={PALETTE.lemon}>
+      <g fill={PALETTE.lemon} style={burns}>
         <circle cx={x - w(0.02)} cy={y(0.91)} r={w(0.011)} />
         <circle cx={x + w(0.02)} cy={y(0.91)} r={w(0.011)} />
       </g>
@@ -83,29 +97,33 @@ function BurningMan(props: { readonly big: number; readonly still: boolean }) {
   );
 }
 
-/** Its iron door: folded back on its hinges at the Doorman's side while he holds it open, and over the fire once he is shut in. */
-function Door(props: { readonly shut: boolean; readonly still: boolean; readonly opens?: boolean }) {
+/**
+ * Its iron door: folded back on its hinges at the Doorman's side while he holds it open, and over the fire once he is shut
+ * in, when that is out (2026-12-24, as asked). `dark`: the room's lamps are out, and the iron with them.
+ */
+function Door(props: { readonly shut: boolean; readonly still: boolean; readonly opens?: boolean; readonly dark: boolean }) {
   return (
-    <g style={{ transformOrigin: "207px 0", transform: `scaleX(${props.shut ? 1 : -0.3})`, ...(props.still ? {} : { transition: "transform 420ms cubic-bezier(.6,0,.9,.4)", ...(props.opens === true ? { animation: `furnace-opens ${FURNACE_OPENS.ms}ms cubic-bezier(.3,0,.3,1) ${FURNACE_OPENS.after}ms backwards` } : {}) }) }}>
+    <g style={{ transformOrigin: "207px 0", transform: `scaleX(${props.shut ? 1 : -0.3})`, ...(props.still ? {} : { transition: `transform ${paced(FURNACE_SHUTS.ms)} cubic-bezier(.6,0,.9,.4) ${props.shut ? paced(FURNACE_SHUTS.after) : "0ms"}`, ...(props.opens === true ? { animation: `furnace-opens ${FURNACE_OPENS.ms}ms cubic-bezier(.3,0,.3,1) ${FURNACE_OPENS.after}ms backwards` } : {}) }) }}>
       <path d={MOUTH} fill={PALETTE.steelDark} stroke={PALETTE.ink} strokeWidth={6} strokeLinejoin="round" />
       <path d="M46 300V118Q46 48 117 48Q188 48 188 118V300" fill="none" stroke={PALETTE.grease} strokeWidth={5} />
       <path d="M70 128H164M70 146H164M70 164H164" stroke={PALETTE.ink} strokeWidth={9} strokeLinecap="round" />
-      <path d="M72 128H162M72 146H162M72 164H162" stroke={ORANGE} strokeWidth={4} strokeLinecap="round" />
       <path d="M52 214H92" stroke={PALETTE.ink} strokeWidth={13} strokeLinecap="round" />
       <path d="M53 214H91" stroke={PALETTE.steelDark} strokeWidth={7} strokeLinecap="round" />
+      <path d={MOUTH} fill={PALETTE.ink} style={shade(props.still, props.dark)} />
+      <path d="M72 128H162M72 146H162M72 164H162" stroke={ORANGE} strokeWidth={4} strokeLinecap="round" style={fades(props.still, props.shut ? 0 : 1, FURNACE_SHUTS.out)} />
     </g>
   );
 }
 
-/** The three of them, `w` by `h`: with `fed` burned, or shut with null. `opens`: its door swings open now. */
-export function FurnaceDrawn(props: { readonly w: number; readonly h: number; readonly fed: number | null; readonly still: boolean; readonly opens?: boolean }) {
-  const { fed, still } = props;
+/** The three of them, `w` by `h`: with `fed` burned, or shut with null. `opens`: its door swings open now. `dark`: the room's lamps are out. */
+export function FurnaceDrawn(props: { readonly w: number; readonly h: number; readonly fed: number | null; readonly still: boolean; readonly opens?: boolean; readonly dark?: boolean }) {
+  const { fed, still, dark = false } = props;
   return (
     <svg aria-hidden="true" width={props.w} height={props.h} viewBox={`0 0 ${BOX.w} ${BOX.h}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-      <Arch />
+      <Arch lit={fed !== null} dark={dark} still={still} />
       <clipPath id="furnace-mouth"><path d={MOUTH} /></clipPath>
-      <g clipPath="url(#furnace-mouth)"><BurningMan big={eaten(fed ?? 0)} still={still} /></g>
-      <Door shut={fed === null} still={still} opens={props.opens === true} />
+      <g clipPath="url(#furnace-mouth)"><BurningMan big={eaten(fed ?? 0)} burns={fed !== null} still={still} /></g>
+      <Door shut={fed === null} still={still} opens={props.opens === true} dark={dark} />
     </svg>
   );
 }
@@ -128,6 +146,8 @@ type FurnaceProps = {
   readonly still: boolean;
   /** He is just out of his cell: its door swings open, and no card is held up yet. */
   readonly opens: boolean;
+  /** The door has just shut the Doorman in for good, and the room's lamps are out. */
+  readonly dark: boolean;
   /** His blow is on its way. */
   readonly strikes: boolean;
   /** The page has no 3D, so the furnace is drawn here. */
@@ -167,7 +187,7 @@ function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readon
 }
 
 function Furnace(props: FurnaceProps) {
-  const { at, fire, u, still } = props;
+  const { at, fire, u, still } = props, pace = usePace();
   const words = furnaceTip(fire), tip = useTip(words);
   const sign = props.then ?? props.now;
   const uid = sign !== null && "card" in sign.on ? sign.on.card : null;
@@ -177,10 +197,10 @@ function Furnace(props: FurnaceProps) {
   const gone = uid !== null && props.burned.includes(uid), spent = useRef<number | null>(null);
   if (props.strikes) spent.current = uid;
   return (
-    <div data-region="furnace" data-shut={String(fire === null)} data-fed={String(fire?.fed ?? 0)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(still ? {} : { animation: props.opens ? `yard-comes ${FURNACE_COMES.ms}ms ease-out ${FURNACE_COMES.after}ms backwards` : "yard-comes 400ms ease-out" }) }}>
+    <div data-region="furnace" data-shut={String(fire === null)} data-fed={String(fire?.fed ?? 0)} style={{ "--pace": pace, position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(still ? {} : { animation: props.opens ? `yard-comes ${FURNACE_COMES.ms}ms ease-out ${FURNACE_COMES.after}ms backwards` : "yard-comes 400ms ease-out" }) } as CSSProperties}>
       {!still && props.drawn && <style>{LICKS}</style>}
       <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} style={{ position: "absolute", inset: 0 }}>
-        {props.drawn && <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} opens={props.opens} />}
+        {props.drawn && <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} opens={props.opens} dark={props.dark} />}
       </span>
       <span data-zone={ZONE.furnace} aria-hidden="true" style={{ position: "absolute", left: hand.x - hand.w / 2, top: hand.y - hand.w * 1.4, width: hand.w, height: hand.w * 1.4, pointerEvents: "none" }} />
       {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} gone={gone} away={props.strikes || (gone && spent.current === uid)} still={still} at={hand} small={props.small} u={u} />}
@@ -195,7 +215,7 @@ export function TheFurnace(props: { readonly m: Model; readonly at: Rect | undef
   if (at === undefined || stands === null || m.told?.gate === "changes") return null;
   const burns = (signs: readonly FoeSign[]): FoeSign | null => signs.find((s) => s.kind === "feeds") ?? null;
   const fire = stands.of === null ? null : (lineOf(props.cage, stands.of)?.foe?.fire ?? NOT_YET);
-  return <Furnace at={at} fire={fire} now={burns(props.now)} then={burns(props.then)} played={props.played} burned={(m.view?.encounter?.exhausted ?? []) as readonly unknown[] as readonly number[]} small={props.small} u={props.u} still={levelOf(m.shell.settings.motion) === "off"} opens={m.told?.gate === "free"} strikes={stands.of !== null && m.told?.strikes === thingFigure(stands.of)} drawn={!theatre} />;
+  return <Furnace at={at} fire={fire} now={burns(props.now)} then={burns(props.then)} played={props.played} burned={(m.view?.encounter?.exhausted ?? []) as readonly unknown[] as readonly number[]} small={props.small} u={props.u} still={levelOf(m.shell.settings.motion) === "off"} opens={m.told?.gate === "free"} strikes={stands.of !== null && m.told?.strikes === thingFigure(stands.of)} dark={inForGood(m) === "still"} drawn={!theatre} />;
 }
 /** The fire before the fight has said what is in it. */
 const NOT_YET: Fire = { fed: 0, last: null, hand: [] };

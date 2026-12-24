@@ -8,16 +8,14 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { idOf } from "../mechanics/fall/data.ts";
 import type { Board } from "./board/board.ts";
-import { inkedAt } from "./board/boss.ts";
 import type { Covered } from "./board/fate.ts";
 import type { Measure } from "./board/measure.ts";
+import { INKED, inkedAt } from "./board/stand.ts";
 import { printedFaceOf } from "./cards.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Model } from "./shape.tsx";
 import { THING, ZONE } from "./shape.tsx";
 
-/** One card's size in his ink, in px. */
-const SIZE = { desk: { w: 132, h: 184 }, phone: { w: 58, h: 78 } } as const;
 /** How long one takes to go under for good, in ms at the common pace. */
 const DROWNS = 620;
 
@@ -30,7 +28,7 @@ export function Inked(props: { readonly m: Pick<Model, "view">; readonly board: 
   const fate = board.hunter?.fate;
   const pile = m.view?.encounter;
   const lie = fate?.word !== "inks" ? [] : fate.lie.filter((c) => pile == null || pile.window.some((uid) => (uid as number) === c.card));
-  const { w, h } = u.phone ? SIZE.phone : SIZE.desk;
+  const { w, h } = INKED[u.phone ? "phone" : "desk"];
   const spot = (i: number): At => ((p) => ({ x: stage.x + p.x * u.k - w / 2, y: stage.y + p.y * u.k - h / 2, w, h }))(inkedAt(board, u, i));
   const first = fate?.word === "inks" ? fate.lie : [];
   const there: readonly Lies[] = lie.map((card) => ({ card, at: spot(first.indexOf(card)) }));
@@ -90,11 +88,11 @@ function Under(props: Lies & { readonly phone: boolean; readonly live: boolean; 
       <Card face={{ ...face, uid: card.card }} w={at.w} h={at.h} zone={ZONE.inked} brief kindWord={false} tips={false} />
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: 8, overflow: "hidden", pointerEvents: "none" }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: `${over}%`, transition: `height calc(${gone ? 260 : 320}ms * var(--pace, 1)) ease-out`, overflow: "visible" }}>
-          <path d={TONGUES} fill="#0d0a1a" fillOpacity={0.94} />
+          <path d={TONGUES} fill="#0d0a1a" />
         </svg>
       </span>
       {!gone && !clear && !phone && (
-        <span className="display" style={{ position: "absolute", left: 5, right: 5, bottom: 42, color: "var(--paper)", fontSize: 16, lineHeight: 1.05, textAlign: "center", textWrap: "balance", pointerEvents: "none" }}>{face.title}{card.tier > 0 ? "+" : ""}</span>
+        <span className="display" style={{ position: "absolute", left: 5, right: 5, bottom: 42, color: "var(--paper)", fontSize: 16, lineHeight: 1.05, textAlign: "center", textWrap: "balance", pointerEvents: "none" }}>{card.name}</span>
       )}
       {live && !clear && (
         <span className="display" style={{ position: "absolute", left: "50%", bottom: phone ? 2 : 7, transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: phone ? 1 : 4, padding: "0 .35em", borderRadius: 99, background: "#0d0a1a", color: "var(--paper)", fontSize: phone ? 18 : 30, lineHeight: 1.1, pointerEvents: "none" }}>

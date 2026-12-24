@@ -30,7 +30,8 @@ import { ROOM_OPENS, UNFOLDS } from "../room-door.ts";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, LEAPS, READY, SEARCHES, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ACT_LEAD } from "../../../../packages/shell/src/stage/weight.ts";
+import { ANSWERS, BARES, BARES_FOR, DOORMAN_READY, FOE_ACTS, FOE_LEAD, GOES_OVER, LEAPS, READY, SEARCHES, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import type { CagedScene } from "../skin/theatre.tsx";
 import { sceneOf } from "../table.tsx";
@@ -344,9 +345,9 @@ describe("how a thing stands while its rule holds it so", () => {
   });
 
   it("starts where the figure stood, and is the figure's own in every other way", () => {
-    // SCP-1471 never moves: its two hands alone do (skin/scp_1471.ts). SCP-3199's egg is what its own figure makes of it (skin/scp_3199.ts), SCP-939 hears and lies in its own limbs (skin/scp_939.ts),
+    // SCP-1471 never moves: its two hands alone do (skin/scp_1471.ts). SCP-3199's egg, its hands on the cage's rim and its hat are what its own figure makes of them (skin/scp_3199.ts), SCP-939 hears and lies in its own limbs (skin/scp_939.ts),
     // and SCP-2006's arms, lids and knees are its own (skin/scp_2006.ts). The men and the dogs stand on their own bones (skin/drill.ts).
-    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "hears", "curls", "boos", "seen_it", "huddles", "braced", "holds", "snaps", "order", "listens"];
+    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "peers", "tiny", "hears", "curls", "boos", "seen_it", "huddles", "braced", "braced_2", "braced_3", "penned", "holds", "snaps", "order", "listens"];
     // One built behind a shut door is down from the first (foe-bodies.test.tsx).
     for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && !isKey(so) && !OWN_PARTS.includes(so))) {
       const [plain, held] = ["enemy/beast_a2_copy", stanced("enemy/beast_a2_copy", name)].map((key) => makeCast(key));
@@ -358,6 +359,19 @@ describe("how a thing stands while its rule holds it so", () => {
       expect(Math.abs(rotation.z) + Math.abs(scale.y - 1) + Math.abs(position.x), name).toBeGreaterThan(0.03);
       expect(castKind(stanced("enemy/beast_a2_copy", name))).toBe("a2_copy");
     }
+  });
+
+  // Regression (seen in a fight, 2026-12-24): with too few bars it stood up in the cage to shove, and the prize's tag hung over both its eyes.
+  it("keeps SCP-2006 down in the cage, its head under the prize's tag, whether it sits there or shoves at the bars", () => {
+    const top = (so: Stance | null): number => {
+      const it = makeCast(so === null ? "enemy/beast_scp_2006" : stanced("enemy/beast_scp_2006", so)), box = new THREE.Box3();
+      for (let t = 0; t < 2; t += 0.05) { it.root.position.set(0, 0, 0); it.root.rotation.set(0, 0, 0); it.root.scale.set(1, 1, 1); it.animate(t, 0, 0); }
+      it.root.updateMatrixWorld(true);
+      it.root.traverseVisible((x) => { if (x instanceof THREE.Mesh) { x.geometry.computeBoundingBox(); box.union(x.geometry.boundingBox.clone().applyMatrix4(x.matrixWorld)); } });
+      return box.max.y - box.min.y;
+    };
+    const stands = top(null);
+    expect([top("huddles") < 0.8 * stands, top("shoves") < 0.8 * stands]).toEqual([true, true]);
   });
 
   // 2026-12-22: the Doorman stands another way every turn, and the shell built his whole figure anew for each: a frame or
@@ -504,6 +518,16 @@ describe("the rules as they are played", () => {
     expect(goes(f, "off")).toEqual([]);
   });
 
+  // Regression (filmed, 2026-12-24): its sheet came off within the stage's own wind-up, so its grin was gone in under a tenth of a second.
+  it("have SCP-2006 grin at him without its sheet for a third of a second before it leaps, and only in the blow it means", () => {
+    const [boo, sheet] = ["Say Boo", "Drop the Sheet"].map((move) => foeFight([{ key: "scp_2006", move }], ["duck"])) as [FoeFight, FoeFight], it = thingFigure(sheet.things[0]!);
+    const blow = (g: FoeFight, level: MotionLevel = "light") => cuesOf(g, "endTurn:press", level).flatMap((c) => c.beats.flatMap((b): readonly (number | string | null)[] => (b.beat === "attack" && b.who === it ? [b.raises ?? null] : b.beat === "pose" && b.who === it ? [b.pose] : [])));
+    expect([blow(boo), blow(sheet), blow(sheet, "off")]).toEqual([[null], [BARES, BARES_FOR], [null]]);
+    // Its blow is halfway through its act, and no sooner than this; between its body's two shares of it (skin/scp_2006.ts) there is the grin and nothing of the leap.
+    const act = foeActOf(BARES)!, grins = Array.from({ length: 500 }, (_, t) => act.at(t, { across: -2.6, up: 0, tall: 1 }).attack!).filter((a) => a > 0.3 && a < 0.4).length;
+    expect((grins / 500) * (BARES_FOR + ACT_LEAD.boss)).toBeGreaterThan(333);
+  });
+
   // Asked for so (2026-12-24): "A creature that lives by hearing must be heard itself."
   it("have SCP-939 heard as it leaps and as it is back on its feet, once each however often it bites, and as it listens for him after a quiet turn", () => {
     const f = foeFight(["scp_939"], ["hello", "hello", "duck"], { hp: 60 }), last = foeFight(["scp_939"], ["hello"], { hp: 5 });
@@ -555,6 +579,24 @@ describe("the rules as they are played", () => {
       const [ran, guard] = f.things.map(thingFigure);
       expect(acts(cuesOf(f, playKey(f, 0, 0)), kind), kind).toEqual([{ who: guard, at: [ran], answers: [ran], waits: true }]);
     }
+  });
+
+  // Regression (filmed in the game, 2026-12-24): the pins started back one after another as the ball ran in, stood there, and slid out of the
+  // picture upright, for the stage's clock stands still for one that is out of the fight.
+  it("have every loose pin go over at once as the ball runs in, and lie there though its own clock stands still", () => {
+    const f = foeFight(["pin", { key: "pin", in: true }, "pin", { key: "king", fright: 13 }], ["surprise"], { bars: 20 }), laid = cuesOf(f, playKey(f, 0, 3));
+    const goes = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "defeat" ? [{ who: b.who, by: b.by?.pose, waits: b.by?.waits }] : [])));
+    expect(goes).toEqual([{ who: thingFigure(f.things[0]!), by: GOES_OVER, waits: 0 }, { who: thingFigure(f.things[2]!), by: GOES_OVER, waits: 1050 }]);
+    expect(laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.pose === ANSWERS ? [b.who] : [])))).toEqual([]);
+    const tall = (at: number): number => {
+      const { root, animate } = makeCast("enemy/beast_pin");
+      animate(0, 0, 0, { name: GOES_OVER, began: 0, at, to: null, blows: { landed: 0, of: 0, next: 0 } });
+      root.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      root.traverse((x) => { if (x instanceof THREE.Mesh && (x.material as THREE.Material).colorWrite) box.expandByObject(x, true); });
+      return box.max.y - box.min.y;
+    };
+    expect([tall(0.02) > 0.95, tall(0.5) < 0.45]).toEqual([true, true]);
   });
 
   it("have SCP-2662 step before the one he aims at, the Hammer Down keep his bars down, and everything that hears the Foxhound start at its bark", () => {

@@ -1,5 +1,6 @@
 // The way through the tutorial's six positions (content-noir lessons.ts): each is a fight of its own, loaded beside the
-// save and never written to it. It opens where it is asked for, on the title and in Settings, and nowhere by itself.
+// save and never written to it. It opens where it is asked for, on the title and in Settings, and nowhere by itself. Which
+// position he stands at is kept with the settings (`Settings.lessonAt`), so a page loaded again goes on from there.
 
 import type { Observation } from "@yard/core";
 import { actionKey } from "@yard/core";
@@ -30,12 +31,18 @@ function stand(store: Store, c: Omit<Course, "was">): void {
   const guide = l.shows === true || c.wrong > 0 ? l.way.map(actionKey) : [];
   const session = new Session(game, state, { mode: "guided", store: null, profile: NEW_CLIENT_PROFILE, guide });
   courses.set(store, { ...c, was: session.obs() });
+  store.setSettings({ lessonAt: c.at });
   store.load(session);
 }
 
+/**
+ * From the first position, or from the one the page was closed or loaded again at. Regression (a first half hour, 2026-12-24):
+ * a page loaded again in the lesson had forgotten it, and the title offered a run as if it had been taken.
+ */
 export function startLessons(store: Store, onward: Onward): void {
-  if (store.getSnapshot().settings.lessons === "none") store.setSettings({ lessons: "met" });
-  stand(store, { lessons: lessonsOf(store.pageGame), at: 0, wrong: 0, onward });
+  const lessons = lessonsOf(store.pageGame);
+  const kept = store.getSnapshot().settings.lessonAt ?? 0;
+  stand(store, { lessons, at: lessons[kept] === undefined ? 0 : kept, wrong: 0, onward });
 }
 
 /** The position as it stands: its words, and once its turn has been played, whether it came out right. */
@@ -70,8 +77,10 @@ export function finish(store: Store, onward: Onward): void {
   leave(store, onward);
 }
 
+/** Left by his own press, it is met, and begins at its first position the next time. */
 export function leave(store: Store, onward: Onward = onwardOf(store)): void {
   courses.delete(store);
+  store.setSettings({ lessonAt: null, ...(store.getSnapshot().settings.lessons === "none" ? { lessons: "met" as const } : {}) });
   store.toTitle();
   if (onward === "run") store.continueRun();
 }

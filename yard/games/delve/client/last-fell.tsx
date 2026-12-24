@@ -1,0 +1,53 @@
+// Whoever falls last lies where he fell until the page after the fight has him (as asked, 2026-12-24: "no field that stands
+// empty for 0.6 s and then has them lying there again"). The last blow throws him to where that page lays him (slabs.tsx),
+// so neither he nor the ground under him changes as it turns, and what the fight pays comes out of him there (won.tsx `usePay`).
+
+import type { DesignBox, Rect, StageScene } from "../../../packages/shell/src/game.ts";
+import { phonePlacesWon } from "./phone/views.tsx";
+import type { CourseScene, LiesAt } from "./plan.ts";
+import { foeFigure, type DelveObs, type Model } from "./shape.tsx";
+import { unitOf } from "./skin/rooms.ts";
+import { BOSSES, encounterOf, sceneOf, type FightLayout } from "./table.tsx";
+import { fellOn } from "./slabs.tsx";
+import { placesWon, rewardParts } from "./views.tsx";
+
+/** Whether the step whose replay a page shows wins its fight and goes to the page after it. */
+const wins = (m: Model): boolean => m.shown?.inner.screen.view === "encounter" && m.obs?.inner.screen.view === "reward";
+
+const places = new WeakMap<DelveObs, { readonly of: string; readonly lies: LiesAt }>();
+/** Where he lies on the page after the fight, in the Work that wins it; null in any other, where nobody lies there, and for a boss, who goes down where he stands. */
+export function liesAfter(m: Model, box: DesignBox): LiesAt | null {
+  if (!wins(m)) return null;
+  const o = m.obs!, there: Model = { ...m, shown: null }, fell = fellOn(there), of = `${box.form}:${box.size.w}:${box.size.h}`, had = places.get(o);
+  if (fell === null || BOSSES[fell.enemy] !== undefined) return null;
+  const { lies } = had?.of === of ? had : box.form === "phone" ? phonePlacesWon(there, o, box.size) : placesWon(box.size, fell, rewardParts(there), o.face !== undefined);
+  places.set(o, { of, lies });
+  return lies.tall === 0 ? null : lies;
+}
+
+/** The fight's stage, and on it where the last to fall will lie: over the cards of the row, which stand before him. */
+export function stageOf(m: Model, box: DesignBox): StageScene | null {
+  const scene = sceneOf(m, box) as CourseScene | null, lies = scene === null ? null : liesAfter(m, box);
+  return scene === null || lies === null ? scene : ({ ...scene, lies: { x: lies.x - scene.rect.x, y: Math.min(lies.y - scene.rect.y, scene.row - unitOf(scene.rect)), tall: lies.tall } } as CourseScene);
+}
+
+/** So much of his height he lies over the line his feet stood on, at most: his legs, and his shadow. */
+const LEGS = 0.2;
+/** How many texels of the ground under the stage are painted: as far down as he lies, under the cards of the row. It ended over the row's marks, and on a phone cut him off at the back (seen on film, 2026-12-24). */
+export const underRows = (stage: Rect, lies: LiesAt): number => Math.ceil((lies.y + lies.tall * LEGS - stage.y - stage.h) / unitOf(stage));
+
+/** The page's own part of him as the fight is won: the picture of the ground under the stage, over which he lies (skin/theatre.tsx draws him there), and where the pay comes out of him. */
+export function LastFell({ m, box, l }: { readonly m: Model; readonly box: DesignBox; readonly l: FightLayout }) {
+  if (!wins(m)) return null;
+  const unit = unitOf(l.stage), top = l.stage.y + l.stage.h, w = Math.ceil(l.stage.w / unit), lies = liesAfter(m, box), h = lies === null ? 0 : underRows(l.stage, lies);
+  const fell = fellOn({ ...m, shown: null }), he = encounterOf(m.shown!.inner)?.enemies.find((e) => e.enemy === fell?.enemy), stood = l.figures.find((f) => he !== undefined && f.id === foeFigure(he.uid as unknown as number));
+  const at = lies ?? (stood === undefined ? null : { ...stood.feet, tall: stood.height });
+  return (
+    <>
+      {h > 0 && <canvas data-under-stage="" aria-hidden="true" width={w} height={h} style={{ position: "absolute", left: l.stage.x, top, width: w * unit, height: h * unit, imageRendering: "pixelated", pointerEvents: "none" }} />}
+      {at !== null && <span data-fell={fell?.enemy} aria-hidden="true" style={{ position: "absolute", left: at.x - GOLD / 2, top: at.y - at.tall * FROM - GOLD / 2, width: GOLD, height: GOLD, pointerEvents: "none" }} />}
+    </>
+  );
+}
+/** The pay comes out of the middle of him as he lies, so much of his height over the ground, as large as its mark on her plate. */
+const FROM = 0.22, GOLD = 20;

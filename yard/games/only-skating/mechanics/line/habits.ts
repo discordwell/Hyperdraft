@@ -7,7 +7,7 @@ import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef }
 import { capitalize, caseDef, computeHit, dealHit, emitMech, enemyByUid, enemyDef, enemyMaxHp, hitFactors, raiseFallen, statusTableOf, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
 import { KINDS, LINE, kindsOn } from "../types.ts";
-import { barLanded } from "./bar.ts";
+import { barCounted } from "./bar.ts";
 import { encoreUp, isEncore } from "./boards.ts";
 import { foeLineOf } from "./data.ts";
 import { cardName } from "./card-name.ts";
@@ -106,7 +106,7 @@ export function wholeFight(es: EncSim): number {
 }
 
 /** Whether what the line fells as it stands stays down; `e`: whether this one does, who may have more of him to come all the same. */
-export const keepsDown = (es: EncSim, s: LineState, e?: EnemyState): boolean => (e === undefined || partsYet(es, s, e).length === 0) && !isEncore(es.game) && kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
+export const keepsDown = (es: EncSim, s: LineState, e?: EnemyState): boolean => (e === undefined || partsYet(es, s, e).length === 0) && !isEncore(es.game) && kindsOn(barCounted(es, s.bar)).length >= KEEPS_DOWN;
 
 /**
  * A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said

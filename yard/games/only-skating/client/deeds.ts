@@ -32,6 +32,7 @@ const DOES: Readonly<Partial<Record<ActKey | StandKey, (n: number | null, d: Do)
   put: (n, d) => Array.from({ length: n ?? 1 }, () => sign(kindGlyph(d.kind!))),
   fill: () => [sign("otherkind")], double: () => [sign("otherkind", "\u00d72")], stays: () => [sign("spin")],
   again: () => [sign("trick", "\u00d72")], twice: () => [sign("trick", "\u00d72")],
+  lap: (n) => [n !== null && n > 1 ? sign("ride", `\u00d7${n}`) : sign("ride")],
   land: () => [sign("land")], halve: () => [sign("hit", "\u00f72")], hang: () => [sign("spares")], add: () => [sign("inhand", "1")],
   freeGrind: () => [sign("energy", "0")], blockPoints: () => [sign("line")],
 };

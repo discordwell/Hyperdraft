@@ -43,7 +43,7 @@ describe("cage.check on the fixture and the pack", () => {
     expect(cageCheck(fixture)).toEqual([]);
   });
 
-  it("promise 18: cage.check on the pack finds no card that may be played on one loose thing and not on another, and no other fault", () => {
+  it("promise 18: cage.check on the pack finds no card aimed at a thing for a word whose thing the cage picks, and no other fault", () => {
     expect(cageCheck(pack)).toEqual([]);
   });
 
@@ -116,10 +116,10 @@ describe("20.3's breaks of cage.check, each planted as JSON and caught", () => {
     expect(found(g, "card", "lowers a thing's health by a core damage")).toBeDefined();
   });
 
-  it("break: a card that may be played on one loose thing and not on another (Last One In aimed at its thing), caught by cage.check", () => {
+  it("break: a card aimed at a thing the cage would pick itself (Last One In aimed at its thing), caught by cage.check", () => {
     const aimed = { op: "mech", id: CAGE, ev: "aimed", n: 0, target: { sel: "chosen" } } as Op;
     const g = withCard("last_one", (d) => ({ ...faces(d, (e) => [aimed, ...e.map((o) => (o.op === "mech" && o.ev === "runNow" ? ({ ...o, target: { sel: "chosen" } } as Op) : o))]), type: "attack" }));
-    expect(found(g, "card", "may be played on one loose thing and not on another")).toBeDefined();
+    expect(found(g, "card", "would not be the one it is for")).toBeDefined();
   });
 
   it("break: a status that lasts two turns, caught by cage.check (promise 25)", () => {

@@ -31,18 +31,14 @@ function wants(es: EncSim, at: number, left: readonly Sym[]): Sym {
 export const knocksRule: RoomRule = {
   id: "knocks",
   // A card that fills is one knock like any other, and it is the turn's.
-  fills: (es, s, n) => {
-    if (knocked(es, s)) return 0;
-    keep(es, { wrong: wrongOf(s), filled: es.enc.turn });
-    return Math.min(1, n);
-  },
+  fills: (es, s, n) => (knocked(es, s) ? 0 : Math.min(1, n)),
+  hasFilled: (es, s) => keep(es, { wrong: wrongOf(s), filled: es.enc.turn }),
   tries: (es, s, pool) => {
-    // A try is something done at the door, whatever comes of it, so no Floor opens it for you.
-    es.enc.turnState.placed = true;
     const at = progressSteps(es.enc.progress).findIndex((x) => !x.filled);
     const step = progressSteps(es.enc.progress)[at];
-    if (step === undefined) return pool;
-    if (knocked(es, s)) return { symbols: [], wilds: 0 };
+    // A try is something done at the door, whatever comes of it, so no Floor opens it for you.
+    if (step === undefined) return { ...pool, tried: true };
+    if (knocked(es, s)) return { symbols: [], wilds: 0, tried: true };
     const goal = step.def.goals.find((g): g is SymbolsGoal => g.goal === "symbols")!;
     let left: readonly Sym[] = goal.accepts;
     // The screen's own look ahead does not know what the door wants, unless there is one thing left it can be.
@@ -65,7 +61,7 @@ export const knocksRule: RoomRule = {
       rewriteStep(es, { step: "key", key: step.key }, { ...step.def, goals: [crossed] }, null);
     }
     // One knock a turn: the right symbol, or a wild when none of them was.
-    return yes !== null ? { symbols: [yes], wilds: 0 } : { symbols: [], wilds: Math.min(1, pool.wilds) };
+    return yes !== null ? { symbols: [yes], wilds: 0, tried: true } : { symbols: [], wilds: Math.min(1, pool.wilds), tried: true };
   },
   foes: {
     attack: (es, s, foe, as) => {

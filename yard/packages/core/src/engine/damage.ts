@@ -13,7 +13,9 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
+import { firstHit } from "./triggers.ts";
 import { provoke, yourDoing } from "./second.ts";
+import type { HitAnswer } from "../mechanic.ts";
 import { blockComing, mechFoeTakes, mechHitBonus, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit, runFoeHurt, runFoeStruck } from "../mechanic.ts";
 
 /**
@@ -142,13 +144,14 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const thrown = Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)), source));
   const foe = e === null || thrown <= 0 ? null : { foe: e.uid, attack, source };
   const amount = foe === null ? thrown : runFoeHit(es, { ...foe, amount: thrown });
-  const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
+  if (e === null && amount > 0) firstHit(es);
+  const answer: HitAnswer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
   if (answer.to !== undefined) return dealHit(es, source, null, { unit: "enemy", uid: answer.to }, answer.pass, false, flags);
   const passed = answer.pass;
   const dealt = answer.amount ?? amount;
   const block = e === null ? es.enc.player.block : e.block;
   const absorbed = answer.block ? Math.min(block, passed) : 0;
-  if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed });
+  if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed, ...(answer.gold === undefined ? {} : { gold: answer.gold }) });
   if (absorbed > 0) {
     if (e === null) es.enc.player.block -= absorbed;
     else e.block -= absorbed;

@@ -1,7 +1,7 @@
 {
 "plan": [
 {"name":"title","seconds":10,"press":[640,60]},
-{"name":"new run","seconds":9,"click":"new run"},
+{"name":"new run","seconds":9,"click":"regular"},
 {"name":"first fight","seconds":80,"frame":"encounter-beast_catcher","set":{"run.hp":200,"run.maxHp":200},"pause":900,"acts":[["^play",4],["^endTurn"],["."]]},
 {"name":"a held door","seconds":10,"frame":"burst-forecast","pause":2500,"acts":[["^endTurn"],["."]]},
 {"name":"reward","seconds":13,"frame":"reward","pause":2500,"acts":[["^take",1],["."]]},
@@ -10,8 +10,8 @@
 {"name":"boss","seconds":80,"frame":"encounter-beast_boss","set":{"run.hp":300,"run.maxHp":300},"pause":900,"acts":[["^play",4],["^endTurn"],["."]]},
 {"name":"end","seconds":12,"frame":"ending-won"}
 ],
-"ms": 361535,
-"marks": [[0,"title"],[10303,"new run"],[20492,"first fight"],[154812,"a held door"],[172227,"reward"],[192973,"map"],[220919,"shop"],[249004,"boss"],[341993,"end"]],
+"ms": 286124,
+"marks": [[0,"title"],[10123,"new run"],[20078,"first fight"],[107446,"a held door"],[128397,"reward"],[153023,"map"],[167514,"shop"],[187710,"boss"],[272706,"end"]],
 "settings": {"speed":"normal","motion":"system","labels":false,"record":true,"skin":null,"sound":true,"music":1,"effects":1},
 "calls": [
 [0,"setBeds",["cell"]],

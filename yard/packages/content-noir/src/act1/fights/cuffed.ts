@@ -30,7 +30,7 @@ export const cuffed: Fight = {
     scene: { name: "The Back Stairs of the County Jail", pattern: null },
     beats: [
       together(
-        step("down_the_back_stairs", "Sid's testimony", [symbols(4, "boot", "key")], { at: 0.3, pose: "boot", onFill: [setFlag(SIDS_TESTIMONY)] }),
+        step("down_the_back_stairs", "Sid's testimony", [symbols(4, "boot", "key")], { at: 0.18, pose: "lips", faces: "left", subject: { person: SID }, onFill: [setFlag(SIDS_TESTIMONY)] }),
         step(KEY, "Where he threw the key", [symbols(3, "lens", "lips")], { at: 0.24, pose: "lens" }),
       ),
     ],

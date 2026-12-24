@@ -7,7 +7,7 @@ import type { CardUid, CardView } from "@yard/core";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import type { ScryPending } from "../../src/encounter/scry.ts";
-import { answerKey, discard, fresh, gapAt, moveTo, restore, scryGeometry, shift, slotRect, trayRect, trayStack, TYPE_MS, typedNumber, unchanged } from "../../src/encounter/scry.ts";
+import { IN_AIR, answerKey, discard, fresh, gapAt, moveTo, placeAt, put, restore, scryGeometry, shift, slotRect, trayRect, trayStack, TYPE_MS, typedNumber, unchanged } from "../../src/encounter/scry.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
 import { STAGE } from "../../src/shared/layout/encounter.ts";
 
@@ -76,7 +76,7 @@ describe("a number typed during a scry", () => {
 
 describe("the scry panel's geometry", () => {
   const layoutAt = (w: number, h: number) => {
-    const f = frameFor({ w, h });
+    const f = h < 700 ? frameOf({ w, h }) : frameFor({ w, h });
     if (!f.ok) throw new Error("frame");
     return encounterLayout(f.frame, { heights: [1, 1], tallest: 1, hand: 5, spendSlots: 2, augie: 0.2 });
   };
@@ -113,6 +113,33 @@ describe("the scry panel's geometry", () => {
         }
       });
       }
+
+  // Regression (2026-12-24): the pointer decided the place, so a card taken at its right edge and laid on another's left
+  // half went behind it, and one let go far off the row went to the row's end.
+  it("lays a card in the place its own middle is over, a place of the row or the tray, and beside them all in none", () => {
+    for (const [w, h] of [[1728, 934], [1024, 768], [844, 390]] as const) for (const n of [2, 5, 12]) {
+      const g = scryGeometry(layoutAt(w, h), n);
+      const p = pending([], Array.from({ length: n }, (_, i) => i + 1));
+      const thrown = discard(fresh(p), 1 as CardUid);
+      for (const a of [fresh(p), thrown]) for (const uid of p.revealed.map((c) => c.uid)) {
+        const places = a.kept.length + (a.kept.includes(uid) ? 0 : 1);
+        for (let i = 0; i < places; i++) {
+          const r = slotRect(g, i);
+          // Anywhere on the place, and beside it by less than half the card.
+          for (const [fx, fy] of [[0.5, 0.5], [0.05, 0.05], [0.95, 0.95]] as const) expect(placeAt(g, a, uid, r.x + r.w * fx, r.y + r.h * fy)).toBe(i);
+          expect(put(a, uid, i).kept.indexOf(uid)).toBe(i);
+          expect(put(a, uid, i).out).not.toContain(uid);
+          expect(put(a, uid, i).kept.filter((u) => u !== uid)).toEqual(a.kept.filter((u) => u !== uid));
+        }
+        const t = trayRect(g);
+        expect(placeAt(g, a, uid, t.x + t.w / 2, t.y + t.h / 2)).toBe("tray");
+        expect(put(a, uid, "tray").out).toContain(uid);
+        const last = slotRect(g, 0);
+        expect(placeAt(g, a, uid, last.x + last.w / 2, last.y - Math.max((g.card.w * IN_AIR) / 2, g.badge) - 6)).toBeNull();
+        expect(placeAt(g, a, uid, t.x + t.w / 2, -200)).toBeNull();
+      }
+    }
+  });
 
   // Regression (unit hermark-phone, verify r2): at 750 by 340 the tray's cards were taller than the tray, so with two
   // sent there the stack rose 72 px over the panel's head and the top card lay over DONE: a tap on DONE met the card and

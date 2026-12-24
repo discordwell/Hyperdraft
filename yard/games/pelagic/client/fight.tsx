@@ -41,21 +41,20 @@ import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { unwritten } from "./board/onward.ts";
 import { seenAt } from "./board/pins.ts";
-import { winCosts, winSaid } from "./board/said.ts";
+import { turnCosts, winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { tallOf } from "./board/size.ts";
-import { homes, kinSize, restOf } from "./board/stand.ts";
-import { Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
+import { homes, kinSize, restOf, tallOf } from "./board/stand.ts";
+import { Bait, Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom, wantsPlace } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
-import { LessonLook } from "./lesson/look.tsx";
+import { LessonLook, ShownLook } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Inked } from "./inked.tsx";
 import { Looking } from "./looking.tsx";
@@ -63,19 +62,21 @@ import { called } from "./meant.ts";
 import { useMurmurs } from "./murmur.ts";
 import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
-import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
+import { Asked, RingsCome, useWaiter, waits, withOffer, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
-import { armsOut, colourAt, giveInk, inkOf, waysOf } from "./play.ts";
+import { armsOut, colourAt, colourInk, giveInk, inkOf, placesAsked, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
+import { AtHome } from "./athome.tsx";
 import type { PileKind } from "./pile-mark.tsx";
 import { PILES, PileMark } from "./pile-mark.tsx";
 import { Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
 import { TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, raisedSize, sizesOf, slotsOf, wordsAt } from "./table.tsx";
 import { ROW_SHEET, raisedLook } from "./raised.tsx";
+import { GuardGone, Whose } from "./whose.tsx";
 import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
@@ -101,6 +102,13 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 const PILE_SAID: Record<PileKind, string> = { unseen: "still to draw", spent: "in the spent pile", out: "on the floor" };
 
 const saidOf = (kind: PileKind, n: number): string => `${n} ${n === 1 ? "card" : "cards"} ${PILE_SAID[kind]}`;
+
+/** Her deck as a look finds it empty (`data-finds-none`): it shakes, and a word stands beside it for a moment. */
+const FINDS_NONE = `
+[data-finds-none] { animation: yard-refused 130ms linear 3; }
+[data-finds-none]::after { content: "empty"; position: absolute; left: calc(100% + 8px); top: 50%; translate: 0 -50%; padding: 3px 9px; border-radius: 9px; background: var(--ink); color: var(--paper); font-size: 16px; line-height: 20px; animation: pg-finds-none 1600ms both; }
+@keyframes pg-finds-none { from, to { opacity: 0; } 8%, 80% { opacity: 1; } }
+`;
 
 /** A pile of cards, drawn as its own mark and its count; with `onOpen`, a press opens its cards (piles.tsx). */
 function Pile(props: { readonly kind: PileKind; readonly zone: string; readonly n: number | null; readonly title: string; readonly line: string; readonly size: number; readonly thing?: string; readonly onOpen?: () => void }) {
@@ -169,13 +177,18 @@ const VERDICT = {
   wins: { words: "YOU WIN", line: winSaid, look: { background: "var(--game-glow)", color: "var(--ink)", borderColor: "var(--paper)" } },
 } as const;
 
-/** What winning costs, on YOU WIN itself: an arm of hers and the health that goes, so one sees that the turn can still be made better. Nothing where it is free. */
-function Price(props: { readonly n: number; readonly size: number; /** Where it hangs, on what has no room for it inside. */ readonly hangs?: CSSProperties }) {
-  const { n, size, hangs } = props;
+/**
+ * What ending the turn costs: an arm of hers and the health that goes, so one sees where the press is made that the turn can
+ * still be made better ("17 health lost by my own haste", a stranger, 2026-12-24). It hangs on END TURN, and on YOU WIN
+ * where that stands beside it. Nothing where it is free.
+ */
+function Price(props: { readonly n: number; readonly size: number; /** A dark strike may make it more. */ readonly doubt?: boolean; /** Where it hangs, on what has no room for it inside. */ readonly hangs?: CSSProperties }) {
+  const { n, size, doubt, hangs } = props;
   if (n <= 0) return null;
   return (
     <span data-price={n} className="display" style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.18), height: Math.round(size * 1.4), padding: `0 ${Math.round(size * 0.42)}px`, boxSizing: "border-box", borderRadius: size, border: "2px solid var(--ink)", background: LOSS, color: "var(--ink)", fontSize: size, fontWeight: 850, lineHeight: 1, letterSpacing: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", ...(hangs === undefined ? {} : { position: "absolute", ...hangs }) }}>
       <Glyph name="health" size={Math.round(size * 0.86)} />−{n}
+      {doubt && <Glyph name="hidden" size={Math.round(size * 0.86)} />}
     </span>
   );
 }
@@ -185,8 +198,10 @@ function Verdict(props: { readonly board: Board; readonly rect: Rect }) {
   const v = verdict === null ? null : VERDICT[verdict];
   const tip = useTip({ title: v?.words ?? "This turn", line: v?.line(props.board) ?? "Nothing ends this turn." });
   if (v === null) return null;
+  // YOU WIN looks like a key, lime like END TURN's shell under it, and people press it: it presses END TURN. YOU DIE is a sign alone.
+  const press = verdict === "wins" ? () => document.querySelector<HTMLElement>(`[data-control="${CONTROL.endTurn}"]`)?.click() : undefined;
   return (
-    <div {...tip} data-region="verdict" data-verdict={verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", borderWidth: 2.5, borderStyle: "solid", borderColor: "currentcolor", borderRadius: 12, fontSize: doubt ? 21 : 26, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
+    <div {...tip} onClick={press} data-region="verdict" data-verdict={verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, ...(press && { cursor: "pointer" }), display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", borderWidth: 2.5, borderStyle: "solid", borderColor: "currentcolor", borderRadius: 12, fontSize: doubt ? 21 : 26, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
       <Glyph name={verdict === "dies" ? "dies" : "strike"} size={24} />
       {v.words}
       {doubt && <Glyph name="hidden" size={20} />}
@@ -220,7 +235,7 @@ const END_TURN_CSS = `
 :root[data-input="keys"] [data-control="${CONTROL.endTurn}"]:focus-visible { outline: none; }
 :root[data-input="keys"] [data-control="${CONTROL.endTurn}"]:focus-visible [data-shell] { outline: 3px solid var(--focus); outline-offset: 3px; }
 `;
-function EndTurnFace(props: { readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"]; readonly costs: number }) {
+function EndTurnFace(props: { readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"]; readonly costs: number; readonly doubt: boolean; /** The food that brings her next turn (Chum). */ readonly bait: number }) {
   const { phone, verdict } = props;
   const v = verdict === null ? null : VERDICT[verdict];
   const doomed = verdict === "dies";
@@ -234,9 +249,12 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
             {v.words}
           </span>
         )}
-        {phone && <Price n={props.costs} size={16} hangs={{ right: -3, bottom: "calc(100% - 5px)" }} />}
+        {phone && <Price n={props.costs} doubt={props.doubt} size={16} hangs={{ right: -3, bottom: "calc(100% - 5px)" }} />}
+        {phone && <span style={{ position: "absolute", left: -3, bottom: "calc(100% - 5px)" }}><Bait n={props.bait} size={14} of="end" /></span>}
         {props.words}
       </span>
+      {!phone && v === null && <Price n={props.costs} doubt={props.doubt} size={20} hangs={{ left: -8, top: 0 }} />}
+      {!phone && <span style={{ position: "absolute", left: -8, top: 32 }}><Bait n={props.bait} size={20} of="end" /></span>}
     </span>
   );
 }
@@ -246,7 +264,7 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
  * itself, the shell's spoken name; the slice's p1 fixer, 2026-12-20), or, past the hand's limit, that the cards over it
  * are spent first.
  */
-export const END_TURN_LINE = { end: "Yours eat first, then strike. What is left of the hunt then eats and strikes.", spend: "You will hold more cards than your hand's limit: pick the ones to spend first." } as const;
+export const END_TURN_LINE = { end: "Yours eat first, then strike. What is left of the hunt then eats and strikes.", spend: "You will hold more cards than your hand's limit: pick the ones to spend first.", costs: "Yours eat, then strike, before the hunt does." } as const;
 
 /**
  * END TURN with an ink half given ends the turn, and what is in her arms is seen to go home to the hand as it does (ink.tsx).
@@ -260,10 +278,13 @@ function armsHome(m: Model, send: Send<Shape>): void {
 
 function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What she has to do before it takes a press. */ readonly first: string | null; readonly spend: boolean; readonly words: string; readonly phone: boolean; /** The board, once nothing is told: what the turn comes to. */ readonly board: Board | null }) {
   const verdict = props.board?.verdict ?? null;
-  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
+  const costs = props.board === null ? 0 : turnCosts(props.board);
+  const doubt = props.board?.doubt === true;
+  const bait = props.board === null || props.board.playing ? 0 : props.board.bait.comes;
+  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.costs} This turn costs you ${costs} health${doubt ? " or more" : ""}.${bait > 0 ? ` For what it cost you, ${bait} food falls as your next turn starts.` : ""}` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} reason={props.actionKey === null ? (props.first ?? "Not now.") : undefined} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
-      <EndTurnFace words={props.words} phone={props.phone} verdict={verdict} costs={props.board === null ? 0 : winCosts(props.board)} />
+      <EndTurnFace words={props.words} phone={props.phone} verdict={verdict} costs={costs} doubt={doubt} bait={bait} />
     </ActionButton>
   );
 }
@@ -326,22 +347,25 @@ ${written('[data-swims="on"]')} { opacity: 0 !important; transition: none !impor
 ${written('[data-swims="up"]')} { animation: pg-comes-up .3s ease-out backwards; }
 [data-swims="up"] > [data-hand] { animation: pg-hand-comes .42s cubic-bezier(.2, .8, .3, 1) backwards; }`;
 
-/** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
+/** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. The same box tells of a turn shown again, which waits for nothing and judges nothing. */
 export function Fight(props: Props) {
-  const said = useStore().lesson();
+  const box = useStore().lesson(), shown = box !== null && box.waits === null && box.good === null;
+  const said = shown ? null : box;
   useLayoutEffect(() => void (lesson.on = said !== null), [said]);
-  const page = <Hunt {...props} />;
+  // Each way of a turn shown again is a hunt of its own: she had died in the one before, and lay there white (2026-12-24).
+  const page = <Hunt key={shown ? props.model.shell.session : 0} {...props} taught={said !== null} />;
   const kept = useRef(page);
   if (said === null || !hadItsTurn(props.model, said.at)) kept.current = page;
   return (
     <>
       {kept.current}
       {said !== null && <LessonLook m={props.model} box={props.box} said={said} />}
+      {shown && <ShownLook phone={props.box.form === "phone"} />}
     </>
   );
 }
 
-function Hunt(props: Props) {
+function Hunt(props: Props & { /** In the tutorial, where each water shows only what it teaches: next turn's strikes stay out of it. */ readonly taught: boolean }) {
   const { model: m, send, box } = props;
   const store = useStore();
   const card = useCardHeld(m);
@@ -352,14 +376,15 @@ function Hunt(props: Props) {
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutFor(m, box);
-  useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card));
+  useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card), card);
   const hands = presentedHand(m);
   const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
   const swims = useSyncExternalStore(live.subscribe, live.swims, live.swims);
-  const drawn = boardOf(m, held);
+  const told = boardOf(m, held);
+  const drawn = told !== null && props.taught ? { ...told, next: [] } : told;
   const seen = quiet && drawn !== null ? unwritten(drawn) : drawn;
   const waiter = useWaiter(card, card === null ? null : (hands?.hand.find((x) => x.uid === card.now.uid)?.card ?? null), l?.stage ?? null, l === null ? 1 : measureOf(l.stage, box.form === "phone").k, m.shell.settings);
-  const board = seen === null ? null : withWaiter(seen, waiter);
+  const board = seen === null ? null : withWaiter(withOffer(seen, card, (m.obs as PgObs | null)?.turn ?? null), waiter);
   const riser = useRiser(m, board);
   const away = useAway();
   const [inkSeen, setInkSeen] = useState(false);
@@ -403,12 +428,21 @@ function Hunt(props: Props) {
   const spentIn = spentRow(l.hand, clearWater(l.stage, board, u), phone ? { w: 78, h: 110 } : z.card, spentCards.length);
   const laysRoom = Math.max(purse.lays, fall.lays);
   const sources = sourcesAt(l.sources, purse.sources.length + laysRoom + purse.stones.n, phone ? 16 : 28, phone);
+  /** The one of hers whose Act asks for a card at home. */
+  const fetcher = t === null || board.acting === null ? undefined : board.fish.find((f) => f.id === board.acting && f.act?.asks?.of === "home");
+  /** A ghost out of her ink finds no place free, and she is asked whose it takes. */
+  const asksWhose = t !== null && !spending && card === null && placesAsked(fall, m.local.arms).more > 0;
+  if (live.scene !== null) {
+    live.scene.calls = asksWhose || (t !== null && wantsPlace(plays));
+    const at = (drops: readonly string[] = []): readonly number[] => drops.flatMap((d) => (/^p\d$/.test(d) ? [Number(d[1]) - 1] : []));
+    live.scene.offers = { of: at(plays?.plays.any?.of), marked: at(plays?.now.marked), food: plays?.view.takes ?? 0 };
+  }
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
     const colour = colourAt(drop);
     if (t === null || view === null || colour === undefined) return;
-    inked(giveInk(view, m.local.arms, colour));
+    inked(giveInk(fall, view, m.local.arms, colour));
   };
   /** What stands in her arms from now on; the ink itself, once that is all it needs. */
   const inked = (arms: readonly InkCard[]): void => {
@@ -450,7 +484,8 @@ function Hunt(props: Props) {
     return card?.now.marked.includes(cardPlace(c.uid)) === true ? (phone ? 2 : 14) : askew ? riseOf(c.uid, phone) : 0;
   });
   /** How large the card that is up is: under what is asked over the hand. */
-  const lifted = raisedSize(l.hand, choice !== null || spending ? l.hand.y - ask.y - 30 : undefined);
+  // One that has to be told whose place it takes is as high as the row: come up higher it stood over the two lowest places.
+  const lifted = raisedSize(l.hand, wantsPlace(card) ? 0 : choice !== null || spending ? l.hand.y - ask.y - 30 : undefined);
   const spots = laid.map((s, i): HandSpot => ({ ...s, ...(phone ? {} : { lifted }), ...(askew && cards[i] !== undefined && cards[i].picked !== true ? { lean: leanOf(cards[i].uid) } : {}) }));
   const [last, next] = [cards.length === 0 || row.length === 0 ? undefined : laid[row.length - 1], unseen > 0 ? laid[cards.length] : undefined];
   /** BACK: beside it on a desk; over it on a phone, where a kin's number stands beside it. */
@@ -468,6 +503,16 @@ function Hunt(props: Props) {
   const openPiles = (): void => void send({ kind: "drawer", open: GANG_DRAWER });
   const [draw, spent] = [hands.draw === null ? null : hands.draw - away.draw, hands.discard === null ? null : hands.discard - away.spent];
   const pileSize = 20;
+  // A look that finds her deck empty is answered there: it gives to both sides, and says so.
+  const foundNone = m.view?.foundNone ?? 0;
+  const none = useRef(foundNone);
+  useEffect(() => {
+    const pile = foundNone > none.current ? document.querySelector(`[data-zone="${ZONE.draw}"]`) : null;
+    none.current = foundNone;
+    pile?.setAttribute("data-finds-none", "");
+    const t = setTimeout(() => pile?.removeAttribute("data-finds-none"), 1600);
+    return () => clearTimeout(t);
+  }, [foundNone]);
   const limit = (style: CSSProperties): ReactNode => (
     <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={style}>
       <span aria-hidden="true">≤</span>
@@ -486,23 +531,26 @@ function Hunt(props: Props) {
 
   return (
     <div data-region="fight" data-looms={looming ?? undefined} data-swims={swims ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
-      <style>{LOST + WON}</style>
+      <style>{LOST + WON + FINDS_NONE}</style>
       {looming !== null && <style>{LOOMS}</style>}
       {swims !== null && <style>{SWIMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} deedsThen={board.deeds} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
-      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(uid, colour) => inked(m.local.arms.map((x) => (x.card === uid ? { card: uid, colour } : x)))} onLook={setInkSeen} />
+      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
-        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
+        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         <Loot loot={lootNow(m)} board={board} u={u} stage={l.stage} />
         {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}
       </div>
       <Inked m={m} board={board} u={u} stage={l.stage} pace={paceOf(m.shell.settings)} />
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
-      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
+      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
+      {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} onPick={inked} />}
+      {t !== null && <GuardGone board={board} plan={t.outcome?.after.hp ?? null} u={u} stage={l.stage} still={levelOf(m.shell.settings.motion) === "off"} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
+      {fetcher !== undefined && <AtHome o={o} t={t!} fish={fetcher} stage={l.stage} card={phone ? { w: 78, h: 110 } : z.card} phone={phone} send={send} />}
       <MathToggle rect={l.math} phone={phone} />
       <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length + laysRoom)} pool={l.sources} asked={pending !== null} onDone={(key) => send({ kind: "act", key })} />
       <AskLook settings={m.shell.settings} />
@@ -540,7 +588,7 @@ function Hunt(props: Props) {
       {card !== null && <WhileHeld card={card} />}
       <Sand backdrop={backdrop} phone={phone} stands={askew} cards={cards.map((c, i) => ({ uid: c.uid, out: outs[i]!, rest: askew ? riseOf(c.uid, phone) : 0 }))} />
       {!phone && <style>{ROW_SHEET}</style>}
-      {phone ? <PhoneFaces w={laid[0]?.w ?? 0} /> : <Names w={laid[0]?.w ?? 0} least={wordsAt(laid[0])} />}
+      {phone ? <PhoneFaces w={laid[0]?.w ?? 0} /> : <style>{NARROW_PRICES}</style>}
       {/* No card of words lies over a card of the hand where there is any other place for it. */}
       {laid.slice(0, cards.length).map((s, i) => <span key={cards[i]!.uid} {...SPARED} aria-hidden="true" style={{ ...at({ ...s, x: l.hand.x + s.x, y: l.hand.y + s.y - outs[i]! }), pointerEvents: "none" }} />)}
       <Hand

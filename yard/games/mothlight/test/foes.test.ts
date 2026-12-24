@@ -94,7 +94,9 @@ describe("whom a card reaches, and with how much", () => {
   it("Guard takes the first card you aim each turn, and no other", () => {
     const open = fight("1_pier", ["flash", "flash", "ripples", "fold", "fold"]);
     expect(marks(open)).toEqual({ guard: null });
-    const first = play(open, "play:1:e2");
+    // It could be aimed at the other, and went to him all the same: only where a card can go is there anything to aim at (2026-12-24).
+    expect(() => play(open, "play:1:e2")).toThrow();
+    const first = play(open, "play:1:e1");
     expect(hps(first)).toEqual([hps(open)[0]! - 5, hps(open)[1]!]);
     expect(marks(first)).toEqual({});
     expect(hps(play(first, "play:2:e2"))[1]).toBe(hps(open)[1]! - 5);

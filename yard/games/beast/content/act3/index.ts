@@ -45,7 +45,7 @@ import { THINGS, windUpIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
 import { WAYS, wentPast } from "./ways.ts";
-import { atTheDoor, hardBlowOf, hardWaveOf } from "../hard.ts";
+import { atTheDoor, hardBlowOf, hardWaveOf, risenBlowOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
 import { saidIn } from "../said.ts";
@@ -180,6 +180,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // strongest test player 4 health, too little for this act. Now the second opens with a leg up while the first steps over twice:
   // 9, then 23, the 14 of it seen from turn one, then 9, then 14.
   { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], hardDoor: true, twoOnTwo: true, people: [RUTH_BEHIND] },
+  // Row 2 (2026-12-24, the small fry): Spare Parts, whether to put them all away before he builds. While one of them flies every
+  // card of bars is worth half.
+  { key: "a3_parts", scene: "a3-parts", kind: "fight", things: ["scrap", "scrap", "scrap"], hitFirst: 1, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], hardDoor: ["scp_1048", "moth"], people: [RUTH_BEHIND] },
   // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
@@ -189,6 +192,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 3. Two car-sized moths at the lights, then one more off the pole (`LIGHTER`: three at once before).
   { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], hardDoor: ["moth", "crawler"], people: [RUTH_BEHIND] },
+  // Some Assembly Required (2026-12-24, the small fry), when to build: Hammer Down wants the bars up before anyone runs in, and
+  // the two over his head take half of them while they fly.
+  { key: "a3_assembly", scene: "a3-assembly", kind: "fight", things: ["gate_guard", "scrap", "scrap"], hitFirst: 1, people: [RUTH_BEHIND] },
   // The tracking dogs: two out, two more down the run (`LIGHTER`: three and two before), one of which growls as it comes in
   // (2026-12-22: both bit at once, with no turn to see it coming). He counts them back in, and there is one too many.
   { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN, hitFirst: 1 }], hardDoor: ["crawler"], people: [RUTH_BEHIND] },
@@ -342,7 +348,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
     ...(slips.length === 0 ? {} : { slips: slips.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), comes: p.comes } }),
+    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), ...risenBlowOf(p.comes), comes: p.comes } }),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
@@ -425,25 +431,30 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 
 // ---- the scenes ---------------------------------------------------------------------------------------------------------
 
-/** A scene's lines as its pictures, each picture a list of lines, at most two (`EndingSays`). */
-function picturesOf(key: string, groups: readonly (readonly StoryLine[])[]): EndingSlot[] {
+/** A scene's lines as its pictures, each picture a list of lines, at most two (`EndingSays`), shown where `when` holds. */
+function picturesOf(key: string, groups: readonly (readonly StoryLine[])[], when: readonly Condition[] = []): EndingSlot[] {
   return groups.map((g) => {
     const two = g.map(lineOf);
     if (two.length === 0 || two.length > 2) throw new Error(`content/act3: a picture of ${key} says ${two.length} lines`);
     const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    return [{ when: [], panel: `scene/${key}`, says }];
+    return [{ when, panel: `scene/${key}`, says }];
   });
 }
 
 /** A scene's lines as its pictures, two at a time. */
-const panelsOf = (key: string, lines: readonly StoryLine[]): EndingSlot[] => picturesOf(key, Array.from({ length: Math.ceil(lines.length / 2) }, (_, i) => lines.slice(i * 2, i * 2 + 2)));
+const panelsOf = (key: string, lines: readonly StoryLine[], when?: readonly Condition[]): EndingSlot[] => picturesOf(key, Array.from({ length: Math.ceil(lines.length / 2) }, (_, i) => lines.slice(i * 2, i * 2 + 2)), when);
 
 /** The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. */
 const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
 
-/** The scene before the first row, his block with every door shut (`a3-home`): the one a run comes to by its row. */
+/** The Grey Man is in the block: the run's first act ended on him and on no other boss (act1/index.ts `SHUT_IN`). */
+const GREY_MAN_IN: readonly Condition[] = Object.values(actOne.SHUT_IN).flatMap((x) => (x === undefined ? [] : [{ cond: "flag" as const, flag: x.flag, set: false }]));
+/**
+ * The scene before the first row, his block with every door shut (`a3-home`): the one a run comes to by its row. The Grey
+ * Man speaks in it from his cell, so a run that shut in another boss goes straight on (2026-12-24).
+ */
 const HOME = sceneOf("a3-home");
-const SCENES: readonly RowScene[] = [{ id: HOME.key, act: 3, row: rowOf(HOME), panels: panelsOf(HOME.key, HOME.lines ?? []) }];
+const SCENES: readonly RowScene[] = [{ id: HOME.key, act: 3, row: rowOf(HOME), panels: panelsOf(HOME.key, HOME.lines ?? [], GREY_MAN_IN) }];
 
 /** The act's opening cutscene (story 8, `a3-open`): the yard at night, the gate held open; after the act's card. */
 const OPENING_LINES: readonly StoryLine[] = sceneOf("a3-open").lines ?? [];

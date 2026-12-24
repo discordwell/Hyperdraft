@@ -30,6 +30,10 @@ export const glint = (x: number, y: number, r = 3) => spot(x,y,r,p.foam,r*.8)
 export const at = (x: number, y: number, art: string, angle = 0, k = 1, flip = false) =>
   `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${flip ? -k : k} ${k})">${art}</g>`
 
+/** A morsel of the game's food, the pale pearl that the cards' pictures have (scenes/kit.ts `food`). */
+export const food = (x: number, y: number, r: number, color: string = p.cream) => flat(ring(x,y,r),color) +
+  path(`M${x-r*.82} ${y+r*.3}Q${x} ${y+r*.75} ${x+r*.82} ${y+r*.3}Q${x+r*.5} ${y+r*.93} ${x} ${y+r*.93}T${x-r*.82} ${y+r*.3}Z`,'#f3c9d6') + spot(x-r*.32,y-r*.36,r*.28,p.foam,r*.22)
+
 /** The same drawing, wider or taller. */
 export const stretch = (art: string, w: number, h = 1) => `<g transform="scale(${w} ${h})">${art}</g>`
 

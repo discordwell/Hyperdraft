@@ -1,4 +1,5 @@
 // space.js: a plain place for the pieces to be looked at in: one low sun, the world far below that gives a little of it back, and a board of faint light. A look brings its own.
+export { compiled } from './compiled.js'
 import * as T from 'three'
 const CELL_ = 50
 const NOISE = `float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
@@ -19,12 +20,6 @@ class World {
         else { vec3 n = normalize(d*b - c*D); float l = dot(n, sun); col += vec3(0.26, 0.46, 0.78)*exp(-(rim - R)*70.0)*(0.05 + 0.75*smoothstep(-0.25, 0.4, l)); }
         gl_FragColor = vec4(col, 1.0); }` }); const m = new T.Mesh(new T.PlaneGeometry(2, 2), this.m); m.frustumCulled = false; this.s.add(m) }
   look(cam, tilt, side, w, h, px) { this.rt.setSize(w, h); const u = this.m.uniforms; u.inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); u.eye.value.copy(cam.position); const [X, Y, Z] = [0, 1, 2].map((i) => new T.Vector3().setFromMatrixColumn(cam.matrixWorld, i)), s = Math.sin(tilt); u.ball.value.copy(Z).multiplyScalar(-Math.cos(tilt)).addScaledVector(X, s * side).addScaledVector(Y, -s * Math.sqrt(1 - side * side)); u.sun.value.copy(X).multiplyScalar(-0.55).addScaledVector(Y, 0.22).addScaledVector(Z, -0.80).normalize(); u.px.value = px; const R = this.R, tm = R.toneMapping; R.toneMapping = T.NoToneMapping; R.setRenderTarget(this.rt); R.render(this.s, this.cam); R.setRenderTarget(null); R.toneMapping = tm; return this.rt.texture }
-}
-/** The shaders of a scene are made while the page goes on, and each is asked its first questions here. three asks them when a thing is first drawn, and waits until the card has done all it has to do: a plate torn off a hull and a ship seen through another held the first turn up for half a second on a machine without a card. */
-const asked = new WeakSet()
-export async function compiled(R, scene, cam) {
-  await R.compileAsync(scene, cam)
-  for (const p of [...R.info.programs]) if (!asked.has(p) && p.usedTimes > 0 && p.isReady()) { asked.add(p); p.getUniforms(); await new Promise((go) => setTimeout(go)) } // one at a time, and the page answers between two
 }
 /** makeSpace(renderer): { scene, sun, aim(camera, x, z, reach), render(camera) } */
 export function makeSpace(R, { shadow = 2048 } = {}) {

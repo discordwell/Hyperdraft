@@ -152,6 +152,10 @@ export const say = {
   struck: (through: number, held: number, share: number, heft: number) => `struck:${through}:${held}:${share.toFixed(3)}:${heft.toFixed(2)}`,
   /** A blow is drawn back for: how heavy the heaviest of it is, whether the one who strikes goes there for it, and for how long what it sends is on its way. */
   aims: (heft: number, goes: boolean, flies = 0) => `aims:${heft.toFixed(2)}:${goes ? "goes" : "stays"}:${Math.round(flies)}`,
+  /** A blow goes past Pip, who stands in the dark (Blow Out the Lamp). */
+  misses: "misses",
+  /** The lantern's light goes over every foe with the card just played (Round She Goes). */
+  sweeps: "sweeps",
   /** What a blow brings with it is seen with it. */
   withBlow: "with-blow",
   /** A mark is on its way: its sign lands on the plate `lands` ms from here, `late` others on the same one before it. */

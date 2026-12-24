@@ -93,7 +93,7 @@ export const HEAT: Cards = {
   }),
 
   "kitefin-shark": follower({
-    name: "Kitefin Shark", animal: "kitefin shark", rarity: "common", step: 2, builds: ["bones", "rise"],
+    name: "Kitefin Shark", animal: "kitefin shark", rarity: "common", step: 1, builds: ["bones", "rise"],
     cost: cost(2, "heat"), body: [3, 2],
     plain: {
       text: "When it joins, the hunter takes 1 for each follower that sank this fight.",
@@ -197,11 +197,11 @@ export const HEAT: Cards = {
     name: "Ventworm", animal: "pompeii worm", rarity: "uncommon", step: 2, builds: ["vent", "bones"], starts: true,
     cost: cost(2, "heat"), body: [1, 4],
     plain: {
-      text: "As your turn ends, drop 1 food, then Vent half the fall, rounded up.",
+      text: "As your turn ends, drop 1 food, then Vent half the food, rounded up.",
       rule: ["ends: drop(1); vent((food+1)//2)"],
     },
     practised: {
-      text: "As your turn ends, drop 1 food, then Vent half the fall, rounded up. Your smallest grows as much.",
+      text: "As your turn ends, drop 1 food, then Vent half the food, rounded up. Your smallest grows as much.",
       rule: ["ends: drop(1); vent((food+1)//2); grow(small,burnednow)"],
     },
     fact: "Lives in water hot enough to cook it, with its head out in the cold.",
@@ -239,11 +239,11 @@ export const HEAT: Cards = {
     name: "Hot Plume", rarity: "uncommon", step: 3, builds: ["vent"],
     cost: cost(2, "heat", "heat"),
     plain: {
-      text: "Vent the whole fall. Each kin takes 1 for every three food burned.",
+      text: "Vent all the food. Each kin takes 1 for every three food burned.",
       rule: ["cast: vent(all); hit(kins,burnednow//3)"],
     },
     practised: {
-      text: "Vent the whole fall. Each kin takes 1 for each food burned.",
+      text: "Vent all the food. Each kin takes 1 for each food burned.",
       rule: ["cast: vent(all); hit(kins,burnednow)"],
     },
   }),
@@ -361,6 +361,20 @@ export const HEAT: Cards = {
     fact: "Grows over a hermit crab's shell, and goes where the crab goes.",
   }),
 
+  "loneliest-whale": follower({
+    name: "The Loneliest Whale", animal: "whale", rarity: "uncommon", step: 6, builds: ["gulp", "bones"],
+    cost: cost(3, "heat"), body: [1, 1],
+    plain: {
+      text: "+2/+2 for each empty place on your floor.",
+      rule: ["static size: 2*max(0,room)"],
+    },
+    practised: {
+      text: "All your followers have +2/+2 for each empty place on your floor.",
+      rule: ["static all_size: 2*max(0,room)"],
+    },
+    fact: "Since 1989 microphones in the Pacific have heard a whale that calls at 52 hertz, higher than any other of its size. Nobody has seen it.",
+  }),
+
   // ---- rare ------------------------------------------------------------------------------------------------------
 
   "old-seep-worm": follower({
@@ -435,5 +449,19 @@ export const HEAT: Cards = {
       rule: ["cast: k=sinksources(picked); hit(hunter,3*k); relay(k)"],
       ask: some("sources", 1, "any"),
     },
+  }),
+
+  stargazer: follower({
+    name: "Stargazer", animal: "stargazer", rarity: "rare", step: 6, builds: ["sting", "shoal"],
+    cost: cost(3, "heat"), body: [3, 4],
+    plain: {
+      text: "When a strike nobody guards reaches Maren, all your followers that wait strike that foe.",
+      rule: ["reached if unguarded: waiters(it)"],
+    },
+    practised: {
+      text: "When a strike nobody guards reaches Maren, all your followers that wait strike that foe. Once a turn they grow 1 first.",
+      rule: ["reached if unguarded once: growwaiters(1)", "reached if unguarded: waiters(it)"],
+    },
+    fact: "Buries itself until only its eyes and mouth are out. Some kinds give electric shocks.",
   }),
 };

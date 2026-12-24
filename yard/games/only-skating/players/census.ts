@@ -22,8 +22,8 @@ export const ROUTE_CARDS: Readonly<Record<string, readonly CardKey[]>> = {
   catch: ["stalefish", "one_foot", "hang_on", "hang_on", "hold_tight", "hold_tight", "late_grab", "late_grab", "handplant"],
   // Flips, Showboat reading the other flips.
   show: ["kickflip", "pop_shove_it", "double_flip", "showboat", "showboat", "triple_flip"],
-  // The long ride: Long Way Round reading rides paid for, with Grip and Block to live through them.
-  ride: ["long_way_round", "long_way_round", "stalefish", "hang_on", "handrail", "handrail", "not_a_scratch"],
+  // The long ride: Any Second Now reading the closing-in hit it lets grow, with Grip and Block to live through it.
+  ride: ["any_second_now", "any_second_now", "stalefish", "hang_on", "handrail", "handrail", "not_a_scratch"],
   // Block into points: Lean On It beside cards that give Block.
   block: ["lean_on_it", "lean_on_it", "handrail", "not_a_scratch", "long_rail", "powerslide"],
   // The gods' road: Count Your Blessings reading blessings held, Pay Them Back reading debts let go, beside spins for Act 1's feat.

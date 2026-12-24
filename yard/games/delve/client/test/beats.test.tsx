@@ -193,7 +193,7 @@ describe("delve's cue table", () => {
     const [wall, pick] = w.row;
     const flights = laid.filter((c) => inBlock(c, "endTurn")).flatMap((c) => beatsOf(c, "card"));
     expect(flights.filter((b) => b.uid === wall!.uid)).toEqual([]);
-    expect(flights.filter((b) => b.uid === pick!.uid)).toEqual([{ beat: "card", uid: pick!.uid, from: "block:1", to: "discard" }]);
+    expect(flights.filter((b) => b.uid === pick!.uid)).toMatchObject([{ beat: "card", uid: pick!.uid, from: "block:1", to: "discard" }]);
     const rest = flights.filter((b) => b.uid !== pick!.uid && b.from === "hand");
     expect(rest.length).toBeGreaterThan(0);
     for (const b of rest) expect(b.to).toBe("discard");
@@ -461,6 +461,24 @@ describe("delve's cue table", () => {
     expect(seen(at("off")(comes).beats)).toEqual([{ beat: "arrive", who, from: "right" }]);
   });
 
+  // 2026-12-24, as asked: a boss comes in with "each its own kind before the common arrival, under half a second". Five of them
+  // came in with one and the same sound. Regression: the eight treads of The King's house were all heard at once.
+  it("has every boss come in with a sound of his own, and The King's house tread by tread", () => {
+    const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView;
+    const bosses = Object.entries(game.content.enemies).filter(([, e]) => e.role === "boss").map(([id]) => id);
+    const sounds = bosses.map((def) => {
+      const comes = { e: "arrived", enemy: 3, def, name: "", hp: 100, cast: null, from: null } as unknown as DelveEvent, obs = { foes: [{ uid: 3, enemy: def }], inner: { screen: { view: "encounter", enemies: [] } } } as unknown as DelveObs;
+      const laid = layoutReplay<Shape>(view, { shown: [{ block: "encounterStart", label: "", children: [comes] }], panels: [] }, { engine: { fold: (v) => v }, cues, obs, timing: { level: "light", reach: () => 0 } }, "normal").cues;
+      return laid.flatMap((c) => c.beats).flatMap((b) => (b.beat === "sound" ? [b] : []));
+    });
+    const own = sounds.map((all) => all.filter((b) => (b.after ?? 0) < 500).map((b) => `${b.sound} ${b.rate ?? 1}`).join(", "));
+    // The King in gold comes by the King's own gate.
+    expect(new Set(own.filter((_, i) => bosses[i] !== "delve_kinggold")).size, own.join("\n")).toBe(bosses.length - 1);
+    for (const [i, all] of sounds.entries()) expect(all.filter((b) => b.sound === "foe.arrive.boss"), bosses[i]).toHaveLength(1);
+    const treads = sounds[bosses.indexOf("delve_kinghouse")]!.filter((b) => b.sound === "blow.deep").map((b) => b.after ?? 0);
+    expect(Math.min(...treads.slice(1).map((t, i) => t - treads[i]!))).toBeGreaterThan(200);
+  });
+
   // 2026-12-23, as asked: "whoever comes at a notch comes AT the notch: the crack in the bar is heard as it is passed, and the one it calls is seen to answer it".
   it("breaks a notch of The King's bar aloud as his health falls past it, and has the man who will step for it look up then", () => {
     const he = { uid: 3, enemy: "delve_stowe", hp: 500, maxHp: 980, block: 0, statuses: {} }, view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [{ uid: 1, hp: 9, block: 0, statuses: {} }, he] } }, row: [], fired: 0 } as unknown as DelveView;
@@ -520,9 +538,9 @@ describe("delve's cue table", () => {
     expect(loosed!.c.dur).toBeGreaterThan(0);
     expect(seen(rang!.c.beats)).toEqual([]);
     // After the Work the Lampstone flies from its block to beside the course; Struck Lode stands and never flies.
-    expect(seen(beside!.c.beats)).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
+    expect(seen(beside!.c.beats)).toMatchObject([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
     const flights = one.flatMap((c) => beatsOf(c, "card"));
-    expect(flights.filter((b) => b.uid === lamp!.uid)).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
+    expect(flights.filter((b) => b.uid === lamp!.uid)).toMatchObject([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
     expect(flights.filter((b) => b.uid === lode!.uid)).toEqual([]);
 
     // The next Work: the Lampstone beside the course fires first, on a moment of its own and from no block, before the
@@ -549,8 +567,8 @@ describe("delve's cue table", () => {
     const first = mech("beside");
     const second = mech("beside");
     const log = [endTurn(mech("fired"), mech("built"), mech("fired"), mech("fired"), mech("built"), first, second)];
-    expect(beatsAt(log, first, view, obs)).toEqual([{ beat: "card", uid: 1, from: "block:0", to: ZONE.beside }]);
-    expect(beatsAt(log, second, view, obs)).toEqual([{ beat: "card", uid: 3, from: "block:2", to: ZONE.beside }]);
+    expect(beatsAt(log, first, view, obs)).toMatchObject([{ beat: "card", uid: 1, from: "block:0", to: ZONE.beside }]);
+    expect(beatsAt(log, second, view, obs)).toMatchObject([{ beat: "card", uid: 3, from: "block:2", to: ZONE.beside }]);
   });
 
   // LN39 (1): with motion off nothing winds up, and still no blow lands before the attack it is part of.

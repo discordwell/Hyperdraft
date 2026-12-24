@@ -107,6 +107,18 @@ test('a press costs nothing: whatever he points at, she has lost nothing until s
     for (let i = 0; i < 40; i++) { s = R.step(s, die.of(R.legal(s).filter((k) => k.kind === 'want')).key).state; assert.deepEqual(what(s), was, kind) }
   }
 })
+test('what is offered to whoever plays by the list changes the run, and what is chosen already can still be pressed', () => { // 2026-12-24: the page run pressed a card that was taken six times over, and the page, rightly, only went on to the map
+  let again = 0
+  for (const kind of KINDS) {
+    let s = to(R, kind, 3); if (s.place === 'fight') s = ends(R, s, 6); const die = dice(kind, 'again')
+    for (let i = 0; i < 25; i++) {
+      const all = R.legal(s), moves = new Set(R.legal(s, false).map((k) => k.key)); assert.ok(moves.size, kind)
+      for (const { key } of all) { const then = R.step(s, key).state; assert.equal(moves.has(key), JSON.stringify(then) !== JSON.stringify(s), `${kind}: ${key}`); again += !moves.has(key) }
+      s = R.step(s, die.of(all.filter((k) => k.kind === 'want')).key).state
+    }
+  }
+  assert.ok(again > 20, `only ${again} were chosen already`)
+})
 test('the wheel answers one stop late: two stops at first, then the one after the next, and to change the next one costs hull', () => {
   for (let seed = 1; seed < 30; seed++) {
     let s = press(R, R.start(seed), 'card:none'); assert.equal(R.see(s).asks, 'course'); assert.ok(!has(R, s, 'sail').length)

@@ -247,12 +247,22 @@ function chipOf(p: PartView, i: IntentView, page: string | undefined): IntentChi
   }
 }
 
-export function intentOf(i: IntentView | null, hidden: boolean, page?: string, marks: readonly Mark[] = []): Intent | null {
+/** The first `n` of these hits miss (Blow Out the Lamp): they stand by themselves, struck through. */
+function missed(chips: readonly IntentChip[], n: number): readonly IntentChip[] {
+  let left = n;
+  return chips.flatMap((c) => {
+    const gone = c.glyph === "hit" ? Math.min(left, c.times) : 0;
+    left -= gone;
+    return gone === 0 ? [c] : [{ ...c, times: gone, misses: true as const, tip: gone === 1 ? "This hit misses." : `These ${gone} hits miss.` }, ...(c.times > gone ? [{ ...c, times: c.times - gone }] : [])];
+  });
+}
+
+export function intentOf(i: IntentView | null, hidden: boolean, page?: string, marks: readonly Mark[] = [], misses = 0): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "hesitate", n: null, times: 1, tip: statusHelp.Hesitate }], unread: false };
   const arms = marks.find((m) => m.id === "arms");
-  return { chips: i.parts.map((p) => chipOf(p, i, page)).map((c) => (arms !== undefined && c.glyph === "hit" ? { ...c, tip: `${c.tip} ${arms.says}` } : c)), unread: false };
+  return { chips: missed(i.parts.map((p) => chipOf(p, i, page)).map((c) => (arms !== undefined && c.glyph === "hit" ? { ...c, tip: `${c.tip} ${arms.says}` } : c)), misses), unread: false };
 }
 
 /** What a foe's signs say of its next move, for the wiki's tables of turns. */
@@ -269,11 +279,12 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null };
 }
 
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = []): PlateModel {
+/** `misses`: how many of its next hits do (mechanics/wick.ts `missing`). */
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = [], misses = 0): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   // Its own rules are said on its page of the wiki, with its moves.
   const page = `e:${e.enemy}`;
-  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(signsOf(marks, hidden ? null : e.intent), page), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden, page, marks), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
+  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(signsOf(marks, hidden ? null : e.intent), page), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden, page, marks, misses), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
 }
 
 /** Faces drawn with their upgrade beside them, or a press away: an explanation says nothing of it again (phone/face.tsx). */

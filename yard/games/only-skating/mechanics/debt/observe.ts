@@ -7,7 +7,7 @@
 import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { asked, askWords } from "../feats.ts";
-import { barLanded, withFirst } from "../line/bar.ts";
+import { barCounted, withFirst } from "../line/bar.ts";
 import { bailiffsStanding, debtRunOf, featsInput, lineOf } from "../state.ts";
 import type { DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
@@ -47,7 +47,7 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   }
   const standing = new Map(bailiffsStanding(es).map((b) => [b.debt, b.uid] as const));
   const line = lineOf(es);
-  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barLanded(es, line.bar)), first: line === null ? 0 : withFirst(es) }, debtRunOf(es.run)?.seen).map((a) => [a.debt, a] as const));
+  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barCounted(es, line.bar)), first: line === null ? 0 : withFirst(es) }, debtRunOf(es.run)?.seen).map((a) => [a.debt, a] as const));
   const view: DebtView = {
     places,
     owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: standing.get(d.id) ?? null, asks: askWords(d.god, now, s.seen), ways: ways.get(d.id)?.ways ?? [], shut: ways.get(d.id)?.shut ?? null })),

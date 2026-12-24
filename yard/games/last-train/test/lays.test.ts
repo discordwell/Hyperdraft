@@ -66,12 +66,12 @@ describe("a card laid in the turn", () => {
 
   it("is refused past the energy, on a carriage that is loaded or has one laid, and past the last carriage", () => {
     const { s, hand } = fightWith(game, { hand: ["headbutt", "steam_hammer", "brace"], cars: ["brace"], energy: 2 });
-    expect(refusal(s, `lay:${hand[0]!}@1`)).toBe("Brace is coupled on carriage 1: lay Headbutt on an empty carriage");
+    expect(refusal(s, `lay:${hand[0]!}@1`)).toBe("Brace is coupled on carriage 1: couple Headbutt on an empty carriage");
     expect(refusal(s, `lay:${hand[0]!}@9`)).toBe("the train has 3 carriages, so there is no carriage 9 for Headbutt");
     const laid = lay(s, hand[0]!, 2);
-    expect(refusal(laid, `lay:${hand[2]!}@2`)).toBe("Headbutt is laid on carriage 2: lay Brace on an empty carriage");
-    expect(refusal(laid, `lay:${hand[1]!}@3`)).toBe("laying Steam Hammer costs 2 energy: you have 1");
-    expect(refusal(laid, `lift:${hand[1]!}`)).toBe("Steam Hammer is not laid on a carriage");
+    expect(refusal(laid, `lay:${hand[2]!}@2`)).toBe("Headbutt is on carriage 2: couple Brace on an empty carriage");
+    expect(refusal(laid, `lay:${hand[1]!}@3`)).toBe("coupling Steam Hammer costs 2 energy: you have 1");
+    expect(refusal(laid, `lift:${hand[1]!}`)).toBe("you have not coupled Steam Hammer this turn");
   });
 
   it("moves to another carriage by a second lay of it, one act that costs nothing more, and is refused where a card played has counted it", () => {
@@ -80,7 +80,7 @@ describe("a card laid in the turn", () => {
     const moved = lay(laid, hand[1]!, 3);
     // As if it had been laid there first.
     expect([energy(moved), handOf(moved), trainIn(moved)]).toEqual([1, handOf(laid), trainIn(lay(s, hand[1]!, 3))]);
-    expect(refusal(laid, `lay:${hand[1]!}@1`)).toBe("Brace is coupled on carriage 1: lay Steam Hammer on an empty carriage");
+    expect(refusal(laid, `lay:${hand[1]!}@1`)).toBe("Brace is coupled on carriage 1: couple Steam Hammer on an empty carriage");
     const shot = play(laid, hand[0]!, read(laid).enc.enemies[0]!.uid, game).state;
     expect(refusal(shot, `lay:${hand[1]!}@3`)).toBe("a card you played counted Steam Hammer, so it stays on carriage 2");
   });
@@ -120,6 +120,17 @@ describe("a card laid in the turn", () => {
     const armoured = play(lay(s, hand[1]!, 1), hand[0]!, null, game).state;
     expect(read(armoured).enc.player.block).toBe(12);
     expect(refusal(armoured, `lift:${hand[1]!}`)).toBe("a card you played counted Headbutt, so it stays on carriage 1");
+  });
+
+  // Regression (2026-12-24): a card laid behind the train took the Devil on as he climbed aboard, and was then taken back
+  // with its energy, so he stood on an empty carriage and nothing sat out.
+  it("promise 2: it stays once a foe has climbed onto it", () => {
+    const { s, hand } = fightWith(game, { hand: ["headbutt", "brace"], energy: 3 });
+    const laid = lay(s, hand[0]!, 1);
+    trainIn(laid).boarders["1"] = read(s).enc.enemies[0]!.uid;
+    expect(refusal(laid, `lift:${hand[0]!}`)).toBe("a foe stands on Headbutt, so it stays on carriage 1");
+    expect(refusal(laid, `lay:${hand[0]!}@2`)).toBe("a foe stands on Headbutt, so it stays on carriage 1");
+    expect(viewOf(laid).flatcars[0]!.laid).toMatchObject({ stays: true });
   });
 
   it("is what a foe that names a carriage goes for, as it will be when the foe acts", () => {
@@ -168,15 +179,15 @@ describe("what a player is offered and types", () => {
       const obs = observe(game, from);
       return parseCommand(text, actionNames(obs), obs, game);
     };
-    const said = typed(s, "lay Headbutt on carriage 2");
-    expect(said).toMatchObject({ ok: true, legal: { key: `mech:train:lay:${hand[0]!}@2` } });
-    expect(typed(s, `lay Headbutt #${hand[1]!} on carriage 3`)).toMatchObject({ ok: true, legal: { key: `mech:train:lay:${hand[1]!}@3` } });
+    // The word the game says it with, and the one players type.
+    for (const verb of ["couple", "lay"]) expect(typed(s, `${verb} Headbutt on carriage 2`)).toMatchObject({ ok: true, legal: { key: `mech:train:lay:${hand[0]!}@2` } });
+    expect(typed(s, `couple Headbutt #${hand[1]!} on carriage 3`)).toMatchObject({ ok: true, legal: { key: `mech:train:lay:${hand[1]!}@3` } });
     expect(typed(s, `mech:train:lay:${hand[1]!}@3`)).toMatchObject({ ok: true, legal: { key: `mech:train:lay:${hand[1]!}@3` } });
-    expect(typed(s, "lay Coal Shovel on carriage 1")).toEqual({ ok: false, error: '"lay Coal Shovel on carriage 1" cannot be done now: Coal Shovel is not a card in your hand' });
+    expect(typed(s, "couple Coal Shovel on carriage 1")).toEqual({ ok: false, error: '"couple Coal Shovel on carriage 1" cannot be done now: Coal Shovel is not a card in your hand' });
     const laid = lay(s, hand[0]!, 2);
     expect(typed(laid, "take Headbutt back")).toMatchObject({ ok: true, legal: { key: `mech:train:lift:${hand[0]!}` } });
     expect(typed(laid, "take Headbutt back from carriage 2")).toMatchObject({ ok: true, legal: { key: `mech:train:lift:${hand[0]!}` } });
-    expect(typed(laid, "take Brace back")).toEqual({ ok: false, error: '"take Brace back" cannot be done now: Brace is not laid on a carriage' });
+    expect(typed(laid, "take Brace back")).toEqual({ ok: false, error: '"take Brace back" cannot be done now: you have not coupled Brace on a carriage this turn' });
   });
 
   it("is told what was laid, for how much, and what came back", () => {

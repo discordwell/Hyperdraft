@@ -326,6 +326,7 @@ function afterPlay(a: Act, was: BeastObs) {
     does: [],
     signs: [],
     typed: {},
+    runs: [],
     hp: a.after.run.hp,
     block: a.after.screen.block,
     // His Hype as the cage holds it, read by a card of the deck or not (LN675).
@@ -385,6 +386,24 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
     expect(engine.undoable({ t: "play" } as never, act(crying.s as BeastState, `play:${crying.hand[0]}:e${crying.things[0]}` as ActionKey).log, crying.s as BeastState)).toBe(true);
   });
 
+  // Regression (2026-12-24): on Hard a look at a hiding thing's move was free, and so was one at what the field would take.
+  it("can't be taken back once it found a hiding thing, or the field took one card of several at random", () => {
+    const takesBack = (f: { readonly s: GameState }, key: string): boolean => engine.undoable({ t: "play" } as never, act(f.s as BeastState, key as ActionKey).log, f.s as BeastState);
+    const filing = foeFight(["clerk", "security"], ["surprise", "surprise"], { room: "a2_filing" });
+    const { screen } = engine.observe(filing.s as BeastState);
+    const seen = screen.view === "encounter" ? (screen.mech![CAGE] as unknown as CageView).things : [];
+    const [open, hides] = [false, true].map((h) => seen.find((t) => t.marks.some((m) => m.id === "hiding") === h)!.uid);
+    expect([open, hides].map((uid) => takesBack(filing, `play:${filing.hand[0]}:e${uid}`))).toEqual([true, false]);
+    const found = act(filing.s as BeastState, `play:${filing.hand[0]}:e${hides}` as ActionKey).state;
+    expect(takesBack({ s: found }, `play:${filing.hand[1]}:e${hides}`), "it is found already").toBe(true);
+    // The Grey Man's field takes a card as every second one is done: out of two it is a roll, and the last one is no news.
+    const grey = (n: number) => {
+      const f = foeFight(["grey"], Array.from({ length: n }, () => "duck" as const));
+      return { f, s: act(f.s as BeastState, `play:${f.hand[0]}` as ActionKey).state };
+    };
+    expect([4, 3].map(grey).map(({ f, s }) => takesBack({ s }, `play:${f.hand[1]}`))).toEqual([false, true]);
+  });
+
   // The number was a thing's place among all that came in, so the two moths were D-Class 2 and D-Class 3.
   it("calls the two moths D-Class 1 and D-Class 2, on the page and in the log, and the statue by its name alone", () => {
     const s = fightOf("room_173", STARTER, ["surprise", "surprise", "surprise", "hello"]);
@@ -440,7 +459,10 @@ describe("the owner's soft lock on the cage (LN155: The Tenant, Hard, run seed 3
     // LN153: the means every deck holds from the first fight, drawn before it is played: Duck takes half the moth's panic
     // off (LN743), and the 6 bars then hold its push of 4 and the 2 that stay.
     const duck = o.turn!.previews[playKey(s, "duck")]!;
-    expect(duck.things[String(moth)]).toEqual({ fright: 10, panic: 2, push: 6, inCage: true, marks: {} });
+    // With the bars holding it, the sign over the cage says that it hits nobody.
+    const { move, ...rest } = duck.things[String(moth)]!;
+    expect(rest).toEqual({ fright: 10, panic: 2, push: 6, inCage: true, marks: {} });
+    expect(move?.intent?.nothing).toBe("falls");
     expect(duck.door).toMatchObject({ short: 0, press: "shut" });
   });
 

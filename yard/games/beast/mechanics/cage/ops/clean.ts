@@ -23,6 +23,10 @@ export type CleanState = {
   halved: number[];
   /** Cliffhanger down this turn: the bars each thing that stops puts up, every copy's added, and the things that have stopped. */
   edge?: { bars: number; stopped: number[] };
+  /** The things the card being played comes back for if one runs in calm, and the cards it then draws first. */
+  nose?: { on: number[]; draw: number };
+  /** The card just done that goes back to his hand, by uid. */
+  back?: number;
 };
 
 const fresh = (): CleanState => ({ halved: [] });
@@ -36,6 +40,8 @@ const says = (card: CardInfo | null, ev: PoolCardEv): boolean => card?.words?.in
 
 /** Whether a thing pushes half as hard this turn. */
 export const halvedNow = (s: CageState, uid: number): boolean => peek(s)?.halved.includes(uid) === true;
+/** Whether the card just done goes back to his hand: its thing ran in calm (`backIfCalm`). */
+export const comesBack = (s: CageState, card: number): boolean => peek(s)?.back === card;
 /** Whether a thing stands 1 short of its nerve under Cliffhanger, its next move lost. */
 export const stoppedNow = (s: CageState, uid: number): boolean => peek(s)?.edge?.stopped.includes(uid) === true;
 
@@ -79,6 +85,10 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return soothe(w, false);
     case "sootheRoom":
       return soothe(w, true);
+    // What it asks is known once its thing has run in (`calledBack`).
+    case "backIfCalm":
+      if (w.aim !== undefined) mine(s).nose = { on: [...(mine(s).nose?.on ?? []), w.aim.uid], draw: n };
+      return;
     case "edge": {
       const st = mine(s);
       st.edge = { bars: (st.edge?.bars ?? 0) + n, stopped: st.edge?.stopped ?? [] };
@@ -123,7 +133,24 @@ function stop({ s, port, kit, th }: PointCtx & { readonly th: ThingView }): void
   kit.addBars(edge.bars);
 }
 
+/** Got Your Nose!: a card whose thing ran in with no panic draws what it says and goes back to his hand, but one that is used up as it is played (deals.ts, Same Again Porridge). */
+function calledBack({ s, port, kit }: PointCtx): void {
+  const st = peek(s);
+  if (st === undefined) return;
+  const { nose } = st;
+  delete st.nose;
+  delete st.back;
+  const card = port.card();
+  const calm = nose?.on.find((uid) => calmOnes(s).includes(uid));
+  if (nose === undefined || calm === undefined || card === null) return;
+  if (nose.draw > 0) kit.draw(nose.draw);
+  if (card.usedUp) return;
+  st.back = card.uid;
+  port.emit("clean:back", 0, calm);
+}
+
 const at: Points = {
+  ranIn: calledBack,
   turnStart: ({ s }) => {
     const st = peek(s);
     if (st === undefined) return;
@@ -166,6 +193,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
       return "calm what pushes hardest. If it was calm, it pushes half as hard this turn";
     case "sootheRoom":
       return "calm what pushes hardest. Each calm thing in the cage pushes half as hard this turn";
+    // As asked, 2026-12-24, in these words.
+    case "backIfCalm":
+      return `if it runs in calm, ${k > 0 ? `draw ${k === 1 ? "a card" : `${q(() => "")} cards`}, and ` : ""}this comes back to your hand`;
     case "edge":
       // The bars go up as each thing stops, not as the card is played.
       return `this turn, whatever would break stops 1 short${k > 0 ? `, loses its move, puts up ${q(barsNoun)}` : " and loses its move"}`;
@@ -183,6 +213,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `${it} already pushes half as hard this turn.`;
     case "clean:over":
       return `${it} takes ${n} Fright that another thing had no need of.`;
+    case "clean:back":
+      return `${it} ran in calm, so the card comes back to your hand.`;
     case "clean:edge":
       return "For the rest of this turn, Fright on a loose thing stops 1 short of breaking.";
     case "clean:stopped":
@@ -197,9 +229,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
 /**
  * The fight a word's worth is sized on (value.ts `A_FIGHT`'s): things loose when a card lands, a thing's hit, the Fright a
  * card lands past a nerve on average, the share of things a whole-room card runs in or leaves at the edge, and the share
- * of the things in a cage that stand in it with no panic.
+ * of the things in a cage that stand in it with no panic. `backs`: the share of one small scare that ends exactly at a
+ * nerve; `card`: a card drawn, in Fright (value.ts `A_FIGHT.card`).
  */
-const FIGHT = { loose: 1.5, hit: 5, past: 2, runs: 0.5, clean: 0.6 } as const;
+const FIGHT = { loose: 1.5, hit: 5, past: 2, runs: 0.5, clean: 0.6, backs: 0.35, card: 5 } as const;
 
 function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   const f = FIGHT;
@@ -223,6 +256,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return k.caged * BAR * (k.panic + f.clean * (k.push / 2));
     case "sootheRoom":
       return k.caged * BAR * (k.panic + (1 + f.clean / 2) * (k.push / 2));
+    // The share of its throws that bring a thing in at its nerve: itself again, and the cards it draws.
+    case "backIfCalm":
+      return f.backs * (1 + n) * f.card * FOE_HP;
     // Each thing it leaves at the edge makes no move, and is in with the next card.
     case "edge":
       return f.loose * f.runs * (f.hit + bars(n));

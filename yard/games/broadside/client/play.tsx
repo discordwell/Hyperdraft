@@ -16,8 +16,6 @@ import { HIS } from "../play/run/undo.mjs";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { plate } from "../play/grid/pieces/plate.js";
 import type { Shape } from "./engine.ts";
-import { TUTORIAL } from "./engine.ts";
-import { learned } from "./last.ts";
 import { savedRun } from "./saved.ts";
 import { Title } from "./title.tsx";
 import picture from "./title.webp?inline";
@@ -37,7 +35,7 @@ body[data-page-kind="ending"] [data-region="page-rules"]{display:none}
 :is(${OVER}) button:not(.wiki-row){border:1px solid;color:var(--game-white);--plate:var(--game-sea);--lit:var(--game-line);--seam:var(--game-line);--cut:7px}
 ${plate(`:is(${OVER}) button:not(.wiki-row)`)}
 /* Pointed at, its edge catches light, from above. (The list of 23 December, 8: "Within 80 ms the edge catches light, with a soft tick.") */
-@media (hover:hover){:is(.sa-title,${OVER}) button:hover:not(:disabled){outline:none;--lit:#fff;--plate:#33405a}:is(.sa-title .sa-first,${OVER.split(",").map((o) => `${o} [data-selected="true"]`).join(",")}):hover:not(:disabled){--plate:#fff}}
+@media (hover:hover){:is(.sa-title,${OVER}) button:hover:not(:disabled){outline:none;--lit:#fff;--plate:#33405a}:is(.sa-title .sa-on,.sa-title [data-lit],${OVER.split(",").map((o) => `${o} [data-selected="true"]`).join(",")}):hover:not(:disabled){--plate:#fff}}
 :is(${OVER}) button:active:not(:disabled){translate:0 1px;filter:brightness(1.25)}
 :is(${OVER}) button[data-selected="true"]{--plate:var(--game-first);--lit:#fff;--seam:var(--game-pale);color:var(--game-dark);outline:none}
 :is(${OVER}) :is(h2,button:not(.wiki-row,.sa-menu *)){text-transform:lowercase}
@@ -57,9 +55,6 @@ type Box = ViewProps<Shape>["box"];
 const whole = (box: Box) => ({ position: "absolute", left: -box.offset.x / box.scale, top: -box.offset.y / box.scale, width: "100vw", height: "100dvh", border: 0, transform: `scale(${1 / box.scale})`, transformOrigin: "0 0" }) as const;
 /** The same place for what only fills it, in the box's own measure: the page before the script is drawn without knowing the scale. */
 const filled = ({ bleed }: Box) => ({ position: "absolute", left: -(bleed?.left ?? 0), right: -(bleed?.right ?? 0), top: -(bleed?.top ?? 0), bottom: -(bleed?.bottom ?? 0) }) as const;
-
-/** Whether it is the tutorial that stands there by itself, from the title. */
-const learns = (store: Store<Shape>): boolean => store.getSnapshot().shell.mode === "fixture" && new URLSearchParams(location.search).get("start") === TUTORIAL;
 
 /** The title and all of a run: one view for every page of the shell, so that the window it holds stays when a run begins. */
 export function Game(props: ViewProps<Shape>) {
@@ -82,10 +77,7 @@ export function Game(props: ViewProps<Shape>) {
     if (!front) {
       setVisit((n) => Math.max(1, n)); // opened by its address on one boss there was no title before it
       // The press is answered first: the name and the buttons go. What the page does then takes longer than a picture.
-      let goes = requestAnimationFrame(() => (goes = window.setTimeout(() => {
-        if (learns(store)) learned(); // by whatever way it is left
-        pageNow()?.goesOn?.();
-      })));
+      let goes = requestAnimationFrame(() => (goes = window.setTimeout(() => pageNow()?.goesOn?.())));
       return () => (cancelAnimationFrame(goes), clearTimeout(goes));
     }
     setStands(false);
@@ -126,13 +118,7 @@ export function Game(props: ViewProps<Shape>) {
       },
       // After one that was opened by itself the same one again, and never a run: that would take the place of the saved one.
       again: () => void store.send(host.trial() ? { kind: "start", name: new URLSearchParams(location.search).get("start") ?? "" } : { kind: "newRun", difficulty: now().hard, variant: null, again: true }),
-      menu() {
-        // The shell hears no press in this window, and a drawer takes a press where the last one was for its second: Tutorial
-        // did nothing in a drawer opened anew, minutes after it was pressed there before (2026-12-24). So it is told this one.
-        const { clientX = 0, clientY = 0 } = (win.event ?? {}) as Partial<MouseEvent>;
-        at.dispatchEvent(new MouseEvent("click", { clientX, clientY, detail: 1 }));
-        store.send({ kind: "drawer", open: MENU });
-      },
+      menu: () => void store.send({ kind: "drawer", open: MENU }),
       wiki: () => openWiki(),
       loud: () => store.getSnapshot().shell.settings.sound,
       sound: (on) => void store.send({ kind: "settings", patch: { sound: on } }),
@@ -140,8 +126,8 @@ export function Game(props: ViewProps<Shape>) {
       saved: () => (store.getSnapshot().shell.save.kind === "ok" ? savedRun(store.game) : null),
       front: () => store.getSnapshot().shell.screen !== "game",
       trial: () => store.getSnapshot().shell.mode === "fixture",
-      tutorial: () => learns(store),
-      taught: () => void store.send({ kind: "title" }),
+      tutorial: () => store.inTutorial() !== null,
+      taught: () => void store.leaveTutorial(),
       stands: () => setStands(true),
     };
     let gone = false;
@@ -190,10 +176,10 @@ export function Game(props: ViewProps<Shape>) {
     document.addEventListener("pointerover", pointed);
     return () => (document.removeEventListener("click", heard), document.removeEventListener("pointerover", pointed));
   }, []);
-  // The keys go to the page when nothing lies over it.
+  // The keys go to the page once it stands, when nothing lies over it. Until then they are the shell's: Escape leads back out of the tutorial.
   const { drawer } = snap.shell;
   useEffect(() => {
-    if (drawer === null && !front) frame.current?.contentWindow?.focus();
+    if (stands && drawer === null && !front) frame.current?.contentWindow?.focus();
   }, [drawer, front, stands]);
 
   return (

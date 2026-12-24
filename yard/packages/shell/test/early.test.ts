@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
-import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, toldOf, withEarlyTitle, withFaces, withStart } from "../node/early.ts";
+import { clientForEarly, dressFor, pageOf, pagesShown, quietMarkup, scriptOf, titlesOf, toldOf, withEarlyTitle, withFaces, withStart } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
 import { stillSize } from "../node/pictures.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
@@ -36,7 +36,7 @@ const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&"]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
 
 /** What would ask the network for something: an address that is neither a drawing's mark, nor written out in the page itself, nor a place in it. */
-const ASKS = /\bsrc="(?!data:)|url\((?!(?:&quot;|["'])?(?:\ue001|data:|#))|<link\b|@import/;
+const ASKS = /\bsrc="(?!data:)|url\((?!(?:&quot;|["'])?(?:\ue001|data:|#|%23))|<link\b|@import/;
 
 describe("the title before the script", () => {
   // Regression (2026-12-24): a title that brings its own letters written out in its rules was taken for one that asks for them.
@@ -54,10 +54,11 @@ describe("the title before the script", () => {
     const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [2560, 1080], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
     const starts = startsHere({ game: client });
-    const shown = other.shownOn([other.titleOf(client, NEW, false, true), ...(starts ? [] : [other.newRunOf(client, FIRST_RUN)])], seen.flatMap(([w, h]) => {
+    const boxes = seen.flatMap(([w, h]) => {
       const fit = boxOf({ w, h }, client.forms ?? [], undefined, client.titleFills ?? client.fillsWindow === true);
       return fit.ok ? [fit.box] : [];
-    }));
+    });
+    const shown = other.shownOn(pagesShown(client as never, other), boxes);
     const pictures = [...shown.pictures.keys()];
     const stills = Object.fromEntries([...pictures, ...shown.paintings.keys()].map((name, i) => [name, `data:image/webp;base64,UklGR${i}/1e5+20=`]));
     const titles = titlesOf(client as never, other, m.title, { records: true, urlOf: (address) => (pictures.includes(address) ? `./assets/${pictures.indexOf(address)}.webp` : null) }, stills);
@@ -66,6 +67,8 @@ describe("the title before the script", () => {
     const stood = new Set<string>();
     const newRuns: readonly Asked[] = [{ ...FIRST_RUN, notice: true }, { ...FIRST_RUN, hard: true }, { ...FIRST_RUN, hard: true, save: true, streak: true }];
     const kepts: readonly (Kept | Asked)[] = [...(starts ? [] : newRuns), NEW, { save: true, runs: 0, streak: false, device: null }, { save: true, runs: 3, streak: true, device: titles.device.length > 0 ? 0 : null }, { save: "won", runs: 3, streak: true, device: null }];
+    const none = kepts.filter((kept) => "runs" in kept).flatMap((kept) => [...other.shownOn([other.titleOf(client, kept, false, true)], boxes.slice(0, 1)).pictures.keys()].filter((url) => !pictures.includes(url)));
+    expect(none, `${id}'s pictures with no small copy`).toEqual([]);
     let drawn = 0;
     for (const [w, h] of seen) {
       const fit = boxOf({ w, h }, titles.forms, undefined, titles.fills);
@@ -130,6 +133,12 @@ describe("the title before the script", () => {
   });
 
   // Regression (2026-12-23): DELVE!'s blocks are a drawing in its page's own rules, whose quotes React leaves as they are, and its first title had no name.
+  // Regression (2026-12-24): what one part of an <img>'s own drawing names of another was blanked as a file's address is, and a title's round signs stood square until the script came.
+  it("leaves a drawing an <img> holds as it is, with what its parts name of one another", () => {
+    const img = `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent('<svg><g clip-path="url(#in)" fill="url(#rim)"/></svg>')}"/>`;
+    expect(quietMarkup(img)).toEqual({ text: img, drawings: [] });
+  });
+
   it("keeps a drawing in the page's own rules", () => {
     const rules = (picture: string) => `h1{background:url("${picture}") 0 0/100% 100% no-repeat}`;
     const { text, drawings } = quietMarkup(renderToStaticMarkup(createElement("style", null, rules(`data:image/svg+xml,${encodeURIComponent("<svg/>")}`) + rules("/b.png"))));
@@ -340,8 +349,7 @@ describe("its pictures themselves", () => {
 
   it("have copies of their own shape", () => {
     expect(stillSize({ w: 2160, h: 900 }, 1800)).toEqual({ w: 480, h: 200 });
-    // One drawn smaller than a copy may be is copied at the size it is drawn at.
-    expect(stillSize({ w: 1000, h: 1000 }, 200)).toEqual({ w: 200, h: 200 });
+    expect(stillSize({ w: 600, h: 300 }, 133)).toEqual({ w: 132, h: 66 });
     for (const [w, h] of [[1536, 1024], [821, 1203], [1999, 777]] as const) {
       const still = stillSize({ w, h }, 1800);
       // Less than a pixel over the widest title.
@@ -355,14 +363,15 @@ describe("the app's script", () => {
   afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
   /** A page with a title or without, seen or not; what it has asked for and started so far, its first picture on the screen, the title's own pictures here, and a press. */
-  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean }) {
+  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean; names?: boolean }) {
     vi.useFakeTimers();
     const started: string[] = [];
     let painted = (_name: string) => {};
     const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true } };
     // A template's own nodes go where it is put, and none are left for a second time.
     let left = ["files"];
-    const files = { src: "", querySelector: () => link };
+    const map = { src: "names" };
+    const files = { src: "", querySelector: (what: string) => (what.includes("importmap") ? (o.names === true && !started.includes(map.src) ? map : null) : link) };
     const on = new Map<string, () => void>();
     let come = !(o.reading ?? false);
     let here = () => {};
@@ -393,6 +402,14 @@ describe("the app's script", () => {
     expect(started).toEqual(["files"]);
     await painted("first-contentful-paint");
     expect(started).toEqual(["files", "a.js"]);
+  });
+
+  // Regression (2026-12-24): put in together with the files it names, the map came too late for a script the browser had kept.
+  // Its parts were asked for by names no file has, and the title of whoever came a second time answered no press.
+  it("has its import map in the page before any of its files", async () => {
+    const { started, painted } = page({ title: true, names: true });
+    await painted("first-contentful-paint");
+    expect(started).toEqual(["names", "files", "a.js"]);
   });
 
   it("starts once the title is seen, and once only", async () => {
@@ -443,7 +460,7 @@ describe("the app's script", () => {
 });
 
 describe("the page it is written into", () => {
-  const t: EarlyTitle = { css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{} @font-face{font-family:\"Own\";src:url(\"/@fs/x/a.woff2\");font-display:block} @font-face{font-family:\"Own Lost\";src:url(/gone.woff2)}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
+  const t: EarlyTitle = { shows: [], css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{} @font-face{font-family:\"Own\";src:url(\"/@fs/x/a.woff2\");font-display:block} @font-face{font-family:\"Own Lost\";src:url(/gone.woff2)}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
   const html = '<html><head><title>T</title></head><body><div id="root"><p>waiting</p></div></body></html>';
 
   it("has its look in the head, the page's own faces with it, and its script after the app's element", () => {

@@ -378,7 +378,7 @@ export function spotsInTheRow(c: CaseDef, largestRow: number, leftmost: (n: numb
 // Lint 22, the standing constraint: nothing that outlasts the encounter is earned without limit inside it
 
 /** Hooks that fire a bounded number of times in an encounter: once, once a step, once a case. Every other hook can repeat as long as the fight does. */
-const BOUNDED_HOOKS: ReadonlySet<string> = new Set(["encounterStart", "caseClosed", "playerStepFilled", "anyStepFilled", "meterFull"]);
+const BOUNDED_HOOKS: ReadonlySet<string> = new Set(["encounterStart", "firstHit", "caseClosed", "playerStepFilled", "anyStepFilled", "meterFull"]);
 
 /**
  * An operation whose gain outlasts the encounter: healing (HP carries to the next fight) and rewards (gold, cards and

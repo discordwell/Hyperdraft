@@ -6,15 +6,15 @@ export const ACT2_EVENTS = {
   "a2-wages": {
     act: 2,
     choices: [
-      { key: "hand", name: "Hold Clinker's hand out", steps: [{ do: "money", n: 55 }] },
+      { key: "hand", name: "Hold Clinker's hand out", steps: [{ do: "money", n: 11 }] },
       { key: "shovel", name: "Let him leave his shovel in the window", steps: [{ do: "owe", what: "shovel_in_the_window", for: { run: true } }, { do: "owe", what: "no_wages", for: "act" }] },
     ],
   },
   "a2-store": {
     act: 2,
     choices: [
-      { key: "tab", name: "Put it on the tab", steps: [{ do: "tab", n: 150 }, { do: "fitting", of: ["uncommon", "rare"], n: 2 }] },
-      { key: "rob", name: "Rob the till", steps: [{ do: "money", n: 70 }, { do: "owe", what: "till", for: { left: 1 } }] },
+      { key: "tab", name: "Put it on the tab", steps: [{ do: "tab", n: 30 }, { do: "fitting", of: ["uncommon", "rare"], n: 2 }] },
+      { key: "rob", name: "Rob the till", steps: [{ do: "money", n: 14 }, { do: "owe", what: "till", for: { left: 1 } }] },
     ],
   },
   "a2-grill": {
@@ -37,7 +37,7 @@ export const ACT2_EVENTS = {
     act: 2,
     boss: "a2_town",
     choices: [
-      { key: "feed", name: "Feed them", steps: [{ do: "pay", n: 70 }, { do: "owe", what: "downed_tools", for: "act" }] },
+      { key: "feed", name: "Feed them", steps: [{ do: "pay", n: 14 }, { do: "owe", what: "downed_tools", for: "act" }] },
       { key: "borrow", name: "Borrow a hammer", steps: [{ do: "owe", what: "slow_gangs", for: "act" }, { do: "work", work: "upgrade", n: 2 }] },
     ],
   },

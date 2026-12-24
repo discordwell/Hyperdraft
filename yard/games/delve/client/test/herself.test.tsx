@@ -5,16 +5,18 @@
 import type { ReactNode } from "react";
 import { createElement, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { engine } from "../engine.tsx";
 import { Frame } from "../frame/frame.tsx";
 import { Herself, hersIn } from "../frame/herself.tsx";
 import client from "../index.tsx";
-import { COSTS, STAYS } from "../place-times.ts";
+import { cues } from "../beats.tsx";
+import { COSTS, DUG, STAYS, type Dug, dugBy } from "../place-times.ts";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { HerPlate } from "../slabs.tsx";
 import { OUT, TAKE } from "../taken.tsx";
@@ -75,6 +77,27 @@ describe("at the flattened cottage's anvil", () => {
     expect(it.health()).toBe(before.inner.run.hp);
     await it.passes(20);
     expect(it.health()).toBe(after.inner.run.hp);
+  });
+});
+
+// Regression (2026-12-24, a walk through the game): one frame after the press a "-4" stood over an empty hook, and she had not moved.
+describe("at the old camp", () => {
+  /** The first run of a few in which the choice comes to `dug`, and when the page after it comes. */
+  const told = (choice: number, dug: Dug, level: MotionLevel) => {
+    for (let seed = 1; seed < 40; seed++) {
+      const s = eventAt("camp", { act: 2, hp: 30, seed }), before = engine.observe(s), r = engine.step(s, choiceKey(before, choice)!);
+      if (!r.ok) throw new Error("the camp takes no such choice");
+      const after = engine.observe(r.state);
+      if (dugBy(before.event, after.event) !== dug) continue;
+      const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine: { fold: engine.fold }, cues, obs: after, before, timing: { level, reach: () => 0 } } as never, "normal");
+      return { turns: laid.find((x) => x.beats.some((b) => b.beat === "cut"))?.at ?? 0, sounds: laid.flatMap((x) => x.beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : []))) };
+    }
+    throw new Error(`no run comes to ${dug}`);
+  };
+  it.each([[1, "pan", "fire.metal"], [0, "slept", "night.bed"], [0, "bitten", "night.bed"]] as const)("choice %i, %s: she does it, heard, before the page says what it was; at once where nothing moves", (choice, dug, sound) => {
+    const moves = told(choice, dug, "lively"), still = told(choice, dug, "off");
+    expect([moves.turns, moves.sounds.filter((x) => x === sound).length]).toEqual([DUG[dug].ends, 1]);
+    expect([still.turns, still.sounds.includes(sound)]).toEqual([0, false]);
   });
 });
 

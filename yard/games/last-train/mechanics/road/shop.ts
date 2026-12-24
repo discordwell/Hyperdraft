@@ -1,5 +1,5 @@
 // The Cash Cow buys one card of yours at each stop, at half what she would sell it for, so none she never sells: a starter goes by
-// the removal, at its price. A Headbutt sold for 25 beside a removal at 75 was no choice at all. It ends no visit: core lists it at
+// the removal, at its price. A Headbutt sold for 5 beside a removal at 15 was no choice at all. It ends no visit: core lists it at
 // the Fence beside her own shelves (`HubActs.atFence`).
 
 import type { CardUid, Game, HubOffer, RunState, Sim } from "../../../../packages/core/src/index.ts";

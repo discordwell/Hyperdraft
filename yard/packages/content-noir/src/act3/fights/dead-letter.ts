@@ -32,8 +32,8 @@ export const deadLetterOffice: Fight = {
     scene: { name: "The Sorting Room", pattern: null },
     beats: [
       together(
-        step("return_to_sender", "Return to sender", [symbols(6, "lips", "book")], { at: 0.2, pose: "book" }),
-        step("the_pigeonhole", "The pigeonhole with your name on it", [symbols(6, "key", "lens")], { at: 0.3, pose: "key" }),
+        step("return_to_sender", "Return to sender", [symbols(6, "lips", "book")], { at: 0.2, pose: "book", subject: { thing: "the letters in the rack", at: { x: 0.47, lift: 0.27 } } }),
+        step("the_pigeonhole", "The pigeonhole with your name on it", [symbols(6, "key", "lens")], { at: 0.3, pose: "key", subject: { thing: "the pigeonholes", at: 0.35 } }),
       ),
     ],
     optional: null, rival: null, onClose: [], followUps: [],

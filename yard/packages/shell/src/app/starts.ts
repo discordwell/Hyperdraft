@@ -43,6 +43,8 @@ export function underIt(words: Pick<GameWords, "starts">, d: Difficulty): string
 
 /** The Tutorial, wherever it is opened from: it lies over what stands, and gives that back. */
 export const TUTORIAL_TIP = { title: START_WORD.tutorial, line: "How the game is played, by playing it. A run you are in waits where it is." } as const;
+/** The same on a title where no run waits. */
+export const TUTORIAL_ALONE = { ...TUTORIAL_TIP, line: "How the game is played, by playing it." } as const;
 
 /** A press sooner than this after the one before it answers nothing: a double click never throws a run away. */
 export const SURE_MS = 500;
@@ -69,11 +71,14 @@ export function litOf(store: Store<GameShape>, goesOn: boolean): StartId {
   return goesOn ? "continue" : !store.played && store.tutorial !== null ? "tutorial" : store.lastDifficulty;
 }
 
+/** Whether deals are laid out for whoever begins on this difficulty: their page is the first of the run. */
+export const dealsFirst = (store: Store<GameShape>, difficulty: Difficulty): boolean => difficulty === "hard" && (store.dealsNow()?.offered.length ?? 0) > 0;
+
 /**
  * Begins a run on a difficulty, now: on Hard, for one who is laid out deals there, on the page they lie on, which is the
  * first of the run (his saved one is safe until he takes one). `again`: from an ending, which shows no introduction.
  */
 export function beginOn(store: Store<GameShape>, difficulty: Difficulty, again = false): void {
-  if (difficulty === "hard" && (store.dealsNow()?.offered.length ?? 0) > 0) store.send({ kind: "newRunPage", difficulty });
+  if (dealsFirst(store, difficulty)) store.send({ kind: "newRunPage", difficulty });
   else store.send({ kind: "newRun", difficulty, variant: store.withoutDeal(), ...(again ? { again } : {}) });
 }

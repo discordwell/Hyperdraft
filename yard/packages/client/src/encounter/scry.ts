@@ -48,6 +48,17 @@ export function moveTo(a: Arrangement, uid: CardUid, gap: number): Arrangement {
   return { ...a, kept, out: a.out.filter((u) => u !== uid), picked: null };
 }
 
+/** Where a card can lie: a place of the row, counted among the others in it, or the tray. */
+export type Place = number | "tray";
+
+/** The arrangement with this card there. */
+export function put(a: Arrangement, uid: CardUid, to: Place): Arrangement {
+  if (to === "tray") return discard(a, uid);
+  const kept = a.kept.filter((u) => u !== uid);
+  kept.splice(to, 0, uid);
+  return { ...a, kept, out: a.out.filter((u) => u !== uid), picked: null };
+}
+
 /** One place earlier (-1) or later (+1) in the kept row; a card in the tray comes back at the row's end. */
 export function shift(a: Arrangement, uid: CardUid, by: -1 | 1): Arrangement {
   const i = a.kept.indexOf(uid);
@@ -232,6 +243,23 @@ export function slotRect(g: ScryGeometry, i: number): Rect {
   const row = Math.floor(i / g.perRow);
   const col = i % g.perRow;
   return { x: g.rowX + col * (g.card.w + g.gap), y: g.pad + g.head + row * (g.badge + g.card.h + g.rowGap) + g.badge, w: g.card.w, h: g.card.h };
+}
+
+/** How large a card is in the air over the panel, against its size in the row: the places round it are seen. */
+export const IN_AIR = 0.8;
+
+/**
+ * Where the card `uid` would lie, let go with its middle at this point inside the panel: the nearest place of the row or
+ * the tray, on it or beside it by no more than half the card; else null, and it goes home. Regression (2026-12-24): the
+ * pointer decided, so a card taken at its right edge and laid on another's left half went behind it.
+ */
+export function placeAt(g: ScryGeometry, a: Arrangement, uid: CardUid, x: number, y: number): Place | null {
+  const others = a.kept.filter((u) => u !== uid).length;
+  const places: { readonly to: Place; readonly r: Rect }[] = Array.from({ length: others + 1 }, (_, i) => ({ to: i, r: slotRect(g, i) }));
+  places.push({ to: "tray", r: trayRect(g) });
+  const far = ({ r }: { readonly r: Rect }) => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
+  const nearest = places.reduce((best, p) => (far(p) < far(best) ? p : best));
+  return far(nearest) <= Math.max((g.card.w * IN_AIR) / 2, g.badge) ? nearest.to : null;
 }
 
 /**

@@ -579,12 +579,12 @@ describe("the Floor (rule 29)", () => {
     expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
   });
 
-  it("rule 29: a Fill earlier in the turn is something on a step, so no Floor", () => {
+  it("rule 29: a Fill earlier in the turn is not theirs, so two cards that fit nothing still get the Floor", () => {
     const t = setup({ steps: cellarSteps(), hand: [["key"], ["boot"]] });
     fillWilds(t.es, 1);
     endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
-    expect(t.eventsOf("floor")).toEqual([]);
-    expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
+    expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
+    expect(t.progressOf()).toEqual(["done", "1", "0", "0"]);
   });
 
   it("rules 28, 29: when the open beat takes no symbols the Floor's wild is held for a later step, and lost with none", () => {

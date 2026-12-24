@@ -58,7 +58,8 @@ export function sureDraw(es: EncSim, s: FallState): void {
     shuffleDiscardIntoDraw(es);
     piles.unseen = [...last, ...piles.unseen];
   }
-  const isA = (uid: CardUid, source: boolean): boolean => (kindOf(es, uid) === "source") === source;
+  /** A source, or a card to play; Hard's Silt is neither, for nothing plays it. */
+  const isA = (uid: CardUid, source: boolean): boolean => ((kind) => kind !== null && (kind === "source") === source)(kindOf(es, uid));
   /** How many sources, or cards to play, she would hold after the draw. */
   const held = (source: boolean): number => [...piles.hand.map((h) => h.uid), ...[...piles.window, ...piles.unseen].slice(0, n)].filter((u) => isA(u, source)).length;
   /** Cards brought up so far: the last of the window, as far as the draw goes. */

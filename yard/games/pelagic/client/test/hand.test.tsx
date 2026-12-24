@@ -231,7 +231,7 @@ describe("a card given to her ink", () => {
     // A card of no colour let go on Maren was taken for the first colour there is.
     const fall = (hand: readonly string[]) => mechOf(modelOf({ inner: new Water({ hunt: "a1-first-stragglers", hand: [...hand] }).state, draft: null, spending: false }).obs)!.fall;
     const [wild, own] = [fall(["nip"]), fall(["source-drift"])];
-    const give = (f: typeof wild, colour: "glow" | null) => inkOf(f, giveInk(f.hand[0]!, [], colour));
+    const give = (f: typeof wild, colour: "glow" | null) => inkOf(f, giveInk(f, f.hand[0]!, [], colour));
     expect(wild.hand[0]!.clouds).toEqual([]);
     expect(give(wild, null)).toBeNull();
     expect(give(wild, "glow")).toBe(inkKey([{ card: wild.hand[0]!.card, colour: "glow" }]));

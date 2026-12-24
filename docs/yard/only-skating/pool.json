@@ -1619,7 +1619,7 @@
   "rarity": "uncommon",
   "family": "flip",
   "cost": 0,
-  "text": "A flip. +3 to the line for each trick you have played this turn.",
+  "text": "A flip. +3 to the line for each trick this turn.",
   "upgrade": "A flip. +3 to the line for each trick in the line.",
   "upgrade_cost": 0,
   "job": "the storm card",

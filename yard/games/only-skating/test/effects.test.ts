@@ -302,6 +302,8 @@ describe("flip", () => {
   });
   it("Flip Out: 3 points for each trick played this turn, its own among them", () => {
     expect(line(played(["one_foot", "rail_ride", "flip_out"])).trickPoints).toBe(4 + 9);
+    // A trick that happens again is one of them, so the card counts the turn's tricks and not the ones she played.
+    expect(line(played(["kickflip", "double_take", "flip_out"])).cards.at(-1)).toMatchObject({ key: "flip_out", points: 3 * 4 });
   });
   it("Switch Up: the hand goes to the discard and as many come back", () => {
     const s = playAll(at(["switch_up", "brace", "ollie", "ollie"]), ["switch_up"]);

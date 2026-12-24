@@ -1,6 +1,7 @@
 // Her health where she stands, on every page of a run that is no fight (2026-12-23, as asked: "the same plate at the same
 // place"): the fight's own plate where a fight has it, and she over it unless the page has her already.
 
+import type { CSSProperties } from "react";
 import { useEffect, useMemo, useState } from "react";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -10,7 +11,8 @@ import { usePixels } from "../card.tsx";
 import { plateInks } from "../fight.tsx";
 import { usePace } from "../lively.ts";
 import { Cells, cellOf } from "../painted.tsx";
-import { COSTS, type Dug, STAYS } from "../place-times.ts";
+import { feltAt, swungNow } from "../dig-times.ts";
+import { COSTS, type Dug, STAYS, staysAt } from "../place-times.ts";
 import { moving } from "../plate-moves.tsx";
 import { HERO } from "../shape.tsx";
 import type { Model } from "../shape.tsx";
@@ -77,17 +79,17 @@ const hollow = cached(3, (key): Raster => {
 /** What she stands in or on: a hollow in the act's rock, open down from `top`, or a rock of the act's `deep` tall; nothing where the page has its own ground at her feet. */
 type Ground = { readonly act: number; readonly top: number } | { readonly act: number; readonly deep: number };
 
-/** Whether she is out at the flattened cottage's heap, which draws her there until she goes (place-moves.tsx `Digging`). `past`: the page after stands. Regression (filmed, 2026-12-24): she stood on her rock and dug beside it, two of her at once. */
+/** Whether she is out at the flattened cottage's heap or in the old camp, which draws her there until she goes (place-moves.tsx `Digging`). `past`: the page after stands. Regression (filmed, 2026-12-24): she stood on her rock and dug beside it, two of her at once. */
 function useOut(dug: Dug | null, past: boolean): boolean {
   const pace = usePace(), [back, setBack] = useState(past);
   useEffect(() => {
-    const id = setTimeout(() => setBack(past), past ? STAYS.ms * pace : 0);
+    const id = setTimeout(() => setBack(past), past && dug !== null ? staysAt(dug) * pace : 0);
     return () => clearTimeout(id);
   }, [past]);
   return dug !== null && pace > 0 && !back;
 }
 
-/** Her health as she feels it: what the digging costs her goes with the wound over her out there, `after` ms of the page that says so (place-times.ts `COSTS`). */
+/** Her health as she feels it, `after` ms of the page that says so: what the digging costs her goes with the wound over her out there (place-times.ts `COSTS`), and a swing's stones as they strike her (dig-times.ts `feltAt`). */
 function useFelt(hp: number, after: number): number {
   const [felt, setFelt] = useState(hp);
   useEffect(() => {
@@ -97,11 +99,11 @@ function useFelt(hp: number, after: number): number {
   return after > 0 ? felt : hp;
 }
 
-export function Herself(props: { readonly model: Model; readonly hers: Hers; readonly phone: boolean; readonly place?: Ground | undefined; /** The page draws her, or has nobody stand there. */ readonly plateOnly?: boolean }) {
+export function Herself(props: { readonly model: Model; readonly hers: Hers; readonly phone: boolean; readonly place?: Ground | undefined; /** The page draws her, or has nobody stand there. */ readonly plateOnly?: boolean; /** How her figure is drawn there, where the page takes her from her place for a while. */ readonly figure?: CSSProperties }) {
   const { model, phone, place, plateOnly = false } = props, { feet, plate, height } = props.hers, o = pageObs(model), px = usePixels();
   const she = useMemo(() => figure("hero", "idle"), []);
-  const dug = model.dug ?? null, pace = usePace(), out = useOut(dug, o?.event?.chose != null);
-  const hp = useFelt(model.view?.inner.hp ?? o?.inner.run.hp ?? 0, dug === null ? 0 : COSTS[dug] * pace), max = o?.inner.run.maxHp ?? 0;
+  const dug = model.dug ?? null, swung = swungNow(model), pace = usePace(), out = useOut(dug, o?.event?.chose != null);
+  const hp = useFelt(model.view?.inner.hp ?? o?.inner.run.hp ?? 0, (swung !== null ? feltAt(swung) : dug !== null ? COSTS[dug] : 0) * pace), max = o?.inner.run.maxHp ?? 0;
   if (o === null) return null;
   const cell = cellOf(height, px, she.h), c = 3 / px;
   const wide = phone ? 150 : 268, high = place === undefined || !("top" in place) ? 0 : Math.min(height * 1.22, feet.y + 14 - place.top);
@@ -114,11 +116,11 @@ export function Herself(props: { readonly model: Model; readonly hers: Hers; rea
         </span>
       )}
       {!plateOnly && (
-        <span aria-hidden="true" data-wren={out ? "out" : ""} style={{ ...at({ x: feet.x - (she.w * cell) / 2, y: feet.y - she.h * cell, w: she.w * cell, h: she.h * cell }), opacity: out ? 0 : 1, transition: `opacity ${(STAYS.goes / 2) * pace}ms ease-out` }}>
+        <span aria-hidden="true" data-wren={out ? "out" : ""} style={{ ...at({ x: feet.x - (she.w * cell) / 2, y: feet.y - she.h * cell, w: she.w * cell, h: she.h * cell }), opacity: out ? 0 : 1, transition: `opacity ${(STAYS.goes / 2) * pace}ms ease-out`, ...props.figure }}>
           <Cells of={she} cell={cell} />
         </span>
       )}
-      <Plate plate={moving({ figure: HERO, hp, maxHp: max, block: 0, owner: "hero", statuses: [], intent: null, tip: heroSaid(hp, max).line }, phone ? PHONE.u : 1)} name="Wren" rect={plate} clear emptyRow={false} style={{ ...plateInks(phone), pointerEvents: "auto" }} {...(phone ? { u: PHONE.u } : {})} />
+      <Plate plate={moving({ figure: HERO, hp, maxHp: max, block: 0, owner: "hero", statuses: [], intent: null, tip: heroSaid(hp, max).line }, phone ? PHONE.u : 1)} name="Wren" rect={plate} clear tall style={{ ...plateInks(phone), pointerEvents: "auto" }} {...(phone ? { u: PHONE.u } : {})} />
     </div>
   );
 }

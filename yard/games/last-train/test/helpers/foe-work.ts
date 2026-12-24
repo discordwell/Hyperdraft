@@ -18,7 +18,7 @@ const TRAINS = { whole: [1, 2, 3, 4, 5], short: [2], burning: [1, 2, 3, 4, 5], n
 type Train = keyof typeof TRAINS;
 export type OnEach = Readonly<Record<Train, string>>;
 
-/** The fight with Braces coupled on those flatcars, 6 Heat, 50 money and nothing in the hand: Daisy at 900 health, so no hit fells her. */
+/** The fight with Braces coupled on those flatcars, 6 Heat, 10 money and nothing in the hand: Daisy at 900 health, so no hit fells her. */
 const withTrain = (s: GameState, train: Train): GameState =>
   edit(s, (es, t) => {
     const all = Object.values(es.run.deck).map((c) => c.uid);
@@ -31,7 +31,7 @@ const withTrain = (s: GameState, train: Train): GameState =>
     t.alight = train === "burning" ? { [String(cars[0]!)]: 1, [String(cars[4]!)]: 1 } : {};
     es.enc.player.block = 0;
     es.run.hp = 900;
-    es.run.gold = 50;
+    es.run.gold = 10;
   }, game);
 
 /** A fight as it opens on a deck of Braces, none of which hits anything. */
@@ -50,6 +50,8 @@ const told = (w: FoeWork): string =>
     ...(w.lets === 0 ? [] : [`${w.lets} Heat gone`]),
     ...(w.robs === 0 ? [] : [`${w.robs} money`]),
     ...(w.builds ? ["builds"] : []),
+    ...(w.casts.length === 0 ? [] : [`casts ${w.casts.length}`]),
+    ...(w.bursts === undefined ? [] : [`bursts for ${w.bursts}`]),
     ...w.hits.map((h) => `${h.amount}${h.cars.length === 0 ? "" : ` on ${h.cars.map((c) => c.flatcar).join(", ")}`}`),
   ].join(", ");
 
@@ -76,8 +78,8 @@ export function landsAsShown(start: GameState, turns: number, but: (k: FoeKey, t
       for (const e of screen.enemies) {
         const hits = (i: IntentView | null): number[] => (i?.parts ?? []).flatMap((p) => (p.part === "hit" ? Array.from({ length: p.hits }, () => p.perHit) : []));
         const acts = said.acts.filter((a) => a.foe === (e.uid as number));
-        // A second move in the turn is shown beside the first, with the Strength that one gives in it.
-        const shows = [e.justIn ? [] : hits(e.intent), ...acts.slice(1).map((a) => hits(a.move))];
+        // One that bursts makes no move. A second move in the turn is shown beside the first, with the Strength that one gives in it.
+        const shows = [e.justIn || acts[0]?.bursts !== undefined ? [] : hits(e.intent), ...acts.slice(1).map((a) => hits(a.move))];
         const lands = acts.length === 0 ? [[]] : acts.map((a) => a.hits.map((h) => h.amount));
         if (!but(e.enemy as unknown as FoeKey, train)) expect([train, turn, e.name, lands]).toEqual([train, turn, e.name, shows]);
       }

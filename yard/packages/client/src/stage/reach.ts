@@ -6,8 +6,8 @@
 
 export type Chest = { readonly x: number; readonly y: number; readonly w: number; /** How tall he is. */ readonly h: number; readonly side: 1 | -1 };
 
-/** Where a foe is on his way: px from where his place is, whether he is still on his way in, and how much of his light is left once he is beaten (1 to 0). */
-export type Foot = { readonly off: number; readonly comes: boolean; readonly light: number };
+/** Where a foe is on his way: px from where his place is, whether he is still on his way in, and how much of his light is left once he is beaten (1 to 0). `runs`: he runs out of the fight. */
+export type Foot = { readonly off: number; readonly comes: boolean; readonly light: number; readonly runs?: true };
 
 export type StageReach = {
   readonly step: (uid: number) => number;

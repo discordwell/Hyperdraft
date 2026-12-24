@@ -6,14 +6,15 @@ import { sheet, type Clock, type Sheet } from './front-parts.ts';
 import type { Pt } from './materials.ts';
 
 const held = new Map<string, { value: T.Texture | null }>();
-const holds = (url: string) => held.get(url) ?? held.set(url, { value: null }).get(url)!;
+/** A painting for a material of one's own: nothing until it is here, and it from then on. */
+export const painted = (url: string): T.IUniform<T.Texture | null> => held.get(url) ?? held.set(url, { value: null }).get(url)!;
 
 /** Fetches a painting. A stage waits this long for it at most, ms. */
 const WAITS = 5000;
 export async function fetchPainted(url: string): Promise<void> {
   // Where nothing is drawn (the tests) no picture comes.
-  if (holds(url).value !== null || typeof createImageBitmap !== 'function') return;
-  const comes = new T.TextureLoader().loadAsync(url).then((t) => { t.anisotropy = 4; holds(url).value = t; }, () => undefined);
+  if (painted(url).value !== null || typeof createImageBitmap !== 'function') return;
+  const comes = new T.TextureLoader().loadAsync(url).then((t) => { t.anisotropy = 4; painted(url).value = t; }, () => undefined);
   await Promise.race([comes, new Promise((done) => setTimeout(done, WAITS))]);
 }
 
@@ -21,6 +22,6 @@ export async function fetchPainted(url: string): Promise<void> {
 export function pane(on: T.Object3D, url: string, w: number, h: number, at: Pt, clock: Clock, where = ''): Sheet {
   const s = sheet(on, w, h, at, clock, false, `vec2 p=st; ${where} vec4 l=texture2D(picture,p); c=l.rgb*light; a=l.a;`), m = s.material;
   m.fragmentShader = `uniform sampler2D picture; uniform float light; ${m.fragmentShader}`;
-  m.uniforms['picture'] = holds(url); m.uniforms['light'] = { value: 1 };
+  m.uniforms['picture'] = painted(url); m.uniforms['light'] = { value: 1 };
   return s;
 }

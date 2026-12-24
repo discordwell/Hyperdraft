@@ -9,7 +9,7 @@
 .phone .tag.chip{gap:3px;padding:2px 3px;font-size:12px}.phone .tag.chip b{font-size:12px;padding:1px 4px}.phone .tag.needs b{min-width:21px;height:21px;line-height:21px;font-size:15px}.phone .tag.needs span{font-size:12px}.phone .tag.needs.soon span{font-size:14px}.phone .tag.needs.crushed span{font-size:18px}.phone .tag.needs.up{translate:0 -24px}.phone .tag.needs.down{translate:0 24px}.phone .tag.needs.over{translate:0 -25px}.phone .tag.needs.east{translate:calc(50% + 14px) 0}.phone .tag.needs.west{translate:calc(-50% - 14px) 0}.phone .tag.fullside{font-size:12px}.phone .tag.wake{font-size:12px}.phone .tag.chip i{font-size:12px}.phone .tag.chip b{font-size:14px;padding:0 2px}
 .tag.needs u{display:none;text-decoration:none;font:600 max(15px,var(--least))/1 Barlow;color:#cfe0ff;text-shadow:0 0 5px #000,0 0 2px #000;align-items:center;gap:5px}.tag.needs[data-rim]{flex-direction:row}.tag.needs[data-rim] u{display:flex}.tag.needs[data-rim]>span:empty{display:none}.tag.needs.low.down{translate:calc(50% + 30px) 0}
 .tag.needs[data-rim] u::after{content:'';border:7px solid transparent;border-left:12px solid var(--his);border-right:0;rotate:var(--to)}.tag.needs[data-rim=beside] u::after{content:none}.tb .tag.needs[data-rim=beside]{translate:0 0}.tb .tag.needs[data-rim=right]{translate:-50% 0}.tb .tag.needs[data-rim=left]{translate:50% 0}.tb .tag.needs:is([data-rim=top],[data-rim=bottom]){translate:0 0}.tb .tag.needs.low.down{translate:calc(50% + 30px) 0}
-.tb.phone .tag.needs u{font-size:12px}.tb.phone .tb-way{display:none}.tb .tag.needs.tight{translate:0 -36px;flex-direction:row}
+.tb.phone .tag.needs u{font-size:12px}.tb .tag.needs.tight{translate:0 -36px;flex-direction:row}
 .tag.runs{font:600 16px/1.15 Barlow;color:#fff;text-align:center;text-shadow:0 0 5px #000,0 0 2px #000;translate:0 -34px}.tag.runs.none{color:#cfe0ff}.phone .tag.runs{font-size:12px;translate:0 -22px}
 .tag s{text-decoration:none}.phone .tag s{display:none}.phone .tag.chip em{font-size:12px;padding:1px 2px}
 .tb canvas{transition:filter .5s}.tb.dark canvas{filter:brightness(.5) saturate(.75)}
@@ -18,6 +18,8 @@
 .tb.wins .tb-first{display:none}
 .tb-way{margin-left:-8px;padding:6px 8px 4px;--plate:#0b1424c7;--lit:#4a5b78;--seam:transparent;--cut:9px}
 .tag.chip.laid{translate:0 24px}.phone .tag.chip.laid{translate:0 15px}
+.tag:is(.overboard,.seam){padding:3px 8px;border-radius:5px;background:#0b1424d9;font-size:24px}.tag.seam.next{outline:2px dashed #8b98ad;outline-offset:-2px}.phone .tag:is(.overboard,.seam){padding:1px 5px;font-size:16px}
+.tag.cominto{font-size:34px;line-height:0}.phone .tag.cominto{font-size:17px}.tag.cominto.spent{opacity:.45}
 /* The ice slides under the districts and the turn (a fresh player, 2026-12-23): a dark edge under them, so that they can be read over a ridge. */
 .tb-top::before{content:'';position:absolute;inset:0 -20px -16px;z-index:-1;background:linear-gradient(#060b16d9 45%,#060b1600)}
 
@@ -29,7 +31,7 @@
 .tag.hit{white-space:nowrap}.tag.hit i{font:600 max(15px,var(--least))/1 Barlow;margin-left:6px}.tag.chip{padding:3px 6px;translate:0 0}.tag.chip.gone i>span{text-decoration:line-through}.tag.fullside{font:700 26px/1 "Barlow Condensed"}
 .phone .tag.work{min-width:17px;height:17px;border-radius:9px;padding:0 4px;font-size:13px;line-height:17px}.phone .tag.runs{font-size:14px;padding:1px 4px;translate:0 -14px}.phone .tag.runs i{font-size:12px}.phone .tag.own{translate:0 15px}.phone .tag.own em{font-size:16px}.phone .tag.own b{font-size:12px}.phone .tag.own u s{width:4px;height:7px}.phone .tag.needs b{padding:0 6px}.phone .tag.hit i{font-size:12px}
 .tag.hit.held{background:#8d0f1e;color:#fff;font-size:19px}
-.tag:is(.needs,.line) s.lead{display:block!important;position:absolute;z-index:-1;height:1.5px;background:var(--his);transform-origin:0 50%;pointer-events:none}
+.tag:is(.needs,.line,.adds,.then,.does) s.lead{display:block!important;position:absolute;z-index:-1;height:1.5px;background:var(--his);transform-origin:0 50%;pointer-events:none}.tag:is(.adds,.then,.does) s.lead{height:2px;background:#8ff0c8}
 .tag.armor{display:flex;align-items:center;gap:3px;font:700 22px/1 "Barlow Condensed";color:#fff;padding:3px 6px;border-radius:6px;background:#0b1424d9}.tag.armor b{color:#8ff0c8}.tag.armor.hers b{color:#ff8b95}
 .tag.armor i{font-style:normal;min-width:20px;height:23px;line-height:21px;text-align:center;color:#0b1424;background:#e8f0fb;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}.tag.armor.through i{background:#8a99b3}.tag.armor.bare i{background:none;color:#8ff0c8;clip-path:none}.tag.armor em{font-style:normal;color:#8ff0c8;font-size:26px}.tag.armor.hers em{color:#ff5a78}.tag.armor u{text-decoration:none;color:#8ff0c8;font-size:17px}.tag.armor.hers u{color:#ff5a78}.phone .tag.armor u{font-size:12px}
 .tag.work.theirs{background:var(--harm);color:#fff}.phone .tag.armor{font-size:15px;padding:2px 4px}.phone .tag.armor em{font-size:18px}.phone .tag.armor i{min-width:14px;height:17px;line-height:15px}
@@ -44,7 +46,6 @@
 .tag.needs.comes b{box-shadow:none;border-color:var(--his)!important;color:#ffd9d6}.tag.hit{background:var(--harm);color:#fff}
 .tag.chip em{display:block;font:600 max(11px,var(--least))/1 Barlow!important;color:#fff;padding:1px 0 0!important;white-space:nowrap}.phone .tag.chip em{font-size:12px!important}.tag.own em.crush{color:#fff}
 .card .all{display:none}
-.tb-ghost[data-to]:not([data-to=''])::before{content:attr(data-to);position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(calc(-50% + var(--in,0px)));white-space:nowrap;font:600 max(14px,var(--least))/1 Barlow;color:#14203a;background:#fff;border-radius:5px;padding:6px 9px;z-index:1}
 .tag.runs s{text-decoration:none;font-size:.8em;min-width:16px;line-height:18px;padding-bottom:3px;text-align:center;color:#0b1424;background:#e8f0fb;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}.tag.armor em.plate{display:flex;align-items:baseline;gap:5px;margin-left:5px}.tag.armor em.plate small{font:600 max(14px,var(--least))/1 Barlow}.tag.armor u.none{color:#cfe0ff;font:600 max(15px,var(--least))/1 Barlow}.tag.armor.hers u.none{color:#cfe0ff}.phone .tag.armor em.plate small,.phone .tag.armor u.none{font-size:12px}
 .tag.fly.shed{margin-top:0}.tag.fly.shed i{font:600 20px/1 Barlow}.phone .tag.fly.shed i{font-size:14px}
 .tag.work.none{background:#33435f;color:#fff}
@@ -59,9 +60,12 @@
 /* What can stop what is on its way. */
 .tag.stopsit{padding:4px 9px;border-radius:5px;background:#8ff0c8;color:#06231a;font:700 19px/1 "Barlow Condensed";z-index:3}.tag.stopsit.hit{background:#33435f;color:#fff}.phone .tag.stopsit{font-size:13px;padding:2px 6px}
 .card.stops,.tb-orders .stops{outline:4px solid #8ff0c8;outline-offset:1px}.card.takes{outline:2px dashed #8ff0c8;outline-offset:1px}
-/* A side of his hull is pointed at: what each of hers could bring there, and the one sum. */
-.tag.work.adds{min-width:34px;height:32px;border-radius:16px;font-size:26px;line-height:32px;border:2px solid #fff;z-index:3}.tag.work.stops{background:#0b1424;color:#f2f6fc;box-shadow:inset 0 0 0 2px #cfdeee}
-.phone .tag.work.adds{min-width:24px;height:22px;border-radius:11px;font-size:17px;line-height:21px;border-width:1px}
+/* One of his is pointed at, or a side of his hull: what each of hers would do there, and at that side the one sum. */
+.tag.work.adds{display:flex;align-items:center;justify-content:center;gap:7px;min-width:34px;height:32px;padding:0 9px;border-radius:16px;font-size:26px;line-height:32px;border:2px solid #fff;z-index:3}.tag.work.adds .ic{font-size:inherit;color:inherit;--a:#06231a;--b:#2f7a62;--c:#8ff0c8}.tag.work.adds .ic-pic{width:.92em;height:.92em}.tag.work.adds .ic.harm{--a:#a30d22}.tag.work.gun.adds .ic{--b:#8a6a1c;--c:#ffe39a}.tag.work.stops{background:#0b1424;color:#f2f6fc;box-shadow:inset 0 0 0 2px #cfdeee}
+.phone .tag.work.adds{gap:4px;min-width:24px;height:22px;padding:0 6px;border-radius:11px;font-size:17px;line-height:21px;border-width:1px}
+/* what is held over a space does from there: at itself this turn, and dashed the next; and dashed at whom it could get to then */
+.tag:is(.then,.does.signs){display:flex;align-items:center;gap:7px;font:700 26px/1 "Barlow Condensed"}.tag:is(.then,.does.signs) .ic{font-size:inherit;color:inherit;--a:#eafff6;--b:#5fae92;--c:#8ff0c8}.tag:is(.then,.does.signs) .ic-pic{width:.92em;height:.92em}.tag:is(.then,.does.signs) .ic.harm{--a:#ff6b78}
+.tag.then,.tag.does i.then{display:flex;padding:3px 8px;border:2px dashed #8ff0c8;border-radius:16px;background:#0b1424d0;color:#c9f7e4;font-style:normal;z-index:3}.tag.does i.then{margin:0;font:inherit}.phone .tag:is(.then,.does.signs){gap:4px;font-size:17px}.phone .tag.then,.phone .tag.does i.then{padding:1px 6px;border-width:1px;border-radius:11px}
 .tag.armor.asked{gap:6px;font-size:28px;padding:5px 11px;z-index:4;border:1px solid var(--his)}.tag.armor.asked em{font-size:34px;margin-left:3px}.phone .tag.armor.asked{font-size:18px;padding:3px 7px}.phone .tag.armor.asked em{font-size:22px}
 .tag.sinkable{font:700 20px/1 "Barlow Condensed";color:#fff;background:var(--his);padding:4px 9px;border-radius:5px}.phone .tag.sinkable{font-size:14px;padding:3px 6px}
 .phone .tag.runs s{display:block;font-size:12px;min-width:13px;line-height:14px;padding-bottom:2px}

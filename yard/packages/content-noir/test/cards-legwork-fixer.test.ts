@@ -4,17 +4,19 @@
 // with exact amounts, targets and timing, base and upgraded, every branch.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardFace, Content, Effect, GameState } from "@yard/core";
-import { cardDef, cardId, cardText, cardUid, legalActions, loopOf, observe, OPS_ALLOWED_IN, parseSpendPayload, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
+import type { CardDef, CardFace, Content, Effect, EncSim, GameState } from "@yard/core";
+import { cardDef, cardId, cardText, cardUid, legalActions, loopOf, observe, OPS_ALLOWED_IN, parseSpendPayload, spendAction, spendLimit, triggerFeedsItself, upgradeText } from "@yard/core";
 import { fixerCards } from "../src/cards/fixer.ts";
+import { laidAsideCards } from "../src/cards/laid-aside.ts";
 import { legworkCards } from "../src/cards/legwork.ts";
+import { neutralCards } from "../src/cards/neutral.ts";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const arena = caseOf("lf_arena", { enemies: [POST, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
 /** The doubled pool's kill tests: enemy 1 has 5 HP, enemy 2 200; neither acts. */
 const dummyFirst = caseOf("lf_dummy", { enemies: [DUMMY, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
-const g = gameWith({ cards: [...legworkCards, ...fixerCards], cases: [arena, dummyFirst] });
+const g = gameWith({ cards: [...legworkCards, ...fixerCards, ...laidAsideCards], cases: [arena, dummyFirst] });
 const tc = { game: g, combat: null } as const;
 
 /** Plain cards: no card of these shares a symbol with the next, so nothing is Paired unless a test says so. */
@@ -67,6 +69,7 @@ const designed: Record<string, readonly [string, string]> = {
   crime_scene: ["Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.", "Costs 0. Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."],
   jimmy: ["The cards you spent last turn come back to your hand, Paired. Your spend limit is 1 higher this turn. Once a turn.", "The cards you spent last turn come back to your hand, Paired, and cost nothing until you use them. Your spend limit is 1 higher this turn. Once a turn."],
   inside_job: ["The next card you play this turn has Both. Draw 1 card.", "Every card you play this turn has Both. Draw 1 card. Exhaust."],
+  switcheroo: ["This turn, your energy and your spend limit change places. Once a turn.", "This turn, the lower of your energy and your spend limit rises to match the other. Once a turn."],
   under_the_table: ["Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.", "Gain 2 energy. Draw 2 cards. Exhaust."],
   rainy_day_fund: ["At the end of your turn, gain 3 Block for each energy you have.", "Costs 0. At the end of your turn, gain 3 Block for each energy you have."],
   marked_bill: ["Pocket. Paired: gain 2 energy. Exhaust.", "Pocket. Gain 2 energy. Exhaust."],
@@ -83,7 +86,7 @@ const designed: Record<string, readonly [string, string]> = {
   palm_a_card: ["Put 2 cards from your hand on top of your draw pile. Draw 3 cards.", "Put 2 cards from your hand on top of your draw pile. Draw 3 cards. Paired: gain 1 energy. Once a turn."],
   two_fingers: ["Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink.", "Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink. Spent: next turn, gain 1 energy."],
   blackjack: ["Pocket. Deal 5 damage. Paired: deal 5 damage 3 times instead.", "Pocket. Deal 7 damage. Paired: deal 7 damage 3 times instead."],
-  connections: ["Whenever a card you draw becomes Paired, deal 3 damage to all enemies.", "Draw 1 more card each turn. Whenever a card you draw becomes Paired, deal 3 damage to all enemies."],
+  connections: ["Whenever a card in your hand becomes Paired, deal 3 damage to all enemies. A pair you draw counts once.", "Draw 1 more card each turn. Whenever a card in your hand becomes Paired, deal 3 damage to all enemies. A pair you draw counts once."],
   cut_me_in: ["Whenever you spend a Paired card, deal 6 damage to all enemies.", "Deal 6 damage to all enemies. Whenever you spend a Paired card, deal 6 damage to all enemies."],
   hush_money: ["Gain 9 Block. Paired: make an enemy Hesitate. Exhaust.", "Gain 9 Block. Paired: make an enemy Hesitate and apply 2 Exposed. Exhaust."],
   spare_no_expense: ["Deal 3 damage once for each energy you have.", "Deal 3 damage, and again for each energy you have."],
@@ -94,7 +97,7 @@ const designed: Record<string, readonly [string, string]> = {
 };
 
 describe("bible part 4 sections 2 and 4: text", () => {
-  const mine: CardDef[] = [...legworkCards, ...fixerCards].filter((c) => c.id in designed);
+  const mine: CardDef[] = [...legworkCards, ...fixerCards, ...laidAsideCards].filter((c) => c.id in designed);
   it.each(mine.map((c) => [c.name, c] as const))("%s prints the bible's text, base and upgraded", (_name, def) => {
     expect([cardText(tc, def, false), upgradeText(tc, def)]).toEqual(designed[def.id]);
   });
@@ -235,6 +238,21 @@ describe("Fixer", () => {
     expect(enc(s).turnState.nextPlayHasBoth).toBe(false);
   });
 
+  // [upgraded, energy and spends before, energy and spends after]
+  it.each([
+    [false, [3, 2], [2, 3]], [false, [0, 2], [2, 1]], [false, [5, 2], [2, 5]], [false, [2, 2], [2, 2]],
+    [true, [3, 2], [3, 3]], [true, [0, 2], [2, 2]], [true, [5, 2], [5, 5]],
+  ] as const)("Switcheroo (upgraded %s) makes %j energy and spends into %j, for this turn, and once a turn", (up, before, after) => {
+    const room = (s: GameState) => spendLimit({ state: s, run: s.run, enc: enc(s), game: g } as unknown as EncSim);
+    const held = edit(withCard("switcheroo", up), (c) => void (enc(c).player.energy = before[0]));
+    expect([p(held).energy, room(held)]).toEqual(before);
+    const s = play(g, held, 1);
+    expect([p(s).energy, room(s)]).toEqual(after);
+    const back = edit(s, (c) => { enc(c).piles.discard = enc(c).piles.discard.filter((u) => u !== cardUid(1)); enc(c).piles.hand.push({ uid: cardUid(1), paired: false }); });
+    expect(legalActions(g, back).some((l) => l.action.t === "play" && l.action.card === cardUid(1))).toBe(false);
+    expect([3, 2]).toEqual([p(end(g, s)).energy, room(end(g, s))]);
+  });
+
   it.each([[false, 1], [true, 2]])("Under the Table (upgraded %s) nets 1 energy, draws 2 and leaves %i of the 2 spends this turn", (up, spends) => {
     const s = play(g, withCard("under_the_table", up), 1);
     expect(p(s).energy).toBe(3 - 1 + 2);
@@ -305,6 +323,15 @@ describe("Fixer", () => {
     expect(room(one)).toBe(all + (all - 1));
     expect(room(end(g, one))).toBe(all + room(one));
     expect(room(end(g, end(g, withCard("the_fix_is_in", false))))).toBe(all);
+  });
+
+  it("The Fix Is In: a card played with Both leaves the whole limit, as it takes no spend (regression: it was taken off what carries over)", () => {
+    const room = (s: GameState) => { const v = observe(withBoth, s).screen; return v.view === "encounter" ? v.spendLimit : -1; };
+    const withBoth = gameWith({ cards: [...legworkCards, ...fixerCards, ...neutralCards], cases: [arena] });
+    const begun = start(withBoth, { case: "lf_arena", deck: [{ card: "the_fix_is_in", upgraded: false }, { card: "smoking_gun", upgraded: false }, ...FILLER] });
+    const all = room(begun), gun = play(withBoth, play(withBoth, begun, 1), 2, 1);
+    expect(room(end(withBoth, gun))).toBe(2 * all);
+    expect(room(end(withBoth, gun, [3]))).toBe(2 * all - 1);
   });
 
   it("costs match the bible", () => {

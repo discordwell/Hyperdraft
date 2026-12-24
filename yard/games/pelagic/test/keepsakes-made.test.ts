@@ -43,7 +43,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   "sailors-ledger": [[{}, (w) => { w.es.run.hp -= 20; const was = w.state.run.hp; w.end(); expect(w.state.run.hp).toBe(was + 10 - 4); w.end(); }, {}]],
   "sea-glass": [[{ floor: ["wee", "wee"], kin: ["kin-isopod-1"] }, (w) => w.end(Array(2).fill(["wee", "s"]) as [string, string][]), { dealt: 2 }], [{ floor: ["wee"], kin: ["kin-isopod-1"] }, (w) => w.end([["wee", "s"]]), { dealt: 0 }]],
   "mermaids-purse": [[{ hand: ["wee", "plain", "big", "still"] }, (w) => w.cast("wee").cast("still").cast("plain").cast("big"), { floor: ["wee 1/1", "plain 2/2", "big 7/7"] }]],
-  "full-net": [[{ floor: Array(6).fill("big") as string[], hand: ["wee", "wee"], deck: TWO }, (w) => w.cast("wee").cast("wee"), { hand: ["nip"] }]],
+  "full-net": [[{ floor: Array(6).fill("big") as string[], hand: ["wee", "wee"], deck: TWO }, (w) => w.cast("wee", { on: "big" }).cast("wee", { on: "wee" }), { hand: ["nip"] }]],
   "lantern-shard": [[{ floor: ["shoaler", "plain", "wee"] }, (w) => w.end([["shoaler", "s"], ["plain", "s"], ["wee", "s"]]), { dealt: 1 + 4 + 2 + 4 + 1 }]],
   "brass-pulley": [[{ floor: ["big", "plain"], hand: ["pull", "pull"] }, (w) => w.cast("pull", { name: ["big"] }).cast("pull", { name: ["plain"] }).cast("big").cast("plain"), { paid: 4 + 2 }]],
   "egg-case": [[{ floor: ["big"], hand: ["pull", "wee"] }, (w) => w.cast("pull", { name: ["big"] }).cast("big").cast("wee"), { food: 2 }]],
@@ -100,6 +100,16 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
     [{ floor: ["big"], health: 10, deck: Array(12).fill("big") as string[] }, (w) => w.end([["big", "s"]]).cast("big").cast("big").cast("big"), { paid: 0, hand: ["big", "big"], floor: Array(4).fill("big 5/5") as string[] }],
     [{ floor: ["big"], health: 12, deck: Array(12).fill("big") as string[] }, (w) => w.end([["big", "s"]]), { hand: ["big", "big"] }],
     [{ floor: ["big"], health: 10, deck: Array(12).fill("still") as string[] }, (w) => w.end([["big", "s"]]).end(), { hand: Array(2 + 3 + 2).fill("still") as string[] }],
+  ],
+  // For one turn and by 1, however many sank; one that joins in that turn has it too.
+  "blue-string": [
+    [{ hand: ["drown", "drown", "plain"], floor: ["wee", "plain", "big"] }, (w) => w.cast("drown", { name: ["wee"] }).cast("drown", { name: ["plain"] }), { floor: ["big 5/5"] }],
+    [{ hand: ["drown", "drown", "plain"], floor: ["wee", "plain", "big"] }, (w) => w.cast("drown", { name: ["wee"] }).cast("drown", { name: ["plain"] }).end().cast("plain"), { floor: ["big 6/5", "plain 3/2"] }],
+    [{ hand: ["drown"], floor: ["wee", "big"] }, (w) => w.cast("drown", { name: ["wee"] }).end().end(), { floor: ["big 5/5"] }],
+  ],
+  "pink-sail": [
+    [{ floor: ["wee", "wee", "wee", "wee"], deck: Array(12).fill("still") as string[] }, (w) => w.end(), { hand: Array(3).fill("still") as string[] }],
+    [{ floor: ["wee", "wee", "wee"], deck: Array(12).fill("still") as string[] }, (w) => w.end(), { hand: Array(2).fill("still") as string[] }],
   ],
   "scrap-of-glims-light": [
     [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).cast("dim", { at: H1 }), { floor: [`${S1} 2/2`], kin: [`${H1} 2/2`] }],

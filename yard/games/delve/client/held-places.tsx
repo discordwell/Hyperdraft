@@ -4,33 +4,68 @@
 // elsewhere shows the ledge a lifted card stands on (lifts.tsx) with the number it would come to; and the ore's block says
 // what a card that digs would leave of it. All of it is read off the turn as it would be with the card laid there
 // (engine.tsx `whatIf`), so it is what the page shows once the card is over that block.
+// And for the cards of that day: over a thing that stands, what that thing's goes would come to with the card on it (One
+// Last Job); a block that takes the card where it would change nothing has its frame quieter, and pointed at says why; and
+// a card that is for what lies beside it (Both Hands) has its best places marked strongest and those two marked thinner.
 
 import { Fragment, useEffect, useMemo, useReducer } from "react";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
-import { rowFace } from "./course.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { cardData } from "../mechanics/course/data.ts";
+import { idleWords, rowFace } from "./course.tsx";
 import { enamel } from "./enamel.ts";
 import { isReckoned, whatIf } from "./engine.tsx";
+import { hitsSay } from "./face-words.ts";
 import { MossTag, RAISED } from "./lifts.tsx";
 import type { DelveObs, Model } from "./shape.tsx";
-import { SEAM_TAKEN_W, type Sign, signsOf, spanOf } from "./signs.tsx";
+import { OVER_HAND, SEAM_TAKEN_W, type Sign, signsOf, spanOf } from "./signs.tsx";
 import { INK } from "./skin.tsx";
 import type { CourseBox } from "./table.tsx";
-import { cellAt, oreOut } from "./table.tsx";
+import { cellAt, oreOut, playedGame } from "./table.tsx";
+
+const dataOf = (o: DelveObs, uid: number) => ((card) => (card === undefined ? null : cardData(playedGame(o.inner), card)))(o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.card);
 
 /** What of a foe's lands on a block, and on whatever lies there. */
-const BLOWS: ReadonlySet<Sign["kind"]> = new Set<Sign["kind"]>(["pick", "rolls", "treads", "bite", "spear", "stretch", "erupts", "heaves", "stomps", "bursts"]);
+const BLOWS: ReadonlySet<Sign["kind"]> = new Set<Sign["kind"]>(["pick", "rolls", "treads", "bite", "spear", "stretch", "erupts", "heaves", "stomps", "kicks", "bursts"]);
 
-/** A place where the held card would come to more: its first block, how many it takes, and what it would come to ("9", "5×2"), or how many levels it would gain. */
-export type Gain = { readonly at: number; readonly width: number; readonly says: string };
-/** `harm`: the blocks a blow comes down on. `leaves`: what is left of the ore with the card on the ore's block, where it digs there. */
-export type HeldPlaces = { readonly harm: ReadonlySet<number>; readonly gains: readonly Gain[]; readonly leaves: number | null };
-const NONE: HeldPlaces = { harm: new Set(), gains: [], leaves: null };
+/** A place where the held card would come to more: its first block, how many it takes, and what it would come to ("9", "5×2"), or how many levels it would gain. `short`: what a block a finger wide says of it, where that is less. */
+export type Gain = { readonly at: number; readonly width: number; readonly says: string; readonly short?: string; /** What stands there comes to it, and not the card held: that says it nowhere itself. */ readonly thing?: true };
+/** A place between two of the same card, and where each of the two lies. */
+export type Between = { readonly at: number; readonly width: number; readonly twins: readonly { readonly at: number; readonly width: number }[] };
+/**
+ * `harm`: the blocks a blow comes down on. `leaves`: what is left of the ore with the card on the ore's block, where it digs there.
+ * `idle`: the blocks where it would change nothing, and why. `between`: where it would have the two cards beside it go again.
+ */
+export type HeldPlaces = { readonly harm: ReadonlySet<number>; readonly gains: readonly Gain[]; readonly leaves: number | null; readonly idle: ReadonlyMap<number, TipWords>; readonly between: readonly Between[] };
+const NONE: HeldPlaces = { harm: new Set(), gains: [], leaves: null, idle: new Map(), between: [] };
 
 /** The number a card's first sentence is about, all its times together, and as it is written. */
 function worthOf(face: CardFace | undefined): { readonly word: string; readonly sum: number; readonly says: string } | null {
   const m = /^([A-Z][a-z]*) (\d+)(?:×(\d+))?/.exec(face?.first ?? "");
   return m === null ? null : { word: m[1]!, sum: Number(m[2]) * Number(m[3] ?? 1), says: m[3] === undefined ? m[2]! : `${m[2]}×${m[3]}` };
+}
+
+/** What a face opens with where its card gives levels or a status: so much each time it goes. */
+const GIVES = /^(?:\+(\d+) levels?|(\d+) ([A-Z][a-z]+))$/;
+
+/**
+ * What the thing standing on `at` comes to in the Work as `then` lays it, all its goes together (One Last Job is on it): its
+ * hits, its Guard, its ore, the levels it gives a card, a status; or how often it goes, where that is no number.
+ */
+function goesSay(then: DelveObs, at: number): Pick<Gain, "says" | "short"> | null {
+  const turn = then.turn!, uid = turn.course.blocks[at]?.stands?.uid;
+  const goes = turn.fires.filter((f) => f.uid === uid && f.after !== true).length;
+  if (uid === undefined || goes === 0) return null;
+  const said = (word: string, n: string | number) => ({ says: `${word} ${n}`, short: `${n}` }), all = (ns: readonly number[] = []): number => ns.reduce((a, b) => a + b, 0);
+  const dealt = turn.dealt[uid] ?? [], guard = all(turn.guards[uid]), dug = all(turn.dug[uid]), lifts = turn.lifts.filter((l) => l.by === uid).map((l) => l.n);
+  if (dealt.length > 0) return said("Hit", hitsSay(dealt));
+  if (guard > 0) return said("Guard", guard);
+  if (dug > 0) return said("Dig", dug);
+  if (lifts.length > 0) return { says: `+${Math.max(...lifts)}` };
+  const [, levels, stacks, status] = GIVES.exec(rowFace(then, uid)?.face.first ?? "") ?? [];
+  if (Number(levels) > 0) return { says: `+${goes * Number(levels)}` };
+  return stacks === undefined ? { says: `×${goes}` } : { says: `${goes * Number(stacks)} ${status}`, short: `${goes * Number(stacks)}` };
 }
 
 /** Each place that takes the card, by its first block, with the page as it would be. */
@@ -54,13 +89,25 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
   }));
   const least = new Map<string, number>();
   for (const { worth: w } of all) if (w !== null) least.set(w.word, Math.min(w.sum, least.get(w.word) ?? Infinity));
+  // What stands is there for the turns to come: this Work alone does not say of it that it changes nothing.
+  const data = dataOf(o, uid), stands = data?.kind === "stands" || data?.kind === "spike";
+  const idles = all.map(({ at, then }) => ({ at, idle: stands ? undefined : then.turn!.idle.find((x) => x.uid === uid) }));
+  // Where it would change nothing on any block yet, that tells no block apart: what it is for may still be laid.
+  const tells = idles.some((x) => x.idle === undefined || x.idle.why === "falls");
+  const idle = new Map(turn.course.blocks.flatMap((b): readonly (readonly [number, TipWords])[] => {
+    const over = idles.filter((x) => x.at <= b.at && b.at < x.at + width), first = over[0]?.idle;
+    return !tells || first === undefined || over.some((x) => x.idle === undefined) ? [] : [[b.at, idleWords(first, data)]];
+  }));
   const gains = all.flatMap(({ at, then, worth: w }): readonly Gain[] => {
+    if (data?.on === "standing") return ((x) => (x === null || idle.has(at) ? [] : [{ at, width, ...x, thing: true }]))(goesSay(then, at));
     if (w !== null && w.sum > least.get(w.word)!) return [{ at, width, says: w.says }];
     const levels = then.turn!.lifts.filter((l) => l.to === uid).reduce((n, l) => n + l.n, 0);
     return levels === 0 ? [] : [{ at, width, says: `+${levels}` }];
   });
   const digs = turn.course.seam.all === true ? [] : all.filter(({ then }) => (then.turn!.dug[uid] ?? []).some((n) => n > 0));
-  return { harm, gains, leaves: digs.length === 0 ? null : Math.max(0, turn.course.seam.ore - Math.max(...digs.map(({ then }) => oreOut(then.turn!)))) };
+  const liesNow = (then: DelveObs, x: number) => ((laid, on) => (laid !== undefined ? [{ at: laid.at, width: turn.widths[x] ?? 1 }] : on.length === 0 ? [] : [{ at: on[0]!.at, width: on.length }]))(then.row.find((l) => l.uid === x), turn.course.blocks.filter((b) => b.stands?.uid === x));
+  const between = all.flatMap(({ at, then }): readonly Between[] => ((p) => (p === undefined ? [] : [{ at, width, twins: p.twins.flatMap((x) => liesNow(then, x)) }]))(then.turn!.pairs.find((x) => x.by === uid)));
+  return { harm, gains, idle, between, leaves: digs.length === 0 ? null : Math.max(0, turn.course.seam.ore - Math.max(...digs.map(({ then }) => oreOut(then.turn!)))) };
 }
 
 /** The blocks of the card's own a blow comes down on with it laid at `at`, and whether one comes down on the card with no block of it told apart. */
@@ -110,8 +157,20 @@ export function useHeldPlaces(m: Model, uid: number | null): HeldPlaces {
   return places ?? NONE;
 }
 
-/** The frame of a block that takes the held card: her own colour, or that of harm where a blow comes down on it. */
-export const frameOf = (harm: boolean): string => `var(--stroke-heavy) solid ${harm ? INK.rose : "var(--focus)"}`;
+/** The frame of a block that takes the held card: her own colour, or that of harm where a blow comes down on it; `quiet` where the card would change nothing there. */
+export const frameOf = (harm: boolean, quiet = false): string => ((ink) => `var(--stroke-heavy) solid ${quiet ? `color-mix(in srgb, ${ink} 45%, transparent)` : ink}`)(harm ? INK.rose : "var(--focus)");
+
+/** The places between two of the same card, marked strongest, and the two thinner. With the card over one of them (`over`, its first block) that place is marked already, and the only two marked are its own. */
+export function Betweens(props: { readonly between: readonly Between[]; readonly over: number | null; readonly course: CourseBox & { readonly gap: number } }) {
+  const { over, course } = props, here = props.between.filter((x) => x.at === over), on = here.length > 0 ? here : props.between;
+  const twins = [...new Map(on.flatMap((x) => x.twins).map((t) => [t.at, t] as const)).values()];
+  return (
+    <>
+      {here.length === 0 && on.map((x) => <span key={`between-${x.at}`} data-between={x.at} aria-hidden="true" style={{ ...place(cellAt(course, x.at, x.width)), borderRadius: 6, background: "color-mix(in srgb, var(--focus) 30%, transparent)", pointerEvents: "none", zIndex: 1 }} />)}
+      {twins.map((t) => <span key={`twin-${t.at}`} data-twin={t.at} aria-hidden="true" style={{ ...place(cellAt(course, t.at, t.width)), borderRadius: 6, outline: "var(--stroke-hair) solid var(--focus)", outlineOffset: 3, pointerEvents: "none", zIndex: 3 }} />)}
+    </>
+  );
+}
 
 /** How high the ledge is under a place that takes the card, in px: it is seen over the foot of that place's frame. */
 const LEDGE = { desk: RAISED.desk + 3, phone: RAISED.phone + 3 } as const;
@@ -119,18 +178,20 @@ const LEDGE = { desk: RAISED.desk + 3, phone: RAISED.phone + 3 } as const;
 /**
  * The ledge under each place where the held card would come to more, and that number on it, in the middle of the place, where
  * the card's own middle goes. On a phone the number stands before the ledge and not on it: higher up it lay on the sign of a
- * blow, which is wider than its block there. `lies`: the blocks the card lies on now, which it says itself.
+ * blow, which is wider than its block there. `lies`: the blocks the card lies on now, which it says itself. `walls`: the
+ * blocks of her walls. On a phone it hangs under one, whose health now and after the Work fill it (regression, 2026-12-24,
+ * seen at 667x331: One Last Job's "×3" lay on the wall's "→17").
  */
-export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: { readonly at: number; readonly width: number } | null; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
-  const { course, lies, phone } = props, up = LEDGE[phone ? "phone" : "desk"];
+export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: { readonly at: number; readonly width: number } | null; readonly walls: ReadonlySet<number>; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { course, lies, phone, walls } = props, up = LEDGE[phone ? "phone" : "desk"];
   return props.gains.map((g) => {
-    const r = cellAt(course, g.at, g.width), mid = g.at + g.width / 2, y = r.y + r.h - up;
+    const r = cellAt(course, g.at, g.width), mid = g.at + g.width / 2, y = r.y + r.h - up, under = phone && walls.has(g.at);
     return (
       <Fragment key={g.at}>
         <span aria-hidden="true" style={{ ...place({ x: r.x, y, w: r.w, h: up }), background: INK.moss, zIndex: 1, pointerEvents: "none" }} />
-        {(lies === null || mid <= lies.at || mid >= lies.at + lies.width) && (
-          <span style={{ ...place({ x: r.x + r.w / 2, y: phone ? r.y + r.h : y + 1, w: 0, h: 0 }), zIndex: 4, pointerEvents: "none" }}>
-            <span style={{ position: "absolute", left: 0, bottom: 0, translate: "-50% 0" }}><MossTag says={g.says} phone={phone} attrs={{ "data-gains": g.at }} /></span>
+        {(g.thing === true || lies === null || mid <= lies.at || mid >= lies.at + lies.width) && (
+          <span style={{ ...place({ x: r.x + r.w / 2, y: phone ? r.y + r.h + (under ? 12 : 0) : y + 1, w: 0, h: 0 }), zIndex: under ? OVER_HAND : 4, pointerEvents: "none" }}>
+            <span style={{ position: "absolute", left: 0, bottom: 0, translate: "-50% 0" }}><MossTag says={phone ? (g.short ?? g.says) : g.says} phone={phone} attrs={{ "data-gains": g.at }} /></span>
           </span>
         )}
       </Fragment>

@@ -21,6 +21,7 @@ function rests(s: FallState): void {
   turnOver(s.ledger);
   for (const k of Object.keys(s.flags)) if (k.startsWith("turn.")) delete s.flags[k];
   s.orders = [];
+  delete s.lit;
   s.floorPump = { power: 0, toughness: 0 };
   for (const f of allMine(s)) {
     f.damage = 0;

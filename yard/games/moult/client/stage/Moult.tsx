@@ -3,8 +3,9 @@
 // pointed at, held by a finger or has the focus, the page shows the fight as it would then stand (`onPeek`, fight.tsx).
 
 import type { CSSProperties } from "react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
+import { andList } from "../../../../packages/core/src/index.ts";
 import type { Legal } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -17,6 +18,7 @@ import type { Shape } from "../engine.tsx";
 import { MOULT_ON } from "../pages/tabkeys.ts";
 import { paintOf } from "../signs/signs.ts";
 import { useCounted, usePace } from "../pages/goes.tsx";
+import { INK } from "../inks.ts";
 import { castNow, climbs } from "./castnow.ts";
 import { MOULT_KEY } from "./keys.ts";
 import { BAR_CSS, PARTS, ShellBar, useFistsFly, useHardened, useRolled } from "./ShellBar.tsx";
@@ -34,7 +36,7 @@ const said = (id: string): string => RULES.find((r) => r.id === id)?.text ?? "";
 export type Climb = { readonly then: EncounterView | null; readonly hit: { readonly by: string; readonly n: number } | undefined };
 /**
  * What of it the page cannot show while the moult is pointed at: how the Might comes about, and what it costs her that she would not see. The Shell
- * that comes back, what the shell then holds and what the turn's end costs stand on the page, and are not said (the lead, 2026-12-23: "22 Shell off, 17 of it counted double: 8 Might, 1 for every 5.").
+ * that comes back, what the shell then holds and what the turn's end costs stand on the page, and are not said (the lead, 2026-12-23: "22 Shell off, 17 of it counted double: 8 Might, 1 for every 5."; since 2026-12-24 which part of it, for a stranger asked why).
  */
 export function climbWords(v: MoultView, { then, hit }: Climb): string {
   if (v.moult.why !== null) return v.moult.why;
@@ -45,7 +47,7 @@ export function climbWords(v: MoultView, { then, hit }: Climb): string {
   const smell = comes.length === 1 ? `${comes[0]!.name} smells it.` : `${comes.length < foes.length ? comes.length : comes.length === 2 ? "Both" : "All"} of them smell it.`;
   return [
     v.moult.health > 0 && `Costs ${v.moult.health} health.`,
-    `${v.shell} Shell off${v.old > 0 ? `, ${v.old < v.shell ? `${v.old} of it ` : ""}counted double` : ""}: ${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}.`,
+    `${v.shell} Shell off${v.old > 0 ? `, last turn's ${v.old} doubled` : ""}: ${v.moult.gets === undefined ? `${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}` : `${v.moult.gets} energy and ${v.moult.gets} ${v.moult.gets === 1 ? "card" : "cards"}, one of each for every ${v.moult.per}`}.`,
     v.idle > 0 && `${v.idle} of it gives none this turn.`,
     cord > 0 && `${cord} of it is the Trophy Cord's.`,
     taken > 0 && `The other ${taken} Might goes to them.`,
@@ -88,9 +90,13 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
       <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" attrs={{ ...(tip["aria-describedby"] === undefined ? {} : { "data-tip-through": "" }), ...(why === undefined ? {} : { "data-why": "" }) }} onPressed={off} style={{ width: "100%", height: phone ? 58 : 62, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, textAlign: "left" }}>
           <span className="display" style={{ fontSize: "var(--fs-xl)" }}>Moult</span>
-          <span aria-label={`${pays + cord} Might`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
-            <Glyph name="grit" size={26} />
-            <span className={["display", ...(props.hardened ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{pays}{cord > 0 && `+${cord}`}</span>
+          <span aria-label={v.moult.gets === undefined ? `${pays + cord} Might` : `${pays} energy, ${pays} ${pays === 1 ? "card" : "cards"}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
+            {(v.moult.gets === undefined ? ["grit"] : ["energy", "draw"]).map((glyph) => (
+              <Fragment key={glyph}>
+                <Glyph name={glyph} size={26} />
+                <span className={["display", ...(props.hardened ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{pays}{cord > 0 && `+${cord}`}</span>
+              </Fragment>
+            ))}
           </span>
         </span>
         <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-xl)" }}>
@@ -106,16 +112,22 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
 /** Her four limbs: those she has painted, those she has lost pale. */
 /** What the limbs have of the width of her Shell, beside their word. */
 const LIMBS_W = 144;
-function Limbs(props: { readonly v: MoultView }) {
+/** Over a limb that goes as the turn ends. */
+const STRUCK = `<path d="M3 21L21 3" fill="none" stroke="${INK.vellum}" stroke-width="4.8" stroke-linecap="round"/><path d="M3 21L21 3" fill="none" stroke="${INK.hornDark}" stroke-width="2.6" stroke-linecap="round"/>`;
+const limbsSay = ({ brings, fewer }: MoultView): string =>
+  brings === undefined
+    ? `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}`
+    : `You draw ${brings === 1 ? "a card" : `${brings} cards`} more each turn for each limb lost, and not one fewer. The first moult of a turn grows them all back. You never lose the last.${fewer < 0 ? ` You draw ${-fewer} more now.` : ""}`;
+function Limbs(props: { readonly v: MoultView; /** How many of them go if the turn ends as things stand: struck through, as her Shell has what is left of it beside it. */ readonly go: number }) {
   // Five stand as large as they are; with more they get smaller, and stay in their row.
-  const { limbs, lost, fewer } = props.v, wide = Math.min(22, Math.floor(LIMBS_W / (limbs + lost)) - 4);
-  const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` }, { page: "t:limb" });
+  const { limbs, lost } = props.v, { go } = props, wide = Math.min(22, Math.floor(LIMBS_W / (limbs + lost)) - 4);
+  const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${go > 0 ? `If you end the turn now you lose ${go === 1 ? "one" : go}. ` : ""}${limbsSay(props.v)}` }, { page: "t:limb" });
   return (
-    <span {...tip} data-limbs={limbs} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}`} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+    <span {...tip} data-limbs={limbs} data-go={go > 0 ? go : undefined} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}${go > 0 ? `, ${limbs - go} as you wake` : ""}`} style={{ display: "flex", alignItems: "center", gap: 4 }}>
       {/* As Shell has its word (the lead: "Limbs", in the same line at the same size, 2026-12-23). */}
       <span style={{ marginRight: "auto", fontSize: "var(--fs-lg)", lineHeight: 1 }}>Limbs</span>
       {Array.from({ length: limbs + lost }, (_, i) => (
-        <svg key={i} width={wide} height={wide} viewBox="0 0 24 24" aria-hidden="true" opacity={i < limbs ? 1 : 0.5} dangerouslySetInnerHTML={{ __html: paintOf(i < limbs ? "limb" : "shamClaw") }} />
+        <svg key={i} width={wide} height={wide} viewBox="0 0 24 24" aria-hidden="true" opacity={i < limbs ? 1 : 0.5} dangerouslySetInnerHTML={{ __html: paintOf(i < limbs ? "limb" : "shamClaw") + (i < limbs && i >= limbs - go ? STRUCK : "") }} />
       ))}
     </span>
   );
@@ -123,18 +135,18 @@ function Limbs(props: { readonly v: MoultView }) {
 
 /** The shells that are hers and that she is not in, each with its name and its number over its empty collar: what is in the one that lies behind her, and what is left in the one that stands before her. */
 export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** She has the Lodger: it is said what comes out of it as her turn ends. */ readonly lodger?: boolean; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed; /** How far down the tags of her cards in play reach: its own sign stands clear under them. */ readonly under: number }) {
-  const { cast, stand } = props.v;
+  const { v } = props, { cast, stand } = v;
   const lodges = (n: number): string => (props.lodger === true ? ` As your turn ends it deals ${n} damage to every foe, and half of it is gone.` : "");
   const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
   const place = useSyncExternalStore(castNow.subscribe, castNow.place, castNow.place), there = (which: "lies" | "stands"): boolean => place === undefined || place === "both" || place === which;
   return (
     <>
       {cast > 0 && there("lies") && <OneCast n={cast} glyph="cast" says={{ title: `Your old shell, ${cast} Shell in it`, line: `The shell you shed last. Cards use it${stand === null ? "" : " before the one in front of you"}.${lodges(cast)}` }} at={props.at.lies} her={props.her} under={props.under} />}
-      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" says={{ title: `Your old shell, standing: ${stand.hp} of ${stand.of} Shell`, line: `It takes the hits before you do.${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} her={props.her} under={props.under} />}
+      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" holds={props.v.inIt?.length ?? 0} says={{ title: `Your old shell, standing: ${stand.hp} of ${stand.of} Shell`, line: `It takes the hits before you do.${v.inIt === undefined ? "" : ` The foe that breaks it takes ${andList(v.inIt)}.`}${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} her={props.her} under={props.under} />}
     </>
   );
 }
-function OneCast(props: { readonly n: number; readonly glyph: string; readonly says: { readonly title: string; readonly line: string }; readonly at: Layout["cast"]["lies"]; readonly her: Placed; readonly under: number }) {
+function OneCast(props: { readonly n: number; /** So many attacks lie in it. */ readonly holds?: number; readonly glyph: string; readonly says: { readonly title: string; readonly line: string }; readonly at: Layout["cast"]["lies"]; readonly her: Placed; readonly under: number }) {
   const { n, glyph, says, her: { feet, height } } = props, tip = useTip(says, { page: "t:cast" });
   const small = props.at.w < 100, r = { ...props.at, y: Math.max(props.at.y, props.under) };
   return (
@@ -143,6 +155,7 @@ function OneCast(props: { readonly n: number; readonly glyph: string; readonly s
       <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={says.title} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
         <Glyph name={glyph} size={small ? 19 : 26} />
         <span style={{ fontSize: small ? 18 : 24, lineHeight: 1 }}>{n}</span>
+        {(props.holds ?? 0) > 0 && <span data-holds={props.holds} style={{ display: "inline-flex" }}><Glyph name="hit" size={small ? 17 : 22} /></span>}
       </span>
     </>
   );
@@ -180,17 +193,17 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
 }
 
 /** All of it, in one block that stands behind her. */
-export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" | "cord" | "hardened"> & { /** Her turn begins, and it hardens now. */ readonly hardens: boolean; /** A step is told. */ readonly told: boolean; readonly shell: number; readonly field: string; /** Her as she would be: after the moult, while that is pointed at; as she wakes, while End turn is (`woken`). */ readonly peek: MoultView | null; readonly woken: boolean; readonly wakes: Range | null; readonly named: { readonly n: number; readonly off: number } | null; readonly adds: number | null; readonly wide: number; readonly style: CSSProperties }) {
+export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" | "cord" | "hardened"> & { /** Her turn begins, and it hardens now. */ readonly hardens: boolean; /** A step is told. */ readonly told: boolean; readonly shell: number; readonly field: string; /** Her as she would be: after the moult, while that is pointed at; as she wakes, while End turn is (`woken`). */ readonly peek: MoultView | null; readonly woken: boolean; readonly wakes: Range | null; /** The limbs that go if the turn ends as things stand. */ readonly limbsGo: number; readonly named: { readonly n: number; readonly off: number } | null; readonly adds: number | null; readonly wide: number; readonly style: CSSProperties }) {
   const { view: v, shell, peek } = props;
   // As she climbs out it runs down with her, and is not gone before her.
   const left = useSyncExternalStore(climbs.subscribe, climbs.get, climbs.get), pace = usePace(), on = useRolled(shell, left === null ? null : Math.max(shell, left), props.told, pace), now = cutOf({ ...v, shell: on });
   const was = useHardened(now, props.hardens), bar = useRef<HTMLDivElement>(null), pad = 8;
-  useFistsFly(bar, left !== null, fistsOn(now), pace);
+  useFistsFly(bar, left !== null, fistsOn(now), pace, now.gets);
   return (
     <div ref={bar} data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 6, padding: pad }}>
       <style>{`${PAYS_CSS} ${BAR_CSS}`}</style>
       <ShellGauge view={v} shell={shell} shown={peek?.shell ?? on} cut={now} then={props.adds === null ? null : cutOf({ ...v, shell: props.adds })} was={was} field={props.field} peek={peek} woken={props.woken} wakes={props.wakes} named={props.named} phone={props.phone} wide={props.wide - 2 * pad - 2} />
-      <Limbs v={props.woken && peek !== null ? peek : v} />
+      <Limbs v={props.woken && peek !== null ? peek : v} go={props.woken || peek !== null ? 0 : props.limbsGo} />
       {/* As she wakes the bar has other fists, and the button's number is as many. */}
       <MoultControl view={v} pays={fistsOn(props.woken && peek !== null ? cutOf(peek) : now)} cord={(props.woken && peek !== null ? peek : v).moult.cord ?? 0} climb={props.climb} legal={props.legal} onPeek={props.onPeek} phone={props.phone} hardened={was !== null} />
     </div>

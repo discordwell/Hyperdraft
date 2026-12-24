@@ -470,6 +470,9 @@ const handOf = (s: GameState): number => (s.screen.screen === "encounter" ? s.sc
 describe("P-trophies: the four core acts, played in the pack", () => {
   it("Clipboard: the first hand holds 2 more cards", () => {
     expect(handOf(packFight(["clipboard"])) - handOf(packFight([]))).toBe(2);
+    // Regression (2026-12-24): Extra! Extra! did not count them, for they come before the first deal.
+    const extra = (s: GameState): number => (encSim({ game, state: s, log: createLog(false) }).enc.mech![CAGE] as unknown as { drawn: number }).drawn;
+    expect([extra(packFight(["clipboard"])), extra(packFight([]))]).toEqual([2, 0]);
   });
 
   it("Toolbox and Old Boombox: a pack fight's first turn starts with their bars and Loud", () => {

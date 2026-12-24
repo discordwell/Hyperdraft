@@ -22,7 +22,7 @@
 //
 // Until the browser has its picture the page that goes is the one on the glass, so React goes on reading the store as that
 // page had it (`Store.page`), whatever comes meanwhile; keys go nowhere (`Store.turning` "goes"), a press is kept for the page
-// that comes where it was meant for it (ui/kept-press.ts), and the page's clock stands, so the page that comes begins at its
+// that comes where it was meant for it, until that page stands on the glass (ui/kept-press.ts), and the page's clock stands, so the page that comes begins at its
 // beginning however long it took to draw.
 
 import { flushSync } from "react-dom";
@@ -214,7 +214,10 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       late();
       if (begun) return;
       begun = true;
-      if (unseen === mine) unseen = 0;
+      if (unseen === mine) {
+        unseen = 0;
+        if (store.turning === "comes") store.turning = "came";
+      }
       go();
       seen();
     };

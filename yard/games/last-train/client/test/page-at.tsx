@@ -64,7 +64,6 @@ export function drawnAt(id: string, size: Size, form: Form, kind: InputKind = "m
   if (f.save === null) store.toTitle();
   else store.loadFixture(f.save);
   store.settleNow();
-  if (tagValue(f.tags, "page") === "newRun") store.openNewRun();
   const drawer = tagValue(f.tags, "drawer");
   if (drawer !== undefined) store.openDrawer(drawer);
   if (f.tags.includes(INTRO_TAG)) store.openIntro(introScreenOf(f.tags));

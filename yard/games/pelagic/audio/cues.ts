@@ -128,6 +128,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   pump: "pump",
   drop: "drop",
   vent: (e) => (e.n >= 3 ? "vent.big" : "vent.small"),
+  paid: "gulp",
   hit: (e) => (e.n >= 6 ? "hit.heavy" : "hit"),
   hurt: "hurt",
   sting: "sting",
@@ -142,6 +143,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   cloud,
   stones: "stones",
   arm: "arm",
+  signs: "stones",
   aside: "aside",
   grown: "grown",
   sounds: "sounds",
@@ -183,6 +185,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   air: "hunt.air",
   feeds: "hunt.eats",
   curls: "hunt.rests",
+  hushes: "hunt.rests",
   slimes: "hunt.mud",
   jets: "hunt.jets",
   wakes: "stage.hunts",
@@ -195,6 +198,12 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   // The card itself is heard as it goes.
   steals: "boss.jaws",
   drops: "boss.mad",
+  // One of the four goes down, and the others are the worse for it.
+  "part-fell": "boss.mad",
+  broods: "hunt.grows",
+  blinds: "dazzle",
+  "second-lamp": "boss.mad",
+  splits: "boss.mad",
   // The one it lets go is heard as it joins.
   frees: "silent",
   stage: (e) => (e.n >= 3 ? "stage.frenzy" : e.n === 2 ? "stage.hunts" : "stage.circles"),
@@ -225,6 +234,10 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   clears: "silent",
   clasp: "boss.holds",
   "lets-go": "boss.closes",
+  // Her own arm goes: it is her health.
+  gives: "maren.light",
+  // The follower's side of it is heard as it grows; this is the hunter's.
+  trades: "hunt.fewer",
 };
 
 // ---- between two hunts ---------------------------------------------------------------------------------------------------

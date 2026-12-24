@@ -18,7 +18,7 @@ import { readBare } from "./glb.ts";
 const line = { ms: 0, asked: [] as string[], fails: 0 }, files = new Map<string, Figure>();
 const page = (): unknown => Object.assign(blankCanvas() as object, { addEventListener() {}, removeEventListener() {} });
 const fileOf = (url: string): string => /([\w-]+)\.glb/.exec(url)![1]!;
-vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { setSize() {} dispose() {} } }));
+vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { debug = {}; setSize() {} dispose() {} } }));
 vi.mock("../skin/lamp.ts", () => ({ lampAt: () => undefined }));
 vi.mock("../../../../packages/shell/src/cinema/figure/index.ts", async (real) => ({
   ...(await real<object>()),

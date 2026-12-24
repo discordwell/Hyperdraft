@@ -505,9 +505,9 @@ describe("the order of a foe's moves", () => {
 describe("what a fight says once", () => {
   it("is remembered on the device, and a store that holds nonsense remembers nothing", () => {
     const kept = (text: string | null) => ({ getItem: () => text });
-    expect(readTaught(kept('["sight"]'), "x")).toEqual(["sight"]);
-    expect(readTaught(kept('{"sight":1}'), "x")).toEqual([]);
-    expect(readTaught(kept("[sight"), "x")).toEqual([]);
+    expect(readTaught(kept('["lever"]'), "x")).toEqual(["lever"]);
+    expect(readTaught(kept('{"lever":1}'), "x")).toEqual([]);
+    expect(readTaught(kept("[lever"), "x")).toEqual([]);
     expect(readTaught(kept(null), "x")).toEqual([]);
     expect(readTaught(null, "x")).toEqual([]);
   });

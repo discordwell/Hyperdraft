@@ -13,7 +13,7 @@ import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
 import { fieldOf } from "../book/Leaf.tsx";
 import { BORDER, LEAF, sidesOf } from "../book/on.ts";
 import { GROUNDS } from "../book/pictures.ts";
-import { ahead, stays } from "./ahead.ts";
+import { MOVES, ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
 import { JARS } from "./bestiary.ts";
 import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, wakes, would } from "./castnow.ts";
@@ -204,10 +204,12 @@ function Stage(props: StageProps) {
       stood = (async () => {
         await paint.ready();
         here();
-        if (awaited().length > 0) await pageQuiet();
-        for (const some of [moves.filter((pic) => pic.startsWith("hero/")), moves.filter((pic) => !pic.startsWith("hero/")), ["cast/stand", "cast/front", "cast/fallen", ...JARS]]) {
+        // One pose after another, and none while the page waits for a picture: all of hers at once, 1.9 MB, held the hand's back for five seconds (a first visit at 300 KB a second, 2026-12-24).
+        const first = moves.filter((pic) => (MOVES as readonly string[]).includes(pic)), hers = moves.filter((pic) => pic.startsWith("hero/") && !first.includes(pic));
+        for (const pic of [...first, ...moves.filter((m) => !m.startsWith("hero/")), ...hers, "cast/stand", "cast/front", "cast/fallen", ...JARS]) {
+          if (awaited().length > 0) await pageQuiet();
           if (!active) return;
-          for (const pic of some) paint.want(pic);
+          paint.want(pic);
           await paint.ready();
         }
       })();

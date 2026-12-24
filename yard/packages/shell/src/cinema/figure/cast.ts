@@ -708,13 +708,14 @@ export function stand(figure: Figure, as: Stands): Cast {
         // His side to the one who plays as he goes.
         const turned = soft(clamp(Math.min(steps.at, steps.of - steps.at) * 1.6)), lean = stride.lean * (backs ? -0.35 : 1);
         round.rotation.y = flees ? THREE.MathUtils.lerp(round.rotation.y, -faces * THREE.MathUtils.degToRad(as.away ?? 50), turned) : round.rotation.y * (1 + goes.turns * (backs ? 0.4 : 1) * turned);
-        up = body?.steps ? 0 : stride.up * as.height * (backs ? 0.25 : 1);
+        up = stride.up * as.height * (backs ? 0.25 : 1);
         if (figure.rides !== null) over.rotation.z = steps.way * stride.lean;
         else if (figure.clips.walk === undefined && body?.steps) {
           model.rotation.set(lean, 0.5 * stride.twist, 0);
           bones.turn("crown", X, -0.6 * lean);
           model.position.y -= stride.gives * figure.tall;
-          body.steps(stride);
+          // At the end of a step neither leg may reach as far as the floor: he goes down on the foot he has nearest it.
+          body.steps(stride, () => void (over.position.y -= Math.max(0, lowest() - rests)));
         } else if (figure.clips.walk === undefined) {
           model.rotation.set(lean, stride.twist, stride.rock);
           bones.turn(trunk, Y, -1.5 * stride.twist);
@@ -722,7 +723,7 @@ export function stand(figure: Figure, as: Stands): Cast {
           legs([-stride.legs[0] - lean, -stride.legs[1] - lean], 0.75 * stride.on);
           bones.turn("hips", Z, -0.6 * stride.rock);
           bones.drop("hips", stride.gives * figure.tall);
-          // Whichever foot is lowest stands on the floor, or as far over it as the stride has him.
+          // Whichever foot is lowest stands on the floor.
           over.position.y -= lowest() - rests;
         }
         over.position.y += up;

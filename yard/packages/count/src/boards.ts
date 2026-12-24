@@ -18,11 +18,16 @@ export const deckOf = (s: GameState): string[] => Object.values(s.run.deck).flat
 export type Met = { readonly act: number; readonly tier: string; readonly fight: string; readonly cost: number; readonly turns: number; readonly cards: number };
 export type Ran = { readonly run: number; readonly won: boolean; readonly act: number; readonly day: number; readonly boards: readonly Board[]; readonly met: readonly Met[]; readonly fell: string | null; readonly ms: number };
 
-/** The run's deck with cards put in and taken out. What is to be dropped and is not there is no error: the count says so by its zero. */
-function changed(state: GameState, { add = [], drop = [], things = [] }: Change): GameState {
+/**
+ * The run's deck with cards put in and taken out. What is to be dropped and is not there is no error: the count says so by its
+ * zero. `into`: the step that leads into the fight. A card it is about stays, and another like it goes. Regression (2026-12-24):
+ * a forge led straight into the fight, the card it was to raise had been dropped, and the whole count broke off.
+ */
+export function changed(state: GameState, { add = [], drop = [], things = [] }: Change, into: Action): GameState {
+  const stays = new Set(JSON.stringify(into).match(/\d+/g));
   const run = { ...state.run, deck: { ...state.run.deck }, relics: [...state.run.relics, ...(things as typeof state.run.relics)] };
   for (const name of drop) {
-    const hit = Object.values(run.deck).find((c) => c.lifetime === "run" && `${c.card}${c.tier > 0 ? "+" : ""}` === name);
+    const hit = Object.values(run.deck).find((c) => c.lifetime === "run" && !stays.has(String(c.uid)) && `${c.card}${c.tier > 0 ? "+" : ""}` === name);
     if (hit !== undefined) delete run.deck[hit.uid];
   }
   for (const name of add) createCard(run, name.replace(/[+]$/, "") as never, name.endsWith("+") ? 1 : 0, "run", "count" as never);
@@ -32,7 +37,7 @@ function changed(state: GameState, { add = [], drop = [], things = [] }: Change)
 /** The state a fight begins in: the same board, dealt from another seed, its deck changed or not. Null where the step leads into no fight. */
 export function into(game: Game, b: CoreBoard, shuffle: number, change?: Change): EncSim | null {
   const dealt = { ...b.state, run: { ...b.state.run, seed: seed(mix(b.run, b.day, b.act, shuffle)) } };
-  const r = step(gameForRun(game, dealt.run), change === undefined ? dealt : changed(dealt, change), b.into, { events: false });
+  const r = step(gameForRun(game, dealt.run), change === undefined ? dealt : changed(dealt, change, b.into), b.into, { events: false });
   if (!r.ok) throw new Error(`the way into ${b.fight} is closed: ${JSON.stringify(b.into)}`);
   return r.state.screen.screen === "encounter" ? open(gameForRun(game, r.state.run), r.state) : null;
 }

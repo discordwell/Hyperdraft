@@ -358,11 +358,13 @@ const at: Points = {
     port.block(block);
   },
   // What the card gave before its Loud lands sets Superfan's Loud, said before the noise.
-  beforeLoud: ({ s, port }) => {
+  beforeLoud: ({ s }) => {
     const st = peek(s);
-    if (st === undefined) return;
-    st.liftFan = liftOf(st, s);
-    if (st.liftFan > 0) port.emit("show:fan", st.liftFan);
+    if (st !== undefined) st.liftFan = liftOf(st, s);
+  },
+  lifted: ({ s, port }) => {
+    const lift = peek(s)?.liftFan ?? 0;
+    if (lift > 0) port.emit("show:fan", lift);
   },
   loud: ({ s, n }) => n + (peek(s)?.liftFan ?? 0),
   // Each hit of a card that hits more than once counts as a card aimed at its thing, so On Camera pays for each.

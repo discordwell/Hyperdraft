@@ -17,6 +17,7 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { HeartTag, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { useSnap } from "../shared/app/context.tsx";
+import { blockTip } from "./chips.ts";
 import type { Heart } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import { at, plateAt } from "./place.ts";
@@ -78,9 +79,11 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
   const away = snap.acting?.t === "endTurn";
   const drinking = enc.drinking;
   const drink = after !== null && after.drunk !== pv.drunk ? after : null;
+  const guard = after !== null && after.block !== pv.block ? after.block : null;
   const d = drunkChip(drinking, pv.drunk);
   const extra = (
     <>
+      {guard !== null && <RowChip sym="shield" n={guard} kind="help" ghost u={u} reduced={props.reduced} tip={{ ...blockTip(guard), title: `Block ${guard} after this card` }} attrs={{ "data-block-preview": guard, "data-preview": "true" }} />}
       {/* Rules 80, 81, 165, 172 (ui-v2 D18): Drunk like any status, its count the drinks in him now; red-rimmed with the
           next turn's two chances on it while either is above 0; the refused glass at the cap. */}
       {(pv.drunk > 0 || drink !== null) && (
@@ -132,7 +135,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
           </span>
         )}
       </span>
-      <StatusRow statuses={pv.statuses} u={u} room={Math.max(p.w, (layout.enemyPlates[0]?.x ?? layout.backdrop.w) - 10 * u - p.x) - slip} reduced={props.reduced} extra={extra} extras={`${pv.drunk}|${drinking.next?.drunk ?? ""}|${drink?.drunk ?? ""}|${d.chances?.miss ?? 0},${d.chances?.dead ?? 0}|${enc.nextTurn.length}`} />
+      <StatusRow statuses={pv.statuses} u={u} room={Math.max(p.w, (layout.enemyPlates[0]?.x ?? layout.backdrop.w) - 10 * u - p.x) - slip} reduced={props.reduced} extra={extra} extras={`${guard ?? ""}|${pv.drunk}|${drinking.next?.drunk ?? ""}|${drink?.drunk ?? ""}|${d.chances?.miss ?? 0},${d.chances?.dead ?? 0}|${enc.nextTurn.length}`} />
       </span>
     </div>
     </>

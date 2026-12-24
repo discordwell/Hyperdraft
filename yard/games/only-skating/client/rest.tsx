@@ -6,6 +6,9 @@
 // open the deck, which has a way back. While the gods offer here too, Velvet has rolled up to sell it.
 
 import type { ReactNode } from "react";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { OnPaper, OnTail, OverTail, Tail } from "./way-on.tsx";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -17,6 +20,7 @@ import type { CloseUp, RestUp } from "./closer.tsx";
 import { WithCloser } from "./closer.tsx";
 import type { Placed, Room } from "./placed.tsx";
 import { PageLife } from "./living-page.tsx";
+import { usePageCovered } from "./over-page.ts";
 import { PlacePicture, PlacedThing, ThingPicture, placeIn, wordSize } from "./placed.tsx";
 import { HOME_PEOPLE, Person } from "./sellers.tsx";
 import type { Shape } from "./shape.tsx";
@@ -34,16 +38,15 @@ function stopSaysOf(o: Observation, starts: string): string | null {
 }
 
 /** One of a Rest's things: the act it is, its picture, its word with what it gives, and what is said of it. */
-export type RestThing = { readonly k: ActionKey; readonly name: "rest" | "upgrade" | "boss"; readonly art: string; readonly word: string; readonly gives?: ReactNode; readonly tip: { readonly title: string; readonly line: string }; /** The health it gives. */ readonly heal?: number; /** Over with one press, so looked at first. */ readonly once: boolean };
+export type RestThing = { readonly k: ActionKey; readonly name: "rest" | "upgrade"; readonly art: string; readonly word: string; readonly gives?: ReactNode; readonly tip: { readonly title: string; readonly line: string }; /** The health it gives. */ readonly heal?: number; /** Over with one press, so looked at first. */ readonly once: boolean };
 
-/** What stands open at the Rest she is at: the last fight's door, sleep, and the tools. */
-export function restThings(o: Observation, legal: readonly Legal<Shape>[], door: { readonly key: ActionKey; readonly name: string } | null): readonly RestThing[] {
+/** What stands open at the Rest she is at: sleep, and the tools. */
+export function restThings(o: Observation, legal: readonly Legal<Shape>[]): readonly RestThing[] {
   const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
   const names = game.words?.dayOffName, sleep = names?.rest ?? "Rest", fixes = names?.study ?? "Fix";
   const act = (what: "rest" | "study"): ActionKey | null => legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
   const rest = act("rest"), fix = act("study");
   return [
-    ...(door === null ? [] : [{ k: door.key, name: "boss" as const, art: "thing/hang_door", word: "Drop in", tip: { title: door.name, line: "The last fight." }, once: false }]),
     ...(rest === null
       ? []
       : [
@@ -66,6 +69,21 @@ export function restThings(o: Observation, legal: readonly Legal<Shape>[], door:
   ];
 }
 
+/**
+ * Into the last fight, from the pump room (grid.tsx `lastDoor`): the page's way on, so it is the tail. While the gods offer
+ * something there the tail is the way past them, and this lies on a strip over it.
+ */
+export function DropIn(props: { readonly door: { readonly key: ActionKey; readonly name: string } | null; readonly offered: boolean }): ReactNode {
+  const { door, offered } = props, covered = usePageCovered(), tip = useTip({ title: door?.name ?? "", line: "The last fight." }), On = offered ? OverTail : Tail, word = "Drop in";
+  return door === null || covered ? null : (
+    <On>
+      <ActionButton actionKey={door.key} tip={tip} moveOn="boss" control="rest-boss">
+        {offered ? <OnPaper>{word}</OnPaper> : <OnTail word={word} />}
+      </ActionButton>
+    </On>
+  );
+}
+
 /** The close look of a thing that is over with one press; `hang`: where the hammock hangs on its page and her health, for it to come forward from there itself. */
 export function restClose(things: readonly RestThing[], key: string, px: number, hang?: RestUp["hang"], health?: { readonly hp: number; readonly max: number }): CloseUp | null {
   const t = things.find((x) => x.k === key);
@@ -80,10 +98,12 @@ export function restClose(things: readonly RestThing[], key: string, px: number,
 }
 
 /** How large each hangs on a desk's page and how far its picture stands over the pipe, so that its rings are on it (skin/hideshots.ts); the drain's, and the pump room's, over her head. */
-const HUNG: Readonly<Record<RestThing["name"], { readonly px: number; readonly over: number; readonly pump: number }>> = { rest: { px: 590, over: 0.065, pump: 268 }, upgrade: { px: 420, over: 0.085, pump: 214 }, boss: { px: 340, over: 0, pump: 226 } };
+const HUNG: Readonly<Record<RestThing["name"], { readonly px: number; readonly over: number; readonly pump: number }>> = { rest: { px: 590, over: 0.065, pump: 268 }, upgrade: { px: 420, over: 0.085, pump: 214 } };
 /** Between the lamp's middle and what hangs beside it, on a desk's page. */
 const LAMP = 42;
 const WORD = { under: 64, least: 30 } as const;
+/** What the page keeps over the line things hang on: for the pipe itself, and in the pump room, whose words are over the things, for how far a thing stands over that line. */
+const PIPE = { bare: 40, words: 18 } as const;
 
 /** The Rest as she finds it. `band` is what the page keeps at its foot (the gods' offer), `centre` where the lamp hangs: a phone's page has the offer beside it. */
 export function RestPlace(props: { readonly things: readonly RestThing[]; readonly pump: boolean; readonly room: Room; /** The kerb's height, under it. */ readonly foot: number; readonly band?: number; readonly column?: Pick<Rect, "x" | "w">; /** Hers, for a sleep to fill. */ readonly health?: { readonly hp: number; readonly max: number }; readonly children?: ReactNode }) {
@@ -91,10 +111,10 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
   const room = { w: props.room.w, h: props.room.h - props.foot }, col = props.column ?? { x: 0, w: room.w }, centre = col.x + col.w / 2;
   const frame = pump ? PUMP : REST, k0 = Math.max(room.w / frame.w, room.h / frame.h);
   const under = Math.max(WORD.least, Math.round(WORD.under * k0));
-  const at = placeIn(frame, room, pump ? 0 : under + band, centre, true);
+  const at = placeIn(frame, room, pump ? 0 : under + band, centre, pump ? under + PIPE.words * k0 : PIPE.bare * k0);
   const least = Math.min(at.ledge, room.h - under - band);
-  // With the gods' offer under it, Velvet has the page's right end.
-  const velvet = !pump && band > 0 && props.column === undefined, right = col.x + col.w * (velvet ? 0.8 : 1);
+  // Beside the gods' offer Velvet stands on the kerb, between their slips and the page's way on.
+  const velvet = !pump && band > 0 && props.column === undefined, right = col.x + col.w;
   const left = (i: number): number => (things.length === 1 ? centre : i === 0 ? centre - LAMP * at.k : centre + LAMP * at.k);
   const hung = things.map((t, i) => {
     const h = HUNG[t.name], share = pump ? (at.w / Math.max(2, things.length)) * 0.98 : things.length === 1 ? col.w * 0.6 : i === 0 ? left(0) - col.x - 6 : right - left(1) - 6;
@@ -104,7 +124,7 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
   });
   const hammock = hung.find((x) => x.t.name === "rest");
   // Their words are on one line under the lowest of them.
-  const foot = Math.min(least, Math.max(...hung.map((x) => x.top + x.px * HANGS[x.t.name])) + 14 * at.k);
+  const foot = Math.min(least, Math.max(0, ...hung.map((x) => x.top + x.px * HANGS[x.t.name])) + 14 * at.k);
   return (
     <WithCloser
       room={props.room}
@@ -115,7 +135,7 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
           <div data-region="rest-picture">
             <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{!pump && <PageLife on="rest" lamp={<Art artKey="thing/rest" w={Math.round(frame.w * at.k)} h={Math.round(frame.h * at.k)} fit="fill" />} />}</PlacePicture>
           </div>
-          {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.885} feet={room.h - band + 4} h={Math.round(330 * at.k)} />}
+          {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.765} feet={room.h + 6} h={Math.round(340 * at.k)} />}
           {props.children}
           {hung.map(({ t, px, x, top: y }) => {
             const does: Placed["does"] = t.once ? { looks: t.k, onLook: look } : { takes: t.k };
@@ -132,4 +152,4 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
   );
 }
 /** The share of each picture's height at which the thing in it ends. */
-const HANGS: Readonly<Record<RestThing["name"], number>> = { rest: 0.75, upgrade: 0.99, boss: 1 };
+const HANGS: Readonly<Record<RestThing["name"], number>> = { rest: 0.75, upgrade: 0.99 };

@@ -22,11 +22,11 @@ export const plum = 0x743573, grape = 0x482456, lilac = 0xd9afd8, chalk = 0xff38
  * A colour's own surface where it is not the kit's default (steel and navy metal, chalk and pool lit, ink a little
  * metal, white a little lit): a gilt that shines as metal, a lamp that glows. Set once, by `coat`, before a figure is built.
  */
-const SURFACES = new Map<number, readonly [metal: number, glow: number]>();
+const SURFACES = new Map<number, readonly [metal: number, glow: number, rim: number]>();
 
-/** Gives a colour its own surface (metal 0 to 1, or below 0 to -1 for one duller than the kit's own, as cloth is; glow 0 to 1) wherever a piece is shaped in it, and returns the colour. */
-export function coat(color: number, metal: number, glow: number): number {
-  SURFACES.set(color, [metal, glow]);
+/** Gives a colour its own surface (metal 0 to 1, or below 0 to -1 for one duller than the kit's own, as cloth is; glow 0 to 1) wherever a piece is shaped in it, and returns the colour; `rim`: how much more of the cool light round its edges it takes than the rest, for what is near black in a dark room. */
+export function coat(color: number, metal: number, glow: number, rim = 0): number {
+  SURFACES.set(color, [metal, glow, rim]);
   return color;
 }
 
@@ -52,8 +52,8 @@ export class Piece extends THREE.Group {
       this.normals.push(normal.getX(index), normal.getY(index), normal.getZ(index));
       if (shade === undefined) this.colors.push(tint.r, tint.g, tint.b);
       else this.colors.push(tint.r * shade.getX(index), tint.g * shade.getY(index), tint.b * shade.getZ(index));
-      if (own !== undefined) this.surface.push(own[0], own[1]);
-      else this.surface.push(metal ? .52 : color === ink ? .24 : .04, lit ? .62 : color === white ? .22 : .06);
+      if (own !== undefined) this.surface.push(...own);
+      else this.surface.push(metal ? .52 : color === ink ? .24 : .04, lit ? .62 : color === white ? .22 : .06, 0);
     }
     for (const index of geometry.index!.array) this.indices.push(index + offset);
     geometry.dispose();
@@ -103,7 +103,7 @@ export class Piece extends THREE.Group {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.vertices, 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
-    geometry.setAttribute('coat', new THREE.Float32BufferAttribute(this.surface, 2));
+    geometry.setAttribute('coat', new THREE.Float32BufferAttribute(this.surface, 3));
     this.add(new THREE.Mesh(geometry, material));
     this.vertices = []; this.indices = []; this.normals = []; this.colors = []; this.surface = [];
   }
@@ -126,9 +126,9 @@ export function gloss() {
   const flinch = { value: 0 }, charge = { value: 0 }, gone = { value: 0 };
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { flinch, charge, gone });
-    shader.vertexShader = `attribute vec2 coat; varying vec2 polish;\n${shader.vertexShader}`
+    shader.vertexShader = `attribute vec3 coat; varying vec3 polish;\n${shader.vertexShader}`
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n polish = coat;');
-    shader.fragmentShader = `varying vec2 polish; uniform float flinch, charge, gone;\n${shader.fragmentShader}`
+    shader.fragmentShader = `varying vec3 polish; uniform float flinch, charge, gone;\n${shader.fragmentShader}`
       // What is only a line in seven of its picture has the room between them.
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (gone > 0.0 && mod(gl_FragCoord.y, 7.0) < gone * 7.0) discard;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max(polish.x, 0.0);')
@@ -136,12 +136,18 @@ export function gloss() {
       .replace('#include <opaque_fragment>', `
         float edge = pow(1.0 - saturate(dot(normal, geometryViewDir)), 3.0);
         outgoingLight += diffuse * vColor.rgb * polish.y * (1.0 + charge);
-        outgoingLight += diffuse * vec3(.28,.67,.69) * edge * (.38 + normal.y * .28 + .3 * charge);
+        outgoingLight += diffuse * vec3(.28,.67,.69) * edge * (.38 + normal.y * .28 + .3 * charge) * (1.0 + polish.z);
         outgoingLight *= diffuse;
         outgoingLight = mix(outgoingLight, vec3(1.3,1.26,1.15), flinch);
         #include <opaque_fragment>`);
   };
   return { material, flinch, charge, gone };
+}
+
+/** Gives back what a renderer holds on the graphics card, its canvas with it, once it has drawn all it will. */
+export function shut(renderer: THREE.WebGLRenderer): void {
+  renderer.dispose();
+  renderer.forceContextLoss();
 }
 
 /** How a thing feels at the moment drawn, for the limbs that show it (foe-pose.ts): a figure's motions read it as they run. */
@@ -160,6 +166,11 @@ export type Mood = {
   readonly pale: number;
   /** How long it has been on its way in, in ms at Normal, or null for one that is there (room-acts.ts `ruthAt`). */
   readonly comes: number | null;
+  /** How far it is through laying an egg, and through coming out of one, 0 to 1, or null while it does neither (SCP-3199). */
+  readonly lays: number | null;
+  readonly hatches: number | null;
+  /** How far it is into something only its own body can do, 0 to 1 (foe-pose.ts `own`). */
+  readonly own: number;
 };
 
 /**
@@ -188,6 +199,8 @@ export type Kit = {
   hand(parent: Piece, at: Point, size: number, color: number, side: number, count?: number, dust?: boolean): Piece;
   /** Runs `motion` every frame with the time in seconds, the attack (0 to 1) and the hit (0 to 1). */
   move(motion: Motion): void;
+  /** How far to its side of the middle its blow ends as it lands, in the figure's own units, for one that reaches far out of its place: the stage has it stop that far short of him. */
+  reaches(across: number): void;
   /** Where it goes from its place by itself, every frame, from the time in seconds (0 on a stage held still). */
   goes(way: Goes): void;
   /** How far into standing so its rule has it be, 0 to 1, and back to 0 as it leaves off (foe-acts.ts `STANCES`): for a limb of its own that the stance moves. */

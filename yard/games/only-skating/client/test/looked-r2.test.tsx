@@ -37,29 +37,34 @@ import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lay as layIn } from "./pack.tsx";
-import { CUT_OUTS, cutOut, headOf } from "../art.tsx";
+import { CUT_OUTS, cutOut, headOf, sceneMiddle } from "../art.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { Fight, lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { afterLine, countsW, lotsIn, nextAt, nextWide, offSign, rowIn } from "../line.tsx";
+import { lieIn, piled } from "../kerb-line.tsx";
+import { afterLine } from "../bill-words.ts";
+import { offSign } from "../line.tsx";
+import { NEXT_FOOT, NextIn, nextAt, nextShown, nextWide } from "../next-in.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
 import { stands } from "../spot-board.tsx";
-import { saidOn, signFoot } from "../spot-sign.tsx";
+import { saidOn, signEnd, signFoot } from "../spot-sign.tsx";
+import { phoneNext } from "../phone/fight.tsx";
 import { LAND_TO_END, RideOn } from "../tail.tsx";
 import { costsOf } from "../costs.ts";
 import { signOf, spotOfFight } from "../spots.ts";
 import { turnOf } from "../turn.tsx";
+import { unitOf } from "../unit.ts";
 import { cardGlyph, encounterOf, foePlate, foesLaid, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 import { mechChips } from "../../wiki/signs.ts";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
-const boxOf = (w: number, h: number) => {
-  const b = boxFor({ w, h });
+const boxOf = (w: number, h: number, form: "desk" | "phone" = "desk") => {
+  const b = boxFor({ w, h }, form);
   if (!b.ok) throw new Error(`${w}x${h} has no box`);
   return b.box;
 };
@@ -140,7 +145,11 @@ describe("the seams between acts", () => {
     const o = client.views.over(store.getSnapshot().model)!;
     const markup = wrap(store, createElement(o.view, { model: store.getSnapshot().model, send: () => undefined, box: box1024 }));
     const picture = tagsWith(markup, "data-art").find((x) => x.value.startsWith("scene/"));
-    expect(picture?.tag).toMatch(/object-position:50% 10%/);
+    // Where its picture says its middle is (art.tsx `sceneMiddle`): this one has air over their heads, a twentieth of it at most is cut there.
+    const [across, down] = sceneMiddle(picture!.value);
+    expect(picture!.tag).toContain(`object-position:${across * 100}% ${down * 100}%`);
+    expect(down * (1 - 816 / 972)).toBeLessThan(0.05);
+    expect(sceneMiddle("scene/a2-open")).toEqual([0.5, 0]);
   });
 });
 
@@ -159,7 +168,7 @@ describe("a foe's intent and plate", () => {
     for (const c of hits) expect(c.tip).toContain("The Levy");
   });
 
-  // Rules 17: a Sister's hit and her penance were two like bells. One sword is every hit, and one that is more than a hit differs from it.
+  // Rules 17: a Sister's hit and her penance were two like bells. One splash is every hit, and one that is more than a hit differs from it.
   it("draw a hit that does more than hit apart from a plain one", () => {
     const drawn = ["hit", "hit_coin", "cue", "penance", "spares"].map((g) => glyphs[g]!.svg);
     expect(new Set(drawn).size).toBe(drawn.length);
@@ -234,7 +243,7 @@ describe("the words of the line and the turn", () => {
     expect(ride.bill.parts.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
     const m = rideOn(s);
     expect(m).toContain(`−${ride.after!.takes}`);
-    expect(m).toContain(`They hit you for ${ride.after!.takes - 2}`);
+    expect(m).toContain(`${ride.after!.takes - 2} from their hits and 2 as they close in.`);
     expect(m).toContain("They close in for 2");
   });
 
@@ -326,7 +335,10 @@ describe("the replay of their turn", () => {
     // (2026-12-24): the four on The Road came in crowded behind the three who had fallen.
     const next = [101, 102, 103, 104].map((uid) => ({ ...come, uid })), cleared = { ...shown, screen: { ...enc, enemies: next } } as unknown as Observation;
     expect(laidFoes({ obs: cleared, shown, view: v([101]) })!.enemies.map((e) => e.uid)).toEqual([101, 102, 103, 104]);
-    expect(laidFoes({ obs: cleared, shown, view: v([uids[0]!, 101]) })!.enemies.map((e) => e.uid)).toEqual([...uids, 101]);
+    // Beside one who still stands he has the place of whoever fell there: the Greedygut with the next pot was squeezed in past two dead men, on to the Cook's cleaver (2026-12-24).
+    expect(laidFoes({ obs: cleared, shown, view: v([uids[0]!, 101]) })!.enemies.map((e) => e.uid)).toEqual([...uids.slice(0, -1), 101]);
+    const cook = uids.at(-1)!, pot = { ...shown, screen: { ...enc, enemies: [come, enc.enemies.at(-1)!] } } as unknown as Observation;
+    expect(laidFoes({ obs: pot, shown, view: v([99, cook]) })!.enemies.map((e) => e.uid)).toEqual([...uids.slice(0, -2), 99, cook]);
   });
 
   // The Bell Tower's bells hang over the places the three came in at: with the first man down the Sergeant was drawn in
@@ -399,9 +411,36 @@ describe("the replay of their turn", () => {
       const o = engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED, act } as never)), enc = encounterOf(o), line = mechOf(o)?.line;
       if (enc === null || line === undefined || line.next.length === 0) continue;
       const box = boxOf(1728, 934);
-      expect([key, lotsIn(line, nextAt(box.size.w, layoutFor(box, enc).foes, line).room, false)]).toEqual([key, line.nextThen.length]);
+      expect([key, nextShown(line, nextAt(box, layoutFor(box, enc).foes, line).room / unitOf(box), false)]).toEqual([key, { each: true, lots: line.nextThen.length }]);
       for (const lot of [line.next, ...line.nextThen]) for (const x of lot) expect(CUT_OUTS, `${key}: ${x.name}`).toEqual(expect.arrayContaining([cutOut(x.foe), headOf(x.foe)]));
     }
+  });
+
+  // Regression (2026-12-24): on a phone who is next in lay over the coin a landing costs in the Private View.
+  it("hangs who is next in beside the whole of a phone's sign, or under it", () => {
+    const under: string[] = [], box = boxOf(844, 390, "phone");
+    for (const [key, act] of Object.entries(FIGHTS).map(([k, f]) => [k, f.act] as const)) {
+      const s = edit(game, fightOf(game, fight(key), STARTER, { seed: SEED, act } as never), (es) => void (es.run.gold = 30)), o = engine.observe(tricksFor(s, [[3, "hands"]])), enc = encounterOf(o), line = mechOf(o)?.line;
+      if (enc === null || line === undefined || line.next.length === 0) continue;
+      const l = layoutFor(box, enc), end = signEnd(line, null, box), { room, at } = phoneNext(line, null, box, l, false);
+      const left = Number(at.left) - nextWide(line, nextShown(line, room, true), true);
+      if (at.top === undefined) expect(left, key).toBeGreaterThan(end);
+      else {
+        expect(Number(at.top), key).toBeGreaterThan(signFoot(box));
+        under.push(key);
+      }
+    }
+    expect(under).toContain("a3-private");
+    expect(under.length).toBeLessThan(Object.keys(FIGHTS).length / 2);
+  });
+
+  // The owner's sheet, 2026-12-24: "NEXT: the heads of the next foes."
+  it("shows one head for each who steps in, and the splash of what they take as they come", () => {
+    const s = fightOf(game, fight("a2-first-swarm"), STARTER, { seed: SEED, act: 2 } as never), line = mechOf(engine.observe(s))!.line, html = wrap(storeOf(s), createElement(NextIn, { line, at: {}, room: 448 }));
+    const all = [line.next, ...line.nextThen].flat().reduce((n, x) => n + x.n, 0);
+    expect(all).toBeGreaterThan(line.next[0]!.n);
+    expect(html.match(/data-mug="/g)).toHaveLength(all);
+    expect(html).toContain(`data-next-hits="${line.nextSwing}"`);
   });
 
   // Regression (2026-12-23, seen on the live page at 1024 by 768): a Bailiff had walked in at the right, and who is next in lay
@@ -414,12 +453,12 @@ describe("the replay of their turn", () => {
       const line = mech.line, owed = [{ stands: 90, ways: [] }], bailiff = { ...enc.enemies[0]!, uid: 90, enemy: "bailiff_hands", statuses: [], traits: [] };
       for (const enemies of [enc.enemies, [...enc.enemies, bailiff], [enc.enemies.at(-1)!, bailiff]])
         for (const box of [box1024, boxOf(1280, 720), boxOf(1728, 934)]) {
-          const w = box.size.w, l = layoutFor(box, { ...enc, enemies, mech: { ...enc.mech, debt: { ...mech.debt, owed } } } as never), { foes } = l;
+          const w = box.size.w, k = unitOf(box), l = layoutFor(box, { ...enc, enemies, mech: { ...enc.mech, debt: { ...mech.debt, owed } } } as never), { foes } = l;
           const trick = line.spot.trick, says = trick === null ? 0 : saidOn(trick, box, l).end;
-          const { right, room } = nextAt(w, foes, line, says), wide = nextWide(line, lotsIn(line, room, false), false);
+          const { right, room } = nextAt(box, foes, line, says), wide = nextWide(line, nextShown(line, room / k, false), false) * k;
           const sign = [w - right - wide, w - right] as const, at = `${key}, ${enemies.length} of them, ${w} wide`;
-          // It reaches 52 px down; a foe's signs stand 72 high, up to 100 to a side, and what his debt asks 24 over them.
-          for (const f of foes) if (f.intent.y - 72 - (f.uid === 90 ? 24 : 0) < 52) expect(sign[1] <= f.intent.x - 100 || sign[0] >= f.intent.x + 100, `${at}: over ${f.uid}`).toBe(true);
+          // A foe's signs stand 72 high, up to 100 to a side, and what his debt asks 24 over them.
+          for (const f of foes) if (f.intent.y - 72 - (f.uid === 90 ? 24 : 0) < NEXT_FOOT * k) expect(sign[1] <= f.intent.x - 100 || sign[0] >= f.intent.x + 100, `${at}: over ${f.uid}`).toBe(true);
           if (says === 0) continue;
           expect(says, `${at}: the sentence's end`).toBeLessThanOrEqual(sign[0]);
           looked.push(at);
@@ -467,8 +506,9 @@ describe("the replay of their turn", () => {
     const line = mechOf(o)!.line;
     expect(line.cards.length).toBe(5);
     const l = layoutFor(box1024, encounterOf(o)!);
-    const { shown, more } = rowIn({ from: l.line.x, to: l.hero.plate.w, most: l.line.x + l.line.w }, countsW(line, true), 0, lineChips(line, o));
-    expect(more).toEqual([]);
-    expect(shown.w).toBeGreaterThanOrEqual(34);
+    // A desk that narrow has her line on the iron's free end.
+    expect(l.line.on).toBe("lip");
+    expect(piled(lineChips(line, o), l.line.w / l.u, l.line.on).pile).toEqual([]);
+    expect(lieIn(5, l.line.w / l.u, l.line.on).seen).toBeGreaterThanOrEqual(20);
   });
 });

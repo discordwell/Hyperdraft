@@ -5,10 +5,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardSymbol, Effect, EnemyDef, GameState, HabitFace, Op } from "@yard/core";
-import { actionId, cardText, cardUid, enemyId, observe, OPS_ALLOWED_IN, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
+import { actionId, cardText, cardUid, enemyId, observe, OPS_ALLOWED_IN, spendAction, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
 import { bruiserCards } from "../src/cards/bruiser.ts";
 import { grifterCards } from "../src/cards/grifter.ts";
-import { accepted, act, ADVANCER, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, start, symbolsGoal } from "./verify/helpers.ts";
+import { accepted, act, ADVANCER, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, setHand, start, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -33,6 +33,7 @@ const G = gameWith({
     caseOf("bg_arena", { enemies: [POST, POST], steps: [big] }),
     // Only books are asked for, so a spent boot or key card places nothing and the Floor gives its wild (rule 29).
     caseOf("bg_books", { enemies: [POST, POST], steps: [{ key: "books", goals: [symbolsGoal(40, "book")] as never }] }),
+    caseOf("bg_two", { enemies: [POST, POST], steps: [{ key: "left", goals: [symbolsGoal(5, "boot")] as never }, { key: "right", goals: [symbolsGoal(5, "boot", "key")] as never }], beats: [[0, 1]] }),
     caseOf("bg_dummy", { enemies: [DUMMY, POST], steps: [big] }),
     caseOf("bg_dummies", { enemies: [DUMMY, DUMMY, POST], steps: [big] }),
     caseOf("bg_grab", { enemies: [GRABBER], steps: [big] }),
@@ -102,6 +103,7 @@ const table: Row[] = [
   { id: "the_long_con", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips", "key"], text: "At the start of your turn, apply 4 Bleeding to all enemies.", upgraded: "Costs 0. At the start of your turn, apply 4 Bleeding to all enemies." },
   { id: "everybody_freeze", rarity: "rare", cost: 1, type: "skill", symbols: ["lips", "book"], text: "Make every enemy Hesitate. Exhaust.", upgraded: "Costs 0. Make every enemy Hesitate. Exhaust." },
   // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
+  { id: "the_old_one_two", rarity: "common", cost: 1, type: "attack", symbols: ["boot"], text: "Deal 6 damage. You may spend the card to the right of this, on top of your spend limit.", upgraded: "Deal 6 damage. You may spend the card on each side of this, on top of your spend limit." },
   { id: "stare_down", rarity: "common", cost: 1, type: "skill", symbols: ["boot", "lips"], text: "Apply Shaken equal to your Grit.", upgraded: "Apply Shaken to all enemies equal to your Grit." },
   { id: "lead_with_your_chin", rarity: "common", cost: 0, type: "skill", symbols: ["boot"], text: "Gain 3 Grit. Gain 2 Exposed.", upgraded: "Gain 3 Grit. Gain 2 Exposed. Apply 2 Exposed to all enemies." },
   { id: "stiff_arm", rarity: "common", cost: 1, type: "attack", symbols: ["key"], text: "Deal damage equal to your Block.", upgraded: "Gain 4 Block. Deal damage equal to your Block." },
@@ -165,6 +167,50 @@ describe("bible part 4 sections 1 and 3: the tables", () => {
 // Bruiser
 
 describe("Bruiser", () => {
+  describe("The Old One-Two", () => {
+    /** The cards the open choice may take, or null with none open. */
+    const asks = (s: GameState) => { const c = enc(s).pending?.choice; return c?.choice === "exhaustFromHand" ? c.cards : null; };
+    const choose = (s: GameState, uid: number) => act(G, s, { t: "chooseCard", card: cardUid(uid) }).state;
+    const keep = (s: GameState) => act(G, s, { t: "doneChoosing" }).state;
+    /** uids: 1 the card, 2 boot and lens, 3 lips and key, 4 a boot, 5 a key; in the hand in this order. */
+    const dealt = (kase: string, order: number[], up = false) => setHand(begin(kase, [at("the_old_one_two", up), "bl_a", "lk_a", "boot_a", "key_a"]), order);
+
+    it("hits for 6, then the card on its right may go on the case at once, over the limit, and counts for the Hunch at the turn's end", () => {
+      const hit = play(G, dealt("bg_arena", [2, 1, 3, 4, 5]), 1, 1);
+      expect([hp(hit, 1), asks(hit)]).toEqual([194, [3]]);
+      const s = choose(hit, 3);
+      expect([caseShape(s), enc(s).pending, where(s, 1), where(s, 3), enc(s).spent]).toEqual([["2/40"], null, "discard", "discard", 1]);
+      expect(observe(G, s).screen).toMatchObject({ spendLimit: 2 });
+      // Boot and lens now, lips and key before: four different symbols, a Hunch.
+      expect(caseShape(end(G, s, [2]))).toEqual(["5/40"]);
+      expect(caseShape(end(G, keep(hit), [2]))).toEqual(["2/40"]);
+    });
+
+    it("asks nothing with nothing to its right, or only a card you could not spend; upgraded it asks for each side, one at a time", () => {
+      expect(asks(play(G, dealt("bg_arena", [2, 3, 4, 5, 1]), 1, 1))).toBe(null);
+      const dead = edit(dealt("bg_arena", [2, 1, 3, 4, 5]), (c) => void (enc(c).piles.hand[2]!.dead = true));
+      expect(asks(play(G, dead, 1, 1))).toBe(null);
+      const both = play(G, dealt("bg_arena", [2, 1, 3, 4, 5], true), 1, 1);
+      expect([...asks(both)!].sort()).toEqual([2, 3]);
+      const one = choose(both, 2);
+      expect([asks(one), handUids(one)]).toEqual([[2, 3], [3, 4, 5]]);
+      expect(observe(G, one).legal.map((l) => l.key)).toEqual(["chooseCard:3", "doneChoosing"]);
+      expect(caseShape(end(G, choose(one, 3), []))).toEqual(["5/40"]);
+    });
+
+    it("is a spend for the bad hand too: with it, one more that fits nothing gives the turn its wild", () => {
+      const hit = play(G, dealt("bg_books", [2, 1, 4, 3, 5]), 1, 1);
+      expect(caseShape(end(G, choose(hit, 4), [5]))).toEqual(["1/40"]);
+      expect(caseShape(end(G, keep(hit), [5]))).toEqual(["0/40"]);
+    });
+
+    it("goes on the step you put it on, where two would take it", () => {
+      const s = play(G, dealt("bg_two", [2, 1, 4, 3, 5]), 1, 1);
+      const on = (step: string) => caseShape(act(G, s, { t: "chooseCard", card: cardUid(4), on: stepKey(step) }).state);
+      expect([on("left"), on("right")]).toEqual([["1/5", "0/5"], ["0/5", "1/5"]]);
+    });
+  });
+
   it.each([false, true])("Spit on Your Hands (upgraded %s) played deals 7 and gives no Grit", (u) => {
     const s = play(G, begin("bg_arena", [at("spit_on_your_hands", u)]), 1, 2);
     expect([hp(s, 1), hp(s, 2), me(s).energy, me(s).statuses.grit]).toEqual([200, 193, 2, 0]);

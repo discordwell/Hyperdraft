@@ -74,6 +74,8 @@ export const MEN: Readonly<Record<string, Own>> = {
   soldier_dace: { hp: 1.1, hit: 1.3, meanwhile: 12 }, lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.5 }, amos_crale: { hp: 1.3 },
   // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands.
   ezra_lott: { hp: 1.9, hit: 1.6 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 },
+  // Felled together on turn 2 or 3 they left nobody to spend a card on, and the room asked nothing. Now somebody still stands on turn 3, and the steps are as quick a way out.
+  usher_at_the_station: { hp: 1.92 }, guy_merrill: { hp: 1.92 },
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
   // Six asleep, and she is the seventh.
@@ -183,7 +185,7 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   // A step more on Hard (core `CaseDef.hardBeats`), so the two before it ask less.
   the_midnight_reading: { asks: 1.1 },
   // The last fight before each boss comes by itself, to whoever is left: less than its row, so that the boss is met with a hand to play.
-  // The Reading Room is full from turn 1: with the lamp of the one who comes in on you, everybody in it hit half harder on turn 2.
+  // The Reading Room is full from turn 1: with the lamp of the one who comes in on you, everybody in it hit half harder the turn after.
   union_hall_the_last_rally: { asks: 1.35, grows: from(11000, 15000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500), stepsIn: false, lastBlows: false },
 };
 

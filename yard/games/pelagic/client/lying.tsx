@@ -1,6 +1,6 @@
 // Keepsakes lying in the place they were left in: before one that was beaten (reward.tsx), and in the hoard at an old
-// octopus's door, the Treasure, whose place fills the page under the bar (skin/stops/). Each lies there as itself, a plate
-// under it with its name and what it does; the thing and its plate are the one button that takes it.
+// octopus's door, the Treasure, whose place fills the page under the bar (skin/stops/). Each lies there as itself, an open
+// shell under it with its name and what it does (shell.tsx); the thing and its shell are the one button that takes it.
 
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import type { ActionKey, DesignBox, Send } from "../../../packages/shell/src/game.ts";
@@ -16,17 +16,17 @@ import { PHONE_LINE_W } from "./frame.ts";
 import { Place } from "./place.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, THING, pageObs } from "./shape.tsx";
+import { Shell, toldIn } from "./shell.tsx";
 import type { KeepsakeOffer } from "./stops.tsx";
-import { Foot, MoveOn, STOP_WORDS, at, isWide, stopLayout } from "./stops.tsx";
+import { Foot, MoveOn, ON_WATER, STOP_WORDS, at, isWide, stopLayout } from "./stops.tsx";
 
-const DRESS = `
+const DRESS = `${toldIn("button[data-lying]")}
 button[data-lying]:disabled { opacity: 1; }
-[data-lying]:disabled > .plate, [data-lying]:disabled > [data-it] > :first-child { opacity: 0; transition: opacity 160ms ease-out; }
+[data-lying]:disabled > [data-told], [data-lying]:disabled > [data-it] > :first-child { opacity: 0; transition: opacity 160ms ease-out; }
 button[data-lying]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
 [data-lying] > [data-it] { transition: transform 140ms ease-out; }
 [data-lying]:is(:hover, :focus-visible):not(:disabled) > [data-it] { transform: translateY(-6%); }
 [data-lying]:is(:hover, :focus-visible):not(:disabled) > [data-it] > :last-child { filter: drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 18px var(--focus)); }
-[data-lying]:is(:hover, :focus-visible):not(:disabled) > .plate { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 `;
 
 /** How each of a row comes to its place, where it does not only lie there: what its own element wears. */
@@ -75,7 +75,7 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
           <Place art={props.art} w={box.size.w} h={window.h} level={levelOf(props.m.shell.settings.motion)} lit lost={lostNow(props.m)} />
         </div>
         <div className="col" style={{ position: "absolute", left: l.body.x, right: 0, top: phone ? 4 : 14, alignItems: "center", padding: `0 ${PHONE.edge}px`, pointerEvents: "none" }}>
-          <span className="plate" style={{ pointerEvents: "auto", padding: phone ? "0 14px" : "4px 22px" }}>{props.title}</span>
+          <span style={{ pointerEvents: "auto", padding: phone ? "0 14px" : "4px 22px", textShadow: ON_WATER }}>{props.title}</span>
         </div>
         <Things offers={offers} lies={lying(box, window, offers.length)} box={box} />
       </div>
@@ -93,7 +93,7 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
   );
 }
 
-/** One of them: as itself in a light of its own, and the plate with its name and what it does. */
+/** One of them: as itself in a light of its own, and the shell with its name and what it does. */
 function Thing(props: { readonly r: KeepsakeOffer; readonly w: number; readonly pic: number; readonly box: DesignBox; readonly out: ReturnType<Out>; readonly hears?: HTMLAttributes<HTMLElement> | undefined }) {
   const { r, w, pic } = props;
   const tip = useTip(STOP_WORDS.takeKeepsake(r.name), { page: THING.relic(r.relic) });
@@ -108,7 +108,8 @@ function Thing(props: { readonly r: KeepsakeOffer; readonly w: number; readonly 
             <Art artKey={ART.relic(r.relic)} w={pic} h={pic} fit="contain" />
           </span>
         </span>
-        <span className="plate col" style={{ position: "relative", width: "100%", alignItems: "center", gap: phone ? 0 : 4, padding: phone ? "4px 8px 6px" : wide ? "10px 16px 14px" : "8px 12px 10px" }}>
+        <span className="col" data-told="" style={{ width: "100%", alignItems: "center", gap: phone ? 0 : 4, padding: phone ? "17px 20px 25px" : wide ? "18px 30px 31px" : "17px 24px 29px" }}>
+          <Shell w={w} h={phone ? 108 : 118} seed={r.relic} />
           <span className="display" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.2 }}>
             {r.name}
           </span>

@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, CaseId, Difficulty, GameState, MapStop } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, changeStacks, cloneState, createLog, encSim, encounterKey, harderKinds, initialRun, makeMap, newRun, observe, rngKeys, rollCardOffer, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, changeStacks, cloneState, createLog, encSim, encounterKey, harderKinds, initialRun, makeMap, newRun, observe, rngKeys, rollCardOffer, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
@@ -182,10 +182,10 @@ describe("the probe pack", () => {
       return screen.view === "encounter" ? screen.enemies[0]!.intent?.text : undefined;
     };
     const rattled = (x: GameState): number => (x.screen.screen === "encounter" ? x.screen.enc.enemies[0]!.statuses[RATTLED] : -1);
-    // The Rail Gang's 9 is 6.
-    expect([over(opened("a2_gang", "regular")), over(s)]).toEqual([expect.stringMatching(/ 9 damage$/), expect.stringMatching(/ 6 damage$/)]);
+    // The Rail Gang's 10 is 7.
+    expect([over(opened("a2_gang", "regular")), over(s)]).toEqual([expect.stringMatching(/ 10 damage$/), expect.stringMatching(/ 7 damage$/)]);
     const next = turnOn(s);
-    expect(s.run.hp - next.run.hp).toBe(6);
+    expect(s.run.hp - next.run.hp).toBe(7);
     expect([rattled(s), rattled(next), rattled(turnOn(next))]).toEqual([2, 1, 0]);
   });
 
@@ -216,7 +216,7 @@ describe("the probe pack", () => {
         const map = makeMap(game, { ...run, act: a.act }, a.act);
         for (const s of map.stops) if (s.case !== null) dealt.add(s.case);
         expect(map.stops.find((s) => s.kind === LAST_STOP)!.case).toBeNull();
-        dealt.add(a.boss.fallback);
+        dealt.add(bossCase(game, { ...newRun(game, { seed: seed(n), difficulty: "regular" }).run, act: a.act }));
       }
     expect([...dealt].sort()).toEqual(DEALT_FIGHTS.map(fight).sort());
     expect(FIGHT_KEYS.filter((k) => !DEALT_FIGHTS.includes(k))).toEqual(FIGHT_KEYS.filter((k) => FIGHTS[k].kind === "alone"));

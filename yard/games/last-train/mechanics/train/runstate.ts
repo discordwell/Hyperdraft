@@ -1,16 +1,14 @@
 // The train in the run: `run.mech.train` (types.ts `TrainRun`), and its own acts between fights: the First-Class Berth's card,
 // Buck's gift and the back car. What the stops of the line do to it is the road's (mechanics/road/).
 //
-// - `trainRunInit`: `startFlatcars` flatcars, the back car home, no card in a Berth.
+// - `trainRunInit`: `startFlatcars` flatcars, the back car home, no card in a Berth, its money in small sums.
 // - `trainRunClose` (the module's `run.close`): the flatcars carried as they were; the back car home once the case that
 //   closes is the Hangman Express's (`CaseData.bringsBackCar`; promise 23). Under fork F6's `run` and `flatcar` arms, the cards the hook still held as the
 //   engine fell are lost for the run (core `loseForRun`, once the fight has closed; LN360), and under `flatcar` a
 //   flatcar goes with each.
-// - `fightFlatcars`: the flatcars a fight starts with: the run's, less one while the back car is taken (under
-//   `backCar: "short"`), and what the fittings add or take (`moreCars`, `boxcars`).
-// - `trainCarried` (the module's `run.carried`): "train: 5 flatcars", "train: 4 flatcars, the back car taken": the
-//   flatcars a fight starts with, before the fittings; in a fight, the flatcars the train has in it; then the Berth's
-//   card, "; First-Class Berth: Steam Hammer on carriage 2", and the riders, "; aboard: Mabel, Ezra".
+// - `trainCarried` (the module's `run.carried`): how many carriages the train has, of how many, and why (carriages.ts), "train: 4
+//   of 8 carriages, the Hangman has one of yours until you beat him"; then the Berth's card, "; First-Class Berth: Steam
+//   Hammer on carriage 2", and the riders, "; aboard: Mabel, Ezra".
 // - `takeBackCar` (promise 23): the scene The Back Car takes it, under `backCar: "short"`.
 // - `trainHub`, by where it is listed (core `HubAt`):
 //   - on the board or a reward screen, the First-Class Berth, while it has no card, in two steps: one offer for each card
@@ -31,12 +29,13 @@
 
 import type { CardUid, EncSim, Game, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { cardDef, cardLabel, createCard, deckCards, foundTier, gainPlace, loseForRun, rngKeys, rollBelow, tierMark } from "../../../../packages/core/src/index.ts";
-import type { Bolted, TrainRun, TrainState, TrainTuning } from "../types.ts";
+import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { BERTH, BERTH_CARRIAGES, card, fitting } from "../../content/keys.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { RIDERS, isRider } from "../../content/riders.ts";
-import { boltedHolds, boltedOf } from "./bolted.ts";
+import { boltedOf } from "./bolted.ts";
+import { countParts, fightFlatcars, trainCount } from "./carriages.ts";
 import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
 import { anotherOffer, berthOffer, boardOffer } from "./offers.ts";
@@ -48,12 +47,13 @@ import { berthWorth } from "./worth.ts";
 /** The train's acts in the chart's row scenes, by name (content/map.ts; core `RowScene.does`). */
 export const TRAIN_ACTS = { backCar: "back-car", buck: "buck" } as const;
 
-/** The commons Buck may hold out at the first switch, one from each row: what hits, what grows or goes off, what guards.
- *  Each does something by itself in a bare deck, laid or played, and none makes the first fight cost somebody new half as
- *  much again as the middle one (players/picks.ts). Mail Car and Hot Box were worse there than no card (2026-12-23), and so
- *  was Graze (2026-12-24): coupled it waits for the third card of a turn, which three energy hardly pays for, and Buck says
- *  to couple it on and see what it does. */
-export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["trip_hammer", "rivet_gun"], ["cowhand", "powder_car"], ["bull_bar", "cowcatcher"]];
+/** The commons Buck may hold out at the first switch, one from each row: what hits, what grows or goes off, what answers the
+ *  foes' next move. Each does something by itself in a bare deck, laid or played, and none makes the first fight cost somebody
+ *  new half as much again as the middle one (players/picks.ts). Mail Car and Hot Box were worse there than no card
+ *  (2026-12-23), and so was Graze (2026-12-24): coupled it waits for the third card of a turn, which three energy hardly pays
+ *  for, and Buck says to couple it on and see what it does. The Cowcatcher only blocks, so the first fight went on longer
+ *  with it than without a card (2026-12-24): each of these deals damage. */
+export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["trip_hammer", "rivet_gun"], ["cowhand", "powder_car"], ["bull_bar", "moving_violation"]];
 
 /** Where the Berth's card rides, as the run's state and the payloads name it: "berth_2" is carriage 2. */
 const ON = "berth_";
@@ -73,7 +73,7 @@ export function berthCards(run: RunState, r: TrainRun | null): readonly { readon
 }
 
 export function trainRunInit(game: Game, run: RunState): TrainRun {
-  return { flatcars: trainTuning(game).startFlatcars, backCar: "home", berths: berthsHeld(run, {}) };
+  return { flatcars: trainTuning(game).startFlatcars, backCar: "home", berths: berthsHeld(run, {}), byFive: true };
 }
 
 export function trainRunClose(es: EncSim, s: TrainState | null, r: TrainRun): TrainRun {
@@ -93,23 +93,12 @@ export function trainRunClose(es: EncSim, s: TrainState | null, r: TrainRun): Tr
   return { ...kept, flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths) };
 }
 
-/** Whether the train runs a flatcar short now: the back car taken, under `backCar: "short"`. */
-const short = (t: TrainTuning, r: TrainRun): boolean => r.backCar === "taken" && t.backCar === "short";
-
-export function fightFlatcars(t: TrainTuning, r: TrainRun, bolted: readonly Bolted[]): number {
-  return Math.max(1, r.flatcars - (short(t, r) ? 1 : 0) + boltedHolds(bolted, "moreCars", 0) + boltedHolds(bolted, "boxcars", 0));
-}
-
-export function trainCarried(game: Game, r: TrainRun | null, fight: TrainState | null = null, run: RunState | null = null): string | null {
+export function trainCarried(game: Game, r: TrainRun | null, run: RunState): string | null {
   if (r === null) return null;
-  const taken = short(trainTuning(game), r);
-  // In a fight, the train it has: Long Siding's flatcars and the hook's take counted (T5 r1 finding 13: "train: 3
-  // flatcars" stood beside Long Siding's five).
-  const n = fight?.flatcars ?? r.flatcars - (taken ? 1 : 0);
   // The Berth's card, by name, once chosen (T5 r1 finding 13: it was named nowhere after the choice).
-  const berths = run === null ? [] : berthCards(run, r).map((b) => `${FITTINGS[BERTH].name}: ${berthLabel(game, run, b.card as CardUid)} on carriage ${b.flatcar}`);
+  const berths = berthCards(run, r).map((b) => `${FITTINGS[BERTH].name}: ${berthLabel(game, run, b.card as CardUid)} on carriage ${b.flatcar}`);
   const riders = (r.riders ?? []).flatMap((k) => (isRider(k) ? [RIDERS[k].name] : []));
-  return [`train: ${n} carriage${n === 1 ? "" : "s"}${taken ? ", the back carriage taken" : ""}`, ...(berths.length === 0 ? [] : [berths.join(", ")]), ...(riders.length === 0 ? [] : [`aboard: ${riders.join(", ")}`])].join("; ");
+  return [`train: ${countParts(trainCount(game, run, r)).join(", ")}`, ...(berths.length === 0 ? [] : [berths.join(", ")]), ...(riders.length === 0 ? [] : [`aboard: ${riders.join(", ")}`])].join("; ");
 }
 
 /** The Berth's card as the screens name it, at its tier. */

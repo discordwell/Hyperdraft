@@ -42,7 +42,8 @@ import client from "../index.tsx";
 import type { InkCard, Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
 import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
-import { NO_DRAFT } from "../turn.tsx";
+import { NO_DRAFT, ahead } from "../turn.tsx";
+import { inkKey } from "../play.ts";
 import { afterInks, handOf, overLimit } from "./held.ts";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 
@@ -635,5 +636,95 @@ describe("what the page says of a card it will not play, and of the page's own w
     expect(shown([{ card: krill! }])).toEqual([[`${krill}:glow`], []]);
     expect(shown([{ card: nip! }])).toEqual([[], ["glow", "drift", "heat"].map((c) => `pearl:${c}:${nip}`)]);
     expect(shown([{ card: nip!, colour: "heat" }])).toEqual([[`${nip}:heat`], []]);
+  });
+});
+
+// The lead, 2026-12-24, of a stranger ("The ink picks which strike Glow halves. It took the 14, which one guard stops anyway"): "She aims the light."
+describe("a Dazzle on the hunter", () => {
+  const desk = boxOf(1728, 934, "desk");
+  const go = (s: State, key: ActionKey): State => {
+    const r = engine.step(s, key);
+    if (!r.ok) throw new Error(`${key}: ${r.reason}`);
+    return r.state;
+  };
+  /** Her third turn against one that strikes three times, a Glow ink made: a Dazzle is on it. */
+  const lit = ((): State => {
+    const w = new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["nip", "krill", "jet-away"], food: 6 });
+    w.end();
+    const s: State = { inner: w.state, draft: NO_DRAFT, spending: false };
+    return go(s, inkKey([{ card: mechOf(engine.observe(s))!.fall.hand.find((c) => c.name === "Nip")!.card, colour: "glow" }]));
+  })();
+  const turnOf = (s: State) => engine.observe(s).turn!;
+  const strikes = (s: State) => turnOf(s).outcome!.strikes.filter((x) => typeof x.ref === "string");
+  const keys = (s: State): readonly string[] => engine.legal(engine.observe(s)).map((l) => l.key);
+
+  it("lies where it saves her the most, goes elsewhere as a guard comes there, and stays where she has put it", () => {
+    const whole = strikes(lit);
+    expect(whole.length).toBeGreaterThan(2);
+    const [first, second] = whole.map((x) => x.ref);
+    expect(turnOf(lit).lights.lit).toEqual([first]);
+    const guard = mechOf(engine.observe(lit))!.fall.followers[0]!.id;
+    const guarded = go(lit, KEY.order(guard, { kind: "g", guards: first! }));
+    expect(turnOf(guarded).lights.lit).toEqual([second]);
+    // Put on the third, it lies there whatever she orders then; and an order of hers says nothing of it.
+    const third = whole[2]!.ref;
+    const put = go(guarded, KEY.light([third]));
+    expect(turnOf(put).lights.lit).toEqual([third]);
+    expect(turnOf(go(put, KEY.order(guard, { kind: "w" }))).lights.lit).toEqual([third]);
+    expect(engine.name(engine.observe(guarded), KEY.light([third]))).toMatch(/^Halve the hunter's third strike$/);
+  });
+
+  it("is moved to each of its other strikes, and what the page shows then is what the hunt does", () => {
+    const { may } = turnOf(lit).lights;
+    expect(keys(lit).filter((k) => readKey(k)?.t === "light")).toEqual(may.map((x) => KEY.light([x])));
+    for (const ref of may) {
+      const held = ahead(turnOf(lit), { t: "key", key: KEY.light([ref]) })!;
+      const put = go(lit, KEY.light([ref]));
+      const said = turnOf(put).outcome!;
+      expect(held.outcome!.after.hp).toBe(said.after.hp);
+      expect(strikes(put).filter((x) => x.lit).map((x) => x.ref)).toEqual([ref]);
+      const [was, now] = [lit, put].map((s) => strikes(s).find((x) => x.ref === ref)!.amount);
+      expect(now).toBeLessThan(was!);
+      const end = go(put, turnOf(put).end.key);
+      expect(mechOf(engine.observe(end)) === null ? 0 : end.inner.run.hp).toBe(said.after.hp);
+      // The next turn's strikes are others.
+      expect(end.draft?.light).toBeUndefined();
+    }
+  });
+
+  // Regression (a stranger's run, 2026-12-24): the light lay on "a strike Jet Away had already made miss".
+  it("neither lies on a strike that misses nor may be moved to it, and leaves it if she had put it there", () => {
+    const [first, ...others] = strikes(lit).map((x) => x.ref);
+    const jet = mechOf(engine.observe(lit))!.fall.hand.find((c) => c.name === "Jet Away")!.card;
+    for (const s of [lit, go(go(lit, KEY.light([others[0]!])), KEY.light([first!]))]) {
+      const missed = go(s, keys(s).find((k) => k.startsWith(`play:${jet}`)) as ActionKey);
+      expect(strikes(missed).find((x) => x.ref === first)!.amount).toBe(0);
+      const { lit: on, may } = turnOf(missed).lights;
+      expect(on).toHaveLength(1);
+      expect([...on, ...may].sort()).toEqual([...others].sort());
+    }
+  });
+
+  it("is moved nowhere while the hunter dies as the turn ends: no strike of it comes, and none has a number to press", () => {
+    const inner = structuredClone(lit.inner) as unknown as { screen: { enc: { enemies: { hp: number }[] } } };
+    inner.screen.enc.enemies[0]!.hp = 1;
+    const dying: State = { ...lit, inner: inner as unknown as State["inner"] };
+    const fish = mechOf(engine.observe(dying))!.fall.followers;
+    const all = fish.reduce((s, f) => go(s, turnOf(s).choices[f.id]!.find((w) => w.order.kind === "s" && w.key !== null)!.key!), dying);
+    expect(strikes(all).some((x) => x.comes)).toBe(false);
+    expect(turnOf(all).lights.may).toEqual([]);
+    expect(turnOf(dying).lights.may).not.toEqual([]);
+  });
+
+  it("is seen on that strike's number and nowhere else, there to be picked up, and each other strike takes a press", () => {
+    for (const box of [desk, boxOf(844, 390, "phone")]) {
+      const html = drawnWith(storeOf(lit), box);
+      const { lit: on, may } = turnOf(lit).lights;
+      expect([...html.matchAll(/data-lit=""/g)]).toHaveLength(1);
+      expect(html).toContain(`data-control="${CONTROL.light(on[0]!)}"`);
+      const hunter = mechOf(engine.observe(lit))!.fall.hunter!.uid;
+      expect([...html.matchAll(/data-status-of="([^"]*)" data-status="dazzled"/g)].map((x) => x[1])).not.toContain(FIG.foe(hunter));
+      for (const x of may) expect(html).toContain(`data-action-key="${KEY.light([x])}"`);
+    }
   });
 });

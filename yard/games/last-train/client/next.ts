@@ -5,10 +5,12 @@
 // then what each stop open from where she stands opens on, and what the story puts on the way there (arrive.ts), asked for
 // as soon as it can be reached; the land behind the train; the cards of the deck, each with its car; the rest of the act's
 // stops and its story; the cards and fittings a win or the shop may offer; the act's other foes, its boss last; and at the
-// end every other picture of the game. In a fight its own foes and the deck come before the stops after it, and with them
-// whoever waits at the end of the act's line, who stands on the chart she may call up over any page.
+// end every other picture of the game. In a fight all it is drawn with comes before the stops after it (their story is 1.4 MB, and
+// had the line before the land the train rides through: a first visit measured, 2026-12-24): its foes, the train, the deck, the land, and whoever
+// waits at the end of the act's line, who stands on the chart she may call up over any page.
 
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
+import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
@@ -33,8 +35,11 @@ type Picture = string | null;
 const OFFERED = ["common", "uncommon", "rare"] as const;
 
 const poses = (key: string): readonly Picture[] => stage.poses(key).map((pose) => figureUrl(key, pose));
-/** A foe's poses, and the drawings it runs in. */
-const foePoses = (kind: string): readonly Picture[] => [...poses(ART.foe(kind)), ...ridesIn(ART.foe(kind))];
+/** A foe's poses, and the drawings it runs in; with the Company Town the house it throws, and what is left of it then; with a furnace the pot it has once it has burst. */
+const foePoses = (kind: string): readonly Picture[] => {
+  const own = foeDataOf(game, kind as EnemyId);
+  return [...poses(ART.foe(kind)), ...ridesIn(ART.foe(kind)), ...(own?.throws === undefined ? [] : [...poses(ART.foe(own.throws.foe)), ...poses(ART.townLeft)]), ...(own?.bursts === undefined ? [] : poses(ART.cracked))];
+};
 /** A foe, and who it becomes as it falls: what that one wears hangs on a carriage before it comes (claimed.tsx). */
 const andNext = (kind: string): readonly string[] => [kind, foeDataOf(game, kind as never)?.then?.foe as string | undefined].filter((k) => k !== undefined);
 const card = (kind: string): Picture => art.picture(`card/${kind}`);
@@ -97,7 +102,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     ...(tells(run !== undefined) ? Object.values(JAW).map(art.picture) : []),
     ...now,
     ...lineOf(act),
-    ...(met === null ? [] : [...met.flatMap(andNext).flatMap(foePoses), ...move, ...ours, ...filesOf(art, waitingAt(act, o?.bosses).art)]),
+    ...(met === null ? [] : [...met.flatMap(andNext).flatMap(foePoses), ...move, ...ours, ...landOf(act), ...filesOf(art, waitingAt(act, o?.bosses).art)]),
     ...(way === null ? first.map((foe) => figureUrl(ART.foe(foe), "idle")) : way.near),
     ...landOf(act),
     ...move,

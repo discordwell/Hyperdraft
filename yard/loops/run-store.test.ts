@@ -2,7 +2,7 @@
 
 import { afterEach, expect, it } from "vitest";
 import { stateHash } from "../packages/protocol/src/runlog/hash.ts";
-import { type RunStore, openRunStore } from "./run-store.ts";
+import { type Kept, type RunStore, keptRun, openRunStore } from "./run-store.ts";
 import type { Client } from "./whole.ts";
 
 /** A game of one number, that ends at 2. */
@@ -54,4 +54,12 @@ it("says why the site would refuse the runs", async () => {
 it("says when the page never sent the run's end", async () => {
   store = await openRunStore();
   expect(await store.judge(client, { n: 2 }, 0)).toMatch(/no end/);
+});
+
+// Regression (2026-12-24): PONDEROUS thinks a captain's orders out in the page, and the page run called every such run "another run than the rules do".
+it("says where a page's run stands by its save, with the steps an undo may still take back, and nothing where the rules play it otherwise", () => {
+  const { lines } = JSON.parse(chunk(null)) as Pick<Kept, "lines">, [head, one, two] = lines;
+  expect(keptRun(client, { lines: [head!, one!], tentative: [{ line: two! }] })?.final).toEqual({ n: 2 });
+  expect(keptRun(client, { lines: [head!], tentative: [{ line: one! }] })?.result).toBe("unfinished");
+  expect(keptRun({ ...client, engine: { ...client.engine, contentHash: () => "c1" } } as Client, { lines: [head!, one!], tentative: [] })).toBeNull();
 });

@@ -1,5 +1,5 @@
 // What Undo takes back (SPEC §6.9), kept from the page (client/engine.tsx) so that the wiki's answer about it is played by
-// the rule itself (test/questions/skating.ts): in a fight a play that showed nothing (`undoable`), and between fights
+// the rule itself (test/questions/page.ts): in a fight a play that showed nothing (`undoable`), and between fights
 // whatever was chosen at a stop until she sets out for the next one (`goesBack`).
 
 import type { Action, GameEvent, GameState, LogEntry, Observation } from "../../../packages/core/src/index.ts";

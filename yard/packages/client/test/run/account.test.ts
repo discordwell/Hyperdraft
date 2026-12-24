@@ -32,7 +32,7 @@ describe("the day line", () => {
     ];
     expect(dayLine(events, noir.content).map((n) => `${n.title} ${n.line}`)).toEqual([
       "The Packard on Pier Nine went cold.",
-      "Big Sal's Back Office went sour: it is back, harder, and pays no card.",
+      "Big Sal's Back Office went sour: it is back, harder, and you choose from 3 cards, not 5.",
       `${consequence.title} went cold: ${says.replace(/\.$/, "")}.`,
       "Ninth Street Shakedown was taken off the map.",
       "Mr. Ashworth's Letter is gone: its case is already closed.",

@@ -1,6 +1,7 @@
 {
   "id": "mothlight",
   "title": "Mothlight",
+  "icon": { "picture": "yard/games/mothlight/client/pictures/pip.webp", "crop": [300, 170, 480] },
   "cover": "yard/games/mothlight/cover.webp",
   "pack": {
     "module": "yard/games/mothlight/content/index.ts",

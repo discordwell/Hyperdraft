@@ -154,6 +154,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "drains", scene: "a1-first-drains", kind: "open", things: ["chair"], then: { things: ["guard"], via: DRAINS_FLOOR } },
   // Two chairs, side by side.
   { key: "wheels", scene: "a1-first-wheels", kind: "open", things: ["chair", "chair"] },
+  // Two stuffed gorillas, side by side (2026-12-24, the small fry): one shoots, one sets a trap for the turn after. A hit that
+  // gets through walks one of them in, so what goes wrong on a first turn is half made good.
+  { key: "gorillas", scene: "a1-first-gorillas", kind: "open", things: ["gorilla", "gorilla"] },
 
   // Row 2 (the bible's day 2): before Ruth is back, so no one stands behind him.
   // 2026-12-24: in Two Guards, at the drain and in Two Chairs what wound up on turn one struck together on turn two, for
@@ -173,10 +176,22 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "coat_rack", scene: "a1-coat-rack", kind: "fight", things: ["moth", "moth", "chair"], hides: ["chair"] },
   // In order: two moths, then the third out of the dryers.
   { key: "laundry", scene: "a1-laundry", kind: "fight", things: ["moth", "moth"], then: { things: ["moth"], via: DRYERS } },
+  // The small fry's rooms (2026-12-24), beside the rooms that stood here. What each asks:
+  // Party Leftovers, which one first: each that breaks frightens the rest, and what is in the cage already.
+  { key: "balloons", scene: "a1-balloons", kind: "fight", things: ["balloons", "balloons", "balloons"] },
+  // New Neighbours, whether the card that breaks them can be the last: every one after it costs a bar for each house in the cage.
+  { key: "huts", scene: "a1-huts", kind: "fight", things: ["hut", "hut", "hut"] },
 
   // Row 3 on: Ruth is back, behind him.
   // The guard riding the front chair, the second chair beside it.
   { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], inTurn: true, people: [RUTH_BEHIND] },
+  // Loose Change, how long to leave them loose: each turn they double 2 prize money and are 2 harder to hold.
+  { key: "change", scene: "a1-change", kind: "fight", things: ["lizard", "lizard", "lizard"], inTurn: true, people: [RUTH_BEHIND] },
+  // League Night, the pins for the money or the ball to be done with it.
+  { key: "league", scene: "a1-league", kind: "fight", things: ["pin", "pin", "pin", "pin", "king"], inTurn: true, people: [RUTH_BEHIND] },
+  // Is Now a Good Time?, whether to let it go off: it frightens the other two for him, and hurts him. One of them winds up for
+  // two turns, or both their blows would land with its second explosion.
+  { key: "good_time", scene: "a1-good-time", kind: "fight", things: ["penguin", "chair", "moth"], inTurn: true, people: [RUTH_BEHIND] },
   // Two heaps of left shoes hopping out of the cupboard.
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what other people lost.
@@ -185,6 +200,11 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // those two are shut in. All three at once cost a player who thinks a turn through 11 health on Hard, and this 5; the two
   // Fox Shields and the third out of the plughole who stood here cost 4.
   { key: "showers", scene: "a1-showers", kind: "fight", things: ["moth", "captain"], then: { things: ["moth"], via: SHOWER_DOOR }, people: [RUTH_BEHIND] },
+  // Small Arms, whom to leave standing: they shoot the shield in the back, and once he is gone they shoot the Beast.
+  { key: "small_arms", scene: "a1-small-arms", kind: "fight", things: ["hands", "scout", "scout"], people: [RUTH_BEHIND] },
+  // Hold These for Me, whether one card brings both in: he shuts the door right after it, so the second has to be near enough
+  // to breaking for the first one's scream.
+  { key: "hold_these", scene: "a1-hold-these", kind: "fight", things: ["guard", "balloons", "balloons"], people: [RUTH_BEHIND] },
   // The moth round the fire door's sign, the guard behind it at the door.
   { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
   // The thing in the wall, alone.

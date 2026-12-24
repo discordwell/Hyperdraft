@@ -11,6 +11,7 @@
 // - `own.enemyParts`: the moves of a foe whose next one hangs on what you do, by its rule (foes.ts).
 
 import type { ComesBack, PackWikiData } from "../../../packages/wiki/src/pack.ts";
+import { GONE } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { WICK_TUNING, darkRule, flameOf } from "../mechanics/wick.ts";
 import type { Trait } from "../mechanics/foes.ts";
@@ -70,4 +71,4 @@ const differ: PackWikiData["differ"] = {
   ],
 };
 
-export const wikiData: PackWikiData = { drawn: "client", files, look: LOOK, foldsFrom: 2, comesBack, differ, own: { enemyParts, caseParts } };
+export const wikiData: PackWikiData = { drawn: "client", files, look: LOOK, foldsFrom: 2, comesBack, differ, own: { enemyParts, caseParts, gone: GONE } };

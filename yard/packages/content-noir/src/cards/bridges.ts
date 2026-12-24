@@ -16,7 +16,7 @@ const windowAtLeast2 = { cond: "compare", of: { count: "windowSize" }, atLeast: 
 const windowShows3 = { cond: "compare", of: { count: "differentSymbols", in: "window" }, atLeast: 3 } as const;
 
 // The doubled pool (plan 2026-12-19, section 4, Bridges): a Habit's own play text (form F5: the Habit is in play first,
-// so Mean Streak's own Grit and Double Entry's own Fill land with it listening).
+// so Mean Streak's own Grit lands with it listening).
 const habit = (cost: number, passives: Passives, effect: Effect = []): HabitFace => ({ ...face(cost, effect), passives });
 const atLeast = (of: Count, n: number): Condition => ({ cond: "compare", of, atLeast: n });
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
@@ -28,7 +28,6 @@ const otherCards: Count = { count: "differentSymbols", in: "otherCards" };
 const grit: Count = { count: "statusStacks", status: "grit", target: player };
 // Form F4: a statusApplied trigger on your Grit prints "Whenever you gain Grit".
 const meanStreak: Passives = { triggers: [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [apply("bleeding", 2, allEnemies)] }], statics: [] };
-const doubleEntry: Passives = { triggers: [{ on: "cardSpent", when: { cond: "paired" }, effect: [fill(1)] }], statics: [] };
 
 export const bridgeCards: readonly CardDef[] = [
   {
@@ -98,6 +97,12 @@ export const bridgeCards: readonly CardDef[] = [
     upgraded: habit(0, meanStreak, [{ op: "gainGrit", n: 2 }]),
   },
   {
+    // You tear up the case to hit him with it: what you have pieced together is worth more in the fist than on the wall.
+    id: cardId("the_murder_weapon"), name: "The Murder Weapon", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
+    base: face(1, [{ op: "takeSymbols" }, damage({ base: 8, per: 10, of: { count: "torn" } })]),
+    upgraded: face(1, [{ op: "takeSymbols" }, damage({ base: 8, per: 10, of: { count: "torn" } }), { op: "if", cond: { cond: "targetDefeated" }, then: [{ op: "putSymbolsBack" }], else: [] }]),
+  },
+  {
     id: cardId("knock_heads"), name: "Knock Heads", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "key"],
     base: face(1, [damage(5, { target: allEnemies }), ifPaired([damage(5, { target: allEnemies })])]),
     upgraded: face(1, [damage(5, { target: allEnemies }), ifPaired([damage(5, { times: 2, target: allEnemies })])]),
@@ -132,10 +137,5 @@ export const bridgeCards: readonly CardDef[] = [
     id: cardId("get_it_in_writing"), name: "Get It in Writing", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "book"],
     base: face(1, [draw(1), ...ifThen(atLeast({ count: "differentStatusesOn", target: chosen }, 2), fill(1))]),
     upgraded: face(1, [apply("shaken", 1), draw(1), ...ifThen(atLeast({ count: "differentStatusesOn", target: chosen }, 2), fill(1))]),
-  },
-  {
-    id: cardId("double_entry"), name: "Double Entry", rarity: "rare", archetype: "bridge", type: "habit", symbols: ["key", "book"],
-    base: habit(2, doubleEntry),
-    upgraded: habit(2, doubleEntry, [fill(1)]),
   },
 ];

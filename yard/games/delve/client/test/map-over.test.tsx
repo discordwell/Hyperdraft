@@ -74,6 +74,15 @@ describe("the act's map over a page", () => {
     expect(without).not.toContain(FRAME.opening);
   });
 
+  // The shell stands the offered cards small beside a map that covers them (its ui/Offered.tsx); at 1440 by 900 this one lies on the first pair.
+  it("says it keeps the offered cards in sight where it does: beside a won fight's, and beside the first morning's in a window wide enough", () => {
+    const keeps = (id: string, b: DesignBox): boolean => client.views.keepsOffers!(opened(saves.find((f) => f.id === id)!.s).getSnapshot().model, b);
+    const won = saves.find(({ s }) => s.inner.screen.screen === "reward" && s.inner.screen.opening !== true)!.id;
+    const wide = box(1728, 934, "desk"), narrow = box(1440, 900, "desk"), phone = box(844, 390, "phone");
+    expect([wide, narrow, phone].map((b) => keeps(FRAME.opening, b))).toEqual([true, false, false]);
+    expect([wide, narrow, phone].map((b) => keeps(won, b))).toEqual([true, true, false]);
+  });
+
   it("is drawn over a run's first page with every stop's sign", () => {
     const { s } = saves.find((f) => f.id === FRAME.opening)!;
     for (const b of BOXES) {

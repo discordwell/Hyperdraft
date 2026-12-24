@@ -1,3 +1,3 @@
 import { wikiHolds } from "./holds.ts";
 
-wikiHolds("four-dollars");
+wikiHolds("four-dollars", [], { plain: true });

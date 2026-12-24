@@ -9,7 +9,7 @@
 import { andList, enemyDef } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { foeOf, idOf } from "../../mechanics/fall/data.ts";
-import { eatSaid } from "../../mechanics/fall/observe.ts";
+import { eatSaid, hushedSaid } from "../../mechanics/fall/observe.ts";
 import { reachOf } from "../../mechanics/fall/own.ts";
 import type { OwnRule, OwnWord } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
@@ -32,7 +32,7 @@ export type Part = {
   readonly not?: true;
 };
 /** `lit`: this turn does it. `now`: what it comes to, for whoever points at it, in one sentence. */
-export type Sign = { readonly left: readonly Part[]; readonly right: readonly Part[]; readonly lit: boolean; readonly now: string | null };
+export type Sign = { readonly left: readonly Part[]; readonly right: readonly Part[]; readonly lit: boolean; readonly now: string | null; /** What it does each turn that this one counts, on a turn that it does not: so how fast is known from the first. */ readonly by?: Sign | undefined };
 
 type At<R> = { readonly b: Board; readonly h: Hunter; readonly own: Own; readonly rule: R; /** The count of its rule, now and by the plan. */ readonly n: number; readonly to: number };
 
@@ -66,13 +66,8 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
   lamps: ({ own, to }) => ({ left: [hers("ink", many(to))], right: [its("strike", owed(own, to))], lit: to > 0, now: `${to === 0 ? "Each lamp is a light strike" : `Next turn that is ${more(to)},${to > 1 ? " each" : ""} light and`} of ${own.owes}.` }),
   cannibal: ({ own, to }) => ({ left: [its("dies", many(to))], right: [its("strike", owed(own, to))], lit: to > 0, now: `${to === 0 ? "Each is a light strike" : `Now that is ${more(to)},${to > 1 ? " each" : ""} light and`} of ${own.owes}.` }),
   ribbons: ({ n, to, own }) => ({ left: [hers("ink", to === n && n < (own.count?.of ?? 0) ? {} : { not: true })], right: [its("strike", goes(n, to, times))], lit: to !== n, now: `${n} are down now${to === n ? "" : `, and ${to} next turn`}.` }),
-  // Its next turn's strikes; this turn's stand in the water.
-  tires: ({ b, h, own }) => {
-    const now = b.lanes.flatMap((l) => (l.foe === h.uid ? [l.amount] : []));
-    const next = own.ahead ?? [];
-    const sum = (x: readonly number[]): string => (x.length === 0 ? "0" : x.join("+"));
-    return { left: [], right: [its("strike", { n: sum(now), then: next.length === 0 ? undefined : sum(next) })], lit: next.reduce((a, x) => a + x, 0) > now.reduce((a, x) => a + x, 0), now: own.now };
-  },
+  // How hard each of its turns is, the beads of them say.
+  tires: null,
   // ---- what keeps a strike of hers from it
   cap: ({ b, n, rule }) => ({ left: [], right: [hers("strike", { n: `≤${rule.most}` })], lit: b.fish.some((f) => f.cut !== null), now: `So it is beaten by ${n} hits at the least.` }),
   wards: ({ b, rule, n, to }) => ({ left: [kin(rule.kin)], right: [hers("strike", goes(n, to, less))], lit: b.fish.some((f) => f.cut !== null), now: `Now each hit on it loses ${n}${to === n ? "" : `, and ${to} after this turn`}.` }),
@@ -125,14 +120,18 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
     : own.wakes !== null ? { left: [its("wakes")], right: [its("strike")], lit: true, now: `This wakes it, and it strikes from turn ${own.wakes}.` }
     : { left: [its("wait")], right: [its("life", { n: plus(rule.fat) })], lit: true, now: `A hit of ${rule.from} or more wakes it, or turn ${rule.until}.` },
   // ---- what ends the hunt
-  leaves: ({ n, to, rule, h }) => ({ left: [its("eat", { ...goes(n, to), most: rule.at })], right: [its("away")], lit: h.leaves, now: `It has eaten ${n}${to === n ? " so far" : `, and will have eaten ${to} after this turn`}.` }),
+  leaves: ({ b, n, to, rule, h }) => {
+    const meal = h.eats === null ? actsOf(h)[b.turn]?.evs.get("eat") : undefined;
+    const by = meal === undefined ? undefined : { left: [its("eat", { n: String(meal) })], right: [its("strike", { n: plus(meal) })], lit: false, now: null };
+    return { by, left: [its("eat", { ...goes(n, to), most: rule.at })], right: [its("away")], lit: h.leaves, now: by === undefined ? `It has eaten ${n}${to === n ? " so far" : `, and will have eaten ${to} after this turn`}.` : `From turn ${b.turn + 1} it eats ${meal} a turn, and strikes 1 harder for each.` };
+  },
   // How much it holds stands on its belly.
   holds: ({ h, own }) => ({ left: [hers("biggest"), its("swallow")], right: [its("away")], lit: h.leaves, now: own.now }),
   breath: ({ n, to, own, h }) => ({ left: [hers("guard")], right: [its("air", goes(n, to))], lit: h.leaves || n - to > 1, now: own.now }),
   // ---- what stands in its turns
   told: (at) => TOLD[toldBy(at.h)](at),
   // A boss's rule stands in words (the owner, 2026-12-21).
-  sword: null, blood: null, mouth: null, clasp: null, smallest: null, whale: null, inks: null, steals: null,
+  sword: null, blood: null, mouth: null, clasp: null, smallest: null, whale: null, inks: null, steals: null, parts: null, blinds: null, splits: null,
 };
 
 /** What a rule that only tells of its turns tells of: a tail, a meal, a dive, or one more of its kin each turn. */
@@ -155,7 +154,7 @@ const TOLD: { readonly [T in Tells]: (at: At<Of<"told">>) => Sign | null } = {
     const acts = actsOf(h);
     const on = acts.findIndex((a) => a.evs.has("eat")) + 1;
     const n = h.eats?.n ?? acts[on - 1]!.evs.get("eat")!;
-    return b.turn > on ? null : { left: [its("eat", { n: String(n) })], right: [its("strike", { n: plus(n) })], lit: h.eats !== null && n > 0, now: h.eats === null ? null : eatSaid(h.eats, h.uid).replace(`${h.eats.name} ${h.eats.foe}`, h.eats.name) };
+    return b.turn > on ? null : { left: [its("eat", { n: String(n), ...(h.eats === null ? {} : { field: VALUE.foeEats(h.uid) }) })], right: [its("strike", { n: plus(n) })], lit: h.eats !== null && n > 0, now: h.eats === null ? null : eatSaid(h.eats, h.uid).replace(`${h.eats.name} ${h.eats.foe}`, h.eats.name) };
   },
   rest: () => null,
   kin: () => ({ left: [], right: [kin("kin-gannet-1", { n: "+1" }, 1.1)], lit: false, now: null }),
@@ -169,7 +168,10 @@ export function signOf(b: Board): Sign | null {
   const rule = h === null ? null : ruleOf(h);
   if (h === null || h.own === null || rule === null) return null;
   const n = h.own.count?.n ?? 0;
-  return (SIGNS[rule.word] as ((at: At<OwnRule>) => Sign | null) | null)?.({ b, h, own: h.own, rule, n, to: h.own.then ?? n }) ?? null;
+  const { hushed } = h.own;
+  // Crossed out it is as it was, and does nothing of what it says.
+  const sign = (SIGNS[rule.word] as ((at: At<OwnRule>) => Sign | null) | null)?.({ b, h, own: h.own, rule, n, to: hushed > 0 ? n : (h.own.then ?? n) }) ?? null;
+  return sign === null || hushed === 0 ? sign : { ...sign, by: undefined, lit: false, now: hushedSaid(hushed) };
 }
 
 /**
@@ -198,8 +200,7 @@ export function beadsOf(h: Pick<Hunter, "foe" | "own">, turn: number): ReadonlyM
     }
     case "sleeps": return h.own.until === null ? new Map() : new Map([[h.own.until, "wakes"]]);
     case "tires": return new Map([[5, "hunts"]]);
-    // Whom she makes the biggest is chosen a turn ahead.
-    case "holds": return new Map([...turns("swallow", (a) => a.evs.has("swallow"))].filter(([on]) => on >= turn).slice(0, 1));
+    case "holds": return new Map([...turns("swallow", (a) => a.evs.has("swallow"))].filter(([on]) => on >= turn));
     default: return new Map();
   }
 }

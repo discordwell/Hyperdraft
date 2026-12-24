@@ -17,7 +17,7 @@
 
 import * as T from 'three';
 import type { SetLevels, Share } from '../shape.tsx';
-import { asked, rest } from '../spot-play.ts';
+import { asked, rest, type Where } from '../spot-play.ts';
 import { signOf, spotOf, type Country, type SpotId } from '../spots.ts';
 import { batches } from './batches.ts';
 import { chalkOn } from './chalk.ts';
@@ -28,7 +28,7 @@ import { P, random, type Step } from './palette.ts';
 export type XYZ = readonly [number, number, number];
 
 /** One thing's move: draws it `t` of the way along; `where`, for one that goes to somebody. */
-export type Move = (t: number, where?: Share) => void;
+export type Move = (t: number, where?: Where) => void;
 
 export type Made = {
   /** What moves, by the names its line in ../spots.ts gives. */

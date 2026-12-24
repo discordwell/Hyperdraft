@@ -26,6 +26,7 @@ import { FALL } from "../mechanics/types.ts";
 import { cardQuestions } from "../wiki/cards.ts";
 import { keepsakeQuestions } from "../wiki/keepsakes.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
+import { UNKNOWN_PAGES } from "../wiki/unknowns.ts";
 import { DECK_CARDS, game } from "./index.ts";
 import { OWN_PAGES } from "./own-pages.ts";
 import { MARK_SAID } from "./statuses.ts";
@@ -94,10 +95,10 @@ const WHEN: Readonly<Record<string, string>> = {
 const GIVES: Readonly<Record<string, readonly RoleOf[]>> = { all_gulp: [makes(TERM.gulp)], big_gulp: [makes(TERM.gulp)], big_shoal: [makes(TERM.shoal)], first_rise: [makes(TERM.rise)] };
 /** What a line reads by counting it, and the statics that change one word's rule. */
 const NAME: Readonly<Record<string, string>> = {
-  joined: TERM.join, lastjoined: TERM.join, timesjoined: TERM.join, sunk: TERM.sink, mysunk: TERM.sink, allsunk: TERM.sink, sunkany: TERM.sink, lifted: TERM.leave, tricks: TERM.trick, food: TERM.fall, mydropped: TERM.drop,
+  joined: TERM.join, lastjoined: TERM.join, lastsunk: TERM.sink, timesjoined: TERM.join, sunk: TERM.sink, mysunk: TERM.sink, allsunk: TERM.sink, sunkany: TERM.sink, lifted: TERM.leave, tricks: TERM.trick, food: TERM.fall, mydropped: TERM.drop,
   dropcount: TERM.drop, fell: TERM.drop, vented: TERM.vent, burned: TERM.vent, eaten: TERM.eat, sources: TERM.source, heat: TERM.heat, inks: TERM.ink, inkcards: TERM.ink, unspent: TERM.mana, gr: TERM.grows,
   shoal_each: TERM.shoal, gulp_more: TERM.gulp, gulp_any: TERM.gulp, smoker: TERM.vent, eat: TERM.eat, young_less: TERM.young, twice_join: TERM.join, twice_sink: TERM.sink, fullfood: TERM.sink, keeps: TERM.grows,
-  first_thrice: TERM.join, third_grown: TERM.join, inkedsources: TERM.ink, big_strikes: TERM.strike, guard_tough: TERM.guard, host_tough: TERM.guest, two_guests: TERM.guest, blot: TERM.ink, ink_source_all: TERM.ink, lays: TERM.source, firsttrick_free: TERM.trick, trick_less: TERM.trick, fromspent: TERM.spent, mass_clear: TERM.block,
+  first_thrice: TERM.join, third_grown: TERM.join, inkedsources: TERM.ink, big_strikes: TERM.strike, guard_tough: TERM.guard, host_tough: TERM.guest, two_guests: TERM.guest, blot: TERM.ink, ink_source_all: TERM.ink, ink_rest: TERM.ink, lays: TERM.source, firsttrick_free: TERM.trick, trick_less: TERM.trick, hold: TERM.mana, colour_less: TERM.mana, fromspent: TERM.spent, mass_clear: TERM.block,
 };
 const KEYWORD: Readonly<Record<KeywordName, string>> = { shoal: TERM.shoal, through: TERM.through, quick: TERM.quick, rise: TERM.rise, guest: TERM.guest, gulp: TERM.gulp, young: TERM.young };
 
@@ -152,6 +153,11 @@ export const reading: RoleReading = {
 /** Whether a card of the pack prints a keyword: a word no card has yet has no page. */
 const printed = (g: Game, kw: KeywordName): boolean =>
   Object.keys(g.content.cards).some((id) => cardOf(g, id)?.faces.some((f) => f.keywords.some((k) => k.kw === kw)) === true);
+
+type Asked = NonNullable<GameTerms["questions"]>;
+/** Several lists of questions as one: a page that more than one has answers all of theirs, the first list's first. */
+const byPage = (...lists: readonly Asked[]): Asked =>
+  Object.fromEntries([...new Set(lists.flatMap((l) => Object.keys(l)))].map((page) => [page, lists.flatMap((l) => l[page] ?? [])]));
 
 /** The game's words, from its own data and tuning. */
 export function termsOf(g: Game): GameTerms {
@@ -230,8 +236,8 @@ export function termsOf(g: Game): GameTerms {
       "A follower grows 1 for each food it eats.",
     ], "grow fed"),
     // ---- food
-    row(TERM.fall, "The fall", "term", ["the fall", "food"], "The heap of food both sides eat from. Whatever sinks leaves food in it.", [
-      "Cards that drop food put it in the fall too.",
+    row(TERM.fall, "Food", "term", ["food"], "What both sides eat to grow. It lies in one heap on the sand, and whatever sinks leaves more.", [
+      "Cards that drop food put it on the same heap.",
     ], "fall sink hunt-eats"),
     row(TERM.drop, "Drop N food", "term", ["drops?", "dropped"], "N food goes into the heap at once.", ["When you drop food, your followers can eat it the same turn."], "drop"),
     // An order comes after the hunt's word, so a capitalised "Eat 3" is the hunt's.
@@ -253,7 +259,7 @@ export function termsOf(g: Game): GameTerms {
       "Gulps from several places do not add up: the largest counts.",
     ], "gulp fed"),
     row(TERM.vent, "Vent N", "keyword", ["Vent", "Vents", "Vented", "Venting"], `Burn up to N food out of the heap. The hunter takes ${t.vent} for each.`, [
-      "What you Vent is gone from the fall, so nobody eats it.",
+      "What you Vent is gone from the heap, so nobody eats it.",
     ], "vent"),
     // ---- orders
     row(TERM.strikeIntent, "Strike N", "symbol", ["Strikes? [0-9]+", "Strike", "Strikes"], "In the hunt's turn it strikes Maren for N. A guard can stand before it.", [
@@ -295,6 +301,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana as a 1/1. Until it has eaten N food it does nothing its card says, not even as it joins.`, [
       `A Young follower can be cast whole for its cost, or small for ${t.young} mana.`,
       "Once a Young one has eaten enough it has its full body and words, and it joins: what its card does as it joins, it does then.",
+      "Growing up does not make a Young one new: cast on an earlier turn, it can strike the turn it grows up.",
     ], "young fed"),
     ...(printed(g, "guest") ? [row(TERM.guest, "Guest", "keyword", ["Guest", "guests?"], "Play it on to one of your followers, and the two are one creature with both bodies. Or play it by itself.", ["A guest takes no place on your floor.", `A follower carries ${numberWord(t.guests)} guests at most.`, "When its host leaves, a guest stands by itself, unhurt."], "guest")] : []),
     row(TERM.shoal, "Shoal", "keyword", ["Shoal"], "When it strikes, it has +1 power for each other follower that strikes this turn.", ["Shoal adds power for that strike alone."], "shoal"),
@@ -309,6 +316,7 @@ export function termsOf(g: Game): GameTerms {
       "No guard and no shell stops a Sting.",
     ], "stung"),
     row(TERM.dazzled, "Dazzled", "status", ["Dazzled", "Dazzle"], MARK_SAID.dazzled, [
+      "Each Dazzle on the hunter lies on the strike where it saves you the most, until you move it to another.",
       "A Dazzle lasts until your next turn starts.",
     ], "dazzled"),
     // ---- the hunt
@@ -364,10 +372,10 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.rest, "Rest", "term", ["Rests?"], stop.rest, ["A card you practise at a Rest stays practised for the rest of the run."], "stop-rest"),
     row(TERM.treasure, "Treasure", "term", ["Treasures?"], stop.treasure, ["A Treasure costs no catch."], "stop-treasure"),
     row(TERM.unknown, "Unknown", "term", ["Unknowns?"], stop.unknown, ["An Unknown hides no cost, and a way you cannot pay for is not shown."], "stop-unknown"),
-    row(TERM.kit, "The kit", "term", ["the kit"], "Those you met on the way. They stand with you in the last fight.", ["The kit joins as the last fight opens, as many as your floor has places for.", "The rest of the kit joins as places come free."], ""),
+    row(TERM.kit, "Friends", "term", ["friends"], "Those you met on the way. They stand with you in the last fight.", ["Your friends join as the last fight opens, as many as your floor has places for.", "The rest of your friends join as places come free."], ""),
   ];
   const gone = (rule: string | undefined): boolean => rule !== undefined && idle.has(rule.slice(FALL.length + 1));
-  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: OWN_PAGES, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
+  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: [...OWN_PAGES, ...UNKNOWN_PAGES], names: thingNames(g), questions: byPage(QUESTIONS, cardQuestions(DECK_CARDS), keepsakeQuestions(g)) };
 }
 
 /** Pelagic's terms, read from the pack. */

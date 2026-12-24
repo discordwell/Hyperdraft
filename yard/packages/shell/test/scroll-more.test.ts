@@ -229,7 +229,7 @@ function cards(tall: number, rows: number, row: number, down: number, k = 1) {
   let at = 0;
   const rect = (y: number, h: number) => ({ top: 100 + k * y, bottom: 100 + k * (y + h), height: k * h }) as DOMRect;
   const all = Array.from({ length: rows }, (_, i) => ({ getBoundingClientRect: () => rect(4 + i * down - at, row) }));
-  const el = { clientHeight: tall, offsetHeight: tall, getBoundingClientRect: () => rect(0, tall), querySelectorAll: () => all } as unknown as HTMLElement;
+  const el = { clientHeight: tall, offsetHeight: tall, clientTop: 0, get scrollTop() { return at; }, getBoundingClientRect: () => rect(0, tall), querySelectorAll: () => all } as unknown as HTMLElement;
   const most = Math.max(0, 4 + rows * down - tall);
   /** The rows that stand whole, and then a press on the cue. */
   return () => {
@@ -253,6 +253,6 @@ describe("a press on the cue that more is below", () => {
     const next = cards(200, 3, 300, 320);
     next();
     expect(next()).toEqual([]);
-    expect(onwards({ clientHeight: 300, offsetHeight: 300, getBoundingClientRect: () => ({ top: 0, height: 300 }), querySelectorAll: () => [] } as unknown as HTMLElement)).toBe(240);
+    expect(onwards({ clientHeight: 300, offsetHeight: 300, clientTop: 0, scrollTop: 0, getBoundingClientRect: () => ({ top: 0, height: 300 }), querySelectorAll: () => [] } as unknown as HTMLElement)).toBe(240);
   });
 });

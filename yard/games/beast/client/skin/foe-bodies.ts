@@ -69,18 +69,19 @@ const tumbles = (t: number, of: number, turns: number): { readonly tip: number; 
 export const slamOf = (heads: number): number => min(1, max(0, heads - 1) / 4);
 
 /** When the first one behind a door goes down, and how long it falls, in ms at Normal from the slam. */
-const DOWN = 250, FALLS = 90;
+export const GOES_DOWN = 250;
+const FALLS = 90;
 /** How much later each next one behind the same door goes down: a crowd, not a queue. */
 export const NEXT_DOWN = 50;
 
 /** What everything does as the door slams: it jumps `high` and looks round at the door. */
-const starts = (t: number, late: number, high: number): FoePose => ({ up: leap(t, 0, 210, high), spin: 1.35 * trip(t, 20, 100, DOWN + late, DOWN + FALLS + late + 60), eyes: 1 + 0.45 * trip(t, 0, 50, DOWN + late, DOWN + FALLS + late) });
+const starts = (t: number, late: number, high: number): FoePose => ({ up: leap(t, 0, 210, high), spin: 1.35 * trip(t, 20, 100, GOES_DOWN + late, GOES_DOWN + FALLS + late + 60), eyes: 1 + 0.45 * trip(t, 0, 50, GOES_DOWN + late, GOES_DOWN + FALLS + late) });
 /** How far it is into the way it stays: faster and faster, and there. */
-const down = (t: number, late: number): number => min(1, Math.max(0, (t - DOWN - late) / FALLS)) ** 2;
+const down = (t: number, late: number): number => min(1, Math.max(0, (t - GOES_DOWN - late) / FALLS)) ** 2;
 /** The bounce as it lands. */
-const lands = (t: number, late: number): number => swell(t, DOWN + FALLS + late - 20, DOWN + FALLS + late + 20, DOWN + FALLS + late + 200);
+const lands = (t: number, late: number): number => swell(t, GOES_DOWN + FALLS + late - 20, GOES_DOWN + FALLS + late + 20, GOES_DOWN + FALLS + late + 200);
 /** A sigh, once it is down. */
-const sighs = (t: number, late: number): number => 0.014 * sin(t / 520) * ease(t, DOWN + 300 + late, DOWN + 700 + late);
+const sighs = (t: number, late: number): number => 0.014 * sin(t / 520) * ease(t, GOES_DOWN + 300 + late, GOES_DOWN + 700 + late);
 
 /**
  * A thing shut in (2026-12-22, the coordinator: a thing is never the joke, nor is "what it looks like shut in"; "Dull, still
@@ -89,13 +90,13 @@ const sighs = (t: number, late: number): number => 0.014 * sin(t / 520) * ease(t
  */
 const waits = (high: number, near: number, tip: number, tall: number, wide: number, round = 0.2) => (t: number, late: number): FoePose => {
   const d = down(t, late), s = starts(t, late, high);
-  return { ...s, attack: 0.55 * trip(t, 0, 80, DOWN - 60, DOWN + late + FALLS), across: -near * d, tall: 1 + 0.12 * swell(t, 0, 90, 230) + (tall - 1) * d, wide: 1 - 0.06 * swell(t, 0, 90, 230) + (wide - 1) * d, tip: tip * d, spin: s.spin! - round * d, down: d };
+  return { ...s, attack: 0.55 * trip(t, 0, 80, GOES_DOWN - 60, GOES_DOWN + late + FALLS), across: -near * d, tall: 1 + 0.12 * swell(t, 0, 90, 230) + (tall - 1) * d, wide: 1 - 0.06 * swell(t, 0, 90, 230) + (wide - 1) * d, tip: tip * d, spin: s.spin! - round * d, down: d };
 };
 
 /** One of the staff, who may be funny: down on his behind, `tall` of his height and `wide` of his width, leaning `tip`, and sulking. */
 const sits = (high: number, tall: number, wide: number, tip: number) => (t: number, late: number): FoePose => {
   const d = down(t, late), b = lands(t, late), s = starts(t, late, high);
-  return { ...s, attack: 0.55 * trip(t, 0, 80, DOWN - 60, DOWN + late + FALLS), tall: 1 + 0.12 * swell(t, 0, 90, 230) - (1 - tall) * d - 0.12 * b + sighs(t, late), wide: 1 - 0.06 * swell(t, 0, 90, 230) + (wide - 1) * d + 0.1 * b, tip: tip * d, eyes: s.eyes! - 0.5 * d, down: d };
+  return { ...s, attack: 0.55 * trip(t, 0, 80, GOES_DOWN - 60, GOES_DOWN + late + FALLS), tall: 1 + 0.12 * swell(t, 0, 90, 230) - (1 - tall) * d - 0.12 * b + sighs(t, late), wide: 1 - 0.06 * swell(t, 0, 90, 230) + (wide - 1) * d + 0.1 * b, tip: tip * d, eyes: s.eyes! - 0.5 * d, down: d };
 };
 
 /** Each kind of thing's body. */
@@ -151,10 +152,20 @@ const trained: Body = {
   runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.035 * step(t, 145) * go, tip: 0.07 * go - 0.06 * b }; },
   bursts: (t, of) => { const o = outOf(t, of, 0.05), go = loose(t, of); return { ...o, tall: 1, wide: 1, up: o.up + 0.035 * step(t, 145) * go, tip: -0.07 * go, attack: 0.3 * packed(t), flees: -go }; },
   flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 70, 150, FLINCH), tip: -0.09 * far * trip(t, 0, 60, 110, 260) }),
-  shut: (t, late) => ({ up: leap(t, 0, 210, 0.05), spin: 1.35 * trip(t, 20, 100, DOWN + late, DOWN + FALLS + late + 60), eyes: 1 + 0.45 * trip(t, 0, 50, DOWN + late, DOWN + FALLS + late), down: down(t, late) }),
+  shut: (t, late) => ({ up: leap(t, 0, 210, 0.05), spin: 1.35 * trip(t, 20, 100, GOES_DOWN + late, GOES_DOWN + FALLS + late + 60), eyes: 1 + 0.45 * trip(t, 0, 50, GOES_DOWN + late, GOES_DOWN + FALLS + late), down: down(t, late) }),
+};
+/**
+ * One of the small fry (2026-12-24; fodder/): a ball, a flock, a toy or a bird answers with parts of its own, so nothing of it is
+ * squashed, tipped or turned to the door here. How far it is into a blow, a run and a door it reads in its mood (kit.ts `Mood`).
+ */
+const small: Body = {
+  runs: (t, of) => scared(t, of),
+  bursts: (t, of) => { const o = outOf(t, of, 0.12), go = loose(t, of); return { ...o, tall: 1, wide: 1, attack: 0.3 * packed(t), flees: -go }; },
+  flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 70, 150, FLINCH) }),
+  shut: (t, late) => ({ up: leap(t, 0, 210, 0.05), eyes: 1 + 0.45 * trip(t, 0, 50, GOES_DOWN + late, GOES_DOWN + FALLS + late), down: down(t, late) }),
 };
 /** And the staff's: a person runs, is struck and is let out as whatever stands on two feet, and sulks behind a door. */
-export const BODIES = { ...THINGS, trained, person: { ...THINGS.stands, shut: sits(0.14, 0.8, 1.07, 0.09) } } as const satisfies Readonly<Record<string, Body>>;
+export const BODIES = { ...THINGS, trained, small, person: { ...THINGS.stands, shut: sits(0.14, 0.8, 1.07, 0.09) } } as const satisfies Readonly<Record<string, Body>>;
 export type BodyKind = keyof typeof BODIES;
 
 /** The kind of body each thing has, by its figure (cast.ts `castKind`), with no act before it; the rest stand on two feet. */
@@ -168,6 +179,8 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   scp_939: "ears",
   rat_swarm: "heap",
   scp_173: "stone", scp_1471: "stone", tapper: "stone",
+  // The small fry (2026-12-24; fodder/).
+  balloons: "small", king: "small", pin: "small", scout: "small", scrap: "small", gorilla: "small", penguin: "small", suit: "small", hut: "small", lizard: "small", gull: "small",
   director: "person",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */

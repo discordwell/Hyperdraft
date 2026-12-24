@@ -39,13 +39,27 @@ it("plays each reward and its distinct upgrade through legal actions, including 
         s = play(s, pick!);
         expect(play(saved, pick!)).toEqual(s);
       }
-      const { habits, exhausted, discard } = page(s);
-      const pile = def.type === "habit" ? habits : face.keywords.includes("exhaust") ? exhausted : discard;
+      const { habits, exhausted, discard, hand: held } = page(s);
+      const pile = def.type === "habit" ? habits : face.effect.some((op) => op.op === "mech" && op.ev === "back") ? held : face.keywords.includes("exhaust") ? exhausted : discard;
       expect(pile.some((c) => c.uid === 6), def.name + up).toBe(true);
     }
     if (def.type === "habit") for (const face of [def.base, def.upgraded]) expect(face.passives.triggers.some((t) => triggerFeedsItself(t)), def.name).toBe(false);
   }
-  expect(loopsIn(game.content)).toEqual([]);
+  // Each sip of Drink the Lamp Dry costs a Flame more than the last, which this reckoning by one round does not see: below it is drunk to the end.
+  expect(loopsIn(game.content).filter((l) => !l.pieces.some((id) => String(id) === "moth_drink"))).toEqual([]);
+});
+
+it("drinks no lamp for ever, with what gives Flame and cards for energy beside it and nothing else in the deck", () => {
+  for (const beside of [["buoy+", "buoy+"], ["pilot+", "pilot+"], ["diver+", "diver+"], ["updraft+", "updraft+"]]) {
+    let s = fight(["drink+", ...beside], { room: "1_shore", foes: [9000], relics: ["trimmer"] }), n = 0;
+    for (enc(s).player.statuses.grit = 20; n < 80; n++) {
+      const plays = legal(s).filter((k) => k.startsWith("play:"));
+      const next = plays.find((k) => !k.startsWith("play:1")) ?? plays[0];
+      if (next === undefined) break;
+      s = play(s, next);
+    }
+    expect(n, beside[0]).toBeLessThan(60);
+  }
 });
 
 it("says in the hand what a card then does: its damage, its Block, its cost", () => {

@@ -10,7 +10,7 @@ import { useSnap, useStore } from "../../../../packages/shell/src/app/context.ts
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { RULES_TIP, RunBar, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { RunBar, SETTINGS_TIP, WIKI_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
@@ -205,7 +205,7 @@ export function TabsOver(props: { readonly box: Box; readonly open: string; read
     <nav className="m-tabs-over" data-region="run-bar">
       <Tabbed tab="deck" word="Deck" n={props.deck} open={props.open === "deck"} onClick={go("deck")} tip={{ title: "Your deck", line: "", key: TAB_KEYS.deck }} />
       <Tabbed tab="map" word="Map" open={props.open === "map"} onClick={go("map")} tip={{ title: "The map", line: "", key: TAB_KEYS.map }} />
-      <Tabbed tab="rules" word="Rules" onClick={() => openWiki()} tip={RULES_TIP} />
+      <Tabbed tab="rules" word="Wiki" onClick={() => openWiki()} tip={WIKI_TIP} />
       <Tabbed tab="settings" word="Settings" onClick={go(SETTINGS_DRAWER)} tip={SETTINGS_TIP} />
     </nav>
   );

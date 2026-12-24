@@ -22,7 +22,7 @@ For the hands that build. Nothing here is ever printed in the game: if a thing o
 - **After a fight** there are wrecks. What one takes is what was in them: flights from a carrier, torpedoes from a launcher. That is why the chart can show what a fight gives. One hold is free, so one thing is taken, or none.
 - **A hard fight** is a ship with something worth having bolted to its deck, and one sees it from afar.
 - **A wreck** is a small ship with her blunt bow, broken long ago: it kept this gap open before. One finds what is there, and looking further in costs hull, because it is falling apart.
-- **A foundry** is a repair dock of the people whose freighters these are, and has the same yellow lamp. Nothing of the fleet ever has that yellow. It has what it has, it wants steel, and it can build a lost ship again.
+- **A foundry** is a repair dock of the people whose freighters these are, and has the same yellow lamp. Nothing of the fleet ever has that yellow. It has what it has, it wants steel.
 - **Cover** is a place behind a large plate where nobody sees her. There is time for so many things and no more.
 - **Steel** is what is cut out of wrecks. It is money because everybody out here needs it.
 - **A jammed card** is a hold that was hit and does not open.

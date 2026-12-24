@@ -57,6 +57,8 @@ describe("the quiet before a boss", () => {
     const still = NEARS.map((n) => n.ms - n.last);
     expect(NEARS.map((n) => n.ms)).toEqual([...NEARS.map((n) => n.ms)].sort((a, b) => a - b));
     expect(still).toEqual([...still].sort((a, b) => a - b));
+    // Regression (played by mouse, 2026-12-24): half a second and more of it was an empty floor.
+    for (const ms of still) expect(ms).toBeLessThanOrEqual(350);
     for (const n of NEARS) expect([...n.drips, ...n.runs, n.last]).toEqual([...n.drips, ...n.runs, n.last].sort((a, b) => a - b));
   });
   it("takes a press on Work for its own, as every fight's opening does", () => {

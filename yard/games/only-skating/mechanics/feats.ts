@@ -307,7 +307,7 @@ export function askWords(god: Kind, act: number, seen: readonly Seen[] = []): st
 
 /** One trick a feat asks for: its kind (null: any kind that is not in it yet), and whether the line has it. */
 export type AskTrick = { readonly kind: Kind | null; readonly has: boolean };
-/** A feat a debt asks for, trick by trick, his own kind first. `pays`: a landing now pays him with it. `spent`: it has paid another in this fight, or the landing now pays another with it, so it pays him nothing and has none of its tricks. */
+/** A feat a debt asks for, trick by trick, his own kind first. `pays`: a landing now pays him with it. `spent`: it has paid another in this fight, so it pays him nothing and has none of its tricks. */
 export type AskWay = { readonly feat: Feat; readonly tricks: readonly AskTrick[]; readonly pays: boolean; readonly spent: boolean };
 /** What one debt asks, over the line as it lies. `shut`: why a way of his own pays him nothing (`shutWords`); null while each may. */
 export type Asked = { readonly debt: number; readonly god: Kind; readonly ways: readonly AskWay[]; readonly shut: string | null };
@@ -319,35 +319,34 @@ function tricksOf(way: Way, god: Kind, bar: BarRead): readonly AskTrick[] {
   return [...named, ...Array.from({ length: way.others }, (_, i): AskTrick => ({ kind: other[i] ?? null, has: other[i] !== undefined }))];
 }
 
-/** Why a way is shut, in one sentence: it has paid a debt, or (`now`) the landing pays another with it. */
-function shutWords(w: Way, god: Kind, act: number, now: boolean): string {
+/** Why a way is shut, in one sentence: it has paid a debt. */
+function shutWords(w: Way, god: Kind, act: number): string {
   const it = w.feat === "hatTrick" ? "three kinds" : wayWords(w, god);
-  return `${now ? `This landing pays another debt with ${it}` : `${it.charAt(0).toUpperCase()}${it.slice(1)} in one line already paid a debt`}, and in Act ${act} each way pays only once.`;
+  return `${it.charAt(0).toUpperCase()}${it.slice(1)} in one line already paid a debt, and in Act ${act} each way pays only once.`;
 }
 
 /**
  * What each debt asks as its Bailiff wears it, from the settlement a landing would make now: the one it pays has all of a
- * feat, and each of the others what is left of the line for him alone. A feat that is spent has none of its tricks lit,
+ * feat, and each of the others what is left of the line for him alone, the same way as the first one's among it: one landing
+ * pays two debts with three kinds each. A feat an earlier landing spent has none of its tricks lit,
  * whatever lies there, since none of them counts for it. One spent before this fight (`before`) is not among them any
  * more, and `shut` says why it isn't.
  */
 export function asked(i: SettleIn, before: readonly Seen[] = i.seen): readonly Asked[] {
-  const s = settle(i);
-  const paid = new Map(s.letGo.map((x) => [x.debt, x.feat]));
+  const paid = new Map(settle(i).letGo.map((x) => [x.debt, x.feat]));
   const left = [...paid.values()].reduce<BarRead>((bar, f) => less(bar, f.uses), i.bar);
-  const [had, spent]: readonly (readonly Seen[])[] = i.seenRule ? [i.seen, [...i.seen, ...s.seen]] : [[], []];
   return i.debts.map(({ id, god }) => {
     const by = paid.get(id);
-    const gone = (w: Way, seen: readonly Seen[]): boolean => FORMS[w.feat].filter((f) => takes(f, god)).every((f) => seen.includes(seenOf(f)!));
-    const shut = by === undefined ? waysToPay(god, i.act).find((w) => gone(w, spent!)) : undefined;
+    const open = waysToPay(god, i.act, i.seenRule ? i.seen : []).map((w) => w.feat), gone = (w: Way): boolean => !open.includes(w.feat);
+    const shut = by === undefined ? waysToPay(god, i.act).find(gone) : undefined;
     return {
       debt: id,
       god,
       ways: waysToPay(god, i.act, i.seenRule ? before : []).map((w): AskWay => {
-        const pays = by?.feat === w.feat, isSpent = !pays && gone(w, spent!);
+        const pays = by?.feat === w.feat, isSpent = !pays && gone(w);
         return { feat: w.feat, tricks: tricksOf(w, god, pays ? by.uses : isSpent ? emptyBar() : left), pays, spent: isSpent };
       }),
-      shut: shut === undefined ? null : shutWords(shut, god, i.act, !gone(shut, had!)),
+      shut: shut === undefined ? null : shutWords(shut, god, i.act),
     };
   });
 }

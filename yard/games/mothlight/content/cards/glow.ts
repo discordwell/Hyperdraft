@@ -2,10 +2,12 @@
 // are a second store.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, grit, next, does, each, when, either, exactly, atLeast, left, sparked, energy, heat, own, scale, just, on, rule, card, habit } from "./kit.ts";
+import { hit, sweep, block, draw, oil, grit, feeds, takeFlame, next, does, each, when, either, exactly, atLeast, left, sparked, energy, heat, own, scale, just, on, rule, card, habit } from "./kit.ts";
 
 const lit = atLeast(own("lights"), 1);
 const dark = exactly(own("lights"), 0);
+/** The Flame a sip costs now. */
+const sip = scale(own("sips"), 2);
 export const spending = { needs: () => ({ is: atLeast(energy, 2), why: "It needs 2 energy or more to spend." }) };
 
 export const glowCards: CardDef[] = [
@@ -21,7 +23,14 @@ export const glowCards: CardDef[] = [
     "Gain $0. Put a Shadow on top of your draw pile.", { burns: true, stays: (up) => up === 1 }),
   habit("pilotlight", "Pilot Light", "common", 1, () => [block(7)], (up) => [on("catch", [sweep(up ? scale(heat, 6) : 6)])],
     "Gain $0. Each time you come to 1 energy, deal $t0.0."),
-  card("cover", "Shelter the Lamp", "common", 1, (up) => [block(11), does("cover", 1 + up)],
+  card("toflame", "Moth to a Flame", "common", 1, (up) => [takeFlame(up ? "allEnemies" : "chosen"), (up ? sweep : hit)(13)],
+    ["Take all the Flame a foe has. Then deal $1.",
+    "Take all the Flame every foe has. Then deal $1."]),
+  card("leftlight", "Leave a Light On", "common", 1, () => [block(10)],
+    ["Gain $0. Win holding this, and each energy left is {each} Flame in your next fight.",
+    "Gain $0. Win holding this: any energy left keeps your lantern lit, and each is {each} Flame in your next fight."], { stays: true, held: (up) => ({ each: 2, ...(up ? { keeps: true } : {}) }) }),
+  // Leave a Light On came in its place on 2026-12-24: one of those cards that are `GONE` (content/cards.ts).
+  card("cover", "Shelter the Lamp", "special", 1, (up) => [block(11), does("cover", 1 + up)],
     ["Gain $0. However you win this fight, your lantern stays lit.",
     "Gain $0. However you win this fight, your lantern gains a light."], { burns: true, light: true }),
   card("match", "Strike a Match", "common", 0, (up) => [either(dark, up ? [grit(6), oil(1)] : [grit(6)], [grit(2)])],
@@ -34,6 +43,12 @@ export const glowCards: CardDef[] = [
     "Spend all but 1 energy. For each, gain $1.0 and $1.1, and draw $1.2."], { burns: true, ...spending }),
   card("ends", "Burn Both Ends", "uncommon", 0, (up) => [draw(2 + up), when(lit, does("putOut"), oil(1))],
     "Draw $0. While your lantern is lit, put out a light and gain $1.1.", { burns: true }),
+  // A sip dearer each time: at one price some decks drank for ever.
+  card("drink", "Drink the Lamp Dry", "uncommon", 0, (up) => [does("lose", sip), oil(1), ...(up ? [next(grit(sip))] : []), does("back"), does("sip")],
+    ["Lose $0. Gain $1. Take this card back.",
+    "Lose $0. Gain $1. Take this card back now, and the Flame next turn."], { needs: () => ({ is: atLeast(own("sippable"), 1), why: "It takes more Flame than you have." }) }),
+  card("lookthere", "Look Over There", "uncommon", 1, (up) => [feeds(5 + 5 * up, "chosen"), does("decoy")],
+    "Give a foe $0. Until your next turn, foes hit whoever has the most Flame: you or one of them.", { burns: true }),
   habit("vigil", "Night Watch", "rare", 1, () => [block(6)], (up) => [
     // It paid an energy more each time, and with 8 to 14 of them no turn was hard to end on 1 (three guests, 2026-12-23).
     on("dusk", [next(oil(1 + up), draw(2))], sparked),
@@ -48,4 +63,7 @@ export const glowCards: CardDef[] = [
     "Gain $0. Each time you come to 1 energy, burn the top card of your draw pile for 1 energy."]),
   card("furnace", "White Flame", "rare", 1, (up) => [does("putOut", 99), grit(scale(own("out"), 5, 4 + up))],
     "Put out every light in your lantern. Gain $1.", { burns: true }),
+  card("blowout", "Blow Out the Lamp", "rare", 0, (up) => [does("putOut", 99), does(up ? "dazzles" : "misses", just(own("out")))],
+    ["Put out every light in your lantern. For each, the next hit on you misses.",
+    "Put out every light in your lantern. For each, the next hit on you misses, and you gain 3 Flame as it does."], { burns: true, light: true, needs: () => ({ is: lit, why: "Your lantern is dark." }) }),
 ];

@@ -40,7 +40,8 @@ const CARDS: readonly CardDef[] = [...CARD_DEFS, EAR_TAG];
 const economy: Economy = {
   // The architect's: Daisy's 80 health (section 9), three energy, the hand's ten.
   maxHp: 80,
-  startGold: 99,
+  // Small sums, to be counted in the head. The owner, 2026-12-23: no count or price is here because other games have it.
+  startGold: 20,
   energy: 3,
   handCap: 10,
   playsPerTurn: { limit: 30, shownFrom: 20 },
@@ -50,20 +51,21 @@ const economy: Economy = {
   bossHealMissing: { regular: 10000, hard: 9000 },
   // Section 11: a station heals a third, or takes one card a tier.
   restHeal: 3333,
-  // LN286: a plain fight pays 15 scrip, what a rider brings a train at its cap in place of a carriage, as each tier's middle.
-  gold: { normal: 15, elite: 30, boss: 100 },
-  // 2026-12-20, LN540 (the owner: "we should be like spire and be a bit random"): a fight pays 10 to 20, a hard fight 25
-  // to 35 and a boss 95 to 105, Slay the Spire's ranges (LN541); how far each tier strays each way (core `goldRange`).
-  goldSpread: { normal: 5, elite: 5, boss: 5 },
+  // The middle of what each tier pays. A plain fight's is what a rider brings a train at its cap in place of a carriage (LN286).
+  gold: { normal: 3, elite: 6, boss: 20 },
+  // 2026-12-20, LN540 (the owner: "we should be like spire and be a bit random"): a fight pays 2 to 4, a hard fight 5 to 7
+  // and a boss 19 to 21; how far each tier strays each way (core `goldRange`).
+  goldSpread: { normal: 1, elite: 1, boss: 1 },
   // The shop's prices, by rarity; what the Devil and the Cash Cow pay for a card of yours is read off them (mechanics/road/ask.ts).
-  cardPrice: { common: 50, uncommon: 75, rare: 150 },
-  relicPrice: { common: 150, uncommon: 220, rare: 280 },
-  removal: { base: 75, step: 25 },
+  cardPrice: { common: 10, uncommon: 15, rare: 30 },
+  relicPrice: { common: 30, uncommon: 44, rare: 56 },
+  removal: { base: 15, step: 5 },
   // Section 11: the shop sells cards, fittings and a removal.
   // The shop stays open until the player leaves it. Regression (two players' looks, 2026-12-21): it shut by itself once
   // nothing on it could be paid for.
   // One of the five hits. Regression (a player's run, 2026-12-22): the first two shops sold ten cards and none did.
-  fence: { cards: 5, relics: 3, halfPrice: 0, stays: "open", attacks: 1 },
+  // One of the three fittings is a common one for 20. The lead, 2026-12-24: in Act 1 most shops held none the purse could pay.
+  fence: { cards: 5, relics: 3, cheapRelic: 20, halfPrice: 0, stays: "open", attacks: 1 },
   offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 4000, uncommon: 4500, rare: 1500 } },
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 2500, 5000],

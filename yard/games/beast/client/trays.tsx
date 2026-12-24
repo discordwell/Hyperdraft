@@ -16,7 +16,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_OFFER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { wrap } from "./phone/rect.tsx";
 import type { Lamp } from "./machine.tsx";
-import { Card, useCardPicture } from "./pictured.tsx";
+import { Card, SignUntil, useCardPicture } from "./pictured.tsx";
 import { RaisedFace } from "./raised.tsx";
 import { RowName } from "./plus.tsx";
 import type { NameSet } from "./reads.ts";
@@ -271,6 +271,7 @@ export function MiniThing(props: { readonly t: TrayThing; readonly o: Observatio
       {pic >= 16 && (
         <span style={{ position: "relative", height: pic, flex: "none", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 2, background: face === null ? "transparent" : PALETTE.deep, color: PALETTE.paper }}>
           {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : picture !== null ? <span style={{ width: w - 8, height: pic }}><Art artKey={picture} w={w - 8} h={pic} fit="cover" style={{ objectPosition: liesIn(picture, w - 8, pic) }} /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
+          <SignUntil card={t.on === "card" ? (t.card.card as string) : null} glyph={face?.glyph ?? null} w={w - 8} h={pic} />
           {face?.inDeck !== undefined && <InDeckSign on={face.inDeck} style={{ position: "absolute", left: 1, bottom: 1 }} />}
         </span>
       )}

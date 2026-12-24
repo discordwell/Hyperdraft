@@ -100,6 +100,17 @@ export function moveTo(order: readonly number[], uid: number, index: number): nu
   return [...rest.slice(0, at), uid, ...rest.slice(at)];
 }
 
+/**
+ * The place a card lifted from place `at` of `n` is over, `dx` and `dy` from it: the nearest to the card's own middle. Null
+ * clear of the row, where it goes home from: further over or under it, or past its ends, than half a card's width.
+ * `pitch`: from one place to the next. Pure.
+ */
+export function placeOver(row: { readonly n: number; readonly pitch: number; readonly w: number; readonly h: number }, at: number, dx: number, dy: number): number | null {
+  const mid = at * row.pitch + dx, near = row.w / 2;
+  if (Math.abs(dy) > row.h / 2 + near || mid < -row.w / 2 - near || mid > (row.n - 1) * row.pitch + row.w / 2 + near) return null;
+  return Math.max(0, Math.min(row.n - 1, Math.round(mid / row.pitch)));
+}
+
 /** The answer that keeps the cards of `order` not in `out`, in that order: the first one is drawn first. */
 export const sortKey = (order: readonly number[], out: ReadonlySet<number>): string => `${ANSWER}${order.filter((u) => !out.has(u)).join(",")}`;
 
@@ -112,12 +123,15 @@ export function keptOf(key: string): number[] | null {
   return uids.every((u) => Number.isInteger(u)) ? uids : null;
 }
 
-/** The page's names for the look's parts: the panel, each card, each card's discard switch and the control that answers. */
+/** The page's names for the look's parts: the panel, each card, each place, each card's discard switch and the control that answers. */
 export const SORT = {
   region: "sort",
   cardAttr: "data-sort-card",
   discardAttr: "data-sort-discard",
   outAttr: "data-sort-out",
+  /** A place in the row, by its number from 0, while a card is lifted; and the one it goes to now. */
+  placeAttr: "data-sort-place",
+  overAttr: "data-sort-over",
   takeAttr: "data-sort-take",
   done: "sort-done",
   peek: "sort-peek",
@@ -125,6 +139,7 @@ export const SORT = {
 
 export const sortSel = {
   card: (uid: number): string => `[${SORT.cardAttr}="${uid}"]`,
+  place: (at: number): string => `[${SORT.placeAttr}="${at}"]`,
   discard: (uid: number): string => `[${SORT.discardAttr}="${uid}"]`,
   take: (uid: number): string => `[${SORT.takeAttr}="${uid}"]`,
   done: `[data-control="${SORT.done}"]`,
@@ -134,7 +149,7 @@ export const sortSel = {
 /**
  * How a player makes a look's answer on the panel as it opens (the cards in the order shown, none discarded), for the
  * drivers that make every action by its gesture (gfx/drive.ts): each card brought to its place by a click on it and a
- * click on the card standing there, each card left out discarded by its switch, then DONE. An answer the panel opens on
+ * click on that place, which lies over the card standing there, each card left out discarded by its switch, then DONE. An answer the panel opens on
  * is DONE alone. A look that takes one card is answered by a press on it. Null when the key is no answer to this look.
  */
 export function sortGesture(choice: SortChoice, key: string): Gesture | null {
@@ -149,7 +164,7 @@ export function sortGesture(choice: SortChoice, key: string): Gesture | null {
   const steps: Gesture[] = [];
   target.forEach((u, i) => {
     if (now[i] === u) return;
-    steps.push({ kind: "click", at: sortSel.card(u) }, { kind: "click", at: sortSel.card(now[i]!) });
+    steps.push({ kind: "click", at: sortSel.card(u) }, { kind: "click", at: sortSel.place(i) });
     now = moveTo(now, u, i);
   });
   for (const u of out) steps.push({ kind: "click", at: sortSel.discard(u) });

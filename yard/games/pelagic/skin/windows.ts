@@ -2,7 +2,7 @@ import type { CardId } from '../../../packages/core/src/index.ts'
 import { game } from '../content/index.ts'
 import { cardOf, faceAt } from '../mechanics/fall/data.ts'
 import type { Colour } from '../mechanics/types.ts'
-import { stamp } from './marks.ts'
+import { eitherOf, stamp } from './marks.ts'
 import { hers, p, sequence, type Act } from './palette.ts'
 import { animalOf } from './roster.ts'
 import { floor, gradient, oval, path, sea } from './sea.ts'
@@ -199,7 +199,7 @@ export function windowArt(id: string, colours: readonly Colour[]) {
     return a + oval(x+27,679,440,37,p.plum,.23) + portrait(animal,act,x,380,width,661)
   }
   if (data.kind === 'source') {
-    return a + colours.map((c,i) => stamp(c,800-(i-(colours.length-1)/2)*330,395,300)).join('')
+    return a + stamp(eitherOf(colours),800,395,300)
   }
   return a + trick(faceAt(data,0).rule,act)
 }

@@ -170,6 +170,7 @@ export type HandItem = {
   /** Its place among the cards the row as laid fires from the hand, from 0; null for one that stays. */
   readonly order: number | null;
   readonly firing: boolean;
+  /** Whether it is of use on this turn's course (table.tsx `playsNow`); one that is not lies pale. */
   readonly can: boolean;
   /** Why no block takes it this turn, in the course's words, or null. */
   readonly why: string | null;
@@ -205,7 +206,7 @@ export function handFace(face: CardFace, stand: Stand, wide: number, reads: Read
  * once it is up; a bold word of it explains itself when pointed at, and a right click opens everything. One that cannot be
  * laid says why.
  */
-function HandCard(props: { readonly item: HandItem; readonly o: Observation; readonly stand: Stand; readonly reads: Reads; /** How wide it is laid out while it is raised. */ readonly wide: number; readonly z: number; readonly raised: boolean; readonly aimed: boolean; readonly onDown: Pressed | undefined; readonly onPick: Pressed; readonly onFocus: (uid: number | null) => void; /** Whether the pointer's own move read it. */ readonly readBy: (uid: number) => boolean }) {
+function HandCard(props: { readonly item: HandItem; readonly ground: Ground; readonly o: Observation; readonly stand: Stand; readonly reads: Reads; /** How wide it is laid out while it is raised. */ readonly wide: number; readonly z: number; readonly raised: boolean; readonly aimed: boolean; readonly onDown: Pressed | undefined; readonly onPick: Pressed; readonly onFocus: (uid: number | null) => void; /** Whether the pointer's own move read it. */ readonly readBy: (uid: number) => boolean }) {
   const { item, stand, wide, raised, aimed } = props, { uid, faced } = item;
   const tip = useSaid(item.why === null ? faced.said : { ...faced.said, line: wholeSentence(item.why), held: faced.said.line }, { hovers: item.why !== null });
   const moves = useMoves();
@@ -283,11 +284,14 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
     >
       {item.order !== null && <LitRing order={item.order} radius={9} />}
       {item.chips.length > 0 && (
-        <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 4px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
+        // On its top edge, over its name: any higher a card laid on the course above it lies over them.
+        <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 12px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
           <LeftChips chips={item.chips} u={0.8} />
         </span>
       )}
       {face}
+      {/* In the colour of the rock behind it. Not see-through: another card may lie under it. */}
+      {!item.can && item.why !== null && <div data-pale="" aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: 9, background: `color-mix(in srgb, var(--game-${bedrockOf(props.ground)}-under) 40%, transparent)`, pointerEvents: "none" }} />}
     </div>
   );
 }
@@ -396,6 +400,7 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
           <HandCard
             key={c.uid}
             item={c}
+            ground={props.ground}
             o={props.o}
             stand={stands[i]!}
             reads={reads}

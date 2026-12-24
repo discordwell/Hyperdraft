@@ -62,6 +62,8 @@ describe("a typed act", () => {
     ["ink Nip, Spawn and Die (heat), Krill", "ink:c5.c7h.c6"],
     ["ink with Nip #5 (Glow)", "ink:c5g"],
     ["ink with Nip (Heat) and Nip (Drift)", "ink:c5h.c9d"],
+    ["ink with Nip (Drift) replacing Bosun 1", "ink:c5d;in=f1"],
+    ["ink with Krill and Nip #5 (Glow) (Drift) (Heat)", "ink:c6.c5gdh"],
     ["stones: Glow and Heat", "stones:glow.heat"],
     ["stones glow glow", "stones:glow.glow"],
     ["stone d", "stones:drift"],

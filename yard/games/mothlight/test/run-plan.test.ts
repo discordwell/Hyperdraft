@@ -7,6 +7,7 @@ import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
 import { held } from "../../../packages/wiki/src/plan/held.ts";
 import { openText, planBody } from "../../../packages/wiki/src/plan/page.ts";
 import { planFaults } from "../../../packages/wiki/src/plan/plan.ts";
+import { GONE } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { choices } from "../content/road.ts";
 import type { Trait } from "../mechanics/foes.ts";
@@ -19,7 +20,7 @@ const deal = coreDeal(source, own);
 describe("the plan of a run", () => {
   it("can be drawn, and leaves out no card and no relic", () => {
     expect(planFaults(plan)).toEqual([]);
-    expect(unplanned(source, plan)).toEqual([]);
+    expect(unplanned(source, plan).filter((to) => !GONE.some((id) => to === `c:${id}`))).toEqual([]);
   });
 
   it("keeps the last act's own fights shut", () => {

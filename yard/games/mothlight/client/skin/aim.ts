@@ -26,8 +26,17 @@ export const lightOn = (place: string, lit: boolean, falls = false): CSSProperti
 /** The arrow of a card that is aimed at a foe (packages/shell/src/ui/AimLayer.tsx): moonlight, and lamplight over one it can go to. */
 export const ARROW = { ink: "rgb(206, 220, 250)", on: `rgb(${LAMP})` } as const;
 
+/** The ring on the water round whom the foes will hit (lured.tsx); dashed while it is only what the card held would do. */
+const LURED_CSS = `
+.lured { position: absolute; box-sizing: border-box; border-radius: 50%; border: 3px solid rgb(${LAMP}); background: radial-gradient(closest-side, transparent 62%, rgba(${LAMP}, 0.5)); box-shadow: 0 0 22px 4px rgba(${LAMP}, 0.6), inset 0 0 14px 2px rgba(${LAMP}, 0.5); animation: lured 1.5s ease-in-out infinite alternate; }
+.lured[data-would] { border-style: dashed; }
+.ph .lured { border-width: 2px; }
+[data-still-water] .lured { animation: none; }
+@keyframes lured { from { scale: 1; opacity: 0.8; } to { scale: 1.07; opacity: 1; } }
+`;
+
 /** A card held over the sea that takes it, and over the hand, where it is only put back. */
-export const AIM_CSS = `
+export const AIM_CSS = `${LURED_CSS}
 [data-drag-ghost] > * { transition: scale 110ms cubic-bezier(0.3, 1.5, 0.5, 1), rotate 110ms ease-out; }
 [data-drag-ghost] .card { transition: box-shadow 80ms linear; }
 [data-region="fight"] [data-drag-ghost] .card { box-shadow: 0 0 18px 1px rgba(${LAMP}, 0.22), 0 14px 26px rgba(4, 10, 30, 0.55); }

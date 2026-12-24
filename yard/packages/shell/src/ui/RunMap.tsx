@@ -23,6 +23,7 @@ import type { MapFacts, MapShut, MapStopFacts } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
 import type { CompiledTerm } from "../../../wiki/src/registry.ts";
+import { pagesNow, stopPage, subscribePages } from "../wiki/pages.ts";
 import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { Art } from "./Art.tsx";
 import { ActionButton, UiButton } from "./Button.tsx";
@@ -110,9 +111,9 @@ export const StopReach = (props: { readonly of: { readonly x: number; readonly y
 /**
  * Who waits at a stop (2026-12-23, from a first player: "The map shows what each room pays before you go in, but not who is
  * in it"): `head` fills the stop at the size it is asked for, his kind's glyph stands small on its rim, and his name is the
- * first word of its tooltip, before what the stop pays.
+ * first word of its tooltip, before what the stop pays. `page`: his page in the wiki, where his name leads to one.
  */
-export type StopWho = { readonly name: string; readonly head: (size: number) => ReactNode };
+export type StopWho = { readonly name: string; readonly head: (size: number) => ReactNode; readonly page?: string };
 
 /** Which way an act runs on its map (`RunMapProps.direction`). */
 export type MapDirection = "up" | "down" | "across";
@@ -438,6 +439,11 @@ function KeyItem(props: { readonly glyph: string; readonly word: string; readonl
   );
 }
 
+/** The page of a stop (wiki/pages.ts `stopPage`), for a map a game draws itself too: `useTip(words, { page: useStopPage(stop, word) })`. */
+export function useStopPage(stop: Pick<MapStopFacts, "kind" | "name" | "case">, word: string): string | null {
+  return stopPage(stop, word, useSyncExternalStore(subscribePages, pagesNow, pagesNow));
+}
+
 /** What a stop ahead says of a press on it: it marks the stop on the way the player plans, or takes it off; and of one marked where no press does. */
 export const PLOT_LINE = { mark: "Press to mark it on the way you plan.", marked: "Marked on the way you plan. Press to take it off.", planned: "Marked on the way you plan." } as const;
 
@@ -471,9 +477,12 @@ function Stop(props: {
   const says = stopSays(s);
   const what = says === "" ? word : `${word}: ${says}`;
   const { who } = props;
+  const page = useStopPage(who === undefined ? s : { ...s, name: who.name }, word);
   const { name: _, ...unnamed } = s;
-  const line = [who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
-  const tip = useTip({ title: who?.name ?? what, line });
+  // One whose words are its kind's alone says what such a stop is, as the key does.
+  const kind = useKindTerm(word), short = ahead || open ? (says === "" && who === undefined && s.name === undefined ? kind?.short ?? "" : "") : "";
+  const line = [short, who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
+  const tip = useTip({ title: who?.name ?? what, line }, { page: who?.page ?? page });
   const label = who === undefined ? word : `${who.name}, ${word}`;
   const size = open ? props.size * 1.12 : props.size;
   const look: CSSProperties = {
@@ -558,7 +567,7 @@ export function StopHead(props: { readonly who: StopWho; readonly glyph: string;
 /** A stop taken off the map (page.ts `ATTR.stopLifted`): a square hole where it stood, never pressed, saying what became of it. */
 function LiftedStop(props: { readonly stop: MapStopFacts; readonly word: string; readonly x: number; readonly y: number; readonly size: number }) {
   const says = props.stop.lifted!.says;
-  const tip = useTip({ title: props.word, line: says }, { focusable: false });
+  const tip = useTip({ title: props.word, line: says }, { focusable: false, page: useStopPage(props.stop, props.word) });
   // On a phone it is tapped for its words: never under a tap's size.
   const phone = useForm() === "phone";
   const size = phone ? Math.max(PHONE.tap, props.size * 0.8) : props.size * 0.8;

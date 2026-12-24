@@ -572,6 +572,21 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     }
   });
 
+  // Regression (a run filmed 2026-12-24): from the night's press until the next stop nobody stood on her ledge, in the
+  // morning too, and on a phone the rock itself was gone.
+  it.each(["desk", "phone"] as const)("has Wren on her ledge before a night and in the morning after it (%s)", (form) => {
+    const size = form === "desk" ? BOX.size : { w: 844, h: 390 }, fit = boxFor(size, form);
+    if (!fit.ok) throw new Error(`no ${form} box`);
+    for (const on of ["sleep", "sit", "burn"] as const) {
+      const store = bunk(), nights = nightsAt(store.obs())!;
+      const page = () => renderToStaticMarkup(createElement(BoxContext.Provider, { value: fit.box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: fit.box }))));
+      expect(tagsWithAttr(page(), "data-wren"), `${on}, before`).toHaveLength(1);
+      press(store, on === "sleep" ? nights.sleep : nights.cards[on][0]!.key);
+      expect(store.getSnapshot().model.passes).toBe(on);
+      expect(tagsWithAttr(page(), "data-wren"), `${on}, morning`).toHaveLength(1);
+    }
+  });
+
   // Regression (the kit's proof of a control behind a click, 2026-12-22): a double click on the night's raise, or two quick
   // taps, raised whichever card of its list came to stand where the choice had been, and the night was spent.
   it("opens each list as what a press opened, so the press's second takes no card of it, on the desk and on a phone", () => {
@@ -916,8 +931,8 @@ describe("a keepsake offered", () => {
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, a prize stop whose card was taken for nothing, is an event of the
-  // pool, and its stop opens the event's own page (views.tsx `EventPage`): the event's name, each choice with what it
-  // costs and what it gives, and once one is taken, what it did and Go on.
+  // pool, and its stop opens the event's own page (places.tsx): the event's name, each choice with what it costs and what it gives, and once one is taken,
+  // what it did and Go on.
   it("an event's page names it and every choice with its price, and once one is taken says what it did", () => {
     const s = frame(FRAME.bench);
     const ev = engine.observe(s).event;
@@ -925,17 +940,24 @@ describe("a keepsake offered", () => {
     expect(route(storeOf(s).getSnapshot().model)).toEqual({ view: "service", service: "event" });
     const page = pageOf(storeOf(s));
     expect(page).toContain(html(ev.name));
+    // Its words are said as it is pointed at, and to who hears the page; on it stand its signs.
     for (const c of ev.choices) {
-      expect(page, c.label).toContain(html(c.label));
-      if (!c.walk) expect(textOf(page), c.label).toContain(html(choiceLine(c)));
+      const line = html(`${choiceLine(c)}${c.short === null ? "" : ` ${c.short}`}`);
+      expect(page, c.label).toContain(`data-tip="${html(c.label)}"`);
+      expect(page, c.label).toContain(`data-tip-line="${line}"`);
+      expect(page, c.label).toContain(`aria-label="${html(c.label)}. ${line}"`);
+      expect(textOf(page), c.label).not.toContain(html(choiceLine(c)));
     }
+    const signs = (attr: string) => [...page.matchAll(new RegExp(`${attr}="([^"]*)"`, "g"))].flatMap((m) => m[1]!.split(" ")).filter((x) => x !== "").length;
+    expect(signs("data-takes")).toBe(ev.choices.flatMap((c) => c.pays).length);
+    expect(signs("data-gives")).toBe(ev.choices.flatMap((c) => c.ways.flatMap((w) => w.gets)).length);
     const after = frame(FRAME.cache);
     const done = engine.observe(after).event;
     if (done === undefined || done.chose === null) throw new Error("the cache's frame took no choice");
     const said = pageOf(storeOf(after));
     if (done.said === null) expect(said).toContain("data-gave=");
     else expect(textOf(said)).toContain(html(done.said));
-    expect(drawn(said)).toContain("Go on");
+    expect(said).toMatch(/<button[^>]*data-move-on="leave"[^>]*aria-label="Go on"|<button[^>]*aria-label="Go on"[^>]*data-move-on="leave"/);
   });
 
   // A4 r3 (2026-12-19; LN470, LN481): with no count of the King's keepers' things, each is shown as it is gained, on the

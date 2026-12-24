@@ -70,7 +70,7 @@ describe("a turn of the page", () => {
     t.store.openNewRun();
     expect([t.store.turning, t.dressed]).toEqual(["goes", []]);
     await t.picture();
-    expect([t.store.turning, t.dressed]).toEqual(["comes", [`title > newRun ${TURN_MS.page}`]]);
+    expect([t.store.turning, t.dressed]).toEqual(["came", [`title > newRun ${TURN_MS.page}`]]);
   });
 
   it("is drawn from the page on the glass until the browser has its picture, then from the newest", async () => {
@@ -81,7 +81,7 @@ describe("a turn of the page", () => {
     t.store.setSettings({ labels: true });
     expect([t.drawn, t.on(), t.begun.length]).toEqual([[], "title", 1]);
     await t.picture();
-    expect([t.drawn, t.store.page.getSnapshot().shell.settings.labels, t.store.turning, t.clock.stands]).toEqual([["newRun"], true, "comes", 0]);
+    expect([t.drawn, t.store.page.getSnapshot().shell.settings.labels, t.store.turning, t.clock.stands]).toEqual([["newRun"], true, "came", 0]);
     // The page that comes is live under the picture.
     t.store.setSettings({ labels: false });
     expect([t.drawn.length, t.begun.length]).toEqual([2, 1]);
@@ -170,7 +170,7 @@ describe("a turn of the page", () => {
     // The page that goes stands still for its picture, whatever brought it.
     expect([t.store.turning, t.dressed.at(-1)]).toEqual(["goes", null]);
     await t.picture();
-    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["comes", `newRun > title ${TURN_MS.page}`]);
+    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["came", `newRun > title ${TURN_MS.page}`]);
     await t.gone(true);
     expect([t.on(), t.store.turning, t.clock.stands]).toEqual(["title", null, 0]);
   });
@@ -207,7 +207,7 @@ describe("a turn of the page", () => {
       else most();
       expect([t.begun.length, t.late.map((x) => x.ms)]).toEqual([1, [LATEST_MS]]);
       await t.picture();
-      expect([t.on() === "title", t.store.turning, t.clock.stands]).toEqual([false, "comes", 0]);
+      expect([t.on() === "title", t.store.turning, t.clock.stands]).toEqual([false, "came", 0]);
     }
   });
 

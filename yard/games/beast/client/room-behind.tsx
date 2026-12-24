@@ -19,10 +19,11 @@ import { useMoves } from "./door.tsx";
 import { wholePicture } from "./corners.ts";
 import type { Dress } from "./dress.tsx";
 import { FROZEN } from "./end-screen.tsx";
-import { CellOver, DrawnBox, cageNow, cellDrawn } from "./fight.tsx";
+import { CellOver, DrawnBox, cageNow } from "./fight.tsx";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { Model } from "./shape.tsx";
 import { rodsOf, thingFigure } from "./shape.tsx";
+import { OVER_THE_ROOM } from "./slice.tsx";
 import { tapeScene } from "./rewind.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { Corridor } from "./skin/site.tsx";
@@ -49,11 +50,11 @@ const BLUR = 3, COMES = 600;
  */
 const MELTS = 96;
 
-/** The model as the page drew the last of the fight just won, or null with none behind the page: none at the storeroom, which is another room. */
+/** The model as the page drew the last of the fight just won, or null with none behind the page: none at the storeroom, which is another room, nor on a page of no fight's. */
 export function wonModel(m: Model): Model | null {
   const { won } = m;
   const at = pageObs(m)?.screen;
-  return won == null || won.view === null || (at?.view === "reward" && at.opening === true) ? null : { ...m, ...won, aim: null, cuts: [] };
+  return won == null || won.view === null || at === undefined || !OVER_THE_ROOM.has(at.view) || (at.view === "reward" && at.opening === true) ? null : { ...m, ...won, aim: null, cuts: [] };
 }
 
 /** Whether this is the first page after a fight just won, its pay still being told; not where he came back to it by UNDO. */
@@ -78,7 +79,6 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
 /** What the fight's page drew over its stage that is the room and not a number: his camera, the cells and the cage. */
 export function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; readonly box: DesignBox }) {
   const { won } = props;
-  const theatre = useOwnStage();
   const l = fightLayout(props.dress, won, props.box);
   const enc = encounterOf(pageObs(won));
   if (l === null || enc === null) return null;
@@ -95,11 +95,7 @@ export function RoomWon(props: { readonly won: Model; readonly dress: Dress | nu
   return (
     <>
       {"camera" in l && l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
-      {l.cells.map((cell) => {
-        const enemies = cell.map(enemyOf);
-        const drawn = cell.length > 1 || enemies.some((e) => cellDrawn(look.cagePainted(look.figureArt(e)), theatre));
-        return drawn && <CellOver key={cell[0]} stands={cell.map((f) => l.stands.get(f)!)} enemies={enemies} g={g} />;
-      })}
+      {l.cells.map((cell) => <CellOver key={cell[0]} stands={cell.map((f) => l.stands.get(f)!)} enemies={cell.map(enemyOf)} g={g} />)}
       <DrawnBox svg={shut ? look.cell({ w: l.cage.w, h: l.cage.h }) : look.cage({ w: l.cage.w, h: l.cage.h }, undefined, rodsOf(cage))} w={l.cage.w} h={l.cage.h} attrs={{ "data-cage-behind": shut ? "shut" : "open" }} style={{ position: "absolute", left: l.cage.x, top: l.cage.y, zIndex: 1 }} />
     </>
   );

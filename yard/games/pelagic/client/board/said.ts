@@ -5,7 +5,7 @@
 
 import { andList } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { bodyWord } from "../../mechanics/fall/observe.ts";
+import { bodyWord, hushedSaid } from "../../mechanics/fall/observe.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { numberWord } from "../../mechanics/fall/words.ts";
 import type { StrikeRef } from "../../mechanics/types.ts";
@@ -13,6 +13,7 @@ import { falls } from "../after.tsx";
 import type { After, FollowerView } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
+import { broodsBy } from "./board.ts";
 import { goesFor } from "./gloves.ts";
 import { marksOf } from "./pins.ts";
 import type { Own } from "./own.ts";
@@ -79,6 +80,7 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
   if (turn !== null) return said(turn, next === null ? (f.doubt && !ends ? "A dark strike may pull it in front of you." : null) : `Then ${next}.`);
   const { view: v } = f;
   const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
+  const serve = f.lent.filter((g) => !g.comes).map((g) => g.name);
   const changed = v.damage > 0 ? `It has ${v.damage} damage on it until your next turn.` : v.plate.powerIs === "printed" && v.plate.toughnessIs === "printed" ? null : `Its own numbers are ${bodyWord(v.printed)}.`;
   const more = [
     next === null ? null : `${capital(next)}.`,
@@ -88,6 +90,7 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
     f.doubt ? "A dark strike may pull it in front of you." : null,
     f.fresh ? "It joined this turn, so it can only guard." : null,
     v.holes > 0 ? `${v.holes} power and ${v.holes} toughness are bitten out of it, for this fight.` : null,
+    serve.length > 0 ? `${andList(serve)} ${serve.length === 1 ? "serves" : "serve"} it too, from another's back.` : null,
     aboard.length > 0 ? `It carries ${andList(aboard)}.` : null,
     changed,
   ].find((x) => x !== null) ?? null;
@@ -119,7 +122,17 @@ function strikesHer(k: Kin, b: Board, name: Names): string {
   return `strikes ${andList(guards.map((g) => name(g.follower)))} for ${n}${s!.lands!.reaches > 0 ? `, and ${s!.lands!.reaches} reaches you` : ""}`;
 }
 
+/** Of one that is a part of the hunter: what her strikes leave of it, then what it does. */
+function partSaid(k: Kin, b: Board, name: Names): string {
+  const x = afterOf(b)?.foes[k.uid];
+  const sinks = x?.dies === "end";
+  const touch = k.view.threads > 0 ? `, and whoever strikes it is Stung ${k.view.threads}` : "";
+  const first = sinks ? b.hunter?.own?.word === "parts" && b.hunter.own.hushed === 0 ? "Your strikes sink it, and the others strike harder." : "Your strikes sink it." : (x?.loses ?? 0) > 0 ? `Your strikes take ${x!.loses} of its ${k.plate.toughness}${touch}.` : `Let a follower go over it to strike it${touch}.`;
+  return said(first, sinks ? null : k.does === "brood" ? `Then it makes every strike of the others ${broodsBy(b)} harder, for good.` : k.does === "strike" ? `Then it ${strikesHer(k, b, name)}.` : null);
+}
+
 export function kinSaid(k: Kin, b: Board, name: Names): string {
+  if (k.part) return partSaid(k, b, name);
   const a = afterOf(b);
   const x = a?.foes[k.uid];
   const known = a !== null && !falls(a);
@@ -203,14 +216,18 @@ export function strikeSaid(lane: Lane, b: Board, name: Names): string {
 /** The food: whose it is, and what the turn leaves of it. */
 export function foodSaid(b: Board, now: number): string {
   const a = afterOf(b);
+  const { each, change } = b.food.pays;
   const first = `Both sides eat from it: a follower put here eats up to ${numberWord(fallTuning(game).eat)}.`;
-  return said(first, a === null || falls(a) || (a.fall === now && !a.hidden) ? null : `This turn leaves ${a.fall}${a.hidden ? ", or more if a dark strike kills" : ""}.`);
+  const pays = each === 0 ? null : `Each food can pay ${each} mana of a cost, but none of its colours.${change === 0 ? "" : ` What is left of the last one pays ${change} more this turn.`}`;
+  return said(pays ?? first, a === null || falls(a) || (a.fall === now && !a.hidden) ? null : `This turn leaves ${a.fall}${a.hidden ? ", or more if a dark strike kills" : ""}.`);
 }
 
 // ---- the turn's end ---------------------------------------------------------------------------------------------------------
 
 /** What the turn that wins costs her, or 0: the price on YOU WIN. */
-export const winCosts = (b: Board): number => (b.verdict === "wins" && !b.playing ? Math.max(0, b.maren.hp - b.maren.after) : 0);
+export const winCosts = (b: Board): number => (b.verdict === "wins" ? turnCosts(b) : 0);
+/** The health that goes as the turn ends, where it does not end her. */
+export const turnCosts = (b: Board): number => (b.verdict !== "dies" && !b.playing ? Math.max(0, b.maren.hp - b.maren.after) : 0);
 
 /**
  * YOU WIN's own words: that it is won, and whether the hunt still strikes before it is. Regression (a stranger, 2026-12-23):
@@ -237,5 +254,5 @@ export function ruleSaid(own: Own, b: Board): string {
   const bites = own.word === "blood" ? b.kin.filter((k) => goesFor(b, k.uid) !== null).map((k) => k.view.now.power) : [];
   const [least, most] = [Math.min(...bites), Math.max(...bites)];
   const each = bites.length === 0 ? own.says : own.says.replace(/\.$/, `, for ${least === most ? least : `${least} to ${most}`}${bites.length > 1 ? " each" : ""}.`);
-  return [each, own.now, own.later].filter((x) => x !== null).join(" ");
+  return [each, own.hushed > 0 ? hushedSaid(own.hushed) : own.now, own.later].filter((x) => x !== null).join(" ");
 }

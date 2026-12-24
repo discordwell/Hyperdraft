@@ -13,7 +13,7 @@ import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { SETTINGS_TIP, WIKI_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
@@ -95,8 +95,8 @@ export function Title({ box, model, send }: Props) {
           <TipButton words={SETTINGS_TIP} data-control="settings" className="m-way" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             Settings
           </TipButton>
-          <TipButton words={RULES_TIP} data-control="rules" className="m-way" onClick={() => openWiki()}>
-            Rules
+          <TipButton words={WIKI_TIP} data-control="rules" className="m-way" onClick={() => openWiki()}>
+            Wiki
           </TipButton>
           {/* Where a run has been played the next does not open with it. */}
           {store.story && (

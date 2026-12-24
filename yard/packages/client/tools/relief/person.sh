@@ -5,7 +5,7 @@
 #   person.sh draft <who ...>   a first cut of each pose, into src/stage/cast/<id>.json
 #   person.sh cuts  <who ...>   pictures of the cuts into $CUTS (/tmp/cuts), and all of them on one sheet, _all.png
 #   person.sh bake  <who ...>   the bodies, into public/bodies, four at a time
-#   person.sh acts  <who ...>   only how they move (`strike`, `acts`, `clasp`, `holds`, `rest`, `stirs`, `runs`), into the bodies already baked: at once
+#   person.sh acts  <who ...>   only how they move (`strike`, `acts`, `clasp`, `holds`, `rest`, `stirs`, `runs`, `falls`), into the bodies already baked: at once
 #
 # <who> is an id (every pose that is not cut yet, or every pose that is), char.<id>.<pose>, or person.<id>.
 # WORKSHOP is a folder outside the repo: venv/ (Python), raw/ (relief.py's readings) and models/ (the two SAM files with

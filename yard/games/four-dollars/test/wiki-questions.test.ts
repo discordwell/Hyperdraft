@@ -2,13 +2,14 @@
 // proof of no question fails, and an answer the engine belies fails by the question's own words. A proof is a case of the
 // pack through the real `step`, written in the words of the wiki's own examples (packages/wiki/src/examples/dsl.ts), and
 // shows what makes its answer true, the contrast included: one that would pass were the answer wrong proves nothing. What
-// an answer says of every case, enemy or relic is read from the whole pack (`pack`). A question about a sign on the
-// screen or about the save is proved in the client instead (packages/client/test/shared/wiki-signs.test.ts), by its id.
+// an answer says of every case, enemy or relic is read from the whole pack (`pack`). The proofs are here and in
+// test/questions/*.ts. A question about a sign on the screen, about UNDO or about the save is proved in the client instead
+// (packages/client/test/shared/wiki-signs.test.ts and wiki-undo.test.ts), by its id.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, BoardLead, CaseDef, CaseStepDef, GameState, RunExample } from "../../../packages/core/src/index.ts";
-import { dealtAct, leadId, legalActions, newRun, relicId, runRunExample, seed, step } from "../../../packages/core/src/index.ts";
+import { buildRunExampleState, dealtAct, leadId, legalActions, newRun, relicId, runRunExample, seed, step } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../packages/wiki/src/examples/dsl.ts";
 import { act, after, card, endTurn, expect as check, inCase, play } from "../../../packages/wiki/src/examples/dsl.ts";
@@ -16,11 +17,10 @@ import { boss as bossRun } from "../../../packages/wiki/src/examples/run.ts";
 import { DEAD_FROM, MISS_FROM, REST_HP, SOUR_DAYS, eco, floor, tune } from "../wiki/numbers.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { terms } from "../wiki/terms.ts";
-
-/** `saved`: the symbols the case holds for the next steps once the script has run (rule 28), which no check of an example reads. */
-type Play = Pick<RunExample, "setup" | "script"> & { readonly saved?: readonly string[] };
-/** `says`: the way the answer goes, held against its own first word, so an answer turned round fails until its proof is looked at again. */
-type Proof = { readonly says: "yes" | "no" | "fact"; readonly shows: string; readonly plays: readonly Play[]; readonly pack?: () => void };
+import type { Play, Proof, Proofs } from "./helpers/proof.ts";
+import { AGAINST, asItCloses } from "./questions/against.ts";
+import { FIRST } from "./questions/first.ts";
+import { TOGETHER } from "./questions/together.ts";
 
 const NINTH = "ninth_street_shakedown";
 const FOES = { Mugger: 1, Pickpocket: 2 };
@@ -56,6 +56,10 @@ const solved = [card("CrossRef", "cross_reference"), card("IndexCards", "index_c
 /** A room with three steps, the last shut until the first two fill. */
 const room = (first: string): Play["setup"] => inCase("somebodys_been_in_her_room", { deck: [card("First", first), ...jabs(4)], shuffles: [["First", "J1", "J2", "J3", "J4"]], enemies: { Ragpicker: 1 } });
 const brawl = [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), card("Haymaker", "haymaker", true), card("J1", "jab")];
+/** Under the viaduct two men run off as the first step fills, and a Yard Bull comes in. */
+const viaduct = inCase("the_jungle_under_the_viaduct", { deck: [card("SweetTalk", "sweet_talk"), card("Shot", "shot_of_rye"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck")], shuffles: [["SweetTalk", "Shot", "CaseFile", "Snoop", "Duck"]], coins: [{ wave: 3, later: true }], enemies: { Buzzard: 1, Kid: 2, Bull: 3 } });
+/** Visiting Hours: the case takes boot or lips, and the optional step lens or book. */
+const ward = inCase("visiting_hours", { deck: [card("Snoop", "snoop"), ...jabs(4)], shuffles: [["Snoop", "J1", "J2", "J3", "J4"]] });
 /** A morning's map with the act's big lead on it, and what the run has done so far. */
 const board = (more: Partial<RunExample["setup"]>): Play["setup"] => ({ difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, hp: 40, board: [open(MIDPOINT, 11)], offDutyLeft: 3, ...more });
 /** Miss Toole, whom no card touches, and a Torpedo: her four boxes are full as turn 2 ends. */
@@ -85,7 +89,7 @@ const drunkDeck = [
 ];
 const afterDrinks = (...script: RunExample["script"]): Play => ({ setup: ninth(drunkDeck, { seed: 189 }), script: [play("GinA"), play("GinB"), play("Shot"), endTurn("SweetTalk", "DuckA"), check({ check: "misses", are: ["NeedleBeer"] }, { check: "dead", are: ["CaseFile"] }), ...script] });
 
-const PROOFS: Readonly<Record<string, Proof>> = {
+const RULES: Proofs = {
   "drunk-now": {
     says: "no",
     shows: "At 5 Drunk nothing in the hand misses and the Jab still hits; the case closed on that turn leaves no Drunk.",
@@ -121,9 +125,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "spend-extra": {
     says: "fact",
-    shows: "On Ninth Street nothing of two cards that don't fit is there a turn later. At the Count's, with only the doorman left to get past, a boot and a key are saved for the last step.",
+    shows: "On Ninth Street nothing of two cards that don't fit is there a turn later. In Visiting Hours a Snoop the case has no use for goes on what Frankie saw. At the Count's, with only the doorman left to get past, a boot and a key are saved for the last step.",
     plays: [
       { setup: ninth([card("D1", "duck"), card("CrossRef", "cross_reference"), ...jabs(3)], { shuffles: [["D1", "CrossRef", "J1", "J2", "J3"], ["D1", "CrossRef", "J1", "J2", "J3"]] }), script: [endTurn("D1", "CrossRef"), after({ check: "case", steps: [[1, 2], [0, 5]] }), endTurn(), after({ check: "case", steps: [[1, 2], [0, 5]] })], saved: [] },
+      { setup: ward, script: [endTurn("Snoop"), after({ check: "case", steps: [[0, 8]] }), check({ check: "optional", is: [1, 3] })] },
       {
         setup: inCase("mrs_abernathy_goes_in", { deck: [card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Duck", "duck"), ...jabs(2)], shuffles: again(["CrossRef", "IndexCards", "Duck", "J1", "J2"]) }),
         script: [endTurn("CrossRef", "IndexCards"), check({ check: "case", steps: ["open", "done", [0, 3]] }), endTurn("Duck", "J1"), after({ check: "case", steps: ["open", "done", [0, 3]] })],
@@ -182,22 +187,38 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     ],
   },
   "optional-press": {
-    says: "no",
-    shows: "A book on the water tower goes to the case; with the notebook pressed first it goes there.",
-    plays: [false, true].map((first) => ({
-      setup: inCase("chalk_on_the_water_tower", { deck: [card("CaseFile", "case_file"), card("CrossRef", "cross_reference"), ...jabs(3)], shuffles: [["CaseFile", "CrossRef", "J1", "J2", "J3"]], enemies: { Bull: 1, Ragpicker: 2 } }),
-      script: [act({ do: "endTurn", spend: ["CaseFile"], optionalFirst: first }), after({ check: "case", steps: [[first ? 1 : 2, 5], [0, 3]] }), check({ check: "optional", is: first ? "done" : [0, 1] })],
-    })),
+    says: "yes",
+    shows: "A Snoop in Visiting Hours, where the case takes no lens, is on the optional step unpressed. On the water tower both take a book: it goes to the case, and with the notebook pressed first it goes there. In the lighthouse the lamp takes no spare lens until it is pressed. Most optional steps take spares, and a few wait.",
+    plays: [
+      { setup: ward, script: [endTurn("Snoop"), after({ check: "case", steps: [[0, 8]] }), check({ check: "optional", is: [1, 3] })] },
+      ...[false, true].map((first): Play => ({
+        setup: inCase("chalk_on_the_water_tower", { deck: [card("CaseFile", "case_file"), card("CrossRef", "cross_reference"), ...jabs(3)], shuffles: [["CaseFile", "CrossRef", "J1", "J2", "J3"]], enemies: { Bull: 1, Ragpicker: 2 } }),
+        script: [act({ do: "endTurn", spend: ["CaseFile"], optionalFirst: first }), after({ check: "case", steps: [[first ? 1 : 2, 5], [0, 3]] }), check({ check: "optional", is: first ? "done" : [0, 1] })],
+      })),
+    ],
+    pack: () => {
+      const optional = cases.flatMap((c) => (c.optional === null ? [] : [c.optional]));
+      const wait = optional.filter((o) => o.asked === true);
+      expect(wait.length).toBeGreaterThan(0);
+      expect(wait.length).toBeLessThan(optional.length / 4);
+    },
   },
   "passed-pay": {
     says: "no",
-    shows: "The coal cellar fought through with both steps empty pays an ordinary case's gold (20 on this seed, as the steps filled would), 5 HP and a card.",
+    shows: "The coal cellar fought through with both steps empty pays an ordinary case's gold (20 on this seed, as the steps filled would), 5 HP and a card. A few cases pay more than one way, and say which; a Quiet Job pays nothing with anybody beaten down.",
     plays: [
       {
         setup: inCase("rats_in_the_coal_cellar_act1", { hp: 60, deck: [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), card("Duck", "duck"), card("Jab", "jab")], shuffles: [["Shot", "BrawlA", "BrawlB", "Duck", "Jab"]], enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 } }),
         script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "hp", is: 60 + eco.healAfterCase.regular }, { check: "gold", is: 99 + 20 }, { check: "offer", cards: eco.offerSize })],
       },
     ],
+    pack: () => {
+      const byItsEnd = cases.filter((c) => (c.pays ?? []).length > 1);
+      expect(byItsEnd.length).toBeGreaterThan(0);
+      expect(byItsEnd.length).toBeLessThan(cases.length / 5);
+      expect(byItsEnd.filter((c) => c.pays!.some((w) => w.says === "")).map((c) => c.id)).toEqual([]);
+      expect(Object.values(noir.content.jobs!.kinds).find((k) => String(k.id) === "quiet_job")!.pays!.every((ways) => ways.some((w) => w.gold === 0 && !w.card))).toBe(true);
+    },
   },
   "passed-elite": {
     says: "fact",
@@ -313,18 +334,32 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "wave-early": {
     says: "fact",
-    shows: "Fulton Street's Mugger is due on turn 2; the room cleared on turn 1 brings him then, and he doesn't act. Left alone, nobody is in before turn 2.",
+    shows: "Fulton Street's Mugger is due on turn 2; the room cleared on turn 1 brings him then, and he doesn't act. Left alone, nobody is in before turn 2. Act 3's New Lamp emptied on turn 1, with both men lying there, stays empty on turn 2.",
     plays: [
       { setup: dawn, script: [play("Haymaker", "Pickpocket"), check({ check: "turn", is: 1 }, { check: "enemies", are: ["Mugger"] }), endTurn(), after({ check: "hp", is: 70 })] },
       { setup: dawn, script: [check({ check: "enemies", are: ["Pickpocket"] }), endTurn(), after({ check: "enemies", are: ["Pickpocket", "Mugger"] })] },
     ],
+    pack: () => {
+      const setup = inCase("the_lamplighters_round", { act: 3, relics: [relicId("brass_knuckles")], deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`B${n}`, "burned_bridges"))], shuffles: again(["Bourbon", "B1", "B2", "B3", "B4"]), enemies: { Lamplighter: 1, Guest: 2 } });
+      const s = structuredClone(buildRunExampleState(noir, { ...setup }).state);
+      const enc = (x: GameState) => {
+        if (x.screen.screen !== "encounter") throw new Error("no fight on the screen");
+        return x.screen.enc;
+      };
+      for (const e of enc(s).enemies) e.hp = 1;
+      let t = s;
+      for (const target of [1, 2]) t = taken(t, actions(t).find((a) => a.t === "play" && a.target === target)!);
+      expect([enc(t).enemies.length, enc(t).down?.length, enc(t).waves.some((w) => w.came === 0)]).toEqual([0, 2, true]);
+      t = taken(t, actions(t).find((a) => a.t === "endTurn")!);
+      expect([enc(t).turn, enc(t).enemies.length]).toEqual([2, 0]);
+    },
   },
   "flee-counts": {
     says: "yes",
     shows: "Under the viaduct two men run off as a step fills: the room counts as cleared, and the next wave is in at once.",
     plays: [
       {
-        setup: inCase("the_jungle_under_the_viaduct", { deck: [card("SweetTalk", "sweet_talk"), card("Shot", "shot_of_rye"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck")], shuffles: [["SweetTalk", "Shot", "CaseFile", "Snoop", "Duck"]], coins: [{ wave: 3, later: true }], enemies: { Buzzard: 1, Kid: 2, Bull: 3 } }),
+        setup: viaduct,
         script: [check({ check: "enemies", are: ["Buzzard", "Kid"] }), endTurn("SweetTalk", "Shot"), after({ check: "enemies", are: ["Bull"] })],
       },
     ],
@@ -362,12 +397,13 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hp-back": {
     says: "fact",
-    shows: "The coal cellar closed at 60 HP, and a rest at 40 HP and one a point under full: what each heals, never past full.",
+    shows: "The coal cellar closed at 60 HP, the wine cellar on Hard at 40, and a rest at 40 HP and one a point under full: what each heals, never past full.",
     plays: [
       {
         setup: inCase("rats_in_the_coal_cellar_act1", { hp: 60, deck: [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), card("Duck", "duck"), card("Jab", "jab")], shuffles: [["Shot", "BrawlA", "BrawlB", "Duck", "Jab"]], enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 } }),
         script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "hp", is: 60 + eco.healAfterCase.regular })],
       },
+      { setup: wine([...solved, ...jabs(3)], { difficulty: "hard", hp: 40 }), script: [endTurn("CrossRef", "IndexCards"), check({ check: "hp", is: 40 + eco.healAfterCase.hard })] },
       ...[40, eco.maxHp - 1].map((hp): Play => ({ setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, hp, board: [open(MIDPOINT, 11)], offDutyLeft: 3 }, script: [act({ do: "rest" }), check({ check: "hp", is: Math.min(eco.maxHp, hp + REST_HP) })] })),
     ],
   },
@@ -378,10 +414,24 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "sour-follow": {
     says: "yes",
-    shows: "Big Sal's lead, last open on day 4, is back on day 5 for its days, asks for one more, and closed pays no card.",
+    shows: "Big Sal's lead, last open on day 4, is back on day 5 for its days. His case soured asks for one more symbol on its biggest step and nowhere else, and has every wave with a turn a turn sooner.",
     plays: [
       { setup: { difficulty: "regular", seed: 1, start: { at: "morning", day: 5 }, board: [open(SAL, 4), open(MIDPOINT, 11)] }, script: [check({ check: "lead", lead: leadId(SAL), soured: true, lastDay: 5 + SOUR_DAYS - 1 }, { check: "can", do: { do: "follow", lead: leadId(SAL) }, is: true })] },
     ],
+    pack: () => {
+      const at = (soured: boolean) => {
+        const s = buildRunExampleState(noir, inCase("big_sals_back_office", { soured, deck: jabs(5), shuffles: [JS] })).state;
+        if (s.screen.screen !== "encounter") throw new Error("no fight on the screen");
+        const { progress, waves } = s.screen.enc;
+        return { asks: progress.beats.flatMap((b) => b.steps).map((x) => most(x.def)), waves: waves.map((w) => w.due) };
+      };
+      const [fresh, sour] = [at(false), at(true)];
+      const big = fresh.asks.indexOf(Math.max(...fresh.asks));
+      expect(sour.asks).toEqual(fresh.asks.map((n, i) => (i === big ? n + 1 : n)));
+      const sooner = fresh.waves.map((d) => (d === null ? null : typeof d === "number" ? Math.max(2, d - 1) : d.map((n) => Math.max(2, n - 1))));
+      expect(sooner).not.toEqual(fresh.waves);
+      expect(sour.waves).toEqual(sooner);
+    },
   },
   "drunk-sober": {
     says: "fact",
@@ -436,11 +486,12 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "close-standing": {
     says: "fact",
-    shows: "The wine cellar solved with everybody standing, and fought through: the same gold, and no bite.",
+    shows: "The wine cellar solved with everybody standing, and fought through: the same gold, and no bite. The crates off the Molly B closed on Hard cost the swings shown, and on Regular none of them.",
     plays: [
       { setup: wine([...solved, ...jabs(3)]), script: [check({ check: "enemies", are: ["R1", "R2", "R3", "Goon"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory", way: "cracked" }, { check: "hp", is: 70 }, { check: "gold", is: 119 })] },
       { setup: wine(brawl), script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "gold", is: 119 })] },
     ],
+    pack: () => expect((["regular", "hard"] as const).map((level) => asItCloses("crates_off_the_molly_b", 2, level)).map((x) => [x.shown > 0, x.lost > 0])).toEqual([[true, false], [true, true]]),
   },
   "wild-extra": {
     says: "fact",
@@ -499,7 +550,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "wave-when": {
     says: "fact",
-    shows: "Ninth Street's next two are shown on turn 3 and are in as it ends, and nothing is shown on turn 2. Fulton Street's Pickpocket beaten on turn 1 brings the next man then.",
+    shows: "Ninth Street's next two are shown on turn 3 and are in as it ends, and nothing is shown on turn 2. Fulton Street's Pickpocket beaten on turn 1 brings the next man then, and a step filled under the viaduct does too, with no sign before it.",
     plays: [
       {
         setup: ninth(jabs(5), { shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }),
@@ -509,6 +560,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         ],
       },
       { setup: dawn, script: [play("Haymaker", "Pickpocket"), check({ check: "turn", is: 1 }, { check: "enemies", are: ["Mugger"] })] },
+      { setup: viaduct, script: [check({ check: "tell", is: null }, { check: "enemies", are: ["Buzzard", "Kid"] }), endTurn("SweetTalk", "Shot"), after({ check: "enemies", are: ["Bull"] })] },
     ],
   },
   "wave-end": {
@@ -531,7 +583,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     shows: "Under the viaduct two men run off and the room counts as cleared, with no gold gained or lost. The Pickpocket beaten pays none either.",
     plays: [
       {
-        setup: inCase("the_jungle_under_the_viaduct", { deck: [card("SweetTalk", "sweet_talk"), card("Shot", "shot_of_rye"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck")], shuffles: [["SweetTalk", "Shot", "CaseFile", "Snoop", "Duck"]], coins: [{ wave: 3, later: true }], enemies: { Buzzard: 1, Kid: 2, Bull: 3 } }),
+        setup: viaduct,
         script: [endTurn("SweetTalk", "Shot"), after({ check: "enemies", are: ["Bull"] }), check({ check: "gold", is: 99 })],
       },
       { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }, { check: "gold", is: 99 })] },
@@ -564,17 +616,6 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       { setup: board({ start: { at: "board", day: 11 } }), script: daysOff(false) },
     ],
   },
-  "boss-how": {
-    says: "fact",
-    shows: "The Ledger Cage: the Ragman at 0 HP with a step empty and the case is open; the last step filled and it closes. Every boss case has a step that needs him down, and asks for symbols.",
-    plays: [bossRun],
-    pack: () => {
-      const bosses = cases.filter((c) => c.tier === "boss");
-      expect(bosses.length).toBeGreaterThan(0);
-      const goals = (c: CaseDef, goal: "symbols" | "defeat"): boolean => stepsOf(c).some((s) => s.goals.some((g) => g.goal === goal));
-      expect(bosses.filter((c) => !goals(c, "defeat") || !goals(c, "symbols")).map((c) => c.id)).toEqual([]);
-    },
-  },
   "boss-heal": {
     says: "yes",
     shows: "The Ledger Cage closed at 17 HP: 22 as it pays, and 70 when Act 2 starts. On Hard it is a share of what is lost.",
@@ -583,16 +624,6 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(eco.bossHealMissing.regular).toBe(10000);
       expect(eco.bossHealMissing.hard).toBeLessThan(10000);
       expect(noir.content.acts.length).toBe(3);
-    },
-  },
-  "ragman-how": {
-    says: "fact",
-    shows: "The Ragman falls with a step still empty, and the case closes only when that is filled. Every case of his has a step for him and steps for symbols.",
-    plays: [bossRun],
-    pack: () => {
-      const his = cases.filter((c) => c.tier === "boss" && stepsOf(c).some((s) => s.goals.some((g) => g.goal === "defeat" && String(g.enemy) === "ragman")));
-      expect(his.length).toBeGreaterThan(0);
-      expect(his.filter((c) => !asks(c, "defeat") || !asks(c, "symbols")).map((c) => c.id)).toEqual([]);
     },
   },
   "bruise-gone": {
@@ -633,8 +664,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
 };
 
-/** The questions the client proves, read from its test by the name each is proved under. */
-const IN_CLIENT = [...readFileSync(new URL("../../../packages/client/test/shared/wiki-signs.test.ts", import.meta.url), "utf8").matchAll(/\bproves\("([\w-]+)"/g)].map((m) => m[1]!);
+const FILES: readonly Proofs[] = [RULES, FIRST, TOGETHER, AGAINST];
+const PROOFS: Proofs = Object.assign({}, ...FILES);
+/** The questions the client proves, read from its tests by the name each is proved under. */
+const IN_CLIENT = ["wiki-signs", "wiki-undo"].flatMap((f) => [...readFileSync(new URL(`../../../packages/client/test/shared/${f}.test.ts`, import.meta.url), "utf8").matchAll(/\bproves\("([\w-]+)"/g)].map((m) => m[1]!));
 const asked = Object.entries(QUESTIONS).flatMap(([page, qs]) => qs.map((q) => ({ page, ...q })));
 const saysOf = (a: string): Proof["says"] => (/^Yes\b/.test(a) ? "yes" : /^No\b/.test(a) && !/^Not\b/.test(a) ? "no" : "fact");
 
@@ -642,7 +675,8 @@ describe("the questions the wiki answers, each answer played", () => {
   it("each question has one id and one proof, and each proof a question", () => {
     const ids = asked.map((x) => x.id);
     expect(ids.filter((id, i) => ids.indexOf(id) !== i), "ids given twice").toEqual([]);
-    const proved = [...Object.keys(PROOFS), ...IN_CLIENT];
+    const proved = [...FILES.flatMap((f) => Object.keys(f)), ...IN_CLIENT];
+    expect(proved.filter((id, i) => proved.indexOf(id) !== i), "proved twice").toEqual([]);
     expect(ids.filter((id) => !proved.includes(id)), "questions with no proof").toEqual([]);
     expect(proved.filter((id) => !ids.includes(id)), "proofs of no question").toEqual([]);
   });
@@ -652,6 +686,7 @@ describe("the questions the wiki answers, each answer played", () => {
     if (proof === undefined) continue;
     it(`${page} ${id}: ${q} ${a}`, () => {
       expect(proof.says, "the way the answer goes").toBe(saysOf(a));
+      expect(proof.plays.length > 0 || proof.pack !== undefined, "it plays something").toBe(true);
       proof.pack?.();
       for (const p of proof.plays) {
         expect(p.script.some((s) => "expect" in s || "afterEnemyTurn" in s), "it checks something").toBe(true);

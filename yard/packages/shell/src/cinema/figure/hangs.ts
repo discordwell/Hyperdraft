@@ -29,6 +29,8 @@ const LAP: readonly (readonly [name: RegExp, to: readonly [number, number, numbe
 const LAPS = 0.4;
 /** How far off the plumb, degrees. */
 const STANDS = 20;
+/** So many times a wide cloth is looked through for a corner under the floor: each time it is brought up, another may be the lowest. */
+const CORNERS = 4;
 /** How fast a door on him creaks to and fro, radians a second. */
 const CREAKS = 1.1;
 
@@ -100,7 +102,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
     const leg = by.leg === undefined || hip === null || knee === null || ankle === null ? null : { hip, knee, ankle, rest: model.worldToLocal(ankle.getWorldPosition(new THREE.Vector3())).sub(model.worldToLocal(hip.getWorldPosition(new THREE.Vector3()))).normalize() };
     const stands = thigh === null && leg === null && by.plumb === undefined && (by.drift !== undefined || DOWN.angleTo(new THREE.Vector3(...tip)) > THREE.MathUtils.degToRad(STANDS));
     const lain = by.door === undefined && TRUNK.test(name.replace(/\d+$/, "") === by.on ? all[by.on]!.on : by.on);
-    return [{ bone, by, stands, lain, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), lap: sits ? (LAP.flatMap(([of, to]) => (of.test(name) ? [new THREE.Vector3(...to).normalize()] : []))[0] ?? null) : null, thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, corners: tails && /^skirt/.test(name) ? cornersOf(model, bone) : [], pin: by.door === undefined ? null : new THREE.Vector3(0, 1, 0).applyQuaternion(upright.clone().invert()), leg, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
+    return [{ bone, by, stands, lain, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), lap: sits ? (LAP.flatMap(([of, to]) => (of.test(name) ? [new THREE.Vector3(...to).normalize()] : []))[0] ?? null) : null, thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, corners: (tails && /^skirt/.test(name)) || by.plumb !== undefined ? cornersOf(model, bone) : [], pin: by.door === undefined ? null : new THREE.Vector3(0, 1, 0).applyQuaternion(upright.clone().invert()), leg, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
   });
   if (things.length === 0) return null;
   let last = Number.NaN;
@@ -187,10 +189,24 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
         if (flat < 1e-6) out.set(level, under, 0);
         else out.set((out.x / flat) * level, under, (out.z / flat) * level);
       }
-      way.copy(out).normalize();
-      bone.quaternion.copy(above.invert().multiply(turn.setFromUnitVectors(to.normalize(), way).multiply(hangs)));
-      bone.updateMatrixWorld(true);
-      if (it.corners.length > 0) flat(bone, it.corners, at, way, floor);
+      above.invert();
+      to.normalize();
+      const goesAs = (): void => {
+        way.copy(out).normalize();
+        bone.quaternion.copy(above).multiply(turn.setFromUnitVectors(to, way)).multiply(hangs);
+        bone.updateMatrixWorld(true);
+      };
+      goesAs();
+      if (it.corners.length === 0) continue;
+      if (by.plumb === undefined) flat(bone, it.corners, at, way, floor);
+      // A wide cloth lies on its lowest corner, which hangs under its end: its end is up by as much as that would be under the floor.
+      else for (let k = 0; k < CORNERS; k++) {
+        const low = Math.min(...it.corners.map((c) => bone.localToWorld(rest.copy(c)).y)), up = Math.min(long, out.y + floor - low), wide = Math.hypot(out.x, out.z);
+        if (low >= floor - 1e-3 * long || wide < 1e-6) break;
+        const level = Math.sqrt(Math.max(0, long * long - up * up)) / wide;
+        out.set(out.x * level, up, out.z * level);
+        goesAs();
+      }
     }
   };
 }

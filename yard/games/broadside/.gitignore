@@ -1,1 +1,3 @@
 play/grid/shadow/index.html
+# a builder's tree may hold a link of this name, which the rule for folders does not catch
+/node_modules

@@ -23,9 +23,11 @@
 // - Hype by the readers the deck holds: what its best reader makes of it, held at the share of a hand a card is drawn
 //   in, and never more than the room can still take.
 // - A power down, while anything is loose: never by the turns the room has left, which Fright shortens.
+// - Who waits in the cage behind Foot in the Door, by the next door, as far as the bars up hold it: what the leaf charges
+//   for its standing, and one cell of it and of who comes in beside it. Those bars are taken, and hold nobody loose.
 //
 // The search reads this once a line has ended the turn and the things' turn has run (core `Mechanic.value`; ask
-// T5-leaf-after-end, LN354): the hand is discarded and the cage is empty, so no term prices a card in hand or a cage the
+// T5-leaf-after-end, LN354): the hand is discarded and the cage is empty but for who waits in it, so no term prices a card in hand or a cage the
 // turn's end has not judged. T5 r7 took out the three that did (the door as the turn's end would leave it, the Fright the
 // hand could land, the turn's Loud and Star Power by the readers in hand): no leaf ever read them.
 
@@ -34,7 +36,7 @@ import { cardOf, caseHere, defOf, enemyDef, faceOf } from "../../../../packages/
 import { CORNERED, trophyId } from "../../content/keys.ts";
 import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
 import type { CageTrophyKey } from "./words.ts";
-import { doorBars } from "./ops/build.ts";
+import { ajarNow, barsWaiting, doorBars } from "./ops/build.ts";
 import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, MadeCard, RuleCtx } from "../types.ts";
 import { cageOps, ruleCtx } from "./data.ts";
@@ -42,7 +44,7 @@ import { madeFace, madeSeen } from "./made.ts";
 import { plainWorth } from "./plain.ts";
 import { foeStays } from "./foes/index.ts";
 import { cagePort, stacksOf } from "./port.ts";
-import { frightOf, inCage, pushOf } from "./rules.ts";
+import { frightOf, headsOf, inCage, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
 import { CAGE_POOL, cageTuning } from "./tuning.ts";
 
@@ -175,11 +177,11 @@ export function barsHeld(bars: number, loose: readonly { readonly push: number; 
   return held;
 }
 
-/** The cage's fight state's worth to the player at a leaf, in health. Reads and writes nothing else. `rungs`: what a one-hand room has paid, in place of what its cells pay (one-hand.ts `oneHandWorth`). */
+/** The cage's fight state's worth to the player at a leaf, in health. Reads and writes nothing else. `rungs`: what a one-hand room has paid, in place of what its cells pay (one-hand.ts `oneHandWorth`). What he paid things in this fight is taken off, or a leaf would hold their Fright worth something and his money nothing. */
 export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: number | null = null): number {
   const ctx = ruleCtx(es);
   const prize = prizeWorth(es) * runWorth;
-  let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es);
+  let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es) - prize * (s.spentOnThem ?? 0);
   if (es.enc.outcome !== null) return v;
 
   const port = cagePort(es, null);
@@ -188,7 +190,16 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: num
   const byUid = new Map<number, EnemyState>(es.enc.enemies.map((e) => [e.uid, e]));
 
   // Bars standing for what is loose, and those a card has still to come (Steel Bars).
-  v += BAR * barsHeld(s.bars + barsComing(s), loose.map((th) => ({ push: pushOf(s, port, ctx, th), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
+  const next = loose.map((th) => ({ push: pushOf(s, port, ctx, th), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER }));
+  const coming = s.bars + barsComing(s);
+  const waits = ajarNow(s) ? things.filter((th) => inCage(s, th.uid) && !foeStays(s, th.uid)) : [];
+  if (waits.length === 0) v += BAR * barsHeld(coming, next);
+  else {
+    const push = waits.reduce((n, th) => n + pushOf(s, port, ctx, th), 0), up = coming + barsWaiting(s, port, ctx);
+    const heads = waits.reduce((n, th) => n + headsOf(s, th, ctx), 0), beside = next.reduce((n, th) => n + th.runs, 0);
+    const holds = push === 0 ? 1 : Math.min(1, up / push);
+    v += holds * (FOE_STANDS * waits.length + prize * heads * (heads + 2 * beside)) + BAR * barsHeld(Math.max(0, up - push), next);
+  }
 
   // And those standing against what stays in the cage, which asks for its push again at the next turn's end (cage/foes `stays`).
   const huge = things.find((th) => foeStays(s, th.uid));

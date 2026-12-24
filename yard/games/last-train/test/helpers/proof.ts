@@ -56,7 +56,7 @@ export const c = (label: string, key: CardKey, better = false): DeckEntry => ({ 
 export const many = (prefix: string, key: CardKey, n: number): DeckEntry[] => Array.from({ length: n }, (_, i) => c(`${prefix}${i + 1}`, key));
 
 /** The run's train with this many flatcars, the back car home and no Berth (types.ts `TrainRun`): for a setup's `mech`. */
-export const flatcars = (n: number): Readonly<Record<string, Json>> => ({ [TRAIN]: { flatcars: n, backCar: "home", berths: {} } satisfies TrainRun as unknown as Json });
+export const flatcars = (n: number): Readonly<Record<string, Json>> => ({ [TRAIN]: { flatcars: n, backCar: "home", berths: {}, byFive: true } satisfies TrainRun as unknown as Json });
 
 /** A fight of the pack on Regular, Daisy at 80 with no scrip, the deck drawn in its listed order; `rest` states anything else. */
 export function fightOf(room: FightKey, enemies: Readonly<Record<string, number>>, deck: readonly DeckEntry[], rest: Partial<ExampleSetup> = {}): ExampleSetup {

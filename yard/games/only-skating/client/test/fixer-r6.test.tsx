@@ -25,15 +25,14 @@ import { glyphs } from "../glyphs.tsx";
 import { stopWords } from "../grid.tsx";
 import client from "../index.tsx";
 import { SKATE_H } from "../land.tsx";
-import { rideLines } from "../bill-words.ts";
-import { LINE_LOOK, afterLine, tookWords } from "../line.tsx";
+import { afterLine, partLine, rideLine } from "../bill-words.ts";
 import { vigil } from "../skin.tsx";
-import type { Shape } from "../shape.tsx";
+import type { Shape, Took } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
-import { beatenOf, bibleScene, wonOf } from "../slice.tsx";
-import { heroPlate, phoneLineChips } from "../table.tsx";
+import { beatenOf, wonOf } from "../diary.ts";
+import { bibleScene } from "../slice.tsx";
 import { bossFoe } from "../stop-figure.tsx";
-import { FightWon, lossWhere } from "../views.tsx";
+import { FightWon } from "../views.tsx";
 import { plantHand } from "./pack.tsx";
 
 const desk = (w = 1024, h = 768): DesignBox => {
@@ -97,9 +96,10 @@ describe("the secret ending's pictures (looker-rules 2)", () => {
 describe("a mend on their turn (looker-rules 3)", () => {
   it("is said apart from the hit, and a foe mended whole is said too", () => {
     const name = () => "Wright 1";
-    expect(tookWords([{ uid: 1, hp: 0, falls: false, healed: 6 }], name)).toBe("their turn heals Wright 1 back up by 6");
-    expect(tookWords([{ uid: 1, hp: 2, falls: false, healed: 4 }], name)).toBe("Wright 1 takes 6, and their turn heals 4 of it");
-    expect(tookWords([{ uid: 1, hp: 6, falls: false }], name)).toBe("Wright 1 takes 6");
+    const says = (took: Took): string => rideLine({ took: [took], after: { takes: 0, blocked: 0, coin: 0, grip: 0, wipeOut: false, held: 0 }, bill: { blows: [], parts: [] } }, name, 60);
+    expect(says({ uid: 1, hp: 0, falls: false, healed: 6 })).toBe("Their turn heals Wright 1 back up by 6. You take nothing.");
+    expect(says({ uid: 1, hp: 2, falls: false, healed: 4 })).toBe("Wright 1 takes 6, and their turn heals 4 of it. You take nothing.");
+    expect(says({ uid: 1, hp: 6, falls: false })).toBe("Wright 1 takes 6. You take nothing.");
   });
 });
 
@@ -113,7 +113,7 @@ describe("who stands at the first parts (looker-rules 4)", () => {
     for (const p of people) expect(p).toMatch(/pointer-events:auto/);
     const px = (tag: string, of: string): number => Number(new RegExp(`[;"]${of}:(-?[\\d.]+)px`).exec(tag)?.[1]);
     const out = tagsWith(html, "data-region").find((t) => t.includes('data-region="tail"'))!;
-    const { w, h } = desk(1440, 900).size, over = h - px(out, "bottom") - px(out, "height"), before = w - px(out, "right") - px(out, "min-width");
+    const { w, h } = desk(1440, 900).size, over = h - px(out, "bottom") - px(out, "height"), before = w - px(out, "right") - px(out, "width");
     for (const p of people) expect(px(p, "top") + px(p, "height") <= over || px(p, "left") + px(p, "width") <= before, p).toBe(true);
   });
 });
@@ -131,22 +131,16 @@ describe("things with a meaning on the run pages (looker-rules 7)", () => {
 
 // ---- looker-screen 2: on a phone the line's row wrapped over Scuff -----------------------------------------------------------
 
-describe("the line on a phone (looker-screen 2)", () => {
-  it("stays one row: what hangs over her stands on her plate, not as another cell of the row", () => {
-    for (const id of ["line-held"]) {
-      const html = pageOf(id, phoneBox(750, 340));
-      const row = tagsWith(html, "data-zone").find((t) => t.includes('data-zone="line"'))!;
-      expect(row, id).toContain("flex-wrap:nowrap");
-      expect(html, id).not.toMatch(/data-value-of="(held|sand)"/);
+describe("what hangs over her (looker-screen 2)", () => {
+  it("is a mark on her, on a phone and on a desk, and stands nowhere on the line", () => {
+    const { held } = mechOf(pageObs(storeOf(frameOf("line-held").save as GameState).getSnapshot().model))!.line;
+    expect(held).toBeGreaterThan(0);
+    for (const box of [phoneBox(750, 340), desk(1440, 900)]) {
+      const html = pageOf("line-held", box), mark = html.indexOf('data-status="held"');
+      expect(mark).toBeGreaterThan(html.indexOf('data-region="health"'));
+      expect(html.slice(mark)).toMatch(new RegExp(`data-value-of="held"[^>]*>${held}<`));
+      expect(html.slice(html.indexOf('data-zone="line"'))).not.toContain('data-value-of="held"');
     }
-    const s = frameOf("line-held").save as GameState;
-    const o = pageObs(storeOf(s).getSnapshot().model)!;
-    const mech = mechOf(o);
-    expect(mech!.line.held).toBeGreaterThan(0);
-    expect(phoneLineChips(mech).map((c) => c.glyph)).toContain("held");
-    const enc = o.screen.view === "encounter" ? o.screen : null;
-    expect(heroPlate(o, enc!, null, mech, true).statuses.map((c) => c.glyph)).toContain("held");
-    expect(heroPlate(o, enc!, null, mech).statuses.map((c) => c.glyph)).not.toContain("held");
   });
 });
 
@@ -167,8 +161,7 @@ describe("Walk on on a phone (looker-screen 3)", () => {
 // ---- looker-screen 5, first-timer 5: the pages around the fights kept the pale paper ----------------------------------------
 
 describe("the pages around the fights (looker-screen 5)", () => {
-  it("draw the line, the map's stops, and a Rest's choices in dark iron and slate, never the bone paper", () => {
-    expect(LINE_LOOK.background).toBe("var(--game-iron)");
+  it("draw the map's stops and a Rest's choices in dark iron and slate, never the bone paper", () => {
     const fight = pageOf("fight", desk(1440, 900));
     expect(tagsWith(fight, "data-control").find((t) => t.includes('data-control="line"'))).not.toContain("background:var(--paper)");
     const run = pageOf("run", desk(1440, 900));
@@ -195,14 +188,9 @@ describe("the fight's coin on the pages after it (looker-screen 6)", () => {
 // ---- looker-screen 7, first-timer 6: a run lost in Act 1 ended on "You lost" alone ---------------------------------------
 
 describe("a lost run's page (looker-screen 7)", () => {
-  it("draws the act's place as a picture, says where she fell and has every card she had on her board", () => {
+  it("has every card she had on her board", () => {
     const html = pageOf("ending-lost", desk(1440, 900));
-    expect(html).toContain('data-region="ending-picture"');
     expect(html.match(/data-stuck=/g)).toHaveLength(Object.keys((frameOf("ending-lost").save as GameState).run.deck).length);
-    expect(html).toMatch(/data-loss-where[^>]*>Act [0-9]/);
-    const s = frameOf("ending-lost").save as GameState;
-    const o = pageObs(storeOf(s).getSnapshot().model);
-    expect(lossWhere(o)).toMatch(/^Act [0-9], /);
   });
 });
 
@@ -241,8 +229,7 @@ describe("a fight's own line (first-timer 2)", () => {
 
 describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => {
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
-    const after = { takes: 4, blocked: 0, coin: 0, grip: 0, wipeOut: false, held: 0 };
-    expect(rideLines({ after, bill: { blows: [], parts: [{ why: "closes", n: 4 }] } }, 60, 0)).toEqual(["They close in for 4. It doubles each turn you don't land."]);
+    expect(partLine({ why: "closes", n: 4 })).toBe("They close in for 4. It doubles each turn you don't land.");
   });
 
   it("names who the boss is on its stop", () => {
@@ -284,7 +271,7 @@ describe("a boss beaten", () => {
 
   // 2026-12-23: Suet and Lord Alabaster come in behind their own people, and the page looked for a boss in the first room alone.
   it("is found whichever room it came in with", () => {
-    const beaten = (key: "a1-boss" | "a2-boss" | "a3-boss") => beatenOf({ before: { screen: { view: "encounter", case: { id: fight(key) } } }, after: { screen: { view: "reward" } } }, {});
+    const beaten = (key: "a1-boss" | "a2-boss" | "a3-boss") => beatenOf({ before: { screen: { view: "encounter", case: { id: fight(key) } } }, after: { screen: { view: "reward" } } }, { beaten: null });
     expect((["a1-boss", "a2-boss", "a3-boss"] as const).map((k) => beaten(k)?.enemy)).toEqual(["pay_wagon", "cook", "lord"]);
   });
 

@@ -195,6 +195,11 @@ ${WORDS_CSS}
 /* The receipt (SPEC §7.3). */
 .receipt { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px; background: var(--paper); color: var(--on-paper); clip-path: var(--receipt-edge); }
 .receipt-facts { display: flex; gap: 16px; align-items: center; padding: 4px 0; border-top: var(--stroke-hair) dashed var(--ink); border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
+/* The card it was closed with, made better: as large as the slip is wide, and the stamp falls on it once the slip has come. */
+.receipt-better { --face-k: 1.6; position: relative; align-self: center; margin-top: 12px; }
+.receipt-better .plus-stamp { right: -8px; bottom: -10px; width: 60px; height: 60px; animation: plus-falls calc(120ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(420ms * var(--pace)) backwards; }
+[data-form="phone"] .receipt-better { --face-k: 0.92; margin-top: 4px; }
+[data-form="phone"] .receipt-better .plus-stamp { width: 40px; height: 40px; }
 /* The optional step's pay, dashed as its tile is on the band. */
 .receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
 /* An elite's or a boss's portrait heads its receipt (BUILD-WORDS W6): whose take the cards are. */
@@ -254,7 +259,7 @@ button.ware-remove { color: var(--paper); }
 .pick:disabled, .pick[data-stays="true"] { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
 
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
-.picked-up-behind { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--ink); opacity: 0.6; }
+.picked-up-behind { background: var(--ink); opacity: 0.6; }
 .picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 /* A list of cards and the large one beside it (run/CardRoom.tsx). */
 .card-room { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: stretch; }
@@ -275,12 +280,13 @@ button.ware-remove { color: var(--paper); }
 .study-slot[data-done="true"] > :first-child { opacity: 0.55; }
 button.study-card { padding: 4px; margin: 0; background: transparent; border: var(--stroke-hair) solid transparent; min-width: 0; min-height: 0; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
 button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
-.plus-stamp { position: absolute; right: 4px; top: -8px; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--ink); transform: rotate(-8deg); }
+/* Whatever is stamped on a card falls on its foot: its name and the + beside it stay readable. */
+.plus-stamp { --cut: var(--spot); position: absolute; right: -4px; bottom: -8px; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--ink); transform: rotate(-8deg); }
 /* The stamp coming down on the card in his hand (Stamped.tsx). */
 .stamping { position: absolute; transform-origin: 0 0; }
-.stamping .plus-stamp { right: 12px; top: -14px; width: 84px; height: 84px; animation: plus-falls calc(var(--fall) * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--falls) * var(--pace)) backwards; }
+.stamping .plus-stamp { right: -14px; bottom: -14px; width: 84px; height: 84px; animation: plus-falls calc(var(--fall) * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--falls) * var(--pace)) backwards; }
 @keyframes plus-falls { from { visibility: hidden; scale: 1.8; } 1% { visibility: visible; } }
-.plus-stamp .fact { color: var(--on-spot); --cut: var(--spot); }
+.plus-stamp .fact { color: var(--on-spot); --cut: inherit; }
 
 /* The act's card: its painting comes up, and its number slides in from the side it stands at. */
 .act-card { animation: act-comes calc(240ms * var(--pace)) linear; }
@@ -414,8 +420,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .open-file:has([data-goes]) .file-string { animation: string-tight calc(230ms * var(--pace)) var(--ease-in) forwards; }
 @keyframes file-shuts { to { scale: 0 1; } }
 @keyframes string-tight { 30% { scale: 1 0.25; } to { scale: 0 0.25; } }
-.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; gap: 24px 18px; padding: 16px 16px 16px 8px; }
-.fence-shelves { gap: 18px; justify-content: center; }
+.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; grid-template-rows: minmax(0, 1fr); gap: 24px 18px; padding: 16px 16px 16px 8px; }
+.fence-shelves { justify-content: center; min-height: 0; }
+.fence-list { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow: hidden auto; margin: -14px; padding: 14px; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 10px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
@@ -448,7 +455,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .reward-grid .receipt .line { border-bottom: 0; padding: 0; gap: 6px; }
   .reward-grid .receipt .relic { max-width: 360px; }
   .reward-grid .receipt-head { width: 64px; height: 64px; }
-  .fence-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: 10px; padding: 10px 12px; }
+  .fence-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; }
   .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px 1fr auto 200px; align-items: center; column-gap: 14px; }
   .fence-rosa .rosa-bust { width: 64px !important; }
   .fence-rosa .rosa-gold { margin-top: 0 !important; }
@@ -493,6 +500,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .fence-rosa { order: 0; display: flex !important; flex-direction: column; gap: 8px !important; min-height: 0; overflow-y: auto; }
 [data-form="phone"] .fence-rosa .rosa-bust { width: 72px !important; align-self: center; }
 [data-form="phone"] .fence-rosa .rosa-line { font-size: var(--fs-sm) !important; }
+[data-form="phone"] .fence-list { display: contents; }
 [data-form="phone"] .fence-shelves { justify-content: flex-start; min-height: 0; overflow-y: auto; gap: 12px; padding-bottom: 8px; }
 /* UNDO lies over the foot of a phone's lists: their last row can be drawn up clear of it. */
 [data-form="phone"]:has(.undo-press) :is(.study-grid, .remove-grid, .fence-shelves) { padding-bottom: 60px; }
@@ -519,7 +527,14 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 .draft-asks { font-size: calc(var(--fs-title) * 0.5); line-height: 1; }
 .draft-after { margin-top: 4px; }
 .draft-cards { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(var(--across), max-content); gap: 14px; justify-content: center; align-content: center; }
-.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: center; }
+.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: safe center; overflow: hidden auto; margin: -14px -14px 0; padding: 14px 14px 6px; }
+/* Ten of them are in sight in a low window too: each picture beside its name. */
+@media (max-height: 800px) {
+  [data-form="desk"] .draft-relics .relic-face { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px 8px; align-content: start; align-items: center; padding: 10px; }
+  [data-form="desk"] .draft-relics .emblem { width: 48px; height: 48px; }
+  [data-form="desk"] .draft-relics .nm { font-size: var(--fs-lg); text-align: left; }
+  [data-form="desk"] .draft-relics .tx { grid-column: 1 / -1; font-size: 15px; line-height: 1.3; }
+}
 .draft-foot { flex: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pick { position: relative; cursor: pointer; }
 .pick[data-pick="on"] { border-color: var(--spot) !important; box-shadow: 0 0 0 3px var(--spot); }
@@ -532,7 +547,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .draft-asks { font-size: 24px; }
 [data-form="phone"] .draft-after { margin: 0; }
 [data-form="phone"] .draft-cards { gap: 8px 6px; overflow-y: auto; align-content: start; padding: 8px 0; }
-[data-form="phone"] .draft-relics { gap: 8px; overflow-y: auto; align-content: start; padding: 8px 0; }
+[data-form="phone"] .draft-relics { gap: 8px; align-content: start; margin: 0; padding: 8px 0; }
 [data-form="phone"] .draft-relics .relic-face { padding: 8px; gap: 4px; }
 [data-form="phone"] .draft-relics .emblem { width: 44px; height: 44px; }
 [data-form="phone"] .draft-relics .nm { font-size: var(--fs-lg); }

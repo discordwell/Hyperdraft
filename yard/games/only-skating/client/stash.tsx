@@ -18,6 +18,7 @@ import { PageCard } from "./pick.tsx";
 import type { Placed, Room } from "./placed.tsx";
 import { PlacePicture, PlacedThing, ThingPicture, placeIn, wordSize } from "./placed.tsx";
 import type { Shape } from "./shape.tsx";
+import { Coins } from "./kerb.tsx";
 import { ZONE } from "./shape.tsx";
 import { HIDE } from "./skin/hole.ts";
 import { faceOf } from "./table.tsx";
@@ -89,7 +90,7 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
               // A Stash holds nothing else (content/map.ts STASH).
               if (t.gives !== "gold" && t.gives !== "deck") return null;
               const seen = SEEN[t.gives === "gold" ? "gold" : t.does], tall = fits(seen.px);
-              const said = t.gives === "gold" ? { label: `+${t.n}`, tip: COIN.tip(t.n), word: sign("gold", `+${t.n}`) } : { label: WORK[t.does].ask(t.n), tip: { title: WORK[t.does].ask(t.n), line: WORK[t.does].tip(t.n) }, word: sign(...WORK[t.does].sign(t.n)) };
+              const said = t.gives === "gold" ? { label: `+${t.n}`, tip: COIN.tip(t.n), word: <Coins n={t.n} f={wordSize(at.k)} paid /> } : { label: WORK[t.does].ask(t.n), tip: { title: WORK[t.does].ask(t.n), line: WORK[t.does].tip(t.n) }, word: sign(...WORK[t.does].sign(t.n)) };
               return (
                 <PlacedThing key={i} {...place} {...said} tall={tall} does={does}>
                   <ThingPicture art={seen.art} px={tall} />

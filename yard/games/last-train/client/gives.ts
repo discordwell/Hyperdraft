@@ -1,16 +1,21 @@
-// What a half of a card gives, read from its own words as signs, for a ticket too small for the sentence: the hand on a
-// phone, and one a full hand on a desk covers. No sign says a thing its words do not, and none says two things: a half
+// What a half of a card gives, read from its own words as signs, for a ticket in the hand, which has no sentence (the owner,
+// 2026-12-23: "an icon with numbers is all you need"). No sign says a thing its words do not, and none says two things: a half
 // with no true sign has none. A sign whose number is not simply given waits (`Sign.waits`), and a half that says more
 // than plain signs do has `more`: ticket.tsx draws the first in the dashes of what is only foretold and the second as a
 // corner folded over. The dashes say already that there is more to read, so a half has one of the two and never both. No
 // words are cut short for either. The owner, 2026-12-23, of every hand: "Words stand there whole or not at all: never
 // three dots."
 //
+// In the hand the signs of its Play half have the numbers it would come to were it played now (`does`), where its words turn
+// on how things stand, and the dashes are left to what it would not give now. A sign there never adds to those the words
+// have, and what the numbers come from is under the fold.
+//
 // With no letters or pictures in it, as sides.ts.
 
 import type { CardMark } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { GlyphName } from "./shape.tsx";
+import type { Does } from "../mechanics/train/plays-now.ts";
 import { cardSides } from "./sides.ts";
 
 /**
@@ -50,12 +55,12 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /(?:gain|gives? you) (\d+) energy/i, glyph: "energy" },
   { find: /activate/i, glyph: "fire" },
   { find: /highball (?:now|once)/i, glyph: "highball" },
-  { find: /your Highballs make (one|two) more pass(?:es)?/i, glyph: "highball", text: (m) => (m[1] === "one" ? "+1" : "+2") },
+  { find: /your Highballs activate your train (twice|three times), not once/i, glyph: "highball", text: (m) => (m[1] === "twice" ? "+1" : "+2") },
   { find: /flag [\w ]+? for (\d+) turn/i, glyph: "exposed" },
   { find: /rattle [\w ]+? for (\d+) turn/i, glyph: "shaken" },
   { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
   { find: /(?:last (\d+) destroyed carriages couple|couples) again/, glyph: "couple", text: (m) => m[1] ?? "" },
-  { find: /(?:next|first) (?:(two|three) cards|card) you lay/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
+  { find: /(?:next|first) (?:(two|three) cards|card) you couple/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
   { find: /works? as if upgraded/, glyph: "upgrade", text: () => "" },
   { find: /set (?:your (two|three)|the carriage|your train)[\w ]* alight/i, glyph: "light", text: (m) => (m[1] !== undefined ? String(COUNTED[m[1]]) : /either side/.test(m[0]) ? "2" : /the carriage/i.test(m[0]) ? "1" : "") },
   { find: /(?<!with )\b(\d+|a) cows? (?:climbs? )?aboard(?: each of your (two|three))?/i, glyph: "cows", text: (m) => String(Number(one(m[1])) * (COUNTED[m[2] ?? ""] ?? 1)) },
@@ -108,8 +113,8 @@ function halfGives(words: string): Gives {
   return told(two.map((x) => (same ? { ...x.sign, waits: true } : x.sign)), more);
 }
 
-/** What coupling a card costs by its words, where that is not the card's own cost ("Couple for 1"). */
-export const layPrice = (words: string): string | undefined => cardSides(words)?.flatMap((p) => p.name.match(/couple for (\d+)$/i)?.[1] ?? [])[0];
+/** What laying a card costs by its words, where that is not the card's own cost: "Couple for 1", or a Cinder's "Coupled for 1". */
+export const layPrice = (words: string): string | undefined => (cardSides(words) === null ? words.match(/\bcoupled for (\d+)\b/i)?.[1] : cardSides(words)!.flatMap((p) => p.name.match(/couple for (\d+)$/i)?.[1] ?? [])[0]);
 
 const NOTHING: Gives = { signs: [], more: false };
 /**
@@ -121,9 +126,31 @@ function costGives(words: string): Gives {
   const burn = words.match(/burns you for (\d+)/);
   return told(burn === null ? [] : [{ glyph: "health", text: `−${burn[1]}`, waits: true }], says(words));
 }
+/** The sign of each thing a play does that has a number (mechanics/train/plays-now.ts). */
+const DOES: Readonly<Record<Does["do"], GlyphName>> = { hit: "hit", block: "guard", draw: "draw", energy: "energy", heat: "heat", rattle: "shaken", flag: "exposed" };
+/** Its number: hits of one size as so many of them, else what they come to between them. */
+const comesTo = ({ do: kind, ns }: Does): string => (kind === "hit" && ns.length > 1 && ns.every((n) => n === ns[0]) ? `${ns[0]}×${ns.length}` : String(ns.reduce((a, b) => a + b, 0)));
+
+/**
+ * A Play half with its signs as it would be played now. Regression (a stranger's look, 2026-12-24): with two cards coupled a
+ * Rivet Gun said 5 and dealt 15, and a Steam Whistle with no Heat stood at 2 Rattle and 2 cards and gave 1 Rattle.
+ */
+function givesNow(half: Gives, does: readonly Does[]): Gives {
+  const now = new Map<string, string>(does.map((x) => [DOES[x.do], comesTo(x)]));
+  const signs = half.signs.map((s): Sign => {
+    const text = s.glyph === undefined ? undefined : now.get(s.glyph);
+    return text === undefined || (text === s.text && s.waits !== true) ? s : { glyph: s.glyph!, text };
+  });
+  return signs.every((s, i) => s === half.signs[i]) ? half : { ...half, ...told(signs, true) };
+}
+
+/** What a card gives played, and what its carriage gives coupled; one of a single part gives it played. `does`: what it would do played now, for a card in the hand. */
+export function givesOf(words: string, does?: readonly Does[]): readonly [Gives, Gives] {
+  const [play, couple] = givesRead(words);
+  return [does === undefined ? play : givesNow(play, does), couple];
+}
 const READ = new Map<string, readonly [Gives, Gives]>();
-/** What a card gives played, and what its carriage gives coupled; one of a single part gives it played. */
-export function givesOf(words: string): readonly [Gives, Gives] {
+function givesRead(words: string): readonly [Gives, Gives] {
   const had = READ.get(words);
   if (had !== undefined) return had;
   const parts = cardSides(words);

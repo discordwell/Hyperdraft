@@ -50,7 +50,7 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 /* As a fight ends what lies on the table slides off it by the nearest edge, one after another, slow first (fx.ts
    getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
 [data-along] { --walk: 0px; translate: var(--walk); transition: opacity calc(90ms * var(--pace)); }
-[data-along][data-coming] { opacity: 0; }
+[data-along][data-coming] { opacity: 0; transition: none; }
 /* What a foe is about to do swells as he does it and is gone as his blow lands; his next comes down on him once all have struck (fx.ts deed). */
 [data-intent-of] { transition: opacity calc(90ms * var(--pace)), scale calc(90ms * var(--pace)) var(--ease-out); }
 [data-intent-of]:is([data-deed="does"], [data-deed="done"]) { scale: 1.15; }
@@ -58,6 +58,8 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 [data-intent-of][data-deed="next"] { transition: none; animation: enc-next calc(160ms * var(--pace)) var(--ease-out) backwards; }
 @keyframes enc-next { from { opacity: 0; margin-bottom: 22px; } }
 /* A number that changes as he is pointed at, or as a card is clipped, is seen to change. */
+/* What the card held out brings at once (chips.ts, now), in the aim's own rim. */
+[data-chip-now] { outline: calc(4 * var(--u)) solid var(--aim-tag); }
 [data-ticks="odd"] { animation: enc-tick-odd calc(160ms * var(--pace)) var(--ease-out); }
 [data-ticks="even"] { animation: enc-tick-even calc(160ms * var(--pace)) var(--ease-out); }
 @keyframes enc-tick-odd { from, 25% { scale: var(--tick, 1.2); } }
@@ -85,7 +87,7 @@ button.enc-block { --tick: 1.05; }
 .enc-leaves[data-by="right"] { --off: 420px 0; --after: 35ms; }
 .enc-leaves[data-by="bottom"] { --off: 0 320px; --after: 0ms; }
 [data-ends] .enc-leaves { translate: var(--off); visibility: hidden; transition: translate calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--after) * var(--pace)), visibility 0s calc((160ms + var(--after)) * var(--pace)); }
-[data-ends] .enc-leaves [data-enemy-uid] { translate: 0 840px; transition: translate calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
+[data-ends] .enc-leaves [data-enemy-uid] { transform: translateY(840px); transition: transform calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
 [data-ends] .enc-pays-list { display: none; }
 [data-ends="lost"] .enc-leaves { --after: 0ms; }
 [data-ends="lost"] :is([data-region="player-plate"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }
@@ -165,6 +167,10 @@ button.enc-block { --tick: 1.05; }
 .enc-pays-list .enc-pays[data-pays="now"] .fact { color: var(--spot-on-ink); }
 .enc-pays-things { display: flex; align-items: center; gap: 0.7em; }
 .enc-pays .job-stamp { position: static; font-size: calc(17 * var(--u)); }
+/* The card the case makes better if the next press closes it: beside the kind of lead, and on it in its slot. */
+.enc-betters { display: inline-flex; align-items: center; gap: 0.3em; color: var(--spot-on-ink); --cut: var(--panel); font-family: var(--font-display); font-size: max(15px, calc(18 * var(--u))); line-height: 1; letter-spacing: var(--track-display); text-transform: uppercase; white-space: nowrap; }
+.plus-stamp.enc-better-stamp { right: 4%; top: auto; bottom: 40%; width: calc(28 * var(--u)); height: calc(28 * var(--u)); min-width: 17px; min-height: 17px; border-width: var(--stroke-hair); z-index: 1; animation: enc-better calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
+@keyframes enc-better { from { opacity: 0; scale: 1.8; } }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
 .enc-second { display: inline-flex; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 /* What the band plays (Tune.tsx), chalked on the board over the dance floor. */
@@ -175,8 +181,10 @@ button.enc-block { --tick: 1.05; }
 .enc-held { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.4em 0.15em 0.2em; border-radius: 4px; border-top: 4px solid; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-hard); line-height: 1; max-width: 100%; box-sizing: border-box; }
 .enc-held-name { min-width: 0; overflow-wrap: anywhere; }
 .enc-held-cost { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
-.enc-wanted { display: inline-flex; --cut: var(--ink); position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.18em 0.5em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
+.enc-wanted { display: inline-flex; --cut: var(--ink); position: absolute; left: 50%; top: 0; transform: translate(-50%, -88%); z-index: 3; padding: 0.18em 0.5em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 .enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
+/* Over the tab's picture where it has one, clear of the name. */
+.enc-phone-tab:has([data-tab-picture]) .enc-wanted { top: 0; bottom: auto; border-radius: 0 0 0 3px; }
 /* On a tab, whose line is measured for its symbols alone, a lit one is no wider than the rest. */
 .enc-phone-tab .sym-lit { padding: 0; border-radius: 1px; box-shadow: 0 0 0 1px var(--sym-lit); }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
@@ -187,29 +195,41 @@ button.enc-block { --tick: 1.05; }
 /* The chain two cards of a pair hang on (Hand.tsx): over the gap, outlined so that it reads on a card's foot and on the table. */
 .enc-pair-tie { display: grid; place-items: center; color: var(--paper); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)) drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)); }
 .enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls][data-up="true"] + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
+/* The card beside the one he holds out that it would have him spend (Hand.tsx \`Reach\`): it stands up lit, and lit it stays while it may go on the case. */
+.enc-hand-card[data-asked] { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); translate: 0 -14px; }
+.enc-phone-tab[data-asked] { outline-offset: 0; border-radius: 6px; translate: 0 -5px; }
+.enc-reach { background: var(--spot); color: var(--on-spot); --cut: var(--spot); box-shadow: 0 0 0 2px var(--ink); pointer-events: none; }
+.enc-in-fist { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; font-size: 26px; line-height: 1; }
+.enc-torn { display: inline-grid; place-items: center; min-width: 38px; height: 38px; box-sizing: border-box; border-radius: 19px; font-size: 19px; line-height: 1; background: var(--pip-on); color: var(--pip-ring); border: 3px solid var(--pip-ring); }
+.enc-over-him { position: absolute; z-index: var(--z-inspect); transform: translate(-50%, -50%); pointer-events: none; line-height: 1; color: var(--paper); -webkit-text-stroke: 0.13em var(--ink); paint-order: stroke fill; }
+.enc-over-him-n { display: inline-block; animation: enc-blow-grows calc(180ms * var(--pace)) cubic-bezier(0.2, 1.6, 0.4, 1); }
+.enc-over-him-more { position: absolute; left: 100%; top: 0; font-size: 0.5em; color: var(--spot); animation: enc-blow-more calc(700ms * var(--pace)) ease-out forwards; }
+@keyframes enc-blow-grows { from { transform: scale(1.7) rotate(-6deg); } }
+@keyframes enc-blow-more { 60% { opacity: 1; } to { opacity: 0; translate: 0 -0.9em; } }
+.enc-reduced .enc-tile[data-tears] [data-pip="on"], .enc-reduced .enc-over-him-n { animation: none; }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;
 }
 .enc-zone {
   position: absolute; pointer-events: none; border: var(--stroke-heavy) dashed var(--paper);
-  display: flex; align-items: flex-start; justify-content: center; z-index: var(--z-preview);
+  display: flex; align-items: flex-start; justify-content: center;
 }
-/* Where a card can go slides in from its own edge as the card is lifted, and the ring on the one it will hit closes on him. */
-.enc-zone-play { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, 22px; }
-.enc-zone-band { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, -22px; }
-.enc-zone-clip { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 30px, 0; }
+/* The room, for a card that names nobody: its frame comes in as the card is lifted, in the red of what is played on
+   somebody, heavier where the play fells one of them, and whole once the card is over it. It lies on the floor's own
+   layer, as the rings do, so that no number is under it. The ring on the one it will hit closes on him. */
+.enc-zone-play { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, 22px; border-color: var(--aim-ring); outline: 2px solid var(--aim-halo); }
+.enc-zone-play[data-strong="true"] { box-shadow: inset 0 0 0 4px var(--aim-halo), inset 0 0 0 9px var(--aim-ring); }
 @keyframes enc-zone-in { from { transform: translate(var(--from)); } }
 [data-aim-solid] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 @keyframes enc-ring-closes { from { transform: scale(1.25); } }
-.enc-zone[data-hot="true"] { border-style: solid; border-color: var(--spot); }
-.enc-zone-label[data-no-play] { position: relative; --cut: var(--ink); }
+.enc-zone[data-hot="true"] { border-style: solid; }
 .enc-zone-label {
   margin-top: 10px; padding: 2px 14px; background: var(--ink); color: var(--paper);
   font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display);
   border: var(--stroke) solid var(--paper);
 }
-.enc-zone[data-hot="true"] .enc-zone-label, .enc-zone-label[data-hot="true"] { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
+.enc-zone[data-hot="true"] .enc-zone-label { background: var(--aim-ring); color: var(--aim-halo); border-color: var(--aim-halo); }
 /* The case band (ui-v2 D9 to D11; final/tools/screen.css #band): one panel of tiles at the picture's top left, every
    size a multiple of the screen's u (--u, set on the panel). A tray holds a beat of steps open together. */
 .enc-case {
@@ -229,8 +249,16 @@ button.enc-block { --tick: 1.05; }
 .enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
 /* While symbols are on their way to it a step stands out over the place, from its corner so that it stays on the page, and each ring closes on its own. */
 .enc-tile { transform-origin: 0 0; transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), scale calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), box-shadow calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* A step that takes the card he has in hand: the spend's yellow round it, dashed as an empty slot is; twice round where the
+   card would fill it or close the case; whole while the card lies there. */
+.enc-tile[data-lit="true"], .enc-optional[data-lit="true"] { outline: 3px dashed var(--ink); outline-offset: 1px; box-shadow: 0 0 0 5px var(--spot), 0 0 0 6.5px var(--ink); z-index: 1; }
+/* Symbols come off this step, one a press: they stand out of it, each ready to be pulled. */
+.enc-tile[data-tears] { outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 6px var(--spot), 0 0 0 8px var(--ink); z-index: 1; }
+.enc-tile[data-tears] [data-pip="on"] { animation: enc-loose calc(420ms * var(--pace)) ease-in-out infinite alternate; }
+@keyframes enc-loose { from { transform: rotate(-9deg) scale(1.12); } to { transform: rotate(9deg) scale(1.3); } }
+.enc-tile[data-strong="true"], .enc-optional[data-strong="true"] { box-shadow: 0 0 0 5px var(--spot), 0 0 0 7px var(--ink), 0 0 0 11px var(--spot), 0 0 0 12.5px var(--ink); }
 .enc-tile[data-hot="true"] { translate: 0 -4px; }
-.enc-tile[data-takes="true"], .enc-tile[data-hot="true"] { box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
+.enc-tile[data-takes="true"], .enc-tile[data-hot="true"] { outline: none; box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
 .enc-tile [data-pip="on"] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 .enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
 /* Gone by and never filled: as one that waits, struck through. */
@@ -318,9 +346,13 @@ button.enc-block { --tick: 1.05; }
 .enc-box[data-box="next"] { border-style: dashed; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
 button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
+.enc-clip-place { display: grid; place-items: center; box-sizing: border-box; pointer-events: none; color: color-mix(in srgb, var(--slip-ink) 62%, transparent); border: 1.5px dashed color-mix(in srgb, var(--slip-ink) 55%, transparent); border-radius: 3px; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
 /* The slot a card lifted by its symbols goes into: a button to press. */
-button.enc-clip-slot[data-lit="true"] { background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--slip-ink); --cut: var(--spot) !important; animation: enc-guide 1.1s ease-in-out infinite; outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; }
+/* The slot the card he has in hand would lie in, as the steps are marked. */
+button.enc-clip-slot[data-lit="true"] { background: var(--spot); color: var(--on-spot); border: var(--stroke) dashed var(--slip-ink); --cut: var(--spot) !important; outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; }
+button.enc-clip-slot[data-strong="true"] { box-shadow: 0 0 0 7px var(--ink), 0 0 0 11px var(--spot), 0 0 0 12.5px var(--ink); }
+button.enc-clip-slot[data-hot="true"] { border-style: solid; }
 /* A card that comes to nothing has slipped in its clip and lost its colour. */
 .enc-clip-card { transition: transform calc(160ms * var(--pace)) var(--ease-out), filter calc(160ms * var(--pace)); }
 .enc-reduced .enc-clip-card { transition: none; }
@@ -369,6 +401,8 @@ button.pennant:disabled .pennant-label { text-shadow: none; }
 button.pennant .pennant-label[data-long="true"] {
   white-space: normal; text-wrap: balance; text-align: center; line-height: 0.95;
 }
+/* A phone's cloth is as wide as END TURN: CLOSE THE CASE on it hung over both its ends (2026-12-24, a first player). */
+[data-form="phone"] button.pennant .pennant-label[data-long="mid"] { font-size: 0.8em; letter-spacing: 0; }
 [data-form="phone"] button.pennant .pennant-label[data-long="true"] { font-size: 0.68em; margin: 0 -12px; }
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }

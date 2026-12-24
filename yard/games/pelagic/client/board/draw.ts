@@ -14,27 +14,31 @@ import type { Laid } from "./end.ts";
 import { flashOf, laidAt } from "./end.ts";
 import { goesFor } from "./gloves.ts";
 import type { Pt, Way } from "./measure.ts";
-import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
+import { LAPS, type Out } from "./limbs.ts";
+import { ROOF, TAU, along, clamp, lerp, smooth, swimway, wayThrough } from "./measure.ts";
 import { goneBy } from "./onward.ts";
 import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
-import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, heavy, shut, sign, stillWater, sting, stingers, strand, tentacle, threads } from "./skin-paint.ts";
+import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, heavy, shut, sign, stillWater, sting, stingers, strand, taken, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { inInk } from "./scene.ts";
 import { eyeAt } from "./size.ts";
+import { paintAnswers } from "./skin-answers.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
+import { paintStalks } from "./parts.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
 import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins } from "./skin-bottom.ts";
 import { paintEndOver, paintEndUnder } from "./skin-end.ts";
 import { paintHeld } from "./skin-holdfast.ts";
-import { eightNow } from "./arms.ts";
-import { isAway, sentFigure } from "./blows.ts";
-import { paintBlows, paintLimb, soreness } from "./skin-blows.ts";
+import { eightNow, offNow } from "./arms.ts";
+import { isAway, outOf, sentFigure } from "./blows.ts";
+import { paintBlows, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
+import { paintSix } from "./skin-places.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
 import { paintWorksOver, paintWorksUnder, simmering, worksFigures } from "./skin-works.ts";
 import { STANDS, heightOf, sizeOf } from "./numbers.ts";
-import { buttonAt, homes, isUnder, postOf, struckAt, width } from "./stand.ts";
+import { buttonAt, guardSpot, homes, isUnder, postOf, roundHer, struckAt, width } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
@@ -46,13 +50,14 @@ function motionOf(a: Actor, calm: boolean, end: Laid | null): Motion {
   const t = calm ? 0 : a.beat + a.seed;
   if (end !== null) return { t, breath: calm ? 0 : Math.sin(t * 1.74) * end.beat, strike: end.strike, coil: 0, recoil: end.recoil, sink: end.sink, leave: end.leave, held: 0, ...(a.count === null ? {} : { n: a.count.n, then: a.count.then }) };
   const breath = calm ? 0 : Math.sin(t * 1.74) * (1 - clamp(a.dead));
-  return { t, breath: lerp(breath, -0.5, limp(a)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: 0, leave: clamp(a.leave), held: 0, ...(a.count === null ? (a.far > 0.01 ? { n: clamp(a.far) } : {}) : { n: a.count.n, then: a.count.then }) };
+  return { t, breath: lerp(breath, -0.5, limp(a)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: a.side === "hunt" ? 0.85 * clamp(a.doze) : 0, leave: clamp(a.leave), held: 0, ...(a.count === null ? (a.far > 0.01 ? { n: clamp(a.far) } : {}) : { n: a.count.n, then: a.count.then }) };
 }
 
 export function figureOfActor(a: Actor, s: Scene): Figure {
   const clock = s.calm ? Infinity : s.clock;
   const end = a.end === null ? null : laidAt(a.end, clock);
   const k = a.s * (1 + a.swell) * Math.sqrt(clamp(a.fade));
+  const limb = outOf(s, a) ?? gripOf(s, a);
   return {
     id: a.id,
     art: a.art,
@@ -62,12 +67,15 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     rot: a.rot,
     f: a.f,
     roll: clamp(a.roll, 0, 1.12),
-    motion: { ...motionOf(a, s.calm, end), ...(isAway(s, a) ? { away: true } : {}), ...(a.id === FIG.hero ? { look: [s.gaze.x, s.gaze.y], shut: Math.max(end?.lids ?? 0, clamp(1.4 * a.dead)), eight: eightNow(s.arms), inks: clamp(s.arms.ink.up) } : {}) },
+    motion: { ...motionOf(a, s.calm, end), ...(isAway(s, a) ? { away: true } : {}), ...(a.id === FIG.hero ? { look: [s.gaze.x, s.gaze.y], shut: Math.max(end?.lids ?? 0, clamp(1.4 * a.dead)), eight: eightNow(s.arms), ...offNow(s.arms), inks: clamp(s.arms.ink.up) } : {}) },
     shape: a.shape,
     // Under the foot of the water it is only its shadow.
     light: (end?.light ?? 1) - (a.side === "hers" ? 0.55 * s.gloom : 0) - 0.3 * limp(a) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
     // Whoever has been bitten hollow is that much paler, for as long as it lives.
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
+    ...(limb === null ? {} : { limb }),
+    // On a phone there is no room for all of it, and its face alone keeps out from under the signs.
+    ...(a.side === "hunt" ? { under: { x: s.m.roof.x, y: s.m.roof.y + ROOF.clear / 2, face: s.m.phone } } : {}),
     glass: clamp(a.glass),
     // Where Maren falls the light is hers alone.
     dark: clamp(Math.max(a.haunt, a.id === FIG.hero ? 0 : (a.side === "hers" ? 0.5 : 0.86) * s.down)),
@@ -198,14 +206,19 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   // Once she falls no place is left to send anyone to.
   const shows = 1 - s.down;
   for (const p of s.places.values()) {
-    if (p.order === "g" || shows < 0.02) continue;
+    if (p.order === "g" || shows < 0.02 || (p.key.startsWith("s@") && p.lit < 0.02)) continue;
     pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5 * shows);
   }
-  const show = b.planning ? 1 : 0.4 * shows;
-  sign(g, "attack", m.zone.l + (attackers === 0 ? (m.zone.r - m.zone.l) * 0.42 : 70), attackers === 0 ? m.zone.cy : m.zone.t + 34, attackers === 0 ? 34 : 17, show * (attackers === 0 ? 0.72 : 0.5) * (1 - 0.6 * mood.hold), clock);
-  sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show * 0.62, clock);
-  sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
+  // The picture of each stands out while what is held may go there, and steps back where it may not.
+  const show = (key: string, rest: number): number => {
+    const takes = mood.hold * clamp(1.5 * (s.places.get(key)?.lit ?? 0));
+    return (b.planning ? 1 : 0.4 * shows) * lerp(rest * (1 - 0.6 * mood.hold), 1, takes);
+  };
+  sign(g, "attack", m.zone.l + (attackers === 0 ? (m.zone.r - m.zone.l) * 0.42 : 70), attackers === 0 ? m.zone.cy : m.zone.t + 34, attackers === 0 ? 34 : 17, show("s", attackers === 0 ? 0.72 : 0.5), clock);
+  sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show("w", 0.62), clock);
+  sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show("bed", 0.66), clock);
 
+  paintSix(g, s, act);
   paintOwnUnder(g, s, act);
   paintBottomWater(g, s);
   if (b.hunter?.fate?.word === "clasp") paintHeld(g, s, act);
@@ -219,11 +232,17 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   }
 
   // The hunt's strikes, each along its lane. One that never comes leaves only still water.
+  const looks = smooth(0, 1, s.glance);
+  if (looks > 0) for (const w of s.next.values()) {
+    const prey = w.lane.bites === null ? undefined : s.actor(FIG.follower(w.lane.bites));
+    const way = prey === undefined ? w.way : roundHer(w, guardSpot(w, 0, 1, s.m).s, prey, s.m);
+    current(g, way, 20, way.len, w.wide * 0.5, w.wide * (prey === undefined ? 1 : 0.7), LOOKS[act][w.lane.hidden ? "dark" : "strike"], clock, { alpha: looks, yet: true });
+  }
   const rows = [...s.lanes.values()].sort((a, z) => a.way.row - z.way.row);
   for (const l of rows) {
     const { way, lane, wide } = l.way;
     const L = LOOKS[act][lane.hidden ? "dark" : "strike"];
-    const open = clamp(l.open);
+    const open = clamp(l.open) * (1 - looks);
     const stop = clamp(l.stop, 20, way.len);
     const blunt = l.guarded && stop < way.len - 12;
     // Nobody can tell what comes in the dark: no edge, no one width, only that something does (promise 24).
@@ -242,15 +261,12 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
     const quiet = lane.reaches > 0 && !blunt ? 34 : 0;
     // As it is struck, what lay there goes with the strike, and none of it is left behind that.
     const came = clamp(l.came, 0, stop);
-    if (!l.done && stop - came > 24) current(g, way, came, stop, came > 0 ? wide * 0.9 : wide * 0.5, wide, L, clock, { blunt, alpha: open, surge: came > 0 ? came + 60 : -1, swells, quiet });
-    // One that leaves Maren alone turns off to whom it bites.
+    // One that leaves Maren alone turns off to whom it bites, and goes round her to it.
     const prey = l.prey === null || l.nip < 0.03 ? undefined : s.actor(FIG.follower(l.prey));
     if (prey !== undefined) {
-      const q = along(way, stop);
-      const to = { x: prey.x + prey.w * 0.16, y: prey.y };
-      const off = swimway(q, { x: q.x + q.dx * 70, y: q.y + q.dy * 70 }, { x: lerp(q.x, to.x, 0.55), y: to.y }, to);
-      current(g, off, 0, off.len * clamp(l.nip), wide * 0.86, wide * 0.6, L, clock, { alpha: clamp(l.nip) });
-    }
+      const round = roundHer(l.way, stop, prey, s.m);
+      if (!l.done) current(g, round, clamp(l.came, 0, round.len), lerp(stop, round.len, clamp(l.nip)), wide * (l.came > 0 ? 0.9 : 0.5), wide * 0.7, L, clock, { alpha: open, surge: l.came > 0 ? l.came + 60 : -1, swells });
+    } else if (!l.done && stop - came > 24) current(g, way, came, stop, came > 0 ? wide * 0.9 : wide * 0.5, wide, L, clock, { blunt, alpha: open, surge: came > 0 ? came + 60 : -1, swells, quiet });
     if (blunt) {
       // It has met them, and what is left of it has gone on.
       const by = l.done || l.came > stop + 30;
@@ -260,17 +276,20 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
       if (l.past > 0.03 && !l.done && way.len - from > 24) current(g, way, from, way.len, width(lane.reaches, l.way.rows) * 0.6, width(lane.reaches, l.way.rows), L, clock, { alpha: open * clamp(l.past), quiet: 34, swells });
     }
   }
-  paintLimb(g, s);
   paintWorksUnder(g, s, act);
+  paintStalks(g, s);
   paintBossUnder(g, s, act);
 
   // Where a held fish would stand in each of them: a gap in the current; at rest its own small shade and picture, as every place has.
   for (const p of s.places.values()) if (p.order === "g") {
-    if (p.lit > 0.02) pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * 40), { x: p.cx, y: p.cy }, p.rx, p.lit, p.on, 0, true);
-    else if (b.planning) {
+    if (p.lit > 0.02) {
+      pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * 40), { x: p.cx, y: p.cy }, p.rx, p.lit, p.on, 0, true);
+      // What it is for stands on it until the fish lies there.
+      sign(g, "guard", p.cx, p.cy, Math.min(19, p.ry * 0.62), clamp(1.5 * p.lit) * (1 - p.on), clock);
+    } else if (b.planning) {
       const l = [...s.lanes.entries()].find(([ref]) => `g>${ref}` === p.key)?.[1];
       if (l !== undefined && !l.guarded && l.live) {
-        const open = clamp(l.open);
+        const open = clamp(l.open) * (1 - looks);
         pool(g, rim(p.cx, p.cy, p.rx * 0.74, p.ry * 0.86, p.square, clock, null, 0), { x: p.cx, y: p.cy }, p.rx, 0, 0, open);
         sign(g, "guard", p.cx, p.cy, Math.min(19, p.ry * 0.62), 0.9 * open, clock);
       }
@@ -371,6 +390,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
     greenButton(g, q.x, q.y, q.r, kind === "eat" ? "eat" : deedOf(f?.act ?? null), on && can ? 1 : 0, clock, clamp(mood.down) * (can ? 1 : 0.36));
   }
 
+  paintAnswers(g, s);
   // Who would come with the card in the hand, and the kin still to come (skin-pale.ts).
   paintPale(g, s, act);
 
@@ -408,17 +428,37 @@ function turn(g: G, s: Scene, r: Rope, before: boolean): void {
 /** A kin she has Grabbed: her own arm round it. */
 // ---- over them ----------------------------------------------------------------------------------------------------------------
 
+/** Who of the kin holds its catch with an arm its own figure has (skin/reach.ts). The rest hold it by a line that is drawn. */
+const holdsItself = (art: string): boolean => /pack_squid$/.test(art);
+/** The line from a kin to its catch, from its mouth, and how thin that is drawn out. */
+function lineOf(s: Scene, k: Actor, r: Rope): { readonly pts: Pt[]; readonly thin: number } | null {
+  if (r.tip === null || r.t < 0) return null;
+  const A = s.mouth(k);
+  const d = Math.hypot(r.tip.x - A.x, r.tip.y - A.y);
+  const held = { x: r.tip.x, y: r.tip.y + 13 * r.taut };
+  return { thin: clamp(Math.sqrt(340 / Math.max(140, d)), 0.62, 1.15), pts: strand(A, held, { sag: lerp(20, clamp(d / 44, 5, 14), r.taut), wave: r.wave, phase: r.phase, loops: r.on ? 2 : 1.4, bend: r.bend, at: r.at }) };
+}
+/** The arm of a kin that is out to its catch. */
+function gripOf(s: Scene, a: Actor): Out | null {
+  if (!holdsItself(a.art)) return null;
+  for (const r of s.ropes.values()) if (FIG.foe(r.kin) === a.id) {
+    const line = lineOf(s, a, r);
+    if (line === null) return null;
+    const way = wayThrough(line.pts);
+    // Its end is under the ring round the catch, and does not come out on the other side.
+    return { way, tip: way.len - LAPS, sway: 0, sag: 0, wide: 24 * line.thin, clock: s.clock };
+  }
+  return null;
+}
+
 /** The arm a kin throws at its catch. */
 function cast(g: G, s: Scene, r: Rope): void {
   const k = s.actor(FIG.foe(r.kin));
-  if (k === undefined || r.tip === null || r.t < 0) return;
-  const A = s.mouth(k);
-  const d = Math.hypot(r.tip.x - A.x, r.tip.y - A.y);
-  const thin = clamp(Math.sqrt(340 / Math.max(140, d)), 0.62, 1.15);
-  const kind = armOf(k.art);
+  const line = k === undefined ? null : lineOf(s, k, r);
+  if (k === undefined || r.tip === null || line === null) return;
+  const { thin } = line, kind = armOf(k.art);
   r.w = 8.6 * thin;
-  const held = { x: r.tip.x, y: r.tip.y + 13 * r.taut };
-  tentacle(g, strand(A, held, { sag: lerp(20, clamp(d / 44, 5, 14), r.taut), wave: r.wave, phase: r.phase, loops: r.on ? 2 : 1.4, bend: r.bend, at: r.at }), 17 * thin, 7 * thin, kind, 1, r.snap, k.goal.dead > 0);
+  if (!holdsItself(k.art)) tentacle(g, line.pts, 17 * thin, 7 * thin, kind, 1, r.snap, k.goal.dead > 0);
   if (!r.on) noose(g, r.tip.x, r.tip.y, 5, 12, 0.3, r.w * 0.7, true, kind);
 }
 
@@ -457,13 +497,14 @@ export const paintOver = passing((g, s, act) => {
     if (a.fade < 0.1 || s.behind(a) > 0.4) continue;
     const kin = b.kin.find((k) => k.fig === a.id);
     if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.min(Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), Math.max(m.col * 0.5, a.x - m.left - m.col)), clock, clamp(a.fresh));
-    const stings = a.on === null && a.hangs === null && !a.gone && a.end === null ? stungOn(b, a.id) : 0;
+    // A hunter that goes takes its threads with it.
+    const stings = a.on === null && a.hangs === null && !a.gone && a.end === null && !(a.id === b.hunter?.fig && s.past.dead.has(a.id)) ? stungOn(b, a.id) : 0;
     if (stings > 0) stingers(g, a.x, a.y, a.w, a.h, a.rot, stings, clock + a.seed, clamp(a.fade) * (1 - 0.5 * clamp(a.dead)));
     if (kin?.dazzled === true && !a.gone) dazzle(g, a.x + a.f * a.w * 0.2, a.y - a.h * 0.42, 34, clock, 1);
     // A doomed creature's eye is crossed out; one's that waits is shut, a tired one's half.
     const gone = clamp(a.dead * 1.15) * clamp(a.fade);
     const tired = clamp(a.tired) * (1 - gone);
-    const dozes = clamp(a.doze) * (1 - gone) * (1 - tired);
+    const dozes = a.side === "hunt" ? 0 : clamp(a.doze) * (1 - gone) * (1 - tired);
     if (dozes > 0.3 && !s.calm) breath(g, a.x + a.f * a.w * 0.46, a.y - a.h * 0.1, (clock * 0.24 + a.seed) % 1, dozes);
     // Maren has lids of her own (`shut`).
     const e = a.id === FIG.hero ? null : eyeAt(a.art);
@@ -486,6 +527,7 @@ export const paintOver = passing((g, s, act) => {
   }
 
   s.pearls.forEach((p) => (p.heat > 0.02 && !p.gone ? simmering(g, p, clamp(p.heat), s.calm ? null : clock) : pearl(g, p.x, p.y, Math.max(0.5, p.r), p.i, clamp(p.alpha))));
+  for (const p of s.pearls) if (p.lit > 0.02 && !p.gone) taken(g, p, clamp(p.lit));
   // A Beckon: the lane's own pull, round the fish it drags in front of her.
   for (const f of b.fish) if (f.pulled !== null && !s.calm) {
     const c = s.actor(f.fig);

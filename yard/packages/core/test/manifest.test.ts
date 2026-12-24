@@ -72,6 +72,13 @@ describe("parseManifest", () => {
     expect(() => parse({ ...toy, cover: "yard/games/toy/gone.webp" }, (p) => !p.endsWith("gone.webp"))).toThrow("its cover yard/games/toy/gone.webp does not exist");
   });
 
+  it("keeps the picture that stands for the game in a tab, whether or not this checkout has it, and refuses a square that is none", () => {
+    const icon = { picture: "art-runs/toy/head.webp", crop: [10, 20, 300], ground: "#8a2fb0" };
+    expect(parse({ ...toy, icon }, (p) => !p.endsWith("head.webp")).icon).toEqual(icon);
+    for (const wrong of ["art-runs/toy/head.webp", { ...icon, crop: [10, 20] }, { ...icon, crop: [10, 20, 0] }, { ...icon, ground: "violet" }, { ...icon, size: 32 }]) expect(() => parse({ ...toy, icon: wrong })).toThrow("icon must be { picture, crop?");
+    expect(() => parse({ ...toy, icon: { picture: "/etc/head.webp" } })).toThrow("must be a path from the repository's root");
+  });
+
   it("says when a game's rules are its own, and a tool that reads games on core refuses it by name", () => {
     const own = parse({ ...toy, rules: "own" });
     expect(() => onCore(own, "the text game")).toThrow('toy is played by its own rules (yard/games/toy/game.json: "rules": "own"), and the text game reads games on core');

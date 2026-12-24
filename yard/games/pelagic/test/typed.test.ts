@@ -70,7 +70,7 @@ describe("what is typed and cannot be done", () => {
   it("shows its own floor, foes and hand, and names no key and no number nobody could read", () => {
     const s = stage(g, { deck: Array.from({ length: 12 }, () => "test_plain"), fall: 4, floor: [{ power: 2, toughness: 2 }] });
     const text = renderObservation(observe(g, s));
-    expect(text).toContain("The fall: 4 food.");
+    expect(text).toContain("Food on the sand: 4.");
     expect(text).toContain("Pup 1, 2/2");
     expect(text).not.toMatch(/undefined|NaN|\[object|mech:|play:\d/);
   });

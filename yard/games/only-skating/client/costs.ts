@@ -12,9 +12,9 @@ import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { leavesAt, outOf, upAt } from "./line.tsx";
 import type { End, LineTurn } from "./shape.tsx";
-import { END, readEnd } from "./shape.tsx";
+import { DROP, END, readEnd } from "./shape.tsx";
 import type { EndNumbers, Would } from "./would.ts";
-import { endThen, landsWith, sureOf } from "./would.ts";
+import { endThen, endWith, landsWith, sureOf } from "./would.ts";
 
 /** A number of the bill as it is drawn: `n` null, a move of theirs that is hidden. `pale`: nothing of it is lost by this end. `would`: the card looked at makes it so. */
 export type Seen = { readonly n: N | null; readonly pale: boolean; readonly would: boolean };
@@ -28,7 +28,7 @@ export type Costs = {
   readonly blows: ReadonlyMap<number, Over>;
   /** What each end comes to, by its key: with the card looked at, where there is one. */
   readonly prices: ReadonlyMap<string, Priced>;
-  /** On the way on. */
+  /** On the way on: what riding adds; pale while a landing is pointed at. */
   readonly tail: readonly SeenPart[];
   /** In the place's sign: what every landing costs there. Null where landing costs nothing there, or not the same on each. */
   readonly place: Seen | null;
@@ -37,7 +37,7 @@ export type Costs = {
 };
 
 /** The order parts are read in: as they come. */
-const ORDER: readonly PartWhy[] = ["bares", "block", "place", "strikes", "asks", "closes", "falls", "grip", "hangs", "mends"];
+const ORDER: readonly PartWhy[] = ["bares", "block", "place", "strikes", "asks", "closes", "falls", "grip", "hangs", "mends", "energy"];
 const inOrder = (a: SeenPart, b: SeenPart): number => ORDER.indexOf(a.part.why) - ORDER.indexOf(b.part.why);
 
 const NO_BILL: Bill = { blows: [], parts: [] };
@@ -72,13 +72,14 @@ const blowsBy = (w: Way, uid: number): Blows => ({ n: w.bill.blows.has(uid) ? w.
 /**
  * What stands over each while she points at no end: what he does to her if she lands and he is still there, the most of it
  * where that hangs on whom she lands on, and what riding makes of it. One number where riding is no other than a landing, and
- * the ride's where no landing leaves him his turn to have: he falls by it, or she has nothing to land.
+ * the ride's where no landing leaves him his turn to have (he falls by it, or she has nothing to land), and where he hits
+ * her after a landing on one of them and not after one on another: LAND on each says that.
  */
 function restOf(ride: Way | undefined, lands: readonly Way[]): ReadonlyMap<number, Blows & { readonly ride?: Blows }> {
   const much = (x: Blows): number => (typeof x.n === "number" ? x.n : Infinity);
   return new Map([...new Set([...(ride === undefined ? [] : [ride]), ...lands].flatMap((w) => [...w.bill.blows.keys()]))].map((uid) => {
     const rides = ride === undefined ? undefined : blowsBy(ride, uid), there = lands.filter((w) => w.theirs && (w.bill.blows.has(uid) || !w.out(uid))).map((w) => blowsBy(w, uid));
-    if (rides !== undefined && (there.length === 0 || there.some((x) => x.n === rides.n))) return [uid, rides];
+    if (rides !== undefined && (there.length === 0 || there.some((x) => x.n === rides.n || (x.n === 0 && there.some((y) => y.n !== 0))))) return [uid, rides];
     const most = there.reduce<Blows>((a, b) => (much(b) > much(a) ? b : a), there[0] ?? { n: 0, held: false });
     return [uid, rides === undefined ? most : { ...most, ride: rides }];
   }));
@@ -123,10 +124,8 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
 
   const strips = new Map(lands.map((x): [string, readonly SeenPart[]] => [x.key, [...x.bill.parts.values()].filter((p) => !(same && p.part.why === "place")).map((p) => ({ ...p, pale: p.part.why !== "place" && p.part.through !== true && x.bill.held })).sort(inOrder)]));
 
-  // While a landing is pointed at, what of the ride's own it costs her too stays lit, with the landing's number.
-  const rides = [...(ride?.bill.parts.values() ?? [])].map((p): SeenPart => ({ ...p, pale: landing || (p.part.through !== true && ride!.bill.held && p.part.why !== "grip" && p.part.why !== "mends" && p.part.why !== "block") }));
-  const its = landing ? (strips.get(at.key) ?? []) : [];
-  const tail = [...rides.filter((p) => !its.some((x) => x.key === p.key)), ...its].sort(inOrder);
+  // The tail has the ride's own parts and no landing's: a strip has its own (2026-12-24: with LAND pointed at, a blessing's price for landing stood on RIDE ON).
+  const tail = [...(ride?.bill.parts.values() ?? [])].map((p): SeenPart => ({ ...p, pale: landing || (p.part.through !== true && ride!.bill.held && p.part.why !== "grip" && p.part.why !== "mends" && p.part.why !== "block") })).sort(inOrder);
   const prices = new Map([...new Set([...bills.keys(), ...Object.keys(would?.then.ends ?? {})])].flatMap((key): [string, Priced][] => {
     const e = bills.get(key)?.end ?? undefined, w = endThen(would, key), then = w === undefined ? landsWith(would, key) : w.then;
     const now = e === undefined ? null : comesOf({ ...e, gains: e.gains ?? 0 }, e.bill, her.hp, her.block);
@@ -136,11 +135,14 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
   return { blows, prices, tail, place, strips };
 }
 
-/** The part a landing's strip has room for beside its price: what is most of it. */
-export const firstPart = (parts: readonly SeenPart[]): SeenPart | null => parts.reduce<SeenPart | null>((most, p) => (most === null || (typeof p.n === "number" ? p.n : 0) > (typeof most.n === "number" ? most.n : 0) ? p : most), null);
+/** The parts as a landing's strip has room for them beside its price: the energy, which no price holds, and then what is most of it. */
+export const byWeight = (parts: readonly SeenPart[]): readonly SeenPart[] => {
+  const weighs = (p: SeenPart): number => (p.part.why === "energy" ? Infinity : typeof p.n === "number" ? p.n : 0);
+  return [...parts].sort((a, b) => (weighs(a) === weighs(b) ? 0 : weighs(b) - weighs(a)));
+};
 
 /** What stands beside a price as a sign and no number: it is all the end takes, and one number stands on a control once. */
-export const isAll = (p: SeenPart, comes: Comes | null): boolean => !p.pale && !["bares", "block", "grip", "mends"].includes(p.part.why) && typeof p.n === "number" && comes !== null && typeof comes === "object" && "n" in comes && comes.n === p.n;
+export const isAll = (p: SeenPart, comes: Comes | null): boolean => !p.pale && !["bares", "block", "grip", "mends", "energy"].includes(p.part.why) && typeof p.n === "number" && comes !== null && typeof comes === "object" && "n" in comes && comes.n === p.n;
 
 /** What an end comes to, as its price is written: so much, nothing, health gained, all she has (`fatal`), Bail Money's, or what nobody can know. */
 export type Comes = { readonly n: N; readonly fatal: boolean } | { readonly gains: number } | { readonly stands: number } | "hidden";
@@ -167,19 +169,31 @@ function leftOf(e: End, foe: { readonly uid: number; readonly hp: number; readon
   return { hp: foe.hp, max: foe.max, leaves: leavesAt(his, foe.hp), falls: t.goes === true || (t.falls && up === null), up, would: false };
 }
 
+/** What a card itself does to one of them, as it is played (Stomp lands the line there and then); null where it does nothing to him, or nobody can know. */
+export function struckBy(would: Would, foe: { readonly uid: number; readonly hp: number; readonly max: number }): Left | null {
+  const then = would.then.foes[foe.uid], hp = then === undefined ? 0 : then === UNSURE ? UNSURE : then.hp;
+  return hp === UNSURE || hp >= foe.hp ? null : { hp: foe.hp, max: foe.max, leaves: hp, falls: then === undefined, up: null, would: true };
+}
+
 /**
  * What each one's bar says: what landing on him leaves him with, or riding on where she has nothing to land. While an end is
- * pointed at each says what that one does to him, whoever it is landed on. With a card looked at it is what the landing on
- * him would then do, and nothing where that can't be known.
+ * pointed at each says what that one does to him, whoever it is landed on. With a card looked at it is what that does to him
+ * itself, or else what the landing on him would then do, and nothing where that can't be known. One she can't land on is out of
+ * the fight all the same where every landing takes him away (the Ditch's flood). `each`: what a card held for one of them
+ * does on each (would.ts `useOnEach`), while it is over none.
  */
-export function leftsOf(turn: LineTurn | null, would: Would | null, asked: string | null, foes: readonly { readonly uid: number; readonly hp: number; readonly max: number }[]): ReadonlyMap<number, Left> {
+export function leftsOf(turn: LineTurn | null, would: Would | null, asked: string | null, foes: readonly { readonly uid: number; readonly hp: number; readonly max: number }[], each: ReadonlyMap<string, Would> = new Map()): ReadonlyMap<number, Left> {
   const ends = turn?.ends ?? [], pointed = would === null ? ends.find((e) => e.key === asked) : undefined;
-  const lands = ends.some((e) => e.kind === "land" || e.kind === "thing"), ride = ends.find((e) => e.kind === "ride");
+  const lands = ends.filter((e) => e.kind === "land" || e.kind === "thing"), ride = ends.find((e) => e.kind === "ride");
+  const landsThen = Object.entries(would?.then.ends ?? {}).filter(([key]) => readEnd(key)?.t === "land" || key === END.thing).map(([, x]) => x);
   return new Map(foes.flatMap((f): [number, Left][] => {
-    const e = pointed ?? (lands ? ends.find((x) => x.kind === "land" && x.foe === f.uid) : ride);
+    const card = each.get(DROP.foe(f.uid)) ?? would, struck = card === null ? null : struckBy(card, f);
+    if (struck !== null) return [[f.uid, struck]];
+    const e = pointed ?? (lands.length === 0 ? ride : (lands.find((x) => x.foe === f.uid) ?? (lands.every((x) => x.took.some((t) => t.uid === f.uid && outOf(t))) ? lands[0] : undefined)));
     const now = e === undefined ? null : leftOf(e, f);
     if (would === null) return now === null ? [] : [[f.uid, now]];
-    const then = landsWith(would, `endTurn:land:${f.uid}`);
+    const then = endWith(would, `endTurn:land:${f.uid}`);
+    if (then === null && landsThen.length > 0 && landsThen.every((x) => x !== UNSURE && x.out[f.uid] === true)) return [[f.uid, { hp: f.hp, max: f.max, leaves: 0, falls: true, up: null, would: now?.falls !== true }]];
     if (then === null || then.leaves === UNSURE || then.down === UNSURE || then.up === UNSURE || then.goes === UNSURE) return [];
     const is: Left = { hp: f.hp, max: f.max, leaves: then.leaves as number, falls: then.down === true, up: then.down === true ? null : (then.up as number | null), would: false };
     return [[f.uid, { ...is, would: now === null || now.leaves !== is.leaves || now.falls !== is.falls || now.up !== is.up }]];

@@ -18,7 +18,7 @@ import { DOORS } from "../doors.ts";
 import client from "../index.tsx";
 import { rowOf, spotSays, spotSign } from "../../mechanics/line/spots.ts";
 import { signRows } from "../place-marks.ts";
-import { layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
+import { UNMET, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
 import { spotsAhead } from "../sets-ahead.ts";
 import { spotOfFight } from "../spots.ts";
 import type { Model } from "../shape.tsx";
@@ -246,6 +246,20 @@ describe("the run page's view of the act ahead", () => {
         if (title === "Stash" && /^[A-Z0-9]/.test(line)) long++;
       }
     expect(long).toBeGreaterThan(0);
+  });
+
+  // Regression (2026-12-24, walked at both sizes): a dark figure said only what its fight pays, and nothing of who that is.
+  it("says of a dark figure, and of nobody else, that she finds out who it is there", () => {
+    let dark = 0;
+    for (const n of [1, 5, 11, 23]) {
+      const map = mapOf(playTo(n, (_, o) => o.screen.view === "board"));
+      for (const s of map.stops as readonly Parameters<typeof stopWords>[0][]) {
+        const unmet = s.been === undefined && s.kind !== LAST_STOP && standsAt(s, mapGlyphs()[s.kind] ?? "")?.dark === true;
+        expect(stopWords(s, map.kinds[s.kind]!).line.includes(UNMET), `${s.id} of seed ${n}`).toBe(unmet);
+        if (unmet) dark++;
+      }
+    }
+    expect(dark).toBeGreaterThan(0);
   });
 
   it("asks one thing on a run's first map, where to go: no key, no gods' offer, and nothing said of the undercity before she stands at its hole", () => {

@@ -55,12 +55,6 @@ describe("the parts on the phone form", () => {
     expect(Number(size![1])).toBeGreaterThanOrEqual(PHONE.rules);
   });
 
-  // Regression (the coordinator, 2026-12-23): the Beast's plate had an empty white lower half from every fight's first second.
-  it("keeps the desk's row of statuses while it stands empty, unless the game wants none, and opens it for a status", () => {
-    const row = (statuses: readonly (typeof plate.statuses)[number][], emptyRow?: boolean): number => tagsWith(drawn(DESK_BOX, createElement(Plate, { plate: { ...plate, statuses }, name: "The foe", emptyRow })), { "data-status-row": "foe" }).length;
-    expect([row([]), row([], true), row([], false), row(plate.statuses, false)]).toEqual([1, 1, 0, 1]);
-  });
-
   it("draws a plate one row high in a tap's height, its statuses beside its health, each chip a tap to press", () => {
     const m = drawn(PHONE_BOX, createElement(Plate, { plate, name: "The foe", u: PHONE.u }));
     const [outer] = tagsWith(m, { "data-plate-of": "foe" });

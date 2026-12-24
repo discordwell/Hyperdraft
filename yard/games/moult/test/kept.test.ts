@@ -27,6 +27,8 @@ function facing({ foe, winds, taken }: Winds, card: string): (t: "play" | "endTu
   let state = newRun(game, { seed: seed(5), difficulty: "hard", relics: [], deck: Array.from({ length: 5 }, () => ({ card, upgraded: false })) } as never);
   Object.assign(state.run, { hp: 900, maxHp: 900 });
   startEncounter({ game, state, log: createLog(false) }, { caseId: alone.id, soured: false, street: null });
+  // With limbs to spare: short of them she is carried off, whatever was drawn back (the Hornet).
+  (enc(state).mech!["moult"] as unknown as { grown: number }).grown += 5;
   const [e] = enc(state).enemies;
   e!.cursor.taken = taken;
   e!.intent = { action: winds as never, hesitate: false };

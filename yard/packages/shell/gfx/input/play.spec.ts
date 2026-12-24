@@ -106,19 +106,23 @@ async function sample(page: Page, ms: number): Promise<StageProbe[]> {
   );
 }
 
-/** Samples the stage every animation frame while `during` runs and its replay plays, until the page is still again. */
+/**
+ * Samples the stage every animation frame while `during` runs and its replay plays, until the page is still again after
+ * it: the page may not have been still before it (a setting just picked), and still then is not the turn's end.
+ */
 async function sampleTurn(page: Page, during: () => Promise<unknown>): Promise<StageProbe[]> {
   const taken = page.evaluate(
     (cap) =>
       new Promise<StageProbe[]>((done) => {
         const out: StageProbe[] = [];
         const t0 = performance.now();
+        const was = (window as unknown as Win).__yard.revision();
         let busy = false;
         const tick = () => {
           const y = (window as unknown as Win).__yard;
           const p = y.stage();
           if (p !== null) out.push(p);
-          busy ||= !y.idle();
+          busy ||= y.revision() !== was && !y.idle();
           if ((busy && y.idle()) || performance.now() - t0 > cap) done(out);
           else requestAnimationFrame(tick);
         };

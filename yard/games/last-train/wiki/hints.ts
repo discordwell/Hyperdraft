@@ -4,11 +4,14 @@
 //
 // - Every line is true of the rules as they are, and test/hints.test.ts holds it: a number is read from the pack here where
 //   it can be, a turn is held there to the foe's own moves, and a pair is played there. A new foe with no line is named by it.
-// - The first sentence of a mistake and of a line of `play` stands as its head, so it is whole alone.
-// - `play`, `ways` and `mistakes` name no foe of Act 3, which the wiki keeps back until a run gets there.
+// - The first sentence of a mistake stands as its head, so it is whole alone.
+// - `play` is the steps of the page How to play (entries.ts `how`), which are drawn there with their pictures: one text.
+// - `play`, `ways` and `mistakes` name no foe of Act 2 or 3, which the wiki keeps back until a run gets there. They say what
+//   kind of foe it is.
 // - A pair is written once, under one of its two things: the wiki sets it on the pages of both. Written under both, a card
 //   with several partners would show the same pair twice.
 
+import { bare } from "../../../packages/wiki/src/entries.ts";
 import type { Hints, Way } from "../../../packages/wiki/src/hints.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { FOES } from "../content/foes.ts";
@@ -17,11 +20,14 @@ import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
+import { entries } from "./entries.ts";
 import { actOn, numberOn } from "./reads.ts";
 
 const t = trainTuning(game);
 const ash = ashTuning(game);
-const { energy, handCap } = game.content.economy;
+const BURSTS = FOES.bessemer.data.bursts!;
+const { handCap } = game.content.economy;
+const { turn, hard = [], run = [] } = entries.how!;
 const c = (k: CardKey): string => KINDS[k].name;
 const fit = (k: FittingKey): string => FITTINGS[k].name;
 /** A foe's name inside a sentence, where its article is no capital: "the Hook Car". */
@@ -54,16 +60,7 @@ const TURN_DRAG = FOES.turntable.cycle.flatMap((m) => m.does).flatMap((d) => ("t
 const HERD = FOES.night_herd.data.herd!;
 
 export const hints = {
-  play: [
-    `Each turn you have ${energy} energy and draw ${game.content.tuning.draw} cards. What you don't spend is gone, and so is the hand you don't play.`,
-    "Every card has two sides. Play it from your hand and it does its top line once. Lay it on an empty carriage and it does its Couple line as you end the turn, and again at the start of every turn after, for free.",
-    `Play a card for what you need now, and lay it for what you want every turn. A ${c("headbutt")} deals ${played("headbutt", "hit")} when you play it. Coupled it deals ${coupled("headbutt", "hit")} each time, and by its second pass it has done as much. The train goes from front to back, so lay what makes something ahead of what spends it.`,
-    `The lever ends your turn. Highball costs ${t.highball} energy and sends your whole train through once more before the foes act. For every carriage that activated it drops a Cinder, a card you can't play. Cinders come into your draw pile when you next shuffle, and one you still hold as your turn ends burns you for ${ash.burn}.`,
-    `Wide open costs ${t.highball + t.wideOpen} energy and burns up your whole train. Everything activates twice now and twice in the next pass before it goes. The cards come back to your hand, but you pay to lay each of them again. Pull it when it wins the fight.`,
-    "Each foe shows its next move over its head, and marks the carriage it is going for. Your Block guards you and your carriages. What is left of it is gone when your next turn starts, so Block on the turn the big hit comes, not before it.",
-    "Nearly every foe hits harder the longer a fight goes on, and many of them go for your train. You have to build it, guard it and still win in time.",
-    "A run is three acts, with a boss at the end of each. You pick your way over a map of fights, stations, shops and stranger stops, and take a card after each fight. Every fight starts with empty carriages and all your cards back in the deck. More carriages come from the Pick-ups.",
-  ],
+  play: [...turn, ...hard, ...run].map((step) => `${step.head}. ${bare(step.text)}`),
   // Best told first: a page with room for five shows the five a new player can follow. The turn each takes off was counted,
   // 2026-12-24: the damage of each turn on a foe with health to last, nine starters and seven cards of the way on five
   // carriages, 40 shuffles, with a Highball every turn and with none.
@@ -84,7 +81,7 @@ export const hints = {
         `${c("coal_shovel")} and ${c("hot_box")} generate Heat every pass, and ${c("steam_hammer")} spends ${coupled("steam_hammer", "spend")} of it on one big hit. Let the rest pile up for a ${c("firebox_blast")} or a ${c("well_done")}, which turn each Heat into ${played("firebox_blast", "hit")} damage.`,
         `A ${c("slow_roast")} behind them hits for all the Heat your train generated in the pass, and spends none of it.`,
         "It takes off about turn 3, when the first big Blast is ready.",
-        `It is weak to three small foes, unless you have a ${c("scalding_jet")}, and to ${foe("cold_front")}, which halves your Heat.`,
+        `It is weak to three small foes, unless you have a ${c("scalding_jet")}, and to a foe that halves your Heat.`,
       ],
       cards: ["coal_shovel", "hot_box", "steam_hammer", "slow_roast", "firebox_blast", "well_done", "scalding_jet"],
       relics: ["breakfast_shovel", "superheater"],
@@ -93,7 +90,7 @@ export const hints = {
       name: "Wrecking your own train",
       lines: [
         `${c("powder_car")}, ${c("ghost_car")} and ${c("dead_mans_switch")} pay when they are destroyed, so you set them off yourself with ${c("kerosene")}, ${c("cut_loose")} or ${c("loose_coupling")}. ${c("udder_destruction")} ends a fight with a full train.`,
-        `A ${c("powder_car")} with ${c("kerosene")} behind it, both laid on turn 1, goes off as turn 2 ends. Its card is back in your hand on turn 3.`,
+        `A ${c("powder_car")} with ${c("kerosene")} behind it, both coupled on turn 1, goes off as turn 2 ends. Its card is back in your hand on turn 3.`,
         `It is weak when the pieces come one at a time: a ${c("powder_car")} with nothing to set it off just sits there.`,
       ],
       cards: ["powder_car", "kerosene", "ghost_car", "dead_mans_switch", "cut_loose", "loose_coupling", "udder_destruction"],
@@ -104,7 +101,7 @@ export const hints = {
       lines: [
         `${c("cowcatcher")}, ${c("buffer_stop")} and ${c("brace")} give you Block every pass. ${c("bull_bar")}, ${c("cow_tipping")} and ${c("ram")} turn that Block into damage.`,
         "It has no one big turn. It works from about turn 3 and then goes on evenly, while little gets through to you.",
-        `It is weak to foes with a lot of health that grow fast, such as ${FOES.model_one.name}, and late in the run to foes that carry off your best Block carriage.`,
+        "It is weak to foes with a lot of health that grow fast, and late in the run to foes that carry off your best Block carriage.",
       ],
       cards: ["cowcatcher", "buffer_stop", "bull_bar", "cow_tipping", "ram"],
       relics: ["shock_absorber", "horn_caps"],
@@ -141,27 +138,27 @@ export const hints = {
     },
   ],
   mistakes: [
-    "You play every card and lay none. Lay one or two a turn from the start. What you play works once, and what you lay works every turn for free.",
+    `You play every card and couple none. Couple one or two a turn from the start. What you play works once, and what you couple works every turn for free. A ${c("headbutt")} deals ${played("headbutt", "hit")} when you play it. Coupled it deals ${coupled("headbutt", "hit")} each time, so after three times it has done as much, and it goes on.`,
     `You never pull the lever. A Highball is worth its ${t.highball} energy when your carriages together do more than the card you would have played for it, and always when it fells a foe, for that foe never makes its move. In your first fights that is mostly the last turn. Later, with a good train, it is often.`,
     "You pull Highball on the turn a foe puts Drag on you. The Highball clears your Drag first, and then the foe adds new Drag. Pull it the turn after, and your next pass runs whole.",
-    `You stand your best card at the back. The back carriage is what the ${FOES.heeler.name}s bite, what ${foe("hook_car")} takes and what ${foe("company_town")} shells. Put a ${c("brace")}, a spare ${c("headbutt")} or a Cinder there.`,
-    `You lay the card that spends ahead of the one that makes. ${c("coal_shovel")} goes ahead of ${c("steam_hammer")}. The other way round the Hammer has nothing to spend the first time.`,
-    `You end the turn with Cinders in your hand and energy left. Each one burns you for ${ash.burn}, and Block doesn't stop it. Lay one for ${t.layFloor} energy on an empty carriage at the back: it no longer burns, and it takes the next bite, hook or Drag for you.`,
+    `You stand your best card at the back. The back carriage is what the ${FOES.heeler.name}s bite and what ${foe("hook_car")} takes, and later foes go for it too. Put a ${c("brace")}, a spare ${c("headbutt")} or a Cinder there.`,
+    `You couple the card that spends ahead of the one that makes. ${c("coal_shovel")} goes ahead of ${c("steam_hammer")}. The other way round the Hammer has nothing to spend the first time.`,
+    `You end the turn with Cinders in your hand and energy left. Each one burns you for ${ash.burn}, and Block doesn't stop it. Couple one for ${t.layFloor} energy on an empty carriage at the back: it no longer burns, and it takes the next bite, hook or Drag for you.`,
     `You take cards that need a partner you don't have. ${c("runaway_boiler")} and ${c("condenser")} do little alone. A dashed sign on an offered card means nothing in your deck goes with it yet. Early on take cards that hit or guard by themselves, such as ${c("cowhand")} or ${c("cowcatcher")}.`,
     `You take a ${c("mail_car")} early. It draws you more ${c("headbutt")}s and ${c("brace")}s, and leaves no energy to play them. Take cards that hit first, such as ${c("trip_hammer")} or ${c("cowhand")}, and a ${c("mail_car")} once there is something worth drawing.`,
-    "You go Wide open to get a fight started. You have the train for one more turn, and then you pay to lay it all again while the foes go on. Build first, and pull it when the two big passes finish the job.",
+    "You go Wide open to get a fight started. You have the train for one more turn, and then you pay to couple it all again while the foes go on. Build first, and pull it when the two big passes finish the job.",
     "You sit behind Block to wait it out. Nearly every foe gains Strength as it moves, so the hit you stop now gets through later. Block the big turns, and let your train do the hitting meanwhile.",
   ],
   helps: {
     // ---- Act 1 ----
-    yard_bull: "His third move is the big one, and it is bigger each time round. Lay your best cards on turn 1. On turn 2 he puts Drag on you: Highball on turn 3 to clear it, and Block what you can of the big hit.",
-    heeler: `From turn 2 one of them bites your back carriage every turn. Lay the good card in front and a ${c("brace")} or ${c("headbutt")} behind it.`,
+    yard_bull: "His third move is the big one, and it is bigger each time round. Couple your best cards on turn 1. On turn 2 he puts Drag on you: Highball on turn 3 to clear it, and Block what you can of the big hit.",
+    heeler: `From turn 2 one of them bites your back carriage every turn. Couple the good card in front and a ${c("brace")} or ${c("headbutt")} behind it.`,
     brand_hand: BRAND_HANDS,
     brand_hand_rear: BRAND_HANDS,
     fence_rider: `Three of them, with little health. A card that hits every foe is best, such as ${c("powder_car")} or ${c("scalding_jet")}. One big hit on a single Rider is mostly wasted.`,
-    rustler: "They climb onto the card you coupled last, one on turn 1 and one on turn 2. Of two cards laid in the same turn, that is the one nearer the back. Put the good card in front and a cheap one behind it.",
+    rustler: "They climb onto the card you coupled last, one on turn 1 and one on turn 2. Of two cards coupled in the same turn, that is the one nearer the back. Put the good card in front and a cheap one behind it.",
     cow_tipper: `One climbs onto your middle carriage on turn 1 and the other on turn 3. Two turns after climbing on, he tips the carriage off the train. Leave them a ${c("headbutt")} in the middle, or fell him before that.`,
-    notice_imp: `He charges you damage for every loaded carriage. On turn 1 he climbs onto your third one, or your back one if you have fewer, and stays there. Give him a ${c("headbutt")} to stand on, and lay nothing weak besides it.`,
+    notice_imp: `He charges you damage for every loaded carriage. On turn 1 he climbs onto your third one, or your back one if you have fewer, and stays there. Give him a ${c("headbutt")} to stand on, and couple nothing weak besides it.`,
     gandy_dancer: "Every third turn each of them makes them both stronger. Put everything into one until it falls.",
     rodeo_clown: `Your carriages can't reach past the clowns, but a card you play can. Let the train deal with the clowns, and play your hand at ${foe("bronc_rider")}, who does the real damage.`,
     bronc_rider: "Your carriages can't reach him past the clowns, but a card you play can. Play your hand at him, for he does the real damage, and let the train deal with the clowns.",
@@ -170,8 +167,9 @@ export const hints = {
     milk_train: "Every third turn it hits you very hard, and the turns between are light. Hit it on the light turns, and on turns 3 and 6 play your Block first.",
     hangman: `Beat the engine and you have won, whether the hook still stands or not. The ${FOES.hook_car.name} takes your back carriage every other turn, and he hits harder for each one it holds, so keep a Cinder or a spare card at the back.`,
     hook_car: `It has little health, and your carriages go for it by themselves until you set your sight on ${foe("hangman")}. Fell it if it holds a card you need: the card drops into your discard pile, and the Strength it gave him is gone.`,
+    riverboat_queen: "She bets that you can't deal her as much damage as she says this turn. Do it, and she loses that much more and doesn't hit you, but the next bet is double. Meet the low bets, and let a high one go when you have the Block for it: she starts low again. From half her health on she bets on your Block, so keep Block cards for then.",
     // ---- Act 2 ----
-    model_one: `Every move makes it hit ${FOES.model_one.cycle[0].grow} harder or more, faster than any foe before it. Lay all you can on turns 1 to 3, Highball from turn 2, and have it down by turn 4 or 5.`,
+    model_one: `Every move makes it hit ${FOES.model_one.cycle[0].grow} harder or more, faster than any foe before it. Couple all you can on turns 1 to 3, Highball from turn 2, and have it down by turn 4 or 5.`,
     rail_gang: "They put Drag on you one turn and hit hard the next. Highball on turns 2, 4 and 6, when the big hit comes: that clears the Drag.",
     committee_man: `He goes for your front carriage, and ${foe("chair")} for your third. Put ${c("brace")}s in those two places and the good cards elsewhere.`,
     chair: `The Chair goes for your third carriage, and ${foe("committee_man")} for your front one. Put ${c("brace")}s in those two places and the good cards elsewhere.`,
@@ -179,14 +177,17 @@ export const hints = {
     fence: `It stands in the way and pricks you for ${FOES.fence.data.pricks} each time you hit it, and Block doesn't stop that. Use one big hit on it, not many small ones, and play your cards past it at ${foe("wire_stringer")}.`,
     bailiff: "On turns 1, 3 and 5 he takes money if any of his hit gets through. Block all of it on those turns.",
     repo_man: "On turn 1 it climbs onto your third carriage, and on turn 2 it hits that carriage. Stand a spare there.",
-    slag_ladle: "They set your front carriage and your hardest hitter alight. An alight carriage activates twice in every pass, so Highball before it burns up. Its card comes back to your hand, and you can lay it again.",
+    slag_ladle: "They set your front carriage and your hardest hitter alight. An alight carriage activates twice in every pass, so Highball before it burns up. Its card comes back to your hand, and you can couple it again.",
     tuba: `Fell ${foe("drum")} first. It has less than half the Tuba's health, and it is what makes them both hit harder. The Tuba climbs onto your back carriage and the Drum onto your front one, so your spares go there.`,
     drum: "Fell it first. It has less than half the Tuba's health, and it is what makes them both hit harder. The Drum climbs onto your front carriage and the Tuba onto your back one, so your spares go there.",
-    cold_front: "On turns 1, 4 and 7 it halves your Heat, and the card you coupled last sits out the next pass. Spend your Heat before you end those turns, and lay your least important card last, or nearest the back.",
-    model_two: `On turns 2 and 5 it rolls through your train from the front, three carriages deep or more. Put ${c("brace")}s in front and the good cards at the back, and play Block on those turns. A ${c("straw_cow")} in front stops the whole hit.`,
-    auditor: "On turn 1 he climbs onto your third carriage and stays there, so stand a spare in that place. On turns 2, 4, 5 and 7 he charges you damage for every loaded carriage. Lay what hits hard, and play the weak cards or leave them.",
+    cold_front: "On turns 1, 4 and 7 it halves your Heat, and the card you coupled last sits out the next pass. Spend your Heat before you end those turns, and couple your least important card last, or nearest the back.",
+    model_two: `On turns 3 and 6 it rolls through your train from the front, three carriages deep or more. Put ${c("brace")}s in front and the good cards at the back, and play Block on those turns. A ${c("straw_cow")} in front stops the whole hit.`,
+    auditor: "On turn 1 he climbs onto your third carriage and stays there, so stand a spare in that place. On turns 2, 4, 5 and 7 he charges you damage for every loaded carriage. Couple what hits hard, and play the weak cards or leave them.",
     turntable: `On turn 2 it turns your train round, and on turn 5 it turns it back. Build one that works both ways, such as a ${c("double_shift")} with a good card on each side. On turn 3 it adds ${TURN_DRAG} Drag: Highball on turn 4.`,
-    company_town: `It builds models out of its own health, and your carriages have to go through them. That is not wasted: the Town pays for every model you fell, and mends the rest out of its own health. Your cards can hit it past them, so finish it that way. It shells your back carriage every turn: a ${c("brace")} goes there.`,
+    bessemer: `Fill your ash pan until it bursts. With ${BURSTS.at} Cinders or more in the pan as its turn comes, it loses ${BURSTS.per} health for each and doesn't attack, so Highball from the first turn. Every Cinder short of that gives it 1 Strength. If your train doesn't Highball much, burn them with ${c("clinkers_rake")} or ${c("ash_hopper")} instead.`,
+    copy_works: `On turns 1, 3 and 5 it casts its copies, and nothing you deal comes back to you: Highball then. On turns 2, 4 and 6 the copies hit you for half the damage your carriages deal, so play Block, and hit it with cards from your hand: only what your carriages deal counts.`,
+    company_town: `It builds models out of its own health and mends them out of it too, so what your carriages do to them is not wasted. Your cards can hit it past them: finish it that way. It shells your back carriage every turn, so a ${c("brace")} goes there. The turn after it is down to half its health its house lands: have Block or hard hits for it.`,
+    company_house: "It hits you once, for the health it has left. Damage takes that down and Block stops it, one for one, so use what your hand has. It lands after the pass, so your carriages hit it only if you Highball.",
     town_model: "Put everything into one of them until it falls. A model that falls stops hitting, and one left standing is mended and hits on.",
     // ---- Act 3 ----
     outrider: OUTRIDERS,
@@ -194,10 +195,10 @@ export const hints = {
     outrider_yellow: OUTRIDERS,
     tie_burner: "He sets your front carriage alight, so have a hard hitter there to activate twice. On turn 2 comes his biggest hit: Highball that turn, and put the rest of your energy into Block.",
     coyote: "When one falls the other goes mad and hits enormously hard. Wear them both down evenly and drop them in the same turn. Hits on every foe do that by themselves.",
-    hound: "Each bites once for every hound still standing. Put everything into one, before their hard bite on turn 2 if you can, and all the others bite less.",
+    hound: "Each bites harder for every hound still standing. Put everything into one, before their hard bite on turn 2 if you can, and all the others bite less.",
     night_rider: "Hit the two riders and leave the herd alone, so play no cards that hit every foe. The riders sing on turn 2 and both hit hard on turn 3: Highball that turn, and Block.",
     night_herd: `Leave the cows alone, and play no cards that hit every foe. If they fall you are trampled for ${HERD.stampede}, and if you spare them ${HERD.spared} join you for the rest of the run.`,
-    vulture: `The cards you play do them only half damage, so lay your hitters and let the train shoot. Each in turn carries off the carriage that gave you the most Block. Let it have a ${c("brace")}, and Block the turn after, when that bird hits hardest.`,
+    vulture: `The cards you play do them only half damage, so couple your hitters and let the train shoot. Each in turn carries off the carriage that gave you the most Block. Let it have a ${c("brace")}, and Block the turn after, when that bird hits hardest.`,
     mail_engine: `On turns 2, 4 and 6 it hits very hard: Block then. Fell ${foe("gun_car")} before it.`,
     gun_car: `Fell it first. It hits many times, so it gains most from the Strength ${foe("mail_van")} gives all three.`,
     mail_van: `It stops your third carriage, so stand a ${c("brace")} there. It gives all three of them Strength, which does most for ${foe("gun_car")}: fell that one first.`,
@@ -207,11 +208,11 @@ export const hints = {
     hangmans_widow: "The two hooks take your back carriage by turns, and she hits harder for each one they hold. Keep two spares at the back. Your carriages go for the hooks by themselves: let them, for the fight is not over until the hooks have fallen too.",
     her_hook: "The two hooks take your back carriage by turns, so keep two spares there. Your carriages go for them by themselves: let them. Each drops the cards it holds as it falls, and the Strength they gave the Widow is gone.",
     devil: "He makes two moves a turn. On odd turns he hits you and adds Drag, on even turns he destroys your hardest hitter and hits you again. Highball on the even turns to clear the Drag, and fill every carriage.",
-    devil_aboard: `He climbs on at the back and kicks off one carriage after another on his way to the cab. Every carriage between you and him is time, so lay spares and don't go Wide open early. A ${c("cowlossus")} belongs at the very back: there it takes two kicks. Stand it further forward and he comes aboard there, past every carriage behind it.`,
+    devil_aboard: `He climbs on at the back and kicks off one carriage after another on his way to the cab. Every carriage between you and him is time, so couple spares and don't go Wide open early. A ${c("cowlossus")} belongs at the very back: there it takes two kicks. Stand it further forward and he comes aboard there, past every carriage behind it.`,
   },
   pairs: {
-    buckshot: { cards: ["cattle_car"], line: `Lay ${c("cattle_car")} behind ${c("buckshot")}: a cow climbs onto it every pass, and each cow counts for all ${SHOTS} of its shots.` },
-    double_shift: { cards: ["cowhand"], line: `Lay ${c("double_shift")} behind the carriage with the most cows, such as a ${c("cowhand")}: it goes twice, and every cow aboard counts both times.` },
+    buckshot: { cards: ["cattle_car"], line: `Couple ${c("cattle_car")} behind ${c("buckshot")}: a cow climbs onto it every pass, and each cow counts for all ${SHOTS} of its shots.` },
+    double_shift: { cards: ["cowhand"], line: `Couple ${c("double_shift")} behind the carriage with the most cows, such as a ${c("cowhand")}: it goes twice, and every cow aboard counts both times.` },
     cowcatcher: { relics: ["brass_bell"], line: `With ${fit("brass_bell")}, a ${c("cowcatcher")} in front gives its Block twice. Every hit that Block stops completely puts a cow aboard, and the next Block is bigger.` },
     ratchet: { relics: ["brass_bell"], line: `${fit("brass_bell")} repeats your front carriage every pass, and a coupled ${c("ratchet")} deals ${eachTime("ratchet", "hit")} each time.` },
     governor: { relics: ["brass_bell"], line: `The first repeat each turn gives you energy with a coupled ${c("governor")}, and ${fit("brass_bell")} makes sure there is one in every pass.` },
@@ -219,16 +220,16 @@ export const hints = {
     perpetual_mootion: { cards: ["open_her_up"], line: `Play ${c("open_her_up")} and you Highball in the middle of your turn. With ${c("perpetual_mootion")} coupled, every carriage that repeats draws a card you can still play.` },
     barn_dance: { cards: ["double_shift"], line: `With ${c("barn_dance")} coupled, the carriage a ${c("double_shift")} sends again takes on a cow each time, so it hits harder every pass.` },
     salvage_crew: { cards: ["trip_hammer"], line: `A coupled ${c("trip_hammer")} hits in the pass and again on the first card you play, and with ${c("salvage_crew")} each hit draws a card.` },
-    kerosene: { cards: ["powder_car"], line: `Lay ${c("kerosene")} right behind a ${c("powder_car")}: the ${c("powder_car")} burns up as your next turn ends, and that sets it off at every foe. Then the ${c("kerosene")} lights the next carriage ahead, so don't stand your best card there.` },
-    dead_mans_switch: { cards: ["cut_loose"], line: `Take a ${c("dead_mans_switch")} off the back with ${c("cut_loose")}: that counts as destroying it, so every other carriage activates. You get the card back in your hand, and the energy to lay it again.` },
+    kerosene: { cards: ["powder_car"], line: `Couple ${c("kerosene")} right behind a ${c("powder_car")}: the ${c("powder_car")} burns up as your next turn ends, and that sets it off at every foe. Then the ${c("kerosene")} lights the next carriage ahead, so don't stand your best card there.` },
+    dead_mans_switch: { cards: ["cut_loose"], line: `Take a ${c("dead_mans_switch")} off the back with ${c("cut_loose")}: that counts as destroying it, so every other carriage activates. You get the card back in your hand, and the energy to couple it again.` },
     loose_coupling: { cards: ["powder_car"], line: `Play ${c("loose_coupling")} with a ${c("powder_car")} at the back: you gain ${played("loose_coupling", "block")} Block, and the ${c("powder_car")} goes off at every foe.` },
-    ghost_car: { cards: ["kerosene"], line: `Lay ${c("kerosene")} behind a ${c("ghost_car")}: it burns up, couples again by itself the next turn, and hits harder each time.` },
+    ghost_car: { cards: ["kerosene"], line: `Couple ${c("kerosene")} behind a ${c("ghost_car")}: it burns up, couples again by itself the next turn, and hits harder each time.` },
     spare_parts: { cards: ["wrecking_crane"], line: `A ${c("wrecking_crane")} smashes the carriage ahead of it for damage, and ${c("spare_parts")} couples that carriage again next turn, for the Crane to smash once more.` },
     scrap_heap: { cards: ["rolling_blaze"], line: `After a ${c("rolling_blaze")}, or after going Wide open, every carriage that burned up counts for the rest of the fight, so a ${c("scrap_heap")} you draw later hits for all of them.` },
     fire_drill: { cards: ["rolling_blaze"], line: `With ${c("fire_drill")} coupled, a train set alight by ${c("rolling_blaze")} or Wide open burns up a turn later, so you get one more pass with everything activating twice.` },
     insurance_job: { cards: ["straw_cow"], line: `A hit that destroys a ${c("straw_cow")} stops there, and a coupled ${c("insurance_job")} gives you energy and a card next turn.` },
-    emergency_brake: { cards: ["powder_car"], line: `${c("emergency_brake")} makes the carriage behind it sit out. Lay a ${c("powder_car")} there: it goes off when it is destroyed, whether it sits out or not.` },
-    whistle_stop: { cards: ["mail_car"], line: `Lay ${c("whistle_stop")} right behind a ${c("mail_car")}: the card the ${c("mail_car")} draws is an extra one, so ${c("whistle_stop")} hits in the same pass.` },
+    emergency_brake: { cards: ["powder_car"], line: `${c("emergency_brake")} makes the carriage behind it sit out. Couple a ${c("powder_car")} there: it goes off when it is destroyed, whether it sits out or not.` },
+    whistle_stop: { cards: ["mail_car"], line: `Couple ${c("whistle_stop")} right behind a ${c("mail_car")}: the card the ${c("mail_car")} draws is an extra one, so ${c("whistle_stop")} hits in the same pass.` },
     porter: { cards: ["mail_car"], line: `A coupled ${c("mail_car")} draws in every pass, and with ${c("porter")} each extra card is ${eachTime("porter", "block")} Block for that turn.` },
     baggage_car: { cards: ["ticket_punch"], line: `With ${c("baggage_car")} coupled you keep your hand from turn to turn, up to ${handCap} cards, and ${c("ticket_punch")} hits for every card in it.` },
     gravy_train: { cards: ["round_trip"], line: `With ${c("gravy_train")} coupled, ${c("round_trip")} pays for itself: it shuffles your discard pile in, so you draw its cards and get ${eachTime("gravy_train", "energy")} energy back. With nothing in the discard pile there is no shuffle and no energy.` },
@@ -236,11 +237,11 @@ export const hints = {
     pressure_cooker: { cards: ["firebox_blast"], line: `${c("pressure_cooker")} costs nothing and turns all your Block into Heat, and ${c("firebox_blast")} turns each Heat into ${played("firebox_blast", "hit")} damage. Do it on a turn no foe hits hard, or when it wins the fight.` },
     runaway_boiler: { cards: ["firebox_blast"], line: `Play ${c("runaway_boiler")} just before a ${c("firebox_blast")}: the Boiler doubles your Heat and the Blast spends it all, so none is left to burn you.` },
     slow_roast: { cards: ["stokers_pride"], line: `With ${c("stokers_pride")} coupled your train generates twice as much Heat, and a ${c("slow_roast")} at the back hits for all of it without spending any.` },
-    branding_iron: { cards: ["buckshot"], line: `Lay ${c("branding_iron")} right behind a ${c("buckshot")}: each of its ${SHOTS} shots generates a Heat.` },
+    branding_iron: { cards: ["buckshot"], line: `Couple ${c("branding_iron")} right behind a ${c("buckshot")}: each of its ${SHOTS} shots generates a Heat.` },
     iron_hide: { cards: ["cow_tipping"], line: `With ${c("iron_hide")} coupled your Block stays from turn to turn, and a coupled ${c("cow_tipping")} hits for half of it every pass without using it up.` },
     ash_blanket: { cards: ["ash_hopper"], line: `Couple both: ${c("ash_hopper")} burns every Cinder in your ash pan in the pass, and with ${c("ash_blanket")} each one gives you ${eachTime("ash_blanket", "block")} Block for that turn.` },
     slingshot: { cards: ["shake_the_grate"], line: `${c("shake_the_grate")} puts Cinders in your hand and ${c("slingshot")} puts in more. This turn you can throw them all, and those in your ash pan, for ${THROWN} damage each.` },
-    rivet_gun: { cards: ["axle_grease"], line: `Play ${c("axle_grease")} and your next two lays are free, and a ${c("rivet_gun")} you play after them hits three times.` },
+    rivet_gun: { cards: ["axle_grease"], line: `Play ${c("axle_grease")} and the next two cards you couple are free, and a ${c("rivet_gun")} you play after them hits three times.` },
     mad_cow: { cards: ["cowcatcher"], line: `A hit your Block stops completely puts a cow on both a coupled ${c("cowcatcher")} and a coupled ${c("mad_cow")}, and the ${c("mad_cow")} hits back as well.` },
   },
 } satisfies Told;

@@ -60,6 +60,15 @@ function stern(g) {
     for (const [z, r] of [[7, 3], [19, 3], [32, 3], [44, 3]]) hue(g, O.blue, KIND.bare, 0.3).pipe([[-157, 9, s * z], [-164, 10, s * z], [-170, 5, s * z]], r * 0.5)
   })
 }
+/** Her underside, built with its face up: ship.js turns it over and shows it only while she rolls. Under armor, for nobody looks there: broad dark plates from a spine down to her walls, no bay and no window, and four pods that hold her where she is */
+const deep = along([[-160, 6], [-120, 13], [60, 13], [NECK, 9], [TIP, 1]]), fall = (x, z) => deep(x) * (1 - Math.max(0, Math.abs(z) - 8) / Math.max(1, side(Math.min(x, TIP)) - 8))
+function under(g) {
+  hue(g, O.dark).prism(part(-158, TIP - 1, 1.2), -2, 0, { bev: 0 }); const on = (x) => [x, Math.max(8.4, side(x) - 0.8)]
+  for (const [i, [a, b]] of [[-158, -112], [-112, -52], [-52, 0], [0, 62], [62, NECK]].entries()) g.sides((s) => { const c = i % 2 ? O.blue : O.wall, d = i % 2 ? O.wall : O.blue; for (const [z0, z1, k] of [[8, 33, c], [33, 60, d]]) plate(g, [[a, z0], [b, z0], [b, Math.min(z1, on(b)[1])], [a, Math.min(z1, on(a)[1])]].map(([x, z]) => [x, z * s]), fall, k, { thick: 4 }) })
+  g.sides((s) => plate(g, [[NECK, 8], [TIP - 12, 2], [TIP - 12, on(TIP - 12)[1]], on(NECK)].map(([x, z]) => [x, z * s]), fall, O.wall, { thick: 4 }))
+  for (const [a, b, c] of [[-158, -74, O.blue], [-74, 30, O.pale], [30, NECK, O.blue]]) plate(g, mirror([[a, 6.6], [b, 6.6]]), deep, c, { up: 2.4, thick: 5 })
+  for (const x of [-104, 88]) g.sides((s) => { hue(g, O.pale).prism(rect(x - 11, x + 11, s * 26, s * 42), 3, 11, { bev: 0.8, taper: 2.4 }); hue(g, INK.lamp, KIND.lamp).box(x, 11.2, s * 34, 9, 0.7, 2, { bev: 0 }) })
+}
 const besides = (g) => { for (const x of GUN.at) barrel(g, x, 0, GUN.r, GUN.long, { gun: O.blue, plain: true }) }
 const great = (g) => { hue(g, O.wall).box(0, -9.5, -46, 34, 5.5, 22, { bev: 0.7 }); for (const x of GREAT.at) { hue(g, O.blue).box(x, -5, -50, 9, 6, 12, { bev: 0.6 }); barrel(g, x, 0, GREAT.r, GREAT.long, { gun: O.blue, plain: true }) } }
 /** the lid of a bay, middle at 0, from its back to its mouth along +z; and the gate that stands in the mouth */
@@ -67,8 +76,8 @@ const lid = (g) => { for (let i = 0; i < 3; i++) hue(g, i === 1 ? O.wall : O.blu
 const gate = (g) => { for (let i = 0; i < 4; i++) hue(g, i % 2 ? O.blue : O.wall).box((i - 1.5) * 11, -20, 0, 10.8, 20, 3.4, { bev: 0.6 }) }
 
 /** what ship.js needs to know of a build: its shapes; how high its deck is, its floor, how far in a bay goes; where what moves stands: a lid from under the deck to over the bay, a gate from below up into the mouth, guns drawn in and run out; its muzzles from the middle of a bay [x, out, up, how big]; its engines [x, y, z, r], and where on its sides it is pushed round [x, y, z] */
-const built = (paint, more = () => {}, bow = { line: [[TIP - 0.5, 0], [NECK - 3, WIDE]] }, inks = {}) => { let made = null; const f = (what) => (g) => { g.paint = paint; what(g) }; return {
-  side, shapes: () => { if (made) return made; const all = bake(f((g) => { hull(g); more(g) }), 13, 1); return made = { hull: all, ...plated(all, bow, { slab: O.pale, edge: INK.herEdge, wall: O.wall, dark: O.dark, rib: O.wall, tube: { wide: 13.5, cheek: O.blue, ring: O.pale, leaf: O.wall, edge: INK.herEdge, dark: O.dark }, ...inks }), lid: bake(f(lid), 8), gate: bake(f(gate), 8), besides: bake(f(besides), 5, 0), great: bake(f(great), 6, 0), rail: bake(f((g) => bars(g, O.pale, O.wall)), 5, 1) } },
+const built = (paint, more = () => {}, bow = { line: [[TIP - 0.5, 0], [NECK - 3, WIDE]] }, inks = {}) => { let made = null, below = null; const f = (what) => (g) => { g.paint = paint; what(g) }; return {
+  side, under: () => (below ??= bake(f(under), 13, 1)), shapes: () => { if (made) return made; const all = bake(f((g) => { hull(g); more(g) }), 13, 1); return made = { hull: all, ...plated(all, bow, { slab: O.pale, edge: INK.herEdge, wall: O.wall, dark: O.dark, rib: O.wall, tube: { wide: 13.5, cheek: O.blue, ring: O.pale, leaf: O.wall, edge: INK.herEdge, dark: O.dark }, ...inks }), lid: bake(f(lid), 8), gate: bake(f(gate), 8), besides: bake(f(besides), 5, 0), great: bake(f(great), 6, 0), rail: bake(f((g) => bars(g, O.pale, O.wall)), 5, 1) } },
   deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -14, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -4, up: DECK - 1.2 }, besides: GUN, great: GREAT,
   muzzles: [...GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 1]), ...GUN.at.map((x) => [x, GUN.in + GUN.out, GUN.y, 0.7])],
   engines: [-38, -13, 13, 38].map((z) => [-186, -3, z, 10.8]), jets: [[124, -10, 48], [-150, -14, 59]], edge: INK.herEdge, burns: [INK.hersShot, INK.fire]

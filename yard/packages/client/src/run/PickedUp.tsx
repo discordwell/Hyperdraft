@@ -13,6 +13,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import { skin } from "../shared/theme/skin.ts";
+import { Beside } from "../shared/ui/Beside.tsx";
 import { ActionButton, LookRouteContext } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -98,7 +99,7 @@ export function InHand(props: { readonly actionKey: string; readonly label: stri
   const store = useStore();
   return (
     <>
-      <div data-dialog-outside="true" aria-hidden="true" className="picked-up-behind" onPointerDown={() => store.pickUp(null)} />
+      <Beside className="picked-up-behind" shut={() => store.pickUp(null)} />
       <div role="dialog" aria-modal="true" aria-label={props.label} data-region="picked-up" className="dialog picked-up">
         {props.children}
         <InHandPresses actionKey={props.actionKey} press={props.press} note={props.note} />

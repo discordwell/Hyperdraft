@@ -80,11 +80,11 @@ function parts(s) {
 }
 export const halves = {
   begins(s) { s.him.bound = { floor: Math.floor(s.him.lights / 2) } },
-  turns(s) { const b = backOf(s), h = s.him; if (!b) { if (h.bound.way) h.bound = { ...h.bound, way: null }; return } const { way } = h.bound; h.bound = { ...h.bound, way: way?.in > 1 ? { ...way, in: way.in - 1 } : aims(s, b) } },
+  turns(s) { const b = backOf(s), h = s.him; if (!b) { if (h.bound.way) h.bound = { ...h.bound, way: null }; return } const { way } = h.bound; h.bound = { ...h.bound, way: b.f?.held ? null /* it lies still this turn, and no sign counts down */ : way?.in > 1 ? { ...way, in: way.in - 1 } : aims(s, b) } },
   moved(s) {
     const h = s.him, b = backOf(s); if (h.bound.floor) { if (h.lights <= h.bound.floor) parts(s); return }
     const { way } = h.bound; if (!b || !way) return
-    if (b.f ? b.f.held || b.f.stood === s.turn : gripped(h) || h.still) { h.bound = { ...h.bound, way: null }; return } // held: it has to look for its way anew
+    if (b.f ? b.f.stood === s.turn /* a Grapple laid this turn holds from the next one on */ : gripped(h) || h.still) { h.bound = { ...h.bound, way: null }; return } // held: it has to look for its way anew
     if (way.in > 1) { const [dx, dy] = way.by; for (const [d, n] of [[dx < 0 ? 2 : 0, Math.abs(dx)], [dy < 0 ? 3 : 1, Math.abs(dy)]]) for (let i = 0; i < n && step(s, b, d, false); i++); looks(s, b, way.face); if (!way.runs) h.bound = { ...h.bound, way: null }; return }
     for (let i = 0; i < RULE.far && step(s, b, way.face, true); i++); h.bound = { ...h.bound, way: null }
   },

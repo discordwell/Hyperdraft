@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeLevel, placeOff, placeOffered, placeOn, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeAt, placeLevel, placeOff, placeOffered, placeOn, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -42,6 +42,31 @@ describe("a tooltip's place", () => {
     expect(placeOff({ ...left, x: 60, w: 460 }, { ...words, w: 500 }, ROOM, 600)).toBeNull();
     expect(placeOff({ ...left, x: 300, w: 400 }, words, ROOM, 600)).toEqual({ x: 708, y: 510 });
     expect(placeOff({ ...left, x: 280, w: 480 }, { ...words, w: 260 }, ROOM, 600)).toEqual({ x: 12, y: 510 });
+  });
+
+  // 2026-12-24, seen on the page: a word on a lifted card had its words over the ends of the turn on the stone above the hand.
+  it("covers nothing for a word on a card where one side has nothing under it, and else goes lower than what is kept clear", () => {
+    const words = { w: 200, h: 90 }, card = { x: 300, y: 500, w: 160, h: 220 }, stone = { x: 380, y: 470, w: 600, h: 40 }, next = { x: 468, y: 520, w: 160, h: 200 };
+    expect(placeOff(card, words, ROOM, 580, [stone], [next])).toEqual({ x: 92, y: 490 });
+    expect(placeOff(card, words, ROOM, 580, [stone], [next, { ...next, x: 132 }])).toEqual({ x: 92, y: 490 });
+    expect(placeOff(card, words, ROOM, 580, [{ ...stone, x: 0, w: 1024 }], [next, { ...next, x: 132 }])).toEqual({ x: 468, y: 518 });
+  });
+
+  it("stands where a part of the page says: beside it at its top, left before right, or over what lies under a line, and nowhere where that is taken", () => {
+    const him = { x: 600, y: 200, w: 90, h: 260 }, tip = { w: 200, h: 120 };
+    expect(placeAt("side", him, him, tip, ROOM)).toEqual({ x: 392, y: 200 });
+    // Under what stands beside it there; on its other side where that goes too far down; nowhere where neither has the room.
+    const next = { x: 420, y: 210, w: 60, h: 40 }, tall = { ...next, h: 400 };
+    expect(placeAt("side", him, him, tip, ROOM, [next])).toEqual({ x: 392, y: 258 });
+    expect(placeAt("side", him, him, tip, ROOM, [tall])).toEqual({ x: 698, y: 200 });
+    expect(placeAt("side", him, him, tip, ROOM, [tall, { ...tall, x: 760 }])).toBeNull();
+    const page = { x: 0, y: 0, ...ROOM }, bar = { x: 500, y: 500, w: 100, h: 20 };
+    expect(placeAt("foot 450", bar, page, tip, ROOM)).toEqual({ x: 450, y: 330 });
+    expect(placeAt("foot 450", bar, page, tip, ROOM, [{ x: 560, y: 400, w: 40, h: 30 }])).toEqual({ x: 352, y: 330 });
+    expect(placeAt("foot 450 10 400", bar, page, tip, ROOM)).toEqual({ x: 200, y: 330 });
+    // What stands over the line has its words by itself, and so has a page that says nothing.
+    expect(placeAt("foot 450", { ...bar, y: 60 }, page, tip, ROOM)).toBeNull();
+    expect(placeAt(null, bar, page, tip, ROOM)).toBeNull();
   });
 
   it("stays where it is while another opens from a word in it, unless it is no longer whole there", () => {

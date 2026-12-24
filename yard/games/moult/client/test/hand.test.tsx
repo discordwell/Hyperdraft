@@ -19,7 +19,7 @@ import type { HandLaid as Laid, HandRoom, Measure } from "../hand/lay.ts";
 import { HAND_CSS, phoneNeeds, sumOf } from "../hand/Entry.tsx";
 import { OVER_A_FOE } from "../hand/Dragged.tsx";
 import { figuresOf } from "../hand/figures.ts";
-import { AGAIN, AT_A_FOE, CLOSE_SUM, CLOSE_X, LINE, NAME_PX, NAME_SMALL, ROWS, WORDS_PX, closeName, layEntries, linesOf, longName, nameAt, namedTo, slipIn, slipOf, sumWide, tooDear, wordsFrom } from "../hand/lay.ts";
+import { AGAIN, AT_A_FOE, CLOSE_SUM, CLOSE_X, HEAD, LINE, NAME_PX, NAME_SMALL, ROWS, WORDS_PX, WORDS_X, closeName, layDrawn, layEntries, linesIn, linesOf, longName, nameAt, namedTo, slipIn, slipOf, sumWide, tooDear, wordsFrom } from "../hand/lay.ts";
 import client from "../index.tsx";
 import { CORNER } from "../stage/Corner.tsx";
 import { phoneSpots } from "../stage/phone.tsx";
@@ -113,6 +113,24 @@ describe("how a hand is written", () => {
         }
       }
     }
+  });
+  // Moult was pressed with limbs gone: every blow said "(Might ×2)" while the button was pointed at, in a place measured for the
+  // words before. A word wider than its place takes no number of lines, and the page stopped (a stranger's run, 2026-12-24).
+  it.each([DESK, SMALL].flatMap((room) => [3, 5, 7, 9, 10].map((n) => [n, room] as const)))("of %i cards on %i px, each has room for what it would say after the moult that is pointed at", (n, room) => {
+    const size = { w: room, h: HAND_H, high: HIGH }, after = (c: (typeof words)[number]) => ({ ...c, text: c.text.replace(/Deal \d+ damage\./, "Deal 130 damage. (Might ×2)") });
+    let moved = 0;
+    for (const hand of handsOf(n)) {
+      const drawn = hand.map(after), { at } = layDrawn(hand, drawn, size, measure);
+      if (at.some((s, i) => s.w !== layEntries(hand, size, measure).at[i]!.w)) moved++;
+      for (const [i, { as, w, lifted }] of at.entries()) {
+        const { title, text } = drawn[i]!, l = slipIn(drawn[i]!, lifted!, as.form !== "long", undefined, measure);
+        if (as.form === "long") expect(HEAD + as.mini + linesOf(text, as.px, w - WORDS_X, "book", measure), title).toBeLessThanOrEqual(linesIn(HAND_H));
+        if (as.form === "close" && as.whole) expect(wordsFrom(as.head) + linesOf(text, as.px, w - CLOSE_X, "book", measure), title).toBeLessThanOrEqual(linesIn(HAND_H));
+        expect(slipOf(drawn[i]!, lifted!.w, l.px, lifted!.h, undefined, measure, l.close).h, title).toBeLessThanOrEqual(lifted!.h);
+      }
+      expect(layDrawn(hand, hand, size, measure)).toEqual(layEntries(hand, size, measure));
+    }
+    expect(moved).toBeLessThan(handsOf(n).length);
   });
   // Room was kept beside the entries for a raised one, and ten in a window 1440 px wide fell into two rows of names and slices of pictures (2026-12-23).
   it("stands in one row with ten cards in a window 1440 px wide, with the sums of a good turn", () => {

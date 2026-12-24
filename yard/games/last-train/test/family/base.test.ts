@@ -45,7 +45,7 @@ describe("which times of a thing are answered", () => {
   });
 
   it("what must be true for it, and until when an answer left by a played card stands", () => {
-    expect(fittingWords([{ do: "on", hears: "pass", when: { count: "heat", least: 10 }, then: [{ do: "energy", n: 1 }] }])).toBe("As each pass starts, if you have 10 Heat or more, gain 1 energy.");
+    expect(fittingWords([{ do: "on", hears: "pass", when: { count: "heat", least: 10 }, then: [{ do: "energy", n: 1 }] }])).toBe("Each time your train activates, if you have 10 Heat or more, gain 1 energy.");
     expect(says({ hears: "stopped", till: "nextTurn" })).toBe("Until your next turn, whenever your Block stops a hit completely, gain 4 Block.");
   });
 });

@@ -98,10 +98,10 @@ describe("AGAIN in a tab left open", () => {
 
     const come = open(B);
     expect(come.begun).toBe(true);
-    const { obs, prologue, mode } = come.store.getSnapshot();
+    const { obs, prologue, mode, screen } = come.store.getSnapshot();
     expect(obs!.run).toMatchObject({ difficulty: "hard", act: 1, day: 1, tuning: { name: "deal-dot" } });
-    // Straight in on the black, as from Room 9 on one build.
-    expect({ mode, prologue }).toEqual({ mode: "run", prologue: { phase: "black", straight: true } });
+    // Straight into the first fight, as from Room 9 on one build: the opening's words stand before a run begun on the title.
+    expect({ mode, screen, prologue }).toEqual({ mode: "run", screen: "encounter", prologue: null });
     // The lost run is counted, and the one that has just begun is no second one.
     expect(storedPast(storage)!.streaks.hard.runs).toBe(1);
     await pass(GOES_MS);
@@ -119,7 +119,7 @@ describe("AGAIN in a tab left open", () => {
       page.store.again();
       await pass(WAIT_MS);
       expect(page.reload).not.toHaveBeenCalled();
-      expect(page.store.getSnapshot()).toMatchObject({ screen: "encounter", prologue: { phase: "black", straight: true } });
+      expect(page.store.getSnapshot()).toMatchObject({ screen: "encounter", prologue: null });
       expect(page.store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "deal-dot" } });
     }
   });

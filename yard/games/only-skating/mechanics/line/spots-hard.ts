@@ -12,8 +12,9 @@ import type { FoeKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
 import type { Bar, Kind, Landing, SpotMark } from "../types.ts";
 import { KINDS, barSize } from "../types.ts";
-import { cuts, mostKind, takesBlock, takesCoin } from "./arrives.ts";
+import { cantPay, cuts, mostKind, takesBlock } from "./arrives.ts";
 import { deckTricks } from "./crowd.ts";
+import { paysFor } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { landsNow } from "./landing.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
@@ -42,14 +43,43 @@ const nextUp = (es: SpotAt["es"]): number => es.enc.waves.findIndex((w) => w.cam
 /** Behind his sword: who, and since which turn. */
 const behindSword = ({ now }: SpotAt, uid: number): boolean => now.on[0] === uid;
 
-/** What whoever clears a room of the Private View pays for each one that landing fells: health, or by the kind her bar has most of coin, or a card. */
+/**
+ * What whoever clears a room of the Private View pays for each one that landing fells: health, or by the kind her bar has
+ * most of coin, or a card. Coin as far as it goes, and the health for each one she can't pay in full: `health` is that much
+ * coin in health (foes.ts `inHealth`).
+ */
 const HEAD = { hard: { health: 8, coin: 25 }, regular: { health: 5, coin: 15 } } as const;
 const head = (hard: boolean): { readonly health: number; readonly coin: number } => (hard ? HEAD.hard : HEAD.regular);
 /** Who stands there, and how many of them are paid for by a landing: all it fells, where it leaves nobody and somebody is still to come. */
 const heads = (es: SpotAt["es"]): number => es.enc.enemies.filter((e) => e.hp > 0).length;
 const paidFor = (es: SpotAt["es"], landing: Landing | null): number => (landing === null || lotsLeft(es) === 0 || !empties(es, landing) ? 0 : heads(es));
-/** What is paid for `n` of them, by the kind her bar has most of, as the picture that the sign, LAND and the row of who is next draw. */
-const paidIn = (kind: Kind | null, n: number, hard: boolean): SpotMark => (kind === "hands" ? { does: "coin", n: `${n * head(hard).coin}` } : kind === "flip" ? { does: "short", n: `${n}` } : costs(n * head(hard).health));
+/** What `n` of them come to with the bar and the purse as they are: what the landing takes, and what the sign, LAND, the row of who is next and the words all say. */
+type Price = { readonly health: number; readonly coin: number; readonly cards: number; /** Of those paid for in coin, how many she has none for. */ readonly short: number };
+function priceOf({ es, s }: Pick<SpotAt, "es" | "s">, n: number): Price {
+  const kind = mostKind(s), { health, coin } = head(isHard(es));
+  if (kind === "flip") return { health: 0, coin: 0, cards: n, short: 0 };
+  return kind === "hands" ? { ...paysFor(es, coin, n), cards: 0 } : { health: n * health, coin: 0, cards: 0, short: 0 };
+}
+/** The same as the pictures on the sign. */
+const inMarks = ({ health, coin, cards }: Price): readonly SpotMark[] => [...(coin > 0 ? [{ does: "coin", n: `${coin}` } as const] : []), ...(cards > 0 ? [{ does: "short", n: `${cards}` } as const] : []), ...(health > 0 ? [costs(health)] : [])];
+/** The sentence as it is true for her now: by the kind her bar has most of, and what her purse can pay of it. */
+function clearingCosts(at: SpotAt): string {
+  const { health, coin, cards, short } = priceOf(at, Math.max(1, heads(at.es))), each = head(isHard(at.es));
+  if (cards > 0) return "Clearing a room takes a card off your next hand for each one that falls.";
+  if (coin === 0) return forEach(`${each.health} health`);
+  return short === 0 ? forEach(`${each.coin} coin`) : `The landing that clears this room costs you ${coin} coin and ${health} health.`;
+}
+/** And under it what the bar would make of it with most of another kind. */
+function otherWays(hard: boolean, kind: Kind | null): string {
+  const { coin, health } = head(hard);
+  const ways = [
+    ...(kind === "hands" ? [] : [`most hand tricks on the bar it's ${coin} coin each, if you can pay`]),
+    ...(kind === "flip" ? [] : ["most flips you draw one card fewer next turn for each"]),
+    ...(kind === "hands" || kind === "flip" ? [`most spins or grinds it's ${health} health each`] : []),
+  ];
+  return `With ${ways.join("; with ")}. The landing that wins is free.`;
+}
+const forEach = (what: string): string => `The landing that clears a room costs you ${what} for each one it fells.`;
 
 /** The tricks of a turn that wake one of those in the pit, and how many of them the beam holds. */
 const LOUD = 6;
@@ -200,29 +230,33 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   // What the guests were asked to see: a looking-glass, so that they could look at themselves. Bare, it has her line in it.
   "a3-private": {
     says: (h) => `The landing that clears a room costs you ${head(h).health} health for each one it fells.`,
-    rule: (h) => `The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one it fells, and what it costs goes by the kind your bar has most of. Spins, grinds, or two kinds level: ${head(h).health} health each, which Block doesn't stop. Hand tricks: ${head(h).coin} coin each. Flips: a card each off your next hand, but you always draw one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that leaves somebody up costs nothing. Nor does the one that wins the fight.`,
-    more: (h) => `With most hand tricks on the bar you pay ${head(h).coin} coin each instead, with most flips a card each. Block doesn't stop it, and the landing that wins costs nothing.`,
+    rule: (h) => `The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one it fells, and what it costs goes by the kind your bar has most of. Spins, grinds, or two kinds level: ${head(h).health} health each, which Block doesn't stop. Hand tricks: ${head(h).coin} coin each as far as your coin goes, and ${head(h).health} health for each one you can't pay in full. Flips: for each one you draw one card fewer next turn, but never less than one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that leaves somebody up costs nothing. Nor does the one that wins the fight.`,
+    more: (h) => otherWays(h, null),
+    now: (at) => ({ says: clearingCosts(at), rule: otherWays(isHard(at.es), mostKind(at.s)) }),
     name: "The mirror",
     thing: "cloth",
     // The kind that is ahead and by how many, and what clearing this room would cost with the bar as it is.
     sign: (h, at) => {
-      const kind = at === null ? null : mostKind(at.s), n = at === null ? OPENS : heads(at.es);
-      return figure(at === null || kind === null ? null : ahead(at.s.bar), [paidIn(kind, n, h)], { ...(kind === null ? {} : { kind }), bad: at !== null && paidFor(at.es, landsNow(at.es, at.s)) > 0, rests: at !== null && lotsLeft(at.es) === 0 });
+      const kind = at === null ? null : mostKind(at.s);
+      return figure(at === null || kind === null ? null : ahead(at.s.bar), at === null ? [costs(OPENS * head(h).health)] : inMarks(priceOf(at, heads(at.es))), { ...(kind === null ? {} : { kind }), bad: at !== null && paidFor(at.es, landsNow(at.es, at.s)) > 0, rests: at !== null && lotsLeft(at.es) === 0 });
     },
     pays: [],
     place: true,
     hard: true,
-    landCosts: ({ es, s }, landing) => {
-      const kind = mostKind(s), n = paidFor(es, landing) * head(isHard(es)).health;
-      return n === 0 || kind === "hands" || kind === "flip" ? null : { n, says: `It clears the room: you lose ${n} health.` };
+    landCosts: (at, landing) => {
+      const { health, coin, short } = priceOf(at, paidFor(at.es, landing));
+      if (health === 0) return null;
+      return { n: health, says: short === 0 ? `It clears the room: you lose ${health} health.` : coin === 0 ? `It clears the room and you can't pay the coin: you lose ${health} health.` : `It clears the room: you lose ${health} health for ${cantPay(short)}.` };
     },
-    arrives: ({ es, s }, landing) => {
-      const kind = mostKind(s), each = head(isHard(es)).coin, n = landing === null ? heads(es) : paidFor(es, landing);
-      const asks = `If most of that landing is hand tricks they take ${each} coin for each one it fells; if it's flips, a card.`;
+    arrives: (at, landing) => {
+      const { es } = at, kind = mostKind(at.s), n = landing === null ? heads(es) : paidFor(es, landing);
+      const { health, coin, short } = priceOf(at, n), each = head(isHard(es)).coin;
       // On the button that asks for it, the picture of it stands under what it deals.
-      const mark = n === 0 ? {} : { mark: paidIn(kind, n, isHard(es)) };
-      if (kind === "hands") return { ...takesCoin(n * each), ...mark, paid: true, asks, says: n === 0 ? "" : `It clears the room: they take ${n * each} coin as they step in.` };
-      return kind === "flip" ? { ...cuts(n, asks), ...mark, paid: true } : null;
+      const mark = n === 0 ? {} : { mark: inMarks(priceOf(at, n))[0]! };
+      if (kind === "flip") return { ...cuts(n, "Most of your bar is flips: you draw one card fewer next turn for each one that landing fells."), ...mark, paid: true };
+      if (kind !== "hands" || (n > 0 && coin === 0)) return null;
+      const owes = short === 0 ? "" : `, and you lose ${health} health for ${cantPay(short)}`;
+      return { does: "fee", n: coin, ...mark, paid: true, asks: `Most of your bar is hand tricks: they take ${each} coin for each one that landing fells${owes}.`, says: n === 0 ? "" : short === 0 ? `It clears the room: they take ${coin} coin as they step in.` : `They take ${coin} coin as they step in.` };
     },
     // The cloth is off while this line would clear the room.
     at: (at) => (paidFor(at.es, landsNow(at.es, at.s)) > 0 ? 1 : 0),

@@ -22,7 +22,7 @@ import { cardData } from "./data.ts";
 import { actRow, tallyRow } from "./table.ts";
 
 /** One point of each against a point of damage (PRIOR_WEIGHTS over `dmg`). */
-export const PRICE = { block: 0.9, draw: 3, energy: 4, heat: 1, health: 1.5, money: 0.2 } as const;
+export const PRICE = { block: 0.9, draw: 3, energy: 4, heat: 1, health: 1.5, money: 1 } as const;
 /** The turns of a typical fight. */
 export const TURNS = 5;
 /** A carriage's activations in a fight: laid on the second turn or so of a five-turn fight, it activates as it couples and on each later pass. */
@@ -33,8 +33,8 @@ const THINS = 1;
 export const HAS_HEAT = 0.4;
 /** The share of hits that fell a foe, for a card that pays as it does. */
 export const FELLS = 0.3;
-/** A typical fight's means: foes standing, your Heat, your Block, Cinders in the hand. */
-export const MEANS = { foes: 1.6, heat: 4, block: 6, cinders: 0.4 } as const;
+/** A typical fight's means: foes standing, your Heat, your Block, Cinders in the hand, your money. */
+export const MEANS = { foes: 1.6, heat: 4, block: 6, cinders: 0.4, money: 18 } as const;
 /** What one more activation of a typical carriage does. */
 export const ONE_MORE = 3;
 /** A foe Flagged for a turn: half again a typical turn's damage to it. */

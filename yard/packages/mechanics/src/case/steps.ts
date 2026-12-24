@@ -13,7 +13,8 @@ import { ruleOf, ruleState } from "./rooms/played.ts";
  * (source: step), then rule 140 `anyStepFilled` triggers, then V26's
  * `playerStepFilled` triggers, then pattern swaps keyed to this step take
  * effect (intents.refreshSwappedIntents), then the victory check. For the
- * optional step, rule 43's reward and then `playerStepFilled` (optional).
+ * optional step, rule 43's reward, and then the player's reactions as after any
+ * other step.
  *
  * Rule 39 wins over the tail: when the last step fills, its own on-fill effect
  * still happens (rule 138: the moment it fills), and then the encounter ends,
@@ -34,6 +35,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.log.emit({ e: "stepFilled", step: key, optional: true });
     resolveAtOnce(es, o.def.reward, { src: "optional", step: key });
     if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, ruleState(es), key));
+    if (es.enc.outcome === null) comeBackOnStep(es);
     fireAtOnce(es, { on: "playerStepFilled", optional: true });
     // Rule 139 at once, as for a step: an optional's reward may swap an action (Act 3's Talk Dot down, Harrow Endures).
     if (es.enc.outcome === null) refreshSwappedIntents(es);

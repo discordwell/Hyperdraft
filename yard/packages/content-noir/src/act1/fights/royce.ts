@@ -66,7 +66,7 @@ export const royce: BossFight = {
       ),
       // Out of the cells, she stands behind him.
       { ...together(
-        step("read_him_his_testimony", "Read him his testimony", [symbols(3, "book", "lips")], { at: 0.3, pose: "book", onFill: [apply("exposed", TESTIMONY, { sel: "named", enemy: ROYCE })] }),
+        step("read_him_his_testimony", "Read him his testimony", [symbols(3, "book", "lips")], { at: 0.3, pose: "book", subject: { thing: "the paper on the desk", at: 0.48 }, onFill: [apply("exposed", TESTIMONY, { sel: "named", enemy: ROYCE })] }),
         step("defeat_captain_royce", "Defeat Captain Royce", [defeat(ROYCE)], { at: 0.36, pose: "boot" }),
       ), people: [{ who: DOT, at: 0.17 }] },
     ],

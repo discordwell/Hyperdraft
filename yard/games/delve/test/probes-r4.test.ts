@@ -99,12 +99,13 @@ describe("looker-rules R1, R2: a run can build the plan's archetypes, and a card
   // deck that is no starter kind is one a reward can offer. The forks' place decks keep the extra Picks, Braces,
   // Chisels and Mattocks they were measured with (bible/forks.json: settled controls, not a run's build).
   // ADDENDUM-12 (2026-12-19; LN538): the trader's second shelf holds kinds of its own (`fenceOnly`), which neither a
-  // reward nor the starter holds; every kind is one of the three.
-  it("R1: every kind is a reward's, the starter's or the trader's own, only one, and every other card of every archetype's deck is one a reward can offer", () => {
+  // reward nor the starter holds; every kind is one of the three. And 2026-12-24: or it has left the game, and is offered nowhere.
+  it("R1: every kind is a reward's, the starter's, the trader's own or one that has left, only one, and every other card of every archetype's deck is one a reward can offer", () => {
     const offered = new Set<string>(rewardCards(game).map((c) => c.id));
     const starter = new Set<string>(game.content.starterDeck);
     const own = new Set<string>(fenceOnlyCards(game).map((c) => c.id));
-    for (const k of Object.keys(KINDS) as KindKey[]) expect([k, [offered, starter, own].filter((s) => s.has(kindId(k))).length]).toEqual([k, 1]);
+    const gone = new Set<string>(game.content.notOffered);
+    for (const k of Object.keys(KINDS) as KindKey[]) expect([k, [offered, starter, own, gone].filter((s) => s.has(kindId(k))).length]).toEqual([k, 1]);
     for (const a of ARCHETYPES) for (const p of PLACES) for (const c of deckFor(a, p, 1)) if (!starter.has(kindId(c.key))) expect([a, p, c.key, offered.has(kindId(c.key))]).toEqual([a, p, c.key, true]);
   });
 

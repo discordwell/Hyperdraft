@@ -2,25 +2,24 @@
 // (docs/yard/site/DESIGN.md 3.3). A publish (scripts/roguelike/publish.sh, build-yard.sh) runs this in a copy of the commit a
 // game's release pin names, so the steps that build a game travel with the game: the site's code names none of them.
 //
-// It builds the game's wiki, its music and its client, copies the client's build to <dir>, its cover beside it, and
+// It builds the game's music and its client, with its wiki, copies the client's build to <dir>, its cover beside it, and
 // writes <dir>/entry.json: what the shelf shows and what the site checks, read from the manifest and from this very build.
 // The music is every bed the game's audio table names (tools/audio/site-beds.ts), made before the client that takes the
 // files, and looked for in <dir> after. A bed that cannot be made is said on its own lines and holds nothing back. Its
 // download is kept in the folder YARD_AUDIO_CACHE names, which build-yard.sh sets for a copy out of git, else in this
 // checkout's own.
-// A game's static wiki is hosted beside its page, in wiki/: the first game's client copies it into its own build
-// (packages/client/vite.config.ts), and a game the shell draws has it built here for it alone and put there after the
-// shell's build (`wikiBeside`).
+// The static wiki of a game the shell draws is hosted beside its page, in wiki/: it is built here for it alone and put
+// there after the shell's build (`wikiBeside`). The first game's wiki is in the game, and its client's build writes what
+// it is read from (packages/client/vite.config.ts).
 // The wiki's words in one file, <dir>/wiki/ask.json (packages/wiki/src/ask.ts), come with it: the shell's build writes a
-// game's that names its terms, and a game whose wiki is its own static site (the first game's) gets its here, from its
-// glossary and rules. A game with neither has none, as before.
+// game's that names its terms, and the first game's gets its here, from its glossary and rules. A game with neither has none, as before.
 // A game with no client is refused: there is nothing to play. A client with its own build (the first game's) runs it;
 // a client the shell draws is built by the shell (packages/shell/bin/build.ts), which writes its save-format.json.
 //
 // The client's build reads its site settings from the environment the caller sets (VITE_YARD_HOME, VITE_YARD_COMMIT,
 // VITE_YARD_RUNLOG; packages/client/vite.config.ts and main.tsx, packages/shell/vite.config.ts and main.tsx).
 
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -112,11 +111,6 @@ async function screenOf(file: string): Promise<ShelfEntry["screen"]> {
   return clientScreen((await import(file)) as ClientScreens);
 }
 
-function run(cmd: string, args: readonly string[], cwd: string): void {
-  const r = spawnSync(cmd, [...args], { cwd, stdio: "inherit", env: process.env });
-  if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed (${r.status ?? r.signal})`);
-}
-
 /**
  * Starts building game `id`'s static wiki into a folder of this build's own, beside the shell's build, and gives what
  * waits for it and copies it into a shell game's build's wiki/: its pages, assets/ and the pictures it carries (art/),
@@ -152,7 +146,6 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   needPart(m, "client", "the site's shelf");
   const c = clientOf(m)!;
   const yard = join(m.root, "yard");
-  if (m.wiki !== undefined && c.kind === "app") run("pnpm", ["-s", "wiki:build", "--game", id, "--advise"], yard);
   // The first game's client makes its beds in its own build; a game the shell draws has them made here.
   const audio = await loadAudio(m);
   const unmade = audio === null || c.kind === "app" ? new Map<string, string>() : await makeBeds(audio, yard, audioCache(yard));

@@ -99,15 +99,14 @@ const AFTER_ONE = 160;
 /** How deep a page lies: she goes down to it, or comes back up. */
 const DEPTH: Readonly<Record<PageKind, number>> = { title: 0, newRun: 1, run: 2, service: 3, rest: 3, fight: 4, reward: 5, ending: 6 };
 
-/** The water as one page turns to another. */
-export function turned(from: PageKind, to: PageKind): Ask | null {
+/** The water as one page turns to another; `story`: on the story's first picture, over it. */
+export function turned(from: PageKind, to: PageKind, story = false): Ask | null {
+  if (story && DEPTH[from] < DEPTH.run) return ask("ui.whale");
   // The plunge into a hunt is heard as it begins (`fight.start`), and a run's end has a sound of its own.
   if ((from === "run" && to === "fight") || to === "ending") return null;
   if (from === "title" && to === "newRun") return ask("ui.turn");
   if (from === "newRun" && to === "title") return ask("ui.turn", { rate: 0.88 });
-  if (from === "title" && to === "run") return ask("ui.slope");
-  // A run begun there opens on the story's first picture.
-  if (from === "newRun" && to === "run") return ask("ui.whale");
+  if (DEPTH[from] < DEPTH.run && to === "run") return ask("ui.slope");
   // A hunt is over: she comes up to what it paid.
   if (to === "reward") return ask("ui.up");
   return DEPTH[to] > DEPTH[from] ? ask("ui.down") : ask("ui.up");

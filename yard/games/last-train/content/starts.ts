@@ -1,7 +1,7 @@
 // Fights the game opens by themselves, each a whole start: the run as it stands, its deck, the carriages coupled before
 // the first turn, and the fight. A link opens one (the page), and the text game by `--start <id>`; `startState` makes its
-// state with no client. The Slag Run is the one there is: the nine new cards, four of them coupled, against a fight that
-// sets carriages alight.
+// state with no client. There are two: the Slag Run, the nine new cards, four of them coupled, against a fight that sets
+// carriages alight; and the tutorial, a run's own first fight with the lesson on it (client/lesson.ts).
 //
 // The run is a real one: Act 2's chart is made for its seed and the fight stands on its first stop, so it is started as
 // any fight is (core `startDay`) and a run that wins it goes on up the line. The coupled carriages are on the train before
@@ -11,8 +11,9 @@
 // then the fight opened, with the log of its first pass (`openFight`).
 
 import type { CardUid, Difficulty, EncSim, EventBlock, Game, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
-import { SCHEMA, contentHash, createLog, deckCards, initialRun, makeMap, seed, startDay, toExhausted } from "../../../packages/core/src/index.ts";
+import { SCHEMA, contentHash, createLog, deckCards, initialRun, makeMap, seed, startDay, step, toExhausted } from "../../../packages/core/src/index.ts";
 import { ctxOf } from "../mechanics/train/port.ts";
+import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
 import { TRAIN, at } from "../mechanics/types.ts";
 import type { CardKey, FightKey } from "./keys.ts";
@@ -27,7 +28,7 @@ export type Start = {
   readonly rest: readonly CardKey[];
 };
 
-export type StartId = "slag";
+export type StartId = "slag" | "tutorial";
 
 /**
  * The Slag Run's train and deck, chosen so the first turns show what is new.
@@ -41,6 +42,9 @@ export type StartId = "slag";
  *   come by turn 3; the Coal Shovels and Bellows make the 8 Heat Well Done asks for.
  * - On Regular a hand that plays and lays at random wins in 3 to 5 turns with 58 of 80 health left, and the first Wide
  *   open, pulled on turn 3, ends the fight for one in two (40 seeds, 2026-12-22): it ends the fight while the lever is new.
+ * The tutorial is the fight a player's first run opens on, with the deck and the four empty carriages he has there and one
+ * of Buck's cards: a hammer that hits by itself every turn once it is laid, so the first thing taught is seen to work. It
+ * is in the first hand, with cards to play at a foe and one to keep him whole.
  */
 export const STARTS: Readonly<Record<StartId, Start>> = {
   slag: {
@@ -49,6 +53,14 @@ export const STARTS: Readonly<Record<StartId, Start>> = {
     coupled: ["cowhand", "buckshot", "powder_car", "kerosene"],
     hand: ["headbutt", "brace", "cowhand", "trip_hammer", "coal_shovel"],
     rest: ["kitchen_car", "well_done", "ash_blanket", "cow_tipping", "coal_shovel", "bellows", "mail_car", "headbutt", "brace", "brace"],
+  },
+  tutorial: {
+    fight: "a1_heelers",
+    // And the one Buck couples on before the fight.
+    flatcars: 3,
+    coupled: [],
+    hand: ["trip_hammer", "headbutt", "headbutt", "brace", "headbutt"],
+    rest: ["headbutt", "headbutt", "brace", "brace", "brace", "brace"],
   },
 };
 
@@ -80,7 +92,7 @@ function standing(game: Game, start: Start): Game {
 }
 
 /** Each start as the text game opens it (`--start <id>`): its state on a seed and a difficulty. */
-export const starts: Readonly<Record<StartId, (game: Game, runSeed: number, difficulty: Difficulty) => GameState>> = { slag: (game, runSeed, difficulty) => startState(game, "slag", runSeed, difficulty) };
+export const starts: Readonly<Record<StartId, (game: Game, runSeed: number, difficulty: Difficulty) => GameState>> = { slag: (game, runSeed, difficulty) => startState(game, "slag", runSeed, difficulty), tutorial: (game, runSeed, difficulty) => startState(game, "tutorial", runSeed, difficulty) };
 
 /** The start's run as it comes to its fight, on a seed and a difficulty: its deck, its train and its act's map, with nothing met yet. */
 export function startRun(game: Game, id: StartId, runSeed: number, difficulty: Difficulty = "regular"): GameState {
@@ -90,7 +102,7 @@ export function startRun(game: Game, id: StartId, runSeed: number, difficulty: D
   // Its own cards on both difficulties: Hard's Ear Tag is a run's to carry.
   const run = initialRun(game, { seed: seed(runSeed), difficulty, deck });
   run.act = act;
-  run.mech = { ...run.mech, [TRAIN]: { flatcars: start.flatcars, backCar: "home", berths: {} } satisfies TrainRun as unknown as Json };
+  run.mech = { ...run.mech, [TRAIN]: { flatcars: start.flatcars, backCar: "home", berths: {}, byFive: true } satisfies TrainRun as unknown as Json };
   const map = makeMap(game, run);
   run.map = { ...map, stops: map.stops.map((s) => (s.row === 0 ? { ...s, case: fight(start.fight) } : s)) };
   return { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
@@ -100,8 +112,14 @@ export function startRun(game: Game, id: StartId, runSeed: number, difficulty: D
 export function openFight(game: Game, id: StartId, at: GameState): { readonly state: GameState; readonly events: readonly EventBlock[] } {
   const state = structuredClone(at);
   const log = createLog(true);
-  startDay({ game: standing(game, STARTS[id]), state, log });
-  return { state, events: log.take() };
+  const opens = standing(game, STARTS[id]);
+  startDay({ game: opens, state, log });
+  const events = log.take();
+  if (state.screen.screen !== "board") return { state, events };
+  // Act 1 begins at Buck's switch: he couples a carriage on and holds out his cards. The start's hand has its card of his already.
+  const r = step(opens, state, { t: "mech", id: TRAIN, payload: `${TRAIN_ACTS.buck}:pass` });
+  if (!r.ok) throw new Error(`the start ${id} does not come to its fight: ${JSON.stringify(r.rejected)}`);
+  return { state: r.state, events: [...events, ...r.events] };
 }
 
 /** The start's state on turn 1, its first pass done: as `newRun` gives a run's. */

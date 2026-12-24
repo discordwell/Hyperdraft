@@ -286,7 +286,7 @@ export const boss: RunExample = {
       // Lead With Your Chin is not Exhausted, so it is shuffled in too, last.
       ["BJ1", "BJ2", "IndexCards", "CrossRef", "BJ3", "CrossRef2", "BJ4", "BJ5", "IndexCards2", "LeadWithYourChin"],
     ],
-    enemies: { Debtor: 1, Ragman: 2, Debtor2: 3, PickerA: 4, PickerB: 5 },
+    enemies: { Debtor: 1, Ragman: 2, PickerA: 3, PickerB: 4 },
   }),
   script: [
     // Rule 146: a Debtor shows no name of its own (the words build took the Debtors' names off, BUILD-WORDS W7, 2026-12-09).
@@ -298,12 +298,12 @@ export const boss: RunExample = {
     // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
     after({ check: "case", steps: ["done", "done", [3, 5], "open"] }),
-    // The first hits of the third Blackjack put the Debtor down, and what is left of it moves on to the Ragman (rule 70).
-    play("BJ3", "Debtor2"),
-    expect({ check: "enemies", are: ["Ragman"] }, { check: "enemyHp", enemy: "Ragman", is: 140 }),
+    // The debts read, he calls nobody any more: he stands alone.
+    expect({ check: "enemies", are: ["Ragman"] }),
+    play("BJ3", "Ragman"),
     play("BJ4", "Ragman"),
     play("BJ5", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 80 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 70 }),
     // The book is off his wrist: he does nothing this turn, and he is Exposed.
     endTurn("CrossRef2"),
     after({ check: "case", steps: ["done", "done", "done", "open"] }),

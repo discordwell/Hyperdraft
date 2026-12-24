@@ -1,88 +1,42 @@
-// The wiki's pages as the game holds them: the file beside the page (wiki/ask.json, read once by the shell's ask.ts),
-// and until it is in, or where a page is served without one, the pages of the game's own terms. A page id is `t:<term>`,
-// `c:<card>`, `r:<relic>`, `e:<foe>` or `u:<rule>`. The file holds back the foes first met in the last act: a page of
-// theirs comes in once a run has come there (reached.ts), or on a press by a player who asks for it by name; one he
-// meets before that opens all the same.
+// What of the game the wiki has a page of, as an explanation asks it (ui/Tip.tsx): every one of its words, cards, relics and
+// people has one (test/shared/wiki.test.ts holds this against the wiki that is built). A page's id is `t:<word>`,
+// `c:<card>`, `r:<relic>`, `e:<foe>` or `v:<whoever calls>`. And a card as its pack prints it, for a page that shows one nobody holds.
 
 import type { CardFaceView } from "@yard/core";
 import { cardTextAt, faceSymbols, opsIn, tierMark } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { askFile } from "../../../../shell/src/wiki/ask.ts";
-import { openPages, subscribePages as subscribeReached, termPages } from "../../../../shell/src/wiki/pages.ts";
-import type { AskFile, AskPage } from "../../../../wiki/src/registry.ts";
-import { foeMoves, wikiVoice } from "../../../../wiki/src/said.ts";
+import { wikiVoice } from "../../../../wiki/src/said.ts";
 import { setTipPages } from "../ui/Tip.tsx";
-import { GAME_TERMS, newTerms, onTerms, termNamed, termPage, termsIn } from "./terms.ts";
+import { GAME_TERMS, newTerms, termNamed, termPage } from "./terms.ts";
 
 type Def<K extends "cards" | "relics" | "enemies"> = (typeof noir.content)[K][keyof (typeof noir.content)[K]];
 const defOf = <K extends "cards" | "relics" | "enemies">(kind: K, id: string): Def<K> | undefined => (noir.content[kind] as Readonly<Record<string, Def<K>>>)[id];
 
-/** The pages open now: every page by its id, and the file they came from as this player may read it (null while there is none). */
-export type WikiPages = { readonly file: AskFile | null; readonly byId: ReadonlyMap<string, AskPage> };
+const THINGS = { c: "cards", r: "relics", e: "enemies" } as const;
 
-const open = (whole: AskFile | null): WikiPages => {
-  const file = whole === null ? null : openPages(whole);
-  return { file, byId: new Map((file?.pages ?? termPages(GAME_TERMS)).map((p) => [p.id, p])) };
-};
+const { callers, door } = noir.content;
+/** The pages of whoever calls at the office or stands at its door, by the name he goes by there (games/four-dollars/wiki/events.ts lists them). */
+const CALLS: ReadonlyMap<string, string> = new Map([...(callers?.list ?? []).filter((c) => c.on?.answered === undefined).map((c) => [c.name, `v:${c.id}`] as const), ...(door?.list ?? []).map((d) => [d.name, `v:door_${d.id}`] as const)]);
+const CALL_PAGES: ReadonlySet<string> = new Set(CALLS.values());
+/** The page of whoever calls or stands at the door, or null for one the wiki does not tell of. */
+export const pageOfCall = (name: string): string | null => CALLS.get(name) ?? null;
 
-let whole: AskFile | null = null;
-let now: WikiPages = open(null);
-let asking = false;
-const listeners = new Set<() => void>();
-
-export const pagesNow = (): WikiPages => now;
-export const subscribePages = (l: () => void): (() => void) => {
-  listeners.add(l);
-  return () => listeners.delete(l);
-};
-
-const emit = (): void => {
-  now = open(whole);
-  for (const l of [...listeners]) l();
-};
-
-/** Sets the file read. */
-export function setPagesFile(file: AskFile | null): void {
-  whole = file;
-  emit();
+/** Whether the wiki has a page of this id: a thing without one has no way to it, never a dead one. */
+export function hasPage(id: string | null | undefined): id is string {
+  if (id == null) return false;
+  const kind = id.slice(0, 2), of = id.slice(2);
+  if (kind === "t:") return GAME_TERMS.terms.some((t) => t.id === of);
+  if (kind === "v:") return CALL_PAGES.has(id);
+  return (kind === "c:" || kind === "r:" || kind === "e:") && defOf(THINGS[kind[0] as keyof typeof THINGS], of) !== undefined;
 }
 
-// A later act reached, or a page opened before its act; and the game's words come.
-subscribeReached(emit);
-onTerms(emit);
+/** The page of the word a title names, or null. */
+export const pageNamed = (title: string): string | null => {
+  const term = termNamed(title);
+  return term === null ? null : termPage(term.id);
+};
 
-/** Reads the wiki's file if it is not read yet; a read lost on the way is asked again the next time. */
-export function wantPages(): void {
-  if (now.file !== null || asking || typeof fetch !== "function") return;
-  asking = true;
-  void askFile().then((f) => {
-    asking = false;
-    if (f !== null) setPagesFile(f);
-  });
-}
-
-/** A foe's page made from the pack, while the file is not in: its name and its moves. */
-function foePage(id: string): AskPage | null {
-  const def = defOf("enemies", id);
-  if (def === undefined) return null;
-  const text = foeMoves(noir, def).map((m) => (m.text.toLowerCase().startsWith(m.name.toLowerCase()) ? m.text : `${m.name}: ${m.text}`)).join("\n");
-  return { id: `e:${id}`, kind: "foe", title: def.name, text, links: [...new Set(termsIn(text).map((h) => termPage(h.term.id)))] };
-}
-
-/** The page of an id, or null where the game holds none: one held back too, for a player who has it by its thing. */
-export const pageAt = (id: string, pages: WikiPages = now): AskPage | null => pages.byId.get(id) ?? pages.file?.later?.find((p) => p.id === id) ?? (id.startsWith("e:") ? foePage(id.slice(2)) : null);
-
-/** Whether the game holds a page of this id: a thing without one has no way to the wiki, never a dead one. */
-export const hasPage = (id: string | null | undefined): id is string => id != null && (now.byId.has(id) || (id.startsWith("e:") && defOf("enemies", id.slice(2)) !== undefined));
-
-setTipPages({
-  named: (title) => {
-    const term = termNamed(title);
-    return term === null ? null : termPage(term.id);
-  },
-  has: hasPage,
-  want: wantPages,
-});
+setTipPages({ named: pageNamed, has: hasPage });
 
 /** The cards a play of this one leaves in your deck, by id: Sign It leaves the Signed Statement. */
 export function cardsLeft(id: string): readonly string[] {

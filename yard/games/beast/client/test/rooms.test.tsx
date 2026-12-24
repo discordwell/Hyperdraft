@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { CardFaceView, EndingPanel, GameState, Observation } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, gameForRun, legalAction, newRun, seed, step } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, bossesOf, gameForRun, legalAction, newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
@@ -32,7 +32,7 @@ import { foeId } from "../../content/act3/index.ts";
 import { seats } from "../skin/back_in.ts";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
-import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, lockerSign, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 import { lightsAt } from "../lights-up.tsx";
 import { walker } from "./walker.ts";
 
@@ -127,20 +127,26 @@ const BLOCK: readonly BlockCell[] = [
 
 describe("a boss's trophies (screens.json 'Boss relic choice': one of three from the boss's own room, or none)", () => {
   /** A reward page offering the boss's three trophies, after the act's boss: the core's own queue with a boss's relic choice at its head. */
-  const bossTrophies = (): GameState => {
+  const bossTrophies = (boss: string = game.content.acts[0]!.boss.fallback): GameState => {
     const s = structuredClone(PAGES.get("card")!);
     if (s.screen.screen !== "reward") throw new Error("no reward page");
-    const boss = game.content.acts[0]!.boss.fallback;
     const three = Object.keys(game.content.relics).filter((r) => !s.run.relics.includes(r as never)).slice(0, 3);
     s.screen.queue = [{ choice: "bossRelic", options: three as never }];
     s.run.lastEncounter = { case: boss, result: "victory", way: null, turns: 9 } as never;
     return s;
   };
 
+  // Regression (every boss beaten, 2026-12-24): the lockers had the room's name, which is its story's title for a boss who came
+  // later: "SOMETHING NEW'S ROOM" after SCP-2006. They have his own, alone, as asked.
+  it("has each boss's lockers under that boss's own name, whatever its room is called", () => {
+    const signs = game.content.acts.slice(0, 2).flatMap((a) => bossesOf(a).map((b) => lockerSign(obsOf(bossTrophies(b.fallback)))));
+    expect(signs).toEqual(["THE GREY MAN", "SCP-939", "SCP-2006", "O-5", "SCP-1471", "SCP-3199"]);
+  });
+
   it("heads the page by the boss's room, gives each trophy its control and the leave its own, with what it does", () => {
     const s = bossTrophies();
     const o = obsOf(s);
-    const boss = game.content.cases[game.content.acts[0]!.boss.fallback]!.name;
+    const boss = "The Grey Man";
     expect(rewardHeading(o)).toEqual({ glyph: "boss", words: `${boss}'s room: pick a trophy` });
     const parts = rewardParts(modelOf(o));
     expect(parts.trophies).toHaveLength(3);

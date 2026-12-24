@@ -11,13 +11,15 @@
 // - `own.held`: what gives the end of the game away.
 // - `own.strongDeck`: the deck every fourth fight of the wiki's check of the foes' pages is played with.
 
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { movesOf } from "../../../packages/wiki/src/behaviour.ts";
 import type { OwnPart, OwnSign } from "../../../packages/wiki/src/own.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import type { CardId, CaseId, EnemyId, Game } from "../../../packages/core/src/index.ts";
 import { andList, enemyMaxHp } from "../../../packages/core/src/index.ts";
 import { signRows, thingGlyph } from "../client/place-marks.ts";
-import { card, fight, foe as foeId } from "../content/keys.ts";
+import { LIES_ON, card, fight, foe as foeId } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { godOf, roomSize } from "../mechanics/debt/bailiff.ts";
 import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
@@ -65,7 +67,8 @@ export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const [plain, hard] = key === undefined ? [null, null] : [spotSays(key, false), spotSays(key, true)];
   const its = [...itsBailiffs(caseId, game), ...itsSigns(caseId, game)];
   if (plain === null || hard === null) return its;
-  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`])] }];
+  const { passes } = rowOf(key!)!;
+  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`]), ...(passes === undefined ? [] : [`A Bailiff who comes for a debt is not one of them. ${passes}`])] }];
 }
 
 /** The health of a god's Bailiff, which the debt sets (mechanics/debt/bailiff.ts): in a fight that has him in its room, and where he comes for a debt. */
@@ -112,7 +115,14 @@ const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, `place/${c.id.replaceAll("_", "-")}`])),
 };
 
+/** Where the art run's finals are, from the repository's root. */
+const FINALS = "art-runs/yard-only-skating/final/vigil";
+const painted = (key: string): boolean => existsSync(fileURLToPath(new URL(`../../../../${FINALS}/card.${key}.webp`, import.meta.url)));
+/** The picture of a card that is not painted yet, as its face has it; none in a copy without the art run, where no card has one. */
+const files = Object.fromEntries(Object.entries(LIES_ON).flatMap(([key, on]) => (painted(key) || !painted(on) ? [] : [[`card/${key}`, `${FINALS}/card.${on}.webp`]])));
+
 export const wikiData: PackWikiData = {
+  files,
   drawn: "glyphs",
   look: LOOK,
   pictures: PICTURES,

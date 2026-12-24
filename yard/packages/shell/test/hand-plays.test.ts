@@ -137,6 +137,32 @@ describe("a card of the hand", () => {
     expect([over(350, 292), over(350, 284), over(350, 283)]).toEqual(["car", "car", TABLE]);
     expect([over(408, 350), over(413, 350)]).toEqual(["car", "next"]);
     expect(spotUnder(two.map((s) => ({ ...s, near: 0 })), HAND, GROUND, 350, 292)).toBe(TABLE);
+    // The place's own word on how far, however large the card is that nearly reaches it.
+    expect([284, 283].map((y) => spotUnder(two, HAND, GROUND, 350, y, null, 80))).toEqual(["car", TABLE]);
+    // Between a full one and a free one, as near to both.
+    const [full, free] = [{ ...two[0]!, does: { t: "shut", word: "FULL" } }, two[1]!] as const;
+    for (const order of [[full, free], [free, full]] as const) expect(spotUnder(order, HAND, GROUND, 410, 350)).toBe("next");
+  });
+
+  // The owner, 2026-12-24 (brief 5.148): it is its own middle that is over a place, and a place it nearly reaches takes it.
+  it("lies on the nearest place that takes it from half a card away, but on the open table where that is a place for it", () => {
+    const own = [place("car", 300), place("next", 450)].map((p): Spot => ({ ...p, id: p.name, exact: false, does: p.name === "car" ? { t: "shut", word: "FULL" } : { t: "play", key: key("next") } }) as Spot);
+    const over = (spots: readonly Spot[], x: number, y: number, low: number | null = null, reach = 60) => spotUnder(spots, HAND, GROUND, x, y, low, reach);
+    const [car, next] = own.map((s) => s.rect) as [Spot["rect"], Spot["rect"]];
+    expect(over(own, next.x + next.w + 59, next.y + 5)).toBe("next");
+    expect(over(own, next.x + next.w + 61, next.y + 5)).toBe(TABLE);
+    expect(over(own, car.x - 30, car.y + 5), "a full one only from its own ground").toBe(TABLE);
+    expect(over([...own, { ...own[1]!, id: TABLE, name: TABLE, rect: GROUND }], next.x + next.w + 30, next.y + 5)).toBe(TABLE);
+    // In the hand it is in the hand, however near a place is.
+    expect(over([{ ...own[1]!, rect: { x: 0, y: HAND.y - 40, w: 1000, h: 30 } }], 300, HAND.y + 5)).toBeNull();
+  });
+
+  it("is over what the finger under it is over, where its own middle is over none", () => {
+    const low = [{ ...place("car", 300), rect: { x: 300, y: 400, w: 100, h: 60 } }].map((p): Spot => ({ ...p, id: p.name, exact: true, does: { t: "play", key: key("car") } }) as Spot);
+    expect(spotUnder(low, HAND, GROUND, 350, 330, 430)).toBe("car");
+    expect(spotUnder(low, HAND, GROUND, 350, 330)).toBe(TABLE);
+    const both = [...low, { ...low[0]!, id: "foe", name: "foe", rect: { x: 300, y: 250, w: 100, h: 120 } }];
+    expect(spotUnder(both, HAND, GROUND, 350, 330, 430), "its own middle first").toBe("foe");
   });
 
   it("is played by Enter where it has one place, and shows its places where it has several", () => {

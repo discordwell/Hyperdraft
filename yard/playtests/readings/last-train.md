@@ -1,10 +1,10 @@
-# Last Train: the Riverboat Queen, the thrown house and the new money (rules of 9de1e80faf), read by 10:00 UTC on 24 December 2026
+# Last Train: Milk It, Moove Over and Go Down Swinging (live since 12:49, 52aa14755), read by 13:29 UTC on 24 December 2026
 
-- **On Hard a strong human should win between six and eight runs in ten.** Our strongest test player won 17 of 20 and one with a person's habits 12.
-- **Act 1 has two bosses that ask different things.** The Riverboat Queen costs half of the decks nothing and some of them 35 health. The Hangman Express costs nearly every deck about 11.
-- **Act 2's bosses are the ones that end runs.** Before the same decks Old Bessemer takes 12 to 15 health and The Company Town 17 to 19. They ended ten of 76 fights between them.
-- **The Town's house asks something.** More than half of the trains fell it before they run into it. Who takes half of the Town's health in two turns has it on the track by turn 4, with nothing ready for it.
-- **Nobody ends rich any more.** The middle purse at the last fight is about 20 coins, less than a fitting costs.
-- **What to change first:** in Act 1 most shops hold no fitting the purse can pay. One cheap fitting in each would make them a stop worth choosing.
-- **Then the first two fights,** which take about 21 health together.
-- How: 40 runs on Hard from the same twenty starts, by two test players that see only what a player sees, and all four bosses of Acts 1 and 2 played before their decks. Regular was last counted on 7352a9a53b: 20 and 18 of 20.
+- **On Hard a strong human should win about two runs in three.** A test player with a person's habits won 13 of 20, and 13 of the same 20 again when it took every one of the three new cards it was offered.
+- **The three new cards are taken about every second time and used on one side only.** They are played and hardly ever coupled, Moove Over not once. Gone on with from the same turn, a fight ends with 6 to 8 health less when one of them is coupled instead of played; with Cowhand it is 2 less.
+- **No turn with one of them runs away.** The biggest was seven cards.
+- **The first two fights take 19 health together,** as before. Nobody dies there and nobody gets by for nothing. The Brand Crew costs twice what the Heelers do as a first fight. The new cards cannot change that: hardly anybody has one by the second fight.
+- **At half her health the Queen bets on your Block, and a person sees it.** Why she changes is a guess, and her second game is short: only two turns of it are on Block. Both are being changed.
+- **Nobody ends in Act 1.** Of the seven lost runs two end in Act 2 and five in Act 3, three of those at The Devil Himself and two at the Vultures.
+- **What to change first:** the coupled sides of these three, Moove Over's before the others. Then the first two fights, which nobody gets by for nothing.
+- How: 40 whole runs on Hard by the player with habits, from 20 starts, and the first two fights of 40 starts by it and by our strongest test player. For the two sides of a card, 109 fights of its first 20 runs were gone on with both ways from the same turn, by the same player. The Queen was read on 99f4f62a10. Nobody has played these cards by hand.

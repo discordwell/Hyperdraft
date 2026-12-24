@@ -12,7 +12,7 @@ import type { TriggerSource } from "../events.ts";
 import type { EffectCtx, EffectSource, Subject } from "../state.ts";
 import { staticsOf, staticsWithSource, triggersInPlay, triggersOn } from "./in-force.ts";
 import { defOf, enemyDef } from "./lookup.ts";
-import { evalCondition, pushTrigger } from "./interpreter.ts";
+import { evalCondition, pushTrigger, runPushed } from "./interpreter.ts";
 import { faceSymbols, opsIn } from "../query.ts";
 import { mechSymbols } from "../mechanic.ts";
 
@@ -47,6 +47,7 @@ export type HookEvent =
   /** Rule 54 (LN466): the enemy that came in after the encounter started. */
   | { readonly on: "enemyArrived"; readonly enemy: EnemyUid }
   | { readonly on: "enemyAttacked"; readonly enemy: EnemyUid }
+  | { readonly on: "firstHit" }
   | { readonly on: "playerStepFilled"; readonly optional: boolean }
   | { readonly on: "caseClosed" }
   | { readonly on: "mech"; readonly id: string; readonly ev: string; readonly subject?: Subject };
@@ -67,7 +68,8 @@ function matches(trigger: Trigger, source: EffectSource, event: HookEvent): bool
     if (trigger.by === "enemy" && event.by.src !== "enemy") return false;
   }
   if (trigger.on === "mech" && event.on === "mech" && (trigger.id !== event.id || trigger.ev !== event.ev)) return false;
-  if (trigger.on === "playerStepFilled" && event.on === "playerStepFilled" && trigger.optional !== event.optional) return false;
+  // "Whenever a step fills" hears the optional step as well; "the optional step" hears that one alone.
+  if (trigger.on === "playerStepFilled" && event.on === "playerStepFilled" && trigger.optional && !event.optional) return false;
   return true;
 }
 
@@ -122,6 +124,13 @@ export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSo
     const { trigger, source } = firing[i]!;
     pushTrigger(es, trigger.effect, { source, target, subject, ...spent }, { when: trigger.when, by: source, on: trigger.on });
   }
+}
+
+/** You are about to be hit: the first time in a fight, what waits for it happens now. Kept on the fight only where something waits. */
+export function firstHit(es: EncSim): void {
+  if (es.enc.wasHit === true || triggersOn(es, "firstHit").length === 0) return;
+  es.enc.wasHit = true;
+  runPushed(es, () => fireHook(es, { on: "firstHit" }));
 }
 
 /**

@@ -2,7 +2,7 @@
 // is true of each animal are in the notes. Numbers are Hard's.
 
 import type { ActionDef, CardDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { aside, ball, beast, cracks, does, fall, fight, grows, guards, late, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
+import { TURN, aside, ball, beast, cracks, does, fall, fight, grows, guards, late, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
 import { OVER, PAST } from "../../mechanics/beasts.ts";
 import { OFFER } from "../../mechanics/beasts/loy.ts";
 import { atLeast, card, does as own, worn } from "../cards/kit.ts";
@@ -21,9 +21,6 @@ const SIZES = [[200, 14, 23, 8, 12, 39], [280, 24, 39, 11, 19, 62], [380, 36, 46
 
 /** The shell Loy fell out of comes down on her; he does not strike. */
 const COMES_DOWN = [move("tumbles_king", "The King's shell comes down", "earth", strikes(11, 5)), move("tumbles", "The shell comes down", "earth", strikes(13, 5))];
-
-/** What no foe of weight falls before (mechanics/beasts/king.ts `strikesFirst`). */
-const TURN = "Not before its turn";
 
 export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
@@ -214,7 +211,7 @@ export const beasts3: EnemyDef[] = [
     moves: [move("bites", "Bites", "bite", strikes(15, 4)), move("circles", "Circles", "bite", winds(), aside(8)), move("sting", "Sting", "knife", strikes(22, 3))],
     put: [move("carries", "Carries you off", "reach", strikes(25), past(33))],
     lunge: move("lunge", "Darts in", "bite", strikes(13, 5)),
-    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "limbs" }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "limbs", left: 10 }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
   }),
   beast("loy_dor", "Loy in the Dor", {
     acts, hp: 225, role: "boss",

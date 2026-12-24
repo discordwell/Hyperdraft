@@ -11,7 +11,6 @@ import { backs, undone, undoNames } from "../play/run/undo.mjs";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { ActionKey, Engine, Legal, Log } from "../../../packages/shell/src/engine.ts";
 import type { ShellState } from "../../../packages/shell/src/game.ts";
-import type { Last } from "./last.ts";
 
 /** What the shell keeps of a step: a fight begun, a fight ended, the run ended, and whether the step can be taken back. */
 export type Said =
@@ -21,8 +20,7 @@ export type Said =
   | { readonly e: "now"; readonly back: boolean };
 
 export type Act = { readonly key: string; readonly kind: string };
-/** `last`: how hard the last run was that was begun in this browser (last.ts). */
-export type Model = { readonly run: Run | null; readonly shell: ShellState; readonly last: Last };
+export type Model = { readonly run: Run | null; readonly shell: ShellState };
 /** What a run leaves to the next one: the ship that was lost last, which The Other One may have (../play/run/road.mjs `start`). */
 export type Profile = { readonly lost: Ship | null };
 export type Shape = {
@@ -33,8 +31,8 @@ export type Shape = {
   readonly view: null;
   readonly profile: Profile;
   readonly model: Model;
-  readonly local: Last;
-  readonly msg: Last;
+  readonly local: null;
+  readonly msg: never;
   readonly place: string;
 };
 
@@ -57,9 +55,6 @@ const ids = (x: unknown): x is readonly string[] => Array.isArray(x) && x.every(
 /** A ship out of the store, which may hold anything. What this build has not of it drops out as the run begins. */
 const ship = (x: unknown): Ship | null => { const { deck, parts } = (x ?? {}) as Partial<Ship>; return ids(deck) && ids(parts) ? { deck, parts } : null; };
 
-/** The start that is the tutorial, in the page's address too: `?start=tutorial`. */
-export const TUTORIAL = "tutorial";
-
 const said = (log: Log<Said>): readonly Said[] => log.filter((x): x is Said => "e" in x);
 const named = undoNames(run, WORDS, fight.ROAD.bays);
 const fightName = (id: string): string => run.lineup(id)?.name ?? id;
@@ -76,13 +71,10 @@ export const engine: Engine<Shape> = {
   newRun: ({ seed, difficulty }, { lost }) => run.start(seed, difficulty, lost),
   // Each who ends an act, opened directly by the page's address, for the owner and for test players: `?trial&start=carrier`. On Hard, with
   // what a real run had when it came to him, another one each time.
-  // And the tutorial: a start is no run, so the shell saves, records and counts nothing of it, and what lies saved stays (play/grid/shadow/page.js `led`).
-  starts: Object.fromEntries([
-    [TUTORIAL, (seed: number) => run.start(seed, "regular")],
-    ...DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!, doors[(seed + 1) % doors.length]!)] as const)),
-  ]),
+  starts: Object.fromEntries(DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!, doors[(seed + 1) % doors.length]!)] as const))),
   observe: (s) => s,
-  legal: (s) => run.legal(s).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
+  // Without what is chosen already: the page goes on at a press on it and gives no order (road.js `act`), and whoever plays by this list pressed the same card six times.
+  legal: (s) => run.legal(s, false).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
   step(s, key) {
     // The rules say what can be done, by refusing: the page makes some keys of what it sees (a ship sent to a place).
     let done: ReturnType<typeof run.step>;

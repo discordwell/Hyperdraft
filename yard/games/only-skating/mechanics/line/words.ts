@@ -28,7 +28,7 @@ import { spinTimes } from "./bar.ts";
 import { countsTimes } from "./boards.ts";
 import { crowdAdds } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, lineHeld } from "./data.ts";
-import { ACTS, COUNTS, MOMENTS, clauseWords, countSaid, perSaid, shareOf } from "./effects.ts";
+import { ACTS, COUNTS, MOMENTS, clauseWords, countSaid, perSaid, plainCounts, shareOf } from "./effects.ts";
 import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
 import { GOD_TRICK_NAME, KIND_WORD, figure, numberWord, symbolWords } from "./say.ts";
@@ -45,12 +45,11 @@ const times = (x: number): string => `×${Number(x.toFixed(2))}`;
 /** The tier's index in a card's line data: 0 at tier 0, 1 at every tier above (`ByTier`). */
 const at = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
 
-/** The trick's sentences: its points (with a reader that pays points, or what its first clause adds for each thing it counts, `plus`), its symbols, and a reader that pays Block, said with the Block the card gives (`block`). A plain card's own points are damage, and only what it counts goes into the line. */
-function trickSentences(d: Pick<CardLine, "kind" | "symbols" | "reader">, tier: number, n: number, plus: Do | null, block: number): string[] {
+/** The trick's sentences: its points (with a reader that pays points, or what its first clause adds for each thing it counts, `plus`), its symbols, and a reader that pays Block, said with the Block the card gives (`block`). A plain card's own points are damage, and only what it counts goes into the line; under Back to Basics its own go there too (`plain` false). */
+function trickSentences(d: Pick<CardLine, "kind" | "symbols" | "reader">, tier: number, n: number, plus: Do | null, block: number, plain: boolean): string[] {
   const r: Reader | undefined = d.reader;
   const per = r?.per[at(tier)] ?? 0;
   const out: string[] = [];
-  const plain = isPlain(d, tier);
   if (plain && n > 0) out.push(`+${n} damage.`);
   if (r !== undefined && r.pays === "points") {
     const own = plain ? 0 : n;
@@ -89,13 +88,14 @@ function plusOf(fx: readonly Clause[], points: number): { readonly plus: Do | nu
   return { plus: d, fx: left.length === 0 ? rest : [{ ...c, do: left }, ...rest] };
 }
 
-/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it; `share`: how much of itself it counts for now, `d` at that share already). */
-export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0, share = 1): string {
+/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it; `share`: how much of itself it counts for now, `d` at that share already; `lined`: her line multiplies her plain cards' damage too, so it goes "to the line"). */
+export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0, share = 1, lined = false): string {
   const whole = tier > 0 ? card.upgraded : card.base;
   const face = share === 1 ? whole : { ...whole, effect: wornOps(whole.effect, share) };
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
-  const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], isPlain(d, tier) ? 0 : (pointsOf(face) ?? 0));
+  const plain = isPlain(d, tier) && !lined;
+  const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], plain ? 0 : (pointsOf(face) ?? 0));
   // A card act is said after the face's other operations ("Gain 6 Block. Your Block lasts another turn."): it acts on a
   // later moment of the turn, and none reads what the others did.
   const acts: string[] = [];
@@ -105,7 +105,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
     if (op === own) continue;
     if (op.op === "mech" && op.id === LINE && typeof op.n === "number") {
       if (op.ev === "trick") {
-        out.push(...trickSentences(d, tier, op.n * countsTimes(game, !isPlain(d, tier)) + more, plus, own?.op === "block" ? (own.amount as number) : 0));
+        out.push(...trickSentences(d, tier, op.n * countsTimes(game, !isPlain(d, tier)) + more, plus, own?.op === "block" ? (own.amount as number) : 0, plain));
         continue;
       }
       if (op.ev === "fx") {
@@ -154,7 +154,7 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }) }, now?.card);
   const d = her !== null ? her.d : own === null ? (share === 1 ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 ? {} : { fx: wornFx(own.fx, share) }) };
   // The Best Trick Medal changes what the words mean, so it changes the words.
-  const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more, share);
+  const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more, share, s !== null && plainCounts(now!.fight!, s));
   return words !== null && held?.includes("best_trick_medal") === true ? words.replaceAll("the trick before it", "the biggest trick in the line") : words;
 }
 
@@ -250,13 +250,13 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.spot-flip", text: `At a flip spot, each flip saves ${numberWord(t.spot.flipSaves)} more symbol${t.spot.flipSaves === 1 ? "" : "s"} from decay.` },
     { id: "line.spot-hands", text: `At a Hands spot, each Grip you hold takes ${t.spot.handsOff} off the closing-in hit.` },
     { id: "line.ultimate-bonus", text: `At a spot with the Ultimate bonus, the second trick of a kind you play in a turn puts ${numberWord(t.spot.ultimateExtra)} more symbol of that kind on the bar.` },
-    { id: "line.marks", text: `Grabbed: you land only on the foe who has you. To ride on you tear loose of it, for ${t.tearLoose.grip} Grip. Without that much you wipe out. Roped: you cannot play grinds next turn. Whistled: you cannot ride next turn. Sand takes from your next landing. Off Balance: your next landing is a fifth smaller. Heckled: next turn a trick of the same kind as the one before it scores nothing. Shorthanded: next turn you draw 1 card fewer for each one a foe has taken, but never none. Framed: your best trick scores only when you land on the foe who framed it.` },
+    { id: "line.marks", text: `Grabbed: you land only on the foe who has you. To ride on you tear loose of it, for ${t.tearLoose.grip} Grip. Without that much you wipe out. Roped: one kind of trick is roped off, and you cannot play it next turn. Whistled: you cannot ride next turn. Sand takes from your next landing. Off Balance: your next landing is a fifth smaller. Heckled: next turn a trick of the same kind as the one before it scores nothing. Shorthanded: next turn you draw 1 card fewer for each one a foe has taken, but never none. Framed: your best trick scores only when you land on the foe who framed it.` },
     { id: "line.hidden", text: "Every foe's next move shows before you end your turn. Some, later on, hide theirs while your line rides. Land to see them." },
     { id: "line.crowd", text: `At the Last Park a crowd asks what you came to do, before your first card. From then on each trick of the kind you call adds to the line's multiplier: +${figure(crowdAdds(t, 1))} for the first, +${figure(crowdAdds(t, 2) - crowdAdds(t, 1))} for the second, +${figure(crowdAdds(t, 3) - crowdAdds(t, 2))} for the third, and on up with no limit. Your turn doesn't end before you answer. There, an arm can reach for a line that rides and take a trick off it, one of the other kinds while you have one.` },
     { id: "line.velvet", text: `The last boss's health stops at ${t.velvetFloor}. A landing that takes her down carries nothing past her. Then an arm reaches out of her, harder every turn, until you land on her again and what it belongs to comes out at full health.` },
     { id: "line.receiver", text: "What comes out of the last boss stands up again each time you put it down, and no landing reaches it before your next turn. As it stands up or comes out it hits you with every card you have out, those you landed and those in your hand, which no Block stops. The ones you landed it keeps for a turn. After its own hits it takes and wears whatever Block you have left, and the Block you keep as it comes out. It hits harder every turn, and harder by half the Block it wears. What one turn of it can take has a top, which it says: low until its first turn out, then higher every turn." },
-    { id: "line.first-turn", text: "No rule stops a first-turn win, a boss's included." },
-    { id: "line.no-countdown", text: `Nothing counts down: no mark lasts a set number of turns, and no rule waits for a turn's number but one, that from turn ${t.closing.enough} they close in even when you land.` },
+    { id: "line.first-turn", text: "A line that is big enough wins a fight on its first turn. Most bosses fall to that too, but a few can't be beaten before a later turn." },
+    { id: "line.no-countdown", text: `Nothing counts down: no mark lasts a set number of turns. From turn ${t.closing.enough} they close in even when you land. A few spots go by the turn's number too, and their signs say so. The Town Clock strikes from turn 2. A bell or a tram comes every second turn.` },
     { id: "line.end-of-fight", text: "A line still open when the fight is won is gone. A fight pays the same however long it ran." },
   ];
 }

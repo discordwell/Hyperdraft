@@ -2,8 +2,9 @@
 // (fights.md). Each test plays the real game through the real `step`.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, GameState } from "@yard/core";
+import type { CardUid, EncounterView, GameState } from "@yard/core";
 import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, endTurnPlan, enemyDef, enemyId, enemyMaxHp, foldEvents, initialRun, leadId, legalActions, observe, progressSteps, projectView, publicSample, seed, spendPayload, startEncounter, spendAction, statusTableOf } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
 import { noir } from "../src/index.ts";
 import { noirStory, tell } from "../src/story/index.ts";
 import { flat } from "./verify-4a/enemy-sim.ts";
@@ -196,6 +197,16 @@ describe("Cuffed to the Witness", () => {
     // The last card has nobody after it.
     const alone = play(noir, played, hand[4]!);
     expect(steps(alone)).toEqual([1, 0]);
+  });
+
+  it("hold the spend limit where it is against a Switcheroo, which only loses you your energy, and keep nothing back for when they are off", () => {
+    const s = edit(at(CASE, ["switcheroo", "duck", "duck", "snoop", "duck"]), (c) => { progressSteps(enc(c).progress)[1]!.placed = 2; });
+    const hand = enc(s).piles.hand.map((h) => h.uid);
+    const lost = play(noir, s, hand[0]!);
+    expect([see(lost).energy, see(lost).spendLimit]).toEqual([0, 0]);
+    // The key's step filled, the cuffs come off: two spends, as ever.
+    const free = play(noir, edit(lost, (c) => { enc(c).player.energy = 3; }), hand[2]!);
+    expect(see(free).spendLimit).toBe(2);
   });
 
   it("the cuffs come off with the key, and you pitch as you always do", () => {
@@ -731,6 +742,17 @@ describe("Taken for a Ride", () => {
     const down = play(noir, t, uidOf(t, "jab"), enc(t).enemies.find((e) => e.enemy === "lester")!.uid);
     expect(coming(endTurnPlan(noir, down, spendPayload([], false))!).afterBlock).toBe(18);
   });
+
+  // Regression (a first half hour, 2026-12-24): the wheel was believed to do 27 to an Exposed man, and nothing said before the press that he keeps 1.
+  it("says before the press what it leaves each of them, Exposed or not", () => {
+    const s = edit(ready(at("taken_for_a_ride", DUCKS)), (x) => { enc(x).enemies[0]!.statuses.exposed = 2; enc(x).enemies[0]!.hp = 19; });
+    const plan = (cards: readonly CardUid[]) => endTurnPlan(noir, s, spendPayload(cards, true))!;
+    const grab = cardUid(uidOf(s, "duck"));
+    const after = enc(end(noir, s, [grab], true)).enemies;
+    expect(plan([grab]).struck).toEqual(Object.fromEntries(after.map((e) => [e.uid, e.hp])));
+    expect(plan([grab]).struck![enc(s).enemies[0]!.uid]).toBe(1);
+    expect(plan([]).struck).toBeUndefined();
+  });
 });
 
 describe("Mrs. Abernathy Goes In", () => {
@@ -969,6 +991,9 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
     const purse = (gold: number) => { const s = edit(two, (c) => { c.run.gold = gold; }); const after = end(noir, s, []); return [s.run.hp - after.run.hp, s.run.gold - after.run.gold]; };
     expect(purse(100)).toEqual([0, 2 * due]);
     expect(purse(5)).toEqual([due - 3, 5]);
+    // And END TURN says both before it is pressed. Regression (2026-12-24): the page's coin said the points, half of what went.
+    const said = (gold: number) => { const { incoming } = see(edit(two, (c) => { c.run.gold = gold; })); return [incoming.afterBlock, incoming.gold]; };
+    expect([said(100), said(5)]).toEqual([[0, 2 * due], [due - 3, 5]]);
   });
 
   it("Twelve Dollars and a Watch: each hit of the Peacoat's that draws blood gives him 1 Grit", () => {
@@ -1081,6 +1106,35 @@ describe("Chalk on the Water Tower", () => {
 });
 
 describe("Smoke Over Tar Street", () => {
+  // Regression (2026-12-24, a first player: "Each turn you draw 1 card fewer", and 4 cards were followed by 3): the sign
+  // says how many it took of this turn's draw, and the sentence that it takes one more each turn.
+  it("the smoke's sign says how many cards it took this turn, whatever else is drawn, and nothing once it is out", () => {
+    let s = at("smoke_over_tar_street", Array<string>(30).fill("peephole"));
+    const sign = () => { const says = (see(s).mech!["case"] as unknown as CaseView).says!; return [says.sign.off === true ? "off" : says.sign.n, says.short]; };
+    const drawn = [sign()];
+    for (let i = 0; i < 3; i++) { s = end(noir, edit(s, (c) => { c.run.hp = 70; }), []); drawn.push([...sign(), enc(s).piles.hand.length]); }
+    expect(drawn).toEqual([
+      ["\u22121", "1 card fewer this turn"],
+      ["\u22122", "2 cards fewer this turn", 3],
+      ["\u22123", "3 cards fewer this turn", 2],
+      ["\u22123", "3 cards fewer this turn", 2],
+    ]);
+    s = end(noir, nearlyDone(s), enc(s).piles.hand.slice(0, 2).map((x) => x.uid));
+    expect(sign()).toEqual(["off", "The smoke is out"]);
+  });
+
+  // Regression (2026-12-24, the same): Gumshoe could not be played for its Block with nobody in the room.
+  it("a card that gives you Block is played for it with nobody to hit, and one that only hits is not", () => {
+    const s = setHand(at("smoke_over_tar_street", ["gumshoe", "jab", "bad_alibi", ...Array<string>(9).fill("duck")]), [1, 2, 3, 4]);
+    const plays = legalActions(noir, s).flatMap((l) => (l.action.t === "play" ? [[l.action.card, l.action.target]] : []));
+    expect(plays).toEqual([[1, null], [3, null], [4, null]]);
+    expect(see(s).hand.map((h) => h.why === null)).toEqual([true, false, true, true]);
+    const t = play(noir, s, 1);
+    expect([enc(t).player.block, enc(t).player.energy, enc(t).piles.discard]).toEqual([4, enc(s).player.energy - 1, [1]]);
+    // What it does to somebody it does to nobody: Bad Alibi draws its card, and that is all.
+    expect(enc(play(noir, s, 3)).piles.hand).toHaveLength(4);
+  });
+
   it("each turn the smoke takes one more card off your draw, and leaves you two, until her door is open", () => {
     let s = at("smoke_over_tar_street", Array<string>(30).fill("peephole"));
     const hands = [enc(s).piles.hand.length];

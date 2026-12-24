@@ -3,13 +3,13 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/held.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { ActionKey, Size } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { aspectOf } from "../art.tsx";
 import { markOf } from "../held.ts";
-import { trainLayout } from "../layout.tsx";
+import { meets, trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import type { FoePlace, TrainLayout } from "../shape.tsx";
@@ -18,6 +18,8 @@ import { placesOf } from "../table.tsx";
 import { drawnAt } from "./page-at.tsx";
 
 const DESKS: readonly Size[] = [[1024, 768], [1280, 720], [1440, 900], [1728, 934], [1920, 1080]].map(([w, h]) => ({ w: w!, h: h! }));
+
+const holds = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
 /** Every fight as it opens, on a short train and a long one, bare and with a card on every other carriage. */
 function* tables(form: "desk" | "phone", sizes: readonly Size[]): Generator<{ readonly name: string; readonly l: TrainLayout }> {
@@ -57,6 +59,29 @@ describe("the arrow of a card that is aimed", () => {
           for (const x of [mark.x - 12, mark.x + mark.w + 12]) expect([name, f.uid, over(x, f.feet.y - 20)]).not.toEqual([name, f.uid, DROP.foe(f.uid)]);
         }
       }
+  });
+
+  // Regression (a player's look by finger, 2026-12-24): the ground between two foes was parted at the middle of their feet, and
+  // the marks were not. A finger inside the Brand Hand's mark struck the Corgi, and most of the Yard Bull's took nothing.
+  it("takes hold of a foe all over the mark round him, but where a carriage or another foe's mark is", () => {
+    const wrong: string[] = [];
+    for (const [form, sizes] of [["desk", DESKS], ["phone", PHONE_SIZES]] as const)
+      for (const { name, l } of tables(form, sizes)) {
+        const places = placesOf(l, { name: "", lays: [] }, new Map(), () => "");
+        const marks = l.foes.map((f) => ({ f, rect: markOf(l, { name: DROP.foe(f.uid) })! }));
+        for (const { f, rect } of marks) {
+          const others = [...marks.filter((m) => m.f !== f).map((m) => m.rect), ...l.cars.map((c) => c.drop)];
+          for (let i = 1; i < 12; i++)
+            for (let j = 1; j < 12; j++) {
+              const [x, y] = [rect.x + (rect.w * i) / 12, rect.y + (rect.h * j) / 12];
+              // One aboard has no more than his carriage's column where the next carriage is as high as he stands.
+              if (others.some((r) => holds(r, x, y) || (f.place.at === "aboard" && meets(r, rect) && x >= r.x && x <= r.x + r.w))) continue;
+              const his = places.find((p) => p.name === DROP.foe(f.uid))!.rect;
+              if (!holds(his, x, y)) wrong.push(`${name}: ${f.id} at ${Math.round(x)},${Math.round(y)} of ${JSON.stringify(rect)}, takes ${JSON.stringify(his)}`);
+            }
+        }
+      }
+    expect({ wrong: wrong.length, some: wrong.slice(0, 6) }).toEqual({ wrong: 0, some: [] });
   });
 
   it("lies under every number and sign of the page, on which it may lie on its way", () => {

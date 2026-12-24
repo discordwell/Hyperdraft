@@ -9,7 +9,8 @@ import { useStore } from "../../shared/app/context.tsx";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
-import { CasePicture } from "../LeadCard.tsx";
+import { useTip } from "../../shared/ui/Tip.tsx";
+import { CasePicture, FOLLOW_SAYS } from "../LeadCard.tsx";
 import type { WayOn } from "./way-on.ts";
 
 /** What the day's one way on says: GO OUT to walk the beat, else its case's name, wherever it is pressed. */
@@ -21,14 +22,15 @@ export function wayLabel(way: WayOn): string {
 export function WayPress(props: { readonly way: WayOn; readonly className: string; readonly style: React.CSSProperties; readonly children: ReactNode }) {
   const store = useStore();
   const { way, className, style, children } = props;
+  const tip = useTip(way.to === "walk" ? { page: "t:street-case", title: "Go out", line: "No lead is open, so you walk the streets until you meet a case. It takes the day.", only: null } : { page: "t:lead", title: way.name, line: FOLLOW_SAYS, only: null });
   if (way.to === "own")
     return (
-      <button type="button" className={className} style={style} data-control="day-case" data-move-on="follow" onClick={() => store.toDayCase()}>
+      <button type="button" {...tip} className={className} style={style} data-control="day-case" data-move-on="follow" onClick={() => store.toDayCase()}>
         {children}
       </button>
     );
   return (
-    <ActionButton actionKey={way.key} className={className} moveOn={way.to === "walk" ? "walk" : "follow"} style={style}>
+    <ActionButton actionKey={way.key} className={className} moveOn={way.to === "walk" ? "walk" : "follow"} style={style} tip={tip}>
       {children}
     </ActionButton>
   );

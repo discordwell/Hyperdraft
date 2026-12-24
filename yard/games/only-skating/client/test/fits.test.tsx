@@ -5,12 +5,16 @@ import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Row } from "../does.tsx";
 import { rowsApart } from "../does.tsx";
-import { landLook, landWide } from "../land.tsx";
+import { landLook, landOut, landRoom, landWide, nearest } from "../land.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
-import { under } from "../over.tsx";
 import { landTop, phoneLayoutOf } from "../phone/table.ts";
+import type { FightPlace } from "../shape.tsx";
+import { SET } from "../shape.tsx";
 import { LINES, layoutOf } from "../table.tsx";
-import { shopCard } from "../views.tsx";
+import { CART, cartOf } from "../cart.tsx";
+import { cornerSizes } from "../margins.ts";
+import { tailW } from "../way-on.tsx";
+import { WHEELS_BROAD } from "../wheels-stands.tsx";
 
 const PAGES = [[1728, 934], [1440, 800], [1366, 768], [1024, 768], [844, 390], [712, 300]] as const;
 /** The pages a fight is laid out on, with so many against her. */
@@ -34,19 +38,49 @@ describe("what stands over their heads", () => {
     expect(rowsApart([row(1, 100, 100), row(2, 180, 100, 160)], 400, 4)).toEqual(new Map([[1, 100], [2, 180]]));
     expect(rowsApart([{ ...row(1, 100, 100), from: 90 }, row(2, 180, 100)], 400, 4)).toEqual(new Map([[1, 140], [2, 244]]));
   });
+  // Regression (2026-12-24, the Last Park on a phone): what Velvet would lend stood past the page's right end, since she stands by it.
+  it("ends on the page, whoever it is over", () => {
+    expect(rowsApart([row(1, 380, 100)], 400, 4)).toEqual(new Map([[1, 350]]));
+  });
 });
 
 // Regression (2026-12-23): the sign stood at a foe's feet and hid him from the knee down, so that nobody was seen to walk or strike.
 describe("LAND's strip", () => {
   it("stands on the stone under a foe's health, clear of his boots, with its price inside his own column", () => {
-    for (const { l, phone, at } of pages([1, 3, 5])) {
+    for (const { l, phone, box, at } of pages([1, 3, 5])) {
       const top = phone ? landTop(l) : Math.round(LINES.land * l.u);
-      // `parts`: something of the price stands beside it, as the blow that comes back or the place's coin (land.tsx).
-      for (const parts of [false, true]) for (const f of l.foes) {
-        const look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts);
+      // `parts`: how many things stand beside the price, as the blow that comes back or the place's coin (land.tsx). With them it may go out over his column, and over nobody's strip and no joint.
+      for (const parts of [0, 1, 2, 3]) for (const [i, f] of l.foes.entries()) {
+        const look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, nearest(l.foes) / l.u, landRoom(l, box.size.w - (phone ? 0 : tailW(box)))), wide = landWide(look) * l.u, x = f.plate.x + f.plate.w / 2;
         expect(top, `${at}: his number and his bar`).toBeGreaterThanOrEqual(f.plate.y + f.plate.h);
-        expect(landWide(look) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
+        expect(landWide({ ...look, parts: 0 }) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
+        if (wide > f.plate.w) {
+          expect(x + wide / 2, `${at}: past the way on`).toBeLessThanOrEqual(box.size.w - (phone ? 0 : tailW(box)));
+          for (const j of l.kerb.joints) expect(Math.abs(j - x), `${at}: foe ${i} over a joint`).toBeGreaterThanOrEqual(wide / 2);
+        }
       }
+    }
+  });
+  // Regression (2026-12-24, four on a phone): each of the first three prices lay under the next man's strip, and -39 read as -3.
+  it("ends with its price before the next one's begins, up to four of them", () => {
+    for (const { l, phone, box, at } of pages([2, 3, 4])) for (const parts of [0, 1, 2, 3]) {
+      const near = nearest(l.foes) / l.u, look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, near, landRoom(l, box.size.w - (phone ? 0 : tailW(box))));
+      expect(landWide(look) + landOut(look), `${at}: ${JSON.stringify(look)}`).toBeLessThanOrEqual(near);
+    }
+  });
+});
+
+// Regressions (2026-12-24): beside a debt's price three strips had a picture for the word, and of two foes near each other on a phone the first lesson's strips too, which says LAND.
+describe("the word LAND", () => {
+  it("is written on the strip against up to four of them, whatever else is on it", () => {
+    for (const [w, h] of [[1728, 934], [1440, 800], [844, 390]] as const) {
+      const phone = h < 500, fits = boxFor({ w, h }, phone ? "phone" : "desk");
+      if (!fits.ok) throw new Error(`${w} by ${h} has no box`);
+      for (const place of Object.keys(SET) as FightPlace[])
+        for (const n of [1, 2, 3, 4]) {
+          const l = (phone ? phoneLayoutOf : layoutOf)(fits.box, Array.from({ length: n }, (_, i) => ({ uid: i + 1, enemy: "trooper" })), place);
+          for (const parts of [0, 1, 2, 3]) expect(landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, nearest(l.foes) / l.u).size, `${n} at ${place}, ${w} wide: ${l.foes.map((x) => x.plate.w).join(" ")}`).not.toMatch(/crowd/);
+        }
     }
   });
 });
@@ -72,14 +106,27 @@ describe("cards to pick from", () => {
       }
   });
 
-  it("stand two shelves deep in the shop with their prices and the parts, over the kerb", () => {
+  it("stand two shelves deep in the shop with their prices and the parts, over the kerb and clear of the signs at the page's corner", () => {
     // Regression (2026-12-24): in a page of 1024 by 768 the parts lay under the signs at its corner.
-    const least = under({ box: { size: { w: 1024, h: 768 }, form: "desk" } } as unknown as Parameters<typeof under>[0]);
-    for (const [w, h] of [[1696, 876], [1600, 780], [2400, 1300], [least.w, least.h]] as const) {
-      const c = shopCard({ w, h });
-      expect(7 * c.w + 6 * 12 + 40, `${w}x${h}`).toBeLessThanOrEqual(w);
-      expect(2 * (c.h + 24 + 26) + c.parts + 2 * 14, `${w}x${h}`).toBeLessThanOrEqual(h);
-      expect(c.parts, `a part's words at ${w}x${h}`).toBeGreaterThanOrEqual(120);
+    for (const [w, h] of [[1728, 934], [1633, 900], [1440, 800], [1024, 768], [2400, 1300]] as const) {
+      const box = { size: { w, h }, form: "desk" } as unknown as Parameters<typeof cartOf>[0], c = cartOf(box), corner = cornerSizes(w, false), at = `${w}x${h}`;
+      expect(c.end, at).toBeLessThanOrEqual(w);
+      expect(c.top + (CART.parts + CART.shelf + CART.card) * c.s, at).toBeLessThan(c.foot);
+      expect(c.end <= corner.x || c.top >= corner.foot, at).toBe(true);
+      // A card on them is read as it stands: nothing larger is drawn beside them any more.
+      expect(CART.col * c.s, at).toBeGreaterThan(125);
+    }
+  });
+
+  it("leave Wheels and her whole cart room between the shop's cards and the tail, over the kerb and under what is above her", () => {
+    // Regression (2026-12-24): the tail covered her cart.
+    for (const [w, h] of [[1728, 934], [1633, 900], [1440, 800], [1366, 768], [1024, 768], [2400, 1300]] as const) {
+      const box = { size: { w, h }, form: "desk" } as unknown as Parameters<typeof cartOf>[0], c = cartOf(box), { tall, x } = c.wheels, at = `${w}x${h}`;
+      const wide = c.cards === CART.cards, cards = wide ? c.cards : 3, over = c.top + (CART.parts + (wide ? 0 : CART.shelf)) * c.s;
+      expect(tall, at).toBeGreaterThan(150);
+      expect(x, at).toBeGreaterThanOrEqual(c.x(cards - 1) + CART.col * c.s);
+      expect(x + tall * WHEELS_BROAD.all, at).toBeLessThanOrEqual(w - tailW(box));
+      expect(c.foot - tall, at).toBeGreaterThanOrEqual(over - 20 * c.s);
     }
   });
 });

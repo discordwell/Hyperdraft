@@ -1,6 +1,6 @@
 // What a phone's home screen takes of a game (the YARD kit, DESIGN 1.1): its web manifest and its icons, written at build
-// time beside the page (home-screen.ts). The icons are drawn here in code, from the game's skin's colours
-// and its title's initial in a small block letter, and encoded as PNG over node:zlib: no picture is kept in the tree.
+// time beside the page (home-screen.ts). A game's own picture is cut for them (icon-cut.ts); for a game without one they are
+// drawn here in code, from its skin's colours and its title's initial in a small block letter, and encoded as PNG over node:zlib.
 // The icon is full-bleed (iOS rounds its own corners and fills transparency with black; Android masks it to a circle or
 // a squircle), with everything that says what it is inside the middle 68%, so any mask leaves it whole.
 
@@ -10,6 +10,8 @@ import { deflateSync } from "node:zlib";
 export const MANIFEST_FILE = "manifest.webmanifest";
 /** The icon sizes: 180 for iOS's home screen (apple-touch-icon), 192 and 512 for the manifest. */
 export const ICON_SIZES = [180, 192, 512] as const;
+/** A browser's tab, twice as fine as most show it. */
+export const TAB = 32;
 export const iconFile = (size: number): string => `icon-${size}.png`;
 
 /** The skin's colours an icon is drawn in (game.ts `ShellTokens`). */
@@ -155,7 +157,7 @@ const SUB = 4;
 
 /**
  * The icon at `size` px square: the skin's ground, a disc of its paper ringed in its hot ink, and on the disc the
- * title's initial in block letters (a diamond for a title with none) in the ink it writes on paper.
+ * title's initial in block letters (a diamond for a title with none) in the ink it writes on paper. A tab's has the disc edge to edge.
  */
 export function drawIcon(size: number, title: string, inks: IconInks): Uint8Array {
   const ground = rgbOf(inks.ground, [38, 42, 51]);
@@ -163,11 +165,12 @@ export function drawIcon(size: number, title: string, inks: IconInks): Uint8Arra
   const onPaper = rgbOf(inks.onPaper, [20, 22, 28]);
   const hot = rgbOf(inks.hot, [179, 51, 46]);
   const c = size / 2;
-  const disc = size * 0.31;
-  const ring = size * 0.34;
+  const big = size === TAB ? 1.46 : 1;
+  const disc = size * 0.31 * big;
+  const ring = size * 0.34 * big;
   const letter = initialOf(title);
   const rows = letter === null ? null : LETTERS[letter]!;
-  const cell = (size * 0.3) / 7;
+  const cell = (size * 0.3 * big) / 7;
   const left = c - (5 * cell) / 2;
   const top = c - (7 * cell) / 2;
   /** The ink at a point of the icon (x, y in px). */
@@ -175,7 +178,7 @@ export function drawIcon(size: number, title: string, inks: IconInks): Uint8Arra
     const d = Math.hypot(x - c, y - c);
     if (d > ring) return ground;
     if (d > disc) return hot;
-    if (rows === null) return Math.abs(x - c) + Math.abs(y - c) <= size * 0.16 ? onPaper : paper;
+    if (rows === null) return Math.abs(x - c) + Math.abs(y - c) <= size * 0.16 * big ? onPaper : paper;
     const col = Math.floor((x - left) / cell);
     const row = Math.floor((y - top) / cell);
     return row >= 0 && row < 7 && col >= 0 && col < 5 && rows[row]![col] === "#" ? onPaper : paper;

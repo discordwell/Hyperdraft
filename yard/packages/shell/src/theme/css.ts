@@ -199,12 +199,11 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
 /* Laid out here and not in its own style, which would outdo the \`display: none\` under it. */
 [data-region="page-rules"] { display: flex; gap: 8px; }
-/* An ending the game draws with the run bar has the Rules control there, so the page's own (ui/RunBar.tsx \`PageRules\`)
-   stands down. Regression (2026-12-21): it stood over the bar's Rules and Settings controls; and again (2026-12-22),
-   once its own style laid it out (gfx/input/wiki.spec.ts holds both). So it does on a title page with a Rules control of
-   its own, and so does the Tutorial there. */
-body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-rules"],
-body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"],
+/* A title or an ending that draws a Rules control of its own, in a run bar or elsewhere, has no need of the page's
+   (ui/RunBar.tsx \`PageRules\`), nor a title with a Tutorial of its own of that. Regression (2026-12-21): on an ending with
+   a run bar it stood over the bar's Rules and Settings controls; and again (2026-12-22), once its own style laid it out;
+   then any run bar took it away, also one with no such control (2026-12-24; gfx/input/wiki.spec.ts holds all three). */
+body:is([data-page-kind="ending"], [data-page-kind="title"]):has([data-control="rules"]:not([data-region="page-rules"] *, [data-region^="drawer-"] *)) [data-region="page-rules"] [data-control="rules"],
 body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="lesson"] { display: none; }
 .paper { background: var(--paper); color: var(--on-paper); }
 .ink { background: var(--ink); color: var(--paper); }
@@ -247,20 +246,24 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 :where([data-region="lesson"]) button[data-is="on"] { background: var(--focus); color: var(--ink); }
 :where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
 :where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
+/* Between two steps the page goes dark and opens on who stands there now. */
+@keyframes yard-lesson-cut { 0%, 22% { opacity: 1; } 100% { opacity: 0; } }
+:where([data-lesson-cut]) { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 4); background: var(--ink); pointer-events: none; animation: yard-lesson-cut 560ms ease-out forwards; }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
-/* Nor is there an UNDO in the corner over the wiki, one of the game's own there included: what a step back changes could not be seen. */
-[data-region="corner"][data-over-wiki] [data-control="undo"] { visibility: hidden; }
+/* Nor is there an UNDO in the corner over the wiki or an open drawer, one of the game's own there included (ui/Corner.tsx): what a step back changes could not be seen. */
+[data-region="corner"][data-page-covered] [data-control="undo"] { visibility: hidden; }
 /* A lost turn that plays by itself (lookback/show.ts) has nothing to press but its box: what else there is belongs to the run that waits. It keeps its place, so nothing moves. */
 body:has([data-region="lesson"][data-shown]) :is([data-region="undo"], [data-region="page-rules"], [data-control="undo"], [data-control="deck"], [data-control="map"], [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
-/* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot how far it is, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
+/* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot a sign that it is still looking, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
 :where([data-region="why-lost"]) { box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 580px; max-width: 100%; min-height: 212px; padding: 12px 16px; text-align: left; text-transform: none; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); font-size: var(--fs-md); line-height: 1.35; }
 :where([data-region="why-lost"]) > :where(div) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 :where([data-region="why-lost"]) :where(p) { margin: 0; text-wrap: pretty; }
 :where([data-region="why-lost"]) > :where(div) > :where(p + p) { margin-top: 6px; }
 :where([data-region="why-lost"]) > :where(button) { flex: none; }
-:where([data-why-lost="thinking"]) { flex: none; width: 100%; font-size: var(--fs-sm); }
-:where([data-why-lost="thinking"]) > :where(progress) { display: block; width: 100%; height: 4px; margin-top: 6px; accent-color: var(--on-paper); }
+:where([data-why-lost="thinking"]) { flex: none; display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+:where([data-why-lost="thinking"]) > :where(i) { width: 8px; height: 8px; background: currentColor; animation: yard-looks .7s ease-in-out infinite alternate; }
+@keyframes yard-looks { to { opacity: .2; } }
 :where([data-region="why-lost"][data-form="phone"]) { min-height: 0; padding: 8px 12px; line-height: 1.3; }
 /* A key hint is a keycap, drawn only while the keyboard was the last input (app/input.ts). */
 .keycap {

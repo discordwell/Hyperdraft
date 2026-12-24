@@ -3,10 +3,11 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext, useEffect, useRef } from "react";
-import { useSnap, useStore } from "../app/context.tsx";
+import { useStore } from "../app/context.tsx";
 import { useFrameNow } from "../layout/phone.ts";
-import { OVER_WINDOW, spare } from "../layout/screens.ts";
-import { signsOf } from "./Corner.tsx";
+import { spare } from "../layout/screens.ts";
+import { Beside } from "./Beside.tsx";
+import { useCornerRoom } from "./Corner.tsx";
 
 /** Whether a drawer is open, or lies there a moment longer: under the one that comes over it, or on its way back. */
 export const DrawerIs = createContext<"open" | "under" | "going">("open");
@@ -28,7 +29,7 @@ export function Sheet(props: { readonly title: string; readonly kind: string; re
   }, [open]);
   return (
     <>
-      {open && <div data-drawer-outside="true" aria-hidden="true" onPointerDown={() => store.openDrawer(null)} style={{ position: "absolute", inset: OVER_WINDOW, zIndex: "var(--z-dialog)" }} />}
+      {open && <Beside shut={() => store.openDrawer(null)} />}
       <div ref={ref} inert={!open} tabIndex={-1} role="dialog" aria-label={props.title} data-region={open ? `drawer-${props.kind}` : undefined} data-drawer={is} className={props.className} style={props.style}>
         {props.children}
       </div>
@@ -41,6 +42,9 @@ const OF_CARDS = "min(1180px, 82%)";
 /** The same on a phone, which has no room for a large one: three of them, whole and their words at a size to be read. Regression (played, 2026-12-24): two of a deck of thirty were in sight at once. */
 const OF_CARDS_PHONE = "min(700px, 88%)";
 
+/** What a drawer's title and its ✕ take beside the corner's signs, and with a way to the page behind it between them. */
+const HEAD = { title: 190, behind: 270 } as const;
+
 /** `wide`: a drawer of two pages; `cards`: of cards, whose list scrolls by itself (run/CardRoom.tsx). `behind`: the way to the page behind it, beside its title. */
 export function Drawer(props: { readonly title: string; readonly kind: string; readonly wide?: boolean; readonly cards?: boolean; readonly behind?: ReactNode; readonly children: ReactNode }) {
   const store = useStore();
@@ -49,15 +53,17 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
   const cards = props.cards === true && !phone;
   // Past 1440 a drawer takes most of what the page gained.
   const more = frame === null ? 0 : Math.min(160, spare(frame) * 0.7);
-  // On a desk the corner's signs lie over its head (Corner.tsx), at its right.
-  const n = signsOf(useSnap(), phone).length;
-  const signs = phone || n === 0 ? 12 : `calc(var(${n > 4 ? "--his-tabs" : "--his-signs"}) + 12px)`;
+  // The corner's signs lie over its head (Corner.tsx), at its right; a phone's narrow one is as wide as its head needs.
+  const corner = useCornerRoom();
+  const signs = corner === null ? 12 : `calc(${corner} + 12px)`;
+  const narrow = `calc(${props.wide === true ? "min(620px, 46vw)" : "min(384px, 34vw)"} + ${more}px)`;
+  const width = cards ? OF_CARDS : props.cards === true ? OF_CARDS_PHONE : phone && corner !== null ? `max(${narrow}, calc(${corner} + ${props.behind ? HEAD.behind : HEAD.title}px))` : narrow;
   // Its title and ✕ stay at its top while its body scrolls, and a press anywhere outside it closes it: the words build's
   // screen look (2026-12-09) found the log opened at its bottom with its only ✕ 3,584 px up its own scroll, over the
   // run bar's buttons and END TURN, and a mouse player shut in (only Esc got out).
   return (
-    <Sheet title={props.title} kind={props.kind} className="paper drawer" style={{ width: cards ? OF_CARDS : props.cards === true ? OF_CARDS_PHONE : `calc(${props.wide === true ? "min(620px, 46vw)" : "min(384px, 34vw)"} + ${more}px)` }}>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: phone && props.cards === true ? "4px 12px" : 12, paddingRight: signs, paddingBottom: phone && props.cards === true ? 4 : 6, flex: "none" }}>
+    <Sheet title={props.title} kind={props.kind} className="paper drawer" style={{ width }}>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: phone ? "4px 12px" : 12, paddingRight: signs, paddingBottom: phone ? 4 : 6, flex: "none" }}>
         <h2>{props.title}</h2>
         <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
           {props.behind}

@@ -173,7 +173,7 @@ describe("a hand at the course", () => {
           expect(g).toMatchObject({ kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at) });
           // The gesture's own drag, from the card's middle to its target's, makes the move.
           const over = /data-drop="([^"]+)"/.exec((g as { readonly to: string }).to)![1]!;
-          expect(letGo(o.turn!, { uid: a.card, over, on: { x: 300, w: 100 }, mid: { x: 350 } })).toMatchObject({ key: l.key });
+          expect(letGo(o.turn!, { uid: a.card, over, on: { x: 300, w: 100 }, x: 350 })).toMatchObject({ key: l.key });
         }
         s = r.state;
         o = after;
@@ -195,7 +195,7 @@ describe("letting go of a card", () => {
   // Card 1 lies on block 1, the two-wide card 2 on blocks 3 and 4 of five; card 3 is in the hand.
   const turn = { widths: { 1: 1, 2: 2, 3: 1 }, spots: { 3: [move(3, 0), lay(3, 1), move(3, 2), move(3, 3), { why: "Block 5 is frozen." }] }, moves: { 1: [null, move(1, 1), move(1, 2), move(1, 3), { why: "Block 5 is frozen." }], 2: [move(2, 0), move(2, 1), null, { why: "Block 5 is frozen." }] } } as unknown as CourseTurn;
   // Its own middle over the middle of a block, or `along` of the way over it.
-  const held = (uid: number, over: string | null, along = 0.5) => ({ uid, over, on: { x: 500, w: 100 }, mid: { x: 500 + 100 * along } });
+  const held = (uid: number, over: string | null, along = 0.5) => ({ uid, over, on: { x: 500, w: 100 }, x: 500 + 100 * along });
 
   it("takes a laid card back to the hand off the course, and leaves it where it lies on its own block", () => {
     expect(letGo(turn, held(1, null))).toEqual({ key: KEY.lift(1) });

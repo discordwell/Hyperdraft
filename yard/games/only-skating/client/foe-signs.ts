@@ -10,7 +10,7 @@ export function partyOf(enemy: string): PartyId | null {
   return (FOES as Readonly<Record<string, { readonly party: PartyId }>>)[enemy]?.party ?? null;
 }
 
-/** A hit is one sword whoever makes it; one that takes coin too, or lands twice if she rides, has that in its corner. */
+/** A hit is one splash whoever makes it; one that takes coin too, or lands twice if she rides, has that in its corner. */
 export const hitGlyphOf = (flags: readonly string[]): GlyphName => (flags.includes("cue") ? "cue" : flags.includes("loot") ? "hit_coin" : "hit");
 
 /**

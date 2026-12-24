@@ -2,6 +2,7 @@
 
 import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
 import type { FoeSign } from "../../types.ts";
+import { TIMES } from "./toad.ts";
 
 /** What a sign says as it happens. `foe` is who does it; `thing` and `other` name a card or light and another foe. */
 export function signText(s: FoeSign, foe: string, thing: (uid: number) => string, other: (uid: number) => string): string {
@@ -84,11 +85,11 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "burns":
       return `${s.by === undefined ? "A light" : thing(s.by)} burns ${foe}'s gas off ${at}.`;
     case "sparks":
-      return `${at} sets off ${foe}'s gas: ${n} at you and ${2 * n} at it.`;
+      return `${at} sets off ${foe}'s gas: ${n} at you and ${TIMES * n} at it.`;
     case "looms":
-      return `${foe}'s gas can spread no further. It goes off by itself next turn: ${n} at you and ${2 * n} at ${foe}.`;
+      return `${foe}'s gas can spread no further. It goes off by itself next turn: ${n} at you and ${TIMES * n} at ${foe}.`;
     case "blows":
-      return `${foe}'s gas reaches you and goes off: ${n} at you and ${2 * n} at it.`;
+      return `${foe}'s gas reaches you and goes off: ${n} at you and ${TIMES * n} at it.`;
     case "stretch":
       return `${foe}'s shock runs ${at}${for_}.`;
     case "opens":
@@ -96,7 +97,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "crumbles":
       return `${foe} falls to dust, and the ore in it is gone.`;
     case "knocks":
-      return `${foe} is shut: ${at} knocks ${n} ore out of it, and does it no harm.`;
+      return `${foe} is shut: ${at} knocks ${n} ore out of it, and that takes ${s.off ?? 0} of its health.`;
     case "empties":
       return `${foe} falls open: ${at} has the last ore out of it.`;
     case "fills":
@@ -132,6 +133,10 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} comes up from below at ${at}${for_}, past your walls.`;
     case "stomps":
       return `${foe}'s house steps on ${at}${for_}.`;
+    case "kicks":
+      return `${foe}'s house kicks ${at}${for_}.`;
+    case "stands":
+      return `${foe}'s house gets up.`;
     case "trips":
       return `${s.by === undefined ? "The shield" : thing(s.by)} on ${at} holds ${foe}'s foot.`;
     case "falls":

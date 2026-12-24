@@ -121,6 +121,17 @@ describe("a card in her hand", () => {
     expect(seen("silt").views[0]).toMatchObject({ name: "Silt", kind: null, cost: null, asks: null, clouds: [] });
   });
 
+  it("says how many food it takes once food can pay, whole, or young where the whole one is out of reach", () => {
+    const takes = (food: number): readonly (readonly [string, number])[] => {
+      const w = new Water({ hand: ["paid-in-fish", "sperm-whale", "nip", "swimming-cucumber", "source-glow"], food, mana: { drift: 2, heat: 3 } });
+      expect(view(w.game, w.state).hand.map((h) => h.takes)).toEqual([0, 0, 0, 0, 0]);
+      w.cast("paid-in-fish");
+      return view(w.game, w.state).hand.map((h) => [h.name, h.takes] as const);
+    };
+    expect(takes(4)).toEqual([["Sperm Whale", 4], ["Nip", 0], ["Swimming Cucumber", 0], ["Glow Source", 0]]);
+    expect(takes(3)[0]).toEqual(["Sperm Whale", 0]);
+  });
+
   // One Body could be let go on nothing: each thing it can name was tried alone, and alone it is refused (2026-12-22).
   it("that must name two says each of hers that can be one of them, and none where there is no second", () => {
     for (const card of ["one-body", "one-body+"]) {

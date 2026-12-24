@@ -778,8 +778,22 @@ export function standsTall(text: HTMLElement): number {
   return scale === 0 ? words.offsetHeight : Math.ceil(words.getBoundingClientRect().height / scale - WORDS_PAST_FIT);
 }
 
+/**
+ * How many lines the boxes of some words stand on: one is on a line of its own where its middle is under the foot of those
+ * before it, so a larger number or a raised sign is none. Regression (2026-12-24): a browser gives words with an explained
+ * one in front a box for each part of them, and "Guard hits" and "Level up", counted as two lines, went down to 15 px for 24.
+ */
+export function linesOf(boxes: Iterable<Pick<DOMRect, "top" | "bottom">>): number {
+  let lines = 0, foot = -Infinity;
+  for (const b of boxes) {
+    if ((b.top + b.bottom) / 2 >= foot) lines++;
+    foot = Math.max(foot, b.bottom);
+  }
+  return lines;
+}
+
 /** The words of `text` set at `px`, the first thing `given` times as large where its game says so (`FaceReads.first`): on from the first thing where the sentence stands on its line whole, else under it; null where they are wider than the face. */
-function wordsAt(text: HTMLElement, px: number, given: number | null): Worded | null {
+export function wordsAt(text: HTMLElement, px: number, given: number | null): Worded | null {
   const words = text.firstElementChild as HTMLElement, { steps } = WORDED.first, over = given ?? WORDED.first.over, most = given === null ? WORDED.first.most : Infinity;
   text.style.fontSize = `${px}px`;
   for (const step of steps) {
@@ -789,7 +803,7 @@ function wordsAt(text: HTMLElement, px: number, given: number | null): Worded | 
       text.toggleAttribute("data-broken", broken);
       if (!broken && !goesOn(text)) continue;
       // The first thing is read in one look, so it stands on one line, or on those a game has set it on.
-      const said = words.querySelector(".card-first"), lines = (said?.getClientRects().length ?? 1) - (said?.textContent?.match(/\n/g)?.length ?? 0);
+      const said = words.querySelector(".card-first"), lines = (said === null ? 1 : linesOf(said.getClientRects())) - (said?.textContent?.match(/\n/g)?.length ?? 0);
       if ((lines > 1 && step !== steps.at(-1)) || text.scrollWidth > text.clientWidth || wordsPast(text, "across") > WORDS_PAST_FIT) break;
       return { px, first, broken, tall: standsTall(text) };
     }
@@ -900,7 +914,7 @@ export const padOf = (w: number): number => (w < NARROW_UNDER ? 5 : 7);
 export const windowWhole = (w: number, h: number): number => windowHeight(w - 2 * padOf(w), h, padOf(w), 0);
 
 /** A card's sentence as a popout says it: each glyph by its name. */
-const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
+export const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
 
 /** The rarity a face's hold says, under its sentence: the corner's own words (rarity.tsx). */
 function RaritySaid(props: { readonly m: Marked }) {

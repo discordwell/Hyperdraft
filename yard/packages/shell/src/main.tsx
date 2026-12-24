@@ -15,10 +15,12 @@ import { beginsRun, doLeft, leftPictures, leftStills, takeEarly } from "./app/ea
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind, behindTitle } from "./app/later.ts";
+import { ahead } from "./art/ahead.ts";
 import { drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
 import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
+import { escapeLeavesScreen } from "./app/screen.ts";
 import { Stopped, leaveBack, takeBack } from "./app/stopped.tsx";
 import { Store } from "./app/store.ts";
 import { installTurns, standing } from "./app/turn.ts";
@@ -177,6 +179,7 @@ leftPictures().here.forEach(hasLanded);
 if (game.art.small !== undefined) keepSmall(game.art.small);
 document.title = game.words.title;
 trackWikiLinks(document);
+escapeLeavesScreen();
 if (runlog !== null) {
   // Hidden (a tab switched, the page closed): what is settled goes now, by beacon. Online again: the queue goes.
   document.addEventListener("visibilitychange", () => {
@@ -320,7 +323,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   if (store.passing && !store.atWork()) store.stay();
-  if (game.wiki?.frame !== undefined) followAddress();
+  if (game.wiki?.frame !== undefined) followAddress((place) => wiki.open(place));
   void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
   // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.
@@ -332,5 +335,5 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   };
   const toRules = (e: Event): void => void (e.target instanceof Element && e.target.closest('[data-control="rules"]') !== null && near());
   for (const kind of ["pointerover", "focusin"]) addEventListener(kind, toRules, { passive: true });
-  void Promise.race([goneOn.then(() => false), Promise.all([stageHere, new Promise((ok) => setTimeout(ok, TITLE_STOOD))]).then(() => true)]).then((there) => there && near());
+  void Promise.race([goneOn.then(() => false), Promise.all([stageHere, new Promise((ok) => setTimeout(ok, TITLE_STOOD))]).then(() => true)]).then((there) => (there ? ahead.between().then(near) : undefined));
 });

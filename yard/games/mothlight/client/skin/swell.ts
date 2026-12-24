@@ -142,6 +142,11 @@ ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute
 .light[data-goes] .light-flame { opacity: 0.5; scale: 0.5; }
 .light[data-goes] .light-halo { opacity: 0.25; }
 .lights[data-would] .lights-n { color: var(--focus); }
+/* What comes along to the next fight burns larger, but what the card held would take of it. */
+.lights[data-comes] .light[data-lit]:not([data-goes]) .light-halo { scale: 1.75; }
+.lights[data-comes] .light[data-lit]:not([data-goes]) .light-flame { scale: 1.3; }
+.lights-comes { position: absolute; left: 0; top: 2px; z-index: 200; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 22px; line-height: 1; color: rgb(${LAMP}); text-shadow: 0 0 12px rgba(${NIGHT}, 0.95), 0 1px 4px rgba(${NIGHT}, 0.95); }
+.ph .lights-comes { top: -13px; font-size: 13px; gap: 2px; }
 .light-dish { left: -36px; top: -8px; width: 72px; height: 48px; background-image: ${dish}; }
 .lights[data-catches] .light[data-wick] .light-flame { scale: 1.6; }
 .lights[data-catches] .light[data-wick] .light-halo { scale: 2.1; }

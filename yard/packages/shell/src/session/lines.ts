@@ -6,8 +6,8 @@ import type { Difficulty } from "../engine.ts";
 import type { Stood } from "./stood.ts";
 import type { Begins } from "./way.ts";
 
-/** A line: the moment a press on it leads to, what it says, a fight's or a stop's sign, and whether one stands there, went back past it or came past it. */
-export type Line = { readonly at: number; readonly says: string; readonly sign: string | null; readonly where: "ahead" | "here" | "behind" };
+/** A line: the moment a press on it leads to, what it says, the name alone in it, a fight's or a stop's sign, and whether one stands there, went back past it or came past it. */
+export type Line = { readonly at: number; readonly says: string; readonly name: string; readonly sign: string | null; readonly where: "ahead" | "here" | "behind" };
 
 /** The whole list: its lines, the moment the run stands at, and why it ends where it does. */
 export type WayList = { readonly lines: readonly Line[]; readonly at: number; readonly ends: string };
@@ -21,6 +21,12 @@ export function endsWith(begins: Begins, difficulty: Difficulty): string {
 }
 
 const first = (s: string): string => `${s.slice(0, 1).toUpperCase()}${s.slice(1)}`;
+
+/** The newest moment, where it begins nothing. */
+const newestLine = (newest: number, at: number): Omit<Line, "where"> => {
+  const says = at === newest ? "Now" : "Where you were";
+  return { at: newest, says, name: says, sign: null };
+};
 
 /** Which moments stand together: a fight, or a stop; one the game says nothing of (a run just lost) goes with what was before it. */
 type Part = { readonly stood: Stood; readonly from: number; to: number };
@@ -43,22 +49,22 @@ function partsOf(stood: readonly (Stood | null)[]): Part[] {
  * fight or the stop after it begins one step on. Under the newest moment's own line everything leads to where it began.
  */
 export function linesOf(stood: readonly (Stood | null)[], at: number): readonly Line[] {
-  const newest = stood.length - 1, marks: { at: number; says: string; sign: string | null }[] = [];
+  const newest = stood.length - 1, marks: Omit<Line, "where">[] = [];
   const parts = partsOf(stood);
   for (const p of parts) {
     const { stood: s, from, to } = p, sign = s.sign ?? null;
     if (!("turn" in s)) {
-      if (s.chart !== true || p === parts[0]) marks.push({ at: from, says: `${first(s.stop)}: before ${s.before ?? "you chose"}`, sign });
-    } else if (at < from || at > to) marks.push({ at: from, says: `${first(s.fight)}: from its start`, sign });
+      if (s.chart !== true || p === parts[0]) marks.push({ at: from, says: s.line ?? `${first(s.stop)}: before ${s.before ?? "you chose"}`, name: first(s.stop), sign });
+    } else if (at < from || at > to) marks.push({ at: from, says: s.line ?? `${first(s.fight)}: from its start`, name: first(s.fight), sign });
     else
       for (let i = from, turn = -1; i <= to; i++) {
         const now = stood[i];
         if (now === null || now === undefined || !("turn" in now) || now.turn === turn) continue;
         turn = now.turn;
-        marks.push({ at: i, says: `Turn ${turn}`, sign: null });
+        marks.push({ at: i, says: `Turn ${turn}`, name: `Turn ${turn}`, sign: null });
       }
   }
-  if (marks.at(-1)?.at !== newest) marks.push({ at: newest, says: at === newest ? "Now" : "Where you were", sign: null });
+  if (marks.at(-1)?.at !== newest) marks.push(newestLine(newest, at));
   // One stands in the part that began last before here; its line is where it began, so here is the newest moment's or that one.
   const here = marks.findLastIndex((m) => m.at <= at);
   return marks.map((m, i): Line => ({ ...m, where: i > here ? "ahead" : i === here ? "here" : "behind" })).reverse();
@@ -67,5 +73,5 @@ export function linesOf(stood: readonly (Stood | null)[], at: number): readonly 
 /** A line a step, for a way of a few steps: each leads to before it was taken. `done`: what the player did by each ("you played Brace"), the oldest first. */
 export function stepLines(done: readonly string[], at: number): readonly Line[] {
   const where = (i: number): Line["where"] => (i > at ? "ahead" : i === at ? "here" : "behind");
-  return [...done.map((did, i): Line => ({ at: i, says: `Before ${did}`, sign: null, where: where(i) })), { at: done.length, says: at === done.length ? "Now" : "Where you were", sign: null, where: where(done.length) }].reverse();
+  return [...done.map((did, i): Line => ({ at: i, says: `Before ${did}`, name: did.replace(/^you /, ""), sign: null, where: where(i) })), { ...newestLine(done.length, at), where: where(done.length) }].reverse();
 }

@@ -2,6 +2,7 @@
 // each card that leaves anything in the cage, and with too few bars up whatever is in there walks out past him. Before
 // that he cut 2 bars for each thing that ran in, 3 on Hard, and a player who scared first and built last lost none.
 
+import { ajarNow } from "../ops/build.ts";
 import type { Foe } from "./foe.ts";
 import { IS_OUT, WORN_OUT } from "./words.ts";
 
@@ -17,7 +18,8 @@ export const guard: Foe = {
   ],
   done: (x) => {
     const caged = x.kit.caged().map((th) => th.uid);
-    if (x.inside || caged.length === 0) return;
+    // Nor with a foot in the door (2026-12-24).
+    if (x.inside || caged.length === 0 || ajarNow(x.s)) return;
     const short = x.kit.short();
     if (short > 0) {
       for (const uid of caged) x.kit.getOut(uid, { foe: x.uid, kind: "walksOut", n: short });

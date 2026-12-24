@@ -38,7 +38,7 @@ import { whoComes } from "./WayChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
 import { at, marksRoom, plateAt } from "./place.ts";
-import { Along, along } from "./Along.tsx";
+import { along } from "./Along.tsx";
 import { BlockShield, HpBar, HpNumbers, Lock, StatusRow, bare, lockOf } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
@@ -111,7 +111,6 @@ export function Enemies(props: PlatesProps) {
           {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
         </Fragment>
       ))}
-      <Along uids={pv.enemies.map((e) => e.uid)} lying={props.m.lying.map((d) => d.uid)} reduced={props.reduced} />
       {props.m.lying.map((d) => (
         <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} plan={props.plan} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
       ))}
@@ -182,9 +181,15 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const off = props.off.has(uid);
   // Whoever you keep shows what this turn's end leaves him, as you do: your Block on him raises it.
   const kept = known !== null && store.game.content.enemies[known.enemy as EnemyId]?.healthShows === true;
-  const ends = kept && !off && cut === undefined ? props.plan?.plan.foes[uid as EnemyUid]?.hp : undefined;
-  const to = cut ?? (ends !== undefined && ends < e.hp ? ends : undefined);
-  const after = off ? ", flees after this card" : to === undefined ? "" : `, ${to} ${cut === undefined ? "as this turn ends" : "after this card"}`;
+  // So does whoever is hurt as it ends, by a step you fill or by the room. Regression (a first half hour, 2026-12-24): with the wheel about to
+  // fill, your own bar showed the 18 it would cost you and nobody else's did, and what it does to one who is Exposed was a guess.
+  const ends = off ? undefined : kept ? props.plan?.plan.foes[uid as EnemyUid]?.hp : props.plan?.plan.struck?.[uid as EnemyUid];
+  // Under a card held out to him both stand, what the card leaves him and then what the turn's end does. Regression (Crates
+  // Off the Molly B., 2026-12-24): a Haymaker over the man under the hook put its 35 where the crate's 35 had stood, and he had 23 coming.
+  const last = ends !== undefined && ends < (cut ?? e.hp) ? ends : undefined;
+  const to = cut ?? last;
+  const then = cut === undefined ? undefined : last;
+  const after = off ? ", flees after this card" : to === undefined ? "" : `, ${to} ${cut === undefined ? "as this turn ends" : "after this card"}${then === undefined ? "" : `, then ${then} as this turn ends`}`;
   const no = aim !== undefined ? props.aim.order.indexOf(uid) + 1 : null;
   const name = m.enemyName(uid);
   const cast = known?.cast ?? null;
@@ -247,13 +252,14 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         {lock !== undefined && <Lock trait={lock} refuses={props.held} u={u} reduced={props.reduced} />}
         {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
           {(off || to !== undefined) && (
-            <span data-preview="true" data-hp-cut={off ? "flees" : to} style={{ outline: "none", fontSize: 16 * u }}>
+            <span data-preview="true" data-hp-cut={off ? "flees" : to} data-hp-then={then} style={{ outline: "none", fontSize: 16 * u, whiteSpace: "nowrap" }}>
               {" "}
               → {off ? <Sym name="flee" size={18 * u} /> : to}
+              {then === undefined ? "" : ` → ${then}`}
             </span>
           )}
         </HpNumbers>}
-        {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (to ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
+        {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (then ?? to ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
       </span>
       {/* On a phone the plate stands on the hand and grows upward, where a rule's line lies: a first meeting's name shares the statuses' row. */}
       {(phone && (label !== null || tight)) || swap !== null ? (

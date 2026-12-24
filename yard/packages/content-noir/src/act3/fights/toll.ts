@@ -20,7 +20,7 @@ const DEARER = 6;
 const GATE = 2;
 
 const any = (n: number): SymbolsGoal => symbols(n, ...(SYMBOLS as readonly [(typeof SYMBOLS)[number], ...(typeof SYMBOLS)[number][]]));
-const gate = (id: string, name: string, at: number): CaseStepDef => step(id, name, [any(GATE)], { at, pose: "key" });
+const gate = (id: string, name: string, at: number): CaseStepDef => step(id, name, [any(GATE)], { at, pose: "key", subject: { thing: "the gatepost", at: 0.38 } });
 
 const people: readonly EnemyDef[] = [
   {
@@ -41,10 +41,10 @@ export const toll: Fight = {
     waves: [],
     scene: { name: "Hill Road", pattern: null },
     beats: inOrder(
-      gate("the_first_gate", "The first gate", 0.2),
-      gate("the_second_gate", "The second gate", 0.24),
-      gate("the_third_gate", "The third gate", 0.28),
-      gate("the_fourth_gate", "The fourth gate", 0.32),
+      gate("the_first_gate", "The first gate", 0.32),
+      gate("the_second_gate", "The second gate", 0.33),
+      gate("the_third_gate", "The third gate", 0.34),
+      gate("the_fourth_gate", "The fourth gate", 0.35),
       gate("the_last_gate", "The last gate", 0.36),
     ),
     // The cards he pays with are already worked on.

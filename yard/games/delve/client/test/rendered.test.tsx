@@ -570,9 +570,9 @@ describe("first fight", () => {
     store.loadFixture(firstFight());
     store.openIntro();
     expect(store.getSnapshot().model.shell.intro).toBe(false);
-    const w = { key: "w", ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent;
+    const e = { key: "e", ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent;
     const send = (i: Parameters<typeof store.send>[0]) => store.send(i);
-    expect(client.views.keys(w, store.getSnapshot().model, send)).toBe(true);
+    expect(client.views.keys(e, store.getSnapshot().model, send)).toBe(true);
   });
 });
 

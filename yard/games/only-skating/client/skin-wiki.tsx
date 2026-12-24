@@ -1,95 +1,85 @@
-// Only Skating in the wiki every game is to have (packages/shell/src/wiki/frame/): the wall and the kerb she skates along.
-// The page is the place's own wall with the light down, its shelf the kerb's stone behind an iron edge, a name on it is
-// sprayed through the stencil her numbers are, and what is said to her lies on a strip of cream tape
-// (docs/yard/only-skating/frame.md, "A material means one thing"). It comes with the wiki and not before it (index.tsx).
+// Only Skating in the wiki every game has (packages/shell/src/wiki/frame/): the page is the place's own wall with the light
+// down, its shelf the kerb's stone behind an iron edge; what is read or pressed is a strip of paper, what hurts her is red,
+// and her four signs stand as they do in a fight. It comes with the wiki and not before it (index.tsx).
+//
+// By the owner's sheet for the interface (2026-12-24; frame.md): no rounded box, no thin outline, no glow; an explanation
+// is a name on a band of ink with its sentence on paper under it; mint is hers and marks nothing as pressed or chosen.
 
 import type { WikiFrame } from "../../../packages/shell/src/game.ts";
 import { art } from "./art.tsx";
-import { SPECKS } from "./worn.ts";
-import { PALETTE as INK, STICKER } from "./skin/inks.ts";
-import { SIGN_RED } from "./skin/palette.ts";
+import { HITS } from "./foe-signs.ts";
+import { icons } from "./skin/flat.ts";
+import { PALETTE } from "./skin/inks.ts";
+import { COSTS } from "./skin/palette.ts";
+import { splash } from "./skin/splash.ts";
 
-const drawn = (key: string): string => {
-  const url = art.picture(key);
-  return url === null ? "" : `url("${url}")`;
-};
+const BOOK = { leaf: "#1b212c", deep: "#0f131b", raise: "#2b3544", line: "#4a5868", quiet: "#c3ccd4", worn: "#cbbf9f", row: "#232b38" } as const;
+
+const laid = (piece: string, how: string, ground: string): string => ((url) => (url === null ? ground : `url("${url}") ${how}, ${ground}`))(art.picture(`thing/${piece}`));
+const PAPER = `background: ${laid("paper", "0 0 / 720px auto", COSTS.sheet)}; background-blend-mode: multiply`;
+/** A strip's four edges, none quite straight: a short one, and one as wide as a page. */
+const STRIP = "polygon(0 7%, 97.5% 0, 100% 94%, 2% 100%)", WIDE = "polygon(0 3%, .7% 0, 99.5% 1.5%, 100% 97%, 99.2% 100%, .4% 98%)";
 /** A picture under a sheet of the page's dark, `dark` hundredths of it. */
-const under = (dark: number, key: string, how: string): string => {
-  const veil = `color-mix(in srgb, ${INK.ink} ${dark}%, transparent)`, picture = drawn(key);
-  return picture === "" ? INK.ink : `linear-gradient(${veil}, ${veil}), ${picture} ${how}, ${INK.ink}`;
-};
-const IRON = drawn("thing/kerb_iron");
-/** Torn off the roll by hand: the edge a part's words have on a page where it is given (sellers.tsx). */
-const TORN = "polygon(0 6%, 1.2% 0, 100% 0, 99% 30%, 100% 62%, 98.8% 100%, .6% 100%, 0 70%, 1% 38%)";
-const TAPE = `background: ${INK.tape}; color: ${INK.tapeInk}; border-radius: 0; clip-path: ${TORN}; box-shadow: none; text-shadow: none;`;
+const under = (dark: number, piece: string, how: string): string => ((veil) => `linear-gradient(${veil}, ${veil}), ${laid(piece, how, BOOK.leaf)}`)(`color-mix(in srgb, ${BOOK.leaf} ${dark}%, transparent)`);
+/** The signs of a turn in which he hits her (foe-signs.ts `HITS`), and the splash their number lies in, as wide as that is. */
+const BLOWS = `:has(${[...HITS].map((g) => `[data-glyph="${g}"]`).join(", ")})`;
+const SPLASH = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-58 -60 116 120" preserveAspectRatio="none">${splash()}</svg>`)}") 0 0 / 100% 100% no-repeat`;
+/** What stands beside the splash of a hit that does more, as over his head (does.tsx): it takes coin, it comes twice if she rides. */
+const WITH_IT = { hit_coin: "coin", cue: "ride" } as const;
+const mark = (icon: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -15 30 30"><path fill-rule="evenodd" d="${icons[icon]}"/></svg>`)}") 50% 50% / contain no-repeat`;
+const SHADOW = "0 4px 9px rgba(9, 11, 16, .55)";
 
 const CSS = `
 .wk {
-  --w-leaf: ${INK.ink}; --w-deep: ${INK.slateDeep}; --w-raise: ${INK.slate}; --w-line: ${INK.line}; --w-ink: ${INK.bone}; --w-ink-2: ${INK.boneDim};
-  --w-paper: ${INK.slate}; --w-paper-ink: ${INK.bone}; --w-paper-2: ${INK.iron}; --w-hot: ${INK.verdigris}; --w-hot-ink: ${INK.ink};
-  --w-bad: ${SIGN_RED}; --w-badge: ${SIGN_RED}; --w-badge-ink: ${INK.night}; --w-link: ${INK.verdigris}; --w-veil: ${INK.night}; --w-veil-o: .76;
-  --w-shade: color-mix(in srgb, ${INK.night} 70%, transparent); --w-faint: color-mix(in srgb, ${INK.slate} 78%, transparent);
-  --w-common: ${INK.pearl}; --w-starter: ${INK.pearl}; --w-uncommon: ${INK.brassDeep}; --w-rare: ${INK.brass}; --w-boss: ${SIGN_RED}; --w-special: ${INK.violet};
-  --w-r: 4px;
+  --w-leaf: ${BOOK.leaf}; --w-deep: ${BOOK.deep}; --w-raise: ${BOOK.raise}; --w-line: ${BOOK.line}; --w-ink: ${COSTS.bone}; --w-ink-2: ${BOOK.quiet};
+  --w-paper: ${COSTS.sheet}; --w-paper-2: ${BOOK.worn}; --w-paper-ink: ${COSTS.ink}; --w-hot: ${COSTS.sheet}; --w-hot-ink: ${COSTS.ink};
+  --w-bad: ${COSTS.rim}; --w-badge: ${COSTS.theirs}; --w-badge-ink: ${COSTS.bone}; --w-link: #ffffff; --w-veil: ${PALETTE.night}; --w-veil-o: .8;
+  --w-common: ${PALETTE.pearl}; --w-starter: ${PALETTE.pearl}; --w-uncommon: ${PALETTE.brassDeep}; --w-rare: ${PALETTE.brass}; --w-boss: ${COSTS.rim}; --w-special: ${COSTS.gods};
+  --w-head-space: .02em; --w-r: 0px; --w-faint: rgba(150, 178, 210, .09);
 }
-.wk[data-wiki-ground] { background: ${under(76, "thing/wall", "50% 50% / cover no-repeat")} !important; }
-.wk .wk-filters { background: ${INK.ink}; box-shadow: 0 0 0 8px ${INK.ink}, 0 8px 14px 8px var(--w-shade); }
-.wk .wk-tray { background: ${INK.ink}; }
-/* a name is sprayed on the wall, and the holes of the stencil show in it */
-.wk-root.wk :is(h1, .wk-act h2) { color: ${INK.bone}; mask: ${SPECKS} 0 0 / 220px 120px; }
-
-/* the shelf: the kerb's stone, and its iron along the edge */
-.wk .wk-rail { --w-hot: ${INK.tape}; --w-hot-ink: ${INK.tapeInk}; --w-ink-2: ${INK.bone}; background: ${under(28, "thing/kerb_stone", "0 0 / 864px 104px")}; box-shadow: inset -1px 0 0 ${INK.night}, inset -7px 0 0 ${INK.iron}, inset -8px 0 0 ${INK.ironEdge}, 6px 0 16px var(--w-shade); }
-.wk .wk-tab b { text-shadow: 0 1px 2px ${INK.night}, 0 0 5px ${INK.night}; }
+.wk[data-wiki-ground] { background: ${under(84, "wall", "50% 50% / cover no-repeat")} !important; }
+/* The shelf: the kerb's stone, and its iron along the edge. */
+.wk .wk-rail { --w-ink-2: ${COSTS.bone}; background: ${under(34, "kerb_stone", "0 0 / 864px 104px")}; box-shadow: inset -1px 0 0 ${PALETTE.night}, inset -7px 0 0 ${PALETTE.iron}, inset -8px 0 0 ${PALETTE.ironEdge}, 6px 0 16px rgba(9, 11, 16, .6); }
+.wk .wk-tab b { text-shadow: 0 1px 2px ${PALETTE.night}, 0 0 5px ${PALETTE.night}; }
 .wk .wk-tab.wk-on b { text-shadow: none; }
-.wk .wk-tab .wk-pic { filter: drop-shadow(0 3px 3px var(--w-shade)); }
-.wk .wk-tab.wk-on::before { ${TAPE} transform: rotate(-1deg); }
-.wk .wk-tab .wk-pic:has([data-art^="relic/"]) { scale: .82; transform-origin: 50% 30%; }
-.wk .wk-tab [data-art^="relic/"] { border-radius: 8px; box-shadow: 0 0 0 2.4px ${INK.bone}; }
-/* a figure stands dark on the stone: the light is on it */
-.wk :is(.wk-tab-foes, .wk-tab-hints) .wk-pic { filter: brightness(1.45) drop-shadow(0 0 5px ${INK.ironEdge}); }
-.wk .wk-tab-cards .wk-pic { border-radius: 4px; box-shadow: 0 0 0 2px ${INK.bone}, 7px 5px 0 -1px ${INK.iron}, 7px 5px 0 1px ${INK.bone}; }
-.wk .wk-hole { border-radius: 4px; box-shadow: 0 0 0 2px ${INK.bone}; }
-
-/* what is asked, and what stands over a page */
-.wk .wk-ask { background: ${INK.slateDeep}; box-shadow: inset 0 0 0 1.5px ${INK.line}; }
-.wk .wk-ask:focus-within { box-shadow: inset 0 0 0 2px ${INK.verdigris}; }
-.wk .wk-shut { border-radius: 4px; background: ${INK.iron}; }
-.wk :is(.wk-peek, .wk-found) { border-radius: 6px; box-shadow: 0 0 0 1.5px ${INK.line}, 0 12px 34px var(--w-shade); }
-.wk .wk-say { ${TAPE} padding: 10px 18px; filter: none; }
-.wk .wk-tag { ${TAPE} padding-left: 12px; padding-right: 12px; }
-.wk .wk-lit.wk-on .wk-tag { background: ${INK.verdigris}; color: ${INK.ink}; }
-
-/* what is pressed: the bone plate goes on, iron is for the rest */
-.wk .wk-btn { color: ${INK.ink}; }
-.wk .wk-btn::before { background: ${INK.bone}; border-radius: 6px; }
-.wk .wk-chip::before { background: ${INK.iron}; }
-.wk .wk-chip[aria-pressed="true"]::before { background: ${INK.verdigris}; }
-
-/* a foe in its place, the kerb's iron along its foot */
-.wk .wk-scene { border-bottom: 1px solid ${INK.night}; }
-.wk .wk-scene::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: ${IRON === "" ? INK.iron : `${IRON} 0 0 / 864px 56px`}; box-shadow: 0 -6px 14px var(--w-shade); }
-.wk .wk-figs { bottom: 15px; }
-.wk .wk-hp { color: ${INK.bone}; }
-/* what one does about it is said on tape */
-.wk .wk-rule .wk-door { ${TAPE} --w-link: ${INK.tapeInk}; --w-ink: ${INK.tapeInk}; padding: 14px 26px 15px 20px; }
-.wk .wk-door span:last-child { font-style: normal; }
-.wk .wk-sg { background: ${INK.night}; }
-.wk .wk-tn b { background: ${STICKER.wheel}; color: ${INK.ink}; font: 400 17px/1 var(--w-head); }
-.wk .wk-tn::before { background: ${INK.ironEdge}; opacity: .55; }
-
-/* a turn, a card and a thing on the wall */
-.wk .wk-ph { background: ${under(30, "thing/wall", "50% 50% / 900px auto")}; box-shadow: inset 0 0 40px var(--w-shade); border-radius: 4px; }
-.wk .wk-ph > em { background: ${STICKER.wheel}; color: ${INK.ink}; font: 400 24px/1 var(--w-head); }
-[data-form="phone"].wk-root .wk-ph { padding: 8px 8px 8px 44px; }
-[data-form="phone"].wk-root .wk-ph > em { left: 7px; top: 7px; width: 32px; height: 32px; font-size: 18px; }
-.wk .wk-relic [data-art] { border-radius: 8px; }
-.wk .wk-evt { border-radius: 4px; }
-/* no page of the game's writes a card's kind on it (test/looked.test.tsx) */
+/* Paper: the line that is asked, what is found, an explanation, whatever is pressed and lit. */
+.wk .wk-ask, .wk .wk-say, .wk .wk-tag { ${PAPER}; border-radius: 0; clip-path: ${WIDE}; }
+.wk .wk-ask:focus-within { box-shadow: none; }
+.wk .wk-found { ${PAPER}; border-radius: 0; }
+.wk .wk-tag { clip-path: ${STRIP}; }
+.wk .wk-btn::before, .wk .wk-switch button::before, .wk .wk-chip::before, .wk .wk-tab.wk-on::before { border-radius: 0; clip-path: ${STRIP}; }
+.wk .wk-btn::before, .wk .wk-switch button[aria-pressed="true"]::before, .wk .wk-chip[aria-pressed="true"]::before, .wk .wk-tab.wk-on::before { ${PAPER}; }
+.wk .wk-more .wk-chip:not([aria-pressed="true"])::before { box-shadow: none; background: ${BOOK.row}; }
+/* An explanation: its name on ink, its words on paper. */
+.wk .wk-peek { ${PAPER}; border-radius: 0; padding: 0 18px 12px; box-shadow: ${SHADOW}, 0 16px 34px rgba(9, 11, 16, .6); }
+.wk .wk-peek h4 { margin: 0 -18px 10px; padding: 9px 18px 7px; background: ${COSTS.ink}; color: ${COSTS.bone}; }
+/* On paper what is chosen or pressed is ink, and a sign too. */
+.wk .wk-found .wk-btn::before { background: ${COSTS.ink}; }
+.wk .wk-found .wk-btn { color: ${COSTS.bone}; }
+.wk .wk-found .wk-bigsign { color: ${COSTS.ink}; }
+.wk .wk-found .wk-row.wk-on { background: ${COSTS.ink}; color: ${COSTS.bone}; }
+.wk .wk-row, .wk .wk-row .wk-pic, .wk .wk-relic, .wk .wk-evt, .wk .wk-trow, .wk .wk-then li, .wk .wk-way, .wk .wk-ph, .wk .wk-gang, .wk .wk-gang em, .wk .wk-asks, .wk .wk-sign .wk-gl, .wk .wk-many > b, .wk .wk-hole, .wk .wk-tab-cards .wk-pic, .wk .wk-wrong .wk-pic, .wk .wk-one-event .wk-scenic, .wk .wk-sorter select, .wk .wk-shut { border-radius: 0; }
+.wk .wk-gang em, .wk .wk-asks { clip-path: ${STRIP}; padding-inline: 12px; }
+.wk .wk-ph { background: ${BOOK.deep}; }
+/* What a foe does in a turn, as it stands over him (does.tsx): a hit is the red splash with its number in it and what comes with it beside that, the rest bone on ink. */
+.wk .wk-sg { border-radius: 0; background: ${BOOK.deep}; color: ${COSTS.bone}; clip-path: ${STRIP}; padding-inline: 9px; }
+.wk .wk-sg:is(${BLOWS}, :has([data-glyph="spares"])) { background: none; clip-path: none; padding: 0; color: inherit; }
+.wk .wk-sg:is(${BLOWS}) b { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 44px; height: 35px; padding: 0 13px; color: ${COSTS.bone}; text-shadow: 0 2px 0 ${COSTS.under}; background: ${SPLASH}; }
+.wk .wk-sg:has(b) :is(${[...HITS].map((g) => `[data-glyph="${g}"]`).join(", ")}) { display: none; }
+${Object.entries(WITH_IT).map(([glyph, icon]) => `.wk .wk-sg:has(b):has([data-glyph="${glyph}"])::after { content: ""; width: 24px; height: 24px; background: currentColor; mask: ${mark(icon)}; }`).join("\n")}
+.wk .wk-sg [data-glyph="spares"] { width: 35px; height: 35px; }
+.wk .wk-tn b, .wk .wk-ph > em { border-radius: 0; clip-path: ${STRIP}; font: 400 21px/1 var(--w-head); }
+.wk .wk-ph > em { font-size: 29px; }
+.wk .wk-tc.wk-nowt { background: none; }
+.wk .wk-tray { background: ${laid("kerb_stone", "0 0 / 1200px 100%", BOOK.raise)}; }
+/* No page of this game writes a card's kind on it (test/looked.test.tsx). */
 .wk .card-kind { display: none; }
-.wk-root.wk h2 { white-space: nowrap; }
-.wk-root.wk h2 small { white-space: normal; }
-.wk .wk-first .wk-gl, .wk .wk-bigsign { color: ${INK.verdigris}; }
+[data-form="phone"].wk-root .wk-tab .wk-pic, [data-form="phone"].wk-root .wk-tab .wk-gl { scale: .86; }
+[data-form="phone"].wk-root .wk-peek { padding: 0 14px 10px; }
+[data-form="phone"].wk-root .wk-peek h4 { margin: 0 -14px 8px; padding: 8px 14px 6px; }
+[data-form="phone"].wk-root .wk-tc .wk-sg:not(${BLOWS}) { padding: 0 5px; }
+[data-form="phone"].wk-root .wk-tc .wk-sg:is(${BLOWS}) b { min-width: 34px; height: 29px; padding: 0 8px; }
+[data-form="phone"].wk-root .wk-tc .wk-sg [data-glyph="spares"] { width: 29px; height: 29px; }
 `;
 
 /** What says its own name on the page: her health and her piles, the way on, the line and what lands it. */

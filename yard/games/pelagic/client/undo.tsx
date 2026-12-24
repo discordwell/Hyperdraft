@@ -7,17 +7,26 @@
 // press (engine.tsx `undoSpan`), back to the turn's start;
 // a step that drew or showed a card stays, and while nothing is left to take back the control says why in one short
 // line on its face ("CAN'T UNDO / card drawn"), its tooltip the whole of it. Ctrl+Z, or Cmd+Z on a Mac, does the same (the shell's keys).
+//
+// Between two hunts it stands at the same place of the page, on the map too, while there is something to take back (the
+// owner, 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet").
+//
 // That is Hard's. On Regular a press goes back over draws and turns as well (the owner, 2026-12-24), and the tooltip says where to.
 
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { HELD, useUndoPress } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import type { Leads, Stood } from "../../../packages/shell/src/session/stood.ts";
+import { HELD, undoLine, useOwnUndo, useUndoPress } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { VERB } from "./engine.tsx";
-import type { ClientKey, GlyphName, Kept } from "./shape.tsx";
-import { readKey } from "./shape.tsx";
+import { route } from "./route.ts";
+import type { ClientKey, GlyphName, Kept, Model } from "./shape.tsx";
+import { pageObs, readKey } from "./shape.tsx";
+import { footTaken } from "./stays.tsx";
+import { layoutOf } from "./table.tsx";
 
 /**
  * What UNDO says of a step it cannot take back (`Local.kept`): the short line on its face and the tooltip's sentence.
@@ -36,13 +45,24 @@ export const KEPT_WORDS: Readonly<Record<Exclude<Kept, "turn">, { readonly short
 const SHUTS: Partial<Readonly<Record<ClientKey["t"], string>>> = { spendOpen: "Goes back to your turn, with no card spent." };
 
 /** What UNDO's tooltip says: what a press takes back (`key` and its name), why nothing can be, or that nothing is yet. */
-export function undoWords(depth: number, key: string | null, name: string | null, kept: Kept | null): string {
+export function undoWords(depth: number, key: string | null, name: string | null, kept: Kept | null, /** Between two hunts, where nothing draws a card. */ road = false): string {
   const shuts = key === null ? undefined : SHUTS[readKey(key)?.t ?? "order"];
   if (depth > 0 && shuts !== undefined) return shuts;
-  if (depth > 0) return `Takes back${name === null ? " your last step" : `: ${name.replace(/\.$/, "")}`}. Anything that drew or showed a card stays.`;
+  if (depth > 0) return `Takes back${name === null ? " your last step" : `: ${name.replace(/\.$/, "")}`}. ${road ? "All you chose here can be taken back until you go on to the next stop." : "Anything that drew or showed a card stays."}`;
   if (kept !== null && kept !== "turn") return `${KEPT_WORDS[kept].line} What you do after it can be taken back.`;
-  return "Nothing to take back yet. Each step you take this turn can be, one a press, unless it draws or shows a card.";
+  return road ? "Nothing to take back." : "Nothing to take back yet. Each step you take this turn can be, one a press, unless it draws or shows a card.";
 }
+
+/** The two steps that lead furthest back on Regular. Their own names say every order she gave, and a stop she has not been at yet. */
+const ENDS = /^endTurn\b/, GOES = /^travel:/;
+
+/** What UNDO's tooltip says on Regular, where a press goes back over anything: where it leads. */
+export function farWords(leads: Leads | null, key: string | null, why: Parameters<typeof undoLine>[1]): string {
+  if (leads !== null && key !== null && ENDS.test(key)) return `Back to ${turnOf(leads.to) ?? "your last turn"}, before you ended it.`;
+  if (leads !== null && key !== null && GOES.test(key)) return "Back to the map, before you chose where to go.";
+  return undoLine(leads, why);
+}
+const turnOf = (to: Stood | null): string | null => (to !== null && "turn" in to ? `turn ${to.turn}` : null);
 
 /** The mark of what a fish was sent to do: the sign its place in the water wears (board/skin-paint.ts `sign`). */
 const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", w: "wait" };
@@ -52,19 +72,29 @@ const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "g
  * it was sent to do ("Whisk", a shield). Regression (Pelagic's screen, 2026-12-22): the whole sentence was cut to "Whisk
  * guards ..." and on a phone to "Rockfish ...", which named no order. The tooltip says it whole (`undoWords`).
  */
-export function undoFace(key: string, name: string): { readonly who: string; readonly did: GlyphName | null } {
+export function undoFace(key: string, name: string, /** Where the press leads. */ to: Stood | null = null): { readonly who: string; readonly did: GlyphName | null } {
   const k = readKey(key);
   const said = name.replace(/\.$/, "");
+  if (ENDS.test(key)) return { who: turnOf(to)?.replace("t", "T") ?? "Last turn", did: null };
+  if (GOES.test(key)) return { who: "The map", did: null };
+  const stop = STOP_FACE.find(([at]) => at.test(key));
+  if (stop !== undefined) return { who: stop[1], did: null };
+  const chose = CHOSE.exec(key);
+  if (chose !== null) return { who: said.replace(/^(?:Buy|Take|Practise|Leave out|Leave|Put|Give up) /, "").replace(/,? for .*$/, "").replace(/ (?:at home|in the deck)$/, ""), did: (chose[1] ?? chose[2]) === undefined ? null : "practise" };
   if (k?.t === "order") return { who: said.split(` ${VERB[k.order.kind]}`)[0]!, did: DID[k.order.kind] };
+  if (k?.t === "light") return { who: "Dazzle", did: "dazzled" };
   // An ink and the stones are named by themselves: the cards and colours of either are more than the button holds.
   if (/^mech:fall:ink:/.test(key)) return { who: "Ink", did: null };
   if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
   if (/^mech:fall:act:/.test(key)) return { who: said.split(" acts")[0]!, did: "act" };
   if (/^mech:fall:rise:/.test(key)) return { who: said.split(" rises")[0]!, did: "rise" };
-  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|in the place|on|with)\b.*$/, ""), did: null };
+  return { who: said.replace(/^(?:Play|Spend) /, "").replace(/ (?:young|aboard|in the place|on|with)\b.*$/, ""), did: null };
 }
 
-/** The arrow of UNDO's mark: back and round. */
+/** What was chosen at a stop, by its key: a step that is no thing's by a word of its own, any other by the name of the card or the keepsake it was about. */
+const STOP_FACE: readonly (readonly [RegExp, string])[] = [[/^mech:fall:way:/, "Your choice"], [/^skipCard$/, "Pass"], [/^(?:leaveFence|leaveRelic|leavePiece)\b/, "Leave"], [/^offDuty:rest$/, "Rest"], [/^offDuty:study$/, "Practise"], [/^finishStudy$/, "Back"]];
+const CHOSE = /^(?:buyCard|buyRelic|takeCard|takeRelic|setting:fall:(?:home|down)|mech:fall:(?:take|give|out|(practice|practise))|(upgrade)):/;
+
 /** The mark of a step taken back, here and where a thing bought or taken is put back (stops.tsx `Hung`, stays.tsx). */
 export function Arrow(props: { readonly size: number }) {
   return (
@@ -74,7 +104,7 @@ export function Arrow(props: { readonly size: number }) {
   );
 }
 
-export function UndoControl(props: { readonly rect: Rect; readonly phone: boolean; readonly kept: Kept | null; /** The card given to her arms last, where a press takes that back. */ readonly given: string | null }) {
+export function UndoControl(props: { readonly rect: Rect; readonly phone: boolean; readonly kept: Kept | null; /** The card given to her arms last, where a press takes that back. */ readonly given: string | null; /** Between two hunts. */ readonly road?: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const { given } = props;
@@ -83,9 +113,11 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const session = given === null && steps > 0 ? store.currentSession() : null;
   const name = session?.undoName() ?? null;
   const key = session?.undoKey() ?? null;
-  const face = given !== null ? { who: given, did: null } : key === null || name === null ? null : undoFace(key, name);
+  const far = snap.shell.free === true;
+  const leads = far && given === null ? store.undoLeads() : null;
+  const face = given !== null ? { who: given, did: null } : key === null || name === null ? null : undoFace(key, name, leads?.to);
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
-  const line = given !== null ? `Takes ${given} back out of her arms.` : snap.shell.free === true ? undefined : undoWords(depth, key, name, kept);
+  const line = given !== null ? `Takes ${given} back out of her arms.` : far ? farWords(leads, key, store.nothingToUndo()) : undoWords(depth, key, name, kept, props.road);
   // A tap is UNDO's own, on or off: a hold opens the way back, and reads it where there is none. Regression (the undo
   // check, 2026-12-21): on a phone one press too many opened its card, and that card took the next touch, a card's drag
   // or END TURN.
@@ -114,6 +146,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     cursor: on ? "pointer" : "default",
     opacity: 1,
     zIndex: 13,
+    pointerEvents: "auto",
   };
   const word = phone ? 13 : 16;
   // Where the button is too low for the word and a name of two lines, such a name takes the word's place beside its arrow.
@@ -156,4 +189,31 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
       {arrow({ right: 5, bottom: 5 })}
     </button>
   );
+}
+
+/** Where UNDO stands between two hunts: on a desk where a hunt has it, over LEAVE; on a phone in the row of LEAVE, at its right, and on the map over the sand that lies there. */
+export function roadUndo(m: Model, box: DesignBox): Rect {
+  if (box.form !== "phone") return layoutOf(box).undo;
+  const w = 104, h = PHONE.tap, sand = pageObs(m)?.screen.view === "board" ? footTaken(m, box) : 0;
+  return { x: box.size.w - PHONE.edge - w, y: box.size.h - Math.max(PHONE.gap, sand) - h, w, h };
+}
+
+/** No page between two hunts has the shell's UNDO: ours stands there, or BACK does its work. */
+function Owned(): null {
+  useOwnUndo();
+  return null;
+}
+
+/**
+ * UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back; dimmed once all of it
+ * is, since held it still leads forward again; and dimmed right after a boss, to say why nothing can. A page of practices with BACK has none: its stones fill that side.
+ */
+export function RoadUndo({ m, box, left }: { readonly m: Model; readonly box: DesignBox; readonly left: number }) {
+  const o = pageObs(m), store = useStore();
+  if (o === null || ["fight", "ending"].includes(route(m).view)) return null;
+  const { undoDepth, aheadDepth = 0, free, drawer } = m.shell;
+  const stands = drawer === null && (undoDepth > 0 || aheadDepth > 0 || (free === true && store.nothingToUndo() === "boss"));
+  if (!stands || m.local.removal || (o.screen.view === "study" && o.screen.back === true)) return <Owned />;
+  const r = roadUndo(m, box);
+  return <UndoControl rect={{ ...r, x: r.x - left }} phone={box.form === "phone"} kept={null} given={null} road />;
 }
