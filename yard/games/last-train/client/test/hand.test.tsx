@@ -32,6 +32,7 @@ import { NO_RIDING } from "../rail/parts.ts";
 import type { AshView, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { cardSides } from "../sides.ts";
 import { skins } from "../skin.tsx";
+import { hangs, subjectOf } from "../subjects.ts";
 import { viewAt } from "../table.tsx";
 import { standsIn } from "../ticket.tsx";
 import { PAN_LINE, PAN_TIPS } from "../words.tsx";
@@ -278,5 +279,26 @@ describe("the signs on a card too small for its words", () => {
     // Regression (a stranger's look at a phone, 2026-12-23): Cow Tipping said "damage =" there, and not what it equals.
     const [tips] = givesOf(words("cow_tipping"));
     expect(standsIn(tips, 20, 14)).toEqual({ signs: [], more: true });
+  });
+});
+
+// Regression (a stranger's look, 2026-12-24): under the name of a card with six lines of words, Wrecking Crane showed the
+// top of a wagon and no hook, and Emergency Brake a cow's brow and no wheel.
+describe("a painting under a card's name, where the words leave it a low strip", () => {
+  it("shows what tells it, whole, as it is said to lie there, and in a window with room for its subject that", () => {
+    /** The part of a painting seen under the name, in shares of its height. */
+    const seen = (id: string, h: number): readonly [number, number] => {
+      const s = subjectOf(id)!, from = 33.5, r = hangs(s, 236.6, h, { from, to: h }, 215);
+      return [(from - r.y) / r.h, (h - r.y) / r.h];
+    };
+    // The hook and the most of the wagon in it; the muzzle, the hooves and the rim of the wheel.
+    for (const [id, top, foot] of [["wrecking_crane", 0.24, 0.48], ["emergency_brake", 0.25, 0.49]] as const) {
+      const [from, to] = seen(id, 61.2), [, y, half] = subjectOf(id)!;
+      expect(from, id).toBeLessThanOrEqual(top);
+      expect(to, id).toBeGreaterThanOrEqual(foot);
+      const [first, last] = seen(id, 113);
+      expect(first, id).toBeLessThanOrEqual(Math.max(0, y - half) + 0.001);
+      expect(last, id).toBeGreaterThanOrEqual(y + half - 0.001);
+    }
   });
 });
