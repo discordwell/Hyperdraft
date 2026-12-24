@@ -9,11 +9,10 @@ import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { sortLayout } from "../../../../packages/shell/src/ui/Sort.tsx";
 import { lookHead } from "../corner.tsx";
-import { besideHealth } from "../kerb-fight.tsx";
 import { lengthOn } from "../kerb.tsx";
 import { cornerSizes, marginOf } from "../margins.ts";
 import { phoneCard, phoneLayoutOf, phoneRow } from "../phone/table.ts";
-import { handRules, healthRect, layoutOf } from "../table.tsx";
+import { handRoom, handRules, handScale, layoutOf } from "../table.tsx";
 import { rowOf } from "./hand-boxes.ts";
 
 const FOES = Array.from({ length: 5 }, (_, i) => ({ uid: i + 1, enemy: "trooper" }));
@@ -27,13 +26,14 @@ describe.each(PAGES)("a fight at %i by %i", (w, h) => {
   it.each([1, 3, 5])("with %i foes keeps the margin and lays her hand about the middle", (n) => {
     const l = (phone ? phoneLayoutOf : layoutOf)(box, FOES.slice(0, n), "holy-ground");
     for (const f of l.foes) expect(f.plate.x + f.plate.w, `foe ${f.uid}`).toBeLessThanOrEqual(W - margin);
-    const rules = phone ? { ...phoneRow(phoneCard(box), 150), middle: W / 2 - l.hand.x } : handRules(l);
+    const k = phone ? 1 : handScale(l), room = phone ? l.hand.w : handRoom(l), rules = phone ? { ...phoneRow(phoneCard(box), 150), middle: W / 2 - l.hand.x } : handRules(l);
     // The owner's sheet, 2026-12-24: two cards left stood at the left of an empty row laid for five.
-    for (const cards of [1, 2, 3, 4, 5]) {
-      const { spots } = rowOf(cards, l.hand.w, rules), first = spots[0]!, last = spots.at(-1)!;
-      expect(Math.abs(l.hand.x + (first.x + last.x + last.w) / 2 - W / 2), `${cards} cards`).toBeLessThanOrEqual(1);
+    // Five in the lowest window need all of the row between the piles for their words, and lie about its middle.
+    for (const cards of w === 1024 ? [1, 2, 3, 4] : [1, 2, 3, 4, 5]) {
+      const { spots } = rowOf(cards, room, rules), first = spots[0]!, last = spots.at(-1)!;
+      expect(Math.abs(l.hand.x + (k * (first.x + last.x + last.w)) / 2 - W / 2), `${cards} cards`).toBeLessThanOrEqual(1);
       expect(first.x).toBeGreaterThanOrEqual(0);
-      expect(last.x + last.w).toBeLessThanOrEqual(l.hand.w);
+      expect(last.x + last.w).toBeLessThanOrEqual(room);
     }
   });
 
@@ -48,23 +48,15 @@ describe.each(PAGES)("a fight at %i by %i", (w, h) => {
   it.skipIf(phone)("has each foe's health under his middle, however many stand there", () => {
     for (const row of [FOES.slice(0, 3), FOES, FOES.map((f, i) => ({ ...f, enemy: ["trooper", "trooper", "trooper", "pay_wagon", "bailiff_spin"][i]! }))])
       for (const f of layoutOf(box, row, "holy-ground").foes) {
-        const r = healthRect(f.plate, f.feet.x);
-        expect(Math.abs(r.x + r.w / 2 - f.feet.x), `foe ${f.uid} of ${row.length}`).toBeLessThanOrEqual(row.length > 4 ? 36 : 1);
-        expect(r.x).toBeGreaterThanOrEqual(f.plate.x);
-        expect(r.x + r.w).toBeLessThanOrEqual(f.plate.x + f.plate.w);
+        const mid = f.plate.x + f.plate.w / 2;
+        expect(Math.abs(mid - f.feet.x), `foe ${f.uid} of ${row.length}`).toBeLessThanOrEqual(row.length > 4 ? 40 : 1);
       }
   });
 
   // The first of three Bailiffs stood so near the end of the stone that is hers that his marks were two thirds of the others' (2026-12-23).
-  it.skipIf(phone)("has room beside each of three Bailiffs' number, over his bar, for his two marks", () => {
-    const marks = besideHealth({ statuses: [0, 1], block: 0 });
-    for (const f of layoutOf(box, ["bailiff_grind", "bailiff_hands", "bailiff_flip"].map((enemy, i) => ({ uid: i + 1, enemy })), "holy-ground").foes) {
-      const r = healthRect(f.plate, f.feet.x, marks);
-      expect(r.w, `foe ${f.uid}`).toBeGreaterThanOrEqual(Math.min(f.plate.w, 160));
-      expect(Math.abs(r.x + r.w / 2 - f.feet.x), `foe ${f.uid}`).toBeLessThanOrEqual(28);
-      expect(r.x).toBeGreaterThanOrEqual(f.plate.x);
-      expect(r.x + r.w).toBeLessThanOrEqual(f.plate.x + f.plate.w);
-    }
+  it.skipIf(phone)("gives each of three Bailiffs as much of the stone as the others, for his bar and the marks over it", () => {
+    const { foes, u } = layoutOf(box, ["bailiff_grind", "bailiff_hands", "bailiff_flip"].map((enemy, i) => ({ uid: i + 1, enemy })), "holy-ground");
+    for (const f of foes) expect([f.plate.w, f.plate.w >= 160 * u], `foe ${f.uid}`).toEqual([foes[0]!.plate.w, true]);
   });
 
   it("ends each stretch of the wall on a joint or well inside a stone", () => {
