@@ -17,7 +17,7 @@ import { rand } from "@yard/sim";
 import type { Point } from "../gfx/input/finger.ts";
 import { firstIn } from "../src/shared/session/first.ts";
 import { openGround } from "./drag-play.ts";
-import { fingerOf, goBack, putFirst, waitIdle } from "./drive.ts";
+import { fingerOf, goBack, putFirst, takenAt, waitIdle } from "./drive.ts";
 import { hooks, screenKind } from "./helpers.ts";
 import type { ByKeys } from "./legs.ts";
 import { followOn, soundOn } from "./play.ts";
@@ -370,7 +370,7 @@ const lifts: Fidget = async ({ page, copy, r }) => {
   const c = pick(r, cards);
   const finger = fingerOf(page);
   await away(page);
-  const from = await pointOn(page, finger === undefined ? `[data-select="${c.uid}"]` : `[data-hand-uid="${c.uid}"]`);
+  const from = await pointOn(page, takenAt(page, c.uid));
   if (from === null) return null;
   const ground = await openGround(page);
   const foes = await count(page, "[data-enemy-uid]");
@@ -420,7 +420,7 @@ const raises: Fidget = async ({ page, copy, r }) => {
       const n = cards.indexOf(c) + 1;
       if (n > 9) continue;
       await page.keyboard.press(String(n));
-    } else if (!(await pressAt(page, finger === undefined ? `[data-select="${c.uid}"]` : `[data-hand-uid="${c.uid}"]`))) continue;
+    } else if (!(await pressAt(page, takenAt(page, c.uid)))) continue;
     said.push(String(c.uid));
     await page.waitForTimeout(pick(r, [0, 90, 300]));
   }
@@ -749,7 +749,7 @@ export async function pressSoon(page: Page, key: string, action: Action): Promis
   const finger = fingerOf(page);
   await watchHand(page);
   const to = action.target === null ? await openGround(page).catch(() => null) : await pointOn(page, `[data-enemy-uid="${action.target}"]`);
-  const from = await pointOn(page, finger === undefined ? `[data-select="${action.card}"]` : `[data-hand-uid="${action.card}"]`);
+  const from = await pointOn(page, takenAt(page, action.card));
   if (from === null || to === null) return "nothing";
   const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
   if (finger === undefined) {
