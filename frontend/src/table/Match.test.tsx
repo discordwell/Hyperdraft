@@ -789,7 +789,7 @@ describe('a match in the page', () => {
   // Most of a full table said nothing under a held finger (2026-12-23).
   describe('a sign that is no card', () => {
     const rung = vi.fn(), sheet = () => document.querySelector<HTMLElement>('.t-read');
-    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('.door, .door *') ? new DOMRect(300, 300, 90, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
+    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('.wick') ? new DOMRect(300, 400, 40, 40) : el.matches('.door, .door *') ? new DOMRect(300, 300, 90, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
     const hold = async (el: Element, x: number, y: number, pointerType = 'touch') => {
       under(el);
       point('pointerdown', el, x, y, pointerType);
@@ -802,11 +802,19 @@ describe('a match in the page', () => {
         <span className="lamp" data-say="It goes out without oil." aria-label="Lamp 3"><b>3</b></span>
         <button type="button" className="bell" title="Ends your turn" onClick={rung}><svg /></button>
         <i className="cloud" />
+        <span className="wick" aria-label="Two wicks burn oil" />
         <span className="door" data-say="Costs 5, and you have 2."><button type="button" onClick={rung}>Break in</button></span>
         <Small />
       </> });
     });
     afterEach(() => { vi.restoreAllMocks(); });
+
+    it('that has only a name is explained by the words in it', async () => {
+      await sit();
+      await hold(document.querySelector('.wick')!, 320, 420);
+      expect(sheet()).toHaveTextContent('Two wicks burn oil');
+      expect(sheet()).toHaveTextContent('What a lamp burns.');
+    });
 
     it('says under a held finger what it is and what it means, each word of it in turn, and letting go does nothing more', async () => {
       await sit();
@@ -914,6 +922,25 @@ describe('a match in the page', () => {
         drawn(imp);
         point('pointermove', imp, 520, 121);
         await waitFor(() => expect(read()).toBe('Imp'));
+      });
+
+      it('the sign on a card first and then the card, to a finger and to a mouse, and beside the sign the card with all it wears', async () => {
+        await sit();
+        const imp = screen.getByLabelText('Imp'), health = imp.querySelector('.t-stat')!;
+        health.setAttribute('data-say', 'At 0 it dies.');
+        health.setAttribute('aria-label', 'Health 2');
+        drawn(health, imp);
+        point('pointerover', health, 520, 121);
+        point('pointermove', health, 520, 121);
+        const first = () => sheet()?.querySelector('.t-read-text')?.textContent;
+        await waitFor(() => expect(first()).toBe('2 health. At 0 it dies.'));
+        expect(sheet()).toHaveAttribute('aria-label', 'Imp');
+        drawn(imp);
+        point('pointermove', imp, 600, 240);
+        await waitFor(() => expect(first()).toBe('At 0 it dies.')); // one of the signs it wears
+        drawn(health, imp);
+        await hold(health, 520, 120);
+        expect(first()).toBe('2 health. At 0 it dies.');
       });
 
       it('what a card wears outside of itself is the card', async () => {
