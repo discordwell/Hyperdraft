@@ -9,7 +9,7 @@ import { game } from "../content/index.ts";
 import { LINE } from "../mechanics/types.ts";
 
 /** Held by both: only ever given anew, never changed in place, and typed so. What lies in the last four is such a record or a number. */
-const SHARED = ["done", "marks", "lost", "chips", "notches", "company", "record", "gave", "spot.kinds", "seized.#", "aimers.#", "arrivals.#", "owes.#"];
+const SHARED = ["done", "marks", "lost", "chips", "notches", "honed", "company", "record", "gave", "spot.kinds", "seized.#", "aimers.#", "arrivals.#", "owes.#"];
 
 const shared = (a: Json, b: Json, at = ""): string[] => {
   if (typeof a !== "object" || a === null || SHARED.includes(at)) return [];

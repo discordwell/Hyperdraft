@@ -321,6 +321,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const t = lineTuning(es.game);
   const spot = spotNow(es, s);
   const thing = mid?.on;
+  // It is counted whole: nobody who steps in after it takes a point of it.
+  delete s.crumples;
   // The bar as it lies there, and as the landing, the gods and her parts count it.
   const lies: BarRead = { ...s.bar };
   const bar = barCounted(es, lies);
@@ -436,8 +438,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), lies[k]);
   }
   // What a landed card does as it lands is done on the empty line her next turn starts from.
-  fire(es, s, "land", { bar: lies }, landed);
-  fire(es, s, "end", { bar: lies }, landed);
+  fire(es, s, "land", { bar: lies, landed }, landed);
+  fire(es, s, "end", { bar: lies, landed }, landed);
   if (landing.seven20) fire(es, s, "seven20", { bar: lies }, landed);
   // A foe that falls to what another's fall set off (Dominoes) sets it off again.
   for (let fallen: readonly number[] = landing.fells; fallen.length > 0; ) {

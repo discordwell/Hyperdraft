@@ -84,7 +84,7 @@ export const hints: Hints = {
     no_spin: "Only the card's own kind counts, so a grind like Smith puts a spin on the bar for nothing.",
     no_grind: "Get your Block from cards with no symbol, or from hand tricks like Nosebone.",
     no_hands: "Body Armour is a grind, and still puts a hand trick on the bar and gives you Grip.",
-    no_flip: "Feeble is a grind and Nosebone a hand trick, and both put a flip on the bar for nothing.",
+    no_flip: "Nosebone is a hand trick, and still puts a flip on the bar for nothing.",
     brute: "Land on him until he falls, or keep 2 Grip to tear loose and ride. When he shows Bib Up he doesn't hit.",
     crawler: "Fell all of them in one landing if you can: each calls another on its second move. Two fights are different: at The Teeming let your landing stop in one of them, because that shuts its hole, and at Acquired leave them up.",
     bought: "What he passes on waits until you land, so bring a little more than you need. At The Bought end your turn on his kind of trick, and he doesn't hit.",

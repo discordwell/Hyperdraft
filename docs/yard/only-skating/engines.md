@@ -33,6 +33,9 @@ it does something no other does, it may be far too strong for a turn, and what e
 | **Lap of Honour** (0) | Everything in the line that says Ride happens now, and it is still her turn; fixed, it happens twice. A lap counts for what counts rides, and is no ride for anything else: no Grip goes, no god trick, nothing comes off the bar, nobody acts. | They close in after it, and that hit doubles, as after a ride. |
 | **Any Second Now** (1) | The next closing-in hit is on the multiplier too, twice over when fixed: the longer the line rides, the more the hit that is coming is worth. | The same hit. She lands before it finds her, and it starts again from the smallest. |
 | **Back to Basics** (1) | The plain cards of the line are multiplied like its tricks, and fixed, each of them adds 1. An Ollie is a card to keep. | The line's own end. |
+| **From the Top** (1) | The line she lands is her next hand, so one good line is skated again, room after room; fixed, each of its tricks is 3 points better every time round. | She pays for the line again each time. She stops by leaving this card out. |
+| **Crumple Zone** (1) | On a ride the hits that pass her Block take the line's points and not her health, so a big line is what she hides behind; fixed, they are halved. | The points, which are what she would have landed. |
+| **One of These Days** (1) | The first fall of a fight with it in the line makes it a better trick for the rest of the run; fixed, by the length of that line. | Once a fight. The fall costs what a fall costs. |
 
 Played out for 35 turns in all three acts on Hard, riding on was the better answer in 12 of them with a lap in the hand and
 landing in 20, so a lap leaves the question open and needs no price of its own.
@@ -134,7 +137,8 @@ thing: is this fight long enough? At a boss the answer is yes.
 
 ### Out of the offers now (near-copies)
 Kick Turn, the old Revert, Pivot, Inverted 540, Fakie 360, Fifty-Fifty, Boardslide, Nosegrind, Crooked Grind, Lockdown, Scab
-Over, Tail Grab, Melon, Indy, Madonna, Heelflip, Late Flip, Varial, Hardflip, Casper, Laser Flip, Pressure Flip, Long Way Round (since Any Second Now). They stay in the pack at rarity `special`, which no offer deals, because its test fights and
+Over, Tail Grab, Melon, Indy, Madonna, Heelflip, Late Flip, Varial, Hardflip, Casper, Laser Flip, Pressure Flip, Long Way Round (since Any Second Now), Japan, Feeble and Wind Up
+(since the three below them in "Hard edges, decided": From the Top, Crumple Zone, One of These Days). They stay in the pack at rarity `special`, which no offer deals, because its test fights and
 pages use them.
 
 ## Hard edges, decided

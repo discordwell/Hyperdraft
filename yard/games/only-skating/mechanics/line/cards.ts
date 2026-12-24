@@ -113,7 +113,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // T5 r7 finding 11 (LN546): Body Varial played as Varial does, as dealt; it gives up a point for a card.
   body_varial: { name: "Body Varial", rarity: "common", kind: "spin", cost: same(1), points: same(4), symbols: sym({ spin: 1, flip: 1 }, { spin: 2, flip: 1 }), draw: same(1) },
   // 2026-12-20, LN650: 6.3's fix gave the next spin trick two more spins, a number alone; fixed, it costs nothing.
-  wind_up: { name: "Wind Up", rarity: "common", kind: "spin", cost: less(1), points: same(3), symbols: sym({ spin: 1 }), acts: ["windUp"] },
+  wind_up: { name: "Wind Up", rarity: OUT, kind: "spin", cost: less(1), points: same(3), symbols: sym({ spin: 1 }), acts: ["windUp"] },
   five_forty: { name: "540", rarity: "uncommon", kind: "spin", cost: less(2), points: same(6), symbols: sym({ spin: 3 }) },
   // 6.3's McTwist and Caballerial, named by their spin: each is a skater's name (research belongs skate-47, skate-48).
   inverted_540: { name: "Inverted 540", rarity: OUT, kind: "spin", cost: same(2), points: same(12), symbols: sym({ spin: 2, flip: 1 }, { spin: 3, flip: 1 }) },
@@ -130,7 +130,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // 2026-12-20, LN650: 6.3's fix gave 7 Block for 3, a number alone; fixed, it prints two grinds.
   rail_ride: { name: "Rail Ride", rarity: "common", kind: "grind", cost: same(0), points: same(2), symbols: sym({ grind: 1 }, { grind: 2 }), block: same(3) },
   smith: { name: "Smith", rarity: "common", kind: "grind", cost: same(1), points: same(5), symbols: sym({ spin: 1, grind: 1 }, { spin: 1, grind: 2 }), block: same(3) },
-  feeble: { name: "Feeble", rarity: "common", kind: "grind", cost: same(1), points: same(4), symbols: sym({ flip: 1, grind: 1 }, { flip: 1, grind: 2 }), block: same(4) },
+  feeble: { name: "Feeble", rarity: OUT, kind: "grind", cost: same(1), points: same(4), symbols: sym({ flip: 1, grind: 1 }, { flip: 1, grind: 2 }), block: same(4) },
   crooked_grind: { name: "Crooked Grind", rarity: OUT, kind: "grind", cost: same(2), points: same(8), symbols: sym({ grind: 2 }, { grind: 3 }), block: same(8) },
   // 2026-12-13, LN608: the owner's example, a card that gives Block by the grinds the line holds, built as given. 2026-12-20,
   // LN650: 6.3's fix read 4 Block a grind, a number alone; fixed, it costs nothing.
@@ -153,7 +153,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   indy: { name: "Indy", rarity: OUT, kind: "hands", cost: same(2), points: same(10), symbols: sym({ hands: 2 }, { hands: 2, spin: 1 }) },
   // 2026-12-20, LN650: 6.3's fix read 6 more a Hands, a number alone; fixed, it prints two Hands, so two Grip.
   hold_tight: { name: "Hold Tight", rarity: "uncommon", kind: "hands", cost: same(1), points: same(5), symbols: sym({ hands: 1 }, { hands: 2 }), reader: reads("handsWithGrip", "points", 7) },
-  japan: { name: "Japan", rarity: "uncommon", kind: "hands", cost: less(1), points: same(4), symbols: sym({ spin: 1, hands: 1 }), block: same(2) },
+  japan: { name: "Japan", rarity: OUT, kind: "hands", cost: less(1), points: same(4), symbols: sym({ spin: 1, hands: 1 }), block: same(2) },
   madonna: { name: "Madonna", rarity: OUT, kind: "hands", cost: same(2), points: same(8), symbols: sym({ grind: 1, hands: 1 }, { grind: 1, hands: 2 }), block: same(4) },
   // 2026-12-20, LN650: 6.3's fix read 3 Block a Hands, a number alone; fixed, it prints a grind beside its Hands, a join
   // to the kind that blocks (LN546, LN607).
@@ -247,6 +247,9 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   lap_of_honour: { name: "Lap of Honour", rarity: "uncommon", kind: null, cost: same(0), fx: [[when("play", does("lap"))], [when("play", does("lap", 2))]] },
   any_second_now: { name: "Any Second Now", rarity: "uncommon", kind: "flip", cost: same(1), points: same(2), symbols: sym({ flip: 1 }), fx: [[when("while", does("closingTimes"))], [when("while", does("closingTimes", 2))]] },
   back_to_basics: { name: "Back to Basics", rarity: "common", kind: null, cost: same(1), points: same(8), symbols: sym({}), fx: [[when("while", does("plainTimes"))], [when("while", does("plainTimes"), does("plainAdds"))]] },
+  from_the_top: { name: "From the Top", rarity: "uncommon", kind: "grind", cost: same(1), points: same(3), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("land", does("topAll"))], [when("land", does("topAll"), does("sharpens", 3))]] },
+  crumple_zone: { name: "Crumple Zone", rarity: "common", kind: "grind", cost: same(1), points: same(4), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("ride", does("crumple"))], [when("ride", does("crumple", 2))]] },
+  one_of_these_days: { name: "One of These Days", rarity: "common", kind: "spin", cost: same(1), points: same(5), symbols: sym({ spin: 1 }), fx: [[{ ...when("wipeOut", does("learns", 5)), if: "once" }], [{ ...when("wipeOut", does("learns", 3, "tricksInLine")), if: "once" }]] },
   cannonball: { name: "Cannonball", rarity: "rare", kind: "hands", cost: less(2), points: same(0), symbols: sym({ hands: 3 }), fx: same([when("play", does("landAll"))]) },
 
   // The hand as a price: what she cannot pay for this turn.

@@ -85,7 +85,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
   const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
   // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
-  points += nose + cracked + heavy + local + (s.notches[uid] ?? 0);
+  points += nose + cracked + heavy + local + (s.notches[uid] ?? 0) + (s.honed?.[uid] ?? 0);
   let read = 0;
   if (d.reader !== undefined) {
     const pays = worn(readerPays(es, s, uid, d.reader, tier), share);

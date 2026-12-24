@@ -140,6 +140,13 @@ describe("Back to Basics", () => {
     expect(s.deals).toBe(Math.floor((4 + 5 + 6 + 8) * without.times));
   });
 
+  // Regression: Locals Only makes her plain cards tricks, and the fixed card then added nothing for any of them.
+  it("fixed, adds its 1 for each plain card where Locals Only has made them tricks too", () => {
+    const locals: Set = { fixed: ["back_to_basics"], parts: ["locals_only"] };
+    expect(part_(with_(["back_to_basics"], locals), "plain")).toBe(part_(with_(["back_to_basics"], { fixed: ["back_to_basics"] }), "plain"));
+    expect(part_(with_(["back_to_basics"], locals), "plain")).toBe(2);
+  });
+
   it("counts up to the sum that LAND shows", () => {
     for (const keys of [["back_to_basics"], ["back_to_basics", "owe_it"], ["owe_it"]] as const) {
       const l = landing(with_(keys, { fixed: ["back_to_basics"] })), last = l.tally.at(-1)!;

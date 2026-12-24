@@ -16,8 +16,19 @@ export const lineOf = (es: EncSim): LineState | null => (es.enc.mech?.[LINE] as 
 /** What the line keeps in the run, or null where it keeps nothing. */
 export const lineRunOf = (run: RunState): LineRun | null => (run.mech?.[LINE] as unknown as LineRun | null | undefined) ?? null;
 
-/** The points each card of the run has for good (`Notches`): the fight's own count in one, the run's off it. */
-export const notchesOf = (run: RunState, fight: EncSim | null = null): Notches => (fight === null ? null : lineOf(fight))?.notches ?? lineRunOf(run)?.notches ?? {};
+/** The points each of her cards has over its own as the fight stands: those it has for good, and those of this fight alone (`honed`). */
+export function gainedOf(s: Pick<LineState, "notches" | "honed">): Notches {
+  if (s.honed === undefined) return s.notches;
+  const all: Record<string, number> = { ...s.notches };
+  for (const [uid, n] of Object.entries(s.honed)) all[uid] = (all[uid] ?? 0) + n;
+  return all;
+}
+
+/** The points each card of the run has over its own (`Notches`): as the fight counts them in one, those it has for good off it. */
+export const notchesOf = (run: RunState, fight: EncSim | null = null): Notches => {
+  const s = fight === null ? null : lineOf(fight);
+  return s === null ? (lineRunOf(run)?.notches ?? {}) : gainedOf(s);
+};
 
 /** How many Bailiffs a card walks in with when it is played. */
 export const bailiffsCalled = (face: Pick<CardFace, "effect">): number => face.effect.reduce((n, o) => n + (o.op === "mech" && o.id === DEBT && o.ev === "call" && typeof o.n === "number" ? o.n : 0), 0);

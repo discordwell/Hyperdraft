@@ -16,7 +16,7 @@ import { barSize, emptyBar } from "../../mechanics/types.ts";
 import { act, debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
 import { plantHand } from "../helpers/fixture.ts";
 import type { Proofs } from "../helpers/proof.ts";
-import { AT_PLAIN, barOf, blockIs, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, timesOf, viewOf, wins } from "../helpers/proof.ts";
+import { AT_PLAIN, barOf, blockIs, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, takes, timesOf, viewOf, wins } from "../helpers/proof.ts";
 
 // ---- a fight with these cards in hand ----------------------------------------------------------------------------------------
 
@@ -99,6 +99,8 @@ const story = (s: GameState): string[] =>
 const blockRiding = (s: GameState): number[] => flat(endTurn(game, s, "ride").events as never).flatMap((e) => (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? [e.delta] : []));
 /** The coin she gets as she lands on the first foe. */
 const coinLanding = (s: GameState): number[] => flat(endTurn(game, s, `land:${foes(s)[0]}`).events as never).flatMap((e) => (e.e === "gold" ? [e.delta] : []));
+/** What she holds, by name, in the order it was drawn. */
+const inHer = (s: GameState): string[] => read(game, s).enc.piles.hand.map((h) => s.run.deck[h.uid]!.card as string);
 const canLand = (s: GameState): boolean => legal(s).some((k) => k.startsWith("endTurn:land:"));
 
 export const PROOFS: Proofs = {
@@ -216,14 +218,6 @@ export const PROOFS: Proofs = {
       expect(times(["twin_tail"], ["deja_vu"])).toBe(3);
       expect(times(["twin_tail"], ["deja_vu"], "kickflip")).toBe(2);
       expect(a).toMatch(/^Three times, if it costs you 0\./);
-    },
-  },
-  "two-wind-ups": {
-    says: "no",
-    shows: "the second Wind Up puts two spins on the bar, the spin trick after it two, and the one after that its own one",
-    run: () => {
-      const s = plays(hold(["wind_up", "wind_up", "frontside_180", "frontside_180"]), ["wind_up", "wind_up", "frontside_180", "frontside_180"]);
-      expect(cards(s).map((c) => c.put.spin)).toEqual([1, 2, 2, 1]);
     },
   },
   "twin-tail-free-now": {
@@ -722,6 +716,45 @@ export const PROOFS: Proofs = {
       expect(timesOf(twice)).toBe(timesOf(s));
       expect(split(plays(lands(more), ["back_to_basics"])).plain).toBe(0);
       expect(split(plays(hold(["ollie"]), ["ollie"])).plain).toBeGreaterThan(0);
+    },
+  },
+  "which-come-back": {
+    says: "fact",
+    shows: "a line of two turns landed comes back as the next hand, From the Top before the rest in the order they were played; of six the sixth lies on top of the pile; a Salad Grind, which Snaps, does not come",
+    run: () => {
+      const was = rides(blockIs(plays(hold(["kickflip", "salad_grind", "carve", "smith", "from_the_top"]), ["kickflip", "salad_grind", "carve"]), WALL));
+      expect(inHer(lands(plays(was, ["smith", "from_the_top"]))).slice(0, 5)).toEqual(["from_the_top", "kickflip", "carve", "smith", "ollie"]);
+      const six = ["kickflip", "carve", "smith", "nosebone", "three_sixty", "from_the_top"] as const, next = lands(plays(hold(six), six));
+      expect(inHer(next)).toEqual(["from_the_top", "kickflip", "carve", "smith", "nosebone"]);
+      expect(next.run.deck[read(game, next).enc.piles.window[0]!]!.card).toBe("three_sixty");
+    },
+  },
+  "what-comes-off": {
+    says: "fact",
+    shows: "with Crumple Zone in the line, her Block goes first and then the line's points, with the cards and the symbols as they were and her health whole; a line with fewer points than the hits leaves her the rest; landed, the hits are hers",
+    run: () => {
+      const s = blockIs(plays(hold(["nine_hundred", "crumple_zone"], { foes: 2 }), ["nine_hundred", "crumple_zone"]), 1), rode = rides(s), sum = (x: GameState): number => cards(x).reduce((n, c) => n + c.points, 0);
+      const without = blockIs(plays(hold(["nine_hundred", "rail_ride"], { foes: 2 }), ["nine_hundred", "rail_ride"]), 1), hurt = takes(without);
+      expect([hp(rode), sum(s) - sum(rode)]).toEqual([hp(s), hurt - 1]);
+      expect(cards(rode).map((c) => [c.key, c.put])).toEqual(cards(s).map((c) => [c.key, c.put]));
+      const small = marked(blockIs(plays(hold(["crumple_zone"], { foes: 2 }), ["crumple_zone"]), 0), { grip: 9 });
+      expect(hurt).toBeGreaterThan(sum(small));
+      expect([hp(small) - hp(rides(small)), sum(rides(small))]).toEqual([hurt - sum(small), 0]);
+      expect(hp(lands(s))).toBeLessThan(hp(s));
+    },
+  },
+  "which-fall-counts": {
+    says: "fact",
+    shows: "a fall without One of These Days leaves the next one to it; the first fall with two in the line gives each its points, a second gives neither any; the points are on the card in the next fight",
+    run: () => {
+      const at = (x: GameState): number[] => pointsOf(x, "one_of_these_days");
+      const two = plays(hold(["hospital_flip", "one_of_these_days", "one_of_these_days"]), ["hospital_flip", "one_of_these_days", "one_of_these_days"]), dealt = POOL.one_of_these_days.points![0];
+      expect(at(two)).toEqual([dealt, dealt]);
+      const fell = plays(two, ["hospital_flip"]), more = at(fell)[0]! - dealt;
+      expect(more).toBeGreaterThan(0);
+      expect(at(plays(fell, ["hospital_flip"]))).toEqual([dealt + more, dealt + more]);
+      const next = nextFight(game, lands(each((e) => void (e.hp = 1))(fell)), fight(AT_PLAIN));
+      expect(at(plays(next, ["one_of_these_days"]))).toEqual([dealt + more]);
     },
   },
   // ---- the hand, and the gods ---------------------------------------------------------------------------------------------------

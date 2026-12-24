@@ -1,0 +1,175 @@
+// From the Top, Crumple Zone and One of These Days, each played on a real fight: the line that is the next hand, the points
+// that take the hits, and the fall that makes a card better for the rest of the run.
+
+import { describe, expect, it } from "vitest";
+import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import { cardTextAt, observe } from "../../../packages/core/src/index.ts";
+import { game as pack } from "../content/index.ts";
+import type { CardKey, PartKey } from "../content/keys.ts";
+import { STARTER, card, part } from "../content/keys.ts";
+import { lineRunOf } from "../mechanics/state.ts";
+import type { LineState, LineView } from "../mechanics/types.ts";
+import { LINE, LINE_EV } from "../mechanics/types.ts";
+import { edit, endTurn, fightOf, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { plantHand } from "./helpers/fixture.ts";
+import { testFight, withTestFoes } from "./helpers/foes.ts";
+
+const game: Game = withTestFoes(pack);
+
+/** Cards a test puts in her hand later on. */
+const SPARE: readonly CardKey[] = ["lap_of_honour", "one_of_these_days"];
+type Set = { readonly fixed?: readonly CardKey[]; readonly parts?: readonly PartKey[]; readonly foe?: string; readonly hits?: number };
+/** These cards in hand and energy for all of them, against a foe of 999 health who hits for 3 (`dummy`). */
+const at = (keys: readonly CardKey[], { fixed = [], parts = [], foe = "dummy" }: Set = {}): GameState =>
+  edit(game, plantHand(game, fightOf(game, testFight(foe), [...STARTER, ...STARTER, ...keys, ...SPARE]), keys, 20), (es) => {
+    for (const c of Object.values(es.run.deck)) if (fixed.includes(c.card as string as CardKey)) Object.assign(c, { tier: 1 });
+    for (const e of es.enc.enemies) Object.assign(e, { hp: 999, maxHp: 999 });
+    es.run.relics = parts.map((k) => part(k));
+  });
+const foes = (s: GameState): readonly number[] => read(game, s).enc.enemies.map((e) => e.uid as number);
+const cast = (s: GameState, k: CardKey): GameState => play(game, s, inHand(game, s, k)[0]!, k === "stomp" ? foes(s)[0]! : null).state;
+const all = (s: GameState, keys: readonly CardKey[]): GameState => keys.reduce(cast, s);
+const played = (keys: readonly CardKey[], set?: Set): GameState => all(at(keys, set), keys);
+const line = (s: GameState): LineState => lineIn(game, s);
+const ride = (s: GameState) => endTurn(game, s, "ride");
+const falls = (events: ReturnType<typeof ride>["events"]): number => mechEvents(events).filter((e) => e.ev === LINE_EV.wipedOut).length;
+const land = (s: GameState): GameState => endTurn(game, s, `land:${foes(s)[0]!}`).state;
+const hp = (s: GameState): number => read(game, s).run.hp;
+const bare = (s: GameState): GameState => edit(game, s, (es) => void (es.enc.player.block = 0));
+const viewed = (s: GameState) => {
+  const o = observe(game, s).screen;
+  if (o.view !== "encounter") throw new Error("no fight");
+  return o;
+};
+const seen = (s: GameState): LineView => viewed(s).mech![LINE] as unknown as LineView;
+const handKeys = (s: GameState): string[] => viewed(s).hand.map((c) => c.card as string);
+const handText = (s: GameState, k: CardKey): string => viewed(s).hand.find((c) => c.card === card(k))!.text;
+const text = (k: CardKey, tier = 0): string => cardTextAt({ game, combat: null }, game.content.cards[card(k)]!, tier);
+const points = (s: GameState): number => line(s).trickPoints + line(s).plainPoints;
+
+describe("their words", () => {
+  it("say what happens in a turn", () => {
+    expect((["from_the_top", "crumple_zone", "one_of_these_days"] as const).map((k) => [text(k), text(k, 1)])).toMatchInlineSnapshot(`
+      [
+        [
+          "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile.",
+          "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile, each trick in it 3 points better this fight.",
+        ],
+        [
+          "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block comes off the line first, not off you.",
+          "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block is halved and comes off the line first, not off you.",
+        ],
+        [
+          "+5 to the line. A spin. In the line: once a fight, when you wipe out, this has 5 more points for good.",
+          "+5 to the line. A spin. In the line: once a fight, when you wipe out, this has 3 more points for good for each trick in the line.",
+        ],
+      ]
+    `);
+  });
+});
+
+describe("From the Top", () => {
+  it("makes the line she lands her next hand, itself among it", () => {
+    const next = land(played(["kickflip", "nine_hundred", "from_the_top", "carve"]));
+    expect(handKeys(next).slice(0, 4)).toEqual(["from_the_top", "kickflip", "nine_hundred", "carve"]);
+    expect(handKeys(next)).toHaveLength(5);
+  });
+
+  it("brings the cards of an earlier turn as well, each once, and none that is used up, in her hand or still in the line", () => {
+    // Salad Grind Snaps, a fixed Hung Up stays in the line with the trick before it, a fixed Sticky Feet goes back to her hand.
+    const s = played(["kickflip", "double_take", "salad_grind", "sticky_feet", "from_the_top", "ollie_flip", "hung_up"], { fixed: ["sticky_feet", "hung_up"] });
+    const next = land(s);
+    const stayed = line(next).cards.map((c) => c.key);
+    expect(stayed).toEqual(["ollie_flip", "hung_up"]);
+    const hand = handKeys(next);
+    expect(hand.filter((k) => k === "sticky_feet" || k === "from_the_top" || k === "kickflip")).toHaveLength(3);
+    expect(hand.filter((k) => k === "salad_grind" || k === "ollie_flip" || k === "hung_up")).toEqual([]);
+  });
+
+  it("fixed, makes each trick of the line three points better, for this fight and no longer", () => {
+    const next = land(played(["kickflip", "ollie", "from_the_top"], { fixed: ["from_the_top"] }));
+    const was = land(played(["kickflip", "ollie", "from_the_top"]));
+    const [better, plain] = [plantHand(game, next, ["kickflip", "from_the_top", "ollie"]), plantHand(game, was, ["kickflip", "from_the_top", "ollie"])];
+    expect([handText(better, "kickflip"), handText(better, "from_the_top"), handText(better, "ollie")].map((x) => x.split(/[ .]/)[0])).toEqual([9 + 3, 3 + 3, 6].map((n) => `+${n}`));
+    expect(points(all(better, ["kickflip", "from_the_top"]))).toBe(points(all(plain, ["kickflip", "from_the_top"])) + 6);
+    const won = land(edit(game, all(better, ["kickflip", "from_the_top"]), (es) => es.enc.enemies.forEach((e) => void (e.hp = 1))));
+    expect(lineRunOf(won.run)?.notches ?? {}).toEqual({});
+  });
+
+  it("comes on top after a landing in the middle of a turn, where the next draw finds it", () => {
+    const s = played(["kickflip", "from_the_top", "stomp"]);
+    expect(read(game, s).enc.piles.window.slice(0, 2).map((uid) => read(game, s).run.deck[uid]!.card as string)).toEqual(["from_the_top", "kickflip"]);
+  });
+});
+
+describe("Crumple Zone", () => {
+  it("lets their hits take her line's points and not her health, and she needs no Grip for it", () => {
+    const s = bare(played(["kickflip", "crumple_zone"], { foe: "seer" }));
+    const { state, events } = ride(s);
+    // They close in for 2 and the foe hits for 6.
+    expect([hp(s) - hp(state), points(s) - points(state), falls(events)]).toEqual([0, 8, 0]);
+    expect(mechEvents(events).filter((e) => e.ev === LINE_EV.crumpled).map((e) => e.n)).toEqual([2, 6]);
+    expect(line(state).cards.reduce((n, c) => n + c.points, 0)).toBe(points(state));
+    expect(line(state).crumples).toBeUndefined();
+    expect(seen(s).ride).toMatchObject({ takes: 0, offLine: 8, wipeOut: false });
+    expect(seen(s).ride.words).toContain("Their hits take 8 points off your line.");
+  });
+
+  it("asks her Block first, and hands on to her what the line has no points for", () => {
+    const s = edit(game, played(["crumple_zone"], { foe: "seer" }), (es) => void (es.enc.player.block = 3));
+    const { state, events } = ride(s);
+    // 2 and 6, less 3 of Block: 5 for a line of 4 points, and a fall for the one that reaches her.
+    expect([hp(s) - hp(state), points(state), falls(events)]).toEqual([1 + 4, 0, 1]);
+  });
+
+  it("halves it first where it is fixed", () => {
+    const s = bare(played(["kickflip", "crumple_zone"], { foe: "seer", fixed: ["crumple_zone"] }));
+    expect(points(s) - points(ride(s).state)).toBe(1 + 3);
+  });
+
+  it("does so for a lap's closing in, and for nobody once she has landed", () => {
+    const s = bare(played(["kickflip", "crumple_zone"], { foe: "seer" }));
+    const lapped = cast(plantHand(game, s, ["lap_of_honour"], 3), "lap_of_honour");
+    expect([hp(lapped), points(s) - points(lapped)]).toEqual([hp(s), 2]);
+    expect(hp(lapped) - hp(land(bare(lapped)))).toBe(6);
+  });
+
+  it("does not hide from Duck! what is coming at her", () => {
+    const [with_, without] = [["crumple_zone", "duck"], ["rail_burn", "duck"]].map((keys) => at(keys as CardKey[], { foe: "seer" }));
+    const block = (s: GameState, first: CardKey): number => read(game, cast(bare(cast(s, first)), "duck")).enc.player.block;
+    expect(block(with_!, "crumple_zone")).toBe(block(without!, "rail_burn"));
+  });
+});
+
+describe("One of These Days", () => {
+  const fallen = (keys: readonly CardKey[], set?: Set): GameState => ride(bare(played(keys, { foe: "seer", ...set }))).state;
+
+  it("has five more points for good from her first fall with it in the line, and from no other of that fight", () => {
+    const s = bare(played(["one_of_these_days"], { foe: "seer" })), { state: once, events } = ride(s);
+    expect([falls(events), points(once), line(once).learned?.length]).toEqual([1, 10, 1]);
+    expect(seen(s).ride.better).toEqual([{ uid: line(s).cards[0]!.uid, n: 5 }]);
+    expect(seen(s).ride.words).toContain("One of These Days has 5 more points for good.");
+    const { state: twice, events: again } = ride(bare(once));
+    expect([falls(again), points(twice)]).toEqual([1, 10]);
+    expect(seen(bare(once)).ride.better).toBeUndefined();
+    const won = land(edit(game, twice, (es) => es.enc.enemies.forEach((e) => void (e.hp = 1))));
+    expect(Object.values(lineRunOf(won.run)!.notches)).toEqual([5]);
+  });
+
+  it("fixed, has three for each trick in the line", () => {
+    const s = fallen(["kickflip", "ollie", "ollie_flip", "one_of_these_days"], { fixed: ["one_of_these_days"] });
+    expect(line(s).cards.find((c) => c.key === "one_of_these_days")!.points).toBe(5 + 3 * 3);
+  });
+
+  it("learns nothing from a fall it is not there for, and keeps its turn for the next", () => {
+    const without = fallen(["kickflip"]);
+    const s = bare(cast(plantHand(game, without, ["one_of_these_days"], 3), "one_of_these_days"));
+    expect(points(ride(s).state) - points(s)).toBe(5);
+  });
+
+  it("pays each card its own, and a trick done again no more than the once", () => {
+    const s = fallen(["one_of_these_days", "one_of_these_days"]);
+    expect(Object.values(line(s).notches)).toEqual([5, 5]);
+    expect(Object.values(line(fallen(["one_of_these_days", "double_take"])).notches)).toEqual([5]);
+  });
+});

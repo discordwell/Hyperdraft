@@ -378,8 +378,8 @@ Each thing a deck can run on has cards that make it, cards that spend it, and ca
 
 | | Grind | Hands | Flip |
 |---|---|---|---|
-| **Spin** | Hurricane, Smith | Method, Japan | Tre Flip, Gazelle Flip, Revert |
-| **Grind** | | Layback, Body Armour, Caveman | Bluntslide, Pop Out, Feeble |
+| **Spin** | Hurricane, Smith | Method | Tre Flip, Gazelle Flip, Revert |
+| **Grind** | | Layback, Body Armour, Caveman | Bluntslide, Pop Out |
 | **Hands** | | | Fingerflip, Nosebone, and Look, No Hands |
 
 ## Nine decks, as a player tells them
