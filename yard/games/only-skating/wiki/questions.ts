@@ -1534,9 +1534,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "this-spots-kind",
-      q: "What does “this spot's kind” mean?",
-      a: `Every spot goes with a kind of trick or two: spins, grinds, hand tricks or flips. ${PARTS.locals_only.name} makes your plain cards tricks of that kind, so an ${card("ollie")} shows its symbol. Where there are two, the first counts.`,
-      also: ["What is this spot's kind?", "Which kind is this spot?", "Which kind does this spot want?", "What kind is the spot?", `Why is my ${card("ollie")} a grind now?`, `What does ${PARTS.locals_only.name} do?`],
+      q: "Which kind of trick does a spot favour?",
+      a: `One or two of spins, grinds, hand tricks and flips. They stand at the end of its sign, at the top left, where they count for more. ${PARTS.locals_only.name} makes your plain cards tricks of the first, so an ${card("ollie")} shows its symbol.`,
+      also: ["What does “this spot's kind” mean?", "What is this spot's kind?", "Which kind is this spot?", "Which kind does this spot want?", "What kind is the spot?", `Why is my ${card("ollie")} a grind now?`, `What does ${PARTS.locals_only.name} do?`],
     },
   ],
   "t:act": [

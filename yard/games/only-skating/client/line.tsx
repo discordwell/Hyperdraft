@@ -62,12 +62,15 @@ export const KIND_FOR: Readonly<Record<Kind, string>> = {
   flip: "Every flip saves one symbol when the line decays.",
 };
 
-/** The god trick each kind has at four, as a person says it (2.5). */
+/**
+ * What four of a kind on the bar do, beside the star that stands for it (2.5): what they are and what it does, and no
+ * name of it before that. A fresh player (2026-12-24) read "Four Under" and "Ultimate" before anything had said what they are.
+ */
 export const GOD_TRICK_WORDS: Readonly<Record<Kind, string>> = {
-  spin: "Land four spins and it's a 720.",
-  grind: "Ride with four grinds leading and Last Rail keeps your Block up.",
-  hands: "Ride with four hand tricks leading and Dead Hang hangs the closing-in hit over you until you come down.",
-  flip: "Ride with four flips leading and Four Under keeps everything on the bar.",
+  spin: "Four spins on the bar make the multiplier leap. Landed, that's a 720.",
+  grind: "Four grinds on the bar, more than of any other kind: ride on, and your Block stays up.",
+  hands: "Four hand tricks on the bar, more than of any other kind: ride on, and the closing-in hit hangs over you until you come down.",
+  flip: "Four flips on the bar, more than of any other kind: ride on, and nothing comes off it.",
 };
 
 // ---- a thing that anchors its term (LN496) --------------------------------------------------------------------------------
@@ -143,7 +146,7 @@ export function landingAt(ends: ReadonlyMap<number, End>, target: string | null)
 export const written = (n: N | undefined, sign = ""): string | undefined => (n === undefined ? undefined : n === UNSURE ? UNSURE : `${sign}${figure(n)}`);
 
 /** What the line says of it. */
-export const ultimateWords = (stars: LineView["stars"]): string => stars.map((k) => ` Four ${KIND_NAME[k].many}: landed, that is an ${ULTIMATE}.`).join("");
+export const ultimateWords = (stars: LineView["stars"]): string => stars.map((k) => ` The star is for the four ${KIND_NAME[k].many}: landed, that is an ${ULTIMATE}.`).join("");
 /**
  * The line's sum as it is written, "4 ×1.58 +10": the multiplier raises the tricks' points alone, so the plain cards'
  * stand after it, and are never written into them, multiplied or not.
