@@ -534,6 +534,7 @@ button.fi-pin { cursor: pointer; }
   .fi-flag-slips { gap: 2px; margin-top: -3px; }
   .fi-pays .fi-slip { width: calc(32 * var(--u)); } .fi-pays .fi-slip b { font-size: calc(14 * var(--u)); }
   .fi-pays[data-who=foe] .fi-slip { width: calc(25 * var(--u)); } .fi-pays[data-who=foe] .fi-slip b { font-size: calc(11 * var(--u)); }
+  .fi-banner[data-who=you] { z-index: 13; } /* before the balloons: the tail of a full one lay over the 5 of -15 */
   .fi-pays[data-who]::before { height: 3px; } .fi-pays em { top: calc(100% - 5 * var(--u)); padding-block: 0 1px; font-size: calc(14 * var(--u)); } .fi-pays[data-who=foe] em { top: calc(100% - 3 * var(--u)); font-size: calc(11 * var(--u)); } .fi-flag-cloth s { position: absolute; right: calc(3 * var(--u)); top: 0; margin: 0; font-size: calc(15 * var(--u)); } .fi-tape { z-index: 15; }
   .fi-pays .fi-star { left: calc(50% - 11px); width: 22px; height: 22px; bottom: -17px; }
   .fi-banner[data-who=you] { left: calc(7 * var(--u)); top: 44%; width: calc(46 * var(--u)); }

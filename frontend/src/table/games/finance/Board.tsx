@@ -232,7 +232,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   return (
     <Here.Provider value={here as unknown as Play}>
     <div ref={own} className="fi" data-beat={beat?.kind} data-does={beat?.source && list(beat.doers).includes(beat.source) ? '' : undefined} data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-pulls={pulls ? '' : undefined} data-phase={board.phase} data-opens={opens && deal ? '' : undefined} onPointerDownCapture={opens ? () => opening(false) : undefined} data-loses={loses ?? undefined} data-ends={loses && !fell && !table.lookingBack ? '' : undefined} data-out={wins === null || table.lookingBack ? undefined : wins ? 'won' : 'lost'} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
-      {[0, 1, 2, 3].map((r) => <Weathered key={r} on={r === rate} src={picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)} />)}
+      {[0, 1, 2, 3].map((r) => `street-${lay.phone ? 'phone' : 'desk'}${r}`).map((name, r) => <Weathered key={name} on={r === rate} src={picture(name)} />)}
       <Crowd key={rate} lay={lay} rate={rate} />
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />
       {won !== true && <Air rate={rate} />}

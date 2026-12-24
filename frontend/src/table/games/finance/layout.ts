@@ -146,7 +146,7 @@ function comeIn(lay: Layout, box: Box, floor: readonly Stands[], at: ReadonlyMap
       ].find(({ room }) => room >= least);
       if (seat) return { ...seat, y };
     } };
-    let seat = free(need);
+    let seat = free(Math.min(takes, need * 1.25)) ?? free(need); // rather the place of one who has gone than a corner
     const tall = box.h / 2;
     if (!seat && lay.phone && ys.length === 1 && tall >= LOWEST.phone * lay.u && ys[0] + foot >= box.y + tall * 2 - 1) {
       const y = ys[0] - tall;
