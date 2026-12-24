@@ -11,22 +11,28 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import type { ManaCost } from "../mechanics/types.ts";
 import { figureOf } from "../skin/roster.ts";
+import type { Measure } from "./board/measure.ts";
+import { countedEnd } from "./board/measure.ts";
 import { PLATE } from "./board/skin-paint.ts";
 import { pipsOf } from "./cards.tsx";
 import { DROP } from "./shape.tsx";
 
 export type Way = "whole" | "young";
 
-/** The bubbles' sizes and the places they stand in, on the open bed, clear of her life, the food and the kin. */
-export function wayRects(stage: Rect, phone: boolean, ways: readonly Way[]): Readonly<Record<Way, Rect>> {
-  const [big, small, gap] = phone ? [92, 70, 14] : [168, 118, 34];
-  const y = stage.y + stage.h - (phone ? 12 : 34) - big;
+/**
+ * The bubbles' sizes and the places they stand in, on the open bed, clear of her life, the food and the kin. `pays`: food
+ * pays costs in this fight, so what the card takes is counted out over the heap, and they stand to the right of that.
+ */
+export function wayRects(u: Measure, stage: Rect, ways: readonly Way[], pays: boolean): Readonly<Record<Way, Rect>> {
+  const [big, small, gap] = u.phone ? [92, 70, 14] : [168, 118, 34];
+  const y = stage.y + stage.h - (u.phone ? 12 : 34) - big;
   const cx = stage.x + stage.w * 0.555;
   const alone = ways.length === 1;
-  const x0 = cx - (big + gap + small) / 2;
+  const free = (x: number): number => (pays ? Math.max(x, stage.x + countedEnd(u) * u.k + (u.phone ? 6 : 10)) : x);
+  const x0 = free(cx - (big + gap + small) / 2);
   return {
-    whole: { x: alone ? cx - big / 2 : x0, y, w: big, h: big },
-    young: { x: alone ? cx - small / 2 : x0 + big + gap, y: y + (big - small), w: small, h: small },
+    whole: { x: alone ? free(cx - big / 2) : x0, y, w: big, h: big },
+    young: { x: alone ? free(cx - small / 2) : x0 + big + gap, y: y + (big - small), w: small, h: small },
   };
 }
 
@@ -67,13 +73,13 @@ function Bubble(props: { readonly way: Way; readonly card: string; readonly view
   );
 }
 
-/** `over`: the drop the held card is over; `all`: a card let go on the open water takes the one way there is. */
-export function Ways(props: { readonly ways: readonly Way[]; readonly all: boolean; readonly card: string; readonly view: HandView; readonly stage: Rect; readonly phone: boolean; readonly over: string | null }) {
-  const rects = wayRects(props.stage, props.phone, props.ways);
+/** `over`: the drop the held card is over; `marked`: on a full floor, the way it will come once she has said whose place it takes (play.ts `playsFull`): whole until she presses the small one; `all`: a card let go on the open water takes the one way there is. */
+export function Ways(props: { readonly ways: readonly Way[]; readonly all: boolean; readonly card: string; readonly view: HandView; readonly u: Measure; readonly stage: Rect; /** Whether food pays costs (`wayRects`). */ readonly pays: boolean; readonly over: string | null; readonly marked: Way | null }) {
+  const rects = wayRects(props.u, props.stage, props.ways, props.pays);
   return (
     <div data-region="ways" style={{ display: "contents" }}>
       {props.ways.map((w) => (
-        <Bubble key={w} way={w} card={props.card} view={props.view} rect={rects[w]} over={props.over === DROP.way(w) || (props.ways.length === 1 && props.over === DROP.stage && props.all)} />
+        <Bubble key={w} way={w} card={props.card} view={props.view} rect={rects[w]} over={props.over === DROP.way(w) || props.marked === w || (props.ways.length === 1 && props.over === DROP.stage && props.all)} />
       ))}
     </div>
   );

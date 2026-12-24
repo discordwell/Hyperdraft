@@ -215,7 +215,7 @@ const fault = (path: string, message: string): MechFault => ({ code: "fall.data"
 
 const KINDS: readonly CardKind[] = ["source", "follower", "trick"];
 const KEYWORDS: readonly KeywordName[] = ["shoal", "through", "quick", "rise", "guest", "gulp", "young"];
-const ASKS: readonly AskOf[] = ["foe", "kin", "mine", "any", "spent", "hand", "sources"];
+const ASKS: readonly AskOf[] = ["foe", "kin", "mine", "any", "spent", "hand", "sources", "place", "home"];
 
 const rulesFaults = (j: Json | undefined, path: string): MechFault[] =>
   Array.isArray(j) ? j.flatMap((x: Json, i) => (typeof x === "string" ? lineFaults(x).map((m) => ({ code: "fall.line", path: `${path}.${i}`, message: `${x}: ${m}` })) : [fault(`${path}.${i}`, "a line is a text")])) : [fault(path, "a rule is a list of lines")];

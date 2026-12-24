@@ -426,9 +426,13 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
     const takeBack = async (key: ActionKey, before: S): Promise<{ readonly wrong: string | null; readonly stops: string | null }> => {
       undone++;
       const was = await revisionOf(page);
-      const pressed = await (await named(page, "undo")).first().click({ timeout: 10_000 }).then(() => null, words);
-      await still(page, WAIT_MS);
-      await pastPanels(page);
+      // The first press may only end what still plays (Ponderous, 2026-12-24).
+      let pressed: string | null = null;
+      for (let i = 0; i < 2 && (await revisionOf(page)) === was; i++) {
+        pressed = await (await named(page, "undo")).first().click({ timeout: 10_000 }).then(() => null, words);
+        await still(page, WAIT_MS);
+        await pastPanels(page);
+      }
       if ((await revisionOf(page)) === was) return { wrong: `UNDO was pressed after ${key} and took nothing back${pressed === null ? "" : ` (${pressed})`}`, stops: null };
       const there = JSON.parse(await page.evaluate(() => JSON.stringify((window as unknown as Win).__yard.observation())));
       const d = firstDifference(there, JSON.parse(JSON.stringify(e.observe(before))));

@@ -21,7 +21,7 @@ let faults = 0;
 const fault = (...a: unknown[]): void => void (faults++, console.log("FAULT", ...a));
 page.on("pageerror", (e) => fault("page error", e.message));
 await page.goto(`${o.url}?hooks=1`);
-await page.waitForSelector('[data-control="new-run"]', { timeout: 60_000 });
+await page.waitForSelector('[data-control="new-regular"]', { timeout: 60_000 });
 await page.waitForTimeout(3000);
 
 // As the browser's picture is taken the page that goes has no move on it but what is left of the turn it came by: `bent` says
@@ -46,7 +46,7 @@ await page.evaluate(() => {
   }) as typeof document.startViewTransition;
 });
 
-const walk = ['[data-control="new-run"]', '[data-control="start"]', '[data-control="intro-continue"]', '[data-control="intro-continue"]', '[data-control="intro-continue"]', '[data-slope]:has([data-her]) [data-stop-been="next"]'];
+const walk = ['[data-control="new-regular"]', '[data-control="intro-continue"]', '[data-control="intro-continue"]', '[data-control="intro-continue"]', '[data-slope]:has([data-her]) [data-stop-been="next"]'];
 const waited = await page.evaluate(async (walk) => {
   const out: (number | null)[] = [];
   for (const sel of walk) {

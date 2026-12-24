@@ -14,7 +14,7 @@ import { COLOURS } from "../mechanics/types.ts";
 export const PROMISES = [
   "A card is one play, young, whole or aboard a host, and everything it can do is said before she lets go of it.",
   "One thing happens at a time: an event is finished before the next begins, and those who hear it answer in one order: her arms, her floor as it joined, her keepsakes, her piles.",
-  "Six stand on her floor. Where a follower finds it full, one of them makes room as the screen says, or it does not join.",
+  "Six stand on her floor. A follower she plays or a ghost she inks on a full floor takes the place of the one she says; for one that comes by itself, one makes room as the screen says.",
   "What sinks leaves food, at most 3; both sides eat from one heap, and nothing else comes back in a fight.",
   "Shoal, Gulp, Through, Quick, Rise, Young and Guest each mean one thing, wherever they come from.",
   "Every growth stays until the fight ends; power for a turn goes with the turn.",

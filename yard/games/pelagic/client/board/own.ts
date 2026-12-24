@@ -44,6 +44,8 @@ export type Own = {
   readonly turns: boolean;
   /** The health at which it does, where that is what turns it; null once it has. */
   readonly at: number | null;
+  /** For how many rounds it does not count, for a card of hers that crossed it out; 0 while it counts. */
+  readonly hushed: number;
 };
 /** A boss's rule in one line: pointing at it, or a tap, says all of it. */
 function shortRule(own: Own): string {
@@ -55,6 +57,8 @@ function shortRule(own: Own): string {
     case "whale": return own.turned ? "Nothing is left of the whale" : "He eats of the whale each turn, and strikes harder for good";
     case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";
     case "steals": return own.turned ? "He takes no more" : "He takes your most expensive card";
+    case "blinds": return own.turned ? "She takes the two colours you spend most on" : "The colour you spend most on gives no mana next turn";
+    case "splits": return own.turned ? "Both halves must fall" : "At half it breaks in two, each with all that is left";
     case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
     default: return own.says;
   }
@@ -65,6 +69,15 @@ function shortRule(own: Own): string {
  * hunter's rule is a sign (signs.ts).
  */
 export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: shortRule(own), later: own.later?.split(/[,:]/)[0]!.replace(/\.$/, "") ?? null });
+/** The same on a phone, in one row: all of its line where that is short, or the first thing it says. */
+export function rowOf(own: Own): string {
+  // Its first half alone says nothing.
+  if (own.word === "parts") return "When one falls, others strike harder";
+  if (own.word === "blinds") return own.turned ? "She takes your two top colours" : "Your most spent colour goes dark";
+  if (own.word === "splits" && !own.turned) return "At half health it breaks in two";
+  const { says } = plateOf(own);
+  return (says.length <= 36 ? says : says.split(/[.,;]/)[0]!).replace(/\.$/, "");
+}
 /** Whom of hers will stay tapped by the plan: each that struck, under a tail nobody can guard; or each that guards and lives, on its hooks. */
 export type Tail = { readonly by: "tail" | "hooks"; readonly on: readonly number[] };
 
@@ -91,11 +104,12 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const holds = own.inside.map((key) => figureOf("follower", key));
   const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
   const turned = own.turned !== null;
-  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, grown: own.grown, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, jet: null, inside: { now: own.inside.length, then: end?.inside.length ?? own.inside.length }, owes: own.owes, ahead: own.ahead };
+  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, grown: own.grown, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, hushed: own.hushed, jet: null, inside: { now: own.inside.length, then: end?.inside.length ?? own.inside.length }, owes: own.owes, ahead: own.ahead };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
   // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
-  const heeds = own.word === "arms" || own.word === "cuts" ? (end?.figure ?? 0) : own.word === "smells" || own.word === "crowds" ? (toldAs(own.word, foe, out) ?? end?.figure ?? wears) : null;
+  // It comes apart a little where the plan breaks it.
+  const heeds = own.word === "blinds" ? (end?.figure ?? wears) : own.word === "splits" ? (turned ? 1 : says.turns ? 0.3 : 0) : own.word === "arms" || own.word === "cuts" ? (end?.figure ?? 0) : own.word === "smells" || own.word === "crowds" ? (toldAs(own.word, foe, out) ?? end?.figure ?? wears) : null;
   // What the turn costs it by the plan: the count itself begins again before the plan's end. Its body wears that as a share of all it takes; his wears his meals.
   if ((own.word === "jets" || own.word === "smallest") && most !== null) {
     const hp = out?.after.foes[foe.uid as number]?.hp ?? key?.foes[foe.uid as number]?.hp ?? foe.hp;
@@ -117,7 +131,7 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : own.word === "clasp" ? Math.min(by, most!) : by);
   // It says the turn it goes up on, and the plan may bring that nearer.
   const now = own.word !== "breath" ? own.now : full ? UP_NOW : (end ?? own).now;
-  return { ...says, now, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full || own.next !== null ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
+  return { ...says, now, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? most! - ring.places : full || own.next !== null ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
 }
 
 /** The food it will smell as the hunt's turn begins, or how many of hers it will see, told by the run of the plan; null on a turn it does not strike. */

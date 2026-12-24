@@ -19,9 +19,11 @@ export const given = (l, state) => (l.done ? l.done(state) : state !== l.state)
 /** Which keys are open: the orders of the lesson, and End turn when they are given, as often as it has turns. */
 export const opens = (l, state, key) => { const ended = state.turn - l.state.turn; return key === 'end' ? given(l, state) && !ended || ended > 0 && ended < l.then.length : !ended && !given(l, state) && (l.moves.test?.(key) ?? l.moves(key, state)) }
 
-/** Leads through the lessons. `leave({ skipped })` when they are over; Leave is there at every moment, but where Done says the same. */
+/** Leads through the lessons. `leave({ skipped })` when they are over; Leave is there at every moment, but where Done says the same, and Escape is Leave, once it has put down what is held and shut what lies open. */
 export function refresher(table, lessons, leave) {
-  const box = caption(table, 'ask'), out = (skipped) => { run++; box.gone(); leave({ skipped }) }, skip = ['Leave', () => out(true), 'skip']; let run = 0
+  const box = caption(table, 'ask'), out = (skipped) => { run++; removeEventListener('keydown', escapes, true); box.gone(); leave({ skipped }) }, skip = ['Leave', () => out(true), 'skip']; let run = 0
+  /** Heard before the table hears it, so that one press is one step back. */
+  const escapes = (e) => { if (e.key === 'Escape' && !e.repeat && !table.held && table.root.querySelector('.tb-panel').hidden) out(true) }; addEventListener('keydown', escapes, true)
   function ask(i) {
     const l = lessons[i], mine = ++run, next = i + 1 < lessons.length ? ['Next', () => ask(i + 1), 'on'] : ['Done', () => out(false), 'on'], say = (text, more = [], tone) => box.say(`${i + 1} of ${lessons.length}`, l.over, text, more.length && next[0] === 'Done' ? more : [...more, skip], tone)
     /** After every order, every End turn and every Undo. */
