@@ -19,7 +19,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   bootScraper: { as: "Can't hold. +{more} a caught ship", own: "Can't hold. Stows what it breaks" },
   captainsChair: { as: "Its caught ship strikes a ship", own: "Every caught ship strikes a ship" },
   churchOrgan: { as: "Throws all your containers along", metal: "Throws all that is in your bays along" },
-  coatHooks: { as: "Catches any ship, then a hand fewer", own: "Catches any ship, then the next" },
+  coatHooks: { as: "Catches alone, then a hand fewer", own: "Catches alone, then the next" },
   coldHands: "Never tires, +{each} as others let go",
   cork: { as: "Its wound neither bleeds nor closes", own: "Its wound grows, doesn't bleed", metal: "Drains wounds on both sides", both: "Drains wounds on both sides" },
   dinnerGong: "Struck, it makes others squeeze",

@@ -8,7 +8,7 @@ import { STOP_BRIEFS } from "./words.ts";
 /** Said only here, for these are no things of their own: `to` is the page of the wiki that says more, if one does. */
 const ONLY = {
   never: { to: "pull", says: "Can't be caught" },
-  far: { to: "outOfReach", says: "No hand gets there now" },
+  far: { to: "outOfReach", says: "No hand can grab it now" },
   dots: { to: null, says: "Each dot is one turn" },
   edge: { to: "shot", says: "A cut: it opens a wound" },
   block: { to: "shot", says: "A blunt blow: blood at once" },

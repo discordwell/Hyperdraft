@@ -61,7 +61,7 @@ describe("signals", () => {
       expect(after.containers - s.containers).toBe(sum(uses, "containers") - sum(uses, "pay"));
       expect(after.bloodMax - s.bloodMax).toBe(sum(uses, "bloodMax"));
       expect(after.blood).toBe(Math.min(after.bloodMax, s.blood - sum(uses, "hurt") + sum(uses, "bloodMax") + sum(uses, "heal")));
-      expect(after.deck.length - s.deck.length).toBe(joins - (has(uses, "home") ? 1 : 0));
+      expect(after.deck.length - s.deck.length).toBe(joins - (has(uses, "home") || has(uses, "away") ? 1 : 0));
       expect(grafted(after)).toBe(joins);
       expect(after.people.length - s.people.length).toBe(has(uses, "person") || has(uses, "gain") ? 1 : 0);
       expect(after.tally.furthered).toBe(has(uses, "further") ? 1 : 0);
@@ -79,7 +79,7 @@ describe("signals", () => {
       }
       // Who goes home, and a fight that has to be won first, come before anything is given.
       if (has(choice.price, "home") || has(choice.price, "fight")) expect({ containers: pressed.containers, promises: pressed.promises, asks: pressed.asks.length }).toEqual({ containers: s.containers - sum(choice.price, "pay"), promises: [], asks: has(choice.price, "home") ? 1 : 0 });
-      if (page && "at" in page && page.at === "signal" && !has(uses, "home") && !has(uses, "fight") && joins === 0) {
+      if (page && "at" in page && page.at === "signal" && pressed.asks.length === 0 && !has(uses, "fight") && joins === 0) {
         const said = page.choices.find((c) => c.id === choice.id)?.after;
         expect(said).toEqual({ blood: after.blood, bloodMax: after.bloodMax, containers: after.containers, racks: after.racks, lights: after.lights, day: after.day });
       }

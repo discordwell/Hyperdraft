@@ -1004,7 +1004,7 @@ describe("a signal's page", () => {
         if (!had.has(c.uid)) { if (shows.length > 0) said(tongue.words(shows)); else use("card", { id: c.id }); }
         else if (had.get(c.uid)?.level !== c.level) use("further");
       }
-      if (s.deck.some((c) => !kept.has(c.uid))) use("home");
+      if ((then.out ?? []).length > (s.out ?? []).length) said(tongue.words(uses.filter((u) => u.v === "away"))); else if (s.deck.some((c) => !kept.has(c.uid))) use("home");
       for (const p of then.people.slice(s.people.length)) if (stranger) use("person"); else use("gain", { id: p.id });
       for (const how of then.begins.filter((b) => !s.begins.includes(b))) use("next", { how });
       if (then.awaits.length > s.awaits.length) said(FOLLOWS_SAY.awaits);
