@@ -299,7 +299,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-foe { position: relative; display: block; text-align: center; text-decoration: none; }
 .wk-foe::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: 34px; height: 18px; border-radius: 50%; background: var(--w-shade); filter: blur(4px); }
 .wk-foe .wk-pic { margin: 0 auto; transition: transform .12s; }
-.wk-foe b { display: block; min-height: 40px; padding-top: 6px; font-size: 17px; line-height: 1.1; text-shadow: 0 1px 3px var(--w-shade), 0 0 8px var(--w-shade); }
+.wk-foe b { display: block; min-height: 40px; padding: 6px 5px 0; font-size: 17px; line-height: 1.1; text-shadow: 0 1px 3px var(--w-shade), 0 0 8px var(--w-shade); }
 .wk-foe b i { font-style: normal; opacity: .9; }
 .wk-foe .wk-apart { display: block; margin: 3px 0 0; font-size: 15px; opacity: 1; }
 .wk-gang em { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); padding: 4px 9px; font: 700 15px/1 var(--w-body); border-radius: 4px; white-space: nowrap; background: var(--w-badge); color: var(--w-badge-ink); }
