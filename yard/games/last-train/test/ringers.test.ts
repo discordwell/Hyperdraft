@@ -99,6 +99,14 @@ describe("Dead Ringers, coupled", () => {
     expect([powder.train, powder.discard, dealt(powder)]).toEqual([["powder_car", null, "dead_ringers"], ["cinder"], 18]);
   });
 
+  it("is told by the kind of the card it does the side of, for the page to show on it", () => {
+    const does = (s: Scene) => viewOf(s).flatcars.map((f) => f.does?.split(".").at(-1));
+    const s = scene({ cars: ["cinder", "headbutt", "cinder", "cinder", "brace"], hand: ["dead_ringers"], flatcars: 6 });
+    expect(does(s).every((x) => x === undefined)).toBe(true);
+    // Laid this turn it is coupled as the turn ends, before the train's next pass.
+    expect(does(s.lay("dead_ringers", 6))).toEqual([undefined, undefined, "headbutt", "headbutt", undefined, undefined]);
+  });
+
   it("stops as Dead Ringers goes", () => {
     const s = scene({ cars: ["headbutt", "cinder", "dead_ringers"], foes: [bites(12, "rear")] }).end();
     expect([s.train, chips(s)[1]]).toEqual([["headbutt", "cinder"], "A dead carriage."]);
@@ -173,6 +181,12 @@ describe("Cowpower, coupled", () => {
     expect(chips(train("cowpower+")).slice(0, 3)).toEqual(["Draw 3 cards.", "Every cow aboard adds to Heat and cards too.", "Generate 5 Heat."]);
     const s = train("cowpower+");
     expect(Object.values(turnAhead(s.game, s.s, "")!.works).map((w) => w.now)).toEqual(expect.arrayContaining([{ draw: [3] }, { heat: [5] }]));
+  });
+
+  it("tells the page what else of a carriage its cows add to: its Heat, its cards, and nothing on one with neither", () => {
+    const gives = (k: Held) => viewOf(scene({ cars: ["mail_car", "coal_shovel", "headbutt", "condenser", k], cows: { 1: 1, 2: 1, 3: 1, 4: 1 } })).flatcars.slice(0, 4).map((f) => f.gives);
+    expect(gives("cowpower+")).toEqual([["draw"], ["heat"], undefined, undefined]);
+    expect(gives("cowpower")).toEqual([undefined, undefined, undefined, undefined]);
   });
 
   it("adds to no energy, and to no Heat that comes back", () => {

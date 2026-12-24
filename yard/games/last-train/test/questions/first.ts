@@ -43,6 +43,7 @@ const KITCHEN = actOf("kitchen_car", "played", "hit").n;
 const COWHAND_CAR = actOf("cowhand", "coupled", "hit").n;
 /** The cows a better Cowhand puts aboard, played. */
 const COWS = actOf("cowhand", "played", "cows", 1).n;
+const POWER = actOf("cowpower", "played", "cows").n;
 const COW = actOf("cowcatcher", "played", "block").n;
 const COW_BETTER = actOf("cowcatcher", "played", "block", 1).n;
 const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
@@ -295,8 +296,12 @@ export const PROOFS: Proofs = {
   },
   "cows-heat": {
     says: "no",
-    shows: `With ${COWS} cows aboard, a Coal Shovel still makes ${SHOVEL} Heat, and a Brace gives ${BRACE_CAR + COWS} Block for ${BRACE_CAR}.`,
+    shows: `With ${COWS} cows aboard, a Coal Shovel still makes ${SHOVEL} Heat, and a Brace gives ${BRACE_CAR + COWS} Block for ${BRACE_CAR}. With Cowpower played, a cow on the Coal Shovel is one more Heat each, that turn.`,
     plays: [
+      {
+        setup: town([c("Shovel", "coal_shovel"), ...spare(4), c("Power", "cowpower"), ...spare(9, 5)]),
+        script: [end("{Shovel}@1"), play("Power"), now(seen("flatcars.0.cows", POWER), events(`cows:${POWER}@0/Shovel`, ...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL + POWER)]))), end(), now(events(...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]), "run:1"))],
+      },
       {
         setup: town([c("Shovel", "coal_shovel"), ...spare(4), c("Hand", "cowhand", true), ...spare(9, 5)]),
         script: [end("{Shovel}@1"), play("Hand", "One"), end(), now(seen("flatcars.0.cows", COWS), events(...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]), "run:1"))],

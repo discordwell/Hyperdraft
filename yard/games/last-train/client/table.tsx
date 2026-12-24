@@ -821,8 +821,11 @@ export type TrainCard = {
   readonly sits: FlatcarView["sits"];
   /** The cows aboard its carriage, and how many of the player's turns' ends it has left where it is alight (null: it is not). */
   readonly cows: number;
-  /** What the cows give each of its damage and Block numbers. */
+  /** What the cows give each of its damage and Block numbers, and what else of it they add to (mechanics/train/view.ts `gives`). */
   readonly herd: number;
+  readonly gives?: FlatcarView["gives"];
+  /** For a dead carriage that works: the kind of the card whose Couple side it does. */
+  readonly does?: FlatcarView["does"];
   readonly alight: number | null;
   /** Whether its fire goes out then, and leaves it. */
   readonly goesOut: boolean;
@@ -843,6 +846,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const tierOf = (uid: number): number => deckCard(m, uid)?.tier ?? 0;
   const hired = (m.obs?.fight ?? o?.fight)?.train.hired ?? {};
+  const works = (at: FlatcarView | null | undefined): Pick<TrainCard, "gives" | "does"> => ({ ...(at?.gives === undefined ? {} : { gives: at.gives }), ...(at?.does === undefined ? {} : { does: at.does }) });
   const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "herd" | "alight" | "goesOut"> => {
     const c = deckCard(m, uid);
     const kind = c === undefined ? null : String(c.card);
@@ -854,7 +858,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const f = i + 1;
     const uid = m.view?.cars[String(f)];
     const held = views.map((vs) => vs.find((x) => x.flatcar === f && x.card?.uid === uid)).find((x) => x !== undefined) ?? null;
-    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, cows: held?.cows ?? 0, herd: held?.herd ?? 0, alight: held?.alight ?? null, goesOut: held?.goesOut === true };
+    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, cows: held?.cows ?? 0, herd: held?.herd ?? 0, alight: held?.alight ?? null, goesOut: held?.goesOut === true, ...works(held) };
     const lay = m.view?.lays.find((l) => l.flatcar === f) ?? null;
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
     const laid = lay === null ? null : card(lay.card);
@@ -863,7 +867,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const line = laid === null || laid.kind === null ? "" : (said?.chip ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
     const there = views[0]!.find((x) => x.flatcar === f);
     const stays: StaysFor | null = there?.laid?.stays !== true ? null : there.boarded ? "foe" : "counted";
-    const marked = laid === null ? null : { ...laid, line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, lift, stays, paid: there?.laid?.paid ?? 0 };
+    const marked = laid === null ? null : { ...laid, line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, ...works(said), lift, stays, paid: there?.laid?.paid ?? 0 };
     return { flatcar: f, coupled, marked };
   });
 }

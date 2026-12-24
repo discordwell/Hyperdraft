@@ -468,7 +468,7 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
     >
       {(props.torn === true ? [TORN.left, TORN.right] : [{}]).map((half, i) => (
         <span key={i} data-torn={props.torn === true ? card.uid : undefined} aria-hidden={i > 0 ? true : undefined} style={{ position: "absolute", inset: 0, boxSizing: "border-box", borderRadius: 4, overflow: "hidden", background: "var(--plate)", border: `2px ${props.marked ? "dashed" : "solid"} ${card.paint === null ? "var(--line)" : paintToken(card.paint)}`, ...half, ...(props.claimed === true ? { filter: CLAIMED_GREY } : {}) }}>
-          {card.kind !== null && (card.hired !== null ? <HiredFace foe={card.hired} w={rect.w} h={rect.h} alt={i > 0 ? "" : card.name} /> : <Art artKey={`card/${card.kind}`} w={rect.w} h={rect.h} fit="cover" alt={i > 0 ? "" : card.name} />)}
+          {card.kind !== null && (card.hired !== null ? <HiredFace foe={card.hired} w={rect.w} h={rect.h} alt={i > 0 ? "" : card.name} /> : <Art artKey={`card/${card.does ?? card.kind}`} w={rect.w} h={rect.h} fit="cover" alt={i > 0 ? "" : card.name} />)}
         </span>
       ))}
       <ChipNumber flatcar={props.flatcar} size={n} says={props.number ?? null} />
@@ -510,7 +510,7 @@ const apart = (does: string): string => does.replace(/ (?=Alight: )/, "\n");
 function coupledWords(p: { readonly flatcar: number; readonly card: TrainCard; readonly boarder: string | null; readonly work: string; readonly held: HeldBack | null; readonly moves: Moves | null; readonly kind: InputKind }): TipWords {
   const { flatcar, card } = p;
   const on = p.boarder === null ? "" : `\n${p.boarder} stands on it: a hit on this carriage that gets past your Block destroys it.`;
-  const cows = card.herd === 0 ? "" : `\n${cowsSaid(card.cows, card.herd).title}: ${card.herd} more on each damage and Block number.`;
+  const cows = card.herd === 0 ? "" : `\n${cowsSaid(card.cows, card.herd).title}: ${cowsSaid(card.cows, card.herd, card.gives).line}`;
   const then = p.held?.when === "then" ? `\n${HELD_SIGN[p.held.by].then}` : "";
   return { title: card.name, line: `${card.line === "" ? `Coupled on carriage ${flatcar}.` : apart(card.line)}${cows}${on}${then}${p.moves === null ? "" : `\n${movesSaid(p.moves, p.kind).line}`}${p.work}` };
 }
@@ -1355,7 +1355,7 @@ export function Fight(props: Props) {
             {gone !== null && <GoneMark gone={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
             {hat}
             {stays !== undefined && <StaysMark stands={stays.stands} />}
-            <CowsMark n={f.coupled?.cows ?? 0} herd={f.coupled?.herd ?? 0} />
+            <CowsMark n={f.coupled?.cows ?? 0} herd={f.coupled?.herd ?? 0} gives={f.coupled?.gives} />
             {f.coupled !== null && f.marked === null && movesNow(f.coupled.uid) !== null && <MoveMark moves={movesNow(f.coupled.uid)!} under={heldBy(f) !== null || stays !== undefined} />}
           </>
         );

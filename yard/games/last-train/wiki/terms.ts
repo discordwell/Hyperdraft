@@ -365,7 +365,7 @@ export const terms: GameTerms = {
       page: [
         `It adds 1 each time the number is dealt. ${card("buckshot")} coupled deals ${SHOT.n} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}. With 2 cows aboard it deals ${SHOT.n + 2} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}.`,
         `${cardsWith("cows")} put cows aboard. A cow you get with no carriage to stand on waits in the cab for the next card you couple.`,
-        "Cows change damage and Block only, not the Heat a carriage generates or the cards it draws.",
+        `Cows change damage and Block only, not the Heat a carriage generates or the cards it draws. ${card("cowpower")} has them add to those too.`,
         "When the carriage is destroyed, its cows climb aboard the next one behind, or else the one ahead. With no carriage left they wait in the cab, and climb aboard the next card you couple.",
         "They leave when the fight ends.",
       ],

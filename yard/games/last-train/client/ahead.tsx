@@ -35,6 +35,7 @@ import type { Marks, NextTurn as Starts } from "../mechanics/train/marks.ts";
 import { NO_MARKS } from "../mechanics/train/marks.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
 import type { WorkKind } from "../mechanics/train/works-now.ts";
+import type { FlatcarView } from "../mechanics/train/view.ts";
 import { WORK_KINDS } from "../mechanics/train/works-now.ts";
 import { noHandSaid, passesSaid } from "../mechanics/train/words.ts";
 import type { Lever } from "../mechanics/types.ts";
@@ -608,7 +609,9 @@ export const goneSaid = ({ at, back, better }: GoneAt, now: boolean, times: numb
  * The cows aboard a carriage, and what they give its numbers (view.ts `herd`). Regression (a player's run with a Herd
  * Bull, 2026-12-23): it said 1 more where the cow gave 2.
  */
-export const cowsSaid = (n: number, herd: number): { readonly title: string; readonly line: string } => ({ title: n === 0 ? "The herd" : n === 1 ? "1 cow aboard" : `${n} cows aboard`, line: `${herd} more on each damage and Block number of this carriage.` });
+export const cowsSaid = (n: number, herd: number, gives: FlatcarView["gives"] = []): { readonly title: string; readonly line: string } => ({ title: n === 0 ? "The herd" : n === 1 ? "1 cow aboard" : `${n} cows aboard`, line: `${herd} more on each damage and Block number of this carriage${gives.length === 0 ? "" : `, and on ${gives.map((x) => ADDS[x]).join(" and ")}`}.` });
+/** What else cows add to, by Cowpower. */
+const ADDS = { heat: "its Heat", draw: "the cards it draws" } as const satisfies Record<NonNullable<FlatcarView["gives"]>[number], string>;
 
 /** A mark on a carriage's card, by form: its height and its type. */
 const MARK = { desk: { h: 20, px: 15.5 }, phone: { h: 16, px: 12 } } as const;
@@ -686,15 +689,17 @@ export function LineMark(props: { readonly line: LineNow; readonly face: Pick<Ca
  * How many cows ride a carriage, on the corner of its card: each adds 1 to every number the carriage makes. Regression
  * (a player's look, 2026-12-22): seven of them leapt from one carriage to the next, and only a tooltip counted them.
  */
-export function CowsMark(props: { readonly n: number; readonly herd: number }) {
+export function CowsMark(props: { readonly n: number; readonly herd: number; readonly gives?: FlatcarView["gives"] }) {
   const look = MARK[useForm()];
-  const said = cowsSaid(props.n, Math.max(props.n, props.herd));
+  const said = cowsSaid(props.n, Math.max(props.n, props.herd), props.gives);
   const tip = useTip(said, { focusable: false, page: "t:cows-aboard" });
   if (props.n === 0) return null;
   return (
     <span {...tip} data-cows={props.n} role="img" aria-label={`${said.title}. ${said.line}`} className="display" style={{ position: "absolute", left: -8, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: look.px, lineHeight: 1, zIndex: 1 }}>
       <Glyph name="cows" size={look.px + 1} />
       <span>{props.n}</span>
+      {/* What else they add to while Cowpower holds, so it is seen on the carriage and not only on the card that did it. */}
+      {props.gives?.map((x) => <Glyph key={x} name={x} size={look.px - 2} />)}
     </span>
   );
 }
