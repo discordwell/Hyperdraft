@@ -6,11 +6,16 @@
  "card.brace": "2887be9773030be2",
  "card.centrifuge": "10a9efae0fe215c4",
  "card.drop_in": "aef101dde891f7be",
+ "card.five_o": "230b6b5c5487a76f",
  "card.hangtime": "d3d604cba9293877",
  "card.ledge_hog": "869ef879e385c359",
+ "card.nose_grab": "1f53bed5333a0880",
  "card.ollie": "976ff5cd48926165",
+ "card.ollie_180": "02210ef063bc7456",
+ "card.ollie_flip": "c5ebceee16f5a907",
  "card.owe_it": "25760c6b4561e549",
  "card.pebble": "6f109a220355fc04",
+ "card.rail_ride": "ac2b70608e09959a",
  "card.red_mist": "606949704bb9bbc7",
  "card.say_yes": "10122b5da3c001e9",
  "card.victory_lap": "d97caf556b6ea7d7",
@@ -22,5 +27,7 @@
  "relic.gift_foresight": "1f1694cd3cd96d76",
  "relic.sponsors_sticker": "ef141b61b4833fe4",
  "relic.wire_pads": "56f0ed044c1d07fb",
- "scene.a1-home": "b232218bffbb0c1e"
+ "scene.a1-close-any": "8e88b1d2fb9f2173",
+ "scene.a1-home": "b232218bffbb0c1e",
+ "scene.a1-late": "b9948335983e9554"
 }
