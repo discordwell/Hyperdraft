@@ -1,0 +1,8 @@
+far: three heavy things run on machine 1, yours waits for a place
+== begin.mjs desk 46 press4
+~/lab/pk17/pg/shots/begin-press4-desk-46 54 []
+== begin.mjs phone 46 is4
+~/lab/pk17/pg/shots/begin-is4-phone-46 57 []
+== begin.mjs desk 6 is4
+~/lab/pk17/pg/shots/begin-is4-desk-6 23 []
+done

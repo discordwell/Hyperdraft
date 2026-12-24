@@ -1,0 +1,5 @@
+nothing of the client is changed against cards/main: only the type check
+on machine 0 (0 is this one), where the line is shortest
+type check: exit 0
+tests: exit 0
+whole output: /tmp/client-tests-HbZREy

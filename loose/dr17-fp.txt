@@ -1,0 +1,2 @@
+mtg phone: "moves": 60, "over": null, "pressed": 42, "previews": 101, "preview_ms": { "median": 106, "worst": 681 }, "wrong": {}}
+draft phone: "moves": 29, "over": { "won": false, "cause": "life ran out", "turns": 13, "broke": false }, "pressed": 52, "previews": 34, "preview_ms": { "median": 64, "worst": 75 }, "wrong": {}}

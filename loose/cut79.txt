@@ -1,0 +1,5 @@
+build 79 = bb05770ab925292d0613b687b2db4066a9577af1
+changed on the server: src/ai/depths/port.py src/ai/yugioh/bot.py src/engine/depths_core.py src/table/games/depths.py src/table/games/yugioh.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: hearthstone phone pokemon desk mtg phone yugioh desk depths phone draft desk clankers phone finance desk minecraft phone kindling desk cats phone scp desk
