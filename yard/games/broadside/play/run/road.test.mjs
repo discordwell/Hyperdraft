@@ -53,7 +53,7 @@ for (const { id, rules, words } of toys) {
     for (const c of new Set([...Object.keys(T.cards), ...Object.values(all.REFITTED)])) { const s = begin(fights[0], { deck: [...deck, c], taken: [c] }); assert.ok(rules.see(s).hand.some((q) => q.id === c), `${c} was taken and is not there`); rules.legal(s) }
   })
   test(`${id}: an act may have several who hold its end: one is drawn for each run, it is known from the first step, and it is whom she meets`, () => { // the owner, 2026-12-23: "multiple act bosses to give players some variety"
-    const lasts = [...new Set(T.acts.flatMap((a) => a.end))], R = road({ ...rules, ROAD: { ...T, acts: T.acts.map((a) => ({ ...a, end: lasts })) } }), met = new Set()
+    const lasts = [...new Set(T.acts.flatMap((a) => a.end))].filter((id) => !T.heirs?.includes(id)) /* those wait only where a ship was lost before */, R = road({ ...rules, ROAD: { ...T, acts: T.acts.map((a) => ({ ...a, end: lasts })) } }), met = new Set()
     for (let seed = 1; seed <= 12; seed++) {
       const s = R.start(seed, 'hard'), end = s.chart.end; met.add(end); assert.ok(lasts.includes(end)); assert.equal(road({ ...rules, ROAD: { ...T, acts: T.acts.map((a) => ({ ...a, end: lasts })) } }).start(seed, 'hard').chart.end, end, 'the same run has the same one')
       if (seed < 4) { const there = goes(R, s, (v) => v.stop.kind === 'end', dice(seed, 'end')); if (there) { assert.equal(there.chart.end, end); assert.equal(R.stopAt(there).id, end) } }
@@ -281,4 +281,13 @@ test('where the words of a card change, what lies close together is one change, 
 test('no style of the run reaches past its own sheet', () => {
   const css = readFileSync(new URL('../grid/board/road.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, ''), all = [...css.matchAll(/([^{}]+)\{/g)].flatMap(([, q]) => { let deep = 0; return [...q].map((c) => { deep += (c === '(') - (c === ')'); return c === ',' && !deep ? '\n' : c }).join('').trim().split('\n') /* at a comma, and none that stands in brackets */ }).map((q) => q.trim()).filter(Boolean)
   assert.ok(all.length > 100); assert.deepEqual(all.filter((q) => !/\.road\b|\.on-road\b|\.ends\b/.test(q) && !q.startsWith('@')), [])
+})
+test('begun with the ship that was lost last, a run can end at The Other One with her cards and parts, and he says so from the first stop on; begun without, that one never waits there; a save of either goes on', () => { // letters 46 and 47 of the lead, 2026-12-24
+  const LOST = 'match.otherLost', ship = { deck: [...full.DECKS.first, 'jammed', 'slow2', 'slow2', 'destroyer2', 'long2'], parts: ['magazine', 'gundeck'] }, hers = ['slow2', 'slow2', 'destroyer2', 'long2']
+  const ends = (lost) => Array.from({ length: 40 }, (_, i) => goes(R, R.start(i + 5, 'hard', lost), (v) => v.act === 2 && v.stop.kind === 'end', dice(i, 'lost'))).filter(Boolean), with_ = ends(ship), without = ends(null), s = with_.find((q) => q.chart.end === LOST), him = R.captain(LOST, s.left, s.lost), first = R.start(5, 'hard', ship)
+  assert.ok(without.length > 9 && without.every((q) => q.chart.end !== LOST && !('lost' in q))); assert.ok(with_.some((q) => q.chart.end !== LOST), 'the others still wait there too')
+  assert.equal(s.fighting, LOST); assert.deepEqual(s.fight.captain.deck, him.deck); for (const id of hers) assert.ok(him.deck.filter((c) => c === id).length >= hers.filter((c) => c === id).length, id); assert.ok(!him.deck.includes('jammed')); assert.ok(ship.parts.every((id) => s.fight.him.parts.includes(id)))
+  assert.match(R.captain(LOST, first.left, first.lost).asks, /the last ship you lost/); assert.deepEqual(R.captain('match.other', s.left, s.lost), R.captain('match.other', s.left)) // the other two ways of his are as ever
+  for (const q of [s, without[0], first]) { const kept = JSON.parse(JSON.stringify(q)); assert.deepEqual(R.migrate(kept), kept); assert.deepEqual(kept.lost, q.lost) }
+  assert.deepEqual(R.migrate({ ...first, lost: { deck: ['slow2', 'gone for good'], parts: ['magazine', 'nor this'] } }).lost, { deck: ['slow2'], parts: ['magazine'] }) // a build later may not know a card any more
 })

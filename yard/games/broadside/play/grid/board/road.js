@@ -52,8 +52,8 @@ export function makeRoad(table, toy, words) {
   const plainOf = Object.fromEntries(Object.entries(R.REFITTED).map(([a, b]) => [b, a]))
   const actOf = (n) => `Act ${n + 1}, ${ACTS[n].name}`
   const partFace = (id, bay) => cardFace(id, { tone: 'var(--bay)', lies: ['part'], ...part(id, bay) }, { cls: ' part' }) // bay: where it hangs, if that is known by now
-  /** A captain as he is in this run: the last one has what she left lying, and more of it with every stop. */
-  const who = (id) => R.captain(id, s.left)
+  /** A captain as he is in this run: the last one has what she left lying, and more of it with every stop, or the ship she lost last. */
+  const who = (id) => R.captain(id, s.left, s.lost)
   /** Whoever holds the end of the act she is in. */
   const endName = (q) => who(q.chart.end).name
   const nameOf = (q) => ({ fight: () => `the fight, ${T.trades[q.trade].toLowerCase()}`, captain: () => who(q.id).name, signal: () => 'the signal', wreck: () => 'the wreck', quiet: () => 'cover', yard: () => 'the foundry' })[q.kind]().replaceAll(' ', '\u00a0').replace('\u00a0', ' ')
@@ -68,7 +68,7 @@ export function makeRoad(table, toy, words) {
     /** A captain before he is met: his hull, what he has cost her when they met last in whichever run on this machine, his parts, his deck, which a press opens, and what he leaves. What he will cost is not said: that was what a player of ours loses, and whoever plays loses more. (The lead, 2026-12-23: "it must not be said as if it were theirs".) */
     const him = (id, { steel: pays, crew, parts: holds, mends }, end = '') => {
       const c = who(id), was = met()[id], p = pays && R.partOf(hence(), id), helps = hard || !crew ? crew : REGULAR.crew
-      return name(esc(c.name), `${icon('captain', null, { his: true, ...(end && { name: 'Holds the way out', says: end }), more: c.carries ? 'He has what she left behind.' : '' })}${icon('hull', c.hull, { his: true })}${was ? was.beaten ? icon('breaks', null, { harm: true, name: 'Last time', says: 'He has broken her up.' }) : icon('hull', was.cost ? minus(was.cost) : 0, { harm: !!was.cost, name: 'Last time', says: 'What the last match with him has cost her.' }) : ''}`, c.does ?? c.about)
+      return name(esc(c.name), `${icon('captain', null, { his: true, ...(end && { name: 'Holds the way out', says: end }), more: c.heir ? 'He has the deck and the parts of the last ship you lost.' : c.carries ? 'He has what she left behind.' : '' })}${icon('hull', c.hull, { his: true })}${was ? was.beaten ? icon('breaks', null, { harm: true, name: 'Last time', says: 'He has broken her up.' }) : icon('hull', was.cost ? minus(was.cost) : 0, { harm: !!was.cost, name: 'Last time', says: 'What the last match with him has cost her.' }) : ''}`, c.does ?? c.about)
         + box('has', c.parts.length && box('row', c.parts.map((p) => G.pic(p, { is: true, cls: 'part' })).join('')), foes(id), `<button class="tp-row" data-road="view:him.${esc(id)}" aria-label="His cards">${counted(c.deck).map(([id, n]) => G.pic(id, { n })).join('')}</button>`)
         + (pays ? box('gets', steel(plus(pays)), three('Three cards of his: uncommon, rare or refitted. She takes one, or none.'), or(p && G.pic(p, { is: true, cls: 'part', more: 'He leaves it when he is beaten.' }), holds > 1 && unseen(`\u00d7${p ? holds - 1 : holds}`, `Parts she does not have. She takes one of the ${holds}, or none.`), crew && icon('mend', share(helps), { says: `His yard crew mends ${helps < 1 ? 'half of what' : 'all that'} the match with him took.` })), mends && icon('mend', `${s.of}/${s.of}`, { says: 'When he is beaten, her hull is whole again.' })) : '')
     }

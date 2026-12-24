@@ -29,7 +29,7 @@ declare module "*/run/road.mjs" {
   export type Door = { readonly deck: readonly string[]; readonly parts: readonly string[]; readonly sits: readonly (string | null)[]; readonly hull: number; readonly steel: number; readonly left: readonly string[] };
   export type Road = {
     start(seed: number, hard: Hard): Run;
-    /** a run that stands before this end of an act, with what a real one had there */ meets(seed: number, end: string, door: Door): Run;
+    /** a run that stands before this end of an act, with what a real one had there */ meets(seed: number, end: string, door: Door, before?: Door): Run;
     /** how many stops the act she is in has before its last captain */ rows(s: Run): number;
     legal(s: Run): readonly Key[];
     step(s: Run, key: string): { readonly state: Run; readonly events: readonly Happened[] };

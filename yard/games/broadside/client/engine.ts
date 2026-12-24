@@ -65,7 +65,7 @@ export const engine: Engine<Shape> = {
   // Each who ends an act, opened directly by the page's address, for the owner and for test players: `?trial&start=carrier`. On Hard, with
   // what a real run had when it came to him, another one each time.
   starts: Object.fromEntries(
-    DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!)])),
+    DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!, doors[(seed + 1) % doors.length]!)])),
   ),
   observe: (s) => s,
   legal: (s) => run.legal(s).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
