@@ -93,7 +93,7 @@ file of its entries, and a dress. The page the player was on steps back, the lig
 | What | Where | What it is for |
 | --- | --- | --- |
 | The entries | `games/<id>/wiki/entries.ts`, or a file `wiki/entries.json` of the game's own making | Everything that is read ([wiki-entries.md](wiki-entries.md)). A game without it keeps the older panel |
-| `say.examples` in it | `entries.ts` | What a player may type: a name, a question. A test holds each to finding something from the first day on |
+| `say.examples` in it | `entries.ts` | What a player may type: a name, a question. The page offers them under "Or ask" where nothing was found, and a test holds each to finding something from the first day on |
 | `wiki.frame` | `client/index.tsx` | The dress, fetched with the wiki: `later(async () => (await import("./skin-wiki.tsx")).DRESS)` |
 | `wiki.cardFace` | `client/index.tsx` | A card's face by its id. Without it every card is a plain box of words |
 | `wiki.meant` | `client/index.tsx` | The signs that stand over a foe at this moment. The answer beside a foe opens with them as **Now**, and the turns after it come from the entries. The tables of turns are made with it too |
