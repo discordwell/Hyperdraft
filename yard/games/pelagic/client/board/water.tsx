@@ -580,6 +580,10 @@ export function Water(props: Props) {
         </Pinned>
       ))}
 
+      {!b.playing && b.hunter?.fate?.word === "whale" && b.hunter.ate > 0 && (
+        <Pinned name="whale" at={pin("whale")} k={k} style={{ zIndex: 4 }}><Tag size={small} tone="strike" attrs={{ "data-whale-gives": String(b.hunter.ate) }}><Glyph name="strike" size={Math.round(small * 0.9)} />+{b.hunter.ate}</Tag></Pinned>
+      )}
+
       {/* What the arms round Maren put on each strike, by the sleeve of hers that strikes; and the squeeze, on the ring it is made with: it comes down no lane. */}
       {clasp !== null && clasp.harder > 0 && !b.playing && b.fish.filter((f) => f.strike !== null && f.order.kind === "s").map((f) => (
         <Pinned key={f.id} name={`sleeve:${f.fig}`} at={pin(`sleeve:${f.fig}`)} k={k} style={{ zIndex: 3 }}><Sleeve n={clasp.harder} size={Math.round(small * 0.92)} of={f.fig} /></Pinned>

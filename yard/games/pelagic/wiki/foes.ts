@@ -74,6 +74,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a3-goosebeak": "A whale with a beak and old white scars. No other animal that breathes air goes this deep, and even this one has to go back up.",
   "a3-phantom": "A dark red bell as wide as a room, and under it four arms like ribbons, each as long as a bus.",
   "boss-3": "Maren's cousin, who leads the pack. He wants the whole whale for it, and his pack eats its own slow ones.",
+  "boss-3b": "Maren's cousin, who leads the pack. He wants the whole whale for it, and today he has begun on it without them.",
 };
 const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-squid": "One of Carmine's pack.",
@@ -223,6 +224,7 @@ const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   mouth: "From the turn after her light goes out she frenzies, whatever turn it is, and no more kin come",
   blood: "On the turn after he is down to that, two more Silkies come and he frenzies, whatever turn it is. From then on he has bled in every turn, so his pack bites him in each",
   clasp: "From the turn after her fifth arm takes hold she lets go of Whisk, frenzies and squeezes, whatever turn it is. No guard stops a squeeze, and it is one arm more",
+  whale: "From the turn after he has eaten the last of the whale he frenzies, whatever turn it is, and no more kin come",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */
@@ -285,6 +287,7 @@ function mealLines(key: FightKey): string[] {
   // One that eats every turn from its first meal on is told so once.
   const always = meals.length > 1 && meals.length === h.turns.length - meals[0]!.turn + 1 && [...h.turns.slice(meals[0]!.turn - 1), ...h.frenzy].every((t) => eaten(t) === meals[0]!.n);
   const own = always ? [`If there is food in the fall as a turn starts, from turn ${meals[0]!.turn} on, it eats up to ${meals[0]!.n}, and from the next turn its strikes are 1 stronger for each.`] : meals.map(({ turn, n }) => `If there is food in the fall as turn ${turn} starts, it eats up to ${n}, and from turn ${turn + 1} its strikes are 1 stronger for each.`);
+  if (h.own?.word === "whale") return [`He eats up to ${h.own.each} every turn, turn 1 too, as his turn begins and before he strikes.`];
   if (h.own?.word === "smallest") return ["He eats creatures, by his own rule, and no food. Neither do his kin eat any."];
   if (own.length > 0) return [...own, ...(kin.length === 0 ? [] : [`Its kin eat too, ${and(kin)}.`])];
   if (kin.length > 0) return [`Of the hunt only the kin eat, ${and(kin)}.`];
@@ -319,6 +322,7 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
   if (own.word === "bites") return ["A guard stops one as it stops any strike, and hits it back: only the bite in it stays. With nobody on your floor they bite you.", "What is bitten out of a follower is power and toughness that it does not have again in this fight, whatever becomes of the shark. One with no toughness left sinks."];
   if (own.word === "cuts") return ["All of them strike with all they have, and are cut as each is done. One that a kin blocks, or whose strike takes nothing off it, is not cut but is counted. It is a hit and no strike: no guard stops it, and Shell makes it smaller."];
   if (own.word === "jets") return [jetMore("it")];
+  if (own.word === "whale") return ["He comes after your animals have eaten and your Vents have burned. What they took this turn comes off his part, so two that eat leave him nothing.", "What sinks falls on the heap and is more for him, and he goes on eating it when the whale is gone."];
   if (own.word === "smallest") return [`${jetMore("he")} He is back for his own turn.`];
   if (own.word === "lamps") return [`Every card you ink with is a cloud, and an ink that happens twice makes two of each. Each lamp is ${light(own.each)} in its next turn and in no other.`, `It has no more than ${numberWord(own.most)} of them lit. What you ink with on the turn that wins costs nothing.`];
   if (own.word === "cannibal") return ["A Squid that sinks leaves no food, whoever sank it.", `Each it has eaten is ${light(own.each)} every turn from then on.`];

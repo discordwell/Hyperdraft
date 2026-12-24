@@ -150,6 +150,7 @@ const MS = {
   laid: { on: 0, off: 0 },
   circles: { on: 460, off: 200 },
   mad: { on: 1300, off: 300 },
+  bare: { on: 1100, off: 300 },
 } as const;
 type Move = keyof typeof MS;
 /** How long the cards of a look nobody is asked about are there, coming in it, and how far they are on their way before anything else. */
@@ -974,6 +975,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return foe === undefined || biter === undefined || !("e" in biter) ? [] : [own(lv, "bite", FIG.foe(biter.e), { to: FIG.foe(foe), n: e.n })];
       case FALL_EV.circles:
         return foe === undefined ? [] : [own(lv, "circles", FIG.foe(foe))];
+      case FALL_EV.bare:
+        return foe === undefined ? [] : [own(lv, "bare", FIG.foe(foe))];
       case FALL_EV.mad:
         return [own(lv, "mad", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];
       // A creature that answers stirs, so it is seen whose doing the next thing is.

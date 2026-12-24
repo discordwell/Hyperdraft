@@ -406,6 +406,8 @@ export type FallFoe = {
  * - `clasp`: each strike of hers that takes health off Maren is an arm round her, and from the next turn every strike is 1
  *   stronger for each, hers and Maren's. With the arm that is the `at`th she lets go of `holds` and squeezes; that turns it.
  *   A squeeze reaches Maren too, so it is one arm more. `most`: how many arms she has.
+ * - `whale`: as the hunt's turn begins he takes up to `each` food out of the fall, less what hers ate or burned of it this
+ *   turn, and each strike of his is 1 stronger for each from then on. The turn in which he leaves nothing in the fall turns it.
  */
 export type OwnRule = { readonly says: string } & (
   | { readonly word: "fewer"; readonly each: number }
@@ -442,9 +444,10 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "smallest"; readonly risen: number; readonly jets: number }
   | { readonly word: "blood"; readonly at: number; readonly kin: string; readonly more: number }
   | { readonly word: "clasp"; readonly at: number; readonly most: number; readonly holds: string }
+  | { readonly word: "whale"; readonly each: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "lamps", "tires", "holds", "barrels", "cannibal", "bites", "smells", "crowds", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "tall", "hooks", "slimes", "sword", "mouth", "smallest", "blood", "clasp"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "lamps", "tires", "holds", "barrels", "cannibal", "bites", "smells", "crowds", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "tall", "hooks", "slimes", "sword", "mouth", "smallest", "blood", "clasp", "whale"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -585,6 +588,7 @@ export const FALL_EV = {
   letsGo: "lets-go", // she lets go of the one she had, to hold Maren with all her arms (its `join` follows): about.foe; n: how many hold her
   lightOut: "light-out", // her light goes out, and all in her mouth swim out (a `join` each follows); n: how many
   meal: "meal", // he eats a creature, hers or his own: about.foe; n: the power it gives each strike of his this turn; `was` in own. The `sink` follows
+  bare: "bare", // nothing is left of the whale as he has eaten, and he frenzies from the next turn; n: 0
   stage: "stage", // the hunter's stage begins; n: 1 circles, 2 hunts, 3 frenzies
   arrives: "arrives", // kin that the case said would come, or one of hers that the hunter sank and has turned: about.foe is the follower then, and `was` it; n: 1
   second: "second", // Carmine's second body rises, his kin eaten; n: its health

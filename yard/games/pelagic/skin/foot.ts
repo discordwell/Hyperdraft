@@ -72,6 +72,7 @@ const waiting: Readonly<Record<string,Who>> = {
     ]
   },
   'boss-3': shape('carmine'),
+  'boss-3b': shape('carmine'),
 }
 
 /** The one at the foot of an act's slope, about `x` and `y`, `k` times its size; one nobody has drawn there stands as the act's first. */

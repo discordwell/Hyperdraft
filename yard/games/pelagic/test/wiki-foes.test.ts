@@ -44,6 +44,10 @@ class Alone extends Water {
   constructor(given: Given) {
     super(given);
     this.clear();
+    // Of the whale he has had a meal on turn 1, which is his rule's too.
+    const [e] = this.es.enc.enemies;
+    if (HUNTER_SPECS[given.hunt as keyof typeof HUNTER_SPECS]?.own?.word === "whale") foeMark(this.s, e!.uid).growth = 0;
+    showMarks(this.es, this.s, e!.uid);
   }
   /** Sends the kin away, and heals her, so that what the hunter does is all there is. */
   clear(): void {
@@ -67,18 +71,22 @@ describe("a hunter's page", () => {
   for (const { key } of FIGHTS)
     it(`gives what lands, turn by turn: ${key}`, () => {
       const w = new Alone({ hunt: key, health: game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.hp });
-      w.s.fall = 0;
+      const { own } = HUNTER_SPECS[key]!;
+      // What it stirs up is counted by its rule and not by its turns; and so is Carmine's meal, which hers have had here.
+      const bare = (): void => {
+        w.s.fall = own?.word === "whale" ? 20 : 0;
+        if (own?.word === "whale") w.s.ledger.turn.eaten = own.each;
+      };
+      bare();
       const lost: number[] = [];
       const says: number[] = [];
-      const { own } = HUNTER_SPECS[key]!;
       const last = own?.word === "breath" ? own.at : 10;
       for (let turn = 2; turn <= last; turn++) {
         w.end();
         lost.push(w.hurt);
         says.push(told(key, turn));
         if (w.state.screen.screen === "encounter") w.clear();
-        // What it stirs up is counted by its rule and not by its turns.
-        if (w.state.screen.screen === "encounter") w.s.fall = 0;
+        if (w.state.screen.screen === "encounter") bare();
       }
       expect(lost).toEqual(says);
       expect(w.state.screen.screen).toBe(last === 10 ? "encounter" : "reward");
@@ -199,7 +207,8 @@ describe("a hunter's page", () => {
 
   it("gives who comes, and on which turns", () => {
     for (const { key } of FIGHTS) {
-      const w = new Water({ hunt: key, first: "set" });
+      // The whale lasts: with nothing left of it no more of his pack come to him.
+      const w = new Water({ hunt: key, first: "set", ...(HUNTER_SPECS[key]!.own?.word === "whale" ? { food: 40 } : {}) });
       const come: number[] = Array(w.kin.length).fill(1) as number[];
       for (let turn = 2; turn <= 9; turn++) {
         w.state.run.hp = w.state.run.maxHp;

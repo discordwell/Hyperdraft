@@ -536,6 +536,19 @@ The giant phantom jelly has no stinging threads, only four arms like ribbons, ea
 - **Engine.** Nothing. (Four strikes a turn already have their name.)
 - **In the tries.** Cost 23.7, 6.1 turns.
 
+## Carmine's other ways
+
+He is the last fight of every run, and fought in one way only: whoever came a third time knew it all (the owner, 2026-12-23). Each way is a boss of its own in `content/keys.ts` with the same name, story, picture and pack; the run draws one, and Act 3's map shows it from the first step, so that she can build towards it.
+
+### Carmine at the whale (`boss-3b`)
+
+**Each turn he eats of the whale and strikes harder for the rest of the fight. What your animals eat of it, he does not get.** 20 food lie in the fall as it opens, and he reaches for 3 a turn.
+
+- **What it asks.** Who eats and who strikes. An eater takes 2, so two of hers leave him nothing that turn, and one leaves him 1; a floor that only strikes has him 3 stronger each turn, on every strike he has. But what hers eat is gone as well, and with the last of it he frenzies: her meals and his are one clock.
+- **Who shines.** Decks that eat, and Vent, which burns the food from under him. Hard for tricks and ink, whose floor is too small to eat.
+- **What is seen.** His eight arms reach down to the heap and hold the pieces he will take this turn, with what they give him written on them; an eater she sends takes hers out of his arms, and the number and all his strikes fall. The heap grows small. He reddens with each meal.
+- **Left out.** That finishing the whale wins: Maren needs it for her eggs. A second body as in his first way: the frenzy is the turn of this one, and it comes by the whale and not by his health.
+
 ## What the numbers rest on
 
 All nineteen were tried in a rough copy that is thrown away: a small search player played each on Hard, eight fights with the starter in Act 1, twelve with six decks of runs in Acts 2 and 3. It knows none of the new rules and only looks a turn ahead, so where a rule asks for a plan (feed the shark, wait for the seal, keep most of them home) it pays more than one who has read the sentence. Its costs are for comparing, not for reading as health. By the same player, today's hunts (Act 1's as they were before their frenzies moved a turn later) cost on average, plain and hard: Act 1 7.0 and 9.6, Act 2 4.0 and 11.5, Act 3 4.0 and 8.9; these cost 6.9 and 10.4, 4.5 and 12.2, 10.0 and 18.6. Act 1 is no dearer than it was, and Act 3 is meant to be. Measure each again once it is built.

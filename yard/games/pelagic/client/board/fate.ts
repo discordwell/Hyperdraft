@@ -4,6 +4,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { FallView, PackView } from "../../mechanics/fall/observe.ts";
+import type { OwnRule } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
 import type { Body, Outcome } from "../shape.tsx";
@@ -17,6 +18,7 @@ export type Fate =
   | { readonly word: "sword"; /** Who has it. */ readonly holder: FigureId | null; /** Which guard keeps it by the plan, and the power it gets. */ readonly gives: { readonly who: FigureId; readonly n: number } | null }
   | { readonly word: "mouth"; readonly inside: readonly Inside[]; /** Whom the plan adds, and whether it has them all out again. */ readonly enters: readonly number[]; readonly opens: boolean }
   | { readonly word: "smallest"; readonly meals: readonly Meal[] }
+  | { readonly word: "whale"; /** How much of it he reaches for, each turn. */ readonly wants: number }
   | {
       readonly word: "clasp";
       /** How many of her arms are round Maren, and how many will be by the plan. */
@@ -44,7 +46,7 @@ export type Bled = { readonly her: number; readonly him: number };
 /** `him`: what its bite takes off him, null where it leaves him alone. */
 export type Goes = Pick<PackView, "her" | "him">;
 
-export function fateOf(fall: FallView, out: Outcome | null): Fate | null {
+export function fateOf(fall: FallView, out: Outcome | null, rule: OwnRule | null): Fate | null {
   const own = fall.hunter?.own ?? null;
   if (own === null) return null;
   const told = out?.told ?? [];
@@ -69,6 +71,8 @@ export function fateOf(fall: FallView, out: Outcome | null): Fate | null {
       const bled = own.bled ?? { her: 0, him: 0 };
       return { word: "blood", bled, will: out?.own?.bled ?? bled, pack: new Map((out?.pack ?? fall.pack).map((x) => [x.foe, x])), at: own.at };
     }
+    case "whale":
+      return rule?.word === "whale" ? { word: "whale", wants: rule.each } : null;
     default:
       return null;
   }

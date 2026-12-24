@@ -300,6 +300,8 @@ const HAD = 0.75;
 const PER_TURN = 1;
 /** A ready follower eats where its power is less than this for each round the fight still lasts. */
 const PATIENCE = 0.4;
+/** What comes through of a strike that is 1 stronger for the rest of the fight, where guards stand before some of them. */
+const DENIED = 0.4;
 /** She lays no more sources than this while an ink with one does more. */
 const RICH_MANA = 3;
 /** How often in the rest of a fight she inks with something that waits for it. */
@@ -344,6 +346,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   const { own } = a.hunter;
   const buried = own?.word === "buried";
   const smells = own?.word === "smells";
+  /** The most he eats of the whale in a turn. */
+  const share = own?.word === "whale" ? own.each : 0;
   let eaten = a.hunter.eaten;
   let { woke, held, turned, pack, loose, bare, shut, clasped, lamps, dead } = a.hunter;
   /** Of one whose arms come down one a turn, how many are down; of one that holds its breath, how much it has left. */
@@ -645,7 +649,9 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       meals.push(...[...kin, ...mine].sort((x, y) => size(x) - size(y)).slice(0, turned !== null && turn >= turned ? own.risen + pack : 1));
     }
     const meal = meals.reduce((sum, x) => sum + x.power, 0);
-    const strikes: Came[] = made.map((x, i) => ({ first: i === 0, n: x.n + growth + meal + (smells ? Math.max(0, food) : own?.word === "crowds" ? mine.length : 0), through: x.through, sword: x.sword, squeeze: x.squeeze, bites: null, from: null, answers: false }));
+    // What he eats of the whale is in every strike from this turn on; what hers eat before him comes off it.
+    let his = Math.min(share, Math.max(0, Math.floor(food)));
+    const strikes: Came[] = made.map((x, i) => ({ first: i === 0, n: x.n + growth + meal + his + (smells ? Math.max(0, food) : own?.word === "crowds" ? mine.length : 0), through: x.through, sword: x.sword, squeeze: x.squeeze, bites: null, from: null, answers: false }));
     // Where all of hers can put its light out in this turn, what it does in the dark is reckoned with: they that go are not there to guard.
     if (own?.word === "mouth" && turned === null) {
       let all = hits + Math.max(0, sting);
@@ -699,16 +705,24 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
     const pays = (b: Body): number => ((h.tails && rounds > 1) || (most < Infinity && !needed.has(b)) || onceOf(b) < reach ? 0 : (strikeOf(b) + more(b)) * price);
 
+    /** One of hers has eaten so much of the whale before him. */
+    const spares = (n: number): void => {
+      const less = Math.min(his, n);
+      his -= less;
+      for (const x of strikes) if (x.from === null) x.n = Math.max(0, x.n - less);
+    };
     // The young eat, and so does one for whom growing pays better than its strike.
     for (const b of mine) {
       if (food < 1 || b.busy) continue;
       if (b.young > 0) {
         const took = Math.min(2, food, b.young);
         food -= took;
+        spares(took);
         b.young -= took;
         b.busy = true;
         if (b.young <= 0 && b.whole !== null) [b.power, b.toughness] = [b.whole.power, b.whole.toughness];
-      } else if (food >= 2 && !b.fresh && (b.power < PATIENCE * (rounds - 1.5) || pays(b) === 0 || (b.slime ?? 0) >= 2 || (smells && strikeOf(b) * price < 2 * strikes.length * dear))) {
+      } else if (food >= 2 && !b.fresh && (b.power < PATIENCE * (rounds - 1.5) || pays(b) === 0 || (b.slime ?? 0) >= 2 || (smells && strikeOf(b) * price < 2 * strikes.length * dear) || (his > 0 && strikeOf(b) * price < Math.min(2, his) * made.length * Math.max(1, rounds - 1) * dear * DENIED))) {
+        spares(2);
         // What is eaten is not smelt.
         if (smells) for (const x of strikes) x.n = Math.max(0, x.n - 2);
         food -= 2;
@@ -922,7 +936,9 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       kin.push({ power: foeOf(es.game, barrel.id)?.power ?? 0, health: barrel.hp, pattern: patternRead(es, barrel.id), taken: 0, tapped: false, shell: 0 });
     }
     if (h.rakes > 0) for (const b of [...mine]) if (b.toughness <= h.rakes) sinks(b);
-    growth += h.grows;
+    growth += h.grows + his;
+    food = Math.max(0, food - his);
+    if (share > 0 && turned === null && food < 1) turned = turn + 1;
     food += h.stirs;
     const ate = Math.min(h.eats, food);
     food -= ate;

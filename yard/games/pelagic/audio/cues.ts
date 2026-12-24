@@ -216,6 +216,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   blood: "silent",
   circles: "silent",
   mad: "boss.mad",
+  bare: "boss.mad",
   clasp: "boss.holds",
   "lets-go": "boss.closes",
 };

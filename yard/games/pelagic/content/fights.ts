@@ -92,6 +92,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a3-goosebeak": { name: "One Breath", kin: {} },
   "a3-phantom": { name: "Four Ribbons", kin: {} },
   "boss-3": { name: "Carmine", kin: { 1: ["kin-pack", "kin-pack"], 5: ["kin-pack", "kin-pack"], 9: ["kin-pack", "kin-pack"] }, deeds: [], food: WHALE, kit: true },
+  "boss-3b": { name: "Carmine", kin: { 1: ["kin-pack", "kin-pack"], 5: ["kin-pack", "kin-pack"] }, deeds: [], food: WHALE, kit: true },
 };
 
 /** A fight's id in the content tables: its key as a content id. */

@@ -277,8 +277,8 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("each boss says from its first turn what turns its fight, until that has", () => {
-    for (const hunt of ["boss-1", "boss-2", "boss-2b", "boss-3"]) {
-      const { was, now } = turns({ hunt, floor: FLOOR }, 1, none)[0]!;
+    for (const hunt of ["boss-1", "boss-2", "boss-2b", "boss-3", "boss-3b"]) {
+      const { was, now } = turns({ hunt, floor: FLOOR, food: hunt === "boss-3b" ? 20 : 0 }, 1, none)[0]!;
       // Mother Holdfast has five arms round her at the end of turn 3 where nobody guards.
       for (const b of hunt === "boss-2b" ? [was] : [was, now!]) expect([b.hunter!.own!.later?.length ?? 0, b.hunter!.own!.turned, b.hunter!.own!.turns], hunt).toEqual([expect.toSatisfy((n: number) => n > 20), false, false]);
     }
@@ -356,6 +356,14 @@ describe("a hunter's own rule on the page", () => {
       if (alone.length === 1 && alone[0]!.eaten !== null) expect(was.lanes.filter((l) => l.ref === "h").map((l) => l.lands)).toEqual(was.lanes.filter((l) => l.ref === "h").map((l) => l.amount));
     }
     expect([...sides].sort()).toEqual(["hers", "his"]);
+  });
+
+  it("what Carmine is shown to take of the whale is gone the turn after and in his strikes for good; what hers eat first he has not", () => {
+    for (const [floor, his] of [[["grouper^9"], 1], [["grouper^9", "rockfish^9"], 0]] as const)
+      for (const { was, now } of turns({ hunt: "boss-3b", floor, food: 20, health: 200 }, 3, none, { kind: "e" }, 400)) {
+        expect([was.hunter!.fate, was.hunter!.ate, now!.food.now]).toEqual([{ word: "whale", wants: 3 }, his, was.food.after]);
+        expect(now!.hunter!.grown.now - was.hunter!.grown.now).toBe(his);
+      }
   });
 
   it("Carmine rises with the health his second bar said, his pack in him and none of it left", () => {

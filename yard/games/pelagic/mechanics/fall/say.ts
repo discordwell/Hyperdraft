@@ -488,6 +488,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       const more = n === 0 ? "nothing more on his strikes" : `+${n} on each of his strikes this turn`;
       return who === "" ? `what ${hunterName(es)} ate as he fell is ${more}` : `${hunterName(es)} eats ${who}${t.was === undefined ? "" : `, ${t.was.power}/${t.was.toughness}`}: ${more}`;
     }
+    case FALL_EV.bare:
+      return "nothing is left of the whale, and he frenzies from the next turn";
     case FALL_EV.stage:
       return `the hunter ${STAGE_WORD[n] ?? "goes on"}`;
     case FALL_EV.arrives:

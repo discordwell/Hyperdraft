@@ -20,6 +20,7 @@ import { asTold, standNow } from "../told.ts";
 import { ahead, orderOf } from "../turn.tsx";
 import type { Fate } from "./fate.ts";
 import { fateOf } from "./fate.ts";
+import { ruleOf } from "./signs.ts";
 import type { Pt } from "./measure.ts";
 import type { FoodPart } from "./heap.ts";
 import { foodParts } from "./heap.ts";
@@ -312,7 +313,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   // The most one hit takes from the hunter, where its hunt counts it in hits.
   const most = fall.hunter?.own?.count?.what === "hits" ? (fall.hunter.own.count.each ?? Infinity) : Infinity;
   const blunts = fall.hunter?.own?.word === "wards" || fall.hunter?.own?.word === "curls";
-  const fate = fateOf(fall, out);
+  const fate = fateOf(fall, out, chief === undefined ? null : ruleOf({ foe: chief }));
   const mealOf = (who: FigureId): number | null => (fate?.word === "smallest" ? (fate.meals.find((x) => x.who === who)?.n ?? null) : null);
   const fish = fall.followers.map((f): Fish => {
     const a = after?.followers[f.id];

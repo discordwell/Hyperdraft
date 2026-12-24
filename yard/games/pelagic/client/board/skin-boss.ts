@@ -237,7 +237,7 @@ export function withBoss(s: Scene, list: readonly { readonly a: Actor; readonly 
     if (fate === null || a.id !== s.board.hunter?.fig) return [figure];
     if (fate.word === "mouth") return mouthful(s, figure, a);
     if (fate.word === "clasp") return herself(s, figure, a);
-    if (fate.word === "smallest" && !a.gone) return [{ ...figure, aims: s.boss.arms.map((q) => ({ x: q.x, y: q.y, way: q.way })) }];
+    if ((fate.word === "smallest" || fate.word === "whale") && !a.gone) return [{ ...figure, aims: s.boss.arms.map((q) => ({ x: q.x, y: q.y, way: q.way })) }];
     return [figure];
   });
 }
@@ -410,10 +410,8 @@ export function paintBossUnder(g: G, s: Scene, act: Act): void {
   if (word === "blood") paintPackUnder(g, s, act);
   if (H === undefined || H.gone) return;
   if (word === "mouth") lines(g, s, H);
-  if (word === "smallest") {
-    packed(g, s);
-    leavesHim(g, s, H, act);
-  }
+  if (word === "smallest") packed(g, s);
+  if (s.board.hunter?.art === "carmine") leavesHim(g, s, H, act);
 }
 
 export function paintBossOver(g: G, s: Scene, act: Act): void {

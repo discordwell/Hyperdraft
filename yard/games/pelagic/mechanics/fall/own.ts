@@ -640,7 +640,34 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       s.flags[PACK_NOW] = power;
     },
   },
+  // What hers ate or burned this turn comes off his share, and not off the heap alone: one that eats takes a piece out of
+  // his arms, and there is something to be done about him every turn.
+  whale: {
+    later: () => "When nothing is left of the whale he frenzies.",
+    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "Nothing is left of the whale. What sinks he eats."),
+    // He reddens with what he has eaten, and is red all over once it is gone.
+    figure: (at) => (at.s.flags[TURNED] === undefined ? Math.min(0.7, grownBy(at) / 20) : 1),
+    // On turn 1 too he eats, but strikes nothing.
+    heeds: ({ es }) => es.enc.turn > 1,
+    begins: (at) => {
+      const { es, s, e } = at;
+      const n = shareOf(at);
+      if (n > 0 && blotted(es, s)) return goesWithout(es, s, e);
+      if (n > 0) {
+        s.fall -= n;
+        foeGrows(es, s, e.uid, n);
+        tell(es, s, FALL_EV.huntEats, n, { who: { e: e.uid }, cause: ruleCause("own") });
+      }
+      if (s.fall > 0 || s.flags[TURNED] !== undefined) return;
+      turnsHunt(es, s);
+      tell(es, s, FALL_EV.bare, 0, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+  },
 };
+/** How much of the whale he eats as the hunt's turn begins, as things stand. */
+const shareOf = ({ s, own }: At<Extract<OwnRule, { readonly word: "whale" }>>): number => Math.min(s.fall, Math.max(0, own.each - s.ledger.turn.eaten - s.ledger.turn.burned));
+/** Whether he eats of the whale this turn: his meal is told ahead as any hunter's is. */
+export const ownFeeds = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.at.own.word === "whale";
 /**
  * It lets one go for each "each" of damage it has taken, while her floor has room: one that came out onto a full floor would
  * sink another of hers. The rest wait inside.

@@ -19,7 +19,7 @@ import { cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, whol
 import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
-import { countWhat, floorNow, ownBack, ownBrings, ownShown, swordOf } from "./own.ts";
+import { countWhat, floorNow, ownBack, ownBrings, ownFeeds, ownShown, swordOf } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { CAST, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree } from "./mana.ts";
@@ -625,8 +625,9 @@ function keepsakeSpent(es: EncSim, s: FallState, id: string): boolean {
   return gone.length > 0 && gone.every(Boolean);
 }
 
-/** Whether a foe shows Eat this turn. */
+/** Whether a foe shows Eat this turn, or eats every turn by its own rule. */
 const showsEat = (es: EncSim, e: EnemyState): boolean => {
+  if (!isKin(es, e) && ownFeeds(es, fallOf(es)!)) return true;
   if (e.intent === null || e.intent.hesitate || (isKin(es, e) && foeRead(fallOf(es)!, e.uid).dazzled > 0)) return false;
   const act = enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
   return act !== undefined && act.effect.some((op) => op.op === "mech" && op.ev === "eat");
@@ -882,7 +883,7 @@ export function eatSaid(e: EatView, hunter: number | null): string {
 }
 
 /** What turns the fight of a boss, as its own rule says: no more kin come after it. */
-export const TURNS_AS: Partial<Readonly<Record<OwnView["word"], string>>> = { sword: "his sword breaks off", mouth: "her light goes out", smallest: "he falls", blood: "he cannot stop bleeding" };
+export const TURNS_AS: Partial<Readonly<Record<OwnView["word"], string>>> = { sword: "his sword breaks off", mouth: "her light goes out", smallest: "he falls", blood: "he cannot stop bleeding", whale: "nothing is left of the whale" };
 
 function hunterLines(v: FallView): string[] {
   const h = v.hunter;
@@ -926,6 +927,7 @@ function bossSaid(v: FallView, named: (ids: readonly number[]) => string): strin
     ...packSaid(v),
     ...(turns && then.word === "blood" ? [then.now ?? ""] : []),
     ...(turns && then.word === "smallest" ? [`He falls and rises again: from the next turn he eats ${numberWord(then.figure ?? 0)} a turn.`] : []),
+    ...(turns && then.word === "whale" ? ["Nothing is left of the whale by then: he frenzies from the next turn."] : []),
     ...(eaten.length === 0 ? [] : [`He eats ${andList(eaten)}: ${more === 0 ? "nothing more on his strikes" : `+${more} on each of his strikes, counted above`}.`]),
   ];
 }
