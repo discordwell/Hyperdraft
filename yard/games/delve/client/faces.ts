@@ -2,6 +2,7 @@
 // each by the same props as its own page draws it with, or nothing would be found of it there.
 
 import type { CardFace, DesignBox, Size } from "../../../packages/shell/src/game.ts";
+import { TEXT_MORE } from "../../../packages/shell/src/theme/text.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { laidFace, rowFace } from "./course.tsx";
 import { handBlocks, handFace, handReads, handStands, raisedWidth, upAnew } from "./hand.tsx";
@@ -63,7 +64,7 @@ function rewardOn(there: Model, o: DelveObs, box: DesignBox, gains: number): rea
       return [face(c, l.pair.front, reads), face(c.partner, l.pair.behind, reads)];
     });
   }
-  const pair = deskPair(box.size.w), offers = won ? placesWon(box.size, fellOn(there), { cards, relics }, o.face !== undefined).offers : null, first = firstOffer(box.size.h);
+  const more = TEXT_MORE[there.shell.settings.text], pair = deskPair(box.size.w, more), offers = won ? placesWon(box.size, fellOn(there), { cards, relics }, o.face !== undefined, more).offers : null, first = firstOffer(box.size.h);
   return cards.flatMap((c, i) => (c.partner === null ? [face(c, offeredAt(offers?.[i] ?? first))] : [face(c, pair.front), face(c.partner, pair.behind)]));
 }
 

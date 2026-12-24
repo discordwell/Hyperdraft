@@ -20,6 +20,7 @@ import type { GlyphName } from "./shape.tsx";
 import { Cells } from "./painted.tsx";
 import { INK, cardFrame } from "./skin.tsx";
 import { holds } from "./skin/door.ts";
+import { useSignPx } from "./sign-px.ts";
 import { nameEms } from "./type.ts";
 import { PRICE_TAG } from "./views.tsx";
 import { cardFaceAt } from "./wiki.tsx";
@@ -160,12 +161,12 @@ const GROWS = { left: { right: 0, translate: "0 -50%" }, right: { left: 0, trans
  * given for it, or the road's arrow, which the button stands for.
  */
 function PayKey(props: { readonly by: Keyed; readonly word: string; readonly grows: keyof typeof GROWS; readonly s: Measures; /** A small card is what it takes. */ readonly card: boolean; /** What it stands for besides its sign, in px. */ readonly over?: number; readonly children: ReactNode }) {
-  const { by, s } = props, phone = useForm() === "phone";
+  const { by, s } = props, phone = useForm() === "phone", sign = useSignPx();
   // On a phone the signs fill their thing's room, and a finger needs a key higher than they are: its word stands over its price there.
   const high = phone && !props.card;
   return (
     <ActionButton pays actionKey={by.action} control="pay" tip={null} style={{ ...KEY, ...GROWS[props.grows], minWidth: `calc(100% + ${props.over ?? 0}px)`, minHeight: phone ? PHONE.tap : "calc(100% + 8px)", padding: `0 ${s.pad}px`, fontSize: s.px, ...(high ? { flexDirection: "column", gap: 1 } : {}) }}>
-      <span className="display" style={{ fontSize: Math.max(13, Math.round(s.px * (high ? 0.68 : 0.72))) }}>{by.word ?? props.word}</span>
+      <span className="display" style={{ fontSize: sign(Math.max(13, Math.round(s.px * (high ? 0.68 : 0.72)))) }}>{by.word ?? props.word}</span>
       {high ? <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>{props.children}</span> : props.children}
     </ActionButton>
   );
