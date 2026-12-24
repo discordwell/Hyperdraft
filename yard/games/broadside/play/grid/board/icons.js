@@ -29,6 +29,7 @@ export const ICONS = {
   board: { name: 'Boards', says: 'So many of the turns it takes to board him and take what is there.' },
   sinkable: { name: 'Can be broken now', says: 'All that she has out, brought to one side of him, would break him this turn.' },
   held: { name: 'Held', says: 'She does not go and does not swing.' },
+  ball: { name: 'Wrecking Ball', says: 'It comes round behind the swing and takes so much, past any armor.' },
   ram: { name: 'Ram', says: 'A bow goes into the other great ship, past any armor. Whoever rams lies still for a turn.' },
   blocked: { name: 'Way blocked', says: 'Somebody lies right before this bay. What is in it stays there until the way is free.' },
   shut: { name: 'Held shut', says: 'A small ship of his lies at this bay. Nothing goes in and nothing comes out.' },

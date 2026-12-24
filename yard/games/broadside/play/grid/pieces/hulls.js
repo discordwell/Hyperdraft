@@ -95,6 +95,8 @@ export function dead(name, it, n) {
 }
 /** and plates of its side, light or dark, put the same way */
 export function torn(it, dark, n) { const m = chips(n), c = new T.Color(it.ours ? (dark ? INK.hersToo : INK.hers) : dark ? INK.foeToo : INK.foe); m.renderOrder = 1; return Object.assign(m, { put(i, M, shade) { m.setMatrixAt(i, M); m.instanceColor.setXYZ(i, c.r * shade, c.g * shade, c.b * shade) }, tally(k) { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true } }) }
+/** Links of a chain, n at most: small blocks that take the light, and not marks that shine by themselves (../her/ball.js). */
+export function links(n) { const m = new T.InstancedMesh(shape('boat link', (g) => hue(g, '#ffffff', 0.1).box(0, 0, 0, 1, 1, 1, { bev: 0.12 })), skin(false), n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.count = 0; return m }
 /** Small bright bars on the hulls, n at most: how many hits each still takes. */
 export function bars(n) { const m = new T.InstancedMesh(shape('boat mark', (g) => hue(g, '#ffffff', 1).box(0, 0, 0, 1, 1, 1, { bev: 0 })), skin(false), n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.renderOrder = 1; m.count = 0; return m }
 /** What is left of a ship: plates, n at most. */

@@ -14,6 +14,7 @@ export const CARDS = {
   boat: { cost: 1, ship: 1, go: 4, hull: 1, boards: 2, upto: 6 },
   frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1 }, // `great` on a card: lost, it is out of the run until a yard builds it. No card has it since 23 December: it was the third rule on two of them
   tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2, loads: 1 }, // mends: so near it, whoever lies there is whole again, burns no fuel, and has its bombs back
+  ball: { cost: 2, tube: 1, hits: 4, far: 3 }, // tube: it hangs in the tube at her bow for the rest of the fight. hits: to every foe up to so many spaces past her bow in the quarter through which she swings, past any armor (core.mjs, sweep). 4 and not 5: Interceptor and Sealed have 7 hull, Headlong 8, and with 5 they were gone after two swings
   decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 }, // in no pool and in no captain's deck since 23 December (two tries, neither worth more than a blank card); a run saved before that may hold one
   destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 1, sends: 2 }, // sends: a torpedo straight ahead every so many turns. hits: 2 until 23 December 2026 (the lead: "the Frigate fights beside him, the Destroyer sends torpedoes: today it does both")
   layer: { cost: 1, ship: 1, go: 3, hull: 1, lays: 1 }, // in no pool, no shop and nothing a captain leaves since 23 December (letter 30 of the lead: worth nothing in any deck, and the Mine she lays three spaces out does its work); captains keep theirs, and a run saved before that may hold one
@@ -56,6 +57,7 @@ up('tug', { pulls: 1 })
 up('boat', { bursts: 4 }) // what it takes blows up: so much to the nearest of theirs
 up('frigate', { heals: 1 })
 up('tender', { mends: 4 })
+up('ball', { astern: 1 }) // and in the quarter through which her stern comes
 up('decoy', { hull: 3 })
 up('destroyer', { sends: 1 })
 up('layer', { lays: 3 })

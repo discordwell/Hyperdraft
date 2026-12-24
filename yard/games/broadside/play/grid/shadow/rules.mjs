@@ -42,7 +42,7 @@ export const ROAD = {
   trades: TRADES,
   cards: {
     fighters: [0, 'plain'], bombers: [0, 'plain'], drones: [0, 'plain'], scramble: [0, 'plain'], lead: [0, 'seldom'], guard: [0, 'seldom'], aboard: [0, 'seldom'], again: [0, 'old'],
-    corvette: [1, 'plain'], tug: [1, 'plain'], boat: [1, 'plain'], grapple: [1, 'plain'], frigate: [1, 'seldom'], tender: [1, 'seldom'], ahead: [1, 'seldom'], seal: [1, 'plain'], destroyer: [1, 'old'], side: [1, 'old'],
+    corvette: [1, 'plain'], tug: [1, 'plain'], boat: [1, 'plain'], grapple: [1, 'plain'], frigate: [1, 'seldom'], ball: [1, 'seldom'], tender: [1, 'seldom'], ahead: [1, 'seldom'], seal: [1, 'plain'], destroyer: [1, 'old'], side: [1, 'old'],
     torpedo: [2, 'plain'], slow: [2, 'plain'], mine: [2, 'plain'], gun: [2, 'plain'], spread: [2, 'seldom'], loose: [2, 'seldom'], close: [2, 'seldom'], hold: [2, 'seldom'], roll: [2, 'plain'], jettison: [2, 'seldom'], seam: [2, 'seldom'],
   },
   theirs: { long: [2, 'seldom'] }, // no longer offered, and still what a captain who has one leaves (Long Range: half of his cards are Long Guns)
@@ -50,7 +50,7 @@ export const ROAD = {
   /** What goes with what: a run leans a little toward what she has taken twice, and says nothing of it (../../run/table.mjs, LEANS). */
   families: [
     ['fighters', 'bombers', 'drones', 'lead', 'guard', 'scramble', 'aboard', 'again', 'bunkers', 'catapult', 'rail', 'patrol'], ['corvette', 'frigate', 'destroyer', 'tender', 'again', 'seam', 'deck2', 'crew', 'escort'],
-    ['torpedo', 'slow', 'spread', 'magazine'], ['gun', 'long', 'close', 'loose', 'hold', 'roll', 'jettison', 'gundeck', 'telegraph'], ['tug', 'grapple', 'ahead', 'side', 'ram', 'bowTugs', 'telegraph', 'bulkheads'], ['mine', 'rack'],
+    ['torpedo', 'slow', 'spread', 'magazine'], ['gun', 'long', 'close', 'loose', 'hold', 'roll', 'jettison', 'gundeck', 'telegraph'], ['tug', 'grapple', 'ball', 'ahead', 'side', 'ram', 'bowTugs', 'telegraph', 'bulkheads'], ['mine', 'rack'],
   ],
   ships: Object.fromEntries(Object.entries(CARDS).filter(([, c]) => c.ship && !c.order).map(([id, c]) => [id, c.hull * (c.flights ?? 1)])), // what goes out and stays, and the hull it has: so much is hers when she breaks it up
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', rack: 'small', patrol: 'small', rail: 'small', magazine: 'great', ram: 'great', deck2: 'great', gundeck: 'great', plates: 'great', escort: 'great', bulkheads: 'great' },
@@ -128,7 +128,7 @@ export function refuses(s, id) {
     }
   } else if (c) {
     const K = CARDS[c.id], poor = s.orders < costs(s, c) ? (s.orders ? `Costs ${costs(s, c)}, and ${s.orders} is left` : 'No orders left') : null
-    if (!K.order) { for (let b = 0; b < 6; b++) no(b, poor ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : 'No gun lies on the Launch Rail'), !K.gun); if (K.torp && (poor || s.tube)) list.push({ to: { own: cell(s, 3, 0) }, why: poor ?? 'A torpedo lies at her bow' }) }
+    if (!K.order) { for (let b = 0; b < 6; b++) no(b, poor ?? (K.tube ? 'This goes at her bow' : null) ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : 'No gun lies on the Launch Rail'), !K.gun); if ((K.torp || K.tube) && (poor || s.tube)) list[K.tube ? 'unshift' : 'push']({ to: { own: cell(s, 3, 0) }, why: poor ?? (s.tube.what === 'ball' ? 'A Wrecking Ball hangs there' : 'A torpedo lies at her bow') }) }
     else {
       const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', seal: 'They are sealed already', seam: 'What you hit stays open already', roll: 'Both sides hold the same', hold: s.fire ? 'Fire is ordered' : 'They aim already', ahead: s.dash ? 'She does already' : s.slide ? 'She goes sideways' : gripped(s) ? 'The Grapple holds her' : s.still === 1 ? 'She lies still after the ram' : 'She has a swing ordered', over: s.slide ? 'She goes sideways' : 'She has a swing ordered', side: s.slide ? 'She does already' : s.dash ? 'She burns ahead already' : gripped(s) ? 'The Grapple holds her' : s.still === 1 ? 'She lies still after the ram' : 'She swings this turn' }[plain(c.id)]
       if (K.order === 'foe' && s.him) {
@@ -341,7 +341,7 @@ const holds = (s, a, c, b, his, ways) => {
 /** What lies in the tube at a bow, in the words of a bay. */
 function tubeOf(s, a, his, ways) {
   const c = s.tube, ran = c && wayOf(s, a, 'bow', his, ways)
-  return { bay: 'bow', side: 'bow', at: cell(s, 3, 0), cells: [cell(s, 3, 0)], holds: c?.what ?? null, id: c?.card ?? null, shut: null, ...(ran ?? (c && !over(s) && { waits: true })) }
+  return { bay: 'bow', side: 'bow', at: cell(s, 3, 0), cells: [cell(s, 3, 0)], holds: c?.what ?? null, id: c?.card ?? null, shut: null, ...(ran ?? (c && c.what !== 'ball' /* it stays */ && !over(s) && { waits: true })) }
 }
 /** The sides of a great ship that stay open (No Time to Weld), and so much armor as still stands there. */
 const openAt = (q) => Object.fromEntries(Object.keys(q.kept).map((side) => [side, barelyAt(q, side)]))

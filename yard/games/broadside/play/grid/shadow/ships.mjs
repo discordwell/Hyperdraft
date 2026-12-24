@@ -39,11 +39,11 @@ export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
 export const worksOn = (s, id) => (!has(s, id) ? -1 : s.chair ? PARTS[id].bay : s.works?.[id] ?? PARTS[id].bay)
 /** Can this card go on bay b? Orders are not asked. */
 export function fits(s, id, b) {
-  const K = CARDS[id]; if (K.order || !open(s, b)) return false
+  const K = CARDS[id]; if (K.order || K.tube || !open(s, b)) return false
   return !(K.gun && b === worksOn(s, 'catapult'))
 }
-/** Her bow has a tube, and his has one. It takes a torpedo and nothing else, and it is no bay: no Pod holds it, no blow reaches what lies in it, no full side counts it. (The lead, 2026-12-23: bow against bow, three Torpedoes in the hand could only leave sideways, and nobody passed the guns.) */
-export const inTube = (s, id) => !!CARDS[id].torp && !s.tube
+/** Her bow has a tube, and his has one. It takes a torpedo, or the Wrecking Ball, which stays in it, and it is no bay: no Pod holds it, no blow reaches what lies in it, no full side counts it. (The lead, 2026-12-23: bow against bow, three Torpedoes in the hand could only leave sideways, and nobody passed the guns.) */
+export const inTube = (s, id) => !!(CARDS[id].torp || CARDS[id].tube) && !s.tube
 const whatOf = (K) => (K.ship ? 'out' : K.gun ? 'gun' : K.mine ? 'mine' : 'torpedo')
 /** How much a card can take, in its bay and out of it. */
 export const hullOf = (id) => (CARDS[id].ship ? CARDS[id].hull : 1)
@@ -119,7 +119,7 @@ function freed(s, id, at, face, bay) {
 }
 /** What lies in the tube leaves straight ahead, a Spread as three side by side. Whoever of the others lies right before her bow is hit at once; behind rubble or a ship of her own it waits, as in a bay. */
 function tube(s) {
-  if (!s.tube || s.over) return
+  if (!s.tube || s.tube.what === 'ball' || s.over) return
   const id = s.tube.card, g = grid(s), theirs = (v) => v === 3 || (v >= 10 && v < 40) || (v >= 55 && v < 70) || (v >= 70 && !s.torps[v - 70].mine)
   const ways = (CARDS[id].side ? [0, -1, 1] : [0]).map((o) => [o, cell(s, 4, o)]).filter(([, [x, y]]) => IN(x, y) && (!g[y * W + x] || theirs(g[y * W + x]))); if (!ways.length) return
   s.tube = null; s.pile.push(id)

@@ -18,6 +18,7 @@ import { steel } from './steel.js'
 import { makeSky } from './sky.js'
 import { calm, late } from './weight.js'
 import * as beside from './beside.js'
+import * as ball from './ball.js'
 import { burning, fitted } from './fit.js'
 import { FOLDS, hinge, lies as rests } from './tube.js'
 import { goes, hangs, HOLDS, ORDER, SLABS, SWINGS } from './bow.js'
@@ -55,7 +56,7 @@ export const pace = (rows, both = false) => {
 /** where a place of hers lies in the picture, from the left (-1) to the right: her sounds come from there */
 const aside = (p, x, z = 0) => { const a = -p.rotation.y; return clamp((x * Math.cos(a) - z * Math.sin(a)) * p.u / 420, -1, 1) }
 /** what it is that strikes her, by its kind or its card: voice.js knows these four, and 'ram' and 'crush', whose blow has been heard already. A torpedo says how heavy it is too, and `into` when it goes into a bay */
-const what = (by) => (/^(ram|crush)$/.test(by) ? by : by === 'side' ? 'crush' : by === 'rubble' ? 'ice' : /torpedo|mine/i.test(by) ? `torpedo${/slow/i.test(by) ? ' slow' : /small|spread/i.test(by) ? ' small' : ''}` : /fight|flight|drone|bomb/i.test(by) ? 'shots' : 'gun')
+const what = (by) => (/^(ram|crush)$/.test(by) ? by : by === 'side' || by === 'ball' ? 'crush' : by === 'rubble' ? 'ice' : /torpedo|mine/i.test(by) ? `torpedo${/slow/i.test(by) ? ' slow' : /small|spread/i.test(by) ? ' small' : ''}` : /fight|flight|drone|bomb/i.test(by) ? 'shots' : 'gun')
 /** A swing is ordered and comes in so many turns, or none is */
 export const swings = (p, turns) => { if (p?.kind === 'her') voice.loads(turns) }
 
@@ -185,6 +186,7 @@ function rolled(p, dt) {
 // ---------------------------------------------------------------- the mouth in its bow (tube.js)
 /** What lies in it, as see(state) says it of a bay: { holds, id }, or null: a Torpedo, a Slow one, or the three of a Spread side by side. The leaves fold out, it comes up from below, and its nose looks out until it leaves. quiet: at once */
 export function tubed(p, q, { quiet = false } = {}) {
+  if (ball.hung(p, q, quiet)) q = null
   const t = p.tube, name = q?.holds ? hullOf(String(q.kind ?? q.card ?? q.id ?? 'torpedo').match(/^[a-zA-Z]+/)?.[0], p.side) ?? (p.side === 'you' ? 'torpedoOurs' : 'theirTorpedo') : null; if (quiet) t.left = -9; if (name === t.has) { if (quiet) t.open = name ? 1 : 0; return }
   t.what?.removeFromParent(); t.what = null; t.has = name; t.came = quiet ? -9 : clock; if (quiet) t.open = name ? 1 : 0; if (!name) return
   const it = boatOf(name, p.side), n = /small/i.test(name) ? 3 : 1, k = Math.min(1.9, 2 * t.wide / it.wide / n), g = t.what = new T.Group(); for (let i = 0; i < n; i++) { const m = body(name, it); m.scale.setScalar(k); m.position.set(n > 1 && i !== 1 ? -5 : 0, 0, (i - (n - 1) / 2) * 2 * t.wide / n); g.add(m) } g.long = it.long * k; p.sway.add(g); if (!quiet) voice.lies('torpedo', aside(p, t.x, 0))
@@ -340,7 +342,7 @@ function doors(p, dt) {
     if (b.what) { b.what.visible = b.lid < 0.98; const t = clamp((clock - b.came - (b.rails ? 0.12 : 0)) / 0.45), [from, to] = b.what.way; b.what.position.z = lerp(from, to, 1 - (1 - t) ** 3) }
     if (p.build.cold) p.uni.uBay.value[b.i].w = b.lid
   }
-  tubes(p, dt)
+  tubes(p, dt); ball.frame(p, clock)
   for (const m of Object.values(p.moves)) { m.instanceMatrix.needsUpdate = true; m.now.needsUpdate = true }
 }
 /** What is heavy goes on by itself: she leans out of a swing and comes back when it is long over. A side of hers is slower still: she lies furthest over when the last gun is long quiet, and takes seven seconds to come up again */

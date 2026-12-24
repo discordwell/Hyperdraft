@@ -44,6 +44,7 @@ Torpedoes of one side fly past one another. A torpedo hits everything else it me
 | Card | Costs | Kind, how rare | What it does |
 |---|---|---|---|
 | Grapple | 1 | 1 plain | It closes this turn, and whoever is within four of her then cannot move for the next two turns (letter 40 of the lead, 23 December: what is laid this turn can still reach it before a ram). At a great ship it hangs as a small thing of its own (hull 1): that ship does not go on, a swing it has ordered waits, and one hit on the Grapple lets it go the same turn. His does it to her. (+) And whoever is held is drawn one space nearer each turn |
+| Wrecking Ball | 2 | 1 seldom | It hangs in the tube at her bow for the rest of the fight, so no torpedo goes there. Whenever she swings it sweeps the quarter her bow comes through, three spaces past it (41 spaces, 12 of them hers): 4 to every small foe, to every small ship of his and to his great ship, past any armor. It strikes when everybody has gone, so what counts is where he lies then. Rubble there breaks. A swing that finds no room strikes nobody, and to be dragged round by One Cable is a swing. (+) The quarter her stern comes through as well |
 | Scramble | 0 | 0 plain | Two flights from your deck come into your hand. (+) They cost nothing this turn |
 | Recall | 0 | 0 seldom | Every flight comes aboard now, from anywhere, and is in your hand |
 | Again | 2 | 0 old | Every ship that is out works twice this turn, and none rests after it (one ship alone does it for an order, and rests the next turn) |
