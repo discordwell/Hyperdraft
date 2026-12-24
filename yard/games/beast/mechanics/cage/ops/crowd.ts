@@ -571,7 +571,7 @@ export const crowd: Family = {
   } satisfies Partial<Record<PoolCardEv, ScalesCount>>,
   // Bring a Friend's thing, and then its class.
   joins: (ev, _k, q, last) =>
-    ev === "scareClass" && last.ev === "scare" ? `${last.text}, then every loose thing of its class ${q(() => "")}` : null,
+    ev === "scareClass" && last.ev === "scare" ? `${last.text}, then every other loose thing of its class ${q(() => "")}` : null,
   line,
   counts,
   value,

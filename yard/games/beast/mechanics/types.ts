@@ -103,13 +103,14 @@ export type ThingData = {
  * choice: walk away or go in), SCP-3125's part (`part`), the terminal Ruth reaches (`terminal`), the portal (`portal`)
  * and the spider entity (`spider`); and the run flags the script sets: `won` as it is survived (the ending reads it) and
  * `kept` where a spider is shut in on its last turn. The gate's own rules are in cage/gate.ts. `comes`: which of the three
- * ways he fights his second form is (2026-12-24; content/act3/ways.ts).
+ * ways he fights his second form is (2026-12-24; content/act3/ways.ts). `with`: what comes in with his second form.
  */
 export type GateWay = "queue" | "chains" | "fire";
 export const GATE_WAYS: readonly GateWay[] = ["queue", "chains", "fire"];
 export type GateData = {
   readonly comes: GateWay;
   readonly risen: string;
+  readonly with?: string;
   readonly door: string;
   readonly part: string;
   readonly terminal: string;
@@ -153,9 +154,10 @@ export type GateState = { stage: GateStage; since: number; hits?: true; behind?:
  *
  * `oneHand` (2026-12-22): the room is one hand long and pays by rungs (cage/one-hand.ts).
  * `blow` (2026-12-23): how much harder each move that hits him hits in it on Hard from turn two on, shared out over its hits.
+ * `push` (2026-12-24): how much harder each thing in it pushes the bars on Hard, where that is not what its act adds.
  * `slips` (2026-12-23): the enemy ids that slip a door in it (cage/foes/moth.ts, scp_1048.ts): in the Yard on Hard alone.
  */
-export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly slips?: readonly string[]; readonly blow?: number; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly slips?: readonly string[]; readonly blow?: number; readonly push?: number; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
 
 /** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, one of so many trophies, shown as he walks in, or a second one of the last card he played there. */
 export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number } | { readonly pays: "copy" };
@@ -448,17 +450,18 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * his bars the door swings back on the thing, and it takes n Fright; at the last of its nerve the door shuts on it
  * (index.ts `swing`). `burn` (the Masked Man, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
- * blow a turn later still.
+ * blow a turn later still. `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
+ * egg is one of them from then on (index.ts `layEgg`); their n is read by nobody.
  */
-export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong";
-export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong"];
+export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong" | "lays" | "hatches";
+export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
 /**
  * The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other), and A4 r3's
  * `fade` (the act-three author, 2026-12-21; LN711): a spider entity's Derealizing on the script's last turn, which does
  * nothing at its move, as the gate takes every loose spider away when that turn ends (cage/gate.ts). Its intent is the
  * move's icon and words.
  */
-export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong"];
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
 
 /**
  * A card's word to the dare (6, 13.2), each one bet. `bet` n: the next door shuts on n heads or more. `betTight` n: the next door shuts, not held, with n bars to spare or fewer
@@ -809,6 +812,8 @@ export type CagePort = {
   readonly sign: (sign: FoeSign) => void;
   /** A thing hits him now for `amount`, always: Block stops it, and nothing on it or on him makes it harder or softer (Cornered, Starstruck). */
   readonly strikeFlat: (by: number, amount: number) => void;
+  /** What one attack of `amount` from a thing comes to now before Block, as the sign over its head says it: Hard, its count, Cornered and Starstruck in it. */
+  readonly lands: (uid: number, amount: number) => number;
 
   // ---- the pool's verbs (A3 r1 contract) ----
   /** The card this port is made for, or null (the turn's end and start, an enemy's word). */
@@ -853,6 +858,8 @@ export type CagePort = {
    * `gone` where his used-up cards go; false, with nothing done, for `better` on a card upgraded no further.
    */
   readonly remake: (card: number, to: Remade, n: number) => boolean;
+  /** The biggest number on a card of his hand, as its words read now (cage/words.ts `biggestOn`). */
+  readonly biggestOn: (card: number) => number;
   /** Cards things took go back to his hand, or past a full hand to his discard pile. */
   readonly give: (cards: readonly number[]) => void;
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
@@ -916,7 +923,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
  * Count, Reaction Shot and Mixed Company played where they do nothing said nothing, where A Hundred Days is refused with
  * its reason). Each is said in words.ts `IDLE_SAID`.
  */
-export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort", "fewHype"] as const;
+export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort", "fewHype", "shutStays"] as const;
 export type IdleWhy = (typeof IDLE_WHY)[number];
 
 // ---- the things that ask a question of their own (cage/foes; 2026-12-22) ----------------------------------------------
@@ -927,6 +934,11 @@ export type IdleWhy = (typeof IDLE_WHY)[number];
  */
 /** SCP-049's slip: the signs his cards are to fit, first to last, and how many of them are filled. */
 export type Slip = { readonly signs: readonly ("quiet" | "loud")[]; readonly filled: number };
+
+/** A card by its uid and its name, and the number the fire takes from it. */
+export type Burns = { readonly card: number; readonly name: string; readonly n: number };
+/** The fire in the Doorman's furnace: the numbers it has burned (`fed`), the last card he played that it can burn, null until he has played one, and each card of his hand it can burn, left to right. */
+export type Fire = { readonly fed: number; readonly last: Burns | null; readonly hand: readonly Burns[] };
 
 export type FoeState = {
   /** Its key: whose question it is. */
@@ -945,10 +957,20 @@ export type FoeState = {
   lostBy?: "watched" | "fell" | "writes";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
+  /** The steps it still has to go to be right behind him, where it strikes (cage/foes/scp_1471.ts). */
+  away?: number;
   /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
   memory?: number;
+  /** The times it has halved, an egg each time: its push is halved as often (cage/foes/scp_3199.ts). */
+  halved?: number;
+  /** It is still an egg (cage/foes/scp_3199.ts). */
+  egg?: true;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
+  /** The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each. */
+  chains?: { readonly off: number; readonly of: number; readonly each: number };
+  /** The fire he feeds with his cards (cage/foes/gate_fire.ts), from his first turn with it on. */
+  fire?: Fire;
   /** It slips a door in this room (`CaseData.slips`). */
   slips?: true;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
@@ -975,6 +997,7 @@ export const ACT_KINDS = [
   "noBars",
   "walksIn",
   "rams",
+  "strikes",
   "cuts",
   "sits",
   "types",
@@ -1004,10 +1027,17 @@ export const ACT_KINDS = [
   "refines",
   "doubles",
   "wrecks",
+  "feeds",
   "halves",
   "leaves",
   "winds",
   "windsLong",
+  "lays",
+  "hatches",
+  "learns",
+  "chainOff",
+  "leans",
+  "breaksIn",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

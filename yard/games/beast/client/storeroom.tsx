@@ -12,7 +12,7 @@ import type { LockerForm } from "./in-locker.ts";
 import { TAKE, inLocker } from "./in-locker.ts";
 import { Lockers, lockersInside } from "./low-security.tsx";
 import { lineH } from "./phone/rect.tsx";
-import { PALETTE } from "./skin.tsx";
+import { HOLDS, PALETTE } from "./skin.tsx";
 import { ease, leap } from "./skin/foe-pose.ts";
 import { jumps, kept, useStop } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
@@ -20,8 +20,9 @@ import { STOPS } from "./stops.ts";
 import { TrophyPicture } from "./trophy-picture.tsx";
 import type { TrophyOffered } from "./views.tsx";
 import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
+import { GLASS, MAIN_FACE } from "./keys.ts";
 
-const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", whiteSpace: "normal", color: "inherit", display: "block" };
+const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, whiteSpace: "normal", color: "inherit", display: "block" };
 
 /** A thing in its locker over the tag on it: its name, what it does, TAKE. On a desk the whole of it takes the thing; under a finger TAKE alone does. */
 function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; readonly form: LockerForm; readonly out: boolean }) {
@@ -30,9 +31,9 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   const take = useTip(keepWords(t), { page: trophyPage(t.relic) });
   const read = useTip({ title: t.name, line: t.text }, { focusable: false });
   const button = { actionKey: t.k, tip: take, control: `take-${t.relic}`, moveOn: "relic" } as const;
-  const takes = <span className="display" style={{ display: "grid", placeItems: "center", height: TAKE[form].h, borderRadius: "var(--radius)", background: PALETTE.ink, color: PALETTE.paper, fontSize: form === "desk" ? 16 : 15 }}>TAKE</span>;
+  const takes = <span className="display" style={{ display: "grid", placeItems: "center", height: TAKE[form].h, ...MAIN_FACE, boxSizing: "border-box", fontSize: form === "desk" ? 22 : 20 }}>TAKE</span>;
   const name = (
-    <span className="display" data-trophy-name="" style={{ fontSize: at.name, lineHeight: `${lineH(at.name)}px`, ...(form === "phone" ? { flex: 1, textAlign: "left" } : {}) }}>
+    <span className="display" data-trophy-name="" style={{ fontSize: at.name, letterSpacing: `${at.track}em`, lineHeight: `${lineH(at.name)}px`, ...(form === "phone" ? { flex: 1, textAlign: "left" } : {}) }}>
       {t.name}
     </span>
   );
@@ -47,7 +48,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
       <TrophyPicture relic={t.relic} side={at.thing} />
     </span>
   );
-  const tag: CSSProperties = { flex: "none", boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: PALETTE.paper, color: PALETTE.ink, textAlign: "center" };
+  const tag: CSSProperties = { flex: "none", boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: GLASS, color: PALETTE.paper, textAlign: "center" };
   if (form === "desk")
     return (
       <ActionButton {...button} style={{ ...BARE, ...box }} attrs={{ "data-offer": `relic/${t.relic}` }}>

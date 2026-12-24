@@ -87,8 +87,8 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(read(after.state, pack).enc.piles.hand.length).toBe(read(s, pack).enc.piles.hand.length - 1);
     expect(screen(after.state)).toContain("  Loud this turn: 3, the numbers on the cards you played, added up.");
     // Its better face too since 2026-12-22: it grows with the room, not with its noise.
-    expect(words("hello", 0)).toBe("Frighten every loose thing 2. Loud 2.");
-    expect(words("hello", 1)).toBe("Frighten every loose thing 2, +1 for each loose thing. Loud 2.");
+    expect(words("hello", 0)).toBe("Frighten every loose thing 4. Loud 2.");
+    expect(words("hello", 1)).toBe("Frighten every loose thing 4, +1 for each loose thing. Loud 2.");
   });
 
   // Looker-rules 3 (LN139, LN297, LN296): The Bullhorn lifted the first loud card of any size, the starter's own Surprise!

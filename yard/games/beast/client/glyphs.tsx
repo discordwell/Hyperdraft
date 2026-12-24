@@ -26,6 +26,8 @@ const solid = (d: string, ink: string = CUR): string => `<path d="${d}" fill="${
 const inked = (d: string, fill: string, w = 1.6): string => `<path d="${d}" fill="${fill}" stroke="${CUR}" stroke-width="${w}" stroke-linejoin="round"/>`;
 const dot = (cx: number, cy: number, r: number, fill: string = CUR): string => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`;
 const ellipse = (cx: number, cy: number, rx: number, ry: number): string => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
+/** The print of a shoe, its middle at (`x`, `y`), turned by `deg`. */
+const shoe = (x: number, y: number, deg: number): string => `<path transform="translate(${x} ${y}) rotate(${deg}) scale(.86)" d="M-2.6 -3C-2.6 -7 2.9 -7.2 3 -2.8C3 -.4 1.8 .6 1.6 2.4H-1.7C-1.8 .6 -2.6 -.8 -2.6 -3ZM-1.8 3.6H1.7C2.1 7.2 -2 7.2 -1.8 3.6Z" fill="${CUR}"/>`;
 /** His chalk: a pink stroke with its lighter core, kept off any ground by a thin line in the current colour. */
 const chalk = (d: string, w = 2.4): string => line(d, w + 1.4) + line(d, w, PALETTE.pink) + line(d, w * 0.3, PALETTE.chalkLight);
 /** The guards' grease pencil: a soft, heavy line in the current colour. */
@@ -128,6 +130,11 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // An antimemetic field: the palm a card is wiped out in, with the next one's price in it, black, and only a card's empty place while there is none.
   takes: { svg: solid("M6 1.6h10.4v13.2H6Z") + PALM, title: "Antimemetic field" },
   takesNone: { svg: line("M7 5.4V2.6h2.4M13 2.6h2.4v2.8M15.4 11v2.8H13M9.4 13.8H7V11", 1.7) + PALM, title: "Antimemetic field, open" },
+  // The steps SCP-1471 still has to go: a card with two footprints on it, since each card he plays is one. As asked (2026-12-24): not the draw pile's sign.
+  steps: { svg: line("M3 1.8h18v20.4H3Z", 1.8) + shoe(8.6, 14.8, -14) + shoe(15.6, 8.8, 14), title: "Steps to go" },
+  // SCP-3199: an egg and one more, and an egg cracked through (2026-12-24).
+  lays: { svg: inked("M9.6 4.4C13.6 4.4 16.4 10.4 16.4 14.6A6.8 6.8 0 0 1 2.8 14.6C2.8 10.4 5.6 4.4 9.6 4.4Z", PALETTE.cream) + line("M19.4 3.4v6.4M16.2 6.6h6.4", 2.2), title: "Lays an egg" },
+  hatches: { svg: inked("M12 2.4C17 2.4 20.4 9.4 20.4 14.2A8.4 8.4 0 0 1 3.6 14.2C3.6 9.4 7 2.4 12 2.4Z", PALETTE.cream) + line("M3.9 12.6l3.2-2.4 2.9 3.8 3-4 3 3.6 4-3.2", 1.9), title: "Hatches" },
   // A Cell for Two: a heart for a thing in there with someone, and half of one for whoever is left over.
   paired: { svg: inked("M12 20.8C5.2 15.6 2.4 12.2 2.4 8.4a4.9 4.9 0 0 1 9.6-1.6 4.9 4.9 0 0 1 9.6 1.6c0 3.8-2.8 7.2-9.6 12.4Z", PALETTE.pink), title: "Paired" },
   leftOver: { svg: inked("M12 20.8C5.2 15.6 2.4 12.2 2.4 8.4a4.9 4.9 0 0 1 9.6-1.6l-2.6 4 3.4 2.6-3 3Z", PALETTE.pink) + line("M15.6 4.2a4.9 4.9 0 0 1 6 4.2c0 3-1.8 5.8-5.6 9", 1.6), title: "Left over" },
@@ -176,8 +183,12 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   mend: { svg: inked(burst(8, 7.8, 4.2, -Math.PI / 2, 9.2, 10.4), PALETTE.pink, 1.4) + line("M18.6 5v14M15.2 15.6l3.4 3.4 3.4-3.4", 2.2), title: "Fright off" },
   // One of the Doorman's keys, its bow up and its bit down.
   key: { svg: inked(ellipse(12, 7, 4.6, 4.6), PALETTE.lemon, 1.8) + dot(12, 7, 1.7) + line("M12 11.8v9.4M12.4 16.2h3.8M12.4 20h4.8", 2.4), title: "Key" },
+  // Two links of a chain, the lower one open and swinging clear.
+  chain: { svg: line("M9 2.6h6a2.6 2.6 0 0 1 2.6 2.6v3.4a2.6 2.6 0 0 1-2.6 2.6H9a2.6 2.6 0 0 1-2.6-2.6V5.2A2.6 2.6 0 0 1 9 2.6Z", 2.6) + line("M9.4 8.4L7 16.6a2.7 2.7 0 0 0 1.9 3.3l4 1.2a2.7 2.7 0 0 0 3.3-1.9l.5-1.7", 2.6), title: "One chain comes off" },
   lost: { svg: solid(FIST) + line("M3.4 3.4l17.2 17.2", 4.4, PALETTE.paper) + line("M3.4 3.4l17.2 17.2", 2.2), title: "Skips its move" },
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
+  // An eye half shut: it is not frightened by what it has seen before.
+  seen: { svg: line("M2.2 10.4h19.6", 2.6) + line("M2.8 11.4c2.5 4.6 5.6 6.8 9.2 6.8s6.7-2.2 9.2-6.8", 2) + solid("M7.6 10.8h8.8a4.4 4.4 0 0 1-8.8 0Z"), title: "It has seen this card before" },
   // The same fist, hollow: what is written beside it comes a turn from now, and its chip is dashed as all is that is not yet
   // (2026-12-23; it was an hourglass, and read as a count of turns).
   winds: { svg: line(FIST, 1.9) + line(FINGERS, 1.4), title: "Hits next turn" },

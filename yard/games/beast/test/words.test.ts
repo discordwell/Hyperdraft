@@ -100,11 +100,11 @@ describe("a card's words, read from its operations", () => {
 
   it("the starter reads as section 4 says, at both tiers", () => {
     const want: Readonly<Record<"surprise" | "put_up_bars" | "duck" | "hello", readonly [string, string]>> = {
-      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Spare Fright hits another thing. Loud 1."],
+      surprise: ["Frighten a thing 6. Loud 1.", "Frighten a thing 9. Spare Fright hits another thing. Loud 1."],
       put_up_bars: ["Put up 6 bars. Quiet.", "Put up 6 bars, +3 for each calm thing in the cage. Quiet."],
       duck: ["Gain 5 Block. Calm the cage halfway. Quiet.", "Calm the cage halfway. Gain 5 Block, +2 for each push calmed. Quiet."],
       // T5 r9 (looker-rules finding 2): its Loud under the big line, at both faces since 2026-12-22.
-      hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2, +1 for each loose thing. Loud 2."],
+      hello: ["Frighten every loose thing 4. Loud 2.", "Frighten every loose thing 4, +1 for each loose thing. Loud 2."],
     };
     for (const [k, [base, up]] of Object.entries(want)) expect([k, textAt(k as KindKey, 0), textAt(k as KindKey, 1)]).toEqual([k, base, up]);
   });
@@ -139,7 +139,7 @@ describe("a card's words, read from its operations", () => {
 
   it("an aimed card names its thing once: the first aimed word says a thing, the words after it say it", () => {
     expect(textAt("selfie", 0)).toBe(`Frighten a thing ${num("selfie", 0, "scare")}. Make it Starstruck. Quiet.`);
-    expect(textAt("creepy_mask", 1)).toBe(`Frighten a thing ${num("creepy_mask", 1, "scare")}. Make it Spooked twice. Loud 1.`);
+    expect(textAt("creepy_mask", 1)).toBe(`Frighten a thing ${num("creepy_mask", 1, "scare") + 3}. Make it Spooked twice. Loud 1.`);
     expect(textAt("prize", 0)).toBe("Give a thing a prize: it loses its next move. Used up. Loud 1.");
     expect(textAt("double_take", 0)).toBe("Double a thing's Fright. Loud 1.");
     for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
@@ -161,7 +161,7 @@ describe("a card's words, read from its operations", () => {
   });
 
   it("a reader with a floor reads as one clause: the floor, and so much more for each point of what it reads", () => {
-    expect(textAt("unboxing", 0)).toBe(`Frighten a thing ${num("unboxing", 0, "scare")}, +${num("unboxing", 0, "scareByHype")} for each Hype. ${loudSaid(faceOf("unboxing", 0).loud)}`);
+    expect(textAt("unboxing", 0)).toBe(`Frighten a thing ${num("unboxing", 0, "scare") + faceOf("unboxing", 0).loud}, +${num("unboxing", 0, "scareByHype")} for each Hype. ${loudSaid(faceOf("unboxing", 0).loud)}`);
     expect(textAt("crowd_barrier", 1)).toBe(`Put up ${num("crowd_barrier", 1, "bars")} bars, +${num("crowd_barrier", 1, "barsByHype")} for each Hype. ${loudSaid(faceOf("crowd_barrier", 1).loud)}`);
     // A3 r1 (synthesis 9.6): Air Horn and Wall of Sound stay in hand, and say so before their Loud.
     expect(textAt("air_horn", 0)).toBe(`Frighten every loose thing ${num("air_horn", 0, "scareLoose")}, +${num("air_horn", 0, "scareByNoise")} for each Loud this turn. Stays until played. Quiet.`);
@@ -427,6 +427,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     loseNerve: () => 0,
     useUpCard: () => {},
     remake: () => false,
+    biggestOn: () => 0,
     restoreNerve: () => {},
     cage: () => {},
     count: () => {},
@@ -443,6 +444,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     emit: () => {},
     sign: () => {},
     strikeFlat: () => {},
+    lands: () => 0,
     card: () => null,
     loseNerveFrom: () => 0,
     setStars: () => {},

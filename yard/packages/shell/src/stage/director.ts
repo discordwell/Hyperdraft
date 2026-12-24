@@ -1364,7 +1364,8 @@ export class Director {
     }
     const door = out === undefined ? undefined : this.rigs.get(out.of);
     if (out !== undefined && door !== undefined) {
-      this.stepOut(r, x, t, door, out);
+      if ("laid" in out) this.comeLaid(r, x, t, door);
+      else this.stepOut(r, x, t, door, out);
       return;
     }
     const start = from === "left" ? -this.bleed.left - r.height * 0.6 : this.width + this.bleed.right + r.height * 0.6;
@@ -1429,7 +1430,7 @@ export class Director {
    * It steps out of a way open on another's body (`WayOut`), once that one stands: small in the opening, two blinks at
    * the light, then down to the floor and to its place, at its own size as it gets there.
    */
-  private stepOut(r: Rig, x: number, t: number, door: Rig, out: WayOut): void {
+  private stepOut(r: Rig, x: number, t: number, door: Rig, out: Extract<WayOut, { readonly ahead: number }>): void {
     const opens = Math.max(t, door.slot.endsAt());
     const goes = opens + DOORWAY.out + DOORWAY.blinks;
     const start = door.slot.final() + door.side * out.ahead * door.height;
@@ -1443,6 +1444,21 @@ export class Director {
     this.stride(r, goes, ms, steps);
     this.dust(r, goes + ms, r.weight === "small" ? 0.5 : 0.8);
     r.pool.set(t, 0).to(goes + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
+  }
+
+  /**
+   * An egg comes out of the one that lays it (`WayOut.laid`), from where that one stands at `t`, and goes along the floor
+   * to its place as that one goes to its own. The page takes its parts along (`away`), so the two plates part at once.
+   */
+  private comeLaid(r: Rig, x: number, t: number, by: Rig): void {
+    const start = by.slot.at(t);
+    const ms = Math.max(beat.walk, walkMs(x - start, this.width));
+    r.slot.place(start);
+    r.slot.to(t, ms, x, ease.out);
+    r.whole.set(t, 0).to(t, DOORWAY.out, 1, ease.snap);
+    this.walking.set(r.who, { x: start - x, y: 0, grow: 0 });
+    this.dust(r, t + ms, r.weight === "small" ? 0.5 : 0.8);
+    r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 
   // ---------------------------------------------------------------------------
