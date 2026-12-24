@@ -291,8 +291,8 @@ describe("a painting under a card's name, where the words leave it a low strip",
       const s = subjectOf(id)!, from = 33.5, r = hangs(s, 236.6, h, { from, to: h }, 215);
       return [(from - r.y) / r.h, (h - r.y) / r.h];
     };
-    // The hook and the most of the wagon in it; the muzzle, the hooves and the rim of the wheel.
-    for (const [id, top, foot] of [["wrecking_crane", 0.24, 0.48], ["emergency_brake", 0.25, 0.49]] as const) {
+    // The hook, the arm and the most of the wagon; both hooves on the rim of the wheel, and the hole between its spokes.
+    for (const [id, top, foot] of [["wrecking_crane", 0.22, 0.46], ["emergency_brake", 0.34, 0.57]] as const) {
       const [from, to] = seen(id, 61.2), [, y, half] = subjectOf(id)!;
       expect(from, id).toBeLessThanOrEqual(top);
       expect(to, id).toBeGreaterThanOrEqual(foot);
