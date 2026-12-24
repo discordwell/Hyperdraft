@@ -51,6 +51,7 @@ export type Found = {
     readonly asked: boolean;
     readonly who: boolean;
     readonly means: string | null;
+    readonly beats: string | null;
     readonly words: readonly string[];
 };
 export declare function find(index: Index, line: string): Found | null;
