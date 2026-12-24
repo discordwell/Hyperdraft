@@ -6,16 +6,18 @@ import { send, recalled, ways, fits, inTube, sid } from '../shadow/ships.mjs'
 const { CARDS, FOES } = C
 /** What a ship does, in the words the search uses: works (a turn, to the foe it is with), once (loads), takes (turns to board), and the rest as in cards.mjs. */
 const SHIPS = {}, shipOf = (card) => SHIPS[card] ??= (({ go, hull, hits = 0, loads = 0, fuel = 0, shoves = 0, boards = 0, upto = 99, holds = 0, fly = 0, clears = 0, lures = 0, guards = 0, mends = 0, pulls = 0, lays = 0, stays = 0, beside = 0 }) => ({ go, hull, works: hits, once: loads, fuel, shoves, takes: boards, upto, holds, fly, clears, lures, guards, mends, pulls, lays, stays, beside }))(CARDS[card])
+/** Who `new` is: the ship that has just gone out; new2 the one before it, new3 the one before that. */
+const newest = (s, a) => (a.startsWith('new') ? sid(s.ships.at(-(a[3] ?? 1)) ?? { id: -1 }) : a)
 /** One key, done to s itself; false when it cannot be done. Beside the keys of the door: `weigh`, an end after which nobody draws or aims, and `new` for the ship that has just gone out. */
 function act(s, key) {
   const [what, a, b, how] = key.split(':')
   switch (what) {
     case 'end': C.end(s); return true
     case 'weigh': C.end(s, true); return true
-    case 'send': return send(s, a === 'new' ? sid(s.ships.at(-1) ?? { id: -1 }) : a, b, how)
+    case 'send': return send(s, newest(s, a), b, how)
     case 'card': { const i = s.hand.findIndex((c) => c.uid === a); return i >= 0 && (/^\d$/.test(b) ? C.lay(s, i, +b, undefined, +(how ?? 1)) : C.lay(s, i, -1, b)) }
     case 'fire': return C.fire(s)
-    case 'load': return C.reload(s, +a)
+    case 'load': return C.reload(s, a[0] === 's' ? a : +a)
     case 'twice': return C.twice(s, a)
     case 'wheel': return C.wheel(s, +a)
     case 'tugs': return C.pull(s, +a)
@@ -24,12 +26,14 @@ function act(s, key) {
   return false
 }
 /** The same keys as the door takes them: `new` by its name. */
-function real(from, keys) { const s = C.clone(from), out = []; for (const k of keys) { const q = k.startsWith('send:new:') ? `send:${sid(s.ships.at(-1))}:${k.slice(9)}` : k; if (!act(s, q)) { if (/^card:\d+\.s/.test(q)) break /* a card that Scramble drew: whoever looks ahead has mixed the deck, and there it was another one. What came before it holds */; throw new Error(`cannot ${q}`) } out.push(q) } return out }
+function real(from, keys) { const s = C.clone(from), out = []; for (const k of keys) { const [, a] = k.split(':'), q = k.startsWith('send:new') ? k.replace(a, newest(s, a)) : k; if (!act(s, q)) { if (/^card:\d+\.s/.test(q)) break /* a card that Scramble drew: whoever looks ahead has mixed the deck, and there it was another one. What came before it holds */; throw new Error(`cannot ${q}`) } out.push(q) } return out }
 const midway = (s, f) => (f.x - s.x) * -C.D[s.face][1] + (f.y - s.y) * C.D[s.face][0]
+/** The guns that go out by these keys, each sent to one foe and set off there. */
+function fires(s, keys) { const c = C.clone(s); if (!keys.every((k) => act(c, k))) return []; const n = c.ships.length - s.ships.length; return c.foes.flatMap((f) => { const d = C.clone(c), l = []; for (let i = 1; i <= n; i++) if (act(d, `send:new${i}:${C.fid(f)}`)) l.push(`send:new${i}:${C.fid(f)}`); return l.length ? [[...keys, ...l, ...(C.canFire(d) ? ['fire'] : [])]] : [] }) }
 /** Every way card c of the hand can be played now, each a list of keys: a flight that leaves at once is sent on in the same breath. */
 function lays(s, c) {
   if (s.orders < C.costs(s, c)) return []
-  const K = CARDS[c.id]; if (K.order) return C.marksOf(s, c.id).map((m) => [`card:${c.uid}:${m}`])
+  const K = CARDS[c.id]; if (K.order) { const l = C.marksOf(s, c.id).map((m) => [`card:${c.uid}:${m}`]); return K.order === 'gun' ? l.flatMap((keys) => [keys, ...fires(s, keys)]) : l }
   const open = [0, 1, 2, 3, 4, 5].filter((b) => fits(s, c.id, b)); if (K.mine) return open.flatMap((b) => Array.from({ length: K.far }, (_, i) => [`card:${c.uid}:${b}:${i + 1}`])); if (K.at !== 'once') return [...open, ...(inTube(s, c.id) ? ['bow'] : [])].map((b) => [`card:${c.uid}:${b}`])
   const out = [], side = (o) => [1, 0, 2].map((i) => i + (o < 0 ? 0 : 3)).concat([1, 0, 2].map((i) => i + (o < 0 ? 3 : 0))).find((b) => open.includes(b))
   for (const [q, id] of [...s.foes.map((f) => [f, C.fid(f)]), ...(K.clears ? s.torps.filter((t) => !t.mine).map((t) => [t, sid(t)]) : [])]) { const b = side(midway(s, q)); if (b !== undefined) out.push([`card:${c.uid}:${b}`, `send:new:${id}`]) }
@@ -39,7 +43,7 @@ function lays(s, c) {
 /** Every order to the wheel and the engines there is now. '' none. */
 const helms = (s) => ['', ...[-1, 1].filter((by) => C.canWheel(s, by)).map((by) => `wheel:${by}`), ...[-1, 1].filter((by) => C.canPull(s, by)).map((by) => `tugs:${by}`), ...[1, -1].filter((by) => C.canRing(s, by)).map((by) => `ring:${by}`)]
 /** The empty guns that can be loaded now, each a list of keys like lays(). */
-const loads = (s) => [0, 1, 2, 3, 4, 5].filter((b) => C.canLoad(s, b)).map((b) => [`load:${b}`])
+const loads = (s) => [0, 1, 2, 3, 4, 5, ...s.ships.flatMap((p) => (p.gun ? [sid(p)] : []))].filter((b) => C.canLoad(s, b)).map((b) => [`load:${b}`])
 /** The ships that can be told to work twice now, those that hit hardest first, each a list of keys. */
 const twices = (s) => (s.orders < C.RULES.twice || s.again ? [] : s.ships.filter((p) => C.canTwice(s, p)).sort((a, b) => force(b) - force(a)).slice(0, 3).map((p) => [`twice:${sid(p)}`])), force = (p) => { const K = shipOf(p.card); return K.takes ? 2.5 : K.works || K.once || K.shoves * 0.5 }
 export const G = { ...C, loads, twices, WHERE: [], /* nobody lies on the other side: chairs.mjs says where, for a match */ act, real, lays, helms, shipOf, ways, recalled, gunOf: (id) => CARDS[id]?.brings ?? 0, isShip: (id) => !!CARDS[id]?.ship, isOrder: (id) => !!CARDS[id]?.order, shows: (id) => C.plain(id) === 'scramble', plain: C.plain, CARDS, FOES }

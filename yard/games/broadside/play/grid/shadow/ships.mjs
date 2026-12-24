@@ -1,5 +1,5 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
-// A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, back: where it was as the turn began, stays: the id of whom it is with again by itself, last: { id, at } whom it worked on, or was sent to while it rests, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, prey: the torpedo it is sent for, boarded: turns with that foe }.
+// A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, back: where it was as the turn began, stays: the id of whom it is with again by itself, last: { id, at } whom it worked on, or was sent to while it rests, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, prey: the torpedo it is sent for, boarded: turns with that foe, gun: the card of the gun that a Loose Cannon is }.
 import { CARDS, PARTS, plain } from './cards.mjs'
 import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, longOf, onwards, parries, parry, reach, say, smallOf, struck, sleeps, sunk, under, wake, watches, wreck } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
@@ -27,7 +27,7 @@ function near(g, x, y, ok = () => true) {
 const pieces = (id) => CARDS[id].flights ?? 1
 /** Five, and what her parts add to that. */
 export const mayOut = (s) => s.parts.reduce((n, id) => n + (PARTS[id].out ?? 0), 5)
-const outside = (s) => s.ships.reduce((n, p) => n + (p.card !== 'claw'), 0)
+const outside = (s) => s.ships.reduce((n, p) => n + (p.card !== 'claw' && !p.gun), 0)
 /** Ships that are out, and those on their way out. Who waits in a bay for a place is not counted. */
 export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) => n + (c?.what === 'out' ? pieces(c.card) : 0), 0))
 /** Who lies at this bay and holds it shut, or null: a Boarder, and a Boarding Pod of the other side from its first turn there. */
@@ -60,6 +60,24 @@ const fuelOf = (s, K) => (K.fuel ? K.fuel + (has(s, 'patrol') ? PARTS.patrol.fue
 /** How many spaces a ship of this card goes in a turn, with what her parts add. s: a fight, or a run. */
 export const goesOf = (s, id) => CARDS[id].go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0)
 const made = (s, id, at, hull = hullOf(id)) => { const K = CARDS[id]; return { id: s.next++, kind: plain(id), card: id, x: at[0], y: at[1], face: s.face, hull, of: hullOf(id), go: goesOf(s, id), fuel: fuelOf(s, K), load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), prey: null, boarded: 0, age: 0, struck: 0 } }
+/** Loose Cannon. The gun on bay b can go out: it is loaded, and its bay lets out what lies in it. */
+export const unbolted = (s, b) => s.bays[b]?.what === 'gun' && s.seal !== 1 && !boarded(s, b) && !sleeps(s, b)
+/** The guns of these bays go out at once and are ships, each beside its bay. They are not counted among those that may be out: with that count five others stood in the way of every second gun that was loaded for it (../../../cards.md). */
+export function unbolts(s, from) {
+  for (const b of from) {
+    const at = unbolted(s, b) && near(grid(s), ...berth(s, b)); if (!at) continue
+    const p = Object.assign(made(s, 'cannon', at), { gun: s.bays[b].card }); s.bays[b] = null; s.ships.push(p); say({ t: 'new', piece: shipOf(p), bay: b })
+  }
+}
+/** It goes off without Fire, and stays loaded: a Close Gun, and with a Gun Deck every gun, but none under Hold Fire. So it is in a bay as well (core.mjs, own). */
+const byItself = (s, p) => !!p.gun && !s.aim && (!!CARDS[p.gun].itself || has(s, 'gundeck'))
+/** What ship p brings to whoever it works on now. A gun that is out is always alone there, and brings nothing until it goes off. */
+export const bringsOf = (s, p) => { const G = CARDS[p.gun]; return !G ? CARDS[p.card].hits ?? 0 : p.load && (s.fire || byItself(s, p)) ? shotFrom(s, p) : 0 }
+export const shotFrom = (s, { gun }) => CARDS[gun].brings + (CARDS[gun].alone ?? 0) + (s.aimed ? CARDS.hold.adds : 0)
+/** It has struck with what it had loaded. */
+const spends = (s, p) => { if (CARDS[p.card].loads && !byItself(s, p) && !(p.gun && s.aimed === 2)) p.load-- }
+/** Fire is what this one waits for. */
+export const awaits = (s, p) => !!p.gun && !!p.load && !CARDS[p.gun].itself && !has(s, 'gundeck')
 /** Where a Grapple hangs on the other great ship: the free place at its side that is nearest to her, or null. */
 export function hangs(s) {
   const g = grid(s); let best = null, far = 999; const hers = B.cells(her(s))
@@ -107,7 +125,7 @@ function tube(s) {
   s.tube = null; s.pile.push(id)
   for (const [o, [x, y]] of ways) { const p = freed(s, id, cell(s, 3, o), s.face, 'bow'); if (grid(s)[y * W + x]) run(s, p, 1); else { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }) } }
 }
-export const shipOf = (p) => ({ id: sid(p), kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull, hullMax: p.of, fuel: p.fuel, rests: !!p.rests, mine: true, ship: true, big: CARDS[p.card].hull > 2 ? 2.1 : 1.4 })
+export const shipOf = (p) => ({ id: sid(p), kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull, hullMax: p.of, fuel: p.fuel, rests: !!p.rests, mine: true, ship: true, big: CARDS[p.card].hull > 2 ? 2.1 : 1.4, ...(p.gun && { gun: p.gun }) })
 
 // ---------------------------------------------------------------- where it can be sent
 const LEVEL = () => 0
@@ -180,7 +198,7 @@ export function left(s, f) { for (const p of s.ships) if (p.on === f.id) stands(
 export function aboard(s, p, b = null, free = 0) {
   if (p.twice) s.orders += RULES.twice // it does not work now: the order comes back
   s.ships = s.ships.filter((q) => q !== p); them(s, () => { for (const q of s.ships) if (q.on === p.id) stands(s, q, null) })
-  s.hand.push({ uid: `${s.turn}.h${s.next++}`, id: p.card, home: 1, free }); say({ t: 'home', id: sid(p), bay: b, card: p.card }); say({ t: 'gone', id: sid(p), at: [p.x, p.y], why: 'home' })
+  s.hand.push({ uid: `${s.turn}.h${s.next++}`, id: p.gun ?? p.card, home: 1, free }); say({ t: 'home', id: sid(p), bay: b, card: p.gun ?? p.card }); say({ t: 'gone', id: sid(p), at: [p.x, p.y], why: 'home' })
 }
 /** Ship p is where it was as the turn began, and whoever of the other side went after it as well: so she can send it as often as she likes, and it goes no further for that. Gives what takes this back, or null. */
 function recall(s, p) {
@@ -224,7 +242,7 @@ function goes(s, p, at, f, seen = [p.x, p.y], ward = null) {
 export function onward(s) {
   for (const p of s.ships) { p.back = null; p.stays = null }
   for (const p of s.ships) {
-    const K = CARDS[p.card], w = p.last; if (!w || (K.loads && p.load <= 0) || (p.fuel === 1 && !K.stays)) continue
+    const K = CARDS[p.card], w = p.last; if (!w || (K.loads && p.load <= 0 && !p.gun /* it is loaded where it lies */) || (p.fuel === 1 && !K.stays)) continue
     const all = ways(s, p), side = w.at % 3 >= 0 ? [0, 1, 2].map((i) => w.at - (w.at % 3) + i) : []
     for (const part of w.id === 'him' ? [...new Set([w.at, ...side, ...PARTS_OF])] : [null]) {
       const q = whom(s, p, w.id, part); if (!q || (K.boards && part !== null && (typeof part !== 'number' || s.him.shut[part] === 'taken'))) continue
@@ -274,7 +292,7 @@ const works = (s, i) => (p) => (!!s.again || (i ? !!p.twice : !p.rests))
 /** The rounds after the first. s: either of the two great ships. */
 export const rounds = (s) => (s.again || s.ships.some((p) => p.twice) ? 1 : 0)
 /** Is there something for it to do twice, where it lies now? */
-export const busy = (s, p) => { const K = CARDS[p.card]; if (K.sends && p.age % K.sends === 0) return true; if (!(K.hits && (!K.loads || p.load > 1)) && !K.boards && !K.shoves) return false; if (!s.him) { const f = target(s, p); return !!f && !(K.boards && sizeOf(f) > K.upto) && !(K.shoves && FOES[f.kind].fixed) }
+export const busy = (s, p) => { const K = CARDS[p.card]; if (K.sends && p.age % K.sends === 0) return true; if (!(K.hits && (!K.loads || p.load > 1 || (p.load && byItself(s, p)))) && !K.boards && !K.shoves) return false; if (!s.him) { const f = target(s, p); return !!f && !(K.boards && sizeOf(f) > K.upto) && !(K.shoves && FOES[f.kind].fixed) }
   const m = mark(s, p); return !!m && !(K.boards && (m.f ? sizeOf(m.f) > K.upto : m.id === 'him' && (typeof m.at !== 'number' || s.him.shut[m.at] === 'taken' || s.him.parts.includes('rail')))) && !(K.shoves && m.f && FOES[m.f.kind].fixed) }
 /** The foe it works on: the one it stays with, or else the biggest that lies beside it. */
 export const target = (s, p) => { const f = p.on !== null && s.foes.find((q) => q.id === p.on); return f && touches(f, p.x, p.y) ? f : s.foes.filter((q) => touches(q, p.x, p.y)).sort(biggest)[0] ?? null }
@@ -306,9 +324,9 @@ export function fights(s, i) {
   const halted = new Set(), mine = () => s.ships.filter((p) => works(s, i)(p) && !halted.has(p.id)), all = () => s.ships // halted: a gun was faster
   // torpedoes and flights are taken out
   doIt(both(() => {
-    const out = [], cut = new Set(), take = (p, q, how) => { cut.add(q.id); out.push(() => { const torp = s.torps.includes(q); if (!torp && !s.him.ships.includes(q)) return; say({ t: 'work', id: sid(p), to: sid(q), n: 1, how }); if (torp) sunk(s, q); else them(s, () => { say({ t: 'hit', by: sid(p), to: sid(q), dmg: q.hull, stopped: 0, cell: [q.x, q.y], lost: true, card: q.card, his: 1 }); lose(s, q, 'destroyed') }) }) }
+    const out = [], cut = new Set(), take = (p, q, how) => { cut.add(q.id); out.push(() => { const torp = s.torps.includes(q); if (!torp && !s.him.ships.includes(q)) return; say({ t: 'work', id: sid(p), to: sid(q), n: 1, how }); if (torp) sunk(s, q); else them(s, () => { say({ t: 'hit', by: sid(p), to: sid(q), dmg: q.hull, stopped: 0, cell: [q.x, q.y], lost: true, card: q.gun ?? q.card, his: 1 }); lose(s, q, 'destroyed') }) }) }
     for (const p of mine()) { if (p.prey !== null) { const q = s.torps.find((t) => t.id === p.prey); p.prey = null; if (q) { take(p, q, 'clear'); continue } } const m = CARDS[p.card].clears && mark(s, p); if (m?.q && flight(m.q) && !m.q.away) take(p, m.q, 'clear') }
-    for (const q of watches(s) ? s.him.ships.filter((r) => !cut.has(r.id) && works(s.him, i)(r) && them(s, () => busy(s, r))) : []) { // who strikes at a side of hers, under Hold Fire or where a Close Gun lies
+    for (const q of watches(s) ? s.him.ships.filter((r) => !cut.has(r.id) && works(s.him, i)(r) && them(s, () => busy(s, r) || (!!r.gun && bringsOf(s, r) > 0))) : []) { // who strikes at a side of hers, under Hold Fire or where a Close Gun lies
       const m = them(s, () => mark(s, q)), c = m?.id === 'him' && typeof m.at === 'number' ? parry(s, m.at, [[q.x, q.y]]) : -1; if (c < 0) continue
       cut.add(q.id); halted.add(q.id); const n = count(s, c), { card } = s.bays[c]; out.push(() => { if (!s.him.ships.includes(q)) return; parries(s, c, [q.x, q.y]); if (CARDS[card].hold) q.held = Math.max(q.held ?? 0, 2); them(s, () => hurt(s, q, n, card)) })
     }
@@ -316,14 +334,14 @@ export function fights(s, i) {
   }))
   // hits
   doIt(both(() => mine().flatMap((p) => {
-    const K = CARDS[p.card], m = mark(s, p); if (!K.hits || !m || (K.loads && p.load <= 0)) return []
-    const beside = (q) => q !== p && (m.id === 'him' ? q.card !== 'claw' && partOf(s.him, q.x, q.y) !== null /* wherever at him it lies */ : m.f ? touches(m.f, q.x, q.y) : next1(m.q, q.x, q.y)), n = m.f && K.clears && isFlight(m.f) ? sizeOf(m.f) : K.hits + (K.leads ? all().filter(beside).length : 0), [x, y] = [p.x, p.y]; p.last = { id: m.id, at: m.at ?? null }; if (K.loads) { p.load--; if (K.away) p.away = 1 }
+    const K = CARDS[p.card], G = CARDS[p.gun], m = mark(s, p), hits = bringsOf(s, p), holds = K.holds ?? G?.hold; if (G && m) p.last = { id: m.id, at: m.at ?? null } /* it stays with whoever it lies at, gone off or not */; if (!hits || !m || (K.loads && p.load <= 0)) return []
+    const beside = (q) => q !== p && (m.id === 'him' ? q.card !== 'claw' && partOf(s.him, q.x, q.y) !== null /* wherever at him it lies */ : m.f ? touches(m.f, q.x, q.y) : next1(m.q, q.x, q.y)), n = m.f && K.clears && isFlight(m.f) ? sizeOf(m.f) : hits + (K.leads ? all().filter(beside).length : 0), [x, y] = [p.x, p.y]; p.last = { id: m.id, at: m.at ?? null }; if (K.loads) { spends(s, p); if (K.away) p.away = 1 }
     return [() => {
       if (m.f ? !s.foes.includes(m.f) : m.q && !s.him.ships.includes(m.q)) return
       say({ t: 'work', id: sid(p), to: m.id, n, how: 'hit' })
-      if (m.f) { if (K.holds) { m.f.held = Math.max(m.f.held, K.holds); say({ t: 'state', id: m.id, is: 'held' }) } reach(s, m.f, n, sid(p)) }
-      else if (m.q) { if (K.holds) m.q.held = Math.max(m.q.held ?? 0, K.holds + 1) /* this turn is counted off when it ends (bays), and it has gone already: with one less it was free again before it could be sent (23 December) */; them(s, () => hurt(s, m.q, n, sid(p))) }
-      else { const c = B.cells(her(s.him)).find(([a, b]) => Math.abs(a - x) + Math.abs(b - y) === 1); them(s, () => hitHer(s, ...c, facing(c[0] - x, c[1] - y), n, sid(p))) }
+      if (m.f) { if (holds) { m.f.held = Math.max(m.f.held, holds); say({ t: 'state', id: m.id, is: 'held' }) } reach(s, m.f, n, sid(p)) }
+      else if (m.q) { if (holds) m.q.held = Math.max(m.q.held ?? 0, holds + 1) /* this turn is counted off when it ends (bays), and it has gone already: with one less it was free again before it could be sent (23 December) */; them(s, () => hurt(s, m.q, n, sid(p))) }
+      else { const c = B.cells(her(s.him)).find(([a, b]) => Math.abs(a - x) + Math.abs(b - y) === 1); them(s, () => hitHer(s, ...c, facing(c[0] - x, c[1] - y), n, sid(p), !!G?.through)) }
     }]
   })))
   // boarding: two turns at the same bay, and it is out of the match
@@ -367,9 +385,9 @@ export function work(s, i = 0) {
   for (const p of mine()) if (p.prey !== null) { const q = s.torps.find((t) => t.id === p.prey); p.prey = null; if (q) { say({ t: 'work', id: sid(p), to: sid(q), n: 1, how: 'clear' }); sunk(s, q) } }
   const others = (p, f) => s.ships.filter((q) => q !== p && touches(f, q.x, q.y)).length
   for (const p of mine()) {
-    const K = CARDS[p.card], f = target(s, p); if (!K.hits || !f || (K.loads && p.load <= 0)) continue
-    const n = K.clears && isFlight(f) ? sizeOf(f) : K.hits + (K.leads ? others(p, f) : 0); on(p, f); if (K.loads) p.load--
-    say({ t: 'work', id: sid(p), to: fid(f), n, how: 'hit' }); if (K.holds) { f.held = Math.max(f.held, K.holds); say({ t: 'state', id: fid(f), is: 'held' }) } reach(s, f, n, sid(p))
+    const K = CARDS[p.card], f = target(s, p), hits = bringsOf(s, p), holds = K.holds ?? CARDS[p.gun]?.hold; if (p.gun && f) on(p, f); if (!hits || !f || (K.loads && p.load <= 0)) continue
+    const n = K.clears && isFlight(f) ? sizeOf(f) : hits + (K.leads ? others(p, f) : 0); on(p, f); if (K.loads) spends(s, p)
+    say({ t: 'work', id: sid(p), to: fid(f), n, how: 'hit' }); if (holds) { f.held = Math.max(f.held, holds); say({ t: 'state', id: fid(f), is: 'held' }) } reach(s, f, n, sid(p))
   }
   for (const p of mine()) {
     const K = CARDS[p.card], f = K.boards && target(s, p); if (!f) { p.boarded = 0; continue } if (sizeOf(f) > K.upto) continue
@@ -469,10 +487,10 @@ export function bait(s, way, at) {
 export function hurt(s, p, n, by) {
   if (!s.ships.includes(p) || p.away || guarded(s, p, n, by)) return
   if (!CARDS[p.card].covers) p = s.ships.find((q) => CARDS[q.card].covers && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) <= CARDS[q.card].covers) ?? p
-  p.hull -= n; p.struck = 1; say({ t: 'hit', by, to: sid(p), ...(s.him && by?.[0] !== 'f' && { his: 1 }), dmg: n, stopped: 0, cell: [p.x, p.y], lost: p.hull <= 0, card: p.card }); if (p.hull <= 0) lose(s, p, 'destroyed')
+  p.hull -= n; p.struck = 1; say({ t: 'hit', by, to: sid(p), ...(s.him && by?.[0] !== 'f' && { his: 1 }), dmg: n, stopped: 0, cell: [p.x, p.y], lost: p.hull <= 0, card: p.gun ?? p.card }); if (p.hull <= 0) lose(s, p, 'destroyed')
 }
 /** It is out of the deck for the rest of the fight, a great one for good. */
-export function lose(s, p, why, more) { if (!s.ships.includes(p)) return; s.ships = s.ships.filter((q) => q !== p); if (p.card === 'claw') { s.him.grip = 0; say({ t: 'gone', id: sid(p), at: [p.x, p.y], why }); return } them(s, () => { for (const q of s.ships) if (q.on === p.id) stands(s, q, null) }); lost(s, p.card, s.ships.some((q) => q.kind === 'drones' && p.kind === 'drones')); say({ t: 'gone', id: sid(p), at: [p.x, p.y], why, ...more }) }
+export function lose(s, p, why, more) { if (!s.ships.includes(p)) return; s.ships = s.ships.filter((q) => q !== p); if (p.card === 'claw') { s.him.grip = 0; say({ t: 'gone', id: sid(p), at: [p.x, p.y], why }); return } them(s, () => { for (const q of s.ships) if (q.on === p.id) stands(s, q, null) }); lost(s, p.gun ?? p.card, s.ships.some((q) => q.kind === 'drones' && p.kind === 'drones')); say({ t: 'gone', id: sid(p), at: [p.x, p.y], why, ...more }) }
 export function lost(s, card, more = false) { if (more) return; s.gone.push(card); if (CARDS[card].great) s.dead.push(card) }
 /** Deck Guard: every small foe right beside her is hit, in the turn's first step like the work of her ships. */
 export function rails(s) {
@@ -487,7 +505,7 @@ const offHer = (s, p) => { const [t, o] = rel(s, p.x, p.y), [aft, fore] = longOf
 export function bays(s) {
   const tenders = s.ships.filter((p) => CARDS[p.card].mends), tended = (p) => tenders.some((t) => t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)
   for (const p of s.ships.slice()) {
-    const K = CARDS[p.card], by = tended(p); if (by) { p.hull = p.of; if (K.loads && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)) p.load = K.loads }
+    const K = CARDS[p.card], by = tended(p); if (by) { p.hull = p.of; if (K.loads && !p.gun && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)) p.load = K.loads }
     if (K.heals && !p.struck) p.hull = p.of
     const home = K.beside && offHer(s, p) <= K.beside; if (home) { p.load = K.loads; p.fuel = fuelOf(s, K) }
     if (p.fuel !== null && !by && !home && (p.fuel -= 1) <= 0) { const at = p.y * W + p.x; lose(s, p, 'fuel'); if (!grid(s)[at]) wreck(s, at, p.kind) } // a wreck: rubble like any other, one stops at it and hides in it, and whoever swings into it pays (the lead, 2026-12-23)

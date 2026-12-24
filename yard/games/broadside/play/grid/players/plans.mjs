@@ -5,7 +5,7 @@ export const PLANS = {
   escorts: { cards: { corvette: 1.4, frigate: 2.2, destroyer: 2.4, tender: 1.6, again: 1.8, seam: 1.2, boat: 0.8, tug: 0.4 }, parts: { deck2: 5, escort: 4, rail: 4, catapult: 3 } },
   torpedoes: { cards: { torpedo: 1.6, slow: 2.2, spread: 1.8, mine: 0.8, seam: 0.8, grapple: 0.6, jettison: 0.6 }, parts: { magazine: 5, bowTugs: 2, rack: 2 } },
   ram: { cards: { tug: 1.6, grapple: 1.8, ahead: 2, over: 2, seal: 1, mine: 0.6, jettison: 1 }, parts: { ram: 6, telegraph: 5, bowTugs: 5, plates: 2 } },
-  side: { cards: { gun: 1.6, long: 2, close: 1.8, hold: 1.8, roll: 1.8, seal: 1, grapple: 0.8, tug: 0.6, jettison: 1 }, parts: { gundeck: 5, telegraph: 4, plates: 3, bowTugs: 2 } },
+  side: { cards: { gun: 1.6, long: 2, loose: 2, close: 1.8, hold: 1.8, roll: 1.8, seal: 1, grapple: 0.8, tug: 0.6, jettison: 1 }, parts: { gundeck: 5, telegraph: 4, plates: 3, bowTugs: 2 } },
 }
 export const OTHER = 0
 const of = (plan, id) => PLANS[plan].cards[id]
@@ -29,6 +29,7 @@ export const VALUES = {
   torpedo2: 0.5, guard: 0.5, guard2: 0.7,
   spread: 0.8, spread2: 0.9,
   roll: 0.3, roll2: 0.5, jettison: 0.3, jettison2: 0.6, seam: 0.3, seam2: 0.5,
+  loose: 0.3, loose2: 0.5,
 }
 /** What a part is for: the plans whose cards it works with. One that is not here is worth the same in every deck. */
 export const FOR = { deck2: ['swarm', 'escorts'], bunkers: ['swarm', 'escorts'], catapult: ['side'], patrol: ['swarm'], escort: ['swarm', 'escorts'], magazine: ['torpedoes'], rack: ['torpedoes'], gundeck: ['side'], plates: ['side'], telegraph: ['side', 'ram'], ram: ['ram'], bowTugs: ['ram'] }
@@ -56,6 +57,6 @@ export const FINISHED = {
   escorts: { deck: mostly(['tug', 'boat', 'torpedo'], ['frigate2', 'frigate2', 'frigate', 'destroyer2', 'destroyer', 'corvette2', 'corvette2', 'tender2', 'again', 'seam2']), parts: ['deck2', 'escort', 'rail', 'catapult'] },
   swarm: { deck: mostly(['tug', 'boat', 'torpedo'], ['bombers2', 'bombers2', 'bombers', 'drones2', 'drones', 'lead2', 'lead', 'fighters2', 'again', 'aboard2']), parts: ['deck2', 'patrol', 'rail', 'catapult'] },
   torpedoes: { deck: mostly(['tug', 'boat', 'gun'], ['slow2', 'slow2', 'slow', 'spread2', 'spread', 'torpedo2', 'torpedo2', 'torpedo2', 'jettison2', 'mine2']), parts: ['magazine', 'bowTugs', 'rack', 'telegraph'] },
-  side: { deck: mostly(['tug', 'boat', 'torpedo'], ['long2', 'long2', 'long', 'close2', 'close2', 'roll2', 'hold', 'gun2', 'gun2', 'seal2']), parts: ['gundeck', 'telegraph', 'plates', 'bowTugs'] },
+  side: { deck: mostly(['tug', 'boat', 'torpedo'], ['loose2', 'roll2', 'roll2', 'close2', 'close2', 'roll2', 'hold', 'gun2', 'gun2', 'seal2']), parts: ['gundeck', 'telegraph', 'plates', 'bowTugs'] },
   ram: { deck: mostly(['boat', 'torpedo', 'gun'], ['ahead2', 'ahead', 'ahead', 'over2', 'over', 'grapple2', 'grapple', 'seal2', 'tug2', 'mine2']), parts: ['ram', 'telegraph', 'bowTugs', 'plates'] },
 }

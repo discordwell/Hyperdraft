@@ -11,7 +11,7 @@ export const WIDTH = { ships: 40, sets: 10, cards: 16, first: 180, second: 48, t
 
 const won = (s) => (s.over === 'won' ? 1 : s.over ? -1 : 0)
 /** What a ship is worth to have out; a card of it that is still aboard half of that, and one that is lost nothing. */
-export const SHIP = { fighters: 4, bombers: 7, drones: 6, lead: 5, guard: 4, corvette: 9, tug: 7, boat: 6, frigate: 14, tender: 5, decoy: 3, destroyer: 14, layer: 5 }
+export const SHIP = { fighters: 4, bombers: 7, drones: 6, lead: 5, guard: 4, corvette: 9, tug: 7, boat: 6, frigate: 14, tender: 5, decoy: 3, destroyer: 14, layer: 5, cannon: 9 }
 const shipWorth = (G, id) => SHIP[G.plain(id)] ?? 0
 function ships(G, s) {
   let v = 0
@@ -38,13 +38,14 @@ const nearly = (G, s) => { let v = 0; for (const f of s.foes) if (f.took) v += G
 const SIDES = [[1, 4, 0, 3, 2, 5], [1, 0, 2, 4, 3, 5], [4, 3, 5, 1, 0, 2]]
 /** The turns after this one, played quickly: ships that can break somebody together go there, the hand goes out on the bays nobody is aiming at. */
 function quick(G, s, w, h, last, { hand = (l) => l, sends = null } = {}, side = 0) {
-  const c = G.clone(s), see = look(G, c), { FOES } = G; if (w && !G.act(c, w)) return null; if (h && !G.act(c, 'fire')) return null
+  const c = G.clone(s), see = look(G, c), { FOES } = G; if (w && !G.act(c, w)) return null; for (const p of c.ships) if (p.gun && !p.load) G.act(c, `load:s${p.id}`)
+  if (h && !G.act(c, 'fire')) return null
   if (sends) for (const p of c.ships.slice()) { const k = sends(sendings(G, c, p, see), p, c).find((q) => q.key && q.why !== 'home')?.key; if (k) G.act(c, k) }
   else {
     const idle = [], on = new Map()
     for (const p of c.ships.slice()) {
       const K = G.shipOf(p.card); if (p.sent) continue
-      if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) { for (const b of SIDES[side]) if (!c.bays[b] && G.act(c, `send:s${p.id}:b${b}`)) break; continue }
+      if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load && !p.gun))) { for (const b of SIDES[side]) if (!c.bays[b] && G.act(c, `send:s${p.id}:b${b}`)) break; continue }
       if (K.works && p.on !== null) on.set(p.on, (on.get(p.on) ?? 0) + K.works); else if (K.works || K.takes) idle.push(p)
     }
     if (idle.length) for (const f of c.foes.slice().sort((a, b) => FOES[b.kind].worth / FOES[b.kind].size - FOES[a.kind].worth / FOES[a.kind].size)) {
@@ -63,7 +64,7 @@ function quick(G, s, w, h, last, { hand = (l) => l, sends = null } = {}, side = 
 /** The best she comes to in k more turns, by the quick hand, whichever way the wheel goes. In the last of them an order to the wheel would come too late to be seen, so none is tried. */
 function ahead(G, s, k, value, how) {
   if (s.over || !k) return value(s)
-  let best = -1e9; const fire = s.bays.some((c) => c?.what === 'gun')
+  let best = -1e9; const fire = s.bays.some((c) => c?.what === 'gun') || s.ships.some((p) => p.gun)
   for (const w of k === 1 && !how.slow ? [''] : how.ways ?? G.helms(s)) { let top = null, high = -1e9; for (const h of fire ? [0, 1] : [0]) for (let q = 0; q < how.sides; q++) { const c = quick(G, s, w, h, k === 1, how, q); if (!c) continue; const v = value(c); if (v > high) { high = v; top = c } } if (top) best = Math.max(best, k === 1 ? high : ahead(G, top, k - 1, value, how)) }
   return best
 }
@@ -82,7 +83,7 @@ export function turn(G, from, { care = 12, far = 2, wide = 1, width = WIDTH, sid
   /** Ended for good, for the turns after it. */
   const played = (p) => { if (!p.s) { const c = G.clone(p.mid); for (const k of p.last) G.act(c, k); G.act(c, 'end'); p.s = c; p.now = p.v } return p }
   const all = [], lists = root.ships.map((p) => { const l = sendings(G, root, p, see); return sends ? sends(l, p, root) : l }), wheel = ways ?? G.helms(root), start = { keys: [], said: [], mid: root }
-  for (const last of root.bays.some((c) => c?.what === 'gun') || root.hand.some((c) => G.gunOf(c.id)) ? [[], ['fire']] : [[]]) {
+  for (const last of root.bays.some((c) => c?.what === 'gun') || root.ships.some((p) => p.gun) || root.hand.some((c) => G.gunOf(c.id)) ? [[], ['fire']] : [[]]) {
     const seen = new Set(), try1 = (p, keys) => { const q = more(p, keys); if (!q) return null; const k = q.said.slice().sort().join(); if (seen.has(k)) return null; seen.add(k); return ended(q, last) ?? { ...q, b: -1e9 } } // fire with nothing loaded yet: it goes on, and is no plan by itself
     // 1. ships
     let front = [ended(start, last) ?? { ...start, b: -1e9 }]; const sets = [...front]

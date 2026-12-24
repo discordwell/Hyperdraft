@@ -74,7 +74,7 @@ const CASES = {
     for (const n of [5, 8, 12]) { const all = await deal(n), w = all.map((c) => Math.round(c.wall[1] - c.wall[0])), k = all.filter((c) => c.words).length; if (Math.max(...w) - Math.min(...w) > 1) bad.push(`with ${n} from ${Math.min(...w)} to ${Math.max(...w)} wide`); if (k && k < n) bad.push(`with ${n} words on ${k}`); if (all.some((c) => c.cut)) bad.push(`with ${n} words are cut`); if (all.some((c) => c.name[1] > c.wall[1] + 0.5)) bad.push(`with ${n} a name goes over its lift`) }
     return bad }),
   // One sentence that is too long takes the words from every card in the hand. (2026-12-24: a refitted Grapple's did, in every hand it lay in, and a refitted Mine's on a phone.)
-  'whichever six cards lie in her hand, each has its sentence on it': () => sizes(async ({ deal }, w) => { const bad = [], every = Object.keys(CARDS).filter((id) => id !== 'claw' /* no card */); if (![1728, 844].includes(w)) return bad
+  'whichever six cards lie in her hand, each has its sentence on it': () => sizes(async ({ deal }, w) => { const bad = [], every = Object.keys(CARDS).filter((id) => !['claw', 'cannon'].includes(id) /* no cards */); if (![1728, 844].includes(w)) return bad
     for (let i = 0; i < every.length; i += 6) { const six = every.slice(Math.min(i, every.length - 6)).slice(0, 6); if ((await deal(6, six)).some((c) => !c.words)) bad.push(`no words with ${six.join(', ')}`) }
     return bad }),
   // (The same letter: one gap in the way along the row at eight, one on the way back at five.)

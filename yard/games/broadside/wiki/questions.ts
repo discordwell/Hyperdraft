@@ -227,6 +227,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:roll": [
     { id: "roll-and-pod", q: "Does Barrel Roll save a bay that a Boarding Pod holds?", a: `Yes. The ${card("boat")} stays at her side and has to begin again, at the bay that comes round to it. The bay it held is open again on the other side.`, also: ["how do I keep a Boarding Pod from taking my bay", "can I roll away from a Boarding Pod", "what does Barrel Roll do to a shut bay"] },
   ],
+  "c:loose": [
+    { id: "loose-needs-fire", q: "My loose gun lies beside him. Why does it not hit him?", a: `It waits for Fire, like a gun in a bay. One order for Fire sets off every loaded gun, in the bays and out there, and then one order loads each again. Only a ${card("close")} goes off by itself.`, also: ["Loose Cannon does nothing", "my Loose Cannon does not shoot", "how do I fire a gun that is out as a ship", "do I need Fire for Loose Cannon"] },
+    { id: "loose-lost", q: "If my loose gun is destroyed, is the gun gone for good?", a: `No, for this fight only. Then its card is in your deck again. ${card("loose")} itself is in the pile and comes round again in this fight.`, also: ["do I lose my Gun with Loose Cannon", "what happens when a loose gun is sunk", "does Loose Cannon use up the gun"] },
+  ],
   "c:jettison": [
     { id: "jettison-back", q: "Do the cards I throw out with Jettison come back?", a: `Yes. They go to the pile like a card you have laid, and come round again with the rest of the deck. Only what a part has put into your hand is gone.`, also: ["does Jettison lose my cards for good", "where do the cards go that I throw overboard", "is my hand empty after Jettison"] },
   ],
