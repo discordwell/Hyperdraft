@@ -114,6 +114,15 @@ describe("what a player types", () => {
   });
 
   // The card games' lead, 2026-12-24: "a hint is found by the search only when it is written as a question".
+  // The card games' lead, 2026-12-24: "what does the snail mean" led to "What does it mean to counter a spell?".
+  it("takes the words a sign is asked after with for no part of what is meant, unless there are no others", () => {
+    const ask = (id: string, q: string) => ({ id, on: "t:drag", q, a: "It is." }), at = indexOf({ ...wiki, asks: [ask("counter", "What does it mean to counter a spell here?"), ask("sign", "What is this sign?")] });
+    const asked = (line: string) => { const f = find(at, line); return f === null ? null : shownOf(f).asks.map((a) => a.ask.id); };
+    expect(["what does the snail mean", "what does the snail symbol mean here"].map(asked)).toEqual([[], []]);
+    expect(find(at, "what does the red icon mean")!.hits[0]!.doc.to).toBe("e:crab");
+    expect(asked("what does this sign mean")![0]).toBe("sign");
+  });
+
   it("finds a hint by its own words, and by the name of what it is about beside that thing itself", () => {
     const hints = (line: string) => shown(line)!.groups.find((g) => g.section === "hints")?.hits.map((h) => h.doc.to);
     expect([hints("coal"), hints("shovel"), hints("tire themselves out")]).toEqual([["/hints?hint=you-burn-all-the-coal-at-once"], ["/hints?hint=you-burn-all-the-coal-at-once"], ["/hints?hint=behind-a-wall"]]);
