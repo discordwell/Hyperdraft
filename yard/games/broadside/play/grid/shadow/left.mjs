@@ -9,6 +9,7 @@ const K = (id) => CARDS[id], hurts = (id) => !!(K(id).hits || K(id).boards || K(
 const NEEDS = { again: flies, aboard: flies, scramble: flies, lead: flies, rerun: torpedo, hold: gun, roll: gun, tender: (id) => K(id).ship && !K(id).fly }
 /** What he does not carry, whoever left it, and why. */
 export const NOT = {
+  loose: 'what his guns can do next turn (later.mjs) is reckoned with those that lie in his bays',
   side: 'where he can lie next turn is drawn from his cards (duel.mjs, also), and a ship that goes sideways is not in it yet',
 }
 /** left: what she left, oldest first. first: the deck she began with. its: he as he stands in captains.mjs; its.carries, { cards, parts }: what he has of his own whatever she left, for what a good player leaves is weak (he cost her 1.8 of 12 and ends the run; 23 December). lost: { deck, parts } of the ship she lost last: newer than all she left in this run, but for the cards every ship begins with, which come last as ever. Gives { deck, parts }. */

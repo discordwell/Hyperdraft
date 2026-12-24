@@ -48,7 +48,7 @@ export function sendings(G, s, p, see, T = {}) {
     if (K.lays) { const h = G.next(s.him, s); for (const [t, o] of [[5, 0], [5, -2], [5, 2]]) by(...G.cell(h, t, o), 'before his bow', 99) } // there it lies in his way, and what it leaves behind when it is sent on lies there too
     if (K.works || K.takes || K.shoves || (K.once && !empty)) {
       let any = false; for (const where of G.WHERE) { const at = G.besideHim(s, where, to, p); if (at) any = true; if (at && !at.there) add(`him:${where}`, 'beside him') }
-      if (!any) { const h = G.next(s.him, s); for (const [t, o] of [[-4, 0], [0, -2], [0, 2]]) by(...G.cell(h, t, o), 'toward him', 99) } // too far for one turn: behind where he lies next, or beside it
+      if (!any) { const h = G.next(s.him, s); for (const [t, o] of [[-4, 0], [0, -2], [0, 2]]) by(...G.cell(h, t, o), 'toward him', 99); if (T.press && !K.fly) { const [t, o] = G.rel(s, p.x, p.y), [, q] = G.rel(s, h.x, h.y); if (Math.abs(t) <= 3 && o * q < 0) for (const e of [-4, 4]) by(...G.cell(s, e, o < 0 ? -1 : 1), 'round her', 99) } } // too far for one turn: behind where he lies next, or beside it; and from the other side of her own hull round one end of it
     }
     if ((K.works && !empty) || K.takes || K.shoves) for (const q of G.ships(s, 0)) if (near(q.x, q.y, p.x, p.y) <= K.go + 1) add(`s${q.id}`, 'at his ship')
   }

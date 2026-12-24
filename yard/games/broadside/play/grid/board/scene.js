@@ -7,6 +7,7 @@ import { frame as massTurns, stand as massAt } from '../pieces/mass.js'
 import * as hurt from '../pieces/hurt.js'
 import * as boats from '../pieces/boats.js'
 import * as scrap from '../pieces/scrap.js'
+import { looseOf } from './loose.js'
 import { makeCards } from '../pieces/cards.js'
 import * as pieces from '../pieces/pieces.js'
 import * as ship from '../her/ship.js'
@@ -28,7 +29,7 @@ const S = 50, UP = 21, LIFTED = 16, PITCH = 0.9, TAU = Math.PI * 2
 const LATE = 1.0, AFTER = 0.8 // how many seconds after her the picture begins to come round, and how long after her it is there
 const HULL = [[-3.6, 1.6, 0], [3.7, 1.2, 0], [-3.6, -1.2, 1], [-2.4, -1, 2.1], [2.6, -1.2, 1], [3.6, -0.6, 1.6]] // how far she reaches, in cells: ahead, to starboard and up; both ships
 /** How each of hers goes when it is sent: seconds before it is under way and seconds for a space. What is small flashes, what is heavy crawls. */
-const WEIGHT = { fighters: [0.12, 0.05], lead: [0.12, 0.05], drones: [0.14, 0.06], guard: [0.16, 0.07], bombers: [0.24, 0.1], boat: [0.26, 0.13], corvette: [0.4, 0.2], decoy: [0.4, 0.2], layer: [0.42, 0.22], tender: [0.5, 0.28], destroyer: [0.5, 0.3], frigate: [0.65, 0.4], tug: [0.6, 0.42] }
+const WEIGHT = { fighters: [0.12, 0.05], lead: [0.12, 0.05], drones: [0.14, 0.06], guard: [0.16, 0.07], bombers: [0.24, 0.1], boat: [0.26, 0.13], corvette: [0.4, 0.2], decoy: [0.4, 0.2], layer: [0.42, 0.22], tender: [0.5, 0.28], destroyer: [0.5, 0.3], frigate: [0.65, 0.4], cannon: [0.55, 0.36], tug: [0.6, 0.42] }
 const slowly = (q) => { q = Math.min(1, Math.max(0, q)); return q * q * q * (q * (6 * q - 15) + 10) }
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quickly = (q) => { q = Math.min(1, Math.max(0, q)); return 1 - (1 - q) ** 3 }
 
@@ -215,7 +216,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
 
   // ------------------------------------------------ who stands where
   const TORPEDO = { slow: 'slowTorpedo', spread: 'smallTorpedo' } // the rules call all of them a torpedo
-  const kindOf = (b) => (b.id === 'me' ? 'her' : b.kind === 'torpedo' && TORPEDO[b.card?.replace(/2$/, '')] ? TORPEDO[b.card.replace(/2$/, '')] : b.id === 'him' || b.great ? ship.shipOf(b.great, b.half) : boats.OF[b.kind] ?? kinds[b.kind]?.piece ?? (METRES[b.kind] ? b.kind : 'corvette'))
+  const kindOf = (b) => (b.id === 'me' ? 'her' : b.gun ? looseOf(b.gun) : b.kind === 'torpedo' && TORPEDO[b.card?.replace(/2$/, '')] ? TORPEDO[b.card.replace(/2$/, '')] : b.id === 'him' || b.great ? ship.shipOf(b.great, b.half) : boats.OF[b.kind] ?? kinds[b.kind]?.piece ?? (METRES[b.kind] ? b.kind : 'corvette'))
   const cut = (p) => { p.act = null; p.held = null; p.queue = Promise.resolve(); p.rate = 1 }
   const rest = (b) => { const [x, z] = flat(b.at); return { x, z, turn: face(b.face), hurt: b.hullMax ? (ship.has(kindOf(b)) ? 1 : 0.8) * (1 - b.hull / b.hullMax) : 0, run: 0, sunk: false } }
   function put(b) {
