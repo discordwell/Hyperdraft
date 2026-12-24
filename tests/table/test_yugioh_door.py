@@ -2,17 +2,16 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from src.cards.yugioh.core_decks import DECKS
 from src.engine.yugioh_core import CARDS
-
-DOOR = json.loads((Path(__file__).parents[2] / "frontend/src/table/games/yugioh/door.json").read_text())
+from tests.client import client_source
 
 
 def test_the_door_fans_out_five_cards_that_are_in_the_deck():
-    assert set(DOOR) == set(DECKS)
-    for id, five in DOOR.items():
+    door = json.loads(client_source("games/yugioh/door.json"))
+    assert set(door) == set(DECKS)
+    for id, five in door.items():
         deck, names = DECKS[id], [name for name, *_ in five]
         assert len(set(names)) == 5 and names[0] == deck.face
         assert set(names) <= {*deck.main, *deck.extra}, id
