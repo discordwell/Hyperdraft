@@ -103,6 +103,18 @@ it('who struck last comes out of where it stood to the last page, number and all
   expect(await out()).toEqual(['g']);
 });
 
+// Two struck one after another, and the second "−1" lay on the first: one blow was read where there were two (2026-12-24).
+it('of two blows on a player the second number takes the place of the first', async () => {
+  const seen: string[] = [], there: number[] = [], numbers = () => [...document.querySelectorAll<HTMLElement>('.t-float')];
+  new MutationObserver((all) => { for (const n of all.flatMap((m) => [...m.addedNodes])) if (n instanceof HTMLElement && n.matches('.t-float')) { seen.push(n.textContent!); there.push(numbers().length); } }).observe(document.body, { childList: true, subtree: true });
+  await open(page);
+  const after = { ...world, you: { ...world.you, health: 18 } }, beats = [19, 18].map((left) => ({ is: 'player', side: 'you', n: 1, left }));
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ...page, last: 1, steps: [{ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board: after, beats }] })));
+  fireEvent.click(document.querySelector('.t-end')!);
+  await waitFor(() => expect(seen).toEqual(['−1', '−1']), { timeout: 6000 });
+  expect(there).toEqual([1, 1]);
+});
+
 it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {
   const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, keywords: [], says: '', text: '' };
   const before: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g'] } })), cards: { ...world.cards, g: { ...golem, side: 'you', lane: 'forest' } } };
