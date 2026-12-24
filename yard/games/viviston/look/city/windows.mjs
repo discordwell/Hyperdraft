@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'; import { writeFileSync } from
 /** By the number of the light: where its great window is painted near by and from the middle, more that are certainly its own, and where its one light hangs from far off, where no windows are painted. In the dots of each picture. All other windows go to the quarter whose great one is nearest. */
 const LIGHTS = {
   // The harbour, the top of the tallest tower, and the four other great ones: along the lowest ring to the left and to the right of the gate, and on the highest ring in the middle and to the right.
-  0: [[[827, 732]], [[870, 775]], [760, 762]],
+  0: [[[827, 748]], [[870, 786]], [760, 762]],
   26: [[[686, 44]], [[824, 57]], [706, 291]],
   38: [[[369, 808]], [[379, 810], [574, 824]], [470, 788]],
   28: [[[1301, 807]], [[1361, 808], [1207, 822]], [985, 789]],

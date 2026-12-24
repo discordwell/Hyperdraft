@@ -6,7 +6,7 @@ import { GREAT, HARBOUR } from "./order.ts";
 import { BOXES, SPARKS, WINDOWS } from "./windows.ts";
 
 /** How high the box is that the city hangs in, for its width. The city is 1000 wide in it and stands in its middle. */
-export const CITY = 0.574;
+export const CITY = 0.61;
 export type Spot = { readonly x: number; readonly y: number };
 /** One lit thing of a quarter, in a city 1000 wide: a window, with its half axes and its turn, or a `small` light among the trees. */
 export type Light = Spot & { readonly rx: number; readonly ry: number; readonly turn: number; readonly small: boolean };
@@ -82,14 +82,19 @@ export function burning(c: G, q: number, px: number, near: Nearness, strong: (on
   for (const one of of) {
     const g = strong(one), ink = WARM[Math.floor(r() * WARM.length)]!, big = 0.55 + 0.5 * r(); if (one === great || g <= 0) continue;
     const wide = one.small ? 5 * big : one.rx * 2.6; c.globalAlpha = g * (one.small ? 0.7 : 0.5); c.drawImage(glows(), one.x - wide, one.y - wide, wide * 2, wide * 2);
-    c.globalAlpha = g * (one.small ? 0.9 : 0.94); if (one.small) disc(c, one, Math.max(0.42 / px, big), ink); else oval(c, one, Math.max(0.5 / px, one.rx), Math.max(0.45 / px, one.ry), ink);
+    c.globalAlpha = g * (one.small ? 0.9 : 0.94); if (one.small) disc(c, one, Math.max(0.42 / px, big), ink); else if (one.rx * px > ROOM) room(c, one); else oval(c, one, Math.max(0.5 / px, one.rx), Math.max(0.45 / px, one.ry), ink);
   }
   c.globalAlpha = 1;
 }
 /** How large the light of a great window is, however small the window: its glow, its rim, its middle, and none ever smaller than can be seen. The nearer the city, the less it stands for all of its quarter. */
 const LAMPS = { far: [[74, 5.4], [12.5, 1.25], [7.5, 0.75]], middle: [[50, 5.4], [8, 1.25], [4.6, 0.75]], near: [[36, 5.4], [4.6, 1.25], [2.6, 0.75]] } as const;
-/** From so wide on a window is a room one looks into. */
-const ROOM = 12;
+/** From so wide on, in pixels of the page, a window is a room one looks into: its light stands low in it. */
+const ROOM = 5.5;
+function room(c: G, at: Light): void {
+  c.save(); c.translate(at.x, at.y); c.rotate(at.turn); c.scale(at.rx, at.ry); const g = c.createRadialGradient(0, 0.3, 0, 0, 0.1, 1.05);
+  for (const [to, ink] of [[0, "#fff6e2"], [0.26, "#ffe6b4"], [0.6, "#f7bb70"], [1, "#c97c45"]] as const) g.addColorStop(to, ink);
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); c.restore();
+}
 /** `px`: pixels for each unit of the city. `strong`: 0 is out, and over 1 it throws its light farther. No two are quite as large; the great ones can be told from the others. */
 export function lamp(c: G, q: number, px: number, near: Nearness, strong = 1): void {
   if (strong <= 0) return;
@@ -97,24 +102,20 @@ export function lamp(c: G, q: number, px: number, near: Nearness, strong = 1): v
   const at = lampOf(near, q), big = q === HARBOUR ? 1.5 : GREAT.has(q) ? 1.28 : 0.84 + 0.3 * dealt(`lamp ${q}`)(), [glow, rim, middle] = LAMPS[near].map(([wide, least]) => Math.max(wide, least / px) * big) as [number, number, number];
   const [rx, ry] = near === "far" ? [rim, rim * 0.8] : [Math.max(rim, at.rx), Math.max(rim * 0.72, at.ry)], far = Math.max(glow, rx * 2.4) * (1 + 0.85 * Math.max(0, strong - 1));
   c.globalAlpha = Math.min(1, strong); c.globalCompositeOperation = "source-over"; c.drawImage(glows(), at.x - far, at.y - far, far * 2, far * 2);
-  // Into a large window one can see: its light stands low in it.
-  if (near === "near" && at.rx > ROOM) { c.save(); c.translate(at.x, at.y); c.rotate(at.turn); c.scale(rx, ry); const g = c.createRadialGradient(0, 0.3, 0, 0, 0.1, 1.05); for (const [to, ink] of [[0, "#fff6e2"], [0.26, "#ffe6b4"], [0.6, "#f7bb70"], [1, "#c97c45"]] as const) g.addColorStop(to, ink); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); c.restore(); }
+  if (near !== "far" && at.rx * px > ROOM) room(c, at);
   else { oval(c, at, rx, ry, "#ffd796"); oval(c, at, Math.max(middle, rx * 0.72), Math.max(middle * 0.76, ry * 0.7), "#fff6e2"); }
   c.globalAlpha = 1;
 }
-/** The opening of the harbour in the dots of its picture: its middle, how large it is, and where its floor cuts it. */
-const GATES = { near: [827, 750, 228, 919], middle: [871, 787, 97, 854] } as const;
-/** What one sees in it, from the opening to its far end: how large, and in what ink. */
-const DEEP = [[1, "#38192a"], [0.84, "#4d2430"], [0.69, "#6b3434"], [0.55, "#90502f"], [0.42, "#bd7a41"], [0.3, "#e8ad66"], [0.19, "#ffdf9f"], [0.1, "#fff6e2"]] as const;
-/** The gate of the harbour with its light on: one looks into it, ring behind ring, and the light is deep in there, so that it is the greatest of them and not a sun. */
-function gate(c: G, near: "near" | "middle", strong: number): void {
-  const [bx, by, wide] = BOXES[near], u = 1000 / wide, [gx, gy, gr, floor] = GATES[near], x = (gx - bx) * u, y = (gy - by) * u + down(near), r = gr * u, end = (floor - by) * u + down(near), far = r * 1.42, k = Math.min(1, strong);
+/** What one sees in the gate of the harbour, from its opening to its far end: how large, in what ink where the light falls on it, and in what at its edge. */
+const DEEP = [[1, "#432030", "#2b1322"], [0.84, "#5e2d35", "#3f1d2a"], [0.69, "#7e4138", "#562a30"], [0.55, "#a5613a", "#794034"], [0.42, "#cc8a4b", "#a4623a"], [0.3, "#efb972", "#cf8f50"], [0.19, "#ffe5ac", "#f2c17c"], [0.1, "#fff6e2", "#ffe9bd"]] as const;
+/** The gate with its light on: one looks into it, rib behind rib, and the light is deep in there, so that it is the greatest of them and not a sun. */
+function gate(c: G, near: Nearness, strong: number): void {
+  const { x, y, rx: r } = lampOf(near, HARBOUR), far = r * 1.42, k = Math.min(1, strong);
   const deep = (of: number): Spot => ({ x, y: y + (1 - of) * 0.34 * r }), put = (at: Spot, far: number): void => c.drawImage(glows(), at.x - far, at.y - far, far * 2, far * 2);
-  c.save(); c.globalAlpha = 0.4 * k; put({ x, y }, far);
-  c.beginPath(); c.rect(x - r, y - r, 2 * r, end - y + r); c.clip(); c.globalAlpha = k;
-  for (const [of, ink] of DEEP) disc(c, deep(of), of * r, ink);
+  c.save(); c.globalAlpha = 0.4 * k; put({ x, y }, far); c.globalAlpha = k;
+  DEEP.forEach(([of, inner, edge], i) => { const at = deep(of), next = DEEP[i + 1]?.[0] ?? 0, g = c.createRadialGradient(at.x, at.y + (of - next) * 0.34 * r, next * r, at.x, at.y, of * r); g.addColorStop(0, inner); g.addColorStop(1, edge); c.fillStyle = g; c.beginPath(); c.arc(at.x, at.y, of * r, 0, 7); c.fill(); });
   // Along both walls hang small lights, nearer and nearer to each other the deeper they are.
-  for (const side of [-1, 1]) for (const turn of [0.1, 0.62]) for (let i = 0; i < 8; i++) { const of = 0.92 * 0.8 ** i, at = deep(of), one = { x: at.x + side * Math.cos(turn) * of * r, y: at.y - Math.sin(turn) * of * r }; c.globalAlpha = 0.8 * k; put(one, 0.085 * r * of); c.globalAlpha = k; disc(c, one, Math.max(0.011 * r * of, 0.4 * u), "#ffe3b4"); }
+  for (const side of [-1, 1]) for (const turn of [0.1, 0.62]) for (let i = 0; i < 8; i++) { const of = 0.92 * 0.8 ** i, at = deep(of), one = { x: at.x + side * Math.cos(turn) * of * r, y: at.y - Math.sin(turn) * of * r }; c.globalAlpha = 0.8 * k; put(one, 0.085 * r * of); c.globalAlpha = k; disc(c, one, 0.011 * r * of, "#ffe3b4"); }
   c.globalAlpha = Math.min(1, 0.55 * strong); put(deep(0.1), r * 0.7 * (1 + 0.5 * Math.max(0, strong - 1)));
   c.restore();
 }
