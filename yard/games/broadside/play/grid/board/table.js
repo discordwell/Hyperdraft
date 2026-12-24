@@ -168,7 +168,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** The key of a ship that is sent, with what Undo says of it. */
   function sending(key, led = false) {
     const [what, id, to] = key.split(':'), q = what === 'send' && ship(id); if (!q || (guide && !led && !guide.only(key))) return null
-    const foe = bodies(V).find((b) => b.id === to); return { key, kind: 'send', ship: id, undo: `${shipName(q)}, ${foe ? `to the ${shipName(foe)}` : to[0] === 'b' ? `home, ${berths[to.slice(1)]}` : 'to its place'}` }
+    const foe = bodies(V).find((b) => b.id === to); return { key, kind: 'send', ship: id, undo: `${shipName(q)}, ${foe ? `to ${foe.id === 'him' && V.him.name ? V.him.name /* a captain goes by his name */ : `the ${shipName(foe)}`}` : to[0] === 'b' ? `home, ${berths[to.slice(1)]}` : 'to its place'}` }
   }
   /** An end of him: his bow or his stern, as far as it is drawn as one. */
   const third = (n) => ((l = V.him.long ?? [-3, 3], end = l[+(n === 'bow')]) => (Math.abs(end) < 3 ? [end] /* half of a ship is short: its last row */ : [end - Math.sign(end), end]))().flatMap((s) => [-1, 0, 1].map((o) => { const [a, b] = V.him.facing; return [V.him.at[0] + a * s - o * b, V.him.at[1] + b * s + o * a] }))

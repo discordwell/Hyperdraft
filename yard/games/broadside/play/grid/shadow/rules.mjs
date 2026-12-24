@@ -89,7 +89,7 @@ const partCells = (h, at) => (at === 'bow' || at === 'stern' ? [-1, 0, 1].map((o
 const deck = (s) => [0, 1, 2, 3, 4, 5].flatMap((b) => outer(s, b))
 const PART_NAMES = { bow: 'bow', stern: 'stern' }, partName = (at) => PART_NAMES[at] ?? BAYS[at]
 const nameOf = (s, id) => { if (id === 'him') return s.captain?.name || 'other ship'; if (id === 'rubble') return 'rubble'; const h = s.him?.ships.find((q) => sid(q) === id); if (h) return NAMES[h.card]; const f = s.foes.find((q) => fid(q) === id); if (f) return WORDS.kinds[f.kind].name; const p = s.ships.find((q) => sid(q) === id); return p ? NAMES[p.card] : s.torps.find((q) => sid(q) === id)?.kind === 'mine' ? 'Mine' : 'Torpedo' }
-const theOf = (s, id) => `the ${nameOf(s, id)}`.replace(/^the The /, 'The ') // some captains have it in their name
+const theOf = (s, id) => { const name = nameOf(s, id); return id === 'him' && s.captain?.name === name ? name : `the ${name}` } // a captain goes by his name: to One Cable, to The Halves
 
 // ---------------------------------------------------------------- what can be done
 const SHUT = { taken: 'That bay is taken: it stays shut for the rest of the fight', hit: 'That bay was hit: it opens next turn', boarded: 'It is held shut from outside' }
