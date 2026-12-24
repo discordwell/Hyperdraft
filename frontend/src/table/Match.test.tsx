@@ -1859,6 +1859,19 @@ describe('a match in the page', () => {
       expect(moves()).toEqual([]);
     });
 
+    // A card that goes back into the hand leaves what lay under it: the browser gave its click to the pile there, and that opened (2026-12-24).
+    it('the click of a finger that touched a card is none on the button that lies there by then', async () => {
+      await sit();
+      const end = () => screen.getByRole('button', { name: 'End turn' }), click = () => fireEvent(end(), new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 320)); }); // the button is not new any more
+      press(screen.getByLabelText('Imp'), 'touch', 30, 40);
+      click();
+      expect(moves()).toEqual([]);
+      press(end(), 'touch', 300, 300);
+      click();
+      await waitFor(() => expect(moves()).toEqual(['end']));
+    });
+
     // A blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again (2026-12-22).
     it('a second touch in the same place gives it to what the first aimed at, though that has slid away', async () => {
       first = page([step(0, board({ foe: { life: 9, units: ['imp', 'cub'] }, cards }))], { moves: [MOVES[0], move('bolt-cub', { source: 'bolt', targets: ['cub'] })] });
@@ -2484,7 +2497,7 @@ describe('a match in the page', () => {
     await sit();
     moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], { turn: null, moves: [], over: { won: false, cause: 'conceded', turns: 3 } });
     for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
-    expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByLabelText(/newest at the end.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(recordOf('small').matches.hard).toMatchObject({ played: 2, lost: 1 });
   });
 

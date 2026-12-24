@@ -16,6 +16,9 @@ export const givesTo = (act: string | undefined): [ms: number, weight: number] =
 /** A door that slams meets its other half after this long. */
 export const SLAM_MS = 190;
 
+/** The halves of a wrecked door lie on the floor so long after they begin to fall, one after the other (`scp-topples`; `wreck` in `sound.ts`). */
+export const LIE_MS = [260, 420] as const;
+
 /** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `spills`: the purse gives; `lunges`: 47% of `scp-looms`; `counts`: the number that ends the match is full. */
 export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400, counts: 900 } as const;
 

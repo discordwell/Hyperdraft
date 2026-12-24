@@ -11,7 +11,7 @@ import { Sign } from './marks';
 import { box, doorway, type Site } from './plan';
 import { Cloth } from './Reveal';
 import { Doorway } from './Stretch';
-import { SAYS, sayWay, span, spanOf, isThrough } from './words';
+import { SAYS, fallsOf, sayWay, span, spanOf, isThrough } from './words';
 import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, type Scp } from './types';
 import { useCarry } from './useCarry';
 import { Uses } from './Uses';
@@ -137,7 +137,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   return (
     <div ref={scene} className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
       <div className="scp-world"><div><div className="scp-stage">
-        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, take: ways.find((m) => m.kind === 'open' && m.why_not === null) }}>
+        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, take: ways.find((m) => m.kind === 'open' && m.why_not === null), falls: fallsOf(table.beats, table.coming?.beats, run.door) }}>
           {beat?.kind === 'take' && <div className="scp-flash" data-door={door?.door} />}
           {act && <Blow act={act} />}
         </Doorway>

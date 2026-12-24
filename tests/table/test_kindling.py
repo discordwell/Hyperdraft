@@ -13,8 +13,9 @@ from src.ai.kindling.quick import pick
 from src.ai.kindling.win import winning
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
-from src.table.game import table_game
+from src.table.game import Setup, table_game
 from src.table.games.kindling import board
+from src.table.match import Match
 from tests.table.two_readings import faults
 
 
@@ -405,6 +406,31 @@ def test_whoever_a_blow_hurts_can_be_struck_at_and_nobody_else_can(facing):
                 assert next(e["on"] for e in rules.beats(game, after, move, "p1") if e["kind"] == "attack") == move.targets[0]
                 reaches |= {form.attacks[move.modes[0]].name} if hurt - {front} else set()
     assert reaches == ({"Collect the Hurt", "Forked Lightning", "Downpour"} if facing == "windup" else set())
+
+
+def played(seed: int) -> tuple[Match, set[str]]:
+    """A whole match of two who play anyhow, and the kinds of question in it that had one answer."""
+    decks, r, single = list(DECKS), random.Random(seed), set()
+    match = Match("0" * 16, Setup("kindling", (decks[seed % len(decks)], r.choice(decks)), 0, "regular", seed))
+    match.bots = {}
+    while match.ended is None:
+        legal = [a for a in match.legal(match.mover) if not a.disabled_reason]
+        single |= {legal[0].kind} if len(legal) == 1 else set()
+        assert match.act(r.choice([a for a in legal if a.kind != "end_turn"] or legal).id, match.mover) is None
+    return match, single
+
+
+@pytest.mark.parametrize("seed", (16, 18, 70))
+def test_a_question_with_one_answer_is_not_asked_and_a_match_from_before_plays_out_the_same(seed, monkeypatch):
+    """Who comes to the front, of one on the bench, and which card is taken, of one (2026-12-24). What was asked then was written down as a move."""
+    with monkeypatch.context() as before:
+        before.setattr(type(table_game("kindling")), "forced", lambda *_: None)
+        then, single = played(seed)
+    assert single >= {"promote", "take"} and not played(seed)[1] & {"promote", "take"}
+    now = Match.replay(then.id, then.setup, then.log)
+    assert {was.kind for was, step in zip(then.steps, now.steps) if step.kind == "alone"} == {"promote", "take"}
+    assert [(s.by, s.label, s.board) for s in now.steps] == [(s.by, s.label, s.board) for s in then.steps]
+    assert now.ended == then.ended and now.lies() == then.lies()
 
 
 @pytest.mark.parametrize("guard", range(13))
