@@ -5,6 +5,9 @@
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import type { AskPage } from "../../../../packages/wiki/src/ask.ts";
+import { TERM } from "../../content/term-ids.ts";
 import type { WayTold } from "../../mechanics/fall/gang.ts";
 import { waySaid } from "../../mechanics/fall/gang.ts";
 import type { Unknown } from "../../wiki/unknowns.ts";
@@ -25,6 +28,9 @@ function UnknownCell(props: { readonly unknown: Unknown }) {
 }
 
 export const Unknowns = () => ([1, 2, 3] as const).map((act) => <Group key={act} name={depthName(act)}>{UNKNOWNS.filter((u) => u.act === act).map((u) => <UnknownCell key={u.id} unknown={u} />)}</Group>);
+
+/** The page of the word Unknown: what it says, and every one there is. */
+export const UnknownWord = (props: { readonly page: AskPage }) => <div data-lore-page=""><p><Words text={props.page.text} not={TERM.unknown} way="link" /></p><Unknowns /></div>;
 
 export const UnknownPicture = (props: { readonly id: string }) => <span data-lore-scene="" data-lore-large=""><Art artKey={ART.met(props.id)} w={394} h={238} /></span>;
 

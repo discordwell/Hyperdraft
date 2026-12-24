@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { WikiIndex, WikiParts } from "../../../packages/shell/src/game.ts";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
+import { TERM } from "../content/term-ids.ts";
 import { UNKNOWN_WAYS } from "../mechanics/fall/gang.ts";
 import { Again, PICTURES } from "./later.tsx";
 import type { Shape } from "./shape.tsx";
@@ -56,6 +57,7 @@ export const lore: Pick<WikiParts<Shape>, "index" | "page" | "near"> = {
   near,
   page: (page, hard) => {
     const id = page.id.slice(2);
+    if (page.id === `t:${TERM.unknown}`) return { sign: <Lore draw={({ WordSign }) => <WordSign page={page.id} />} />, body: <Lore asks draw={({ UnknownWord }) => <UnknownWord page={page} />} /> };
     switch (page.kind) {
       case "foe": return { whole: true, sign: <Lore draw={({ FoePicture }) => <FoePicture id={id} />} />, body: <Lore asks draw={({ FoePage }) => <FoePage id={id} hard={hard} />} /> };
       case "card": return { whole: true, body: <Lore asks draw={({ CardPage }) => <CardPage page={page} />} /> };

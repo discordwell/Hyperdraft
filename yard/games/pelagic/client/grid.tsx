@@ -70,13 +70,18 @@ const withUnknowns = (map: MapView, met: PgObs["unknownsMet"]): MapView => ({
   }),
 });
 
-/** Who each stop with a name is, by its stop, and the page in RULES that name leads to. */
-export const whoAt = (map: MapFacts, act: number, foot: string): Readonly<Record<string, { readonly name: string; readonly page: string }>> =>
+/** The page in RULES of who she met at a stop, by the name it has on the map. */
+function pageOf(kind: string, name: string, act: number): string | undefined {
+  if (kind === STOP.unknown) return UNKNOWNS.filter((u) => u.name === name).map((u) => THING.rule(u.id))[0];
+  return FIGHTS.filter((f) => f.act === act && f.tier !== "boss" && game.content.cases[fightId(f.key)]?.name === name).map((f) => THING.foe(idOf(hunterOf(f.key))))[0];
+}
+
+/** Who each stop with a name is, and the page that name leads to. The boss has none: he waits ahead, and his page waits till he is met. */
+export const whoAt = (map: MapFacts, act: number): Readonly<Record<string, { readonly name: string; readonly page?: string }>> =>
   Object.fromEntries(map.stops.flatMap(({ id, kind, name }) => {
-    const hunt = kind === LAST_STOP ? foot : FIGHTS.find((f) => f.act === act && game.content.cases[fightId(f.key)]?.name === name)?.key;
-    const unknown = UNKNOWNS.find((u) => u.name === name)?.id;
-    const page = kind === STOP.unknown ? unknown && THING.rule(unknown) : hunt && THING.foe(idOf(hunterOf(hunt)));
-    return name === undefined || !page ? [] : [[id, { name, page }]];
+    if (name === undefined || (kind !== LAST_STOP && !isStopKind(kind))) return [];
+    const page = pageOf(kind, name, act);
+    return [[id, { name, ...(page === undefined ? {} : { page }) }]];
   }));
 
 /** The mark each kind of stop draws (shape.tsx GLYPHS: `stop-<kind>`), one mark a kind wherever it shows (LN2088). */

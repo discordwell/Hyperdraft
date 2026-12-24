@@ -193,7 +193,7 @@ const UNSEEN = { taken: "transparent", ahead: "transparent", open: "transparent"
 /**
  * The map in `chart`. `pointed`: the stop pointed at, whose ways from `her` are `lit`; `dark`: a run that has ended, with only the way she took still seen.
  */
-export function SeaMap(props: { readonly map: MapFacts; readonly act: number; /** The boss at its foot, by its fight's key. */ readonly foot: string; readonly chart: Chart; readonly open: Readonly<Record<string, ActionKey>>; readonly next: readonly string[]; readonly alive: boolean; readonly her?: Point | null; readonly pointed?: string | null; readonly pressed?: string | null; readonly lit?: readonly Way[]; readonly dark?: boolean }) {
+export function SeaMap(props: { readonly map: MapFacts; readonly act: number; readonly chart: Chart; readonly open: Readonly<Record<string, ActionKey>>; readonly next: readonly string[]; readonly alive: boolean; readonly her?: Point | null; readonly pointed?: string | null; readonly pressed?: string | null; readonly lit?: readonly Way[]; readonly dark?: boolean }) {
   const { map, act, chart, open, alive, her = null, pointed = null, pressed = null, lit = [], dark = false } = props;
   const { it } = useLater(DRAWINGS);
   const next = props.next.join(" "), { picture, tap } = chart;
@@ -223,7 +223,7 @@ export function SeaMap(props: { readonly map: MapFacts; readonly act: number; /*
       {alive && !dark && <Drift ways={drifts} />}
       {map.stops.some((s) => s.kind === "last" && props.next.includes(s.id)) && <i data-calls="boss" aria-hidden="true" style={{ left: chart.boss.x - 1.3 * chart.boss.rx, top: chart.boss.y - 1.7 * chart.boss.ry, width: 2.6 * chart.boss.rx, height: 3.4 * chart.boss.ry }} />}
       {map.stops.map((s) => { const p = chart.at(s.id); return <Lives key={s.id} stop={s} act={act} how={s.been ?? (s.id === map.at ? "taken" : next.split(" ").includes(s.id) ? "next" : "ahead")} x={p.x} y={p.y} w={picture.w} h={picture.h} pointed={pointed === s.id} pressed={pressed === s.id} />; })}
-      <RunMap map={map} open={open} w={chart.w} h={chart.h} glyphs={mapGlyphs()} direction="down" legend={false} inks={UNSEEN} drawn={drawn} who={Object.fromEntries(Object.entries(whoAt(map, act, props.foot)).map(([id, who]) => [id, { ...who, head: () => null }]))} {...(it !== null || dark ? { here: "" } : {})} />
+      <RunMap map={map} open={open} w={chart.w} h={chart.h} glyphs={mapGlyphs()} direction="down" legend={false} inks={UNSEEN} drawn={drawn} who={Object.fromEntries(Object.entries(whoAt(map, act)).map(([id, who]) => [id, { ...who, head: () => null }]))} {...(it !== null || dark ? { here: "" } : {})} />
     </div>
   );
 }
