@@ -642,6 +642,8 @@ export interface C {
   emptyHands(): readonly Hand[];
   /** Places her hands take now. */
   taken(): number;
+  /** Places this hand takes now. */
+  placesOf(a: Hand): number;
   /** A part's record. */
   part(id: string): Part;
   /** The number a thing was made with: a container's, its kind's for a wreck, their sum for a bundle; else what it has now. */

@@ -264,9 +264,9 @@ describe("taken commons", () => {
     expect(hulls(press(tired, "end"))).toEqual([100]);
   });
   it("Trip Hammer: what lends that hand grip goes into the blow", () => {
-    const s = board({ hand: ["sorryGun", "goodRiddance:1", "palm:3"], crates: 3, on: { a0: "c0", a1: "c1", a2: "c2" } });
-    expect(hulls(press(s, "drop:a2"))).toEqual([100 - 3]);
-    expect(hulls(press(s, "drop:a2", "drop:a1"))).toEqual([100 - 3 - (1 + 3)]);
+    const s = board({ hand: ["sorryGun", "goodRiddance:1", "palm:3", "palm:3"], crates: 4, on: { a0: "c0", a1: "c1", a2: "c2", a3: "c3" } });
+    expect(hulls(press(s, "drop:a2", "drop:a3"))).toEqual([100 - 3 - 3]);
+    expect(hulls(press(s, "drop:a2", "drop:a3", "drop:a1"))).toEqual([100 - 3 - 3 - (1 + 6)]);
   });
   it("Trip Hammer, Running Hot: 2 harder each further time in the turn, and from the start next turn", () => {
     const s = press(board({ hand: ["sorryGun+own", "palm:3", "palm:3", "palm:3"], crates: 4 }), "grab:a0:c0", "grab:a1:c1", "grab:a2:c2", "grab:a3:c3", "drop:a1", "drop:a2");
@@ -279,27 +279,27 @@ describe("taken commons", () => {
   });
 
   // It hit for the same small number however many were there (asked for so, 2026-12-24).
-  it("Second Lance: each time another hand grabs a ship it hits that ship, for more by each hand that was on it already", () => {
+  it("Guide Lance: each time another hand grabs a ship it hits that ship, for more by each hand that was on it already", () => {
     const s = board({ hand: ["looseOne", "palm", "palm", "palm"], crates: 1, foes: [{}, {}] });
     expect(hulls(press(s, "grab:a1:f1"))).toEqual([100 - 2, 100]);
     expect(hulls(press(s, "grab:a1:f1", "grab:a2:f1", "grab:a3:f1"))).toEqual([100 - 2 - 4 - 6, 100]);
     expect(hulls(press(s, "grab:a1:f1", "grab:a2:f2"))).toEqual([98, 98]);
     expect(hulls(press(s, "grab:a1:c0"))).toEqual([100, 100]);
   });
-  it("Second Lance: it is a hand on that ship itself, and a grab of its own is none of another's", () => {
+  it("Guide Lance: it is a hand on that ship itself, and a grab of its own is none of another's", () => {
     const s = board({ hand: ["looseOne", "palm"], foes: [{}] });
     expect(hulls(press(s, "grab:a0:f1"))).toEqual([100]);
     expect(hulls(press(s, "grab:a0:f1", "grab:a1:f1"))).toEqual([100 - 4]);
   });
-  it("Second Lance: once it has let go it does nothing more that turn", () => {
+  it("Guide Lance: once it has let go it does nothing more that turn", () => {
     expect(hulls(press(board({ hand: ["looseOne", "palm"], on: { a0: "f1" } }), "drop:a0", "grab:a1:f1"))).toEqual([100]);
   });
-  it("Second Lance, Half Release: harder by half of what it holds, and keeps it", () => {
+  it("Guide Lance, Half Release: harder by half of what it holds, and keeps it", () => {
     const s = press(board({ hand: ["looseOne+own", "palm"], crates: 1 }), "grab:a0:c0", "grab:a1:f1");
     expect(hulls(s)).toEqual([100 - 2 - 3]);
     expect(inHand(s, "a0")?.n).toBe(7);
   });
-  it("Second Lance, Answers Blows: each ship that strikes is hit first; broken by it, it does not strike", () => {
+  it("Guide Lance, Answers Blows: each ship that strikes is hit first; broken by it, it does not strike", () => {
     const s = press(board({ hand: ["looseOne+metal"], crates: 1, foes: [{ hull: 2, shots: [shot(3, 9)] }, { shots: [shot(4, 2), shot(4, 1)] }] }), "grab:a0:c0", "end");
     expect(hulls(s)).toEqual([100 - 2 * 2]);
     expect(s.wounds.map((w) => w.n)).toEqual([0, 0, 0, 0, 3]);
@@ -334,7 +334,7 @@ describe("taken commons", () => {
     expect(arm(u, "a0").on).toBe(null);
   });
   // It only held on, whatever the others did (asked for so, 2026-12-24).
-  it("Iron Jaw: +1 grip each time another hand lets go, throws or slips, and it keeps that", () => {
+  it("Chain Stopper: +1 grip each time another hand lets go, throws or slips, and it keeps that", () => {
     const o = board({ hand: ["coldHands", "palm:3", "palm:1", "sling:2"], crates: 3, foes: [{ shots: [] }], on: { a0: "f1", a1: "c0", a2: "c1", a3: "c2" } });
     const s = press(o, "drop:a1");
     expect(arm(s, "a0").grip).toBe(4);
@@ -344,7 +344,7 @@ describe("taken commons", () => {
     const u = end(t);
     expect([arm(u, "a0").grip, arm(u, "a0").on, ...hulls(u)]).toEqual([6, "f1", 88]);
   });
-  it("Iron Jaw, Bites Again: on the next ship with all it has gained", () => {
+  it("Chain Stopper, Bites Again: on the next ship with all it has gained", () => {
     const s = press(board({ hand: ["coldHands+metal", "palm:3"], foes: [{ hull: 4, shots: [] }, { shots: [] }], crates: 1, on: { a0: "f1", a1: "c0" } }), "drop:a1", "end");
     expect(arm(s, "a0")).toMatchObject({ on: "f2", grip: 4 + 1 });
   });
