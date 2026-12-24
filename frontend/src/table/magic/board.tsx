@@ -459,7 +459,7 @@ export function Buried() {
 
 /** What the thing in the hand can do besides: one place for each of its abilities, beside it. */
 export function Uses() {
-  const { hold, asked, table, card, el } = usePlay<MagicBoard>();
+  const { hold, asked, table, card, el, game, board } = usePlay<MagicBoard>();
   const box = useRef<HTMLDivElement>(null);
   const chosen = hold?.picked[0]?.startsWith('place:use:') ? hold.picked[0].slice(6) : null; // what is being aimed is said beside it
   const source = hold && (!hold.picked.length || chosen) ? hold.source : null;
@@ -480,7 +480,10 @@ export function Uses() {
       {all.map((name) => {
         const which = name.slice(4), uses = source === null ? undefined : card(source)?.uses;
         const use = uses?.find((u) => u.id === which) ?? uses?.[Number(which)];
-        return <Place key={name} name={name} exact={!!use?.id} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}>{use && <><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{withSigns(use.label)}</b></>}</Place>;
+        if (use) return <Place key={name} name={name} exact={!!use.id} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{withSigns(use.label)}</b></Place>;
+        // Another way to cast it: the game has the words, and of a whole sentence the strip has the beginning and whoever points at it the rest.
+        const other = table.moves.find((m) => m.source === source && m.placement === name), way = other && (game.modeName?.(other, board) ?? other.label), whole = typeof way === 'string' ? way : undefined;
+        return <Place key={name} name={name} exact={!!other} asks className="mx-use" data-off={names.includes(name) ? undefined : ''} data-own-touch={whole?.includes(': ') ? '' : undefined} data-say={whole?.includes(': ') ? whole : undefined}>{way && <b>{whole ? withSigns(whole.split(': ')[0]) : way}</b>}</Place>;
       })}
     </div>
   );
