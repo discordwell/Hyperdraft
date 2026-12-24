@@ -55,7 +55,7 @@ export function Offer(props: Props) {
   const page = useRef<HTMLDivElement>(null);
   const { lever, leaves } = useWayOn(m, box);
   useComes(page, m, offerOf(o));
-  if (o === undefined || o.screen.view !== "reward") return <TrainBar model={m} send={send} />;
+  if (o === undefined || o.screen.view !== "reward") return <TrainBar model={m} />;
   const { choice } = o.screen;
   const found = fittingsOf(m);
   const cards = choice.choice === "card" ? choice.options : [];
@@ -88,7 +88,7 @@ export function Offer(props: Props) {
         {won !== null && <Closing won={won} L={L} rail={rail} w={box.size.w} />}
       </div>
       {lever}
-      <TrainBar model={m} send={send} up={up} />
+      <TrainBar model={m} up={up} />
     </>
   );
 }

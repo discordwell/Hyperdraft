@@ -39,7 +39,7 @@ const cornerIn = (markup: string): string => markup.slice(markup.lastIndexOf('da
 const signsIn = (markup: string): readonly string[] => [...cornerIn(markup).matchAll(/data-control="([^"]+)"/g)].map((m) => m[1]!);
 const letter = (key: string): KeyPress => ({ key, repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => undefined });
 
-/** A frame of each kind of page a run has, its ending apart, and of what stands over one with the bar on it; the story's whole pictures have none. */
+/** A frame of each kind of page a run has, its ending among them, and of what stands over one with the bar on it; the story's whole pictures have none. */
 const pages = (() => {
   const by = new Map<string, string>();
   for (const f of scripted) {
@@ -48,14 +48,14 @@ const pages = (() => {
     const { page, over } = standing(client.views, store.getSnapshot());
     const [m, kind] = [modelOf(store), over ?? page];
     if (over !== null && client.views.over?.(m as never)?.bar !== true) continue;
-    if (kind !== "ending" && m.obs?.start === undefined && !by.has(kind)) by.set(kind, f.id);
+    if (m.obs?.start === undefined && !by.has(kind)) by.set(kind, f.id);
   }
   return by;
 })();
 
 describe("the corner of a run's page", () => {
   it("is the deck, the map, the rules and the menu on every kind of page, on both forms, with what she holds to its left", () => {
-    expect([...pages.keys()]).toEqual(expect.arrayContaining(["fight", "reward", "run", "run:stop", "rest", "service:fence", "service:study", "service:station"]));
+    expect([...pages.keys()]).toEqual(expect.arrayContaining(["fight", "ending", "reward", "run", "run:stop", "rest", "service:fence", "service:study", "service:station"]));
     expect([...pages.keys()].some((k) => k.startsWith("over:"))).toBe(true);
     for (const [kind, id] of pages)
       for (const [form, size] of FORMS) {
@@ -69,11 +69,12 @@ describe("the corner of a run's page", () => {
       }
   });
 
-  it("is not on the ending, whose own bar has the deck, the rules and the menu", () => {
-    const ended = scripted.find((f) => f.save !== null && client.views.route(modelOf(drawnAt(f.id, DESK[1], DESK[0]).store) as never, {} as never).view === "ending")!;
-    const markup = redrawOver(drawnAt(ended.id, DESK[1], DESK[0]).store, DESK[1], DESK[0]);
-    expect(markup).not.toContain('data-region="corner"');
-    for (const control of ["deck", "rules", "settings"]) expect(tagsWith(markup, { "data-control": control }), control).toHaveLength(1);
+  // Regression (2026-12-24): the corner came to a run's last page too, whose own bar had a deck still, so it stood there twice.
+  it("has each of them once on the page, the ending too", () => {
+    for (const [kind, id] of pages) {
+      const markup = redrawOver(drawnAt(id, DESK[1], DESK[0]).store, DESK[1], DESK[0]);
+      for (const control of FOUR) expect(tagsWith(markup, { "data-control": control }), `${control} on ${kind} (${id})`).toHaveLength(1);
+    }
   });
 
   it("has the map's sign pressed where the chart is the page, and nowhere else", () => {

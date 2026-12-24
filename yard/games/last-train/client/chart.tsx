@@ -407,9 +407,9 @@ const TRAIN_LEAST = 150;
 
 /**
  * The run bar on every page of a run between fights and at its end (LN294): the scrip (`valueOf "gold"`) first, Daisy's
- * health, the deck (which opens the drawer) and each fitting bolted on, its picture saying its name and what it does.
+ * health and each fitting bolted on, its picture saying its name and what it does. The deck is in the shell's corner.
  */
-export function TrainBar(props: { readonly model: Model; readonly send: Send<Shape>; /** Her whole train in the bar's middle: a phone's chart, which has no strip of land over it. */ readonly train?: boolean; /** How far a fight's train goes up on the page of what it paid (land.tsx). */ readonly up?: number }) {
+export function TrainBar(props: { readonly model: Model; /** Her whole train in the bar's middle: a phone's chart, which has no strip of land over it. */ readonly train?: boolean; /** How far a fight's train goes up on the page of what it paid (land.tsx). */ readonly up?: number }) {
   const o = pageObs(props.model)?.inner;
   return o === undefined ? null : <BarOf {...props} o={o} />;
 }
@@ -432,16 +432,16 @@ const barNumbers = (m: Model, o: Observation): BarNumbers => ({ gold: o.run.gold
  * The same bar over a page that is a panel's (Buck's cab, gift.tsx), whose own stands under it and takes no press.
  * Regression (the look at the stops, 2026-12-23): in the cab DECK, RULES and SETTINGS were dim and none of them opened.
  */
-export function BarOver(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean }) {
+export function BarOver(props: { readonly model: Model; readonly train?: boolean }) {
   const o = pageObs(props.model)?.inner;
   return o === undefined ? null : <BarItems {...props} o={o} shows={barNumbers(props.model, o)} over />;
 }
 
 /** `over`: it stands over the page's own, which is the one read for what it shows. `under`: the page's own while that one stands, no higher than its page: a page has no layer of its own, so its bar covered the live one. */
-function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true; readonly under?: boolean }) {
+function BarItems(props: { readonly model: Model; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true; readonly under?: boolean }) {
   const { o, shows } = props;
   const box = useDesignBox();
-  const { hp, deck } = barNumbers(props.model, o);
+  const { hp } = barNumbers(props.model, o);
   const of = (field: string): string | undefined => (props.over === true ? undefined : field);
   const phoneTrain = props.train === true && box?.form === "phone";
   const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
@@ -462,8 +462,6 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
       }
       right={
         <>
-          {/* The shell's corner is on every page of a run but this. */}
-          {o.screen.view === "over" && <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: CONTROL.deck })} tip={deckTip(deck)} />}
           <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
           {(pageObs(props.model)?.aboard ?? []).map((r) => (
             <RiderHeld key={r.key} rider={r} />
@@ -974,7 +972,7 @@ export function RunPage(props: Props) {
   return (
     <div ref={page} data-region="run" style={{ position: "absolute", inset: 0 }}>
       {stopOf(props.model) !== null ? <StopPage model={props.model} box={props.box} send={props.send} /> : props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} />}
-      <TrainBar model={props.model} send={props.send} train={stopOf(props.model) === null} />
+      <TrainBar model={props.model} train={stopOf(props.model) === null} />
     </div>
   );
 }
