@@ -3333,7 +3333,9 @@ export class Stage {
             t.save(); t.translate(at.x, at.y); this.disc(t, rules.slot(a), r, rules.grown(a) === null ? "rgba(235,228,216,.75)" : C.lamp); t.restore();
           }
         }
-        if (keyed && !this.phone && a.waits == null) write(t, i + 1, p.x + s * 1.25, p.y - s * 0.9, fine(false, z), C.lagoon, "center", "sans");
+        /* its key is not shown where it would lie on the number of the hand that is carried */
+        const key = { x: p.x + s * 1.25, y: p.y - s * 0.9 }, own = this.grab === null || this.drags(a.id) ? null : this.own;
+        if (keyed && !this.phone && a.waits == null && (own === null || Math.hypot(own.x - key.x, own.y - key.y) > own.r + 9 * z)) write(t, i + 1, key.x, key.y, fine(false, z), C.lagoon, "center", "sans");
       }
       t.restore();
       if ((a.on !== null || this.grab?.id === a.id) && this.o.her.rests === true && this.isNamed(a)) atWork.push(a);
