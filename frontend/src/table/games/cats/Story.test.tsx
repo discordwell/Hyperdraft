@@ -21,8 +21,14 @@ it('does not name a round the loser made good again', () => {
   expect(named(4, 0, 2, 0, 1, 0, 2, 3, 1, 0)).toBeNull();
 });
 
+/** A house as it stands: cats at its places, and what it has of them. */
+const house = (more: Partial<Record<'couch' | 'sunbeam' | 'bowl', string[]>> & { each?: [couch: number, sun: number, bowl: number]; more?: number; sick?: boolean }) => {
+  const { couch = [], sunbeam = [], bowl = [], each: [a, b, c] = [0, 2, 3], more: deeds = 0, sick = false } = more, points = { couch: a * couch.length, sunbeam: b * sunbeam.length, bowl: c * bowl.length, more: deeds };
+  return { couch, sunbeam, bowl, points, counts: { couch: couch.length, sunbeam: sunbeam.length, bowl: bowl.length }, sun_each: b, bowl_each: c, sick, score: Object.values(points).reduce((sum, n) => sum + n, 0) } as unknown as House;
+};
+
 it('a finger reads the rounds, and goes back to the one it has read', () => {
-  const board = (turn: number, you: number, trick: object | null = null) => ({ turn, rounds: 3, you: { score: you }, foe: { score: 0 }, trick, cards: { a: { key: 'tabitha', name: 'Tabitha' }, b: { key: 'greg', name: 'Greg' } } });
+  const board = (turn: number, you: number, trick: object | null = null) => ({ turn, rounds: 3, you: house({ more: you }), foe: house({}), trick, cards: { a: { key: 'tabitha', name: 'Tabitha' }, b: { key: 'greg', name: 'Greg' } } });
   const steps = [board(1, 0), ...[2, 3, 9].map((score, i) => board(i + 2, score, { by: 'you' }))].map((b, n) => ({
     n, undoes: null, board: { ...b, trick: { by: 'you' } }, beats: n ? [{ kind: 'fight', winner: 'you', lead: 'a', answer: 'b', place: 'couch' }] : [],
   })) as unknown as Step<CatsBoard>[];
@@ -42,11 +48,6 @@ it('a finger reads the rounds, and goes back to the one it has read', () => {
   expect(back).toHaveBeenCalledTimes(1);
 });
 
-/** A house as it stands: cats at its places, and what it has of them. */
-const house = (more: Partial<Record<'couch' | 'sunbeam' | 'bowl', string[]>> & { each?: [couch: number, sun: number, bowl: number]; more?: number; sick?: boolean }) => {
-  const { couch = [], sunbeam = [], bowl = [], each: [a, b, c] = [0, 2, 3], more: deeds = 0, sick = false } = more, points = { couch: a * couch.length, sunbeam: b * sunbeam.length, bowl: c * bowl.length, more: deeds };
-  return { couch, sunbeam, bowl, points, counts: { couch: couch.length, sunbeam: sunbeam.length, bowl: bowl.length }, sun_each: b, bowl_each: c, sick, score: Object.values(points).reduce((sum, n) => sum + n, 0) } as unknown as House;
-};
 const CARDS: Record<string, [name: string, says?: string]> = {
   mittens: ['Mittens', '{sofa:theirs}While she is on their couch, {plate:2 each}every cat on it is worth 2 points.'], landlord: ['The Landlord', '{sofa}For each cat on your couch {plate:+1 each}they get 1 point.'],
   pomf: ['Empress Pomf', '{rosette}When she wins, {plate:+1 each}1 point for each cat already lying there.'], reginald: ['Sir Reginald', '{sun}In his sunbeam, {head:4}once 4 cats lie there, {plate:3 each}each is worth 3.'],
