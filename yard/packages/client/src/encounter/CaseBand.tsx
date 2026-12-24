@@ -31,6 +31,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale, useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE, useForm } from "../shared/layout/phone.ts";
 import { closedAt } from "../shared/layout/closed.ts";
+import { BAND } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { CAST } from "../assets/cast.ts";
 import type { Band, ComingRewrite, TabPart, Tile, Way } from "./band.ts";
@@ -39,6 +40,8 @@ import { signed } from "./chips.ts";
 import { STANDS, fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { ruleDrawing } from "./rule-things.ts";
+import type { LaidThen } from "./laid.ts";
+import { useLaid } from "./laid.ts";
 import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
@@ -48,13 +51,14 @@ import { FoundSlip, foundSoFar, strip } from "./Found.tsx";
  * `rewrites`: the steps a coming move rewrites, each with how many more symbols it will take (its tile wears a dashed
  * pencil and the count; screen look 3, defect 9) and the symbol that stops him who does it; next turn's in grey.
  */
-export function CaseBand(props: { readonly m: EncounterModel; readonly preview: EndTurnPlan | null; readonly reduced?: boolean; readonly rewrites?: ReadonlyMap<string, ComingRewrite> }) {
+export function CaseBand(props: { readonly m: EncounterModel; readonly preview: EndTurnPlan | null; /** What the page would make of him any symbol goes on (laid.ts). */ readonly laidThen?: LaidThen | null; readonly reduced?: boolean; readonly rewrites?: ReadonlyMap<string, ComingRewrite> }) {
   const store = useStore();
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
+  const laid = useLaid(props.m, props.laidThen ?? null);
   const kase = store.game.content.cases[enc.case.id];
-  const band = bandOf(enc, { fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, meterNext: props.preview?.meter ?? null, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const band = bandOf(enc, { laid, fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, meterNext: props.preview?.meter ?? null, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -131,7 +135,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
       onPointerDown={(e) => (e.target === e.currentTarget || (phone && e.target instanceof Element && e.target.closest(".enc-join") !== null)) && tip.onPointerDown(e)}
       // On a phone the panel, its words read by a hold on its edge, is drawn a tap tall however small it is fitted (mend r1:
       // the last act's band beside the kit's bar at 750 by 340 drew 42 tall).
-      style={{ ...({ "--u": `${u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, translate: moved.x === 0 && moved.y === 0 ? undefined : `${moved.x}px ${moved.y}px`, transform: large !== 1 ? `scale(${large})` : undefined, transformOrigin: "0 0", zIndex: out > 0 ? "var(--z-flight)" : "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
+      style={{ ...({ "--u": `${u}px`, "--over": `${box.y + BAND.pad * u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, translate: moved.x === 0 && moved.y === 0 ? undefined : `${moved.x}px ${moved.y}px`, transform: large !== 1 ? `scale(${large})` : undefined, transformOrigin: "0 0", zIndex: out > 0 ? "var(--z-flight)" : "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
     >
       {band.beats.map((b, bi) => (
         <Fragment key={bi}>
@@ -339,7 +343,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
           {props.coming.n !== null && <span className="num">{typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n}</span>}
           {props.coming.stop !== null && (
             <span className="enc-tile-stop">
-              <Sym name={CARD_SYMBOL[props.coming.stop]} size={16 * u} />
+              <Sym name={CARD_SYMBOL[props.coming.stop]} size={14 * u} />
             </span>
           )}
         </span>
@@ -429,6 +433,18 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
           <span className="enc-ko-done">
             <Sym name="tick" size={22 * u} />
           </span>
+        )}
+      </span>
+    );
+  }
+  if (w.way === "laid") {
+    const n = w.toGo ?? w.then;
+    return (
+      <span className="enc-way enc-laid" data-laid-to-go={w.toGo ?? ""} data-laid-then={w.then ?? undefined}>
+        <Sym name="wild" size={24 * u} />
+        <span className="display num" data-preview={w.toGo === null ? "true" : undefined}>{n}</span>
+        {w.toGo !== null && w.then !== null && w.then !== w.toGo && (
+          <span className="display num" data-preview="true">→ {w.then}</span>
         )}
       </span>
     );

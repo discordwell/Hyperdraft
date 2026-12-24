@@ -2,7 +2,7 @@
 // guard for the hug, and hit him while he is open.
 
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
-import { action, allEnemies, apply, attack, cycle, defeat, says, self, step, symbols, together } from "../../dsl.ts";
+import { action, allEnemies, apply, attack, cycle, defeatOrLay, says, self, step, symbols, together } from "../../dsl.ts";
 import { GETS_READY, eliteTake } from "../cases.ts";
 import type { Fight } from "./fight.ts";
 import { slot } from "./fight.ts";
@@ -18,7 +18,7 @@ const bothPaws = action("both_paws", "Both Paws", [attack(9, 2)], "fist");
 const hug = action("the_hug", "The Hug", [attack({ base: HUG.base, per: HUG.per, of: { count: "block" } }), apply("exposed", HUG.open, self)], "reach");
 
 export const victor: Fight = {
-  enemies: [{ id: VICTOR, name: "Victor", acts: [1], role: "elite", hp: 100, triggers: [], getsUp: { after: 2, healthBps: 5000 }, pattern: cycle([paw, hug, paw, hug], [bothPaws, hug]) }],
+  enemies: [{ id: VICTOR, name: "Victor", acts: [1], role: "elite", hp: 115, triggers: [], getsUp: { after: 2, healthBps: 5000 }, pattern: cycle([paw, hug, paw, hug], [bothPaws, hug]) }],
   people: [{ id: BIXBY, name: "Colonel Bixby" }],
   case: {
     id: CASE, name: "Three Minutes with Victor", act: 1, tier: "elite", street: false,
@@ -33,7 +33,7 @@ export const victor: Fight = {
     scene: { name: "Winter Quarters", pattern: null },
     beats: [
       together(
-        step("beat_victor", "Beat Victor", [defeat(VICTOR)], { at: 0.34 }),
+        step("beat_victor", "Beat Victor", [defeatOrLay(VICTOR)], { at: 0.34 }),
         step("under_his_straw", "What's under his straw", [symbols(4, "lens", "key")], { at: 0.28, pose: "lens", subject: { thing: "the straw", at: 0.34 } }),
       ),
     ],
