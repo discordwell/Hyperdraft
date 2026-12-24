@@ -63,9 +63,6 @@ ${DESK}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held
 ${fireInks}
 
 /* The coast */
-/* The page goes dark under the rules as they come, and not in one frame (filmed 2026-12-23). */
-[data-wiki-scrim] { animation: under-rules 200ms ease-out; }
-@keyframes under-rules { from { opacity: 0; } }
 .shore { position: absolute; inset: 0; overflow: hidden; isolation: isolate; color: var(--paper); background: rgb(${NIGHT}); font-family: var(--font-body); font-weight: 500; }
 .shore-coast { position: absolute; inset: 0; pointer-events: none; }
 .shore-coast canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

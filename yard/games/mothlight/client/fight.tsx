@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, PlateModel, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -24,7 +24,7 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape } from "./engine.tsx";
 import type { TurnEnd } from "./turn-end.ts";
-import type { Layout } from "./table.tsx";
+import type { Layout, Placed } from "./table.tsx";
 import { Boat } from "./boat.tsx";
 import { LightString } from "./string.tsx";
 import type { WickView } from "../mechanics/wick.ts";
@@ -209,6 +209,16 @@ function EndTurn({ says, says: { cost, wick }, action, ready, dress }: { readonl
   );
 }
 
+/** A foe itself, over its plate: pointed at, it says what its plate says, and the wiki lights it whole. It takes no press. */
+function Body({ at: f, plate, name }: { readonly at: Placed; readonly plate: PlateModel; readonly name: string }) {
+  const tip = useTip({ title: name, line: plate.tip ?? `Health ${plate.hp} of ${plate.maxHp}.` }, { focusable: false, ...(plate.page === undefined ? {} : { page: plate.page }) });
+  const w = Math.min(f.plate.w, f.height * 1.1);
+  return <div {...tip} data-body-of={f.id} aria-hidden="true" style={at({ x: f.feet.x - w / 2, y: f.feet.y - f.height, w, h: f.height })} />;
+}
+
+/** How large the sign over a foe is, about: two numbers side by side. */
+const SIGN = { w: 110, h: 30 } as const;
+
 export const framedOf = (dress: Dress | null, box: Props["box"]): Layout["window"] | null => dress?.frame.window(box) ?? null;
 
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
@@ -274,6 +284,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent), sign = signAt(f, plate);
         return (
           <div key={e.uid} data-foe="" data-coming={isComing(m, e.uid)}>
+            <Body at={f} plate={plate} name={e.name} />
+            {/* What it is about to do stays in sight while anything is explained. */}
+            <span data-tip-clear="" style={at({ x: sign.x - SIGN.w / 2, y: sign.y - SIGN.h, ...SIGN })} />
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ ...signOf(m.acted, plate.figure, plate.hp), position: "absolute", left: sign.x, top: sign.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {taken !== undefined && <Loss at={f} arrow={aimedAt === f.id ? box.size.w : null} over={namesOf(enemies).includes(e) ? NAME_H.desk : 0} {...taken} />}
