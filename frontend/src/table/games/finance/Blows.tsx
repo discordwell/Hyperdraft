@@ -6,7 +6,7 @@ import { fromNow, still } from '../../kit/motion';
 import { picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { letsLoose } from './Breath';
-import { BREATH, blowOf, FLIES_MS, SWELLS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
+import { BREATH, blowOf, FLIES_MS, LOOKS_LEFT, RINGS_MS, SWELLS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import type { Burst, Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
@@ -41,17 +41,33 @@ export function outOfCard(draw: string, pile?: HTMLElement | null): DOMRect | un
   return was;
 }
 
+/** It flies there, and rings: it hops on its feet with the hammer, waves go out from it on both sides, and then it is off. */
+function ring(box: HTMLElement, clock: HTMLElement, from: string, to: string, as: number, off: number, ms: number) {
+  const all = ms + RINGS_MS + 170, at = (after: number) => (ms + after) / all, strokes = Math.round(RINGS_MS / 38), [x] = to.split(' ');
+  fly(box, clock, [
+    { translate: from, scale: String(as), rotate: '0deg', opacity: 1 }, { translate: from, scale: String(as * 1.14), rotate: '-14deg', opacity: 1, offset: 0.35 * ms / all, easing: 'cubic-bezier(.6,0,.9,.6)' }, { translate: to, scale: '1.02 .9', rotate: '8deg', opacity: 1, offset: at(0) },
+    ...Array.from({ length: strokes }, (_, i): Keyframe => ({ translate: `calc(${x} + ${i % 2 ? 4 : -4}px) calc(${to.split(' ')[1]} - ${i % 2 ? 9 : 2}px)`, scale: i % 2 ? '.98 1.05' : '1.05 .97', rotate: `${i % 2 ? 15 : -15}deg`, opacity: 1, offset: at(RINGS_MS * (i + 1) / strokes) })),
+    { translate: `${x} ${off}px`, scale: '.7', rotate: '40deg', opacity: 0 },
+  ], { duration: all });
+  const waves = box.querySelector<HTMLElement>('.fi-rings')?.cloneNode(true) as HTMLElement | undefined;
+  if (!waves) return;
+  waves.hidden = false;
+  fly(box, waves, [0, 1, 2].flatMap((i): Keyframe[] => [{ translate: to, scale: '.72', opacity: 1, offset: i / 3 }, { translate: to, scale: '1.2', opacity: 0, offset: (i + 0.96) / 3 }]), { duration: RINGS_MS, delay: ms, fill: 'none' });
+}
+
 const THERE = 0.62; // of its flight: what is thrown has got there, and is pressed flat against it
-/** What is painted on an order goes to what it is for: the scissors to the string, the gavel down on the table, the phone to every debtor. It is there after `ms`; where nothing may move it only shows there. */
-function hurl(box: HTMLElement, draw: string, start: DOMRect, painted: boolean, goals: DOMRect[], ms: number) {
-  const base = box.getBoundingClientRect(), s = sprite(draw);
+/** What is painted on an order goes to what it is for: the scissors to the string, the gavel down on the table, the phone to every debtor. It is there after `ms`; where nothing may move it only shows there.
+ *  The clock comes down behind his ear, on the side of `ear`, and rings there until he is up (`useChanges` in Trader.tsx). */
+function hurl(box: HTMLElement, draw: string, start: DOMRect, painted: boolean, goals: DOMRect[], ms: number, ear: 1 | -1) {
+  const base = box.getBoundingClientRect(), s = sprite(draw), rings = draw === 'after-hours' && !still();
   goals.forEach((goal, i) => { // at many they are thrown closer together: they all strike in one moment
     const it = new Image();
     it.src = s.src;
     it.style.aspectRatio = `${s.w} / ${s.h}`;
     box.append(it);
     const { offsetWidth: w, offsetHeight: h } = it, as = painted && w && h ? Math.min(start.width / w, start.height / h) : 0.9; // as large as it was painted
-    const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height / 2 - base.top}px`, to = `${goal.left + goal.width / 2 - base.left}px ${goal.top + (draw === 'riptide' ? goal.height * 0.8 : Math.min(goal.height * 0.42, 130)) - base.top}px`; // water comes to his feet
+    const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height / 2 - base.top}px`, x = goal.left + goal.width / 2 - base.left + (rings ? ear * Math.min(goal.width * 0.3, w * 0.62) : 0), y = goal.top + (draw === 'riptide' ? goal.height * 0.8 : rings ? goal.height * 0.12 : Math.min(goal.height * 0.42, 130)) - base.top, to = `${x}px ${y}px`; // water comes to his feet
+    if (rings) return ring(box, it, from, to, as, y - h * 0.9, ms);
     fly(box, it, still() ? [{ translate: to, opacity: 0 }, { translate: to, opacity: 1, offset: 0.2 }, { translate: to, opacity: 1, offset: 0.75 }, { translate: to, opacity: 0 }] : [
       { translate: from, scale: String(as), rotate: '0deg', opacity: i ? 0 : 1 }, { translate: from, scale: String(as * 1.14), rotate: '-14deg', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.9,.6)' },
       { translate: to, scale: '1.05', rotate: '10deg', opacity: 1, offset: THERE }, { translate: to, scale: '1.3 .84', rotate: '4deg', opacity: 1, offset: 0.72 }, { translate: to, scale: '1.15', rotate: '0deg', opacity: 0 },
@@ -66,11 +82,11 @@ export function Throws() {
   useLayoutEffect(() => {
     const sprung = beat?.kind === 'spring', draw = String(beat?.thrown ?? '');
     if (!draw || typeof document.body.animate !== 'function') return;
-    const by = (sprung ? beat?.by : coming?.by) === 'foe' ? 'foe' : 'you', ms = Math.max(200, Math.min(sprung ? FLIES_MS : 480, beatMs));
+    const by = (sprung ? beat?.by : coming?.by) === 'foe' ? 'foe' : 'you', ms = Math.max(200, Math.min(sprung ? FLIES_MS : draw === 'after-hours' ? 700 : 480, beatMs)); // he wakes as the clock is there
     const lets = () => {
       const card = still() ? undefined : outOfCard(draw, el(`zone:${by}.discard`)), start = card ?? el(by === 'foe' ? 'thing:foe' : 'place:home')?.getBoundingClientRect();
       const goals = list(beat?.at).slice(0, 16).flatMap((id) => el(`thing:${id}`)?.getBoundingClientRect() ?? []);
-      if (own.current && start) hurl(own.current, draw, start, !!card, goals, ms);
+      if (own.current && start) hurl(own.current, draw, start, !!card, goals, ms, LOOKS_LEFT.test(String(board.cards[list(beat?.at)[0]]?.draw)) ? 1 : -1);
     };
     if (!sprung) return lets();
     const held = document.querySelector<HTMLElement>('.t-announce-card'), lay = document.querySelector(`.fi-side[data-who=${by}]`)?.getBoundingClientRect(), r = held?.getBoundingClientRect();
@@ -103,7 +119,7 @@ export function Throws() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat && `${coming?.n}.${beats.length}`]);
-  return <><div className="fi-papers" aria-hidden /><div ref={own} className="fi-throws" aria-hidden /></>;
+  return <><div className="fi-papers" aria-hidden /><div ref={own} className="fi-throws" aria-hidden><span className="fi-rings" hidden><svg viewBox="-60 -60 120 120"><path d="M-34 -22A40 40 0 0 0 -34 22M-46 -32A56 56 0 0 0 -46 32M34 -22A40 40 0 0 1 34 22M46 -32A56 56 0 0 1 46 32" /></svg></span></div></>;
 }
 
 /** Debt goes home: a red slip for each Capital it costs, from the balloon that owes it to the banner that pays; and the bang of
