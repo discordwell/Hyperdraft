@@ -7,7 +7,7 @@ import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, obse
 import { PRIOR_RATES, scoreRunActions } from "../../../packages/sim/src/index.ts";
 import { RUN_PARTS, PARTS } from "../content/parts.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
-import { PART_KEYS, STARTER, card, fight, part } from "../content/keys.ts";
+import { FIGHTS, PART_KEYS, STARTER, card, fight, part } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { chipperActs } from "../mechanics/line/chipper.ts";
 import { lineWonValue } from "../mechanics/line/value.ts";
@@ -17,7 +17,7 @@ import { kindOf, lineOffersRelic, mostKind } from "../mechanics/line/data.ts";
 import { fitOf, heldBy, heldOf, lineSuits } from "../mechanics/line/fit.ts";
 import { LINE_TUNING, lineTuning } from "../mechanics/line/tuning.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
-import type { DebtRun, Landing, LineRun, LineState, LineView } from "../mechanics/types.ts";
+import type { Bar, DebtRun, Landing, LineRun, LineState, LineView } from "../mechanics/types.ts";
 import { barSize, emptyBar } from "../mechanics/types.ts";
 import { godOf } from "../mechanics/debt/bailiff.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
@@ -260,14 +260,32 @@ describe("the parts at work", () => {
     expect(points(["locals_only"], other)).toEqual(points([], other));
   });
 
-  it("Long Ride Home: the bar that wins a fight starts the next one", () => {
-    let s = at(["long_ride_home"], ["kickflip", "fifty_fifty"]);
+  /** Two tricks and the landing that wins, on turn `turn`, then the next fight: the bar that won, and the one she starts with. */
+  const wonOn = (s: GameState, turn: number): { readonly won: Bar; readonly state: GameState } => {
+    for (let t = 1; t < turn; t++) s = endTurn(game, s, "ride").state;
+    s = plantHand(game, s, ["kickflip", "fifty_fifty"]);
     for (const k of ["kickflip", "fifty_fifty"]) s = play(game, s, one(s, k)).state;
-    const bar = { ...lineIn(game, s).bar };
-    s = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
-    s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+    const won = { ...lineIn(game, s).bar };
+    s = endTurn(game, edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1))), `land:${firstFoe(s)}`).state;
     expect(s.screen.screen).not.toBe("encounter");
-    expect(lineIn(game, nextFight(game, s, fight(RAIL))).bar).toEqual(bar);
+    return { won, state: nextFight(game, s, fight(RAIL)) };
+  };
+
+  it("Long Ride Home: the bar that wins a fight after its first turn starts the next one, whatever it began with", () => {
+    const first = wonOn(at(["long_ride_home"], []), 2);
+    expect(lineIn(game, first.state).bar).toEqual(first.won);
+    // Kept through a ride and won with again, it has grown.
+    const second = wonOn(first.state, 2);
+    expect(lineIn(game, second.state).bar).toEqual(second.won);
+    expect(barSize(second.won)).toBeGreaterThan(barSize(first.won));
+  });
+
+  // Regression (2026-12-24): it kept the bar of a win on turn 1 too, which grew from fight to fight and won most of Act 1 on turn 1 for no health.
+  it("Long Ride Home: a fight won on its first turn leaves nothing for the next", () => {
+    const first = wonOn(at(["long_ride_home"], []), 2);
+    const second = wonOn(first.state, 1);
+    expect(barSize(second.won)).toBeGreaterThan(barSize(first.won));
+    expect(barSize(lineIn(game, second.state).bar)).toBe(0);
   });
 
   it("Cargo Shorts: the hand stays, and she draws a card fewer", () => {
@@ -892,7 +910,7 @@ describe("where the parts come from", () => {
       const sold = shopOf(n);
       expect(sold).toHaveLength(3);
       expect(sold.filter((r) => listed("shop").includes(r)), `seed ${n}`).toHaveLength(1);
-      for (const r of sold) expect(PART_KEYS.filter((k) => typeof PARTS[k].from === "object" && k !== "organ_trucks").map(part)).not.toContain(r);
+      for (const r of sold) expect(PART_KEYS.filter((k) => { const from = PARTS[k].from; return typeof from === "object" && ("trick" in from || from.too !== true); }).map(part)).not.toContain(r);
     }
   });
 
@@ -901,7 +919,7 @@ describe("where the parts come from", () => {
       const from = PARTS[k].from;
       if (typeof from !== "object" || "trick" in from) continue;
       const offered = (held: readonly PartKey[]): readonly string[] => {
-        const s = fightOf(game, fight(from.fight), DECK, { parts: held, debt: owing });
+        const s = fightOf(game, fight(from.fight), DECK, { parts: held, debt: owing, act: FIGHTS[from.fight]!.act });
         closeCase({ ...read(game, s), closed: true });
         const head = s.screen.screen === "reward" ? s.screen.queue[0] : undefined;
         return head === undefined || head.choice === "card" ? [] : head.options.map(String);
