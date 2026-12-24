@@ -344,8 +344,8 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   // share of the cage's width, in the order they stand in it. Its line stays under its empty home, and where the shares
   // are too narrow for the signs, each sign stands over its own line, at the same height.
   // Over the head of one that looks out over the cage's top.
-  const overCage = Math.min(cage.y, ...inCage.filter((uid) => size(uid).lies?.whole === true).map((uid) => { const s = stands.get(thingFigure(uid))!; return Math.round(s.feet.y - s.height); }));
-  const overLines = !crowded && all.length > 0 && cageW / all.length < MARK_W;
+  const overCage = Math.min(cage.y, ...inCage.filter((uid) => size(uid).lies?.whole === true || size(uid).lies?.out === true).map((uid) => { const s = stands.get(thingFigure(uid))!; return Math.round(s.feet.y - s.height); }));
+  const overLines = !crowded && all.length > 0 && cageW / all.length < MARK_W * Math.max(...all.map((uid) => size(uid).marks ?? 1));
   if (!crowded)
     all.forEach((uid, k) => {
       const s = stands.get(thingFigure(uid))!;

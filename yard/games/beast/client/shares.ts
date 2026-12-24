@@ -258,14 +258,16 @@ export const halfIn = (of: { readonly reach: number; readonly lies?: { readonly 
 
 /**
  * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More of SCP-3199's than
- * stand side by side in there (`heaps`) stand in lines behind one another, each `up` the floor from the one before it, the
- * one at the back with what is left over (2026-12-24): eight in one line were a quarter as tall as the cage.
+ * stand side by side in there (`heaps`) stand in lines behind one another, each `up` the floor from the one before it, as
+ * many in each, and one more in those at the front (2026-12-24): eight in one line were a quarter as tall as the cage.
  */
 export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined): readonly { readonly uid: number; readonly fit: number; readonly x: number; readonly up: number }[] {
   const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
   const most = Math.min(...caged.map((uid) => heaps(uid) ?? caged.length)), lines = Math.ceil(caged.length / most);
+  // Where the line `n` from the back begins.
+  const from = (n: number): number => Math.floor((n * caged.length) / lines);
   return Array.from({ length: lines }, (_, k) => lines - 1 - k).flatMap((n) => {
-    const { inCage, fit, x } = cagedSpots({ ...i, roster: caged.slice(Math.max(0, caged.length - (n + 1) * most), caged.length - n * most) }, room, wide);
+    const { inCage, fit, x } = cagedSpots({ ...i, roster: caged.slice(from(lines - 1 - n), from(lines - n)) }, room, wide);
     return inCage.map((uid) => ({ uid, fit, x: x.get(uid)!, up: n * BEHIND_UP }));
   });
 }

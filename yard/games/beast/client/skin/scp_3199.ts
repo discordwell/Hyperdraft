@@ -133,7 +133,7 @@ const little = (so: Stand, long = .7): Stand => ({
   legs: so.legs.map(([hip, knee, hock, foot, toes]) => [...[hip, knee, hock, foot].map(([x, y, z]): Three => [x, 3 + (y - 3) * (y > 3 ? .5 : 1), z * .75]), toes] as unknown as Stand['legs'][number]),
 });
 /** Every way of the large ones, and of the smallest. */
-const WAYS = [{ rests: RESTS, cranes: CRANES, pecks: PECKS, starts: STARTS, ducks: DUCKS, peers: PEERING }, { rests: LITTLE, cranes: little(CRANES), pecks: little(PECKS), starts: little(STARTS), ducks: little(DUCKS), peers: [PEERS, PEERING[1]!, { ...PEERS, turned: [1.2, 2.5] as const }].map((so) => little(so, 1.15)) }] as const;
+const WAYS = [{ rests: RESTS, cranes: CRANES, pecks: PECKS, starts: STARTS, ducks: DUCKS, peers: PEERING }, { rests: LITTLE, cranes: little(CRANES), pecks: little(PECKS), starts: little(STARTS), ducks: little(DUCKS), peers: [PEERS, PEERING[1]!, { ...PEERS, turned: [1.2, 2.5] as const }].map((so) => little(so, 1.35)) }] as const;
 /** Where the point of its beak is as its peck lands: a large one's, and the smallest's. */
 const PECKS_TO = -106, LITTLE_TO = -90;
 
@@ -384,7 +384,8 @@ const layer: Build = kit => {
     const at = time === 0 ? 0 : time + own, tiny = kit.wears('tiny', time), hatch = mood.hatches, lay = mood.lays;
     // Shut in its egg, until it is out of it.
     const shutIn = hatch === null ? kit.wears('egg', time) : 1 - ease(hatch, COMES.out, COMES.stands), inside = shutIn > .62;
-    const cranes = kit.stands('cranes', time), peers = kit.stands('peers', time), blow = min(1, max(0, attack)), fright = min(1, 1.7 * hit), ducks = max(min(1, mood.flees), mood.down);
+    // In the cage it looks out, whatever it would do next out of there.
+    const peers = kit.stands('peers', time), cranes = kit.stands('cranes', time) * (1 - peers), blow = min(1, max(0, attack)), fright = min(1, 1.7 * hit), ducks = max(min(1, mood.flees), mood.down);
     const goes = (ways: (typeof WAYS)[number]): Stand => {
       let so = between(between(ways.rests, ways.peers[peering]!, peers), ways.cranes, cranes);
       so = between(so, ways.pecks, blow);
