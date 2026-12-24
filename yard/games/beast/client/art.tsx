@@ -1026,7 +1026,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_feeding: "kitchen",
   beast_lift: "service_lift",
   beast_tenant: "paper_cell",
-  beast_wish: "gold_cell",
+  beast_wish: "wish_cell",
   beast_mirror: "mirror",
   beast_a3_dogs: "lamp_post",
   beast_a3_fence: "long_legs",

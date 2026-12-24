@@ -61,7 +61,7 @@ export const ROOM_INKS = {
   kitchen: { deep: "#1a0a12", steel: "#c89aa0", light: "#fff0d0", signal: "#e8ff9a" },
   service_lift: { deep: "#0d1119", steel: "#94a0ae", light: "#fff0c0", signal: "#ffc070" },
   paper_cell: { deep: "#1a0b10", steel: "#d08a58", light: "#f4fbff", signal: "#a8d4ff" },
-  gold_cell: { deep: "#1e0d06", steel: "#d8a040", light: "#fff2b8", signal: "#ffc050" },
+  wish_cell: { deep: "#13141b", steel: "#9a9dab", light: "#ffe9b4", signal: "#4fd09a" },
   mirror: { deep: "#0b0d16", steel: "#7c889c", light: "#cfe8ff", signal: "#ff6ac0" },
   lamp_post: { deep: "#08120f", steel: "#5c7a70", light: "#fff2a8", signal: "#ffd050" },
   long_legs: { deep: "#1b0a22", steel: "#a86a80", light: "#ffd8a0", signal: "#ffa070" },

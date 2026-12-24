@@ -24,7 +24,7 @@ import { flagpole } from "./flagpole.ts";
 import { floodlights } from "./floodlights.ts";
 import { garage } from "./garage.ts";
 import { gatehouse } from "./gatehouse.ts";
-import { gold_cell } from "./gold_cell.ts";
+import { wish_cell } from "./wish_cell.ts";
 import { goods_lift } from "./goods_lift.ts";
 import { gym } from "./gym.ts";
 import { isolation } from "./isolation.ts";
@@ -77,7 +77,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   cube, bench, ramp,
   quiet, control, ward, radio: radio_room, levers, tank: tank_yard,
   filing, canteen, goods_lift, post_room, clockworks, rot,
-  kitchen, service_lift, paper_cell, gold_cell, mirror,
+  kitchen, service_lift, paper_cell, wish_cell, mirror,
   lamp_post, long_legs, last_van, flagpole, watchtower, gatehouse,
   brass_lift, garage, curtain, shadow_board, rat_hole,
   copier, night_shift, spare_room,
