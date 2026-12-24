@@ -186,6 +186,20 @@ describe("Elbow Grease in the hand", () => {
     }
   });
 
+  // As asked, 2026-12-24: a card one cannot play now is pale in the hand, and this one never is, for it works from there.
+  it("is never pale in the hand, where a card is that no block takes now", () => {
+    const pales = (row: Row, form: "desk" | "phone") => {
+      const { s, hand: [job, grease, pick] } = turn(row, ["lastjob", "grease", "pick"]), html = page(s, form, null);
+      const parts = html.split('data-hand-card="').slice(1);
+      expect(parts).toHaveLength(3);
+      return parts.filter((x) => x.includes("data-pale")).map((x) => [job, grease, pick].indexOf(parseInt(x, 10)));
+    };
+    for (const form of ["desk", "phone"] as const) {
+      expect(pales([], form), `${form}: nothing stands`).toEqual([0]);
+      expect(pales([{ stands: "cairn" }], form), `${form}: a Cairn stands`).toEqual([]);
+    }
+  });
+
   it("is quiet in a turn in which nothing digs", () => {
     const { s, hand: [grease] } = turn(["pick"], ["grease"]);
     const { left } = engine.observe(s).turn!;
