@@ -129,6 +129,7 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
     ending: byForm("ending"),
     drawers: { deck: byForm("deck"), draw: byForm("draw"), discard: byForm("discard"), map: MapDrawer },
     full: { [DRAWER.map]: mapPlace },
+    keepsOffers: () => true,
     corner: PageCorner,
     drawerRoom: (name, m, box) => PAGES.now().it?.drawerRoom(name, m, box) ?? null,
     drawerKey: (key, m) => (route(m).view === "fight" ? drawerKey(key, m) : null),

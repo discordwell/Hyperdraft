@@ -463,7 +463,7 @@ export function ZineMap(props: ZineMapProps) {
   return (
     <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...(phone ? { onPointerUp: tapped } : {})} style={{ position: "relative", width: props.w, height: props.h, color: INK.onPaper, ...unitStyle(1), ...props.style }}>
       <style>{QUIET}</style>
-      <Wall w={props.w} h={props.h} />
+      {props.looked !== true && <Wall w={props.w} h={props.h} />}
       <PaperMap act={props.act} x={sheet.x} y={sheet.y} w={sheet.w} h={sheet.h} u={wide / 1728} signs={corner?.x ?? null} foot={corner?.foot ?? 0} phone={phone} />
       <div style={{ position: "absolute", left: on.x, top: on.y, width: w, height: h }}>
       {/* On the horizon, so the roads run before it. */}

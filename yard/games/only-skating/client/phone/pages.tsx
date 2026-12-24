@@ -318,7 +318,7 @@ function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; rea
     read(el);
   });
   return (
-    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none", /* Called up, it hides the page under its foot too. */ ...(props.looked === true ? { background: "var(--back)" } : {}) }}>
+    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none" }}>
       <div ref={ref} data-region="map-scroll" onScroll={(e) => read(e.currentTarget)} style={{ width: room.w, height: room.h, overflow: "auto", overscrollBehavior: "contain" }}>
         {/* What stands at the road's end may be broader than the page has left there: it is cut at the page's edge, and the box holds no more than the page. */}
         <div style={{ width: size.w, height: size.h, overflow: "clip" }}>
