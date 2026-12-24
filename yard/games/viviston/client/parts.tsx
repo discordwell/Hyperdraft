@@ -37,6 +37,7 @@ import { Picked } from "./picked.tsx";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Collars, Station } from "./station.tsx";
+import { CityPicture } from "../look/city/picture.tsx";
 import { Icon } from "../look/icon.tsx";
 import { wanted } from "../look/wanted.ts";
 import { Water } from "./water.tsx";
@@ -318,26 +319,15 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
   );
 }
 
-/** The quarters still lit, ten to a row: at each row's end stands the mark at which the siege tightens. */
-function Lights({ purse, max, dark, will, small }: { readonly purse: Purse; readonly max: number; /** What a day costs once none is lit. */ readonly dark: number; readonly will: Will | null; readonly small: boolean }) {
+/** How many lights of the city are left, and beside it the city with just those lit. */
+function Lights({ purse, obs, will, small, shown }: { readonly purse: Purse; readonly obs: Observation; readonly will: Will | null; readonly small: boolean; readonly shown: number }) {
   const to = Math.max(0, will?.lights ?? purse.lights);
   const [now, then] = [harderAt(purse.lights), harderAt(to)];
-  const tip = useTip(lightsCard(purse.lights, dark)), why = useTip(harderCard(now > 0 ? purse.lights : to));
-  const rows = Math.ceil(max / 10);
+  const tip = useTip(lightsCard(purse.lights, obs.dark)), why = useTip(harderCard(now > 0 ? purse.lights : to));
   return (
     <span className="hf-lights" {...tip} data-value-of="lights">
-      <i className="hf-windows">
-        {Array.from({ length: rows }, (_, k) => {
-          const first = (rows - 1 - k) * 10;
-          const mark = SIEGE.find((t) => t.lights === first);
-          return (
-            <Fragment key={k}>
-              {Array.from({ length: 10 }, (_, j) => <i key={j} data-lit={first + j < Math.min(purse.lights, to)} data-goes={first + j < purse.lights && first + j >= to} />)}
-              <b data-mark={mark === undefined ? "none" : purse.lights <= first ? "past" : to <= first ? "next" : "ahead"} />
-            </Fragment>
-          );
-        })}
-      </i>
+      {/* Asked for so by the owner, 2026-12-24: here stands the picture of the city itself, small, with its number, and no row of lights: each light has a place of its own in it. */}
+      <CityPicture w={small ? 58 : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
       <Turns now={purse.lights} then={will?.lights} />
       {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{/* every blow, of both kinds */}<Icon id="edge" size={small ? 15 : 20} /><Icon id="block" size={small ? 15 : 20} /><b>+{then}</b></span>}
     </span>
@@ -404,7 +394,7 @@ function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly o
       {!last && <><Blood purse={purse} will={will} />
       <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={obs.racks.all > 16 ? (phone ? 15.5 : 24) * 16 / obs.racks.all : undefined} />
       <Day now={purse.day} then={will?.day} costs={purse.lights > 0 ? null : obs.dark} small={phone} />
-      <Lights purse={purse} max={obs.lightsMax} dark={obs.dark} will={will} small={phone} />
+      <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />
       <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 74)} steady={will === null || Object.keys(will).length === 0} /></>}
       <Opener words={BAR.her} mark="her" control="her" hint="H" on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
       <UiButton label={BAR.wiki.title} tip={useTip(BAR.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>

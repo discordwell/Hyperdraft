@@ -9,6 +9,7 @@ import { FLANK, SITS } from './flank.ts';
 import { atWork } from './gaze.ts';
 import { toolOf } from './grips.ts';
 import { isGreat, isPainted, shipOf, wreckage } from './ships.ts';
+import { theArms, theShips, theWhale } from './late.ts';
 import { SHEET, splinter } from './splinter.ts';
 import { wanted } from './wanted.ts';
 
@@ -24,7 +25,7 @@ export const whale: HerBody = {
   make(host, how) {
     let it: Her | null = null;
     // Her arms are wanted as soon as she is there: they are sent for with her.
-    void drawn().then((m) => m.brings()).catch(() => undefined); const made = import('./her.ts').then(async (m) => (it = await m.makeHer(host, how)));
+    void theArms().then((m) => m.brings()).catch(() => undefined); const made = theWhale().then(async (m) => (it = await m.makeHer(host, how)));
     return {
       coming: () => it === null || it.coming(), place: (id, level) => it?.place(id, level) ?? null, under: (x) => it?.under(x) ?? null, pick: (x, y) => it?.pick(x, y) ?? null, paint: (box) => it?.paint(box) ?? null, canvas: () => it?.canvas() ?? null, /* before she is there no door of hers has fallen */ falls: () => it?.falls() ?? 0, grown: (x) => it?.grown(x) ?? 1, haul: async (what) => (await (await made).haul?.(what)) ?? null,
       tell: async (what: Told) => { await (await made).tell(what); },
@@ -43,7 +44,6 @@ export const whale: HerBody = {
   },
   arms: (host) => armsIn(host),
 };
-const drawn = () => (FLANK.bays === undefined ? import('./arms.ts') : import('./high-arms.ts'));
 /** Her arms, on every page the same: those of a body with uprights stand on them as cranes (asked for so, 2026-12-23). On two canvases of their own: behind what lies in `host`, and before it. */
 function armsIn(host: HTMLElement): Arms {
   const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
@@ -54,7 +54,7 @@ function armsIn(host: HTMLElement): Arms {
     if (shields !== undefined || gone) return;
     try { shields = takeCovers(host, 'hff-arms'); /* before what was laid over the arms since */ front.after(host.lastElementChild!); if (size !== null) shields.size(...size); } catch (e) { shields = null; console.warn('no shield can be drawn here', e); }
   };
-  void drawn().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); front.dataset['arms'] = 'there'; }, (e: unknown) => console.warn('her arms did not come', e));
+  void theArms().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); front.dataset['arms'] = 'there'; }, (e: unknown) => console.warn('her arms did not come', e));
   return {
     draw(arms, now, calm, over) { last = [arms, now, calm, over]; atWork.arms = arms; it?.draw(arms, now, calm); if (over !== undefined && over.length > 0) cover(); shields?.draw(over ?? [], now, calm); },
     there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null, ends: (id) => it?.ends?.(id) ?? null, spans: (...asks) => it?.spans?.(...asks) ?? null,
@@ -75,18 +75,19 @@ export const wayOf = (kind: string): Way | null => (wanted ? (shipOf(kind, 0)?.w
 /** The ships of the Melk are corvettes; the others, and all that is no picture, as before. */
 export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
   const over = canvas(); host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null, late = true;
-  void import('./corvettes.ts').then(async (m) => { it = await m.corvettesOn(over, hulls, [...new Set(last?.[0].map((q) => q.kind))]); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => { late = false; console.warn('the corvettes did not come', e); });
+  /* it is told whose ships these are, and that is known with the first picture */ let told = (): void => undefined; const first = new Promise<void>((done) => (told = done));
+  void Promise.all([theShips(), first]).then(async ([m]) => { it = await m.corvettesOn(over, hulls, [...new Set(last?.[0].map((q) => q.kind))]); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => { late = false; console.warn('the corvettes did not come', e); });
   const now = (): Hulls => it ?? hulls;
   return {
     // Until they are there nothing is seen in their places: not for a moment those of the old look.
-    draw: (...a) => { last = a; const [all, ...how] = a; if (it === null && late) hulls.draw(all.map((q) => (isPainted(q.kind) && q.ghost !== true ? { ...q, alpha: 0.005 } : q)), ...how); else now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: wayOf, pushed: (id) => now().pushed?.(id) ?? [], great: (kind) => isGreat(kind) || (hulls.great?.(kind) ?? false), goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, shoves: () => now().shoves?.() ?? [], covers: (c) => now().covers?.(c) ?? 0, along: (id) => now().along?.(id) ?? [], bears: (id) => now().bears?.(id) ?? [], slim: (kind, along) => now().slim?.(kind, along) ?? false, outline: (kind) => now().outline?.(kind) ?? null, before: (id, g) => { now().before?.(id, g); }, shoots: (id, g) => now().shoots?.(id, g) ?? false, ...(hulls.long === undefined ? {} : { long: (kind) => (now().long ?? hulls.long)?.(kind) as number }),
+    draw: (...a) => { last = a; told(); const [all, ...how] = a; if (it === null && late) hulls.draw(all.map((q) => (isPainted(q.kind) && q.ghost !== true ? { ...q, alpha: 0.005 } : q)), ...how); else now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: wayOf, pushed: (id) => now().pushed?.(id) ?? [], great: (kind) => isGreat(kind) || (hulls.great?.(kind) ?? false), goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, shoves: () => now().shoves?.() ?? [], covers: (c) => now().covers?.(c) ?? 0, along: (id) => now().along?.(id) ?? [], bears: (id) => now().bears?.(id) ?? [], slim: (kind, along) => now().slim?.(kind, along) ?? false, outline: (kind) => now().outline?.(kind) ?? null, before: (id, g) => { now().before?.(id, g); }, shoots: (id, g) => now().shoots?.(id, g) ?? false, ...(hulls.long === undefined ? {} : { long: (kind) => (now().long ?? hulls.long)?.(kind) as number }),
     size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); now().dispose(); },
   };
 }
 
 /** What is left of a ship of this kind, as a picture of this size; null: it is not painted in this look. */
 export async function broken(kind: string, w: number, h: number): Promise<string | null> {
-  const s = shipOf(kind, 0); if (s === null) return null;
+  const all = shipOf(kind, 0); if (all === null) return null; const s = all.half ?? all;
   const { picture } = await import('./art.ts'), names = wreckage(s), got = new Map(await Promise.all(names.map(async (n) => [n, await picture(n)] as const))), { paintWreck } = await import('./hull.ts');
   /** Painted `long` from end to end, `x`, `y` out of the middle of a sheet. */
   const sheet = (wide: number, high: number, long: number, x: number, y: number): CanvasRenderingContext2D => { const g = Object.assign(document.createElement('canvas'), { width: Math.round(wide), height: Math.round(high) }).getContext('2d')!; g.imageSmoothingQuality = 'high'; g.translate(wide / 2 + x, high / 2 + y); g.rotate(-0.22); paintWreck(g, (name) => got.get(name)!, s, long); return g; };

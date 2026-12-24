@@ -1,5 +1,6 @@
 // Her arms wherever she has her own body: slender ones, all of one make (`jib.ts`), each with a painted hand of one size at its end. An arm comes up from behind the line of her back, or down from behind that of her belly, so its foot is never seen: its lowest part lies on a sheet behind her (asked for so, 2026-12-23).
 import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
+import { inSlices } from '../ship/slices.ts';
 import { under } from '../client/her-layer.tsx';
 import { clamp, herBack, picture } from './art.ts';
 import { FLANK } from './flank.ts';
@@ -59,6 +60,11 @@ const made = new Map<HTMLImageElement | HTMLCanvasElement, Shaped>();
 /** Half as wide as an arm ends, in dots of a hand that is so wide over its knuckles. */
 const half = (wide: number): number => (0.5 * THICK.wrist * wide) / KNUCKLES;
 const shaped = (im: HTMLImageElement | HTMLCanvasElement, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale), grip.wrist, grip.whole, half(grip.wide), grip.hand); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); } return it; };
+/** Her empty hands made slender ahead, one after the other: all at once they held up the first page that needs them. */
+export async function shapes(): Promise<void> {
+  const all = await Promise.all((Object.keys(HANDS) as (keyof typeof HANDS)[]).map(async (n) => [await picture(n), HANDS[n]] as const));
+  await inSlices((function* () { for (const [im, grip] of all) { shaped(im, grip); yield; } })());
+}
 const withPart = (g: Held): Grip => ({ wrist: g.wrist, whole: g.whole, palm: g.heel, wide: 2 / g.s, hand: Math.max(g.whole[0] + 30, g.heel[0]), keeps: g });
 /** The hand an arm of hers ends in, with this part or, where no hand is painted with it, empty: for a page that draws her arms itself (`limbs.ts`). */
 export type Ends = Shaped & { readonly grip: Grip };
@@ -169,7 +175,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   }
   /** The arm close behind its hand, that lies on what the hand has. */
   const wrist = (g: CanvasRenderingContext2D, p: Pose): void => { const it = armOf(p), n = p.line.length - 1, step = away(p.line[n - 1]!, p.line[n]!) || 1; jib(g, d, it, Math.max(/* not over her armour with its side */ p.from + Math.ceil((8 * p.unit) / step), n - Math.ceil((1.1 * KNUCKLES * p.unit) / step)), n); };
-  function hand(g: CanvasRenderingContext2D, r: Reach, p: Pose): void { const at = keeps(p, r.on), thumb = p.hand === 'bare-grip' && !rounds(r.on) ? thumbs[p.hand] : undefined; if (thumb !== undefined) lay(g, p, thumb); if (at === null) lay(g, p, hands[p.hand]!); else { dent(g, p, at); lay(g, p, hands[p.hand]!, at.how); } }
+  function hand(g: CanvasRenderingContext2D, r: Reach, p: Pose): void { if (r.bare === true) return; const at = keeps(p, r.on), thumb = p.hand === 'bare-grip' && !rounds(r.on) ? thumbs[p.hand] : undefined; if (thumb !== undefined) lay(g, p, thumb); if (at === null) lay(g, p, hands[p.hand]!); else { dent(g, p, at); lay(g, p, hands[p.hand]!, at.how); } }
   /** Where the number of a hand is written: beside its wrist, on the black, and never on the hand (asked for so, 2026-12-23). */
   function figure(r: Reach, p: Pose): Spot {
     const u = p.unit, H = grips[p.hand]!, at = onHand(p, H.whole[0], H.whole[1]), { root } = r, dir = p.free && p.under ? 1 : p.palm.x < root.x ? -1 : 1;
@@ -190,13 +196,13 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     draw(arms, now, calm) {
       if (w === 0) return; for (const id of was.keys()) if (!arms.some((r) => r.id === id)) was.delete(id);
       const given = arms.flatMap((r) => (r.cuff === undefined ? [] : [{ r, cuff: r.cuff }])), all = arms.filter((r) => r.cuff === undefined).map((r) => ({ r, p: sunk(r, posed(r, now, calm)) }));
-      const key = [...given.map(({ r, cuff: q }) => [q.past, q.dim.toFixed(2), place(r.root), place(q.begins), place(q.whole), q.half[1].toFixed(1)].join()), ...all.map(({ r, p }) => [p.hand, r.on?.hull ?? r.on?.is, place(p.line[0]!), place(p.palm), p.s.toFixed(3), p.aim.toFixed(2), p.lit.toFixed(1), p.spent.toFixed(1), p.seen.toFixed(2), (r.comes ?? 1).toFixed(3), p.past, was.get(r.id)!.left === null && was.get(r.id)!.since === null ? '' : now].join())].join(';'); if (key === drawn) return; drawn = key;
+      const key = [...given.map(({ r, cuff: q }) => [q.past, q.dim.toFixed(2), place(r.root), place(q.begins), place(q.whole), q.half[1].toFixed(1)].join()), ...all.map(({ r, p }) => [p.hand, r.on?.hull ?? r.on?.is, place(p.line[0]!), place(p.palm), p.s.toFixed(3), p.aim.toFixed(2), p.lit.toFixed(1), p.spent.toFixed(1), p.seen.toFixed(2), (r.comes ?? 1).toFixed(3), r.bare, p.past, was.get(r.id)!.left === null && was.get(r.id)!.since === null ? '' : now].join())].join(';'); if (key === drawn) return; drawn = key;
       reach.clear(); figures.clear(); webs.clear(); lines.clear();
       for (const { r, p } of all) { reach.set(r.id, { foot: { x: r.root.x, y: r.root.y }, elbow: p.line[Math.round(p.bend)]!, hand: p.palm }); figures.set(r.id, figure(r, p)); lines.set(r.id, p.line); if (p.hand === 'hand-hold') webs.set(r.id, { ...onHand(p, WEB[0], WEB[1]), turn: Math.abs(p.aim) > Math.PI / 2 ? p.aim - Math.sign(p.aim) * Math.PI : p.aim }); }
       if (held || all.length + given.length > 0) { clear(back); clear(hid); clear(fore); } held = all.length + given.length > 0;
       // What has nothing to do lies behind all that is held; a hand lies on the arm of the next, so that each is seen whole.
       const armOn = (r: Reach, p: Pose): void => veiled(hid, r, p, () => veiled(back, r, p, () => arm(r, p, now))); for (const { r, p } of all) if (!p.free) armOn(r, p); const free = all.filter(({ p }) => p.free); for (const { r, p } of free) armOn(r, p); for (const { r, p } of free.toSorted((a, b) => b.p.palm.x - a.p.palm.x)) veiled(back, r, p, () => hand(back, r, p));
-      for (const { r, p } of all) veiled(back, r, p, () => { if (keeps(p, r.on)?.how === 'round') lay(back, p, hands[p.hand]!); const behindIt = p.free || (p.hand === 'bare-grip' && !rounds(r.on)) ? undefined : thumbs[p.hand]; if (behindIt !== undefined) lay(back, p, behindIt); });
+      for (const { r, p } of all) veiled(back, r, p, () => { if (r.bare === true) return; if (keeps(p, r.on)?.how === 'round') lay(back, p, hands[p.hand]!); const behindIt = p.free || (p.hand === 'bare-grip' && !rounds(r.on)) ? undefined : thumbs[p.hand]; if (behindIt !== undefined) lay(back, p, behindIt); });
       for (const { r, cuff } of given) sleeve(r, cuff); for (const { r, p } of all) if (!p.free) { const g = r.on?.hull === 'under' ? back : fore; veiled(g, r, p, () => { if (g === fore && !p.past && was.get(r.id)!.since === null) wrist(g, p); hand(g, r, p); }); }
     },
     heel: (id) => figures.get(id) ?? null,

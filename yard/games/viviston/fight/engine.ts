@@ -764,13 +764,14 @@ export class Fight implements C {
     const { s } = this;
     const k = this.k.foes.get(kind);
     if (!k) throw new Error(`no foe "${kind}"`);
-    const comes = s.comes ?? NONE;
+    // Whoever waits behind the row has no place kept in it.
+    const comes = (s.comes ?? NONE).filter((x) => x.slot < RULES.foes);
     if (s.foes.length + comes.length >= RULES.foes) return undefined;
-    let slot = kept ?? 0;
+    let slot = kept === undefined || kept >= RULES.foes ? 0 : kept;
     while (s.foes.some((f) => f.slot === slot) || comes.some((x) => x.slot === slot)) slot++;
     const f = newFoe(`f${s.next++}`, kind, k, slot, Math.round(k.hull * (s.hulls ?? 1)));
     s.foes.push(f);
-    this.ev.push({ t: "enter", id: f.id, kind });
+    this.ev.push({ t: "enter", id: f.id, kind, ...(kept === undefined || kept === slot ? {} : { behind: kept }) });
     this.foeCall(f, "enter");
     return f;
   }
@@ -2330,13 +2331,13 @@ export class Fight implements C {
     this.workAll("dawn");
     this.look();
   }
-  /** Who was still to come is a turn nearer, and there once its turn has come, or once nobody else is left (asked for so, 2026-12-23). It strikes from that turn on, as the others do. */
+  /** Who was still to come is a turn nearer, and there once its turn has come, or once nobody else is left (asked for so, 2026-12-23): then whoever would have come next. It strikes from that turn on, as the others do. Where the row is full it waits for the first place in it. */
   private arrive(): void {
     const { s } = this;
     if (s.comes === undefined || s.comes.length === 0) return;
-    const alone = !s.foes.some((f) => !this.kind(f).meek), near = s.comes.map((x) => ({ ...x, in: x.in - 1 }));
-    s.comes = NONE;
-    for (const x of near) if (x.in <= 0 || alone) this.enter(x.kind, x.slot); else s.comes = [...s.comes, x];
+    const alone = !s.foes.some((f) => !this.kind(f).meek), near = s.comes.map((x) => ({ ...x, in: Math.max(0, x.in - 1) })), next = alone ? Math.min(...near.map((x) => x.in)) : 0;
+    s.comes = near.filter((x) => x.in > next);
+    for (const x of near) if (x.in <= next && this.enter(x.kind, x.slot) === undefined) s.comes = [...s.comes, { ...x, in: 1 }].sort((a, b) => a.slot - b.slot);
   }
   /** They have not seen her yet: they do nothing, and show nothing. */
   private unseen(): boolean {
@@ -2372,6 +2373,7 @@ export class Fight implements C {
   private sized(f: Foe, x: Act, turn: number, first: boolean): Act {
     const { s } = this;
     if ((x.rib === undefined && x.t !== "load") || x.n === undefined) return x;
+    if (x.counts === true) return { ...x, n: Math.max(0, x.n - f.weak) };
     const at = x.t === "load" ? turn + (x.in ?? 1) : turn;
     const late = Math.max(0, at - RULES.calm) * RULES.grows;
     const share = s.hits * (at === 1 && s.begins.includes("seen") ? RULES.seen : 1);
@@ -2381,12 +2383,12 @@ export class Fight implements C {
   // -------------------------------------------------------------------------
 
   /** The first turn: the deck is shuffled, she is laden, they come. */
-  begin(foes: readonly string[], arrives?: Arrives): void {
+  begin(foes: readonly string[], arrives: readonly Arrives[] = NONE): void {
     this.s.deck = this.shuffle(this.s.deck);
-    // Who comes later has its place from the start, and nobody else gets it.
-    const late = arrives === undefined ? undefined : foes[arrives.foe];
-    if (late !== undefined && arrives !== undefined) this.s.comes = [{ kind: late, in: arrives.turn - 1, slot: arrives.foe }];
-    for (const [i, kind] of foes.entries()) if (late === undefined || i !== arrives?.foe) this.enter(kind);
+    // Who comes later has its place from the start, and nobody else gets it. Where there are more of them than the row has places, they wait behind it.
+    const behind = foes.length > RULES.foes ? RULES.foes : 0;
+    if (arrives.length > 0) this.s.comes = arrives.map(({ foe, turn }) => ({ kind: foes[foe] as string, in: turn - 1, slot: behind + foe }));
+    for (const [i, kind] of foes.entries()) if (!arrives.some((x) => x.foe === i)) this.enter(kind);
     if (this.s.begins.includes("wounded")) Object.assign(this.s.wounds[RULES.middle] as Wound, { n: RULES.wounded, was: RULES.wounded });
     const boss = this.s.begins.includes("weak") ? this.strongest() : undefined;
     if (boss) boss.thin = "";
@@ -2410,7 +2412,7 @@ export type Laid = {
   readonly act: number;
   readonly rank: State["rank"];
   readonly foes: readonly string[];
-  readonly arrives?: Arrives;
+  readonly arrives?: readonly Arrives[];
   readonly deck: readonly { readonly uid: string | null; readonly id: string; readonly way: Face }[];
   readonly people: State["people"];
   readonly places: readonly string[];

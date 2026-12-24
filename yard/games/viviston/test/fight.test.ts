@@ -84,7 +84,7 @@ function begin(seed: number, deck = deckOf(seed), whose = ""): State {
   const some = <T>(of: readonly T[], n: number): T[] => { const left = [...of]; return Array.from({ length: Math.min(n, left.length) }, () => left.splice(Math.floor(d() * left.length), 1)[0] as T); };
   const foes = Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string);
   return start(K, {
-    seed, group: "", act: 1, rank: "fight", foes, ...(foes.length > 1 && seed % 3 === 0 ? { arrives: { foe: foes.length - 1, turn: 3 + (seed % 2) } } : {}), deck, people: [...new Set([...(whose in BOOK.people ? [whose] : []), ...some(personIds, 3), "watcher"])].map((id) => ({ id, counts: {} })),
+    seed, group: "", act: 1, rank: "fight", foes, ...(foes.length > 1 && seed % 3 === 0 ? { arrives: [{ foe: foes.length - 1, turn: 3 + (seed % 2) }] } : {}), deck, people: [...new Set([...(whose in BOOK.people ? [whose] : []), ...some(personIds, 3), "watcher"])].map((id) => ({ id, counts: {} })),
     places: [...Array.from({ length: 5 }, () => (whose in BOOK.places ? whose : "plain")), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
   });
 }
