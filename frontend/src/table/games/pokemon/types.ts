@@ -111,6 +111,8 @@ export interface Question {
    * of this attack lie already. */
   lay: { many: number; each?: number; energy?: Type; put?: Record<string, number> } | null;
   looked_at: string[];
+  /** After these answers the other side moves, or nobody does: they cannot be taken back. A match begun before 24 December 2026 does not say. */
+  final?: string[];
 }
 
 export interface PokemonBoard extends Board {

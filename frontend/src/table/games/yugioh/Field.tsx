@@ -185,7 +185,6 @@ function useTurned(id: string, own: RefObject<HTMLElement>, card: Card | undefin
   useLayoutEffect(() => {
     const from = was.current, unknown = hid.current, body = own.current;
     was.current = stands;
-    hid.current = !!card?.hidden;
     if (!from || !stands || from === stands || !body || still() || typeof body.animate !== 'function') return;
     if (beat?.what === 'bare' && beat.on?.includes(id)) return bared(body, s, table.beatMs, unknown);
     const over = from === 'set' || stands === 'set', air = `0 ${(-24 * s).toFixed(1)}px`, weight = heavy(card);
@@ -198,6 +197,7 @@ function useTurned(id: string, own: RefObject<HTMLElement>, card: Card | undefin
       jolt([0, 1], weight * 5);
     }, TURNS - 8);
   }, [stands]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { hid.current = !!card?.hidden; });
 }
 
 /** Yours hangs over its hollow while it is held there and falls when you let it go; any other is brought down by the frame, which
