@@ -226,6 +226,18 @@ describe("a landing is said as the Block that comes before it leaves things", ()
     expect(was - healthIn(endTurn(game, s, `land:${l.foe}`).state, l.foe)).toBe(l.landing.deals);
   });
 
+  it("where Gravel Rash fells the last of them with it, the fight is won and nothing is said to be landed", () => {
+    const s = edit(game, wears(guarded("gravel_rash", [[4, "spin"], [4, "grind"], [4, "flip"], [4, "hands"], [4, "spin"]]), "gravel_rash"), (es) => {
+      es.enc.enemies = es.enc.enemies.slice(0, 1);
+      es.enc.enemies[0]!.hp = 1;
+      es.enc.waves = [];
+    });
+    const l = viewOf(s).lands[0]!, { state, events } = endTurn(game, s, `land:${l.foe}`);
+    expect(state.screen.screen).not.toBe("encounter");
+    expect(isOn(events, LINE_EV.landed)).toBe(false);
+    expect([l.words, l.letsGo, l.longest]).toEqual(["The Block you get first fells the last of them: the fight is won before you land.", 0, undefined]);
+  });
+
   it("where Gravel Rash fells him with it, the landing goes to the next one and is not lost", () => {
     const at = wears(guarded("gravel_rash", [[4, "spin"]]), "gravel_rash"), [him, next] = read(game, at).enc.enemies.map((e) => e.uid as number);
     const s = edit(game, at, (es) => void (es.enc.enemies[0]!.hp = 1)), l = viewOf(s).lands.find((x) => x.foe === him)!, was = healthIn(s, next!);

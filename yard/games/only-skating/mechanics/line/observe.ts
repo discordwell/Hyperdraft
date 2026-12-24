@@ -153,12 +153,21 @@ function onceLanded(es: EncSim, s: LineState, foe: number, landing: Landing, goe
   return trick === null ? as : { ...as, trick };
 }
 
+/** Said of a landing that the Block before it leaves nobody for (Gravel Rash): nothing is landed, no debt goes and no golden hand comes. */
+const WON_FIRST = "The Block you get first fells the last of them: the fight is won before you land.";
+function neverLands(es: EncSim, landing: Landing): Landing {
+  const { trick: _, ...l } = landing;
+  return { ...l, fells: es.enc.enemies.map((e) => e.uid as number), up: [], heldLands: 0, endsFight: true };
+}
+
 /** The Land button's price on one foe (promise 3): "17 × 1.5 = 25. The Kick lets one go." */
 export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice {
   const payload = payloadText({ t: "land", foe: aim });
   let ran: EndCopy | null = null;
   const run = (): EndCopy => (ran ??= endCopy(now, payload));
-  const { es, s, foe: on } = asItEnds(now, line, aim as EnemyUid), foe = on as number, goesOn = landsFree(es, s);
+  const { es, s, foe: on, won } = asItEnds(now, line, aim as EnemyUid);
+  if (won) return { payload, foe: aim, words: WON_FIRST, landing: neverLands(now, landingOf(now, line, aim)), letsGo: 0, brings: false, goesOn: false };
+  const foe = on as number, goesOn = landsFree(es, s);
   const landing = onceLanded(es, s, foe, asOf(landingOf(es, s, foe), goesOn), goesOn, run);
   const { settled } = settlementNow(es, s);
   const words: string[] = [`${sumWords(landing)}.`];
@@ -214,8 +223,9 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
 /** The price of landing on the thing in the row, or null with none there to land on: "118. Half on each: 59. Fells Crawler 2 and Crawler 3. Over go the pots: nobody else comes." */
 export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   if (landsOnThing(now, line) === null) return null;
-  const { es, s } = asItEnds(now, line, null), on = landsOnThing(es, s);
+  const { es, s, won } = asItEnds(now, line, null), on = landsOnThing(es, s);
   if (on === null) return null;
+  if (won) return { payload: payloadText({ t: "thing" }), name: on.name, words: WON_FIRST, landing: neverLands(now, landingOf(now, line, null, on)), each: 0, letsGo: 0, goesOn: false };
   const goesOn = landsFree(es, s);
   const landing = asOf(landingOf(es, s, null, on), goesOn);
   const { settled } = settlementNow(es, s);
