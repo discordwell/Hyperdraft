@@ -247,6 +247,10 @@ export class Tips {
   /** The finger down now, and the finger whose press opened the explanation open now (its release clicks nothing). */
   private fingerDown: number | null = null;
   private heldPress: number | null = null;
+  /** When the finger down now came down, on its events' own clock: a page busy as it landed counts none of its own time to it. */
+  private downAt = 0;
+  /** When the press being handed to the part it means came down (`aimed`). */
+  private sentAt: number | null = null;
   constructor(on: TipsOn = { win: typeof window === "undefined" ? null : window, doc: typeof document === "undefined" ? null : document }) {
     this.on = on;
     const win = on.win;
@@ -528,7 +532,9 @@ export class Tips {
     const pad = padMeant(elementOf(e.target), e.clientX, e.clientY, (a, b) => a.closest(ACTING_PART) === b.closest(ACTING_PART) && a.closest(layer) === b.closest(layer));
     if (pad === null) return;
     e.stopImmediatePropagation();
+    this.sentAt = e.timeStamp;
     pad.dispatchEvent(new PointerEvent(e.type, e));
+    this.sentAt = null;
   }
 
   /**
@@ -589,8 +595,12 @@ export class Tips {
     if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = null;
   }
   /**
-   * The pointer was let go. Where a finger's press opened the explanation open now, its release's click goes nowhere,
-   * wherever it lands: on the anchor, or on the explanation standing under the finger (its Wiki control).
+   * The pointer was let go. A finger that lay long enough to ask presses nothing as it lifts, whatever is under it and
+   * whether or not that had words; nor does one whose press opened the explanation open now, wherever its click lands:
+   * on the anchor, or on the explanation standing under the finger (its Wiki control).
+   *
+   * Regression (somebody new on a phone, 2026-12-24): FOLLOW, a choice of Rosa's and the office's folder were held to ask
+   * what they are. They had no words, and as the finger lifted the case began, and $60 were gone.
    */
   private released(e: TouchAt & { readonly pointerType: string }): void {
     const dropped = this.carrying;
@@ -602,7 +612,8 @@ export class Tips {
       return;
     }
     this.touchUp(e);
-    if (this.heldPress !== null && this.heldPress === e.pointerId && this.on.win !== null) swallowReleaseClick(this.on.win);
+    const asked = this.fingerDown === e.pointerId && (e.timeStamp ?? eventNow()) - this.downAt >= TIP_PRESS_MS;
+    if ((asked || (this.heldPress !== null && this.heldPress === e.pointerId)) && this.on.win !== null) swallowReleaseClick(this.on.win);
     this.fingerDown = this.heldPress = null;
   }
   /**
@@ -687,6 +698,7 @@ export class Tips {
     if (e.pointerType !== "mouse") {
       this.fingerDown = e.pointerId ?? null;
       this.heldPress = null;
+      this.downAt = this.sentAt ?? e.timeStamp ?? eventNow();
       return;
     }
     this.last = { x: e.clientX, y: e.clientY };

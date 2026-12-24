@@ -20,6 +20,7 @@ import { sound } from "../audio/door.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { usePace } from "../shared/app/pace.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
+import { Beside } from "../shared/ui/Beside.tsx";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
@@ -382,7 +383,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   const cards = once(deck, (c) => c, can).map((all) => ({ id: String(all[0].uid), now: all[0], n: all.length }));
   return (
     <>
-      <div data-dialog-outside="true" aria-hidden="true" onPointerDown={() => store.setRemoval(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />
+      <Beside shut={() => store.setRemoval(null)} />
       <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog remove-dialog" style={{ left: "50%", top: "50%", width: phone ? 820 : 1430, maxWidth: "calc(100% - 16px)", height: phone ? 720 : 860, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
         <div className="row remove-head" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <Fact sym="remove" tone="paper" size={30} tip={{ page: "t:removal", title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />

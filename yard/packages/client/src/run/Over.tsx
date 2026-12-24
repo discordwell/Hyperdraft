@@ -129,7 +129,7 @@ function Won(props: { readonly run: RunView }) {
       </div>
       <nav className="end-foot end-rows">
         <Begins difficulty="regular" first />
-        <Begins difficulty="hard" of={<Unheard />} />
+        <Begins difficulty="hard" of={<Unheard />} means="Win there and Lt. Strand calls the next witness. Each of them tells the case another way." />
         <div className="end-less">
           <ToTitle />
         </div>

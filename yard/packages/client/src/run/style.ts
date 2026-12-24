@@ -254,7 +254,7 @@ button.ware-remove { color: var(--paper); }
 .pick:disabled, .pick[data-stays="true"] { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
 
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
-.picked-up-behind { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--ink); opacity: 0.6; }
+.picked-up-behind { background: var(--ink); opacity: 0.6; }
 .picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 /* A list of cards and the large one beside it (run/CardRoom.tsx). */
 .card-room { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: stretch; }
