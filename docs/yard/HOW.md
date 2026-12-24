@@ -75,20 +75,21 @@ The pool is as large as its jobs.
 
 ## 3. Balance
 
+**Two pages hold it: [BALANCE.md](BALANCE.md).** The first is for whoever designs: ten things to have in mind and the numbers to begin with. The second is for
+whoever tests: one question, the command that counts its answer (`pnpm yard count`), one line back. Nobody needs both.
+
 - **Before the difficulty is set, the turn without end is looked for:** a small deck, and all that gives an act, a card or energy back.
   He found Only Skating's in one run. Such a turn pays less each time round, or its halves are met far apart. `pnpm yard heads --game X`
   prints what it finds first, in one minute (`pnpm sim:loops --game X` alone; `--variant NAME` under one of its deals).
 - **Then two test players, from the first table on:** one takes what looks best, as a newcomer does, and one knows what things are worth.
   `pnpm yard heads --game X` says how far each gets on Hard, in about two minutes more. The first sets Act 1, with strangers; the second
   sets the last act. A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
-- **Does the deck matter?** The one who knows plays the same runs on Hard three times: with the cards it chooses, with cards by chance, with the
-  first deck alone. About 4 in 5, 2 in 5 and at most 1 in 5 is right. Where the three lie close, look first at how long a fight lasts: one of two
+- **Does the deck matter?** The same player plays the same runs on Hard with the cards it chooses, with cards by chance, with the
+  first deck alone (`pnpm yard count decks`). About 4 in 5, 2 in 5 and at most 1 in 5 is right. Where the three lie close, look first at how long a fight lasts: one of two
   turns shows the cards one began with and no other, and no price or number mends that. Then whether four cards of one kind win more than a mixed four.
 - **The players' lead reads every hosted build:** where runs end, for the strongest player and for one that takes every gift; what wins
   share; how many acts each side had, turn by turn (this count is being built); what is never taken, and what always is. Lines, never a gate.
 - **More than one way to win.** The reading forces each kind of deck and says how often it wins. Several must, and no one card does it.
-- **The strongest player has an exam:** wherever a person has played, it wins at least as often, and finds the deck that person won with.
-  Until it passes, its word on a single card counts for nothing.
 - **Answer with foes and rivals.** Foes hit harder before they get more health. A weak card gets its own idea raised, or goes. It never
   gets a plain number added.
 
@@ -176,5 +177,6 @@ beside it. Whoever designs, writes or orders a picture gets his words, `under.md
 |---|---|
 | A lead | This page, `HIS-WORDS.md` |
 | A builder | One page: the job, when it is done, his words about this thing, the calls it needs with one finished example, the command that shows it. One job, then the agent ends |
-| A designer | `HIS-WORDS.md` and the real cards he names, quoted |
+| A designer | `HIS-WORDS.md`, [BALANCE.md](BALANCE.md) page one, and the real cards he names, quoted |
+| A tester | [BALANCE.md](BALANCE.md) page two, the game, and one question |
 | A fresh player | Nothing of all this: a link and "tell me what you see", or a picture and "what is this, and where is it?" |
