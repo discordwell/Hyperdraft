@@ -35,6 +35,7 @@ from __future__ import annotations
 from typing import Callable, Optional, Any
 
 from . import faults
+from .abilities import enter_graveyard
 from .types import (
     Event,
     EventType,
@@ -594,6 +595,7 @@ def _move_card_from_library(
             return False
         dest.objects.append(card_id)
         obj.zone = ZoneType.GRAVEYARD
+        enter_graveyard(obj, state)
     elif destination == "library_top":
         # Insert at top (index 0). With shuffle_after, _execute_library_search
         # takes it out for the shuffle and puts it back on top after.

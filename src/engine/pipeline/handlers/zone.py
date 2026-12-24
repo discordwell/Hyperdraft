@@ -6,7 +6,7 @@ SACRIFICE, EXILE, CREATE_TOKEN, TAP/UNTAP, RETURN_TO_HAND/BOUNCE.
 import copy
 from typing import Optional
 
-from ...abilities import enter_battlefield, enter_hand, move_on, register_abilities
+from ...abilities import enter_battlefield, enter_graveyard, enter_hand, move_on, register_abilities
 from ...types import (
     Event, EventType, GameState, ZoneType, CardType, Color,
 )
@@ -328,21 +328,6 @@ def _handle_object_created(event: Event, state: GameState):
     event.payload['to_zone_type'] = zone_type
 
 
-def _run_graveyard_setup(obj, state: GameState) -> None:
-    """Register the abilities a card has in the graveyard.
-
-    Cards with abilities activatable while in the graveyard (Reassembling
-    Skeleton's "{1}{B}: Return this card from your graveyard ...") declare them
-    via card_def.setup_in_graveyard. Every way into the graveyard runs it:
-    ZONE_CHANGE, OBJECT_DESTROYED and SACRIFICE. Abilities are registered on
-    obj.state.activated_abilities and discovered by priority.
-    """
-    gy_setup = getattr(obj.card_def, 'setup_in_graveyard', None) if obj.card_def else None
-    if not callable(gy_setup):
-        return
-    register_abilities(obj, state, gy_setup)
-
-
 def _board_index(objects: list[str], controller: Optional[str], slot: int, state: GameState) -> int:
     """Where in ``objects`` a minion goes to be its controller's ``slot``-th minion
     (0 is the left end); past the last minion it goes to the end."""
@@ -543,7 +528,7 @@ def _handle_zone_change(event: Event, state: GameState):
         enter_battlefield(obj, state)
 
     if to_zone_type == ZoneType.GRAVEYARD:
-        _run_graveyard_setup(obj, state)
+        enter_graveyard(obj, state)
 
     # Hand-zone setup (Cycling, Evoke, etc.). Runs when a card moves into the
     # hand zone (drawn, returned, etc.). Cards declare hand-only abilities
@@ -600,7 +585,7 @@ def _handle_object_destroyed(event: Event, state: GameState):
     obj.zone = dest_type
     obj.entered_zone_at = state.timestamp
     if dest_type == ZoneType.GRAVEYARD and from_zone_type != ZoneType.GRAVEYARD:
-        _run_graveyard_setup(obj, state)
+        enter_graveyard(obj, state)
 
     # Mode-specific weapon cleanup (HS clears player.weapon_*). Default no-op.
     from ...mode_adapter import get_mode_adapter
@@ -655,7 +640,7 @@ def _handle_sacrifice(event: Event, state: GameState):
     obj.zone = dest_type
     obj.entered_zone_at = state.timestamp
     if dest_type == ZoneType.GRAVEYARD:
-        _run_graveyard_setup(obj, state)
+        enter_graveyard(obj, state)
 
 
 def _handle_create_token(event: Event, state: GameState):
