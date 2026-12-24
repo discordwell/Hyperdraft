@@ -26,3 +26,9 @@
   .dr-door[data-aside] { position: absolute; top: 186px; right: 12px; z-index: 1; } .dr-door[data-aside] .dr-door-packs { padding: 0; } .dr-door[data-aside] .dr-wrap { width: 34px; margin-right: -8px; } /* over the right of the deck's name */
   .t-table[data-game=draft] .t-door-ready { display: flex; flex-wrap: wrap; gap: 12px; } .t-table[data-game=draft] .t-door-ready .t-button { margin: 0; min-height: 48px; font-size: 17px; }
 }
+/* A phone on its side: lower windows, and the packs, the words and the buttons all in view; "Tutorial" ran off the side. */
+@media (min-width: 701px) and (max-height: 500px) {
+  .t-table[data-game=draft] .t-door { padding-top: 136px; } .t-door-picture .dr-window { height: 124px; padding-top: 44px; } .t-door-picture .dr-bust { width: 62px; }
+  .dr-door { gap: 6px 30px; padding: 0 0 12px; } .dr-door-packs .dr-wrap { width: 118px; margin-right: -26px; } .dr-door h2 { font-size: 30px; } .dr-door p { margin: 6px 0 12px; max-width: none; font-size: 17px; }
+  .dr-door[data-aside] { position: absolute; top: 134px; right: 24px; z-index: 1; } .dr-door[data-aside] .dr-door-packs { padding: 0; } .dr-door[data-aside] .dr-wrap { width: 34px; margin-right: -8px; }
+}

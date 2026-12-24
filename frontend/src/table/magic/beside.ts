@@ -31,8 +31,9 @@ export function standsBeside({ card, label, hand, row, fights, buttons, window: 
   const free = row ? foot(row) + EDGE : 0;
   const below = under(foot(hand) + EDGE);
   if (below) return below;
-  if (above.top >= free) return above;
+  const whole = !!row && foot(row) > hand.top; // the table goes down to the edge of the window and the hand lies on it, as in Magic
+  if (!whole && above.top >= free) return above;
   // Neither under the hand nor between it and the table: at that side of the card where there is more room.
   const right = width - card.left - card.width > card.left;
-  return { left: held(right ? card.left + card.width + OFF : card.left - label.width - OFF), top: Math.max(free, card.top) };
+  return { left: held(right ? card.left + card.width + OFF : card.left - label.width - OFF), top: Math.min(whole ? card.top : Math.max(free, card.top), height - label.height - EDGE) };
 }
