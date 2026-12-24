@@ -390,6 +390,11 @@ where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
 - **They are over when both are down.** Nobody has to go first.
 - **To make them harder or easier:** `PLANK.each` first, then their health, then `PLANK.level`.
 - **On Hard:** 1,200 health each. **On Regular:** 780 each, 6 and 1 more for each 50.
+- **Counted** (2026-12-24, the careful test player, twelve decks as they came to an Act 2 boss's door on Hard): 29.7 health
+  in 4.5 turns, 2 of 12 lost, and both of those had Bailiffs beside the two. On Regular 16.1 in 3.9, none lost. Suet took
+  3.6 from the same twelve in 4.2 turns and beat none. Three of them paid nothing to the brothers, since they had 45 Block and more in
+  the turn their great landing came. In two forms before it: 1,800 each and one landing through both cost 11.2, but seven
+  of twelve rode on until one landing felled the two; 1 more for each 30 cost 35.2 and lost 3 of 12.
 
 What it needed of the engine, for the next boss to use: `boss` in a place's row may stand there more than once
 (`bossesHere`, `mechanics/line/spots.ts`: the fight is won when all of them are down), one kind may have a name for each who
