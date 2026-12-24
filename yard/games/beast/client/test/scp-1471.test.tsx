@@ -22,7 +22,7 @@ import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
 import { audio } from "../audio.ts";
 import { HEAD } from "../corners.ts";
 import { Films } from "../filming.tsx";
-import { SKULL, blowOn } from "../from-far.ts";
+import { SCP_1471, SKULL, blowOn } from "../from-far.ts";
 import client from "../index.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { heldFace } from "../phone/fight.tsx";
@@ -206,7 +206,7 @@ describe("SCP-1471 in the cage", () => {
         off++;
         expect(l.stood!.h, `${t} ms`).toBe(cell);
         // As in the cage, a bar between its eyes and none over them; and all of the cell in the window.
-        const b = cellBox({ stands: [s!], enemies: ["scp_1471"], g: f.game });
+        const b = cellBox({ stands: [s!], enemies: [SCP_1471], g: f.game });
         expect((s!.feet.x - b.x) / b.w, `${t} ms`).toBeCloseTo(where, 1);
         expect(b.x + b.w, `${t} ms`).toBeLessThanOrEqual(l.window.x + l.window.w);
       }
