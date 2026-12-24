@@ -13,7 +13,7 @@ import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./o
 import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
 import { comeBack, promised } from "./returns.ts";
 import { gripOf, type Hands, lastTaken, strongest } from "./run-verbs.ts";
-import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWhole, layWrecks, mayRefuse, prisoner, show, shownAt, somebodies, somebody } from "./stock.ts";
+import { anySignal, isShown, layGraveyard, layGrown, layLifeboat, layPort, layWhole, layWrecks, mayRefuse, prisoner, show, shownAt, somebodies, somebody } from "./stock.ts";
 import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Stop, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
 
 export type Run = {
@@ -262,7 +262,7 @@ class Work {
       case "further": return void s.asks.push({ ask: "further", uid: null, back: true, pays: { days: (s.place as PlaceOf<"quiet">).done + 1, deal: null }, then: [] });
       case "grow":
         this.lieStill();
-        return void s.asks.push({ ask: "parts", from: "grow", cards: show(book, s, die(s.dice, "quiet"), shownAt(book, "quiet", "grown", null), rulesOf(book, s).grown) });
+        return void s.asks.push({ ask: "parts", from: "grow", cards: layGrown(book, s) });
       case "yes": {
         const { who, from } = s.asks.shift() as AskOf<"aboard">;
         this.aboard(a.who, from);

@@ -79,10 +79,10 @@ const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: 
 
 /** What the best of the parts she would be shown is worth to her on average, or nothing when it is worth less: she may take none. */
 function grownWorth(s: RunState, h: Habits): number {
-  const { weight, rules } = book.numbers, better = book.numbers.furthered[s.act - 1] ?? 0;
-  const all = shownAt(book, "quiet", "grown", null).flatMap((id) => {
-    const card = book.cards[id] as Card, w = weight[card.rarity as Shown], at = (way: Way | null): number => partWorth(s, { id, level: way === null ? 0 : 1, way }, h);
-    return card.ways === null ? [{ w, worth: at(null) }] : [{ w: w * (1 - better), worth: at(null) }, { w: (w * better) / 2, worth: at("own") }, { w: (w * better) / 2, worth: at("metal") }];
+  const { weight, rules } = book.numbers;
+  const all = shownAt(book, "quiet", "grown", null).map((id) => {
+    const { rarity, ways } = book.cards[id] as Card, own = ways === null ? { level: 0, way: null } as const : { level: 1, way: "own" } as const;
+    return { w: weight[rarity as Shown], worth: partWorth(s, { id, ...own }, h) };
   }).sort((a, b) => a.worth - b.worth);
   const sum = all.reduce((n, x) => n + x.w, 0);
   let below = 0, mean = 0;

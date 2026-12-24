@@ -432,6 +432,8 @@ describe("the stops", () => {
     expect(grown.day - day).toBe(3);
     expect(grown.deck.find((c) => `pick:${c.uid}` === uid)).toMatchObject({ level: 1, way: "metal" });
     const shown = press(grown, "grow");
+    // Growing gives what metal cannot (2026-12-24): each is better already, in her own way.
+    for (const c of shown.asks.flatMap((a) => (a.ask === "parts" ? a.cards : []))) expect([c.level, c.way], c.id).toEqual([1, "own"]);
     expect(shown.day - day).toBe(6);
     expect(quick.legal(shown).filter((a) => a.do === "take")).toHaveLength(quick.observe(shown).rules.grown);
   });

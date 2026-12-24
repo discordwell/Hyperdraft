@@ -3,7 +3,7 @@
 
 import type { Book, Range } from "./book.ts";
 import { type Die, die, pick, some, whole } from "./dice.ts";
-import { comesTo } from "./reckon.ts";
+import { comesTo, rulesOf } from "./reckon.ts";
 import { isOpen } from "./returns.ts";
 import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Prisoner, Rank, RunState, Shown, Signal, Thing, Wreck } from "./types.ts";
 
@@ -27,6 +27,8 @@ export function show(book: Book, s: RunState, d: Die, from: readonly string[], n
   while (out.length < n && left.length > 0) out.push(offer(book, s, d, draw(book, s, d, left), grown));
   return out;
 }
+/** What she may grow where she lies still: each comes better already, in her own way, as no part torn off a ship does. (2026-12-24: growing is to give what metal cannot.) */
+export const layGrown = (book: Book, s: RunState): CardOffer[] => show(book, s, die(s.dice, "quiet"), shownAt(book, "quiet", "grown", null), rulesOf(book, s).grown, 1).map((c) => (c.level === 1 ? { ...c, way: "own" } : c));
 /** Takes one out of `left`, each as likely as its rarity makes it, more if it goes with what she set out with, and less with each one of it that is in `deck` already. */
 function draw(book: Book, s: RunState, d: Die, left: string[], deck: RunState["deck"] = []): string {
   const goWith = s.start === undefined ? [] : (book.starts[s.start]?.goWith ?? []);
