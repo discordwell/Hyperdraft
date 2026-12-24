@@ -84,7 +84,7 @@ type Row = { readonly from: number; readonly to: number; readonly high: number; 
 /** How wide each of them has to be for its words to be so high at most. */
 type Need = { readonly highs: readonly number[]; readonly wide: (i: number, high: number) => number };
 function needs(cells: readonly Told[], letters: number, name: number, z: Size): Need {
-  const step = 6, widths = Array.from({ length: Math.floor((z.wide[1] - z.wide[0]) / step) + 1 }, (_, k) => z.wide[0] + k * step), highs = cells.map((c) => widths.map((w) => (w - 2 * z.pad < c.broad * SEEN * z.hand[0] ? Infinity : highIn(c, w - 2 * z.pad, letters, name))));
+  const step = 6, widths = Array.from({ length: Math.floor((z.wide[1] - z.wide[0]) / step) + 1 }, (_, k) => z.wide[0] + k * step), /* one that is wider still than the widest place is drawn smaller in it */ widest = widths.at(-1)! - 2 * z.pad, highs = cells.map((c) => widths.map((w) => (w - 2 * z.pad < Math.min(widest, c.broad * SEEN * z.hand[0]) ? Infinity : highIn(c, w - 2 * z.pad, letters, name))));
   // A tower of short lines is hard to read: rather one row more.
   const most = Math.max(TALL * letters, ...highs.map((of) => Math.ceil(Math.min(...of)))), all = [...new Set(highs.flat().filter((v) => v <= most).map((v) => Math.ceil(v)))].sort((a, b) => a - b), had = new Map<string, number>();
   return { highs: all, wide: (i, high) => { const key = `${i}/${high}`, old = had.get(key); if (old !== undefined) return old; const k = highs[i]!.findIndex((v) => v <= high), w = k < 0 ? Infinity : widths[k]!; had.set(key, w); return w; } };

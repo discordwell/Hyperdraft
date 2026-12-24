@@ -95,6 +95,12 @@ describe("a list of her parts, where one is chosen or only looked at", () => {
       expect(at.view.y + at.view.h <= at.place.y || at.view.x + at.view.w <= at.place.x).toBe(true);
     }
   });
+  // With an Offering Hand among them a phone's list had no places at all, and the page broke (2026-12-24).
+  it.each([["phone", 844, 390, 40], ["desk", 1440, 900, 54]] as const)("every hand has a place, however wide its picture is: %s", (form, w, h, bar) => {
+    const says = ids.map((id) => { const hand = partIn(id)?.hand; return { ...faceOf({ id, way: "own" }), broad: hand === undefined ? 0.8 : hand.w / (hand.heel ?? hand.wrist.y - 135) }; });
+    expect(Math.max(...says.map((c) => c.broad))).toBeGreaterThan(3);
+    for (const one of says) expect(listed({ form, size: { w, h } }, [{ cells: [one] }], bar).cells, one.name).toHaveLength(1);
+  });
 });
 
 const count = (html: string, what: string): number => html.split(what).length - 1;
