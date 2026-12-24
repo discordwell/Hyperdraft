@@ -2810,7 +2810,10 @@ test("when the last ship of the run has broken its windows fall with it, held or
   seen.o.her.loosens = () => null; seen.hulls = { draw: () => undefined, gun: () => null, breaks: (id: string) => void fell.push(id), size: () => undefined, dispose: () => undefined };
   await lies(stage, s);
   let t = 0; stage.show({ see: at(s), next: at(done.state), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
-  for (; t < 8000 && stage.busy; t += 16) frame?.(5000 + t);
+  /* what is said of a shutter goes with the wall it sits in, at once: whole plates hung there with their number and their ring while it fell apart (2026-12-24) */
+  const hull = String(s.foes[1]!.hull), pull = String(K.book.foes["station"]!.pull), says = (): number => written.filter((q) => q.s === hull || q.s === pull).length; let stood = 0, broken = 0; const left: string[] = [];
+  for (; t < 8000 && stage.busy; t += 16) { frame?.(5000 + t); if (seen.felled.size === 0) stood = Math.max(stood, says()); else { broken++; if (says() > 0) left.push(`${t}: ${written.map((q) => q.s).join(" ")}`); } }
+  expect(stood).toBeGreaterThan(1); expect(broken).toBeGreaterThan(60); expect(left).toEqual([]);
   /* they break as a part of that wall (client/fight/gates.ts), and none by itself */ expect([fell, [...seen.felled]]).toEqual([[], ["f2", "f3"]]);
   stage.dispose();
 });
