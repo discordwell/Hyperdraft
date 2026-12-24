@@ -29,7 +29,7 @@ del D.CARDS[BLANK.name]     # it is in nobody's deck
 def blanked(g: D.Game, seat: int) -> D.Game:
     """``g`` with a blank for every card ``seat`` cannot see. Both sides are asked whenever they could do something."""
     h = D.clone(g)
-    h.log, h.quiet = None, None
+    h.log, h.quiet, h.comes = None, None, None
     known = g.known[seat]
     for pile in (h.hand[1 - seat], h.lib[0], h.lib[1]):
         for i in pile:
@@ -192,7 +192,7 @@ def winning(g: D.Game, seat: int, most: int, late: Callable[[], bool]) -> Option
         return None
     # A question in the middle of an effect starts the effect again when it is answered, from the cards it began with.
     h = blanked(g, seat) if a.resume is None else D.clone(g)
-    h.log, h.quiet = None, None
+    h.log, h.quiet, h.comes = None, None, None
     look = Sure(h, seat, most, late)
     if a.kind == "main" and g.step == "main1":
         way = look.line(h)

@@ -26,24 +26,6 @@ export const NOTHING_LIT: LitPage = { things: [], stands: () => [], at: { x: 0, 
 /** What was sifted, sorted or held in one game's wiki says nothing in another's. */
 let readIn = '';
 
-/** Pressed on "See it", the answer goes and the thing it was about is lit; whatever came to lie under the mouse that did not move was lit instead (told to yardkit, 2026-12-24). */
-function stayWithIt(): () => void {
-  let still: { x: number; y: number } | null = null;
-  const press = (e: MouseEvent) => {
-    still = (e.target as Element).closest('[data-wk-see]') ? { x: e.clientX, y: e.clientY } : null;
-  };
-  const over = (e: PointerEvent) => {
-    if (still && e.clientX === still.x && e.clientY === still.y) e.stopPropagation();
-    else still = null;
-  };
-  window.addEventListener('click', press, true);
-  window.addEventListener('pointerover', over, true);
-  return () => {
-    window.removeEventListener('click', press, true);
-    window.removeEventListener('pointerover', over, true);
-  };
-}
-
 export function Book({ game, entries, trail, walk, lit, room, tutorial }: {
   game: GameModule; entries: Entries; trail: readonly Step[]; walk: Pick<Walk, 'on' | 'back' | 'out'>; lit: LitPage; room: Room;
   /** Begins the game's tutorial; not over a match, which it would leave. */
@@ -53,7 +35,6 @@ export function Book({ game, entries, trail, walk, lit, room, tutorial }: {
     if (readIn !== game.id) reading.forget();
     readIn = game.id;
   });
-  useEffect(stayWithIt, []);
   const w = useMemo(() => madeOf(entries), [entries]), draw = useDraw(game, entries);
   const stack = useMemo(() => trail.map((step) => (step?.startsWith('#') ? placeOfAnchor(entries, step) ?? '/how' : step)), [trail, entries]);
   const now = useRef(walk);

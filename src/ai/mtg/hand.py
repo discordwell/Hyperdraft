@@ -5,6 +5,7 @@ then confirmed; attackers may be put forward straight from the first main phase,
 which an instant may still be cast before blocks. A choice of several cards is picked card by card. ``stops.py`` says
 when the person is asked at all; what is placed, picked and set lives in the cursor's ``people``, so it forks, previews
 and undoes with the game. Every rule still runs in ``MTGPort.apply``.
+A card of the hand that is no move is listed too, with the reason (``why.py``).
 
 Kinds of move, beside the port's own (land, cast, act, ...):
 
@@ -27,6 +28,7 @@ from typing import Any, Optional
 from src.ai.core.port import Action, Decision, Result
 from src.ai.mtg import port as P
 from src.ai.mtg import stops
+from src.ai.mtg import why
 from src.ai.mtg.words import Words, apart, listed
 from src.engine.combat import BlockDeclaration
 from src.engine.priority import ActionType
@@ -92,6 +94,7 @@ class HandPort(P.MTGPort):
             moves.append(_passing(game, words, seat))
         if base.kind in ("main", "respond"):
             moves += _by_hand(game, words, legal)
+        moves += [replace(a, label=words.move(a, seat)) for a in why.refused(game, seat, base.kind, moves)]
         return apart(moves) + _settings(me)
 
     # -- applying ------------------------------------------------------------

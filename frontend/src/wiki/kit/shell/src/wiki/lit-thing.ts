@@ -22,6 +22,8 @@ export type LitThing = {
   readonly zone?: string;
   /** Whose it is in the fight, a figure's id: "e2". */
   readonly who?: string;
+  /** It is a sign of what that figure means to do, which the game says by itself (frame/state.ts `LitPage.over`). */
+  readonly meant?: true;
 };
 
 type Flat = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };

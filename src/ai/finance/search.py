@@ -9,7 +9,7 @@ from __future__ import annotations
 import itertools
 import random
 from dataclasses import dataclass
-from typing import Callable, Optional
+from typing import Callable, Mapping, Optional
 
 from src.ai.finance.judge import Judge, chance
 from src.ai.finance.worth import WEIGHTS, Weights, capital_worth, piece_worth
@@ -292,10 +292,11 @@ def carry_on(f: Floor, seat: int, turns: int, j: Judge) -> float:
     return chance(j.value(f, seat))
 
 
-def redeal(f: Floor, seat: int, rng: random.Random) -> None:
+def redeal(f: Floor, seat: int, rng: random.Random, slept: Optional[Mapping[str, set[str]]] = None) -> None:
     """Deal again, in place, what ``seat`` cannot see: its library's order, the other seat's hand, library and
     face-down orders, and the days of the tape that are not shown yet. An id stays where it lies and gets another card,
-    so what the seat does see (that a card lies there) does not change."""
+    so what the seat does see (that a card lies there) does not change. ``slept``: by the id of a face-down order, what
+    has happened over it and did not wake it; it is dealt none that waits for that."""
     me, foe = f.seats[seat], f.seats[1 - seat]
     own = sorted((card for _, card in me.library), key=lambda c: c.name)
     rng.shuffle(own)
@@ -305,7 +306,9 @@ def redeal(f: Floor, seat: int, rng: random.Random) -> None:
     down: list[Piece] = []
     for h in foe.hidden:
         taken = {d.card.name for d in down}
-        at = next(i for i, card in enumerate(pool) if card.kind == HIDDEN and card.name not in taken)
+        could = [i for i, card in enumerate(pool) if card.kind == HIDDEN and card.name not in taken]
+        no = slept.get(h.id, ()) if slept else ()
+        at = next((i for i in could if pool[i].springs not in no), could[0])
         down.append(Piece(h.id, pool.pop(at), h.seat, h.owner))
     foe.hidden = down
     n = len(foe.hand)

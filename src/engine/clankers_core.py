@@ -741,6 +741,25 @@ def resolve_fight(s: State) -> None:
             fire_on(s, i, won, "wins")
 
 
+def water(m: Piece) -> int:
+    """How many more attacks a machine lasts that hits those who attack."""
+    return m.card.on["water"] - m.dmg
+
+
+def _guard(s: State, m: Piece) -> None:
+    """A machine of who is attacked hits each robot on its way there. That empties it a little each time."""
+    a, d = s.active, 1 - s.active
+    for x in s.sent:
+        strike(s, a, find(s, x)[1], m.card.on["guards"])
+        if s.log:
+            s.log[-1]["machine"] = m.id
+    m.dmg += 1
+    settle(s)
+    if water(m) <= 0 and s.phase != "over":
+        s.seats[d].machines.remove(m)
+        note(s, "dry", machine=m.id, seat=SEATS[d])
+
+
 def _set_out(s: State) -> None:
     """The robots sent are on their way: what their attack sets off, and what falls off them or breaks before they are there."""
     a, d = s.active, 1 - s.active
@@ -754,11 +773,8 @@ def _set_out(s: State) -> None:
             fire_on(s, a, find(s, x)[1], "attacks")
     if s.off:
         settle(s)
-    guards = sum(_read(s, d, "guards"))
-    if guards:
-        for x in list(s.sent):
-            strike(s, a, find(s, x)[1], guards)
-        settle(s)
+    for m in [m for m in s.seats[d].machines if "guards" in m.card.on]:
+        _guard(s, m)
     s.sent = [x for x in s.sent if has(s, x)]
 
 
