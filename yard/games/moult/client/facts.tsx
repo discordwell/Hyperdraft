@@ -185,7 +185,7 @@ function atEncounter(variant: string | null, c: CaseDef): GameState | null {
 }
 
 /**
- * The frames: the title, its settings and the new-run page; then a seeded run played by the fixed policy, with the
+ * The frames: the title and its settings; then a seeded run played by the fixed policy, with the
  * first state of each page it meets (the fight, a card played, the deck, the reward, each row of the run layer, the
  * fight of two, of three, the ending), every off-duty cell of the run layer taken from its row (a rest, the Fence,
  * Study), and two fights changed to show what the pack never deals: statuses under the figures, a choice from the hand.
@@ -197,7 +197,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const out: FrameRecord[] = [
     { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
-    { id: "new-run", tags: ["page:newRun"], save: null },
     // The credits page, for a game that credits what it takes (credits.ts).
     ...(CREDITS.length > 0 ? [{ id: "title-credits", tags: ["drawer:credits"], save: null }] : []),
   ];

@@ -95,6 +95,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   audio,
   hooks: null,
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   // What the browser remembers of a run (the shell's session/past.ts, 2026-12-22): the stops it made and what beat Pip.
   runSaid: (o, end) => ({ where: howFar(o, { one: "stop", many: "stops" }), by: end === null ? null : whatBeat(end.shown as readonly LogEntry[], end.before) }),
   // The title's coast, and Pip, on a phone held upright.
