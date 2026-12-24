@@ -218,7 +218,7 @@ export const FALLS = {
   /** One too heavy to go over: what he had in his hands is out of them, his knees give, and he sits down on his behind with his legs out before him, and the ground knows it; the lid he held is off on its rim, and falls flat last of all. His head is down by then. */
   sits: {
     knocks: [{ at: GIVES, hard: 0.5 }, { at: SITS, hard: 1.9 }, { at: ROLLED, hard: 0.35 }],
-    ends: { hips: { ahead: -0.03, down: 0.32, faces: 57 }, trunk: { bent: 16, turned: 0 }, head: { faces: 42, down: 22 }, front: { ahead: 0.2, up: 0.02, heel: 0, out: 0.33, sole: 57 }, back: { ahead: -0.22, up: 0.02, heel: 0, out: 0.33, sole: 57 }, hand: { at: -62, out: 0.86, aside: 0.05, up: 0 }, holds: 0, other: { at: -112, out: 0.86, aside: 0.05, up: 0 } },
+    ends: { hips: { ahead: -0.03, down: 0.342, faces: 57 }, trunk: { bent: 12, turned: 0 }, head: { faces: 42, down: 22 }, front: { ahead: 0.24, up: 0.065, heel: 0, out: 0.33, sole: 57 }, back: { ahead: -0.3, up: 0.065, heel: 0, out: 0.33, sole: 57 }, hand: { at: -72, out: 0.99, aside: 0.03, up: 0 }, holds: 0, other: { at: -104, out: 0.99, aside: 0.08, up: 0 } },
     at(ms) {
       const gives = soft(part(ms, 40, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);
       return { ...UP, sinks: { legs: sits * (1 - 0.05 * jars), trunk: 0.3 * sits + 0.7 * soft(part(ms, SITS - 160, SITS + 210)) - 0.25 * jars, head: 0.25 * gives + 0.75 * soft(part(ms, SITS - 40, SITS + 270)) - 0.2 * jars, hands: soft(part(ms, 160, SITS + 40)) }, spreads: soft(part(ms, 160, SITS + 40)), drops: part(ms, 120, GIVES) ** 1.7, rolls: part(ms, 0, ROLLED / 0.94) };
