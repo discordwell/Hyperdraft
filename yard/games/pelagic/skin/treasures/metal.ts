@@ -1,5 +1,5 @@
 import { p } from '../palette.ts'
-import { at, body, cord, flat, glint, ridge, ring, rope, spot, trim, type Treasures } from './kit.ts'
+import { at, body, cord, flat, food, glint, ridge, ring, rope, spot, trim, type Treasures } from './kit.ts'
 
 const shipsBell = cord('M-7 -28Q-9 -42 0 -42Q9 -42 7 -28',p.iris,5) + rope('M0 26V43',p.cream,6) +
   flat(ring(0,29,8),p.cloak) +
@@ -17,16 +17,10 @@ function weights() {
     at(-30,3,block,32) + at(30,3,block,-32) + at(0,17,block,0,1.12)
 }
 
-// A magnet that lay in a wreck, and the iron it has gathered.
-function magnet() {
-  let a = ''
-  for (const x of [-24,24]) for (let i=0; i<9; i++) {
-    const t = (i-4)*.43-Math.PI/2, r = i%2 ? 24 : 19
-    a += `M${x} -14L${Math.round(x+r*Math.cos(t))} ${Math.round(-16+r*Math.sin(t))}`
-  }
-  return cord(a,p.lilac,3) + body('M-35 -14H-13V8Q-12 20 0 20Q12 20 13 8V-14H35V8Q34 41 0 41Q-34 41 -35 8Z') +
-    flat('M-35 -16H-13V-2H-35ZM13 -16H35V-2H13Z',p.foam) + ridge('M-28 8Q-26 30 -8 34',p.pink,4) + ridge(a,p.lilac)
-}
+// Cut like a coat, out of plates, and whoever stands fast in it grows: the arrow is the game's own for that (marks.ts `grow`).
+const coat = body('M-14 -42L-32 -34L-47 8L-33 14L-26 -4L-32 42Q0 48 32 42L26 -4L33 14L47 8L32 -34L14 -42Q0 -30 -14 -42Z') +
+  ridge('M-26 -10L-32 42M26 -10L32 42M-42 -4L-29 1M42 -4L29 1M-30 25Q0 31 30 25',p.ink,3) + trim('M-14 -42Q0 -30 14 -42L20 -26L0 -16L-20 -26Z') +
+  flat('M0 -12L19 8H9V30H-9V8H-19Z',p.leaf) + [[-22,-14],[22,-14],[-23,18],[23,18],[-24,35],[24,35],[-9,38],[9,38],[-37,-2],[37,-2]].map(([x,y]) => flat(ring(x!,y!,2.6),p.foam,1.5)).join('') + ridge('M-32 -24L-41 -8',p.foam,4)
 
 const pulley = cord('M0 -28Q-11 -31 -9 -39Q0 -47 9 -39',p.lilac,5) + rope('M-28 42V-2A28 28 0 0 1 20 -20L43 14',p.cream,7) +
   body(ring(0,0,25)) +
@@ -53,9 +47,12 @@ const musicBox = flat('M-33 9L-38 -17Q0 -27 38 -17L33 9Z',p.rose) + ridge('M-31 
   body('M-37 8H37L33 41H-33Z') + flat('M-27 15H27V28H-27Z',p.plum,2) + ridge('M-20 18V25M-10 18V25M10 18V25M20 18V25M-15 18V20M0 18V21M15 23V25',p.heat,4) + ridge('M-25 35H25',p.dusk) +
   cord('M-9 -6V-36L13 -42V-12',p.heat,4) + cord('M-9 -30L13 -36',p.heat,4) + flat(ring(-14,-5,8,6),p.heat) + flat(ring(8,-11,8,6),p.heat)
 
-const ashTray = body('M-45 14Q-43 32 -26 39Q0 46 26 39Q43 32 45 14Z') + body(ring(0,13,45,23)) + flat(ring(0,14,33,14),p.plum,2) +
-  spot(-6,18,19,p.lilac,7) + spot(-14,16,4,p.dusk,2) + spot(1,21,4,p.dusk,2) + flat('M-34 -8L-26 -10L-19 0L-28 5ZM-8 32H8L10 42H-10Z',p.deep,2) +
-  cord('M4 14L36 -5',p.foam,10) + ridge('M27 0L36 -5',p.iris,10) + ridge('M4 14L7 12',p.heat,10) + ridge('M0 5C-16 -8 14 -16 -2 -30Q-7 -37 0 -43',p.paper,5)
+// There is a little left, and one of hers is at it: without somebody who eats, the food was read as pearls to pay with (a stranger, 2026-12-24).
+const crumb = (x: number, y: number, r: number, c: string = p.cream) => flat(`M${x-r} ${y}L${x-r*.4} ${y-r}L${x+r*.7} ${y-r*.7}L${x+r} ${y+r*.4}L${x} ${y+r}Z`,c,2)
+const eater = flat('M-24 0L-40 -13Q-34 0 -40 13Z','#b0444a') + flat('M-28 0C-18 -19 6 -21 20 -12L25 -4L16 1L24 7Q8 20 -10 14Q-22 10 -28 0Z','#e0713f') +
+  flat(ring(9,-6,5.4),p.iris,2) + spot(10,-6,2.8,p.pupil) + ridge('M-14 -9Q-4 -14 1 -13',p.foam)
+const dish = body('M-46 12Q-38 40 -14 41H14Q38 40 46 12Z') + body(ring(0,12,46,13)) + flat(ring(0,13,37,8.5),p.plum,2) + ridge('M-36 23Q-31 33 -20 36',p.foam,4) +
+  food(-20,2,12) + at(16,-14,eater,128,.92) + crumb(-2,14,5) + crumb(-32,12,4) + crumb(31,13,4.5,p.pink) + crumb(14,16,4,p.pink)
 
 const float = cord('M0 -20V-43M0 20V32',p.iris,5) + ridge('M0 33C1 48 -22 47 -20 34',p.cream) +
   body(ring(0,0,26)) + trim('M-26 0A26 26 0 0 1 26 0Q0 11 -26 0Z') + ridge('M-25 1Q0 12 25 1',p.ink,4) + glint(-10,-13,6)
@@ -64,12 +61,12 @@ export const metal: Treasures = {
   ships_bell: { tint: p.iris, shade: p.grouper, angle: -6, art: shipsBell },
   rusty_bell: { tint: p.rose, shade: p.cloak, trim: p.cream, angle: 24, art: at(0,1,rustyBell,0,.96) },
   divers_weight: { tint: p.lilac, trim: p.lilac, art: at(0,4,weights(),0,.88) },
-  iron_filings: { tint: p.rose, shade: p.cloak, angle: 18, art: at(0,3,magnet(),0,.88) },
+  iron_filings: { tint: '#a9b4bd', shade: '#5d6772', trim: p.dusk, art: coat },
   brass_pulley: { tint: p.iris, shade: p.grouper, trim: p.lilac, art: pulley },
   kettle: { tint: p.pink, shade: p.rose, art: kettle },
   spyglass: { tint: p.iris, shade: p.grouper, trim: p.cloak, angle: -38, art: spyglass },
   lunch_tin: { tint: p.lilac, angle: -10, art: at(0,2,tin(),0,.95) },
   music_box: { tint: p.grouper, art: musicBox },
-  ash_tray: { tint: p.glass, art: ashTray },
+  ash_tray: { tint: p.glass, art: dish },
   fishing_float: { tint: p.paper, shade: p.lilac, trim: p.lure, angle: 16, art: float },
 }

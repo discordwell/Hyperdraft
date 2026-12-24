@@ -2,14 +2,11 @@ import { p } from '../palette.ts'
 import { path } from '../sea.ts'
 import { at, body, cord, flat, pierced, ridge, ring, spot, stretch, trim, type Treasures } from './kit.ts'
 
-function picked() {
-  let a = ''
-  for (let i=0; i<5; i++) {
-    const y = i*13-29
-    a += body(`M-5 ${y}q-28 -12 -33 -24q-1 20 33 32H6q28 -9 26 -31q-5 16 -37 23Z`)
-  }
-  return a + body('M-6 -38H4L10 38H-3Z')
-}
+// Meat all round a bone, and cut across, so that it is meat and no sweet in its paper (a stranger, 2026-12-24).
+const knob = (x: number, y: number, angle: number) => at(x,y,body('M-6 0V-16Q-20 -16 -17 -28Q-12 -38 0 -31Q12 -38 17 -28Q20 -16 6 -16V0Z'),angle)
+const meaty = knob(-19,15,-128) + trim('M-27 22C-40 6 -30 -22 -6 -34C8 -41 20 -38 28 -28L36 -8C40 6 30 22 12 30C-4 37 -18 34 -27 22Z') +
+  at(24,-14,flat(ring(0,0,13,23),p.pink) + ridge(ring(0,0,9,18),p.foam,2.5),-36) + knob(24,-14,54) +
+  ridge('M-25 2Q-20 -16 -4 -25',p.foam,5) + ridge('M-14 22Q-4 26 8 20M-10 10Q-4 12 4 8',p.wine,4)
 
 function jaws() {
   let a = pierced('M-13 -42Q0 -47 13 -42C30 -36 37 -22 35 -8L46 2L39 15C32 31 17 45 0 45C-17 45 -32 31 -39 15L-46 2L-35 -8C-37 -22 -30 -36 -13 -42Z' + ring(0,3,26,31))
@@ -65,7 +62,7 @@ const claw = body('M-13 33Q-1 28 11 33L8 46H-10Z') + body('M22 12C42 4 48 -22 26
   ridge('M-27 6Q-29 -12 -21 -25',p.foam,5) + ridge('M33 -8Q36 -18 33 -26',p.foam,4) + spot(-8,17,3,p.wine) + spot(3,25,3,p.wine) + spot(10,16,3,p.wine)
 
 export const bones: Treasures = {
-  picked_bones: { tint: p.drift, angle: -14, art: at(2,3,picked(),0,.95) },
+  picked_bones: { tint: p.cream, trim: '#d8574a', art: at(-2,2,meaty,0,.88) },
   jawbone: { tint: p.cream, art: jaws() },
   cuttlebone: { tint: p.pearl, angle: -24, art: cuttle },
   whale_tooth: { tint: p.cream, angle: 14, art: tooth },

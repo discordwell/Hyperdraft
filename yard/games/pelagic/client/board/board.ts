@@ -287,7 +287,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const after = out?.after ?? null;
   const v = m.view?.encounter ?? null;
   // Her next turn has begun in what is told: what the last one was to bring is there, and what grows now grows past it.
-  // Regression (2026-12-23): a Bosun that Iron Filings grew as the turn began said "5/6 → 4/5".
+  // Regression (2026-12-23): a Bosun that Iron Coat grew as the turn began said "5/6 → 4/5".
   const begun = playing && v !== null && v.turn !== enc.turn;
   // While a step is told its numbers stand as far as it is told (told.ts); who stands and what is to come are the step's end.
   const stand = standNow(m);
