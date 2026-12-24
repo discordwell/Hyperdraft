@@ -27,8 +27,9 @@ export const CANVAS = later(() => import("./canvas.tsx"));
 /** Whether the page draws its fights itself, with no canvas: in Node, and on a page opened with `?nowebgl`. */
 const inPage = (): boolean => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl");
 
-/** What this table's fights are drawn with and the title is not, or null where the page has it all. */
+/** What this table's fights are drawn with and the title is not, or null where the page has it all, and for a game no page of which has a stage. */
 export function stagePart(table: StageTable): Later<unknown> | null {
+  if (table.pages?.length === 0) return null;
   if (table.renderer !== undefined && (table.drawsFlat === true || !unavailable())) return table.renderer.part ?? null;
   return inPage() ? null : CANVAS;
 }

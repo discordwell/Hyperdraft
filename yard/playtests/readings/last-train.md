@@ -1,10 +1,10 @@
-# Last Train: Milk It, Moove Over and Go Down Swinging (live since 12:49, 52aa14755), read by 13:29 UTC on 24 December 2026
+# Last Train: the Devil in three ways (live since 14:23, a4e7c69dd), read by 14:49 UTC on 24 December 2026
 
-- **On Hard a strong human should win about two runs in three.** A test player with a person's habits won 13 of 20, and 13 of the same 20 again when it took every one of the three new cards it was offered.
-- **The three new cards are taken about every second time and used on one side only.** They are played and hardly ever coupled, Moove Over not once. Gone on with from the same turn, a fight ends with 6 to 8 health less when one of them is coupled instead of played; with Cowhand it is 2 less.
-- **No turn with one of them runs away.** The biggest was seven cards.
-- **The first two fights take 19 health together,** as before. Nobody dies there and nobody gets by for nothing. The Brand Crew costs twice what the Heelers do as a first fight. The new cards cannot change that: hardly anybody has one by the second fight.
-- **At half her health the Queen bets on your Block, and a person sees it.** Why she changes is a guess, and her second game is short: only two turns of it are on Block. Both are being changed.
-- **Nobody ends in Act 1.** Of the seven lost runs two end in Act 2 and five in Act 3, three of those at The Devil Himself and two at the Vultures.
-- **What to change first:** the coupled sides of these three, Moove Over's before the others. Then the first two fights, which nobody gets by for nothing.
-- How: 40 whole runs on Hard by the player with habits, from 20 starts, and the first two fights of 40 starts by it and by our strongest test player. For the two sides of a card, 109 fights of its first 20 runs were gone on with both ways from the same turn, by the same player. The Queen was read on 99f4f62a10. Nobody has played these cards by hand.
+- **On Hard a strong human should win a little more than half of the runs.** A test player with a person's habits won 11 of 20, and 13 of the same 20 on the build before.
+- **The three Devils lie close together.** On his horse he takes 16 health, at his table 15 and in the moon 10. Who comes to him with 40 health or more gets past nearly always, whichever way he fights.
+- **Each is hard for somebody else.** The horse is dear for a train of up to five carriages, which pays three times what a longer one does. The table is dear for a deck of fewer than 23 cards, and so is the moon.
+- **In the moon a big deck pays next to nothing.** She keeps her cards and her energy over the dark turn and spends them all at full moon.
+- **Lost runs end in every act:** two in Act 1, four in Act 2 and three in Act 3. Both that ended in Act 1 went into their last fight with 4 health.
+- **Milk It, Moove Over and Go Down Swinging are played and hardly ever coupled.** Two of the coupled sides are being made bolder.
+- **What to change first:** those coupled sides. If one of the Devils is to change, it is the one in the moon, for the big decks.
+- How: twenty whole runs on Hard by the player with habits. For the Devil, 27 decks that whole runs had brought to his door, each dealt twice before each of his three ways, played by our strongest test player. Nobody has played the two new ones by hand. The three cards were read on 52aa14755.

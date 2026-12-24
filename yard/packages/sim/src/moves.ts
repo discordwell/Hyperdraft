@@ -15,7 +15,7 @@ export const sameMove = (a: Action, b: Action): boolean => actionKey(a) === acti
 
 /**
  * Whether the game's turn is made of moves of its own: its defining module states ways of playing a card. A game that
- * lists acts and no such ways (the first game, Last Train) is searched as it was before there were any, its acts left out.
+ * lists acts and no such ways (Last Train) keeps the narrower search, which makes its acts beside the plays.
  */
 export const listsMoves = (game: Game): boolean => game.rules.mechanics.defining.plays !== undefined;
 
@@ -25,11 +25,15 @@ export type RankedMove = { readonly move: TurnMove; readonly rank: number };
 /**
  * Every move listed now, the likeliest first: each card's first way in hand order, then each card's second, and so on. A
  * menu's order is its module's word on what is likely. The acts come in with the cards, as many to a round as there are
- * cards to play. In a game whose modules list none, the plays in hand order then foe order, as core lists them.
+ * cards to play. In a game whose module states no ways, the plays in hand order then foe order, as core lists them, and
+ * after them the acts.
+ *
+ * Regression (2026-12-24): there the acts were left out, so no player ever set Last Train's sight or moved a carriage, and a
+ * count said of a card that lets her move them that its coupled side was worth nothing.
  */
 export function rankedMoves(es: EncSim): RankedMove[] {
   const plays = playActionsOf(es) as TurnMove[];
-  if (!listsMoves(es.game)) return plays.map((move) => ({ move, rank: 0 }));
+  if (!listsMoves(es.game)) return [...plays, ...mechActs(es, "rest")].map((move) => ({ move, rank: 0 }));
   const placed = new Map<number, number>();
   const out = plays.map((move): RankedMove => {
     if (move.t !== "play") return { move, rank: 0 };

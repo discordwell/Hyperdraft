@@ -16,6 +16,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { swallowAgain } from "../../../packages/shell/src/ui/click.ts";
 import { Nugget, oreInks } from "./bar.tsx";
 import { Card } from "./card.tsx";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
@@ -275,7 +276,8 @@ function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: n
     return (
       // Its name is the lay's ("Lay Pick on block 2"), as its aria-label: no hidden words inside it, which the screen
       // checks read as words cut inside a control (T7 integrator, 2026-12-09).
-      <span data-aimed="takes" data-aimed-harm={props.harm ? "" : undefined} data-aimed-idle={props.idle === null ? undefined : ""} style={{ display: "contents" }} onPointerOver={(e) => e.pointerType === "mouse" && props.over(h.key)} onPointerOut={() => props.over(null)}>
+      // The card laid there takes a press at once (`LaidCard`), but not the second click of the double click that laid it.
+      <span data-aimed="takes" data-aimed-harm={props.harm ? "" : undefined} data-aimed-idle={props.idle === null ? undefined : ""} style={{ display: "contents" }} onClickCapture={(e) => e.detail !== 0 && swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp })} onPointerOver={(e) => e.pointerType === "mouse" && props.over(h.key)} onPointerOut={() => props.over(null)}>
         {/* Over a laid card it says how that one makes room, and which goes back to the hand. It comes up as the card is
             picked and takes it at once (index.tsx `settleMs`). */}
         <ActionButton actionKey={h.key} tip={h.back === undefined && props.idle === null ? undefined : tip} attrs={{ "data-at-once": "" }} style={{ ...style, border: frameOf(props.harm, props.idle !== null) }}>
@@ -726,7 +728,9 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   // (Course `coveredListed`).
   const said = useSaid(listedWords(laidWords(o, laid.uid, faced?.said ?? null, isPhone(props.l)), props.listed));
   if (faced === null || c === undefined) return null;
-  // A press lifts it back; a drag takes it along the course (the owner, 2026-12-22: "drag a laid card"). A card that
+  // A press lifts it back; a drag takes it along the course (the owner, 2026-12-22: "drag a laid card"). It takes
+  // either as soon as it lies there (`data-at-once`): he has just put it there himself. Regression (2026-12-24): for half a
+  // second it took none, as a control that has come up under a press meant for another (index.tsx `settleMs`). A card that
   // makes room for the one held steps over at the hand's pace.
   const onDown = props.onDown;
   const tip = onDown === undefined ? said : { ...said, onPointerDown: (e: PointerEvent<HTMLElement>) => (said.onPointerDown(e), onDown(e)) };
@@ -736,7 +740,7 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   if (isPhone(props.l)) return <PhoneLaid r={whole} tile={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped ?? undefined} raised={raisedTo(o, laid.uid)} style={step} />;
   const box = laidBox(r);
   return (
-    <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2, ...step }}>
+    <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} attrs={{ "data-at-once": "" }} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2, ...step }}>
       <Lying face={faced.face} stopped={stopped} r={r}>
         {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
         <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above" frame={false}>

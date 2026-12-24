@@ -13,7 +13,7 @@
 //
 // Casts (2026-12-22): each common thing asks a question of its own now (mechanics/cage/foes), so a room's cast is its
 // question. The run's first fight is one where nothing breaks "a thing runs in at its nerve" before he has learnt it:
-// Hall Moths and Drain Hands start on row 2, and so do Two Guards, for what they cost. The Rat Swarm stands in one room, the last guard post.
+// D-Class and Fox Shield start on row 2, and so do Two Guards, for what they cost. SCP-610 stands in one room, the last guard post.
 //
 // The Hard rooms (A4 r3, the act-one author, 2026-12-21; LN703, LN729, LN730, LN738): SCP-173 before the middle room,
 // its own row 3 (the bible's day 4), so the plan (content/map.ts `counts.hard.before`) stands it one or two rows before
@@ -126,18 +126,18 @@ const TENANT_AT: Person = { who: TENANT, at: { x: 0.9, lift: 0.06 } };
 
 /** The way the laundry's last moth comes out by: the row of dryers at the back of the room. */
 const DRYERS: Way = { id: wayId("dryers"), at: { x: 0.95, lift: 0.1 } };
-/** The way the showers' last hands come up by: a plughole in the floor behind the first two. */
-const PLUGHOLE: Way = { id: wayId("plughole"), at: 0.8 };
 
+/** The door the second of the Captain's prisoners comes in by. */
+const SHOWER_DOOR: Way = { id: wayId("shower_door"), at: 0.95 };
 /** Where the guard at the drains has been asleep: the floor beside them. */
 const DRAINS_FLOOR: Way = { id: wayId("drains_floor"), at: 0.8 };
 /** The way the guard with the net comes by: the far end of the block. */
 const BLOCK_END: Way = { id: wayId("block_end"), at: 0.95 };
 /** The way the swarm comes in by: a hole in the back wall of Cell Nine. */
 const CELL_WALL: Way = { id: wayId("cell_wall"), at: 0.9 };
-/** The way the second night guard comes in by: the door of the guard post. */
+/** The way the second Site Security comes in by: the door of the guard post. */
 const POST_DOOR: Way = { id: wayId("post_door"), at: 0.95 };
-/** The way the grey hands and the night guard come in by: the far end of the old wing. */
+/** The way the grey hands and the Site Security come in by: the far end of the old wing. */
 const OLD_WING_END: Way = { id: wayId("old_wing_end"), at: 0.95 };
 /** The way the guards' moth comes in by: the door at the back of the boiler room. */
 const BOILER_DOOR: Way = { id: wayId("boiler_door"), at: 0.95 };
@@ -181,16 +181,18 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what other people lost.
   { key: "lost", scene: "a1-lost", kind: "odd", oneHand: "lost", things: ["chair", "tapper", "rats"] },
-  // In order: two hands up the plugholes, then a third.
-  { key: "showers", scene: "a1-showers", kind: "fight", things: ["hands", "hands"], then: { things: ["hands"], via: PLUGHOLE }, people: [RUTH_BEHIND] },
+  // The Fox Captain counts two D-class through (2026-12-24): the first is beside him, the second comes in by the door once
+  // those two are shut in. All three at once cost a player who thinks a turn through 11 health on Hard, and this 5; the two
+  // Fox Shields and the third out of the plughole who stood here cost 4.
+  { key: "showers", scene: "a1-showers", kind: "fight", things: ["moth", "captain"], then: { things: ["moth"], via: SHOWER_DOOR }, people: [RUTH_BEHIND] },
   // The moth round the fire door's sign, the guard behind it at the door.
   { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
   // The thing in the wall, alone.
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
   // One hand long (content/one-more.ts): three in the open cage already, two asleep beside it.
   { key: "more", scene: "a1-more", kind: "odd", oneHand: "more", things: ["guard", "hands", "moth", "chair", "shoes"], people: [RUTH_BEHIND] },
-  // The hands on the mirror's frame, the moth on its glass.
-  { key: "mirror", scene: "a1-mirror", kind: "odd", things: ["hands", "moth"], people: [RUTH_BEHIND] },
+  // The shield in front, the net behind it (2026-12-24): the shield first, and the net man shuts him in alone with all the bars.
+  { key: "mirror", scene: "a1-mirror", kind: "odd", things: ["hands", "guard"], inTurn: true, people: [RUTH_BEHIND] },
   // The grey hands out of the drain, the thing in gold behind them.
   { key: "wish", scene: "a1-wish", kind: "odd", things: ["hands", "gold"], people: [RUTH_BEHIND] },
   // The middle room, one of three a run (2026-12-23): it was The Night Shift's Lockers in every run. From the same starts,
@@ -211,7 +213,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The Hard rooms (LN703, LN729, LN738). Before the middle room: SCP-173 in the corridor, moths at the light: two that hit
   // on turn one, and since 2026-12-22 a third that winds up, for the room cost 10 health on Hard once SCP-173 could be held still.
   { key: "room_173", scene: "a1-statue", kind: "hard", things: ["scp_173", "moth", "moth", "moth"], people: [RUTH_BEHIND] },
-  // After it: SCP-096 out of its cell, and two night guards, one who hits on turn one and one who winds up (2026-12-22: with
+  // After it: SCP-096 out of its cell, and two Site Security, one who hits on turn one and one who winds up (2026-12-22: with
   // one guard, looking at it cost 3 more health than not; with two, 9).
   { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard", "guard"], people: [RUTH_BEHIND] },
   // After it: SCP-1048 in the toy store, a bear it built beside it, two more to come.
@@ -225,16 +227,17 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // whatever he did; and the two hands' wound-up blows landed together on the second, 26 to 38, so each strikes on a turn
   // of its own).
   { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands"], inTurn: true, then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
-  // The Third Chair, who goes in last: every door that shuts without it, it rams him, and the guards shut one as soon as
-  // anybody runs in. In order: it, a chair and a night guard, then the next guard. It was the chair and the guard alone,
-  // after Two Chairs, and one run in a hundred and seventy met it.
-  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["third_chair", "chair", "guard"], inTurn: true, then: { things: ["guard"], via: POST_DOOR }, people: [RUTH_BEHIND] },
+  // Knock, Knock, the whole squad of Nine-Tailed Fox (2026-12-24): the Breacher rams him for every door that shuts without
+  // him, and stands behind the shield; with the Captain in there as well the cage has 15 to hold. In order: shield, Breacher
+  // and Captain, then a net man of the Site's. The Captain never stands beside Site Security in a first wave: they shut the
+  // door after every card, and he would hardly have company in the cage.
+  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["hands", "third_chair", "captain"], inTurn: true, then: { things: ["guard"], via: POST_DOOR }, people: [RUTH_BEHIND] },
   // Ten Thousand Years, a wall a day ahead: only bars that stood before this turn hold the thing in the old wing. It takes
   // two turns to uncurl, so the wall he puts up on the first can stand before it hits him. In order: the thing, then
-  // grey hands and a night guard. Alone it cost a careful player 9 health less than Cell Nine does, and with a guard and a
+  // grey hands and a Site Security. Alone it cost a careful player 9 health less than Cell Nine does, and with a guard and a
   // moth after it 8 less.
   { key: "years", scene: "a1-years", kind: "post", things: ["old_wing"], slow: true, then: { things: ["hands", "guard"], via: OLD_WING_END }, people: [RUTH_BEHIND] },
-  // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two hall moths stood with him, so
+  // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two D-Class stood with him, so
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
   // health. His field is the room's question now.
@@ -406,7 +409,7 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 /**
  * The act's closing (core `ActDef.closing`; story 8, `a1-close`), played after the Grey Man's rewards and before the
  * heal between acts: one picture, the Beast chalking the Grey Man's door with his camera on the cage, Ruth with
- * the book, and the Thing from the Bottom jammed in the stairwell beyond; its lines two to a picture. Act 2 opens on its
+ * the book, and SCP-2662 jammed in the stairwell beyond; its lines two to a picture. Act 2 opens on its
  * own scene (`a2-open`, act two's), so the seam closes one act and sets up the next (B5.14-seams).
  */
 const CLOSING_LINES: readonly StoryLine[] = sceneOf("a1-close").lines ?? [];
@@ -426,7 +429,7 @@ const CLOSING: readonly EndingSlot[] = (() => {
 
 /**
  * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them (as
- * content/map.ts named them): the Director, Ruth, Gus and the Thing from the Bottom, and the tenant, who stands in
+ * content/map.ts named them): the Director, Ruth, Gus and SCP-2662, and the tenant, who stands in
  * his cell and says nothing.
  */
 const PEOPLE: readonly PersonDef[] = (() => {

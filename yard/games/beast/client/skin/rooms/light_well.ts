@@ -3,7 +3,7 @@ import { light as shines, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
-// Hall Moths (2026-12-23): the well in the middle of the block, floor over floor of cells about it, and down through all of
+// D-Class (2026-12-23): the well in the middle of the block, floor over floor of cells about it, and down through all of
 // it hang the great lamps. The moths have been at them, and one after another they have gone out: their glass is gone, their
 // shades are knocked in. One is left, and it is swinging, for something has only just let go of it.
 
