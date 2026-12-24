@@ -15,8 +15,8 @@ const ON = {
   desk: { x: 36, w: 172, y: 98, f: 56, high: 66, under: 130, line: 52, tape: { x: 6, right: 14, y: 112, h: 30 } },
   phone: { x: 21, w: 88, y: 50, f: 29, high: 34, under: 68, line: 28, tape: { x: 4, right: 8, y: 58, h: 17 } },
 } as const;
-/** How wide a letter of the display face is, of its size. */
-const LETTER = 0.41;
+/** How wide a word is in the display face, of its size. */
+const wideOf = (word: string): number => [...word.toUpperCase()].reduce((all, x) => all + (x === "I" || x === " " ? 0.22 : x === "W" ? 0.62 : x === "M" ? 0.54 : 0.45), 0);
 
 /** How much of the page's right end the tail takes, in design px. */
 export const tailW = (box: Parameters<typeof unitOf>[0]): number => { const t = TAIL[box.form ?? "desk"]; return Math.round((t.w + t.right) * unitOf(box)); };
@@ -39,7 +39,7 @@ export function OnTail(props: { readonly word: string; readonly under?: ReactNod
   const row: CSSProperties = { position: "absolute", left: u(z.x), width: u(z.w), display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1, ...(cannot ? { opacity: 0.35 } : {}) };
   return (
     <>
-      <span {...props.attrs} data-tail-word="" style={{ ...row, top: u(under === undefined ? z.y : z.high), height: u(z.f), fontSize: u(Math.min(z.f, z.w / (word.length * LETTER))), textTransform: "uppercase", textShadow: `0 0 ${u(7)} rgba(241,235,216,.35)` }}>{word}</span>
+      <span {...props.attrs} data-tail-word="" style={{ ...row, top: u(under === undefined ? z.y : z.high), height: u(z.f), fontSize: u(Math.min(z.f, (z.w * 0.97) / wideOf(word))), textTransform: "uppercase", textShadow: `0 0 ${u(7)} rgba(241,235,216,.35)` }}>{word}</span>
       {under !== undefined && <span style={{ ...row, top: u(z.under), height: u(z.line) }}>{under}</span>}
       {cannot && <span aria-hidden="true" data-tape="" style={{ position: "absolute", left: u(z.tape.x), right: u(z.tape.right), top: u(z.tape.y), height: u(z.tape.h), rotate: "-5deg", background: `repeating-linear-gradient(90deg, #8f1626 0 ${u(26)}, #e9dfc6 ${u(26)} ${u(52)})`, boxShadow: `0 ${u(3)} ${u(4)} #000` }} />}
     </>

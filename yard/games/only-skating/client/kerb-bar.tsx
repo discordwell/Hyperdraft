@@ -8,7 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -17,7 +17,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { Blessings, DebtCount, blessingsByGod, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
 import { Price } from "./cost.tsx";
-import { KerbSign, KerbStone, Plasters, STENCIL, kerbOf } from "./kerb.tsx";
+import { KerbSign, KerbStone, Plasters, STENCIL, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf } from "./margins.ts";
 import { PhoneBlessings, PhoneDebts, PhoneParts } from "./phone/bar.tsx";
 import { PartHeld } from "./pops.tsx";
@@ -150,9 +150,9 @@ export const STANDS = {
 
 /** Its feet on that line. */
 const stood = (x: number, foot: number): CSSProperties => ({ position: "absolute", left: x, bottom: foot, display: "flex", alignItems: "flex-end" });
-/** Her health: the number, and its plasters up to where the field ends whatever the number is; `healed`: what a rest or the way between acts gave back, beside them until the next step, so it is seen. */
+/** Her health: the number, and its plasters up to where the field ends whatever the number is; `healed`: what a rest or the way between acts gave back, beside them until the next step, so it is seen (on a phone, which has no room there, over them). */
 function Health(props: { readonly hp: number; readonly max: number; readonly healed: number | undefined; readonly k: number }) {
-  const { hp, max, k, healed } = props, at = STANDS[useForm()], z = at.hp;
+  const { hp, max, k, healed } = props, phone = useForm() === "phone", at = STANDS[phone ? "phone" : "desk"], z = at.hp, page = useDesignBox();
   const tip = useTip({ title: `Health ${hp}`, line: `${hp} of ${max}. At 0 the run is over.` });
   // As wide as her most, so that nothing moves as it changes.
   const wide = String(Math.max(hp, max)).length * 0.4 * z.f;
@@ -163,7 +163,7 @@ function Health(props: { readonly hp: number; readonly max: number; readonly hea
         <Plasters hp={hp} max={max} wide={(z.to - z.x - wide - z.gap) * k} h={z.plaster * k} />
       </span>
       {healed !== undefined && (
-        <span data-region="rested" role="img" aria-label={`${healed} health back`} style={{ ...stood((z.to + z.gap / 2) * k, at.foot * k), ...unit(k), zIndex: 1 }}>
+        <span data-region="rested" role="img" aria-label={`${healed} health back`} style={{ ...(phone ? stood((z.x + wide + z.gap) * k, page === null ? 0 : kerbH(page)) : stood((z.to + z.gap / 2) * k, at.foot * k)), ...unit(k), zIndex: 1 }}>
           <Price comes={{ gains: healed }} h={z.plaster * 0.6} f={z.plaster * 0.5} />
         </span>
       )}
