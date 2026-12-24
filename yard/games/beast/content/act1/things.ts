@@ -115,8 +115,8 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   balloons: { name: "SCP-4743", role: "regular", nerve: 7, push: 1, cls: "euclid", moves: [move("Static Shock", "reach", 3), move("Rub Your Hair", "reach", 2, 2)], winds: ["Drift Behind You", "Big Static Shock"] },
   // SCP-3168: 4, 6. The push is small beside the bars it eats.
   hut: { name: "SCP-3168", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Kick", "club", 4), move("Slam the Door", "club", 3, 2)], winds: ["Scratch at the Floor", "Kick and Slam"] },
-  // SCP-3092: 5, 7, and it goes in by itself for the first of them that gets through.
-  gorilla: { name: "SCP-3092", role: "regular", nerve: 14, push: 4, cls: "euclid", moves: [move("Slingshot", "gun", 5), move("Bucket on the Door", "club", 7)], winds: ["Set a Trap", "Glitter Bomb"] },
+  // SCP-3092: 4, 7, and it goes in by itself for the first of them that gets through.
+  gorilla: { name: "SCP-3092", role: "regular", nerve: 14, push: 4, cls: "euclid", moves: [move("Slingshot", "gun", 4), move("Bucket on the Door", "club", 7)], winds: ["Set a Trap", "Glitter Bomb"] },
   // SCP-6409 and one of its pins: 5, 8, and 2 a turn each.
   king: { name: "SCP-6409", role: "regular", nerve: 12, push: 4, cls: "euclid", moves: [move("Roll at You", "club", 5), move("Come Round Again", "club", 8)], winds: ["Roll Right Back", "Strike"], long: true },
   pin: { name: "Bowling Pin", role: "regular", nerve: 4, push: 1, cls: "euclid", moves: [move("Hop on Your Foot", "club", 2)], winds: ["Rattle", "Clatter"], long: true },

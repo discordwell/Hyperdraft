@@ -12,9 +12,10 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, playIn, viewOf } from "../../test/helpers/foe-fight.ts";
+import { foeFight, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { turnOf } from "../turn.tsx";
 
 const SIZES = { desk: [1728, 934], phone: [844, 390] } as const;
 
@@ -69,7 +70,10 @@ describe.each(["desk", "phone"] as const)("the small fry's signs on a %s", (form
 
   it("the pins that fall over with the card that runs the ball in", () => {
     const f = foeFight(["pin", "pin", { key: "king", fright: 13 }], ["put_up_bars"], { bars: 20 });
-    expect(signs(page(f, form, 0), "data-falls-over")).toEqual([[String(f.things[0]), true], [String(f.things[1]), true]]);
+    const held = page(f, form, 0);
+    expect(signs(held, "data-falls-over")).toEqual([[String(f.things[0]), true], [String(f.things[1]), true]]);
+    // They are in no cell. Regression (looked at in the browser, 2026-12-24): the line of whoever runs in was drawn from each pin too, and a door on its plate.
+    expect(Object.values(turnOf(f.game, f.s)!.previews).map((pv) => pv.shutsIn)).toEqual([[]]);
   });
 
   it("who runs in after his turn, by an explosion or a squad's shots, and who no longer does with a card aimed at the penguin", () => {
@@ -78,6 +82,14 @@ describe.each(["desk", "phone"] as const)("the small fry's signs on a %s", (form
     const g = foeFight([{ key: "hands", fright: 6 }, "scout"], ["duck"], { bars: 20 });
     expect(signs(page(g, form), "data-runs-after")).toEqual([[String(g.things[0]), false]]);
     expect(signs(page(playIn(f, 0, 0), form), "data-runs-after")).toEqual([]);
+  });
+
+  it("over the penguin he asked to wait, what it hits for next turn, as over whatever winds up", () => {
+    const f = foeFight(["penguin", "moth"], ["surprise"], { bars: 20 });
+    const fists = (m: string) => [...m.matchAll(/<[a-z][^>]*data-chip-glyph="winds"[^>]*>/g)].map(([tag]) => / data-chip-n="(\d+)"/.exec(tag)?.[1]);
+    expect(fists(page(f, form))).toEqual([]);
+    expect(fists(page(playIn(f, 0, 0), form))).toEqual(["8"]);
+    expect(press(playIn(f, 0, 0)).lost).toBe(press(f).lost - 5);
   });
 
   it("whose head an aimed card goes over", () => {

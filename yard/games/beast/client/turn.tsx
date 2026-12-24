@@ -409,7 +409,8 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       ...(strikes === null ? {} : { hp: end!.state.run.hp, strikes }),
       ...endsAfter(game, state, l.action.card, r),
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !wasIn.has(u)),
-      shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => !cage.things.some((t) => t.uid === u)),
+      // Whoever is off the board then, but the pins that fall over as the ball runs in (mechanics/cage/foes/king.ts).
+      shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => !cage.things.some((t) => t.uid === u) && !does.some((s) => s.kind === "topples" && "thing" in s.on && s.on.thing === u)),
       ...swapIn(encSim({ game, state: tried.state, log: createLog(false) }), l.action.card, l.action.target),
       ...(r.state.screen.enc.piles.hand.some((h) => h.uid === (l.action as { readonly card: CardUid }).card) ? { back: true as const } : {}),
       ...comesBackIn(game, tried.state, r.state),

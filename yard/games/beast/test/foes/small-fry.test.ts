@@ -63,7 +63,7 @@ describe("SCP-3168, Hen Houses", () => {
 describe("SCP-3092, Sorry Gorillas", () => {
   it("walks into the cage by itself once a hit of its own has got through, and wants its bars at the next door", () => {
     const end = asShown(foeFight(["gorilla"]));
-    expect([end.lost, kinds(end)]).toEqual([5, ["sorry"]]);
+    expect([end.lost, kinds(end)]).toEqual([4, ["sorry"]]);
     expect([inside(end.after), lineOf(end.after, 0).fright, viewOf(end.after).push]).toEqual([[0], 0, 4]);
     // In there it makes no move, and with too few bars it is out again.
     expect(asShown(next(end.after))).toMatchObject({ does: "burst" });
@@ -128,8 +128,8 @@ describe("SCP-7598, Polite Penguin", () => {
     const f = foeFight(["penguin", { key: "hut", fright: 4 }, "gorilla"], [], { hp: 60 });
     const end = asShown(f);
     expect(end.signs.find((s) => s.kind === "explodes")).toEqual({ foe: f.things[0], kind: "explodes", on: { thing: f.things[0] }, n: 5, to: [f.things[1], f.things[2]] });
-    // Its 5 and the gorilla's 5: the house kicks for 4 and did not.
-    expect([end.lost, inside(end.after), lineOf(end.after, 2).fright]).toEqual([10, [1, 2], 5]);
+    // Its 5 and the gorilla's 4: the house kicks for 4 and did not.
+    expect([end.lost, inside(end.after), lineOf(end.after, 2).fright]).toEqual([9, [1, 2], 5]);
   });
 
   it("waits for a turn when a card is aimed at it, one more card or not, and is 3 bigger for it until it has exploded", () => {
