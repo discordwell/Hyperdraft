@@ -14,7 +14,7 @@ import { enemyParts, huntOfFoe } from "../wiki/foes.ts";
 import type { Given } from "./helpers/water.ts";
 import { Water } from "./helpers/water.ts";
 
-const NUMBER: Readonly<Record<string, number>> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+const NUMBER: Readonly<Record<string, number>> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 /** How often a strike is made that is made once for so much health: here nobody takes any off it. */
 const times = (fight: string, text: string): number => {
   const each = /for every (\d+) health it has left/.exec(text);
@@ -219,7 +219,7 @@ describe("a hunter's page", () => {
         continue;
       }
       const turns = [...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))].flatMap((turn) => {
-        const [, first, more] = /^(A|Two|Three|Four) .*?(?:(one|two|three) more|\.)/.exec(said) ?? [];
+        const [, first, more] = /^(An?|Two|Three|Four) .*?(?:(one|two|three) more|\.)/.exec(said) ?? [];
         return Array(NUMBER[(turn === come[0] ? first : more)!.toLowerCase()] ?? 0).fill(turn) as number[];
       });
       // Nobody sinks them here, and a hunt with six of them has room for no more.
