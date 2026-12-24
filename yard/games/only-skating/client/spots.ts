@@ -29,6 +29,8 @@ export type Spot = SetLevels & {
   readonly lit?: readonly number[];
   /** Something of the place hangs over each man who came in here, so whoever is left keeps his place when another goes. */
   readonly keeps?: true;
+  /** What they stand on is a picture (skin/painted.ts), so nothing of its set is built at their floor. */
+  readonly painted?: true;
   /**
    * Where the spot's trick is chalked, on the thing it is done to: the stage lays it on whatever surface is there
    * (skin/chalk.ts). Null where that is somebody in the row, who has his own plate and button, or where every trick she does
@@ -130,7 +132,7 @@ export const SPOTS = {
   // A whole crater lifted out of the ground on four chains.
   crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .292, y: .465 }, near: { x: .292, y: .465, size: .8 }, moves: ["chains"] },
   // The same crater, let down beside the ground the Levy fight for money on: chains for ropes, and a lamp over it.
-  "crater-ring": { in: "no-mans-land", set: "crater", fights: ["a2-ring"], rides: "its rim", hour: "ring-lamp", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [], lit: [0.745], sign: null, moves: ["chains"] },
+  "crater-ring": { in: "no-mans-land", set: "crater", fights: ["a2-ring"], rides: "its rim", hour: "ring-lamp", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [], lit: [0.745], painted: true, sign: null, moves: ["chains"] },
   // A tank gun pointing straight up, and a man floating over it.
   gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.398, y: 0.504, size: 0.9 }, near: { x: 0.396, y: 0.504, size: 0.62 }, moves: ["floater"] },
   // Burnt, and the man's harness empty.
