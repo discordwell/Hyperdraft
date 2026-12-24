@@ -527,7 +527,14 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 .draft-asks { font-size: calc(var(--fs-title) * 0.5); line-height: 1; }
 .draft-after { margin-top: 4px; }
 .draft-cards { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(var(--across), max-content); gap: 14px; justify-content: center; align-content: center; }
-.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: center; }
+.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: safe center; overflow: hidden auto; margin: -14px -14px 0; padding: 14px 14px 6px; }
+/* Ten of them are in sight in a low window too: each picture beside its name. */
+@media (max-height: 800px) {
+  [data-form="desk"] .draft-relics .relic-face { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px 8px; align-content: start; align-items: center; padding: 10px; }
+  [data-form="desk"] .draft-relics .emblem { width: 48px; height: 48px; }
+  [data-form="desk"] .draft-relics .nm { font-size: var(--fs-lg); text-align: left; }
+  [data-form="desk"] .draft-relics .tx { grid-column: 1 / -1; font-size: 15px; line-height: 1.3; }
+}
 .draft-foot { flex: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pick { position: relative; cursor: pointer; }
 .pick[data-pick="on"] { border-color: var(--spot) !important; box-shadow: 0 0 0 3px var(--spot); }
@@ -540,7 +547,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .draft-asks { font-size: 24px; }
 [data-form="phone"] .draft-after { margin: 0; }
 [data-form="phone"] .draft-cards { gap: 8px 6px; overflow-y: auto; align-content: start; padding: 8px 0; }
-[data-form="phone"] .draft-relics { gap: 8px; overflow-y: auto; align-content: start; padding: 8px 0; }
+[data-form="phone"] .draft-relics { gap: 8px; align-content: start; margin: 0; padding: 8px 0; }
 [data-form="phone"] .draft-relics .relic-face { padding: 8px; gap: 4px; }
 [data-form="phone"] .draft-relics .emblem { width: 44px; height: 44px; }
 [data-form="phone"] .draft-relics .nm { font-size: var(--fs-lg); }

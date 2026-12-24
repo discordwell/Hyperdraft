@@ -15,8 +15,8 @@ import { find, indexOf, shownOf } from "../../src/find.ts";
 import { straysOf } from "../../src/made/strays.ts";
 import { playFight } from "../../src/made/turns.ts";
 
-/** The page fetches the file as the wiki is opened; packed as the site sends it (packages/shell/node/weigh.ts). */
-const MOST_PACKED = 96 * 1024;
+/** In KB. The page fetches the file as the wiki is opened; packed as the site sends it (packages/shell/node/weigh.ts). */
+const MOST_PACKED = 96;
 
 const nameOf = (x: string): RegExp => new RegExp(`(^|[^A-Za-z])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z])`);
 
@@ -30,8 +30,8 @@ function asPlayed(told: Turn, played: Turn | undefined): Turn {
   return { ...told, signs, ...(moved && played?.takes !== undefined && played.takes <= (told.takes ?? 0) ? { takes: played.takes } : {}) };
 }
 
-/** `left`: the cards, relics, foes and pages its wiki leaves out for good. `plain`: every word of it opens on a sentence for somebody who knows none of the others. */
-export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = false }: { readonly plain?: boolean } = {}): void => void describe(`${id}'s wiki`, () => {
+/** `left`: the cards, relics, foes and pages its wiki leaves out for good. `plain`: every word of it opens on a sentence for somebody who knows none of the others. `most`: the KB it may weigh, where it has more to tell than the rest. */
+export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = false, most = MOST_PACKED }: { readonly plain?: boolean; readonly most?: number } = {}): void => void describe(`${id}'s wiki`, () => {
   let from: EntriesFrom;
   let e: Entries;
   beforeAll(async () => {
@@ -119,6 +119,6 @@ export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = f
   });
 
   it("is small enough for a slow line", () => {
-    expect(brotliCompressSync(JSON.stringify(e)).length).toBeLessThan(MOST_PACKED);
+    expect(brotliCompressSync(JSON.stringify(e)).length).toBeLessThan(most * 1024);
   });
 });

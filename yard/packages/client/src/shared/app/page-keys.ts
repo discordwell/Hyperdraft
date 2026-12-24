@@ -18,7 +18,11 @@ export function pageKey(e: KeyboardEvent, store: Store): void {
   if (e.repeat || e.altKey || ((e.ctrlKey || e.metaKey) && !undoes(e))) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   // W, or a question mark: the wiki, whatever page he is on and whatever plays on it.
-  if (FIGHT.got()?.dragOf(store).get() == null && wikiTakes(e)) return;
+  const carries = FIGHT.got()?.dragOf(store).get() != null;
+  if (!carries && wikiTakes(e)) return;
+  // A card in the air is the pointer's: it is let go, or Escape puts it back (encounter/drag.ts), and no key spends the turn or
+  // opens anything under it; Space still hurries what plays. Regression (2026-12-24): E ended the turn with a card held over a man.
+  if (carries && e.key !== " ") return;
   const s = store.getSnapshot();
   // The corner's signs, whatever page he is on and whatever plays on it.
   const sign = signOf(e.key, s.screen);

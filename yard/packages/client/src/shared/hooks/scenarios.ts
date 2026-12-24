@@ -11,7 +11,7 @@ import { endTurn, expect, inCase, play } from "../../../../wiki/src/examples/dsl
 
 const card = (label: string, id: string) => ({ label, card: cardId(id), upgraded: false });
 
-/** Under the Table closes a spend slot for the turn (SPEC §8.5 `spendLimit`, a padlock and `ui.lock`); no seeded greedy run plays it. */
+/** Switcheroo at 1 energy closes a spend slot for the turn (SPEC §8.5 `spendLimit`, a padlock and `ui.lock`); no seeded greedy run plays it. */
 const spendCut: Example = {
   id: "client-spend-cut",
   title: "A spend slot closed for the turn",
@@ -23,12 +23,12 @@ const spendCut: Example = {
     relics: [],
     flags: [],
     case: caseId("ninth_street_shakedown"),
-    deck: [card("Table", "under_the_table"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("CaseFile", "case_file")],
-    shuffles: [["Table", "Jab", "Duck", "Snoop", "CaseFile"]],
+    deck: [card("Switch", "switcheroo"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("CaseFile", "case_file")],
+    shuffles: [["Switch", "Jab", "Duck", "Snoop", "CaseFile"]],
     picks: [],
     enemies: { Mugger: 1, Pickpocket: 2 },
   },
-  script: [{ act: { do: "play", card: "Table", target: null } }],
+  script: [{ act: { do: "play", card: "Jab", target: "Mugger" } }, { act: { do: "play", card: "Duck", target: null } }, { act: { do: "play", card: "Switch", target: null } }],
 };
 
 /**

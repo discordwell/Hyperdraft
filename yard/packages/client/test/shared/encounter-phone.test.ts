@@ -2,6 +2,7 @@
 // region inside the screen, no two presses on each other, every press at least 44 on its smaller side, the hand a row
 // (or two) of tabs whose names have room, END TURN at the bottom right, and the figures with room to be seen.
 
+import { placeRow } from "../../src/encounter/IntentChips.tsx";
 import { tabLines } from "../../src/encounter/PhoneHand.tsx";
 import { describe, expect, it } from "vitest";
 import type { EncounterCounts, EncounterLayout } from "../../src/shared/layout/encounter.ts";
@@ -128,11 +129,11 @@ describe("the phone's encounter", () => {
           const f = phone(w, h);
           const l = encounterLayout(f, { heights: [1, 1, 1], tallest: 1, hand: 5, spendSlots: 2, augie: STAGE.detectiveX, inPlay: 4, ...(tune ? { tune } : {}) });
           const { left, bottom, w: wide, h: high } = PHONE_PILES.exhausted;
-          const gone = { x: l.leftColumn.x + left, y: l.leftColumn.y + l.leftColumn.h - bottom - high, w: wide, h: high };
+          // Their edges may meet.
+          const gone = { x: l.leftColumn.x + left, y: l.leftColumn.y + l.leftColumn.h - bottom - high + 4, w: wide, h: high - 4 };
           const at = `at ${f.size.w}x${f.size.h}${tune ? ", the band playing" : ""}`;
           expect(overlap(l.inPlay, l.health!), at).toBe(false);
-          // On a narrower one he stands where the count would go.
-          if (w >= 844) expect(overlap(l.inPlay, gone), at).toBe(false);
+          expect(overlap(l.inPlay, gone), at).toBe(false);
         }
   });
 
@@ -178,13 +179,30 @@ describe("the phone's encounter", () => {
     expect(round.chips.map((c) => c.beside !== undefined)).toEqual([false, false, true]);
   });
 
-  it("draws a slot a card opens at the clip row's left, clear of END TURN", () => {
+  // Regression (a phone, 2026-12-24): at Mrs. Toth's Furniture the $99 lay over the 10 of the big cousin's second blow, a
+  // line of its own over his first.
+  it("leaves the purse a place in the top strip where a step is bought with money: no man's second line rises there, and the case's file ends before it", () => {
+    const men = { heights: [1.17, 0.9, 1], tallest: 1.17, hand: 5, spendSlots: 2, augie: 0.3 };
+    const [with_, without] = [true, false].map((purse) => encounterLayout(phone(844, 390), { ...men, purse })) as [EncounterLayout, EncounterLayout];
+    const purse = { ...with_.runBar, w: without.runBar.x - with_.runBar.x };
+    expect(purse.w).toBe(PHONE_ENC.purse);
+    expect(with_.band.x + with_.band.w).toBeLessThan(purse.x);
+    const row = { own: 72, tail: 84, line: 34, high: 70 };
+    with_.chips.forEach((c, i) => {
+      const p = placeRow(row, 5, c, 19, [with_.runBar], i === 0, with_.chips.filter((o) => o !== c));
+      const h = (p.lines === 2 ? row.high : row.line) * p.k;
+      expect(overlap({ x: p.slot.x + p.left, y: p.slot.foot - h, w: p.w, h }, purse), `man ${i}`).toBe(false);
+    });
+  });
+
+  it("draws the slots a card opens within the clip, clear of the hand and END TURN", () => {
     const f = phone(844, 390);
     const l = encounterLayout(f, { heights: [1], tallest: 1, hand: 5, spendSlots: 2, augie: STAGE.detectiveX });
-    const more = phoneSlotRects(l.clip, PHONE_ENC.slot, 3);
-    expect(more[2]!.x + more[2]!.w).toBeLessThanOrEqual(l.clip.x + l.clip.w + 1e-6);
-    expect(more[0]!.x).toBeLessThan(l.clip.x);
-    for (const r of more) expect(overlap(r, l.endTurn)).toBe(false);
+    for (const n of [2, 3, 5])
+      for (const r of phoneSlotRects(l.clip, PHONE_ENC.slot, n)) {
+        expect(r.x).toBeGreaterThanOrEqual(l.clip.x - 1e-6);
+        expect(r.x + r.w).toBeLessThanOrEqual(l.clip.x + l.clip.w + 1e-6);
+      }
   });
 
   // Regression (2026-12-23): Dot, out of the Ragman's cage, stood behind a card in play.

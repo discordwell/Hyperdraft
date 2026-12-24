@@ -50,7 +50,7 @@ import type { EffectCtx, EnemyState, ShownIntent } from "../state.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
-import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
+import { encSim, enemyByUid, enemyDef } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { evalCondition } from "./interpreter.ts";
 import { hasStatic } from "./in-force.ts";
@@ -341,14 +341,13 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
           source.hits += e.amount;
           source.pastBlock += past;
         }
-        if (e.e === "cardMoved" && !enemyTurn && e.from === "hand" && e.to === "exhausted" && faceOf(es.game, sim.run, e.card)?.held !== undefined) fromHand.push({ card: e.card, hits: 0, pastBlock: 0 });
-        const goesOff = fromHand[fromHand.length - 1];
+        const held = fromHand[fromHand.length - 1];
         if (e.e === "hit" && e.target.unit === "player" && !enemyTurn) {
           const past = e.amount - (e.taken ?? 0) - e.absorbed;
-          const by = goesOff ?? early;
+          const by = held ?? early;
           by.hits += e.amount;
           by.pastBlock += past;
-          if (goesOff !== undefined) {
+          if (held !== undefined) {
             hits += e.amount;
             pastBlock += past;
             taken += e.taken ?? 0;
@@ -420,8 +419,10 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         }
       }
     };
+    // What hits you from here to the enemy turn is this card's: a room's own blow as the turn ends comes before any of them.
+    const goesOff = (card: CardUid): void => void fromHand.push({ card, hits: 0, pastBlock: 0 });
     // An end that leaves the turn going on is done, and then the turn is ended.
-    if (!endTurnThroughEnemyTurn(sim, payload, watch, opts.between) && sim.enc.outcome === null) endTurnThroughEnemyTurn(sim, payloadsOf(sim.game).none(sim), watch, opts.between);
+    if (!endTurnThroughEnemyTurn(sim, payload, watch, opts.between, goesOff) && sim.enc.outcome === null) endTurnThroughEnemyTurn(sim, payloadsOf(sim.game).none(sim), watch, opts.between, goesOff);
     if (sim.enc.outcome === "loss") fell = "turn";
     else for (const [e, theirs] of unheard) opts.listen?.(e, theirs);
     unheard = null;
