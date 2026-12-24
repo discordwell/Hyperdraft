@@ -325,6 +325,21 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
 - **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight-land.jpg` a fight of Act 1 and `frame/built-fight.jpg` the same moment
   while LAND still stood at their feet, `frame/built-fight-act-3.jpg` one of Act 3 with seven tricks in the line and seven parts.
 
+### By thumb (2026-12-24, the lesson and Act 1 played on a phone held sideways)
+
+A tap does what was meant or nothing, and no tap spends a card.
+
+- **What she can take is raised first.** The first tap on a reward's card, or on a part, brings it up large; the second takes it, as in the hand
+  (`client/raise.tsx`). The close look opens over the thing that was tapped, so a second tap on the same place does it (`client/closer.tsx` `overIt`).
+- **A card that is up has the whole stage.** The place's sign, who is next in, the line and LAND's own strip let the press through to it
+  (`client/fight.tsx` `OverStage`; `taken` in `client/land.tsx`). Their words open by a hold.
+- **LAND lands through an explanation that is open**, which closes with it (`LANDS_THROUGH`). RIDE ON does not: that tap only closes the words.
+- **The hand waits for the thumb.** For a moment after a card is played a tap means the card that stood there as it began, and the others set out
+  only once the finger has been off (`client/hand-on.ts` `KEPT_MS`, `SETS_OUT_MS`).
+- **The map on a phone** stands whole where its stops keep room for a thumb, and scrolls to where she is where they don't, dark with an arrow at
+  each edge it goes on past (`client/grid.tsx` `ON_PHONE`, `client/phone/pages.tsx` `zineSize`).
+- **What a card in the shop costs lies on the card**, and her parts from the third on are a list, each with its picture.
+
 ### Where the stickers stand (steps 3 to 5)
 
 - **Steps 3 and 4 are built, and step 5** (2026-12-23), at a desk and on a phone.
