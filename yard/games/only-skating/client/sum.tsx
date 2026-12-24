@@ -223,6 +223,8 @@ export const chestIn = (l: Pick<FightLayout, "foes">, uid: number): Point | null
   const f = l.foes.find((x) => x.uid === uid);
   return f === undefined ? null : chestOf(f, 1);
 };
+/** On a phone a number is half as large as the man it is on: so much of his height further to the side she does not come from, so that it lies on neither his face nor her. */
+const ASIDE = 0.18;
 /** The width a number has there, its middle on the mark, on a page `wide`. */
 const roomAt = (at: Point, wide: number): number => 2 * Math.max(40, Math.min(at.x, wide - at.x) - 8);
 
@@ -236,7 +238,7 @@ const HANDS = { ahead: 0.6, up: 0.6, w: 0.15, h: 0.15 } as const;
 export function BlowMarks(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number }) {
   const { layout: l, wide } = props, u = props.unit ?? 1, blows = '[data-fx="pop"]:is([data-fx-of="hit"], [data-fx-of="blocked"])';
   // From the top of each as far again under the middle of its number.
-  const marks = [{ figure: FIG.hero, of: l.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), of: f, at: chestOf(f, 1) }))].map((m) => ({ ...m, top: m.of.feet.y - m.of.height }));
+  const marks = [{ figure: FIG.hero, of: l.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => { const at = chestOf(f, 1); return { figure: FIG.foe(f.uid), of: f, at: u < 1 ? { ...at, x: at.x + ASIDE * f.height } : at }; })].map((m) => ({ ...m, top: m.of.feet.y - m.of.height }));
   return (
     <>
       <style>{`${blows} { --game-pop-least: ${BLOW.least * u}px; --game-pop-more: ${BLOW.more * u}px; --game-pop-hot: var(--game-spin); --game-pop-edge: ${INK_EDGE}; color: var(--paper); }
