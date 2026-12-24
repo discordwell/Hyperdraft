@@ -15,12 +15,13 @@ import { StartLine, useStarts } from "../../../packages/shell/src/app/Starts.tsx
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import type { Shape } from "./engine.ts";
+import { lettered } from "../play/grid/board/letters.js";
 import { INK } from "../play/grid/pieces/palette.js";
 import { plate } from "../play/grid/pieces/plate.js";
 import { placeOf, savedRun } from "./saved.ts";
 import { MENU } from "./window.ts";
 
-const CSS = `
+const CSS = lettered(`
 .sa-title{position:absolute;inset:0;color:var(--game-white)}
 .sa-title .sa-in{position:absolute;inset:0;padding:clamp(10px,5vh,52px) clamp(16px,5vw,90px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:clamp(6px,2vh,20px);box-sizing:border-box}
 .sa-title h1{font:700 clamp(44px,14vh,132px)/.9 var(--font-display);margin:0;letter-spacing:normal;text-transform:none}
@@ -66,13 +67,14 @@ ${plate(".sa-title button")}
 .sa-title .sa-in{padding:6px 16px;gap:5px}.sa-title h1{font-size:40px}.sa-title :is(.sa-go,.sa-foot){width:480px}
 .sa-title .sa-go button{padding-block:6px}.sa-title .sa-go small{line-height:1.2}.sa-title .sa-sure small{min-height:4.8em/* four lines, which the longest question has */}.sa-title .sa-sign{width:115px}
 .sa-title .sa-go .sa-wide{margin-right:40px}.sa-title:has(.sa-wide) h1{font-size:34px}
+:root[data-text] .sa-title:has(.sa-wide) .sa-sign{display:none}/* larger letters need the room, and the words say it all */
 .sa-title button{--thick:3px}.sa-title .sa-foot button{min-height:44px}
 }
 .sa-title.sa-leaves{pointer-events:none;animation:sa-leaves .3s ease-out forwards}
 @keyframes sa-leaves{to{opacity:0}}
 [data-early] button{opacity:1!important;cursor:pointer}
 [data-early] [data-kept-press]{outline:3px solid var(--game-blue);outline-offset:2px}
-`;
+`);
 
 /** His ship from above, going to the right, and where it will lie in so many turns: that far he looks. */
 const HULL = "M0 13L5 9H36L50 17V27L36 35H5L0 31Z";

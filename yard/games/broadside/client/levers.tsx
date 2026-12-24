@@ -32,6 +32,13 @@ export const LEVERS = `
 .lv-was,.lv-hand{left:calc(12px + (100% - 24px)*var(--at))}
 .lv-hand{top:3px;height:31px;margin-left:-3px;rotate:calc((var(--at) - .5)*24deg);transition:left ${THROW}ms cubic-bezier(.4,0,.7,1),rotate ${THROW}ms cubic-bezier(.4,0,.7,1)}
 [data-sheet] .lv-seat{left:calc(50% - 33px);width:66px}[data-sheet] .sa-menu .lv-row .lv-two button:first-child{padding-right:41px}[data-sheet] .sa-menu .lv-row .lv-two button:nth-child(2){padding-left:41px}
+/* A choice of three: a short lever in the same slot, with a seat under each word. */
+.lv-three{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sa-menu .lv-row .lv-three button{all:unset;box-sizing:border-box;min-height:44px;padding:1px 0 23px;text-align:center;cursor:pointer;font:600 18px/1.1 var(--font-display);color:#c9d2e2}
+.sa-menu .lv-row .lv-three button[data-selected]{color:#fff;font-weight:700}.sa-menu .lv-row .lv-three button:hover{color:#fff}.sa-menu .lv-row .lv-three button:focus-visible{outline:2px solid var(--game-edge);outline-offset:-1px}
+.lv-three>:is(.lv-slot,.lv-seats,.lv-hand){pointer-events:none;top:auto}.lv-three>.lv-slot{bottom:4px}
+.lv-seats{position:absolute;left:0;right:0;bottom:2px;height:13px;background:linear-gradient(90deg,var(--game-line) 50%,var(--game-seam) 50%) 0 0/20px 100%;--one:linear-gradient(#000,#000) no-repeat;mask:var(--one) calc(100%/6 - 10px/3) 0/20px 100%,var(--one) 50% 0/20px 100%,var(--one) calc(500%/6 + 10px/3) 0/20px 100%}
+.lv-three>.lv-hand{bottom:6px;height:16px;left:calc(100%*(1 + 4*var(--at))/6)}.lv-three>.lv-hand::before{height:13px}
 @media(prefers-reduced-motion:reduce){.lv-arm,.lv-hand{transition:none}}
 `;
 
@@ -51,20 +58,32 @@ const stands = (name: `--${string}`, is: string | number): CSSProperties => ({ [
 
 type Way<T> = { readonly v: T; readonly label: string };
 
-/** A choice of two: the switch lies over to the one that holds. */
-export function Throw<T extends boolean | string>(props: { readonly name: string; readonly label: string; readonly ways: readonly [Way<T>, Way<T>]; readonly is: T; readonly onPick: (v: T) => void }) {
+/** A choice of two: the switch lies over to the one that holds. Of three: the lever stands under it. */
+export function Throw<T extends boolean | string>(props: { readonly name: string; readonly label: string; readonly ways: readonly [Way<T>, Way<T>, Way<T>?]; readonly is: T; readonly onPick: (v: T) => void }) {
   useSeat(props.is);
+  const ways = props.ways.filter((w) => w !== undefined);
+  const at = ways.findIndex((w) => w.v === props.is) / (ways.length - 1);
   return (
     <div className="lv-row" role="radiogroup" aria-label={props.label}>
       <span>{props.label}</span>
-      <span className="lv-two" onClick={later}>
-        {props.ways.map((w) => (
+      <span className={ways.length > 2 ? "lv-three" : "lv-two"} onClick={later}>
+        {ways.map((w) => (
           <button key={w.label} type="button" role="radio" aria-checked={props.is === w.v} data-selected={props.is === w.v ? "true" : undefined} data-setting={`${props.name}-${w.label.toLowerCase()}`} onClick={() => props.onPick(w.v)}>
             {w.label}
           </button>
         ))}
-        <span className="lv-seat" />
-        <span className="lv-arm" style={stands("--lies", props.is === props.ways[0].v ? "-58deg" : "58deg")} />
+        {ways.length > 2 ? (
+          <>
+            <span className="lv-slot" />
+            <span className="lv-seats" />
+            <span className="lv-hand" style={stands("--at", at)} />
+          </>
+        ) : (
+          <>
+            <span className="lv-seat" />
+            <span className="lv-arm" style={stands("--lies", at === 0 ? "-58deg" : "58deg")} />
+          </>
+        )}
       </span>
     </div>
   );

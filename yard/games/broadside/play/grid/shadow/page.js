@@ -19,9 +19,10 @@ import { overboard } from '../board/overboard.js'
 import { loose } from '../board/loose.js'
 import { seams, tore } from '../board/seams.js'
 import { INK } from '../pieces/palette.js'
+import { sheet } from '../board/letters.js'
 import CSS from './page.css?inline'
 
-document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
+sheet(CSS)
 const root = document.getElementById('table'), { cards, kinds } = WORDS
 const same = (a, b) => String(a) === String(b), short = (id) => (/[.]$/.test(cards[id].short ?? '') ? null : cards[id].short) ?? cards[id].name /* the name on a chip */, has = (cells, c) => cells.some((q) => same(q, c))
 let foes = new Map() // who stood on the board when the turn ended

@@ -23,6 +23,7 @@ import { mark } from './marks.js'
 import { named as plussed, takesBack } from './named.js'
 import { take } from './take.js'
 import { notches, ship as cutOpen } from './frame.js'
+import { larger, sheet as put } from './letters.js'
 import CSS from './road.css?inline'
 
 /** What a finger hits is larger than what one sees, where there is no room for more: 44 high. (The lead, 2026-12-23.) */
@@ -34,7 +35,7 @@ const HOLD = 500, SAILS = 1.5, INTO = 2, MEETS = 1.8, OUT = 1.2, calm = !!global
 export function makeRoad(table, toy, words) {
   const { host } = table
   const R = road(toy), T = toy.ROAD, KEY = `broadside.run.${words.title ?? ''}`, { root } = table, phone = root.classList.contains('phone')
-  document.head.append(Object.assign(document.createElement('style'), { textContent: tokens().replace(':root', ':is(.road,.ends,.spreads)') + CSS }))
+  put(tokens().replace(':root', ':is(.road,.ends,.spreads)') + CSS)
   const hit = phone ? HIT : '', sheet = document.createElement('div'); sheet.className = 'road'; sheet.hidden = true; root.append(sheet)
   let s = null, on = false, begins = false, shut = false /* a saved run could not be opened */, over = null /* what the pointer is on: 'at.lane' */, view = null /* a page over the chart: 'deck' */, sailing = null, draws = false /* the act begins: the eye has still to draw back from her */, fought = false /* a fight is still on the stage, and the map comes out of it */, side = 'stop' /* on a phone: the stop, or the chart */
 
@@ -102,7 +103,7 @@ export function makeRoad(table, toy, words) {
   let flat = null // the same map lies over a fight, drawn flat, for the stage is the fight's then: where a stop stands on it and how a way runs, as W tells it (atlas)
   const rows = () => R.rows(s), abreast = () => s.chart.rows[0].length, lanes = () => [...Array(abreast()).keys()]
   /** The part of the page the chart has: left, top, right, bottom. */
-  const room = () => (phone ? [4, 47, innerWidth - 4, innerHeight - (abreast() > 3 ? 136 : 124)] : [10, 98, innerWidth - 10, innerHeight - 24 - 300 * fit()])
+  const room = () => (phone ? [4, 47 + 36 * larger(), innerWidth - 4, innerHeight - (abreast() > 3 ? 136 : 124) - (abreast() > 3 ? 120 : 130) * larger() /* what is told below is higher, and so is what stands under a stop */] : [10, 98, innerWidth - 10, innerHeight - 24 - 300 * fit()])
   /** How large the lower page is: a window smaller than it was made for shows all of it smaller, and leaves the map the room. */
   const fit = () => (phone ? 1 : Math.min(1, Math.max(0.7, Math.min(innerWidth / 1728, innerHeight / 880))))
   /** The map has the stage. True when it has just come there. */
@@ -262,7 +263,7 @@ export function makeRoad(table, toy, words) {
   const hide = () => { W?.stops(); swings = dips = false; sailing = null; sheet.hidden = true; folds(); root.classList.remove('on-road') }
   /** The map over a fight, whole: where she is and has been, what she is ordered to and the ways that are still open, and at its foot what is told of a stop on the map. Nothing can be ordered on it, and the fight under it stands as it stood. (The lead's letter 49, 2026-12-24.) */
   function atlas() {
-    const [side, top, foot] = phone ? [8, 44, 6] : [Math.round(Math.max(20, innerWidth * 0.03)), 72, 20], w = innerWidth - 2 * side, h = innerHeight - top - foot, low = h - (phone ? 116 : 300 * fit()), n = rows() + 1, X = (at) => w * (at + 0.45) / (n + 1.15), Y = (lane) => (phone ? 4 : 18) + (low - (phone ? 6 : 34)) * (lane === null ? 0.5 : (lane + 0.5) / abreast()), px = (at, lane = null) => [X(at), Y(at < 1 || at >= n ? null : lane)], clear = phone ? 20 : 34
+    const [side, top, foot] = phone ? [8, 44, 6] : [Math.round(Math.max(20, innerWidth * 0.03)), 72, 20], w = innerWidth - 2 * side, h = innerHeight - top - foot, low = h - (phone ? 116 + 90 * larger() /* what is told is as much higher (letters.css) */ : 300 * fit()), n = rows() + 1, X = (at) => w * (at + 0.45) / (n + 1.15), Y = (lane) => (phone ? 4 : 18) + (low - (phone ? 6 : 34)) * (lane === null ? 0.5 : (lane + 0.5) / abreast()), px = (at, lane = null) => [X(at), Y(at < 1 || at >= n ? null : lane)], clear = phone ? 20 : 34
     flat = { px, him: phone ? 50 : 72, last: phone ? [w - 36, 28, 46] : [w - 76, 52, 84] /* far off, over the end of this act, small and pale as in space */, way: (a, b) => { const [x, y] = px(...a), [u, v] = px(...b), all = Array.from({ length: 33 }, (_, i) => { const k = i / 32; return [x + (u - x) * k, y + (v - y) * k * k * (3 - 2 * k)] }); return all.filter(([p, q]) => (a[0] === 0 || Math.hypot(p - x, q - y) > clear) && Math.hypot(p - u, q - v) > clear) } }
     const v = looked(); sheet.style.setProperty('--fit', fit()); sheet.className = `road flat wide${abreast()}`; sheet.innerHTML = `<div class="atlas" style="inset:${top}px ${side}px ${foot}px">${chart(v)}</div>${view ? deck(v) : ''}`; sheet.hidden = false; root.classList.add('maps'); tip()
   }
@@ -653,7 +654,7 @@ export function makeRoad(table, toy, words) {
     if (key === 'ends') return ends(); if (key === 'had') return table.open(page(`What she had${icon('card', s.deck.length)}`, 'data-road="ends"', 'deck', listed(s)), 'spreads'); if (key === 'new') return start(table.choice.hard); if (key === 'same') return start(s.hard, s.seed); if (key === 'on') { on = true; keep(); root.querySelector('.tb-panel').hidden = true; return enter() }
     if (key) act(key)
   })
-  addEventListener('resize', () => { sailing?.done(); if (flat) return draw(); if (sheet.hidden || !W || W.gone) return; W.fit(room()); draw() })
+  addEventListener('resize', () => { sailing?.done(); tight = 0; if (flat) return draw(); if (sheet.hidden || !W || W.gone) return; W.fit(room()); draw() })
   sheet.addEventListener('scroll', more, true)
   /** Where the pointer was last. What comes to lie under a pointer that rests is not pointed at before it moves: a card was picked, the map came, and the page told of an old fight that lay under the hand, beside "Go" (2026-12-24). */
   let mouseAt = null, slid = false; addEventListener('pointermove', (e) => { mouseAt = [e.clientX, e.clientY] }, true)

@@ -1,0 +1,39 @@
+/* letters.css: the room larger letters need. The sizes themselves follow by letters.js; here stands only what would else be cut, covered or pushed off the page. Every rule holds while the letters are larger and never at Normal (:root[data-text], large or largest), and --text-more is 0.15 or 0.3. It is the last sheet on the page. */
+
+/* the hand: on a phone the short words are drawn narrow, so that they are higher and no wider than at Normal; the raised card says all of it in the plain letters */
+:root[data-text] .phone .tb-hand .card.lift .wall .brief{font-family:"Barlow Condensed";font-weight:600;line-height:1.08;letter-spacing:0}
+:root[data-text] .phone .slim .card.lift .wall header{font-size:var(--named)}/* as large as the longest name can stand (table.js, fit) */
+
+/* a key is as large as what stands on it, and so is the ground of the plus on a picture */
+:root[data-text] .phone :is(.ic-card i,.port)>.plus{width:calc(13px + 14px*var(--text-more));height:calc(13px + 14px*var(--text-more))}
+:root[data-text] .tb kbd{min-width:calc(19px + 20px*var(--text-more));height:calc(19px + 20px*var(--text-more))}
+
+/* on a phone: her orders and what is told beside them are wider, and End turn is as high as its name and two rows of signs, always, so that nothing over it moves */
+:root[data-text] .phone .tb-left:not(.strip){width:calc(112px + 120px*var(--text-more))}
+:root[data-text] .phone .tb-left:not(.strip) .tb-orders:not(.two) button{padding-block:4px;line-height:1.06}/* two lines each, and still the cards of six and their words have room under them */
+:root[data-text] .phone .tb-info{width:calc(172px + 90px*var(--text-more));line-height:1.12}:root[data-text] .phone .tb-info.left{left:calc(128px + 120px*var(--text-more))}
+:root[data-text] .tb.phone .tb-end{height:calc(58px + 60px*var(--text-more))}
+:root[data-text] .tb.phone .tb-end.tall{height:calc(72px + 60px*var(--text-more))}
+:root[data-text] .tb:not(.phone) .tb-end{height:calc(96px + 50px*var(--text-more))}
+
+/* the map on a phone: what is told of a stop has more height and, for what he is, more width (road.js, room, leaves it that) */
+:root[data-text] .phone .road .tip{height:calc(112px + 90px*var(--text-more))}
+:root[data-text] .phone .road .tp-who{flex-basis:250px}
+:root[data-text] .tb:not(.phone) .road .tp-who{flex-basis:calc(268px + 200px*var(--text-more))}
+/* four lanes lie as near each other on a phone as their marks are high: a stop there says its number, and its name below when it is pressed, as every other stop. What is pressed is the mark, and never what is written under the one above it */
+:root[data-text] .tb.phone .road.wide4 .stop:not(.end)>span:not(.port){font-size:0;letter-spacing:0}
+:root[data-text] .tb.phone .road.wide4 .stop:not(.end)>span>i{font-size:13px}
+:root[data-text] .tb.phone .road.wide4 .stop>em:has(.dear){position:absolute;right:calc(50% + 17px);top:8px;margin:0}/* what it costs to turn to it stands before it: the next lane begins right below */
+:root[data-text] .phone .road:not(.wide4) .stop:has(>em .dear)>span>i{translate:calc(-50% - 2px) 0}:root[data-text] .phone .road:not(.wide4) .stop:has(>span>i)>em:has(.dear){position:absolute;bottom:0;left:calc(50% + 6px);margin:0}/* with fewer, beside what he has left: under it is what is told */
+:root[data-text] .phone .road .stop:not(.last){pointer-events:none}:root[data-text] .phone .road .stop :is(em,span) *{pointer-events:none}:root[data-text] .phone .road .stop>.hit{pointer-events:auto}:root[data-text] .phone .road .stop>.hit{top:17px}
+:root[data-text] .tb.phone .road>.undo{right:calc(284px + 100px*var(--text-more));height:36px;line-height:.95}
+
+/* what can be done at a stop is named in a line of its own, however long */
+:root[data-text] .road .stand .hang header{white-space:normal;text-wrap:balance}
+
+/* look back: a turn's number, the bar under it and what it cost stand one above the other */
+:root[data-text] .tb .tb-guide.back .turns button{grid-template-rows:calc(20px + 20px*var(--text-more)) repeat(2,calc(16px + 16px*var(--text-more)))}
+:root[data-text] .tb-guide.back .turns b{line-height:calc(20px + 20px*var(--text-more))}:root[data-text] .tb-guide.back .turns :is(i,u){line-height:calc(16px + 16px*var(--text-more))}:root[data-text] .tb-guide.back :is(nav,section){max-height:calc(144px + 40px*var(--text-more))}
+:root[data-text] .phone .tb-guide.back .turns button{grid-template-rows:calc(16px + 16px*var(--text-more)) repeat(2,calc(12px + 12px*var(--text-more)))}
+:root[data-text] .phone .tb-guide.back .turns b{line-height:calc(16px + 16px*var(--text-more))}:root[data-text] .phone .tb-guide.back .turns :is(i,u){line-height:calc(12px + 12px*var(--text-more))}
+:root[data-text] .phone .tb-guide.back{max-height:calc(108px + 50px*var(--text-more))}:root[data-text] .phone .tb-guide.back :is(nav,section){max-height:calc(96px + 50px*var(--text-more))}
