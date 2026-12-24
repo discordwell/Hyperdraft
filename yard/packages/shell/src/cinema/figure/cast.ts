@@ -92,6 +92,7 @@ const DIFFER = { turn: 13, size: 0.028, look: 0.24, bend: 0.07, holds: 0.1 } as 
 /**
  * And what tells two who come in one behind the other apart at a glance: the second starts on his other foot with longer
  * strides, and stands larger, further round, his weapon lower and his head the other way; the third the other way round.
+ * A heavy one's weapon stays: a crook over his shoulder would stand high over him.
  */
 const NEXT = { turn: 10, size: 0.05, look: 0.22, holds: 0.26, stride: 1.12 } as const;
 const SIDES = [0, 1, -1] as const;
@@ -398,7 +399,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     walked = steps;
     if (was && (steps ? steps.at >= was.at && Math.floor(steps.at) > Math.floor(was.at) : was.of - was.at < 1)) as.foot?.(was.way !== faces, !steps);
   }
-  const looks = differs(DIFFER.look, 2) + NEXT.look * other, bend = differs(DIFFER.bend, 3), holds = differs(DIFFER.holds, 4) + NEXT.holds * other;
+  const looks = differs(DIFFER.look, 2) + NEXT.look * other, bend = differs(DIFFER.bend, 3), holds = differs(DIFFER.holds, 4) + (goes.jolt > 0 ? 0 : NEXT.holds * other);
 
   /** Bends each leg back from its hip, brought in under it by a share of how far it stands out. */
   function legs(back: readonly [number, number], close: number): void {
