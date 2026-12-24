@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from src.engine import clankers_core as C
-from src.engine.clankers_core import ARMOUR, CHASSIS, MACHINE, PARTS, PROGRAM, WORKSHOP
+from src.engine.clankers_core import ARMOUR, CHASSIS, MACHINE, PARTS, PROGRAM, WEAPON, WORKSHOP
 from src.wiki import about
 from src.wiki.about.clankers import AIMED, AT_ONCE, HEROES, HIT_ALL, NEEDS, ONCE, OUTSIDE, RULES, SERVED, SUM, TWO
 from tests.clankers.test_rules import begun, give, names, stand
@@ -961,3 +961,13 @@ def test_what_can_be_taken():
 def test_compute_by_the_turn():
     assert [C.compute_on(t) for t in range(1, 22, 2)] == [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10]
     assert [C.compute_on(t) for t in (2, 4, 6)] == [3, 4, 4]
+
+
+@plays("clankers", "What is the difference between armour and body?")
+def test_armour_brings_body_and_falls_first():
+    armour, guns = [c for c in SERVED if c.kind == ARMOUR], [c for c in SERVED if c.kind == WEAPON]
+    assert max(c.power for c in armour) <= 1 and min(c.body for c in armour) >= 3
+    assert sum(c.body for c in armour) / len(armour) > sum(c.body for c in guns) / len(guns)
+    at = At(hand="Scrap Salvo", theirs=("Embankment: Buzzsaw Arm, Reactive Shielding",))
+    at.play("Scrap Salvo", at.theirs[0])
+    assert at.yard == ["Reactive Shielding"], "5 for the armour outside, and the saw under it is whole"

@@ -253,7 +253,7 @@ def test_the_bed_as_the_wiki_tells_it():
     assert rest.sq == 7 and rest.hp == C.card("Bed").hp
     w.names["armor"] = "Diamond Armor"
     C.wear(w, FOE, "armor")
-    C.hurt(w, FOE, HEALTH + 9, straight=True)
+    C.hurt(w, FOE, HEALTH + 9)
     C.apply(w, ("mine", FOREST))
     assert w.over is None and w.seats[FOE].hp == HEALTH and C.bed(w, FOE) is None and C.armor(w, FOE) == 0
     both = w.copy()
