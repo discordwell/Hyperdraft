@@ -13,6 +13,8 @@
 /* An open pile: on a larger plate of it. */
 .t-table[data-game=scp] .t-stuff.t-large { padding: 20px 28px 28px; border-radius: 5px; box-shadow: inset 0 0 0 3px #28645b, inset 0 0 0 5px #f8f4e8, inset 0 0 0 7px #28645b, inset 0 -20px 40px rgb(0 30 26 / .22), 0 0 0 2px #1b4a43, 0 22px 40px rgb(30 30 24 / .5); }
 .t-table[data-game=scp] .t-stuff :is(.t-sheet-head, .t-choice-head) { font: 700 20px/1.1 var(--t-display); }
+.t-table[data-game=scp] .t-again { min-width: 5em; border-radius: 2px; font: 700 16px/1.1 var(--t-display); }
+.t-table[data-game=scp] .t-again:not([data-yet]) { background: var(--key); color: var(--key-ink); box-shadow: var(--key-edge); }
 .t-table[data-game=scp] .t-read-name { font: 700 20px/1.1 var(--t-display); }
 .t-table[data-game=scp] .t-read-line { font-size: 16px; opacity: 1; color: #bfe0d3; }
 .t-table[data-game=scp] .t-read-why { color: #ffe35c; }

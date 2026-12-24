@@ -57,6 +57,14 @@ export declare const CARD_W: {
         readonly tray: 120;
         readonly step: 96;
     };
+    readonly tall: {
+        readonly list: 150;
+        readonly page: 230;
+        readonly pair: 158;
+        readonly peek: 158;
+        readonly tray: 84;
+        readonly step: 104;
+    };
 };
 export type CardPlace = keyof (typeof CARD_W)["desk"];
 export declare function Face(props: {
@@ -134,11 +142,11 @@ export declare function Friends(props: {
 export declare function Things(props: {
     readonly of: readonly string[];
 }): import("react/jsx-runtime").JSX.Element;
-export declare function lineOf(x: AnyEntry): string;
 export declare function few(text: string, most?: number): string;
 export declare function useShut(): (x: AnyEntry | null | undefined) => "act" | "met" | null;
 export declare function Row(props: {
     readonly to: string;
     readonly n?: number | undefined;
     readonly on?: boolean;
+    readonly apart?: string | undefined;
 }): import("react/jsx-runtime").JSX.Element | null;

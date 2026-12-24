@@ -225,8 +225,8 @@
 .cats-tools .t-button[aria-disabled] { opacity: .75; }
 .cats-tools .t-undo > span { display: none; }
 /* A place or a cat is pointed out, and the button does it: a patch like that of the next match (`.t-end-again`), over the foot of the clock. */
-.cats-tools[data-picks] .t-end { align-self: end; height: auto; min-height: calc(62px * var(--k)); padding: calc(8px * var(--k)) calc(12px * var(--k)); align-items: center; align-content: center; border-radius: calc(12px * var(--k)); background: #c43f63; color: #fff6e2; text-shadow: none; outline: max(1.5px, calc(2px * var(--k))) dashed rgb(255 246 226 / .8); outline-offset: calc(-5px * var(--k)); box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) rgb(15 10 50 / .45); text-wrap: balance; animation: cats-sewn .3s cubic-bezier(.2, 1.5, .5, 1) backwards; }
-.cats-tools[data-picks] .t-end:hover { background: #d54d71; }
+.cats-tools :is(.t-yes, [data-picks] .t-end) { align-self: end; height: auto; min-height: calc(62px * var(--k)); padding: calc(8px * var(--k)) calc(12px * var(--k)); align-items: center; align-content: center; border-radius: calc(12px * var(--k)); background: #c43f63; color: #fff6e2; text-shadow: none; outline: max(1.5px, calc(2px * var(--k))) dashed rgb(255 246 226 / .8); outline-offset: calc(-5px * var(--k)); box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) rgb(15 10 50 / .45); text-wrap: balance; animation: cats-sewn .3s cubic-bezier(.2, 1.5, .5, 1) backwards; }
+.cats-tools :is(.t-yes, [data-picks] .t-end):hover { background: #d54d71; }
 @keyframes cats-sewn { from { scale: .6; opacity: 0; } }
 .cats-rings { animation: cats-shake 1s linear 1; }
 
@@ -237,7 +237,7 @@
 .cats[data-phone] .cats-tools .t-controls:has(> .t-undo) { grid-template-columns: 92px minmax(0, 1fr); }
 .cats[data-phone] .cats-tools .t-button { min-height: 44px; padding: 0 8px; align-items: center; align-content: center; border-radius: 12px; background: #fdf6e4; color: #3a2d45; font-size: 16px; text-shadow: none; box-shadow: 0 2px 6px rgb(15 10 50 / .4); }
 .cats[data-phone] .cats-tools .t-undo > span { display: inline; }
-.cats[data-phone] .cats-tools[data-picks] .t-end { min-height: 100%; padding: 0 8px; border-radius: 12px; background: #c43f63; color: #fff6e2; line-height: 1.04; }
+.cats[data-phone] .cats-tools :is(.t-yes, [data-picks] .t-end) { min-height: 100%; padding: 0 8px; border-radius: 12px; background: #c43f63; color: #fff6e2; line-height: 1.04; }
 
 .cats-flat { opacity: 0; } /* only while a large one sits on it (`flat` of the bout) */
 

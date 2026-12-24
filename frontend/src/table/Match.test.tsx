@@ -30,7 +30,7 @@ function Small() {
   );
 }
 const small = defineGame({
-  id: 'small', name: 'Small', line: '', theme: {}, Board: Small, Face: ({ card }) => <i>{card?.name}</i>,
+  id: 'small', name: 'Small', line: '', theme: {}, Board: Small, Face: ({ card }) => <i>{card?.name}</i>, yesWord: (move) => move.label,
   intro: [{ title: '1', text: '', picture: null }, { title: '2', text: '', picture: null }],
 });
 

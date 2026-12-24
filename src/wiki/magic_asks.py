@@ -1,0 +1,76 @@
+"""What people ask of both Magic games (`mtg.py`, `draft.py`), by the chapter it stands in: the question, its answer, and more ways to
+ask it. The chapter's test plays the answers in each game."""
+
+START = (
+    ("Why did I not draw a card in the first turn?", "Whoever begins the match does not draw in their first turn.",
+     "why didnt i draw a card first turn", "no card at the start"),
+)
+LANDS = (
+    ("How many lands can I play?", "One in each of your turns.",
+     "only lets me put down one land", "wont let me put another land down", "two lands in a turn", "cant play another land", "one land a turn"),
+    ("How do I get mana?", "From your lands: each gives one a turn. So lay a land every turn. Some creatures and cards give mana too, and say so.",
+     "how do i get more mana", "get mana quicker", "not enough mana", "more lands", "what are lands for", "what is mana"),
+    ("How do I pay for a card?", "Your lands do it by themselves when you drag the card onto the table. A coloured sign in its corner must be paid "
+     "with that colour, the number with any.",
+     "how do i pay for a spell", "how do i cast a card", "how do i play a card", "what does a card cost"),
+)
+CASTING = (
+    ("Why can’t I play this card?", "You have too few lands that are not used yet, or none of the right colour. Or it is not your turn: then only instants "
+     "and cards with flash can be cast.",
+     "why cant i cast this", "cant play my card", "cant cast it", "it goes back to my hand", "not enough mana but i have lands", "my card is dark",
+     "it wont let me play a creature in their turn"),
+    ("Can I play cards on their turn?", "Instants, and cards with flash. You are asked when you hold one you can pay for.",
+     "when can i play cards on their turn", "play something in their turn", "act in the enemy turn"),
+    ("What is the difference between an instant and a sorcery?", "An instant can be cast at any time, on their turn too. A sorcery only on your own turn, "
+     "before or after the attack.",
+     "instant vs sorcery", "what is an instant", "what is a sorcery"),
+    ("Why did my spell do nothing?", "They answered it: they countered it, or what it was aimed at was gone.",
+     "my spell got cancelled", "my card did nothing", "they stopped my spell", "my creature never came"),
+)
+FIGHT = (
+    ("How do I attack?", "Drag your creatures to the middle, or press All attack. Then press Attack. They go for the player.",
+     "attack with everyone at once", "attack with all", "send my creatures", "how does attacking work"),
+    ("When can I attack?", "Once in each of your turns, with creatures that came in an earlier turn.",
+     "attack in the first turn", "attack twice", "how often can i attack"),
+    ("Why can’t my creature attack?", "It came this turn: it can attack in your next one, or at once if it has haste. Or it is tapped, or its card says that "
+     "it cannot.",
+     "why cant i attack", "why cant i attack with my new guy", "why cant my creature attack yet", "creature does not attack", "cannot attack"),
+    ("Can I attack a creature?", "No. You attack the player, and they choose who blocks. To hit a creature you need a spell or an ability.",
+     "can i attack a creature directly", "hit their creature", "kill their creature with mine", "choose who i attack"),
+    ("How do I block?", "When they attack, drag your creature onto the attacker. Only creatures that are not tapped can block.",
+     "how to block", "stop their attack", "defend myself", "put a creature in front"),
+    ("Why can’t I block?", "Your creature is tapped, because it attacked or was used. Or the attacker has something against it: only flying and reach can block "
+     "one that flies, and menace takes two blockers.",
+     "why cant my creature block", "it does not block", "blocker cant block the bird", "cannot block"),
+    ("Why did my creature die?", "It took damage as high as its second number, in a fight or from a spell, or a card destroyed it. The clock at the top of the "
+     "table shows what it was.",
+     "why did my creature die when i attacked", "my creature is gone", "we both attacked and both died", "both creatures died", "my creature was killed"),
+    ("Why did a small creature kill my large one?", "It has deathtouch: any damage it does to a creature kills it. Or they added something in the fight.",
+     "tiny creature killed my huge one", "small one kills big one"),
+    ("I blocked and still lost life. Why?", "The attacker has trample: what is left after killing the blocker hits you. Or another attacker was not blocked.",
+     "blocked but lost life", "damage went through my blocker"),
+    ("Why did their creature not get hurt?", "It struck first: with first strike or double strike it deals its damage before the others, and what it kills does "
+     "not hit back.",
+     "my guy killed theirs without getting hurt", "no damage to their creature", "it did not hit back"),
+    ("Do creatures heal?", "Yes: what survives is whole again when the turn ends.",
+     "creature was damaged but now its fine again", "does damage stay", "is my creature healed", "heal a creature"),
+    ("How do I stop a creature that flies?", "Only creatures with flying or reach can block it. Or kill it with a spell.",
+     "how do i stop a flying creature", "kill a big flying thing", "flying creature hits me"),
+)
+CARDS = (
+    ("How do I draw more cards?", "You draw one at the start of each of your turns. More come only from cards that say so.",
+     "get more cards", "ran out of cards in my hand", "my hand is empty", "how many cards do i draw", "always run out of cards in the match"),
+    ("What is a counter?", "A number laid on a creature: so much more power and toughness, for as long as the creature is on the table. "
+     "To counter a spell is something else: then the spell does not happen.",
+     "make a creature bigger permanently", "what do counters do", "make my creature stronger"),
+    ("Why did my creature shrink after the turn?", "What lasts until end of turn is over then. Only counters stay.",
+     "my creature is smaller again", "the bonus is gone", "creature lost its numbers"),
+)
+WINNING = (
+    ("How do I gain life?", "Through cards that say so, and through creatures with lifelink: you gain as much as the damage they do.",
+     "get life back", "how to heal", "get more life"),
+    ("What happens when my library is empty?", "Whoever has to draw a card and has none left loses the match.",
+     "what happens when i run out of cards", "no cards left in the deck", "deck is empty", "run out of deck"),
+    ("I lost life without being attacked. Why?", "A card or an ability took it. The clock at the top of the table shows which.",
+     "lost life and nobody attacked", "why did i lose life"),
+)

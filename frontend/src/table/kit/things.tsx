@@ -173,6 +173,9 @@ export interface MoveButtonProps {
   /** On a phone the first tap shows what it does and the second does it. Off: press and hold to see. `card`: it is drawn as
    * a card, which a mouse too may click only to look at. */
   twice?: boolean | 'card';
+  /** Of a card: what the second click does with it ("Take"), which stands under it from the first look on. Without it the move's
+   * label comes with the first click. */
+  verb?: string;
   autoFocus?: boolean;
   /** What pressing it does, explained as every sign is. */
   says?: string;
@@ -182,7 +185,7 @@ const NEW_MS = 300; // the click that brought a button up, or the second half of
 const NEAR = 24; // one so soon after it came, and no further from where the last press before it was
 
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
-export function MoveButton({ move, children, className = '', twice = false, autoFocus, says }: MoveButtonProps) {
+export function MoveButton({ move, children, className = '', twice = false, verb, autoFocus, says }: MoveButtonProps) {
   const play = usePlay();
   const { rest, make, bind, aimed, pointer, pressedAt } = play;
   const touched = useRef(false);
@@ -216,6 +219,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       ref={bind(`move:${move.id}`)}
       data-move={move.id}
       data-say={says}
+      data-own-touch={says && ''}
       className={`t-button ${className}`}
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
@@ -241,7 +245,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       }}
     >
       {children ?? move.label}
-      {ready && (twice === 'card' ? <b className="t-again">{move.label}</b> : <small className="t-again-word">Tap again</small>)}
+      {twice === 'card' ? (ready || verb) && <b className="t-again" data-yet={ready ? undefined : ''}>{verb ?? move.label}</b> : ready && <small className="t-again-word">Tap again</small>}
     </button>
   );
 }
@@ -272,7 +276,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   const stop = sent ? null : stopOf(hold, asked);
   const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board) : undefined;
   /** Touching the one thing that answers says yes; a button says so, beside the one that says no. */
-  const yes = hold || laying || waits || plays ? undefined : yesOf(table.moves, table.ask, end), yesWord = yes && (game.yesWord ?? game.pickWord ?? labelOf)(yes, board);
+  const yes = hold || laying || waits || plays || marked ? undefined : yesOf(table.moves, table.ask, end), yesWord = yes && game.yesWord?.(yes, board);
   const back = !!laying && !laying.going && laid.size > 0; // Undo takes back what was laid last, before any move
   /** Who hurries the other side along must not end the turn that comes, nor let an attack through, by one press too many. */
   const calm = (e: MouseEvent<HTMLElement>) => {
@@ -303,7 +307,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
         : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>{game.stopWord?.(stop, board) ?? 'Done'}</button>
         : wants ? <span className="t-button t-end" data-wants="" role="status">{wants}</span>
         : hold && !sent && !swaps ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
-          : marked && !sent && !yesWord ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
+          : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
           : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current)}</button>
           : end ? <MoveButton move={end} className="t-end" says={game.endSays?.(end, board)}>{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
             : table.watching && (

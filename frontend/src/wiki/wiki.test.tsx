@@ -115,6 +115,9 @@ describe('over a match', () => {
       return all;
     });
     expect([...ways].sort()).toEqual(['c:bolt', 'c:imp', 'c:rock']);
+    fireEvent.click(screen.getByText('As a list'));
+    await waitFor(() => expect(document.querySelector('.wk-nowpage')).not.toBeNull());
+    expect([...document.querySelectorAll('.wk-nowpage .wk-cardbox')].map((el) => el.getAttribute('data-wk-to')).sort()).toEqual(['c:bolt', 'c:imp', 'c:rock']);
   });
 
   // The browser goes back a moment after it is told to: two quick presses went back twice, and off the match.

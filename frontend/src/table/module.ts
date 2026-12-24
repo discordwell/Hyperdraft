@@ -239,7 +239,7 @@ export interface GameModule<B extends Board = Board> {
    * is, and the place of Undo takes the card back. Default: nothing, and the big button puts it back. */
   wants?: (held: string, board: B) => string | undefined;
   /** The word on the button that says yes ("Both"), where a question has one answer on the board beside letting it be ("Neither"). Undefined: no such
-   * button, the thing itself is touched. Default: `pickWord`. */
+   * button, the thing itself is touched. Default: none; the game that says a word has a place for the button beside Undo and the big one. */
   yesWord?: (move: Move, board: B) => string | undefined;
   /** What it says while a card that may be aimed at one thing more is held: the move is made without that. Default: "Done". */
   stopWord?: (move: Move, board: B) => string;

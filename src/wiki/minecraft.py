@@ -116,6 +116,9 @@ MANUAL = (
          "folk or monster", "who is a monster", "why are some cards purple", "kinds of mobs"),
         ("What are the three rows in the middle?", "The three lanes: the forest, the hills and the cave. Each leads from your base to theirs. Mobs strike along them, and there you mine.",
          "what are the lanes", "the three paths", "what is the forest", "rows between the bases", "tree rocks and cave"),
+        ("How do I block?", "You do nothing for it. A mob that is not tired guards its lane, and their strikes there must hit it first. So leave one untired in each lane. "
+         "Where nobody guards, walls take the hits before you do.",
+         "guard my base", "defend my lane", "protect myself from mobs"),
     ), "test_mobs_as_the_wiki_tells_it"),
     ("strikes", "Strikes", (
         "While an enemy mob guards the lane, a strike must be aimed at a guard. If none does, you choose: a mob there, the torch, their "
@@ -140,6 +143,9 @@ MANUAL = (
          "attack the enemy base", "hit the base", "how do i attack", "attack the player", "how do i hurt the other player"),
         ("Why did my mob die when it attacked?", "What it strikes hits back by its attack. Only a mob with Ranged takes no hit back.",
          "i attacked and my guy died", "my mob lost health when it attacked", "they hit back"),
+        ("How do I attack?", "Drag a mob onto what it should strike in its lane. A mob of theirs on guard comes first. If there is none, it can strike their base, and what is "
+         "left of the strike goes through to the player. Once a turn you can strike yourself too.",
+         "how do i strike", "make my mob fight", "how do i fight"),
     ), "test_strikes_as_the_wiki_tells_it"),
     ("light", "Light and dark", (
         "Each side has {DAYS} turns by day, then {NIGHTS} by night. By day everything is lit except the cave. By night only what glows gives light, "
@@ -209,6 +215,8 @@ MANUAL = (
          "how come i cant hit their bed", "destroy the bed", "hit their bed", "where is the bed", "attack the bed"),
         ("How do I heal?", "Only through cards that say so. And the Bed gives you all your health again, once.",
          "get health back", "how to heal", "heal myself"),
+        ("How do I win?", "Strike until they have no health left. The first time they wake up in their Bed with {HEALTH} health again, unless you have broken it. The next "
+         "time you have won. You also win when they have {OIL} oil."),
     ), "test_the_bed_as_the_wiki_tells_it"),
     ("turn", "The start, and a turn", (
         "Each begins with {HAND} cards. The second player has {MORE}, and the first player does not draw in their first turn.",

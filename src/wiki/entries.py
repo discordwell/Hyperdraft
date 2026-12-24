@@ -29,10 +29,12 @@ means that has no sign (`shows`)."""
 LOOKS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((Path(__file__).parent / "looks").glob("*.json"))}
 """What people call what they see before they know what it is, per game. `signs`: of each what it says there (empty where it
 stands for a word of the glossary, which says it), and then what it looks like, "the sun". `called`: other names for any
-entry, by its address."""
+entry, by its address. `same`: what players of other games say for what this one calls otherwise, one word for one,
+`{"mana": "energy"}`; the search looks for both."""
 CREDITS = {"scp": "The world is that of the SCP Wiki (scp-wiki.wikidot.com) and its many authors, under CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0). What this game makes of it is shared under the same licence."}
 """Whose work a game builds on and under what licence, a page of its own; at the door it stands as `GameModule.credit`."""
 QUESTIONS = json.loads((Path(__file__).parent / "questions.json").read_text(encoding="utf-8"))
+SIX = ("win", "turn", "attack", "block", "cannot", "pay")  # what everybody asks first, of every game; offered where a search finds nothing
 """What every player asks of every game, with other words for it, and by game the chapter of its manual that answers it, or the question of its manual that is the same."""
 
 _NAMED = re.compile(r"\[([^\[\]]+)\]")
@@ -234,16 +236,19 @@ def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mar
         if q.also:
             a["also"] = [*q.also]
     said = {p["id"]: p["text"] for p in pages}
+    at: dict[str, str] = {}  # in which chapter each stands
     for id, ask in QUESTIONS["asks"].items():
         if "a" in ask:  # the table's own, and the same in every game
-            out.append({"id": id, "on": f"u:{QUESTIONS['games'][wiki.game]['turn'][0]}", **ask})
+            out.append({"id": id, "on": at["turn"], **ask})
             continue
         by = QUESTIONS["games"][wiki.game][id]
         if isinstance(by, str):  # its manual asks that already, in its own words
             same = next(a for a in out if a["q"] == by)
             same["also"] = [ask["q"], *ask["also"], *same.get("also", [])]
+            at[id] = same["on"]
             continue
         page, *lines = by
+        at[id] = f"u:{page}"
         out.append({"id": id, "on": f"u:{page}", "q": ask["q"], "a": " ".join(said[page][i] for i in lines), "also": ask["also"]})
     if not (hints := wiki.hints):
         return out
@@ -258,10 +263,9 @@ def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mar
     named = lambda text: next((cards[n] for n in _NAMED.findall(text) if n in cards), None)
     for i, q in enumerate(hints.asks):
         out.append({"id": f"asked-{i + 1}", "on": named(q.answer) or nearest(f"{q.ask} {q.answer}"), "q": q.ask, "a": mark(q.answer), "also": q.also})
-    win = f"u:{QUESTIONS['games'][wiki.game]['win'][0]}"
     for i, way in enumerate(hints.ways):
         side, _, what = way.name.rpartition(": ")  # "Guards: many small monsters"
-        out.append({"id": f"way-{i + 1}", "on": win, "q": f"A way to win{f' as the {side.lower()}' if side else ''}: {what[0].lower()}{what[1:]}", "a": mark(" ".join(way.lines[:2])),
+        out.append({"id": f"way-{i + 1}", "on": at["win"], "q": f"A way to win{f' as the {side.lower()}' if side else ''}: {what[0].lower()}{what[1:]}", "a": mark(" ".join(way.lines[:2])),
                     "also": ["a plan to win a match", "strategy", "plan", *(f"how do I play {n}" for n in way.cards[:1])]})
     for i, (wrong, instead) in enumerate(map(first_sentence, hints.mistakes)):
         out.append({"id": f"wrong-{i + 1}", "on": named(wrong) or nearest(f"{wrong} {instead}"), "q": f"{_NAMED.sub(r'\1', wrong).rstrip('.')}?", "a": mark(instead),
@@ -308,8 +312,7 @@ def entries(wiki: WikiPayload) -> dict:
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},
-        "say": {"examples": [*(w.cards[0] for w in (hints.ways[:1] if hints else []) if w.cards), *(g.term for g in wiki.glossary[:1]),
-                             *(q.ask for s in wiki.manual[:1] for q in s.questions[:1])]},
+        "say": {"examples": [by if isinstance(by := QUESTIONS["games"][wiki.game][id], str) else QUESTIONS["asks"][id]["q"] for id in SIX]},
         "how": {k: v for k, v in steps.items() if v or k == "turn"},
         "cards": [_card(c, mark, goes.get(c.face.name, []), _kinds(wiki.game, c.face.type_line)) for c in wiki.cards],
         "groups": [{"id": slug(g), "name": g, "line": lines.get(g, "")} for g in dict.fromkeys(c.group for c in wiki.cards if c.group)],
@@ -321,6 +324,7 @@ def entries(wiki: WikiPayload) -> dict:
         "signs": listed,
         "pages": [*pages, *({"id": "credits", "name": "Credits", "text": [c]} for c in [CREDITS.get(wiki.game)] if c)],
         "asks": asks,
+        "same": LOOKS.get(wiki.game, {}).get("same", {}),  # without a list of its own a game would get the roguelikes', in which a monster is a foe
         "plans": [{"name": w.name, "text": [mark(x) for x in w.lines], **({"begins": [to(n) for n in w.cards]} if w.cards else {})}
                   for w in (hints.ways if hints else [])],
         "mistakes": [{"head": _NAMED.sub(r"\1", wrong), "text": mark(instead)} for wrong, instead in mistakes],

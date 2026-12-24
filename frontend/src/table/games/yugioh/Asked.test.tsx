@@ -87,8 +87,8 @@ it('names an answer that no card stands for, and offers each', () => {
   const ask = (what: string, moves: Move[]) => {
     const none = { monsters: [], backs: [], hand: [], grave: [], banished: [], extra: [] };
     const play = {
-      board: { you: none, foe: none, cards: { z: { name: 'Don Zaloog' } }, asks: { asked: 'you', card: 'z', what } }, table: { moves, yours: true }, asked: { spots: new Map(), whole: [] },
-      hold: null, sent: null, ways: null, gathered: new Set<string>(), card: () => undefined, bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, rest: () => {},
+      board: { you: none, foe: none, cards: { z: { name: 'Don Zaloog' } }, asks: { asked: 'you', card: 'z', what } }, table: { moves, ask: 'choice', yours: true }, asked: { spots: new Map(), whole: [] },
+      hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => undefined, bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, rest: () => {},
     } as unknown as Play;
     const page = render(<Here.Provider value={play}><Tray /></Here.Provider>), said = screen.getAllByRole('button').map((b) => b.textContent);
     page.unmount();
