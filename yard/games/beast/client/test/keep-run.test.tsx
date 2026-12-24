@@ -13,6 +13,7 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { keptIn } from "../../../../packages/shell/src/kept/shelf.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { Settling, wouldTake } from "../../../../packages/shell/src/ui/settle.ts";
 import { endedRun } from "../../../../packages/shell/test/ended-run.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { flagId } from "../../../../packages/core/src/index.ts";
@@ -76,6 +77,14 @@ describe("keep this run", () => {
         await page.pressOn(opens, by);
         expect(keptIn(store.getSnapshot().model.shell.drawer)).toBe(store.shelf.runs()[0]!.runId);
       });
+
+  // On a desk it comes up where CONTINUE stood on the page before (seen 2026-12-24), and a run is kept only on demand.
+  it("the second click of a double click on CONTINUE does not keep the run", async () => {
+    const page = await pageOf(endedRun(client, state("lost"), "lost"), SIZES[0]), key = one(page, "keep-run") as unknown as Element, settling = new Settling(client.settleMs as number);
+    settling.came(key, 1000);
+    expect(wouldTake(settling, key, 1200)).toBe(false);
+    expect(wouldTake(settling, key, 1600)).toBe(true);
+  });
 
   it("a frame's page, which is nobody's run, has none", async () => {
     const store = endedRun(client, state("lost"), "lost");

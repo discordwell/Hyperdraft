@@ -1625,7 +1625,7 @@ const NO_ROOM_OVER = `[data-region="ending"]:has([data-region="keep-refused"]) :
 const CAPTION_HALF = 190;
 
 /** The letters of the ways on along an ending's foot, in px: his keys' own, and smaller where a window is too narrow for a row of them. */
-const WAYS_PX = [LOUD_FS.lg, 24, 21, 18] as const;
+const WAYS_PX = [LOUD_FS.lg, 24, 21, 18, 15] as const;
 
 function Ending(props: Dressed) {
   const phone = props.box.form === "phone";
@@ -1708,9 +1708,9 @@ function Ending(props: Dressed) {
   const inRow = under || footed > 0;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const mainEnd: CSSProperties = { flex: "none", ...MAIN_FACE, ...ends, ...(phone ? { flex: last && !inRow ? "1 0 100%" : last ? "1.7 1 0" : "1.4 1 0" } : {}) };
+  const mainEnd: CSSProperties = { flex: "0 1 auto", ...MAIN_FACE, ...ends, ...(phone ? { flex: last && !inRow ? "1 0 100%" : last ? "1.7 1 0" : "1.4 1 0" } : {}) };
   // Beside it, in a phone's one row each has the room of its words; under one another they stand two by two.
-  const two = phone && last && !inRow, room = (share: number): CSSProperties => (phone ? { flex: two ? "1 1 40%" : `${share} 1 0` } : { flex: "none" });
+  const two = phone && last && !inRow, room = (share: number): CSSProperties => (phone ? { flex: two ? "1 1 40%" : `${share} 1 0` } : { flex: "0 1 auto" });
   const aside: CSSProperties = { ...KEY_FACE, ...ends, ...room(1) };
   const again =
     from !== null ? (
@@ -1723,7 +1723,7 @@ function Ending(props: Dressed) {
   // Where this browser's "no room" stands: on a desk under the picture, at the right of the lines in the middle; on a phone in their place, and in
   // the banner's where the deals leave no other. The answer to "Why did I lose?" comes over it.
   const half = wall === null ? CAPTION_HALF : textW(wall, wallPx, "display") / 2, { size } = props.box;
-  const no = asked ? "visibility: hidden;" : under ? `right: 0; width: ${size.w - 32}px; top: ${rect.y + 3 - (size.h - ENDS_FOOT - TAP)}px;` : phone ? `right: 0; left: ${won ? -60 : 0}px; bottom: calc(100% + 5px);` : `right: 0; bottom: calc(100% + 14px); width: ${Math.round(Math.min(340, size.w / 2 - half - 44))}px;`;
+  const no = asked ? "visibility: hidden;" : under ? `left: calc(100% - ${size.w / 2 - 16}px); translate: -50% 0; width: max-content; max-width: ${size.w - 32}px !important; top: ${rect.y + 3 - (size.h - ENDS_FOOT - TAP)}px;` : phone ? `right: 0; left: ${won ? -60 : 0}px; bottom: calc(100% + 5px);` : `right: 0; bottom: calc(100% + 14px); width: ${Math.round(Math.min(340, size.w / 2 - half - 44))}px;`;
   const caught = won && o !== null && <GateCaught o={o} style={under ? { flex: "none", padding: "0 8px", background: GLASS, color: "var(--paper)" } : undefined} />;
   const ways = (
     // Other controls than a page before the last has, never one of those with another name on it.
