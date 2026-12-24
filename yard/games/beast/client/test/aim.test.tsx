@@ -447,10 +447,11 @@ describe("a card picked up, before it is over anything", () => {
   });
 
   it("with no thing to go to, marks the cage where the card says so, and him for the Block it gives with that", () => {
-    const then = (k: KindKey, block: number, hp = 50) => goesOn(lightsOf((game.content.cards[kindId(k)] as ActionCardDef).base), { block, hp, things: {} } as unknown as PlayPreview, { things: [] }, { block: 4, hp: 50 });
+    const then = (k: KindKey, block: number, hp = 50, things: readonly unknown[] = []) => goesOn(lightsOf((game.content.cards[kindId(k)] as ActionCardDef).base), { block, hp, things: {} } as unknown as PlayPreview, { things } as unknown as Parameters<typeof goesOn>[2], { block: 4, hp: 50 });
     expect(then("put_up_bars", 4)).toEqual({ cage: true, him: false, things: [] });
     expect(then("lean_in_hard", 9)).toEqual({ cage: true, him: true, things: [] });
     expect(then("duck", 9)).toEqual({ cage: false, him: true, things: [] });
+    expect(then("duck", 9, 50, [{ uid: 1, inCage: true }]), "with somebody in the cage to calm").toEqual({ cage: true, him: true, things: [] });
     // Its bars stay from the next door on: nothing is another number yet.
     expect(then("scaffolding", 4)).toEqual({ cage: true, him: false, things: [] });
     expect(then("put_up_bars", 4, 48), "what it costs him is no mark").toEqual({ cage: true, him: false, things: [] });
@@ -462,13 +463,13 @@ describe("a card picked up, before it is over anything", () => {
   const left = (key: string, n: number): ThingPut => ({ key, fright: enemyDef(game.content, thingId(key as ThingKey)).hp - n });
   const caged = (key: string): ThingPut => ({ key, in: true });
 
-  it.each(FORMS)("Got Your Nose! has its whole ring where it comes back, and over that one it is seen in its place in the hand, on a %s", (form, w, h) => {
+  it.each(FORMS)("Got Your Nose! has its whole ring where it comes back, and its way back to the hand is drawn over that one, on a %s", (form, w, h) => {
     const f = foeFight([left("eyes", 5), left("monitor", 4), "grey"], ["got_your_nose", "duck"]);
     const t = table(f.s, boxAt(w, h, form));
     const card = f.hand[0] as unknown as number;
     expect(ringsOn(dragged(t, card, null), f)).toEqual(["solid", "dashed", "dashed"]);
-    const home = f.things.map((uid) => dragged(t, card, DROP.thing(uid)).includes("opacity:0.55"));
-    expect(home).toEqual([form === "desk", false, false]);
+    // On a phone it goes to where the finger took the card, which no page drawn here has.
+    if (form === "desk") expect(f.things.map((uid) => dragged(t, card, DROP.thing(uid)).includes("data-way-home"))).toEqual([true, false, false]);
     expect(f.things.map((uid) => engine.observe(f.s as BeastState).turn!.previews[playOn(card, uid)]!.back === true)).toEqual([true, false, false]);
   });
 

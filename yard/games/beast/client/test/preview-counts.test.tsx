@@ -33,7 +33,7 @@ import { counted, engine } from "../engine.tsx";
 import { facts } from "../facts.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { BeastObs, BeastState, PlayPreview } from "../shape.tsx";
-import { HERO, VALUE, plateMarks, thingFigure } from "../shape.tsx";
+import { HERO, VALUE, barsDrawn, plateMarks, thingFigure } from "../shape.tsx";
 
 /** A fight of the moths' room with ten of one card at one face, his trophies held: its first hand is that card. */
 function fightOf(k: KindKey, upgraded: boolean, relics: readonly string[] = []): BeastState {
@@ -54,7 +54,7 @@ const playsOf = (s: BeastState): readonly ActionKey[] => engine.legal(look(s)).f
 
 /** The counts a preview stands for, by the fields the page draws them under. */
 function countsOf(pv: PlayPreview): Readonly<Record<string, number | null>> {
-  const out: Record<string, number | null> = { [VALUE.bars]: pv.bars, [VALUE.push]: pv.push, [VALUE.short]: pv.door.short, [VALUE.hype]: pv.hype, [VALUE.noise]: pv.noise, [VALUE.chalk]: pv.chalk, [valueField.block(HERO)]: pv.block };
+  const out: Record<string, number | null> = { [VALUE.bars]: barsDrawn(pv), [VALUE.push]: pv.push, [VALUE.short]: pv.door.short, [VALUE.hype]: pv.hype, [VALUE.noise]: pv.noise, [VALUE.chalk]: pv.chalk, [valueField.block(HERO)]: pv.block };
   for (const [uid, x] of Object.entries(pv.things)) {
     const fig = thingFigure(Number(uid));
     Object.assign(out, { [VALUE.fright(fig)]: x.fright, [VALUE.thingPush(fig)]: x.push });

@@ -133,6 +133,12 @@ function tagAt(t: Signed, stage: Rect, u: number): Rect {
 /** What a paper tag over a thing says of when it runs in. */
 const DUE_WORDS = { tomorrow: "NEXT TURN", next: "NEXT CARD" } as const;
 
+/** The point of a way that ends at `at`, going in the direction `a`. */
+const pointAt = (at: Point, a: number, u: number): string => {
+  const barb = (t: number): string => `${at.x - 24 * u * Math.cos(a + t)} ${at.y - 24 * u * Math.sin(a + t)}`;
+  return `M${barb(0.55)}L${at.x} ${at.y}L${barb(-0.55)}`;
+};
+
 /**
  * The way they go who run in with the card held: his chalk from the furthest of them over all that stand between to the open cage, and each other's own way up to it. `over`: how high it has to go.
  * `swaps`: the one in the cage that gets out for it, so the way ends at it and points both ways (Switcheroo, as asked, 2026-12-24).
@@ -163,23 +169,36 @@ function Goes(props: { readonly from: readonly Rect[]; readonly over: number; re
     return `M${h.x} ${h.y}Q${h.x} ${to.y} ${to.x} ${to.y}`;
   });
   const d = `M${far.x} ${far.y}C${far.x - wide * 0.18} ${high} ${end.x + wide * 0.3} ${high} ${end.x} ${end.y}`;
-  const point = (at: Point, a: number): string => {
-    const barb = (t: number): string => `${at.x - 24 * u * Math.cos(a + t)} ${at.y - 24 * u * Math.sin(a + t)}`;
-    return `M${barb(0.55)}L${at.x} ${at.y}L${barb(-0.55)}`;
-  };
-  const points = [point(end, Math.atan2(end.y - high, -wide * 0.3)), ...(props.swaps === null ? [] : [point(far, Math.atan2(far.y - high, wide * 0.18))])].join("");
+  const points = [pointAt(end, Math.atan2(end.y - high, -wide * 0.3), u), ...(props.swaps === null ? [] : [pointAt(far, Math.atan2(far.y - high, wide * 0.18), u)])].join("");
+  return <Way attrs={{ "data-goes": String(props.from.length), ...(props.swaps === null ? {} : { "data-swaps": "" }) }} line={[d, ...joins].join("")} points={points} stage={stage} u={u} />;
+}
+
+/** A way over the room as it is drawn while a card is held: dashes, whole at its points. */
+function Way(props: { readonly attrs: Readonly<Record<string, string>>; readonly line: string; readonly points: string; readonly stage: Rect; readonly u: number }) {
+  const { stage, u } = props;
   return (
-    <svg data-goes={String(props.from.length)} {...(props.swaps === null ? {} : { "data-swaps": "" })} data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
+    <svg {...props.attrs} data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         {([[INK, 8], [PALETTE.pink, 5], [PALETTE.chalkLight, 1.4]] as const).map(([ink, w]) => (
           <g key={ink} stroke={ink} strokeWidth={w * u}>
-            <path d={[d, ...joins].join("")} strokeDasharray={`${14 * u} ${11 * u}`} />
-            <path d={points} />
+            <path d={props.line} strokeDasharray={`${14 * u} ${11 * u}`} />
+            <path d={props.points} />
           </g>
         ))}
       </g>
     </svg>
   );
+}
+
+/**
+ * The card held comes back to his hand if it is let go here: its way from the cage to its place, as a thing's way in is
+ * drawn (Got Your Nose!; as asked, 2026-12-24).
+ */
+export function WayHome(props: { readonly cage: Rect; readonly card: Rect; readonly stage: Rect; readonly u: number }) {
+  const { cage, card, stage, u } = props;
+  const from = { x: cage.x + cage.w * 0.7, y: cage.y + cage.h }, to = { x: card.x + card.w * 0.3, y: card.y - 4 * u };
+  const bend = { x: to.x, y: Math.min(from.y + 24 * u, to.y - 30 * u) };
+  return <Way attrs={{ "data-way-home": "" }} line={`M${from.x} ${from.y}Q${bend.x} ${bend.y} ${to.x} ${to.y}`} points={pointAt(to, Math.atan2(to.y - bend.y, to.x - bend.x), u)} stage={stage} u={u} />;
 }
 
 /** How high a line over the room has to go to be clear of the heads, and of the next moves over them, of all that stand no further off than `x`. */

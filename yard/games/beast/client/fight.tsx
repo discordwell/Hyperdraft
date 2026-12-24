@@ -99,7 +99,7 @@ import { BarOff, StripEnd } from "./black-bar.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
-import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
+import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, WayHome, wishOf } from "./signs.tsx";
 import { wordsSize } from "./reads.ts";
 import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
@@ -1213,9 +1213,9 @@ export function AimRing(props: { readonly figure: FigureId | "cage"; readonly bo
  * 2026-12-23: "as strongly as a foe is lit"): the cage and the loose things as the card itself says (mechanics/cage/lights.ts),
  * of those each it touches; him for the Block or the health it gives him beside that, and for all else.
  */
-export function goesOn(lights: Pick<Lights, "cage" | "loose">, pv: PlayPreview | null, cage: Pick<CageView, "things"> | null, now: { readonly block: number; readonly hp: number }): { readonly cage: boolean; readonly him: boolean; readonly things: readonly number[] } {
+export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose">, pv: PlayPreview | null, cage: Pick<CageView, "things"> | null, now: { readonly block: number; readonly hp: number }): { readonly cage: boolean; readonly him: boolean; readonly things: readonly number[] } {
   const things = !lights.loose || pv === null || cage === null ? [] : cage.things.filter((x) => !x.inCage && touched(x, pv.things[String(x.uid)])).map((x) => x.uid);
-  const onCage = lights.cage && cage !== null;
+  const onCage = cage !== null && (lights.cage || (lights.caged && cage.things.some((x) => x.inCage)));
   const gives = pv !== null && (pv.block > now.block || pv.hp > now.hp);
   return { cage: onCage, him: gives || (!onCage && things.length === 0), things };
 }
@@ -2105,8 +2105,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The card that is up: the one pointed at, else the one the keys or a finger took up.
   const upAt = (inAir !== null && aiming === null) || back !== null || won ? -1 : inSlot.findIndex((x) => x !== undefined && x.uid === (aiming ?? peek ?? aim));
   const aside = goAside(inHand, upAt < 0 ? -1 : inHand.indexOf(slots[upAt]!), manners.wide, manners.room, upAt >= 0 && inSlot[upAt]?.uid === row.on ? row.x ?? undefined : undefined);
-  // Over a thing it would come back from, the card is seen in its place already (Got Your Nose!, as asked, 2026-12-24).
-  const comesHome = inAir !== null && preview?.back === true;
   const asideBy = (i: number): number => (i === upAt ? aside.x - slots[i]!.x : (aside.by[inHand.indexOf(slots[i]!)] ?? 0));
   // A choice from the hand the engine waits on (Give It Away's put-back, Cardboard Box's card): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
@@ -2288,6 +2286,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {theatre && <InFront stage={l.stage} />}
       <HisLights m={m} l={l} />
       {/* Under every number of the page. */}
+      {upRect !== null && pointing !== null && preview?.back === true && <WayHome cage={l.cage} card={upRect} stage={l.stage} u={1} />}
       {upRect !== null && pointing !== null && <CardArrow uid={pointing} card={upRect} goes={(over) => ringOf(goesFrom(m.legal, pointing, over, carries !== null))} rests={aiming === null ? aimedOver : null} small={false} />}
       {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} gate={chained !== null} clear={lifted !== null} />}
       {dealt && cage?.step !== undefined && (bonusWon(m) || (!shutting && door === null)) && <BonusSign step={cage.step} won={bonusWon(m)} rect={l.cage} tight={tight} gate={chained !== null} clear={lifted !== null} />}
@@ -2460,7 +2459,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   else cardEls.current.delete(h.uid);
                 }}
                 // A card carried is under the pointer, so its place stands empty, as in Delve! (a first-time player, 2026-12-22), until it is home.
-                style={{ ...spot, ...(down === undefined ? {} : { touchAction: "none" }), ...(aiming === null && (inAir ?? back)?.uid === h.uid ? { opacity: comesHome ? 0.55 : 0 } : {}) }}
+                style={{ ...spot, ...(down === undefined ? {} : { touchAction: "none" }), ...(aiming === null && (inAir ?? back)?.uid === h.uid ? { opacity: 0 } : {}) }}
                 {...(takesThing(plays) ? { [TAKES_THING]: "" } : {})}
                 // With words open, the press that closes them is the card's too, which it only lifts (phone/play.tsx).
                 {...(choice === null ? { "data-tip-through": "" } : {})}

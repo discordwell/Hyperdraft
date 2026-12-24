@@ -5,15 +5,18 @@ import type { CardFace } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv } from "../types.ts";
 import { cageOps } from "./data.ts";
 
-/** `cage`: his bars, the door, or who is in it. `loose`: loose things, those of them it touches. `him`: himself, his hand, his Hype and his powers. */
+/**
+ * `cage`: his bars and the door. `caged`: who is in the cage, so an empty one is not lit. `loose`: loose things, those of
+ * them it touches. `him`: himself, his hand, his Hype and his powers.
+ */
 const LIT = {
   cage: [
-    "bars", "calm", "barsByCalm", "scaffold", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses",
-    "shutNow", "lockOne", "mosh", "stack", "calmAfter", "barsByHeads", "barsOnRun", "barsByClean", "soothe",
-    "sootheRoom", "spareTurn", "spareHalf", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut",
-    "blockToBars", "brawl", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow", "barsByUsed",
-    "barsByDrawn", "barsNext", "barsAfter", "barsByPlays",
+    "bars", "barsByCalm", "scaffold", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "shutNow",
+    "lockOne", "stack", "barsByHeads", "barsOnRun", "barsByClean", "spareTurn", "spareHalf", "cheapHold", "halfHold",
+    "barsByOut", "blockToBars", "brawl", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow",
+    "barsByUsed", "barsByDrawn", "barsNext", "barsAfter", "barsByPlays",
   ],
+  caged: ["calm", "mosh", "calmAfter", "soothe", "sootheRoom", "releaseOne", "releaseNear"],
   loose: [
     "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
     "loud", "scareLoose", "prizeAll", "reveal", "scareByNoise", "rattle", "runNow", "jitter", "jitterLoose",
@@ -41,14 +44,14 @@ type Unsaid = Exclude<CageCardEv, (typeof LIT)[Lit][number]>;
 const LIT_OF: Readonly<Record<string, Lit>> & Readonly<Record<Unsaid, never>> = Object.fromEntries((Object.keys(LIT) as Lit[]).flatMap((at) => LIT[at].map((ev) => [ev, at])));
 
 /**
- * `cage`, `loose`: whether a word of the card lights them. `whole`: which things have the whole ring before the card is over
+ * `cage`, `caged`, `loose`: whether a word of the card lights them. `whole`: which things have the whole ring before the card is over
  * one: those it would run in, or for Got Your Nose! only those it would come back for. `swaps`: it changes one thing for
  * another, so both have a ring (Switcheroo). As asked, 2026-12-24.
  */
-export type Lights = { readonly cage: boolean; readonly loose: boolean; readonly whole: "runs" | "back"; readonly swaps: boolean };
+export type Lights = { readonly cage: boolean; readonly caged: boolean; readonly loose: boolean; readonly whole: "runs" | "back"; readonly swaps: boolean };
 
 export function lightsOf(face: Pick<CardFace, "effect">): Lights {
   const evs = cageOps(face.effect).map((o) => o.ev);
   const lights = (at: Lit): boolean => evs.some((ev) => LIT_OF[ev] === at);
-  return { cage: lights("cage"), loose: lights("loose"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: evs.includes("swap") || evs.includes("swapNear") };
+  return { cage: lights("cage"), caged: lights("caged"), loose: lights("loose"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: evs.includes("swap") || evs.includes("swapNear") };
 }
