@@ -193,6 +193,13 @@ describe("how hard a throw is does not hang on which hand came first", () => {
   ] as const)("a Slow Fuse multiplies the container alone, and what is added comes after it: %s", (_, other, nights, blows, n) => {
     for (const hands of [["stillTicking", other], [other, "stillTicking"]]) expect(throws(hands, nights, blows)).toEqual([n, [`${n}`]]);
   });
+  it("a Casting Rod's throw lands as hard as that, with whatever else is thrown that turn on top", () => {
+    const s = press(board({ hand: ["bigLoudOne:9", "stillTicking:9", "frontDoor:9", "sling:9"], foes: [{ hull: 999, acts: [shot(0, 5)] }], crates: 2, on: { a0: "c0", a1: "c0", a2: "c0" }, blood: 900 }), "end");
+    expect(tell(K, s, "a1").now).toContain("Thrown: 19 now");
+    const thrown = press(s, "throw:c0:f1"), lands = (t: State): number => (t.foes[0]?.hull ?? 0) - (press(t, "end").foes[0]?.hull ?? 0);
+    expect(lands(thrown)).toBe(7 * 2 + 5);
+    expect(lands(press(thrown, "grab:a3:c1", "throw:c1:f1"))).toBe(7 * 2 + 5 + 7);
+  });
   it("whatever weighs in, two at a time", () => {
     const WEIGH = ["stillTicking", "stillTicking+own", "heaveHo", "heaveHo+own", "frontDoor", "frontDoor+metal", "goodRiddance+metal", "giveAHand", "takeThis", "palm"];
     for (const [i, one] of WEIGH.entries()) for (const two of WEIGH.slice(i + 1)) expect(throws([one, two], 2, [2])[0], `${one}, ${two}`).toBe(throws([two, one], 2, [2])[0]);
