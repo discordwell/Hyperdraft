@@ -46,8 +46,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "By the grip it has after it grew stronger. If it slipped, by the grip it will come back with.",
   },
   whip: {
-    as: "For any reason, a slip too. The ships are hurt one after another, from the left.",
-    own: "For every other hand that let go earlier in this turn, each once.",
+    as: "For any reason, a slip too, and this one too. A hand that lets go in several turns is one more each time. The ships are hurt one after another, from the left.",
+    own: "For every other hand that let go earlier in this turn, each once, beside what it gives already.",
     metal: "For the rest of the fight. A pull never falls under 1.",
   },
   goodRiddance: {

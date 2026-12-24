@@ -206,6 +206,8 @@ export type State = {
   didLast: readonly Did[];
   /** The hands that `now.let` has counted. */
   letBy: readonly string[];
+  /** Hands that have let go in this whole fight, one that did so in several turns once for each. Left out: none, or a fight from a build that did not say. */
+  lets?: number;
   /** Hands to go among the spent as the turn ends. */
   later: readonly Card[];
   /** Ships of this fight that are still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it, or, from `RULES.row` on, where it waits behind the row. Left out: a fight from a build where all were there at once. */

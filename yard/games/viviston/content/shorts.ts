@@ -84,7 +84,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   ticklishBit: "All let go with it, new hands come",
   tinOpener: { as: "Tears a wreck of {x} off a ship", own: "Tears a wreck off a ship, {x} or more" },
   welcomeAboard: "A ship it breaks becomes a hand",
-  whip: "Letting go hurts all ships by {x}",
+  whip: "Hurts all for each hand let go",
   wisdomTooth: { as: "Turns rare when a prison ship falls", own: "Turns rare after a long fight", metal: "+{rare} grip for each rare hand", both: "+{rare} grip for each rare hand" },
   wrongWayUp: "Its throw can close a wound",
 };

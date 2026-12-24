@@ -213,17 +213,19 @@ export const itchyPalm = part({
 /** Hands that have let go this turn. */
 const letGos = (c: C): number => c.s.now.let;
 export const whip = part({
-  id: "whip", name: "Lash", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { x: 3, more: 0, pull: 0 },
-  text: "When it lets go, throws or slips, every ship is hurt by {x}.",
-  job: "hurts all of them for an opened hand",
+  id: "whip", name: "Lash", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { x: 1, more: 0, pull: 0 },
+  // By every hand of the whole fight, where it was a fixed small number: the more hands have opened, the harder it is (asked for so, 2026-12-24).
+  text: "When it lets go, throws or slips, every ship is hurt by {x} for each hand that has let go in this fight.",
+  job: "hurts all of them for every opened hand",
+  now: { text: "{sum} now.", n: (c, a, n) => (a.on === null ? null : { sum: n.x * ((c.s.lets ?? 0) + 1) + n.more * letGos(c) }) },
   on: {
     letGo: (c, a, n) => {
       // Its own letting go is counted by now.
-      const x = n.x + n.more * (letGos(c) - 1);
+      const x = n.x * (c.s.lets ?? 1) + n.more * (letGos(c) - 1);
       for (const f of [...c.s.foes]) if (c.hurt(f, x, a) > 0 && c.foe(f.id)) loosen(c, f.id, n.pull, 1);
     },
   },
-  own: { name: "Gathering Lash", n: { more: 2 }, text: "{more} more for each hand that let go before it this turn.", now: { text: "{sum} now.", n: (c, _, n) => ({ sum: n.x + n.more * letGos(c) }) } },
+  own: { name: "Gathering Lash", n: { more: 2 }, text: "{more} more for each hand that let go before it this turn." },
   metal: { name: "Cuts Thrust", n: { pull: 2 }, text: "Every ship it hurts loses {pull} pull." },
 });
 

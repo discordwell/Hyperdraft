@@ -599,6 +599,7 @@ export class Fight implements C {
     if (a.on === null && !s.letBy.includes(a.id)) {
       s.letBy = [...s.letBy, a.id];
       s.now.let++;
+      s.lets = (s.lets ?? 0) + 1;
     }
     for (const l of lets) {
       this.moment("letGo", a, l, undefined, "otherLetGo");
