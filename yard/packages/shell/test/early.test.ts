@@ -10,7 +10,7 @@ import { clientForEarly, dressFor, pageOf, pagesShown, quietMarkup, scriptOf, ti
 import { shellGameIds } from "../node/load.ts";
 import { stillSize } from "../node/pictures.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
-import { FILES_MS, PICTURES_MS, askedNow, comingPictures, earlyMarkup, earlyUpright, keptNow, leftBuild, leftStills, markupAt, pressDown, pressesUp, rounded, rowsOf, standEarly, startScript, takes } from "../src/app/early.ts";
+import { FILES_MS, PICTURES_MS, askedNow, comingPictures, earlyMarkup, earlyUpright, keptNow, leftBuild, leftStills, markupAt, rounded, rowsOf, standEarly, startScript, takes } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
 import * as drawing from "../src/app/early-draw.tsx";
 import { startsHere } from "../src/app/starts.ts";
@@ -378,59 +378,6 @@ describe("its pictures themselves", () => {
       expect(Math.abs((still.w * h) / (still.h * w) - 1) * 1800).toBeLessThan(1);
       expect(still.w * still.h).toBeLessThanOrEqual(100_000);
     }
-  });
-});
-
-describe("a press that is down as the script comes", () => {
-  afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
-
-  /** The page's own title and what hears it: `Continue`, whose click is kept, and the script, which takes the page over as soon as it may. */
-  function page() {
-    vi.useFakeTimers();
-    const window = new EventTarget(), did: string[] = [];
-    const send = async (kind: string, more = {}) => (window.dispatchEvent(Object.assign(new Event(kind), { button: 0, ...more })), await vi.advanceTimersByTimeAsync(0));
-    vi.stubGlobal("yardEarly", { down: pressDown(window, () => true) });
-    window.addEventListener("click", () => did.push("the press"));
-    return { did, send, script: async () => (void pressesUp().then(() => did.push("the script")), await vi.advanceTimersByTimeAsync(0)) };
-  }
-
-  it("is made before the script draws its button anew, or it would be lost", async () => {
-    const { did, send, script } = page();
-    await send("pointerdown");
-    await script();
-    expect(did).toEqual([]);
-    await send("pointerup");
-    await send("click");
-    expect(did).toEqual(["the press", "the script"]);
-  });
-
-  it("keeps the script waiting no longer than it lasts: let go beside the button, taken by the page's own scroll, or never let go", async () => {
-    for (const [ends, ms] of [["pointerup", 100], ["pointercancel", 0], [null, 3000]] as const) {
-      const { did, send, script } = page();
-      await send("pointerdown");
-      await script();
-      if (ends !== null) await send(ends);
-      expect(did, `${ends}`).toEqual(ms === 0 ? ["the script"] : []);
-      await vi.advanceTimersByTimeAsync(ms);
-      expect(did, `${ends}`).toEqual(["the script"]);
-    }
-  });
-
-  it("is none where none is down, and a second one is waited for as the first", async () => {
-    const { did, send, script } = page();
-    await send("pointerdown");
-    await send("pointerup");
-    await send("click");
-    await vi.advanceTimersByTimeAsync(2000);
-    await send("pointerdown");
-    await script();
-    await vi.advanceTimersByTimeAsync(1500);
-    expect(did).toEqual(["the press"]);
-    await send("click");
-    expect(did).toEqual(["the press", "the press", "the script"]);
-    await script();
-    expect(did.at(-1)).toBe("the script");
-    expect(did).toHaveLength(4);
   });
 });
 

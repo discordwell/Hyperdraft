@@ -11,7 +11,7 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { beginsRun, doLeft, leaves, leftBuild, leftPictures, leftStills, pressedSoFar, pressesUp, takeEarly } from "./app/early.ts";
+import { beginsRun, doLeft, leaves, leftBuild, leftPictures, leftStills, pressedSoFar, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behindTitle } from "./app/later.ts";
@@ -328,7 +328,7 @@ const takeOver = (): void => {
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   if (store.passing && !store.atWork()) store.stay();
 };
-void Promise.all([ready, next() === null ? null : named]).then(pressesUp).then(async () => {
+void Promise.all([ready, next() === null ? null : named]).then(async () => {
   // Where he has asked for a page already, the title stands as he left it, his button lit, until that page is whole. Drawn
   // anew for a moment, it lost that light. Else the script's title is the one that stood there, and nothing is seen of it.
   if (next() !== null || back || leaves(pressedSoFar())) await atOnce.first(takeOver);
