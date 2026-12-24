@@ -233,7 +233,7 @@ const followerName = (o: Observation, id: number): string => mechOf(o)?.fall.fol
 function strikeSaid(o: Observation, ref: StrikeRef): string {
   if (typeof ref === "string") return strikeName(ref);
   const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as number) === ref) : undefined;
-  return e === undefined ? "a kin's strike" : `${e.cast ?? e.name}'s strike`;
+  return e === undefined ? "a small one's strike" : `${e.cast ?? e.name}'s strike`;
 }
 
 const handName = (o: Observation, uid: number): string => (o.screen.view === "encounter" ? o.screen.hand.find((h) => (h.uid as number) === uid)?.name : undefined) ?? "a card";

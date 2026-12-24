@@ -28,7 +28,7 @@ export const KEPT_WORDS: Readonly<Record<Exclude<Kept, "turn">, { readonly short
   look: { short: "cards seen", line: "Your last step showed you cards from your deck, so it stays." },
   shuffle: { short: "deck shuffled", line: "Your last step shuffled your deck, so it stays." },
   intent: { short: "move shown", line: "Your last step showed a move of the hunt's you could not see before, so it stays." },
-  arrive: { short: "kin came in", line: "One of the hunter's kin came in with your last step, so it stays." },
+  arrive: { short: "a small one came", line: "A small one of the hunter's came in with your last step, so it stays." },
   step: { short: "it stays", line: "Your last step can't be taken back." },
 };
 
