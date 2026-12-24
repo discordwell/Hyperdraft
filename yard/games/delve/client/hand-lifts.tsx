@@ -31,6 +31,9 @@ function* laid(o: DelveObs, uid: number, late: () => boolean): Generator<DelveOb
   }
 }
 
+/** The first thing a card says where it does nothing: "Hit 0". */
+const NOTHING = /\b0\b/;
+
 /** What was reckoned of a page, by the hand it was asked of. */
 const known = new WeakMap<DelveObs, Map<string, Raises>>();
 
@@ -43,16 +46,19 @@ function raisedBy(o: DelveObs, hand: readonly number[], late: () => boolean): Ra
     const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
     if (card === undefined) continue;
     const plain = faceOf(card, uid, o.inner, o.turn?.widths[uid], undefined, o.turn?.counted[uid]).face, own = tierPinned(plain.pinned);
-    let most: { readonly then: DelveObs; readonly levels: number } | null = null;
+    let most: { readonly face: CardFace; readonly levels: number } | null = null;
     for (const then of laid(o, uid, late)) {
       if (then === null) return null;
       const levels = Math.max(own, ...then.turn!.fires.flatMap((f) => (f.uid === uid ? [f.tier] : []))) - own;
-      if (levels > (most?.levels ?? 0)) most = { then, levels };
+      if (levels <= (most?.levels ?? 0)) continue;
+      const face = rowFace(then, uid)?.face;
+      // Where a card has nothing to count yet, as Every Weak Spot before a hit, its number there is a 0, and that is not what the level is worth.
+      if (face !== undefined && !NOTHING.test(face.first ?? "")) most = { face, levels };
     }
-    const face = most === null ? undefined : rowFace(most.then, uid)?.face;
     // A level that changes nothing of what it says is worth nothing.
-    if (face === undefined || (face.first === plain.first && face.text === plain.text)) continue;
-    out.set(uid, { face: { ...face, was: face.was ?? { text: plain.text, first: plain.first ?? "", cost: null } }, levels: most!.levels });
+    if (most === null || (most.face.first === plain.first && most.face.text === plain.text)) continue;
+    const { face, levels } = most;
+    out.set(uid, { face: { ...face, was: face.was ?? { text: plain.text, first: plain.first ?? "", cost: null } }, levels });
   }
   known.set(o, mine.set(key, out));
   return out;

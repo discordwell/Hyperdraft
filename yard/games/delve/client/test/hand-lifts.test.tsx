@@ -92,6 +92,13 @@ describe("a card of the hand that the row would raise", () => {
     expect(one(["brace"], stone)).toEqual([null, null]);
   });
 
+  // Regression (played by mouse, 2026-12-24): behind a Cairn, Every Weak Spot and Rocking Stone stood in the hand as "Hit 0", with a +1.
+  it("says no 0 for a card that has nothing to count yet, and its number where a free place gives it one", () => {
+    const worth = (row: Row) => ((t) => said(t.s, t.hand))(turn(row, ["weakspot", "foot"]));
+    expect(worth([{ stands: "cairn" }])).toEqual([null, null]);
+    expect(worth([{ stands: "cairn" }, null, null, null, { stands: "wall" }])).toEqual([null, ["Hit 16", 1]]);
+  });
+
   /** Every hand card in every way these rows lie, against the row itself once the card is really laid there. */
   it("says what the row says once it lies there, and nothing where no free place would raise it", () => {
     const hand = ["temper", "chisel", "pick", "mattock", "cairn", "lamp", "brace"] as const;
