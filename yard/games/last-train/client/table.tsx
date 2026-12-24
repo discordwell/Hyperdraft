@@ -304,10 +304,13 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts"> | null = null, uid: number | null = null): Badge | null {
+export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts" | "light"> | null = null, uid: number | null = null): Badge | null {
   if (data == null) return null;
   // What it throws at half its health is said on its bar (`barMarkOf`).
-  const { throws: _onItsBar, ...own } = data;
+  const { throws: _onItsBar, ...has } = data;
+  // Regression (a stranger's look, 2026-12-24): beside a plate that said he would be at half his health, and so in the dark, his
+  // sign promised the full moon that comes next in his order.
+  const own = has.moon?.then === undefined || turn?.light == null ? has : { ...has, moon: { ...has.moon, then: turn.light } };
   const traits = traitsOf(own);
   const goes = turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside;
   const then = own.beside === undefined || goes == null || goes === own.beside.n ? {} : { then: goes };
@@ -353,7 +356,7 @@ export type BarMark = { readonly hp: number; readonly glyph: string; readonly n:
 export function barMarkOf(data: FoeData | null | undefined, maxHp: number, view: Pick<LtView, "thrown"> | null, bet: Bet | undefined): BarMark | null {
   if (bet?.on === "damage") return { hp: changesAt(maxHp), glyph: BET_SIGNS.block, n: null, title: HER_CHANGE, line: "A bet you haven't met by then is off. From then on she bets on your Block instead of your damage." };
   if (data?.beside !== undefined && data.beside.back === undefined) return { hp: halfOf(maxHp), ...TRAIT_SIGNS.beside, n: null, title: HIS_HALF, line: "He doesn't attack that turn. He drops back along your whole train, and all your carriages are beside him.\nHis next dinner is three turns later." };
-  if (data?.moon?.cord === "held") return { hp: halfOf(maxHp), glyph: "moon-dark" satisfies MoonGlyph, n: null, title: LAMP_OUT, line: "A hit that takes him there takes no more than that. Nothing more can hurt him that turn, and the next turn is a dark one." };
+  if (data?.moon?.cord === "held") return { hp: halfOf(maxHp), glyph: "moon-dark" satisfies MoonGlyph, n: null, title: LAMP_OUT, line: "A hit that takes him there takes no more than that. Nothing more can hurt him, and your next turn is a dark one." };
   if (data?.throws === undefined || (view?.thrown != null && view.thrown.foe !== null)) return null;
   // Each sentence on a line of its own.
   return { hp: Math.floor(maxHp / 2), ...TRAIT_SIGNS.throws, n: data.throws.hp, line: foeTraitsSay({ at: data.at, throws: data.throws }, String).join(" ").replaceAll(". ", ".\n") };

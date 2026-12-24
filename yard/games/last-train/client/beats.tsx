@@ -494,7 +494,7 @@ const litBefore = (foe: EnemyView, at: At): number | undefined => (at.log?.some(
 /** One in the moon shows his next move, and the light goes on to it. A fight's first is there as he has come, and where it stays as it is he pulls no cord. */
 function moonTurns(e: Extract<GameEvent, { e: "intent" }>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const foe = e.actor === null || e.again === true || within.some((b) => b.block === "encounterStart") ? null : foeAt(e.actor as number, at);
-  const light = foe === null || foe.hp <= 0 ? null : moonOf(String(foe.enemy), e.action as string);
+  const light = foe === null ? null : moonOf(String(foe.enemy), e.action as string);
   return light === null || foe === null || light === litBefore(foe, at) ? [] : [{ beat: "hold", ms: CORD_MS }, ...cord(light)];
 }
 

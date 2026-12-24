@@ -179,7 +179,7 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  * - `moon`: the moon behind it goes dark, half and full, by the move it shows: a hit on it counts `counts` times, one number
  *   for each move of its order. While it stands, the energy and the cards she does not use are hers in the next turn, and
  *   its every hit is `kept` more for each card she keeps (`hard`: on Hard). A hit that would take it past half its health
- *   takes it to half: it puts the light out, and its order begins again (`lampOut`). On a page, `now`: what a hit
+ *   takes it to half: it puts the light out for one turn of hers, and its order begins again (`lampOut`). On a page, `now`: what a hit
  *   counts at the moment, `then`: what it counts next turn, and `cord`: it is still to put the light out, or did so this
  *   turn (foe-words/moon.ts; the Devil in the moon).
  * - `quick`: as she Highballs it makes its move, before the train goes round again, and none as the foes' turn comes
