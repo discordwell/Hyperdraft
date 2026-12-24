@@ -164,7 +164,8 @@ it("stands every plate in the row it ends in from the first that runs into the c
     const laid = (o: Pick<Model, "shown" | "obs" | "told">) => fightLayout(DRESS, { legal: [], aim: null, rest: null, scene: 0, shell, view: e.present(o.shown === null || o.shown === o.obs ? to : from), ...o } as Model, box)!;
     const lines = (o: Parameters<typeof laid>[0]) => uids.map((u) => laid(o).lines.get(u));
     const obs = e.observe(to), shown = e.observe(from), there = laid({ shown: obs, obs, told: null }), last = lines({ shown: obs, obs, told: null });
-    expect(lines({ shown, obs: shown, told: { ran: uids.slice(0, 1), burst: false } }), "with only the first one in").not.toEqual(last);
+    // Each of them has kept its place since it came in (shares.ts `inRanks`, 2026-12-24), and its plate with it.
+    expect(lines({ shown, obs: shown, told: null }), "with none in").toEqual(last);
     for (let n = 1; n <= uids.length; n++) {
       const told = { ran: uids.slice(0, n), burst: false }, now = laid({ shown, obs, told });
       expect(lines({ shown, obs, told }), `${n} in`).toEqual(last);

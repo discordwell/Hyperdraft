@@ -406,15 +406,16 @@ export const PROOFS: Proofs = {
   },
   "door-lost": {
     says: "no",
-    shows: "Both his forms shut in and the door open: in at 5 health and down to the first hit, the run is lost. Away from the same door, it is won.",
+    shows: "Both his forms shut in and the door open: in, back at full health, and no card played, the run is lost. Away from the same door, it is won.",
     run: () => {
       const open = press(allIn(press(allIn(room("a3_gate", ["surprise"], 5)))));
       expect(inFight(open).enemies.map((e) => e.enemy as string)).toEqual(["beast_a3_door"]);
       const away = press(open);
       expect(away.screen).toMatchObject({ screen: "over", result: "won" });
-      const inside = take(open, (a) => a.t === "endTurn" && a.payload === "enter");
-      expect(inside.screen.screen).toBe("encounter");
-      expect(press(inside).screen).toMatchObject({ screen: "over", result: "lost" });
+      let inside = take(open, (a) => a.t === "endTurn" && a.payload === "enter");
+      expect(inside.run.hp).toBe(inside.run.maxHp);
+      for (let turn = 0; turn < 8 && inside.screen.screen === "encounter"; turn++) inside = press(inside);
+      expect(inside.screen).toMatchObject({ screen: "over", result: "lost" });
     },
   },
   "spare-bars": {
