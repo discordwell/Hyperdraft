@@ -192,7 +192,7 @@ ${buttons(PLAINS, ONES)}
 .shore [data-region="deal-wall"] { border-radius: 6px !important; background: var(--board-way) !important; box-shadow: ${HARD}; }
 
 /* What explains */
-.tip { border: 0 !important; border-radius: 2px !important; background: var(--board-ear) 100% 100% / 17px 17px no-repeat, ${PAPER}; box-shadow: 0 1px 0 #8d7853, 0 7px 14px rgba(2, 4, 12, 0.6) !important; }
+.tip { --chart-sea: #f7efdc; border: 0 !important; border-radius: 2px !important; background: var(--board-ear) 100% 100% / 17px 17px no-repeat, ${PAPER}; box-shadow: 0 1px 0 #8d7853, 0 7px 14px rgba(2, 4, 12, 0.6) !important; }
 .tip[data-pinned] { background: var(--board-pin) 2px 2px / 12px 12px no-repeat, ${PAPER}; outline: none !important; }
 
 /* "Why did I lose?" and "Show me" (the shell's lookback/WhyLost.tsx): the shell writes both in capitals, and no board here does. */

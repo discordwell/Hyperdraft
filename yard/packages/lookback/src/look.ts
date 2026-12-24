@@ -16,9 +16,9 @@ import type { Shown, Told } from "../../shell/src/lookback/talk.ts";
 import type { Change, Look } from "./changes.ts";
 import { everyChange, lookAt, sizeOf, worthTrying } from "./changes.ts";
 import type { Rules, Turn } from "./fight.ts";
-import { cameOf, keysOf, markOf, startOf, turnsOf } from "./fight.ts";
+import { keysOf, startOf, turnsOf } from "./fight.ts";
 import type { Came } from "./play.ts";
-import { ownTurn, playFrom, shortOf } from "./play.ts";
+import { ownTurn, playFrom, shortOf, taken, turnOut } from "./play.ts";
 import type { Better, Count, Words } from "./words.ts";
 import { cameTo, leftOf, lines } from "./words.ts";
 
@@ -30,7 +30,7 @@ export type Job =
 /** Works a job out. `turns` are the fight's own (fight.ts `turnsOf`), the same for everyone who is asked. */
 export function answer<G extends GameShape>(r: Rules<G>, turns: readonly Turn<G>[], job: Job): Came | Look {
   const part = turns[job.turn]!.parts[job.part]!;
-  return job.t === "play" ? playFrom(r, part.start, job.keys, job.shuffle, job.steps) : lookAt(r, part, job.keys, job.shuffles);
+  return job.t === "play" ? playFrom(r, part.start, job.keys, job.shuffle, job.steps) : lookAt(r, part, job.keys, job.shuffles, LOOKED);
 }
 
 /** What the thinking needs of whoever runs it. `ask`: the jobs worked out, in their order; `of` is how many this `doing` will come to, as far as is known; `first`: before all that waits. */
@@ -45,6 +45,8 @@ export type Asks = {
 const FROM_START = 4;
 /** How many steps the player thinks ahead for an action (the owner's letter: 1500), and in a fight where a turn of it takes this device longer than `slowMs`: the same player for every play of one answer. */
 const STEPS = { all: 1_500, few: 600, slowMs: 1_500 };
+/** And where it only brings a turn that is looked at to its end: enough to put the changes in the order 1500 would, at a tenth of the time. */
+const LOOKED = 60;
 /** Of the plays from the fight's start this share won, or less, is a fight lost when it began. */
 const LOST_AT_FIRST = 0.25;
 /** The turn as it was played has to win this much less often than the player does from its start, or it is not the turn's fault. */
@@ -79,34 +81,22 @@ const better = <G extends GameShape>(a: Tried<G>, b: Tried<G>): number =>
 
 /**
  * The turn's keys with a change in them, and on to the turn's end on the cards as they really lay: what "Show me" plays, and
- * what the change came to that turn. `goesOn`: the strong player had to end it, as it does in the plays that are counted,
- * for the change showed something hidden, or his own end of the turn can no longer be taken.
+ * what the change came to that turn. After the change comes what he did after it, as far as it can still be done. From where
+ * the change shows something he never saw, and where the turn is not over with his own keys, the strong player has the rest (`goesOn`),
+ * as in the plays it was counted on.
  */
 function playedOut<G extends GameShape>(r: Rules<G>, turn: Turn<G>, change: Change<G>): { readonly keys: readonly ActionKey[]; readonly end: StateOf<G>; readonly goesOn: boolean } {
-  const keys: ActionKey[] = [], from = startOf(turn);
-  let on = from;
-  const take = (next: readonly ActionKey[], toShown = false) => {
-    for (const key of next) {
-      const before = markOf(r, on);
-      if (before.turn !== turn.n) return;
-      const s = r.engine.step(on, key);
-      if (!s.ok) continue;
-      on = s.state;
-      keys.push(key);
-      if (toShown && cameOf(r, before, on) !== "goes on") return;
-    }
-  };
-  for (const p of turn.parts.slice(0, change.part)) take(p.taken.map((x) => x.key));
-  take(change.keys, true);
-  // What he did after it, as far as it can still be done.
-  for (const p of turn.parts.slice(change.part + 1)) take(p.taken.map((x) => x.key));
-  const goesOn = markOf(r, on).turn === turn.n;
-  for (let was = -1; markOf(r, on).turn === turn.n && keys.length > was; ) {
-    was = keys.length;
-    const own = ownTurn(r, on);
-    take(r.engine.pack === undefined ? (own as readonly ActionKey[]) : r.engine.pack.route(on, own));
+  const did = turn.parts.map((p) => p.taken.map((x) => x.key)), keys: ActionKey[] = [];
+  let on = startOf(turn);
+  for (const part of [...did.slice(0, change.part), change.keys, ...did.slice(change.part + 1), [keysOf(turn).at(-1)!]]) {
+    const t = taken(r, on, part);
+    on = t.state;
+    keys.push(...t.keys);
+    if (t.came === "ended") return { keys, end: on, goesOn: false };
+    if (t.early) break;
   }
-  return { keys, end: on, goesOn };
+  const rest = turnOut(r, on);
+  return { keys: [...keys, ...rest.keys], end: rest.end, goesOn: true };
 }
 
 export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKept<G>, words: Words<G>, { ask, tell, now }: Asks): Promise<void> {
@@ -266,7 +256,7 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
       const was = counted(came.slice(0, firm)), other = counted(came.slice(firm));
       if (share(other) - share(was) < CLEAR) continue;
       const { keys, end, goesOn } = playedOut(r, turn, change);
-      const comes = markOf(r, end).turn === turn.n ? null : cameTo(leftOf(r, turn.after), leftOf(r, end), leftOf(r, startOf(turn)));
+      const comes = cameTo(leftOf(r, turn.after), leftOf(r, end), leftOf(r, startOf(turn)));
       return { turn: at, change, stood: part.taken.at(-1)!.on, keys, goesOn, comes, was, now: other, gain: share(other) - share(was) };
     }
     return null;
@@ -286,7 +276,7 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
     if (own!.lives > LAST.looks - LAST.lives) return [];
     const lives = all.map((change, i) => ({ change, look: looks[i]! })).filter((x) => x.look.lives >= LAST.lives);
     const best = lives.sort((a, b) => sizeOf(a.change) - sizeOf(b.change) || b.look.lives - a.look.lives || b.look.looks - a.look.looks)[0];
-    const said = best === undefined ? null : say.last(shortOf(r, turn.parts[part]!.start, did), best.change);
+    const said = best === undefined ? null : say.last(shortOf(r, turn.parts[part]!.start, did), best.change, best.look.goesOn);
     return said === null ? [] : [said];
   }
 }
