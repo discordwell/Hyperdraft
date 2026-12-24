@@ -6,7 +6,7 @@
 // first frame for a moment as the hand is dealt (BUILD-WORDS W3: no case card).
 
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CardUid } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -32,6 +32,7 @@ import type { Held } from "./places.ts";
 import { SLOT, placesOf, stopsHim, thenOf } from "./places.ts";
 import { AimLayer } from "./AimLayer.tsx";
 import { Along } from "./Along.tsx";
+import { GoesAlong } from "./ComesAlong.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { RoomTake } from "./RoomTake.tsx";
@@ -121,8 +122,11 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const swing = provoked(settled ? session : null, shownOptions);
   const said = swing.size === 0 || plan === null || previewUid === null ? null : thenOf(store, now!, { uid: previewUid as CardUid, zone: "play", target: null });
   const swung = said === null ? shown : asLetGo(plan!, said);
+  // Which card comes along is what the last page at rest said, while the press that closes the case is told.
+  const along = useRef<CardUid | undefined>(undefined);
+  if (settled) along.current = shown?.plan.along;
   const better = settled ? betteredNext(session, shownOptions, shown?.plan ?? null) : null;
-  const m = now === null ? null : { ...now, ...laid, ...(better === null ? {} : { betters: better }), ...(shown === null ? {} : { enc: fireAsEnds(hookAsEnds(now.enc, shown.plan), shown.plan) }) };
+  const m = now === null ? null : { ...now, ...laid, ...(better === null ? {} : { betters: better }), ...(along.current === undefined ? {} : { along: along.current }), ...(shown === null ? {} : { enc: fireAsEnds(hookAsEnds(now.enc, shown.plan), shown.plan) }) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
@@ -224,6 +228,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <Leaves by="right">
         <SpendClip m={m} plan={shown?.plan ?? null} spend={then?.spend ?? snap.staging.spend} after={after} reduced={reducedMotion} />
       </Leaves>
+      <GoesAlong m={m} />
       <ScryPanel m={m} />
       <ChoiceBanner m={m} />
       <OverHim m={m} />

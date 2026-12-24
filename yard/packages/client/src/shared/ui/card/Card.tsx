@@ -82,6 +82,8 @@ export type CardProps = {
   readonly was?: CardFaceView | undefined;
   /** False leaves the card's explanation to its holder (the hand's card, whose press also drags) or to nothing (a face inside one). */
   readonly tip?: boolean | undefined;
+  /** Said under the pointer after its own words: what is so of this card of the list and of no equal one. */
+  readonly more?: string | undefined;
 };
 
 /** The upgraded text with the old words struck and the new marked (Study, screen R4). */
@@ -325,7 +327,8 @@ export function Card(props: CardProps) {
   const store = useStore();
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
   // A face drawn as its upgrade (Study's) explains the card it is now. Its holder, where it has one, is Tab's stop.
-  const { tabIndex: _, ...tip } = useTip(cardWords(props.was ?? f, { miss: doesMiss(props.marks?.miss ?? null), dead: (props.marks?.dead.length ?? 0) > 0, refused: props.marks?.refused === true, paired: props.paired === true }));
+  const said = cardWords(props.was ?? f, { miss: doesMiss(props.marks?.miss ?? null), dead: (props.marks?.dead.length ?? 0) > 0, refused: props.marks?.refused === true, paired: props.paired === true });
+  const { tabIndex: _, ...tip } = useTip(props.more === undefined ? said : { ...said, line: `${said.line} ${props.more}`.trim() });
   const way = props.tips === true ? "tip" : "mark";
   const { w, h } = props;
   const narrow = narrowAt(w);
@@ -553,7 +556,7 @@ function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }
  * hand's size scaled by the container's `--face-k`, so the card offered is the
  * card the player will hold, keyword tips included.
  */
-export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly tip?: boolean; readonly textFloor?: number | undefined }) {
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly tip?: boolean; readonly textFloor?: number | undefined; readonly more?: string | undefined }) {
   const { w, h } = skin.card.wide;
   const el = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -564,7 +567,7 @@ export function ScaledCard(props: { readonly face: CardFaceView; readonly act: n
   return (
     <div ref={el} style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
-        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} tip={props.tip} was={props.was} textFloor={props.textFloor} scale={scale} />
+        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} tip={props.tip} was={props.was} textFloor={props.textFloor} scale={scale} more={props.more} />
       </div>
     </div>
   );

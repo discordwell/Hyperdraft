@@ -63,3 +63,9 @@ export function upgradeOf(f: CardFaceView): { readonly now: CardFaceView; readon
   if (u === null) return { now: f, up: null };
   return { now: { ...f, upgraded: false, cost: u.from.cost, text: u.from.text }, up: { ...f, upgraded: true, tier: f.tier + 1, tierMark: { ...f.tierMark, plus: f.tierMark.plus + 1 }, cost: u.to.cost, text: u.to.text, symbols: u.to.symbols ?? f.symbols, upgrade: null } };
 }
+
+/** Said of the card that came along from the case before (core Content.lastComesAlong), in the hand and, before that case begins, in the deck. */
+export const CAME = "You played it last in the case before. It costs nothing, and stays in your hand until you use it.";
+
+/** A card as it lies in the hand it came along to: for nothing. */
+export const forNothing = <F extends CardFaceView>(face: F): F => (face.cost === null ? face : { ...face, cost: 0 });

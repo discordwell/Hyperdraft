@@ -722,6 +722,8 @@ export type EncounterState = {
   closer?: CardUid;
   /** The last card of the deck you played here, in a game where it comes along to the next case (content `lastComesAlong`). */
   lastPlayed?: CardUid;
+  /** The card that came along from the case before (content `lastComesAlong`). Absent: none did. */
+  along?: CardUid;
   /** Rule 12. */
   turn: number;
   phase: "player" | "enemy";
