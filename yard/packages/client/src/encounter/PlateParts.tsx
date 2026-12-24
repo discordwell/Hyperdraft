@@ -15,7 +15,7 @@ import { STAMP } from "../shared/timeline/durations.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { STATUS_SYMBOL, SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import type { PartAttrs } from "../shared/ui/Sym.tsx";
-import { STATUS_CHIP_H, StatusChip, Sym, TraitChip } from "../shared/ui/Sym.tsx";
+import { Drawing, STATUS_CHIP_H, StatusChip, Sym, TRAIT_GLYPH, TraitChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -186,21 +186,21 @@ function TraitPart(props: { readonly trait: TraitView; readonly u: number; reado
   return <TraitChip id={t.id} {...(t.n === undefined ? {} : { n: t.n })} label={`${t.name}. ${t.says}`} scale={props.u} attrs={tip} />;
 }
 
-/** The traits that keep every blow off him: shown as a padlock where his health is, not with his other marks. */
+/** The traits that keep every blow off him: shown where his health is, not with his other marks. */
 const LOCKS: ReadonlySet<string> = new Set(["under_his_eye"]);
 export const lockOf = (traits: readonly TraitView[]): TraitView | undefined => traits.find((t) => LOCKS.has(t.id));
 
 /**
- * The padlock on somebody no blow can reach yet, where one would land; large while a card that hits is held out
- * (`refuses`). Regression (a player's first half hour, 2026-12-23): "Hear June's story first" beside the slots was read as a
- * step that is shut, and his best blow was meant for her.
+ * Who keeps every blow off somebody, where one would land; large while a card that hits is held out (`refuses`). A padlock
+ * is a door's that is shut today. Regression (a player's first half hour, 2026-12-23): "Hear June's story first" beside the
+ * slots was read as a step that is shut, and his best blow was meant for her.
  */
 export function Lock(props: { readonly trait: TraitView; readonly refuses: boolean; readonly u: number; readonly reduced: boolean }) {
   const { trait: t, u } = props;
   const tip = useTip({ title: t.name, line: t.says, page: termPage("trait") }, { reduced: props.reduced });
   return (
     <span {...tip} data-lock={t.id} data-refuses={props.refuses ? "true" : undefined} role="img" aria-label={`${t.name}. ${t.says}`} className="foe-lock" style={{ width: 30 * u, height: 30 * u }}>
-      <Sym name="closed" size={22 * u} />
+      <Drawing svg={TRAIT_GLYPH[t.id]!} size={22 * u} name={t.id} />
     </span>
   );
 }

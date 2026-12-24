@@ -187,7 +187,8 @@ export const SYMBOLS = {
   // --- drinking's third design (BRIEF 5.3; ui-v2 D18)
   drunk: {
     family: "drinking",
-    svg: `<path fill-rule="evenodd" d="${TUMBLER}"/><rect x="12.6" y="8" width="3.4" height="3.4" rx=".5" transform="rotate(14 14.3 9.7)"/>`,
+    // His head goes round. A glass is a drink (`pour`, `refused`), never how drunk he is.
+    svg: `<path d="M3 23c0-4 3.6-6 9-6s9 2 9 6Z"/><path d="M12.3 9a1.7 1.7 0 0 1-1.5-2.6c.8-1.5 3.2-1.7 4.5-.2 1.7 2 .7 5.2-2 6-3.4 1-6.7-1.3-6.9-4.7C6.2 3.9 9.3 1.3 13 1.7" ${S} stroke-width="2.5"/>`,
     name: "Drunk",
     title: "Drunk {n}",
     line: "As your next turn starts, each Attack you draw may miss ({m}%), and each card may lose its symbols ({d}%). Then it drops by 1.",
@@ -393,14 +394,16 @@ export const SYMBOLS = {
   },
   wheel: {
     family: "case",
-    svg: `<path fill-rule="evenodd" d="M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8Zm0 2.8a7.6 7.6 0 0 1 7.3 5.5L14.4 11a2.6 2.6 0 0 0-4.8 0L4.7 9.9A7.6 7.6 0 0 1 12 4.4ZM4.4 12.6l5 1.1c.3.7.8 1.2 1.4 1.5v4.3a7.6 7.6 0 0 1-6.4-6.9Zm8.8 6.9v-4.3c.6-.3 1.1-.8 1.4-1.5l5-1.1a7.6 7.6 0 0 1-6.4 6.9Z"/>`,
+    // The car on two wheels. The steering wheel is his who drives (Sym.tsx `at_the_wheel`).
+    svg: `<g transform="translate(1.6 1.4) rotate(-17 5 20.4) scale(.9)"><path d="M7.6 2.6h8.8c.9 0 1.6.5 1.9 1.3l1.6 4.5c1.1.4 1.9 1.4 1.9 2.7v5.3H2.2v-5.3c0-1.3.8-2.3 1.9-2.7l1.6-4.5c.3-.8 1-1.3 1.9-1.3Z"/><path d="M8.3 5h7.4l1.2 3.4H7.1Z" fill="var(--cut)"/><circle cx="6.2" cy="12.2" r="1.5" fill="var(--cut)"/><circle cx="17.8" cy="12.2" r="1.5" fill="var(--cut)"/><rect x="3" y="15.6" width="4.4" height="4.8" rx="1.2"/><rect x="16.6" y="15.6" width="4.4" height="4.8" rx="1.2"/></g><path d="M1.6 22.6h20.8" ${S} stroke-width="1.8"/>`,
     name: "The wheel",
     title: "The wheel",
     line: "{n} to everyone in the car, you too.",
   },
   ko: {
     family: "case",
-    svg: `<path d="M12 .8l2.3 5 5.2-2-.9 5.4 5.2 1.6-4.4 3.2 3.3 4.4-5.5.2.6 5.4-4.8-2.6L12 25l-1.9-3.6-4.8 2.6.6-5.4-5.5-.2 3.3-4.4L-.6 10.8l5.2-1.6-.9-5.4 5.2 2Z" transform="translate(0 -.4) scale(1 .98)"/>`,
+    // A man flat on his back. It was a burst, and so was `energy`.
+    svg: `<circle cx="4.7" cy="14.1" r="3.4"/><path d="M12 15.1h3" ${S} stroke-width="5"/><path d="M15 14.9 16.6 7.7 14.2 2.5M15.6 15.5 21 9.1 20.8 2.7" ${S} stroke-width="3"/><path d="M1.6 19.9h20.8" ${S} stroke-width="2.2"/>`,
     name: "Defeat",
     title: "Defeat {name}",
     line: "Beat {name}.",
@@ -446,6 +449,14 @@ export const SYMBOLS = {
     family: "case",
     // A case folder tipped on its corner with a tick cut through it, so it never reads as the open book beside it in a tile.
     svg: `<g transform="rotate(-16 12 12)"><path d="M3.2 6.4c0-.9.7-1.6 1.6-1.6h4.6l1.8 2.2h8c.9 0 1.6.7 1.6 1.6v9.8c0 .9-.7 1.6-1.6 1.6H4.8c-.9 0-1.6-.7-1.6-1.6Z"/><path d="M8 13.4l2.6 2.6 5.4-5.4" ${CUT(2.2)}/></g>`,
+    name: "Case",
+    title: "Case",
+    line: "It closes when its last step fills.",
+  },
+  rout: {
+    family: "case",
+    // Nobody left standing: `ko` for all of them.
+    svg: `<g transform="translate(.6 11.2)"><circle cx="4" cy="6.4" r="2.9"/><path d="M10.4 7.4h2.6" ${S} stroke-width="4"/><path d="M13.4 7.6h7.6M13.4 7 16.4 2.4l3 4.8" ${S} stroke-width="2.6"/></g><g transform="translate(23.4 .6) scale(-1 1)"><circle cx="4" cy="6.4" r="2.9"/><path d="M10.4 7.4h2.6" ${S} stroke-width="4"/><path d="M13.4 7.6h7.6M13.4 7 16.4 2.4l3 4.8" ${S} stroke-width="2.6"/></g><path d="M1.6 22h20.8" ${S} stroke-width="1.9"/>`,
     name: "Beat everyone",
     title: "Beat everyone",
     line: "That closes the case too. Nothing extra for it.",
@@ -484,10 +495,27 @@ export const SYMBOLS = {
   // --- you
   heart: {
     family: "you",
+    // Your health, whole: what you have. What goes of it is `loss`, more of it for good `maxHp`.
     svg: `<path d="${HEART}"/>`,
+    name: "HP",
+    title: "HP",
+    line: "Your health. At 0 the run is over.",
+  },
+  loss: {
+    family: "you",
+    // The heart broken in two, its halves apart: health that goes.
+    svg: `<g transform="rotate(-7 12 21)"><path d="M10.6 20.4C4.4 15.8 1.6 12.4 1.6 8.8A4.8 4.8 0 0 1 10 5.4L8.4 9l3.4 3.2-2.8 3.4Z"/></g><g transform="rotate(8 12 21)"><path d="M13.2 20.4C19.6 15.8 22.4 12.4 22.4 8.8a4.8 4.8 0 0 0-9.2-2.6L11.4 9.4l3.4 3.2-2.8 3.4Z"/></g>`,
     name: "HP you lose",
     title: "−{n} if you end now",
     line: "{sources}. Your Block takes {b}.",
+  },
+  maxHp: {
+    family: "you",
+    // A heart in the outline of a larger one: room for more of it.
+    svg: `<path d="M12 21.6C4.6 16.4 1.9 12.8 1.9 8.6A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 10.1 2.6c0 4.2-2.7 7.8-10.1 13Z" ${S} stroke-width="2.2"/><path d="M12 16.9c-3.7-2.7-5.3-4.7-5.3-6.8a2.7 2.7 0 0 1 5.3-.9 2.7 2.7 0 0 1 5.3.9c0 2.1-1.6 4.1-5.3 6.8Z"/>`,
+    name: "Max health",
+    title: "+{n} max health",
+    line: "You can have {n} more HP from now on.",
   },
   heal: {
     family: "you",
@@ -529,13 +557,21 @@ export const SYMBOLS = {
     line: "Played and spent cards.",
     key: "X",
   },
-  // The draw pile's own shape with an eye on its top card: a lone eye beside the word said nothing of where they lie.
-  eye: {
+  // The draw pile's own shape with its top card turned up: the cards on it you know.
+  window: {
     family: "table",
-    svg: `<path d="M7.4 1.6H19.4a2.2 2.2 0 0 1 2.2 2.2V17.6" ${S} stroke-width="2.2"/><path fill-rule="evenodd" d="M4 5.2H15.6A1.8 1.8 0 0 1 17.4 7V21A1.8 1.8 0 0 1 15.6 22.8H4A1.8 1.8 0 0 1 2.2 21V7A1.8 1.8 0 0 1 4 5.2ZM3.8 14C5.4 11.2 7.4 10 9.8 10S14.2 11.2 15.8 14C14.2 16.8 12.2 18 9.8 18S5.4 16.8 3.8 14Z"/><circle cx="9.8" cy="14" r="2.4"/>`,
+    svg: `<path d="M8.2 1.6h12.4a1.6 1.6 0 0 1 1.6 1.6v14.4" ${S} stroke-width="2.2"/><path d="M3.8 5.2h12A1.8 1.8 0 0 1 17.6 7v13.8a1.8 1.8 0 0 1-1.8 1.8h-12A1.8 1.8 0 0 1 2 20.8V7a1.8 1.8 0 0 1 1.8-1.8Z"/><path d="M4.6 7.8H15v6.4H4.6Z" fill="var(--cut)"/><circle cx="9.8" cy="10.4" r="1.5"/><path d="M6.8 14.2c.2-1.8 1.2-2.6 3-2.6s2.8.8 3 2.6Z"/><path d="M5.4 17h8.8M5.4 19.8h5.6" ${CUT(1.5)}/>`,
     name: "Window",
     title: "Window, {n}",
     line: "The cards you've seen on top of your draw pile, drawn left to right.",
+  },
+  // The same pile with an eye on it: looking, not what has been seen.
+  eye: {
+    family: "table",
+    svg: `<path d="M7.4 1.6H19.4a2.2 2.2 0 0 1 2.2 2.2V17.6" ${S} stroke-width="2.2"/><path fill-rule="evenodd" d="M4 5.2H15.6A1.8 1.8 0 0 1 17.4 7V21A1.8 1.8 0 0 1 15.6 22.8H4A1.8 1.8 0 0 1 2.2 21V7A1.8 1.8 0 0 1 4 5.2ZM3.8 14C5.4 11.2 7.4 10 9.8 10S14.2 11.2 15.8 14C14.2 16.8 12.2 18 9.8 18S5.4 16.8 3.8 14Z"/><circle cx="9.8" cy="14" r="2.4"/>`,
+    name: "Scry",
+    title: "Scry {n}",
+    line: "Look at the next {n} cards of your draw pile. Put them in the order you like, or discard them.",
   },
   exhaust: {
     family: "table",
@@ -674,9 +710,9 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward",
   hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
-  hat: "t:passed", folder: "t:passed", meter: "t:rival",
-  coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:incoming", heal: "t:hp", first: "t:optional-step", next: "t:turn",
-  deck: "t:draw-pile", discard: "t:discard-pile", eye: "t:window", exhaust: "t:exhaust", spend: "t:spend", undo: null,
+  hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
+  coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:hp", loss: "t:incoming", maxHp: "t:hp", heal: "t:hp", first: "t:optional-step", next: "t:turn",
+  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", undo: null,
   link: "t:paired", relic: "t:relic", sour: "t:sours", consequence: "t:consequence",
   upgrade: "t:upgrade", remove: "t:removal", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
   boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",
@@ -694,17 +730,21 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover", "heart", "upgrade", "remove", "gift", "relic", "exposed", "shaken", "hesitate"],
+  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "rout", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover", "maxHp", "upgrade", "remove", "gift", "relic", "exposed", "shaken", "hesitate"],
+  /** Your health: what you have, what goes of it, what comes back, room for more, and the shield when all of it is stopped. */
+  health: ["heart", "loss", "heal", "maxHp", "shield"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
-  table: ["deck", "discard", "eye", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
+  table: ["deck", "discard", "window", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
+  /** The words of the wiki that are looked up beside each other and stand nowhere on the table. */
+  words: ["eye", "discard", "exhaust"],
   /** A step's pips. */
   pips: ["pip", "pipOn", "pipGhost"],
   /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its last day is a leaf of the calendar with its number). */
   lead: ["boot", "lens", "lips", "key", "book", "coin", "gift", "relic", "sour", "consequence", "link", "flee", "tip"],
-  /** The days off: what each gives and a closed one; the calendar's past days and its boss; and the days off left. */
-  duty: ["heal", "upgrade", "coin", "closed", "dayOff", "ko", "tick"],
+  /** The days off: what each gives and a closed one; the calendar's past days; and the days off left. */
+  duty: ["heal", "upgrade", "coin", "closed", "dayOff", "tick"],
   /** The run bar and the summary: HP, gold, the deck, the Casebook, the Log, a relic, a case's cost in HP. */
   run: ["heart", "coin", "deck", "casebook", "log", "relic", "remove", "tick"],
 };
@@ -742,7 +782,7 @@ export function grantMark(g: RewardGrant): { readonly sym: SymbolName; readonly 
     case "gold":
       return { sym: "coin", n: `${g.amount}` };
     case "maxHp":
-      return { sym: "heart", n: `+${g.amount}` };
+      return { sym: "maxHp", n: `+${g.amount}` };
     case "deck":
       return { sym: g.does === "upgrade" ? "upgrade" : g.does === "remove" ? "remove" : "gift", n: many(g.n) };
     case "upgraded":

@@ -26,7 +26,7 @@ import { arriving } from "./engine/forecast.ts";
 import { foeDeals, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
 import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
-import { calledWaves, onInAt, waveSlots } from "./engine/waves.ts";
+import { calledDo, calledWaves, waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { beatenHere } from "./engine/down.ts";
@@ -77,9 +77,9 @@ export type PartView =
    * `perHit` is worked out with today's, so what stands is the `least` it can be, and what is added to it, in words.
    * Regression (a reader, 2026-12-24): Major Farrell's grey number said 14 and he hit for 29 when the turn came.
    */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly more?: { readonly least: number; readonly each: string; /** It is a card of yours he plays, which nobody has seen yet. */ readonly unseen?: true }; readonly card?: string }
-  /** Block an enemy gains, itself or the enemy on its left (rule 72). `card`, here and on a hit: the card of yours that does it, by its name, played at you (ops.ts PlaysYoursOp). */
-  | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left"; readonly card?: string }
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly more?: { readonly least: number; readonly each: string; /** It is a card of yours he plays, which nobody has seen yet. */ readonly unseen?: true }; readonly card?: string; readonly uid?: CardUid }
+  /** Block an enemy gains, itself or the enemy on its left (rule 72). `card` and `uid`, here and on a hit: the card of yours that does it, by its name and itself, played at you (ops.ts PlaysYoursOp). */
+  | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left"; readonly card?: string; readonly uid?: CardUid }
   /** So many of your coming cards he plays at you, in the turn after: which they are nobody knows, for you draw first. */
   | { readonly part: "plays"; readonly n: number }
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
@@ -177,7 +177,7 @@ export function landingAndStopped(at: PartsAt, effect: Effect): { readonly lands
       const p = partOf(here, op);
       if (p !== null) out.push(p);
       // Whoever a call brings in does something as he comes.
-      if (op.op === "call" && op.upTo === undefined) for (const n of calledWaves(here.es, op.waves)) out.push(...partsOf({ ...here, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } }, onInAt(here.es, n) ?? []));
+      if (op.op === "call" && op.upTo === undefined) out.push(...partsOf({ ...here, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } }, calledDo(here.es, op.waves, here.ctx.source)));
     }
   });
   return { lands: out, stopped };
@@ -198,8 +198,8 @@ function hisParts(at: PartsAt, op: PlaysYoursOp): PartView[] {
     const card = cardSaid(es.game, es.run, uid);
     return turned(es, uid, op.throws, lands).map((t): PartView =>
       t.does === "block"
-        ? { part: "block", amount: t.amount, to: "self", card }
-        : { part: "hit", how: at.how, hits: t.times, perHit: lands(t.amount), byThen: byThen(at, actor, true), card },
+        ? { part: "block", amount: t.amount, to: "self", card, uid }
+        : { part: "hit", how: at.how, hits: t.times, perHit: lands(t.amount), byThen: byThen(at, actor, true), card, uid },
     );
   });
 }

@@ -5,7 +5,7 @@
 // its steps go "concurrently or ... in parallel". The beats go left to right
 // with a chevron between them; a beat of several steps is one tray, its tiles
 // joined by "+"; a tile is its symbols and pips, named only while it is open; a
-// Defeat is the burst with its enemy's face; a filled step is stamped yellow.
+// Defeat is a man on the floor with its enemy's face; a filled step is stamped yellow.
 // After the beats: the optional step, dashed, which a press or a card dropped on it
 // puts first (it is the one tile that acts); the rival's meter; and the fist, once
 // the last wave is in. Every word a step used to print is its tooltip
@@ -102,6 +102,8 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const [wide, high] = [ref.current?.offsetWidth ?? 1, ref.current?.offsetHeight ?? 1];
   const large = fit + (Math.min(file.w / wide, file.h / high) - fit) * out;
   const moved = { x: (file.x + (file.w - wide * large) / 2 - box.x) * out, y: (file.y + (file.h - high * large) / 2 - box.y) * out + fx.given() };
+  /** The join before this beat. */
+  const then = (beat: number): Join => (band.beats[beat]?.waits === true ? "turn" : "chevron");
   const told = foundSoFar(band, store.currentSession()?.filled(m.enc.case.id) ?? []);
   return (
     <>
@@ -126,17 +128,17 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
     >
       {band.beats.map((b, bi) => (
         <Fragment key={bi}>
-          {bi > 0 && <Joiner sym="chevron" done={band.beats[bi - 1]!.state === "done"} u={u} reduced={reduced} />}
+          {bi > 0 && <Joiner sym={then(bi)} done={band.beats[bi - 1]!.state === "done"} u={u} reduced={reduced} />}
           {b.tiles.length === 1 ? (
             <div className="enc-beat" data-beat={bi} data-beat-state={b.state}>
-              {tile(b.tiles[0]!, bi < band.beats.length - 1 ? ["chevron"] : [])}
+              {tile(b.tiles[0]!, bi < band.beats.length - 1 ? [then(bi + 1)] : [])}
             </div>
           ) : (
             <div className="enc-beat enc-tray" data-beat={bi} data-beat-state={b.state} data-tray="true">
               {b.tiles.map((t, ti) => (
                 <Fragment key={t.key}>
                   {ti > 0 && <Joiner sym={b.any ? "or" : "plus"} done={false} u={u} reduced={reduced} />}
-                  {tile(t, [b.any ? "or" : "plus", ...(bi < band.beats.length - 1 ? ["chevron" as const] : [])])}
+                  {tile(t, [b.any ? "or" : "plus", ...(bi < band.beats.length - 1 ? [then(bi + 1)] : [])])}
                 </Fragment>
               ))}
             </div>
@@ -173,10 +175,11 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   );
 }
 
-/** A join between steps: "then" between beats, "together" inside a tray, "or" where any one of them is enough. */
-type Join = "chevron" | "plus" | "or";
+/** A join between steps: "then" between beats ("turn": to one that opens as a turn starts), "together" inside a tray, "or" where any one of them is enough. */
+type Join = "chevron" | "turn" | "plus" | "or";
 
-const joinWords = (j: Join): TipWords => (j === "or" ? { title: "Any one", line: "Any one of these is enough." } : words(j));
+const joinWords = (j: Join): TipWords =>
+  j === "or" ? { title: "Any one", line: "Any one of these is enough." } : j === "turn" ? { title: words("chevron").title, line: "The next step opens the turn after this one is done." } : words(j);
 
 /**
  * A join's words, which on a phone its steps carry: a join is drawn a glyph's size between two steps, and a press of
@@ -192,7 +195,7 @@ function Joiner(props: { readonly sym: Join; readonly done: boolean; readonly u:
   const phone = useForm() === "phone";
   return (
     <span className="enc-join" data-join={props.sym} data-done={props.done ? "true" : undefined} {...(phone ? { "aria-hidden": true } : tip)}>
-      {props.sym === "or" ? <span className="display" style={{ fontSize: 19 * props.u }}>or</span> : <Sym name={props.sym} size={16 * props.u} />}
+      {props.sym === "or" ? <span className="display" style={{ fontSize: 19 * props.u }}>or</span> : <Sym name={props.sym === "turn" ? "chevron" : props.sym} size={16 * props.u} />}
     </span>
   );
 }

@@ -95,6 +95,6 @@ describe("the wave note's mark", () => {
       expect(markup).not.toContain("data-wave-tail");
       expect(markup).not.toContain('data-stander="waiting"');
     }
-    expect(NOTES.find((n) => n.id === "wave")!.at).toBe('[data-wave-tail], [data-stander="waiting"]');
+    expect(NOTES.find((n) => n.id === "wave")!.at).toBe('[data-wave-tail="tell"], [data-stander="waiting"][data-due="true"]');
   });
 });

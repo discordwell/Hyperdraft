@@ -114,7 +114,7 @@ button.enc-block { --tick: 1.05; }
 .enc-controls { z-index: 2; display: flex; gap: 6px; align-items: stretch; animation: enc-controls-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-controls > * { flex: none; min-height: 0; padding: 0 12px; display: flex; align-items: center; white-space: nowrap; font-size: var(--fs-lg); line-height: 1; }
 .enc-controls > .paper { padding: 0 10px; font-size: 16px; border: var(--stroke-hair) dashed var(--ink); }
-.enc-phone-controls > span > button { flex: 1; }
+.enc-phone-controls > span > button, .enc-phone-controls > span > span > button { flex: 1; }
 .enc-phone-tab .enc-slot-no { left: 2px; top: 2px; }
 .enc-hand-card[data-selected="true"] > .enc-lift > .enc-card { outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; animation: enc-frame-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-hand-card:focus-visible > .enc-lift > .enc-card { outline: 3px solid var(--paper); outline-offset: 3px; }
@@ -262,12 +262,13 @@ button.enc-block { --tick: 1.05; }
 .enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
 .enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }
 .enc-slash { width: 2px; height: calc(20 * var(--u)); background: currentColor; transform: skewX(-18deg); margin: 0 calc(3 * var(--u)); opacity: 0.75; }
-/* The two-way step's "or" (ui-v2-additions section 2): the band's slanted rule, heavy and in the burst's colour, so it
+/* The two-way step's "or" (ui-v2-additions section 2): the band's slanted rule, heavy and in the Defeat's colour, so it
    is never taken for the thin slash between two symbols. */
 .enc-way-or { align-self: stretch; width: calc(4 * var(--u)); margin: 0 calc(7 * var(--u)); background: var(--step-mark); transform: skewX(-18deg); }
-.enc-ko { position: relative; display: inline-flex; color: var(--step-mark); }
+.enc-ko { position: relative; display: inline-flex; color: var(--step-mark); --cut: var(--step-now); }
 .enc-tile[data-tone="wait"] .enc-ko { opacity: 0.8; }
-.enc-ko-face { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; }
+/* His own head where the man on the floor has his. */
+.enc-ko-face { position: absolute; left: calc(-4 * var(--u)); bottom: calc(5.5 * var(--u)); display: inline-flex; }
 .enc-ko-done { position: absolute; right: calc(-4 * var(--u)); bottom: calc(-4 * var(--u)); display: inline-flex; padding: 2px; border-radius: 50%; background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }
 /* An on-fill tab hangs under its tile (layout/encounter.ts BAND.tab is its room). */
 .enc-tab {
@@ -326,7 +327,7 @@ button.enc-clip-slot[data-lit="true"] { background: var(--spot); color: var(--on
 button.enc-clip-card[data-waste="true"] { transform: rotate(-11deg) translateY(9%); filter: grayscale(0.9) brightness(0.72); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }
-/* The padlock on somebody no blow can reach yet: over his health's foot, and grown while a card is held out at him. */
+/* The sign on somebody no blow can reach yet: over his health's foot, and grown while a card is held out at him. */
 .foe-lock { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--plate); color: var(--on-plate); --cut: var(--plate); border: 2px solid var(--on-plate); box-sizing: border-box; transition: scale 120ms var(--ease-out), background 120ms, color 120ms; }
 .foe-lock[data-refuses] { scale: 1.6; background: var(--mark); color: var(--paper); --cut: var(--mark); border-color: var(--paper); z-index: 1; }
 .enc-badge { padding: 0 5px; border: var(--stroke-hair) solid currentColor; }

@@ -1657,7 +1657,7 @@
     {
       "n": 155,
       "section": "2.5",
-      "text": "An intent shows its action as a glyph and a number, an arrival shows who and how many, and an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0.",
+      "text": "An intent shows its action as a glyph and a number, an arrival shows who and how many, and whoever does nothing if you end your turn now shows a pause, whatever the reason: stopped, down before he acts, the case closed first, or a move with nothing in it.",
       "order": false,
       "terms": [],
       "cites": []

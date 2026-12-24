@@ -88,7 +88,7 @@ export function PayCoin(props: { readonly pay: LeadPay; readonly line?: string; 
 /** What else a case gives, by core's own words for it (ops/reward.ts `grantText`): its picture, and its number where it has one. */
 const GIVES: readonly (readonly [RegExp, SymbolName, ((said: string) => string)?])[] = [
   [/^\$(\d+)/, "coin", (t) => /\d+/.exec(t)![0]],
-  [/max health/, "heart", (t) => `+${/\d+/.exec(t)![0]}`],
+  [/max health/, "maxHp", (t) => `+${/\d+/.exec(t)![0]}`],
   [/made better|upgrade/, "upgrade", (t) => /^\d+/.exec(t)?.[0] ?? ""],
   [/thrown out/, "remove", (t) => /^\d+/.exec(t)?.[0] ?? ""],
   [/favor|owes? you/, "owed"],
@@ -101,7 +101,7 @@ export const sentence = (t: string): string => `${t.charAt(0).toUpperCase()}${t.
 export function Given(props: { readonly said: string; readonly size: number }) {
   const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, "relic" as const, undefined];
   const count = n?.(props.said) ?? "";
-  return <Fact sym={sym} size={props.size} {...(count === "" ? {} : { n: count })} focusable={false} tip={{ ...(sym === "heart" ? { page: "t:hp" as const } : {}), title: sentence(props.said), line: "Yours as the case closes." }} />;
+  return <Fact sym={sym} size={props.size} {...(count === "" ? {} : { n: count })} focusable={false} tip={{ title: sentence(props.said), line: "Yours as the case closes." }} />;
 }
 
 /** The kind of lead, stamped on its picture, in its words' own ink. `tips`: what the kind does is under the pointer on it, where nothing round it says so. */

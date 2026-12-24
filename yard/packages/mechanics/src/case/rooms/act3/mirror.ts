@@ -24,7 +24,7 @@ export const mirrorRule: RoomRule = {
       const { shows } = glassOf(s);
       if (shows === null || !looking(es) || es.run.deck[shows] === undefined) return;
       emitMech(es, "case", "mirror", 1, () => `In the mirror you play ${cardSaid(es.game, es.run, shows)}.`);
-      for (const t of turned(es, shows, 0)) {
+      for (const t of turned(es, shows, 0, undefined, es.enc.player.statuses.grit)) {
         if (t.does === "block") for (const e of es.enc.enemies) addBlock(es, { unit: "enemy", uid: e.uid }, t.amount);
         else for (let i = 0; i < t.times && es.enc.outcome === null; i++) dealHit(es, { src: "case" }, null, { unit: "player" }, t.amount, true);
       }

@@ -112,7 +112,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 63. Some intents add a Junk card to your discard pile or to the top of your draw pile.
 153. (Retired with Stalling.)
 154. **Incoming** on the screen is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, given in all and after your Block, as it stands when each hit lands, absorbs what it can of them.
-155. An intent shows its action as a glyph and a number, an arrival shows who and how many, and an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0.
+155. An intent shows its action as a glyph and a number, an arrival shows who and how many, and whoever does nothing if you end your turn now shows a pause, whatever the reason: stopped, down before he acts, the case closed first, or a move with nothing in it.
 159. (Retired with Stalling.)
 176. **Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.
 177. A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn; a wave due on an earlier wave's turn comes the turn after.

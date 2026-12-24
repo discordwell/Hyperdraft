@@ -46,7 +46,7 @@ export const stiffRule: RoomRule = {
     traits: (es, s, foe) => {
       if (!isDummy(es, foe)) return [];
       const n = off(es, s, foe);
-      return [{ id: "steps_off", name: OFF[n]!, n, says: n === 0 ? "He swings as your turn ends, unless a lens or a scry holds him." : "He comes a step nearer as your turn ends, unless a lens or a scry holds him." }];
+      return [{ id: "steps_off", name: OFF[n]!, n, says: n === 0 ? "He swings as your turn ends, unless a lens on the case or a scry holds him." : "He comes a step nearer as your turn ends, unless a lens on the case or a scry holds him." }];
     },
   },
   // The row stands as near as the nearest of them has come.
