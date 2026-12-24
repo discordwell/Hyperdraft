@@ -5,7 +5,7 @@
 // press beside it put it away, and the page stands under it as it was.
 
 import type { CSSProperties, KeyboardEvent } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
@@ -45,23 +45,39 @@ export function mapOver(m: Model, box: { readonly size: Size; readonly form?: Bo
   return { rock: { ...rock, places: phonePlaces(map, across, centres, null), form: "phone" }, tags: centres.under };
 }
 
+/** Beside the map the page stands as it was: the shell pales the buttons of a page that takes no press now (theme/css.ts). */
+const BESIDE_CSS = "\n[inert] button:not(:disabled):not(:has([data-card])) { opacity: 1; }";
+
+/** What a won fight holds out to her. */
+const HELD_OUT = '[data-region="reward"] :is([data-zone="reward"] [data-card-uid], [data-region="options"] > *)';
+
 export function MapOver({ box, model }: ViewProps<Shape>) {
   const store = useStore(), phone = box.form === "phone", ref = useRef<HTMLDivElement>(null), pace = usePace(), px = usePixels(), tip = useTip(CLOSE_TIP);
   const close = closes(() => store.openDrawer(null)), shut = () => store.openDrawer(null), o = pageObs(model), drawn = mapOver(model, box);
   useEffect(() => ref.current?.focus(), []);
-  const { w: W, h: H } = box.size, room = drawn?.rock.room ?? { w: 0, h: 0 }, left = phone ? 0 : W - WALL.desk - room.w;
+  const { w: W, h: H } = box.size, room = drawn?.rock.room ?? { w: 0, h: 0 }, right = W - WALL.desk - room.w;
+  // The cards she is choosing between stay in sight (as asked, 2026-12-24): where the map at the right would lie on them, in a
+  // window narrow for its height, it comes in at the left, over her.
+  const [atLeft, setAtLeft] = useState(false), left = phone || atLeft ? 0 : right;
+  useLayoutEffect(() => {
+    const page = ref.current?.getBoundingClientRect(), held = [...document.querySelectorAll(HELD_OUT)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+    if (page === undefined || held.length === 0) return setAtLeft(false);
+    const px = page.width / W, from = Math.min(...held.map((r) => r.left - page.left)) / px, to = Math.max(...held.map((r) => r.right - page.left)) / px;
+    setAtLeft(Math.max(0, room.w - from) < Math.max(0, to - right));
+  }, [W, right, room.w]);
   const keys = (e: KeyboardEvent): void => {
     if (e.key.toLowerCase() !== "m" || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     e.stopPropagation();
     shut();
   };
-  const edge: CSSProperties = phone ? {} : { boxShadow: `-3px 0 0 ${INK.coal}, -14px 0 24px ${INK.coal}88` };
+  const out = atLeft ? 1 : -1, edge: CSSProperties = phone ? {} : { boxShadow: `${3 * out}px 0 0 ${INK.coal}, ${14 * out}px 0 24px ${INK.coal}88` };
+  const comes = atLeft ? ["0 100% 0 0", "0 -24px 0 0"] : ["0 0 0 100%", "0 0 0 -24px"];
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-label="The map" data-region="drawer-map" onKeyDown={keys} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)", isolation: "isolate", outline: "none" }}>
       <div aria-hidden="true" data-drawer-beside="" onClick={close} style={{ position: "absolute", inset: 0 }} />
       {drawn !== null && o !== null && (
         <div style={{ position: "absolute", left, top: 0, width: room.w, height: room.h, ...edge, animation: pace === 0 ? undefined : `delve-map-over ${Math.round(170 * pace)}ms steps(6, end) both` }}>
-          <style>{`@keyframes delve-map-over { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 -24px); } }`}</style>
+          <style>{`@keyframes delve-map-over { from { clip-path: inset(${comes[0]}); } to { clip-path: inset(${comes[1]}); } }${phone ? "" : BESIDE_CSS}`}</style>
           <HillPicture {...drawn.rock} />
           <PhoneMap map={drawn.rock.map} open={{}} lit={waysAhead(drawn.rock.map)} tags={drawn.tags} places={drawn.rock.places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} high={room.h} form={drawn.rock.form} />
           <RunHead o={o.inner} x={room.w / 2 - (phone ? STONE.phone.w / 2 : 0)} to={room.w - (phone ? STONE.phone.w : 0)} rock={drawn.rock} />
