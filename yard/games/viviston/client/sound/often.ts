@@ -5,6 +5,7 @@
 //   the container  hollow steel, forty tons of it: one edge, then all of it, its air, the bars of its doors; and the rib that has it now
 //   the break      it tears, faster and faster, and is cut off; then nothing; then small pieces, fewer and fewer
 
+import { TEARS as HAULED } from "../../look/hauled.ts";
 import type { People } from "../peoples.ts";
 import { rubs, trembles } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
@@ -150,7 +151,7 @@ const BARS = [0.36, 0.6] as const;
 // A ship that breaks.
 
 /** It tears for so long, and is cut off as it comes in two in the hands that broke it; for so long nothing is heard, while the hand that has it takes its weight; and then the small pieces, one by one, before it lies in her and after. s */
-export const TEARS = 0.3, STILL = 0.34, PIECES = TEARS + STILL;
+export const TEARS = HAULED.held, STILL = 0.34, PIECES = TEARS + STILL;
 /** It tears along itself, faster and faster: `n` places in it go, each sooner after the one before. */
 const goes = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => TEARS * (1 - (1 - i / n) ** 1.6));
 /** Sheet that is torn: a rasp whose teeth come quicker and higher until there is no more of it. It climbs all the way, from the depth of the hull to a shriek: by that one knows it from whatever else is of iron (asked for so, 2026-12-24). */

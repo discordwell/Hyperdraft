@@ -2673,6 +2673,28 @@ test("what is left of a ship is hauled down by the hand that has it and lies on 
   }
 });
 
+// A hand was heard a second after it was seen shut (measured 2026-12-24), and what lands was reckoned twice over in a turn that plays faster.
+test("a hand that closes, a hull that gives, a container and a wreck that are set down are each heard as they are seen, at the pace of the turn and at twice that; a turn that is cut short sets down at once", async () => {
+  type Touch = { readonly what: string; readonly heard: number };
+  const plays = async (before: State, key: string, pace: number, cut = false): Promise<{ readonly said: readonly Touch[]; readonly seen: ReadonlyMap<string, number>; readonly now: number }> => {
+    rests = whole = stacks = true; const { bays } = FLANK; cargo = new Map(Array.from({ length: 20 }, (_, n) => [`cubicle:${n}`, standsAt(bays!, n)] as const));
+    const see = (q: State): Fight => q as unknown as Fight, after = step(K, before, key), events = after.events as readonly Ev[], stage = up(1728, 934, false, false), said: Touch[] = [], seen = new Map<string, number>(); let now = 1000, t = 0;
+    const it = stage as unknown as { clasped(hand: string, on: string): void; o: { pace?: () => number; say: (e: Ev) => void; her: { tell: (what: { readonly dips?: number }) => void } } }, once = (what: string): void => { if (!seen.has(what)) seen.set(what, now); };
+    stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before, true)) }); await opens(stage); for (let i = 0; i < 120; i++) frame?.((now += 16));
+    const names: Readonly<Record<string, string>> = { grab: "shut", grips: "gives", down: "stands" }, clasped = it.clasped.bind(stage); it.clasped = (hand, on) => { once("shut"); clasped(hand, on); };
+    it.o.pace = () => 1 / pace; it.o.say = (e) => { const what = names[e.t]; if (what !== undefined && typeof e.in === "number" && !said.some((q) => q.what === what)) said.push({ what, heard: now + e.in }); if (e.t === "stowed") once("stands"); };
+    it.o.her.tell = (what) => { if (what.dips !== undefined) once("stands"); };
+    const hull = (): number => stage.view?.foes[0]?.hull ?? 0, was = hull(); stage.show({ see: see(before), next: see(after.state), played: { n: 1, key, events }, clock: () => t, legal: new Set() });
+    for (; t < 4000; t += 16 * pace) { frame?.((now += 16)); if (hull() < was) once("gives"); if (cut && t > 60) { stage.show({ see: see(after.state), next: see(after.state), played: { n: 1, key, events }, clock: () => null, legal: new Set() }); frame?.((now += 16)); break; } } stage.dispose(); return { said, seen, now };
+  };
+  const foes = [{ kind: "picket", hull: 3 }, { kind: "picket", hull: 60, acts: [] }] as const, wrecks = board({ hand: ["palm:3", "palm"], on: { a0: "f1" }, foes: [...foes], turn: 2 }), carries = board({ hand: ["palm"], on: { a0: "c0" }, foes: [{ kind: "picket", hull: 60, acts: [] }], crates: 1, turn: 2 }), stows = keys(K, carries, true).find((k) => k.startsWith("stow:c0"))!;
+  for (const pace of [1, 2]) for (const [board_, key, all] of [[board({ hand: ["palm"], foes: [...foes], turn: 2 }), "grab:a0:f1", ["shut"]], [wrecks, "end", ["gives", "stands"]], [carries, stows, ["stands"]]] as const) {
+    const { said, seen } = await plays(board_, key, pace); expect(said.map((q) => q.what), key).toEqual([...all]);
+    for (const { what, heard } of said) expect(Math.abs(heard - seen.get(what)!), `${key}: ${what}, ${pace} times as fast, heard ${heard} and seen ${seen.get(what)}`).toBeLessThan(40);
+  }
+  const { said, now } = await plays(carries, stows, 1, true); expect(said.map((q) => q.what)).toEqual(["stands"]); expect(now - said[0]!.heard).toBeLessThan(40);
+});
+
 test("as the fight is won what is left of the last ship goes into the nearest free cubicle of her upper row, and where none is free it stays in the hand", async () => {
   for (const crates of [3, 20]) {
     const s = board({ hand: ["palm:3", "palm"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 3 }], crates, turn: 2 }), it = await breaking(s, "end"), free = Array.from({ length: 20 }, (_, n) => n).filter((n) => !s.things.some((q) => q.rack === n)); let ms = 0;

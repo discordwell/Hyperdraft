@@ -153,6 +153,8 @@ export type Options = {
   readonly jumps?: () => number;
   /** Whether she wants the turns quick: then nothing in them takes longer for its order. */
   readonly brief?: () => boolean;
+  /** What the clock of a turn is laid by from its first picture on: 1 as drawn, 0.5 for whoever has it fast. What is seen of it says so only from the second one on, and by then the first of it has been heard. */
+  readonly pace?: () => number;
   /** How much longer than the others each ship of this fight is on its way to its first blow, ms. */
   readonly longer?: (v: Fight) => Longer;
 };
@@ -1998,7 +2000,7 @@ export class Stage {
     const t = this.playing === null ? null : (this.shown?.clock() ?? null), was = this.clocked; this.clocked = t;
     const on = t === null || was === null ? 0 : (t - was) / 1000, goes = Math.max(past, on - this.ahead);
     // The clock of the turn does not move in every picture: what the board went without it is not gone twice.
-    this.ahead = t === null || was === null ? 0 : Math.min(0.1, this.ahead + goes - on); this.rate = goes < 1.3 * past ? 1 : goes / past; return goes;
+    this.ahead = t === null || was === null ? 0 : Math.min(0.1, this.ahead + goes - on); this.rate = t !== null && was === null ? 1 / (this.o.pace?.() || 1) : goes < 1.3 * past ? 1 : goes / past; return goes;
   }
   /** How much faster than the clock on the wall the turn plays; and by how many seconds the board is before the clock of the turn. */
   private rate = 1; private ahead = 0;
@@ -3291,7 +3293,7 @@ export class Stage {
   private bringsDown(v: Fight): void {
     const { opens, nears, lands } = this.bringing.goesOn(this.now, (id, by) => handOf(v, by)?.on === id), z = this.z;
     for (const hand of opens) { const q = this.pos.get(hand); this.fists.delete(hand); this.opens(hand); if (q !== undefined) q.vy += 420 * z; }
-    for (const { id, in: left } of nears) this.voice({ t: "down", id, in: Math.round((1000 * left) / this.rate) });
+    for (const { id, in: left } of nears) this.voice({ t: "down", id, in: 1000 * left });
     for (const id of lands) {
       const p = this.p(id), back = this.o.her.under(p.x)?.y ?? p.y, size = 2 * (this.pieces.get(id)?.r ?? 60 * z) / z; this.o.her.tell({ dips: deep(size) }); this.jolt(0.2 + 0.02 * deep(size));
       for (const way of [-1, 1]) this.add({ k: "bits", x: p.x + way * 34 * z, y: back - 5 * z, n: 7, color: way < 0 ? "#c9c3b4" : PLATE, from: this.now, life: 0.8, seed: this.now * 7 + p.x + way }); this.going?.out.delete(id);

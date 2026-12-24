@@ -10,7 +10,7 @@ import type { Bite } from "../sound/bites.ts";
 import type { How } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
 import type { Nears } from "../sound/often.ts";
-import { PIECES } from "../sound/often.ts";
+import { LANDS } from "../../look/hauled.ts";
 import { weighs } from "../../ship/struck.ts";
 import { KNOCKS } from "./quill.ts";
 import type { Weapon } from "../weapons.ts";
@@ -211,7 +211,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
         const own = e.why === undefined ? null : momentsOf(kinds.get(id) ?? ""), later = brief() ? 0 : isHarrow(id) ? OFF : (own?.off ?? 0);
         if (id === waits) waitsFor(null);
         if (isHarrow(id)) sound.sinks(); else if (own !== null) sound.great(last.onHer(id) ? (own.onHer ?? own.breaks) : own.breaks); else sound.hull({ ...whose(id), ...meets(e), ...(e.why === undefined ? {} : { gain: 3 }) });
-        if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: (own === null && !isHarrow(id) ? 1000 * PIECES : 420) + later }); }
+        if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: (/* not before what is left of it lies in her */ own === null && !isHarrow(id) ? 1000 * LANDS : 420) + later }); }
         return e.why === "boss" ? sound.chord({ after: 330 + later, rate: 0.75, gain: -2 }) : undefined;
       }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
