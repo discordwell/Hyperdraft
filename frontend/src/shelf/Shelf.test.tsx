@@ -66,7 +66,7 @@ describe('the shelf', () => {
     expect([...stand].sort()).toEqual([...listed].sort());
     expect(stand.map(small)).toEqual([false, false, false, true, true, true]);
     expect(stand.filter((id) => !small(id)).sort()).toEqual(['beast', 'four-dollars', 'last-train']);
-    expect(stand.at(-1)).toBe('nobody-knows-it');
+    expect(stand[stand.length - 1]).toBe('nobody-knows-it');
   });
 
   it('stands with every card game that has a board when nothing on the server answers', async () => {

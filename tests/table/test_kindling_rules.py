@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import pytest
 
@@ -10,6 +9,7 @@ from src.cards.kindling import BOOK, DECKS
 from src.engine import kindling_core as C
 from src.wiki import kindling as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.table.test_kindling import moves, scene
 
 END = C.Move("end")
@@ -228,7 +228,7 @@ def test_each_haunt_does_what_it_says(haunt):
 
 def test_the_signs_as_the_wiki_tells_it():
     """No sign the table can draw (`signs.tsx`) is missing in the chapter, none is told there that it does not draw, and no word of the wiki cuts one in two."""
-    page = (Path(__file__).parents[2] / "frontend/src/table/games/kindling/signs.tsx").read_text(encoding="utf-8")
+    page = client_source("games/kindling/signs.tsx")
     table = lambda name: re.search(rf"^const {name}\b.*?^}};", page, re.M | re.S)[0]  # noqa: E731
     text = table("IN_TEXT")
     names = set(re.findall(r"^  (\w+): \(", text, re.M))
