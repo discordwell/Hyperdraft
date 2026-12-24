@@ -35,7 +35,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useFoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, ChooseButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -113,7 +113,7 @@ import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SAID_TAB, TAP } from "./phone/rect.tsx";
 import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, SaidTab, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
-import { GLASS, MAIN_KEY } from "./keys.ts";
+import { GLASS, KEY_FACE, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 
 type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
@@ -1362,8 +1362,6 @@ const GATE_AGAIN = "Shoot it again";
 /** Words over the ending's picture: his page's paper on its ground, as its captions are. */
 const SAID_OVER: CSSProperties = { padding: "4px 12px", background: GLASS, color: "var(--paper)", fontSize: "var(--fs-lg)", lineHeight: 1.3 };
 
-/** The ending's main control: his paper with his pink round it, as the page marks a thing chosen; the others stay quiet beside it. */
-const MAIN: CSSProperties = { flex: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--focus)" };
 /** On a phone the ending's controls share a column 290 px wide: small letters, the main one a row of its own on the last page. */
 const PHONE_ENDS: CSSProperties = { flex: "1 1 0", minHeight: TAP, padding: "2px 6px", fontSize: 13, lineHeight: 1.15 };
 
@@ -1584,7 +1582,8 @@ function Ending(props: Dressed) {
   const inRow = under || footed > 0;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const mainEnd: CSSProperties = { ...MAIN, ...ends, ...(phone ? { flex: last && !inRow ? "1 0 100%" : "1.4 1 0" } : {}) };
+  const mainEnd: CSSProperties = { flex: "none", ...MAIN_FACE, ...ends, ...(phone ? { flex: last && !inRow ? "1 0 100%" : "1.4 1 0" } : {}) };
+  const aside: CSSProperties = { ...KEY_FACE, ...ends };
   const again =
     from !== null ? (
       <TipButton words={{ title: GATE_AGAIN, line: "Before the Front Gate once more, with the same deck." }} data-control="again" data-move-on="new-run" style={mainEnd} onClick={() => props.send({ kind: "start", name: from })}>
@@ -1594,14 +1593,13 @@ function Ending(props: Dressed) {
       o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={mainEnd} />
     );
   const caught = won && o !== null && <GateCaught o={o} style={under ? { flex: "none", padding: "0 8px", background: GLASS, color: "var(--paper)" } : undefined} />;
-  const quiet = under ? { ...ends, background: "var(--ground)" } : ends;
   const ways = (
     // Other controls than a page before the last has, never one of those with another name on it.
     <span key="ways" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !inRow ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
-      <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...quiet }} onClick={() => props.send({ kind: "title" })}>
+      <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={aside} onClick={() => props.send({ kind: "title" })}>
         {from !== null && gateAsked() !== null ? "OTHER DECKS" : "TITLE SCREEN"}
       </TipButton>
-      {from === null && <ChooseButton send={props.send} deals={!offer} style={quiet} />}
+      {from === null && <ChooseButton send={props.send} deals={!offer} style={aside} />}
       {again}
     </span>
   );
@@ -1635,7 +1633,7 @@ function Ending(props: Dressed) {
             ))}
           </span>
           <span key="on" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone && !won ? { flex: 1 } : {}) }}>
-            <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? {} : { ...QUIET, ...ends }) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
+            <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? MAIN_FACE : aside) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
               CONTINUE
             </TipButton>
             {!won && again}
