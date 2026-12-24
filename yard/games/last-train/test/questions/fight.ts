@@ -1385,18 +1385,18 @@ export const PROOFS: Proofs = {
   },
   "show-bottle": {
     says: "fact",
-    shows: "One bottle on turns 1 to 3, two from turn 4, three from turn 7. Horsepower gives its energy and Eye-Opener draws its cards. One drunk on turn 1, his one hit lands twice.",
+    shows: "One bottle on turn 1, two on turns 2 and 3, three from turn 4. Horsepower gives its energy and Eye-Opener draws its cards. One drunk on turn 1, his one hit lands twice.",
     run: () => {
       let s = showAt(1);
-      const given = Array.from({ length: 8 }, () => {
+      const given = Array.from({ length: 6 }, () => {
         const n = bottlesIn(s).length;
         s = take({ ...s, run: { ...s.run, hp: 999, maxHp: 999 } }, "endTurn:").state;
         return n;
       });
-      expect(given).toEqual([1, 1, 1, 2, 2, 2, 3, 3]);
-      const start = showAt(1), one = drinks(start, 1), two = showAt(4);
-      expect(energyOf(one) - energyOf(start)).toBe(BOTTLES.horsepower.played[0][0].n);
-      expect(handOf(take(two, `play:${bottlesIn(two)[1]}`).state)).toHaveLength(handOf(two).length - 1 + BOTTLES.eye_opener.played[0][0].n);
+      expect(given).toEqual([1, 2, 2, 3, 3, 3]);
+      const start = showAt(1), one = drinks(start, 1), two = showAt(2);
+      expect(handOf(one)).toHaveLength(handOf(start).length - 1 + BOTTLES.eye_opener.played[0][0].n);
+      expect(energyOf(drinks(two, 1)) - energyOf(two)).toBe(BOTTLES.horsepower.played[0][0].n);
       expect([start, one].map((x) => HP - take(x, "endTurn:").state.run.hp)).toEqual([blow("medicine_show", 1), 2 * blow("medicine_show", 1)]);
     },
   },
@@ -1408,7 +1408,7 @@ export const PROOFS: Proofs = {
       const after = take(start, "endTurn:").state;
       if (after.screen.screen !== "encounter") throw new Error("the fight is over");
       const { piles } = after.screen.enc;
-      expect([strengthOf(start), strengthOf(after), strengthOf(showAt(4))]).toEqual([0, 1, 3]);
+      expect([strengthOf(start), strengthOf(after), strengthOf(showAt(4))]).toEqual([0, 1, 5]);
       expect([...piles.hand.map((h) => h.uid), ...piles.discard, ...piles.unseen].includes(mine!)).toBe(false);
     },
   },

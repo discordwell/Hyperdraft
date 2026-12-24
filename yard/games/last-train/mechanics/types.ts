@@ -184,9 +184,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
  * of her health she bets on Block instead of damage, for the rest of the fight (foe-words/bets.ts `changesGame`).
  *
- * `bottles`: what Doctor Sulfur puts in her hand each turn, which his word `drinks` says, so it wears no badge: the bottles
- * of each of the show's `rounds`, by their keys (content/bottles.ts), a round lasting so many `turns` and the last one for
- * good (foe-words/bottles.ts).
+ * `bottles`: what Doctor Sulfur puts in her hand, which his word `drinks` says, so it wears no badge: turn by turn, by their
+ * keys (content/bottles.ts), the last turn's from then on (foe-words/bottles.ts).
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -209,7 +208,7 @@ export type FoeData = {
   readonly beside?: { readonly n: number; readonly back?: true };
   readonly moon?: { readonly counts: readonly number[]; readonly now?: number };
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
-  readonly bottles?: { readonly rounds: readonly (readonly string[])[]; readonly turns: number };
+  readonly bottles?: readonly (readonly string[])[];
 };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
