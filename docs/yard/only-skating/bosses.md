@@ -353,10 +353,13 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   still standing rubs one of them out. Then every mark left costs him 80, and her 1. No Block helps.
 - **He won't set foot on a clean floor,** in case the first mark on it is his. She can't land on him until there are four.
   The marks reach him wherever he stands.
-- **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost,
-  the sand comes down over them, and at her next turn he gets up beside a clean floor. There are two loads, so there are
-  three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first two and 2 on
+- **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost
+  there and then, the sand comes down over them, and he is up beside a clean floor in the same moment. There are two loads,
+  so there are three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first two and 2 on
   the last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
+- **No time lies between two floors.** Where her turn goes on after a landing (a Double Set), her next tricks are marks on
+  the new floor, and with four of them she can land on him again. He used to be off it until her next turn: he stood there
+  with 900 health, no landing reached him, nothing said why, and what she did meanwhile cost her health and him none.
 - **What she sees as she plays:** a mark at each trick, the number on the floor going up by 1, and under it how many more
   he waits for, then how many the cloths will rub out. Land and Ride say what the marks will take from both of them.
 - **What he does himself:** he calls an Attendant back, up to two of them, and hits for 7, then comes for her with 10, turn about.
@@ -366,7 +369,7 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
 - **It asks a big deck** what one more trick is worth. No landing is too big for him and none is made smaller: it is
   worth one floor. The next floor is clean, so a line that lands by itself reaches nobody on it, and she has to go and
   make four more marks, the last ones at twice the price.
-- **No turn-1 kill.** Turn 3 is the soonest.
+- **No turn-1 kill** from one landing a turn: turn 3 is the soonest. A deck whose turn goes on after it lands can be quicker.
 - **On Regular:** 65 in 100 of his health, a mark costs him 52, three marks bring him out, and one costs her 1, 1 and 2.
 
 - **Tried first:** three floors of 2,400 each, a mark at 1 all through, him in reach from the start, and two marks off for
