@@ -8,6 +8,7 @@ import type { CSSProperties } from "react";
 import { useState, useSyncExternalStore } from "react";
 import type { CardView, Content } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
+import { PHONE_PILES } from "../shared/layout/encounter-phone.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { words } from "../shared/theme/symbols.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -74,7 +75,7 @@ function Pile(props: { readonly kind: PileKind; readonly more: string | null; re
 
 /** Where they lie in the left column, `w` wide, from its foot up: the block, and the loose cards at its right shoulder. */
 export function pilePlaces(w: number, phone: boolean): { readonly [K in PileKind]: { readonly left: number; readonly bottom: number; readonly w: number; readonly h: number } } {
-  if (phone) return { draw: { left: 0, bottom: 0, w: 66, h: 44 }, discard: { left: 5, bottom: 104, w: 44, h: 44 }, exhausted: { left: 5, bottom: 152, w: 44, h: 44 } };
+  if (phone) return PHONE_PILES;
   const block = { w: 0.84 * w, h: 0.546 * w };
   const card = { w: Math.max(36, 0.2 * w), h: Math.max(46, 0.255 * w) };
   return { draw: { left: 0, bottom: 10, ...block }, discard: { left: w - card.w, bottom: 10 + 0.64 * block.h, ...card }, exhausted: { left: w - card.w, bottom: 22 + 0.64 * block.h + card.h, ...card } };

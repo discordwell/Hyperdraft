@@ -1,9 +1,10 @@
-# Pelagic: The Loneliest Whale, Chum and King Tide (live since 11:16, c827c5308), read by 12:03 UTC on 24 December 2026
+# Pelagic: the nine new cards (the live build d0c906545), read by 13:40 UTC on 24 December 2026
 
-- **A strong human should win between four and five runs in ten on Hard.** Our strongest test player won 8 of 20 and one who plays by habit won 9. On the build before it was 9 and 6.
-- **Carmine ends the most runs:** 9 of the 23 that were lost. No other foe ended more than two.
-- **The Loneliest Whale is taken nearly every time it is offered,** 11 of 13. It is at its best when it joins an empty floor.
-- **Chum and King Tide are never taken by our players on their own.** Made to take them, the strongest won four of the seven runs that had one, and three of the same seven without. They change how a run is played and not whether it is won.
-- **Four Ribbons and They're Not Waving are right now.** Before equal decks Four Ribbons takes 21 health where it took 24, and They're Not Waving takes 16. Leave both.
-- **What to change first:** nothing has to change. If something does, Carmine.
-- How: Hard only, the same twenty starts as the page before, played whole by two test players who see what a player sees, and once more by the strongest with the new cards forced on it. Then the two fights of Act 3 before equal decks.
+- **A strong human should win a little under half the runs on Hard.** Our strongest test player won 9 of 20 and one who plays by habit won 7. On the build before it was 8 and 9.
+- **Stargazer is the best of the new cards.** Our players take it nine times in fourteen, and four of the five runs that had to take it were won.
+- **Trade Teeth is a sound card that our players pass over.** Where they must take it, it is played once a fight, and three of eight runs were won.
+- **Four of them lie in the hand:** No Vacancy, Paid in Fish, Cuttlefish and Manta are played in one fight of three at most. It Grows Back is played every second fight, and each time it costs 10 health.
+- **Taking all nine makes a run no better and no worse:** 8 of 20 won, and 9 with free choice. Carmine then ends eight of the twelve lost runs, two of eleven with free choice.
+- **One small deck goes on for ever:** Everything She Knows+ twice, King Tide and Quake+. It is a find; leave it.
+- **What to change first:** No Vacancy, which was played twice in 31 turns that began with it in the hand.
+- How: Hard only, the same twenty starts played whole three times: by our strongest player and by one who plays by habit on aa7fa108f, and by the strongest with every new card taken on 80e72c2c4. The rules of the live build are the same. All see only what a player sees.

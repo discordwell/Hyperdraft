@@ -6,7 +6,7 @@ import { GROUPS } from "../../content/groups.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { PageEvent } from "../engine.ts";
 import { sailing } from "../../look/city/burns.ts";
-import { ARRIVED, lands, quick, sails } from "../move/pace.ts";
+import { EARLY, lands, quick, sails } from "../move/pace.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import { NEW_LOOK } from "../weapons.ts";
@@ -20,8 +20,8 @@ type Ask = SoundAsk & { readonly sound: Sound };
 const LIGHT = 520, MOST = 6;
 /** And so long after the last light is dark she still holds her breath. ms as drawn */
 const HELD = 260;
-/** How long the page stays after she has sailed: until the lights have been seen to go, ms as drawn. */
-export const staysFor = (before: Observation | null, last: Observation | null, days: number): number => Math.max(ARRIVED, before === null || last === null ? 0 : sailing(before.lights, last.lights, days).stays);
+/** How long the page stays after she has sailed, until the lights have been seen to go; less than nothing: she need not lie still first. ms as drawn */
+export const staysFor = (before: Observation | null, last: Observation | null, days: number): number => Math.max(-Math.min(EARLY, sails(days)), before === null || last === null ? -EARLY : sailing(before.lights, last.lights, days).stays);
 /** A slow machine may have her arrive so much later than was reckoned. ms */
 const LATE = 1500;
 /** The last journey: from where it began and to where, and how long it is until she is there. What awaits her is heard then and not as she leaves. */

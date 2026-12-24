@@ -16,7 +16,7 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { edit, enc as stateOf, end } from "../../../protocol/test/truth/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { assets, enc, frameAt, render, tagsWith } from "./helpers.ts";
+import { assets, enc, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
 
 function on(state: GameState): Store {
   const { store, clock } = testStore();
@@ -89,6 +89,11 @@ describe("a card in the air over the box of a man who makes his move all the sam
     const regan = over("Stumpy Regan");
     expect(regan).not.toContain('aria-label="Stopped.');
     expect(chipsOf(regan, enc(store).enemies.find((e) => e.name === "Stumpy Regan")!.uid)).toContain('aria-label="Swings Wide');
+    // Mrs. Abernathy's hatchet goes with the glass, and her own sign says so while the card is over his box.
+    const hers = enc(store).enemies.find((e) => e.name === "Mrs. Abernathy")!.uid;
+    dragOf(store).set(null);
+    expect(chipsOf(render(store), hers)).toContain("14 damage to you");
+    expect(chipsOf(regan, hers)).not.toContain("damage to you");
     const doorman = over("The Doorman");
     expect(doorman).toContain('aria-label="Stopped. The Doorman does nothing this turn."');
     expect(chipsOf(doorman, enc(store).enemies.find((e) => e.name === "The Doorman")!.uid)).not.toContain("data-struck");
@@ -126,6 +131,81 @@ describe("a card in the air shows the health it leaves everybody it hits", () =>
       expect(said).toEqual(left);
     });
   }
+});
+
+// Regression (a phone at the Molly B., 2026-12-24): with a card for one man raised, both men's health fell at once until one was
+// picked, as if it hit both.
+for (const [where, frame] of [["a desk", frameAt(1728, 934)], ["a phone", phoneFrame()]] as const)
+  it(`leaves everybody's health standing under a raised card for one man on ${where}, with what it would do to each, and lets it fall on the one picked`, async () => {
+    await assets();
+    const store = on(firstTurnState(noir, "crates_off_the_molly_b", { day: 14, cards: Array<string>(12).fill("haymaker") }));
+    const { uid } = enc(store).hand.find((h) => h.card === "haymaker")!;
+    const plates = () => render(store, frame).split(/(?=data-enemy-uid=")/).slice(1);
+    const bars = () => plates().map((x) => /role="img" aria-label="[^"]* HP [^"]*"[^>]*>.*?<\/span><\/span>/s.exec(x)![0].replace(/aria-label="[^"]*"/, ""));
+    const said = (what: string) => plates().map((x) => new RegExp(`data-hp-${what}="(\\w+)"`).exec(x)?.[1] ?? null);
+    // The crate that hangs over the first of them, until he is asked about.
+    const ends = said("cut");
+    expect(ends[0]).not.toBeNull();
+    expect(said("could")).toEqual(enc(store).enemies.map(() => null));
+    store.select(uid);
+    expect(bars().filter((b) => b.includes("data-preview"))).toEqual([]);
+    expect(said("cut")).toEqual([null, null]);
+    const each = said("could").map(Number);
+    expect(each).toHaveLength(2);
+    enc(store).enemies.forEach((e, i) => expect(each[i]).toBeLessThan(e.hp));
+    const him = enc(store).enemies[1]!.uid;
+    store.aim(uid);
+    store.setAimAt(him);
+    expect(said("could")).toEqual([null, null]);
+    expect(said("cut")).toEqual([ends[0], String(each[1])]);
+  });
+
+// Regression (Crates Off the Molly B., 2026-12-24): a blow held over the man under the hook showed the health the blow leaves
+// him where the crate's had stood, and what the crate takes as the turn ends was gone until the card was let go.
+it("shows over the man under the hook what the blow leaves him and what the crate does then, as it stands once it is let go", async () => {
+  await assets();
+  const store = on(firstTurnState(noir, "crates_off_the_molly_b", { day: 14, cards: Array<string>(12).fill("jab") }));
+  const said = () => /data-enemy-hp="(\d+)"(?:(?!data-enemy-hp).)*?data-hp-cut="(\d+)"(?: data-hp-then="(\d+)")?/s.exec(render(store))!.slice(1, 4).map((n) => (n === undefined ? null : Number(n)));
+  const [hp, crate] = said() as [number, number];
+  const he = enc(store).enemies[0]!.uid;
+  const { uid } = enc(store).hand.find((h) => h.card === "jab")!;
+  dragOf(store).set({ uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone: "play", target: he });
+  const [, left, then] = said() as [number, number, number];
+  dragOf(store).set(null);
+  expect(left).toBeLessThan(hp);
+  expect(then).toBe(left - (hp - crate));
+  expect(store.press(`play:${uid}:e${he}`)).toBeNull();
+  store.timeline.finish();
+  expect(said()).toEqual([left, then, null]);
+});
+
+// Regression (Coffee in the Jungle, 2026-12-24): a card held out to a man's box showed nothing at him of his going home with it.
+it("says at a man that he goes, over the box of one who goes with what he is given, and of nobody else", async () => {
+  await assets();
+  const open = (turn: number) => {
+    let state = firstTurnState(noir, "coffee_in_the_jungle_act1", { day: 8, cards: Array<string>(12).fill("shot_of_rye") });
+    for (let t = 1; t < turn; t++) state = end(noir, state);
+    return on(state);
+  };
+  const said = { goes: 0, stays: 0 };
+  for (const turn of [1, 2, 3]) {
+    const first = open(turn);
+    const { uid } = enc(first).hand.find((h) => h.card === "shot_of_rye")!;
+    for (const { uid: he } of enc(first).enemies) {
+      const key = `answer:e${he}:${uid}`;
+      if (!first.currentSession()!.isLegal(key)) continue;
+      const store = open(turn);
+      dragOf(store).set({ uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone: "answer", target: he });
+      const off = new RegExp(`data-enemy-uid="${he}"(?:(?!data-enemy-uid).)*?data-hp-cut="flees"`, "s").test(render(store));
+      dragOf(store).set(null);
+      expect(store.press(key)).toBeNull();
+      store.timeline.finish();
+      const gone = !enc(store).enemies.some((e) => e.uid === he);
+      expect(off, `${he} on turn ${turn}`).toBe(gone);
+      said[gone ? "goes" : "stays"]++;
+    }
+  }
+  expect(said.goes).toBeGreaterThan(0);
 });
 
 describe("who comes in next", () => {

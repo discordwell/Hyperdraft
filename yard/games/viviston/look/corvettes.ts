@@ -8,15 +8,15 @@ import { clamp, hash, herBack, picture, url } from './art.ts';
 import { chains } from './chain.ts';
 import { drinks, rubs } from './feeds.ts';
 import { lights } from './light.ts';
-import { fitsIn, leftOf, paintBelow, paintFront, paintShip, paintWreck, QUIET, sagAt, slidOver, type Stands, turnedBy } from './hull.ts';
+import { fitsIn, leftOf, paintBelow, paintFront, paintShip, paintWreck, QUIET, sagAt, slidOver, standing, type Stands, turnedBy } from './hull.ts';
 import { paintMassed } from './massed.ts';
-import { HAULS, TEARS } from './hauled.ts';
+import { HAULS, STANDS, TEARS } from './hauled.ts';
 import { sealed } from './moves.ts';
 import { AT_ONCE, bends, bentTo, BREAKS, BURSTS, COUGHS, CRACKS, DRIFTS, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
 import { brokenOf, forPage, isBeaten, isPainted, type P, type Ship, shipOf, wholeOf } from './ships.ts';
 
 /** How the bow hangs by itself. How large what is left of a ship is, against the ship: all of it crushed, or its bow alone. */
-const TURN = -0.24, /** So it stands in her once it is down: its bow first. */ DOWN = -1.08, CRUSHED = 0.64, BOW = 0.86, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
+const TURN = -0.24, /** So it stands in her once it is down: its bow first. */ DOWN = -STANDS, CRUSHED = 0.64, BOW = 0.86, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
 const soft = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
 
 /** `first`: the kinds that are there as the fight begins. */
@@ -284,7 +284,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
         // Its empty frame still stands.
         const broke = born.get(q.id); if (broke !== undefined && !calm && now - broke.t < broke.holds) continue;
         // What is left of it lies at first where it lay in the ship, and comes away from the rest.
-        const s = ship(q), p = born.get(q.id), on = p === undefined || calm ? 1 : isBeaten(s.left) ? soft(0.1, 1.2, now - p.t) : soft(0, 0.55, now - p.t - p.holds), { w } = leftOf(s), hangs = TURN + q.lean + 0.5 * (hash(q.id) - 0.5), lies = hangs + (/* a block of stone has no bow, and stands there level (asked for so, 2026-12-24) */ (s.level === true ? 0 : DOWN) - hangs) * soft(0.1, 0.9, q.into?.way ?? 0), k = ((q.r * s.long.far) / s.w) * (typeof s.left === 'string' ? CRUSHED : s.left.kept ?? BOW);
+        const s = ship(q), p = born.get(q.id), on = p === undefined || calm ? 1 : isBeaten(s.left) ? soft(0.1, 1.2, now - p.t) : soft(0, 0.55, now - p.t - p.holds), { w } = leftOf(s), hangs = TURN + q.lean + 0.5 * (hash(q.id) - 0.5) + /* a slab lies on its long side, as every other piece does: upright, it was hidden under the hand that has it (asked for so, 2026-12-24) */ (standing(s) ? Math.PI / 2 : 0), lies = hangs + (/* a block of stone has no bow, and stands there level (asked for so, 2026-12-24) */ (s.level === true ? 0 : DOWN) - hangs) * soft(0.1, 0.9, q.into?.way ?? 0), k = ((q.r * s.long.far) / s.w) * (typeof s.left === 'string' ? CRUSHED : s.left.kept ?? BOW);
         // As it tore its bow hung down; where that was `breaks` has said.
         const was = p === undefined ? { turn: lies, k } : { turn: p.turn - bends(p), k: p.k };
         g.save(); if (q.into !== undefined) opening(q.into); g.setTransform(d, 0, 0, d, q.at.x * d, q.at.y * d); g.rotate(was.turn + (lies - was.turn) * on); g.globalAlpha = q.alpha; paintWreck(g, art, s, w * (was.k + (k - was.k) * on)); g.restore();

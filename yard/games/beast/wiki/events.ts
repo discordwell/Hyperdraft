@@ -15,19 +15,16 @@ import { stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { bossHeals } from "./pack.ts";
-import { firstHit, mapStops, prizeOf, runParts, stepPays } from "./parts.ts";
+import { firstHit, mapStops, prizeOf, runParts, stepPays, theName } from "./parts.ts";
 
 const { cases, enemies, firstChoice, relics } = game.content;
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const foe = (id: string): Address => `e:${id}`;
-/** A thing as a sentence names it: "the Office Chair", "The Thing in the Wall". */
-const thing = (id: string): string => {
-  const name = enemies[id as keyof typeof enemies]!.name;
-  return /^The /.test(name) ? name : `the ${name}`;
-};
+/** A thing as a sentence names it: "the Researcher", "SCP-650". */
+const thing = (id: string): string => theName(enemies[id as keyof typeof enemies]!.name);
 const things = (c: CaseDef): string[] => c.enemies.map((s) => s.enemy as string);
-/** Who is in a room, each kind once: "the Rat Swarm (two of them) and the Clerk". */
+/** Who is in a room, each kind once: "SCP-610 (two of them) and Law's Left Hand". */
 const whoIn = (ids: readonly string[]): string =>
   and([...new Set(ids)].map((id) => { const n = ids.filter((x) => x === id).length; return n === 1 ? thing(id) : `${thing(id)} (${numberWord(n)} of them)`; }));
 /** An event of a later act is behind one press until the player has reached it. */
@@ -94,7 +91,7 @@ function storeroom(): EventEntry[] {
   if (firstChoice === undefined || from.length === 0) return [];
   const sure = (firstChoice.sureRelics ?? []).map((id) => relics[id]!.name);
   return [{
-    id: "storeroom", name: "Low security storeroom", kind: "storeroom", act: 1, pic: "glyph:trophy",
+    id: "storeroom", name: "Low security storeroom", kind: "storeroom", act: 1, pic: "section/relics",
     text: `${cap(numberWord(firstChoice.drawRelics ?? from.length))} lockers stand open, with ${numberWord(firstChoice.drawRelics ?? from.length)} of these ${numberWord(from.length)} trophies in them.${sure.length === 0 ? "" : ` At least one of them is ${sure.slice(0, -1).join(", ")} or ${sure.at(-1)}.`}`,
     ways: [...from.map((id): Way => ({ name: relics[id]!.name, gives: relicText({ game, combat: null }, relics[id]!), leads: [`r:${id}`] })), { name: "Leave them", gives: "Nothing" }],
   }];
@@ -121,8 +118,8 @@ const more = (word: string): readonly string[] => runParts(game)[0]!.lines.filte
 const WORDS: Readonly<Record<string, string>> = { rest: "rest", shop: "shop" };
 /** What a player types for a stop before they know its name here. */
 const ASKS: Readonly<Record<string, readonly string[]>> = {
-  "hard-fight": ["elite", "elites"], unknown: ["question mark", "?", "mystery", "event", "events"], lockers: ["treasure", "chest", "free trophy"],
-  rest: ["campfire", "sleep", "heal", "upgrade a card"], shop: ["merchant", "store", "buy", "vending machine", "remove a card"], boss: ["last fight", "stairs", "gate"],
+  "hard-fight": ["elite", "elites"], unknown: ["question mark", "?", "mystery", "event", "events", "what is an unknown room", "what does the question mark on the map mean"], lockers: ["treasure", "chest", "free trophy"],
+  rest: ["campfire", "sleep", "heal", "upgrade a card", "what does a rest do", "what can I do at a rest"], shop: ["merchant", "store", "buy", "vending machine", "remove a card"], boss: ["last fight", "stairs", "gate"],
 };
 const asks = (id: string): Pick<StopEntry, "asks"> => (ASKS[id] === undefined ? {} : { asks: ASKS[id] });
 

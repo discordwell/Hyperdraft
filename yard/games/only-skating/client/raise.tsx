@@ -13,6 +13,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { TAP_WHOLE, TIP_ON, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { useEscape } from "./escape.ts";
+import { useGoneOn } from "./gone-on.ts";
 import { OnTail, Tail } from "./way-on.tsx";
 
 /** On each of them, the act that takes it: what is taken flies from there, and the others drop (takings.tsx). */
@@ -23,7 +24,7 @@ export type Raised = { readonly up: string | null; readonly raise: (key: string)
 export function useRaised(): Raised {
   const { shown } = useSnap();
   const [at, setAt] = useState<{ readonly key: string; readonly shown: typeof shown } | null>(null);
-  const up = at !== null && at.shown === shown ? at.key : null, down = useCallback(() => setAt(null), []);
+  const down = useCallback(() => setAt(null), []), past = useGoneOn(at === null ? null : at.shown, down), up = at === null || past ? null : at.key;
   useEscape(up !== null, down);
   useEffect(() => {
     if (up === null) return;

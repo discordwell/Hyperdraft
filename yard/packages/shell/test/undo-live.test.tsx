@@ -25,12 +25,15 @@ describe("UNDO while a replay plays", () => {
     const { store } = testStore({ speed: "normal" });
     store.newRun("regular", { seed: 1, mode: "fixture" });
     expect(live(undoTag(store)), "nothing to take back yet").toBe(false);
+    expect(undoTag(store), "a right click does nothing of its own yet").not.toContain("data-right-click");
     expect(store.press(play(store))).toBeNull();
     const before = store.getSnapshot().shell;
     expect(before.busy, "the play's replay plays").toBe(true);
     expect(before.replayKind).toBe("own");
     expect(before.undoDepth).toBe(1);
     expect(live(undoTag(store)), "UNDO is live while the play's replay plays").toBe(true);
+    // A right click opens the way back, so UNDO's words do not say that one keeps them open.
+    expect(undoTag(store)).toContain('data-right-click="taken"');
     expect(store.send({ kind: "undo" })).toBeNull();
     expect(store.getSnapshot().shell.undoDepth, "taken back by one press").toBe(0);
     expect(store.getSnapshot().shell.busy).toBe(false);

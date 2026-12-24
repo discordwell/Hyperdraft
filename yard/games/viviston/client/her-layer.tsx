@@ -143,7 +143,9 @@ function show(parts: Part[]): void {
   });
 }
 /** From page to page she goes herself (asked for so, 2026-12-24). */
-const travels = new Travels(under, (drawn) => void ship?.tell({ drawn }));
+const travels = new Travels(under, (drawn) => { void ship?.tell({ drawn }); picture(); });
+/** Until she is there her picture lies where she would be drawn, on her way too. For who had pressed before that it stood at her next place at once, then went back, and then she set out (measured 2026-12-24). */
+function picture(): void { const at = travels.drawn; if (pictured() && at !== null) pictureLies(at.at, at.long); }
 const look = (view: View): void => {
   const key = JSON.stringify([view, innerWidth, innerHeight]);
   if (key === seen) return;
@@ -188,9 +190,10 @@ function HerHere({ deck, people, arms, containers, racks, far, wounds = [], size
   const pays = wanted ? Math.min(containers, will?.containers ?? containers) : containers;
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
-  const [top, bottom] = view.band ?? [];
+  const [top, bottom] = view.band ?? [], first = useRef(true);
   // The page has come: she sets out for her place on it. Who is dead drifts there by herself, and who was not seen simply stands there.
-  useLayoutEffect(() => { if (away) travels.stands(null); else travels.turns(seatOf(box, view), !dead); }, []);
+  // As soon as what she leaves has been put back (`leave.ts`) it is told to stay till then, though of her there may be only her picture yet: a picture later it had begun to go, and came back (2026-12-24).
+  useLayoutEffect(() => { if (away) return void travels.stands(null); const to = seatOf(box, view); travels.turns(to, !dead); queueMicrotask(() => travels.stands(to)); }, []);
   useLayoutEffect(() => {
     const el = under().her;
     el.style.visibility = away ? "hidden" : "visible";
@@ -210,11 +213,13 @@ function HerHere({ deck, people, arms, containers, racks, far, wounds = [], size
       show(parts.map((p) => ({ ...p, ...(p.id === lit || costs.has(p.id) ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
     };
     if (ship === null) return arrival.want([() => standAt(box, view), put]);
+    // As a page comes she is told at once: between two pictures she would lie there as on the last page, under the words of this one.
+    if (first.current) { let gone = false; queueMicrotask(() => { if (gone) return; first.current = false; put(); }); return () => { gone = true; }; }
     const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
   }, [key, maybe, lit, pays, box, view.x, view.y, view.w, preview, away, hidden.join()]);
-  // Until she is there her picture lies where she will. It shows her with her doors open, and stands on no other page.
-  useLayoutEffect(() => { if (!pictured()) return; if (away || dead || !opens) pictureGoes(); else pictureLies(inWindow(box, view), view.w * box.scale); }, [away, dead, opens, box, view.x, view.y, view.w]);
+  // Until she is there her picture lies where she will. It shows her with her doors open, and stands on no other page, but while she waits there to set out from the last one.
+  useLayoutEffect(() => { if (!pictured()) return; if (away || dead || (!opens && !travels.goes)) pictureGoes(); else if (travels.goes) picture(); else pictureLies(inWindow(box, view), view.w * box.scale); }, [away, dead, opens, box, view.x, view.y, view.w]);
   // Who is dead lies as the fight left her: with her back shut.
   useLayoutEffect(() => { if (!away) bear({ open: opens && !dead, swings: opening() > 0 && swings, hold: racks }); }, [opens, dead, swings, racks, away]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);

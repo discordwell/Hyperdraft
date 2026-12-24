@@ -31,7 +31,7 @@ export const DOUBLE_OR_NOTHING: DealFile = {
   leaves: [
     ...STAYS.map(kindId),
     // What only counts, throws or mends such things; and Staircase, which is Temper by another name on a row this long.
-    ...(["drive", "landslide", "behindstones", "counting", "topple", "rebuild", "raisecourse", "behindwall", "staggered", "penin", "getbehind", "longshift", "cairnhammer", "walling", "niche", "grain"] as const).map(kindId),
+    ...(["drive", "landslide", "behindstones", "counting", "topple", "rebuild", "raisecourse", "behindwall", "staggered", "penin", "getbehind", "longshift", "cairnhammer", "walling", "niche", "grain", "lastjob"] as const).map(kindId),
     // Keepsakes that set one down, count one or serve one.
     ...(["crook", "mallet", "mossy", "masongloves", "dovetail", "masonplumb", "bellows"] as const).map(keepsakeId),
   ],

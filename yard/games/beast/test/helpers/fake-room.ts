@@ -259,6 +259,12 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       return n;
     },
     // He answers at once: as many as he may.
+    askPick: (ev, n: number) => {
+      if (ev !== "pickDraw") return;
+      const took = Math.floor(s.hype / n);
+      s.hype -= took * n;
+      hero.hand += took;
+    },
     askHand: (_ev, n: number) => {
       hero.hand -= Math.min(n, hero.hand);
     },
@@ -266,8 +272,9 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       box.push(...Array.from({ length: hero.hand }, (_, i) => (900 + i) as unknown as CardUid));
       hero.hand = 0;
     },
-    fromBox: (uids) => {
+    fromBox: (uids, kept) => {
       hero.hand += uids.length;
+      s.drawn += uids.length - kept;
     },
     showMove: () => undefined,
     showAgain: () => undefined,
@@ -280,6 +287,10 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     biggestOn: () => 0,
     give: (cards) => void (hero.hand += cards.length),
     letOut: () => [],
+    playedOut: () => [],
+    purse: () => 0,
+    pay: () => undefined,
+    layEgg: () => undefined,
   };
   const hits = (uid: number): number => {
     const x = thing(uid);

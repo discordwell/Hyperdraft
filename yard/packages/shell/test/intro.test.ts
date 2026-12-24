@@ -55,6 +55,23 @@ it("opens by itself until a run is behind him; from then on the title has it for
   expect(drawn()).toEqual(["title", false]);
 });
 
+// Its pictures are fetched before the fight's behind it (main.tsx), so whoever orders them must know which are still to come.
+it("names the pictures still to come: on a title that opens a first run with it, and after the screen it stands on", () => {
+  const screens = [{ picture: "panel/one", lines: ["One."] }, { picture: "panel/two", lines: ["Two."] }, { picture: "panel/three", lines: ["Three."] }] as const;
+  const { store } = testStore({ game: { ...withIntro, words: { ...withIntro.words, intro: { who: "a", doing: "b", screens } } }, storage: memoryStore() });
+  expect(store.storyNext).toEqual(["panel/one", "panel/two", "panel/three"]);
+  store.newRun("regular", { seed: 1 });
+  expect(store.storyNext).toEqual(["panel/two", "panel/three"]);
+  store.introOn();
+  expect(store.storyNext).toEqual(["panel/three"]);
+  store.closeIntro();
+  expect(store.storyNext).toEqual([]);
+  // A run is behind him: the next begins without it.
+  store.newRun("regular", { seed: 2 });
+  store.toTitle();
+  expect(store.storyNext).toEqual([]);
+});
+
 it("read on the title, goes on with what the story has shown since; over a run it is the introduction alone", () => {
   const screens = [{ picture: "panel/one", lines: ["One."] }] as const;
   const since = [{ picture: "scene/after", lines: ["Later."] }];

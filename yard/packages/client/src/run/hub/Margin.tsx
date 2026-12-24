@@ -12,9 +12,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { stageReach } from "../../stage/reach.ts";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
-import { COVERS, FACES, KEEP_CLEAR, PRESSES, RULE, coveredShare, cross, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
+import { COVERS, FACES, KEEP_CLEAR, NoteSizes, OFFERED, PRESSES, RULE, coveredShare, cross, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
 import type { Note } from "./notes.ts";
 import { NOTES } from "./notes.ts";
 import { knows, notesWanted } from "./teaching.ts";
@@ -35,12 +36,23 @@ function find(sel: string): HTMLElement | null {
 /** The margin a note keeps from the window's edges. */
 const EDGE = 12;
 
-/** How often a note that stands looks whether its thing is still where it was. */
+/** How often a note that stands looks whether its thing is still where it was, and one that is not shown yet. */
 const LOOKS_MS = 200;
+const COMES_LOOKS_MS = 80;
+/** How long its thing has lain in one place before a note about it is shown, and how long it is waited for: a thing that beats never does. */
+const STANDS_MS = 160;
+const WAITS_MS = 1000;
 
 /** A note of more letters than the first takes two lines on a phone, of more than the second on a desk too (style.ts). */
 const LONG_NOTE = 36;
 const VERY_LONG_NOTE = 52;
+
+/** How large a note will be about, before it has been drawn once: its letters, in as many lines as its style gives them (style.ts). */
+function guess(line: string, phone: boolean): { readonly w: number; readonly h: number } {
+  const long = line.length * 8 + 24;
+  const most = line.length > VERY_LONG_NOTE || (phone && line.length > LONG_NOTE) ? (phone ? 232 : 360) : long;
+  return { w: Math.min(long, most), h: 14 + 16 * Math.ceil((long - 24) / (Math.min(long, most) - 24)) };
+}
 
 type Placed = { /** The thing's own box, and the note's size, as it was put there for. */ readonly by: string; readonly n: Note; readonly line: string; readonly el: HTMLElement; readonly note: Box; readonly from: Point; readonly to: Point };
 
@@ -52,8 +64,11 @@ export function Margin() {
   const snap = useSnap();
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [, look] = useState(0);
-  // The note's own size, measured once it is drawn, so it is placed whole.
+  /** The note that is shown: one whose thing has stood. */
+  const [seen, setSeen] = useState<string | null>(null);
+  // A note's own size, measured once it is drawn, so it is placed whole.
   const box = useRef<HTMLDivElement>(null);
+  const [sizes] = useState(() => new NoteSizes());
   // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
   // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
   const away = snap.seam !== null || snap.cutscene !== null;
@@ -68,6 +83,7 @@ export function Margin() {
     const scale = app === null ? 1 : app.getBoundingClientRect().width / (app.offsetWidth || 1);
     const appW = app?.offsetWidth ?? globalThis.innerWidth;
     const appH = app?.offsetHeight ?? globalThis.innerHeight;
+    if (placed !== null && box.current !== null) sizes.drawn(placed.line, appW, { w: box.current.offsetWidth, h: box.current.offsetHeight });
     const boxOf = (e: Element): Box => {
       const r = e.getBoundingClientRect();
       return { x: (r.left - base.left) / scale, y: (r.top - base.top) / scale, w: r.width / scale, h: r.height / scale };
@@ -85,35 +101,45 @@ export function Margin() {
       if (coveredShare(thing, covers) > 0.5) continue;
       const keep = [...document.querySelectorAll(KEEP_CLEAR)].filter((e) => apart(e) && shown(e)).map(boxOf);
       const line = typeof n.line === "string" ? n.line : n.line(store.game.content.tuning, snap);
-      const w = box.current?.offsetWidth || line.length * 8 + 24;
+      const { w, h } = sizes.of(line, appW) ?? guess(line, el.closest('[data-form="phone"]') !== null);
       const tilt = tiltOf(w);
-      const size = { w, h: (box.current?.offsetHeight || 30) + tilt };
-      const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e)));
+      const size = { w, h: h + tilt, tilt };
+      const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e))).concat(stageReach(store).get()?.face() ?? []);
       const rule = [...document.querySelectorAll(RULE)].filter(shown).map(boxOf);
-      const presses = [...document.querySelectorAll(PRESSES)].filter((e) => apart(e) && shown(e)).map(boxOf);
+      const presses = [...document.querySelectorAll(`${PRESSES}, ${OFFERED}`)].filter((e) => apart(e) && shown(e)).map(boxOf);
       const never = [...covers, ...faces, ...rule, ...presses];
       const by = [n.id, thing.x, thing.y, thing.w, thing.h, size.w, size.h].map((v) => (typeof v === "number" ? Math.round(v) : v)).join(" ");
       // Where it stands it stays, while its thing does and nothing has come under it: it does not hop as labels come and go.
       if (placed !== null && placed.by === by && placed.el === el && placed.line === line && !never.some((k) => cross(placed.note, k))) return;
       const at = placeNote(thing, size, keep, { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE }, never);
       if (at === null) continue;
-      // The arrow starts at the paper's edge, which the turn puts higher at its right end and lower at its left.
-      const off = tilt / 2 - tiltOf(at.from.x - (at.note.x + w / 2));
-      const from = at.from.y === at.note.y ? { ...at.from, y: at.from.y + off } : at.from.y === at.note.y + size.h ? { ...at.from, y: at.from.y - tilt + off } : at.from;
-      const next: Placed = { by, n, line, el, ...at, from, note: { ...at.note, y: at.note.y + tilt / 2 } };
+      const next: Placed = { by, n, line, el, ...at, note: { ...at.note, y: at.note.y + tilt / 2 } };
       setPlaced((was) => (was !== null && same(was, next) ? was : next));
       return;
     }
     setPlaced(null);
   });
-  // Its thing may still be on its way when it is first found. Regression (2026-12-24, a first player on a phone): the map's
-  // first note was put there while the map was still growing, and its line ended at bare roofs beside the pin.
+  // Its thing may still be on its way when it is first found: it is looked for again, and the note shown once its thing
+  // stands. Regressions (2026-12-24, a first player on a phone, and a film of it): the map's first note was put there while
+  // the map was still growing, its line at bare roofs beside the pin; and put right after, it hopped across the map.
   const stands = placed !== null;
+  const shows = stands && seen === placed.n.id;
   useEffect(() => {
     if (!stands) return;
-    const id = setInterval(() => look((k) => k + 1), LOOKS_MS);
+    const id = setInterval(() => look((k) => k + 1), shows ? LOOKS_MS : COMES_LOOKS_MS);
     return () => clearInterval(id);
-  }, [stands]);
+  }, [stands, shows]);
+  useEffect(() => {
+    if (placed === null) return setSeen(null);
+    if (shows) return;
+    const id = setTimeout(() => setSeen(placed.n.id), STANDS_MS);
+    return () => clearTimeout(id);
+  }, [placed?.by, placed?.n.id, shows]);
+  useEffect(() => {
+    if (placed === null) return;
+    const id = setTimeout(() => setSeen(placed.n.id), WAITS_MS);
+    return () => clearTimeout(id);
+  }, [placed?.n.id]);
   // Acting on the thing teaches it.
   useEffect(() => {
     if (placed === null) return;
@@ -134,11 +160,11 @@ export function Margin() {
   const head = (turn: number) => `L ${to.x - 10 * (ux * Math.cos(turn) - uy * Math.sin(turn))} ${to.y - 10 * (uy * Math.cos(turn) + ux * Math.sin(turn))}`;
   return (
     <>
-      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.line.length > VERY_LONG_NOTE ? "very" : placed.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
+      <div key={placed.n.id} ref={box} className="margin-note" data-comes={shows ? undefined : "true"} data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.line.length > VERY_LONG_NOTE ? "very" : placed.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
         {placed.line}
       </div>
-      <svg className="margin-arrow" style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">
-        <path d={`M${from.x} ${from.y} Q ${bow.x} ${bow.y} ${to.x} ${to.y} ${head(0.5)} M ${to.x} ${to.y} ${head(-0.5)}`} />
+      <svg key={`${placed.n.id} line`} className="margin-arrow" data-comes={shows ? undefined : "true"} style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">
+        <path pathLength={1} d={`M${from.x} ${from.y} Q ${bow.x} ${bow.y} ${to.x} ${to.y} ${head(0.5)} M ${to.x} ${to.y} ${head(-0.5)}`} />
       </svg>
     </>
   );

@@ -14,9 +14,13 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { DigKey } from "../../content/digs.ts";
 import { atDigs, digPage, digStep } from "../../test/helpers/dig-site.ts";
+import { audio } from "../audio.ts";
 import { farWords, swingWords } from "../dig.tsx";
+import { COMES, feltAt, fliesOut, swungOf } from "../dig-times.ts";
+import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import type { DelveState, Shape } from "../shape.tsx";
+import type { DelveState, Model, Shape } from "../shape.tsx";
+import { keepsake } from "../skin/keepsakes.ts";
 
 const FORMS = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
 const SITES = [["seam", 1], ["well", 1], ["chalk", 2], ["table", 3], ["sky", 3]] as const satisfies readonly (readonly [DigKey, 1 | 2 | 3])[];
@@ -75,6 +79,14 @@ describe("the page of an event that is dug", () => {
     for (const [form, size] of FORMS) expect(page(atDigs("seam", 1, 1)[0]!, form, size)).toContain('aria-label="A Lampstone. It goes into your deck. Dig to the block beside it first."');
   });
 
+  // Regression (2026-12-24): both stood over her plate, lay under it, and pushed the way out off the page.
+  it("on a phone, who she woke and what she found stand in the row under her plate", () => {
+    const first = atDigs("table", 3, 1)[0]!, dish = digPage(first)!.blocks.find((b) => b.is === "dish")!;
+    const markup = page(digStep(first, dish.swing!.payload).state, ...FORMS[1]), row = markup.indexOf("data-dig-row");
+    expect(row).toBeGreaterThan(-1);
+    for (const it of ["data-next-wait", "data-dig-got"]) expect(markup.indexOf(it), it).toBeGreaterThan(row);
+  });
+
   it.each(FORMS)("on a %s, who she woke stands by each fight that may be next on the map", (form, size) => {
     let s = atDigs("table", 3, 1)[0]!;
     expect(page(s, form, size)).not.toContain("data-next-wait");
@@ -84,5 +96,61 @@ describe("the page of an event that is dug", () => {
     const map = page(s, form, size);
     expect(map).toContain('data-region="act-map"');
     expect(map).toContain("data-next-wait");
+  });
+});
+
+describe("a swing", () => {
+  /** Swings one after another at a few of each site's runs, the page before each and the one after it. */
+  const swings = SITES.flatMap(([key, act]) =>
+    atDigs(key, act, 3).flatMap((first) => {
+      let s = first;
+      return [0, 1, 2, 3, 4].flatMap((i) => {
+        const before = s, near = digPage(before)!.blocks.filter((b) => b.swing !== null);
+        if (near.length === 0) return [];
+        s = digStep(before, near[(i * 2) % near.length]!.swing!.payload).state;
+        return [[before, s] as const];
+      });
+    }),
+  );
+  const heardOf = ([before, after]: readonly [GameState, GameState], speed: "normal" | "instant") => {
+    const page = (inner: GameState, swung: Model["swung"]) => ({ obs: engine.observe({ inner, row: [] } as unknown as DelveState), shown: null, swung, shell: { back: false, settings: { speed, motion: "lively" } } }) as unknown as Model;
+    const swung = swungOf(digPage(before)!, digPage(after)!)!;
+    return { swung, heard: audio.model!(page(before, null), page(after, swung)) as readonly { readonly sound: string; readonly after?: number }[] };
+  };
+
+  // Regression (2026-12-24, a walk through the game): its gold was counted and heard before the pick came down, and nobody heard the coins, which flew last.
+  it("is heard as it is seen: the pick, its blow, and only then what comes of it, each coin as it lands", () => {
+    const came = new Set<string>();
+    for (const pair of swings) {
+      const { swung, heard } = heardOf(pair, "normal"), out = fliesOut(swung), lands = heard.filter((x) => x.sound.endsWith(".lands"));
+      expect(heard.slice(0, 2).map((x) => x.sound)).toEqual(["swing.pick", "course.dug"]);
+      expect([heard[1]!.after, heard[0]!.after! < swung.hit]).toEqual([swung.hit, true]);
+      for (const x of heard.slice(2)) expect(x.after!, x.sound).toBeGreaterThan(swung.hit);
+      expect(lands.map((x) => x.sound)).toEqual(Array(Math.min(6, out?.n ?? 0)).fill(`${out?.k}.lands`));
+      expect(pair[1].run.gold - pair[0].run.gold).toBe(out?.k === "gold" ? out.n : 0);
+      // As long as before at the most: its last coin was with her 605 ms after the blow.
+      for (const x of lands) expect(x.after! - swung.hit).toBeLessThanOrEqual(5 * COMES.apart + COMES.ms);
+      came.add(swung.gets?.k ?? "nothing");
+      const at = heardOf(pair, "instant").heard;
+      expect([at[0]!.sound, at.some((x) => x.after !== undefined)]).toEqual(["course.dug", false]);
+    }
+    expect([...came].sort()).toEqual(expect.arrayContaining(["gold", "keepsake", "nothing", "ore"]));
+  });
+
+  // Regression (2026-12-24, a swing filmed): the chest itself flew to her, or the covered dish with a square of ground round it, and never what was in it.
+  it("brings a keepsake out of its chest as the keepsake it is", () => {
+    const got = swings.flatMap(([before, after]) => (digPage(before)!.got === digPage(after)!.got ? [] : [digPage(after)!.got!]));
+    expect(got.length).toBeGreaterThan(0);
+    for (const id of got) expect(keepsake(id), id).not.toBeNull();
+  });
+
+  it("takes what its stones took, the last of it as the last one strikes", () => {
+    const hurt = swings.map((pair) => ({ pair, swung: swungOf(digPage(pair[0])!, digPage(pair[1])!)! })).filter((x) => x.swung.hurts.length > 0);
+    expect(hurt.length).toBeGreaterThan(0);
+    for (const { pair: [before, after], swung } of hurt) {
+      const mends = swung.gets?.k === "hp" ? swung.gets.n : 0;
+      expect(swung.hurts.reduce((n, x) => n + x.hp, 0)).toBe(before.run.hp - after.run.hp + mends);
+      expect(feltAt(swung)).toBe(swung.hurts.at(-1)!.at);
+    }
   });
 });

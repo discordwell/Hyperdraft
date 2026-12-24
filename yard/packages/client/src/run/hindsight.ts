@@ -3,9 +3,8 @@
 // A play that turned up anything he could not have known (a card drawn, an answer rolled) is never held against him.
 
 import type { Action, EncounterView, EventBlock, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { atDoor, cloneState, legalActions, observe, parseSpendPayload, spendAction, step } from "@yard/core";
+import { atDoor, cloneState, legalActions, observe, parseSpendPayload, reveals, spendAction, step } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
-import { reveals } from "../shared/session/undo.ts";
 import { runAccount } from "./account.ts";
 import { said } from "./again.ts";
 import { cardName } from "../shared/ui/card/words.ts";
@@ -30,7 +29,7 @@ const events = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x
 const toldHim = (blocks: readonly EventBlock[]): boolean => {
   const all = events(blocks);
   const end = all.findIndex((e) => e.e === "encounterEnded" || e.e === "runEnded");
-  return all.slice(0, end < 0 ? undefined : end).some(reveals);
+  return all.slice(0, end < 0 ? undefined : end).some((e) => reveals(e));
 };
 
 /** One card in his hand that, played or spent before the turn ended as it did, closes the case or keeps him on his feet. */

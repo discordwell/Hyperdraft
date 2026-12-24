@@ -43,14 +43,18 @@ export type Room = {
 export function room(s: Synth, r: Room): Synth {
   const { ctx } = s, rate = ctx.sampleRate, near = r.near ?? 0.011;
   const n = Math.ceil(rate * (r.long + near)), ir = ctx.createBuffer(1, n, rate), d = ir.getChannelData(0);
+  // How dark it is and how loud fall evenly all the way: both are reckoned anew every 32 samples, and between them the loudness falls by the same part each time.
+  const falls = 10 ** (-3 / (rate * r.long));
   let low = 0, last = 0;
-  for (let i = Math.round(near * rate); i < n; i++) {
-    const t = i / rate - near, cut = Math.max(350, r.bright * 10 ** (-1.1 * (t / r.long)));
-    const a = 1 - Math.exp((-2 * Math.PI * cut) / rate);
-    low += a * (s.rng() * 2 - 1 - low);
-    last += a * (low - last);
-    // It gathers for a moment before it falls: no wall answers with all of it at once.
-    d[i] = last * 10 ** (-3 * (t / r.long)) * Math.min(1, 0.25 + t / 0.03);
+  for (let i = Math.round(near * rate); i < n; ) {
+    const t = i / rate - near, cut = Math.max(350, r.bright * 10 ** (-1.1 * (t / r.long))), a = 1 - Math.exp((-2 * Math.PI * cut) / rate);
+    let loud = 10 ** (-3 * (t / r.long));
+    for (const end = Math.min(n, i + 32); i < end; i++, loud *= falls) {
+      low += a * (s.rng() * 2 - 1 - low);
+      last += a * (low - last);
+      // It gathers for a moment before it falls: no wall answers with all of it at once.
+      d[i] = last * loud * Math.min(1, 0.25 + (i / rate - near) / 0.03);
+    }
   }
   for (let i = 0; i < 6; i++) d[Math.min(n - 1, Math.round((near + 0.052 * s.rng() ** 1.3) * rate))]! += (s.rng() < 0.5 ? -1 : 1) * 0.5 * 0.75 ** i;
   let sum = 0;
@@ -68,25 +72,31 @@ export function room(s: Synth, r: Room): Synth {
 
 export type Points = readonly (readonly [t: number, v: number])[];
 
-/** A value over time, from its first point on, eased from each to the next. */
+/** How many straight pieces an easing that lasts `long` seconds is drawn in: thirty to a second, and never more than sixteen, which leave it three thousandths of the way off the round line. */
+const pieces = (long: number): number => Math.min(16, Math.max(3, Math.ceil(long * 30)));
+
+/**
+ * A value over time, from its first point on, eased from each to the next. One short curve for each bend, however long it
+ * lasts: a browser takes a curve one number at a time. Regression (2026-12-24, on a graphics card of its own): a curve
+ * with a number every 3 ms gave a place's air ninety thousand of them, and the first card lifted stood still for five frames.
+ */
 export function along(p: AudioParam, points: Points): void {
-  const from = points[0]![0], long = points.at(-1)![0] - from, n = Math.max(2, Math.ceil(long / 0.003)), curve = new Float32Array(n);
-  let i = 1;
-  for (let k = 0; k < n; k++) {
-    const t = from + (long * k) / (n - 1);
-    while (i < points.length - 1 && t > points[i]![0]) i++;
-    const [t0, a] = points[i - 1]!, [t1, b] = points[i]!, u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
-    curve[k] = a + (b - a) * u * u * (3 - 2 * u);
+  const [from, first] = points[0]!;
+  p.value = first;
+  if (from > 0) p.setValueAtTime(first, 0);
+  for (let i = 1; i < points.length; i++) {
+    const [t0, a] = points[i - 1]!, [t1, b] = points[i]!;
+    // Two curves may touch and never lie over each other, by not so much as the last digit of a sum.
+    if (t1 <= t0) continue;
+    const n = a === b ? 1 : pieces(t1 - t0);
+    p.setValueCurveAtTime(Float32Array.from({ length: n + 1 }, (_, k) => a + (b - a) * (k / n) ** 2 * (3 - (2 * k) / n)), t0, (t1 - t0) * (1 - 1e-9));
   }
-  p.value = curve[0]!;
-  if (from > 0) p.setValueAtTime(curve[0]!, 0);
-  p.setValueCurveAtTime(curve, from, long);
 }
 
 /** A level over time. */
 export function level(s: Synth, points: Points): GainNode {
   const g = s.ctx.createGain();
-  along(g.gain, points[0]![0] > 0 ? [[0, points[0]![1]], ...points] : points);
+  along(g.gain, points);
   return g;
 }
 

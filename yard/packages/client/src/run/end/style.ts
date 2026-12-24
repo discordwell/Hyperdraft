@@ -53,6 +53,11 @@ export const END_CSS = `
 .end-unheard { display: flex; align-items: flex-end; justify-content: flex-end; gap: 1px; flex: 1; height: 58px; }
 .end-unheard svg { display: block; height: 100%; width: auto; overflow: visible; fill: var(--ink); stroke: var(--paper); stroke-width: 9px; stroke-linejoin: round; }
 .end-unheard svg[data-seen="true"] { fill: var(--paper); }
+/* HARD lit: they stand beside its name, and what they do is said under both. */
+.end-rows .front-choice[data-first]:has(.end-unheard) { flex-direction: row; flex-wrap: wrap; align-items: flex-end; column-gap: 14px; row-gap: 8px; }
+[data-first] .end-unheard { justify-content: flex-start; }
+[data-first] .end-unheard svg { fill: var(--form-ink); stroke: none; }
+[data-first] .end-unheard + .end-on { flex-basis: 100%; }
 /* A win on Hard: a paper before each of those who tell it next. */
 .end-won .end-his { position: static; flex-direction: column; align-items: flex-start; width: 205px; }
 .end-won .end-relics { width: auto; flex-wrap: wrap; }
@@ -69,6 +74,9 @@ export const END_CSS = `
 .end-cards { display: flex; gap: 3px; margin: 0; padding: 0; width: 100%; justify-content: flex-end; }
 .end-cards > li { position: relative; list-style: none; flex: 1 1 0; min-width: 0; height: 84px; overflow: hidden; border: 2px solid var(--slip); background: var(--ink); }
 .end-cards > li:is(:hover, :focus-visible) { border-color: var(--spot); outline: none; }
+/* On a phone each picture stays wide enough for a finger: a large deck takes two rows. */
+[data-form="phone"] .end-cards { flex-wrap: wrap; }
+[data-form="phone"] .end-cards > li { flex-basis: 84px; }
 /* A phone: the way on in one row along the foot, the first of it under the thumb. */
 [data-form="phone"] .end-way .end-rows { flex-direction: row-reverse; align-items: stretch; width: auto; }
 [data-form="phone"] .end-way .end-rows .front-choice[data-first] { width: 560px; }

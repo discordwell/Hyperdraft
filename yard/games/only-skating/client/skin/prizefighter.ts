@@ -81,7 +81,7 @@ const DOWN: Painting<Joint> = {
   joints: joints([770, 560], [500, 470], [450, 600], [360, 690], [790, 780], [[530, 540], [580, 730], [430, 810], [280, 860]], [[340, 540], [290, 700], [200, 770], [70, 790]],
     [[800, 600], [650, 780], [860, 720], [910, 790]], [[790, 560], [660, 740], [850, 690], [900, 740]]),
 };
-const PAINTED = [LOOSE, GUARD, RAISED, LANDED, DOWN] as const, DOWN_IS = 4;
+const PAINTED = [LOOSE, GUARD, RAISED, LANDED, DOWN] as const, LANDED_IS = 3, DOWN_IS = 4;
 export const fetchPrizefighter = async (): Promise<void> => { await Promise.all(PAINTED.map((p) => fetchPainted(p.url))); };
 
 type Pose = Record<Joint, At>;
@@ -107,8 +107,14 @@ function turn(p: Pose, about: Joint, some: readonly Joint[], by: number): void {
 const move = (p: Pose, some: readonly Joint[], across: number, down: number): void => { for (const j of some) p[j] = [p[j][0]+across, p[j][1]+down]; };
 /** The one of three at `s`, from 0 to 2. */
 const of = (three: readonly [number, number, number], s: number): number => (s < 1 ? mix(three[0], three[1], s) : mix(three[1], three[2], s-1));
-/** How far his limbs are from one painting to the next, `t` of the way: slowly out of the one, through what is between them at once, and on into the other. */
-const through = (t: number): number => (t < .44 ? t*.45 : t < .56 ? .2+(t-.44)*5 : .8+(t-.56)*.45);
+/**
+ * How far one painting's limbs are on the way to the next's (`next`: that one's own), `t` of the way there. Each stays near its own pose,
+ * slowly out of it and slowly into it, and the one takes the other's place half way within a frame or two (`gives`): any
+ * further towards each other and the arms of both are torn.
+ */
+const OFF = .16;
+const nears = (t: number, next: boolean): number => (next ? 1-OFF*Math.min(1, (1-t)*2) : OFF*Math.min(1, t*2));
+const gives = (t: number): number => T.MathUtils.smoothstep(t, .45, .55);
 /** How far each arm goes back about its shoulder as he draws back for his blow, by how he stands, the near one first. */
 const DRAWN = [[-.5, -.36, .24], [-.34, -.22, .24]] as const;
 
@@ -131,11 +137,12 @@ export function prizefighter(key: string) {
     him.lamp.value = s/2; him.hurt.value = hurt;
     base.scale.setScalar((1+LARGER*s/2)/(1+LARGER)/TALL);
     if (name === 'defeat') { PAINTED.forEach((_, n) => him.lay(n, +(n === DOWN_IS), DOWN.joints)); return; }
-    const on = name === 'recover' ? .3 : Math.min(1.1, Math.abs(a)), into = a > 0 ? on : 0, back = a < 0 ? on : 0, far = Math.min(1, into);
-    const shares = [Math.max(0, 1-s)*(1-far), (1-Math.abs(s-1))*(1-far), Math.max(0, s-1)*(1-far), far, 0];
+    const on = name === 'recover' ? .3 : Math.min(1.1, Math.abs(a)), into = a > 0 ? on : 0, back = a < 0 ? on : 0, far = gives(into);
+    const first = s < 1 ? 0 : 1, next = gives(s-first);
     PAINTED.forEach(({ joints: own }, n) => {
-      const stance = s < 1 ? between(LOOSE.joints, GUARD.joints, Math.max(Math.min(.8*s, .24), through(s)), own) : between(GUARD.joints, RAISED.joints, through(s-1), own);
-      him.lay(n, shares[n]!, moved(into > 0 ? between(stance, LANDED.joints, through(into), own) : stance));
+      const share = n === LANDED_IS ? far : n === first ? (1-next)*(1-far) : n === first+1 ? next*(1-far) : 0;
+      const stance = between(PAINTED[first].joints, PAINTED[first+1]!.joints, nears(s-first, n > first), own);
+      him.lay(n, share, moved(into > 0 ? between(stance, LANDED.joints, nears(Math.min(1, into), n === LANDED_IS), own) : stance));
     });
     function moved(p: Pose): Pose {
       // He breathes, harder the more he has taken. His fists swing a little where they hang, and circle once they are up; the end of his sash goes with him.

@@ -15,12 +15,13 @@ export type HunchWith = { readonly card: CardUid; readonly wilds: number };
 /** The first card still in the hand whose spend beside `staged` makes a Hunch, and its wilds; null when none does. */
 export function hunchWith(m: EncounterModel, session: Pick<Session, "plan"> | null, staged: readonly CardUid[], spendable: ReadonlySet<number>): HunchWith | null {
   if (session === null || staged.length >= m.enc.spendLimit) return null;
-  const has = kindsOf(m, staged).size;
+  const early = new Set((m.enc.early ?? []).flat().filter((s): s is Sym => s !== "wild"));
+  const has = new Set([...early, ...kindsOf(m, staged)]).size;
   if ((session.plan(staged, false)?.landing.hunch ?? 0) > 0) return null;
   for (const { uid } of m.hand) {
     if (staged.includes(uid) || !spendable.has(uid)) continue;
     // Three kinds is the fewest any rule asks for.
-    const kinds = kindsOf(m, [...staged, uid]).size;
+    const kinds = new Set([...early, ...kindsOf(m, [...staged, uid])]).size;
     if (kinds < 3 || kinds === has) continue;
     const wilds = session.plan([...staged, uid], false)?.landing.hunch ?? 0;
     if (wilds > 0) return { card: uid, wilds };

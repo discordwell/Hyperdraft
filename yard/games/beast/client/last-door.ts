@@ -4,7 +4,9 @@
 // lamps come up one after another, and only then the page turns. A boss's slams deeper, the fight's music ends with it, it is quiet for longer, and his cell is carried off meanwhile.
 //
 // One rule, read by what is heard and how long it lasts (beats.tsx, audio.ts), by the page (table.tsx, fight.tsx) and by
-// the room's lights (skin/last-lights.tsx). The front gate's fight tells its own end (mechanics/cage/gate.ts) and has none.
+// the room's lights (skin/last-lights.tsx). The front gate's fight tells its own end (mechanics/cage/gate.ts) and has none:
+// there the door that shuts the Doorman in for good (unlocks.ts `HIS_STILL`) is the loudest and the stillest of all (2026-12-24, as
+// asked), and only after it the door of SCP-3125's room opens.
 
 import { CAGE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
@@ -22,6 +24,18 @@ export const LAST_DOOR: Readonly<Record<LastDoor, { readonly still: number; read
 };
 /** From the end of the stillness: how long he does for the lens what he does for having won (`wonAct`), a boss's with his thumb up, and when he is there with it, which is when the win is heard and the first lamp comes up. */
 export const THUMB_MS = 1300, THUMB_AT = 220;
+
+/** The shortest his camera is off, on the page's clock: shorter is a flicker. */
+export const OFF_LEAST = 120;
+/**
+ * SCP-1471's fall (2026-12-24, asked for so): it is only there while he films. For a third of that stillness his camera is
+ * off, and in that time the shut cage is empty (filming.tsx). It goes off once the last of the slam is over: the price's star
+ * is gone, the hand is down and the bars are counted, so nothing else moves with it. `off` and `on`, in ms at Normal from the slam, for a stillness of `still`.
+ */
+export function offAir(still: number): { readonly off: number; readonly on: number } {
+  const dark = Math.max(still / 3, OFF_LEAST), off = 0.75 * (still - dark);
+  return { off, on: off + dark };
+}
 
 /** Which kind the door is that wins the fight on this observation; null for the front gate's fight, and off a fight. */
 export function lastDoor(o: BeastObs | null | undefined): LastDoor | null {

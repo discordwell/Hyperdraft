@@ -3,14 +3,15 @@
 // whole: an op with no handler, or a handler for no op, does not compile. The contract's, and no part writes it.
 
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
-import type { Built, FoeRef, OpName, PoolOp, PoolPort, StatusWord, TodayOp } from "../../types.ts";
+import type { Built, CourseCardData, FoeRef, OpName, PoolOp, PoolPort, StatusWord, Tier, TodayOp } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
+import { idleAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 import { COUNT_OPS } from "./counts.ts";
 import { DIG_OPS } from "./dig.ts";
 import { EDGE_OPS } from "./edges.ts";
-import type { FieldTest, FireCtx, Hit, OpHandler, Part, PoolOpName, StandCtx } from "./family.ts";
+import type { FieldTest, FireCtx, Hit, HitCtx, OpHandler, Part, PoolOpName, StandCtx } from "./family.ts";
 import { LIGHT_OPS, lightPort } from "./lights.ts";
 import { NOISE_OPS, noisePort } from "./noise.ts";
 import { ROW_OPS, rowPort } from "./row.ts";
@@ -59,6 +60,16 @@ export const poolFields = (name: string): Readonly<Record<string, FieldTest>> | 
 /** A pool op fires (work.ts `fire`). */
 export const firePool = (op: PoolOp, x: FireCtx): void => handler(op).fire(op as never, x);
 
+/** The ops of before the pool that hold while their thing stands, as a pool op says of itself (family.ts `OpHandler.holds`). */
+const HOLDS: ReadonlySet<OpName> = new Set<TodayOp["op"]>(["light", "edgeTier", "foldMend", "oreHits"]);
+
+/**
+ * Whether a thing that stands does nothing by going again in one Work (2026-12-24, One Last Job): it is no wall that heals,
+ * and each of its ops holds or is idle at the thing's own metal.
+ */
+export const againIdle = (d: CourseCardData, own: Tier): boolean =>
+  (d.wall === undefined || d.wall.mend.m + d.wall.mend.plus === 0) && d.ops.every((op) => idleAt(op, own) || HOLDS.has(op.op) || (isPoolOp(op) && handler(op).holds === true));
+
 /** A pool op's words (words.ts `opText`). */
 export const poolWords = (op: PoolOp, s: Say): string => handler(op).words(op as never, s);
 
@@ -72,7 +83,7 @@ export const poolScales = (op: PoolOp): readonly ScaleWord[] => handler(op).scal
 export const ridesFall = (op: { readonly op: OpName }): boolean => isPoolOp(op) && handler(op).onFall !== undefined;
 
 /** A standing pool op rides a hit a card landed (family.ts `onHit`). */
-export const rideHit = (op: PoolOp, x: StandCtx, hit: Hit): void => handler(op).onHit?.(op as never, x, hit);
+export const rideHit = (op: PoolOp, x: HitCtx, hit: Hit): void => handler(op).onHit?.(op as never, x, hit);
 
 /** A standing pool op rides a foe's fall (family.ts `onFall`). */
 export const rideFall = (op: PoolOp, x: StandCtx, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>): void => handler(op).onFall?.(op as never, x, foe, held);

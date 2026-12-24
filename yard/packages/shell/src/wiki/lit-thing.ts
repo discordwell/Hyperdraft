@@ -18,15 +18,23 @@ export type LitThing = {
   readonly wears: string;
   /** Where those words and numbers stand on it, in shares of its own box, so that no name is written over them. */
   readonly reads?: readonly Part[];
-  /** The card as it is there now. */
+  /** The card as it is there now. `tier`: as the game counts it where the page is read, and in the frame 0 is as found. */
   readonly face?: { readonly upgraded: boolean; readonly tier?: number };
   /** Where that card lies (page.ts `data-card-zone`): "hand", "reward", … */
   readonly zone?: string;
   /** Whose it is in the fight, a figure's id: "e2". */
   readonly who?: string;
+  /** The head it stands under where the page is read as a list: "Yours", "Theirs". Absent: with the hand, with what is laid or with the rest, by what it is. */
+  readonly under?: string;
   /** It is a sign of what that figure means to do, which the game says by itself (frame/state.ts `LitPage.over`). */
   readonly meant?: true;
 };
+
+/** What lies on the page and is not drawn there, a card under another: a pile by its name, or more of what stands under a head (`LitThing.under`). In the order it is to be read in, which gives away no draw. */
+export type Pile = { readonly name: string; readonly things: readonly { readonly to: string; readonly tier?: number }[] };
+
+/** Why something cannot be done on the page now: under the question that asks it (`ask`, its id) this stands before the rule. */
+export type Reason = { readonly ask: string; readonly says: string };
 
 /** A box: from its left and its top, how wide and how high. */
 type Flat = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };

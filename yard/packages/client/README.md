@@ -98,7 +98,7 @@ through that area's owner. `shared/` changes rarely and carries tests.
 | `src/run/` | run screens | title, new run, intro card, board, reward, Fence, Study, Rest, Room 9, summary, settings, credits, drawers, `teach/`, keys, `cues.ts` |
 | `src/audio/` | audio | the audio engine, `cues.ts`, the beds, the mixer's rules, the manifest; `tools/audio/` (patches, render, music, measure); `window.__yardAudio` under `?hooks=1` |
 | `src/assets/` | art | the stand-ins drawn in code: a figure per enemy kind and Augie's poses (`figures.ts`), a plate per district and case (`plates.ts`, from `settings.ts`), a bust per person (`busts.ts`, `cast.ts`) |
-| `scripts/sync-art.ts`, `e2e/`, `test/shared/` | shared | `e2e/policy.ts` is the e2e player (sim's greedy bot, steered to the Fence and Rest); `e2e/mirror.ts` the Node copy; `e2e/displayed.ts` reads what the page shows; `e2e/drive.ts` turns an action into presses |
+| `scripts/sync-art.ts`, `e2e/`, `test/shared/` | shared | `e2e/policy.ts` is the e2e player (sim's greedy bot, steered to the Fence and Rest); `e2e/mirror.ts` the Node copy; `e2e/displayed.ts` reads what the page shows; `e2e/drive.ts` turns an action into presses. `e2e/acts.spec.ts` plays one act of a whole run on the page, by mouse or by a finger, and with `YARD_FIDGET=<n>` as somebody who fidgets between his moves (`e2e/fidget.ts`); `e2e/find-run.ts` lists runs to choose from; `e2e/folds.ts` holds what the page counts up in every step of whole runs to what the rules came to, in Node |
 
 Tests live in `test/<area>/` as `*.test.ts`. They run in Node; a test can
 render a screen to markup with `react-dom/server`, as
@@ -283,7 +283,7 @@ style packet and the story's descriptions and each image's status on disk.
   keywords read the wiki's rules, until request K9 exports them. A run
   example's actions are found by matching each step of its trace.
   `hooks/scenarios.ts` adds the client's own examples for moments no example
-  or seeded run reaches (Under the Table's closed spend slot).
+  or seeded run reaches (Switcheroo's closed spend slot).
 - A played card hangs at three quarters of hand size, high on the stage
   between Augie's reach and the first enemy's slot, under the intent lane
   (SPEC §8.4 says "above Augie"); hung at hand size beside him, it hid the

@@ -1,24 +1,22 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page, one
 // at a time, so a fight on a slow line does not open on empty frames; BRIEF of 2026-12-22): before a run the
-// introduction's; then the act's place, him and its first day's things; the trophies a win or the shop may offer; the
-// act's story pictures; its other things, each with its room, the boss last; and at the end every other picture of the
-// game. A card's picture is no file: the game draws it as the card is first shown (skin/stills.ts).
+// introduction's; then the act's place; the trophies a win or the shop may offer; the act's story pictures; the rooms of
+// its other fights, the boss's last; and at the end every other picture of the game. A card's picture is no file: the game
+// draws it as the card is first shown (skin/stills.ts), and so are the figures, in 3D or as their outlines.
 //
-// The 3D stage (skin/theatre.tsx) builds its places and figures in code and loads none of these, so on a page it draws
-// the stage's pictures come after everything the page itself shows.
+// The 3D stage (skin/theatre.tsx) builds its places in code and loads none of these, so on a page it draws the stage's
+// pictures come after everything the page itself shows.
 
-import type { CaseId } from "../../../packages/core/src/index.ts";
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { game } from "../content/index.ts";
-import { roomOf } from "../mechanics/cage/data.ts";
-import { FINAL_URLS, art, look, stage } from "./art.tsx";
+import { FINAL_URLS, art, look } from "./art.tsx";
 import { INTRO } from "./intro.ts";
 import type { BeastObs } from "./shape.tsx";
 
 type Picture = string | null;
 
-const poses = (key: string): readonly Picture[] => stage.poses(key).map((pose) => art.figure(key, pose));
+const placeOf = (fight: string): Picture => art.picture(look.backdrop(fight));
 
 /** An act's fights as its days come: the first day's, the others, the hard ones, the boss's. */
 function fightsOf(act: number): { readonly first: readonly string[]; readonly later: readonly string[] } {
@@ -27,12 +25,6 @@ function fightsOf(act: number): { readonly first: readonly string[]; readonly la
   const later = Object.values(game.content.cases).filter((c) => c.act === act && !first.includes(String(c.id)));
   return { first, later: later.sort((a, b) => (at[a.tier] ?? 0) - (at[b.tier] ?? 0)).map((c) => String(c.id)) };
 }
-
-/** The figures of a room's things, those that run in later among them. Regression (2026-12-22): the first fight's guard runs in after the moth, and his pictures were fetched behind the whole act's story. */
-const thingsOf = (id: string): readonly string[] => {
-  const room = game.content.cases[id as CaseId];
-  return room === undefined ? [] : [...new Set(roomOf(game, room).map((e) => look.figureArt(e)))];
-};
 
 /** A picture's files, kept: a story picture drawn in code is read for the figures it stands in it, and the list is asked for before each fetch. */
 const files = new Map<string, readonly string[]>();
@@ -53,8 +45,7 @@ export function nextPictures(o: BeastObs | null, painted: boolean = unavailable(
   const run = o?.run;
   const act = run?.act ?? 1;
   const { first, later } = fightsOf(act);
-  const opens = [...first.map((id) => art.picture(look.backdrop(id))), ...["hero", ...first.flatMap(thingsOf)].flatMap(poses)];
-  const others = later.flatMap((id) => [art.picture(look.backdrop(id)), ...thingsOf(id).flatMap(poses)]);
+  const opens = first.map(placeOf), others = later.map(placeOf);
   return [
     ...(run === undefined ? (INTRO.screens ?? []).flatMap((s) => filesIn(s.picture)) : []),
     ...(painted ? opens : []),

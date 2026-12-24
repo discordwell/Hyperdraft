@@ -107,7 +107,7 @@ const HUB: readonly P[] = [[988, 226], [1297, 226], [1748, 226], [844, 356], [13
 const ROW_LONG = 4.7, ROW_WIDE = 1213;
 const ranked = (name: string, w: number, x: readonly P[], more: Partial<Ship> = {}): Ship => ({
   made: { t: 'weights', rest: name, over: `${name}-over`, dark: `${name}-dark`, at: [0, 380], weights: x, foot: 361.6, rim: 394.4, deep: 138 }, way: SEALS, stiff: true, level: true, turn: 0, w, mid: [w / 2, 252], bow: [w / 2, 502], fires: [], thick: 500, long: { far: (ROW_LONG * w) / ROW_WIDE, held: (ROW_LONG * w) / ROW_WIDE },
-  left: { x: w / 2, hulls: [], kept: 1, painted: { bow: ['rank-slab', x[0]![0] - 1.6, 1.6, 129, 362], stern: [name, 0, 0, w, 505] } }, ...more,
+  left: { x: w / 2, hulls: [], /* in the hand it is as long as it was in its row, and was a quarter shorter (asked for so, 2026-12-24) */ kept: 1.36, painted: { bow: ['rank-slab', x[0]![0] - 1.6, 1.6, 129, 362], stern: [name, 0, 0, w, 505] } }, ...more,
 });
 /** By their ids in the rules. */
 const OWN: Readonly<Record<string, Ship>> = {

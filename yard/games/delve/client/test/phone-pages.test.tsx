@@ -11,10 +11,11 @@ import { eventAt } from "./event-at.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { PHONE_STRIP } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GameShape, Rect, Size, TutorialSeen } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -27,15 +28,15 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { layerOf } from "../grid.tsx";
 import { cardData, cardWidth } from "../../mechanics/course/data.ts";
-import { kindId } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { NOISE } from "../../mechanics/types.ts";
 import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
 import type { NightCard } from "../bunk.tsx";
 import client from "../index.tsx";
-import { STRIP } from "../listed.tsx";
-import { HINTS } from "../hints.tsx";
-import { cardFace, tutorial } from "../wiki.tsx";
+import { LOW, STRIP } from "../listed.tsx";
+import { cardFace } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
 import { cellAt, faceOf, layoutOfModel } from "../table.tsx";
@@ -53,7 +54,7 @@ import { PHONE_SIZES, TAP, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 import { onMap } from "../frame/herself.tsx";
 import { phoneRoom } from "../frame/room.ts";
 import { SMALL, smallTall } from "../phone/small.tsx";
-import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
+import { BLOCK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
@@ -573,24 +574,17 @@ describe("what a finger presses on a phone (verify-r1)", () => {
 
 describe("the words for the hand that plays", () => {
   it("pairs each mouse sentence with a finger's, and the desk's words still hold the mouse's", () => {
-    expect(TOUCH_SAYS.map(([m]) => m)).toEqual([HINTS.lay.words, "Drag a card here to lay it."]);
+    expect(TOUCH_SAYS.map(([m]) => m)).toEqual(["Drag a card here to lay it."]);
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(/click|drag|hover|mouse/i);
   });
 
-  it("says a finger's gesture on touch and a mouse's for a mouse, on the blocks and the hint", () => {
+  it("says a finger's gesture on touch and a mouse's for a mouse, on the blocks", () => {
     const s = { w: 844, h: 390 };
-    const touched = onPhone(firstFight(), s, "touch");
-    const touch = touched.markup;
+    const touch = onPhone(firstFight(), s, "touch").markup;
     const mouse = onPhone(firstFight(), s, "mouse").markup;
     expect(touch).toContain(BLOCK_LINE_TOUCH);
     expect(touch).not.toContain("Drag a card here to lay it.");
     expect(mouse).toContain("Drag a card here to lay it.");
-    // The first fight's guide to lay (client/wiki.tsx `tutorial`, which the shell draws over the page), on its first
-    // turn, in a finger's words; the desk's for a mouse.
-    const seen = (input: "touch" | "mouse"): TutorialSeen<Shape> => ({ model: touched.model, obs: touched.model.obs, page: "fight", step: null, input });
-    expect(tutorial[0]!.when!(seen("touch"))).toBe(true);
-    expect(tutorial[0]!.says(seen("touch"))).toBe(LAY_HINT_TOUCH);
-    expect(tutorial[0]!.says(seen("mouse"))).toBe(HINTS.lay.words);
   });
 });
 
@@ -618,7 +612,7 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
     }
   });
 
-  it("draws an event's page laid out for a phone: its name and picture, each choice a finger tall with its price at rest", () => {
+  it("draws an event's page laid out for a phone: its name and picture, each choice a finger tall with its signs and its sentence", () => {
     const s = frame(FRAME.bench);
     const ev = client.engine.observe(s).event;
     if (ev === undefined || ev.chose !== null) throw new Error("the bench's frame stands at no event waiting on its choice");
@@ -629,11 +623,11 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       const choices = tagsWith(markup, { "data-choice": null });
       expect(choices.length, at(size)).toBe(ev.choices.length);
       for (const t of choices) expect(Number(/min-height:([\d.]+)px/.exec(t)?.[1] ?? 0), `${at(size)} ${t}`).toBeGreaterThanOrEqual(TAP);
+      expect(tagsWith(markup, { "data-signs": null }).length, at(size)).toBe(ev.choices.length);
       for (const c of ev.choices) {
-        expect(markup, c.label).toContain(html(c.label));
-        if (!c.walk) expect(markup, c.label).toContain(html(choiceLine(c)));
-        // A choice that cannot be taken says why on its face: a phone has no hover for the reason.
-        if (c.short !== null) expect(markup, c.label).toContain(html(c.short));
+        expect(markup, c.label).toContain(`data-tip="${html(c.label)}"`);
+        // One that cannot be taken says why as well: a finger held on it reads the same as a mouse over it.
+        expect(markup, c.label).toContain(`data-tip-line="${html(`${choiceLine(c)}${c.short === null ? "" : ` ${c.short}`}`)}"`);
       }
     }
   });
@@ -681,6 +675,32 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       expect(markup).toContain(`data-art="relic/${KIT.dew}"`);
     }
     expect(PHONE_CSS).toMatch(/\[data-kit-taken\][^{]*\{ min-height: 44px; min-width: 44px;/);
+  });
+});
+
+describe("the row of raises at a won fight's foot on a phone", () => {
+  // Regression (a run played by finger at 667 by 331, 2026-12-24): each card stood as wide as its words in one line, so a
+  // Chisel's was wider than the row, and the end of its words and its price were in sight at no time.
+  it("stands every card at every level no wider than the row shows, its words in two lines there", () => {
+    const s = frame("reward"), cards = (Object.keys(KINDS) as KindKey[]).filter((k) => cardData(game, kindId(k)) !== null);
+    for (const tier of [1, 2, 3]) {
+      const inner = structuredClone(s.inner);
+      inner.run.act = 3;
+      inner.run.deck = Object.fromEntries(cards.map((k, i) => [String(i + 1), { uid: i + 1, card: kindId(k), tier, lifetime: "run", origin: String(i + 1) }])) as unknown as typeof inner.run.deck;
+      inner.run.mech = { ...inner.run.mech, course: { ...(inner.run.mech?.["course"] as object), ore: { 1: 20, 2: 20, 3: 20, 4: 20 } } };
+      for (const size of [{ w: 667, h: 331 }, { w: 844, h: 390 }]) {
+        const { markup } = onPhone({ ...s, inner }, size), row = boxOf(tagsWith(markup, { "data-phone-forge": null })[0]!);
+        const wide = /grid-template-columns:([\d.px ]+)/.exec(markup.slice(markup.indexOf("data-forge-tiles=")))![1]!.trim().split(" ").map(parseFloat);
+        const tiles = markup.slice(markup.indexOf("data-forge-tiles=")).split(' data-strip="').slice(1, wide.length + 1);
+        expect(tiles.length, at(size)).toBeGreaterThan(100);
+        tiles.forEach((tile, i) => {
+          const name = `${/^[^"]*/.exec(tile)![0]} at ${tier}, ${at(size)}`, [, tag, words] = /data-words="rules"([^>]*)>(.*)/s.exec(tile.split("</div>")[0]!)!, px = Number(/font-size:([\d.]+)px/.exec(tag!)![1]);
+          expect(wide[i], name).toBeLessThanOrEqual(row.w - PHONE_STRIP);
+          expect(px, name).toBeGreaterThanOrEqual(12);
+          expect(wrap(textOf(words!).replaceAll("&#x27;", "'"), px, wide[i]! - LOW.pic - STRIP.round).lines, `${name}: ${textOf(words!)}`).toBeLessThanOrEqual(2);
+        });
+      }
+    }
   });
 });
 
@@ -734,6 +754,15 @@ describe("what the second touch player left open (delve-merge)", () => {
   });
 
   // Fault (the first act by finger, 2026-12-23): at the stonecutter's a tap on "Cairn", to read what one is, paid 45 gold for it.
+  // Regression (a run played by finger, 2026-12-24): a finger's reach round a marked word went 6 px past the end of a card's
+  // line, which counted as words wider than the face, so Set Aside and Drive Home were offered with no picture.
+  it("keeps a finger's reach round a marked word of a card inside the card's lines", () => {
+    const wide = PHONE_CSS.indexOf(`[data-form="phone"] .kw:not(.kw-in, .kw-link)::after { content: ""; position: absolute; inset: -14px -6px; }`), card = PHONE_CSS.indexOf(`[data-form="phone"] .card-text .kw::after { right: 0; }`);
+    expect(wide).toBeGreaterThan(-1);
+    // The two weigh the same, so the later one holds.
+    expect(card).toBeGreaterThan(wide);
+  });
+
   it("reads a marked word of an event's choice to a finger, and leaves the mouse's click and a tap beside the word to the choice", () => {
     const button = {};
     const chooses = (pointerType: string, onWord: boolean): boolean => {
@@ -748,16 +777,16 @@ describe("what the second touch player left open (delve-merge)", () => {
   });
 
   it("has no marked word on any event's page that presses its choice, in every act it comes in, with gold and without", () => {
-    const words = new Map<string, number>();
+    const signs = new Map<string, number>();
     for (const ev of EVENTS)
       for (const act of ev.acts)
         for (const gold of [0, 200]) {
           const buttons = buttonsOf(onPhone(eventAt(ev.id, { act, gold }), PHONE_SIZES[0]!, "touch").markup);
           expect(buttons.map(pressing).filter((b) => b.includes("data-names-card") || b.includes("data-keyword")), `${ev.id}, act ${act}, ${gold} gold`).toEqual([]);
-          words.set(ev.id, (words.get(ev.id) ?? 0) + buttons.join("").split('class="kw"').length - 1);
+          signs.set(ev.id, (signs.get(ev.id) ?? 0) + buttons.join("").split("data-signs=").length - 1);
         }
-    // Each event with choices to read has a marked word in them, so the page was drawn and looked at.
-    expect(EVENTS.filter((e) => e.choices.length > 0 && words.get(e.id) === 0).map((e) => e.id)).toEqual([]);
+    // Each event with choices has their signs in them, so the page was drawn and looked at.
+    expect(EVENTS.filter((e) => e.choices.length > 0 && signs.get(e.id) === 0).map((e) => e.id)).toEqual([]);
   });
 
   // Regression (the stall by finger, 2026-12-23): a tap on a marked word of a keepsake for sale bought it.
@@ -1284,4 +1313,16 @@ it("keeps her plate off the wagers a win on Hard lays out, where no room is left
   expect(markup).toContain('data-control="deal-');
   expect(/data-ending="won" data-low=""/.test(markup)).toBe(true);
   expect(markup).not.toContain('data-region="herself"');
+});
+
+// Regression (a phone's pages looked through, 2026-12-24): a wager's name in the sky of a won run left "Your house is still
+// standing." 6 px at 667 by 331. Its mark stands there alone.
+it("says that her house is still standing in letters he can read, beside a wager too", () => {
+  for (const s of PHONES) {
+    const { markup } = onPhone(frame("ending-won-deals"), s, "mouse");
+    const large = Number(/<h1[^>]*font-size:(\d+)px[^>]*>Your house is still standing\./.exec(markup)?.[1]);
+    expect(large, at(s)).toBeGreaterThanOrEqual(14);
+    expect(markup).toContain("data-run-deal=");
+    expect(markup).not.toContain('data-region="run-deal"');
+  }
 });

@@ -22,6 +22,7 @@ import { facesOn, laidOn, raisedOn } from "./faces.ts";
 import { besideHer } from "./frame/herself.tsx";
 import { faceUnder } from "./fight.tsx";
 import { overBelt, phoneRoom } from "./frame/room.ts";
+import { raisesAhead } from "./hand-lifts.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { mapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
@@ -115,7 +116,7 @@ export function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string
   const ev = o.event, stop = ev === undefined || ev.dig !== undefined || ev.chose !== null ? null : stopOf(ev.id);
   if (ev === undefined || stop === null) return [];
   const form = phone ? "phone" : "desk";
-  return [stopBehind(stop, place, roomsAt(page, spotsOn(page, besideHer(box), ev.choices, form), form), shutOf(ev, keysOn(o.legal)), page)];
+  return [stopBehind(stop, place, roomsAt(page, spotsOn(page, besideHer(box), form), form), shutOf(ev, keysOn(o.legal)), page)];
 }
 
 const gardenOn = (box: Box): string => gardenBehind(overBelt(box.size, box.form === "phone" ? "phone" : "desk"));
@@ -190,6 +191,7 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
     whatIf(obs, key);
     yield null;
   }
+  yield* raisesAhead(obs);
   for (const way of mapsNext(obs)) {
     way.step();
     yield null;

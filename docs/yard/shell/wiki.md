@@ -123,7 +123,8 @@ Under 40 px high draw it simpler: a phone held upright asks for 39 by 30. A sect
 - the lit page: each thing's name, and a short answer beside what is pointed at. The page is read again as something comes to it,
   so a card drawn while the wiki is open is lit too
 - the same page as a list, a press on the place over the shelf (`#/now`): each foe with its health, what it does now and next, the
-  hand, what is laid, and every sign that is there with its line. It says of a thing what the thing's own tooltip says of it
+  hand, what is laid, every sign that is there with its line, and last the draw pile and the discard pile by the names your
+  words have for their drawers (`drawers`). It says of a thing what the thing's own tooltip says of it
 - the line one types in, which finds by names, by looks and by whole questions
 - the lists of cards with their groups, costs, rarities and what they do; two cards held side by side; the upgraded side
 - a foe's page with its turns on Regular and on Hard, and the act's own place behind it
@@ -143,6 +144,7 @@ wiki is open, opens its page.
   leads to its kind. An unknown stop leads to the page with everything that can stand at one. `RunMap` does this by itself. A
   map the game draws asks for the same page: `useTip(words, { page: useStopPage(stop, map.kinds[stop.kind]!) })`, from
   `ui/RunMap.tsx`.
+  A game that hands `RunMap` its own drawing, with sentences in place of the stops' names, says each page itself: `drawn.page`.
 - A word that names a stop opens the stop's page. For that, give the stop its `word` in the entries.
 
 ### The properties
@@ -211,6 +213,16 @@ high. The host can ask it too.
 browsers. Such a client hands `lit`, what stands on its page, to `WikiRoot` on every page of the wiki and not only on the lit
 one: the list of everything on the table is made of it, and so is SEE IT. It may hand over a new `lit` at any time; what is
 pointed at stays as it is while the same thing is there.
+
+Three more things it may say of its page, all in `frame/state.ts` `LitPage` and `wiki/lit-thing.ts`. Without them the frame does
+what it did.
+
+- `under` on a thing: the head it stands under in the list, `"Yours"` or `"Theirs"`. The heads come in the order their first
+  thing is read in. A thing without one stands with the hand, with what is laid or with the rest.
+- `piles`: what lies on the page and is not drawn there, `{ name, things: [{ to, tier }] }`. A pile that has the name of an
+  `under` adds to that head; the others stand last. Give a pile that is still to be drawn from in an order that tells nothing.
+- `reasons`: `{ ask, says }`, why what a question asks about cannot be done now. `ask` is the id of a question in the entries.
+  The search puts that question before the others it found and shows the reason, after "Now", over the answer.
 
 ### How to look at it
 

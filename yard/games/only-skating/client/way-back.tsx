@@ -35,7 +35,7 @@ export function stood(o: SkateObs): Stood | null {
 
 /** The most heads on a strip: a fifth man is one of a crowd. */
 const HEADS = 4;
-/** A strip's height with the gap under it, a head on it and how far the next man's lies over it, the room for them, and the letters, in px of the page. */
+/** A strip's height with the gap under it, a head on it and how far the next man's lies over it at the least, the room for them, and the letters, in px of the page. */
 const Z = { desk: { h: 40, head: 32, lap: 13, side: 82, f: 25, hp: 23 }, phone: { h: 44, head: 32, lap: 14, side: 78, f: 17, hp: 16 } } as const;
 export const WAY = { desk: { wide: 390, tall: Z.desk.h }, phone: { wide: 300, tall: Z.phone.h } } as const;
 
@@ -55,7 +55,9 @@ function Known(props: { readonly line: WayLine<Shape>["line"]; readonly obs: Ska
   }
   if (s.view === "encounter") {
     const stand = s.enemies.filter((e) => e.hp > 0).slice(0, HEADS);
-    return stand.map((e, i) => <span key={e.uid} style={{ display: "flex", marginLeft: i === 0 ? 0 : -z.lap }}><FoeSign foe={String(e.enemy)} size={z.head} /></span>);
+    // Four stand closer: the last one's head was on the first letter.
+    const lap = Math.max(z.lap, z.head - (z.side - 4 - z.head) / Math.max(1, stand.length - 1));
+    return stand.map((e, i) => <span key={e.uid} style={{ display: "flex", marginLeft: i === 0 ? 0 : -lap }}><FoeSign foe={String(e.enemy)} size={z.head} /></span>);
   }
   const at = stood(obs), sign = at?.sign, gods = at !== null && "stop" in at && at.stop === "the dark gods" ? godsAt(obs) : [];
   if (gods.length > 0) return gods.slice(0, 2).map((g) => <Glyph key={g} name={godGlyph(g)} style={{ width: z.head, height: z.head }} />);
@@ -72,13 +74,16 @@ function Known(props: { readonly line: WayLine<Shape>["line"]; readonly obs: Ska
   );
 }
 
+/** What a thing cost, at the end of a step's name ("bought Showboat for 37"): it is left off a strip, which has no room for it. */
+const PRICE = / for \d+$/;
+
 /** One strip: who or what it was, the words, and her health there. */
 export function WayStrip({ line, obs, step }: WayLine<Shape>) {
   const z = Z[useForm()];
   return (
     <span data-way-strip="" className="display" style={{ ["--paper-of" as string]: useThing("paper"), height: z.h - 4, fontSize: z.f }}>
       <span aria-hidden="true" style={{ display: "flex", flex: "none", alignItems: "center", justifyContent: "center", width: z.side }}><Known line={line} obs={obs} step={step} /></span>
-      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{line.name}</span>
+      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{line.name.replace(PRICE, "")}</span>
       <span aria-hidden="true" data-way-health={obs.run.hp} style={{ display: "inline-flex", flex: "none", alignItems: "center", gap: 3, fontSize: z.hp }}><Glyph name="health" style={{ width: "1em", height: "1em" }} />{obs.run.hp}</span>
     </span>
   );

@@ -141,6 +141,19 @@ it("asks 2 health for a moult through the Shoehorn after the first in a turn, by
   expect(view(bare(next)).moult.health).toBe(0);
 });
 
+// Everyone read its first sentence as leave to moult again in the same turn, and for two shops and a boss it was not (player 10, 2026-12-24).
+it("lets her press Moult again in the same turn through the Shoehorn, for the energy of any moult and 2 health", () => {
+  const twenty = wearing(begin("cut", ["shoehorn"]), 20), once = go(twenty, "mech"), more = wearing(once, 20), twice = go(more, "mech");
+  const { why, health, cost } = view(more).moult;
+  expect({ why, health, cost }).toEqual({ why: null, health: 2, cost: 1 });
+  expect([once.run.hp - twice.run.hp, encOf(once).player.energy - encOf(twice).player.energy, view(twice).shell]).toEqual([2, 1, 0]);
+  expect(encOf(twice).player.statuses["grit"]! - encOf(once).player.statuses["grit"]!).toBe(4);
+  // With nothing on as well, and no dearer.
+  expect(view(once).moult.health).toBe(2);
+  expect(once.run.hp - go(once, "mech").run.hp).toBe(2);
+  expect(view(wearing(go(wearing(begin("cut"), 20), "mech"), 20)).moult.why).toBe("Moulted this turn.");
+});
+
 // With A Size Too Small+ on, the button said 7 and the moult gave 6: the health was counted by fives after a moult by fours (2026-12-23).
 it("counts the health under the Bloody Apron as the Shell of the same moult", () => {
   const tight = go(wearing(begin("tight", ["apron"], true), 0), "play"), m = encOf(tight).mech!["moult"] as unknown as { things: { lost: number } };

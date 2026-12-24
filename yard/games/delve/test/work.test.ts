@@ -1001,7 +1001,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   it("break: Drive Home counting the fires before it (the rule before T3 round 3), caught by promise 25 behind two Picks", async () => {
     const m = await planted(
       ["  const builtNow: Built[] = [];\n", "  const builtNow: Built[] = [];\n  let fires = 0;\n"],
-      ["      fire(s, b, tier, k);\n", "      fire(s, b, tier, k);\n      fires++;\n"],
+      ["    fire(s, b, tier, times);\n", "    fire(s, b, tier, times);\n    fires++;\n"],
       [DRIVE, "const times = 1 + fires;"],
     );
     expect(() => promise25(m)).toThrow(/behind two Picks: expected/);

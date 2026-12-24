@@ -7,11 +7,12 @@ import type { Action, BoardLead, CardUid, EnemyUid, GameState, StatedPick } from
 import { NEW_PROFILE, actionId, buildRunExampleState, caseId, favorId, jobId, leadId, legalActions, lookClosedOffDuty, lookOffDuty, newRun, observe, profileAfterRun, relicId, runRunExample, seed, spendAction, step } from "../../../../packages/core/src/index.ts";
 import { noir } from "../../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
-import { act, after, card, endTurn, expect as check, inCase, play, scry } from "../../../../packages/wiki/src/examples/dsl.ts";
+import { act, after, card, endTurn, expect as check, play, scry } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { boss as bossRun } from "../../../../packages/wiki/src/examples/run.ts";
 import { CASES_GROW, MISS_FROM, eco, floor, tune } from "../../wiki/numbers.ts";
 import { BRAKE, CRASH, DUCK, GRAB, HEAVIER, JAB, MORE_MEN, PUNCH, ROUGH_UP, SWEET_TALK, SWING, exposed, shaken } from "../../wiki/reads.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
+import { bothWays, hitOf, inCase, level } from "../helpers/proof.ts";
 
 type Setup = Play["setup"];
 
@@ -60,7 +61,7 @@ function take(s: GameState, is: (a: Action) => boolean): GameState {
   return taken(s, a);
 }
 const open = (lead: string, lastDay: number): BoardLead => ({ lead: leadId(lead), lastDay, soured: false });
-const board = (more: Partial<Setup> = {}): GameState => buildRunExampleState(noir, { difficulty: "regular", seed: 1, start: { at: "board", day: 3 }, ...more }).state;
+const board = (more: Partial<Setup> = {}): GameState => buildRunExampleState(noir, { difficulty: level.now, seed: 1, start: { at: "board", day: 3 }, ...more }).state;
 /** A lead followed on day 3 as this kind of lead (null for one that has none), which no example can state. */
 function followed(lead: string, kind: string | null, more: Partial<Setup> = {}, favors: readonly string[] = []): GameState {
   const s = structuredClone(board({ board: [open(lead, 8)], ...more }));
@@ -111,6 +112,8 @@ const stateAfter = (p: Play): GameState => {
   return ran.trace.at(-1)!.after;
 };
 const TAR = "a1_7_tar_street";
+/** What the Torpedo of Act 2 takes with each of his three hits. */
+const SPRAY = hitOf("torpedo", "spray");
 const WARD = "a1_visiting_hours";
 /** Mornings of day 3 on forty seeds, with the money for whoever is at the door. */
 const mornings = (): GameState[] => Array.from({ length: 40 }, (_, i) => board({ seed: i + 1, start: { at: "morning", day: 3 }, gold: 400, board: [open(TAR, 11), open(WARD, 11)] }));
@@ -126,6 +129,77 @@ function goods(s: GameState): unknown {
 }
 
 export const FIRST: Proofs = {
+  // ---- the game itself --------------------------------------------------------------------------------------------------------
+  "run-long": {
+    says: "fact",
+    shows: "Day 3 is over by a rest, and as well by a case closed with its card taken. A run starts on day 1 of Act 1 with all its days off.",
+    plays: [{ setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 3 }, board: [open(TAR, 8)] }, script: [act({ do: "rest" }), check({ check: "day", is: 4 }, { check: "offDuty", is: eco.offDutyPerAct - 1 }, { check: "screen", is: "board" })] }],
+    pack: () => {
+      const deck = [...SOLVES, ...jabs(3)];
+      const closed = solve(followed(TAR, null, { deck, encounters: dealt("smoke_over_tar_street", deck) }));
+      const after = take(closed, (a) => a.t === "takeCard");
+      expect([after.run.day, after.run.offDutyLeft, after.screen.screen]).toEqual([4, eco.offDutyPerAct, "board"]);
+      const { run } = newRun(noir, { seed: seed(1), difficulty: level.now });
+      expect([run.day, run.act, run.offDutyLeft, noir.content.acts.map((a) => a.act)]).toEqual([1, 1, eco.offDutyPerAct, [1, 2, 3]]);
+    },
+  },
+  "first-do": {
+    says: "fact",
+    shows: "Ninth Street's first turn: the open step asks for 2 of boot or lens. Three Jabs take the energy and hit; two more go in the slots, and END TURN fills the step.",
+    plays: [{ setup: starts(ninth(jabs(5))), script: [check({ check: "energy", is: eco.energy }, { check: "case", steps: [[0, 2], [0, 5]] }), play("J1", "Mugger"), play("J2", "Mugger"), play("J3", "Mugger"), check({ check: "energy", is: 0 }, { check: "enemyHp", enemy: "Mugger", is: MUGGER - 3 * JAB }, { check: "case", steps: [[0, 2], [0, 5]] }), endTurn("J4", "J5"), after({ check: "case", steps: ["done", [0, 5]] })] }],
+  },
+  "play-or-spend": {
+    says: "fact",
+    shows: "Haymaker played takes 2 energy, deals its 15, and puts nothing on the case. With no energy left it can't be played and is spent all the same: its symbol goes on, nobody is hit, and its Spent text leaves 1 Grit.",
+    plays: [
+      { setup: ninth([card("Haymaker", "haymaker"), ...jabs(4)]), script: [play("Haymaker", "Mugger"), check({ check: "energy", is: eco.energy - 2 }, { check: "enemyHp", enemy: "Mugger", is: MUGGER - 15 }), endTurn(), check({ check: "case", steps: [[0, 2], [0, 5]] }, { check: "status", unit: "player", status: "grit", is: 0 })] },
+      { setup: ninth([card("Haymaker", "haymaker"), ...jabs(4)]), script: [play("J1", "Pickpocket"), play("J2", "Pickpocket"), play("J3", "Pickpocket"), check({ check: "energy", is: 0 }, { check: "canPlay", card: "Haymaker", is: false }, { check: "canSpend", card: "Haymaker", is: true }), endTurn("Haymaker"), after({ check: "case", steps: [[1, 2], [0, 5]] }, { check: "enemyHp", enemy: "Mugger", is: MUGGER }), check({ check: "status", unit: "player", status: "grit", is: 1 })] },
+    ],
+  },
+  "spend-two": {
+    says: "fact",
+    shows: "Of five Jabs two can be spent and three are refused. Big Score makes it 3 for the case, and more than one relic makes it more than 2.",
+    plays: [{ setup: ninth([card("Score", "big_score"), ...jabs(4)]), script: [check({ check: "spendLimit", is: tune.spendLimit }), play("Score"), check({ check: "spendLimit", is: tune.spendLimit + 1 })] }],
+    pack: () => {
+      const s = buildRunExampleState(noir, ninth(jabs(5))).state, hand = inFight(s).piles.hand.map((h) => h.uid);
+      expect([2, 3].map((n) => step(noir, s, spendAction(hand.slice(0, n))).ok)).toEqual([true, false]);
+      const raises = Object.values(noir.content.relics).filter((r) => observeFight(buildRunExampleState(noir, starts(ninth(jabs(5), { relics: [r.id] }))).state).spendLimit > tune.spendLimit);
+      expect(raises.length).toBeGreaterThan(1);
+    },
+  },
+  "draw-many": {
+    says: "fact",
+    shows: "Five cards on turn 1. On turn 2 five new ones, the four Jabs still held in the discard pile, and the Sleeve Card, which has Pocket, still in the hand.",
+    plays: [{ setup: ninth([card("Sleeve", "sleeve_card"), ...jabs(9)]), script: [check({ check: "hand", is: ["Sleeve", "J1", "J2", "J3", "J4"] }), endTurn(), check({ check: "turn", is: 2 }, { check: "hand", is: ["Sleeve", "J5", "J6", "J7", "J8", "J9"] }, { check: "pile", pile: "discard", is: ["J1", "J2", "J3", "J4"] })] }],
+    pack: () => expect(tune.draw).toBe(5),
+  },
+  "remove-how": {
+    says: "fact",
+    shows: "On the map no card can be taken out. In the shop one can, for the first price; the deck is a card smaller and the day is over. The next time it costs so much more.",
+    plays: [],
+    pack: () => {
+      const s = board({ gold: 500, board: [open(TAR, 11)] }), again = structuredClone(s);
+      again.run.removals = 1;
+      expect(legal(s).some((a) => a.t === "removeCard")).toBe(false);
+      const costs = [s, again].map((at) => {
+        const without = take(take(at, (a) => a.t === "offDuty" && a.what === "fence"), (a) => a.t === "removeCard");
+        expect(deckSize(without)).toBe(deckSize(at) - 1);
+        const left = take(without, (a) => a.t === "leaveFence");
+        expect([left.run.day, left.run.offDutyLeft]).toEqual([at.run.day + 1, at.run.offDutyLeft - 1]);
+        return at.run.gold - without.run.gold;
+      });
+      expect(costs).toEqual([eco.removal.base, eco.removal.base + eco.removal.step]);
+    },
+  },
+  "case-end": {
+    says: "fact",
+    shows: "The wine cellar closes as its last step fills, with everybody standing. With everybody beaten it closes with its steps open.",
+    plays: [
+      { setup: fight("wine_cellar", [...SOLVES, ...jabs(3)], { R1: 1, R2: 2, R3: 3, Goon: 4 }), script: [check({ check: "enemies", are: ["R1", "R2", "R3", "Goon"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory", way: "cracked" })] },
+      { setup: fight("wine_cellar", [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), ...jabs(2)], { R1: 1, R2: 2, R3: 3 }), script: [play("Shot"), play("BrawlA"), check({ check: "screen", is: "encounter" }), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" })] },
+    ],
+  },
+
   // ---- spending and the case ------------------------------------------------------------------------------------------------
   "spend-gone": {
     says: "no",
@@ -324,7 +398,7 @@ export const FIRST: Proofs = {
     says: "no",
     shows: "A Torpedo's 4×3 against 5 Block takes 7: the first 4 are stopped, 1 of the second and none of the third. Fingers' two hits against a Duck take all of both but its 5.",
     plays: [
-      { setup: fight("the_other_detective", [card("Duck", "duck"), ...jabs(4)], { Vera: 1, Torpedo: 2 }, { act: 2, day: 5 }), script: [play("Duck"), check({ check: "block", is: 5 }, { check: "intent", actor: "Torpedo", is: "Spray: 4 damage 3 times and gains 1 Grit" }), endTurn(), after({ check: "hp", is: HP - 7 })] },
+      { setup: fight("the_other_detective", [card("Duck", "duck"), ...jabs(4)], { Vera: 1, Torpedo: 2 }, { act: 2, day: 5 }), ...bothWays((d) => [play("Duck"), check({ check: "block", is: 5 }, { check: "intent", actor: "Torpedo", is: `Spray: ${SPRAY[d]} damage 3 times and gains 1 Grit` }), endTurn(), after({ check: "hp", is: HP - (3 * SPRAY[d] - 5) })]) },
     ],
     pack: () => {
       const deck = [card("Rough", "rough_up"), card("Duck", "duck"), ...jabs(3)];
@@ -567,7 +641,7 @@ export const FIRST: Proofs = {
     plays: [],
     pack: () => {
       const on = (lead: string, day: number): number[] => {
-        const s = buildRunExampleState(noir, { difficulty: "regular", seed: 1, start: { at: "morning", day }, board: [open(lead, 11)] }).state;
+        const s = buildRunExampleState(noir, { difficulty: level.now, seed: 1, start: { at: "morning", day }, board: [open(lead, 11)] }).state;
         return inFight(take(s, (a) => a.t === "follow" && a.lead === lead)).enemies.map((e) => e.hp);
       };
       const [early, late] = [on("a1_6_ninth_street", MORE_MEN - 1), on("a1_6_ninth_street", MORE_MEN)];
@@ -617,12 +691,12 @@ export const FIRST: Proofs = {
       expect(lost.screen).toMatchObject({ screen: "over", result: "lost" });
       const kept = profileAfterRun(NEW_PROFILE, lost, noir);
       const start = (profile: typeof kept) => {
-        const { run } = newRun(noir, { seed: seed(3), difficulty: "regular", profile });
+        const { run } = newRun(noir, { seed: seed(3), difficulty: level.now, profile });
         return { cards: Object.values(run.deck).map((c) => [c.card, c.tier]), gold: run.gold, hp: run.hp, maxHp: run.maxHp, relics: run.relics, favors: run.favors ?? [] };
       };
       expect(start(kept)).toEqual(start(NEW_PROFILE));
       expect(start(kept)).toMatchObject({ gold: eco.startGold, hp: HP, relics: [], favors: [] });
-      expect(start(kept).cards.map(([c]) => c)).toEqual([...noir.content.starterDeck]);
+      expect(start(kept).cards.map(([c]) => c)).toEqual([...noir.content.starterDeck, ...(level.now === "hard" ? ["hangover"] : [])]);
       expect([kept.deals?.open, kept.deals?.early]).toEqual([false, undefined]);
     },
   },

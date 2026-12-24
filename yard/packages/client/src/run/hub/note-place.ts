@@ -75,9 +75,10 @@ export const COVERS = [
 /**
  * What he reads before anything else: the case's own rule across the picture's foot, through its first turn (2026-12-23: a
  * Hunch's note lay across its middle), and on a phone his health, right under the case's first step (2026-12-24, on film:
- * the first note's line struck out its number). A note never lies on either.
+ * the first note's line struck out its number), and the name of somebody he meets for the first time (seen at Royce's,
+ * 2026-12-24: the note about the slots lay on Dot's). A note never lies on any of them.
  */
-export const RULE = '.enc-says, [data-region="his-health"]';
+export const RULE = '.enc-says, [data-region="his-health"], [data-name-under]';
 
 /**
  * What a hand goes to next, its own thing first: a note never lies on one, and its line runs through none but its own
@@ -87,7 +88,32 @@ export const RULE = '.enc-says, [data-region="his-health"]';
  */
 export const PRESSES = "[data-pin], [data-pin-tag], [data-step-key], [data-fist], [data-fist-barred], [data-dayoff], .enc-hand-card";
 
-/** Who stands in the picture: a note never lies on a face (2026-12-22: the landlady's, in the last case's hall). */
+/**
+ * What he chooses from on a page between two cases, and who offers it: each card, relic, piece and answer whole, its picture
+ * with its words, each button, what is said, and whoever says it; the case's receipt; the picture that fills the page of
+ * somebody who calls or of what was found; and his own leaf, with his health and his money. A note never lies on any of
+ * them. One about his own things, which hang on every page, waits for a page with room for it (2026-12-24, an act played:
+ * the kit's first note lay for its six seconds on the words of a card in Study, on the shopkeeper, and on a morning's picture).
+ */
+export const OFFERED = [
+  ".run-body button",
+  ".run-body [data-words]",
+  ".run-body .enc-card",
+  ".run-body [data-relic-face]",
+  ".run-body .ware",
+  ".rosa-bust",
+  ".reward-receipt > *",
+  ".caller-room",
+  ".caller-who",
+  ".caller-way",
+  "[data-close-picture]",
+  '[data-region="close-card"]',
+  '[data-region="close-slip"]',
+  ".his-leaf",
+  ".his-block",
+].join(", ");
+
+/** Who stands in the picture: a note never lies on a face (2026-12-22: the landlady's, in the last case's hall), nor on Augie's, whom only the stage draws (stage/reach.ts `face`). */
 export const FACES = "[data-stander], [data-enemy-hit]";
 
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -100,8 +126,9 @@ export const tiltOf = (w: number): number => w * Math.tan((NOTE_TILT * Math.PI) 
 /** Room between a note and its thing for the arrow, and how much further each next ring of places stands. */
 export const NOTE_GAP = 30;
 const STEP = 40;
-/** What an arrow drawn through a word or a number costs, as a strip this wide. */
+/** What an arrow drawn through a word or a number costs, as a strip this wide, and how near it passes one before it counts as drawn through it. */
 const ARROW_W = 12;
+const LINE_ROOM = 6;
 
 function overlap(a: Box, b: Box): number {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
@@ -156,15 +183,30 @@ const GRID = 24;
 export type Place = { readonly note: Box; readonly from: Point; readonly to: Point };
 
 /**
+ * How large each note was as it was drawn, on a page as wide as this one; null before it has been. Each has its own.
+ * Regression (2026-12-24, an act played by a finger): every note was taken to be as large as the one that stood there. A long one that
+ * had no room gave way to a short one, whose size then gave it room again, and so on without end, until the page went blank for good.
+ */
+export class NoteSizes {
+  private readonly known = new Map<string, { readonly w: number; readonly h: number }>();
+  drawn(line: string, page: number, size: { readonly w: number; readonly h: number }): void {
+    if (size.w > 0 && size.h > 0) this.known.set(`${page} ${line}`, size);
+  }
+  of(line: string, page: number): { readonly w: number; readonly h: number } | null {
+    return this.known.get(`${page} ${line}`) ?? null;
+  }
+}
+
+/**
  * The note's box and its line, from the note's edge nearest the thing to just inside the thing's own edge. The one rule
  * for every note: it never lies over what it names, nor on one of `never`, and its line ends on what it names. The places
  * tried, nearest first and then in order of preference: above the thing, below it, to its right, to its left, each
  * centred on it and then flush with either end, then below it on either side, every one held inside `bounds`. The first
- * that stands over nothing in `keep` wins, its line counted with it. When none does, any place in the window: the one
+ * that stands over nothing in `keep` wins, its line counted with it, and what it passes too near (`LINE_ROOM`). When none does, any place in the window: the one
  * over the least of `keep`, and of those the one with the shortest line. Null when there is none at all: the note waits.
  */
-export function placeNote(thing: Box, size: { readonly w: number; readonly h: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = []): Place | null {
-  const { w, h } = size;
+export function placeNote(thing: Box, size: { readonly w: number; readonly h: number; /** How much of `h` its turn makes. */ readonly tilt?: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = []): Place | null {
+  const { w, h, tilt = 0 } = size;
   const midX = thing.x + thing.w / 2;
   const midY = thing.y + thing.h / 2;
   const xs = [midX - w / 2, thing.x, thing.x + thing.w - w];
@@ -174,10 +216,12 @@ export function placeNote(thing: Box, size: { readonly w: number; readonly h: nu
   const clear = (p: Point): boolean => {
     const note = { x: clamp(p.x, bounds.x, bounds.x + bounds.w - w), y: clamp(p.y, bounds.y, bounds.y + bounds.h - h), w, h };
     if (overlap(note, thing) > 0) return false;
-    const { from, to } = arrowBetween(note, thing);
-    const over = (k: Box) => overlap(note, k) + within(from, to, k) * ARROW_W;
-    if (never.some((k) => over(k) > 0)) return false;
-    const cost = keep.reduce((sum, k) => sum + over(k), 0);
+    const line = arrowBetween(note, thing);
+    const from = atPaper(line.from, note, tilt);
+    const { to } = line;
+    if (never.some((k) => overlap(note, k) + within(from, to, k) > 0)) return false;
+    const near = (k: Box): Box => ({ x: k.x - LINE_ROOM, y: k.y - LINE_ROOM, w: k.w + 2 * LINE_ROOM, h: k.h + 2 * LINE_ROOM });
+    const cost = [...keep, ...never].reduce((sum, k) => sum + overlap(note, k) + within(from, to, near(k)) * ARROW_W, 0);
     const len = Math.hypot(to.x - from.x, to.y - from.y) / 1000;
     if (best === null || cost + len < best.cost) best = { note, from, to, cost: cost + len };
     return cost === 0;
@@ -200,6 +244,12 @@ export function placeNote(thing: Box, size: { readonly w: number; readonly h: nu
   best = null;
   for (let y = bounds.y; y <= bounds.y + bounds.h - h; y += GRID) for (let x = bounds.x; x <= bounds.x + bounds.w - w; x += GRID) clear({ x, y });
   return best;
+}
+
+/** Where a line that leaves by the note's top or foot meets the turned paper, whose edge lies higher at its right end and lower at its left. */
+function atPaper(from: Point, note: Box, tilt: number): Point {
+  const off = tilt / 2 - tiltOf(from.x - (note.x + note.w / 2));
+  return from.y === note.y ? { ...from, y: from.y + off } : from.y === note.y + note.h ? { ...from, y: from.y - tilt + off } : from;
 }
 
 /** From the note's edge facing the thing to just inside the thing's facing edge, along whichever axis parts them. */

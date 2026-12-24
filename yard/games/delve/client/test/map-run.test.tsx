@@ -13,6 +13,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
+import { EVENTS } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { atBunk, nightsAt } from "../bunk.tsx";
@@ -31,6 +32,7 @@ import { STAGE_LINE_MS } from "../fight.tsx";
 import { LAST_STOP, facesTaken } from "../../../../packages/core/src/index.ts";
 import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
+import { withNone } from "./control-of.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -125,7 +127,7 @@ describe("the run's first choice (LN122, LN123)", () => {
     // Its three cards and the skip, each a control; the fight it opens named.
     const takes = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "takeCard");
     expect(takes).toHaveLength(3);
-    for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
+    expect(withNone(page, o.legal.map((l) => l.key))).toEqual([]);
     expect(o.next).toMatchObject({ act: null });
     expect(page).toContain(html(`Next: ${o.next!.name}`));
   });
@@ -166,9 +168,10 @@ describe("the stops of the map that are no fight", () => {
     const page = pageOf(storeOf(s));
     expect(page).not.toContain("data-won");
     expect(page).toContain(`data-event-art="${ev.id}"`);
-    // The bench, the cottage and the tinker are places that fill the page; the others are a picture on it.
-    expect(page).toContain(stopOf(ev.id) === null ? `data-art="event/${ev.id}"` : 'data-cinema="event"');
-    for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
+    expect(page).toContain('data-cinema="event"');
+    // One that is no dig has a place that fills its page.
+    expect(EVENTS.filter((e) => e.dig === undefined && stopOf(e.id) === null).map((e) => e.id)).toEqual([]);
+    expect(withNone(page, o.legal.map((l) => l.key))).toEqual([]);
     // Every choice is a control, Walk on among them; one the run cannot pay stands with why.
     expect(ev.choices.filter((c) => c.walk)).toHaveLength(1);
     for (const c of ev.choices) expect(page, c.label).toContain(`data-choice="${html(c.payload)}"`);
@@ -359,7 +362,7 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
       expect(route(m)).toEqual({ view: "rest" });
       const page = pageOf(store);
       expect(page.split(`data-slept="${heal}"`).length - 1).toBe(1);
-      for (const l of m.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
+      expect(withNone(page, m.legal.map((l) => l.key))).toEqual([]);
       expect(client.views.over(store.getSnapshot().model)).toBeNull();
       press(store, m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel")!.key);
       expect(store.getSnapshot().model.rested).toBe(0);

@@ -9,7 +9,7 @@ import type { ThingId } from "../../src/shared/theme/poses.ts";
 import { Director } from "../../src/stage/director.ts";
 import { sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
-import { USES } from "../../src/stage/things.ts";
+import { USES, struckIn } from "../../src/stage/things.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
 
 const SOUNDS_AS: Readonly<Record<ThingId, string>> = { gun: "gun", sap: "club", plank: "club", chair: "club", cue: "club", stick: "blast", bottle: "bottle", book: "book" };
@@ -96,11 +96,16 @@ describe("what he strikes with", () => {
     expect(d.rigs.get("augie")!.pose.final()).toBe(d.rigs.get("augie")!.rest);
   });
 
-  it("with motion off it is there, and then it is not", () => {
-    const { at, kinds } = plays("chair", { reduced: true });
-    expect(at(200).holds).toEqual({ thing: "chair", out: 1 });
-    expect(at(500).holds).toEqual({ thing: "chair", out: 1 });
-    expect(at(2000).holds).toBeNull();
-    expect(kinds).not.toContain("shards");
+  // Regression (2026-12-24): with motion off he stood with the gun pointing backwards from the hand that hangs by his side.
+  it("with motion off is seen in the body of its blow and in no other, and nothing flies", () => {
+    for (const thing of Object.keys(USES) as ThingId[]) {
+      for (const blow of [true, false]) {
+        const { at, kinds } = plays(thing, { reduced: true, blow });
+        for (let t = 100; t < 2000; t += 10) if (at(t).holds !== null) expect([thing, t, struckIn(at(t).pose)]).toEqual([thing, t, "out"]);
+        expect(at(510).holds, thing).toEqual(USES[thing].flies !== undefined || (!blow && USES[thing].aims !== true) ? null : { thing, out: 1 });
+        expect(kinds).not.toContain("shards");
+        expect(kinds).not.toContain("bottle");
+      }
+    }
   });
 });

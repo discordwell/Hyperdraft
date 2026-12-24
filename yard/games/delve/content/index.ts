@@ -181,11 +181,18 @@ const tuning: DelveTuning = {
   mech: { course: { ...COURSE_TUNING, drawPerFound: DRAW_PER_FOUND }, noise: { ...NOISE_TUNING, hardHp: WOKEN_ON_HARD } },
 };
 
+/**
+ * Cards no run is offered any more (2026-12-24), since a card with a job of its own came in the place of each: One Last Job,
+ * Elbow Grease and Both Hands. Whoever holds one keeps it, and it plays as ever.
+ */
+const LEFT = (["findgrain", "luckyfind", "breakguard"] as const).map(kindId);
+
 const content: Content = {
   name: "delve-probe",
   economy,
   tuning,
   cards: indexById(CARDS),
+  notOffered: LEFT,
   // A3 r1: the pool's keepsakes (content/keepsakes/, P-keepsakes), wired by the contract seat.
   relics: indexById(KEEPSAKES),
   enemies: indexById(ENEMIES),

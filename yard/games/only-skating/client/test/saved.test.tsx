@@ -79,7 +79,7 @@ describe("a run an earlier build saved", () => {
     expect(engine.step(state as never, key).ok).toBe(true);
   });
 
-  // Regression (2026-12-24, found by the builder of the Deep Pool): a meal kept by the eaten card's place in the deck threw "unknown card 1" at the first look, and the run was gone.
+  // Regression (2026-12-24, found by the builder of the Deep End): a meal kept by the eaten card's place in the deck threw "unknown card 1" at the first look, and the run was gone.
   it("goes on with its worms' meals where a build that kept them by the eaten card's place in the deck saved it", () => {
     const bar = { spin: 3, grind: 0, hands: 1, flip: 0 };
     const state = opened(left(fight, (s) => {

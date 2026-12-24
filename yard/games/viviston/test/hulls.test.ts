@@ -1,9 +1,9 @@
 import { expect, test, vi } from "vitest";
 import type { Hull } from "../client/fight/hulls-types.ts";
 import { stand, Strikes } from "../client/fight/strikes.ts";
-import { fitsIn, leftOf, slidOver, turnedBy } from "../look/hull.ts";
+import { fitsIn, leftOf, slidOver, standing, turnedBy } from "../look/hull.ts";
 import { SLAPS } from "../look/moves.ts";
-import { hangsAt, shipOf } from "../look/ships.ts";
+import { hangsAt, kinOf, shipOf } from "../look/ships.ts";
 import { createHulls, inOrder } from "../ship-painted/hulls.ts";
 
 test("the last ship stays behind its windows while a hand is held over it", () => {
@@ -42,6 +42,15 @@ test("a ship is smaller where the next one stands close, and never for the way i
 // What was left of a Raider was a picture of a whole one with its plates burst in the middle: in her hand and in her hold it looked like a sound ship (found on 2026-12-24).
 test("what she keeps of the ships she meets the most is a part torn off them, and never as long as the ship", () => {
   for (const kind of ["picket", "ram", "lighter"]) for (const n of [0, 1, 2]) { const s = shipOf(kind, n)!; expect(typeof s.left, kind).toBe("object"); expect(leftOf(s).w / s.w, kind).toBeLessThan(0.7); }
+});
+
+// The hand has one half of it and its number stands on the other: of Rank it held an upright slab, and nothing of that was seen (2026-12-24).
+test("what a hand holds of a ship lies along, and is nowhere higher than it is long", () => {
+  const kinds = ["picket", "bitaxi1", "bosun"].flatMap((of) => kinOf(of)); expect(kinds).toContain("knowYourStation"); expect(kinds.length).toBeGreaterThan(25);
+  for (const kind of new Set(kinds)) {
+    const s = shipOf(kind, 0)!, both = typeof s.left === "object" && "painted" in s.left ? s.left.painted : undefined; if (typeof both !== "object") continue;
+    const [, , , w, h] = both.bow, [long, high] = standing(s) ? [h, w] : [w, h]; expect(high / long, kind).toBeLessThan(1.1);
+  }
 });
 
 test("a ship that strikes several bays is told of each of them, and that it reached them one after the other", () => {

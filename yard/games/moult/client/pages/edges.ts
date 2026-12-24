@@ -78,25 +78,27 @@ ${on("undo", "::before")} { content: none; } ${on("undo", " > svg")} { width: ${
 ${phone(all())} { right: calc(var(--at, 0px) + ${IN_PHONE}px); padding: 0 3px 0 ${SEWN_PHONE}px; gap: 2px; }
 ${TABS.map((t) => `${phone(on(t))} { width: calc(var(--f-w-${t}) + ${SEWN_PHONE}px); } ${[phone(on(t)), phone(on(t, ":hover")), phone(on(t, ":active"))].join(", ")} { background: ${stripOf(t, { deck: 45, map: 43, rules: 41, settings: 43, undo: 45 }[t] + SEWN_PHONE, { deck: 78, map: 68, rules: 50, settings: 44, undo: 66 }[t], 0.72)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
 ${LEAD.map((t) => `${phone(open(t))} { right: var(--at, 0px); width: calc(var(--f-w-${t}) + ${SEWN_PHONE + IN_PHONE}px); }`).join(" ")}
-${phone(all("::before"))} { width: 24px; height: 24px; } ${phone(on("deck", "::before"))}, ${phone(on("map", "::before"))} { width: 28px; height: 28px; }
+${phone(all("::before"))} { width: 24px; height: 24px; } ${phone(on("deck", "::before"))}, ${phone(on("map", "::before"))} { width: var(--f-tab-sign, 28px); height: var(--f-tab-sign, 28px); }
 ${phone(on("rules", "::after"))}, ${phone(on("settings", "::after"))} { content: none; }
 ${phone(on("rules"))}, ${phone(on("settings"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; }
 ${phone(on("undo"))}, ${phone(on("undo", ":hover:not(:disabled)"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; gap: 3px !important; font-size: 16px !important; } ${phone(on("undo", " > svg"))} { width: 30px; height: 25px; }
 ${P} [data-region="run-bar"] > .m-tab b { font-size: 20px; } ${P} [data-region="run-bar"] > .m-tab span { font-size: 16px; }
+/* On a page too low for it the deck's tab has its sign and its number, and no word. */
+${phone(on("deck", " > span"))} { display: var(--f-deck-word, inline); }
 
-${P} .m-margin { width: calc(var(--f-left) - 3px); padding-top: 6px; gap: 5px; }
+${P} .m-margin { width: calc(var(--f-left) - 3px); padding-top: 6px; gap: var(--f-gap, 5px); }
 ${P} .m-heart svg { width: 25px; height: 23px; } ${P} .m-heart > b:first-of-type { font-size: 26px; } ${P} .m-heart i { font-size: 18px; margin-top: 0; padding: 1px 4px 0; }
 ${P} .m-heart:has(.m-healed) > svg { translate: -14px; } ${P} .m-margin .m-healed { font-size: 16px; left: calc(50% - 1px); top: 4px; }
-${P} .m-purse { min-height: 44px; } ${P} .m-purse svg { width: 22px; height: 22px; } ${P} .m-purse b { font-size: 20px; margin-top: 0; }
-${P} .m-jars { height: 44px; align-items: center; } ${P} .m-jars > .m-thing { width: 18px; height: 44px; min-width: 0; min-height: 0; pointer-events: none; } ${P} .m-jars > .m-thing > * { height: 26px !important; }
-${P} .m-margin .m-waits { gap: 1px; } ${P} .m-margin .m-owed { justify-content: center; gap: 2px; width: 52px; height: 44px; padding: 0 0 6px; box-sizing: border-box; } ${P} .m-margin .m-owed svg { width: 21px; height: 21px; } ${P} .m-margin .m-owed b { font-size: 16px; }
+${P} .m-purse { min-height: 44px; } ${P} .m-margin:not([data-in="fight"]) .m-purse { min-height: var(--f-purse, 44px); } ${P} .m-purse svg { width: 22px; height: 22px; } ${P} .m-purse b { font-size: 20px; margin-top: 0; }
+${P} .m-jars { height: var(--f-jars, 44px); align-items: center; } ${P} .m-jars > .m-thing { width: 18px; height: var(--f-jars, 44px); min-width: 0; min-height: 0; pointer-events: none; } ${P} .m-jars > .m-thing > * { height: 26px !important; }
+${P} .m-margin .m-waits { gap: 1px; } ${P} .m-margin .m-owed { justify-content: center; gap: 2px; width: 52px; height: var(--wait, 44px); padding: 0 0 6px; box-sizing: border-box; } ${P} .m-margin .m-owed svg { width: 21px; height: 21px; } ${P} .m-margin .m-owed b { font-size: 16px; }
 ${P} .m-margin .m-owed i { left: 0; right: 0; justify-content: center; bottom: 2px; }
 ${P} .m-badges { display: flex; flex-direction: column; gap: 1px; } ${P} .m-badges > .m-thing { width: 44px; height: 44px; } ${P} .m-badges > .m-thing > b { font-size: 16px; right: -5px; bottom: 0; }
 
 /* On a phone the fight has a column for all that is hers: her heart before her health, and her purse and her relics under it. */
 ${P} .m-margin[data-in="fight"] { left: 6px; top: calc(4px + var(--f-from)); bottom: auto; width: 146px; padding: 0; flex-flow: row wrap; justify-content: flex-start; gap: 2px 0; z-index: 1; }
 ${P} .m-margin[data-in="fight"] .m-heart { flex: 0 0 100%; justify-items: start; height: 50px; padding: 5px 0 0 1px; box-sizing: border-box; align-content: start; } ${P} .m-margin[data-in="fight"] .m-heart > b { display: none; }
-${P} .m-margin[data-in="fight"] .m-purse { display: flex; align-items: center; gap: 3px; min-width: 58px; } ${P} .m-margin[data-in="fight"] .m-badges { flex-flow: row wrap; }
+${P} .m-margin[data-in="fight"] .m-purse { display: flex; align-items: center; gap: 3px; min-width: 56px; } ${P} .m-margin[data-in="fight"] .m-badges { flex-flow: row wrap; } ${P} .m-margin[data-in="fight"] .m-badges > .m-thing { width: 42px; } ${P} .m-margin[data-in="fight"] .m-badges > .m-next { margin-right: -46px; }
 
 /* End turn keeps its corner under the thumb, on a piece of vellum over the cover's edge. */
 ${P} [data-region="fight"] [data-region="band"] > .row { background: ${INK.chalk}; }

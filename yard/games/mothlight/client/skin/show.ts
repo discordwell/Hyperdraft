@@ -15,12 +15,16 @@ import type { Frame, Glow, Render, Ring } from "./night.ts";
 import { HORIZON, makeNight } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import { makePen, tint } from "./pen.ts";
+import { heldNow, takesUp } from "./held.ts";
 import { makePip } from "./pip.ts";
 import type { Doing, Guest, Place } from "./places.ts";
 import { DOING } from "./places.ts";
 import type { Silk } from "./silk.ts";
 import { makeShell } from "./silk.ts";
 import { makeFoe, placeOf } from "./foes.ts";
+import { bodyOf, makeBody, shineOf } from "./finds/all.ts";
+import { lanternOf, turnsAt } from "./lanterns.ts";
+import type { Ware } from "./wares.ts";
 import type { Tells } from "./foes/kit.ts";
 import { join } from "./foes/kit.ts";
 import { falteringAt } from "../falter.ts";
@@ -41,6 +45,8 @@ export type Stand = {
   readonly tells?: Tells;
   /** How far Pip's lantern swings, in radians (quake.ts). */
   readonly swing?: number;
+  /** Pip's own time, in s, and how much of its movement it has again since it took its picture's place, 0 to 1 (pip.ts `stirs`). */
+  readonly own?: { readonly time: number; readonly stirs: number };
 };
 
 /** What the lantern and the sky say this frame. */
@@ -73,6 +79,8 @@ export type Lights = {
   readonly within?: { readonly place: Place; readonly way: number } | null;
   /** In a page's own place: what Pip does there. */
   readonly doing?: Doing;
+  /** The lanterns offered on the page over the sea (wares.ts). */
+  readonly wares?: readonly Ware[];
   /** The last page of a run won: how long it has been there, in ms, how much of the picture from its top the page leaves free, and where the water lay before it came. */
   readonly home?: { readonly ms: number; readonly free: number; readonly water: number } | null;
 };
@@ -126,14 +134,16 @@ function eyesOf(root: THREE.Object3D, most: number): readonly { readonly part: T
 function actor(art: string, edge: THREE.IUniform<number>) {
   const group = new THREE.Group();
   const pip = art === "hero" ? makePip() : null;
-  const foe = pip === null ? makeFoe(art.replace(/^enemy\//, "")) : null, told: { now: Tells } = { now: {} };
+  const foe = pip !== null ? null : bodyOf(art) !== null ? makeBody(art) : makeFoe(art.replace(/^enemy\//, "")), told: { now: Tells } = { now: {} };
   const model: Cast = foe === null ? pip! : { root: foe.root, plays: foe.plays, animate: (time, attack, hit, act) => foe.animate(time, attack, hit, act, told.now) };
   const moves = mover(model);
   group.add(moves.bob);
   if (pip === null) answerToLight(model.root, edge);
-  return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, lifted: foe?.lifted ?? (() => 0), wades: foe?.wades ?? false, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: foe === null ? [] : eyesOf(foe.root, foe.halos) };
+  return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, lifted: foe?.lifted ?? (() => 0), wades: foe?.wades ?? false, sinks: false, looks: pip === null ? null : takesUp(pip, (lantern) => answerToLight(lantern, edge)), art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: foe === null ? [] : eyesOf(foe.root, foe.halos) };
 }
 
+/** How much of its light has the colour of the lantern Pip holds. */
+const OWN = 0.4;
 type Point = { readonly x: number; readonly y: number };
 /** The marks of a place (places.ts) as they are seen. */
 export type MarksSeen = Readonly<Record<"pip" | "lamp" | "gives" | "from", Point>> & { readonly [K in "burns" | "flame"]?: Point } & { readonly takes?: Readonly<Record<string, Point>> };
@@ -162,11 +172,18 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   const moon = new THREE.DirectionalLight("#ffffff", 3);
   const heavens = new THREE.HemisphereLight(new THREE.Color("#9fc4ff"), new THREE.Color("#1c2a4c"), 1);
   const lantern = new THREE.PointLight(WARMTH.clone(), 0, 8, 0.5), blow = new THREE.PointLight("#ffffff", 0, 7, 1);
-  stage.add(moon, moon.target, heavens, lantern, blow);
+  // What the open sky throws on whoever stands in front of it: without it a figure was no brighter than the night behind (2026-12-24).
+  const front = new THREE.DirectionalLight("#b9d4ff", 0);
+  front.position.set(-2.2, 2.6, 6);
+  stage.add(moon, moon.target, heavens, front, front.target, lantern, blow);
   const air: Pen = makePen(), float: Pen = makePen(320, 60), shell = makeShell();
   stage.add(air.root, shell.root);
   const afloat = new THREE.Scene();
   afloat.add(float.root);
+  const own = new THREE.Color();
+  /** Each offered lantern on the water, nearer than the figures stand: it is upside down in the sea under its own foot. */
+  const quay = new THREE.Group(), shelf = new Map<string, { readonly a: ReturnType<typeof actor>; foot: number; y: number }>();
+  scene.add(quay);
   const cast = new Map<string, ReturnType<typeof actor>>();
   /** Bodies built before they come, unseen on the stage, and how far each is on: put together, its colours sent to be compiled, whole. */
   const spare: { readonly a: ReturnType<typeof actor>; step: "built" | "sent" | "whole" }[] = [];
@@ -369,6 +386,41 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     return it;
   }
 
+  /** Puts the lanterns and the finds offered on the sea, and says what each throws on it. `line`: where the water lies on the glass under Pip. */
+  function sets(wares: readonly Ware[], time: number, line: number, eye: number): Glow[] {
+    for (const [art, { a }] of shelf) if (!wares.some((w) => w.art === art)) { release(a.group); shelf.delete(art); }
+    return wares.map((w) => {
+      let on = shelf.get(w.art);
+      if (on === undefined) {
+        const ready = spare.findIndex((x) => x.a.art === w.art), a = ready < 0 ? actor(w.art, edge) : spare.splice(ready, 1)[0]!.a;
+        shelf.set(w.art, (on = { a, foot: 0, y: 0 }));
+        a.group.visible = true;
+        quay.add(a.group);
+      }
+      const { a } = on, { light, at: fire, aside = 0, beams, through } = bodyOf(w.art)!, bob = 0.012 * Math.sin(time * 1.7 + w.x * 2) * w.size;
+      on.foot = w.foot;
+      on.y = w.foot + (0.5 - 1.08 * w.under) * w.size + bob;
+      a.group.position.set(w.x, on.y, 0.2);
+      a.group.scale.setScalar(w.size);
+      a.told.now = { health: 1, light: w.lit };
+      a.moves.animate(time, 0, 0, null, 0);
+      a.line?.set(1, -w.foot);
+      const x = w.x + aside * w.size, y = on.y + fire * w.size, color = new THREE.Color(light), c = tint(light), power = w.lit * (1 - w.under) * shineOf(w.art), k = Math.max(0.2, (w.foot - eye) / (line - eye)), wide = 1 + 0.03 * Math.sin(time * 9.7 + w.x);
+      float.put("dot", w.x, w.foot + 0.02, w.size * 0.95, w.size * 0.16, 0, INK, 0.55 * (1 - w.under), 0);
+      float.put("dot", x, y, w.size * 2.3 * wide, w.size * 2.3 * wide, 0, c, 0.34 * power, 1);
+      float.put("dot", x, y, w.size * 1.15, w.size * 1.15, 0, c, 0.4 * power, 1);
+      if (through !== undefined) float.put("dot", w.x, y - 0.03 * w.size, w.size * through * wide, w.size * through * 0.8 * wide, 0, GOLD, 0.62 * power, 1);
+      const beam = (across: number, down: number, much: number) => float.band([0, 0.25, 0.5, 0.75, 1].map((u) => [x + across * u, y - down * u] as const), (u) => w.size * (0.05 + 0.2 * u), c, (u) => much * power * (1 - u) ** 1.2);
+      if (beams === "one") beam(-1.5 * w.size, 0.42 * w.size, 0.55);
+      if (beams === "turn") for (const half of [0, Math.PI]) {
+        const turn = turnsAt(time) - 0.34 + half, across = Math.sin(turn), toward = Math.cos(turn);
+        beam(2.1 * w.size * across, 0.3 * w.size * toward, 0.6 * Math.abs(across) ** 0.6);
+        if (toward > 0.8) float.put("dot", w.x, y, w.size * 3, w.size * 3, 0, c, 0.5 * power * ((toward - 0.8) / 0.2) ** 2, 1);
+      }
+      return { x: w.x / k, y: eye + (y - eye) / k, z: 5 - 5 / k + 0.15, reach: (2.1 * w.size) / k + 0.5, power: 1.7 * power, color };
+    });
+  }
+
   /** `strike` puts down the blows under way, once the figures have their places; `spots` is where they are. */
   function draw(stands: readonly Stand[], ground: number, l: Lights, strike: (pen: Pen, spots: Spots, sky: Weather) => void) {
     const { time, flame, caught, alive } = l;
@@ -408,19 +460,21 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         continue;
       }
       group.visible = s.alpha > 0.01;
-      const under = s.under ?? 0, down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground) + under * (s.y + s.size * (a.moves.body.high + 0.04) - ground);
+      const lives = a.pip === null ? time : (s.own?.time ?? time), under = s.under ?? 0, down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground) + under * (s.y + s.size * (a.moves.body.high + 0.04) - ground);
       a.sinks = a.wades || s.sunk > 0 || under !== 0;
       a.line?.set(a.sinks ? 1 : 0, a.sinks ? -ground : 1);
-      group.position.set(s.x, s.y - down + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, 0);
+      group.position.set(s.x, s.y - down + 0.02 * (a.pip === null ? Math.sin(time * 2.2 + s.x) : Math.sin(lives * 3.6)) * s.size, 0);
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
       group.rotation.z = s.turn - 0.35 * s.sunk;
+      a.looks?.();
       a.pip?.light(burn);
       a.pip?.swing(s.swing ?? 0);
       a.pip?.lift(end?.lifts ?? 0);
+      a.pip?.stirs(s.own?.stirs ?? 1);
       a.pip?.worn(s.tells?.worn ?? 0, s.tells?.fed ?? 0, time === 0 ? undefined : falteringAt(performance.now()));
       if (a.pip === null) a.told.now = s.tells ?? {};
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
-      const moved = a.moves.animate(time, s.attack, s.hit, s.act, s.away), high = a.lifted();
+      const moved = a.moves.animate(lives, s.attack, s.hit, s.act, s.away), high = a.lifted();
       const [across, up] = (a.stands = [moved[0], moved[1] + high]);
       const x = s.x + across * s.size, y = s.y - down + up * s.size;
       group.position.z = Math.max(s.attack, Math.min(1, Math.abs(across) - 0.5)) * 0.75;
@@ -528,9 +582,12 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     last = l.at === undefined ? null : { at: l.at, of: { calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark } };
     const blows = sky.glows.sort((a, b) => b.power * b.reach - a.power * a.reach);
     air.end();
+    const offered = sets(l.wares ?? [], time, water, eye);
     float.end();
 
-    const glows: Glow[] = [host !== null ? host.glow() : { x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn * (end?.pool ?? 1), color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...eyes, ...(end?.glows ?? [])];
+    const held = heldNow();
+    if (held !== null) own.set(lanternOf(held)!.light);
+    const glows: Glow[] = [host !== null ? host.glow() : { x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn * (end?.pool ?? 1), color: WARMTH.clone().lerp(own, held === null ? 0 : OWN).lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...offered, ...eyes, ...(end?.glows ?? [])];
     const sway = 0.09 * Math.sin(time * 0.13);
     night.set({
       place: end !== null ? "home" : inside ? within.place : null, ...(l.doing === undefined ? {} : { doing: l.doing }), guest, ...(end === null ? {} : { view: end.view }), time, half, ground: water, sway, glows, foes, rings: [...(host?.rings?.() ?? []), ...sky.rings].slice(-4), beacon: l.beacon, cover: l.cover, near: l.near, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
@@ -540,7 +597,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     moon.color.set(above.moon);
     moon.position.set((inside ? above.at[0] : night.moonAt()) * 3, 5, -5);
     moon.intensity = 1.9 * above.shine * seen;
-    edge.value = 0.14 + 0.4 * seen;
+    edge.value = 0.2 + 0.85 * seen;
+    front.intensity = 1.15 * seen;
     heavens.intensity = 0.22 + 0.5 * seen + (inside ? 0 : 0.6 * l.beacon.beam) + 0.7 * sky.dawn;
     lantern.position.set(lamp?.x ?? 0, (lamp?.y ?? 0) + 0.1, 1.5);
     lantern.distance = Math.max(0.1, 1.2 + reach * 1.55);
@@ -567,6 +625,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       stage.scale.y = -1;
       stage.position.y = water * 2 - 5 * hides;
       for (const { line, sinks } of cast.values()) if (sinks) line?.set(-1, ground);
+      for (const { a, foot, y } of shelf.values()) { a.group.scale.y *= -1; a.group.position.y = 2 * foot - y; a.line?.set(-1, foot); }
       air.mirror(true);
       shell.mirror(true);
       render(scene, camera);
@@ -575,6 +634,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       stage.scale.y = 1;
       stage.position.y = 0;
       for (const { line, sinks } of cast.values()) if (sinks) line?.set(1, -ground);
+      for (const { a, foot, y } of shelf.values()) { a.group.scale.y *= -1; a.group.position.y = y; a.line?.set(1, -foot); }
     });
     if (within !== null) night.build(within.place).pass?.(within.way, half, lamp, time);
     renderer.setClearColor(0x000000, 1);

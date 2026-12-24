@@ -10,8 +10,12 @@ import { caseId } from "../../../packages/core/src/index.ts";
 const ROWS = 14;
 /** The first row a fight of the act's heavier half may stand on: the first three find a deck of ten weak cards. */
 const HEAVY_FROM = 3;
-/** Not before a day, whatever they weigh: what a deck of ten cards has no answer to yet. */
-const LATE: Readonly<Record<CaseId, number>> = { [caseId("a1_antlion")]: 7, [caseId("a1_tempers")]: 6, [caseId("a1_longface")]: 5 };
+/**
+ * Not before a day, whatever they weigh: what a deck of ten cards has no answer to yet. 72 starts on Hard, 2026-12-24: the Slater took 32
+ * health at stops 5 and 6 and ended 8 of 27, and 12 later. The Ant-lion stood here in its place until then, and asks less of a small deck.
+ * At stop 8 it still ended 9 of 44 of 160 starts, in fights of ten turns, and 5 of 97 from stop 9 on.
+ */
+const LATE: Readonly<Record<CaseId, number>> = { [caseId("a1_slater")]: 8, [caseId("a1_tempers")]: 6, [caseId("a1_longface")]: 5 };
 
 /** The heavier half of each act's ordinary fights, by the health that waits there. */
 function heavyRows(fights: readonly CaseDef[], foes: readonly EnemyDef[]): Readonly<Record<CaseId, number>> {
