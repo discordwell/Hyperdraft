@@ -59,7 +59,7 @@ export function RunCorner({ box, model }: ViewProps<Shape>) {
   return (
     <div className="display" style={{ position: "relative", boxSizing: "border-box", width: row.w, height: SIGNS_H, padding: `${row.y}px ${row.right}px 0 0`, color: PALETTE.paper }}>
       <style>{CSS}</style>
-      <StopUndo model={model} style={{ ...KEY, left: -(ROW.key + ROW.keyGap), top: row.y, fontSize: 13 }} />
+      <StopUndo model={model} style={{ ...KEY, left: -(ROW.key + ROW.keyGap), top: row.y, fontSize: 12 }} />
       <div style={{ display: "flex", alignItems: "center", gap: ROW.keyGap, height: row.h }}>
         <DeckButton n={deck.count} tip={deck.tip} style={KEY}>
           <Glyph name="deck" size={22} />
