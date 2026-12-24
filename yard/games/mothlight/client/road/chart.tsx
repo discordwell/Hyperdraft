@@ -177,8 +177,8 @@ export function Chart(props: ChartProps): ReactNode {
       <style>{roadStyle}</style>
       <div ref={chart} className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onPointerDown={lit ? props.onLit : undefined} onMouseMove={e => setOver(was => pointedAt(e, was))} onMouseLeave={() => setOver(null)}>
         <Painted of={picture} />
-        <Names act={act} k={k} />
         <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${reach * 1.9}px at ${pip.x}px ${pip.y}px, ${night(0)} 40%, ${night(0.34)} 60%, ${night(0.6)} 100%)`, opacity: lit ? 0 : 1, transition: "opacity 1.2s" }} />
+        <Names act={act} k={k} />
         {road.reach > 0 && <div data-sails="" style={{ position: "absolute", left: pip.x - pool, top: pip.y - 20 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, pointerEvents: "none" }} />}
         <svg width={wide} height={HIGH} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} fill="none" strokeLinecap="round">
           {map.stops.filter(s => s.row === 0).map(s => {

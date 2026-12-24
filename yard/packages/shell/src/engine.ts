@@ -143,8 +143,9 @@ export type Engine<G extends GameShape> = {
   own(action: ActionOf<G>): boolean;
   /**
    * Whether a step may be taken back on either difficulty: one that showed nothing hidden before it, and what one chose at a
-   * stop until one moves on (session/way.ts has the owner's words, 2026-12-24). `before`: the state it was taken from. On
-   * Regular UNDO goes further, and the shell alone knows it: no game asks its difficulty here.
+   * stop until one moves on (session/way.ts has the owner's words, 2026-12-24). `before`: the state it was taken from (a game
+   * on packages/core asks its `takesBack`). On Regular UNDO goes further, and the shell alone knows it: no game asks its
+   * difficulty here.
    */
   undoable(action: ActionOf<G>, log: Log<EventOf<G>>, before: StateOf<G>): boolean;
   /**

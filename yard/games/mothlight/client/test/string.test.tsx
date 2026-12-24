@@ -41,7 +41,8 @@ function table(state: GameState | null, storage: KeyValueStore = memoryStore()) 
   if (state !== null) store.loadFixture(state as Shape["state"]);
   else {
     store.newRun("hard", { seed: 3, intro: false });
-    store.press("takeRelic:moth_flint");
+    // Whichever lantern this seed is offered first.
+    store.press(store.getSnapshot().model.legal.find((l) => l.key.startsWith("takeRelic:"))!.key);
     clock.advance(4000);
   }
   store.settleNow();
