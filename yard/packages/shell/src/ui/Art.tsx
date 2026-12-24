@@ -3,12 +3,14 @@
 // shows its stand-in in its own box (art/use-coming.ts), so no frame is ever empty.
 
 import type { CSSProperties } from "react";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { useStore } from "../app/context.tsx";
 import { useComingPart } from "../app/later.ts";
+import { stillOf } from "../art/coming.ts";
 import { useHeld } from "../art/held.ts";
 import { resolveArt, standInUrl, standInWaits } from "../art/resolve.ts";
 import { svgUrl } from "../art/seed.ts";
+import { smallAddress } from "../art/small.ts";
 import { useComing } from "../art/use-coming.ts";
 
 type Props = { readonly artKey: string; readonly w: number; readonly h: number; readonly alt?: string; readonly style?: CSSProperties; readonly fit?: "cover" | "contain" | "fill" };
@@ -20,6 +22,9 @@ export function Art(props: Props) {
   return <Drawn {...props} />;
 }
 
+/** How a stand-in lies in its frame (use-coming.ts), by each property's name in a sheet and in React's. */
+const LAID = [["background-image", "backgroundImage"], ["background-size", "backgroundSize"], ["background-position", "backgroundPosition"], ["background-repeat", "backgroundRepeat"]] as const;
+
 function Drawn(props: Props) {
   const art = useStore().game.art;
   const size = { w: props.w, h: props.h };
@@ -29,6 +34,14 @@ function Drawn(props: Props) {
   const middle = art.middle?.(props.artKey) ?? null;
   const at = props.style?.objectPosition ?? (middle === null ? undefined : middle.map((share) => `${share * 100}%`).join(" "));
   const c = useComing(r.url, () => standInUrl(art, props.artKey, size), { across: props.w, fit: props.fit ?? "cover", ...(typeof at === "string" ? { at } : {}) });
+  // A picture's own small copy is seen on whatever ground the game's sheet lays behind its pictures. Regression
+  // (2026-12-24): one game's lays one by `background: … !important`, and until they came its cards' pictures were boxes of
+  // one colour.
+  useLayoutEffect(() => {
+    const img = c.ref.current;
+    if (img === null || !c.coming || (stillOf(r.url, props.w) ?? smallAddress(r.url)) === null) return;
+    for (const [name, is] of LAID) img.style.setProperty(name, String(c.style[is]), "important");
+  });
   return (
     <img
       ref={c.ref}
