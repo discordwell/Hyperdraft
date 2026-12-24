@@ -216,7 +216,7 @@ const AT: V3 = [-1.02, 0.5, -0.84];
 
 export const voice = (): Scene => ({
   eye: { at: [0.1, 1.95, 6.5], to: [0, 1.0, 0], up: 0.22, upright: true },
-  moon: { at: [1.72, 1.36, 0.3], shine: 0.85 },
+  moon: { at: [1.38, 1.36, 0.3], shine: 0.85 },
   over: "#7f66c0", under: "#1d3a44", dim: 0.6, bounce: 0.3,
   skies: { cloud: [0.58, 0.94], swell: 0.065 }, afar: false,
   lamp: { power: 0.85, spill: [3.2, 0.6] },

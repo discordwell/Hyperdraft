@@ -100,12 +100,12 @@ it("lights a Power's plaque as it does something, and as often", () => {
     if (next.fired !== local.fired) lit.push(next.fired!.uid);
     local = next;
   }
-  // Anchor Light gives its Block as the turn ends.
+  // Wall of Light gives its Block as the turn ends.
   expect(lit).toEqual([enc.habits.find((h) => h.card === "moth_anchor")!.uid]);
   expect(local.fired!.n).toBe(1);
 });
 
-it("forecasts Anchor Light's extra Block before the attack, then lights the Wick", () => {
+it("forecasts Wall of Light's extra Block before the attack, then lights the Wick", () => {
   const { state, html, enc } = fight("fight-wick");
   expect(enc.energy).toBe(1);
   expect(enc.block).toBeLessThan(enc.incoming.total);
@@ -349,7 +349,7 @@ it("tells of a card held over the Whale, and over its Heart, what it then does: 
   expect(out.map((x) => x.hand.includes("Breakwater"))).toEqual([false, false, true, true, true]);
   const over = out.at(-1)!.state;
   enemies(over)[0]!.hp = 1;
-  expect(heldThenPlayed(over, [["Kingfisher", "The Eclipse's Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
+  expect(heldThenPlayed(over, [["Good Catch", "The Eclipse's Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
 
   // The first echo fells the Ribs: the Heart takes half of that one and of all before it, and the whole of what comes after.
   const outside = at("fold", "fold", "driftwood", "fold", "fold", "fold", "fold", "stream", "twins", "driftwood", "echo+", "stream");
@@ -375,7 +375,7 @@ it("brings in at one go all who come in together, with what they bring", () => {
   expect(news("status")).toEqual([[], [], [], []]);
 });
 
-// Regression (a test player, 2026-12-22): Kingfisher gives its energy back for the last foe too, and the page says before the
+// Regression (a test player, 2026-12-22): Good Catch gives its energy back for the last foe too, and the page says before the
 // play what the lantern is left with.
 it("says what the lantern is left with by the card that would win the fight", () => {
   const at = (energy: number) => withEnergy(room(["diver", "fold", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy);
