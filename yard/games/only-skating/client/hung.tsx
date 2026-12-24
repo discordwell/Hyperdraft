@@ -48,13 +48,13 @@ export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numb
 function Label(props: { readonly kind: Kind; readonly n: number; readonly now: number; readonly comes: boolean; readonly stage: Rect; readonly phone: boolean }) {
   const { kind, n, now, comes, stage, phone: p } = props;
   const at = PIECES[kind], many = KIND_NAME[kind].many;
-  const to = now === UP ? { x: at.hangs.x, y: at.hangs.y + TALL } : now === LOOSE ? { x: at.over.x, y: at.over.y + TALL } : { x: at.stands, y: FLOOR - STANDS_TALL };
-  const words = now === UP ? `Your first ${KIND_NAME[kind].one} brings it down on you as your turn ends: ${n}. From then on ${many} count double.` : now === LOOSE ? `It comes down on you as your turn ends: ${n}. From then on ${many} count double.` : `${KIND_NAME[kind].title}s count double.`;
+  const to = now === UP ? { x: at.hangs.x, y: at.hangs.y + TALL } : now === DOWN ? { x: at.stands, y: FLOOR - STANDS_TALL } : { x: at.over.x, y: at.over.y + TALL };
+  const words = now === UP ? `Your first ${KIND_NAME[kind].one} brings it down on you as your turn ends: ${n}. From then on ${many} count double.` : now === DOWN ? `${KIND_NAME[kind].title}s count double.` : `It comes down on you as your turn ends: ${n}. From then on ${many} count double.`;
   const tip = useTip({ title: `The ${PIECE[kind]}`, line: words }, { focusable: false });
-  const size = p ? 13 : 24, red = now === LOOSE || comes;
+  const size = p ? 13 : 24, red = (now !== UP && now !== DOWN) || comes;
   const dress = now === DOWN ? { background: "var(--game-brass)", color: "var(--ink)", borderColor: "var(--ink)" } : red ? { background: WORSE_INK, color: "var(--ink)", borderColor: "var(--ink)" } : { background: "var(--ink)", color: "var(--paper)", borderColor: "var(--game-brass)" };
   return (
-    <span {...tip} data-hung={kind} data-hung-is={now === UP ? "up" : now === LOOSE ? "loose" : "down"} className="display" style={{ position: "absolute", left: Math.round(stage.x + to.x * stage.w), top: Math.round(stage.y + to.y * stage.h), transform: `translate(-50%, ${now === DOWN ? "-100%" : "0"})`, transition: "left var(--long) ease-in-out, top var(--long) ease-in-out", display: "inline-flex", alignItems: "center", gap: p ? 3 : 6, padding: p ? "1px 4px" : "2px 8px", borderRadius: 3, border: `${p ? 1 : 2}px solid`, fontSize: size, lineHeight: 1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...dress, ...(comes ? { animation: wouldCome().animation } : {}) }}>
+    <span {...tip} data-hung={kind} data-hung-is={now === UP ? "up" : now === DOWN ? "down" : "loose"} className="display" style={{ position: "absolute", left: Math.round(stage.x + to.x * stage.w), top: Math.round(stage.y + to.y * stage.h), transform: `translate(-50%, ${now === DOWN ? "-100%" : "0"})`, transition: "left var(--long) ease-in-out, top var(--long) ease-in-out", display: "inline-flex", alignItems: "center", gap: p ? 3 : 6, padding: p ? "1px 4px" : "2px 8px", borderRadius: 3, border: `${p ? 1 : 2}px solid`, fontSize: size, lineHeight: 1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...dress, ...(comes ? { animation: wouldCome().animation } : {}) }}>
       <span style={{ color: red || now === DOWN ? undefined : KIND_INK[kind], display: "inline-flex" }}><Glyph name={kind} size={size} /></span>
       {now === DOWN ? `×${COLLECTION.counts}` : n}
     </span>
