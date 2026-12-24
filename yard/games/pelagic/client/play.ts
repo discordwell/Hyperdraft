@@ -217,8 +217,8 @@ export function placesAsked(fall: Inking, arms: readonly InkCard[]): { readonly 
   return { given, more: want - given.length };
 }
 
-/** The same arms, with one more place given to a ghost. */
-export const givePlace = (arms: readonly InkCard[], id: number): readonly InkCard[] => arms.map((c, i) => (i === arms.length - 1 ? { ...c, places: [...(c.places ?? []), id] } : c));
+/** The same arms, with one more place given to a ghost, or with one that was given taken back. */
+export const givePlace = (arms: readonly InkCard[], id: number): readonly InkCard[] => arms.map((c, i) => (i === arms.length - 1 ? { ...c, places: c.places?.includes(id) === true ? c.places.filter((x) => x !== id) : [...(c.places ?? []), id] } : c));
 
 /** The ink the cards in her arms make; null while they want one more, a colour, or a place for a ghost. The game picks neither (a stranger's run, 2026-12-23: "The game chose for me without a word. Misread for a whole fight."). */
 export function inkOf(fall: Inking, arms: readonly InkCard[]): ActionKey | null {
