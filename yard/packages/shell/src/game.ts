@@ -25,6 +25,7 @@ import type { PicLook } from "./wiki/frame/draw.ts";
 import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
+import type { RunLook } from "./kept/look.ts";
 import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
@@ -2568,6 +2569,12 @@ export type GameClient<G extends GameShape> = {
    * where a fight begins. Absent: no button, and the save keeps no fight.
    */
   readonly lookback?: () => Worker;
+  /**
+   * The page of a run its player kept (kept/; docs/yard/shell/kept-runs.md). `map`: which way an act goes on its map there, on a
+   * desk, as on the game's own: up where this says nothing; a phone's goes across. `look`: what a state of the run shows, for a
+   * game whose observation is its own; without it that page has its fights and no more, and a game on packages/core needs none.
+   */
+  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right
