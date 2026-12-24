@@ -279,7 +279,10 @@ describe("the run's end", () => {
     const pictures = seamPictures(m.obs);
     expect(pictures.length).toBeGreaterThan(1);
     for (let n = 0; n < pictures.length; n++) expect(over({ ...m, seamAt: n })?.name).toBe(`${SCENE_OVER}:${n + 1}`);
-    expect(pictures.flatMap((x) => x.lines.map((l) => l.text))).toEqual(story.scenes.find((x) => x.slot === "ending")!.lines!.filter((l) => l.text !== "" && l.only === undefined).map((l) => l.text));
+    // What is said only where something holds of the run (`only`) is there or not, as these plays went.
+    const ending = story.scenes.find((x) => x.slot === "ending")!.lines!.filter((l) => l.text !== "");
+    const some = new Set(ending.filter((l) => l.only !== undefined).map((l) => l.text));
+    expect(pictures.flatMap((x) => x.lines.map((l) => l.text)).filter((x) => !some.has(x))).toEqual(ending.filter((l) => l.only === undefined).map((l) => l.text));
     // One nobody speaks in is a picture alone: no band kept for captions, and the way on over it.
     for (const [n, x] of pictures.entries()) {
       const at = { ...m, seamAt: n };

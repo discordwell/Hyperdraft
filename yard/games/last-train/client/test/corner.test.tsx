@@ -80,6 +80,14 @@ describe("the corner of a run's page", () => {
     }
   });
 
+  // Regression (2026-12-24): a merge left UNDO beside the corner while the deck or the map lay over the page it would take back.
+  it("has UNDO beside it between fights, and not while the deck or the map lies over the page", () => {
+    const { store } = drawnAt(pages.get("run:stop")!, DESK[1], DESK[0]);
+    const drawn = () => signsIn(redrawOver(store, DESK[1], DESK[0])).includes("undo");
+    expect(drawn()).toBe(true);
+    for (const drawer of ["deck", "map"] as const) expect((store.openDrawer(drawer), drawn()), drawer).toBe(false);
+  });
+
   it("has the map's sign pressed where the chart is the page, and nowhere else", () => {
     for (const [kind, id] of pages) {
       const { store } = drawnAt(id, DESK[1], DESK[0]);
