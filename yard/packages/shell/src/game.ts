@@ -75,7 +75,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", back: "back", lesson: "lesson", seed: "seed" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", kept: "kept.", room: "room", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", back: "back", lesson: "lesson", seed: "seed" } as const;
 
 /** A trial (`?trial` in the address, one of the engine's `starts` opened by its name) keeps what it keeps apart, so that it never lies over a run that somebody plays (2026-12-24). */
 const APART = new URLSearchParams(globalThis.location?.search ?? "").has("trial") ? "trial." : "";
@@ -290,7 +290,7 @@ export type Settings = {
   readonly labels: boolean;
   /** How large the words stand (theme/text.ts). */
   readonly text: TextSize;
-  /** Runs are recorded and sent (BRIEF 5.13); off, nothing of a run is recorded or sent (session/session.ts `stopRecording`). */
+  /** Runs are recorded and sent (BRIEF 5.13); off, nothing of a run leaves the browser (session/session.ts `stayHome`). */
   readonly record: boolean;
   /** The game's skin by id, or null for its first (a game with one skin shows no choice). */
   readonly skin: string | null;
@@ -1459,7 +1459,7 @@ export type StageTable = {
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
-export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null; /** Where the end is of what a figure strikes with, in the scene's px, from its blow until that is at its side again; null at any other time. What it takes with a blow is there. */ endOf?(who: FigureId): Point | null; /** Calls `does` as each picture is drawn, until what comes back is called: what the page lays on a figure goes along with it there, where a page drawn first is a picture behind. */ drawn?(does: () => void): () => void };
+export type StageApi = { ready(): Promise<void>; /** The same of the drawings it stands there with: a page that comes waits for these (app/whole.ts), and not for the poses its figures strike in. Absent: for all of them. */ stands?(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null; /** Where the end is of what a figure strikes with, in the scene's px, from its blow until that is at its side again; null at any other time. What it takes with a blow is there. */ endOf?(who: FigureId): Point | null; /** Calls `does` as each picture is drawn, until what comes back is called: what the page lays on a figure goes along with it there, where a page drawn first is a picture behind. */ drawn?(does: () => void): () => void };
 /**
  * A figure's feet as they are drawn, in the scene's px, how wide it is, how far to the right of its place it is drawn
  * (stage/director.ts `strays`), how far a blow has thrown it off that (`thrown`) and how far from it he ends who comes to
@@ -1549,6 +1549,8 @@ export type CardFace = {
    * its explanation says this (2026-12-23, as asked: held, a card told all but its number). Absent: `first` and `text`.
    */
   readonly said?: string;
+  /** The sentences of `text` that would come to nothing, were it played now: they stand where they are, faint. A number the game set into one is no part of it here. */
+  readonly idle?: readonly string[];
   /** What `first` says comes to nothing now (a foe keeps the hit): its number stands where it was, struck through. */
   readonly stopped?: true;
   /** Its type word, for the frame's shape and its tooltip. */
@@ -1599,8 +1601,8 @@ export type CardFace = {
   readonly pinned?: string;
 };
 
-/** One icon with its number, an icon alone, or a number or sign alone. */
-export type CardMark = { readonly glyph?: string; readonly text?: string };
+/** One icon with its number, an icon alone, or a number or sign alone; `faint` where it would come to nothing now. */
+export type CardMark = { readonly glyph?: string; readonly text?: string; readonly faint?: true };
 
 /** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." */
 export type CardSide = { readonly name: string; readonly mark: string; readonly text: string };
@@ -1736,6 +1738,8 @@ export type IntentChip = {
   readonly idle?: true;
   /** It will not come: it is gray, and a line goes through it. */
   readonly misses?: true;
+  /** Its number is what a card looked at would make of it, and not so yet. */
+  readonly would?: true;
 };
 
 export type Intent = {
@@ -2197,7 +2201,7 @@ export type AudioSound = {
  * made it stands beside the game's other beds, dB.
  */
 export type AudioBed = { readonly bus?: "effects"; readonly level?: number } & (
-  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true }
+  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true; /** For a small file that is heard early: what has the line before it. Once this resolves and all the page shows is here, it comes beside what is only fetched ahead. Absent: once the page waits for no picture at all. */ readonly after?: () => Promise<unknown> }
   | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; draw(ctx: BaseAudioContext): void | Promise<void> }
 );
 

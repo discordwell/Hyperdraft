@@ -1078,8 +1078,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:high_five": [
     {
       id: "when-the-hand-comes",
-      q: `When does the golden hand come for ${card("high_five")}?`,
-      a: `When you land more tricks in one line than ever before in the run, five at the least. The card says how many the next one takes. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
+      q: `When does ${card("high_five")} fix a trick?`,
+      a: `When you land more tricks in one line than ever before in the run, five at the least: a golden hand comes down for it. The card says how many the next one takes, and in the line it counts them. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
       also: ["Does the golden hand come more than once?", "Do tricks from earlier turns count for the golden hand?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?"],
     },
   ],
@@ -1401,7 +1401,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "clock-land-or-ride",
       q: "Do I land or ride on at the Town Clock?",
-      a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and then the hand drops back to one. If you ride on, it stays where it is, and your next tricks move it on from there.",
+      a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and once your turn has ended the hand drops back to one: land in the middle of a turn, and the next landing of that turn has the hour too. If you ride on, it stays where it is, and your next tricks move it on from there.",
       also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Town Clock?"],
     },
   ],
@@ -1549,8 +1549,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "no-way-back",
       q: "Can I go back to a stop I passed?",
-      a: "No. Every road on the map goes one way, and you visit one stop of a row. Only Undo takes you back, on Regular. The next act has a map of its own.",
-      also: ["Can I go back on the map?", "Can I visit every stop?", "Can I turn around on the map?", "Can I do both stops?", "I took the wrong road", "Can I change to another road on the map?", "Can I go to every stop?"],
+      a: "No. Every road on the map goes one way, and you visit one stop of a row. Lord Alabaster ropes off each one behind you. Only Undo takes you back, on Regular. The next act has a map of its own.",
+      also: ["Can I go back on the map?", "Can I visit every stop?", "Can I turn around on the map?", "Can I do both stops?", "I took the wrong road", "Can I change to another road on the map?", "Can I go to every stop?", "What is the red rope on the map?", "Why is a stop shut?"],
     },
     {
       id: "new-act-keeps",

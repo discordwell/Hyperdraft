@@ -238,7 +238,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   kings_tongue: [
     "This louse gets into a mouth, drinks from the tongue until it withers and drops off, holds on to the stump, and is the tongue from then on. The King’s has been there twenty years, and gives his orders.",
-    "There is one a day. Break it and the guards come. Some cost more to keep than to break, and it tells you today what it will forbid tomorrow.",
+    "There is one a day, and each stands for two days. Break one and the guards come, though they come only once in a day. Some cost more to keep than to break.",
   ],
   dowager_1: [
     "A lobster never stops growing. Each moult costs it more than the last, and one of them kills it. The King’s mother is ninety and has not finished.",

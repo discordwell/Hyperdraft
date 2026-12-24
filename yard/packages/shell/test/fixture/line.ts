@@ -68,7 +68,7 @@ export function layLine() {
   vi.stubGlobal("Image", Picture);
   vi.stubGlobal("HTMLImageElement", Picture);
   vi.stubGlobal("HTMLCanvasElement", Canvas);
-  vi.stubGlobal("document", Object.assign(new EventTarget(), { images: [], createElement: () => new Canvas() }));
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { images: [], querySelector: () => null, createElement: () => new Canvas() }));
   vi.stubGlobal("addEventListener", page.addEventListener.bind(page));
   vi.stubGlobal("removeEventListener", page.removeEventListener.bind(page));
   return line;

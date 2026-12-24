@@ -11,6 +11,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -118,13 +119,13 @@ export function WagersPage(props: { readonly box: DesignBox }) {
   const says = (
     <>
       <StreakLine difficulty="hard" />
-      <GivesUp style={phone ? undefined : { fontSize: 20 }} />
+      <GivesUp style={phone ? undefined : { fontSize: asText(20) }} />
     </>
   );
   return (
     <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: phone ? 8 : 18, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
       {phone ? <div className="row" style={{ alignSelf: "stretch", gap: 10, alignItems: "center", flexWrap: "nowrap" }}>{back}{says}</div> : <><h2>{store.game.words.title}</h2>{says}</>}
-      <DealOffer send={store.send} style={{ alignSelf: "stretch", ...(phone ? { flex: "0 1 196px", minHeight: 0 } : { minHeight: 280 }) }} />
+      <DealOffer send={store.send} style={{ alignSelf: "stretch", ...(phone ? { flex: "0 1 calc(196px + 160px*var(--text-more, 0))", minHeight: 0 } : { minHeight: 280 }) }} />
       {!(phone && props.box.size.h < 330) && <DealWall />}
       {!phone && back}
     </div>

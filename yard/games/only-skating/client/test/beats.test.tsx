@@ -38,7 +38,8 @@ import { landingOn, playbackOf } from "../playback.ts";
 import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
 import { TIPS } from "../tips.ts";
-import { fightIn, position } from "../lesson.ts";
+import { fightIn, lesson, position, steps } from "../lesson.ts";
+import { SHEET } from "../sheet.ts";
 import { fallenAt, slice } from "../slice.tsx";
 import { darkAt, lastPicture, lightOf } from "../last.tsx";
 import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
@@ -168,7 +169,7 @@ describe("a landing on Suet's pots", () => {
       blows.slice(1).forEach((b, i) => expect(b.at - blows[i]!.at, `${points}, pot ${i + 2}`).toBeGreaterThanOrEqual(TIPS.apart - TIPS.along));
       expect(blows.at(-1)!.at).toBeLessThanOrEqual(1750);
       // LAND says how many go.
-      expect(turnOf(worth(points))!.ends.find((e) => e.kind === "thing")!.pours).toBe(heats.length);
+      expect(turnOf(worth(points))!.ends.find((e) => e.kind === "thing")!.gives?.pours).toBe(heats.length);
     }
   });
   it("gives each its own number with motion off as well", () => {
@@ -712,6 +713,23 @@ describe("a ride and their turn", () => {
       expect(minds.find((m) => m.thinks !== before)!.at, `${points}`).toBe(lands);
       expect([...new Set(minds.filter((m) => m.at > lands).map((m) => m.thinks))], `${points}`).toEqual([then]);
     }
+  });
+
+  // Seen on a phone, 2026-12-24: the lesson's words lay over the captain's head and hammer all through his kick and his blow.
+  it("puts the lesson's words away as the first of them sets out for her, till she can act, and for no card of hers", () => {
+    const ride = lesson.run(steps()[2]!.state) as GameState, card = lesson.run(steps()[0]!.state) as GameState;
+    const away = (s: GameState, key: string) => {
+      const { state, laid } = take(s, key);
+      let local = slice.init();
+      const on = laid.map((d) => ({ at: d.at, comes: d.beats.some((b) => b.beat === "attack" && b.who !== FIG.hero), away: (local = slice.onCue!({ ...d, replay: 1 } as never, local)).theirs === true }));
+      return { on, after: slice.onSettle!(skate(observe(game, state)), local).theirs };
+    };
+    const { on, after } = away(ride, "endTurn:ride"), first = on.findIndex((x) => x.comes);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(on.map((x) => x.away)).toEqual(on.map((_, i) => i >= first));
+    expect(after).toBe(false);
+    expect(away(card, "play:1").on.some((x) => x.away)).toBe(false);
+    expect(SHEET).toMatch(/body:has\(\[data-region="fight"\]:is\([^)]*\[data-theirs\]\)\) \[data-region="lesson"\] \{ visibility: hidden; \}/);
   });
 
   // Seen on film, 2026-12-23: he wiped at her line, and the trick he took lay on it until his whole turn was over.
