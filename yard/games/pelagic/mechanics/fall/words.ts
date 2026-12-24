@@ -152,7 +152,7 @@ export function stopSaid(g: Game) {
   return {
     fight: `A Fight is a hunter to beat. It pays ${t.catch.normal} catch, and you take one of ${numberWord(eco.offerSize)} cards or pass.`,
     hard: `A Hard fight is a stronger hunter. It pays ${t.catch.elite} catch and a keepsake, and none of its ${numberWord(eco.offerSize)} cards is common. Another way always leads past it.`,
-    unknown: "An Unknown is somebody or something on the way down, with two or three ways to go on. Each shows its price and what it gives.",
+    unknown: "An Unknown is somebody or something on the way down, with two to four ways to go on. Each shows its price and what it gives.",
     treasure: "A Treasure is three keepsakes, of which you take one. There is no fight.",
     shop: `At a Shop the cleaners sell ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} keepsakes for catch${t.collection ? ", and practise a card of yours" : ", and take a card out of your deck"}.`,
     rest: `At a Rest you heal ${eco.restHeal / 100}% of your maximum health or practise a card, and not both.`,

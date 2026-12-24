@@ -4,12 +4,12 @@
 
 import type { CardId, Game, RelicRarity } from "../../../packages/core/src/index.ts";
 import { andList, nearestRarity, rewardCards } from "../../../packages/core/src/index.ts";
-import { choices, story } from "../bible/story.ts";
+import { story } from "../bible/story.ts";
 import { UNKNOWNS_A_PAGE } from "../content/map.ts";
 import { fightId } from "../content/fights.ts";
 import { FIGHTS, STOP } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
-import { UNKNOWN_WAYS, built, gainWords, priceWords, unknownPool } from "../mechanics/fall/gang.ts";
+import { unknownPool, unknownTold } from "../mechanics/fall/gang.ts";
 import { LEAN } from "../mechanics/fall/lean.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
@@ -114,7 +114,7 @@ function unknowns(game: Game): OddsPart {
         act,
         name: titles.get(piece) ?? piece,
         bps: Math.round(WHOLE / pool.length),
-        ways: (UNKNOWN_WAYS[piece] ?? []).flatMap((w, i) => (built(w) ? [{ does: choices[piece]?.[i]?.label ?? "", price: priceWords(game, w), gives: gainWords(game, piece, i, w) }] : [])),
+        ways: unknownTold(game, piece).ways.flatMap((w) => (w.sign === null ? [] : [{ does: w.name, price: w.price, gives: w.gives }])),
       }));
     }),
   };

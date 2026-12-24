@@ -335,11 +335,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turned: { turns: [[squeeze(4), light(5), light(4)], [squeeze(5), light(6), light(5)], [squeeze(7), light(7), light(6)], [squeeze(9), light(8), light(7)]], frenzy: true } },
   // What to spend her mana on: as much on one colour as on another and none goes dark, or all on one now and all on the other
   // next turn. Once both her lamps are open the first way is shut, and whoever spends on two colours has neither next turn.
-  "boss-2c": { name: "The Flasher", health: 118, how: "reach",
-    own: { word: "blinds", at: 60, says: "The colour you spend most on gives you no mana next turn." },
-    turns: [[grow(1)], [light(7), light(5)], [heavy(13), light(6), light(4)], [light(9), light(7), light(5)], [heavy(15), light(7), light(5)], [light(10), light(8), light(6)], [heavy(17), light(8), light(6)]],
-    frenzy: [[light(11), heavy(15), light(7)]],
-    turned: { turns: [[light(11), light(8), light(6)], [heavy(16), light(9), light(6)]], frenzy: true } },
+  "boss-2c": { name: "The Flasher", health: 100, how: "reach",
+    own: { word: "blinds", at: 52, says: "The colour you spend most on gives you no mana next turn." },
+    turns: [[grow(1)], [light(10), light(8), light(5)], [heavy(15), light(9), light(7)], [light(12), light(10), light(8)], [heavy(17), light(10), light(8)], [light(13), light(11), light(9)], [heavy(19), light(11), light(9)]],
+    frenzy: [[light(14), heavy(18), light(10)]],
+    turned: { turns: [[light(13), light(11), light(9)], [heavy(18), light(11), light(9)]], frenzy: true } },
   // When to strike: it is weak in no turn, and every one in which she waits it strikes harder; but what a turn of hers leaves
   // it with as it breaks is there twice, so 20 more in that turn are 40 less to do. A deck that takes off a little every turn
   // brings it just under the mark and has all of it before it again.

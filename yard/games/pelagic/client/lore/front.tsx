@@ -1,4 +1,4 @@
-// What RULES opens on: four drawers of pictures, each thing drawn as the game draws it with its name under it (the owner,
+// What RULES opens on: five drawers of pictures, each thing drawn as the game draws it with its name under it (the owner,
 // 2026-12-23: "an icon with numbers is all you need", and the wiki for the rest). Pointed at, or under a finger held on it,
 // it says what it says in the game; a press opens its page, and the way back leads to where the press was (the panel keeps
 // the place: packages/shell/src/wiki/Panel.tsx). This is what is in the drawers; ../lore.tsx has the drawers.
@@ -31,6 +31,7 @@ import type { Sign } from "./signs.ts";
 import { GROUPS, SIGNS_OF } from "./signs.ts";
 import type { Drawer } from "../lore.tsx";
 import { WATER } from "./style.ts";
+import { Unknowns } from "./unknown.tsx";
 
 export const Group = (props: { readonly name: string; readonly mark?: ReactNode; readonly children: ReactNode }) => (
   <section data-lore-group="">
@@ -168,4 +169,4 @@ export const Keepsakes = () => (
 // ---- the drawers ------------------------------------------------------------------------------------------------------------
 
 /** What is in each drawer; the drawers themselves stand before this is here (../lore.tsx). */
-export const INSIDE: { readonly [D in Drawer]: (props: WikiIndex) => ReactNode } = { signs: Signs, hunters: Hunters, cards: Cards, keepsakes: Keepsakes };
+export const INSIDE: { readonly [D in Drawer]: (props: WikiIndex) => ReactNode } = { signs: Signs, hunters: Hunters, cards: Cards, keepsakes: Keepsakes, unknowns: Unknowns };
