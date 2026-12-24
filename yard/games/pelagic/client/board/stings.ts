@@ -37,6 +37,29 @@ export function stepAside(m: Measure, at: Pin | undefined, x: Fish | Kin): numbe
   return Math.max(0, half - (at.x - m.left) * m.k) - Math.max(0, at.x * m.k + half - m.W * m.k);
 }
 
+/** Whether a phone, which has no room for both, writes only what the turn makes of one of hers. */
+export const saysOnlyThen = (m: Measure, f: Pick<Fish, "then" | "order">): boolean => m.phone && f.then !== null && (f.order.kind === "e" || f.order.kind === "w");
+
+/**
+ * Two of hers side by side whose numbers have no room beside each other: how far down those of the left one step, under the
+ * other's, in screen pixels. Played, 2026-12-24: "16/16 → 18/18" lay over the "4/4 → 10/4" of the one beside it.
+ */
+export function stepsUnder(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): ReadonlyMap<number, number> {
+  const px = letter(m, 20, 13);
+  const high = plateH(m) * m.k;
+  const all = b.fish.flatMap((f) => {
+    const p = pins.get(`plate:${f.fig}`);
+    if (p === undefined || p.fade === 0) return [];
+    const more = (f.view.young === null ? 0 : 5 + f.view.young * (px * 0.46 + 2)) + (f.adds > 0 ? px * 2.4 : 0) + (f.goes === "in" || f.eaten !== null ? 4 + px : 0);
+    const wide = plateWide(px, f.plate, f.then) - (saysOnlyThen(m, f) ? plateWide(px, f.plate, null) - px * 0.9 : 0) + more;
+    return [{ f, half: wide / 2, x: p.x * m.k + stepAside(m, p, f), y: p.y * m.k }];
+  });
+  type One = (typeof all)[number];
+  const over = (a: One, c: One, down = 0): boolean => a !== c && Math.abs(a.x - c.x) < a.half + c.half && Math.abs(a.y + down - c.y) < high;
+  const by = high + 1;
+  return new Map(all.flatMap((a) => (all.some((c) => c.x > a.x && over(a, c)) && !all.some((c) => over(a, c, by)) ? [[a.f.id, by]] : [])));
+}
+
 /** A creature's numbers as wide as they are written. */
 export function platesAt(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): ReadonlyMap<FigureId, Box> {
   const px = letter(m, 20, 13);

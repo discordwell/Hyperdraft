@@ -197,9 +197,10 @@ export class InkPainter {
     const off = held !== null && told.asleep && held.over;
     if (off && this.no < 0.05) this.noAt = this.clock;
     this.no = ease(this.no, off ? 1 : 0, 14, dt);
-    // A card of no colour that is held, or stands in an arm and is asked what it does.
+    // A card of no colour that stands in an arm and is asked what it does, or is held over her: carried anywhere else it is
+    // no ink, and what it would do as one stands small in the place her arm holds out (played, 2026-12-24: they stood open while it was on its way to the floor).
     const open = held === null && !going && !told.asleep ? (told.open ?? -1) : -1;
-    const offers = open >= 0 || (held !== null && held.clouds.length === 0 && !told.asleep);
+    const offers = open >= 0 || (held !== null && held.over && held.clouds.length === 0 && !told.asleep);
     if (offers) this.from = open >= 0 ? open : freeArm(told);
     const on = (c: Colour): number => {
       if (open >= 0) return told.look?.arm === open && told.look.colour === c ? 1 : told.arms[open]!.picked === c ? 0.7 : 0;
