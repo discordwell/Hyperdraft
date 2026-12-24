@@ -14,7 +14,10 @@ export interface Bet {
   lost: Record<Who, Change> | null;
   /** Who may have something to choose then: counted as its best choice, between letting it be and what else it may want. */
   asks: Who[];
+  /** Of a cat you lead: what each house changes by when they answer it as well as they probably can. */
+  answered?: Answered;
 }
+export type Answered = Record<Who, { points: number; better: number }>;
 /** By your cat. While you lead, by the place as well. */
 export type Bets = Record<string, Bet | Record<PlaceName, Bet>>;
 
@@ -95,6 +98,14 @@ export function ticketSays({ by: [least, usual, most], who, kind = 'points', pla
   const says = `${points ? `${house} ${place ?? 'house'} ${mixed ? 'gets or loses:' : falls ? 'loses' : 'gets'}` : `${house} cats ${mixed ? 'get better or worse:' : 'are'}`} ${much}`;
   const whole = won ? `If ${won === 'you' ? 'you' : 'they'} win this trick, ${says}.` : `With this move ${says}.`;
   return sure ? whole : `${whole} ${asks ? `${asks === 'you' ? 'You' : 'They'} still choose something then.` : 'It hangs on the cat that meets yours.'}`;
+}
+
+/** What a lead brings when they answer it well, in words: "You can count on 3 points. The best answer they are likely to have brings them 5 points." */
+export function answeredSays({ you, foe }: Answered): string {
+  const points = (n: number) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`, step = (n: number) => `${Math.abs(n)} ${n > 0 ? 'better' : 'worse'}`;
+  const mine = you.points > 0 ? `You can count on ${points(you.points)}.` : you.points < 0 ? `It may well cost you ${points(you.points)}.` : you.better ? `You can count on your cats getting ${step(you.better)}.` : 'You cannot count on anything.';
+  const theirs = foe.points > 0 ? `brings them ${points(foe.points)}` : foe.points < 0 ? `costs them ${points(foe.points)}` : foe.better ? `makes their cats ${step(foe.better)}` : 'brings them nothing';
+  return `${mine} The best answer they are likely to have ${theirs}.`;
 }
 
 /** What "7/10" says, in words. */

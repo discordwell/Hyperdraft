@@ -1144,12 +1144,16 @@ def _play(f: Floor, me: int, cid: str, aims: tuple) -> Optional[str]:
     return None
 
 
+def moment(f: Floor, move: Move) -> str:
+    """What ``move`` is to a face-down order, as its ``springs`` has it; "" where none waits for such a move."""
+    if move[0] == "play":
+        return "comes" if any(cid == move[1] and card.kind == TRADER for cid, card in f.seats[f.active].hand) else ""
+    return {"fight": "attack", "borrow": "borrow"}.get(move[0], "")
+
+
 def may_spring(f: Floor, move: Move) -> bool:
     """Whether ``move`` is one a face-down order of the other seat can wait for, and one lies there."""
-    if f.phase != "main" or not f.seats[1 - f.active].hidden:
-        return False
-    return move[0] in ("fight", "borrow") or move[0] == "play" and any(
-        cid == move[1] and card.kind == TRADER for cid, card in f.seats[f.active].hand)
+    return f.phase == "main" and bool(f.seats[1 - f.active].hidden) and moment(f, move) != ""
 
 
 def drew(before: Floor, after: Floor) -> bool:

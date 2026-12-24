@@ -3,7 +3,8 @@
 Regular looks through its turn some steps at a time, and on from where they have brought it until nothing betters its place;
 it never looks past the turn's end, and it blocks by a simple rule. Hard first looks for a win that is sure (``win``), whatever is
 hidden and whatever the other side does. Where there is none it plays its best few turns on, in many deals of what is hidden
-and for the next turns of both sides, and takes the one that leaves it best and does not leave them such a win.
+and for the next turns of both sides, and takes the one that leaves it best and does not leave them such a win. Where the clock
+cuts that short, it looks on from where the line has brought it, as Regular does.
 
 It never reads what its seat cannot see: every plan is made on a copy with the hidden cards dealt again (``redeal``).
 A plan is kept until something is turned up, then it thinks again.
@@ -20,7 +21,7 @@ from src.engine import finance_core as C
 from src.engine.finance_core import Floor, Move
 
 LEVELS = {
-    "regular": S.Level(width=5, nodes=120, looks=20),
+    "regular": S.Level(width=5, nodes=S.LEAST, looks=20),
     "hard": S.Level(width=6, nodes=500, lines=8, tries=240, ahead=4, worlds=3, sure=8000),
 }
 
@@ -30,8 +31,20 @@ class Mind:
         self.seat, self.level, self.rng, self.judge, self.no_debt = seat, level, rng, judge, no_debt
         self.queue: list[Move] = []
         self.turn, self.looked = 0, 0                  # the turn it is in, and how often it has looked in it
+        self.slept: dict[str, set[str]] = {}           # by the id of a face-down order: what it has seen go by over it that did not wake it
+        self.over: tuple[str, set[str]] = ("", set())  # what its last move was to such an order, and those that lay there
 
     def move(self, f: Floor, clock: Optional[Callable[[], bool]] = None) -> Move:
+        lie = {h.id for h in f.seats[1 - self.seat].hidden}
+        moment, lay = self.over
+        if moment and lay <= lie:                      # none of them sprang
+            for cid in lay:
+                self.slept.setdefault(cid, set()).add(moment)
+        move = self._next(f, clock)
+        self.over = C.moment(f, move), lie
+        return move
+
+    def _next(self, f: Floor, clock: Optional[Callable[[], bool]]) -> Move:
         if self.queue:
             move = self.queue.pop(0)
             if any(m == move for m, _ in C.legal(f)):
@@ -49,7 +62,7 @@ class Mind:
 
     def _world(self, f: Floor) -> Floor:
         world = f.copy()
-        S.redeal(world, self.seat, self.rng)
+        S.redeal(world, self.seat, self.rng, self.slept)
         return world
 
     def _opening(self, f: Floor) -> list[Move]:
@@ -181,7 +194,7 @@ class Mind:
                 deal = self.rng.getrandbits(32)        # every line meets the same hand, or luck decides between them
                 for i in alive:
                     g = f.copy()
-                    S.redeal(g, self.seat, random.Random(deal))
+                    S.redeal(g, self.seat, random.Random(deal), self.slept)
                     won[i] += S.carry_on(after(g, i), self.seat, self.level.ahead, self.judge)
                 late = clock is not None and clock()
                 if late:
@@ -209,6 +222,7 @@ class Mind:
                 if move[0] == "fight" or C.turns_up(g, move):
                     return moves               # something will be shown: think again then
                 C.apply(g, move)
-        if best.floor.winner is not None or moves and self.looked < self.level.looks:
+        short = clock is not None and clock()          # the plan stopped where the clock did, and not where nothing was left to do
+        if best.floor.winner is not None or moves and self.looked < (LEVELS["regular"] if short else self.level).looks:
             return moves
         return moves + [("end",)]

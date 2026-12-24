@@ -13,9 +13,10 @@ import type { Box } from './layout';
 import type { FinanceBoard } from './types';
 
 type Point = { x: number; y: number };
-/** So much of its width has to be gone through along the row; what counts as along is so many times as far across as up, for the first one more
- *  strictly than for those after it. The way is looked at in pieces of so many px, or a hand that trembles would go in all directions. */
-const PART = 0.25, FLAT = { first: 4, next: 3 }, PIECE = 16;
+/** So much of its width has to be gone through along the row, and along is so many times as far across as up: for the first one more strictly
+ *  than for those after it, where the hand is on its way already. The way is looked at in pieces of so many px, or a hand that trembles would go
+ *  in all directions. */
+const FIRST = { part: 0.25, flat: 4 }, NEXT = { part: 0.12, flat: 3 }, PIECE = 16;
 
 /** How far the way from `a` to `b` goes along and up in a box; null where it does not come through it. */
 export function through({ x, y, w, h }: Box, a: Point, b: Point): Point | null {
@@ -38,21 +39,21 @@ export class Taking {
   readonly along: string[] = [];
   private readonly went = new Map<string, number>();
   constructor(private last: Point, private readonly held: Box, private readonly up: number, private readonly edge: number) {}
-  /** The pointer goes on to `to`: whether somebody is taken by that. */
-  on(to: Point, boxes: Iterable<readonly [string, Box]>): boolean {
-    const from = this.last, had = this.along.length, x = Math.abs(to.x - from.x), y = Math.abs(to.y - from.y);
-    if (Math.hypot(x, y) < PIECE) return false;
+  /** The pointer goes on to `to`. */
+  on(to: Point, boxes: Iterable<readonly [string, Box]>): void {
+    const from = this.last, x = Math.abs(to.x - from.x), y = Math.abs(to.y - from.y);
+    if (Math.hypot(x, y) < PIECE) return;
     this.last = to;
     for (const [id, box] of boxes) {
       if (this.along.includes(id)) continue;
       const foot = box.y + box.h, beside = Math.abs(foot - this.held.y - this.held.h) < this.held.h / 2, top = Math.max(box.y, beside ? this.up : this.edge);
       const part = foot > top ? through({ ...box, y: top, h: foot - top }, from, to) : null;
-      if (!part || x < y * (this.along.length ? FLAT.next : FLAT.first)) continue;
+      const is = this.along.length ? NEXT : FIRST;
+      if (!part || x < y * is.flat) continue;
       const went = (this.went.get(id) ?? 0) + Math.abs(part.x);
       this.went.set(id, went);
-      if (went >= box.w * PART) this.along.push(id);
+      if (went >= box.w * is.part) this.along.push(id);
     }
-    return this.along.length > had;
   }
 }
 
@@ -86,7 +87,10 @@ export function useStroke(up: number | undefined, edge: number): Taken {
     if (!boxes.length) return;
     const taking = new Taking(pressedAt.current, box(own), up, edge);
     const move = (e: PointerEvent) => {
-      if (!e.isPrimary || !taking.on({ x: e.clientX, y: e.clientY }, boxes)) return;
+      if (!e.isPrimary) return;
+      const had = taking.along.length, way = e.getCoalescedEvents?.() ?? []; // a slow page is told of several at once, and a corner between them is lost
+      for (const { clientX: x, clientY: y } of [...way, e]) taking.on({ x, y }, boxes);
+      if (taking.along.length === had) return;
       say('slip');
       take({ moves: [held, ...taking.along].map((id) => sends.get(id)!), gone: false });
     };
