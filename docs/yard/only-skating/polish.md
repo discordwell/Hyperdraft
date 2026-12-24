@@ -113,7 +113,7 @@ Why: it is the reward for a line too big for one man.
 
 **8. She goes down (1, at the end of a lost run).**
 Now: at 0 of 70 she goes on rolling on the spot, and a second later another page is there.
-Shall be, from the blow: a stop of 214 however small it was, the music gone. She is bent back over it first, then all of her goes over after that, and at about 340 her back is on the stones, with one give: she has a weight (a stranger's film, 2026-12-23: 130 was too quick for it). Her board rolls on without her, slower and slower, out of the picture by 900. The light goes in to her over 600. Hand, line and plates slide off in 160. She does not get up. The page comes at 1400, 700 at Fast, or on a press.
+Shall be, from the blow: a stop of 214 however small it was, in full light, the music gone; the picture jolts as for no other blow and she is folded over what struck her. Then it throws her: she comes off her board, which rolls away without her, and at 545 she lies. Her number is gone before she falls. He goes after her and stands over her, his head bowed to her and what he struck with pointing down at her. Only as she lies there does it get dark, in 300, round the two of them: the light stays on her and on him. Hand, line and plates slide off in 160. She does not get up. The page comes at 1250, 625 at Fast, or on a press.
 How: `{ beat: "defeat", who: HERO, how: "down" }` on the hit that leaves her with nothing, with a move of her own in `skin/tricks.ts` beside `offTheBoard`: its first third, without its way back.
 Sound: `her.hurt.3` and `her.falls`, as they are. `run.lost` from 500 on, over the turn of the page.
 Why: it is the last thing seen of a lost run, and today it is missing.
