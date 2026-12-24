@@ -580,7 +580,9 @@ describe("the beds a page plays", () => {
     expect(beds(p.world, BEDS.sea)).toHaveLength(1);
   });
 
-  it("are drawn before the first press for a game that asks so, once no picture is awaited, with the one context they are then heard through", async () => {
+  // Regression (2026-12-24): a game had this only where it asked for it, and in four that did not the first press, often the
+  // first card lifted, stood still for 57 to 228 ms while the machine was asked for its sound.
+  it("are drawn before the first press in every game but one that must not, once no picture is awaited, and that press makes no context", async () => {
     let still: () => void = () => undefined;
     const drawn: DrawnBed[] = [];
     class Busy extends RecordingWorld {
@@ -592,7 +594,7 @@ describe("the beds a page plays", () => {
     }
     for (const early of [true, false]) {
       drawn.length = 0;
-      const p = page(table({ sounds: { ...SOUNDS, tick: { ...tone(), bus: "ui" } }, bed: () => ["sea", "music"], early }), tiny.cues, new Busy());
+      const p = page(table({ sounds: { ...SOUNDS, tick: { ...tone(), bus: "ui" } }, bed: () => ["sea", "music"], ...(early ? {} : { early }) }), tiny.cues, new Busy());
       await flush();
       expect(drawn).toEqual([]);
       still();
@@ -618,13 +620,35 @@ describe("the beds a page plays", () => {
           return made.at(-1)!;
         }
       }
-      const p = page(table({ bed: () => ["sea"], early: true }), tiny.cues, new Asleep());
+      const p = page(table({ bed: () => ["sea"] }), tiny.cues, new Asleep());
       await flush();
       expect(made.map((c) => c.state)).toEqual(waits ? ["suspended"] : []);
       p.press();
       expect(made.map((c) => c.state), "awake within the press").toEqual(["running"]);
       await flush();
       expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+    }
+  });
+
+  // Regression (measured, 2026-12-24): on a slow line he presses the title seconds before the script stands, and the story
+  // was silent until he pressed again.
+  it("wake by themselves on a page he pressed before its sound could hear him, and with his next press where the browser asks for one of its own", async () => {
+    for (const lets of [true, false]) {
+      class Pressed extends RecordingWorld {
+        pressed = () => true;
+        override context() {
+          const ctx = super.context(), resume = ctx.resume.bind(ctx);
+          let press = lets;
+          return Object.assign(ctx, { resume: () => (press ? resume() : new Promise<void>(() => (press = true))) });
+        }
+      }
+      const p = page(table({ bed: () => ["sea"] }), tiny.cues, new Pressed());
+      await flush();
+      expect(p.world.bedsHeard()).toEqual(lets ? [BEDS.sea] : []);
+      p.press();
+      await flush();
+      expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+      expect(p.world.contexts).toBe(1);
     }
   });
 
@@ -643,7 +667,7 @@ describe("the beds a page plays", () => {
         }
       }
       const ui = (): AudioSound => ({ ...tone(), bus: "ui", variants: 2 });
-      const p = page(table({ sounds: { ...SOUNDS, tick: ui(), knock: ui() }, bed: () => "sea", early }), tiny.cues, new Slow());
+      const p = page(table({ sounds: { ...SOUNDS, tick: ui(), knock: ui() }, bed: () => "sea", ...(early ? {} : { early }) }), tiny.cues, new Slow());
       if (!early) p.press();
       await flush();
       expect(order.slice(0, 3), String(early)).toEqual(["ui", "ui", "loop"]);

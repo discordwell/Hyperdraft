@@ -42,10 +42,10 @@ export function marksOf(owed: readonly Owed[]): readonly Mark[] {
   return [...all].filter(([, o]) => o.n !== 0).sort(([, a], [, b]) => (long(a.lasts) === long(b.lasts) ? 0 : long(b.lasts) - long(a.lasts))).map(([key, o]) => ({ key, lasts: o.lasts, title: o.from, ...markOf(o.what, o.n, o.lasts) }));
 }
 
-export function Waiting(props: { readonly of: Observation }) {
-  const marks = marksOf(moreOf(props.of).owed);
+export function Waiting(props: { readonly of: Observation; /** On a phone with little room: so high each, and no more than so many. */ readonly high?: number; readonly most?: number }) {
+  const marks = marksOf(moreOf(props.of).owed).slice(0, props.most);
   if (marks.length === 0) return null;
-  return <span className="m-waits" data-region="waiting">{marks.map((m) => <Waits key={m.key} mark={m} />)}</span>;
+  return <span className="m-waits" data-region="waiting" style={props.high === undefined ? undefined : { ["--wait" as string]: `${props.high}px` }}>{marks.map((m) => <Waits key={m.key} mark={m} />)}</span>;
 }
 
 /** A small square for every fight a thing still lasts; none for what lasts for good. */

@@ -23,6 +23,7 @@ import { Before, Figures, beast, painted } from "./figures.tsx";
 import type { Last } from "./more.ts";
 import { moreOf } from "./more.ts";
 import { useTipOn } from "./meaning.tsx";
+import { frameOf, isLow, wholeOf } from "./frame.ts";
 import type { Props } from "./page.tsx";
 import { Picture, onPhone, pageObs, sized, unitOf } from "./page.tsx";
 import type { Shown } from "./scene.tsx";
@@ -38,7 +39,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
   const store = useStore(), lost = useLostFight(), asked = lost !== null && hasAsked(lost);
   useSnap();
   const { box } = props, o = pageObs(props.model), over = o?.screen.view === "over" ? o.screen : null;
-  const phone = onPhone(box), u = phone ? 1 : unitOf(box), won = over?.result === "won";
+  const phone = onPhone(box), low = isLow(frameOf(wholeOf(box))), u = phone ? 1 : unitOf(box), won = over?.result === "won";
   const { last, tally } = moreOf(o);
   // Nobody struck her down: it was her own card, a jar or a leak. Her shell is dug in, and nobody stands over it.
   const alone = !won && (last?.by ?? null) === null;
@@ -46,12 +47,12 @@ export function Ending(props: Props & { readonly under: boolean }) {
   const deck = o?.run.deck ?? [], relics = o?.run.relics ?? [];
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
   const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
-  const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w, side);
+  const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w, side, low);
   const x = (phone ? 424 : 640) * u, high = box.size.h - 2 * edge - (run === null ? 0 : run.high + (phone ? 4 : 14) * u), wide = x - side - (phone ? 12 : 34) * u, name = won ? "Won" : (last?.by?.name ?? last?.fight ?? "Dead");
   return (
     <div className="m-page m-end" data-region="ending" data-form={box.form} style={{ ...sized(box), ["--high" as string]: `${edge + high}px`, ["--wide" as string]: `${wide}px` }}>
       <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
-      <div className="m-end-side" data-asked={asked || undefined}>
+      <div className="m-end-side" data-asked={asked || undefined} data-low={low ? "" : undefined}>
         <section className="m-end-how">
           <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Wiki</button>
           {phone && <span className="m-end-undo"><Undo /></span>}

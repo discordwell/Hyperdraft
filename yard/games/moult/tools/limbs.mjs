@@ -63,13 +63,17 @@ const lines = [];
 for (const [of, limbs] of all) {
   const [w, h] = convert(`${file(of)}[0]`, "-format", "%w %h", "info:").toString().split(" ").map(Number), alpha = convert(file(of), "-alpha", "extract", "-depth", "8", "gray:-"), k = w / W;
   const painted = Uint8Array.from(alpha, (a) => (a > 20 ? 1 : 0));
-  for (const [id, limb] of Object.entries(limbs)) {
-    const rough = inside(limb.cut.map(([x, y]) => [x * k, y * k]), w, h), its = painted.map((p, i) => p & rough[i]), size = its.reduce((n, x) => n + x, 0);
-    let rest = painted.map((p, i) => (p && !rough[i] ? 1 : 0));
+  // What one with a margin takes with it is none of another's: the page would leave there what two have cut out.
+  const taken = new Uint8Array(w * h);
+  for (const [id, limb] of Object.entries(limbs).sort(([, a], [, b]) => (b.margin === undefined ? 0 : 1) - (a.margin === undefined ? 0 : 1))) {
+    const rough = inside(limb.cut.map(([x, y]) => [x * k, y * k]), w, h), its = painted.map((p, i) => p & rough[i] & (1 - taken[i])), size = its.reduce((n, x) => n + x, 0);
+    let rest = painted.map((p, i) => (p && (!rough[i] || taken[i]) ? 1 : 0));
     const near = grown(its, w, h, 2, new Uint8Array(w * h)); let scraps = 0;
     for (const got of pieces(rest, w, h)) if (got.length < SCRAP * size && got.some((i) => near[i])) { scraps++; for (const i of got) { its[i] = 1; rest[i] = 0; } }
+    if (limb.margin !== undefined) { const wide = grown(its, w, h, limb.margin, new Uint8Array(w * h)); for (let i = 0; i < w * h; i++) if (wide[i] && painted[i] && !taken[i]) { its[i] = 1; rest[i] = 0; } }
     const g = grown(its, w, h, GROWS, rest), [most] = pieces(g, w, h), one = new Uint8Array(w * h);
     for (const i of most) one[i] = 1;
+    if (limb.margin !== undefined) for (const i of most) taken[i] = 1;
     const cut = simpler(edge(one, w, h), SLACK).map(([x, y]) => [Math.round(x / k), Math.round(y / k)]);
     console.log(`${of} ${id}: ${cut.length} corners, ${scraps} scraps taken in, ${(100 * (1 - most.length / g.reduce((n, x) => n + x, 0))).toFixed(1)}% of it apart`);
     lines.push(`  "${of} ${id}": "${cut.flat().join(" ")}",`);
