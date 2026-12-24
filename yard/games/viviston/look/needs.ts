@@ -1,4 +1,4 @@
-// What of ours a page cannot be seen without, for the pages that can be told before the second script is here: she herself, the chart, a fight (`needs-behind.ts` has the others, `client/needs.ts` says when they are asked for). By the run as
+// What of ours a page cannot be seen without, for the pages that can be told before another script is here: she herself, the chart, a fight (`needs-behind.ts` has the others, `client/needs.ts` says when they are asked for). By the run as
 // it is there, the most important first (asked for so, 2026-12-24: on a slow line a fight was an empty sky for ten seconds, and the ships of other fights had the line before its own).
 import { drawnIn, PAINTED } from '../client/berths.ts';
 import { craftOf } from '../client/craft.tsx';
@@ -9,6 +9,7 @@ import type { Observation } from '../rules/observe.ts';
 import { nameOf, NAMES, url } from './art.ts';
 import { beforeOf } from './city/before.ts';
 import { SKY } from './corrigan.ts';
+import { fetched } from './fetched.ts';
 import { FLANK } from './flank.ts';
 import { gripPicture, ownPictures } from './grips.ts';
 import { theArms, theShips } from './late.ts';
@@ -16,6 +17,7 @@ import { FACES } from './people.ts';
 import { machinesOn, pieceFile } from './pieces.ts';
 import { handNames } from './plain-hands.ts';
 import { isPainted, smallShip, wholeOf } from './ships.ts';
+import { painting, seen } from './softly.ts';
 
 /** An address, or a promise for what is made out of pictures. */
 export type Need = string | Promise<unknown>;
@@ -40,12 +42,18 @@ function charted({ act, last, chart: { stops } }: Observation): readonly string[
   return one([...stops.filter((s) => !s.been).flatMap((s) => (s.kind === 'boss' ? s.foes.slice(0, 1).flatMap((f) => small(f.id, 0, true, true)) : drawn(s).flatMap((f, i) => small(f.id, i, false, false)))),
     ...at(one(stops.flatMap((s) => (!s.been && PAINTED[s.kind] !== undefined ? [`stop-${s.kind}`] : [])))), ...at([`city-${act === 3 ? 'near' : act === 2 ? 'middle' : 'far'}`]), ...some(beforeOf(last, act === 3 ? 'near' : 'far')?.src), ...at(SKY)]);
 }
-/** What can be told of this page before the second script is here; of one that is drawn with that only she herself. */
+/** What can be told of this page before the script of all other pages is here (`client/rest.tsx`); of one of those only she herself. */
 export function needsFirst(obs: Observation): readonly Need[] {
   const { page } = obs, her = herself(obs);
   if ('at' in page && page.at === 'fight') return [...at(some(FLANK.picture)), ...one([...fighting(page.fight as unknown as Drawn), ...her, ...at(['city-far'])]), theShips(), theArms()];
   return 'at' in page && page.at === 'chart' ? [...her, ...charted(obs)] : her;
 }
+/** Settles when all that is seen of a fight that no run stands in is here: the tutorial's. */
+export const fightBrings = (fight: Drawn): Promise<unknown> => Promise.allSettled([theArms(), theShips(), ...fighting(fight).map((src) => fetched(src))]);
+/** Whether this fight can be drawn at once: all that is seen of it is here, or its small copy stands for it. */
+export const hasCome = (fight: Drawn): boolean => fighting(fight).every((src) => seen(src) !== null);
+/** Settles when everything this fight needs can be drawn. What does not come keeps nobody waiting. */
+export const brings = (obs: Observation): Promise<unknown> => Promise.allSettled(needsFirst(obs).map((need) => (typeof need === 'string' ? painting(need) : need)));
 /** What a stranger's first chart shows whatever lies on it: fetched while the title is read. */
 export const FIRST_CHART: readonly string[] = at([...Object.keys(PAINTED).map((kind) => `stop-${kind}`), 'city-far', ...SKY]);
 /** What stands softly on a page grows sharp in this order, all of one line at once: she herself with her hands and all she carries, then what else is there, and last what is the largest to fetch or is not seen yet: the planet, and a ship as it strikes (asked for so, 2026-12-24). */
