@@ -9,7 +9,7 @@ import { gifts } from "./given.ts";
 import { pxOf } from "./hits.ts";
 import { inTurn } from "./order.ts";
 import type { Ev, Fight, Hand, Thing } from "./seam.ts";
-import { foeOf, goesIn, handOf, holds, thingOf } from "./seam.ts";
+import { foeOf, goesIn, handOf, holds, isWound, thingOf } from "./seam.ts";
 import { CLENCH, EACH, LANDS, rows } from "./rows.ts";
 import type { Stage } from "./stage.ts";
 import { FALLS, HANGS, LIES, LIFTS, RESTS } from "./blocks.ts";
@@ -385,6 +385,13 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "grip": setHand(v, e.arm, { grip: e.now ?? 0 }); break;
     case "tires": { const a = handOf(v, e.arm ?? ""), then = handOf(next, e.arm ?? ""); if (a !== undefined && then !== undefined && a.on !== null && a.on === then.on) { setHand(v, a.id, { grip: then.grip }); s.tires(a.id); } break; }
     case "slip": setHand(v, e.arm, { limp: true }); break;
+    // Where she laid it, before what comes of that: it had gone back under her for as long as its first squeeze tore at the ship (2026-12-24).
+    case "grab": case "pass": {
+      const a = handOf(v, e.arm ?? ""), to = (e.t === "pass" ? e.id : e.to) ?? "", it = thingOf(v, to); if (a === undefined || holds(a, to) || (it === undefined && !isWound(to) && foeOf(v, to) === undefined && handOf(v, to) === undefined)) break;
+      setHand(v, a.id, a.on === null ? { on: to, limp: false } : { also: [...(a.also ?? []), to] });
+      if (it !== undefined) Object.assign(it, { home: null, left: null, land: null, rib: thingOf(next, to)?.rib ?? it.rib });
+      break;
+    }
     case "tears": s.tears(id); break;
     case "letgo": setHand(v, e.arm, { on: null, limp: true }); if (e.why === "made") { const by = foeOf(v, e.from ?? ""); if (by !== undefined) { if (!v.arms.some((a) => a.on === by.id)) by.rib = null; s.throwsOff(by.id, e.arm ?? ""); } } if (e.why === "throw") s.opens(e.arm ?? ""); break;
     case "person": for (const g of gifts([e, ...later.slice(0, 2).map((b) => b.e)]).slice(0, 1)) s.gives(g); break;

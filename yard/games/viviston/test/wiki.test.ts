@@ -280,7 +280,7 @@ describe("the wiki", () => {
     const later = entries().filter((e) => e.later);
     expect(later.length).toBeGreaterThan(0);
     for (const l of later) {
-      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Shutter Trap", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
+      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Blow Catcher", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
       expect(lookUp(l.title).filter((e) => e.title === l.title).map((e) => e.id)).toContain(l.id);
       const short = l.title.split(" ").slice(0, -1).join(" ");
       if (l.kind === "person") expect(lookUp(l.title).find((e) => e.id === l.id)?.short).toBe(FOLLOWS_SAY.aboard);
@@ -1004,7 +1004,7 @@ describe("a signal's page", () => {
         if (!had.has(c.uid)) { if (shows.length > 0) said(tongue.words(shows)); else use("card", { id: c.id }); }
         else if (had.get(c.uid)?.level !== c.level) use("further");
       }
-      if (s.deck.some((c) => !kept.has(c.uid))) use("home");
+      if ((then.out ?? []).length > (s.out ?? []).length) said(tongue.words(uses.filter((u) => u.v === "away"))); else if (s.deck.some((c) => !kept.has(c.uid))) use("home");
       for (const p of then.people.slice(s.people.length)) if (stranger) use("person"); else use("gain", { id: p.id });
       for (const how of then.begins.filter((b) => !s.begins.includes(b))) use("next", { how });
       if (then.awaits.length > s.awaits.length) said(FOLLOWS_SAY.awaits);
@@ -1041,6 +1041,8 @@ describe("a signal's page", () => {
     const can = (s: RunState, choice: string): boolean => quick.legal(s).some((a) => a.key === `choose:${choice}`);
     for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) {
       const signal = book.signals[id]!, rich = ships["with room"]!;
+      // One that asks for somebody aboard, or for a part off a wreck, never comes to a ship that has none.
+      if (signal.needs !== undefined) continue;
       if (signal.after !== undefined || (signal.acts ?? [LAST]).includes(LAST)) expect(can(meets(rich(opens(LAST)), id), o.id), `${id} ${o.id}`).toBe(!o.more.some((m) => m.includes("no act comes after")));
       if (o.dear.includes(FOLLOWS_SAY.fewer)) {
         const s = rich(opens(actOf(id))), parts = Array.from({ length: s.racks - joinedLater(s) }, (_, i): CardInDeck => ({ uid: `x${i}`, id: "sling", level: 0, way: null, from: "port" }));

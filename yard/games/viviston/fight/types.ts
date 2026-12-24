@@ -647,8 +647,10 @@ export interface C {
   weakest(not?: string): SeenFoe | undefined;
   /** The foe with the most hull. */
   strongest(not?: string): SeenFoe | undefined;
-  /** The foe that stands after this one, round to the first; undefined when it is alone. */
-  nextFoe(id: string): SeenFoe | undefined;
+  /** The foe that stands after this one, round to the first; undefined when it is alone. `among`: those that may be meant. */
+  nextFoe(id: string, among?: (f: SeenFoe) => boolean): SeenFoe | undefined;
+  /** Whether a hand gets hold of this at all: false for a ship that is out of reach, or that lets no hand near it. */
+  lets(id: string, a: Hand): boolean;
   emptyHands(): readonly Hand[];
   /** Places her hands take now. */
   taken(): number;
@@ -707,9 +709,9 @@ export interface C {
   hit(rib: number, x: number, by: string): void;
 
   // --- verbs: hands ---
-  /** It holds this as well, or now. No act is used. */
+  /** It holds this as well, or now. No act is used. Nothing happens where no hand gets to it (`lets`). */
   give(a: Hand, id: string): void;
-  /** It holds `to` in place of `from`, and has not let go. */
+  /** It holds `to` in place of `from`, and has not let go. Nothing happens where no hand gets to it (`lets`). */
   swap(a: Hand, from: string, to: string): void;
   /** It lets go of everything, or of `id` alone. A hand that cannot let go does not, for `made`. */
   letGo(a: Hand, why?: Why, id?: string): void;

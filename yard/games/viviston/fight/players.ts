@@ -380,7 +380,7 @@ export const plain: Player = (k, s, d) => {
 
 /**
  * Beginnings no act after act comes to: two, three or four hands let go or throw, and then each hand acts that has words for that. A hand that
- * lets go helps nothing by itself, so a Relay Muscle was the first to act in most turns, with nothing let go yet (asked for so, 2026-12-24).
+ * lets go helps nothing by itself, so a Release Muscle was the first to act in most turns, with nothing let go yet (asked for so, 2026-12-24).
  * A hand that must hold while the others let go takes hold first.
  */
 function openings(k: Known, from: Turn): readonly Turn[] {
