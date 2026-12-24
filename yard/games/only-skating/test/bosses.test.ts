@@ -157,6 +157,12 @@ describe("Lord Alabaster", () => {
     const after = ride(s);
     expect([s.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([4, FLOOR[0] - 320, 4]);
   });
+  // Regression (2026-12-24, a player): "Call an Attendant: no Gallery Attendants arrive and 7 damage."
+  it("says nothing of a call that nobody answers, while both of them stand, and says who comes once one is down", () => {
+    const s = start("a3-boss"), says = (x: GameState) => (observe(game, x).screen as Extract<ReturnType<typeof observe>["screen"], { view: "encounter" }>).enemies.find((e) => e.enemy === foe("lord"))!.intent!.text;
+    const one_ = edit(game, s, (es) => void es.enc.enemies.shift());
+    expect([says(s), says(one_)]).toEqual(["Call an Attendant: 7 damage", "Call an Attendant: 1 Gallery Attendant arrives and 7 damage"]);
+  });
   it("counts every mark once those with the cloths are down, and says it of the landing that fells them", () => {
     const s = marked(having(start("a3-boss"), 500, 900), 10);
     const first = foes(s, "deep_attendant")[0]!;
@@ -194,7 +200,7 @@ describe("Lord Alabaster", () => {
     }
     expect([turns, paid, s.run.lastEncounter?.result]).toEqual([[1, 2, 3], [9 * LORD.her.hard[0], 9 * LORD.her.hard[1], 0], "victory"]);
   });
-  it("can fall to the marks alone, and is off the floor while it is filled in", () => {
+  it("can fall to the marks alone, and they cost her too", () => {
     const s = marked(having(alone(start("a3-boss")), 500), 50);
     const after = ride(edit(game, s, (es) => void (es.run.hp = 90)));
     expect([lord(after).hp, marks(after), 90 - after.run.hp]).toEqual([FLOOR[1], 0, 50]);
@@ -220,21 +226,27 @@ describe("Lord Alabaster", () => {
       expect([after, /stands at (\d+)/.exec(words)?.[1] ?? null, words.includes("he goes down")]).toEqual(left > 0 ? [left, String(left), false] : [FLOOR[1], null, true]);
     }
   });
-  // Regression (2026-12-23, by hand): a landing her turn went on after had felled him, and Ride on then said "you lose 9
-  // health, and he loses 720"; she lost the 9, and he stood at 900 of 900.
-  it("is off the floor from the moment he falls, though her turn goes on: the ride says what it costs her and nothing of him", () => {
-    const s0 = fightOf(game, fight("a3-boss"), ["kickflip", "kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty: "hard", parts: ["double_set"] });
+  // Regression (2026-12-24, a player with the Double Set): he fell, her turn went on and he stood there at once, but no
+  // landing could reach him and nothing said why; the tricks she did then cost her health as the turn ended, and him none.
+  it("stands on his next floor from the moment he falls, though her turn goes on: the old marks are paid for, and new ones count on it", () => {
+    const s0 = plantHand(game, fightOf(game, fight("a3-boss"), ["kickflip", "kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty: "hard", parts: ["double_set"] }), ["kickflip", "brace", "brace"]);
     const s = marked(having(alone(s0), 500, 99_999), 9);
     const land = viewOf(s).lands[0]!;
-    expect([land.goesOn, land.words.includes("his floor")]).toEqual([true, false]);
+    expect([land.goesOn, land.words.includes("9 marks on his floor: you lose 9 health. Then he has them filled in.")]).toEqual([true, true]);
     const on = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
-    expect([on.run.hp, lord(on).hp, read(game, on).enc.turn]).toEqual([s.run.hp, FLOOR[1], 1]);
-    expect(viewOf(on).ride.trick!.says).toBe("9 marks on his floor: you lose 9 health. Then he has them filled in.");
-    const after = ride(on);
-    expect([on.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([9, FLOOR[1], 0]);
+    expect([s.run.hp - on.run.hp, lord(on).hp, marks(on), read(game, on).enc.turn]).toEqual([9, FLOOR[1], 0, 1]);
+    // The page has the reason where LAND would stand, and a trick is a mark on the new floor.
+    const kicked = play(game, on, inHand(game, on, "kickflip")[0]!).state;
+    expect([marks(kicked), viewOf(kicked).lands]).toEqual([1, []]);
+    expect(viewOf(kicked).unreached).toMatchObject([{ foe: lord(on).uid, name: "Not on a Clean Floor", n: LORD.wants.hard - 1 }]);
+    // With the marks it wants he can be landed on again this same turn, or left to them: they cost them both.
+    const again = marked(having(kicked, 500, 99_999), LORD.wants.hard);
+    expect(viewOf(again).lands.map((l) => l.foe)).toEqual([lord(again).uid]);
+    const after = ride(again);
+    expect([again.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([LORD.wants.hard, FLOOR[1] - LORD.wants.hard * LORD.him.hard, LORD.wants.hard]);
   });
   it("goes down for good to the marks on his last floor, and they cost her nothing: the ride says which it will be", () => {
-    const on = (floor: number): GameState => edit(game, marked(having(alone(start("a3-boss")), 500), 50), (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.on = [floor, 0]));
+    const on = (floor: number): GameState => edit(game, marked(having(alone(start("a3-boss")), 500), 50), (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.on = [floor]));
     expect([0, 2].map((floor) => viewOf(on(floor)).ride.trick!.says)).toEqual(["50 marks on his floor: you lose 50 health, and he goes down. Then he has them filled in.", "50 marks on his floor, and he goes down for good."]);
     const s = on(2);
     const after = ride(s);

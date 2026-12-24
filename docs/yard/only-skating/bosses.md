@@ -206,7 +206,10 @@ When the plates are what brings it down, both say **Down it goes**.
 ## The Town Clock (`a1-clock`, the other boss of Act 1): built
 > **Every trick of hers moves its hand an hour. When her turn ends it strikes, and takes the hour out of her.**
 - **On the stage, before a card:** a black tower before the only gate, its lit face as wide as the tower, one thick hand at
-  one, and the hour written in the middle of it. Under the face an iron man with a hammer stands beside a bell.
+  one, and the hour written in the middle of it. Under the face an iron man with a hammer stands beside a bell. It is the
+  painted tower, cut into the pieces that move (`final/vigil/pieces/town_clock.webp`, `skin/clock.ts`), its shaft shorter than
+  it was painted so that the face is the largest thing there, on a phone too. The square round it is painted whole
+  (`bg.square.webp`, `skin/spots/gate-clock.ts`): she rides the beam that barred the gate.
 - **The rule:** each trick moves the hand one hour, and after twelve comes one. It is never set back: where a turn leaves it,
   the next one begins. From turn 2 it strikes as her turn ends, whether she lands or rides: she loses the hour in health, on
   Regular half of it, and Block doesn't stop it. A card that is no trick moves nothing. A landing that fells it comes first.
@@ -221,9 +224,11 @@ When the plates are what brings it down, both say **Down it goes**.
 - **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
   the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
   because it comes with both.
-- **The strike:** the hammer falls, the bell rings, and the number comes off the dial over the square in a ring. Her health
+- **The strike:** the iron man comes out of his niche, the hammer falls, the bell rings, and the number comes off the dial
+  over the square in a ring. Her health
   goes, with a blow's number and its sound, as it reaches her.
-- **Its end:** it goes over like a tree, its hand running, and lies there with its face dark.
+- **Its end:** it goes over like a tree, its hand running, and lies there with its face dark. On the page after, a print of
+  her riding over it out through the gate hangs beside its name.
 - **There:** 600 health on Hard, the hour through Block. On Regular 281 and half the hour, rounded up.
 - **To make it harder or easier:** its health, which is how many strikes there are; on Hard only up to 600, since the landing
   that fells it is as a rule far bigger than what it has left.
@@ -350,10 +355,13 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   still standing rubs one of them out. Then every mark left costs him 80, and her 1. No Block helps.
 - **He won't set foot on a clean floor,** in case the first mark on it is his. She can't land on him until there are four.
   The marks reach him wherever he stands.
-- **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost,
-  the sand comes down over them, and at her next turn he gets up beside a clean floor. There are two loads, so there are
-  three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first two and 2 on
+- **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost
+  there and then, the sand comes down over them, and he is up beside a clean floor in the same moment. There are two loads,
+  so there are three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first two and 2 on
   the last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
+- **No time lies between two floors.** Where her turn goes on after a landing (a Double Set), her next tricks are marks on
+  the new floor, and with four of them she can land on him again. He used to be off it until her next turn: he stood there
+  with 900 health, no landing reached him, nothing said why, and what she did meanwhile cost her health and him none.
 - **What she sees as she plays:** a mark at each trick, the number on the floor going up by 1, and under it how many more
   he waits for, then how many the cloths will rub out. Land and Ride say what the marks will take from both of them.
 - **What he does himself:** he calls an Attendant back, up to two of them, and hits for 7, then comes for her with 10, turn about.
@@ -363,7 +371,7 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
 - **It asks a big deck** what one more trick is worth. No landing is too big for him and none is made smaller: it is
   worth one floor. The next floor is clean, so a line that lands by itself reaches nobody on it, and she has to go and
   make four more marks, the last ones at twice the price.
-- **No turn-1 kill.** Turn 3 is the soonest.
+- **No turn-1 kill** from one landing a turn: turn 3 is the soonest. A deck whose turn goes on after it lands can be quicker.
 - **On Regular:** 65 in 100 of his health, a mark costs him 52, three marks bring him out, and one costs her 1, 1 and 2.
 
 - **Tried first:** three floors of 2,400 each, a mark at 1 all through, him in reach from the start, and two marks off for
@@ -388,28 +396,39 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
 ## 3b. The Deep Pool (`a3-deep`), a way he fights: built
 > **Each ride goes a step deeper: your landing and his blow count ×2, ×3, ×4.**
 
-Built on 2026-12-24 in `mechanics/line/deep-pool.ts`, where his numbers are (`DEEP`: his health, and what a cart hits for
-on the first step).
+Built on 2026-12-24 in `mechanics/line/deep-pool.ts`, where his numbers are (`DEEP`: his health, what a cart hits for on the
+first step and what of it gets past Block, the step from which he stays down, and what he gets back up with).
 - **On the stage, before a card:** his pool, and there turns out to be more of it. Its wall goes down in steps, each with
-  its mark in tiles, ×1, ×2, ×3 and on. The lamp is on hers. He stands alone at the far side, and one of his carts hangs
-  over her on its chains.
+  its mark in tiles, ×1, ×2, ×3 and on: blue, and brass from the step on where he stays down. The lamp is on hers. He
+  stands alone at the far side, and one of his carts hangs over her on its chains.
 - **The rule:** she begins at the top. A ride takes her a step down. On step 2 her whole landing counts ×2 and his cart
   hits for twice as much, on step 3 both count ×3, and there is no last step. One number, one step, both sides of it.
 - **A landing takes her back up to the top before he tips the cart,** so on a turn she lands it is one step's blow.
   A wipe-out takes neither the step nor the line.
+- **He stays down only when he falls with her on step 3 or deeper.** Higher up he gets back up with a third of his health,
+  each time, and tips his cart all the same. So every deck goes down there once, two rides one after the other, however
+  much it deals.
+- **Some of the sand gets past her Block:** 4 health a step. Nobody goes down there for nothing.
 - **On turn 1 he tips it only if she rides on.** Nothing falls on her there that she didn't choose, and riding at once is
-  still worth something: the first landing counts ×2.
+  still worth something: it is one of the two steps.
 - **What she sees as she plays:** ×2 on the sign and on the wall, his blow as it stands over him, already with the step it
-  will come from, LAND with the landing multiplied and one step's blow, RIDE ON with ×3 and the blow of that step.
+  will come from, on his plate what he gets back up with, LAND with the landing multiplied, whether he stays down and one
+  step's blow, RIDE ON with ×3 and the blow of that step.
 - **Why he does it:** he owns the pool. Whoever wants to go deeper in it does so under his sand.
 - **It asks a small deck** to put two or three small lines together before it lands them once.
-- **It asks a big deck** how much of the next cart its Block and its Grip will hold. No landing is too big for him, and
-  none is made smaller.
-- **On Regular:** 65 in 100 of his health and half the blow.
-- **To make it harder or easier:** `DEEP.blow`. It is felt by every deck, and by one that never rides the least.
-  `DEEP.hp` makes him longer, most of all for a deck that lands every turn from the top.
-- **Tried first:** the step she stood on as the turn began for his blow, and the one after it for her landing, so that the
-  first ride cost no more than a landing did. Then riding once was right with every deck, and no sentence was true of both.
+- **It asks a big deck** when to go down: two turns for its Block, its Grip and a move that costs him his turn. No landing
+  is too big for him and none is made smaller.
+- **No turn-1 kill.** Turn 3 is the soonest.
+- **On Regular:** 65 in 100 of his health, half the blow and half the sand.
+- **To make it harder or easier:** `DEEP.sand` is what a deck with a hundred Block a turn feels, `DEEP.blow` what one with
+  little of it does. `DEEP.hp` makes him longer for a middling deck and is not noticed by a strong one.
+- **Tried first:**
+  - The step she stood on as the turn began for his blow, and the one after it for her landing, so that the first ride cost
+    no more than a landing did. Then riding once was right with every deck, and no sentence was true of both.
+  - 10,000 health and 26 a step, all of it Block could stop, and he stayed down wherever he fell. The strongest test
+    player's own decks ended it in 2.1 turns for 5 health, six of fourteen for nothing: they landed from step 1 or 2 behind
+    a hundred Block and never saw step 3. Three of the fourteen lost 23 or more. A bigger blow would have hit those three
+    and nobody else, and so would more health.
 
 ## 3c. The Collection (`a3-collection`), a way he fights: built
 > **The first trick of a kind drops 20 on you. Then that kind counts double.**
@@ -439,12 +458,18 @@ scene before it, the reward and the story are the ones of every way; his first l
 - **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
   them; `own` is felt by a deck that has no Block, and `hp` by one that is slow.
 
-| Counted on Hard, the strongest test player, twelve decks at his door | Health | The middle fight | Turns | Runs it ended |
+| Counted, the strongest test player, twelve decks at his door on Hard | Health | The middle fight | Turns | Runs it ended |
 |---|---|---|---|---|
 | 8,000 health, 24 a piece, 20 his own | 32.7 | 38 | 3.9 | 2 of 12 |
 | **as he is:** 7,000, 20 and 16 | 29.7 | 34 | 3.9 | 1 of 12, by a debt's Bailiff after he had fallen |
+| 7,000, 16 and 12 | 25.2 | 31 | 4.1 | none |
+| as he is, on Regular | 5.2 | 4 | 2.5 | none |
 
-That player rides on under two and three pieces at once, on a turn that brings little Block. Of the same decks, played by
+Fourteen other decks, another strong player, each at every last fight of an act: 11.1 for him, 18.6 for the Clean Floor, 5.4 for
+the Deep Pool as it was then, and he ended none of them.
+
+That player rides on under two and three pieces at once, on a turn that brings little Block, so lighter pieces save it little.
+They would make him free for a deck that takes them one or two at a time behind Block. Of the same decks, played by
 hand with one or two kinds a turn: *18 cards, 42 health:* three turns, 5 health. *15 cards, 60 health:* three turns and
 nothing, behind 121 Block and then 429. *20 cards, 40 health:* four turns, 1 health. *14 cards, 63 health and hardly any
 Block:* 27 for the first two pieces and 7 a turn after that, two big landings, and at 15 health he still had 3,609.

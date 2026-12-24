@@ -3,7 +3,7 @@
 // always was. The page asks it who is ahead, before any 3D is here, so nothing of the 3D library's is imported.
 
 import type { HowDone } from "../../../packages/core/src/index.ts";
-import type { BlowBy, Falls, GoesBy, IdlesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
+import type { BlowBy, Falls, GoesBy, HurtBy, IdlesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
 import { liesAfter, riseFrom } from "../../../packages/shell/src/cinema/figure/falls.ts";
 import type { Swing } from "../../../packages/shell/src/game.ts";
 import { GOES_DOWN } from "../../../packages/shell/src/stage/timing.ts";
@@ -23,15 +23,15 @@ type ByItself = {
   /** Its foot on the stones, as it is heard (audio/patches.ts). */
   readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron" | "foe.step.many";
   /** What he wears, as it is heard with a blow that strikes him; and what of it is heard last of all as he lies. */
-  readonly plate?: "foe.plate";
-  readonly lies?: "foe.door";
+  readonly plate?: "foe.plate" | "foe.frame";
+  readonly lies?: "foe.door" | "foe.wreck";
   /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
   readonly strikes?: Partial<Strikes>;
   readonly looks?: number;
+  /** How he takes a blow where he is not thrown back off it (the shell's cinema/figure/strike.ts `HURTS`). */
+  readonly hurt?: HurtBy;
   /** How far his front is turned to the side he goes off to, degrees: little for one whose file is guessed work from the side on. */
   readonly away?: number;
-  /** What hangs on him made larger than its file has it, by its joint's name: it is told from the far side of the stage. */
-  readonly grown?: Readonly<Record<string, number>>;
   /** He watches her and does her tricks after her, badly (the shell's cinema/figure/copies.ts). */
   readonly copies?: true;
   /** The move of his own he comes in by where he strikes nobody as he comes (the shell's cinema/figure), out of the dark of the place in place of a walk from the edge, and how long it takes him, ms at Normal. */
@@ -68,15 +68,15 @@ export const BODIES = {
   // His hands stay on his rifle: the point of it, or the other end; upright before him, out of the way of his boot.
   trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt", grab: "hitch", order: "rally", [BOOT]: "boot" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
-  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, grown: { "hang-sign": 2.2 }, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
+  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
-  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
+  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, hurt: "folds", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
   mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "boot" } },
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
   oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", idles: "glances", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "tread" } },
   // He stands in a frame as high as he is, a mallet in his other hand. Each of his three moves is told by how he has them: it hangs crooked, the mallet stands up, or it is held out at her (the shell's cinema/figure/blows.ts `waits`).
-  framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.13, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
+  framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", plate: "foe.frame", lies: "foe.wreck", idles: "frames", away: 20, top: 1.14, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // Scuff, on a board of her own file's.
@@ -107,7 +107,7 @@ export type Wears = {
 };
 /** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
 const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
-const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.4, right: 0.52 }, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
+const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.4, right: 0.53 }, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
 /** The Attendants of three acts are one man. His coat is a little cooler than in his file, for beside blue stone the grey of it looks brown. */
 const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, right: 0.21 }, coat: 0xe6edf8 };
 /** Whose body each foe has, and she (`player`). */

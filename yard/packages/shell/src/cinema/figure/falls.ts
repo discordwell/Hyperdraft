@@ -64,7 +64,7 @@ const LIES = GOES_DOWN.fall;
 /** And one as heavy as a tree: what comes next has begun by then. */
 const TREE = 580;
 /** One who goes down in what he stood in: the last of it is on the floor. */
-const WRECK = 500;
+const WRECK = 700;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
 const HEAP = 480;
 
@@ -137,7 +137,7 @@ export const FALLS = {
   },
   /** The same for one who stands in a frame (joints.ts `bearsIn`): it is out of his hand as his knees go, opens at its corners and comes down round him, its top rail last. */
   wreck: {
-    knocks: [{ at: 150, hard: 0.9 }, { at: LIES, hard: 1.2 }, { at: WRECK, hard: 0.8 }],
+    knocks: [{ at: 150, hard: 0.9 }, { at: LIES, hard: 1.2 }],
     apart: WRECK,
     ends: { hips: { ahead: 0, down: 0.36, faces: 56 }, trunk: { bent: 74, turned: 0 }, head: { faces: 44, down: 26 }, front: { ahead: -0.04, up: 0, heel: 64 }, back: { ahead: -0.24, up: 0, heel: 64 }, hand: { at: -40, out: 0.8, aside: 0.04, up: 0 }, holds: 0, other: { at: -58, out: 0.8, aside: 0.06, up: 0 } },
     at(ms, own) {
@@ -148,10 +148,10 @@ export const FALLS = {
   /** One in a cloak to his shins: his legs give under it, it settles straight down and spreads on the floor, and what is in it goes on down, his head last, nodding over. What he held lies before him. */
   heap: {
     knocks: [{ at: 190, hard: 0.6 }, { at: HEAP, hard: 0.7 }],
-    ends: { hips: { ahead: -0.02, down: 0.165, faces: 52 }, trunk: { bent: 30, turned: 0 }, head: { faces: 34, down: 40 }, front: { ahead: -0.06, up: 0, heel: 58 }, back: { ahead: -0.16, up: 0, heel: 58 }, hand: { at: -62, out: 0.85, aside: 0, up: 0 }, holds: 0, other: { at: -76, out: 0.8, aside: 0, up: 0 } },
+    ends: { hips: { ahead: -0.02, down: 0.165, faces: 52 }, trunk: { bent: 30, turned: 0 }, head: { faces: 34, down: 40 }, front: { ahead: -0.06, up: 0, heel: 58 }, back: { ahead: -0.16, up: 0, heel: 58 }, hand: { at: -62, out: 0.85, aside: 0, up: 0.05 }, holds: 0, other: { at: -76, out: 0.8, aside: 0, up: 0 } },
     at(ms, own) {
       const sits = part(ms, 0, 185 + 20 * own) ** 1.8, sinks = soft(part(ms, 130, 340)), jars = jar(ms, 190, 150);
-      return { ...UP, sinks: { legs: sits * (1 - 0.06 * jars), trunk: 0.25 * sits + 0.75 * sinks, head: part(ms, 190 + 30 * own, HEAP) ** 1.6 - 0.12 * jar(ms, HEAP, 200), hands: soft(part(ms, 40, 260)) }, into: 0.13 * sinks, spreads: soft(part(ms, 20, 240)), drops: part(ms, 60, 250) ** 1.7 };
+      return { ...UP, sinks: { legs: sits * (1 - 0.06 * jars), trunk: 0.25 * sits + 0.75 * sinks, head: part(ms, 190 + 30 * own, HEAP) ** 1.6 - 0.12 * jar(ms, HEAP, 200), hands: soft(part(ms, 40, 260)) }, into: 0.08 * sinks, spreads: soft(part(ms, 20, 240)), drops: part(ms, 60, 250) ** 1.7 };
     },
   },
   /** For one on many legs (crawl.ts): flung over on to its back, where it rocks, its legs still running, and shuts over its belly. `over`: how far round it is, 1 on its back; `close`: how far it is shut. */

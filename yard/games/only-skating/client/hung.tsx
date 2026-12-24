@@ -9,7 +9,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { COLLECTION, DOWN, LOOSE, PIECE, UP, bringsDown } from "../mechanics/line/spots-bosses.ts";
 import type { Bar, Kind, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
-import { FLOOR, PIECES, STANDS_TALL, TALL } from "./hung-at.ts";
+import { FLOOR, PIECES, SAYS, STANDS_TALL, TALL } from "./hung-at.ts";
 import { BOSS_COMES } from "./beats.tsx";
 import { Deed } from "./cost.tsx";
 import type { Stamp } from "./line.tsx";
@@ -37,16 +37,18 @@ export function dropsStamp(trick: SpotTrickView | null, symbols: Readonly<Partia
   return { glyph: "hit", says: `+${n}`, line: `It brings the ${andList(kinds.map((k) => PIECE[k]))} down on you as your turn ends: ${n}. From your next turn on, ${andList(kinds.map((k) => KIND_NAME[k].many))} count double.` };
 }
 
-/** The labels, one to a piece. `then`: the place with the card looked at played; `named`: his name stands over them now. */
-export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numbers["spot"] | undefined; readonly stage: Rect; readonly named?: boolean; readonly phone?: boolean }) {
+/** The labels, one to a piece. `then`: the place with the card looked at played; `paid`: what the place did last; `named`: his name stands over them now. */
+export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numbers["spot"] | undefined; readonly stage: Rect; readonly paid: { readonly thing: string | null } | null; readonly named?: boolean; readonly phone?: boolean }) {
   const { trick, stage } = props;
   if (spotOfFight(trick.key) !== ID) return null;
-  const n = hitsFor(trick), then = props.then?.on;
+  // As the first comes down none of them hangs over her any more.
+  const n = hitsFor(trick), then = props.then?.on, fall = props.paid?.thing?.startsWith("fall-") === true;
   return (
     <>
       <style>{"@keyframes hung-arrives { from { opacity: 0; } }"}</style>
       {KINDS.map((k, i) => {
         const now = trick.on[i] ?? UP;
+        if (now === LOOSE && fall) return null;
         return <Label key={`${k}${now}`} kind={k} n={n} now={now} comes={now === UP && then !== undefined && then !== UNSURE && then[i] === LOOSE} stage={stage} named={props.named === true} phone={props.phone === true} />;
       })}
     </>
@@ -56,7 +58,7 @@ export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numb
 function Label(props: { readonly kind: Kind; readonly n: number; readonly now: number; readonly comes: boolean; readonly stage: Rect; readonly named: boolean; readonly phone: boolean }) {
   const { kind, n, now, comes, stage, phone: p } = props;
   const at = PIECES[kind], many = KIND_NAME[kind].many;
-  const to = now === UP ? { x: at.hangs.x, y: at.hangs.y + TALL } : now === DOWN ? { x: at.stands, y: FLOOR - STANDS_TALL } : { x: at.over.x, y: at.over.y + TALL };
+  const to = now === UP ? { x: at.hangs.x, y: at.hangs.y + TALL } : now === DOWN ? { x: at.stands, y: FLOOR - STANDS_TALL } : { x: at.over.x, y: at.over.y + SAYS };
   const words = now === UP ? `Your first ${KIND_NAME[kind].one} brings it down on you as your turn ends: ${n}. From then on ${many} count double.` : now === DOWN ? `${KIND_NAME[kind].title}s count double.` : `It comes down on you as your turn ends: ${n}. From then on ${many} count double.`;
   const tip = useTip({ title: `The ${PIECE[kind]}`, line: words }, { focusable: false });
   // His splash has the piece's hit in it already (cost.tsx): red on the piece says that it is one of those it is made of.
