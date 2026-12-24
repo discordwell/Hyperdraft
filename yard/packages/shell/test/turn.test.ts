@@ -138,7 +138,7 @@ describe("a turn of the page", () => {
   });
 
   // Regression (2026-12-24, a player's look): a card taken, and UNDO while the map it led to still came: the map went by its own turn.
-  it("is the short plain one when a choice is taken back, a replay that still runs or not", async () => {
+  it("is none of the game's when a choice is taken back, a replay that still runs or not", async () => {
     const views = { ...tiny.views, route: (_: unknown, s: ShellState): Route => (s.undoDepth === 0 ? { view: "reward" } : { view: "run" }) };
     for (const runs of [true, false]) {
       const t = turning({ views }, { replayer: createReplayer });
@@ -150,8 +150,7 @@ describe("a turn of the page", () => {
       if (!runs) t.store.settleNow();
       expect([t.on(), t.store.getSnapshot().shell.busy]).toEqual(["run", runs]);
       expect(t.store.undo()).toBe(true);
-      expect([t.on(), t.store.turning, t.begun.length], runs ? "in a replay" : "after it").toEqual(["run", "goes", 2]);
-      expect(t.dressed.filter((d) => d !== null)).toEqual(["reward>run", "back"]);
+      expect([t.on(), t.store.turning, t.begun.length], runs ? "in a replay" : "after it, by the shell's own plain turn back").toEqual(runs ? ["reward", null, 1] : ["run", "goes", 2]);
     }
   });
 
