@@ -136,6 +136,28 @@ describe('a match in the page', () => {
     await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
   });
 
+  // A finger that pulled their creature had answered "Let it happen": the pass was told with the creature it was about (the critic, Magic, 2026-12-24).
+  it.each(['mouse', 'touch'])('what cannot be pulled answers nothing when it is pulled, nor does a sweep over the open board (%s)', async (by) => {
+    first = page([step(0, board())], { ask: 'respond', moves: [...MOVES.slice(0, 2), move('pass', { kind: 'pass', source: 'imp' })] });
+    vi.mocked(loadGame).mockResolvedValue({ ...small, atOnce: () => true });
+    await sit();
+    const imp = screen.getByLabelText('Imp'), field = screen.getByLabelText('Your field');
+    expect(imp.dataset.can).toBeUndefined();
+    const pull = (from: Element, to: Element) => {
+      under(to);
+      point('pointerdown', from, 100, 100, by);
+      point('pointermove', window, 130, 200, by);
+      point('pointermove', window, 140, 300, by);
+      point('pointerup', window, 140, 300, by);
+    };
+    pull(imp, field);
+    pull(field.parentElement!, imp);
+    await act(async () => { await new Promise((done) => { setTimeout(done, 50); }); });
+    expect(moves()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'pass' }));
+    await waitFor(() => expect(moves()).toEqual(['pass']));
+  });
+
   // One press on "Pay 3 life" at 3 life was the end of the match, and nothing takes that back (the critic, Magic, 2026-12-24).
   describe('a move that loses the match for whoever makes it takes a second press', () => {
     const lethal = move('lethal', { kind: 'pick', label: 'Pay 3 life', targets: ['imp'] });
