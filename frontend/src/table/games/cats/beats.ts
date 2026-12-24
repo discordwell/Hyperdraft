@@ -18,6 +18,8 @@ export const roomNow = (): Layout => { const { w, h } = windowBox(); return layo
 const BESIDE_MS = 300;
 /** Whoever has made a bowl too full is looked at so long before anybody is sick; and they are, before it costs anything: until it has come (`splat`). */
 const FILLS_MS = 340, SICK_MS = 800;
+/** A cat is paid for what it did: it sits up with that, and is looked at. */
+const DEED_MS = 800;
 /** Where a friend who is brought comes from: out of your basket, or from behind their hedge. */
 export const friendFrom = (who: Who, { basket, ears, hedge }: Layout) => (who === 'you' ? { x: basket.x, y: basket.y - basket.w * 0.3 } : { x: ears.x, y: hedge.y + hedge.h });
 /** How long a friend runs until she lies there: the way is as long as the room. */
@@ -77,7 +79,7 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
     case 'leaves': return { ...b, lasts: 1.2, says: sent ? `${sent} away` : `${cat} runs off` };
     case 'returns': return { ...b, lasts: 1.1, says: `${cat} goes back to ${house} hand` };
     case 'visits': return { ...b, lasts: forMs(landsMs(b, null, roomNow()) + 60) + last, says: `${cat} comes along to ${house} ${b.place}` };
-    case 'points': return { ...b, lasts: 1.1, says: `${b.points} points for ${name(b.cat)}` };
+    case 'points': return { ...b, lasts: b.gains ? forMs(DEED_MS) : 1.1, says: `${b.points} points for ${name(b.cat)}` };
     case 'counts': case 'falls': return { ...b, lasts: forMs(countMs(Math.max(...Object.values(b.gains ?? {}).map((cats) => cats.length)))) + last, says: null }; // the numbers say it, and the cats
     case 'picks': return { ...b, lasts: 0.8, says: `${cat} picks the ${b.place}` };
     case 'again': return { ...b, lasts: 0.9, says: `${cat}: once more` };

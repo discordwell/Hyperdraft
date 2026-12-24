@@ -152,7 +152,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         {breaking && <Stake cell={cell} card={card} />}
         {breaking && !hold && <span className="scp-meant scp-tape" data-ready={play.marked?.placement === cell.place ? '' : undefined}>Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
-        {trade && <span className="scp-meant scp-tape"><By card={trade} /><Sign is="swap" /></span>}
+        {trade && <span className="scp-meant scp-tape scp-trade"><By card={trade} /><Sign is="swap" /></span>}
         {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
         {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" /><Sign is="moon" className="scp-not-yet" /></span></span>}
         {lock && !hold && <span className="scp-lock" data-move={lock.id} data-meant={aimed === lock ? '' : undefined}><MoveButton move={lock} twice className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}

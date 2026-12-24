@@ -165,6 +165,7 @@
 .scp .scp-cell[data-guards] .scp-meant { left: 68%; bottom: auto; top: calc(18 * var(--u)); }
 .scp .scp-tape[data-off] { background: #cfc9ae; color: #45433a; }
 :is(.scp-nights[data-none] .scp-sign, .scp-not-yet) g { fill: none; stroke: currentColor; stroke-dasharray: 3 3.4; }
+.scp .scp-cell[data-guards] .scp-trade { left: 50%; top: calc(100% - 16 * var(--u)); display: inline-flex; align-items: center; gap: .3em; } /* under the card that is held over it */
 .scp-lock { position: absolute; z-index: 6; left: 4%; bottom: calc(12 * var(--u)); rotate: -1.4deg; transition: scale .12s; }
 .scp-lock[data-meant] { scale: 1.12; } /* a press anywhere on the card is this */
 .scp-info .scp-bare { pointer-events: auto; } /* more heat than it needs is still to be had, under its number */
@@ -779,10 +780,10 @@
 /* your own card has no words beside it: you know it, and it stays behind as they go in */
 .t-table:has(.scp[data-inside]) .t-announce-card:not(:has(.t-announce-words)) { opacity: 0; transition: opacity .18s; }
 /* their card that broke in has been read; it does not hang over the curtain it opens */
-.t-table:has(.scp-reveal) .t-goes-on { animation: scp-was-read .14s forwards; }
+.t-table:has(:is(.scp-reveal, .scp-peek)) .t-goes-on { animation: scp-was-read .14s forwards; }
 @keyframes scp-was-read { to { filter: opacity(0); } }
 /* A number that rose out of sight has risen: taken off the page and put back, it rose once more over nothing. */
-.t-table:has(.scp-reveal) :is(.t-float, .t-moving > [data-gone]), .t-table:has(.scp-scene:not([data-gone])) .t-moving, .t-table:has(.scp-scene) .t-float { visibility: hidden; } /* what changes its place in the house is not seen from the corridor */
+.t-table:has(:is(.scp-reveal, .scp-peek)) :is(.t-float, .t-moving > [data-gone]), .t-table:has(.scp-scene:not([data-gone])) .t-moving, .t-table:has(.scp-scene) .t-float { visibility: hidden; } /* what changes its place in the house is not seen from the corridor */
 .scp-asks { position: absolute; z-index: 11; left: 50%; top: calc(12 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(14 * var(--u)); max-width: calc(560 * var(--u)); padding: calc(10 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u)) calc(16 * var(--u)); } /* what it is made of: read.css */
 .scp-asks > span { width: calc(64 * var(--u)); }
 .scp-asks > .scp-card-n, .scp-asks > .scp-mark { width: auto; max-width: none; font: 700 calc(34 * var(--u)) / 1 var(--t-display); color: inherit; }

@@ -192,6 +192,7 @@ export type MapFacts = {
     readonly kinds: Readonly<Record<string, string>>;
     readonly at: string | null;
     readonly next?: readonly string[];
+    readonly after?: readonly string[];
     readonly shut?: readonly MapShut[];
     readonly bosses?: readonly {
         readonly act: number;

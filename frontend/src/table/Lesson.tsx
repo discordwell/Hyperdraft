@@ -37,6 +37,9 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
   return <Slip done={now ? now.done : null} of={all} say={say} ticked={ticked} onOver={onOver}>{now && <Breath moves={now.moves} />}</Slip>;
 }
 
+/** On a phone the slip is as high as two lines are: a sentence with a long name in it is written smaller, and does not run over the dots (Cats, 2026-12-24). */
+const fits = (p: HTMLParagraphElement | null) => { if (p && p.scrollHeight > p.clientHeight) p.dataset.long = ''; };
+
 /** The slip itself: how far it has come, the sentence, and the way out of it. */
 export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, children }: {
   /** Of the steps, those that are done. Null: nobody knows. `of` 0: it is one sentence by itself. */
@@ -61,7 +64,7 @@ export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, child
           {Array.from({ length: of }, (_, i) => <i key={i} data-is={i < (done ?? 0) ? 'done' : i === done ? 'now' : undefined} />)}
         </span>
       )}
-      <p key={say} aria-live="polite">{say}</p>
+      <p key={say} ref={fits} aria-live="polite">{say}</p>
       <button type="button" className={`t-button${main ? ' t-main' : ''}`} onClick={onOver}>{word}</button>
       {children}
     </aside>

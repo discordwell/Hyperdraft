@@ -325,3 +325,12 @@ export async function loadGame(id: string): Promise<GameModule | null> {
   here.set(id, game);
   return game;
 }
+
+const OPENING = /^(mulligan|deal|setup)/;
+
+/** Whose turn the board says it is; `null` where it does not, or where both still see to their opening hands. */
+export function turnOf<B extends Board>(board: B, game: Pick<GameModule<B>, 'whose'>): Who | null {
+  const { phase, ask } = board as Board & { phase?: unknown; ask?: { kind?: string } | null };
+  if (OPENING.test(String(phase ?? '')) || OPENING.test(ask?.kind ?? '')) return null;
+  return (game.whose ? game.whose(board) : board.active) ?? null;
+}
