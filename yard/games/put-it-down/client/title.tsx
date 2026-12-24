@@ -2,6 +2,7 @@
 // can be done (front.tsx): the shell's title page (packages/shell/src/app/Title.tsx) in this game's own frame.
 
 import { type ReactNode, useState } from "react";
+import { LONGEST_MS } from "../../../packages/shell/src/app/whole.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
@@ -15,7 +16,6 @@ import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Pa
 import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { streetComes } from "./begins.tsx";
 import { Front, type Item, press } from "./front.tsx";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
@@ -67,12 +67,12 @@ export function TitlePage({ box: { size } }: Props) {
   /**
    * The page after this one is worked out and drawn before anything of it is seen, for a tenth of a second on a quick machine and a whole one on a
    * phone, and this one stands still meanwhile: the browser holds it. So the key that was pressed stays down with its lamp lit, and only when that is
-   * on the glass does the run begin, and a new one only once its street has come (begins.tsx `streetComes`).
+   * on the glass does the run begin.
    */
-  const leaves = (by: string, go: () => void, waits: Promise<void> = Promise.resolve()): void => {
+  const leaves = (by: string, go: () => void): void => {
     if (goesBy !== null) return;
     goBy(by);
-    onceSeen(() => void waits.then(() => (go(), setTimeout(() => goBy(null), 1500))));
+    onceSeen(() => (go(), setTimeout(() => goBy(null), LONGEST_MS + 1500)));
   };
   const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: going.words, says: large(<>{going.label}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => leaves("continue", () => store.send({ kind: "continue" })), down: goesBy === "continue", first: goes && asks === null, moveOn: "continue" })];
   const start = (v: Difficulty): Item => press({
@@ -82,7 +82,7 @@ export function TitlePage({ box: { size } }: Props) {
       if (asks !== v && store.givesUp() !== null) return ask(v);
       // The second half of a double click is no answer.
       if (asks === v && e.detail > 1) return;
-      leaves(`new-${v}`, () => store.send({ kind: "newRun", difficulty: v, variant: shell.variant }), streetComes(store.past.last.length === 0, shell.settings));
+      leaves(`new-${v}`, () => store.send({ kind: "newRun", difficulty: v, variant: shell.variant }));
     },
   });
   const items: readonly Item[] = [

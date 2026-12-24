@@ -1,7 +1,7 @@
 // The order the shell fetches the pictures in, behind the page (`GameClient.nextPictures`): as each can be needed. Without this each came when it was
 // first drawn: on a slow line whoever slid for the first time was not to be seen, and a fight or the page after it stood empty (test/ahead.test.ts).
 
-import { askFor, hasCome, hasLanded, onceHere } from "../../../packages/shell/src/art/coming.ts";
+import { hasCome, onceHere } from "../../../packages/shell/src/art/coming.ts";
 
 /** What a run begins with (begins.tsx): it has a slow line to itself, for whoever presses waits for it. */
 const STREET = /^(?:bg\.house|street\.sign|man\.below\.(?:goes|hangs)|lift\.open)$/;
@@ -17,23 +17,4 @@ export const isHere = hasCome;
 const held = new Map<string, HTMLImageElement>();
 export function holds(urls: readonly string[]): void {
   if (typeof Image !== "undefined") for (const url of urls) onceHere(url, () => void (held.has(url) || held.set(url, Object.assign(new Image(), { src: url }))));
-}
-/** Asks for a picture, once, and gives it the line (`askFor`): done when it is ready to be drawn, or will not come. */
-const asked = new Map<string, Promise<void>>();
-const comes = (url: string): Promise<void> => asked.get(url) ?? asked.set(url, asks(url)).get(url)!;
-const asks = (url: string): Promise<void> =>
-  new Promise((r) => {
-    const im = new Image(), over = askFor(url), done = (): void => (over(), r()), here = (): void => (held.set(url, im), hasLanded(url), done());
-    im.onload = () => void im.decode().then(here, here);
-    im.onerror = done;
-    im.fetchPriority = "high";
-    im.src = url;
-  });
-/** So long anything waits for the pictures it is to be drawn with, in ms. */
-export const WAITS = 5000;
-/** Asks for these before all others, and for those of `then` right behind them: done when the first are here, or have been waited for long enough. */
-export async function allHere(urls: readonly string[], then: readonly string[] = []): Promise<void> {
-  const all = (of: readonly string[]) => Promise.all(of.filter((url) => !isHere(url)).map(comes));
-  await Promise.race([all(urls), new Promise((r) => setTimeout(r, WAITS))]);
-  void all(then);
 }

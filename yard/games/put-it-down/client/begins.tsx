@@ -8,7 +8,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Settings, Size, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { allHere, isHere } from "./ahead.ts";
+import { isHere } from "./ahead.ts";
 import { HIS, NAIL, OutOfOrder, painted, whole } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { itself } from "./sound.ts";
@@ -144,18 +144,18 @@ function Street({ size, long, pace, over }: { readonly size: Size; readonly long
 }
 
 /** The pictures it can't be seen without, which are fetched before every other (ahead.ts): he and his lift too for whoever sees it the first time. */
-const needs = (long: boolean): readonly string[] => [whole("bg.house"), whole("street.sign"), ...(long ? ["lift.open", "man.below.hangs", "man.below.goes"].map((n) => painted(n)?.url) : [])].filter((url) => url != null);
-const drawable = (long: boolean): boolean => needs(long).every(isHere);
+const pictures = (long: boolean): readonly string[] => [whole("bg.house"), whole("street.sign"), ...(long ? ["lift.open", "man.below.hangs", "man.below.goes"].map((n) => painted(n)?.url) : [])].filter((url) => url != null);
+const drawable = (long: boolean): boolean => pictures(long).every(isHere);
 
 /** How long the street stands alone before the map is drawn under it, in ms: he has hung the sign by then, and the map is not seen for three seconds yet. */
 const ALONE = 400;
 type Opening = { readonly long: boolean; readonly pace: number; readonly over: () => void };
 const paceOf = ({ motion, speed }: Settings): number => (hooked() || levelOf(motion) === "off" ? 0 : speedFactor[speed]);
 /**
- * What a press that begins a run waits for: the pictures of its street, while the key stays down. Nothing where the run begins on its map.
- * Regression (12-24, a line of 0.2 MB a second): it began at the press, and for six seconds one saw a black slab and a yellow box.
+ * What the page a run begins on can't come without (`GameClient.needs`): the title stands until then, its key down.
+ * Regression (12-24, a line of 0.2 MB a second): the street began at the press, and for six seconds one saw a black slab and a yellow box.
  */
-export const streetComes = (long: boolean, settings: Settings): Promise<void> => (paceOf(settings) === 0 || drawable(long) ? Promise.resolve() : allHere(needs(long)));
+export const streetNeeds = (): readonly string[] => (hooked() ? [] : pictures(true));
 /**
  * Whether a run begins in the street, over its map, while nothing has been done in it, and its pictures are here: it is left out where they are not. Not on a page under test hooks, whose first press is the
  * map's. `alone`: the map is not to be drawn yet. Both at once took twice as long to draw, and the first page stood still for it (12-24).

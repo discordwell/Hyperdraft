@@ -1,9 +1,10 @@
 // A run begins before the lift that is out of order; nobody sees it again in the middle of one.
 
 import { afterEach, expect, test, vi } from "vitest";
-import { WAITS } from "../ahead.ts";
-import { BEGINS, CLEARS, streetComes } from "../begins.tsx";
+import { forgetComing, hasLanded } from "../../../../packages/shell/src/art/coming.ts";
+import { BEGINS, CLEARS } from "../begins.tsx";
 import { engine } from "../engine.ts";
+import client from "../index.tsx";
 import { MapPage } from "../pages.tsx";
 import { RUN, drawn } from "./drawn.tsx";
 
@@ -32,20 +33,12 @@ test("the street of a first run is drawn before the map under it", () => {
 });
 
 // Regression (12-24, a slow line): the street began at the press, and for six seconds one saw a black slab and a yellow box.
-test("a run waits for the pictures of its street, five seconds and no longer, and begins on its map where they do not come", async () => {
-  afterEach(() => (vi.useRealTimers(), void vi.unstubAllGlobals()));
-  vi.useFakeTimers();
-  const asked: { src: string; onload: () => void }[] = [];
-  vi.stubGlobal("Image", class { src = ""; onload = (): void => {}; constructor() { asked.push(this); } decode = (): Promise<void> => Promise.resolve(); });
-  const seen = (): boolean => drawn({ w: 1440, h: 800 }, "desk", (props) => <MapPage {...props} />, {}, RUN.chart()).includes('data-region="begins"');
-  const SETS = { motion: "full", speed: "normal" } as never;
-  let goes = false;
-  void streetComes(true, SETS).then(() => (goes = true));
-  await vi.advanceTimersByTimeAsync(WAITS - 100);
-  expect([asked.length, goes, seen()]).toEqual([5, false, false]);
-  await vi.advanceTimersByTimeAsync(200);
-  expect([goes, seen()]).toEqual([true, false]);
-  asked.forEach((im) => im.onload());
-  await vi.advanceTimersByTimeAsync(1);
+test("the page a run begins on names the pictures of its street, and the run begins on its map where they have not come", () => {
+  afterEach(() => (vi.unstubAllGlobals(), forgetComing()));
+  const run = RUN.chart(), street = client.needs!("run", engine.observe(run)) as readonly string[];
+  const seen = (): boolean => drawn({ w: 1440, h: 800 }, "desk", (props) => <MapPage {...props} />, {}, run).includes('data-region="begins"');
+  vi.stubGlobal("Image", class {});
+  expect([street.length, seen()]).toEqual([5, false]);
+  street.forEach(hasLanded);
   expect(seen()).toBe(true);
 });

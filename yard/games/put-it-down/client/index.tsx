@@ -12,7 +12,7 @@ import { playOf } from "../fight/board.tsx";
 import type { Fight } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
 import { terms } from "../wiki/terms.ts";
-import { allHere, isHere } from "./ahead.ts";
+import { streetNeeds } from "./begins.tsx";
 import { NEXT, art, figureOf, painted, stage, whole } from "./art.tsx";
 import type { Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine, losesRun } from "./engine.ts";
@@ -56,14 +56,13 @@ function gesture(at: string): Gesture {
 /** Somebody by the name the shell's own pages ask for him: as he stands on the landing. The lift one meets at every stop is the open one. */
 const figure = (key: string): string | null => ((id) => (id === "cage" ? whole("lift.open") : (figureOf(id, "stands", "sits")?.url ?? whole(`foe.${id}`))))(key.replace(/^enemy\//, ""));
 
-/** What a landing can't be seen without as they come to it: itself, the piano, the two as they carry it in, and whoever gets on. On a slow line they stand at the door on the map till it is here. The keys are dealt when everybody stands, and their pictures come right behind. */
-function landingComes(o: Shape["obs"]): Promise<void> | null {
-  if (!("at" in o.page) || o.page.at !== "fight") return null;
-  const f = o.page.fight as Fight, urls = (of: readonly (string | null | undefined)[]): readonly string[] => of.filter((url) => url != null);
-  const all = urls([...[landingNow(o).replaceAll("/", "."), "grand", "grand.leg", "mover.0.shoulder", "mover.1.shoulder"].map(whole), ...f.who.flatMap(({ id }) => ["walks", "climbs", "stands", "sits"].map((way) => painted(`foe.${id}.${way}`)?.url))]);
-  const comes = allHere(all, urls(f.hand.map((uid) => whole(`card.${f.cards.find((c) => c.uid === uid)!.id}`))));
-  return all.every(isHere) ? null : comes;
-}
+const fightOf = (o: Shape["obs"] | null): Fight | null => (o !== null && "at" in o.page && o.page.at === "fight" ? (o.page.fight as Fight) : null);
+const urls = (of: readonly (string | null | undefined)[]): readonly string[] => of.filter((url) => url != null);
+/** What a landing can't be seen without as they come to it: itself, the piano, the two as they carry it in, and whoever gets on, in each way he does. On a slow line they stand at the door on the map till it is here. */
+const landingNeeds = (o: Shape["obs"], f: Fight): readonly string[] =>
+  urls([...[landingNow(o).replaceAll("/", "."), "grand", "grand.leg", "mover.0.shoulder", "mover.1.shoulder"].map(whole), ...f.who.flatMap(({ id }) => ["walks", "climbs", "stands", "sits"].map((way) => painted(`foe.${id}.${way}`)?.url))]);
+/** The keys are dealt once everybody stands: their pictures come right behind. */
+const handOf = (f: Fight | null): readonly string[] => urls((f?.hand ?? []).map((uid) => whole(`card.${f!.cards.find((c) => c.uid === uid)!.id}`)));
 
 /** How long a key that was taken is seen to go down before the page goes on. */
 const SINKS_MS = 170;
@@ -88,8 +87,8 @@ export default defineGame<Shape>({
   },
   engine,
   fillsWindow: true,
-  nextPictures: () => NEXT,
-  needs: (page, obs) => (page === "fight" && obs !== null ? landingComes(obs) : null),
+  nextPictures: (obs) => [...handOf(fightOf(obs)), ...NEXT],
+  needs: (page, obs) => ((f) => (page === "fight" && f !== null ? landingNeeds(obs!, f) : page === "run" && obs?.chart.at === null ? streetNeeds() : null))(fightOf(obs)),
   forms: ["desk", "phone"],
   skin,
   glyphs,
