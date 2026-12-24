@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { cardLabel, observe } from "../../../../packages/core/src/index.ts";
 import type { Rules, Turn } from "../../../../packages/lookback/src/fight.ts";
 import { keysOf, markOf, packOf, startOf, turnsOf } from "../../../../packages/lookback/src/fight.ts";
+import type { Job } from "../../../../packages/lookback/src/look.ts";
 import { answer, lookBack } from "../../../../packages/lookback/src/look.ts";
 import { ownTurn, playFrom } from "../../../../packages/lookback/src/play.ts";
 import { cardOf, everyChange } from "../../../../packages/lookback/src/changes.ts";
@@ -94,6 +95,36 @@ function planted(): Planted {
   throw new Error("no fight here is lost by one card left out: the plant needs other fights");
 }
 
+/**
+ * A lost fight with two such blunders in it: the strong player's line with a card of a turn left in the hand, on to a later
+ * turn with another, and from there on every turn ended at once.
+ */
+function plantedTwice(): { readonly fight: FightKept<Shape>; readonly turns: readonly { readonly at: number; readonly n: number; readonly uid: number; readonly card: string }[] } {
+  for (const f of FIGHT_KEYS.filter((k) => k.startsWith("a1_"))) {
+    const base = made(f, 60), keys: ActionKey[] = [], turns: { at: number; n: number; uid: number; card: string }[] = [];
+    let s = base;
+    const does = (all: readonly ActionKey[]) => all.forEach((key) => ([s] = [step(s, key), keys.push(key)]));
+    for (let at = 0; markOf(r, s).turn !== null && at < 40; at++) {
+      const { turn: n } = markOf(r, s), from = s;
+      if (turns.length === 2) {
+        does(["endTurn:" as ActionKey]);
+        continue;
+      }
+      const own: ActionKey[] = [], held = observe(game, packOf(r, from)).run.deck;
+      for (let on = from; markOf(r, on).turn === n; ) for (const key of engine.pack!.route(on, ownTurn(r, on))) if (markOf(r, on).turn === n) [on] = [step(on, key), own.push(key)];
+      const first = own[0]!, uid = Number(first.split(":")[1]), blunder = /^(play|lay):/.test(first) && own.length > 1 && (turns.length === 0 ? at > 0 : at > turns[0]!.at + 1);
+      if (!blunder) {
+        does(own);
+        continue;
+      }
+      turns.push({ at, n: n!, uid, card: cardLabel(held.find((c) => (c.uid as number) === uid)!) });
+      does(["endTurn:" as ActionKey]);
+    }
+    if (turns.length === 2 && isLost(s)) return { fight: kept(base, keys), turns };
+  }
+  throw new Error("no fight here goes on past two turns with a card in them");
+}
+
 describe("a lost fight looked back at", () => {
   it("names the turn and the card of a planted blunder, counts both ways and shows them", async () => {
     const p = planted(), t = await told(p.fight);
@@ -107,6 +138,33 @@ describe("a lost fight looked back at", () => {
     expect(state).toEqual(startOf(turnsOf(r, p.fight)!.find((x) => x.n === p.turn.n)!));
     for (const w of ways) expect(markOf(r, w.keys.reduce((s, key) => step(s, key as ActionKey), state as LtState)).turn).not.toBe(p.turn.n);
     expect(ways[1]!.keys.length).toBe(ways[0]!.keys.length + 1);
+  });
+
+  // How the plays come out is given here, for what is asked is which turns are named: from the start all are won, after the
+  // first blunder `mid` in ten, after the second none, and a turn with its card played as if it had never been one.
+  it.each([
+    [6, "the second, which gains more, then the first", [1, 0]],
+    [4, "the first, then the second", [0, 1]],
+    [1, "the first alone, for the second gains little", [0]],
+  ])("names both turns of two blunders, the one whose better play gains more first: %i in ten between them, %s", async (mid, _, named) => {
+    const p = plantedTwice(), [one, two] = p.turns, turns = turnsOf(r, p.fight)!, all: Told[] = [];
+    const luck = [0, 6, 3, 9, 1, 7, 4, 8, 2, 5];
+    const stands = (turn: number): number => (turn <= one!.at ? 10 : turn <= two!.at ? mid : 0);
+    const came = (job: Extract<Job, { t: "play" }>) => {
+      const uid = p.turns.find((t) => t.at === job.turn)?.uid ?? null;
+      const good = job.keys.length === 0 || job.keys.some((k) => Number(k.split(":")[1]) === uid);
+      const won = luck[job.shuffle % 10]! < (good ? stands(job.turn) : stands(job.turn + 1));
+      return { won, hp: won ? 10 : 0, turns: 3 };
+    };
+    let ms = 0;
+    await lookBack(r, p.fight, words, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => (job.t === "look" ? answer(r, turns, job) : ((ms += 100), came(job)))) });
+    const t = all.at(-1)!, says = named.map((i) => p.turns[i]!), at = `Turn ${says.map((x) => x.n).join(" or turn ")}.`;
+    expect(t.end).toBe("found");
+    expect(t.lines[0]).toBe(says.length === 1 ? `${at} You kept ${says[0]!.card} in your hand.` : `${at} In turn ${says[0]!.n} you kept ${says[0]!.card} in your hand.`);
+    expect(t.lines.length).toBeLessThanOrEqual(4);
+    expect(t.show!.state).toEqual(startOf(turns[says[0]!.at]!));
+    // Meanwhile both are named, before either has been gone into.
+    if (says.length === 2) expect(all.map((x) => x.lines[0]!)).toContainEqual(expect.stringContaining(`Turn ${one!.n} or turn ${two!.n} decided this fight.`));
   });
 
   it("says so where the fight was lost when it began, and names the one that cost the most on the way", async () => {

@@ -25,7 +25,10 @@ lies in the run's save, with RECORD RUNS on or off, and goes nowhere else. A new
    the strong player's own turn, cut down to the least that does as well. The best stay for a second and a third round.
 6. Of those that win about as often it keeps the smallest, and plays both ways again on ten shuffles nobody has seen yet. It says the change only
    if that wins at least four in ten more than his way.
-7. Where nothing stands out it says so, and names the fight on the way that cost the most health.
+7. The turn the fight was most lost by besides that one is gone into as well, in the same minute and a half, where his own keys bear it
+   out. Where the better plays of both gain about as much (within three in ten), the answer names both, the one that gains more first and with its
+   change: "Turn 5 or turn 3. In turn 5 you kept Brace in your hand." Two askings would otherwise name one each.
+8. Where nothing stands out it says so, and names the fight on the way that cost the most health.
 
 Up to four workers share the plays, one fewer than the machine has cores. Each finding is told as soon as it is there. The script of the
 workers is about 390 KB, and is fetched on the press, not before. A fight the player thinks long over (one turn takes the machine more
