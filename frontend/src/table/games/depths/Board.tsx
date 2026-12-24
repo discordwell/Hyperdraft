@@ -688,12 +688,21 @@ function Orders({ side, who, comes }: { side: Side; who: 'you' | 'foe'; comes?: 
   );
 }
 
-const WRECKS = 'Boats that have sunk, and orders that have done their work.';
+/** What a side has lost. It is a sign of its own, whatever lies on top: the wreck that is drawn is not that boat. */
+function Wrecks({ who }: { who: 'you' | 'foe' }) {
+  const { board } = usePlay<DepthsBoard>(), lie = board[who].wreck.length, label = `${who === 'you' ? 'Your' : 'Their'} wrecks`;
+  const says = 'Boats that have sunk, and orders that have done their work.';
+  return (
+    <Pile of={`${who}.wreck`} label={label} says={says}>
+      <Wreck />{lie > 0 && <i className="dp-lost" data-own-touch="" role="img" aria-label={`${label}: ${lie}`} data-say={`${label}: ${lie}. ${says} Press it to see them.`} />}
+    </Pile>
+  );
+}
 function Foe() {
   const { board: { foe }, bind } = usePlay<DepthsBoard>();
   return (
     <div className="dp-foe">
-      <span><Pile of="foe.wreck" label="Their wrecks" says={WRECKS}><Wreck /></Pile></span>
+      <Wrecks who="foe" />
       <Pile of="foe.library" label="Their deck"><Chart /></Pile>
       <span className="dp-count" data-their-hand="" role="img" aria-label={`Cards in their hand: ${foe.hand_size}`} data-say="They draw one at the start of each of their turns."><Chart /><Chart /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
       <span role="img" aria-label={`Their Sonar: ${foe.sonar}`} data-say={`It pays for looking at your dark boats, and for diving. They get ${foe.sonar_a_turn} more each turn.`}><Plate is="sonar">{foe.sonar}</Plate></span>
@@ -881,7 +890,7 @@ function Purse({ held, lens: { own, out, over, armed, hand } }: { held: Held | n
       </button>
       <span className="dp-piles">
         <Pile of="you.library" label="Your deck"><Chart /></Pile>
-        <span><Pile of="you.wreck" label="Your wrecks" says={WRECKS}><Wreck /></Pile></span>
+        <Wrecks who="you" />
       </span>
     </div>
   );

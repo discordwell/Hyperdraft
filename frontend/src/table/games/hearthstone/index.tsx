@@ -40,7 +40,7 @@ export default defineGame<Hearthstone>({
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   name: 'Nine Fires',
   grewFrom: 'Hearthstone',
-  line: 'Burn your cards to pay for the others.',
+  line: 'Burn one of your cards each turn: the burned ones pay for those you play. Bring their hero to 0 Health.',
   theme: {
     '--t-ground': '#453d3a', '--t-ink': '#f6ecd9', '--t-panel': '#f1e8d6', '--t-panel-ink': '#2b2224', '--t-accent': '#8e1527',
     '--t-accent-ink': '#fff6e2', '--t-turn-foe': '#9cc4ff', '--t-can': '#ffd873', '--t-aim': '#d1142f', '--t-good': '#1d7f4c', '--t-bad': '#b51028', '--t-radius': '7px',

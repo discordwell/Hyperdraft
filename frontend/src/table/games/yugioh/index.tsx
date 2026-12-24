@@ -134,7 +134,7 @@ export function reads({ source, board }: Pick<Step<DuelBoard>, 'source' | 'board
 export default defineGame<DuelBoard>({
   id: 'yugioh',
   name: 'Yu-Gi-Oh!',
-  line: 'Every face-down card may be the end of your attack.',
+  line: 'Attack them down to 0 life points. A card they laid face down may destroy your attacker.',
   theme: {
     '--t-ground': '#1c2140', '--t-ink': '#f4efe2', '--t-panel': '#f7f1e3', '--t-panel-ink': '#1c2140', '--t-accent': '#1f3585', '--t-accent-ink': '#fff8e8',
     '--t-can': '#e0b04a', '--t-aim': '#b8202f', '--t-good': '#1c7a5e', '--t-bad': '#a81f33', '--t-radius': '3px', '--t-line': 'rgb(244 239 226 / .16)',
