@@ -41,7 +41,7 @@ function whoOf(id: string, box: DesignBox): readonly Rect[] {
   return [who, too].flatMap((one) => {
     if (one === undefined) return [];
     const placed = (): readonly [number, number, number, number] => {
-      if (!("cut" in one)) return "to" in one ? [0, 0, one.to, one.over === true ? (on.size.h === 390 ? 40 : 54) + one.to / 1.5 : on.size.h] : [one.from, on.size.h - (on.size.w - one.from), on.size.w - one.from, on.size.w - one.from];
+      if (!("cut" in one)) return "to" in one ? [0, 0, one.to, "over" in one ? (on.size.h === 390 ? 40 : 54) + one.to / 1.5 : on.size.h] : [one.from, on.size.h - (on.size.w - one.from), on.size.w - one.from, on.size.w - one.from];
       const k = one.at[2] / 1000; if (one.whole !== undefined) return [one.at[0], one.at[1], one.whole * k, 1000 * k];
       const [left, top] = onThem(one, one.turned === undefined ? [120, 0] : [420, 0]); return [left, top, 300 * k, 300 * k];
     };

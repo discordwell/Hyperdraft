@@ -20,7 +20,7 @@ function belly({ stand }: Fitted, y: number): Span | null {
 }
 /** The same for who has come. */
 function takes(who: Somebody, { x, y, k }: Fitted, over: number, wide: number): Span | null {
-  if ('to' in who) return who.over === true ? null : [0, k * who.to];
+  if ('to' in who) return 'over' in who ? null : [0, k * who.to];
   if ('from' in who) return [x + k * who.from, wide];
   const [left, top, high] = who.at; return y + k * (top + high) > over ? [x + k * left, x + k * (left + ((who.whole ?? who.turned ?? BROAD) * high) / 1000)] : null;
 }
@@ -30,7 +30,7 @@ export function footAt(box: DesignBox, lay: Lay, scene: Fitted): number {
   const things = Object.values(lay.answers).flatMap(({ thing }): Span[] => { if (thing === undefined) return []; const [l, t, tw, th, deg] = thing, a = Math.abs(Math.cos((deg * Math.PI) / 180)), b = Math.abs(Math.sin((deg * Math.PI) / 180)), half = (tw * a + th * b) / 2; return y + k * (t + th / 2 + (tw * b + th * a) / 2) > over ? [[x + k * (l + tw / 2 - half), x + k * (l + tw / 2 + half)]] : []; });
   const words = Object.values(lay.answers).flatMap(({ at: [l, t, aw] }): Span[] => (y + k * (t + WORDS[box.form ?? 'desk']) > over ? [[x + k * l, x + k * (l + aw)]] : []));
   const taken = [belly(scene, over), ...[who, too].map((one) => (one === undefined ? null : takes(one, scene, over, w))), ...things, ...words].filter((one) => one !== null);
-  const [from, to] = who === undefined || ('cut' in who && who.whole === undefined) ? [0, w] : 'to' in who ? [who.over === true ? 0 : k * who.to, w] : [0, x + k * ('from' in who ? who.from : who.at[0])], middle = (from + to) / 2;
+  const [from, to] = who === undefined || ('cut' in who && who.whole === undefined) ? [0, w] : 'to' in who ? ['over' in who ? 0 : k * who.to, w] : [0, x + k * ('from' in who ? who.from : who.at[0])], middle = (from + to) / 2;
   // Where none of the three is free, the free place nearest to the middle.
   const half = wide / 2 + CLEAR, free = (at: number): boolean => at - half >= 0 && at + half <= w && taken.every(([a, b]) => at + half <= a || at - half >= b), beside = taken.flatMap(([a, b]) => [a - half, b + half]).toSorted((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
   return [middle, w - right - wide / 2, Math.max(undo, from + CLEAR) + wide / 2, ...beside.filter((at) => at - half >= undo)].find(free) ?? middle;

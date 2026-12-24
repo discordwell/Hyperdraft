@@ -151,13 +151,15 @@ export class Gates {
       for (const q of gates) if (q.lit && q.open > AJAR) this.glows(s, q);
     } else if (this.ended !== null) { own(); shakes = this.breaking(s, lays, whole, torn, now, dt, calm); if (now - this.ended.t > END.last + END.seen || calm) { this.ended = null; this.at.clear(); this.gaps.clear(); return 0; } }
     else return 0;
-    g.save(); g.beginPath(); g.moveTo(-60, -60); for (let x = -60; x <= w + 60; x += 8) g.lineTo(x, how.back(x) ?? c.height / d); g.lineTo(w + 60, -60); g.closePath(); this.under(g, w, c.height / d, how.belly); g.clip(); g.globalCompositeOperation = "destination-over";
+    g.save(); this.besideHer(g, w, c.height / d, how); g.clip("evenodd"); g.globalCompositeOperation = "destination-over";
     if (wall !== undefined) for (const b of how.beams) { const q = this.at.get(b.id); if (q !== undefined && q.open > AJAR) this.beam(g, page, q, b, how.back); }
     g.globalAlpha = how.alpha; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.restore(); return shakes;
   }
-  /** What lies under her, piece by piece, joined to the way that is open. */
-  private under(g: CanvasRenderingContext2D, w: number, foot: number, belly: (x: number) => number | null): void {
-    let from: number | null = null; for (let x = 0; x <= w + 8; x += 8) { const y = x > w ? null : belly(x); if (y !== null) { if (from === null) { g.moveTo(x, foot); from = x; } g.lineTo(x, Math.min(foot, y)); } else if (from !== null) { g.lineTo(x - 8, foot); g.closePath(); from = null; } }
+  /** The page without her: over her back, and under her flukes too. */
+  private besideHer(g: CanvasRenderingContext2D, w: number, foot: number, { back, belly }: Pick<Shown, "back" | "belly">): void {
+    g.beginPath(); g.rect(-60, -60, w + 120, foot + 60); const under: Spot[] = [];
+    for (let x = -60; x <= w + 60; x += 4) { const y = back(x), low = belly(x); if (y === null || low === null) continue; if (under.length === 0) g.moveTo(x, y); else g.lineTo(x, y); under.push({ x, y: low }); }
+    for (const q of under.reverse()) g.lineTo(q.x, q.y); g.closePath();
   }
   /** One block of it, let down before a bay of hers: it blocks there. */
   private pier(s: CanvasRenderingContext2D, x: number, low: number): void {
