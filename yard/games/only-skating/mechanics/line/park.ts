@@ -14,6 +14,7 @@ import type { CardUid, FallenFoe } from "../../../../packages/core/src/index.ts"
 import { actionDef, addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef, loseBlock, opsIn, raiseFallen, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeHabit, FoeParts, LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
+import { ask } from "./asks.ts";
 import { foeLineOf } from "./data.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { numberWord } from "./say.ts";
@@ -224,7 +225,7 @@ function givesBack(es: EncSim, s: LineState, held: LineState["seized"]): void {
 export function keepsLanding(es: EncSim, s: LineState, landed: LineState["cards"]): ReadonlySet<number> {
   const who = standsHere(es);
   if (who === null || partsOf(es, who.enemy) === null) return new Set();
-  givesBack(es, s, heldBy(s, who.uid as number));
+  if (!ask("forgood")) givesBack(es, s, heldBy(s, who.uid as number));
   const takes = wouldTake(es, landed);
   for (const uid of takes) {
     toExhausted(es, uid);
@@ -236,7 +237,7 @@ export function keepsLanding(es: EncSim, s: LineState, landed: LineState["cards"
 
 /** Her turn is over: what it has had for the whole of it is hers again. */
 export function dropsKept(es: EncSim, s: LineState): void {
-  const who = standsHere(es);
+  const who = ask("forgood") ? null : standsHere(es);
   if (who !== null) givesBack(es, s, heldBy(s, who.uid as number).filter((x) => x.since! < es.enc.turn));
 }
 
