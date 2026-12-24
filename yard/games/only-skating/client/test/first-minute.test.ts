@@ -43,8 +43,23 @@ const at = (list: readonly string[], name: string): number => { const i = list.f
 it.each([["on the page before the script", ""], ["on the title, as the tutorial's things come", "scuff"]])("a run begun %s: the whole kerb before a foe, and nothing of the tutorial before her fight's", async (_, press) => {
   const list = await firstVisit(press);
   for (const piece of KERB_PIECES) expect(at(list, piece), piece).toBeLessThan(at(list, "trooper"));
+  expect(at(list, "trooper")).toBeLessThan(at(list, "card."));
   expect(at(list, "card.")).toBeLessThan(at(list, "attendant"));
   expect(at(list, "attendant")).toBeLessThan(Infinity);
+});
+
+it("under the story the fight is not drawn, whose page asks for its cards, before the bodies in it are here", async () => {
+  const seen: [string, boolean][] = [];
+  const { Theatre } = await import("../skin/site.tsx");
+  heard = (what) => void seen.push([what, Theatre.part.now().it !== null]);
+  const { storyFrom } = await import("../newcomer.ts");
+  await import("../first.ts");
+  const shell = { screen: "game", intro: true, introAt: 2 };
+  storyFrom(somebodyNew(shell));
+  void Theatre.part.want();
+  await vi.waitFor(() => expect(Theatre.part.now().it).not.toBeNull());
+  expect(seen.slice(0, at(asked, "trooper") + 1).filter(([, stands]) => stands)).toEqual([]);
+  expect(at(asked, "trooper")).toBeLessThan(at(asked, "card."));
 });
 
 it("somebody new who stays on the title: the tutorial, which is lit there, before a run's fight", async () => {

@@ -79,11 +79,14 @@ export async function wantBodiesSoon(ids: readonly BodyId[]): Promise<void> {
   if (!(await CITY.want())) return;
   if (slowLine()) for (const id of ids) if (!FIRST.has(id) && !begun.has(id)) FIRST.set(id, bodyPart((city) => city.fetchFirstCopy(id)));
   for (const id of new Set(ids)) await soonest(id).want();
+  tell();
 }
 
-/** What comes behind the city before anything else does (first.ts). */
-let first: Later<unknown> | null = null;
-export const comesFirst = (part: Later<unknown>): void => void (first = part);
+/** What comes behind the city before anything else does (first.ts), and whether the page may draw the fight already. */
+let first: Later<unknown> | null = null, mayStand: () => boolean = () => true;
+export const comesFirst = (part: Later<unknown>, stands: () => boolean): void => void ([first, mayStand] = [part, stands]);
+/** Whether these spots' sets and these bodies are here, or will not come. */
+export const allCame = (spots: readonly SpotId[], bodies: readonly BodyId[]): boolean => spots.every((id) => settled(setOf(id))) && allHere(bodies);
 
 const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
@@ -141,7 +144,7 @@ function standIn(set: Later<unknown> | null): void {
 
 /** What a fight is drawn with: the city, and the set of the spot she stands in. */
 const STAGE: Later<City> = {
-  now: () => (standing === null || settled(standing) ? CITY.now() : COMING),
+  now: () => ((standing === null || settled(standing)) && (CITY.now().it === null || mayStand()) ? CITY.now() : COMING),
   // Asked for in the same breath as the city lands, so nothing of a later minute is fetched between the two.
   want: () =>
     CITY.want().then((came) => {

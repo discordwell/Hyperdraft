@@ -12,10 +12,10 @@ import { FIGHTS } from "../content/keys.ts";
 import { bodiesAt, bodiesOf } from "./bodies.ts";
 import { pageNeeds } from "./laid.tsx";
 import { LESSON_FIGHTS, LESSON_FOES } from "./lesson.ts";
-import { lessonFirst } from "./newcomer.ts";
+import { lessonFirst, told } from "./newcomer.ts";
 import { firstPictures, headsOf, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
-import { comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
+import { allCame, comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { SPOT_IDS, spotOfFight } from "./spots.ts";
 import { caseAt } from "./stop-figure.tsx";
@@ -40,18 +40,18 @@ const missing = (list: readonly (string | null)[]): readonly string[] => list.fi
 type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 /**
  * The first minute as she stands now, in errands, nearest first: the map; the place of her first fight with her body and the
- * kerb; those who stand there with her, and her cards; and the tutorial's place and bodies, which come before the fight's as
+ * kerb; those who stand there with her; her cards; and the tutorial's place and bodies, which come before the fight's as
  * long as TUTORIAL is the lit button. The bodies are most of what a slow line brings in that minute, and whoever reads the
  * story and goes on at once shall meet them. The fight waits for them and not for the kerb, which is a fifth of one of them:
- * it comes before the others' or it is a row of holes. What is of one errand is asked for at once, or the line would stand
- * idle for the way there and back between two.
+ * it comes before the others' or it is a row of holes. Her cards are dealt two seconds after the fight has come, so they
+ * wait for the bodies.
  */
 function firstMinute(): readonly Errand[] {
   const { map, kerb, cards } = firstPictures();
   const drawn = (list: readonly (string | null)[]): Promise<unknown> | undefined => (sparing() ? undefined : preloadArt(missing(list)));
   const errandsOf = (of: typeof FIGHT | typeof TUTORIAL): readonly Errand[] => [
     { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS), drawn(kerb)]) },
-    { name: `who is in ${of.name}`, go: () => Promise.all([wantBodiesSoon(of.bodies), drawn(of === FIGHT ? cards : [])]) },
+    { name: `who is in ${of.name}`, go: () => wantBodiesSoon(of.bodies).then(() => drawn(of === FIGHT ? cards : [])) },
   ];
   const [now, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];
   return [
@@ -76,16 +76,21 @@ async function story(): Promise<void> {
 comesFirst(
   later(async () => {
     const gone = new Set<string>();
-    let told: Promise<void> | null = null;
+    let beside: Promise<void> | null = null;
     // Asked anew before each: she may have pressed REGULAR since, and then nothing of the tutorial comes before her fight.
     for (let next = firstMinute()[0]; next !== undefined; next = firstMinute().find((e) => !gone.has(e.name))) {
-      if (next.name !== "the map") told ??= story();
+      if (next.name !== "the map") beside ??= story();
       gone.add(next.name);
       await next.go();
     }
-    await told;
+    await beside;
     return true;
   }),
+  // Under the story the fight is not drawn before the bodies are here: its page would ask for its cards' pictures at once, beside them.
+  () => {
+    const shell = told()?.getSnapshot().shell;
+    return shell?.screen !== "game" || !shell.intro || allCame(FIGHT.spots, [...HERS, ...FIGHT.bodies]);
+  },
 );
 
 /** While a run's last page is read, what the next one opens with comes: its first fights' sets and bodies, its map and her first cards. */
@@ -104,7 +109,7 @@ let waited: string | null = null;
 /** The fight whose cards were asked for last. */
 let dealt: string | null = null;
 
-/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second after it comes: their pictures, the kerb's and the heads of who comes are asked for beside all that, and nothing waits for them. */
+/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second after it comes: their pictures, the kerb's and the heads of who comes are asked for behind all that, and nothing waits for them. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const drawn = pageNeeds(page);
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
@@ -116,7 +121,7 @@ export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   if (dealt !== fight) {
     dealt = fight;
     const foes = [enc.enemies, ...(caseAt({ case: String(enc.case.id) })?.waves ?? []).map((w) => w.enemies)].flat().map((e) => String(e.enemy));
-    if (!sparing()) void preloadArt(missing([...headsOf(foes), ...firstPictures().kerb, ...picturesOf(enc.hand)]));
+    if (!sparing()) void Promise.resolve(parts).then(() => preloadArt(missing([...firstPictures().kerb, ...headsOf(foes), ...picturesOf(enc.hand)])));
   }
   return drawn === null ? parts : Promise.all([drawn, parts]);
 };
