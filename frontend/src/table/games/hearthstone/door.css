@@ -7,6 +7,16 @@
 .hs-door[data-ready] > .hs-door-wall { opacity: 1; }
 .hs-door[data-late] > .hs-door-wall { transition: opacity .5s; } /* the page was seen without it */
 .hs-door-table { position: absolute; left: 0; right: 0; top: 86%; height: 1px; }
+.hs-door:not([data-late]) > .hs-door-name > .hs-glass, .hs-door-begins > .hs-glass { transition: none; }
+/* The ways to begin come with the windows, and are glass as the one on the last page is. */
+.t-door:has(.hs-door[data-arriving]) .t-door-foot { opacity: 0; }
+.t-door:has(.hs-door[data-late]) .t-door-foot { transition: opacity .5s; }
+.t-table[data-game=hearthstone] .t-start { position: relative; isolation: isolate; border-radius: 4px; }
+.t-table[data-game=hearthstone] .t-start:has(.hs-glass[data-ready]) { background: none; color: #fff3d6; text-shadow: 0 1px 2px rgb(30 0 8 / .7); }
+.hs-door-begins { --day: .78; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.t-start:hover > .hs-door-begins { --day: 1; }
+.hs-door-begins > .hs-glass > .hs-on { transition-duration: .15s; }
+.t-table[data-game=hearthstone] .t-door-ai .t-main { background: color-mix(in srgb, var(--t-ink) 12%, transparent); color: var(--t-ink); box-shadow: 0 0 0 2px var(--t-can); } /* from "Hook it up": it is pointed out, and stays the quiet one */
 .hs-door-name { display: none; position: absolute; --day: .92; }
 .hs-door[data-going] > .hs-door-name { --day: 1; }
 
