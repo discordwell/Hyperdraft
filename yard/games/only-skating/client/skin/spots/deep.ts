@@ -1,4 +1,4 @@
-// The Deep Pool: the Deep End again, and there turns out to be more of it. Its wall goes down in steps, each with its mark
+// The Deep End as he fights there with his cart (`a3-deep`): there turns out to be more of it. Its wall goes down in steps, each with its mark
 // in tiles, and every ride takes her a step further: the whole wall goes up past her, the day over the rim gets small, and
 // the mark she is on has the lamp. His cart hangs over her on its chains all the way down.
 

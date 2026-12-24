@@ -156,10 +156,10 @@ export function crackNet(): T.DataTexture {
   return drawn;
 }
 
-/** What a material of one's own that has the cracks in it is told. In stone their light falls on less of it, so that it stays grey. */
+/** What a material of one's own that has the cracks in it is told. In stone their light falls on less of it and they are finer in a fight, so that it stays grey there and nobody takes it for the net of the god of spins. */
 export const crackUniforms = (stone: boolean) => ({
   net: { value: crackNet() }, violet: { value: rgb(P.violet) }, arc: { value: rgb(P.arc) }, ink: { value: rgb(P.fissure) },
-  bold: { value: fineCloth() ? 0 : .07 }, shine: { value: stone ? .05 : fineCloth() ? .36 : .24 }, glaze: { value: stone ? 0 : .1 }
+  bold: { value: fineCloth() ? 0 : stone ? -.08 : .07 }, shine: { value: stone ? .05 : fineCloth() ? .36 : .24 }, glaze: { value: stone ? 0 : .1 }
 });
 /** And what it calls. `cracked`: what is seen of the cracks, and how much of what is under them it hides; `where` on the net, and half a point of the page there (`point`), both in units; `much`: how far it is cracked there, 0 to 1. */
 export const CRACKED = `

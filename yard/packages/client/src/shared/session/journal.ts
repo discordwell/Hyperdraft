@@ -9,6 +9,8 @@ import type { Filled } from "./found.ts";
 
 export type JournalEntry = {
   readonly key: string;
+  /** The press that took the entry before it took this one too (a shop only looked at: the day off and the first thing bought), so they go back together. */
+  readonly with?: true;
   /** The action's name, as `actionNames` gives it: the words the text game prints. */
   readonly name: string;
   /**

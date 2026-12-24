@@ -1,17 +1,15 @@
 // What goes on in the city while nobody does anything: one small thing at a time, 7 to 12 seconds from one to the next. The
 // stage, the pages and the sound all read the same clock here, so that what is heard is what is seen.
 
-/** A searchlight goes across; a tower's windows go dark; she taps her tail down; the lamp is knocked from the road above. */
-export type SmallThing = "light" | "window" | "tail" | "lamp";
-/** Where it can be seen: the stage of a fight, the map over the first act's lit streets or a later act's country, a Rest, the page of what a fight pays. */
-export type Seen = "fight" | "streets" | "map" | "rest" | "reward";
-/** The map of an act: only the first has windows with somebody behind them. */
-export const mapSeen = (act: number | null): "streets" | "map" => ((act ?? 1) <= 1 ? "streets" : "map");
+/** A searchlight goes across; she taps her tail down; the lamp is knocked from the road above. */
+export type SmallThing = "light" | "tail" | "lamp";
+/** Where it can be seen: the stage of a fight, a Rest, the page of what a fight pays. */
+export type Seen = "fight" | "rest" | "reward";
 
 /** How long each lasts, ms. */
-const LASTS: Readonly<Record<SmallThing, number>> = { light: 2600, window: 3400, tail: 620, lamp: 3000 };
+const LASTS: Readonly<Record<SmallThing, number>> = { light: 2600, tail: 620, lamp: 3000 };
 /** What comes after what there, round and round. */
-const ROUND: Readonly<Record<Seen, readonly SmallThing[]>> = { fight: ["light", "tail"], streets: ["light", "window"], map: ["light"], rest: ["lamp", "light"], reward: ["light"] };
+const ROUND: Readonly<Record<Seen, readonly SmallThing[]>> = { fight: ["light", "tail"], rest: ["lamp", "light"], reward: ["light"] };
 /** One in each stretch of this long, begun within the first `WITHIN` of it, ms. */
 const EVERY = 9500, WITHIN = 2500;
 
