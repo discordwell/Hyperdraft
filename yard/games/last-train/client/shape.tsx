@@ -88,8 +88,8 @@ export type Aboard = { readonly key: RiderKey; readonly name: string; readonly t
 export type RoadObs = RoadDid & { readonly stop: StopNow | null; readonly train: RunTrain; readonly known?: Readonly<Record<string, StopAhead>> };
 
 export type LtAction =
-  /** Every action of the pack's, its key the pack's own. */
-  | { readonly t: "inner"; readonly action: Action }
+  /** Every action of the pack's, its key the pack's own. `back`: of one taken at a stop, whether UNDO takes it back (stop-back.ts). */
+  | { readonly t: "inner"; readonly action: Action; readonly back?: boolean }
   /** `over`: over a loaded carriage (Swing Coupling), where it couples at once, the old card back in the hand. */
   | { readonly t: "lay"; readonly card: number; readonly flatcar: number; readonly over?: true }
   | { readonly t: "lift"; readonly card: number }
@@ -246,6 +246,10 @@ export type Local = {
   readonly seamAt: number;
   /** What the page showed as the last step was taken: its pictures are behind the player while the step plays out over it. */
   readonly before?: LtObs;
+  /** The page has stood here since its step played out: a step on starts anew, so a page that settles again is one UNDO went back to (`back`). */
+  readonly settled?: true;
+  /** UNDO went back to this page: it has come already, and nothing on it comes again (`cameBy`). */
+  readonly back?: true;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
   /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
@@ -394,6 +398,7 @@ export type Model = {
   readonly rest: Rest | null;
   readonly seamAt: number;
   readonly before?: LtObs;
+  readonly back?: true;
   readonly won?: Won;
   readonly land?: Land;
   readonly stands?: true;
@@ -431,6 +436,9 @@ export type Shape = {
 
 /** The page's observation: the one presented (a step's first, until a cut), else the newest. */
 export const pageObs = (m: Pick<Model, "obs" | "shown">): LtObs | null => m.shown ?? m.obs;
+
+/** What the page was before the step that led to this one, for all that moves as a page comes; none on a page UNDO went back to. */
+export const cameBy = (m: Pick<Model, "before" | "back">): LtObs | undefined => (m.back === true ? undefined : m.before);
 
 /** Whether she stands at a station with something still to take there: a drink, or her cards worked on (station.tsx). */
 export const atStation = (o: LtObs): boolean => o.inner.screen.view === "board" && o.inner.legal.some((l) => l.action.t === "offDuty");

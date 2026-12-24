@@ -32,6 +32,7 @@ import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { PLOT_LINE, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -50,7 +51,7 @@ import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from 
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { Purse, SPENT_LINE } from "./clopper.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
-import { HAND_LAY, SLOT } from "./layout.tsx";
+import { HAND_LAY, SLOT, UNDO } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
 import { startPage } from "./start.tsx";
@@ -361,12 +362,19 @@ function Signs(props: Props & { readonly o: Observation; readonly deck: number }
   const { model: m, o } = props;
   const here = mapIsPage(m);
   const line = here ? "This is it: the whole act, and where Daisy is." : m.shell.drawer === CONTROL.map ? "Press to put it away." : "The whole act over this page, and where Daisy is.";
+  const phone = props.box.form === "phone";
+  // Between fights UNDO stands beside the corner while a choice can go back, on every stop's page and on the chart after it
+  // (stop-back.ts); a fight has its own, by the lever.
+  const back = o.screen.view !== "encounter" && m.shell.undoDepth > 0 && m.shell.drawer === null;
   return (
-    <Corner
-      h={props.box.form === "phone" ? PHONE_BAR : BAR_H}
-      deck={{ n: props.deck, field: VALUE.deck, tip: deckTip(barNumbers(m, o).deck) }}
-      map={mapOf(o) === null || pageObs(m)?.start !== undefined ? null : { here, tip: { title: "Map", line } }}
-    />
+    <span style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 14 }}>
+      {back && <UndoButton named style={{ minWidth: phone ? TAP : UNDO.w, minHeight: phone ? TAP : 0, height: phone ? undefined : BAR_H - 2, padding: 0, border: "none", background: "transparent", boxShadow: "none", color: "var(--game-ink-bone)" }} />}
+      <Corner
+        h={phone ? PHONE_BAR : BAR_H}
+        deck={{ n: props.deck, field: VALUE.deck, tip: deckTip(barNumbers(m, o).deck) }}
+        map={mapOf(o) === null || pageObs(m)?.start !== undefined ? null : { here, tip: { title: "Map", line } }}
+      />
+    </span>
   );
 }
 
