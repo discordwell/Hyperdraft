@@ -1,6 +1,6 @@
-// Swing Coupling (words.ts: "You may lay a card on a loaded carriage. The old card goes to your hand."), on the pack's
+// Swing Coupling ("You may couple a card on a loaded carriage, once a turn on each. The old card comes back to your hand."), on the pack's
 // own fights through core's step. Regression (a player's look, 2026-12-21): the old card came back as the turn ended,
-// so it was discarded with the rest of the hand and never used.
+// so it was discarded with the rest of the hand and never used. A loaded carriage takes one card a turn.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -72,15 +72,31 @@ describe("a card laid over a loaded carriage", () => {
     expect(handOf(after)).toHaveLength(10);
   });
 
-  // Regression: a card laid over, taken off again by the next and laid once more was kept twice among the turn's laid cards.
-  it("a card laid over, taken off and laid again activates once as the turn ends", () => {
+  it("gives its place to no other card this turn, and says why; the next turn it does", () => {
     const { s } = loaded();
     const [a, b] = handOf(s) as [number, number];
-    const off = act(act(s, `mech:train:lay:${a}@1`), `mech:train:lay:${b}@1`);
-    expect(handOf(off)).toContain(a);
-    const laidOn = (state: GameState, payload: string) => turnAhead(game, state, payload)!.cars.filter((w) => w.card === a).map((w) => w.when);
-    expect(laidOn(off, `${a}@2`)).toEqual(["laid"]);
-    expect(laidOn(act(off, `mech:train:lay:${a}@1`), "")).toEqual(["laid"]);
+    const over = act(s, `mech:train:lay:${a}@1`);
+    expect(legalAction(game, over, `mech:train:lay:${b}@1`)).toBeNull();
+    expect(legalAction(game, over, `endTurn:${b}@1`)).toBeNull();
+    const r = step(game, over, { t: "mech", id: "train", payload: `lay:${b}@1` });
+    const [on, held] = [a, b].map((uid) => game.content.cards[over.run.deck[uid as never]!["card"]]!.name);
+    expect(r.ok ? null : r.rejected).toMatchObject({ why: `${on} was coupled over another card this turn, so no card takes its place: couple ${held} on another carriage` });
+    const next = act(over, "endTurn:");
+    expect(legalAction(game, next, `mech:train:lay:${handOf(next)[0]!}@1`)).not.toBeNull();
+  });
+
+  // Regression: a card laid over, back in the hand and laid once more was kept twice among the turn's laid cards.
+  it("a card laid over, taken back by a card played and laid again activates once as the turn ends", () => {
+    const own = gameWith({ headbutt: { cost: 0, played: [{ do: "destroy", who: "front", to: "hand" }] } });
+    const { s, hand } = fightWith(own, { hand: ["rivet_gun", "headbutt"], cars: ["brace"], fittings: ["swing_coupling"], energy: 5 });
+    const [gun, off] = [hand[0]!, hand[1]!] as const;
+    const did = [`mech:train:lay:${gun}@1`, `play:${off}`].reduce((x, key) => {
+      const r = step(own, x, legalAction(own, x, key)!.action);
+      if (!r.ok) throw new Error(`${key} is refused`);
+      return r.state;
+    }, s);
+    expect(handOf(did)).toContain(gun);
+    expect(turnAhead(own, did, `${gun}@2`)!.cars.filter((w) => w.card === gun && w.when === "laid")).toHaveLength(1);
   });
 
   it("is refused without the fitting and past the energy left, and is listed for no search", () => {
@@ -88,10 +104,29 @@ describe("a card laid over a loaded carriage", () => {
     expect(legalAction(game, bare.s, `mech:train:lay:${handOf(bare.s)[0]!}@1`)).toBeNull();
     const { s } = loaded();
     let spent = s;
-    for (let i = 0; i < 3; i++) spent = act(spent, `mech:train:lay:${handOf(spent)[0]!}@1`);
+    for (const f of [1, 2, 3]) spent = act(spent, `mech:train:lay:${handOf(spent)[0]!}@${f}`);
     expect(encOf(spent).player.energy).toBe(0);
-    expect(legalAction(game, spent, `mech:train:lay:${handOf(spent)[0]!}@1`)).toBeNull();
+    expect(legalAction(game, spent, `mech:train:lay:${handOf(spent)[0]!}@4`)).toBeNull();
     expect(legalActions(game, s).some((l) => l.action.t === "mech")).toBe(false);
+  });
+});
+
+// Regression (2026-12-24): with Swing Coupling and Knuckle Coupler, where a card that came back to the hand is laid for nothing, two
+// cards were laid over each other for nothing without end, and each time every foe took Swing Coupling's hit, and a Powder Car's.
+describe("a turn of cards laid over each other for nothing", () => {
+  it("ends: whoever makes any lay there is, for as long as there is one, runs out of them", () => {
+    let s = act(start(["powder_car", "powder_car", "powder_car", "brace", "brace", "brace", "brace"], ["swing_coupling", "knuckle_coupler"]), "endTurn:");
+    const couple = handOf(s).slice(0, 2);
+    s = act(s, `endTurn:${couple[0]!}@1,${couple[1]!}@2`);
+    const anyLay = (): string | undefined => handOf(s).flatMap((uid) => [1, 2, 3, 4].map((f) => `mech:train:lay:${uid}@${f}`)).find((key) => legalAction(game, s, key) !== null);
+    let lays = 0;
+    for (let key = anyLay(); key !== undefined && lays < 50; key = anyLay()) {
+      s = act(s, key);
+      lays++;
+    }
+    // One on each of the four carriages, and no more.
+    expect(lays).toBeGreaterThan(2);
+    expect(lays).toBeLessThanOrEqual(4);
   });
 });
 

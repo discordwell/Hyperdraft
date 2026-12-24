@@ -167,13 +167,13 @@ export const TOGETHER: Proofs = {
   },
   "shift-habit": {
     says: "fact",
-    shows: "Hothead after Double Shift gains its Grit twice and hits for each, and once only for the Grit of the next card. Bad Temper after Double Shift gives its Grit once as turn 2 starts.",
+    shows: "Hothead after Double Shift gains its Grit twice, and hits twice for each. Bad Temper after Double Shift gives its Grit twice as turn 2 starts.",
     plays: [
       {
-        setup: ninth([card("Shift", "double_shift", true), card("Hothead", "short_fuse"), card("Chin", "lead_with_your_chin"), ...jabs(2)]),
-        script: [play("Shift"), play("Hothead"), check(grit(2 * says("short_fuse", "gainGrit").base), mugger(MUGGER - 2 * HOT)), play("Chin"), check(mugger(MUGGER - 3 * HOT))],
+        setup: ninth([card("Shift", "double_shift", true), card("Hothead", "short_fuse"), ...jabs(3)]),
+        script: [play("Shift"), play("Hothead"), check(grit(2 * says("short_fuse", "gainGrit").base), mugger(MUGGER - 4 * HOT))],
       },
-      { setup: ninth([card("Shift", "double_shift", true), card("Temper", "bad_temper"), ...jabs(8)]), script: [play("Shift"), play("Temper"), check(grit(0)), endTurn(), check({ check: "turn", is: 2 }, grit(says("bad_temper", "gainGrit").base))] },
+      { setup: ninth([card("Shift", "double_shift", true), card("Temper", "bad_temper"), ...jabs(8)]), script: [play("Shift"), play("Temper"), check(grit(0)), endTurn(), check({ check: "turn", is: 2 }, grit(2 * says("bad_temper", "gainGrit").base))] },
     ],
   },
   "shift-one-drink": {

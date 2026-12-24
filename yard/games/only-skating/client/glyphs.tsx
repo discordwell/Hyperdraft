@@ -148,6 +148,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   crowd: { svg: cut("M1.2 13.8h6v8.7h-6ZM16.8 13.8h6v8.7h-6ZM8.3 11h7.4v11.5H8.3Z") + dot(4.2, 11, 2.2) + dot(19.8, 11, 2.2) + dot(12, 7.5, 2.7) + strip("M9.5 12.5L6.8 1.5M14.5 12.5L17.2 1.5", 2.6), title: "The crowd" },
   // The Pay Wagon, a strongbox on wheels: a man she stops tears a plate off it.
   plate: { svg: cut("M.8 2H23.2V5.4H.8ZM2 6.6H22V17H2ZM12 8A2.2 2.2 0 0 0 10.9 12.1L10.2 15.4H13.8L13.1 12.1A2.2 2.2 0 0 0 12 8Z") + dot(6.4, 19.9, 3.5) + dot(17.6, 19.9, 3.5), title: "Tears a plate off" },
+  // The place, and what it gives gone from it.
+  cleared: { svg: cut("M7.2 1A6.4 6.4 0 0 1 13.6 7.4C13.6 12.2 9.4 16.4 7.2 23.2C5 16.4 .8 12.2 .8 7.4A6.4 6.4 0 0 1 7.2 1ZM7.2 4.9A2.5 2.5 0 1 0 7.2 9.9A2.5 2.5 0 1 0 7.2 4.9Z") + LESS, title: "Takes the place's bonus" },
   sand: { svg: cut("M.8 22.5L8.5 13h7l7.7 9.5ZM10.3 2h3.4v3.4h-3.4ZM4.5 5h3v3h-3ZM16.5 5.5h3v3h-3ZM10.3 8.3h3.4v3.2h-3.4Z"), title: "Sand" },
   seized: { svg: `<g transform="translate(6.6 12) rotate(-7) scale(.96)">${cut("M-5.6-10.5H5.6V10.5H-5.6ZM0-5L-3.6 0L0 5L3.6 0Z")}</g>` + LESS, title: "Takes a trick" },
   // A trick of hers in somebody's fist: he has it until he falls. And whoever stands where no landing comes: a man behind a wall.

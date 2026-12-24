@@ -10,8 +10,10 @@
 
 import { Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { EnemyId } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EnemyId } from "../../../packages/core/src/index.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import type { InputKind } from "../../../packages/shell/src/app/input.ts";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, IntentChip, PlateModel, Point, Rect, Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -19,19 +21,37 @@ import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
 import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
+import type { movesAgain } from "../mechanics/train/forecast.ts";
 import { givenBy } from "../mechanics/train/forecast.ts";
+import type { LineNow } from "../mechanics/train/lines-now.ts";
+import type { Marks, NextTurn as Starts } from "../mechanics/train/marks.ts";
+import { NO_MARKS } from "../mechanics/train/marks.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
+import type { WorkKind } from "../mechanics/train/works-now.ts";
+import type { FlatcarView } from "../mechanics/train/view.ts";
+import { WORK_KINDS } from "../mechanics/train/works-now.ts";
+import { noHandSaid, passesSaid } from "../mechanics/train/words.ts";
 import type { Lever } from "../mechanics/types.ts";
+import { HiredFace } from "./hired-face.tsx";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
-import type { FightObs, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
-import type { Badge, Half } from "./table.tsx";
+import type { FightObs, GlyphName, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
+import type { Badge, BarMark } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
+import { lineGives } from "./gives.ts";
+import { MOVE_IT } from "./phone/words.tsx";
+import { cardSides } from "./sides.ts";
+import type { TextPx } from "./text.ts";
+import { DRAWN_PX, asTextTo } from "./text.ts";
 import { often } from "./words.tsx";
 
 // ---- which turn is read ----------------------------------------------------------------------------------------------
@@ -47,13 +67,17 @@ export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readon
 
 /** What the cards of the hand would do played now, by their uid: those alone whose words turn on how things stand. */
 export type PlaysIn = ReadonlyMap<number, readonly Does[]>;
-/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, and the notches there is no longer the energy for once a card is played or laid. */
-type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[] };
-const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; now?: PlaysIn }>();
+/** Each foe's moves of the turns to come, by its uid, the next one's first; null for one nobody can read. */
+export type MovesAgain = ReturnType<typeof movesAgain>;
+/** A card held where it would be coupled (`on`, a carriage), or anywhere else, where it would be played: on a foe, or on none yet. */
+export type HeldAt = { readonly card: number; readonly on: number | null; readonly foe: number | null };
+/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, the notches there is no longer the energy for once a card is played or laid, what a card held is about (marks.ts), why it would do nothing played now (idle.ts), and the Play lines the carriages do before the next turn, as it stands or with a card or a carriage let go where it is held (lines-now.ts). */
+type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[]; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null; readonly again: (act: ActionKey | null) => MovesAgain; readonly lines: (held: Held | null) => readonly LineNow[] };
+const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; readonly agained: Map<ActionKey | null, MovesAgain>; readonly lined: Map<string, readonly LineNow[]>; now?: PlaysIn }>();
 
 /** Keeps the engine's readers beside the fight they read (engine.tsx `fightOf`): the page holds no state of the engine's. */
 export function keepAhead(fight: FightObs, readers: Readers): void {
-  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map() });
+  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map(), marked: new Map(), idles: new Map(), agained: new Map(), lined: new Map() });
 }
 
 const NO_PLAYS: PlaysIn = new Map();
@@ -90,6 +114,38 @@ export function shutBy(fight: FightObs, keys: readonly ActionKey[]): readonly Pu
     return shut;
   });
   return (["highball", "wide"] as const).filter((n) => fight[n] !== null && by.every((shut) => shut.includes(n)));
+}
+
+/** What of `had` a reader is asked for once. */
+function once<K, V>(had: Map<K, V>, key: K, read: () => V): V {
+  if (!had.has(key)) had.set(key, read());
+  return had.get(key)!;
+}
+
+/** What a card held is about: the carriages, the foes and the empty places its line changes, let go where it is. */
+export function marksWith(fight: FightObs | null, at: HeldAt): Marks {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? NO_MARKS : once(r.marked, `${at.card}|${at.on ?? ""}|${at.foe ?? ""}`, () => r.marks(at));
+}
+
+/** Why a card of the hand would do nothing played now, in a sentence; null where it does something. */
+export function idleOf(fight: FightObs | null, card: number): string | null {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? null : once(r.idles, card, () => r.idle(card));
+}
+
+const NO_MOVES: MovesAgain = {};
+/** The next turns' moves of each foe that does again what it does: as the turn stands, or once a card is played by its key. */
+export function movesWith(fight: FightObs | null, play: ActionKey | null): MovesAgain {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? NO_MOVES : once(r.agained, play, () => r.again(play));
+}
+
+const NO_LINES: readonly LineNow[] = [];
+/** The Play lines carriages do before the next turn, or would if they are destroyed: as the turn stands, or with what is held let go where it is. */
+export function linesWith(fight: FightObs | null, held: Held | null): readonly LineNow[] {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? NO_LINES : once(r.lined, JSON.stringify(held), () => r.lines(held));
 }
 
 /** What another end of this turn would do: a card held over a carriage or a foe, before it is let go. Null for one the train refuses. */
@@ -191,21 +247,24 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
 /** Whether her train fells a foe this turn; one that leaves (the house her train runs into) is not felled. */
 export const fells = (a: TurnAhead | null, uid: number): boolean => ["before", "after"].includes(a?.foes[String(uid)]?.falls ?? "");
 
-/** Whether a foe never acts this turn: it falls first. */
-export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "before";
-
 /**
- * The move of a foe the train fells only after it has struck: the skull last in the row of its signs, behind the arrow of
- * what is to come. Regression (a player's run, 2026-12-23): "11, 1 and a skull" was read as 1 lost, where 11 came: the
- * skull stood right of the Strength's 1 as if it were its sign. One felled before it can act has the skull on its body and no move (fight.tsx `FallsMark`).
- * Regression (a player's run, 2026-12-23): both had the skull on the body, and she took 3 from a foe she held for dead.
- * The house her train runs into has it too. Regression (a player's look, 2026-12-24): with that alone left, ending the
- * turn won the fight, and nothing on the page said so.
+ * The move of a foe that falls this turn: struck out and gray where it falls before it can act, for none of it comes, and as
+ * it stands where it acts first, for all of it does. The skull on its body says that it falls (fight.tsx `FallsMark`), and is
+ * the same for both. The house her train runs into is one that acts first.
+ * 2026-12-24, asked for: "its blow is what should change: struck out, gone gray. Then nobody needs to compare skulls". Regressions
+ * (three players' runs, 2026-12-23 and 24): one that fell first had no move over it and the other a second skull behind an
+ * arrow, which read as the same skull; and before that she took 3 from a foe with a skull she held for dead.
  */
-export function strikesFirst<C extends Omit<IntentChip, "tip">>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly (C | IntentChip)[] {
-  const falls = a?.foes[String(uid)]?.falls;
-  if (falls !== "after" && falls !== "leaves") return chips;
-  return [...chips, { glyph: "then-falls", n: null, times: 1, tip: falls === "leaves" ? "You run into it, and then it is gone." : goesBroke(a, uid) ? "She can't pay, and she falls." : burstsIn(a, uid) ? "It bursts, and then it falls." : "It does this first, and then your train fells it." }];
+export function asItFalls<C extends Omit<IntentChip, "tip"> & { readonly tip?: string }>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly C[] {
+  const falls = a?.foes[String(uid)]?.falls ?? null;
+  if (falls === null) return chips;
+  const says =
+    falls === "before" ? "It falls before it can act."
+    : falls === "leaves" ? "You run into it, and then it is gone."
+    : goesBroke(a, uid) ? "She can't pay, and she falls."
+    : burstsIn(a, uid) ? "It bursts, and then it falls."
+    : "It does this first, and then your train fells it.";
+  return chips.map((c) => ({ ...c, ...(falls === "before" ? { misses: true as const } : {}), ...(c.tip === undefined ? {} : { tip: `${c.tip}\n${says}` }) }));
 }
 
 /** A count's number then, where it changes: the Heat, the Drag. "?" where the turn does not say. */
@@ -235,8 +294,11 @@ export const countWords = (n: number, sure: boolean): string => (sure ? String(n
 
 // ---- one carriage's work ---------------------------------------------------------------------------------------------
 
-/** One thing a carriage does this turn, as a chip: its glyph and what it says beside it. */
-export type WorkChip = { readonly glyph: string; readonly text: string };
+/**
+ * One kind of thing a carriage does, as a chip: its glyph, its number if it works now, and the number it has as the
+ * next turn starts where that is another (`then`). Null for one it does nothing of by then.
+ */
+export type WorkChip = { readonly glyph: string; readonly text: string | null; readonly then: string | null };
 
 /** Numbers as a person adds them: "12", "12 ×2", "12+6". */
 export function sumWords(ns: readonly number[]): string {
@@ -251,28 +313,28 @@ export function sumWords(ns: readonly number[]): string {
  */
 const made = (ns: readonly number[]): string => (ns.length <= 3 ? ns.map((n) => `+${n}`).join(" ") : `+${ns.reduce((a, b) => a + b, 0)}`);
 
-/** The damage a carriage deals: its hits as a person adds them; where they go to several foes, what they come to (its words say to whom). */
-const dealt = (deals: CarWork["deals"]): string => (new Set(deals.map((d) => d.foe)).size > 1 ? String(deals.reduce((a, d) => a + d.n, 0)) : sumWords(deals.map((d) => d.n)));
+const WORK_GLYPHS: Readonly<Record<WorkKind, string>> = { hit: "hit", heat: "heat", block: "guard", draw: "draw", energy: "energy" };
 
-/** Everything one card's carriage does this turn, as chips, in the order a card lists them. */
-export function workOf(cars: readonly CarWork[], card: number): readonly WorkChip[] {
-  const mine = cars.filter((w) => w.card === card);
-  const of = (f: (w: CarWork) => number): number[] => mine.map(f).filter((n) => n > 0);
-  const deals = mine.flatMap((w) => w.deals);
-  const heat = of((w) => w.heat);
-  const block = of((w) => w.block);
-  const draws = of((w) => w.draws);
-  const energy = of((w) => w.energy);
-  return [
-    ...(deals.length === 0 ? [] : [{ glyph: "hit", text: dealt(deals) }]),
-    ...(heat.length === 0 ? [] : [{ glyph: "heat", text: made(heat) }]),
-    ...(block.length === 0 ? [] : [{ glyph: "guard", text: made(block) }]),
-    ...(draws.length === 0 ? [] : [{ glyph: "draw", text: made(draws) }]),
-    ...(energy.length === 0 ? [] : [{ glyph: "energy", text: made(energy) }]),
-  ];
+/**
+ * One carriage's own numbers, as chips, in the order a card lists them: what it does if it works now, as the train stands
+ * (mechanics/train/works-now.ts). What comes of it is the lever's to say, and the plates'. With the turn only ended a carriage
+ * coupled before works after the foes have acted, and then the hollow number is the one that comes; the full one stands there
+ * all the same, for a foe that goes for the hardest hitter goes by it (`hitsFirst`), and a pull of the lever gives it.
+ * 2026-12-24, asked for: "what this carriage does the next time it works, and nothing else ... full is now, hollow is the
+ * turn after". Regression (a stranger's run, the same day): it was all that would still land, this turn's work and the
+ * next's in one sum and less what Block took: 5 over a Headbutt that hits for 2, and 2 over a Cowhand that hits for 10.
+ */
+export function workOf(turn: TurnAhead, card: number): readonly WorkChip[] {
+  const work = turn.works[String(card)];
+  if (work === undefined) return [];
+  const say = (kind: WorkKind, ns: readonly number[] | undefined): string | null => (ns === undefined ? null : kind === "hit" ? sumWords(ns) : ns.every((n) => n === 0) ? "0" : made(ns));
+  return WORK_KINDS.flatMap((kind) => {
+    const [text, then] = [say(kind, work.now[kind]), say(kind, work.then?.[kind])];
+    return text === null && then === null ? [] : [{ glyph: WORK_GLYPHS[kind], text, then }];
+  });
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "As your next turn starts" };
+const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As the foes act", pass: "As your next turn starts" };
 
 /**
  * One carriage's working in words, for its tooltip: each time it activates, and what that does; twice in one pass (a
@@ -291,21 +353,25 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
       ...(w.draws > 0 ? [w.draws === 1 ? "a card" : `${w.draws} cards`] : []),
       ...(w.energy > 0 ? [`${w.energy} energy`] : []),
     ];
-    return parts.length === 0 ? [] : [{ when: w.when, does: parts.join(", ") }];
+    return parts.length === 0 ? [] : [{ when: `${WHEN[w.when]}${w.line === true ? ", its Play line" : ""}`, does: parts.join(", ") }];
   });
-  return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? "\n" : ". "}${WHEN[x.when]}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
+  return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? "\n" : ". "}${x.when}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
 }
 
-/** A carriage's chips, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`). */
-export function CarriageWork(props: { readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean }) {
+/** How high one of a carriage's chips stands, with the gap to the next, px. */
+export const WORK_ROW = 23;
+/** A carriage's chips, the number of the turn after in outline, so far behind the first that 2 and 5 are never 25, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`), but for a card a finger brings there. */
+export function CarriageWork(props: { readonly flatcar: number; readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean; /** Signs of what comes at it stand at its foot too, on the right half (struck.tsx): these take the left. */ readonly beside?: boolean }) {
+  const tx = useTextPx();
   if (props.chips.length === 0) return null;
-  const cx = props.over.x + props.over.w / 2;
+  const cx = props.over.x + props.over.w / 2 - (props.beside === true ? 2 : 0);
   return (
-    <span data-work="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: "translate(-50%, 0)" } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: props.held === true ? "calc(var(--z-flight) + 1)" : "var(--z-live)" }}>
+    <span data-work={props.flatcar} data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: `translate(${props.beside === true ? -100 : -50}%, 0)` } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: props.held === true ? "calc(var(--z-flight) + 1)" : "var(--z-live)" }}>
       {props.chips.map((c) => (
-        <span key={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: 15.5, lineHeight: 1.1, whiteSpace: "nowrap" }}>
-          <Glyph name={c.glyph} size={14} />
-          <span>{c.text}</span>
+        <span key={c.glyph} data-work-kind={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: tx(15.5), lineHeight: 1.1, whiteSpace: "nowrap" }}>
+          <Glyph name={c.glyph} size={tx(14)} />
+          {c.text !== null && <span data-now="">{c.text}</span>}
+          {c.then !== null && <span data-then="" style={{ color: "transparent", WebkitTextStroke: "1px var(--on-plate)", letterSpacing: "0.06em", fontSize: tx(17), ...(c.text === null ? {} : { marginLeft: 8 }) }}>{c.then}</span>}
         </span>
       ))}
     </span>
@@ -350,11 +416,19 @@ export function comesOf(a: TurnAhead, foe: (uid: number) => string): readonly Co
   ];
 }
 
-/** The working's table: the most it is wide (the longest name whole: "The Hangman Express"), its row's height, and its height for `n` rows. */
-export const COMES = { w: 400, row: 24, pad: 8 } as const;
+/**
+ * The working as it stands on a desk, px: the most its table is wide (the longest name whole: "The Hangman Express"), its
+ * type, its row's height, its rim, the least a name takes, and its gap to all round it; on lines, a line's height and rim.
+ * `fewest`: the rows it keeps where the room is short, the rest summed in the last.
+ */
+export const COMES = { w: 400, px: 16, row: 24, pad: 8, least: 90, gap: 8, line: 21, rim: 2, fewest: 3 } as const;
+type ComesForm = Readonly<Record<keyof typeof COMES, number>>;
+/** The same on a phone: small enough for the ground between the train and the hand, and its lines for the sky over the cards. */
+export const COMES_PHONE: ComesForm = { w: 400, px: 13, row: 18, pad: 4, least: 70, gap: 3, line: 18, rim: 1, fewest: 2 };
 /** About how wide it stands for these rows: its longest name, and its four columns. */
-const comesWidth = (rows: readonly ComesRow[]): number => Math.min(COMES.w, Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + Math.max(64, ...rows.map((r) => 42 * r.cars.length)) + 4 * 6 + 22);
-const comesHeight = (rows: number): number => (rows === 0 ? 0 : COMES.row * (rows + 1) + 2 * COMES.pad);
+const comesWidth = (rows: readonly ComesRow[], form: ComesForm): number =>
+  Math.min(form.w, (Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + Math.max(64, ...rows.map((r) => 42 * r.cars.length))) * (form.px / COMES.px) + 4 * 6 + 22);
+const comesHeight = (rows: number, form: ComesForm): number => (rows === 0 ? 0 : form.row * (rows + 1) + 2 * form.pad);
 
 /** What the carriages took of a hit between them. */
 const tookOf = (r: ComesRow): number => r.cars.reduce((n, c) => n + c.n, 0);
@@ -367,8 +441,8 @@ export const COMES_MOST = 6;
 export const comesFit = (rows: readonly ComesRow[], most = COMES_MOST): readonly ComesRow[] =>
   rows.length <= most ? rows : [...rows.slice(0, most - 1), rows.slice(most - 1).reduce((s, r) => ({ from: "The rest", glyph: "hit", amount: s.amount + r.amount, blocked: s.blocked + r.blocked, cars: together([...s.cars, ...r.cars]), reached: s.reached + r.reached }))];
 
-/** A row on one line, for the sky: its parts that are nothing are left out. `px` its type; `gap` between two parts, `apart` between two rows, `line` its height. */
-export const STRIP = { px: 14, gap: 8, apart: 22, line: 21, pad: 2 } as const;
+/** A row on one line, for the sky: its parts that are nothing are left out. `px` its type; `gap` between two parts, `apart` between two rows. */
+export const STRIP = { px: 14, gap: 8, apart: 22 } as const;
 /** About how wide a row stands so: its name, its hit, and what Block, each carriage and she take. */
 const stripWidth = (r: ComesRow): number => {
   const n = (x: number): number => STRIP.gap + 18 + String(x).length * 8.2;
@@ -391,40 +465,43 @@ function stripLines(rows: readonly ComesRow[], w: number): readonly (readonly Co
 }
 
 /** Where the working stands, and how: its table's rows, or its rows on lines (`strip`). */
-export type ComesPlace = { readonly rect: Rect; readonly rows: readonly ComesRow[]; readonly strip: readonly (readonly ComesRow[])[] | null };
+export type ComesPlace = { readonly form: ComesForm; readonly rect: Rect; readonly rows: readonly ComesRow[]; readonly strip: readonly (readonly ComesRow[])[] | null; /** How much larger than drawn it is, as the player has the words. */ readonly by: number };
 
 /**
  * Where what comes at Daisy stands on a desk: its table in the clear ground or sky nearest her plate's foot; where none
  * holds it, its rows on a line or two in the sky, which three foes on the ground leave open. Regression (played,
- * 2026-12-22): with the Company Town and its two models on the ground, the table lay over the middle one.
+ * 2026-12-22): with the Company Town and its two models on the ground, the table lay over the middle one. A phone has its
+ * own sizes and its own list of what is `taken` (phone/fight.tsx `phoneTaken`).
  */
-export function comesPlace(l: TrainLayout, of: readonly ComesRow[]): ComesPlace | null {
+export function comesPlace(l: TrainLayout, of: readonly ComesRow[], form: ComesForm = COMES, taken: readonly Rect[] = groundTaken(l), by = 1): ComesPlace | null {
   const rows = comesFit(of);
   if (rows.length === 0) return null;
-  const taken = groundTaken(l);
   const near = { x: l.hero.plate.x, y: l.hero.plate.y + l.hero.plate.h + 8 };
   const table = (kept: readonly ComesRow[]): ComesPlace | null => {
-    const rect = clearPlace(l, taken, { w: comesWidth(kept), h: comesHeight(kept.length) }, near, 8);
-    return rect === null ? null : { rect, rows: kept, strip: null };
+    const rect = clearPlace(l, taken, { w: by * comesWidth(kept, form), h: by * comesHeight(kept.length, form) }, near, form.gap);
+    return rect === null ? null : { form, rect, rows: kept, strip: null, by };
   };
   const whole = table(rows);
   if (whole !== null) return whole;
   const wide = l.stage.w - 2 * EDGE - 20;
-  let first: ComesPlace | null = null;
+  /** Where no place is clear: the lowest of its lines, along the sky's top. */
+  let lowest: ComesPlace | null = null;
+  // Larger words where the whole of it has the room for them; else it says as much as it can as it is drawn.
+  if (by > 1) return comesPlace(l, of, form, taken);
   // Fewer rows, the rest summed, where the sky is too low for all: on lines there, or in a lower table.
-  for (let most = COMES_MOST; most > 2; most--) {
+  for (let most = COMES_MOST; most >= form.fewest; most--) {
     const kept = comesFit(of, most);
     for (const share of [1, 0.75, 0.5]) {
       const strip = stripLines(kept, wide * share);
-      const size = { w: 20 + Math.max(...strip.map((line) => line.reduce((x, r, i) => x + (i > 0 ? STRIP.apart : 0) + stripWidth(r), 0))), h: strip.length * STRIP.line + 2 * STRIP.pad };
+      const size = { w: 20 + Math.max(...strip.map((line) => line.reduce((x, r, i) => x + (i > 0 ? STRIP.apart : 0) + stripWidth(r), 0))), h: strip.length * form.line + 2 * form.rim };
       const rect = clearPlace(l, taken, size, { x: near.x, y: 0 }, 2);
-      first ??= { rect: { x: EDGE, y: l.bar.y + l.bar.h + 2, ...size }, rows: kept, strip };
-      if (rect !== null) return { rect, rows: kept, strip };
+      if (lowest === null || size.h < lowest.rect.h) lowest = { form, rect: { x: EDGE, y: l.bar.y + l.bar.h + 2, ...size }, rows: kept, strip, by };
+      if (rect !== null) return { form, rect, rows: kept, strip, by };
     }
     const lower = table(kept);
     if (lower !== null) return lower;
   }
-  return first;
+  return lowest;
 }
 
 /** What the working says of itself: its heads, in the order they stand. */
@@ -435,13 +512,13 @@ export const COMES_SAID = { title: "What comes at Daisy", line: "Of each hit: it
  * is left for her.
  */
 export function Comes(props: { readonly place: ComesPlace }) {
-  const { rect, rows, strip } = props.place;
+  const { form, rect, rows, strip, by } = props.place;
   const tip = useTip(COMES_SAID, { focusable: false, page: "t:block" });
   const box: CSSProperties = { position: "absolute", left: rect.x, top: rect.y, width: "max-content", boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)" };
   if (strip === null)
     return (
-      <div {...tip} data-region="comes" className="plate" style={{ ...box, maxWidth: COMES.w, padding: `${COMES.pad}px 10px` }}>
-        <ComesTable rows={rows} least={90} row={COMES.row} px={16} />
+      <div {...tip} data-region="comes" className="plate" style={{ ...box, maxWidth: by * form.w, padding: `${form.pad}px 10px` }}>
+        <ComesTable rows={rows} least={form.least} row={by * form.row} px={by * form.px} />
       </div>
     );
   const part = (glyph: string, title: string, n: number, bold = false): ReactNode => (
@@ -451,9 +528,9 @@ export function Comes(props: { readonly place: ComesPlace }) {
     </span>
   );
   return (
-    <div {...tip} data-region="comes" className="plate" role="table" aria-label="What comes at Daisy this turn" style={{ ...box, padding: `${STRIP.pad}px 10px`, fontSize: STRIP.px, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+    <div {...tip} data-region="comes" className="plate" role="table" aria-label="What comes at Daisy this turn" style={{ ...box, padding: `${form.rim}px 10px`, fontSize: STRIP.px, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
       {strip.map((line, i) => (
-        <div key={i} style={{ display: "flex", alignItems: "center", gap: STRIP.apart, height: STRIP.line }}>
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: STRIP.apart, height: form.line }}>
           {line.map((r, k) => (
             <span key={k} role="row" style={{ display: "inline-flex", alignItems: "center", gap: STRIP.gap }}>
               <span>{r.from}</span>
@@ -520,11 +597,13 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   const b = burntOf(props.a, props.uid);
   const after = b === null ? "" : b.falls ? "it falls" : `${b.n}${b.sure ? "" : " or less"}`;
   const tip = useTip({ title: `After next turn: ${after}`, line: "What is left of it if you only end this turn and the next. Your carriages alight have burned up by then." }, { focusable: false, page: "t:alight" });
+  const tx = useTextPx();
   // A foe that falls this turn has said so.
   if (b === null || props.a?.foes[String(props.uid)]?.falls != null) return null;
-  const { plate, u } = props;
+  const { plate } = props;
+  const u = (props.u * tx(15.5 * props.u)) / (15.5 * props.u);
   return (
-    <span {...tip} data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" role="img" aria-label={`After next turn: ${after}`} className="display" style={{ position: "absolute", left: plate.x + plate.w, top: plate.y + plate.h + 4 * u, transform: "translateX(-100%)", boxSizing: "border-box", height: 26 * u, display: "inline-flex", alignItems: "center", gap: 3, padding: `0 ${6 * u}px`, borderRadius: 6 * u, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15.5 * u, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)" }}>
+    <span {...tip} data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" role="img" aria-label={`After next turn: ${after}`} className="display" style={{ position: "absolute", left: plate.x + plate.w, top: plate.y + plate.h + 4 * props.u, transform: "translateX(-100%)", boxSizing: "border-box", height: 26 * u, display: "inline-flex", alignItems: "center", gap: 3, padding: `0 ${6 * u}px`, borderRadius: 6 * u, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15.5 * u, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="light" size={14 * u} />
       <svg width={6 * u} height={9 * u} viewBox="0 0 9 13" aria-hidden="true">
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
@@ -534,8 +613,8 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   );
 }
 
-/** When a carriage's fire takes it: as this turn ends or as the next one does; and whether its card comes back to the hand. */
-export type GoneAt = { readonly at: "this" | "next"; readonly back: boolean };
+/** When a carriage's fire takes it: as this turn ends or as the next one does; and whether its card comes back to the hand, and upgraded. */
+export type GoneAt = { readonly at: "this" | "next"; readonly back: boolean; readonly better?: true };
 /**
  * When a card's carriage will be gone, by the turn the page shows; a carriage alight now keeps its mark while nothing is
  * forecast (`alight`: how many of the player's turns' ends it has left, the train's own count).
@@ -545,26 +624,34 @@ export function goneAt(a: TurnAhead | null, card: number, alight: number | null)
   return told ?? (alight === null ? null : { at: alight <= 1 ? "this" : "next", back: true });
 }
 
-/** What the fire's mark on a carriage says. `now`: it is alight already; else it will be, once the turn has gone as it stands. `times`: how often one alight activates in a pass (shape.tsx `FightObs.makes`). */
-export const goneSaid = ({ at, back }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? ", and its card comes back to your hand" : ""}. Until then it activates ${often(times)} each time.` });
+/** What the fire's mark on a carriage says. Regression (a stranger's look, 2026-12-24): "twice each time" promised a second time to a carriage that another card sets off, which activates once. `now`: it is alight already; else it will be, once the turn has gone as it stands. `times`: how often one alight activates in a pass (shape.tsx `FightObs.makes`). */
+export const goneSaid = ({ at, back, better }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? `, and its card comes back to your hand${better === true ? " upgraded" : ""}` : ""}. Until then it activates ${often(times)} each time your train activates.` });
 
 /**
  * The cows aboard a carriage, and what they give its numbers (view.ts `herd`). Regression (a player's run with a Herd
  * Bull, 2026-12-23): it said 1 more where the cow gave 2.
  */
-export const cowsSaid = (n: number, herd: number): { readonly title: string; readonly line: string } => ({ title: n === 0 ? "The herd" : n === 1 ? "1 cow aboard" : `${n} cows aboard`, line: `${herd} more on each damage and Block number of this carriage.` });
+export const cowsSaid = (n: number, herd: number, gives: FlatcarView["gives"] = []): { readonly title: string; readonly line: string } => ({ title: n === 0 ? "The herd" : n === 1 ? "1 cow aboard" : `${n} cows aboard`, line: `${herd} more on each damage and Block number of this carriage${gives.length === 0 ? "" : `, and on ${gives.map((x) => ADDS[x]).join(" and ")}`}.` });
+/** What else cows add to, by Cowpower. */
+const ADDS = { heat: "its Heat", draw: "the cards it draws" } as const satisfies Record<NonNullable<FlatcarView["gives"]>[number], string>;
 
 /** A mark on a carriage's card, by form: its height and its type. */
 const MARK = { desk: { h: 20, px: 15.5 }, phone: { h: 16, px: 12 } } as const;
+/** The same as the player has it, where `w` px are there for the `n` signs a mark has in a row. */
+function useMark(w = Infinity, n = 1): { readonly h: number; readonly px: number } {
+  const [look, tx] = [MARK[useForm()], useTextPx()];
+  const px = Math.max(look.px, Math.min(tx(look.px), w / (1.25 * n)));
+  return { h: look.h + px - look.px, px };
+}
 /**
  * The mark on a carriage that will be gone, at the foot of its card right of its number, a part of the card it lies on: a
  * flame, hot for one that burns up as this turn ends, an hourglass by it for next turn's, a hand for a card that comes
- * back to it; its frame whole for one alight already. It stands on the card alone, whatever the carriage's length: beside it lay the plate of a foe on the carriage.
+ * back to it, with a "+" for one that comes back upgraded; its frame whole for one alight already. It stands on the card alone, whatever the carriage's length: beside it lay the plate of a foe on the carriage.
  */
 export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; readonly times: number; readonly chip: Rect }) {
   const { chip, gone } = props;
-  const look = MARK[useForm()];
   const hot = gone.at === "this";
+  const look = useMark(chip.w - 16, 1 + Number(!hot) + Number(gone.back) + Number(gone.better === true));
   const said = goneSaid(gone, props.now, props.times);
   const tip = useTip(said, { focusable: false, page: "t:alight" });
   return (
@@ -572,6 +659,56 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
       <Glyph name="light" size={look.px} />
       {!hot && <Glyph name="later" size={look.px} />}
       {gone.back && <Glyph name="hand" size={look.px} />}
+      {gone.back && gone.better === true && <span data-gone-better="" className="display" style={{ fontSize: look.px, marginLeft: -2 }}>+</span>}
+    </span>
+  );
+}
+
+/**
+ * The luggage label on a carriage that starts the next fight coupled, hung at the top right corner of its card, clear of
+ * the cows' and of its fire's mark; with the draw pile's sign on one that will find no carriage there and goes into that pile.
+ */
+export function StaysMark(props: { readonly stands: boolean }) {
+  const look = useMark();
+  const said = { title: "Luggage label", line: props.stands ? "When you win, this carriage starts the next fight coupled." : "When you win, there is no carriage for it in the next fight: its card goes into your draw pile." };
+  const tip = useTip(said, { focusable: false, page: "c:carry_on" });
+  return (
+    <span {...tip} data-stays={props.stands ? "train" : "draw"} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", right: -9, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 3px", borderRadius: 4, background: "var(--plate)", color: "var(--game-ink-bone)", border: "1.5px solid var(--game-ink-bone)", lineHeight: 1, zIndex: 1 }}>
+      <Glyph name="label" size={look.px} />
+      {!props.stands && <Glyph name="draw" size={look.px} />}
+    </span>
+  );
+}
+
+/** When a carriage does its Play line, in the words of its mark. */
+const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", ends: "It is destroyed as this turn ends, and does its Play line", lost: "If it is destroyed it does its Play line", turn: "Each turn it does this Play line" };
+/** What the mark says: when, how often, and the line itself, as its card says it. */
+const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.when]}${line.times > 1 ? ` ${often(line.times)}` : ""}: ${cardSides(words)?.[0]?.text.trim() ?? words}`;
+
+/**
+ * A carriage's Play line that nobody will ask about (mechanics/train/lines-now.ts): at the foot of its card, right of its number, the upper half
+ * of a ticket and what the line comes to, in the signs PLAY has in the hand; what it takes of hers with a minus. Its frame is
+ * whole where the line will be done, and dashed where it waits for a foe to destroy the carriage.
+ * One that does each turn what another card's says has that card's picture first.
+ * `under`: a fire's mark stands at the card's foot already, so this one goes under it. `most`: how wide it may be, past which its signs stand on two lines.
+ */
+export function LineMark(props: { readonly line: LineNow; readonly face: Pick<CardFaceView, "card" | "name" | "text"> | undefined; /** The foe its card is, by its kind, where one joined the train. */ readonly hired: string | null; readonly chip: Rect; readonly most: number; readonly under: number }) {
+  const { line, chip } = props;
+  const look = useMark();
+  const words = props.face?.text ?? "";
+  const said = lineSaid(line, words);
+  const tip = useTip({ title: line.by === undefined ? "Play line" : (props.face?.name ?? "Play line"), line: said }, { focusable: false, page: "t:play" });
+  const signs = lineGives(words, line);
+  return (
+    <span {...tip} data-line={line.when} data-line-of={line.card} role="img" aria-label={said} className="display" style={{ position: "absolute", left: 16, top: chip.h - 11 + props.under * (look.h + 2), display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 5, width: "max-content", maxWidth: props.most, minHeight: look.h, boxSizing: "border-box", padding: "0 4px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: `1.5px ${line.when === "lost" ? "dashed" : "solid"} var(--game-ring)`, fontSize: look.px, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: 1 }}>
+      {line.by !== undefined && props.face !== undefined && <span data-line-card={props.face.card} style={{ flex: "none", width: look.h * 1.8, height: look.h + 3, marginLeft: -4, borderRadius: "3px 0 0 3px", overflow: "hidden" }}>{props.hired !== null ? <HiredFace foe={props.hired} w={look.h * 1.8} h={look.h + 3} alt="" /> : <Art artKey={`card/${props.face.card}`} w={look.h * 1.8} h={look.h + 3} fit="cover" alt="" />}</span>}
+      <Glyph name="play-line" size={look.px} />
+      {signs.map((s, i) => (
+        <span key={i} data-line-sign={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+          {s.glyph !== undefined && <Glyph name={s.glyph} size={look.px - 1} />}
+          {s.text !== undefined && <span>{s.text}</span>}
+        </span>
+      ))}
     </span>
   );
 }
@@ -580,15 +717,39 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
  * How many cows ride a carriage, on the corner of its card: each adds 1 to every number the carriage makes. Regression
  * (a player's look, 2026-12-22): seven of them leapt from one carriage to the next, and only a tooltip counted them.
  */
-export function CowsMark(props: { readonly n: number; readonly herd: number }) {
-  const look = MARK[useForm()];
-  const said = cowsSaid(props.n, Math.max(props.n, props.herd));
+export function CowsMark(props: { readonly n: number; readonly herd: number; readonly gives?: FlatcarView["gives"] }) {
+  const look = useMark();
+  const said = cowsSaid(props.n, Math.max(props.n, props.herd), props.gives);
   const tip = useTip(said, { focusable: false, page: "t:cows-aboard" });
   if (props.n === 0) return null;
   return (
     <span {...tip} data-cows={props.n} role="img" aria-label={`${said.title}. ${said.line}`} className="display" style={{ position: "absolute", left: -8, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: look.px, lineHeight: 1, zIndex: 1 }}>
       <Glyph name="cows" size={look.px + 1} />
       <span>{props.n}</span>
+      {/* What else they add to while Cowpower holds, so it is seen on the carriage and not only on the card that did it. */}
+      {props.gives?.map((x) => <Glyph key={x} name={x} size={look.px - 2} />)}
+    </span>
+  );
+}
+
+/** A carriage that can be moved now: it activates as it is, or only stands somewhere else. */
+export type Moves = "activates" | "stands";
+/** What that mark says, for the hand that plays. */
+export const movesSaid = (moves: Moves, kind: InputKind): { readonly title: string; readonly line: string } => ({ title: "Move", line: `${kind === "touch" ? MOVE_IT.touch : MOVE_IT.mouse}${moves === "activates" ? ", and it activates" : ""}.` });
+/**
+ * The mark on a carriage that can be moved now, on the corner of its card: the arrows its card has in the hand, with the
+ * burst of an activation where moving it brings one. Regression (a stranger's look, 2026-12-24): a Moove Over just played
+ * left no sign on the page that anything could be moved, nor that it was over. `under`: what holds the carriage back stands
+ * on that corner already.
+ */
+export function MoveMark(props: { readonly moves: Moves; readonly under: boolean }) {
+  const look = MARK[useForm()];
+  const said = movesSaid(props.moves, useInputKind());
+  const tip = useTip(said, { focusable: false, page: "t:move" });
+  return (
+    <span {...tip} data-can-move={props.moves} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", right: -8, top: props.under ? 14 : -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 3px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--game-ring)", lineHeight: 1, zIndex: 1 }}>
+      <Glyph name="move" size={look.px + 1} />
+      {props.moves === "activates" && <Glyph name="fire" size={look.px} />}
     </span>
   );
 }
@@ -623,6 +784,9 @@ export function nowHitRect(over: Rect, now: { readonly took: number; readonly su
   const w = (51 + 14 * written + (falls ? 31 : 0)) * u, h = 36 * u;
   return { x: over.x + over.w / 2 - w / 2, y: over.y + over.h * NOW_AT - h / 2, w, h };
 }
+/** That number's size on the desk, and how large it is drawn, `u` of that, as the player has the words. */
+const HIT_PX = 26;
+export const hitU = (u: number, tx: TextPx): number => tx(HIT_PX * u) / HIT_PX;
 /** How far down a foe's box the middle of that number stands. */
 const NOW_AT = 0.42;
 
@@ -634,10 +798,11 @@ const NOW_AT = 0.42;
  */
 export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly falls: boolean; readonly over: Rect; readonly mark: Rect; readonly aimed: boolean; readonly wide: number; readonly u: number }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const { w, h } = nowHitRect(props.over, { took: props.n, sure: props.sure }, props.falls, props.u);
+  const u = hitU(props.u, useTextPx());
+  const { w, h } = nowHitRect(props.over, { took: props.n, sure: props.sure }, props.falls, u);
   useBesideArrow(ref, props.aimed, { size: { w, h }, wide: props.wide, mark: props.mark });
   return (
-    <span ref={ref} data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * NOW_AT, transform: `translate(-50%, -50%) scale(${props.u})`, display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
+    <span ref={ref} data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * NOW_AT, transform: `translate(-50%, -50%) scale(${u})`, display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: HIT_PX, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
       <Glyph name="hit" size={22} />
       <span>{countWords(props.n, props.sure)}</span>
       {props.falls && <Glyph name={FALLS} size={26} style={{ color: "var(--game-ring)" }} />}
@@ -649,30 +814,82 @@ export function NowHit(props: { readonly n: number; readonly sure: boolean; read
 export function NowBlock(props: { readonly gained: number; readonly plate: Rect }) {
   if (props.gained === 0) return null;
   return (
-    <span data-now-block={props.gained} aria-hidden="true" className="display" style={{ position: "absolute", left: props.plate.x + 6, top: props.plate.y - 4, transform: "translate(0, -60%)", display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 7, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 20, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
+    <span data-now-block={props.gained} aria-hidden="true" className="display" style={{ position: "absolute", left: props.plate.x + 6, top: props.plate.y - 4, transform: "translate(0, -60%)", display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 7, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: asText(20), lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
       <Glyph name="guard" size={18} />
       <span>{props.gained > 0 ? `+${props.gained}` : props.gained}</span>
     </span>
   );
 }
 
+/** How many cards her hand holds. */
+const HAND_CAP = game.content.economy.handCap;
+/** All she will draw, in words: "Next turn you draw 3 cards". */
+const drawnWords = ({ n, sure }: NonNullable<TurnAhead["next"]["drawn"]>): string => `Next turn you draw ${sure ? "" : "at least "}${n === 0 ? "no cards" : n === 1 ? "1 card" : `${n} cards`}`;
+/** The sign of a draw that a full hand ends, as hot as the mark of a carriage that burns up. */
+const HOT = {
+  row: { padding: "1px 5px", marginLeft: -5, borderRadius: 4, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", opacity: 1 },
+  corner: { background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", borderColor: "var(--game-ink-white)" },
+} as const satisfies Readonly<Record<"row" | "corner", CSSProperties>>;
 /**
  * A count kept for next turn, small beside the count it joins: the cards by the draw pile, the energy by the gauge.
  * `back`: the cards that come back to the hand by then, burned carriages' above all, by a hand of their own beside the
- * draw's. `corner`: over the corner of its plate, on a phone.
+ * draw's. `drawn`: where she keeps her hand (against the Devil in the moon, or by the Baggage Car), all the cards she will
+ * draw, for a hand is full at some number and the draw ends there; hot once it does. Regression (a player's look,
+ * 2026-12-24): she kept nine cards, drew one, and nothing had said so before. `corner`: over the corner of its plate, on a
+ * phone, its foot clear of the count however large the words are. On a desk DETAILS stands close under the draw's.
  */
-export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: number; readonly back?: number; readonly corner?: boolean }) {
-  const { n, back = 0 } = props;
-  const more = n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
+export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: number; readonly back?: number; readonly drawn?: TurnAhead["next"]["drawn"]; readonly corner?: boolean }) {
+  const { n, back = 0, drawn = null } = props;
+  const all = drawn === null ? null : countWords(drawn.n, drawn.sure);
+  const hot = drawn?.full === true;
+  const more = drawn !== null ? [drawnWords(drawn)] : n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
   const what = [...more, ...(back === 0 ? [] : [back === 1 ? "1 card back in your hand" : `${back} cards back in your hand`])].join(", ");
-  const tip = useTip({ title: what, line: back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw." }, { focusable: false, page: "t:next-turn" });
-  if (n === 0 && back === 0) return null;
+  const line = drawn !== null ? `You keep the cards you don't use, and your hand holds ${HAND_CAP} at most.` : back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw.";
+  const tip = useTip({ title: what, line }, { focusable: false, page: "t:next-turn" });
+  if (n === 0 && back === 0 && drawn === null) return null;
   return (
-    <span {...tip} data-next-turn={props.of} data-n={n} data-back={back} role="img" aria-label={`${what} next turn`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15.5, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}) }}>
+    <span {...tip} data-next-turn={props.of} data-n={n} data-back={back} {...(all === null ? {} : { "data-drawn": all })} {...(hot ? { "data-full": "" } : {})} role="img" aria-label={drawn === null ? `${what} next turn` : what} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: props.of === "draw" ? asTextTo(15.5, 17) : asText(15.5), lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, bottom: "calc(100% - 10px - 3px * var(--text-more, 0))", padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: asText(12), opacity: 1 } : {}), ...(hot ? HOT[props.corner === true ? "corner" : "row"] : {}) }}>
       <Glyph name="later" size={props.corner === true ? 10 : 13} />
-      {n > 0 && `+${n}`}
+      {all !== null ? all : n > 0 && `+${n}`}
       {back > 0 && <Glyph name="hand" size={props.corner === true ? 10 : 13} />}
       {back > 0 && `+${back}`}
+    </span>
+  );
+}
+
+/** A small plate of what comes next turn, `h` px tall with letters of `px`. */
+const STARTS = { desk: { h: 30, px: 19 }, phone: { h: 20, px: 13 } } as const;
+/**
+ * How your next turn starts where it does not start as others do: over the train how many passes it makes, over the hand
+ * that no hand is drawn. Each by the hourglass where that is for the next turn alone, and by the sign for every turn where
+ * each after it starts so too, in the open nearest there. Regression (a stranger's look, 2026-12-24): with Look, No Hooves
+ * played and a Déjà Moo coupled the hourglass stood by a hand that each later turn is without too.
+ */
+export function StartsWith(props: { readonly starts: Starts; readonly l: TrainLayout }) {
+  const { starts, l } = props;
+  const [drawn, tx] = [STARTS[useForm()], useTextPx()];
+  const px = tx(drawn.px);
+  const look = { h: (drawn.h * px) / drawn.px, px };
+  const taken = [...groundTaken(l), ...l.foes.map((f) => ({ ...f.plate, h: f.plate.h + SIGHT }))];
+  const [first, last] = [l.cars[0], l.cars.at(-1)];
+  const signs: readonly { readonly glyph: GlyphName; readonly n?: number; readonly ever: boolean; readonly line: string; readonly x: number; readonly y: number }[] = [
+    ...(starts.passes > 1 && first !== undefined && last !== undefined ? [{ glyph: "passes", n: starts.passes, ever: starts.after.passes === starts.passes, line: passesSaid(starts), x: (first.box.x + last.box.x + last.box.w) / 2, y: Math.min(...l.cars.map((c) => c.chip.y)) - 2 * look.h } as const] : []),
+    ...(starts.hand ? [] : [{ glyph: "no-hand", ever: !starts.after.hand, line: `${noHandSaid(starts)} Cards your train draws still come.`, x: l.hand.x + l.hand.w / 2, y: l.bandTop - look.h } as const]),
+  ];
+  return signs.map((s) => {
+    const w = look.h * (s.n === undefined ? 2.1 : 2.6);
+    const near = { x: s.x - w / 2, y: s.y };
+    return <StartSign key={s.glyph} {...s} look={look} rect={clearPlace(l, taken, { w, h: look.h }, near, 4) ?? { ...near, w, h: look.h }} />;
+  });
+}
+function StartSign(props: { readonly glyph: GlyphName; readonly n?: number; readonly ever: boolean; readonly line: string; readonly look: { readonly h: number; readonly px: number }; readonly rect: Rect }) {
+  const { look, ever } = props;
+  const tip = useTip({ title: ever ? "Every turn" : "Next turn", line: props.line }, { focusable: false, page: "t:next-turn" });
+  return (
+    <span {...tip} data-starts={props.glyph} data-n={props.n} data-ever={ever ? "" : undefined} role="img" aria-label={props.line} className="display" style={{ ...at(props.rect), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--game-ring)", boxSizing: "border-box", fontSize: look.px, lineHeight: 1, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name={ever ? "ever" : "later"} size={ever ? look.px + 1 : look.px - 3} />
+      <Glyph name={props.glyph} size={look.px + 3} />
+      {props.n}
     </span>
   );
 }
@@ -680,7 +897,7 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
 /** The energy a card held over a place would leave, beside the gauge for as long as it is held there. `corner`: over the corner of the gauge's plate, on a phone. */
 export function EnergyLeft(props: { readonly n: number; readonly corner?: boolean }) {
   return (
-    <span data-energy-left={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 28, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-ink-lemon)", ...(props.corner === true ? { position: "absolute", right: 2, top: -14, gap: 3, padding: "2px 5px", borderRadius: 5, background: "var(--plate)", border: "1px solid var(--game-ink-lemon)", fontSize: 16 } : {}) }}>
+    <span data-energy-left={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 28, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-ink-lemon)", ...(props.corner === true ? { position: "absolute", right: 2, bottom: "calc(100% - 8px)", gap: 3, padding: "2px 5px", borderRadius: 5, background: "var(--plate)", border: "1px solid var(--game-ink-lemon)", fontSize: asText(16) } : {}) }}>
       <svg width={props.corner === true ? 6 : 10} height={props.corner === true ? 9 : 15} viewBox="0 0 9 13">
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
       </svg>
@@ -709,12 +926,31 @@ const OVER_WORD = 14;
 const NEXT_SIGN = 21;
 /** What a number beside a sign adds. */
 const NUMBERED = 20;
+/** And what it comes to, after it. */
+const THEN = 24;
+/** The size of those numbers. */
+const BADGE_PX = 15;
 /** How wide the badge of a foe with these signs of its own is; 0 for one with none, which has no badge. */
-export const badgeWide = (signs: Badge["signs"]): number => (signs.length === 0 ? 0 : SIGHT + NEXT_SIGN * (signs.length - 1) + NUMBERED * signs.filter((s) => s.n !== null).length);
+export const badgeWide = (signs: Badge["signs"], tx: TextPx = DRAWN_PX): number => {
+  const by = tx(BADGE_PX) / BADGE_PX;
+  return signs.length === 0 ? 0 : SIGHT + NEXT_SIGN * (signs.length - 1) + by * NUMBERED * signs.filter((s) => s.n !== null).length + by * THEN * signs.filter((s) => s.then !== undefined).length;
+};
 /** What the sight may stand on of a badge, on each side: its frame. */
 const FRAME = 2;
 /** The badge of these signs on its plate's edge on a desk, within its frame; null for none. */
-export const badgeRect = (plate: Rect, signs: Badge["signs"]): Rect | null => (signs.length === 0 ? null : { x: plate.x + EDGE_IN - SIGHT / 2 + FRAME, y: plate.y - EDGE_UP - SIGHT / 2 + FRAME, w: badgeWide(signs) - 2 * FRAME, h: SIGHT - 2 * FRAME });
+export const badgeRect = (plate: Rect, signs: Badge["signs"], tx: TextPx = DRAWN_PX): Rect | null => (signs.length === 0 ? null : { x: plate.x + EDGE_IN - SIGHT / 2 + FRAME, y: plate.y - EDGE_UP - SIGHT / 2 + FRAME, w: badgeWide(signs, tx) - 2 * FRAME, h: SIGHT - 2 * FRAME });
+/** What a sign's number comes to as the lever stands, after it. */
+function Then(props: { readonly text: string }) {
+  return (
+    <span data-sign-then={props.text} className="num" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: asText(BADGE_PX), fontWeight: 700, lineHeight: 1 }}>
+      <svg width={6} height={9} viewBox="0 0 9 13" aria-hidden="true" style={{ opacity: 0.8 }}>
+        <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
+      </svg>
+      {props.text}
+    </span>
+  );
+}
+
 /**
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
  * its plate's edge; on a low phone (`over`: the point its intent stands over), where that edge has room for its intent and the
@@ -725,9 +961,9 @@ export const badgeRect = (plate: Rect, signs: Badge["signs"]): Rect | null => (s
 export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point; readonly tail?: "left" | "right"; readonly worded?: boolean }) {
   const { signs, rules } = props.badge;
   const { plate, press, over } = props;
-  const said = signs.map((s) => `${s.title}${s.n === null ? "" : ` at ${s.n} Cinders`}`).join(", ");
+  const said = signs.map((s) => `${s.title}${s.n === null ? "" : typeof s.n === "string" ? ` ${s.n}` : s.glyph === "beside" ? `: ${s.n}` : ` at ${s.n} Cinders`}`).join(", ");
   const tip = useTip({ title: said, line: rules.join("\n") }, { focusable: false, ...(props.page === null ? {} : { page: props.page }) });
-  const w = badgeWide(signs);
+  const w = badgeWide(signs, useTextPx());
   const room = Math.max(press, w);
   const left = over === undefined || props.tail === "left" ? plate.x + EDGE_IN - (SIGHT + room - w) / 2 : plate.x + plate.w - EDGE_IN + (SIGHT - room - w) / 2;
   return (
@@ -736,7 +972,8 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
         {signs.map((s) => (
           <Fragment key={s.glyph}>
             <Glyph name={s.glyph} size={18} />
-            {s.n !== null && <span className="num" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1 }}>{s.n}</span>}
+            {s.n !== null && <span className="num" style={{ fontSize: asText(BADGE_PX), fontWeight: 700, lineHeight: 1 }}>{s.n}</span>}
+            {s.then !== undefined && <Then text={String(s.then)} />}
           </Fragment>
         ))}
       </span>
@@ -745,20 +982,20 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
 }
 
 /**
- * What a foe does once it is down to half its health, as a small sign on the line across its bar: a house with the health
- * that comes with beside it, or a chip with a shield (table.tsx `halfOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
+ * What a foe does once it is down to a part of its health, as a small sign on the line across its bar: a house with the health
+ * that comes with beside it, or a chip with a shield (table.tsx `barMarkOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
  * A finger finds more round it than is drawn. Regression (a player's look, 2026-12-24): the number stood in the wiki alone,
  * and whoever chose the turn to set it off, the pointer on the lever, had no way to know what would come.
  */
-export function HalfMark(props: { readonly half: Half; readonly lit: boolean; readonly goes: boolean; readonly u: number }) {
-  const { half, lit, goes, u } = props;
-  const tip = useTip({ title: half.title, line: half.line }, { focusable: false });
+export function MarkOnBar(props: { readonly mark: BarMark; readonly lit: boolean; readonly goes: boolean; readonly u: number }) {
+  const { mark, lit, goes, u } = props;
+  const tip = useTip({ title: mark.title, line: mark.line }, { focusable: false });
   return (
-    <span {...tip} data-half-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={half.n === null ? half.title : `${half.title}, ${half.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
+    <span {...tip} data-bar-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={mark.n === null ? mark.title : `${mark.title}, ${mark.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
       <span aria-hidden="true" style={{ position: "absolute", inset: `${-8 * u}px ${-28 * u}px ${-14 * u}px ${-10 * u}px` }} />
-      <Glyph name={half.glyph} size={17 * u} />
+      <Glyph name={mark.glyph} size={17 * u} />
       {/* Beside the house, which stands on its line. */}
-      {half.n !== null && <span className="num" data-half-n={half.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: Math.max(12, 15 * u), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{half.n}</span>}
+      {mark.n !== null && <span className="num" data-bar-mark-n={mark.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: asText(Math.max(12, 15 * u)), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{mark.n}</span>}
       {goes && (
         <svg viewBox="0 0 24 24" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
           <path d="M13 5L10 10.5L14.500 13L10.500 22" fill="none" stroke="var(--plate)" strokeWidth={2.2} strokeLinejoin="round" />
@@ -783,19 +1020,53 @@ export const chipsAt = (at: { readonly x: number; readonly y: number }, n: numbe
 /** How wide a foe's chips are drawn on a desk: a glyph each, and its number. */
 const chipsWide = (chips: readonly IntentChip[]): number => chips.reduce((w, c) => w + 34 + (c.n === null ? 0 : 4 + 9 * chipNumber(c).length), (chips.length - 1) * 5);
 
+/** What a chip shows after its number is about as wide as a sign. */
+const signWide = (c: IntentChip): number => 22 * (Number(c.per !== undefined) + Number(c.ends !== undefined));
+/** How wide `chips` are drawn in a row at `by` as large: on a phone each is a finger wide at least. */
+const rowWide = (chips: readonly IntentChip[], by: number, phone: boolean): number =>
+  phone ? chips.reduce((w, c) => w + Math.max(PHONE.tap, (chipsWide([c]) + signWide(c)) * PHONE.u * by), (chips.length - 1) * 6 * PHONE.u * by) : (chipsWide(chips) + chips.reduce((w, c) => w + signWide(c), 0)) * by;
+/** How much larger the chips over a foe are drawn at most: the layout keeps that much clear over them. */
+const CHIPS_MOST = 1.2;
+/** How much larger a row of a foe's chips is drawn, as the player has the words: as far as `room` px hold it, and never less than drawn. */
+export function chipsBy(chips: readonly IntentChip[], room: number, phone: boolean, tx: TextPx): number {
+  if (chips.length === 0) return 1;
+  const px = 18 * (phone ? PHONE.u : 1);
+  for (let by = Math.min(CHIPS_MOST, tx(px) / px); by > 1; by -= 0.05) if (rowWide(chips, by, phone) <= room) return by;
+  return 1;
+}
+/** How much wider a row is for that. */
+export const widerBy = (chips: readonly IntentChip[], by: number, phone: boolean): number => rowWide(chips, by, phone) - rowWide(chips, 1, phone);
+/** The room of a foe's chips, `drawn` as they were drawn, `by` as large. */
+export const grownChips = (drawn: Rect, chips: readonly IntentChip[], by: number, phone: boolean): Rect => {
+  if (by === 1) return drawn;
+  const w = drawn.w + widerBy(chips, by, phone), h = drawn.h * by;
+  return { x: drawn.x + (drawn.w - w) / 2, y: drawn.y + drawn.h - h, w, h };
+};
+
 /**
  * Where a foe's chips stand on a desk `W` wide: over their point (layout.tsx, which keeps room for three), stepped aside
  * from a plate they would lie on. Regression (a player's run, 2026-12-23): the Tie Burner's four lay over Daisy's plate.
  */
-export function meantAt(at: Point, chips: readonly IntentChip[], plates: readonly Rect[], W: number): Point {
-  const w = chipsWide(chips);
+export const meantAt = (at: Point, chips: readonly IntentChip[], plates: readonly Rect[], W: number, by = 1): Point => asideOf(at, chipsWide(chips) + widerBy(chips, by, false), plates, W);
+
+/**
+ * The same on a phone, whose layout keeps room for three too, each of the `n` a tap wide. Regressions: the first of the
+ * Tie Burner's four was half out of the page (2026-12-23), and the first of the Copy Works' four lay on the health Daisy
+ * would have left (a stranger's look, 2026-12-24).
+ */
+export const meantOnPhone = (at: Point, n: number, plates: readonly Rect[], W: number, wider = 0): Point => asideOf(at, chipsAt(at, n, PHONE.tap).w + wider, plates, W);
+
+/** The point nearest `at` where a row `w` wide stands beside every plate, whole inside a page `W` wide. */
+function asideOf(at: Point, w: number, plates: readonly Rect[], W: number): Point {
   const y = at.y - 28;
+  const [least, most] = [w / 2 + 4, W - w / 2 - 4];
   let { x } = at;
   for (const p of plates) {
     if (x + w / 2 <= p.x || x - w / 2 >= p.x + p.w || y >= p.y + p.h || at.y <= p.y) continue;
-    x = x < p.x + p.w / 2 ? p.x - 6 - w / 2 : p.x + p.w + 6 + w / 2;
+    const [before, after] = [p.x - 6 - w / 2, p.x + p.w + 6 + w / 2];
+    x = after > most || (before >= least && x < p.x + p.w / 2) ? before : after;
   }
-  return { x: Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x)), y: at.y };
+  return { x: Math.max(least, Math.min(most, x)), y: at.y };
 }
 
 /**

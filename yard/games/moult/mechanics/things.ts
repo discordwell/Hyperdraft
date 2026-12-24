@@ -142,7 +142,7 @@ type Kept = {
 };
 type Fought = Fight & { things: Kept };
 /** What is kept through a run: the shell she walked out in, hard fights won with the cord on, jars sold at the shop she stands in. */
-type Carried = { readonly wore?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn; readonly frail?: number };
+type Carried = { readonly wore?: number; /** The health the last foe to fall had started with (moult.ts `fell`). */ readonly slain?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn; readonly frail?: number };
 /** The relics she has had in sight in this act and gone on without. */
 type Left = { readonly act: number; readonly relics: readonly RelicId[] };
 /** As this day began: the stop she had come from, and how many relics she had. What a chest or a shop showed her in it is dealt again from this. */
@@ -490,8 +490,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       close: (es, s, r) => {
         const c = carried(r);
         const won = es.enc.tier === "elite" && has(es, "trophy") ? 1 : 0;
-        const dealt = s === null ? [] : of(s).things.dealt;
-        return { ...((inner.run?.close(es, s, r) ?? r) as object), wore: es.enc.player.block, ...(dealt.length > 0 ? { left: passedBy(es.run, c, dealt) } : {}), ...(won + (c.trophies ?? 0) > 0 ? { trophies: (c.trophies ?? 0) + won } : {}) };
+        const dealt = s === null ? [] : of(s).things.dealt, slain = fightOf(es)?.fell ?? 0;
+        return { ...((inner.run?.close(es, s, r) ?? r) as object), wore: es.enc.player.block, ...(slain > 0 ? { slain } : {}), ...(dealt.length > 0 ? { left: passedBy(es.run, c, dealt) } : {}), ...(won + (c.trophies ?? 0) > 0 ? { trophies: (c.trophies ?? 0) + won } : {}) };
       },
       carried: (game, r, fight, run) => {
         const c = carried(r);

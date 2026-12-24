@@ -299,6 +299,8 @@ const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
 [${STILL}] [data-breathes] { animation: none !important; }
 [${EARLY}] :is([data-region="streak"], [data-region="last-runs"], [data-region="replaces-save"], [data-region="goes-on"]) { visibility: hidden; }
 [${EARLY}]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"] { display: none; }
+/* The one that fills is the one that is lit: the others step back also where a title's own sheet keeps all of them bright (the makers of two games, 2026-12-24). */
+[${EARLY}]:has([${FILLS}]) button:not([${FILLS}], [${DOWN}]) { opacity: 0.5; transition: opacity 200ms linear; }
 /* Once the control he pressed fills, it says how far the game is, and no line at the page's foot does, the shell's or the game's own (by \`html[data-waits]\`). */
 [${EARLY}]:has([${FILLS}]) [data-loading] { visibility: hidden; }
 body:has(> [${EARLY}] [${FILLS}])::after { content: none !important; }

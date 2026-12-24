@@ -39,6 +39,10 @@ describe("the tools", () => {
       says: "Play: Deal # damage and Flag the foe for # turn. Couple: Deal # damage; # to a Flagged foe.",
       plus: "Play: Deal # damage and Flag the foe for # turns. Couple: Deal # damage; # to a Flagged foe.",
     },
+    deja_moo: {
+      says: "Play: Gain # Block. What a foe does this turn, it does again next turn. Couple: Each turn it does the Play line of the last card you played other than Déjà Moo.",
+      plus: "Play: Gain # Block. What a foe does this turn, it does again for the next two turns. Couple: Each turn it does the Play lines of the last two cards you played other than Déjà Moo.",
+    },
     rattle_the_rails: {
       says: "Play: Gain # Block and Rattle a foe for # turn. Couple: Rattle the foe your train aims at for # turn.",
       plus: "Play: Gain # Block and Rattle a foe for # turns. Couple: Rattle every foe for # turn.",
@@ -47,6 +51,10 @@ describe("the tools", () => {
     moving_violation: { says: "Play: Deal # damage; # to a foe that is going for one of your carriages. Couple: Deal # damage; # if a foe is going for a carriage." },
     cow_pie: { says: "Play: Deal # damage and Rattle the foe for # turn. Couple for #: The foes' first hit each turn deals # less." },
     full_freight: { says: "Play: Deal # damage; # if every carriage is loaded. Couple: Deal # damage; # if every carriage is loaded." },
+    milk_it: {
+      says: "Play: The next card you couple this turn does its Play line too. Couple for #: Each card you couple does its Play line too.",
+      plus: "Play: The next two cards you couple this turn do their Play lines too. Couple for #: Each card you couple does its Play line too.",
+    },
     axle_grease: {
       says: "Play: The next two cards you couple this turn cost nothing. Couple for #: The first card you couple each turn costs nothing.",
       plus: "Play: The next three cards you couple this turn cost nothing. Couple for #: The first two cards you couple each turn cost nothing.",
@@ -59,9 +67,11 @@ describe("the tools", () => {
       plus: "Play: Gain # energy. Every foe gains # Strength. Couple for #: Gain # energy and draw a card. Every foe gains # Strength.",
     },
     train_robbery: { says: "Play: Deal # damage. If the foe falls, gain # money. Couple: Deal # damage. Whenever a foe falls, gain # money." },
+    youre_hired: { says: "Play: Deal # damage. If that fells a foe about to hit, it joins your train and deals that blow each time it activates. Couple: Deal # damage. Every foe that falls about to hit joins your train." },
+    hired_hand: { says: "Play or couple: Deal damage equal to the blow this foe had for you.", plus: "Play for #, or couple for #: Deal damage equal to the blow this foe had for you." },
     tune_up: {
-      says: "Play: Your two front carriages work as if upgraded for this fight. Draw a card. Couple: The carriages on either side work as if upgraded.",
-      plus: "Play: Your three front carriages work as if upgraded for this fight. Draw a card. Couple: Every other carriage works as if upgraded.",
+      says: "Play: Upgrade your two front carriages for this fight and draw a card. Couple: The carriages on either side work as if upgraded.",
+      plus: "Play: Upgrade your three front carriages for this fight and draw a card. Couple: Every other carriage works as if upgraded.",
     },
     copycow: {
       says: "Play: Put a copy of your front carriage's card in your hand. It lasts only this fight. Couple: Does what the carriage ahead of it does.",
@@ -74,6 +84,14 @@ describe("the tools", () => {
     loading_dock: {
       says: "Play: Couple the rest of your hand on empty carriages. Each activates twice as it couples. Couple: Cards you couple activate three times as that turn ends.",
       plus: "Play: Couple the rest of your hand on empty carriages. Each activates twice as it couples. Couple: Cards you couple activate four times as that turn ends.",
+    },
+    all_change: {
+      says: "Play: Your hand and your train change places. Couple: You may couple on a loaded carriage. The old card comes back to your hand and costs # less to play this turn.",
+      plus: "Play: Your hand and your train change places. The cards you get cost # less to play this turn. Couple: You may couple on a loaded carriage. The old card comes back, free to play this turn.",
+    },
+    carry_on: {
+      says: "Play: Your front carriage activates, and starts the next fight coupled. Couple: When you win, this carriage and the one ahead stay coupled for the next fight.",
+      plus: "Play: Your two front carriages activate, and start the next fight coupled. Couple: When you win, this carriage and every one ahead stay coupled for the next fight.",
     },
     golden_calf: { says: "Play: Pay # money to deal # damage. Couple: Deal # damage for every # money you have.", grows: [SCALE_COUNTS.money] },
     high_steaks: {
