@@ -1447,7 +1447,7 @@ export class Store<G extends GameShape> {
   private profileNow(): ProfileOf<G> {
     const { deals } = this.game.engine;
     const p = this.session !== null && this.session.mode === "run" ? this.session.profile : this.slotProfile();
-    // A player who won on Hard before profiles kept it is offered deals at once.
+    // A player who won on Hard before profiles kept it is offered deals at once: his count has the runs an older build stored too (past.ts `pastFromIndex`).
     return deals !== undefined && this.pastNow.streaks.hard.wins > 0 ? deals.opened(p) : p;
   }
 

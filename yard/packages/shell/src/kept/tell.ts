@@ -10,6 +10,7 @@ import type { MapFacts } from "../page.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import type { FightsKept } from "../lookback/kept.ts";
 import { keptAfter, keptAt } from "../lookback/kept.ts";
+import { seenIn } from "../session/seen.ts";
 import type { SortCardView } from "../ui/sort.ts";
 import { chassisOf, plainFace } from "../ui/sort.ts";
 import type { ActTold, CardKey, DeedTold, FightTold, FoeTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
@@ -38,7 +39,7 @@ type Seen = { readonly run: RunSeen; readonly screen: ScreenSeen };
 const isObj = (x: unknown): x is Readonly<Record<string, unknown>> => typeof x === "object" && x !== null && !Array.isArray(x);
 
 /** The chassis's observation inside a game's, or null for a game on none. */
-export function seenIn<G extends GameShape>(game: Pick<GameClient<G>, "sort">, obs: ObsOf<G>): Seen | null {
+export function chassisIn<G extends GameShape>(game: Pick<GameClient<G>, "sort">, obs: ObsOf<G>): Seen | null {
   const o: unknown = chassisOf(game, obs);
   for (const x of [o, ...(isObj(o) ? [o["inner"], o["core"], o["pack"]] : [])]) {
     if (!isObj(x) || !isObj(x["run"]) || !isObj(x["screen"]) || typeof x["screen"]["view"] !== "string") continue;
@@ -141,7 +142,7 @@ class Teller<G extends GameShape> {
   }
 
   opens(first: ObsOf<G>): void {
-    const seen = seenIn(this.game, first), opens = this.game.engine.opening?.(first) ?? null;
+    const seen = chassisIn(this.game, first), opens = this.game.engine.opening?.(first) ?? null;
     if (seen !== null) this.stopAt(seen.run);
     if (opens !== null) this.begins(opens, seen);
   }
@@ -164,7 +165,7 @@ class Teller<G extends GameShape> {
 
   step(key: ActionKey, before: ObsOf<G>, after: ObsOf<G>, marks: ReturnType<NonNullable<GameClient<G>["engine"]["marks"]>>): void {
     const { game } = this;
-    const a = seenIn(game, before), b = seenIn(game, after);
+    const a = chassisIn(game, before), b = chassisIn(game, after);
     const inFight = this.fight, parts = a === null ? this.anywhere() : this.stopAt(a.run).parts;
     if (inFight !== null) {
       const n = a?.screen.turn ?? 1;
@@ -220,7 +221,7 @@ class Teller<G extends GameShape> {
   }
 
   story(last: ObsOf<G>, whole: boolean): KeptStory {
-    const seen = seenIn(this.game, last);
+    const seen = chassisIn(this.game, last);
     if (this.fight !== null) this.ends(null, seen?.run.hp ?? this.fight.from, seen === null ? this.anywhere() : this.stopAt(seen.run).parts);
     const run = seen?.run;
     const end = run === undefined ? null : { hp: run.hp, most: run.maxHp, gold: run.gold, deck: counted(run.deck.map((c) => ({ card: this.face(c, last) })), (c) => c.card), relics: run.relics.map((r) => this.relic(r)) };
@@ -284,7 +285,7 @@ export function* tellRun<G extends GameShape>(game: Told<G>, log: RunLog, model:
   }
   if (stateHash(state) !== header.start) return null;
   const teller = new Teller(game, model);
-  let obs = engine.observe(state), fights: FightsKept<G> | null = keptAt(engine, state), whole = true;
+  let obs = seenIn(engine, state), fights: FightsKept<G> | null = keptAt(engine, state), whole = true;
   teller.opens(obs);
   for (const act of log.actions) {
     const next = stepped(engine, state, act);
@@ -293,7 +294,7 @@ export function* tellRun<G extends GameShape>(game: Told<G>, log: RunLog, model:
       fights = null;
       break;
     }
-    const after = engine.observe(next.state), marks = engine.marks?.(next.log, obs, after) ?? [];
+    const after = seenIn(engine, next.state), marks = engine.marks?.(next.log, obs, after) ?? [];
     teller.step(act.key as ActionKey, obs, after, marks);
     fights = keptAfter(fights, act.key as ActionKey, marks, next.state, engine.ended(next.log));
     [state, obs] = [next.state, after];
