@@ -79,6 +79,7 @@ import { quick } from "../move/pace.ts";
 import { mouthOf } from "../../look/ships.ts";
 import { herBack } from "../../look/art.ts";
 import { lasts as doorsLast } from "../../look/doors.ts";
+import { crossed } from "../../look/plus.ts";
 import { noteAt, type Place, type Size, type Taken } from "../../look/note.ts";
 import { flying, planter } from "../../look/missile.ts";
 import { footAt, GIVES, LONG, palmOf, restOf, rowIn, type Says, saysIn, slides, unitOf } from "../../look/stand.ts";
@@ -1226,6 +1227,12 @@ export class Stage {
       this.wrists = { at: this.now, of: new Map(all.map(({ id, x, y }) => [id, { x, y }])) };
     }
     return this.wrists.of.get(a.id) ?? null;
+  }
+  /** Where the sign of a hand that was made better stands: across its wrist from its number. Where that is on another number, which would read as one that is gained, or on the ring round a ship, which is as bright, it stands further down its arm (asked for so, 2026-12-24). */
+  private crosses(a: Hand, many: number, read: readonly Mark[]): Spot | null {
+    if (!this.trial) return null; const z = this.z, v = this.view as Fight, half = (9 + 7 * (many - 1)) * z, all = [0, 12, 24, 36, 48, 60].flatMap((far) => this.arms.plus?.(a.id, far * z) ?? []);
+    const rings = v.foes.flatMap((f) => (this.felled.has(f.id) || this.onlyShip(f, false) ? [] : [{ ...this.p(f.id), r: this.radius(f.id) + 15 * z }])), free = (q: Spot): boolean => read.every((n) => Math.hypot(n.x - q.x, n.y - q.y) > n.r + half) && rings.every((n) => Math.abs(Math.hypot(n.x - q.x, n.y - q.y) - n.r) > half + 5 * z);
+    return all.find(free) ?? all[0] ?? null;
   }
   private wrists: { readonly at: number; readonly of: ReadonlyMap<string, Spot> } = { at: NaN, of: new Map() };
   /** The wrist of a hand of hers, on the side of it where her body is. */
@@ -3301,6 +3308,10 @@ export class Stage {
       const spent = this.trial && benched(a);
       t.globalAlpha = full * this.bares(`${a.id}#`, p, a.on);
       if (!spent && !this.isSunk(a.id) && !this.shares(v, a) && !along && !(this.iconic && a.on !== null && this.drags(a.on) && foeOf(v, a.on) !== undefined) && !(this.finger && this.load !== null && this.drags(a.id) && aim?.verb !== "stow")) { const /* and on the page, where its hand is led over the edge */ inside = (q: Spot): Spot => ({ x: Math.max(26 * z, Math.min(this.w - 26 * z, q.x)), y: Math.min(this.h - 26 * z, q.y) }), at = this.drags(a.id) ? inside(aim?.verb === "stow" && this.trial ? this.besideBay(a, aim, read) : this.apart((this.trial ? this.arms.heel?.(a.id) : null) ?? p, [...read, ...this.callMarks()])) : (this.onWrist(a) ?? p); if (this.drags(a.id)) this.own = { ...at, r: 24 * z }; this.worth(t, v, a, aim, at, this.grasped(a.on) === undefined && !this.trial ? s * 1.12 : this.figure(s), this.finger && aim?.verb === "stow"); if (this.rest !== null && slips.has(a.id) && !this.rest.events.some((e) => e.t === "slip" && e.arm === a.id)) { const px = fine(this.phone, z, 17), y = at.y + 1.05 * s; if (this.iconic) this.puts(t, a, [{ icon: "loose", color: WARN, says: "Slips off as this turn ends." }], { x: at.x, y }); else this.changed(rules.power(v, a), 1, () => plated(t, "slips", at.x, y, px, WARN, "center", "sans"), () => write(t, "slips", at.x, y, px, WARN, "center", "sans")); } }
+      // That it was made better stands across its wrist from its number (asked for so, 2026-12-24).
+      const signs = this.isSunk(a.id) ? 0 : rules.plus(a).length, plus = signs === 0 ? null : this.crosses(a, signs, read);
+      /* also of one that is spent, a little plainer than that lies there */ if (spent) t.globalAlpha = Math.min(1, 1.8 * t.globalAlpha);
+      if (plus !== null) crossed(t, { ...plus, high: this.phone ? 8 : 12 * z, many: signs });
       // Whose arm it is stands by its place under her also while its hand is away (asked for so by the lead, 2026-12-22).
       const its = a.on === null && this.grab?.id !== a.id ? null : rules.arm(v, a);
       t.globalAlpha = full * this.clear * this.bares(a.id, a.on === null && this.grab?.id !== a.id && !spent ? this.label(a, slot) : slot, a.on);
