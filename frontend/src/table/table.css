@@ -282,7 +282,7 @@
   .t-door-ai { flex: 1 0 100%; order: 1; justify-content: space-between; margin: 0; } .t-door-ai > .t-button { min-height: 44px; }
   .t-continue { flex: 1 0 100%; }
 }
-@media (max-width: 380px) { .t-ways > .t-button.t-button { padding-inline: 8px; } .t-door-ai { column-gap: 8px; } .t-door-ai .t-watch { gap: 6px; font-size: 14px; } } /* three wide words on the narrowest phone */
+@media (max-width: 380px) { .t-ways > .t-button.t-button { padding-inline: 8px; } .t-door-ai { column-gap: 8px; } .t-door-ai .t-watch { gap: 6px; font-size: 14px; } .t-door-head p { text-wrap: balance; } } /* three wide words on the narrowest phone */
 @media (max-height: 500px) and (min-width: 701px) { /* a phone on its side: the ways to begin take one line, and the decks are seen over it */
   .t-door { --face: 92px; gap: 10px; padding-top: 10px; }
   .t-door-head h1 { font-size: 36px; } .t-door-head p { margin-top: 4px; font-size: 15px; max-width: none; text-wrap: balance; }
