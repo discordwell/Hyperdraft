@@ -105,7 +105,7 @@ describe("the tools", () => {
     }
   });
 
-  it("Sand the Rails: played, no Drag and Block; coupled, 1 Drag (2) goes each time it activates", () => {
+  it("Release the Brakes: played, no Drag and Block; coupled, 1 Drag (2) goes each time it activates", () => {
     for (const [card, [gains, clears, each]] of [["sand_the_rails", [4, 1, 2]], ["sand_the_rails+", [7, 2, 3]]] as const) {
       const { s, hand } = stand({ hand: [card] });
       const after = playsAsSaid(still, withTrain(s, (t) => (t.drag = 3)), at(hand[0]!));

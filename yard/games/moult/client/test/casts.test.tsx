@@ -25,5 +25,5 @@ it("both are seen, the one she shed behind her and the other before her, and she
 it("each has its number", () => {
   const r = { x: 0, y: 0, w: 116, h: 34 }, her = { feet: { x: 400, y: 500 }, height: 400 };
   const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: { game: client } as unknown as Store<GameShape> }, createElement(CastPlate, { v: { cast: 20, stand: { hp: 6, of: 15 } }, at: { lies: r, stands: r }, her, under: 0 } as never)));
-  expect([...page.matchAll(/data-region="cast"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Your cast, 20 Shell in it", "Standing cast, 6 of 15 Shell"]);
+  expect([...page.matchAll(/data-region="cast"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Your old shell, 20 Shell in it", "Your old shell, standing: 6 of 15 Shell"]);
 });

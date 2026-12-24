@@ -19,7 +19,7 @@ import client from "../index.tsx";
 // Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
 vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
 
-/** Her first fight won with one blow, with these jars on her and the Creel, for which there is a jar in every fight. */
+/** Her first fight won with one blow, with these jars on her and the Jar Basket, for which there is a jar in every fight. */
 function won(jars: readonly string[]): GameState {
   const state = newRun(game, { seed: seed(2), difficulty: "regular", relics: ["creel"], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
   Object.assign(state.run, { favors: jars, hp: 40 });

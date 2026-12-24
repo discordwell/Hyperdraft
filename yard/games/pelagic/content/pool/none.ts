@@ -86,7 +86,7 @@ export const NONE: Cards = {
       rule: ["joins: growall(1)"],
     },
     practised: {
-      text: "Young 3. When it joins, your others each grow 1 for each that joined this turn.",
+      text: "Young 3. When it joins, your others each grow 1 for each that joined this turn, counting itself.",
       rule: ["joins: growall(joined)"],
     },
     fact: "Five metres of shark that nobody had seen before 1976.",

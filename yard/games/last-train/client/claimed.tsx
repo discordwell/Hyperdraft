@@ -73,12 +73,13 @@ export function hatRect(claim: Claim, chip: Rect, top: number, lifted: number): 
 /**
  * What the one who comes wears, hung on the top left corner of the small card of the carriage it will climb onto, cut out of
  * its own picture (rail/foes.json `hat`); the sign of a foe aboard for one whose row names none. Pointed at, or held by a
- * finger, it says what happens. `rect`: where (`hatRect`), from the corner of what holds it.
+ * finger, it says what happens. `rect`: where (`hatRect`), from the corner of what holds it. `laid`: on a card laid this
+ * turn, which a tap takes back: the hat lies over a third of it, so a tap on the hat does the same.
  */
-export function ClaimedBy(props: { readonly flatcar: number; readonly claim: Claim; readonly rect: Rect }) {
+export function ClaimedBy(props: { readonly flatcar: number; readonly claim: Claim; readonly rect: Rect; readonly laid: boolean }) {
   const { claim, rect } = props;
   const pace = paceOf(useStore().getSnapshot().shell);
-  const tip = useTip(claim.words, { focusable: false });
+  const tip = useTip(claim.words, { focusable: false, acts: props.laid });
   const art = ART.foe(claim.comes);
   const [hat, url, sheet] = [hatOf(art), figureUrl(art, "idle"), figureSheet(paintedId(art) ?? "", "idle")];
   const [l, t, r, b] = hat?.box ?? [0, 0, 1, 1];

@@ -7,6 +7,7 @@ import { PHONE } from "../theme/css.ts";
 import { AgainButton, ChooseButton, QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
 import { BeatBy, EndLine, LastRuns } from "../ui/Past.tsx";
+import { WhyLost } from "../lookback/WhyLost.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
 import { sendOf } from "./store.ts";
@@ -28,6 +29,7 @@ export function EndingParts(props: { readonly title?: string; readonly again?: s
       <BeatBy />
       <EndLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
       <LastRuns />
+      <WhyLost />
       <AgainButton label={props.again ?? "New run"} difficulty={difficulty} send={send} />
       <div className="row" style={{ gap: 10, justifyContent: "center" }}>
         <ChooseButton send={send} />

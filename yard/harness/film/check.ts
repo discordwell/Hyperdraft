@@ -51,7 +51,9 @@ function watch(): void {
 export async function play(page: Page, seconds: number): Promise<Seen> {
   const end = Date.now() + seconds * 1000;
   await page.evaluate(watch);
-  for (const control of ["new-run", "start"]) {
+  await still(page, 10_000).catch(() => undefined);
+  // A title begins a run at one press; an older one has a page more.
+  for (const control of (await page.locator('[data-control="new-regular"]').count()) > 0 ? ["new-regular"] : ["new-run", "start"]) {
     await still(page, 10_000).catch(() => undefined);
     await page.locator(`[data-control="${control}"]`).first().click({ timeout: 5000 }).catch(() => undefined);
     await page.waitForTimeout(900);

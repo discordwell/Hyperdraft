@@ -4,6 +4,8 @@
 import { pairs } from '../../run/road.mjs'
 import { brief } from './card.js'
 import { dots } from './dots.js'
+import { foot } from './foot.js'
+import { named } from './named.js'
 import { changes } from './weld.js'
 import CSS from './list.css?inline'
 
@@ -12,15 +14,15 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const larges = new Map(), seen = new Map() // of each list by its name: what it shows large, and what was looked at last: a page that is drawn anew still shows it
 const who = (q) => `${q.id}.${q.nth ?? 0}`
 
-/** One plate, as it hangs in every list: a name, its cost, a hole with the thing in it, a sentence; tag: what is said of it then. key: what a press does, may: false where it does nothing now. cost, count, line are html. */
-export const tile = ({ key = null, may = true, cls = '', more = '', tone, name, cost = '', count = '', pic = null, line, tag = '' }) => { const is = key ? 'button' : 'div'; return `<${is} class="one${cls && ` ${cls}`}"${key ? ` data-road="${esc(key)}"${may ? '' : ' disabled'}` : ''}${more} style="--tone:${tone ?? '#7f8ea8'}"><header><span>${esc(name)}</span>${cost}${count}</header>${pic ? `<i data-pic="${esc(pic)}"></i>` : ''}<p>${line}</p>${tag ? `<strong>${esc(tag)}</strong>` : ''}</${is}>` }
+/** One plate, as it hangs in every list: a name, its cost, a hole with the thing in it, a sentence; tag: what is said of it then. key: what a press does, may: false where it does nothing now. cost, count, line, tag are html. */
+export const tile = ({ key = null, may = true, cls = '', more = '', tone, name, cost = '', count = '', pic = null, line, tag = '' }) => { const is = key ? 'button' : 'div'; return `<${is} class="one${cls && ` ${cls}`}"${key ? ` data-road="${esc(key)}"${may ? '' : ' disabled'}` : ''}${more} style="--tone:${tone ?? '#7f8ea8'}"><header><span>${named(name)}</span>${cost}${count}</header>${pic ? `<i data-pic="${esc(pic)}"></i>` : ''}<p>${line}</p>${tag ? `<strong>${tag}</strong>` : ''}</${is}>` }
 /** One card of the list. What it would be after a refit stands in it already, with the new words on a plate. */
 function one(q, i, on) {
   const { w, was } = q, new_ = was && !q.on ? changes(was, w) : null, cls = [on && 'seen', q.on && 'on', q.gone && 'gone', w.was && !new_ && 'welded'].filter(Boolean).join(' ')
-  return tile({ key: q.key, may: q.may !== false, cls, more: ` data-n="${i}"`, tone: w.tone, name: w.name, cost: new_ ? new_.cost : dots(w.cost), count: q.n > 1 ? `<em>\u00d7${q.n}</em>` : '', pic: w.pic ?? q.id, line: new_ ? new_.line.replace(/<s>.*?<\/s>/, '') : esc(says(w)), tag: q.tag })
+  return tile({ key: q.key, may: q.may !== false, cls, more: ` data-n="${i}"`, tone: w.tone, name: new_ ? w.plain ?? w.name : w.name /* she has it as it was, until it is done */, cost: new_ ? new_.cost : dots(w.cost), count: q.n > 1 ? `<em>\u00d7${q.n}</em>` : '', pic: w.pic ?? q.id, line: new_ ? new_.line.replace(/<s>.*?<\/s>/, '') : esc(says(w)), tag: q.tag })
 }
 /** One card large. title: what it is of two. line, all: its sentence and its whole rule, as html. */
-const plate = (q, w, { title = '', cost = dots(w.cost), line = esc(brief(w)), all = esc(w.text), cls = '' } = {}) => `<div class="big${cls}" style="${tone(w)}">${title ? `<small>${title}</small>` : ''}<header><span>${esc(w.name)}</span>${cost}</header>${pic(q, w)}${line ? `<p class="brief">${line}</p>` : ''}${all && (!line || w.text !== brief(w)) ? `<p class="${line ? 'rule' : 'brief'}">${all}</p>` : ''}<footer>${w.goes ? `<span>${esc(w.goes)}</span>` : ''}${q.kind ?? ''}</footer></div>`
+const plate = (q, w, { title = '', cost = dots(w.cost), line = esc(brief(w)), all = esc(w.text), cls = '' } = {}) => `<div class="big${cls}" style="${tone(w)}">${title ? `<small>${title}</small>` : ''}<header><span>${named(w.name)}</span>${cost}</header>${pic(q, w)}${line ? `<p class="brief">${line}</p>` : ''}${all && (!line || w.text !== brief(w)) ? `<p class="${line ? 'rule' : 'brief'}">${all}</p>` : ''}<footer>${foot(w, { kind: q.kind })}</footer></div>`
 /** Today and tomorrow, side by side: on the one the words that go are struck out, on the other those that come stand on a plate. now: it is being done, and the torch goes round (weld.js). */
 function pair(q) {
   const { w, was, now } = q, at = (side) => (a, b) => pairs(a, b).map(([x, y]) => (y === undefined ? esc(x) : side ? y && `<ins>${esc(y)}</ins>` : x && `<s>${esc(x)}</s>`)).join(' '), old = at(0), new_ = at(1), same = was.cost === w.cost, all = (f) => (brief(was) && brief(w) ? { line: f(brief(was), brief(w)), all: f(was.text, w.text) } : { line: f(says(was), says(w)), all: '' }), weld = now && changes(was, w, true)

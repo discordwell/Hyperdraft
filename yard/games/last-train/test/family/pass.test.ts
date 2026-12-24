@@ -280,7 +280,7 @@ describe("Copycow coupled: does what the carriage ahead of it does", () => {
 
 // ---- Drag ------------------------------------------------------------------------------------------------------------
 
-describe("Sand the Rails, and a Drag that doesn't stick", () => {
+describe("Release the Brakes, and a Drag that doesn't stick", () => {
   it("played, it clears every Drag, and says how much came off; with none it says nothing", () => {
     const game = gameWith({ coal_shovel: { cost: 0, played: [{ do: "drag", n: "none" }, guards(4)] } });
     const { s, hand } = stood(game, { hand: ["coal_shovel"], cars: ["headbutt", "headbutt"], drag: 2 });
@@ -299,7 +299,7 @@ describe("Sand the Rails, and a Drag that doesn't stick", () => {
     expect(fired(ends(game, state).events)).toEqual([1, 2, 3]);
   });
 
-  it("Sand Dome: the first 2 Drag each fight don't stick, whoever lays them", () => {
+  it("Butter Dish: the first 2 Drag each fight don't stick, whoever lays them", () => {
     const debt: Rule = { do: "on", hears: "fight", then: [{ do: "drag", n: 1 }] };
     const drags = gameOfFoes({ drags: { name: "Drags", role: "regular", hp: 300, data: { at: "ahead" }, cycle: [move("Lay", null, [word("drag", 2)])] } });
     const game = gameWith({}, bolts({ do: "while", what: "dragSlips", n: 2 }, debt), drags);

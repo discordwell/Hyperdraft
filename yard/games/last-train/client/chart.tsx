@@ -32,7 +32,7 @@ import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
-import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { PLOT_LINE, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -363,12 +363,12 @@ function Signs(props: Props & { readonly o: Observation; readonly deck: number }
   const here = mapIsPage(m);
   const line = here ? "This is it: the whole act, and where Daisy is." : m.shell.drawer === CONTROL.map ? "Press to put it away." : "The whole act over this page, and where Daisy is.";
   const phone = props.box.form === "phone";
-  // Between fights UNDO stands beside the corner while a choice can go back, on every stop's page and on the chart after it
-  // (stop-back.ts); a fight has its own, by the lever.
-  const back = o.screen.view !== "encounter" && m.shell.undoDepth > 0 && m.shell.drawer === null;
+  // Between fights UNDO stands beside the corner while something can go back, on every stop's page and on the chart after it,
+  // and on Regular always; a fight has its own, by the lever.
+  const back = o.screen.view !== "encounter" && undoStands(m) && m.shell.drawer === null;
   return (
     <span style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 14 }}>
-      {back && <UndoButton named style={{ minWidth: phone ? TAP : UNDO.w, minHeight: phone ? TAP : 0, height: phone ? undefined : BAR_H - 2, padding: 0, border: "none", background: "transparent", boxShadow: "none", color: "var(--game-ink-bone)" }} />}
+      {back && <UndoButton style={{ minWidth: phone ? TAP : UNDO.w, minHeight: phone ? TAP : 0, height: phone ? undefined : BAR_H - 2, padding: 0, border: "none", background: "transparent", boxShadow: "none", color: "var(--game-ink-bone)" }} />}
       <Corner
         h={phone ? PHONE_BAR : BAR_H}
         deck={{ n: props.deck, field: VALUE.deck, tip: deckTip(barNumbers(m, o).deck) }}
@@ -978,6 +978,14 @@ export function mapPlace(box: DesignBox): Rect {
 }
 
 /**
+ * The act's map as it is called up over a page. While the stop she stands at asks something of her she can go nowhere yet,
+ * and the run's own map names no stop as the next (core `mapView`); here those its ways lead to are the next ones all the
+ * same, for they are what her choice is weighed against. Regression (a player's look, 2026-12-24): over a stop with a
+ * choice, a wreck and a pick-up no way ahead was lit, and over a fight, a reward and the shop they were.
+ */
+const calledUp = (o: Observation, map: NonNullable<ReturnType<typeof mapOf>>): MapFacts => (map.next.length > 0 ? map : { ...map, next: oneOn(o).map((s) => s.id) });
+
+/**
  * The act's chart over any page of a run, to be read and left: the sheet of the chart's own page, with where she is, the
  * ways that are open and whoever waits at the end, and the way she plans as she marked it there. Nothing on it is pressed.
  */
@@ -991,7 +999,7 @@ export function MapOver(props: Props) {
   const owes = map.owes ?? [];
   return (
     <div data-region="chart" style={{ position: "absolute", inset: 0, ...(phone ? {} : framed(props.box.size.w)) }}>
-      <Sheet {...sheetOf(m, o, map, NO_PARTS, null, phone)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
+      <Sheet {...sheetOf(m, o, calledUp(o, map), NO_PARTS, null, phone)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
     </div>
   );
 }
