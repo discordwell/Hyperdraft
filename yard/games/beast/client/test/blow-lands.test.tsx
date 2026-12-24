@@ -1,6 +1,6 @@
-// What the page does with a thing's blow: the sign over it goes with it, and END TURN's price goes as it lands.
-// Regressions (one blow of SCP-2006's filmed, 2026-12-24): the sign stayed over an empty floor, and "-5 HEALTH" stood
-// under END TURN into his next hand.
+// What the page does with a thing's blow: the sign over it goes with it, END TURN's price goes as it lands, and it passes
+// in front of what hangs on the cage. Regressions (one blow of SCP-2006's filmed, 2026-12-24): the sign stayed over an
+// empty floor, "-5 HEALTH" stood under END TURN into his next hand, and the price tag and the door cards lay on its sheet.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/blow-lands.test.tsx
 
 import { createElement } from "react";
@@ -15,9 +15,11 @@ import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.t
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { InFront } from "../fight.tsx";
 import client from "../index.tsx";
+import { OfferFan } from "../offer.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
-import { encounterOf, endPaid } from "../table.tsx";
+import { encounterOf, endPaid, overCage } from "../table.tsx";
 
 /** A fight on the first seed whose first turn, ended as it is dealt, costs him health; and the page over it. */
 function costly(form: "desk" | "phone", w: number, h: number) {
@@ -62,4 +64,15 @@ it("is paid for by the blows of an end alone, not by a thing's answer to a card"
   const of = (turn: number | null) => (turn === null ? { screen: { view: "runOver" } } : { screen: { view: "encounter", turn } }) as unknown as Model["obs"];
   const at = (shown: number | null, now: number | null, struck: readonly string[]) => endPaid({ shown: shown === null ? null : of(shown), obs: of(now), told: { ran: [], burst: false, struck } } as unknown as Model);
   expect([at(2, 3, ["e1"]), at(2, null, ["e1"]), at(2, 3, []), at(2, 2, ["e1"]), at(null, 3, ["e1"])]).toEqual([true, true, false, false, false]);
+});
+
+it("has whoever strikes in front of the price tag and the door cards, and the Grey Man's dark in front of whoever strikes", () => {
+  const z = (markup: string): number => Number(/z-index:(\d+)/.exec(markup)![1]);
+  const store = new Store({ randomSeed: () => 1, strict: true, game: client as never, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  const fan = z(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(OfferFan, { offer: { on: "cage", cards: 3 }, preview: null, boxOf: () => ({ x: 0, y: 0, w: 300, h: 200 }) }))));
+  const front = (lamps: "lays" | "sunk" | "out" | null) => z(renderToStaticMarkup(createElement(InFront, { stage: { x: 0, y: 0, w: 100, h: 50 }, lamps })));
+  expect([front(null) > fan, front("lays") > fan]).toEqual([true, true]);
+  // Where his dark stays for a turn, what he reads stays lit.
+  for (const lamps of ["sunk", "out"] as const) expect(Math.max(front(lamps), overCage(lamps).dark)).toBeLessThan(2);
+  for (const lamps of ["lays", "sunk", "out"] as const) expect(overCage(lamps).dark).toBeGreaterThanOrEqual(front(lamps));
 });

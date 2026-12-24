@@ -175,6 +175,15 @@ export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): His
   const uid = him.uid as unknown as number;
   return m.told?.struck?.includes(thingFigure(uid)) === true || standOf(m, uid) !== "loose" ? null : "sunk";
 }
+/**
+ * How high whoever strikes and the Grey Man's dark lie over the cage (1), what stands in it (2) and what hangs on it (up
+ * to 3). His dark always lies over whoever strikes. In his first blow, which is over in a moment, it takes the tags with
+ * it; where it stays for a turn they are lit, for he reads them (as asked, 2026-12-23), and nobody is seen to pass them.
+ */
+export const overCage = (lamps: HisLamps | null): { readonly striker: number; readonly dark: number } => {
+  const stays = lamps === "sunk" || lamps === "out";
+  return { striker: stays ? 1 : 4, dark: lamps === "lays" ? 4 : 1 };
+};
 /** How much nearer he stands while they are down for it, in his heights: his place on the page, his plate and what is said over him stay. */
 export const hisStep = (m: Pick<Model, "obs" | "shown" | "view" | "told">): number => (["sunk", "out"].includes(hisLamps(m) ?? "") ? 0.3 : 0);
 
