@@ -391,6 +391,8 @@ const NO_CUT: readonly Kind[] = [];
 const FELLED = { desk: 240, phone: 64 } as const;
 /** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
+/** On a phone his name is said at the page's very top: his picture hangs so far down from the middle of that row, px, with air over his head. */
+const LOWER = 3;
 /** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
 const PRINTS: ReadonlySet<string> = new Set(["town_clock", "pay_wagon", "giant"]);
 const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.62, up: 0 } } as const;
@@ -415,7 +417,7 @@ function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
   if (painted !== null)
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, display: "flex", alignItems: "center" }}>
-        <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
+        <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0`, ...(props.phone ? { translate: `0 ${LOWER}px` } : {}) }} />
       </span>
     );
   const lies = stands === null ? { art: cutOut(who), w: Math.round(px * 0.9), h: Math.round(px * 0.6), turn: 172 } : { art: standing, w: Math.round(px * PERSON_CANVAS.aspect), h: px, turn: 82 };
