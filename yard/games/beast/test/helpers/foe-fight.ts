@@ -77,6 +77,19 @@ export function ownMoves(e: EnemyState): void {
 export const MOTH_SLIPS = "a3_pole";
 export const BEARS_LET_OUT = "a3_extra_dog";
 
+/**
+ * A room's fight on his first turn as it really opens, his deck ten Ducks: for a thing that is another by then
+ * (SCP-3199 on Hard, which has laid an egg; 2026-12-24). `foeFight` puts its things there in his turn, where one that
+ * lays an egg has it come in as a new arrival.
+ */
+export function opened(room: string, opts: Pick<FoeFightOpts, "hard" | "hp" | "game"> = {}): FoeFight {
+  const game = opts.game ?? pack;
+  const deck = Array.from({ length: 10 }, () => ({ card: kindId("duck"), upgraded: false, tier: 0 }));
+  const s = encounterState(game, { caseId: pieceCaseId({ key: room }), difficulty: opts.hard === true ? "hard" : "regular", soured: false, deck, relics: [], flags: [], hp: opts.hp ?? 70 }, 1);
+  const { enemies, piles } = read(s, game).enc;
+  return { game, s, things: enemies.map((e) => e.uid as number), hand: piles.hand.map((c) => c.uid) };
+}
+
 /** The fight on his first turn, his hand dealt, with nothing played yet. */
 export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], opts: FoeFightOpts = {}): FoeFight {
   const game = opts.game ?? pack;
