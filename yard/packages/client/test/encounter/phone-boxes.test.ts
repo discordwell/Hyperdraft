@@ -95,7 +95,9 @@ describe("on a phone, in every room with four and more men, through nine turns o
         const store = on(state), m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content);
         if (m === null) break;
         const plan = store.currentSession()!.plan([], false);
-        if (waysAt(m, noir.content, plan === null ? null : { plan, staged: false }, [m.layout.band]).some((w) => rowsAt(m).some((r) => overlaps({ ...r, x: r.x + 1, w: r.w - 2 }, w)))) signs.add(`${id}, turn ${turn}`);
+        // As wide as the file may be; the Dead Cart's room is full, and its file ends at 323 on the page.
+        const file = id === "the_dead_cart_act3" ? { ...m.layout.band, w: 330 } : m.layout.band;
+        if (waysAt(m, noir.content, plan === null ? null : { plan, staged: false }, [file]).some((w) => rowsAt(m).some((r) => overlaps({ ...r, x: r.x + 1, w: r.w - 2 }, w)))) signs.add(`${id}, turn ${turn}`);
         const { band, runBar } = m.layout;
         if (m.pv.enemies.length >= 4)
           for (const to of [0, 200, 320, 400, 430, 460, 500, 540, band.w]) {
@@ -118,8 +120,8 @@ describe("on a phone, in every room with four and more men, through nine turns o
     }
     expect([...bad]).toEqual([]);
     // The room's sign and the door's stand clear of a man's whole row and not only of its middle. Regression (seen on a
-    // phone, 2026-12-24): in the jungle the arrow of the first man's next move lay on the room's -1. The Dead Cart's room is full.
-    expect([...signs].filter((x) => x !== "the_dead_cart_act3, turn 3")).toEqual([]);
+    // phone, 2026-12-24): in the jungle the arrow of the first man's next move lay on the room's -1. At the Dead Cart whoever climbs down lay on the next man's, with the picture's top free over him.
+    expect([...signs]).toEqual([]);
     expect(boxes).toBeGreaterThan(500);
     // Nobody's at the smallest a row is drawn, where it runs out of his stretch.
     expect(least).toBeGreaterThan(0.45);
@@ -146,6 +148,37 @@ describe("a card raised on a phone whose symbol stops somebody", () => {
     store.press(pressed(markup)[0]!);
     expect(enc(store).enemies.find((e) => e.uid === him)!.answerAhead ?? null).toBeNull();
     expect(enc(store).hand.map((h) => h.uid)).not.toContain(uid);
+  });
+
+  // Regression (the Wake, 2026-12-24): the press asked HIRED MOURNER 3 or HIRED MOURNER 5, no number stood on the men, and
+  // the raised card lay over one of them.
+  it("lights the men where more than one would take it, with the card out of their way, and the one pressed gets it", () => {
+    let state = firstTurnState(noir, "the_wake_for_augie_sloane", { hard: true, day: 20, cards: Array<string>(12).fill("cross_reference") });
+    for (let turn = 1; turn < 3; turn++) state = end(noir, state);
+    const store = on(state);
+    const { uid } = enc(store).hand.find((h) => h.card === "cross_reference")!;
+    const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
+    const men = stopsOf(m, uid).map((s) => s.uid);
+    expect(men).toHaveLength(2);
+    store.select(uid);
+    const raised = render(store, phoneFrame());
+    expect(raised).toContain("data-stop-asks");
+    for (const { uid: he, name } of enc(store).enemies) expect(raised.slice(raised.indexOf("data-card-controls")), `${he}`).not.toContain(name.toUpperCase());
+    store.aim(uid, true);
+    const asks = render(store, phoneFrame());
+    expect(asks).not.toContain("data-raised=");
+    expect([...asks.matchAll(/data-aim-ring="(\d+)"/g)].map((x) => Number(x[1]))).toEqual(men);
+    expect(asks).not.toContain('data-aim-solid="true"');
+    expect([...asks.matchAll(/data-aim-target="true"/g)]).toHaveLength(2);
+    const presses = [...new Set(pressed(asks))];
+    expect(presses).toEqual(men.map((he) => `answer:e${he}:${uid}`));
+    const held = enc(store).enemies.find((e) => e.uid === men[1])!.holds;
+    expect(held).not.toEqual([]);
+    expect(store.press(presses[1]!)).toBeNull();
+    store.timeline.finish();
+    expect(enc(store).enemies.find((e) => e.uid === men[1])!.holds ?? []).toEqual([]);
+    expect(enc(store).enemies.find((e) => e.uid === men[0])!.holds).not.toEqual([]);
+    expect(store.getSnapshot().aiming).toBeNull();
   });
 
   it("has none where nobody waits for its symbol", () => {

@@ -21,6 +21,7 @@ import { act, cageIn, edit, frighten, putIn, read } from "../../test/helpers/cag
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { BEARS_LET_OUT, MOTH_SLIPS, foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import { game as pack } from "../../content/index.ts";
+import { thingId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { keyOf } from "../../mechanics/cage/foes/index.ts";
@@ -381,7 +382,7 @@ describe("SCP-3125's room on the page", () => {
 // stood as it was, and the play then made it "Skips its move"; what SCP-096 does once it is looked at went unsaid too.
 describe("the sign over a thing while a card is held", () => {
   // A look, a noise at all of them, Block and Quiet, bars, a prize, a mark that softens hits.
-  const HAND: readonly KindKey[] = ["surprise", "hello", "duck", "put_up_bars", "free_samples", "selfie"];
+  const HAND: readonly KindKey[] = ["surprise", "hello", "duck", "put_up_bars", "prize", "selfie"];
   const chips = (e: EnemyView, lost: ReturnType<typeof lostBy>) => intentOf(e, false, pack, [], lost)?.chips.map(({ glyph, n, times }) => ({ glyph, n, times })) ?? null;
 
   /** Each play whose signs, as the page draws them with the card held, are not the signs after it. A hidden move stays hidden while held. */
@@ -1181,6 +1182,14 @@ describe("what the page says its controls do is what their steps do, under the t
     const f = foeFight(["gold"], ["duck", "duck"]);
     expect(said(f, "card:", w, h)).toEqual(["stays"]);
     expect(said(playIn(f, 0), "card:", w, h)).toEqual(["leaves"]);
+  });
+
+  // Regression (the sweep, 2026-12-24): Got Your Nose! was said to leave the hand, and it comes back where its thing runs in.
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("Got Your Nose! stays where each it can go to brings it back, and leaves on the others where one does not, on %s", (_, w, h) => {
+    const near = { key: "monitor", fright: pack.content.enemies[thingId("monitor")]!.hp - 5 } as const;
+    expect(said(foeFight([near], ["got_your_nose"]), "card:", w, h)).toEqual(["stays"]);
+    const f = foeFight([near, "monitor"], ["got_your_nose"]);
+    expect(claims(f, w, h).filter((c) => c.of.startsWith("card:")).map((c) => [c.what, c.key.endsWith(`:e${f.things[1]}`), c.against])).toEqual([["leaves", true, null]]);
   });
 
   it("SCP-650 is loose before and after a burst it walked into, and leaves for its cell where the door shuts", () => {

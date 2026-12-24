@@ -11,6 +11,15 @@ export type Stance = Blow & {
   readonly hit: boolean; readonly down: boolean; readonly lift: boolean; readonly strike: boolean;
 };
 
+/** Builds a figure, its feet about the model's corner, facing her. `empty`: what it holds lies somewhere else. */
+export type Body = (m: Model, s: Stance, empty: boolean) => void;
+
+/** Its eyes are closed: it is struck, or it lies. */
+export const shut = (s: Stance) => s.hit || s.down;
+
+/** How far it is over on its back, from 0 to 1. */
+export const over = (s: Stance) => Math.max(0, Math.min(1, (s.spin-20)/50));
+
 /** What `build` adds, turned `deg` about (x, y) in the plane of the stage: above 0 what points at her goes up, and what stands tips back. */
 export function about(m: Model, x: number, y: number, deg: number, build: () => void) {
   if (deg === 0) return build();

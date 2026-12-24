@@ -33,7 +33,7 @@ import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
+import { listArrows, useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designPoint, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -874,9 +874,9 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
         {/* Why a card of the pack trades for nothing stands in the caption's room, by the card. */}
         {t.line === null ? <Caption of="pack" high={CAPTION - 4} /> : <Why text={t.line} />}
         <div className="col" style={{ gap: 0, width: "100%", maxHeight: l.pack.h }}>
-          <div ref={list} data-zone={ZONE.hand} {...leave} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: PACK_GAP, padding: PACK_GAP, flex: "0 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
+          <div ref={list} data-zone={ZONE.hand} onKeyDown={listArrows} {...leave} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: PACK_GAP, padding: PACK_GAP, flex: "0 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
             {pack.map((k) => (
-              <div key={k.c.uid} {...point(k.c.uid)} style={{ minWidth: 0 }}>
+              <div key={k.c.uid} data-list-card="" {...point(k.c.uid)} style={{ minWidth: 0 }}>
                 <PackStrip of={k} {...t.stays(k.c)} o={o} came={k.uids.some((uid) => came.has(uid))} held={held?.uid === k.c.uid} lift={lift(k.c.uid)} {...t.mine(k.c.uid)} />
               </div>
             ))}

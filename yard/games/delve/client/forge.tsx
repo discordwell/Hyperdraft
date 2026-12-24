@@ -10,7 +10,7 @@ import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
+import { listArrows, useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
@@ -220,7 +220,7 @@ function ShortTile(props: Placed & { readonly raise: ForgeRaise }) {
   const tip = useListed(said);
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={o} w={props.w} h={props.h} grows face={CARD} note={said}>
-      <span {...tip} role="img" aria-label={`${said.title}. ${said.line}${words.reads}`} data-raise-short={c.uid} style={{ display: "block", height: "100%" }}>
+      <span {...tip} role="img" aria-label={`${said.title}. ${said.line}${words.reads}`} data-raise-short={c.uid} data-list-card="" style={{ display: "block", height: "100%" }}>
         <Strip card={c} o={o} says={props.says} narrow={props.narrow} low={props.low} dim style={{ ...inMetal(c, raise.to), borderStyle: "dashed" }} aside={<Takes now={firesAtMetal(c.card, c.tier, o)} fires={raise.fires} top={raise.to === TOP_TIER} ways={raise.ways.map((w) => ({ ...w, paid: true }))} price={raise.hub.price} named={props.named} narrow={props.narrow || props.low !== undefined} />} />
       </span>
     </Peekable>
@@ -234,7 +234,7 @@ function RaisedTile(props: Placed & { readonly card: CardView; readonly from: nu
   const tip = useListed(said), over: CSSProperties = { gridArea: "1/1" };
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={o} w={props.w} h={props.h} grows face={CARD}>
-      <span {...tip} role="img" aria-label={`${said.title}. ${said.line} It reads now: ${f.said.line}`} data-raised={c.uid} {...props.attrs} style={{ display: "block", height: "100%", ...props.style }}>
+      <span {...tip} role="img" aria-label={`${said.title}. ${said.line} It reads now: ${f.said.line}`} data-raised={c.uid} data-list-card="" {...props.attrs} style={{ display: "block", height: "100%", ...props.style }}>
         <Strip
           card={c}
           o={o}
@@ -341,12 +341,12 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
         <Raising raised={raised} card={raising.card} to={{ tier: raising.to, text: raising.hub.gives ?? "" }} o={o} stone={props.stone ?? null} tile={() => list.current?.children[stands.findIndex((s) => "open" in s && s.open === raising)]} />
       )}
       {lists && <div data-forge-tiles={stands.length} className="col" style={{ gap: 0, ...(row || lay.maxH === undefined ? {} : { maxHeight: lay.maxH + SHELF }) }}>
-        <div ref={list} {...shelves?.attrs} onPointerLeave={() => setOver(null)} onBlur={() => setOver(null)} style={{ display: "grid", gap: GAP, flex: "0 1 auto", minHeight: 0, alignContent: "start", padding: 2, ...shelves?.style, ...grid }}>
+        <div ref={list} {...shelves?.attrs} onKeyDown={listArrows} onPointerLeave={() => setOver(null)} onBlur={() => setOver(null)} style={{ display: "grid", gap: GAP, flex: "0 1 auto", minHeight: 0, alignContent: "start", padding: 2, ...shelves?.style, ...grid }}>
           {stands.map((t, i) => {
             const key = "made" in t ? `raised:${t.made.uid}:${t.from}` : "open" in t ? t.open.key : `short:${t.short.card.uid}`, at = places[i]!;
             const costs = "open" in t && t.open.card !== null && t.open.hub.price !== FREE, up = i === upAt;
             return (
-              <div key={key} onPointerEnter={() => setOver(i)} onFocus={() => setOver(i)} {...(costs ? taken.on(t.open.key) : {})} style={{ position: "relative", minWidth: 0, ...(up ? UP : {}) }}>
+              <div key={key} data-list-card="" onPointerEnter={() => setOver(i)} onFocus={() => setOver(i)} {...(costs ? taken.on(t.open.key) : {})} style={{ position: "relative", minWidth: 0, ...(up ? UP : {}) }}>
                 {"made" in t ? (
                   <RaisedTile {...at} card={t.made} from={t.from} {...struck(films && raised?.uid === (t.made.uid as unknown as number), pace)} />
                 ) : "open" in t ? (

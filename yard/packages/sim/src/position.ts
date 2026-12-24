@@ -10,6 +10,7 @@ import type { Bot, Decision } from "../src/bots.ts";
 import { encounterState } from "../src/bot.ts";
 import type { PublicModel } from "../src/model.ts";
 import { buttonKey } from "./acts.ts";
+import { cardNamed } from "./kit-record.ts";
 
 export type Position = {
   readonly id: string;
@@ -18,7 +19,7 @@ export type Position = {
   readonly act?: number;
   /** The day of the act: in a case that grows (core `CaseDef.grows`) whoever is there has more health the later it is. Absent, the first. */
   readonly day?: number;
-  /** Cards by id, a "+" after one that is better by a tier. */
+  /** Cards by id, a "+" after one for each tier it is better, as a row of a run names them. */
   readonly deck: readonly string[];
   readonly relics?: readonly string[];
   /** The first hand, out of the deck; absent, it is dealt. */
@@ -58,7 +59,7 @@ export function stateOf(game: Game, p: Position, seed: number, difficulty: "regu
   const { cards, relics, cases } = game.content;
   const strange = [...p.deck.map(plain).filter((c) => !Object.hasOwn(cards, c)), ...(p.relics ?? []).filter((r) => !Object.hasOwn(relics, r)), ...(Object.hasOwn(cases, p.case) ? [] : [p.case])];
   if (strange.length > 0) throw new Error(`position ${p.id}: this build has no ${strange.join(", ")}`);
-  const deck = p.deck.map((c) => ({ card: plain(c) as CardId, upgraded: c.endsWith("+") }));
+  const deck = p.deck.map((c) => cardNamed(game, c));
   const setup = { caseId: p.case as CaseId, difficulty, soured: false, deck, relics: (p.relics ?? []) as readonly RelicId[], flags: [], hp: p.hp ?? game.content.economy.maxHp, act: (p.act ?? 1) as GameState["run"]["act"], ...(p.day === undefined ? {} : { day: p.day }) };
   const state = p.mech === undefined ? encounterState(game, setup as unknown as Parameters<typeof encounterState>[1], seed) : withMech(game, setup, p.mech, seed);
   if (state.screen.screen !== "encounter") throw new Error(`position ${p.id}: the fight is over as it begins`);

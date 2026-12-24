@@ -27,8 +27,35 @@ function over(at: Omit<Thing, "at">, ink: (x: number, y: number) => string): Ras
 function kept<K>(make: (key: K) => Raster): (key: K) => Raster {
   const had = new Map<K, Raster>();
   return (key) => {
-    const was = had.get(key), r = was ?? make(key);
+    const was = had.get(key), r = was ?? brief(make(key));
     if (was === undefined) had.set(key, r);
+    return r;
+  };
+}
+/** Marks a picture as one that nobody reads the cells of once it is shown. */
+const brief = (r: Raster): Raster => Object.assign(r, { brief: true });
+
+/**
+ * The light that falls on `box`, as pictures of the cells `at`. `falls`: how many tones the most of it is at a cell, and what of
+ * one more is over there, in 64ths; null where none falls. `by`: how many tones that makes in this picture. Kept as rows of
+ * numbers: with an object for each cell they were 3.6 MB over a run (2026-12-24).
+ */
+function falling(world: Raster, at: Omit<Thing, "at">, box: Omit<Thing, "at">, falls: (x: number, y: number) => readonly [tones: number, rest: number] | null): (by: (tones: number, rest: number) => number) => Raster {
+  const cells: number[] = [], most: number[] = [], rests: number[] = [];
+  for (let y = box.y; y < box.y+box.h; y++) for (let x = box.x; x < box.x+box.w; x++) {
+    const here = inkOf(world, x, y) === "" ? null : falls(x, y);
+    if (here === null) continue;
+    cells.push((y-at.y)*at.w+x-at.x);
+    most.push(here[0]);
+    rests.push(here[1]);
+  }
+  const where = Uint32Array.from(cells), tones = Float64Array.from(most), rest = Uint8Array.from(rests);
+  return (by) => {
+    const r = new Raster(at.w, at.h);
+    for (const [n, i] of where.entries()) {
+      const much = by(tones[n]!, rest[n]!/64);
+      if (much !== 0) r.pixels[i] = tone(inkOf(world, at.x+i%at.w, at.y+Math.floor(i/at.w)), much);
+    }
     return r;
   };
 }
@@ -160,20 +187,11 @@ const BREATH = { every: 64, most: 6 } as const;
 /** The light of a lamp in the middle of `box` on the walls round it: it swells and sinks by a tone or two, cell after cell, most near it. */
 function breath(world: Raster, box: ByBox, seed: number): Thing {
   const at = about(box), mx = box.x+box.w/2, my = box.y+box.h/2;
-  // Each cell the light falls on: where it lies in the picture, its ink, and how many tones the whole swell is there and what is over of the last.
-  const falls: { readonly i: number; readonly ink: string; readonly tones: number; readonly rest: number }[] = [];
-  for (let y = box.y; y < box.y+box.h; y++) for (let x = box.x; x < box.x+box.w; x++) {
-    const near = 1-Math.hypot((x+.5-mx)*2/box.w, (y+.5-my)*2/box.h), ink = inkOf(world, x, y);
-    if (near > 0 && ink !== "" && box.open?.(x, y) !== false) falls.push({ i: (y-at.y)*at.w+x-at.x, ink, tones: 1.2*near, rest: (noise(x, y, seed)%64)/64 });
-  }
-  const shown = kept((by: number) => {
-    const r = new Raster(at.w, at.h);
-    for (const { i, ink, tones, rest } of falls) {
-      const much = Math.floor(tones*Math.abs(by)/BREATH.most+rest);
-      if (much > 0) r.pixels[i] = tone(ink, Math.sign(by)*much);
-    }
-    return r;
+  const light = falling(world, at, box, (x, y) => {
+    const near = 1-Math.hypot((x+.5-mx)*2/box.w, (y+.5-my)*2/box.h);
+    return near > 0 && box.open?.(x, y) !== false ? [1.2*near, noise(x, y, seed)%64] : null;
   });
+  const shown = kept((by: number) => light((tones, rest) => Math.sign(by)*Math.floor(tones*Math.abs(by)/BREATH.most+rest)));
   return { ...at, at: (step) => { const by = Math.round(BREATH.most*Math.sin(2*Math.PI*(step+seed%997)/BREATH.every)); return by === 0 ? null : shown(by); } };
 }
 
@@ -385,7 +403,7 @@ function turns(world: Raster, o: Of<"turns">): Thing {
     let n = 0;
     while (n < much && next.laid < timbers.length) { timbers[next.laid++]!(r); n++; }
     if (n === much) return null;
-    const whole = over(o, (x, y) => { const i = (y-o.y)*o.w+x-o.x; return seen(x, y) === "" ? "" : r.pixels[i] || o.bare[i]!; });
+    const whole = brief(over(o, (x, y) => { const i = (y-o.y)*o.w+x-o.x; return seen(x, y) === "" ? "" : r.pixels[i] || o.bare[i]!; }));
     had.set(k, whole);
     next = null;
     return whole;
@@ -403,23 +421,15 @@ const DIMS = { sways: 58, ducks: 131, long: 9, of: 4, edge: 10 } as const;
 /** A light sinks, cell after cell, most where it comes from. It is never lighter than it was painted. */
 function dims(world: Raster, o: Of<"dims">, seed: number): Thing {
   const [mx, up] = o.about, flat = o.flat ?? 1, lamps = world.living.filter((l) => l.what === "lamp");
-  const falls: { readonly i: number; readonly ink: string; readonly tones: number; readonly rest: number }[] = [];
-  for (let y = o.y+1; y < o.y+o.h-1; y++) for (let x = o.x+1; x < o.x+o.w-1; x++) {
-    const near = 1-Math.hypot(x-mx, (world.h-1-y-up)*flat)/o.reach, ink = inkOf(world, x, y);
+  const light = falling(world, o, about(o, -1), (x, y) => {
+    const near = 1-Math.hypot(x-mx, (world.h-1-y-up)*flat)/o.reach;
     // A lamp of the stage lights what is about it.
-    if (near <= 0 || ink === "" || lamps.some((l) => Math.hypot((x-l.x-l.w/2)/(l.w/2+REACH.lamp), (y-l.y-l.h/2)/(l.h/2+REACH.lamp)) < 1)) continue;
+    if (near <= 0 || lamps.some((l) => Math.hypot((x-l.x-l.w/2)/(l.w/2+REACH.lamp), (y-l.y-l.h/2)/(l.h/2+REACH.lamp)) < 1)) return null;
     // Nor does it end at the box's sides at once.
     const edge = Math.min(1, (x-o.x)/DIMS.edge, (o.x+o.w-x)/DIMS.edge, (y-o.y)/DIMS.edge);
-    falls.push({ i: (y-o.y)*o.w+x-o.x, ink, tones: o.most*edge*Math.min(1, 1.6*near), rest: (noise(x >> 1, y >> 1, seed)%64)/64 });
-  }
-  const shown = kept((depth: number) => {
-    const r = new Raster(o.w, o.h);
-    for (const { i, ink, tones, rest } of falls) {
-      const much = Math.floor(tones*depth/DIMS.of+rest*.99);
-      if (much > 0) r.pixels[i] = tone(ink, -much);
-    }
-    return r;
+    return [o.most*edge*Math.min(1, 1.6*near), noise(x >> 1, y >> 1, seed)%64];
   });
+  const shown = kept((depth: number) => light((tones, rest) => -Math.floor(tones*depth/DIMS.of+rest*.99)));
   return { ...o, at: (step) => {
     if (step === 0) return null;
     const on = step+seed%997, duck = on%DIMS.ducks < DIMS.long ? 2 : 0, depth = Math.min(DIMS.of, Math.round(1-wave(on, DIMS.sways))+duck);

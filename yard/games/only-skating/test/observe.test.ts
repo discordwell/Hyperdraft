@@ -8,7 +8,8 @@
 import { describe, expect, it } from "vitest";
 import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step, wordsOf } from "../../../packages/core/src/index.ts";
-import { STARTER } from "../content/keys.ts";
+import { game } from "../content/index.ts";
+import { STARTER, fight } from "../content/keys.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { counterWords, settle } from "../mechanics/feats.ts";
 import { featsInput } from "../mechanics/state.ts";
@@ -198,7 +199,7 @@ describe("promise 3: what the Land button shows a landing would deal, item by it
 /**
  * Promise 4 as a function of the game: what the Ride on button shows their turn would take is what the engine does: the
  * health from her turn's end to her next turn's start, the Grip spent, the wipe-out, the symbols decay takes, what Dead
- * Hang holds and the god trick, and the closing-in hit.
+ * Hang holds and the god trick, the closing-in hit, and the debts a line landing as they hit lets go.
  */
 function ridesAsShown(game: Game, s: GameState): LineView["ride"] {
   const price = viewOf(game, s).ride;
@@ -223,6 +224,7 @@ function ridesAsShown(game: Game, s: GameState): LineView["ride"] {
   const held = mid.line.held - before.line.held;
   const dealt = heard.find((e) => e.ev === LINE_EV.rode)?.n ?? 0;
   expect(price.godTrick === "deadHang" ? held : dealt, price.words).toBe(price.closingHit);
+  expect(before.owed.length - snap(read(game, after)).owed.length, price.words).toBe(price.letsGo);
   return price;
 }
 
@@ -291,6 +293,30 @@ describe("promise 4: what the Ride on button shows their turn would take is what
     const price = ridesAsShown(foes, s);
     expect(price.words).toContain("The line loses Kick Turn.");
     expect(lineState(foes, stepped(foes, s, "ride").after).cards.map((c) => c.key)).toEqual(["three_sixty"]);
+  });
+
+  // Regression (2026-12-24, the wiki's answers played again): riding on Kick Out paid the debt, and the button said nothing of it.
+  it("promise 4: a line that lands as they hit pays a debt, and the button says it in the landing's own words", () => {
+    const owes = (...ks: readonly (typeof KINDS)[number][]) => (r: DebtRun): DebtRun => ({ ...r, blessings: [], owed: ks.map((god, i) => ({ id: i + 1, god, blessing: null, act: 1 as const, from: "stash" as const })), nextId: ks.length + 1 });
+    const at = (keys: readonly string[], ...ks: readonly (typeof KINDS)[number][]): GameState => edit(game, lined(game, fight("a1-first-boots"), [...STARTER, ...keys], keys, { debt: owes(...ks) }), (es) => es.enc.enemies.forEach((e) => void (e.hp = e.maxHp = 900)));
+    const rides = (s: GameState): LineView["ride"] => {
+      const { before, after } = stepped(game, s, "ride"), price = viewOf(game, s).ride;
+      expect(before.owed.length - snap(read(game, after)).owed.length, price.words).toBe(price.letsGo);
+      return price;
+    };
+    const pays = at(["kick_out", "hang_on"], "hands"), said = "The Catch lets one go.";
+    expect(rides(pays)).toMatchObject({ letsGo: 1, gone: said, words: expect.stringContaining(` ${said} `) });
+    expect(viewOf(game, pays).lands[0]).toMatchObject({ letsGo: 1, gone: said, words: expect.stringContaining(said) });
+    // One hand trick short, and with nothing to land it as they hit: the landing alone pays, or nothing does.
+    const [short, stays] = [rides(at(["kick_out", "nose_grab"], "hands")), rides(at(["hang_on", "hang_on"], "hands"))];
+    for (const price of [short, stays]) expect([price.letsGo, price.gone, price.words.includes("lets one go")]).toEqual([0, undefined, false]);
+    // Two of them at once, as a landing says it.
+    const two = at(["kick_out", "hang_on", "kickflip", "kickflip", "kickflip", "kickflip"], "hands", "flip"), price = rides(two);
+    expect([price.letsGo, price.gone]).toEqual([2, viewOf(game, two).lands[0]!.gone]);
+    // A move of theirs is hidden (a Long Mask's, after a ride with a trick up): whether they hit at all is not known, and nothing is promised.
+    const masks = fightOf(game, fight("a3-masks"), [...STARTER, "kickflip", "kick_out", "hang_on"], { hp: 400, debt: owes("hands") });
+    const hidden = playAll(game, plantHand(game, act(game, playAll(game, plantHand(game, masks, ["kickflip"], 3), ["kickflip"]), "endTurn:ride").state, ["kick_out", "hang_on"], 3), ["kick_out", "hang_on"]);
+    expect([viewOf(game, hidden).ride.letsGo, viewOf(game, hidden).lands[0]!.gone]).toEqual([0, said]);
   });
 
   it("break: a Ride on price that leaves out decay, caught by promise 4's example", () => {

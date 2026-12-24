@@ -2,7 +2,7 @@
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
 import type { CardSymbol, EffectCtx, EncSim, EnemyState, EnemyUid, Json, Mechanic, StepKey } from "@yard/core";
-import { HESITATE, caseDef, enemyByUid, enemyDef, hesitate, showEnemyIntent } from "@yard/core";
+import { HESITATE, caseDef, enemyByUid, enemyDef, foundOutLater, hesitate, nextOf, showEnemyIntent } from "@yard/core";
 import type { Pool } from "../place.ts";
 
 /**
@@ -112,6 +112,8 @@ export const WAITS = HESITATE.id;
 export function waitsNoMore(es: EncSim, foe: EnemyUid): void {
   const e = enemyByUid(es, foe);
   if (e?.intent?.action !== WAITS) return;
+  // Played ahead, as the front men fall at the end of your turn, a pick still to be rolled is nobody's to say.
+  if (es.run.ahead === true && nextOf(es, e) === null) return foundOutLater(es, "case");
   const stopped = e.intent.hesitate;
   showEnemyIntent(es, foe, es.enc.turn + (e.justIn ? 1 : 0));
   if (stopped) hesitate(es, foe);

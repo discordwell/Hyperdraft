@@ -1,10 +1,11 @@
 // The sounds as they are drawn, in the page or by a tool: a take of a patch at a time, by an offline context, levelled and
-// kept. The page draws them once the first press has started its sound, whenever it has nothing else to do: one of each,
-// then every other take of what is heard all the time. Another take of the rest is drawn as the one before it is heard,
+// kept. The page draws them from the first press on, or from the first hand dealt (engine.ts `draw`), whenever it has nothing
+// else to do: one of each, then every other take of what is heard all the time. Another take of the rest is drawn as the one before it is heard,
 // so that a page holds what it uses. Nothing waits for one: one asked for before it is there is drawn there and then, and
 // is late by a few milliseconds or, too late for its moment, not heard.
 
 import { RATE, levelTake } from "../../../shell/src/audio/level.ts";
+import { spread } from "../../../shell/src/audio/spread.ts";
 import { Synth, takeSeed } from "../../../shell/src/audio/synth.ts";
 import { MIX } from "./mix.ts";
 import type { Patch, SoundId } from "./patches.ts";
@@ -14,7 +15,8 @@ export type Offline = (channels: number, length: number, rate: number) => Offlin
 /** Take `take` of a sound, drawn and levelled; null for one that drew silence. */
 export async function drawTake(make: Offline, id: SoundId, p: Patch, take: number): Promise<AudioBuffer | null> {
   const ctx = make(1, Math.ceil((RATE * p.ms) / 1000), RATE);
-  p.draw(new Synth(ctx, takeSeed(id, take)));
+  // Laid a few milliseconds at a time: he may be playing meanwhile, and a hall with five notes in it is hundreds of nodes.
+  await spread(ctx, (page) => p.draw(new Synth(page, takeSeed(id, take))));
   const buf = await ctx.startRendering();
   return levelTake(buf.getChannelData(0), MIX.peak + p.level, MIX.underPeak) ? buf : null;
 }

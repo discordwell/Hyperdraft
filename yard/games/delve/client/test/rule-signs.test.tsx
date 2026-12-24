@@ -45,6 +45,8 @@ const lay = (s: DelveState, uid: number, at: number): DelveState => {
 /** Every foe of the game whose rule changes nothing about her next card, and why. */
 const NONE: { readonly [key: string]: string } = {
   noonman: "it digs her ore, which stands under it with its number once it has some",
+  pebble: "the block it rolls down wears the roll and its number, in the turn it rolls",
+  veined: "the block it faces wears its ore, or the roll",
 };
 /** One rule each, on two foes. */
 const SAME: { readonly [key: string]: string } = { delver2: "delver", tender2: "tender", tor: "wolf" };
@@ -116,7 +118,7 @@ describe("the one sign of a foe's rule", () => {
     const f = foeFight([{ key: "stone", hp: 40 }], ["drive", null, null, null], { meadow: true, lit: true, len: 4 });
     const bare: DelveState = { inner: f.s, row: [] }, uid = f.foes[0]!, drive = f.uids[0]! as unknown as number;
     for (const size of [DESK, ...PHONES]) {
-      expect(plateOf(page(bare, size), uid), `${size.w}`).toMatch(/data-rule="stuck"[^]*>0\/3</);
+      expect(plateOf(page(bare, size), uid), `${size.w}`).toMatch(/data-rule="halves"[^]*>0\/3</);
       expect(plateOf(page(lay(bare, drive, 3), size), uid), `${size.w}`).toMatch(/data-sign="sticks" data-sign-n="1\/3"/);
     }
   });

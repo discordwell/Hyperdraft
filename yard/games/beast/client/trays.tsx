@@ -10,6 +10,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Taken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { CardOf } from "../../../packages/shell/src/ui/card/page.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -263,7 +264,7 @@ export function miniName(name: string, w: number): NameSet & { readonly h: numbe
 }
 const MINI_NAME = 16;
 
-/** A thing on a tray too small for its words: its picture over its name. Its words are a tap away, on the tray's sheet. */
+/** A thing on a tray too small for its words: its picture over its name. Its words are a tap away, on the tray's sheet; a card names itself, so the shell can show it beside the open plan. */
 export function MiniThing(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number }) {
   const { t, w, h } = props;
   const face = t.on === "card" ? offeredFace(t.card, t.uid, props.o) : null;
@@ -272,6 +273,7 @@ export function MiniThing(props: { readonly t: TrayThing; readonly o: Observatio
   const pic = Math.max(0, h - name.h - 8);
   return (
     <span data-mini={t.on} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", padding: 2, borderRadius: 5, background: "var(--card)", color: "var(--on-card)", border: `2px solid ${PALETTE.ink}`, overflow: "hidden" }}>
+      <CardOf face={face} />
       {pic >= 16 && (
         <span style={{ position: "relative", height: pic, flex: "none", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 2, background: face === null ? "transparent" : PALETTE.deep, color: PALETTE.paper }}>
           {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : picture !== null ? <span style={{ width: w - 8, height: pic }}><Art artKey={picture} w={w - 8} h={pic} fit="cover" style={{ objectPosition: liesIn(picture, w - 8, pic) }} /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}

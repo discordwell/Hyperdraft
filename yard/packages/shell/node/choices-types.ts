@@ -3,8 +3,8 @@
 
 import type { GameClient, GameShape } from "../src/game.ts";
 
-/** The choices core pauses an effect on (core state.ts `Choice`). */
-export type ChoiceKind = "scryPlace" | "topdeck" | "exhaustFromHand";
+/** The choices core pauses an effect on (core state.ts `Choice`). `fromList`: a module's own, of cards that lie elsewhere than in the hand (core engine/pick.ts). */
+export type ChoiceKind = "scryPlace" | "topdeck" | "exhaustFromHand" | "fromList";
 
 /** What raises a choice: the cards and relics whose words hold an operation that pauses on it. */
 export type Raisers = { readonly cards: readonly string[]; readonly relics: readonly string[] };

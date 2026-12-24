@@ -15,15 +15,20 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { GOLD, KING, stepOf } from "../../content/act3/index.ts";
+import { FOE_KEYS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
-import { shade } from "../../mechanics/course/foes/index.ts";
+import { FOES, shade } from "../../mechanics/course/foes/index.ts";
+import { signText } from "../../mechanics/course/foes/words.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
+import { hints } from "../../wiki/hints.ts";
+import { QUESTIONS } from "../../wiki/questions.ts";
 import client from "../index.tsx";
 import { rowFace, stoppedOn } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { DROP, KEY, ZONE } from "../shape.tsx";
 import { namesOn, signsAt, signsListed, signsOf, signsOn } from "../signs.tsx";
+import { INK } from "../skin.tsx";
 import { intentOf } from "../table.tsx";
 
 const BOXES = { desk: { w: 1280, h: 800 }, phone: { w: 750, h: 340 } } as const;
@@ -247,6 +252,54 @@ describe("a laid card that a foe stops", () => {
   });
 });
 
+// Regression (a stranger, 2026-12-24): of eight signs on a first turn one was "a boulder without a number on block 3 ... Missing:
+// that the boulder without a number does nothing this turn". As asked: "A block on which nothing happens THIS turn wears no sign
+// this turn", and "what hurts her THIS turn is the only thing in the colour of harm. Everything that comes later, sleeps, waits
+// or belongs to a rule is quiet: no filled red".
+describe("every sign on the page, whoever stands there", () => {
+  /** The marks drawn, each with its kind and whether its ground is the foes' rose. */
+  const drawn = (page: string) => [...page.matchAll(/data-sign="([\w-]+)"[^>]*?style="([^"]*)"/g)].map((m) => ({ kind: m[1]!, rose: m[2]!.includes(`background:${INK.rose}`) }));
+  /** What is drawn under another name than it comes by: what sticks breaks him, and what a wall holds. */
+  const AS: { readonly [kind: string]: readonly string[] } = { splits: ["sticks"], holds: ["heaves"], trips: ["stomps", "kicks"] };
+  /** What comes only next turn or takes nothing of hers. */
+  const QUIET = ["cracks", "turns", "foot-next", "calls", "raises", "rounds", "beds", "stirs", "faces"];
+
+  it.each(FOE_KEYS)("%s: is of something that happens this turn, and none in the colour of harm that comes later or costs nothing", (key) => {
+    let turns = 0;
+    for (const hard of [false, true]) {
+      const f = foeFight(key.startsWith("tender") ? [{ key: "wolf" }, { key }] : [{ key }, { key }], ["pick", null, { stands: "wall" }, null, "brace", null], { hard, lit: true });
+      const first = f.payload.split(",").reduce((s: DelveState, pair) => {
+        const [uid, at] = pair.split("@").map(Number) as [number, number], r = engine.step(s, KEY.lay(uid, at));
+        return r.ok ? r.state : s;
+      }, { inner: f.s, row: [] });
+      let s = first;
+      for (let turn = 0; turn < 4; turn++) {
+        const o = engine.observe(s);
+        if (o.turn === null || o.inner.screen.view !== "encounter") break;
+        turns++;
+        const comes = new Set<string>(o.turn.after.signs.map((x) => x.kind)), ore = o.turn.course.foes.some((x) => x.ask === "pebble" && (x.n ?? 0) > 0);
+        for (const box of ["desk", "phone"] as const)
+          for (const { kind, rose } of drawn(render(s, box))) {
+            const where = `${key}${hard ? " on Hard" : ""}, turn ${turn + 1}, ${box}: ${kind}`;
+            expect(comes.has(kind) || AS[kind]?.some((k) => comes.has(k)) === true || (kind === "faces" && ore) || kind === "foot-next", `${where} is drawn and nothing of it happens`).toBe(true);
+            if (QUIET.includes(kind)) expect(rose, `${where} is in the colour of harm`).toBe(false);
+          }
+        const r = engine.step(s, KEY.work);
+        if (!r.ok) break;
+        s = r.state;
+      }
+    }
+    expect(turns).toBeGreaterThan(1);
+  });
+
+  it("no mark on the block of a Fieldstone that settles, and the roll with its number on that of one that rolls", () => {
+    for (const box of ["desk", "phone"] as const) {
+      const on = (move: string) => drawn(render(laid([{ key: "pebble", move }], [null]), box));
+      expect([on("Settle"), on("Roll")], box).toEqual([[], [{ kind: "rolls", rose: true }]]);
+    }
+  });
+});
+
 // Regression (a test player, 2026-12-24): "with two cards stuck in him the third says Hit 0 in plain ink and wears the rose
 // sign of a lost card", the belt's pile counted the two as "out of the fight", and the mark of a card held over the row stood
 // over its empty place in the hand.
@@ -267,7 +320,7 @@ describe("the cards a Risen Stone keeps", () => {
   };
   const marks = (page: string, kind: string) => [...page.matchAll(new RegExp(`data-sign="${kind}"(?: data-sign-n="([^"]*)")?`, "g"))].map((m) => m[1]);
 
-  it("the third is the one that splits him: its hit whole, his 3/3 on it in her green, and nothing of it lost", () => {
+  it("the third is the one that breaks him apart: its hit whole, his 3/3 on it in her green, and nothing of it lost", () => {
     const { s, uids } = stone(2), drive = uids[0]!, third = lay(s, drive), o = engine.observe(third);
     const n = engine.observe(lay(stone(0).s, drive)).turn!.stopped[drive]![0]!.amount;
     expect(n).toBeGreaterThan(0);
@@ -276,6 +329,22 @@ describe("the cards a Risen Stone keeps", () => {
       const page = render(third, box);
       expect([marks(page, "sticks"), marks(page, "splits"), page.includes("data-stopped=")], box).toEqual([[], ["3/3", "3/3"], false]);
     }
+  });
+
+  // Regression (a stranger, 2026-12-24): "0/3", "three stuck cards split it. Into two foes? ... Missing: dies". As asked: "the sign
+  // itself becomes the Risen Stone in two halves on the ground", and the word is "dies", on him, in the wiki and in the hint.
+  it("counts them beside a picture of him in halves, and says he dies", () => {
+    const pictures = (s: DelveState, box: "desk" | "phone") => {
+      const page = render(s, box), plate = page.split("data-marks-of=")[1]!.split("</div>")[0]!;
+      return [/data-glyph="([\w-]+)"/.exec(plate)?.[1], /\d\/3/.exec(plate.replace(/<[^>]*>/g, ""))?.[0], plate.includes(`background:${INK.rose}`)];
+    };
+    for (const box of ["desk", "phone"] as const) for (const n of [0, 1, 2]) {
+      const { s, uids } = stone(n);
+      expect([pictures(s, box), pictures(lay(s, uids[0]!), box)], `${box}, ${n} in him`).toEqual([["halves", `${n}/3`, false], ["halves", `${n + 1}/3`, false]]);
+    }
+    const dies = "At three stuck cards it breaks apart and dies.", stoneOf = FOES["stone"]!;
+    expect([stoneOf.says(false), stoneOf.brief!(false), JSON.stringify(hints).includes(dies), JSON.stringify(QUESTIONS["e:delve_stone"]).includes(dies)].map((x) => (typeof x === "string" ? x.endsWith(dies) : x))).toEqual([true, true, true, true]);
+    expect(signText({ kind: "splits", foe: 1, on: { foe: 1 } }, "Risen Stone", () => "", () => "")).toContain("breaks apart and dies");
   });
 
   it("wears its mark on the card in the air, and not over its empty place in the hand", () => {
@@ -412,9 +481,9 @@ describe("The King's staff on the page before Work", () => {
     expect(over("Stand in the Dark").filter(([glyph]) => ["hit", "reach", "batter"].includes(glyph))).toEqual([]);
   });
 
-  it("is there with no number in a turn nothing comes up", () => {
+  it("is broken open and no more in a turn nothing comes up: no rim and no number", () => {
     const s = cracked([], { before: (es) => void (es.enc.enemies[0]!.intent = { ...es.enc.enemies[0]!.intent!, hesitate: true }) });
-    for (const box of ["desk", "phone"] as const) expect([slab(s, box), render(s, box).includes('data-slab="quiet"')], box).toEqual([[], true]);
+    for (const box of ["desk", "phone"] as const) expect([slab(s, box), render(s, box).includes("data-slab="), render(s, box).includes('data-foe-thing="slab" data-over="1"')], box).toEqual([[], false, true]);
   });
 });
 

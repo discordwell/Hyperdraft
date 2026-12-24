@@ -103,6 +103,17 @@ function lit(w: number, h: number, x: number, y: number, open: number, ink: stri
   return canvas;
 }
 
+/** The light a dark foe has in it, seen round it: what it is of, how far it goes and how high its middle is (parts of its height), and how strong it is. The Lamp-eater was as dark as its hall (2026-12-24, as asked: "The Lamp-eater gets light behind it and not another colour"). */
+const SHINES: Readonly<Record<string, { readonly ink: string; readonly wide: number; readonly up: number; readonly most: number }>> = { "enemy/delve_hungry": { ink: I.amber, wide: .95, up: .52, most: .62 } };
+const aura = cached(6, key => { const [open, ink, most] = JSON.parse(key) as [number, string, number]; return lit(2*open+1, 2*open+1, open, open, open, ink, most, false); });
+/** Lays that light under everybody, for one whose feet are at (x, y); nothing for a foe that has none. */
+export function shines(stamp: Stamp, art: string, x: number, y: number, height: number, unit: number, alpha: number) {
+  const s = SHINES[art];
+  if (s === undefined || alpha <= 0) return;
+  const open = Math.round(height*s.wide/unit), side = (2*open+1)*unit;
+  stamp(aura(JSON.stringify([open, s.ink, s.most])), (Math.round(x/unit)-open)*unit, (Math.round((y-height*s.up)/unit)-open)*unit, side, side, alpha);
+}
+
 export type View = {
   readonly stamp: Stamp;
   readonly w: number;
