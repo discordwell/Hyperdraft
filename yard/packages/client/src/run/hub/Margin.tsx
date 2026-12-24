@@ -12,7 +12,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
-import { stageReach } from "../../stage/reach.ts";
+import { ownStage } from "../../../../shell/src/cinema/available.ts";
+import { stageReach, stageStands } from "../../stage/reach.ts";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
 import { COVERS, FACES, KEEP_CLEAR, NoteSizes, OFFERED, PRESSES, RULE, SIGNS, coveredShare, cross, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
@@ -73,7 +74,12 @@ export function Margin() {
   // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
   const away = snap.seam !== null || snap.cutscene !== null;
   // Nor over the case's name, nor while Augie says the run's hook (encounter/hook.ts): one line over the picture at a time.
-  const off = away || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.hook || snap.drawer !== null || !notesWanted();
+  // Nor before a fight's people stand there. Regression (a stranger with a phone, 2026-12-24): the kit's note came up in the
+  // middle of the last case's empty stage, before its arrow.
+  const people = stageStands(store);
+  useEffect(() => people.heard(() => look((k) => k + 1)), [people]);
+  const empty = snap.screen === "encounter" && ownStage() && !people.get();
+  const off = away || empty || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.hook || snap.drawer !== null || !notesWanted();
   useLayoutEffect(() => {
     if (off) {
       setPlaced(null);
