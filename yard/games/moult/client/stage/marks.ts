@@ -220,6 +220,9 @@ const STATES: GlyphSet = {
 const WAITS: GlyphSet = {
   // Two stones put by, and the shell they make.
   wEyes: { svg: cut("M7 2.4A4.8 4.8 0 1 1 6.99 2.4ZM17 2.4A4.8 4.8 0 1 1 16.99 2.4ZM7 5.4A1.8 1.8 0 1 0 7.01 5.4ZM17 5.4A1.8 1.8 0 1 0 17.01 5.4ZM10.6 13.6H13.4V16.4H16.2V19.2H13.4V22H10.6V19.2H7.8V16.4H10.6Z"), title: "Put by for the next moult" },
+  // Her shell off, and a cell of energy out of it; a blow that slides past, and what it adds.
+  wWind: { svg: cut("M8.4 1.6C12.6 1.6 15 4.4 15 8.2L8.4 12.4L1.8 8.2C1.8 4.4 4.2 1.6 8.4 1.6Z", "M15.4 9.4L22.2 13.2V19.4L15.4 23.2L8.6 19.4V13.2ZM15.4 12.2L11 14.6V18L15.4 20.4L19.8 18V14.6Z"), title: "Get My Wind Back" },
+  wMissed: { svg: cut("M1.6 3.4H12.4V6H1.6ZM4.2 8H14.4V10.6H4.2ZM15 1.2L22.6 7L15 12.8L17 7Z", "M10.8 14H13.6V16.8H16.4V19.6H13.6V22.4H10.8V19.6H8V16.8H10.8Z"), title: "Missed Me" },
   // One blow and its fellow.
   wAgain: { svg: cut("M3 3L12.4 12L3 21V15.8L6.8 12L3 8.2ZM11.6 3L21 12L11.6 21V15.8L15.4 12L11.6 8.2Z"), title: "And again" },
   wTwice: { svg: cut("M5.4 2L10.6 7.2L7.8 21.6H3L5.6 9ZM15.4 2L20.6 7.2L17.8 21.6H13L15.6 9Z"), title: "More hits" },
@@ -236,7 +239,7 @@ const WAITS: GlyphSet = {
 
 /** The same thing done or standing, by another name: the state is its rule's own number. */
 const SAME: Readonly<Record<string, string>> = {
-  bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", toNext: "carries", loosens: "carries", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair", worst: "heads", handed: "offers",
+  bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", toNext: "carries", loosens: "carries", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", both: "wAgain", rested: "late", keeps: "strikesFirst", primed: "lit", atFirst: "hair", worst: "heads", handed: "offers",
 };
 const ALL: GlyphSet = { ...RULES, ...STATES, ...WAITS };
 /** Each mark there is, once (tools/outlines.mjs --marks). */

@@ -2,7 +2,7 @@
 
 import { L, at, both, dot, fold, k, l, m, o, sign, w, z } from "./brush.ts";
 import type { Paint } from "./brush.ts";
-import { CLAW, claw, drop, hand, husk, nudge } from "./own.ts";
+import { CLAW, ENERGY, FIST, SLIPS, claw, drop, hand, husk, nudge } from "./own.ts";
 
 /** A small beetle on its back, or on its feet, from the side. */
 const legs = (...p: readonly (readonly number[])[]): string => p.map((x) => L(8, ...x)).join("");
@@ -270,6 +270,9 @@ const STATES: Readonly<Record<string, string>> = {
 const WAITS: Readonly<Record<string, string>> = {
   // Two stones put by, for the shell they make.
   wEyes: sign(m("blue", 6, 36, 6, 36, 14, 18, 32, 10, 50, 18, 58, 36, 58, 36, 52, 66, 32, 82, 12, 66), l(8, 38, 32, 32, 56, 38), l(12, 58, 32, 52, 53, 58), o("bone", 76, 30, 17), o("bone", 76, 70, 17), fold("slate", 86, 28, 86, 40, 72, 43, 80, 36), fold("slate", 86, 68, 86, 80, 72, 83, 80, 76)),
+  // The shell she climbs out of, and the energy that comes of it; the blow that slides past, and the fist it makes.
+  wWind: sign(m("blue", 6, 36, 6, 36, 14, 18, 32, 10, 50, 18, 58, 36, 58, 36, 52, 66, 32, 82, 12, 66), l(8, 38, 32, 32, 56, 38), l(12, 58, 32, 52, 53, 58), at(66, 60, 0.62, 0, `<g transform="translate(-48 -48)">${ENERGY}</g>`)),
+  wMissed: sign(at(36, 30, 0.66, 0, `<g transform="translate(-48 -48)">${SLIPS}</g>`), at(58, 68, 0.62, 0, `<g transform="translate(-48 -48)">${FIST}</g>`)),
   // The hand that says it, twice.
   wAgain: sign(at(42, 26, 0.74, 0, nudge("red")), at(56, 70, 0.74, 0, nudge("red"))),
   wTwice: sign(...[8, 52].map((x) => m("red", x, 90, x, 90, x + 6, 40, x + 8, 5, x + 8, 5, x + 32, 26, x + 28, 60, x + 20, 90, x + 20, 90))),
