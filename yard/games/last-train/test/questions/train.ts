@@ -996,7 +996,7 @@ export const PROOFS: Proofs = {
   },
   "drag-clear": {
     says: "fact",
-    shows: "The Rail Gang's Drag stays through a turn they lay none, and a Highball or a played Sand the Rails clears it. With a Heeler and a Rustler beside the Yard Bull, a room made for the proof, it goes when the Bull and the Heeler are both beaten, with the Rustler still aboard.",
+    shows: "The Rail Gang's Drag stays through a turn they lay none, and a Highball or a played Release the Brakes clears it. With a Heeler and a Rustler beside the Yard Bull, a room made for the proof, it goes when the Bull and the Heeler are both beaten, with the Rustler still aboard.",
     plays: [
       { setup: gang([c("Head", "headbutt"), ...spares(14)]), script: [end("{Head}@1"), now(dragIs(1)), end(), now(events("run:0"), dragIs(1))] },
       { setup: gang([c("Head", "headbutt"), ...spares(14)]), script: [end("{Head}@1"), now(dragIs(1)), end(":hb"), now(dragIs(0))] },

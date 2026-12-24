@@ -49,8 +49,9 @@ export const FITTINGS = {
   nose_ring: { name: "Nose Ring", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "block", n: 8 }] }], says: "Start each fight with {next} Block." },
   crash_helmet: { name: "Crash Helmet", rarity: "common", rules: [{ do: "on", hears: "lost", then: [{ do: "block", n: 4 }] }] },
   salt_lick: { name: "Salt Lick", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 2 }] }], says: "Start each fight with {cows|cows} in the cab. They climb aboard the first card you couple." },
+  // 2026-12-24: Sand Dome before, a railwayman's word. Butter on the axles, and the first Drag slides off.
   sand_dome: {
-    name: "Sand Dome", rarity: "common",
+    name: "Butter Dish", rarity: "common",
     rules: [{ do: "on", hears: "coupled", first: 1, inFight: true, then: [{ do: "activate", who: "heard" }] }, { do: "while", what: "dragSlips", n: 2 }],
     says: "The first card you couple each fight activates once more. The first {dragSlips} Drag each fight do nothing.",
   },
