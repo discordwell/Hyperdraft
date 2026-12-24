@@ -2,7 +2,7 @@
 // asked for by, what it costs in a shop and how many of it one starts with.
 
 import type { CardDef, Game, RelicDef } from "@yard/core";
-import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, relicText, tierMark, topTier } from "@yard/core";
+import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, opsIn, relicText, statusTableOf, tierMark, topTier } from "@yard/core";
 import type { Address, CardEntry, RelicEntry, Side, Tier } from "../entries.ts";
 import type { OwnEntries } from "../entries-own.ts";
 import { typeNames } from "../model.ts";
@@ -33,6 +33,21 @@ function tiersOf(game: Game, own: OwnEntries, def: CardDef, mark: (s: string) =>
   return [first, ...more.filter((t, i) => says(t) !== says(all[i]!))];
 }
 
+/** What a card of core's own words does, as one looks for it. What a game's mechanic does has the game to say it (`OwnEntries.does`). */
+function doesBy(game: Game, def: CardDef): string[] {
+  if (def.type === "junk") return [];
+  const word = new Map(statusTableOf(game).map((s) => [s.id as string, s.name.toLowerCase()] as const));
+  const block = (game.words?.block ?? "Block").toLowerCase();
+  return [...new Set([def.base, def.upgraded].flatMap((side) => opsIn(side.effect)).flatMap((o): string[] => {
+    if (o.op === "attack" || o.op === "damage") return ["damage"];
+    if (o.op === "block" || o.op === "gainBlock") return [block];
+    if (o.op === "draw" || o.op === "drawUntil") return ["draw"];
+    if (o.op === "gainEnergy" || o.op === "nextEnergy") return ["energy"];
+    if (o.op === "heal") return ["heal"];
+    return o.op === "applyStatus" ? (word.get(o.status) === undefined ? [] : [word.get(o.status)!]) : [];
+  }))];
+}
+
 export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: never) => string): CardEntry[] {
   const c = game.content;
   const tc = wikiVoice(game);
@@ -43,7 +58,7 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
     const group = own.groupOf?.(def.id);
     const words = m.words(cardTextAt(tc, def, 0));
     const starts = c.starterDeck.filter((x) => x === def.id).length;
-    const does = own.does?.(def.id) ?? [];
+    const does = own.does?.(def.id) ?? doesBy(game, def);
     const goes = own.goes?.(to) ?? [];
     const cost = price?.[def.rarity];
     return {

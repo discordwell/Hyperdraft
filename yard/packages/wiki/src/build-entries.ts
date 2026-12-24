@@ -5,12 +5,13 @@
 
 import type { Game } from "@yard/core";
 import { moduleRules } from "./ask.ts";
-import type { Address, AnyEntry, Ask, Entries, EventEntry, PageEntry, Row, SignEntry, Step, WordEntry } from "./entries.ts";
-import { ENTRIES_V } from "./entries.ts";
+import type { Address, AnyEntry, Ask, Entries, EventEntry, PageEntry, Pic, Row, SignEntry, Step, WordEntry } from "./entries.ts";
+import { ENTRIES_V, coursesIn, signsIn } from "./entries.ts";
 import type { OwnEntries } from "./entries-own.ts";
 import type { Hints } from "./hints.ts";
 import { cardsOf, relicsOf } from "./made/cards.ts";
 import { fightsOf, foeWaits, foesOf } from "./made/foes.ts";
+import { goesBy } from "./made/goes.ts";
 import type { Goal, Marker } from "./made/mark.ts";
 import { foeGoal, markerOf, nameGoal, wordGoal } from "./made/mark.ts";
 import { seenBy } from "./made/odds.ts";
@@ -38,6 +39,8 @@ export type EntriesFrom = {
   readonly plan?: RunPlan;
   /** The signs the game's page draws over a foe. */
   readonly read: Reader;
+  /** Whether the game's page has that picture: a sign of its table (`glyph:`), or a painting by its art key. Absent: nobody can say. */
+  readonly draws?: (pic: Pic) => boolean;
 };
 
 /** At most so many rows of what goes with a thing, and so many things in each. */
@@ -91,17 +94,22 @@ function wordsOf({ terms, own }: EntriesFrom, m: Marker): WordEntry[] {
 }
 
 /** Every sign a foe shows or a word has, with what it is called and what it means, as the game's own list of signs has them. */
+/**
+ * Every sign once: those the game lists itself, and every one its foes show that it does not. A sign that has a name and no
+ * line of its own says what it says over a foe, where that is the same each time.
+ */
 function signsOf({ own, wiki }: EntriesFrom, e: Pick<Entries, "fights" | "foes" | "words">): readonly SignEntry[] {
-  if (own.signs !== undefined) return own.signs;
-  const courses = [...e.fights.flatMap((f) => f.rows), ...e.foes.flatMap((f) => f.alone ?? [])].flatMap((r) => [r.regular, ...(r.hard === undefined ? [] : [r.hard])]);
-  const shown = new Set(courses.flatMap((c) => [...c.turns, ...(c.then?.moves ?? [])]).flatMap((t) => t.signs.map((s) => s.sign)));
+  const says = new Map<string, Set<string>>();
+  for (const s of coursesIn(e).flatMap(signsIn)) says.set(s.sign, (says.get(s.sign) ?? new Set()).add(s.say));
   const word = new Map([...e.words].reverse().flatMap((w) => (w.sign === undefined ? [] : [[w.sign, w] as const])));
-  return [...shown].flatMap((sign): SignEntry[] => {
+  const to = (sign: string): Pick<SignEntry, "to"> => (word.get(sign) === undefined ? {} : { to: `t:${word.get(sign)!.id}` });
+  const listed = (own.signs ?? []).map((s): SignEntry => ({ ...to(s.sign), ...s }));
+  return [...listed, ...[...says].filter(([sign]) => !listed.some((s) => s.sign === sign)).flatMap(([sign, all]): SignEntry[] => {
     const [said, w] = [wiki.signWords?.(sign) ?? null, word.get(sign)];
-    const line = said !== null && said.line !== "" ? said.line : (w?.plain ?? "");
+    const line = [said?.line, w?.plain, all.size === 1 ? [...all][0] : undefined].find((x) => x !== undefined && x !== "");
     const name = said?.name ?? w?.name;
-    return name === undefined || line === "" ? [] : [{ sign, name, line, ...(w === undefined ? {} : { to: `t:${w.id}` as Address }) }];
-  });
+    return name === undefined || line === undefined ? [] : [{ sign, name, line, ...to(sign) }];
+  })];
 }
 
 const stepsBy = (m: Marker, xs: readonly Step[]): Step[] => xs.map((s) => ({ ...s, text: m.mark(s.text, undefined, 1) }));
@@ -131,20 +139,22 @@ function rowsBy(...from: readonly (readonly Row[] | undefined)[]): readonly Row[
 export function buildEntries(from: EntriesFrom): Entries {
   const { game, terms, own, title, wiki } = from;
   const c = game.content;
-  const foeFrom = { game, own, read: from.read, parts: wiki.own.enemyParts, health: wiki.own.health, unsaid: new Set(terms.unsaid ?? []), comesBack: wiki.comesBack ?? {} };
+  const pairs = own.goes === undefined ? goesBy(terms.terms, from.hints?.ways, own.pairsBy) : () => [];
+  const goesWith = (to: Address): readonly Row[] => pairs(to).map((r) => ({ ...r, with: r.with.filter((x) => own.without?.[x] === undefined) }));
+  const foeFrom = { game, own, read: from.read, parts: wiki.own.enemyParts, health: wiki.own.health, unsaid: new Set([...(terms.unsaid ?? []), ...(own.unsaid ?? [])]), comesBack: wiki.comesBack ?? {} };
   const waits = new Map(Object.values(c.enemies).map((d) => [d.id as string, foeWaits(foeFrom, d)] as const));
   const { goals, byName } = goalsOf(from, (id) => ({ act: waits.get(id)?.act ?? 1, unsaid: waits.get(id)?.unsaid === true }));
   const m = markerOf(goals, byName);
   const told = from.hints === undefined ? NOTHING_TOLD : toldBy(from.hints, (id) => Object.hasOwn(c.relics, id), own.groupOf);
   const seen = from.plan === undefined ? new Map<Address, readonly number[]>() : seenBy(from.plan);
 
-  const fights = fightsOf(game, own, from.read);
+  const fights = fightsOf(foeFrom);
   const words = wordsOf(from, m);
   const foes = foesOf(foeFrom, fights, m).map((f) => (told.helps[f.id] === undefined ? f : { ...f, hint: told.helps[f.id]! }));
   const { asks, pages } = questionsOf(from, m);
   const thing = <T extends { readonly id: string; readonly goes?: readonly Row[] }>(kind: "c" | "r", x: T): T => {
     const to = `${kind}:${x.id}` as Address;
-    const [goes, odds] = [rowsBy(told.pairs.get(to), x.goes), seen.get(to)];
+    const [goes, odds] = [rowsBy(own.goesToo?.(to), told.pairs.get(to), x.goes, goesWith(to)), seen.get(to)];
     return { ...x, ...(goes.length === 0 ? {} : { goes }), ...(odds === undefined ? {} : { seen: odds }) };
   };
   /** What every entry may have beside its own: the words a player types for it, what it looks like, what tells it from its namesake. */

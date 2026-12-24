@@ -42,10 +42,14 @@ export type OwnEntries = {
   readonly groupOf?: (card: string) => string | undefined;
   /** A card's text as its sides, where it has more than one. Absent: one side, the text whole. */
   readonly sides?: (text: string) => readonly Side[];
-  /** What a card does, as one looks for it: "damage", "draw". */
+  /** What a card does, as one looks for it: "damage", "draw". Absent: read from its core ops. */
   readonly does?: (card: string) => readonly string[];
   /** What goes with a card or a relic by what it makes and uses, before `hints.ts` `pairs` are added. */
   readonly goes?: (to: Address) => readonly Row[];
+  /** Rows that stand before those, whoever says them: the boss that leaves a relic. */
+  readonly goesToo?: (to: Address) => readonly Row[];
+  /** Without `goes`: the words, by id, that pair what gives them with what uses them. Absent: every word that both have. */
+  readonly pairsBy?: readonly string[];
   /** Cards, relics and foes that have no entry, each with the reason. */
   readonly without?: Readonly<Record<Address, string>>;
   /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */
@@ -62,6 +66,8 @@ export type OwnEntries = {
   readonly later?: (line: string, foe: string) => boolean;
   /** A fight's state as it stands with nothing that hides what a foe does next (smoke over it), which the tables of turns are read from. */
   readonly unhidden?: (state: GameState) => GameState;
+  /** Foes whose name is not said before they have stood there, beside those that another comes back as (`PackWikiData.comesBack`). */
+  readonly unsaid?: readonly string[];
   /** Where a fight stands, if not on the road, by its id. */
   readonly where?: Readonly<Record<string, string>>;
 
@@ -76,6 +82,6 @@ export type OwnEntries = {
   /** The page a question of the terms stands on, where that is not the page they give it. */
   readonly questionsOn?: Readonly<Partial<Record<Address, Address>>>;
   readonly decks?: readonly DeckEntry[];
-  /** Every sign that stands on the game's page. Absent: those its foes show, with the names and lines the wiki has for them. */
+  /** Signs of the game's page with their names and lines. What foes show beside them is added, with the names and lines the wiki has for it. */
   readonly signs?: readonly SignEntry[];
 };
