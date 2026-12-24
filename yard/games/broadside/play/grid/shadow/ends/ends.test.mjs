@@ -76,9 +76,9 @@ test('One Cable: he drags her as well, what she ordered comes a turn later, and 
   const at = () => quiet(match('onecable', [4, -14, 0])); let s = at(); s.him.helm = { by: -1, in: 1 }; s = press(s, 'wheel:1'); s = quiet(s); assert.deepEqual([s.face, s.him.face, s.helm], [3, 3, { by: 1, in: 1 }]); s = quiet(s); assert.deepEqual([s.face, s.him.face, s.helm], [0, 0, null])
   s = at(); s.helm = { by: 1, in: 1 }; s.him.helm = { by: -1, in: 1 }; s = quiet(s); assert.deepEqual([s.face, s.him.face], [1, 3])
 })
-test('One Cable: it cuts every small ship on the line between the two, hers and his, and none beside it', () => {
+test('One Cable: it cuts every small ship between the two, three spaces wide, hers and his, and none beside that', () => {
   const s = quiet(match('onecable', [0, -16, 0])), ship = (q, id, x, y, on = null) => q.ships.push({ id, kind: 'corvette', card: 'corvette', x, y, face: q.face, hull: 2, of: 2, go: 3, fuel: null, load: 0, guard: 0, sent: 0, on, keep: null, bay: null, prey: null, boarded: 0, age: 0, struck: 0 })
-  const far = Math.sign(s.him.y - s.y); ship(s, 801, s.x, s.y + 6 * far); ship(s, 802, s.x + 2, s.y + 6 * far); ship(s.him, 803, s.him.x, s.him.y - 5 * far); ship(s.him, 804, s.him.x - 2, s.him.y - 5 * far); for (const [q, l] of [[s, s.ships], [s.him, s.him.ships]]) for (const p of l) { const [dx, dy] = B.dirs[q.face], a = p.x - q.x, b = p.y - q.y; p.keep = [a * dx + b * dy, b * dx - a * dy] }
+  const far = Math.sign(s.him.y - s.y); ship(s, 801, s.x, s.y + 6 * far); ship(s, 802, s.x + 2, s.y + 6 * far); ship(s.him, 803, s.him.x - 1, s.him.y - 5 * far); ship(s.him, 804, s.him.x - 2, s.him.y - 5 * far); for (const [q, l] of [[s, s.ships], [s.him, s.him.ships]]) for (const p of l) { const [dx, dy] = B.dirs[q.face], a = p.x - q.x, b = p.y - q.y; p.keep = [a * dx + b * dy, b * dx - a * dy] }
   const { state, events } = rules.step(s, 'end'); assert.deepEqual(events.filter((e) => e.t === 'gone').map((e) => [e.id, e.why]).sort(), [['s801', 'cut'], ['s803', 'cut']]); assert.deepEqual([state.ships.map((p) => p.id), state.him.ships.map((p) => p.id)], [[802], [804]])
 })
 test('a match without such a rule knows nothing of it', () => { const s = match(null, [17, 5, 2]); assert.equal(rules.see(s).him.end, null); assert.equal(s.him.bound, null) })
