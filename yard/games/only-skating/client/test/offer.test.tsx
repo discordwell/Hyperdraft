@@ -16,9 +16,10 @@ import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import { debtPrice, priceWords } from "../../mechanics/debt/price.ts";
 import { askWords, waysToPay } from "../../mechanics/feats.ts";
 import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
-import { CLOSER } from "../closer.tsx";
+import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
-import { DEAL_RULE, HELD_RULE, dealLines, godName, offerParts } from "../offer.tsx";
+import { godName } from "../gods.ts";
+import { DEAL_RULE, HELD_RULE, dealLines, offerParts } from "../offer.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
 

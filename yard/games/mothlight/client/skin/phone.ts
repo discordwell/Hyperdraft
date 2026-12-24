@@ -95,6 +95,9 @@ const CSS = `
 .ph-stake { display: flex; align-items: center; justify-content: flex-end; }
 .ph .ph-on-one { gap: 5px; padding: 2px 6px 2px 4px; border-radius: 9px; font-size: ${WORDS}; line-height: 1.1; }
 .ph .ph-on-one b { font-size: calc(20px * var(--k, 1)); }
+/* "1–2" beside Undo, which keeps its place. */
+.ph .ph-on-one b[data-more] { font-size: calc(15px * var(--k, 1)); }
+.ph .ph-on-one:has(b[data-more]) { gap: 3px; padding: 2px 3px; }
 .ph .ph-on-one .on-one-gives { gap: 1px; }
 .ph .ph-on-one .on-one-gives > span { gap: 3px; }
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
@@ -121,8 +124,8 @@ const CSS = `
 .ph-becomes path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ph-becomes small { font-size: 13px; }
 .ph-deeds { flex: none; align-self: flex-end; width: 136px; margin: 0 0 14px 8px; display: flex; flex-direction: column; gap: 12px; }
-.ph-sheet button { width: 100%; min-height: ${TAP}; font-size: 17px; line-height: 1; }
-.ph-sheet button.go { min-height: 58px; }
+.ph-deeds button { width: 100%; min-height: ${TAP}; font-size: 17px; line-height: 1; }
+.ph-deeds button.go { min-height: 58px; }
 /* A second tap in haste, meant for the card, finds no button under it yet. */
 .ph-deeds { animation: ph-wake 250ms; }
 @keyframes ph-wake { from, to { pointer-events: none; } }

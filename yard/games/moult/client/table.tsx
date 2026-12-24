@@ -343,7 +343,7 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
   });
 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
-const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", sewn: "sews", deep: "begs", next: "courses" };
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", sewn: "sews", deep: "begs", next: "courses" };
 
 /** The sign a beast's rule has at its feet, by the rule's name or by its count's: over what rises or falls by it stands the same one (beats.tsx `titled`, stage/deeds.ts). */
 export const signOfRule = (id: string): string => ((of) => (of in glyphs ? of : "act"))(COUNTS_OF[id] ?? id);
@@ -388,7 +388,7 @@ const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.i
 /** What only says how hard the blow of the next turn is, however the beast makes ready for it: one sign, jaws wide open and without their colour. Each had a picture of its own, and some of them the one of a blow that comes now. */
 const LATER: ReadonlySet<string> = new Set(["winds", "steps", "coming", "out", "looks", "behind", "ropes", "feelers"]);
 /** What still happens where its number is 0 ("your shell holds 0"); and what then does not happen at all, and has no sign. */
-const AT_NONE: ReadonlySet<string> = new Set(["undoes", "pours"]), IDLE: ReadonlySet<string> = new Set(["lays"]);
+const AT_NONE: ReadonlySet<string> = new Set(["undoes", "pours"]), IDLE: ReadonlySet<string> = new Set(["lays", "dons"]);
 /** What takes a limb and heals by its number: beside the sign it would be read as so many limbs. */
 const NUMBERLESS: ReadonlySet<string> = new Set(["trims"]);
 /** Loy pulls on a shell: her cast, by the sign it has at his feet, or if none is left the next of his own. */

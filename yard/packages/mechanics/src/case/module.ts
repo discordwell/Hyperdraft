@@ -11,7 +11,8 @@ import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
 import { owe } from "./rival.ts";
 import { deedOf, didDeed, sawBlow, sawDown, sawTurn } from "./deeds.ts";
-import { heardBy, roomRule, ruleOf } from "./rooms/index.ts";
+import { heardBy } from "./rooms/index.ts";
+import { roomRule, ruleOf } from "./rooms/played.ts";
 import { keep, roomOf, saysOf } from "./rooms/rule.ts";
 import type { CaseRoom, RuleSign, Says } from "./rooms/rule.ts";
 

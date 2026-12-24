@@ -43,6 +43,7 @@ import { unwritten } from "./board/onward.ts";
 import { seenAt } from "./board/pins.ts";
 import { winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
+import { tallOf } from "./board/size.ts";
 import { homes, kinSize, restOf } from "./board/stand.ts";
 import { Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
@@ -384,7 +385,7 @@ function Hunt(props: Props) {
   const z = sizesOf(box);
   const phone = box.form === "phone";
   const tap = phone ? PHONE.tap : 40;
-  const u = measureOf(l.stage, phone);
+  const u = measureOf(l.stage, phone, tallOf(board.hunter));
   const backdrop = backdropOf(o, enc.enemies);
   // The turn the controls set: the newest observation's (the legal actions are its), drawn while it is her turn.
   const t = board.playing ? null : ((m.obs as PgObs | null)?.turn ?? null);
@@ -590,7 +591,7 @@ const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "
  * The fight's keys. A fish by its number (1 to 6, in the order they joined), then its place by a letter: A attacks, W
  * waits, E eats, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one result);
  * R has it rise, at once; T is its Act, at once or, where that names something, with what it may name lit. With none
- * taken: E ends the turn, N turns MATH; M and D are the map's and her cards' on every page (corner.ts).
+ * taken: E ends the turn, N turns MATH; M and D are the map's and her cards' on every page (corner.tsx).
  */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;

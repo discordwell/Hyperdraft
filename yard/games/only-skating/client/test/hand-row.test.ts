@@ -105,8 +105,9 @@ describe("the hand in its row", () => {
             const boxes = drawn(next, i);
             expect(onAt(next, x), name).toBe(i);
             // It stands still but for the last two of a row, which slide a little under the pointer; past that, several at once in a narrow window, the row gives way.
+            // The pointer keeps its place in the card (the shell's `stays`): at most a few px from where it is, in one that shows less.
             if (room > 1000 && uids.length <= n + 1) {
-              expect(next.off ?? 0, name).toBe(0);
+              expect(Math.abs(next.off ?? 0), name).toBeLessThanOrEqual(3);
               expect(Math.abs(boxes[i]!.x - drawn(row, at)[at]!.x), name).toBeLessThanOrEqual(at < n - 2 ? 12 : 48);
             }
             if ((next.off ?? 0) === 0) expect(holds(boxes[i]!, x), name).toBe(true);

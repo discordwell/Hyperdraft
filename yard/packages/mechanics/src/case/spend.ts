@@ -2,12 +2,11 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
-import { callWave, defeatEnemy, effectiveSymbols, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, mechState, noteSpent, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
+import { callWave, defeatEnemy, effectiveSymbols, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacement, planPlacementDetail, spareTake, symbolGoalOf, takeSize } from "./place.ts";
 import type { Pool, Take, Wish } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
-import { caseModule } from "./module.ts";
-import { ruleOf } from "./rooms/index.ts";
+import { ruleOf, ruleState } from "./rooms/played.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
 
 /**
@@ -151,7 +150,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const shown = all.filter((s): s is Sym => s !== "wild");
   const pool: Pool = { symbols: shown, wilds: all.length - shown.length + hunch + pooled };
   const some = enc.outcome === null && shown.length + pool.wilds > 0;
-  const goes: Pool & { readonly over?: Pool } = some ? (ruleOf(es)?.tries?.(es, mechState(es, caseModule), pool) ?? pool) : pool;
+  const goes: Pool & { readonly over?: Pool } = some ? (ruleOf(es)?.tries?.(es, ruleState(es), pool) ?? pool) : pool;
   if (goes.over !== undefined) putOnOptional(es, spareTake(es.enc.progress, goes.over));
   const showsOf = (uid: CardUid): readonly CardSymbol[] => shows.get(uid) ?? [];
   if (some && goes.symbols.length + goes.wilds > 0) placePool(es, goes, optionalFirst, all.length, wishesOf(es, sent, showsOf, hunchWish(es, sent, showsOf, hunch)));
@@ -244,7 +243,7 @@ export function fillWilds(es: EncSim, n: number, on: "case" | "optional" = "case
     ts.pooledWilds += n;
     return;
   }
-  const takes = ruleOf(es)?.fills?.(es, mechState(es, caseModule), n) ?? n;
+  const takes = ruleOf(es)?.fills?.(es, ruleState(es), n) ?? n;
   if (takes > 0) placePool(es, { symbols: [], wilds: takes }, false);
 }
 
@@ -384,7 +383,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wi
   const lostN = lost.symbols.length + lost.wilds;
   if (lostN > 0) {
     es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
-    ruleOf(es)?.wasted?.(es, mechState(es, caseModule), lostN);
+    ruleOf(es)?.wasted?.(es, ruleState(es), lostN);
     for (let i = 0; i < Math.min(lostN, spent); i++) fireAtOnce(es, { on: "symbolLost" });
   }
   return placed;

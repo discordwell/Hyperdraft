@@ -23,7 +23,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
-import { gods, story } from "../bible/story.ts";
+import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { DebtPrice } from "../mechanics/debt/price.ts";
@@ -36,21 +36,11 @@ import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { DRAWN_MOST } from "./asks.tsx";
 import type { CloseUp } from "./closer.tsx";
-import { BARE, LookAt } from "./closer.tsx";
+import { LookAt } from "./closer.tsx";
+import { GODS_INK, GODS_SAY_INK, godName } from "./gods.ts";
 import type { Gods, Kind, OfferProps } from "./shape.tsx";
 import { ART, TERM, VALUE, godGlyph, kindGlyph, readHub } from "./shape.tsx";
 import { dont } from "./standins.tsx";
-
-/** The gods' own ink (packet 1: ultraviolet is theirs alone), from the look's skin where it gives one: marks and edges. */
-export const GODS_INK = "var(--game-gods, var(--focus))";
-/** Their words' ink: the look's violet for words, where it gives one that reads on the page; else the page's own. */
-export const GODS_SAY_INK = "var(--game-gods-say, currentColor)";
-
-/** Each god's name as the story gives it (story 3.2; LN624). */
-export const godName = (k: Kind): string => gods[k].name;
-
-/** What a debt means while she owes it: when its Bailiff comes, and what sends him off. */
-export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is paid. Then he's gone for good. Knock him out and he's gone till the next fight.";
 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
 export const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he's gone, and you keep the gift."] as const;
@@ -62,12 +52,6 @@ export const dealLines = (g: Pick<Gods, "places">): readonly string[] => (g.plac
 
 /** Said on the gods' name while more blessings are shown than she has places for: the one she leaves goes as she takes the other. */
 export const ONE_OF_THEM = "Take one. That's all for this act.";
-
-/** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds." */
-export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => `${capital(godName(d.god))}: ${lower(d.asks)}`).join(" ");
-
-const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** The tricks of each kind her deck holds, as its cards print them. */
 export function deckTricks(o: Observation): Readonly<Record<Kind, number>> {

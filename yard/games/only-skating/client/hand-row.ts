@@ -7,7 +7,7 @@
 // a resting pointer are the shell's (ui/hand/row.ts), asked here of her rows. Nothing here reads a page.
 
 import type { Aside, Row, Strip } from "../../../packages/shell/src/ui/hand/row.ts";
-import { goAside, inSight, placeAt, stays } from "../../../packages/shell/src/ui/hand/row.ts";
+import { goAside, inSight, placeAt, standAside, stays } from "../../../packages/shell/src/ui/hand/row.ts";
 
 /**
  * A card's place: from where, how wide it is drawn, how much of that is in sight, from its left edge, whether it shows no
@@ -67,6 +67,27 @@ const largeOf = (p: HandPlace, r: HandRules): number => Math.round(laidW(p) * r.
 /** The card at `at` come up large: where it stands and how wide, and how far each of the others goes aside for it. */
 export const madeWay = (row: HandRow, at: number): Aside | null => (row.spots[at] === undefined ? null : goAside(row.spots, at, largeOf(row.spots[at], row.rules), { left: 0, right: row.room }));
 
+/** How much wider than its place the shell makes a card that is covered in the row, at the least (`goAside`). */
+const AT_LEAST = 1.2;
+/** The least of a card in sight while the row lies round another. */
+const SIGHT_LEAST = 40;
+
+/**
+ * The same for one the keys brought up while the pointer rests on the one at `rest`: that one stays where it is, and so do
+ * all on its side. The large one opens away from them, and those there go aside, showing less where they have no room.
+ */
+export function madeWayPast(row: HandRow, at: number, rest: number): Aside | null {
+  const { spots, room: right } = row, own = spots[at], next = spots[at + 1], before = spots[at - 1];
+  if (own === undefined || rest === at || spots[rest] === undefined) return madeWay(row, at);
+  const large = largeOf(own, row.rules), least = Math.min(large, own.w * AT_LEAST), after = rest > at;
+  /** Where it opens from, and the room to the row's other end that the cards there leave it. */
+  const from = after ? next!.x - Math.min(TIGHT, Math.max(0, next!.x - own.x - own.w)) : own.x - Math.max(0, own.x - before!.x - before!.w - TIGHT);
+  const beyond = (after ? spots.slice(0, at) : spots.slice(at + 1, -1)).reduce((sum, _, i) => sum + Math.min(SIGHT_LEAST, inSight(spots, after ? i : at + 1 + i)), 0) + (after || next === undefined ? 0 : spots.at(-1)!.w);
+  const w = Math.max(least, Math.min(large, (after ? from : right - from) - beyond));
+  const x = after ? Math.max(0, from - w) : Math.min(right - w, from);
+  return { x, w, by: standAside(spots, at, { x, w }, { left: 0, right }).map((by, i) => (after ? i > at : i < at) ? 0 : by) };
+}
+
 /**
  * Which card stands at `x` as the row lies with the one at `at` come up, by its place, or -1: that one, which lies over the
  * others, or one where it has gone aside to. Told by where each is to stand, so that none on its way there is mistaken for it.
@@ -75,11 +96,6 @@ export function seenAt({ row, at, way }: { readonly row: HandRow; readonly at: n
   if (way !== null && x >= way.x && x < way.x + way.w) return at;
   return row.spots.findLastIndex((p, i) => i !== at && x >= p.x + (way?.by[i] ?? 0) && x < p.x + (way?.by[i] ?? 0) + p.w);
 }
-
-/** How much wider than its place the shell makes a card that is covered in the row, at the least (`goAside`). */
-const AT_LEAST = 1.2;
-/** The least of a card in sight while the row lies round another. */
-const SIGHT_LEAST = 40;
 
 /** The row after cards came and went under a pointer that rests at `x` of it: the card it is on stays there, by the shell's `stays`. */
 export function rowAfter(was: HandRow, uids: readonly number[], x: number): HandRow {

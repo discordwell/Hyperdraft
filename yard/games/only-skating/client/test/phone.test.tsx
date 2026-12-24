@@ -24,7 +24,7 @@ import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FOES, STARTER } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
-import { CLOSER } from "../closer.tsx";
+import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import { edit } from "../../test/helpers/fight.ts";
 import { spotFight } from "../../test/helpers/spots.ts";

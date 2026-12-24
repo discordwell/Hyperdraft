@@ -11,10 +11,11 @@ import { offerWeight } from "./cards/offers.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
 import { beasts2, fights2, left2 } from "./foes/act2.ts";
 import { beasts3, fights3 } from "./foes/act3.ts";
-import { FLAGS, INTRO, SPEAKERS, endingOf, scenesOf } from "./story.ts";
+import { INTRO, SPEAKERS, endingOf, flagsOf, scenesOf } from "./story.ts";
 import { favors, jarCards, jars } from "./potions.ts";
 import { WEDGE, asks, relics } from "./relics.ts";
 import { withBeasts } from "../mechanics/beasts.ts";
+import { LOYS } from "../mechanics/beasts/loy.ts";
 import { moultRule } from "../mechanics/moult.ts";
 import { roadFaults, roadHub, withRoad } from "../mechanics/road.ts";
 import { withTally } from "../mechanics/tally.ts";
@@ -42,9 +43,9 @@ const act = (n: 1 | 2 | 3, name: string, leads: readonly [string, string, string
   };
 };
 const ACTS = [
-  act(1, "Hanger Wood", ["a1_sextons", "a1_antlion", "a1_heap", "a1_trapjaw"], ["a1_stag", "a1_wallfish", "a1_hornet"]),
-  act(2, "Hasp", ["a2_cellar", "a2_thumb", "a2_tank", "a2_beetles"], ["a2_victualler", "a2_nine", "a2_robber"]),
-  act(3, "The King", ["a3_vinegar", "a3_aubrey", "a3_corridor", "a3_coursers"], ["a3_loy"]),
+  act(1, "Hanger Wood", ["a1_sextons", "a1_antlion", "a1_heap", "a1_trapjaw"], ["a1_stag", "a1_wallfish", "a1_hornet", "a1_dor", "a1_forty"]),
+  act(2, "Hasp", ["a2_cellar", "a2_thumb", "a2_tank", "a2_beetles"], ["a2_victualler", "a2_nine", "a2_robber", "a2_upholsterer"]),
+  act(3, "The King", ["a3_vinegar", "a3_aubrey", "a3_corridor", "a3_coursers"], LOYS),
 ] as const;
 
 // ---- numbers: prices, pay and the map in content/road.ts --------------------------------------------------------------------------------------------------------
@@ -65,7 +66,7 @@ const words: Words = { ...CHASSIS_WORDS, hero: "Gunnora", block: "Shell", health
 
 const content: Content = {
   name: "moult", economy, tuning,
-  cards: indexById(CARDS), relics: indexById(relics), favors: indexById(favors), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(ACTS.flatMap((a) => a.leads)), people: SPEAKERS, flags: FLAGS,
+  cards: indexById(CARDS), relics: indexById(relics), favors: indexById(favors), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(ACTS.flatMap((a) => a.leads)), people: SPEAKERS, flags: flagsOf(FIGHTS),
   acts: [ACTS[0].act, ACTS[1].act, { ...ACTS[2].act, ending: endingOf(ACTS.length) }],
   starterDeck: ["cut", "cut", "cut", "cut", "plate", "plate", "plate", "plate", "crusher", "eyes"].map((k) => cardId(k)),
   hardJunk: cardId("grit_in"),

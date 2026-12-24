@@ -1,5 +1,5 @@
-// What hangs on the sounding line at the left of every page (client/line.tsx): the net her catch is in, the lead at its end,
-// the snail and the seahorse that hold on to it, and the map and her cards at its foot. Drawn as large as they stand there, in the
+// What hangs on the sounding line at the left of every page (client/line.tsx): the net her catch is in and the lead at its
+// end; and what is on the run's signs at the top right (client/corner.tsx): her cards, the map, a seahorse and a snail. In the
 // title's manner: an ink line, flat colour, a soft light from above. The client's first script has this file, so it is small.
 import { p } from './palette.ts'
 

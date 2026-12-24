@@ -1,39 +1,41 @@
 // Her line on a phone held on its side: the same line as on a desk (line.tsx), with the same things on it, but shorter, and
 // each at least as high as a finger needs, one under another with nothing between, and each at one place on every page. From its
-// top: the net with her catch, the snail and the seahorse, her keepsakes, the map with the metres on it, and her cards, or in a
-// hunt her piles; and under them between two hunts her health. Keepsakes it has no room for hang as one bunch that opens them all. Till 2026-12-23 a phone had the
+// top: the net with her catch, her keepsakes, the lead with the metres on it, and at its foot in a hunt her piles, and between
+// two hunts her health. Keepsakes it has no room for hang as one bunch that opens them all. Till 2026-12-23 a phone had the
 // shell's strip across its top, with a mark for each of these and no more of the water than was left under it.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { DesignBox, Send } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { leadArt, lineArt, netArt } from "../skin/line.ts";
 import { Held, Kit, KIT_MARK, SAY, kitLine, spentOf } from "./bar.tsx";
-import type { MapSign } from "./corner.ts";
-import { PHONE_FOOT, SIGNS, cornerAt } from "./corner.ts";
 import { Deeds } from "./deeds.tsx";
-import { GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
+import { KEEPSAKE_DRAWER } from "./drawers.ts";
 import { LIFE_BAR, PHONE_LINE_W as W } from "./frame.ts";
-import { Corner, Depth, Keepsake, LINE_CSS, Pressed, Seahorse, Sways, Variant, picture } from "./line.tsx";
+import { Depth, Keepsake, LINE_CSS, Pressed, Sways, Variant, picture } from "./line.tsx";
 import { depthName, depthNow } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, VALUE, mechOf } from "./shape.tsx";
 
 /** How high each thing on it is, in px: what a finger finds. */
 const EACH = PHONE.tap;
-/** Where the things hung on it begin: under her catch, the snail and the seahorse. */
-const FIRST = 3 * EACH;
+/** Where the things hung on it begin: under her catch. */
+const FIRST = EACH;
+/** A phone's page has nothing of its line under this, which in a hunt is her hand's and between two hunts her health's. */
+const PHONE_FOOT = 60;
+/** How high her piles are over that, in a hunt. */
+const PILES = 48;
+/** Where the lead hangs on a page `h` high: over her piles in a hunt, and at the same place on every other. */
+export const leadAt = (h: number): number => h - PHONE_FOOT - PILES - EACH;
 
-/** What a line has room for between the seahorse and the map, `foot` px down: how many keepsakes hang there as themselves, whether the rest hang there as a bunch, and how many of the `others` (the kit). */
+/** What a line has room for between her catch and the lead, `foot` px down: how many keepsakes hang there as themselves, whether the rest hang there as a bunch, and how many of the `others` (the kit). */
 export function closeHung(foot: number, on: { readonly keepsakes: number; readonly others: number }): { readonly keepsakes: number; readonly bunch: boolean; readonly others: number } {
   const fit = Math.max(1, Math.floor((foot - FIRST) / EACH));
   const others = Math.min(on.others, on.keepsakes > 0 ? fit - 1 : fit);
@@ -86,7 +88,7 @@ function Hers(props: { readonly hp: number; readonly max: number; readonly top: 
 const BUNCH = { at: [[4, 4], [20, 7], [11, 19]], size: 21 } as const;
 
 /** `o`: the page's observation; `now` and `hp`: what she holds, which may be a step ahead of it; `piles`: what stands at its foot in a hunt. */
-export function PhoneLine(props: { readonly map: MapSign; readonly o: Observation; readonly now: Observation; readonly hp: number; readonly box: DesignBox; readonly send: Send<Shape>; readonly piles: ReactNode; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined; /** The word the seahorse has stirred for (stirs.ts). */ readonly asks: string | null }) {
+export function PhoneLine(props: { readonly o: Observation; readonly now: Observation; readonly hp: number; readonly box: DesignBox; readonly send: Send<Shape>; readonly piles: ReactNode; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined; }) {
   const { o, now, hp, box, send } = props;
   const store = useStore();
   const { shell } = useSnap();
@@ -103,8 +105,8 @@ export function PhoneLine(props: { readonly map: MapSign; readonly o: Observatio
   ];
   const { relics } = now.run;
   const { metres } = depthNow(o.run);
-  const foot = cornerAt(box).map;
-  const at = closeHung(foot.y, { keepsakes: relics.length, others: others.length });
+  const lead = leadAt(box.size.h);
+  const at = closeHung(lead, { keepsakes: relics.length, others: others.length });
   const whole = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => whole.current?.style.setProperty("--since", `${Math.round(performance.now()) % 7800}ms`), []);
   const slot = (top: number): CSSProperties => ({ left: 0, top, width: W, height: EACH });
@@ -115,19 +117,15 @@ export function PhoneLine(props: { readonly map: MapSign; readonly o: Observatio
   return (
     <div ref={whole} data-region="run-bar" data-line={level === "off" || frozen ? "" : "alive"} className="display" style={{ position: "absolute", left: 0, top: 0, width: W, height: box.size.h, zIndex: 5, pointerEvents: "none", textTransform: "none", color: "var(--paper)" }}>
       <style>{LINE_CSS}</style>
-      <span aria-hidden="true" data-tip-clear="" style={{ position: "absolute", left: 0, top: 0, width: W, height: foot.y + foot.h }} />
+      <span aria-hidden="true" data-tip-clear="" style={{ position: "absolute", left: 0, top: 0, width: W, height: lead + EACH }} />
       <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 74, height: hunt ? box.size.h - PHONE_FOOT : "100%", background: "linear-gradient(to right, color-mix(in srgb, var(--ink) 58%, transparent), color-mix(in srgb, var(--ink) 40%, transparent) 50%, transparent)" }} />
-      <div aria-hidden="true" style={{ position: "absolute", left: W / 2 - 6, top: 0, width: 12, height: foot.y + 6, overflow: "hidden" }}>
+      <div aria-hidden="true" style={{ position: "absolute", left: W / 2 - 6, top: 0, width: 12, height: lead + 6, overflow: "hidden" }}>
         <div dangerouslySetInnerHTML={picture(lineArt(box.size.h))} />
       </div>
       <Net n={now.run.gold} />
       {/* Beside the net they join: under it they would take a finger's height from what hangs there. */}
       {deeds.length > 0 && <span style={{ position: "absolute", left: W + 3, top: 0, pointerEvents: "auto" }}><Deeds deeds={deeds} then={props.deedsThen ?? null} phone level={frozen ? "off" : level} /></span>}
       {!hunt && <Hers hp={hp} max={now.run.maxHp} top={box.size.h - PHONE_FOOT + 8} />}
-      <Pressed w={W} bubble={[40, 2]} control="settings" label="Settings" tip={SETTINGS_TIP} at={slot(EACH)} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
-        <Sways html={SIGNS.menu} i={3} far={0} style={{ margin: `6px 0 0 ${W / 2 - 15}px`, width: 28 }} />
-      </Pressed>
-      <Seahorse asks={props.asks} send={send} w={W} bubble={[42, 1]} at={slot(2 * EACH)} style={{ margin: `4px 0 0 ${W / 2 - 13}px`, width: 28, scale: ".78", transformOrigin: "50% 0" }} />
       {relics.length > 0 && (
         <span data-region="relics">
           {relics.slice(0, at.keepsakes).map((r, i) => (
@@ -146,8 +144,8 @@ export function PhoneLine(props: { readonly map: MapSign; readonly o: Observatio
         </Pressed>
       )}
       {others.slice(0, at.others).map((t, i) => <span key={t.key} data-tied="" style={hangs(at.keepsakes + (at.bunch ? 1 : 0) + i)}>{t.it}</span>)}
-      {o.run.map === undefined && <span style={{ position: "absolute", left: foot.x, top: foot.y, width: foot.w, height: foot.h }}><Depth name={name}><Sways html={leadArt} i={0} far={2} style={{ width: 34, height: 30, marginInline: "auto", scale: ".7", transformOrigin: "50% 0" }} />{deep}</Depth></span>}
-      <Corner box={box} map={props.map} onMap={() => send({ kind: "drawer", open: MAP_DRAWER })} onDeck={() => send({ kind: "drawer", open: GANG_DRAWER })} deck={props.piles} metres={deep} />
+      <span style={{ position: "absolute", left: 0, top: lead, width: W, height: EACH }}><Depth name={name}><Sways html={leadArt} i={0} far={2} style={{ width: 34, height: 30, marginInline: "auto", scale: ".7", transformOrigin: "50% 0" }} />{deep}</Depth></span>
+      {props.piles !== undefined && <div style={{ position: "absolute", left: 0, top: box.size.h - PHONE_FOOT - PILES, width: W, height: PILES, pointerEvents: "auto" }}>{props.piles}</div>}
       {shell.saveError !== null && <span className="ink small" style={{ position: "absolute", left: W + 8, bottom: 8, padding: "4px 10px", whiteSpace: "nowrap" }}>Not saving: this browser blocked storage.</span>}
     </div>
   );

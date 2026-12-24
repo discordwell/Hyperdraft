@@ -13,27 +13,17 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { CLOSER } from "./closer-names.ts";
 import { TAIL, Tail, useKerbH } from "./kerb.tsx";
 import { marginOf } from "./margins.ts";
 import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
 import { PageCard } from "./pick.tsx";
 import { copyOf } from "./takings.tsx";
-
-/**
- * The names of its controls (`data-control`): the thing on its page (by the key of the act that takes it), and the button
- * that takes it. A card to take out is picked by one name, here and in the shop's deck (the shell's TakeOut), since the
- * act is one and its gesture cannot know the page.
- */
-export const CLOSER = {
-  at: (key: string): string => (key.startsWith("removeCard:") ? TAKE_OUT.pick(Number(key.slice("removeCard:".length))) : `closer:${key}`),
-  take: "closer-take",
-} as const;
 
 /** A thing on its page, the whole of it the control that brings it up (`at`, its name). */
 export function LookAt(props: { readonly at: string; readonly label: string; readonly tip: TipWords; /** Its wiki page, on a held explanation. */ readonly page?: string; /** False: the page shows it large as soon as it is pointed at, and its words open held only. */ readonly hovers?: boolean; readonly onLook: (key: string) => void; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
