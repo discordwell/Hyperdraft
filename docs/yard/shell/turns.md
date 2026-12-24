@@ -36,6 +36,8 @@ drawing that stands in for it. A game writes nothing for this. Where nothing is 
   that is not here or not unpacked, what its code asks for with `askFor(url)` (`src/art/coming.ts`), and a part of the script it
   says is loading. On a slow line also the pictures its sheets lay in it (a ground, a frame, a mask), and its stage until that
   has drawn. Nobody waits for the lower rows of a list, for what lies under a panel, or for what stands there wholly clear.
+- A page with nothing to show before its part of the script is here draws `data-loading-page="bare"` until then, and is waited
+  for beyond the five seconds.
 - Until it is seen nothing on it moves, plays or sounds, and no press does anything. `data-waits` stands on `<html>` meanwhile.
 - **The title before the script fills his button.** A press there waits longest: for the script, and then for the page it leads to.
   The button is pale and grows bright from left to right as the files come (`src/ui/press-fill.ts`), whatever the game draws it as,
