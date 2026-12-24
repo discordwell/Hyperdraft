@@ -123,11 +123,12 @@ export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: num
 
 /**
  * How much harder each hit of a thing's move of `times` hits lands on Hard on turn `turn` of a fight: the room's more
- * (`CaseData.blow`), shared out over them. Nothing on turn one, and at the front gate for the Doorman alone, so that
- * SCP-3125's part and its script stay as they are.
+ * (`CaseData.blow`, and `GateData.blow` for the Doorman's second form), shared out over them. Nothing on turn one, and at
+ * the front gate for the Doorman alone, so that SCP-3125's part and its script stay as they are.
  */
 export function hardBlowIn(game: Game, c: Pick<CaseDef, "id" | "enemies">, enemy: string, times: number, turn: number): number {
-  const { gate, blow = 0 } = caseDataOf(game, c.id);
+  const { gate, blow: room = 0 } = caseDataOf(game, c.id);
+  const blow = enemy === gate?.risen ? (gate.blow ?? room) : room;
   if (blow === 0 || turn < 2) return 0;
   if (gate !== undefined && enemy !== gate.risen && !c.enemies.some((x) => x.enemy === enemy)) return 0;
   return Math.ceil(blow / times);

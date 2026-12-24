@@ -139,17 +139,19 @@ function readOneHand(raw: Json): OneHand | string {
 /** The keys of the front gate's chain (types.ts `GateData`; A4 r3, the act-three author): each an id, as a string. */
 const GATE_KEYS = ["risen", "door", "part", "terminal", "portal", "spider", "won", "kept"] as const;
 
-/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, `comes` a way the gate knows, and nothing else. */
+/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, `comes` a way the gate knows, `blow` a count, and nothing else. */
 function readGate(raw: Json): GateData | string {
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, [...GATE_KEYS, "comes", "with"]);
+  const bad = extra(raw, [...GATE_KEYS, "comes", "with", "blow"]);
   if (bad !== null) return bad;
   const comes = GATE_WAYS.find((w) => w === raw["comes"]);
   if (comes === undefined) return `says no way he comes (${GATE_WAYS.join(", ")})`;
   const missing = GATE_KEYS.find((k) => typeof raw[k] !== "string" || raw[k] === "");
   if (missing !== undefined) return `names no ${missing}`;
   if (raw["with"] !== undefined && (typeof raw["with"] !== "string" || raw["with"] === "")) return "has him come back with nobody it names";
-  return { comes, ...(raw["with"] === undefined ? {} : { with: raw["with"] as string }), ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes">) };
+  const blow = raw["blow"];
+  if (blow !== undefined && !isCount(blow)) return "has his second form hit harder on Hard by no whole number";
+  return { comes, ...(raw["with"] === undefined ? {} : { with: raw["with"] as string }), ...(blow === undefined ? {} : { blow }), ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes" | "blow">) };
 }
 
 /** A case's optional step (types.ts `CageStep`), or why it does not parse: a name, what to do, a judge the cage knows and a pay. */
