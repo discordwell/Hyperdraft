@@ -291,7 +291,8 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     case 'stadium': return `uses ${name}${nothing}`;
     case 'ability': return `uses ${card(step.source?.split(':')[0])?.ability?.name ?? was(step.source?.split(':')[0])?.ability?.name ?? 'an Ability'}${at && !moved ? ` on ${at}` : ''}${tail}${nothing}`;
     case 'attack': return `attacks with ${step.label.split(':')[0]}${tail}${nothing}`;
-    case 'pick': case 'part': case 'promote': {
+    case 'pick': case 'part': case 'promote': case 'alone': {
+      if (step.label === 'Ready') return 'is ready';
       const cards = beats.find((b) => b.kind === 'find' || b.kind === 'recover' || b.kind === 'discard');
       if (cards?.names?.length) return `${cards.kind === 'discard' ? 'discards' : 'takes'} ${counted(cards.names)}${cards.asked_by ? ` ${cards.kind === 'discard' ? 'for' : 'with'} ${cards.asked_by}` : ''}${nothing && `${nothing} more`}`;
       if (moved) return `moves ${moved}${andFalls}`;
@@ -376,7 +377,7 @@ export default defineGame<PokemonBoard>({
   beat,
   saysGone: (step) => step.beats.some((b) => b.kind === 'ko'), // its line says who is Knocked Out
   // Their Energy is a bead that flies to its Pokémon: it says itself what it is, no card is held up for it.
-  reads: (step) => (step.kind === 'energy' ? null : true),
+  reads: (step) => (step.kind === 'energy' || step.kind === 'alone' ? null : true),
   // What their card or Ability asks them is one deed with it. Your blow has its time all the same.
   goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && /^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind) ? true : undefined),
   // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
@@ -390,7 +391,7 @@ export default defineGame<PokemonBoard>({
   // What a Benched Pokémon or the Stadium does stands on it, and is read under the pointer.
   again: (id, board) => board.you.bench.includes(id) || id === board.stadium,
   // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it.
-  atOnce: (move, { ask }, touch) => !touch && !move.chance && ask?.final?.includes(move.id.split('|')[1]) === false,
+  atOnce: (move, { ask }, touch) => !touch && ask?.final?.includes(move.id.split('|')[1]) === false,
   lays,
   pickWord,
   cause: (over) => {
