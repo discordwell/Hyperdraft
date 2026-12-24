@@ -43,8 +43,9 @@ import { landingAt, landings } from "../line.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, DROP, END, VALUE } from "../shape.tsx";
 import { SPANS } from "../spans.ts";
+import { REACHES } from "../reaches.ts";
 import { figureId } from "../standins.tsx";
-import { intentOf, layoutOf, partyOf, scaleOf } from "../table.tsx";
+import { HEAPS, intentOf, layoutOf, partyOf, scaleOf } from "../table.tsx";
 import { godsOf, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lay as layIn, owing } from "./pack.tsx";
 
@@ -101,8 +102,8 @@ const troopers = (deck: readonly CardKey[] = STARTER): GameState => fightOf(figh
 /** Each foe's drawing as the stage stands it: its left and right edge, by its span about its feet. */
 function drawnBoxes(l: ReturnType<typeof layoutOf>, foes: readonly { readonly enemy: string }[]): { readonly lo: number; readonly hi: number }[] {
   return l.foes.map((f, i) => {
-    // Its measured drawing (spans.ts), read here past the layout's own reading of it.
-    const s = SPANS[figureId(look.figureArt(foes[i]!.enemy)) ?? ""]!;
+    // What its body out of a file takes (reaches.ts) or its drawing (spans.ts), as measured: not the ground a layout gives it (bodies.ts `reach`), which a neighbour may stand on where nobody is.
+    const art = look.figureArt(foes[i]!.enemy), s = REACHES[figureId(art) ?? ""] ?? SPANS[figureId(art) ?? ""]!;
     return { lo: f.feet.x - s.left * f.height, hi: f.feet.x + s.right * f.height };
   });
 }
@@ -126,8 +127,9 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
         for (const [i, d] of drawn.entries()) {
           expect(d.lo, `${f.name}: foe ${i + 1}'s left at ${size}`).toBeGreaterThanOrEqual(l.hero.feet.x);
           expect(d.hi, `${f.name}: foe ${i + 1}'s right at ${size}`).toBeLessThanOrEqual(box.size.w);
-          // A swarm is a heap: its heaps, and the brood it calls in, stand close.
-          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi - (crowd ? 0.4 * (d.hi - d.lo) : 0));
+          // A swarm is a heap: its heaps, and the brood it calls in, stand close; one of it lies over whoever stands before it by its head and no more.
+          const over = Math.max(0.5, crowd ? 0.4 * (d.hi - d.lo) : 0, partyOf(f.foes[i]!.enemy) === "swarm" ? HEAPS * l.foes[i]!.height : 0);
+          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi - over);
         }
       }
   });

@@ -1,11 +1,12 @@
 import * as T from 'three';
+import type { Sitter } from './sitter.ts';
 import type { Stage } from './stage.ts';
 import { standBack } from './stage.ts';
 import { P, random } from './palette.ts';
 import { box, canvas, egg, group, mesh, rgb, rod, v as point, type Pt } from './materials.ts';
 import { ground, poolOfLight, underSheet } from './pictures.ts';
 import { bendLeg, contact, hover, joint, player, reach, stand, wallShadow } from './blocking.ts';
-import { makeCast } from './cast.ts';
+import { deck as boardOfHers } from './things.ts';
 import { symbols } from './flat.ts';
 import { surface } from './collection.ts';
 
@@ -84,13 +85,11 @@ export function rolling(s:Stage) {
   const v=player(s,'velvet',1.12,floor,1,3.05,'roll');
   whiten(joint(v,'crown'));
   // The worn-out board off the pump room's wall, in place of the one that never touched the ground.
-  const spare=player(s,'hero',0,floor,1,3.05,'roll'), wood=joint(spare,'board'), hers=joint(v,'board');
-  hers.parent!.add(wood);
-  wood.position.copy(hers.position);
+  const hers=joint(v,'board'), wood=boardOfHers(hers.parent!,hers.position.toArray(),[0,0,0]);
   wood.rotation.copy(hers.rotation);
   hers.name='cracked';
   hers.visible=false;
-  spare.visible=false;
+  wood.name='board';
   joint(v,'crown').rotation.set(.3,.34,-.1);
   v.rotation.z=-.07;
   reach(v,-1,[-26,62,6],[-44,55,14]);
@@ -120,26 +119,26 @@ export function down(s:Stage) {
   joint(w,'cart').visible=false;
   joint(w,'crown').rotation.x=.36;
   reach(w,-1,[-17,52,0],[-9,35,9]);
-  const scuff=player(s,'hero',-.5,-.124,0,2.79,'land',-.13,false);
+  const scuff=player(s,'hero',-.5,-.524,0,2.79,'land',-.13,false);
   joint(scuff,'board').visible=false;
   bendLeg(scuff,-1,[-7,5,14],[-10,11,-7]).rotation.x=1.24;
   bendLeg(scuff,1,[9,5,8],[7,10,-14]).rotation.x=1.27;
   joint(scuff,'crown').rotation.set(.47,.12,.32);
-  reach(scuff,1,[21,44,7],[24,33,15]);
+  reach(scuff,1,[21,40,8],[24,25,16]);
   joint(scuff,'fist1').rotation.z=-.36;
   reach(scuff,-1,[-13,36,18],[3,25,24]);
   joint(scuff,'fist-1').rotation.z=.79;
-  contact(s,-.84,-.193,-1,2.43);
+  contact(s,-.84,-.593,-1,2.43);
 
-  const v=player(s,'velvet',.91,-2.143,1.4,4.12,'idle');
+  const v=player(s,'velvet',.91,-2.6,1.4,4.12,'idle');
   const head=joint(v,'crown');
   whiten(head);
   head.rotation.set(-.16,-.63,.09);
   v.rotation.set(-.83,0,Math.PI/2);
   reach(v,-1,[-15,61,4],[-8,48,14]);
   joint(v,'fist-1').rotation.z=.49;
-  reach(v,1,[14,61,4],[11,66,20]);
-  joint(v,'fist1').rotation.z=2.47;
+  // Scuff has her by this hand.
+  embrace(v,1,[.24,-.5,1.1],[.42,.02,.85],-.2);
   bendLeg(v,-1,[-9,34,1],[-13,12,0]).rotation.y=-.48;
   bendLeg(v,1,[6,34,9],[7,14,0]).rotation.y=.41;
   const board=joint(v,'board');
@@ -157,8 +156,10 @@ export function down(s:Stage) {
     poolOfLight(s.actors,0x090916,x,y,2.36,.41,.057,1,true);
   }
   poolOfLight(s.actors,P.violet,deck.position.x,y+.1,1.8,3.52,.45,.31);
-  poolOfLight(s.actors,0x18142a,.92,-.33,-1.76,5.58,1.36,.86,true);
-  wallShadow(s,v,.921,-.139,-1.54,1,0,false,.61);
+  poolOfLight(s.actors,0x18142a,.92,-.79,-1.76,5.58,1.36,.86,true);
+  wallShadow(s,v,.921,-.6,-1.54,1,0,false,.61);
+  // The floor is dark under the whole length of her: she lies on it.
+  contact(s,1.1,-.86,-.4,3.6);
   for(const a of [w,scuff,v]) underSheet(a);
 }
 
@@ -345,10 +346,11 @@ export function air(s:Stage) {
 
 // Locate the lips in the actual heads, independently of the bank of the
 // bodies. Slightly different turns put one nose just past the other.
-function profile(a:T.Group,yaw:number,tilt:number,z:number) {
-  const face=joint(a,'crown');
-  const parent=face.parent!.getWorldQuaternion(new T.Quaternion());
-  face.quaternion.copy(parent.invert()).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,yaw,tilt,'ZYX')));
+function profile(who:Sitter,yaw:number,tilt:number,z:number) {
+  const a=who.root, head=joint(a,'crown'), face=who.on('crown');
+  const parent=head.parent!.getWorldQuaternion(new T.Quaternion());
+  head.quaternion.copy(parent.invert()).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,yaw,tilt,'ZYX'))).multiply(face.quaternion.clone().invert());
+  who.settle();
   a.position.add(new T.Vector3(0,.67,z).sub(face.localToWorld(point([0,-4.93,6.25]))));
 }
 
@@ -366,27 +368,26 @@ export function kiss(s:Stage) {
   poolOfLight(s.actors,P.fill,.06,.86,-4,7.3,5.24,.72);
   poolOfLight(s.actors,P.arc,0,.78,-3.9,3.79,3.41,.74);
   poolOfLight(s.actors,P.ice,0,.65,-3.8,2.54,1.38,.68);
-  const rig=makeCast('hero',0,s.step,true,['spin','grind','flip','hands'],true);
-  rig.pose('roll',.54);
-  const scuff=rig.root, v=makeCast('velvet',0,s.step,true,[],true).root;
+  const she=s.sits('hero',0,true,['spin','grind','flip','hands'],true);
+  she.pose('roll',.54);
+  const other=s.sits('velvet',0,true,[],true), scuff=she.root, v=other.root;
   scuff.scale.setScalar(8.2);
   v.scale.setScalar(8.34);
-  s.actors.add(scuff,v);
   underSheet(scuff);
   underSheet(v);
   scuff.rotation.y=.72;
   v.rotation.y=-1.39;
-  profile(scuff,1.14,.354,-.06);
+  profile(she,1.14,.354,-.06);
   const light=joint(scuff,'change:flip');
   light.scale.y=.08;
   light.position.z=-.54;
   light.position.y=-.45;
-  profile(v,-1.46,-.245,.06);
-  embrace(scuff,1,[-.46,-1.7,-.62],[.91,-.68,-.36],1.34);
+  profile(other,-1.2,-.245,.06);
+  // Her arms go round Velvet: one hand at the back of her head, one at her waist. They are long arms, so they are told short ways.
+  embrace(scuff,1,[-.2,-1,-.62],[-.2,-.6,-.6],.4);
   embrace(v,-1,[.15,-1.63,-.71],[-1.06,-.38,-.63],-1.83);
-  embrace(scuff,-1,[-.76,-1.56,1.19],[.63,-.81,1.13],.92);
-  embrace(v,1,[1.32,-1.06,1.68],[-.43,.2,.92],-2.47);
+  embrace(scuff,-1,[-.9,-1.6,.4],[-.3,-1.3,.2],.3);
+  embrace(v,1,[1.1,-1.3,1.5],[-.62,-.34,.96],-2.1);
   joint(scuff,'fist-1').rotateY(.72);
-  if('updateChanges' in rig) rig.updateChanges?.();
   for(const a of [scuff,v]) a.position.x+=.32;
 }

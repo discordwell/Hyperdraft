@@ -21,7 +21,7 @@ import { look } from "./art.tsx";
 import { type Playback, type PlayedStep, landingOn, playbackOf, stepAt } from "./playback.ts";
 import { wouldCome } from "./num.tsx";
 import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
-import { FIG, KINDS, VALUE, kindGlyph } from "./shape.tsx";
+import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
 
 /** The names a number takes from a million on, each a thousand of the one before. */
@@ -224,6 +224,9 @@ export const chestIn = (l: Pick<FightLayout, "foes">, uid: number): Point | null
 /** The width a number has there, its middle on the mark, on a page `wide`. */
 const roomAt = (at: Point, wide: number): number => 2 * Math.max(40, Math.min(at.x, wide - at.x) - 8);
 
+/** Where a foe's hand is as he holds something out to her, and how large that is, in his heights: from his feet, towards her and up. */
+const HANDS = { ahead: 0.6, up: 0.6, w: 0.15, h: 0.15 } as const;
+
 /**
  * The marks on everybody in the fight that the shell puts a blow's number on (`ATTR.blowsOn`), and how one looks there: as
  * the count's own sum does, with no minus sign; what she loses is rose.
@@ -241,6 +244,7 @@ ${blows} [data-fx-sign] { display: none; }
         const w = roomAt(at, wide);
         return <span key={figure} data-blows-on={figure} aria-hidden="true" style={{ position: "absolute", left: at.x - w / 2, width: w, top: at.y, height: 0, pointerEvents: "none" }} />;
       })}
+      {l.foes.map((f) => <span key={f.uid} data-zone={handsOf(f.uid)} aria-hidden="true" style={{ position: "absolute", left: f.feet.x - (HANDS.ahead + HANDS.w / 2) * f.height, top: f.feet.y - (HANDS.up + HANDS.h / 2) * f.height, width: HANDS.w * f.height, height: HANDS.h * f.height, pointerEvents: "none" }} />)}
     </>
   );
 }
