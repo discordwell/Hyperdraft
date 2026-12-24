@@ -23,7 +23,7 @@ import { putBack } from "../shelf.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { layoutOf } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
-import { undoFace } from "../undo.tsx";
+import { farWords, undoFace } from "../undo.tsx";
 import { EACH_PAGE, come } from "./stood.ts";
 
 const stateOf = (inner: GameState): PgState => ({ inner, draft: NO_DRAFT, spending: false });
@@ -54,7 +54,7 @@ const boxOn = (w: number, h: number, form: "desk" | "phone"): DesignBox => {
 };
 const DESK = boxOn(1728, 934, "desk"), PHONE = boxOn(844, 390, "phone");
 const undoOn = (store: Store<Shape>, box: DesignBox): string | undefined =>
-  tagsWith(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(CornerLayer, { box, panel: null, inert: false })))), { "data-control": "undo" })[0];
+  tagsWith(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(CornerLayer, { box, fight: false, panel: null, inert: false })))), { "data-control": "undo" })[0];
 
 const { "a hunt": _hunt, ...STOPS } = EACH_PAGE;
 
@@ -161,5 +161,14 @@ describe("UNDO between two hunts", () => {
       said("offDuty:rest", "Rest"),
     ]).toEqual(["Leatherback", "Diver's Weight", "King Crab", "Pass", "Bosun", "Rockfish", "Bosun", "Your choice", "Leave", "Rest"]);
     expect(undoFace("mech:fall:practice:7", "Practise Bosun, for 75 catch, the next 100").did).toBe("practise");
+  });
+
+  it("on Regular says in few words what a turn that was ended and a way that was taken lead back to", () => {
+    const turn = { turn: 3, fight: "First Slime" }, name = "End turn: Bosun 5 strikes, Krill 7 guards the first strike";
+    expect([undoFace("endTurn:5:s;7:g", name, turn).who, undoFace("travel:1a", "Go to the shop", { stop: "the map" }).who]).toEqual(["Turn 3", "The map"]);
+    expect(farWords({ to: turn, before: name }, "endTurn:5:s;7:g", "yet")).toBe("Back to turn 3, before you ended it.");
+    expect(farWords({ to: { stop: "the map" }, before: "Go to the shop" }, "travel:1a", "yet")).toBe("Back to the map, before you chose where to go.");
+    expect(farWords({ to: turn, before: "Play Krill" }, "play:7", "yet")).toBe("Back to turn 3: before Play Krill.");
+    expect(farWords(null, null, "boss")).toMatch(/last boss stays beaten/);
   });
 });
