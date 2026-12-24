@@ -38,7 +38,7 @@ export function pointedAt(doc: Document = document): string | null {
  * too, but with a card in the air, or while something is typed. True where it opened the wiki. The page under it is held
  * still, whatever plays there, and goes on after.
  */
-export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { readonly code?: string }): boolean {
+export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { readonly code?: string; readonly timeStamp?: number }): boolean {
   if (store.game.wiki?.frame === undefined || !isKey(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented === true || typing(e.target)) return false;
   if (drags.get() !== null && drags.get()!.carried !== true) return false;
   e.preventDefault();
@@ -54,8 +54,11 @@ export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { 
   const up = (u: KeyboardEvent): void => {
     if (e.code !== undefined && u.code !== "" ? u.code !== e.code : !isKey(u.key)) return;
     over();
+    // How long the finger was down, and no longer than the wiki has been open. Regression (2026-12-24): only the second was
+    // asked, so on a page that took 380 ms to open the wiki a tap shut it again before it was seen.
+    const held = Math.min(performance.now() - since, u.timeStamp - (e.timeStamp ?? since));
     // Whoever has gone on to another page meanwhile is reading.
-    if (performance.now() - since >= GLANCE_MS && wiki.get() === opened) wiki.close();
+    if (held >= GLANCE_MS && wiki.get() === opened) wiki.close();
     else wiki.types();
   };
   addEventListener("keyup", up);
