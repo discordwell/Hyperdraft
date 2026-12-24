@@ -186,12 +186,12 @@ describe("Staying in a fight that is won", () => {
   it("heals nothing by Eat the Old Shell but what the last blows took", () => {
     const whole = facing("a2_men", ["eat"], 0);
     whole.run.hp = 100;
-    held(whole)["cast"] = 60;
+    Object.assign(held(whole), { cast: 60, dusk: 100 });
     expect(play(whole, "eat").run.hp).toBe(100);
     for (const [hurt, cast, back] of [[14, 60, 14], [14, 9, 9]] as const) {
       const bitten = facing("a2_men", ["eat"], 0);
       bitten.run.hp = 100;
-      Object.assign(held(bitten), { cast, hurt });
+      Object.assign(held(bitten), { cast, dusk: 100 + hurt });
       expect(play(bitten, "eat").run.hp).toBe(100 + back);
     }
   });
