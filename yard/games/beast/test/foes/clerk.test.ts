@@ -1,4 +1,4 @@
-// The Clerk (mechanics/cage/foes/clerk.ts): as the turn ends he cuts for each card left in the hand.
+// Law's Left Hand (mechanics/cage/foes/clerk.ts): as the turn ends he cuts for each card left in the hand.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid } from "../../../../packages/core/src/index.ts";
@@ -11,10 +11,10 @@ import { asShown, foeFight, lineOf, playIn, press, shown } from "../helpers/foe-
 /** The hits he takes, before his Block. */
 const hits = (t: Told): number[] => flat(t.events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
 const cuts = (t: Pick<Told, "signs">) => t.signs.filter((x) => x.kind === "cuts");
-/** What the first Clerk of a row cuts him for as the turn ends, a card, and for which. */
+/** What the first Law's Left Hand of a row cuts him for as the turn ends, a card, and for which. */
 const cut = (f: FoeFight, n: number, ...cards: readonly number[]) => ({ foe: f.things[0], kind: "cuts", on: { cards: cards.map((i) => f.hand[i]) }, n });
 
-describe("the Clerk", () => {
+describe("Law's Left Hand", () => {
   it.each([[false, 1], [true, 2]] as const)("cuts for each card left as the turn ends: 1, and 2 on Hard (hard %s)", (hard, n) => {
     const f = foeFight(["clerk", "security"], ["surprise", "put_up_bars", "duck"], { hard });
     expect(shown(f).signs.filter((x) => x.kind === "cuts")).toEqual([cut(f, n, 0, 1, 2)]);
@@ -22,7 +22,7 @@ describe("the Clerk", () => {
     expect([cuts(g), g.s.run.hp]).toEqual([[], f.s.run.hp]);
     const end = asShown(g);
     expect(cuts(end)).toEqual([cut(f, n, 0, 2)]);
-    expect(end.said).toContain(`Clerk cuts you for ${2 * n}: 2 cards are left in your hand.`);
+    expect(end.said).toContain(`Law's Left Hand shoots you for ${2 * n}: 2 cards are left in your hand.`);
     expect(hits(end)[0]).toBe(2 * n);
   });
 
@@ -60,14 +60,14 @@ describe("the Clerk", () => {
     expect([burst.does, cuts(burst)]).toEqual(["burst", []]);
   });
 
-  it("cuts last, so one a Typewriter's noise runs in has cut for nothing", () => {
+  it("cuts last, so one a Sound Man's noise runs in has cut for nothing", () => {
     const f = playIn(foeFight(["typewriter", { key: "clerk", fright: 7 }], ["encore", "duck"], { hard: true, bars: 40 }), 0);
     expect([lineOf(f, 1).inCage, cuts(shown(f))]).toEqual([false, []]);
     const end = asShown(f);
     expect([end.signs.map((x) => x.kind), end.does]).toEqual([["types"], "shut"]);
   });
 
-  it("each Clerk cuts, one that hides too, and Block stops it", () => {
+  it("each Law's Left Hand cuts, one that hides too, and Block stops it", () => {
     const f = foeFight(["clerk", "clerk"], ["duck", "encore"], { hard: true, before: (es) => void Object.assign(es.enc, { caseId: pieceCaseId({ key: "a2_filing" }) }) });
     expect(f.things.map((_, i) => lineOf(f, i).marks.some((m) => m.id === "hiding"))).toContain(true);
     // Not `asShown`: what is lost to one that hides is not shown before.

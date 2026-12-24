@@ -1,13 +1,13 @@
-// The Lab Rat (2026-12-22): it learns overnight, so the question is which of them he can finish today.
+// Forget-Me-Not (2026-12-22, a man since 2026-12-24): he forgets overnight, so the question is which of them he can finish today.
 
 import type { Foe } from "./foe.ts";
 
 export const labRat: Foe = {
-  says: () => "It learns: as your turn ends, a Lab Rat still loose forgets all its Fright.",
+  says: () => "If he's still loose as your turn ends, he takes his shot and forgets all his Fright.",
   more: [
-    "It forgets once every card of your turn has landed. One in your cage forgets nothing.",
-    "One that bursts out keeps the half it has until the end of your next turn.",
-    "What you have put on it stays: Chills, Jumpy, Starstruck and the others.",
+    "He forgets once every card of your turn has landed. One in your cage forgets nothing.",
+    "One who bursts out keeps the half he has until the end of your next turn.",
+    "What you have put on him stays: Chills, Jumpy, Starstruck and the others.",
   ],
   overnight: (x) => {
     const { nerve, left } = x.th;

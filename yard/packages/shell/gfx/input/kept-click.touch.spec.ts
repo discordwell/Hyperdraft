@@ -83,3 +83,26 @@ test("a press whose control has gone, one let go on another, and one on a contro
   });
   expect(await named(), "gone, with another in its place").toEqual([]);
 });
+
+// Regression (the Beast by finger, 2026-12-24): the row slid on between a finger's coming down and its lifting, and the
+// neighbour of the card it was on was picked up.
+test("a finger's tap on a card of the hand is that card's, though its neighbour stands there as it lifts", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "no real touch");
+  const seen = await open(page);
+  await page.evaluate(() => {
+    document.querySelector('[data-zone="hand"]')!.innerHTML = ["a", "b"].map((id, i) => `<button id="${id}" data-hand-card="${id}" style="left: ${i * 130}px; top: 0"><span>${id}</span></button>`).join("");
+  });
+  const cdp = await page.context().newCDPSession(page), tap = async (between: () => void): Promise<void> => {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [CARD] });
+    await page.evaluate(between);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(200);
+  };
+  await tap(() => undefined);
+  expect(await seen()).toEqual(["a by 1"]);
+  await tap(() => {
+    document.getElementById("a")!.style.left = "130px";
+    document.getElementById("b")!.style.left = "0";
+  });
+  expect(await seen()).toEqual(["a by 1"]);
+});

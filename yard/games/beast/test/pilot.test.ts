@@ -157,10 +157,10 @@ function both(action: string, right: Side, wrong: Side): void {
 
 // The Thing with a Thousand Eyes in the cage, push 11, on 10 bars: one bar short. Held, the door shuts for 2 health;
 // pressed, the cage bursts and lets it out at half its nerve, Cornered, to Glare for 11 and a half again.
-const EYES_SHORT_ONE: Position = { fight: "eyes", hand: [], things: [{ caged: true }, { does: "Batter" }], bars: 10 };
-// A Hall Moth in the cage with 14 panic past its nerve: push 18 on no bars, so holding costs 36 health; a burst lets out
+const EYES_SHORT_ONE: Position = { fight: "eyes", hand: [], things: [{ caged: true }, { does: "Shove" }], bars: 10 };
+// A D-Class in the cage with 14 panic past its nerve: push 18 on no bars, so holding costs 36 health; a burst lets out
 // a moth at half its nerve that hits for 4, Cornered for 6.
-const MOTH_PANICKED: Position = { fight: "moths", hand: [], things: [{ caged: true, panic: 14 }, { does: "Batter" }], bars: 0 };
+const MOTH_PANICKED: Position = { fight: "moths", hand: [], things: [{ caged: true, panic: 14 }, { does: "Shove" }], bars: 0 };
 
 both(
   "the turn's end: hold the door",
@@ -198,7 +198,7 @@ both(
 both(
   "a loud card before the run-in",
   {
-    what: "Hello, Everybody! (Loud 2) and Surprise! with a Clerk 4 from his nerve on 4 bars and one fresh: the noise runs him in calm, and the door shuts",
+    what: "Hello, Everybody! (Loud 2) and Surprise! with Law's Left Hand 4 from his nerve on 4 bars and one fresh: the noise runs him in calm, and the door shuts",
     at: { fight: "a2_filing", hand: ["hello", "surprise"], things: [{ fright: 8 }, { fright: 0 }], bars: 4 },
     holds: (t) => {
       expect(t.plays[0]).toBe("hello");
@@ -305,7 +305,7 @@ both(
 both(
   "Last One In",
   {
-    what: "a Night Guard at half its nerve and 6 bars up: it runs in now and the door shuts on it",
+    what: "a Site Security at half its nerve and 6 bars up: it runs in now and the door shuts on it",
     at: { fight: "guards", hand: ["last_one"], things: [{ fright: 8 }, { fright: 0 }], bars: 6 },
     holds: (t) => {
       expect(t.plays).toContain("last_one");
@@ -324,8 +324,8 @@ both(
 both(
   "a prize",
   {
-    what: "the Eyes about to Glare for 11 and a moth to Batter for 4: the prize goes to the Eyes",
-    at: { fight: "eyes", hand: ["prize"], things: [{ does: "Glare" }, { does: "Batter" }], bars: 0 },
+    what: "the Eyes about to Glare for 11 and a moth to Shove for 4: the prize goes to the Eyes",
+    at: { fight: "eyes", hand: ["prize"], things: [{ does: "Glare" }, { does: "Shove" }], bars: 0 },
     holds: (t) => expect(t.plays).toEqual(["prize@1"]),
   },
   {
@@ -351,7 +351,7 @@ both(
     },
   },
   {
-    what: "a room of one Hall Moth and Last to Leave: no door of two can shut, so the dare is lost",
+    what: "a room of one D-Class and Last to Leave: no door of two can shut, so the dare is lost",
     at: { fight: "tenant", hand: ["last_to_leave", "surprise"], things: [{ fright: 0 }], bars: 6 },
     holds: (t) => expect(t.plays).not.toContain("last_to_leave"),
   },
@@ -402,7 +402,7 @@ both(
 both(
   "New Plan (draw two, put one back)",
   {
-    what: "a hand that lands nothing on a fresh Night Guard, with Jump Scare and Steel Bars next on the pile: the draw finds them",
+    what: "a hand that lands nothing on a fresh Site Security, with Jump Scare and Steel Bars next on the pile: the draw finds them",
     at: { fight: "guards", hand: ["read_rules", "take_cover"], pile: ["jump_scare", "steel_bars", "duck"], things: [{ fright: 0 }], bars: 0 },
     holds: (t) => expect(t.plays[0]).toBe("read_rules"),
   },
@@ -458,7 +458,7 @@ describe("a draw first (the chance line's polish, A2 r1)", () => {
 both(
   "the turn's order (the search's polish, A2 r1)",
   {
-    what: "a Night Guard one Surprise! from his nerve and a second one loose, Surprise! and Put Up Bars: the bars first, for the loose guard shuts the door as soon as the other runs in, and with none up he walks straight out (2026-12-23)",
+    what: "a Site Security one Surprise! from his nerve and a second one loose, Surprise! and Put Up Bars: the bars first, for the loose guard shuts the door as soon as the other runs in, and with none up he walks straight out (2026-12-23)",
     at: { fight: "guards", hand: ["surprise", "put_up_bars"], pile: ["surprise", "surprise", "duck", "put_up_bars", "duck"], things: [{ fright: 9, does: "Baton" }, { does: "Baton" }] },
     holds: (t) => {
       expect(kinds(t)).toEqual(["put_up_bars", "surprise"]);
@@ -466,7 +466,7 @@ both(
     },
   },
   {
-    what: "three Lab Specimens a Surprise! each from their nerve, Hello, Everybody!, Lean on It and three Surprise!: Hello's noise on the run-ins costs more to hold",
+    what: "three Maz Hatters a Surprise! each from their nerve, Hello, Everybody!, Lean on It and three Surprise!: Hello's noise on the run-ins costs more to hold",
     at: { fight: "a2_lab", hand: ["hello", "lean_on_it", "surprise", "surprise", "surprise"], pile: ["put_up_bars", "put_up_bars", "duck", "duck", "surprise"], things: [{ fright: 1 }, { fright: 1 }, { fright: 1 }] },
     holds: (t) => {
       expect(t.plays).not.toContain("hello");
