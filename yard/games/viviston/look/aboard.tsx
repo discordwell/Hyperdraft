@@ -61,8 +61,8 @@ export function AskedPage(props: Props) {
   return page === null || obs === null ? null : <Asked {...props} page={page} />;
 }
 function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
-  const { box, model, send, page: { who: all, from } } = props, who = inOrder(all), k = box.scale, { w, h } = box.size, refuse = model.legal.has("nobody" as ActionKey);
-  const ones = useOnes(who), { laid, stand, foot, edge, narrow, back } = layOf(box, ones, barOf(box), refuse), [near, nears] = useState<string | null>(null), took = useRef<string | null>(null), soon = useRef<ReturnType<typeof setTimeout>>(undefined), [taken, takes] = useState<string | null>(null);
+  const { box, model, send, page: { who: all, from } } = props, who = inOrder(all), k = box.scale, { w, h } = box.size, refuse = model.legal.has("nobody" as ActionKey), under = ABOARD.under(from, who.length, refuse);
+  const ones = useOnes(who), { laid, stand, foot, edge, narrow, back } = layOf(box, ones, barOf(box), refuse, under), [near, nears] = useState<string | null>(null), took = useRef<string | null>(null), soon = useRef<ReturnType<typeof setTimeout>>(undefined), [taken, takes] = useState<string | null>(null);
   const onScreen = (t: Sized): Sized => ({ x: t.x * k + box.offset.x, y: t.y * k + box.offset.y, w: t.w * k, h: t.h * k });
   /** On the screen: her side, or what is seen of her back, and below her the words that nobody comes. */
   const where = (): Readonly<Record<Goal, Sized>> | null => { const on = onHer(); return on === null ? null : { side: back !== null ? onScreen(back) : { ...on.side, /* however small she is, there is room for a finger */ w: Math.max(on.side.w, 200 * k), h: Math.max(on.side.h, 90 * k) }, gone: onScreen({ x: foot.x + (foot.stacks ? 0 : box.form === "phone" ? 96 : 130), y: h * 0.94 - foot.up, w: w * 0.3, h: h * 0.07 }) }; };
@@ -124,7 +124,7 @@ function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
         {who.map((id, i) => { const at = laid[i]!.answer; return at !== undefined && <span key={id} className="hf-comes" style={at}>{answer(id)}</span>; })}
         <div className="hf-nobody" style={{ left: foot.x, "--up": `${foot.up}px` } as CSSProperties} {...(foot.stacks ? { "data-stacks": "" } : {})} {...(goal === "gone" ? { "data-hot": "" } : {})}>
           {(who.length === 1 || refuse) && <span className="hf-answers">{who.length === 1 && answer(who[0]!)}{refuse && <Choice k="nobody" className="hf-plain" control="nobody">{ABOARD.nobody.act}</Choice>}</span>}
-          <p>{ABOARD.under(from, who.length, refuse)}</p>
+          <p style={{ width: "max-content", maxWidth: foot.wide }}>{under}</p>
         </div>
       </div>
     </Page>
