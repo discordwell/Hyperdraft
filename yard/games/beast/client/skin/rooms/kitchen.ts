@@ -1,7 +1,7 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { bubble, drip, light as shines, steam, twitch, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { TAU, dusk, placed } from "./strokes.ts";
+import { TAU, disc, dusk, placed } from "./strokes.ts";
 
 // Feeding Time (2026-12-23): the block's kitchen. The guard who feeds them has nodded off, and nobody has turned the gas down:
 // the big pot is boiling over, and what they get for breakfast is getting out by itself.
@@ -10,7 +10,7 @@ const { deep, light, signal } = ROOM_INKS.kitchen;
 
 /** The pot: the middle of its foot, half its width, how tall; the range it stands on. */
 const POT = { x: 884, foot: 488, half: 172, tall: 204 } as const, RANGE = { x0: 540, x1: 1270, top: 506 } as const;
-const RIM = POT.foot - POT.tall;
+const RIM = POT.foot - POT.tall, LID = { w: POT.half * 2 + 30, h: 116 } as const;
 
 function tiles(b: Brush, pen: Pen, random: () => number): void {
   b.rect(-1920, 0, 3840, 1080, b.shade(0, FLOOR, "#c4848c", "#d8979a", "#8a5660"));
@@ -118,19 +118,16 @@ export const kitchen: Room = {
     color += shine(pos, vec2(.03,.08)) * .16;
     return color * (.94+.1*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const W = POT.half * 2 + 30, H = 116, top = patch({ x: POT.x - W / 2, y: RIM - 30 - H + 14, w: W, h: H }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(W, H, (pen) => placed(pen, W / 2, H - 14, 0, 1, () => lid(brush(pen, ROOM_INKS.kitchen)))) }));
-    const steam = [0, 1, 2].map((k) => ({ k, mesh: patch({ x: POT.x - 90, y: 60, w: 180, h: 180 }, 3 + k * 0.1, new THREE.MeshBasicMaterial({ map: soft, color: "#f4ffd8", transparent: true, depthWrite: false })) }));
-    const flame = patch({ x: POT.x - 260, y: POT.foot - 60, w: 520, h: 130 }, 4, new THREE.MeshBasicMaterial({ map: soft, color: "#4a9aff", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const glow = patch({ x: POT.x - 380, y: 20, w: 760, h: 620 }, 4.1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      // It lifts its lid at one side, and lets it down, and lifts it at the other.
-      const t = (time * 1.7) % 1, turn = Math.floor(time * 1.7) % 3 - 1, lift = Math.sin(Math.min(1, t * 1.6) * Math.PI);
-      top.rotation.z = 0.035 + 0.05 * turn * lift;
-      top.position.y = (540 - (RIM - 30 - H / 2 + 14) + 15 * lift) / 100;
-      for (const { k, mesh } of steam) { const u = (time * 0.22 + k / 3) % 1; mesh.position.set((POT.x + (k - 1) * 90 + 30 * Math.sin(u * 4 + k)) / 100, (540 - (RIM - 40 - 170 * u)) / 100, mesh.position.z); mesh.scale.set(1.2 + 1.2 * u, 1.2 + 1.2 * u, 1); mesh.material.opacity = 0.16 * Math.sin(u * Math.PI); }
-      flame.material.opacity = 0.34 + 0.08 * Math.sin(time * 11) * Math.sin(time * 3.7);
-      glow.material.opacity = 0.09 + 0.02 * lift;
-    };
-  },
+  moves: [
+    ...[[-78, 0.34], [70, 0]].map(([dx, late]): Part => ({ w: 200, h: 200, at: [POT.x + dx!, RIM - 50], color: "#f4ffd8", does: steam({ up: 180, sways: 26, every: 5.4, late: late!, seen: 0.17, grows: 1.3 }) })),
+    // It lifts its lid at one side, and lets it down, and lifts it at the other.
+    { w: LID.w, h: LID.h, at: [POT.x, RIM - 30], hold: [LID.w / 2, LID.h - 14], does: twitch({ turn: 0.055, down: -13, every: 2.8, times: 3, about: true }), paint: (pen) => placed(pen, LID.w / 2, LID.h - 14, -0.03, 1, () => lid(brush(pen, ROOM_INKS.kitchen))) },
+    ...[[-104, 17, 2.3, 0.2], [14, 22, 3.1, 0], [98, 15, 2.7, 0.6]].map(([dx, r, every, late]): Part => ({
+      w: 60, h: 60, at: [POT.x + dx!, RIM + 12], hold: [30, 56], does: bubble({ every: every!, late: late! }),
+      paint(pen) { disc(pen, 30, 56 - r!, r! + 4, "#1c2c14"); disc(pen, 30, 56 - r!, r!, "#b4d848"); disc(pen, 30 - r! * 0.35, 56 - r! * 1.4, r! * 0.24, "#f0ffa8"); },
+    })),
+    { w: 20, h: 30, at: [POT.x + 126, RIM + 90], hold: [10, 2], does: drip({ falls: RANGE.top - RIM - 100, every: 3.6 }), paint: (pen) => brush(pen, ROOM_INKS.kitchen).form("#b4d848", "M10 2C12 10 17 15 17 20C17 25 14 28 10 28C6 28 3 25 3 20C3 15 8 10 10 2Z", 0, 0, 1, ["#1c2c14", 4]) },
+    { w: 520, h: 130, at: [POT.x, POT.foot + 5], color: "#4a9aff", lit: true, does: shines({ seen: 0.34, by: 0.07, every: 0.9 }) },
+    { w: 760, h: 620, at: [POT.x, 330], color: signal, lit: true, does: shines({ seen: 0.1, by: 0.014, every: 2.8 }) },
+  ],
 };

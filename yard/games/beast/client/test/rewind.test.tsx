@@ -222,6 +222,16 @@ describe("a lost run's ending", () => {
     }
   });
 
+  // As asked, 2026-12-23: a press on the place where SHOOT IT AGAIN is about to stand counts from the blow that felled him on, and never before it.
+  it("offers SHOOT IT AGAIN from the blow that felled him on", () => {
+    const store = fell(saved(LOST)), m = modelOf(store), ahead = client.views.ahead!, health = (hp: number) => ({ ...m, view: { ...m.view!, hp } });
+    expect(ahead(health(1))).toBeNull();
+    expect(ahead(health(0))).toBe("again");
+    expect(ahead(m)).toBe("again");
+    for (const box of [DESK, PHONE]) expect(controls(pageOf(store, box))).toContain("again");
+    expect(ahead({ ...health(0), lost: null }), "a run that goes on").toBeNull();
+  });
+
   it("leaves a won run's ending alone", () => {
     const m = modelOf(fell(saved(LOST)));
     const won = { ...m, lost: null, obs: { ...m.obs!, screen: { ...m.obs!.screen, result: "won" } } as BeastObs, shown: { ...m.shown!, screen: { ...m.shown!.screen, result: "won" } } as BeastObs };

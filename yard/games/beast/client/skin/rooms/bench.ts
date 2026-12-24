@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { disc, dusk, placed } from "./strokes.ts";
 
@@ -144,8 +144,7 @@ export const bench: Room = {
     color += shine(pos, vec2(.01,.06)) * .1;
     return color * (.92+.16*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
-    const glow = patch({ x: AT - 350, y: 260, w: 700, h: 520 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => { glow.material.opacity = 0.15 + 0.02 * Math.sin(time * 1.9); };
-  },
+  moves: [
+    { w: 700, h: 520, at: [AT, 520], color: light, lit: true, does: shines({ seen: 0.15, by: 0.025, every: 4.3 }) },
+  ],
 };

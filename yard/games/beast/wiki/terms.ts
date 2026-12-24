@@ -692,7 +692,10 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["antimemetic fields?"],
       short: "While the thing that has it is on the board, each card you play (every second one, with the Grey Man) discards a random card from your hand. It ends when that thing is shut in.",
-      page: ["It shows on the thing that has it. The random card goes once the card you played has done its act."],
+      page: [
+        "It shows on the thing that has it. The random card goes once the card you played has done its act.",
+        "The palm over that thing holds a card while the next card you play costs you one, and only a card's empty place while it costs none.",
+      ],
       rules: ["cage.field"],
     }),
     row({
@@ -718,7 +721,7 @@ export const terms: GameTerms = {
         "The card's own target takes it too.",
         "Some things do not hear it, and it says when on them.",
         "A loud card makes the cage harder to hold: its Loud is extra push on what is in there, and each point needs one more bar.",
-        "Some cards count this turn's Loud: the numbers on the cards you played this turn, added up. It is gone when the turn ends.",
+        "Added up, the Loud numbers of the cards you play in a turn are this turn's Loud, which some cards count. It is gone when the turn ends.",
       ],
       rules: ["cage.loud"],
     }),

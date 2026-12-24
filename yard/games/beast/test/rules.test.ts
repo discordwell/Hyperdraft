@@ -251,13 +251,13 @@ function promise17(apply: ApplyFn): void {
   expect(horn.s.noise).toBe(4 * 1 + 2);
   const a = horn.fright(2);
   playFace(horn, F.airHorn, null, apply);
-  expect(horn.fright(2) - a).toBe(3 + 3 * 6);
+  expect(horn.fright(2) - a).toBe(3 + 4 * 6);
   turnStartRules(horn.s, horn.port, horn.ctx, 2);
   playFace(horn, F.lightsOut, null, apply);
   expect(horn.s.noise).toBe(5);
   const b = horn.fright(2);
   playFace(horn, F.airHorn, null, apply);
-  expect(horn.fright(2) - b).toBe(3 + 3 * 5);
+  expect(horn.fright(2) - b).toBe(3 + 4 * 5);
 
   // Every route card of the pack, by its role.
   const roleOf = (k: KindKey): string | undefined => (KINDS[k] as { readonly role?: string }).role;
@@ -585,11 +585,11 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     expect(r.s.powers.amp).toBe(2);
   });
 
-  it("Wall of Sound counts this turn's Loud: 6 and 2 for each", () => {
+  it("Wall of Sound counts this turn's Loud: 6 and 3 for each", () => {
     const r = fakeRoom([BIG]);
     playFace(r, F.lightsOut, null);
     playFace(r, F.wallOfSound, null);
-    expect(r.s.bars).toBe(6 + 2 * 5);
+    expect(r.s.bars).toBe(6 + 3 * 5);
   });
 
   it("The Bullhorn lifts every loud card by 1 and no quiet one (2026-12-24); Indoor Voice makes a card of Loud 1 quiet; Earplugs keep it out of the cage; Party Popper draws on every card of Loud 3 or more (B8)", () => {

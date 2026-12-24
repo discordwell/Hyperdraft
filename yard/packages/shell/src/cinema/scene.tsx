@@ -8,10 +8,11 @@ import type { Act, Told } from "../stage/director.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
-import { type Easel, easel } from "./easel.ts";
+import { type Easel, type Size, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { paintedTexture } from "./painted-texture.ts";
-import { holdShaders } from "./shaders.ts";
+import { rehearsal } from "./rehearsal.ts";
+import { askAll, holdShaders } from "./shaders.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
@@ -72,6 +73,8 @@ export interface Cinema {
   makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number,mood?:Readonly<Record<string,number>>,scenery?:StageScene["scenery"]):void};
   /** The shots of its figures. Absent: a shot is the lunge and the blow's light alone. */
   makeShots?():Shots;
+  /** One thing of each kind its figures bring in later (a blow's star, its sparks): never seen, and drawn once beforehand (rehearsal.ts), so that the first of them holds no fight up. */
+  makeAhead?():THREE.Object3D;
   /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller and darker, so none goes through another. */
   clears?:boolean;
   /** How near the eye the ground lies that everybody stands on, in the world's units: 0, where the actors are drawn, to 5. The picture travels along it (game.ts `StageScene.travels`), and what is further off moves less. Absent: 0. */
@@ -339,8 +342,14 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   actors.add(motes);
   const shots = title ? undefined : style.makeShots?.();
   if (shots) actors.add(shots.root);
+  const ahead = title ? undefined : style.makeAhead?.();
+  if (ahead) {
+    ahead.visible = false;
+    actors.add(ahead);
+  }
+  const unseen = title ? undefined : rehearsal(renderer,actors,camera);
   const cast = new Map<string,ReturnType<typeof actor>>();
-  let width = 0, height = 0;
+  let width = 0, height = 0, own: Size = [1,1];
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
   // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
@@ -353,10 +362,12 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
     if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
+    own = [nextWidth,Math.max(1,Math.round(Math.round(canvas.clientHeight * whole) * ratio))];
     wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
-    renderer.setSize(width,height,false);
+    // On a canvas that has this size already it would be taken for another, and the page would wait for the graphics card.
+    if (canvas.width !== width || canvas.height !== height) renderer.setSize(width,height,false);
     seaCamera.aspect = width / (height * wholeNow);
     seaCamera.updateProjectionMatrix();
     camera.top = 2.5;
@@ -385,6 +396,8 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     seaCamera.setViewOffset(w,h,x,y,wide,tall);
   }
   const seen = new Set<string>();
+  /** Whether something stands here whose shaders have not been asked for. */
+  let unasked = true;
   function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
     seen.add(id);
     let figure = cast.get(id);
@@ -394,6 +407,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
       figure = actor(key,style);
       actors.add(figure.group);
       cast.set(id,figure);
+      unasked = true;
       if (act !== null && !figure.plays(act.name)) act = null;
     }
     const group = figure.group;
@@ -488,7 +502,13 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
       positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);
     }
     positions.needsUpdate = true;
+    if (unasked) {
+      unasked = false;
+      askAll(renderer,[sky,seaCamera],[actors,camera]);
+      unseen?.cast();
+    }
     drawFront();
+    unseen?.next();
     renderer.clear();
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
@@ -506,12 +526,15 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
     release(sky);
-    if (on === canvas) renderer.dispose();
+    if (on !== canvas) return;
+    renderer.dispose();
+    // Off the page it would keep its picture until the browser clears up, and on a phone that is much (measured 2026-12-23).
+    canvas.width = canvas.height = 1;
   }};
 }
 

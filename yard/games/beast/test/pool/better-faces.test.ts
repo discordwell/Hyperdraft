@@ -119,8 +119,8 @@ const ROWS: readonly Row[] = [
   { card: "turn_it_up", from: { hype: 6 }, plain: { hype: 9, hand: 2 }, better: { hype: 9, hand: 3 } },
   { card: "hype_man", from: { caged: [0] }, plain: { hype: 2 + 2 * 2, him: 3, panic: 3 }, better: { hype: 2 + 3 * 2, him: 3, panic: 3 } },
   { card: "going_live", from: { noise: 9 }, plain: { hype: 1 + 9, hand: 0, him: 0 }, better: { hype: 1 + 9, hand: 1, him: 0 } },
-  // The turn's start gives 1 for the Counting Man loose, and the better face's 1 beside it (2026-12-24: for each On Camera).
-  { card: "live_stream", then: ["door"], plain: { hype: 2 + 1 }, better: { hype: 2 + 1 + 1 } },
+  // The turn's start gives 1 for each of the three loose, and the better face's 1 beside them (2026-12-24: for each On Camera).
+  { card: "live_stream", then: ["door"], plain: { hype: 2 + 3 }, better: { hype: 2 + 1 + 3 } },
   { card: "live_stream", then: ["like_sub", "door"], plain: { hype: 2 + 3 + 3 }, better: { hype: 2 + 3 + 1 + 3 } },
   { card: "go_viral", from: { hype: 5 }, plain: { hype: 10, him: 4 }, better: { hype: 14, him: 4 } },
   { card: "crowd_wild", from: { caged: [0, 0], bars: 20 }, then: ["door"], plain: { hype: 2 + 2 * 2, cells: 1 }, better: { hype: 2 + 3 * 2, cells: 1 } },

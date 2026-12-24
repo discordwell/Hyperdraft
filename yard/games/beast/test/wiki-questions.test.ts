@@ -439,7 +439,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "winds-up": {
     says: "fact",
-    shows: "Of three moths one hits for 4 on turn one and two wind up for 10 each. Those two hit nobody that turn, and hit for 10 on the next. Two Guards both wind up for 15: with one shut in only 15 comes, and with both loose two Ducks take 10 of the 30. In Cell Nine the second hands' sign says the turn after next, and they hit on turn three.",
+    shows: "Of three moths one hits for 4 on turn one and two wind up for 10 each. Those two hit nobody that turn, and hit for 10 on the next. In Two Guards the first winds up for 15 on the next turn and the other for 15 a turn later: with the first shut in nothing comes on turn two, and the other's 15 on turn three. In the showers both hands wind up for 13, and two Ducks take 10 of the 26. In Cell Nine the second hands' words say the turn after next, and they hit on turn three.",
     plays: [
       {
         setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, some(20, "Quiet", "wait_for_it")),
@@ -451,11 +451,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       },
       {
         setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Surprise1", "surprise"), card("Surprise2", "surprise"), card("Surprise3", "surprise"), card("Bars1", "put_up_bars"), card("Bars2", "put_up_bars"), ...some(5, "Quiet", "wait_for_it")]),
-        script: [now({ check: "incoming", is: 0 }), play("Bars1"), play("Bars2"), play("Surprise1", "G2"), play("Surprise2", "G2"), play("Surprise3", "G2"), end(), now(board("G1"), hp(70), { check: "incoming", is: 15 })],
+        script: [now({ check: "incoming", is: 0 }), play("Bars1"), play("Bars2"), play("Surprise1", "G1"), play("Surprise2", "G1"), play("Surprise3", "G1"), end(), now(board("G2"), hp(70), { check: "incoming", is: 0 }), end(), now(hp(70), { check: "incoming", is: 15 })],
       },
       {
-        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, some(10, "Duck", "duck")),
-        script: [end(), now(hp(70), { check: "incoming", is: 30 }), play("Duck6"), play("Duck7"), end(), now(hp(50))],
+        setup: fight(room("showers"), { H1: 1, H2: 2 }, some(10, "Duck", "duck")),
+        script: [end(), now(hp(70), { check: "incoming", is: 26 }), play("Duck6"), play("Duck7"), end(), now(hp(54))],
       },
     ],
   },

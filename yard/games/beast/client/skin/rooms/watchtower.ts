@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, shown, spell, steam, swing, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 import { sky } from "./yard.ts";
@@ -90,18 +90,10 @@ export const watchtower: Room = {
     color += morning * .035 * exp(-.35*down) * tuft + lamp * .06 * exp(-pow((pos.x-${(CABIN.x / 100).toFixed(2)})*.4,2.)) * exp(-.5*down);
     return color * (.88+.2*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const w = 60, h = 90, at = { x: DISH.x + 74, y: DISH.y + 226 }, loose = patch({ x: at.x - w / 2, y: at.y, w, h }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w * 2, h * 2, (pen) => placed(pen, w, 8, 0, 2, () => plug(brush(pen, ROOM_INKS.watchtower)))) }));
-    const steam = [0, 1, 2].map((k) => ({ k, mesh: patch({ x: PANE.x, y: PANE.top, w: 60, h: 60 }, 2.2 + k * 0.1, new THREE.MeshBasicMaterial({ map: soft, color: "#fff4d8", transparent: true, depthWrite: false })) }));
-    const glow = patch({ x: PANE.x - 300, y: PANE.top - 150, w: 600, h: 400 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const a = 0.12 * Math.sin(time * 1.4) + 0.05;
-      loose.rotation.z = a;
-      loose.position.x = (at.x + Math.sin(a) * h / 2) / 100;
-      loose.position.y = (540 - at.y - Math.cos(a) * h / 2) / 100;
-      // Out of its spout, along under the lintel, and away by the window's top.
-      for (const { k, mesh } of steam) { const t = (time * 0.24 + k / 3) % 1; mesh.position.x = (PANE.x + 28 + 24 * Math.sin(t * 5 + k)) / 100; mesh.position.y = (540 - (PANE.foot - 48 - 130 * t)) / 100; mesh.scale.set(0.36 + 0.9 * t, 0.36 + 0.8 * t, 1); mesh.material.opacity = 0.5 * Math.sin(t * Math.PI); }
-      glow.material.opacity = 0.14 + 0.02 * Math.sin(time * 1.1);
-    };
-  },
+  moves: [
+    { w: 60, h: 90, at: [DISH.x + 74, DISH.y + 226], hold: [30, 4], fine: 2, does: spell({ every: 17, from: 0.4, to: 8.4 }, swing({ by: 0.12, every: 4 })), paint: (pen) => placed(pen, 30, 4, 0, 1, () => plug(brush(pen, ROOM_INKS.watchtower))) },
+    // Out of its spout, along under the lintel, and away by the window's top.
+    ...[0, 1, 2].map((k): Part => ({ w: 36, h: 36, at: [PANE.x + 28, PANE.foot - 48], color: "#fff4d8", does: shown({ every: 17, from: 8.4, to: 17 }, steam({ up: 130, sways: 24, every: 4.2, late: k / 3, seen: 0.5, grows: 2.4 })) })),
+    { w: 600, h: 400, at: [PANE.x, PANE.top + 50], color: signal, lit: true, does: shines({ seen: 0.14, by: 0.02, every: 5.7 }) },
+  ],
 };
