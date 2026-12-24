@@ -109,6 +109,7 @@ const CSS = `
 [data-form="phone"].wk-root .wk-rail { border-right-width: 3px; }
 /* In capitals HOW TO PLAY is wider than a phone's shelf. */
 [data-form="phone"].wk-root .wk-tab b { font-size: 12px; text-transform: none; }
+[data-form="phone"].wk-root .wk-tab.wk-on::before { left: 0; right: 0; }
 [data-form="phone"].wk-root :is(.wk-act, .wk-scene) { border-width: 3px 0; }
 [data-form="phone"].wk-root :is(.wk-first .wk-gl, .wk-sign .wk-gl) { width: 44px; height: 38px; }
 [data-form="phone"].wk-root .p-eyes > span { width: 42px; height: 34px; }
