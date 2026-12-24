@@ -66,11 +66,13 @@ export const heldAt = (s: Pick<DragState, "x" | "y" | "grab" | "w" | "h">): Rect
 /** The middle of a box: of what is held, what says which place it is over. */
 export const middleOf = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 /**
- * A card of the hand is let go where it was, over no place, as long as the pointer is no further than `near` design px from
+ * What is held is let go where it was, over no place, as long as the pointer is no further than `near` design px from
  * where it went down: it has to be taken somewhere to be played (the owner, 2026-12-12: "I need to drag it fully to make it
- * clear that I want to play"). A press shorter than `ms` that ends there is the click it was meant as. Regressions
+ * clear that I want to play"). Something laid down whose own place says what a drop there is (`away`) is over that. A press on
+ * a card of the hand shorter than `ms` that ends there is the click it was meant as. Regressions
  * (2026-12-23): a mouse still going as it clicked lifted the card and dropped it, and nothing was picked up; and a card
- * raised over its row stands over the table, where a click on its head that slipped 8 px played it.
+ * raised over its row stands over the table, where a click on its head that slipped 8 px played it. (2026-12-24): on a phone
+ * the end of her line lies beside the first of them, and a press there that slipped 8 px landed it and ended the turn.
  */
 export const CLICK = { ms: 200, near: 24 } as const;
 /** How far over a finger that aims a card its arrow's point stands, in design px: what it is aimed at is seen, not the finger on it. */
@@ -509,8 +511,8 @@ export function startDrag(opts: {
     return ev.clientY >= r.top && ev.clientY <= r.bottom;
   };
   const { measure, over: landsOn } = landing(opts.from, opts.away, opts);
-  /** Whether a card of the hand is still where it was (`CLICK`). */
-  const near = (p: { x: number; y: number }): boolean => opts.from === "hand" && Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
+  /** Whether it is still where it was (`CLICK`). */
+  const near = (p: { x: number; y: number }): boolean => Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
   const as = (p: Point): Held => ({ x: p.x, y: p.y, grab, w: card.w, h: card.h, ...(opts.aims === true ? { aims: true } : {}) });
   const at = (held: Held): ReturnType<typeof landsOn> => {
     if (opts.over === undefined) return landsOn(held);
@@ -522,7 +524,7 @@ export function startDrag(opts: {
   const head = (p: Point): Point => ({ x: p.x, y: p.y - up });
   /** What the card held with the pointer at `p` is on; of an arrow, what its head is on, or else the finger itself: it may stand under what it is for, or on it. */
   const over = (held: Held, p: Point): ReturnType<typeof landsOn> => {
-    if (near(p)) return { over: null, on: null };
+    if ((opts.from === "hand" || opts.away !== true) && near(p)) return { over: null, on: null };
     const on = at(held);
     return up === 0 || on.over !== null ? on : at({ ...held, x: p.x, y: p.y });
   };
@@ -606,7 +608,7 @@ export function startDrag(opts: {
     // The row slid under the finger: its release picks no card up.
     if (!dragging && slidFrom !== null) swallowReleaseClick();
     if (!dragging || s === null) return;
-    if (e.timeStamp !== undefined && ev.timeStamp - e.timeStamp < CLICK.ms && near(point)) return clickCard(opts.uid, opts.from, e.target, ev);
+    if (opts.from === "hand" && e.timeStamp !== undefined && ev.timeStamp - e.timeStamp < CLICK.ms && near(point)) return clickCard(opts.uid, opts.from, e.target, ev);
     // A press that lifted the card is a drag, not a tap: the browser's click after a small one (a finger or a mouse let
     // go within its click slop) presses nothing, not the card it sprang back to. Regression (shell-touch verify,
     // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.

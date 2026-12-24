@@ -68,6 +68,21 @@ it("a near miss counts, by half the card, for the nearest place; a clear one goe
   expect(brought([116, 166], { x: 260, y: 300 + 65 }, "touch").over).toBeNull();
 });
 
+it("beside a place already as it is taken up, it is over none till it has been taken somewhere", () => {
+  const store = new DragStore(), drops: (string | null)[] = [], beside: Box = { x: 410, y: 180, w: 120, h: 40 };
+  const press = (by: number) => {
+    startDrag({ uid: 0, from: "line", event: pointer("pointerdown", 420, 200, "touch") as unknown as PointerEvent, card: beside, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken"), store });
+    win.dispatchEvent(pointer("pointermove", 420 - by, 200, "touch"));
+    const over = store.get()?.over;
+    win.dispatchEvent(pointer("pointerup", 420 - by, 200, "touch", 1000));
+    return over;
+  };
+  expect(press(20)).toBeNull();
+  expect(drops).toEqual([]);
+  expect(press(60)).toBe("right");
+  expect(drops).toEqual(["right"]);
+});
+
 it("a place that would refuse it is none: it is over the next one that takes it, or over nothing", () => {
   expect(brought([4, 4], { x: 260, y: 200 }, "mouse", (t) => t === "left")).toEqual({ over: "left", drops: ["left"] });
   expect(brought([4, 4], { x: 330, y: 200 }, "mouse", (t) => t === "left").over).toBeNull();
