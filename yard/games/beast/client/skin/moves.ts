@@ -59,7 +59,7 @@ export const orbit = (o: { readonly across: number; readonly deep: number; reado
 
 /** A drop: it swells where it hangs, lets go, falls `falls`, and is gone. */
 export const drip = (o: { readonly falls: number; readonly every: number; readonly late?: number }): Kind => (time) => {
-  const t = round(time, o.every, o.late)[0] * o.every, hangs = 0.55 * o.every, off = max(0, t - hangs), down = 480 * off * off;
+  const t = round(time, o.every, o.late)[0] * o.every, hangs = 0.55 * o.every, off = max(0, t - hangs), down = off < 0.5 ? 480 * off * off : 480 * off - 120;
   return { down: min(down, o.falls), tall: min(1, 0.3 + t / hangs) + min(0.5, off), wide: min(1, 0.4 + t / hangs), seen: down < o.falls ? min(1, (3 * t) / hangs) : 0 };
 };
 
@@ -130,10 +130,10 @@ export type Part = {
 };
 
 /** Puts a room's parts before its wall and gives what sets them to a time. Never hidden, only unseen: a part shown late would be sent to the graphics in the middle of a fight. */
-export function movesOf(parts: readonly Part[], { patch, picture, soft }: Stand): (time: number) => void {
+export function movesOf(parts: readonly Part[], stand: Stand): (time: number) => void {
   const made = parts.map(({ w, h, paint, fine = 1, color, lit, at, hold = [w / 2, h / 2], does }, k) => {
-    const map = paint === undefined ? soft : picture(Math.ceil(w * fine), Math.ceil(h * fine), (pen) => { pen.scale(fine, fine); paint(pen); });
-    const mesh = patch({ x: at[0] - hold[0], y: at[1] - hold[1], w, h }, 1 + k * 0.2, new THREE.MeshBasicMaterial({ map, color: color ?? "#ffffff", transparent: true, depthWrite: false, ...(lit ? { blending: THREE.AdditiveBlending } : {}) }));
+    const map = paint === undefined ? stand.soft : stand.picture(Math.ceil(w * fine), Math.ceil(h * fine), (pen) => { pen.scale(fine, fine); paint(pen); });
+    const mesh = stand.patch({ x: at[0] - hold[0], y: at[1] - hold[1], w, h }, 1 + k * 0.2, new THREE.MeshBasicMaterial({ map, color: color ?? "#ffffff", transparent: true, depthWrite: false, ...(lit ? { blending: THREE.AdditiveBlending } : {}) }));
     return { mesh, w, h, at, back: mesh.position.z, off: [w / 2 - hold[0], h / 2 - hold[1]] as const, does };
   });
   return (time) => {

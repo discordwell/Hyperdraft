@@ -119,7 +119,7 @@ export const clockworks: Room = {
   moves: [
     // The wheel goes by a tooth at a time, stops, and what hangs in the hatch has felt it.
     {
-      w: TURNS.r * 2 + 40, h: TURNS.r * 2 + 40, at: [TURNS.x, TURNS.y], does: spell({ every: 17, from: 0.3, to: 9.1 }, turn({ every: 22, teeth: TURNS.teeth })),
+      w: TURNS.r * 2 + 40, h: TURNS.r * 2 + 40, at: [TURNS.x, TURNS.y], does: spell({ every: 17, from: 0.1, to: 9.1 }, turn({ every: 36, teeth: TURNS.teeth })),
       paint: (pen) => placed(pen, TURNS.r + 20, TURNS.r + 20, 0, 1, () => { wheel(pen, TURNS.r, TURNS.teeth, 5, BRASS); pen.fillStyle = "#050f0b9c"; pen.beginPath(); pen.arc(0, 0, TURNS.r + 14, 0, TAU); pen.fill(); }),
     },
     { w: 320, h: 370, at: [HOOK.x, HOOK.y], hold: [140, 26], does: spell({ every: 17, from: 9.1, to: 16.7 }, swing({ by: 0.045, every: 3.8 })), paint: (pen) => placed(pen, 140, 26, 0, 1, () => overall(brush(pen, ROOM_INKS.clockworks), pen)) },

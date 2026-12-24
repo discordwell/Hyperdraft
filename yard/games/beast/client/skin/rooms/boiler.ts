@@ -1,5 +1,5 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { flame, light as shines, shown, steam, type Part } from "../moves.ts";
+import { flame, light as shines, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, ball, disc } from "./strokes.ts";
 
@@ -205,7 +205,5 @@ export const boiler_room: Room = {
     ...([[-128, 250, 2.9], [132, 230, 3.3], [-54, 300, 3.7], [62, 320, 2.6], [4, 250, 3.1], [-96, 170, 2.3], [100, 160, 2.7]] as const).map(([dx, h, every]): Part => ({ w: 150, h, at: [AT + dx, 588], hold: [75, h], does: flame({ leans: 0.09, every }), paint: (pen) => tongue(pen, 75, h) })),
     { w: GRATE.w, h: GRATE.h, at: [GRATE.x, GRATE.y], hold: [0, 0], paint(pen) { pen.translate(-GRATE.x, -GRATE.y); bars(pen); } },
     { w: 1520, h: 660, at: [AT, 480], color: light, lit: true, does: shines({ seen: 0.17, by: 0.03, every: 2.9 }) },
-    // Steam at a joint of the fat pipe, now and then.
-    { w: 160, h: 110, at: [320, 150], color: "#ffd9b8", does: shown({ every: 13, from: 6, to: 13 }, steam({ up: 90, sways: 8, every: 6.5, seen: 0.3, grows: 1.6 })) },
   ],
 };
