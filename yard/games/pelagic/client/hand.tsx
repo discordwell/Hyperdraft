@@ -125,6 +125,9 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     const { at, any } = mine?.plays ?? playsOf(view, (key) => listed.has(key));
     return {
       ...card,
+      // A trick that needs somebody is aimed from the hand (the owner, 2026-12-24, brief 5.137: "It could be like a targeting
+      // arrow"). Whoever swims out, and what the open water takes, goes with the pointer.
+      ...(view.kind !== "follower" && any === undefined && !at.has(DROP.stage) && namesOf(view).length > 0 ? { aims: true } : {}),
       says: leaves(h.uid, playsIn(o.legal, h.uid)),
       ways: [...at].filter(([drop]) => mine !== null || drop !== DROP.pool).map(([drop, key]) => ({ key, at: drop })),
       ...(any === undefined ? {} : { any }),
