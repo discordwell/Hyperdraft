@@ -1,4 +1,4 @@
-// The run's first offer (2026-12-23), three things in a storeroom's lockers: a player found that Night-Vision Camera, of the three offered, "does nothing at all with
+// The run's first offer (2026-12-23), three things in a storeroom's lockers: a player found that Icicles, of the three offered, "does nothing at all with
 // starting cards". Each trophy that may stand there changes what the starting deck comes to in some fight of Act 1.
 
 import { describe, expect, it } from "vitest";

@@ -296,7 +296,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     if (opts.spends !== undefined) port.strip(f, opts.spends);
     // A3 r1 (ops/family.ts `onHit`, `onFall`): what a falling foe held, read only while a rider of a fall stands.
     const held = c.built.some((t) => works(t) && r.data(t.card).ops.some(ridesFall)) ? heldBy(f) : null;
-    const dealt = port.hit(card, f, n, most);
+    const dealt = port.hit(card, f, n, most, piece);
     if (!port.foes().includes(f)) c.fallen = (c.fallen ?? 0) + 1;
     if (dealt !== null) port.foesAsk?.landed(f, hit, dealt);
     give(f, opts.block ?? -1, dealt);

@@ -22,9 +22,9 @@ type Flight = { readonly from: Stands; to: Stands | null; starts: number; ends: 
 let flight: Flight | null = null;
 /** A picture of him has taken the place of the sea's: under a page that covers it he is not there as well. */
 let pictured = false;
-/** Where he stands on the sea now. */
-let onSea: (() => Stands | null) | null = null;
-export const seaSays = (at: (() => Stands | null) | null): void => { onSea = at; };
+/** Where he stands on the sea now; or where he lies there, `asleep`. */
+let onSea: ((asleep: boolean) => Stands | null) | null = null;
+export const seaSays = (at: ((asleep: boolean) => Stands | null) | null): void => { onSea = at; };
 
 const PIP = '.road-figure[data-who="pip"]:not([data-when="asleep"])';
 /** Where a picture of him stands: `data-feet` is his feet and his height in shares of its box (road/figure.ts). */
@@ -36,9 +36,12 @@ function standsAt(figure: HTMLElement): Stands | null {
 /** The page `el` is left: from here he sets out, `covered` by its own picture or on the sea. */
 export function setsOut(el: HTMLElement, covered: boolean, pace: number): void {
   followers = [];
-  const figure = covered ? el.querySelector<HTMLElement>(PIP) : null, from = covered ? (figure === null ? null : standsAt(figure)) : onSea?.() ?? null, now = performance.now();
+  const figure = covered ? el.querySelector<HTMLElement>(PIP) : null, from = covered ? (figure === null ? null : standsAt(figure)) : onSea?.(el.dataset["slept"] !== undefined) ?? null, now = performance.now();
   flight = from === null ? null : { from, to: null, starts: now, ends: now + PASSES.flies * pace };
 }
+
+/** One page back he is simply where he was. */
+export const isThere = (): void => { flight = null; };
 
 /** Whether the sea has given him over to the page on it. */
 export const givenOver = (): boolean => pictured && (flight === null || performance.now() >= flight.starts);
@@ -62,7 +65,6 @@ export function carries(within: Element): readonly Animation[] {
   const to = standsAt(figure);
   if (to === null) return [];
   flight.to = to;
-  pictured = true;
   // His painting may be a few frames late: he sets out then, and is there with the rest.
   const late = Math.max(0, now - flight.starts);
   for (const f of followers) f(late / (flight.ends - flight.starts));
@@ -75,6 +77,10 @@ export function carries(within: Element): readonly Animation[] {
   it.setAttribute("aria-hidden", "true");
   Object.assign(it.style, { left: `${(r.left - a.left) / k}px`, top: `${(r.top - a.top) / k}px`, width: `${r.width / k}px`, height: `${r.height / k}px`, zIndex: "4", pointerEvents: "none", transformOrigin: `${fx} ${fy}` });
   home.append(it);
+  // The sea has him until his picture can be drawn: at the title's Continue he was gone for some frames (filmed 2026-12-23).
+  const mine = flight, sheet = new Image(), seen = (): void => void requestAnimationFrame(() => { if (flight === mine) pictured = true; });
+  sheet.src = /url\("(.+)"\)/.exec(it.querySelector("i")?.style.backgroundImage ?? "")?.[1] ?? "";
+  void sheet.decode().then(seen, seen);
   const flies = it.animate([{ translate: `${(from.x - to.x) / k}px ${(from.y - to.y) / k}px`, scale: from.high / to.high }, { translate: "0 0", scale: 1 }], { ...times, easing: FLIES, fill: "both" });
   gone(it, flies);
   const all = [flies, figure.animate([{ opacity: 0 }, { opacity: 0 }], { duration: Math.max(1, flight.ends - now) })], after = Math.max(0, times.delay);

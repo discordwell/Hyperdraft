@@ -30,7 +30,8 @@ export type Spot = SetLevels & {
   readonly keeps?: true;
   /**
    * Where the spot's trick is chalked, on the thing it is done to: the stage lays it on whatever surface is there
-   * (skin/chalk.ts). Null where that is somebody in the row, who has his own plate and button.
+   * (skin/chalk.ts). Null where that is somebody in the row, who has his own plate and button, or where every trick she does
+   * is it.
    */
   readonly sign: Sign | null;
   /** The same on a phone, where her line lies over the top of the stage and the plates over its foot. */
@@ -105,7 +106,7 @@ export const SPOTS = {
   // A wall of drowned books and one green lamp.
   reading: { in: "undercity", fights: ["a1-under-hush"], rides: "the trolley of wet books", hour: "reading-lamp", ...LEVELS["undercity"], sign: { x: .372, y: .617, size: .75 }, near: { x: .37, y: .6, size: .36 }, moves: ["lamp"] },
   // Every NO SKATING sign there ever was, in one heap.
-  no: { in: "undercity", fights: ["a1-under-last"], rides: "the edge of the biggest sign", hour: "drain-red", ...LEVELS["undercity"], sign: { x: 0.4, y: 0.35 }, moves: [] },
+  no: { in: "undercity", fights: ["a1-under-last"], rides: "the edge of the biggest sign", hour: "drain-red", ...LEVELS["undercity"], sign: null, moves: [] },
 
   // ---- Act 2, No Man's Land.
 
@@ -142,7 +143,7 @@ export const SPOTS = {
   // A dead tree hung with skateboards, all with teeth marks.
   wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4035, y: 0.426 }, near: { x: .4028, y: .426, size: .66 }, moves: [] },
   // The pot that covers four lanes.
-  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .54, size: .9 }, near: { x: .386, y: .52, size: .55 }, moves: ["pot", "heat"] },
+  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .54, size: .9 }, near: { x: .386, y: .555, size: .55 }, moves: ["pot", "heat"] },
 
   // ---- Act 3, the Deep End.
 
@@ -159,11 +160,11 @@ export const SPOTS = {
   // A hundred white ledges and not a scratch on them.
   plaza: { in: "deep-end", fights: ["a3-ledges"], rides: "the nearest ledge", hour: "hard-noon", hero: { x: 0.165, y: 0.6 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: .408, y: .302 }, near: { x: .408, y: .302, size: .8 }, moves: ["ledges"] },
   // Her scratch has a frame, and a rope round it.
-  "plaza-roped": { in: "deep-end", set: "plaza", fights: ["a3-seen"], rides: "the nearest ledge", hour: "closing-time", hero: { x: 0.165, y: 0.6 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: .408, y: .302 }, near: { x: .408, y: .302, size: .8 }, moves: ["rope"] },
+  "plaza-roped": { in: "deep-end", set: "plaza", fights: ["a3-seen"], rides: "the nearest ledge", hour: "closing-time", hero: { x: 0.165, y: 0.6 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: .408, y: .302 }, near: { x: .408, y: .302, size: .8 }, moves: ["rope", "rope2"] },
   // A sundial with the shadow of somebody who is not there.
   dial: { in: "deep-end", fights: ["a3-masks"], rides: "the blade of the dial", hour: "long-shadow", hero: { x: 0.165, y: 0.594 }, floor: 0.73, perches: [{ x: 0.85, y: 0.662 }], lit: [0.592, 0.867], sign: { x: 0.424, y: 0.33 }, moves: ["shadow"] },
   // A storm drain cut out whole and set on a plinth.
-  ditch: { in: "deep-end", fights: ["a3-ditch"], rides: "its concrete lip", hour: "gallery-lamp", hero: { x: 0.165, y: 0.578 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.402, y: 0.46 }, moves: ["water"] },
+  ditch: { in: "deep-end", fights: ["a3-ditch"], rides: "its concrete lip", hour: "gallery-lamp", hero: { x: 0.165, y: 0.578 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.402, y: 0.46 }, moves: ["water", "level"] },
   // A gold frame as big as a house, with nothing in it.
   frame: { in: "deep-end", fights: ["a3-hook"], rides: "the bottom of the frame", hour: "picture-lights", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.4215, y: 0.268 }, near: { x: 0.4215, y: 0.47, size: 0.8 }, moves: ["frame"] },
   // A lot number on it, half in its crate.
@@ -180,8 +181,8 @@ export const SPOTS = {
   empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.414, y: 0.32 }, moves: ["shapes"] },
   // Twelve steps under glass, and a rail everybody has seen a picture of.
   "old-stairs": { in: "deep-end", fights: ["a3-famous"], rides: "the low wall down the side of them", hour: "flashbulb", hero: { x: 0.165, y: 0.588 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.3, y: 0.674, size: 0.8 }, near: { x: .368, y: .45, size: .47 }, moves: ["wall"] },
-  // The Deep End itself, the sand carts tipping into it.
-  pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.408, y: 0.5 }, near: { x: .412, y: .49, size: .78 }, moves: ["marks", "sand1", "sand2"] },
+  // The Deep End itself, the sand carts tipping into it. No ring: on his white floor it is black, and reads as the first of her marks.
+  pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: null, moves: ["marks", "sand1", "sand2"] },
 } as const satisfies Readonly<Record<string, Spot>>;
 
 export type SpotId = keyof typeof SPOTS;

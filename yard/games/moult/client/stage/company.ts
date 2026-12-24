@@ -19,7 +19,7 @@ import { outlineOf, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
 import { PARTS, SUIT, lordOf } from "./suit.ts";
 import type { Hers } from "./reach.ts";
-import { castsAt, fromAbove, loomsBy, opensAt, reachOf, risesOf, standsAt } from "./reach.ts";
+import { AWAY, castsAt, fromAbove, opensAt, reachOf, risesOf, roomOf, standsAt, tallAs } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
 import { COMES, GREAT, HANGS, HARDENS, HERS, LANDS, LANDS_MS, MOULT, SAME, liesFor, SQUIRTS, cardBlow, comingOf, type Coming, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
@@ -268,8 +268,6 @@ const SHOWS = { wind: 170, wait: 60, go: 60, stop: 60, stay: 50, back: 260, step
 const TINTS_MS = 420, LINES_MS = 100, FALLS_MS = 460, LAGS_MS = 240, SCRAPES_MS = [420, 640, 960] as const;
 /** The man with nothing on, and how long he takes to walk off. */
 const MAN = "loy";
-/** Where the shell he runs for stands: a way off behind him, shares of the stage's height; and how small it looks from here. */
-const AWAY = { x: 0.52, y: 0.05, tall: 0.36 } as const;
 /** Let go, he gets up, stoops, puts the old gauntlet down, straightens, and walks out: when each is done, ms. */
 const MEAL = { lifts: 300, bites: [400, 580, 760] };
 const GOES = { up: 700, stoops: 1250, lays: 1450, straight: 2000, out: 4800 }, HIS_STEP = 370;
@@ -397,6 +395,8 @@ export class Company {
   private dried = false;
   /** How far up her Shell would go with the card that is pointed at, or 0. */
   would = 0;
+  /** How much of her is painted as she wakes, all of it hard, while the page shows her so; null else. */
+  wakes: number | null = null;
   private hardness(t: number): readonly [number, number] {
     const { from, to, t: at } = this.hard, up = (a: number, b: number): number => from + (to - from) * ease.both(part(t, at + a, at + b));
     return [up(0, HARDENS.blue), up(HARDENS.gold, HARDENS.ms)];
@@ -446,7 +446,7 @@ export class Company {
   place(scene: StageScene, clock: number, playing: boolean): void {
     const now = this.felt(clock);
     this.ground = scene.backdrop ?? "";
-    this.room = scene.rect.w * 0.59 - 34;
+    this.room = roomOf(scene.rect.w);
     this.above = scene.rect.y;
     const first = this.actors.size === 0;
     const here = new Set(scene.figures.map((f) => f.id));
@@ -579,8 +579,7 @@ export class Company {
   sides: readonly [number, number] = [36, 1692];
   /** How high one stands that the page has not laid out yet (table.tsx `layoutOf`). */
   private tallAs(foe: string, feet: number): number {
-    const [before, behind] = reachOf(foe);
-    return loomsBy(foe) * Math.min((this.actors.get(HERO)?.tall ?? 400) * tallOf(foe), feet - 52, this.room / (before + behind));
+    return tallAs(foe, this.actors.get(HERO)?.tall ?? 400, feet, this.room);
   }
 
   private clear(): void {
@@ -1102,6 +1101,7 @@ export class Company {
       }
       case "sheds": {
         // He climbs out as she does: the front of it opens, and there is one under it.
+        if (a.foe === "loy_you" && !this.still) a.put = { pose: "moult", from: t + 80, to: t + 820 };
         a.lit = t + 160;
         this.burst({ kind: "chips", t: t + 120, x: a.x, y: a.y - a.tall * 0.6, dir: 1, force: 0.9, size: a.tall, of: this.picture(a, a.pose), floor: a.y, n: 9, big: true });
         this.burst({ kind: "drops", t: t + 160, x: a.x, y: a.y - a.tall * 0.5, dir: 1, force: 0.6, size: a.tall, floor: a.y });
@@ -1852,7 +1852,8 @@ export class Company {
       const { t: came, since, from, to } = a.doing, on = part(t, came, came + LINES_MS + 500), left = (from + (to - from) * part(t, since, since + 260)) * part(on, 0.35, 1);
       return { hard: [1, 1], would: 0, done: left, drawn: left, scraped: 2 * (1 - part(on, 0, 0.35)), lag: [x, y], cracked: false, numb: false, leaking: false, dice: a.seed % 97 };
     }
-    return { hard: hers ? this.hardness(t) : [1, 1], would: hers && !sheds ? this.would : 0, done: hers ? has : 1, drawn: hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1, scraped: part(t, lands, lands + SCRAPES_MS[0]) + (this.lives(a) ? 0 : part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2])), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
+    const wakes = hers && !sheds ? this.wakes : null;
+    return { hard: hers && wakes === null ? this.hardness(t) : [1, 1], would: hers && !sheds && wakes === null ? this.would : 0, done: wakes ?? (hers ? has : 1), drawn: wakes ?? (hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1), scraped: part(t, lands, lands + SCRAPES_MS[0]) + (this.lives(a) ? 0 : part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2])), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
   }
 
   private look(a: Actor, t: number): Look {

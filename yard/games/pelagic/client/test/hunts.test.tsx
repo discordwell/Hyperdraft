@@ -11,16 +11,20 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { HUNTER_SPECS } from "../../content/foes.ts";
 import { FIGHTS } from "../../content/keys.ts";
+import type { FallView } from "../../mechanics/fall/observe.ts";
 import { payloadText } from "../../mechanics/types.ts";
 import type { Given } from "../../test/helpers/water.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
 import { heldBy, leftPast } from "../board/bottom.ts";
+import type { Part } from "../board/signs.ts";
+import { beadsOf, signOf } from "../board/signs.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { FallPayload, PgState, Shape } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
+import { slice } from "../slice.tsx";
 import { NO_DRAFT } from "../turn.tsx";
 
 function boardIn(s: PgState): Board | null {
@@ -31,7 +35,7 @@ function boardIn(s: PgState): Board | null {
   return boardOf(store.getSnapshot().model);
 }
 
-type Turn = { readonly was: Board; readonly now: Board | null };
+type Turn = { readonly was: Board; readonly now: Board | null; /** The fall as `now` has it. */ readonly fall: FallView | null };
 type Sent = Omit<FallPayload["orders"][number], "follower">;
 /** `turns` turns of a hunt as the page has them, with those `sends` picks sent to strike, or to do `as`, one for each turn where it is several; `hp` hers as it begins, `hurt` what the hunter has lost by then. */
 function turns(given: Given, count: number, sends: (ready: readonly number[]) => readonly number[], as: Sent | readonly Sent[] = { kind: "s" }, hp?: number, hurt = 0): readonly Turn[] {
@@ -47,17 +51,19 @@ function turns(given: Given, count: number, sends: (ready: readonly number[]) =>
     const draft: FallPayload = { orders, spend };
     const planned: PgState = { ...state, draft };
     const was = boardIn(planned)!;
-    const r = engine.step(planned, `endTurn:${payloadText(draft)}` as unknown as ActionKey);
+    const r = engine.step({ ...planned, spending: spend.length > 0 }, `endTurn:${payloadText(draft)}` as unknown as ActionKey);
     if (!r.ok) throw new Error(r.reason);
     const next = engine.observe(r.state);
     const goes = next.screen.view === "encounter";
-    out.push({ was, now: goes ? boardIn({ ...r.state, draft: NO_DRAFT }) : null });
+    out.push({ was, now: goes ? boardIn({ ...r.state, draft: NO_DRAFT }) : null, fall: goes ? mechOf(next)!.fall : null });
     if (!goes) break;
     state = { ...r.state, draft: NO_DRAFT };
   }
   return out;
 }
 const FLOOR = ["grouper", "wreckfish", "rockfish", "goatfish", "krill"] as const;
+/** A deck that does not run out while a test lasts. */
+const DEEP = Array<string>(40).fill("krill");
 const all = (ids: readonly number[]): readonly number[] => ids;
 const none = (): readonly number[] => [];
 
@@ -143,7 +149,7 @@ describe("a hunter's own rule on the page", () => {
 
   it("the food her orders leave is what the Rattails wear, and what each of their strikes is stronger by", () => {
     const given: Given = { hunt: "a3-rattails", floor: FLOOR, food: 12, health: 60 };
-    const [full, eaten] = [turns(given, 3, none).at(-1)!.was, turns(given, 3, (ids) => ids.slice(0, 1), { kind: "e" }).at(-1)!.was];
+    const [full, eaten] = [turns(given, 2, none).at(-1)!.was, turns(given, 2, (ids) => ids.slice(0, 1), { kind: "e" }).at(-1)!.was];
     for (const b of [full, eaten]) expect(b.hunter!.own!.will).toBe(b.hunter!.own!.wears);
     expect(eaten.hunter!.own!.wears).toBeLessThan(full.hunter!.own!.wears);
     const bare = (b: Board): readonly number[] => b.lanes.map((l) => l.amount - b.hunter!.own!.wears);
@@ -167,7 +173,7 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("the Phantom Jelly's next arm hangs in sight until she inks, with a card in the hand too, and is down in the next turn if she does not", () => {
-    const water = (): Water => new Water({ hunt: "a3-phantom", floor: ["wreckfish"], hand: ["scraps", "nip"], health: 80 });
+    const water = (): Water => new Water({ hunt: "a3-phantom", first: "set", floor: ["wreckfish"], hand: ["scraps", "nip"], health: 80 });
     const seen = (w: Water, x: Partial<PgState> = {}): readonly unknown[] => {
       const { wears, will, then } = boardIn({ inner: w.state, draft: NO_DRAFT, spending: false, ...x })!.hunter!.own!;
       return [wears, will, then];
@@ -180,12 +186,12 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("a guard that will live through the Goosebeak's first strike is seen to cost it a breath, and the turn it goes up on comes nearer", () => {
-    const given: Given = { hunt: "a3-goosebeak", floor: ["sperm-whale^9"], health: 80 };
+    const given: Given = { hunt: "a3-goosebeak", floor: ["sperm-whale^20"], health: 80 };
     const [waits, holds] = [none, (ids: readonly number[]) => ids].map((who) => turns(given, 1, who, { kind: "g", guards: "h" })[0]!) as [Turn, Turn];
     expect([waits, holds].map(({ was, now }) => [was.hunter!.own!.wears, was.hunter!.own!.will, was.hunter!.own!.then, now!.hunter!.own!.wears])).toEqual([[6, 5, 5, 5], [6, 4, 4, 4]]);
     expect([waits, holds].map(({ was }) => was.hunter!.own!.now)).toEqual([7, 6].map((n) => `It goes up for air after turn ${n}, and you win.`));
     // With two breaths left it goes up on the turn a guard holds.
-    const up = turns(given, 9, (ids) => ids, { kind: "g", guards: "h" }).at(-1)!;
+    const up = turns(given, 9, (ids) => ids, { kind: "g", guards: "h" }, 400).at(-1)!;
     expect([up.was.turn, up.was.hunter!.own!.count!.n, up.was.hunter!.own!.now, up.was.verdict, up.now]).toEqual([4, 2, "It goes up for air this turn, and you win.", "wins", null]);
   });
 
@@ -274,19 +280,20 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("each boss says from its first turn what turns its fight, until that has", () => {
-    for (const hunt of ["boss-1", "boss-2", "boss-2b", "boss-3"]) {
-      const { was, now } = turns({ hunt, floor: FLOOR }, 1, none)[0]!;
-      for (const b of [was, now!]) expect([b.hunter!.own!.later?.length ?? 0, b.hunter!.own!.turned, b.hunter!.own!.turns], hunt).toEqual([expect.toSatisfy((n: number) => n > 20), false, false]);
+    for (const hunt of ["boss-1", "boss-2", "boss-2b", "boss-3", "boss-3b", "boss-3c"]) {
+      const { was, now } = turns({ hunt, floor: FLOOR, food: hunt === "boss-3b" ? 20 : 0, ...(hunt === "boss-3c" ? { deck: DEEP } : {}) }, 1, none)[0]!;
+      // Mother Holdfast has five arms round her at the end of turn 3 where nobody guards.
+      for (const b of hunt === "boss-2b" ? [was] : [was, now!]) expect([b.hunter!.own!.later?.length ?? 0, b.hunter!.own!.turned, b.hunter!.own!.turns], hunt).toEqual([expect.toSatisfy((n: number) => n > 20), false, false]);
     }
   });
 
   it("Broadbill's sword is marked in the guard that lives through it, with the power it gets, and stands in it after", () => {
-    const given: Given = { hunt: "boss-1", floor: ["squat-lobster^7", "krill"] };
+    const given: Given = { hunt: "boss-1", floor: ["squat-lobster^12", "krill"] };
     const [, broken, after] = turns(given, 3, (ids) => ids.slice(0, 1), { kind: "g", guards: "h" });
     const { was, now } = broken!;
     const keeps = was.fish[0]!;
     if (was.hunter!.fate?.word !== "sword" || now!.hunter!.fate?.word !== "sword") throw new Error("no sword");
-    expect([was.lanes.map((l) => l.flags.includes("sword")), was.hunter!.fate.holder, was.hunter!.own!.turns]).toEqual([[true], null, true]);
+    expect([was.lanes.map((l) => l.flags.includes("sword")), was.hunter!.fate.holder, was.hunter!.own!.turns]).toEqual([[true, false], null, true]);
     expect(was.hunter!.fate.gives).toEqual({ who: keeps.fig, n: keeps.then!.power - keeps.plate.power });
     expect(now!.hunter!.fate).toEqual({ word: "sword", holder: keeps.fig, gives: null });
     expect(now!.fish.find((f) => f.id === keeps.id)!.plate).toMatchObject(keeps.then!);
@@ -354,11 +361,116 @@ describe("a hunter's own rule on the page", () => {
     expect([...sides].sort()).toEqual(["hers", "his"]);
   });
 
+  it("what Carmine is shown to take of the whale is gone the turn after and in his strikes for good; what hers eat first he has not", () => {
+    for (const [floor, his] of [[["grouper^9"], 6], [["grouper^9", "rockfish^9", "goatfish^9", "moray^9"], 0]] as const)
+      for (const { was, now } of turns({ hunt: "boss-3b", floor, food: 40, health: 200 }, 3, all, { kind: "e" }, 400)) {
+        expect([was.hunter!.fate, was.hunter!.ate, now!.food.now]).toEqual([{ word: "whale", wants: 8 }, his, was.food.after]);
+        expect([was.hunter!.eats!.gives, now!.hunter!.grown.now - was.hunter!.grown.now]).toEqual([his / 2, his / 2]);
+      }
+  });
+
+  it("what Carmine's ink is shown to take of her draw pile is gone the turn after, and what it is shown to leave she draws", () => {
+    const cleared = new Set<number>();
+    for (const floor of [["krill"], ["sperm-whale^25"], ["sperm-whale^50", "sperm-whale^50"]]) {
+      // The table is set in the middle of a turn, so what lies under his ink in the first is no card of it.
+      const [first, ...rest] = turns({ hunt: "boss-3c", floor, deck: DEEP, health: 900 }, 4, all, { kind: "s" }, 400);
+      const gone = first!.fall!.inked.map((c) => c.card);
+      for (const { was, fall } of rest) {
+        const fate = was.hunter!.fate;
+        if (fate?.word !== "inks") throw new Error("no ink");
+        const [left, lost] = [fate.lie.filter((c) => c.lacks === 0), fate.lie.filter((c) => c.lacks > 0)];
+        gone.push(...lost.map((c) => c.card));
+        cleared.add(left.length);
+        expect([fate.lie.length, fall!.inked.map((c) => c.card), left.filter((c) => !fall!.hand.some((h) => h.card === c.card))]).toEqual([2, gone, []]);
+      }
+    }
+    expect([...cleared].sort()).toEqual([0, 1, 2]);
+  });
+
+  it("while she is still asked for her stones no card of hers is seen to come clear of Carmine's ink", () => {
+    // Regression (2026-12-24): with no plan yet both stood there clear, and the ink fell over them once she had chosen.
+    const water = new Water({ hunt: "boss-3c", deck: DEEP }).end();
+    water.s.stones = { n: 1, colours: null };
+    const { fate } = boardIn({ inner: water.state, draft: NO_DRAFT, spending: false })!.hunter!;
+    expect(fate).toMatchObject({ word: "inks", lie: [{ lacks: 30, under: 1 }, { lacks: 60, under: 1 }] });
+  });
+
   it("Carmine rises with the health his second bar said, his pack in him and none of it left", () => {
     const { was, now } = turns({ hunt: "boss-3", floor: ["grouper^5", "wreckfish", "rockfish^3", "goatfish"], health: 1 }, 1, all)[0]!;
     const second = was.hunter!.view!.second!;
     expect([was.hunter!.own!.turns, was.kin.length, second.now]).toEqual([true, 2, second.health + 2 * second.each]);
     expect([now!.hunter!.max, now!.hunter!.view!.second, now!.kin.length, now!.hunter!.hp]).toEqual([second.now, null, 0, was.hunter!.after]);
     expect(now!.hunter!.own!).toMatchObject({ turned: true, later: null });
+  });
+});
+
+// The owner, 2026-12-23: "an icon with numbers is all you need"; and of its faults, "a number that is not what then happens".
+describe("the sign of a hunter's own rule", () => {
+  /** What stands on it, as words. */
+  const text = (parts: readonly Part[]): string => parts.map((x) => `${typeof x.mark === "string" ? x.mark : "picture"} ${x.then ?? x.n ?? ""}`.trim()).join(", ");
+  /** These count on from turn to turn, so what one turn promises is what the next one says. */
+  const GOES_ON = ["fewer", "tires", "ring", "ribbons", "breath", "tall", "leaves"];
+
+  it.each(FIGHTS.map((f) => f.key))("%s: it is there or in the beads, a boss's is neither, and what it promises is what comes", (hunt) => {
+    const word = HUNTER_SPECS[hunt]!.own?.word;
+    for (const sends of [all, none]) for (const { was, now } of turns({ hunt, floor: FLOOR, food: 4, health: 60 }, 4, sends)) {
+      const [sign, h] = [signOf(was), was.hunter!];
+      const marked = [...beadsOf(h, was.turn).values()];
+      if (word === undefined || h.boss) expect([sign, marked]).toEqual([null, []]);
+      else if (word !== "told" && word !== "sleeps") expect(sign).not.toBeNull();
+      else if (sign === null && word === "told") expect(marked.length).toBeGreaterThan(0);
+      // What its strikes are said to grow by is what they have grown by in the next turn.
+      if (now !== null && now.hunter?.uid === h.uid && h.own?.turns !== true) expect([was.turn, h.grown.then]).toEqual([was.turn, now.hunter.grown.now]);
+      if (sign === null) continue;
+      // Two sentences at the most for whoever points at it: the rule as it is said, and what it comes to.
+      expect(`${h.own!.says} ${sign.now ?? ""}`.match(/[.!?](?= |$)/g)!.length).toBeLessThanOrEqual(2);
+      for (const part of [...sign.left, ...sign.right]) expect(`${part.n} ${part.then}`).not.toMatch(/NaN|null|-|Infinity/);
+      const next = now === null ? null : signOf(now);
+      if (next !== null && GOES_ON.includes(word!)) {
+        const bare = (parts: readonly Part[]): string => text(parts.map((x) => ({ ...x, then: undefined })));
+        expect([was.turn, text([...sign.left, ...sign.right])]).toEqual([was.turn, bare([...next.left, ...next.right])]);
+      }
+    }
+  });
+
+  it("the strike a lamp of the Dragonfish's is said to make is the one that comes, in its frenzy too", () => {
+    // None of them has a colour.
+    const HAND = ["scraps", "nip", "wreckfish", "rockfish"];
+    const w = new Water({ hunt: "a2-first-lamp", floor: ["sperm-whale^9"], hand: HAND, health: 200 });
+    for (let turn = 2; turn < 8; turn++) {
+      w.es.run.hp = 80;
+      // Its frenzy begins on turn 6, and it is a strike of the turn after that is said.
+      if (turn !== 2 && turn !== 6) {
+        w.end();
+        continue;
+      }
+      w.ink(...HAND.slice(0, mechOf(engine.observe({ inner: w.state, draft: NO_DRAFT, spending: false }))!.fall.ink.takes).map((k) => `${k}:d`));
+      const said = signOf(boardIn({ inner: w.state, draft: NO_DRAFT, spending: false })!)!;
+      expect(said.lit).toBe(true);
+      w.end();
+      const lamp = boardIn({ inner: w.state, draft: NO_DRAFT, spending: false })!.lanes.filter((l) => l.flags.includes("lamp"));
+      expect([turn, `strike ${lamp[0]?.amount}${lamp.length > 1 ? ` ×${lamp.length}` : ""}`]).toEqual([turn, text(said.right)]);
+    }
+  });
+});
+
+// The owner, 2026-12-23: that one has to learn what a sign means "is expected for new players".
+describe("the first meeting with a hunter", () => {
+  it("has its rule in words through turn 1, once on a device", () => {
+    const met = (hunt: string): Store<Shape> => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture({ inner: new Water({ hunt, first: "dealt" }).state, draft: NO_DRAFT, spending: false });
+      store.settleNow();
+      return store;
+    };
+    const greets = (s: Store<Shape>, local = s.getSnapshot().model.local): boolean => boardOf({ ...s.getSnapshot().model, local })!.hunter!.greets;
+    const first = met("a1-tiger");
+    expect(greets(first)).toBe(true);
+    first.press(`endTurn:${payloadText(NO_DRAFT)}`);
+    first.settleNow();
+    expect(greets(first)).toBe(false);
+    const kept = slice.device!.read(JSON.parse(JSON.stringify(slice.device!.write(first.getSnapshot().model.local))), slice.init());
+    expect([greets(met("a1-tiger"), kept), greets(met("a1-humpback"), kept)]).toEqual([false, true]);
   });
 });

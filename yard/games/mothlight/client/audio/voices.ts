@@ -607,7 +607,7 @@ export const VOICES = {
       }
     }),
   ),
-  // The Dead Light: a claw on the inside of a tower, and its stones shifting.
+  // The Walking Eclipse: a claw on the inside of a tower, and its stones shifting.
   "voice.tower": fx("effects", 1350, -5, 1, (s) =>
     room(s, 0.8, 1100, -8, (d) => {
       for (const at of [0, 0.15, 0.42]) {
@@ -623,7 +623,7 @@ export const VOICES = {
     throat(s, 0.14, 0.18, 330, 450, 1000, 0.9, 0.05);
     throat(s, 0.36, 0.22, 430, 290, 900, 0.7, 0.06);
   }),
-  // The Dead Light, lit: its horn, and the grunt a horn ends on.
+  // The Ring of Fire: the lighthouse's horn, and the grunt a horn ends on.
   "voice.horn": fx("effects", 1400, -4, 1, (s) =>
     room(s, 0.9, 1500, -7, (d) => {
       const blast = (f: number, at: number, dur: number, peak: number) => {
@@ -636,7 +636,7 @@ export const VOICES = {
       blast(hz("A2"), 0.63, 0.3, 0.34);
     }),
   ),
-  // The Whale: one long note that rises out of the deep and goes back into it, and its own echo a good way off.
+  // The Eclipse's Whale: one long note that rises out of the deep and goes back into it, and its own echo a good way off.
   "voice.whale": fx("effects", 2600, -4, 1, (s) =>
     room(s, 1.9, 700, -5, (d) => {
       const sung = (at: number, dur: number, from: number, top: number, to: number, peak: number) => {

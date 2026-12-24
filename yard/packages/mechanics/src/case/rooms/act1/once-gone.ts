@@ -24,6 +24,6 @@ export const onceGone: RoomRule = {
   observe: (es) => {
     const { rounds } = roomOf(es).rule as unknown as { readonly rounds?: number };
     if (rounds === undefined) return null;
-    return { short: es.enc.turn <= rounds ? `This is round ${es.enc.turn}` : "The bout is over" };
+    return { short: es.enc.turn <= rounds ? `This is round ${es.enc.turn}` : "The bout is over", sign: es.enc.turn <= rounds ? { n: `${es.enc.turn}/${rounds}` } : { off: true } };
   },
 };

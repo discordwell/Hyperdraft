@@ -115,7 +115,8 @@ Who has only been painted standing fights all the same: his standing body strike
   goes before he settles. Each is turns from the painting, in radians: `z` positive turns to the screen's left (against the
   clock), `y` brings a side of him forward, and `across` and `up` are pixels of the painting.
 - The poses are the fight's: `attack` (a boss has `attack1` and `attack2`; with one of them written, both are that), `hit`,
-  `defeat`. Anyone's flinch and fall are there already, so write `hit` or `defeat` only where they do not suit him.
+  `defeat`. Anyone's flinch is there already, so write `hit` only where it does not suit him. How he falls and lies is found
+  from his own body (`lying.ts`): write `defeat` only for one who does not lie down (a dog on her feet, a man in his car).
 - **An arm that hangs goes over his head** to strike: `z` of 4.2 to 4.5 on `upA` or `upB`, never the short way through his
   coat, and a `y` of about 0.4 so that it passes in front of him. It comes home the short way by itself.
 - **An arm half behind his side is a strip of cloth**, and raised it is a string. Name it after `body`, cut at the edge you see,

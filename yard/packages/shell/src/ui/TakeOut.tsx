@@ -7,17 +7,20 @@
 // removal names the ways in: `TAKE_OUT.open`, then `TAKE_OUT.pick(uid)`.
 
 import type { MouseEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useDesignBox, useForm } from "../app/box.ts";
+import { useStore } from "../app/context.tsx";
 import type { ActionKey, CardFace, Size } from "../game.ts";
 import { WAY_BACK } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
 import { cardPage } from "../wiki/pages.ts";
 import { ActionButton, UiButton } from "./Button.tsx";
 import type { ListSizes } from "./CardList.tsx";
-import { CardList, listLay } from "./CardList.tsx";
+import { CardList, listLay, usePutBack } from "./CardList.tsx";
 import { Card } from "./card/Card.tsx";
+import { titleOf } from "./card/name.ts";
 import { swallowAgain, useOpenedByPress } from "./click.ts";
+import { useEscape } from "./escape.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { TAP_WHOLE, useTip } from "./Tip.tsx";
@@ -44,8 +47,8 @@ export type TakeOutCard = {
 export type TakeOutWords = {
   /** Over the deck, before a card is picked: "Which one goes?" */
   readonly ask: string;
-  /** Under the card picked, what taking it out means: "It's gone for good." */
-  readonly gone: string;
+  /** Under the card picked, what taking it out means: "It's gone for good.", or a sign and its number. */
+  readonly gone: ReactNode;
   /** The button that takes it: "Take it out". */
   readonly take: string;
   /** Under the ask while some card stays in, for a game that says it at rest: "Greyed cards stay in." Each says why on its own. */
@@ -132,6 +135,11 @@ export function TakeOut(props: {
   readonly wide?: boolean;
   /** The deck stands as a list whose cards are read in it. Absent: small faces, a pile of copies in strips. */
   readonly list?: TakeOutList;
+  /**
+   * Of a list: the card picked stays large when the pointer goes over others on its way to the button, a second press on it
+   * takes it out as the button does, and Escape, the other button and a press beside it put it back before they shut the deck (CardList.tsx `useTaken`).
+   */
+  readonly twice?: boolean;
   /** The way back where it is a step of the game's own ("Go back", "That's everything"): its action's key, its word, and what it says. */
   readonly back?: { readonly key: ActionKey; readonly word: string; readonly tip: TipWords };
 }) {
@@ -142,35 +150,32 @@ export function TakeOut(props: {
   const [pointed, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const { onBack } = props;
-  const shutBy = useRef(onBack);
-  useLayoutEffect(() => void (shutBy.current = onBack));
-  // One listener for as long as the deck is open. Regression (a shop's deck, chromium 1440x900, 2026-12-22): added
-  // anew at each draw of a page that gives a new `onBack`, it was taken off in the middle of an Escape, by the draw the
-  // page's own keys make (app/keys.ts), and the deck stayed open (gfx/input/take-out.spec.ts).
-  useEffect(() => {
-    const shut = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      shutBy.current();
-    };
-    addEventListener("keydown", shut);
-    return () => removeEventListener("keydown", shut);
-  }, []);
+  const store = useStore(), twice = props.twice === true, putBack = () => setPicked(null);
+  usePutBack(twice && picked !== null, putBack);
+  useEscape(onBack);
   // The press that opened the deck may be the first of two quick ones: the second picks no card and shuts nothing.
   useOpenedByPress();
   const outside = (e: MouseEvent<HTMLDivElement>) => {
-    if (e.target instanceof Element && e.target.closest(INSIDE) === null) onBack();
+    if (e.target instanceof Element && e.target.closest(INSIDE) === null) (twice && picked !== null ? putBack : onBack)();
   };
   // Nor does the second of two that took a card, or shut the deck, press what of the page stood under it.
-  const once = (e: MouseEvent<HTMLElement>) => {
+  const once = (e: MouseEvent) => {
     if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
   };
   const going = props.cards.find((c) => c.uid === picked && c.key !== null) ?? null;
+  const take = (e: MouseEvent) => {
+    once(e);
+    props.onTaken?.(going!.uid);
+    store.send({ kind: "act", key: going!.key! });
+  };
   const tip = useTip(props.back?.tip ?? { title: "Back", line: "Nothing is taken out and nothing is paid." });
   const first = useTip({ title: props.words.take, line: "Pick a card first." });
-  const does = useTip({ title: props.words.take, line: props.words.gone });
-  // In a list the one pointed at stands large, and the one picked again once the pointer has left it.
-  const large = props.list === undefined ? going : (props.cards.find((c) => c.uid === pointed) ?? props.cards.find((c) => c.uid === picked) ?? null);
+  // A sign under the card is no line of words.
+  const { gone } = props.words;
+  const does = useTip({ title: props.words.take, line: typeof gone === "string" ? gone : "" });
+  // In a list the one pointed at stands large, and the one picked again once the pointer has left it, or all the while (`twice`).
+  const [one, other] = twice ? [picked, pointed] : [pointed, picked];
+  const large = props.list === undefined ? going : (props.cards.find((c) => c.uid === one) ?? props.cards.find((c) => c.uid === other) ?? null);
   const draw = props.draw ?? ((c: TakeOutCard, at: TakeOutAt) => <Card face={c.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips={at.inSight === at.w} spine={at.inSight < at.w} inSight={at.inSight} kindWord={false} />);
   const inDeck = (c: TakeOutCard, inSight: number) => {
     const strip = inSight < at.small.w;
@@ -183,7 +188,7 @@ export function TakeOut(props: {
       );
     // A copy under the next is pressed on what shows of it, and picked, its mark goes round that and no further.
     return (
-      <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} onClick={() => setPicked(c.uid)} attrs={{ [TAP_WHOLE]: "" }} style={strip ? { ...BARE, display: "block", flex: "none", width: inSight, textAlign: "left", ...(picked === c.uid ? { position: "relative", zIndex: 1, overflow: "hidden" } : {}) } : BARE}>
+      <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${titleOf(c.face)}`} selected={picked === c.uid} onClick={() => setPicked(c.uid)} attrs={{ [TAP_WHOLE]: "" }} style={strip ? { ...BARE, display: "block", flex: "none", width: inSight, textAlign: "left", ...(picked === c.uid ? { position: "relative", zIndex: 1, overflow: "hidden" } : {}) } : BARE}>
         {card}
       </UiButton>
     );
@@ -203,7 +208,7 @@ export function TakeOut(props: {
     const drawn = tab ? props.list!.tab(c, { n, selected }) : draw(c, { ...lay!.card, n, zone: props.zone, large: false, selected, inSight: lay!.card.w });
     // One that stays in is pressed to be read, and says why beside the list.
     return (
-      <UiButton key={c.uid} control={c.key === null ? `${TAKE_OUT.reads}${c.uid}` : TAKE_OUT.pick(c.uid)} label={`${c.key === null ? "Read" : "Pick"} ${c.face.title}. ${[c.face.text, c.key === null ? (c.why ?? "It stays in your deck.") : ""].join(" ").trim()}`} selected={selected} onClick={() => setPicked(c.uid)} attrs={{ [TAP_WHOLE]: "", ...(tab ? { "data-list-card": "" } : {}), ...(c.key === null ? { "data-stays-in": "" } : {}) }} style={{ ...BARE, ...(tab ? { display: "block", width: "100%", textAlign: "left" } : { display: "flex" }), ...(c.key === null ? { opacity: 0.6 } : {}) }}>
+      <UiButton key={c.uid} control={c.key === null ? `${TAKE_OUT.reads}${c.uid}` : TAKE_OUT.pick(c.uid)} label={`${c.key === null ? "Read" : "Pick"} ${titleOf(c.face)}. ${[c.face.text, c.key === null ? (c.why ?? "It stays in your deck.") : ""].join(" ").trim()}`} selected={selected} onClick={(e) => (twice && selected && going !== null ? take(e) : setPicked(c.uid))} attrs={{ [TAP_WHOLE]: "", ...(tab ? { "data-list-card": "" } : {}), ...(c.key === null ? { "data-stays-in": "" } : {}) }} style={{ ...BARE, ...(tab ? { display: "block", width: "100%", textAlign: "left" } : { display: "flex" }), ...(c.key === null ? { opacity: 0.6 } : {}) }}>
         {drawn}
       </UiButton>
     );
@@ -256,7 +261,7 @@ export function TakeOut(props: {
             <div ref={list} data-region="take-out-deck" style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${props.list!.tabLeast}px, 1fr))`, gridAutoRows: "max-content", gap: 6, padding: "6px 2px 2px", overflowY: "auto", minHeight: 0 }}>
               {listed.map((p) => row(p, true))}
             </div>
-            <ScrollMore list={list} name="take-out-deck" bare whole="button" />
+            <ScrollMore list={list} name="take-out-deck" bare pieces="button" />
           </div>
         ) : (
         <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignItems: "center" }}>
@@ -304,7 +309,7 @@ const BARE = { padding: 0, border: "none", background: "transparent", minHeight:
 /** A card that stays in the deck: dim, no control, and why when it is pointed at or tapped. */
 function Stays(props: { readonly card: TakeOutCard; readonly children: ReactNode }) {
   const { face, why } = props.card;
-  const tip = useTip({ title: face.title, line: why ?? "It stays in your deck." }, { page: cardPage(face), acts: false });
+  const tip = useTip({ title: titleOf(face), line: why ?? "It stays in your deck." }, { page: cardPage(face), acts: false });
   return (
     <span {...tip} data-stays-in="" style={{ display: "inline-flex", opacity: 0.4 }}>
       {props.children}

@@ -1036,11 +1036,11 @@ describe("the Whale, who swallows your cards", () => {
     const s = whale(["lens", "diver"], ["flash", ...FILL], ...FILL);
     foesOf(s)[0]!.hp = 5;
     const inside = play(s, "play:3:e1");
-    expect(names(inside)).toEqual(["Rib", "Rib", "Rib", "The Heart"]);
+    expect(names(inside)).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
     expect(page(inside).hand.slice(-2).map((c) => [c.name, c.cost])).toEqual([["Lens", 0], ["Dive", 0]]);
     expect(new Set(foes(inside).slice(0, 3).map((e) => e.intent!.name)).size).toBe(3);
     for (const e of foes(inside).slice(0, 3)) expect(plateOf(s)["returns"]).toContain(`One Rib opens with ${e.intent!.text}.`);
-    expect(plateOf(s)["returns"]).toContain(`The Heart opens with ${foes(inside)[3]!.intent!.text}.`);
+    expect(plateOf(s)["returns"]).toContain(`The Swallowed Eclipse opens with ${foes(inside)[3]!.intent!.text}.`);
     expect(cards(end(inside)).slice(0, 2)).toEqual(["Lens", "Dive"]);
   });
 
@@ -1070,7 +1070,7 @@ describe("the Whale, who swallows your cards", () => {
       expect(hps(s)[3]! - hps(play(s, `play:${uid(s, "Sparks")}:e5`))[3]!).toBe(6);
       for (const e of foesOf(s).slice(0, 3)) e.hp = 13;
       const bare = play(s, `play:${at}`);
-      expect(names(bare)).toEqual(["The Heart"]);
+      expect(names(bare)).toEqual(["The Swallowed Eclipse"]);
       expect(hps(s)[3]! - hps(bare)[0]!).toBe(13);
       expect(marks(bare)).toMatchObject({ caged: 0 });
       expect(hps(bare)[0]! - hps(play(bare, `play:${uid(bare, "Sparks")}:e5`))[0]!).toBe(9);
@@ -1263,6 +1263,26 @@ it("gives every foe of a room the health the room is written with, in a hard fig
     }
   }
   expect(wrong).toEqual([]);
+});
+
+// Regression (a stranger who kept the lantern lit, 2026-12-23): "The next two groups each died in one turn." A room of the
+// first act had the same health at its third stop and at its eighth, where the lantern gives three times the Flame.
+it("makes the first act's ordinary rooms tougher towards its end, the small ones most, and leaves its first stops and the other acts as written", () => {
+  const health = (room: string, day: number): number => {
+    const s = fight(room, []);
+    s.run.day = day;
+    laid.begin(s, room);
+    return foes(s).reduce((sum, f) => sum + f.maxHp, 0);
+  };
+  const rooms = Object.values(built.content.cases).filter((c) => c.act === 1 && c.tier === "normal").map((c) => c.id.replace("moth_", ""));
+  expect(rooms.length).toBeGreaterThan(8);
+  for (const room of rooms) {
+    const [first, third, sixth, last] = [1, 3, 6, 8].map((day) => health(room, day)) as [number, number, number, number];
+    expect(third, room).toBe(first);
+    expect(last, room).toBeGreaterThanOrEqual(95);
+    if (last > first) expect(sixth, room).toBeGreaterThan(first);
+  }
+  expect(["2_nave", "3_pool"].map((room) => health(room, 8))).toEqual(["2_nave", "3_pool"].map((room) => health(room, 1)));
 });
 
 // Six hard rooms had only the act's ordinary foes in them, and were dealt no more; now each has a foe of its own (2026-12-23).

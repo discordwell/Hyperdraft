@@ -6,11 +6,14 @@ import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { ONCE } from "../mechanics/things.ts";
 import { termsOf } from "../../../packages/wiki/src/game-terms.ts";
+import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { terms as own } from "../wiki/terms.ts";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 
 /** The game's words and its statuses, for every sentence the page draws. */
 export const terms = termsOf(game, own);
+/** Them made ready to find. The shell's own are without a word that is the game's title, and so a card that begins with "Moult" had nothing said of it (2026-12-24). */
+export const RULES = compileTerms(terms);
 
 const cards = game.content.cards as Readonly<Record<string, CardDef>>;
 
@@ -57,9 +60,15 @@ export function glyphOf(id: string, tier: number): string {
 /** The key of a card's picture. Until it is painted, or while it loads, its glyph stands in the same place (art.tsx `emblem`), so all cards share one face. A jar is drawn by its own key. */
 export const artOf = (id: string): string | null => (id.startsWith("jar_") || cards[id] === undefined ? null : `card/${id}`);
 
+/** What stands in its corner: nothing on one that cannot be played. */
+function costAt(def: CardDef, tier: number): number | null {
+  if (def.type === "junk") return null;
+  const side = tier > 0 ? def.upgraded : def.base;
+  return side.keywords.includes("unplayable") ? null : side.cost;
+}
 const faceAt = (def: CardDef, tier: number): CardFace => ({
   uid: 0, id: def.id, tier, title: def.name, text: cardTextAt({ game, combat: null }, def, tier), kind: def.type, rarity: def.rarity, art: artOf(def.id),
-  glyph: glyphOf(def.id, tier), cost: def.type === "junk" ? null : (tier > 0 ? def.upgraded : def.base).cost, upgraded: tier > 0,
+  glyph: glyphOf(def.id, tier), cost: costAt(def, tier), upgraded: tier > 0,
 });
 /** A card's words in a fight: a count's rule as printed, then what it comes to now ("Now 7."), where the engine says the number alone. */
 export function spokenText(card: string, tier: number, live: string): string {

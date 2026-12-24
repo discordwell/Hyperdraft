@@ -110,8 +110,8 @@ Files: `encounter/drag.ts`, `DragLayer.tsx`, `AimLayer.tsx`, `fx/fx.ts` (play, l
 
 **3. A symbol into its step (221 symbols, 44 steps).**
 Now: signs of 26 px cross 1500 px in 100 ms, then lie in a heap on the tile for 350. The cards leave as loose letters. Augie walks to the step after it is stamped, then stands with his arm out at an empty door for a whole turn.
-Shall be: each symbol peels off its card in 80 and is a paper disc of 52 px, ink on paper with a hard shadow. They wait in a row over the clip, moving 3 px up and down, until their step is up. Then they fly 90 apart, 400 each, up the right side and left over the heads: a curve whose control point is 400 px right of the start, at the ring's height. Each goes into its own ring and shrinks into it in the last 60. As the first one leaves, the tile rises 4 px and its halo opens. When the last is home, 80 of breath, then the yellow slam as today, with nothing left lying on it. The spent cards fly to the discard at the same time, with their real small face.
-Augie sets out for the step as its first symbol leaves (the stage reads the step off `placed`). He takes its pose and gives 6 px at each landing. At a door he waits in `look`; his shoulder or his foot goes in only as a symbol lands. HUNCH: the slip rises over his head and its symbols come out of his notebook.
+Shall be: each symbol peels off its card in 80 and is a paper disc of 52 px, ink on paper with a hard shadow. They wait in a row over the clip, moving 3 px up and down, until their step is up. Then they fly 90 apart, 400 each, up the right side and left over the heads: a curve whose control point is 400 px right of the start, at the ring's height. Each goes into its own ring and shrinks into it in the last 60. As the first one leaves, the tile comes out over the place at half as large again, in 90, and its halo opens; it goes back after the slam. When the last is home, 80 of breath, then the yellow slam as today, with nothing left lying on it. The spent cards fly to the discard at the same time, with their real small face.
+Augie sets out for the step as its first symbol leaves (the stage reads the step off `placed`). He takes its pose and gives 6 px at each landing. Whoever the step is done to gives way at each landing too, a little more each time, and everybody on their side at the slam; a thing it is done to gives paper strokes where his hand is. A step done to nobody has no answer but his own. At a door he waits in `look`; his shoulder or his foot goes in only as a symbol lands. HUNCH: the slip rises over his head and its symbols come out of his notebook.
 Sound: `placed` at each landing, `stepFilled` on the slam.
 Why: this is what the game is about, and today one sees neither the symbol nor the man doing it.
 Files: `encounter/fx/fx.ts` (spent, placed), `FxLayer.tsx`, `SpendClip.tsx`, `CaseBand.tsx`, `model.ts` (`augieOf`), `stage/driver.ts`, `stage/director.ts` (`spent`).
@@ -125,14 +125,14 @@ Shall be, from the last contact:
 | 0 | 200 | The stop. The picture jolts 8 px. The music is gone on this frame. |
 | 200 | 540 | He falls by his joints and lands at 540. Hand, clip, chips and the others' plates slide off by the nearest edge, 160 each, 35 apart. Augie's bar stays. |
 | 540 | 840 | Quiet. The light goes off the man on the floor. He stays lying. |
-| 840 | 1080 | The file, which is the case's band, slides out of its corner to the middle over the heads: centre 50 % across, 17.5 % down, 190 px high, 900 wide at most. |
+| 840 | 1080 | The file, which is the case's band, slides out of its corner to the middle of the cleared table: centre 50 % across, 78 % down, 190 px high, 900 wide at most. (It hung over the heads, 17.5 % down, until 2026-12-23: there it lay on his hat, over an empty table. In the lesson it still hangs there, for the words under it.) |
 | 1080 | 1190 | CASE CLOSED falls across it: red, letters and line cream, letters 100 px, -6 degrees. The picture jolts 8 px. |
 | 1190 | 1890 | Still. Coins fly into the purse, 60 apart. His bar takes the heal. |
 | 1890 | | The reward, which begins with this stamp in this place. |
 
-Closed by the last symbol, the tile's slam is the contact: arms sink and the light goes off each man still standing, 90 apart, then the same from 540 on. EMPTY-HANDED is the same without coins.
+Closed by the last symbol, the tile's slam is the contact: on it the light goes off the first man still standing and his arms sink, the others 90 apart, each with the click of a lamp. Then the quiet of 300 and the file; it waits for no fall, since nobody falls. EMPTY-HANDED is the same without coins.
 Sound: the thud at 540, `encounterEnded` at 1190, `coin` as each arrives.
-Why: it is what every fight is for. Tried on the page: at 100 px the file under it stays readable, and nothing covers a head.
+Why: it is what every fight is for. Tried on the page: at 100 px the file under it stays readable. On the table it covers nobody.
 Files: `encounter/cues.ts`, `fx/fx.ts`, `FxLayer.tsx`, `CaseBand.tsx`, `EncounterScreen.tsx`, `stage/director.ts` (`defeat`, `encounterEnded`, `darken`).
 
 **5. Their blow, and the shot that answers (120 wind-ups, 300 hits).**
@@ -146,7 +146,7 @@ Files: `stage/actors.ts`, `body.ts`, `cast/*.json`, `director.ts` (`windUp`, the
 
 **6. The number and the bar (350).**
 Now: a small box "-6 · BLOCKED 5" at the plate, far from the blow. 6 and 60 are one size.
-Shall be: the bare number at the chest of the one struck, on the side away from the striker. Up 40 px in 160, stands 250, gone in 120. Cream with an ink edge on a foe, red with a cream edge on Augie. Only what got through is the number. The bar as in rule 6. The hatch of what is to come is hidden while a deed plays. What Block takes knocks the shield from 1.25 to 1 and counts it down. If Block takes all, the shield and the blow's number stand at the guard. Block gained falls on as a stamp, without its "+5 BLOCK".
+Shall be: the bare number at the chest of the one struck, on the side away from the striker. Up 40 px in 160, stands 250, gone in 120. Cream with an ink edge on a foe, red with a cream edge on Augie. His own is a third larger, begins at the star where the blow struck him and rises to the side of his hat in 240. Only what got through is the number. The bar as in rule 6. The hatch of what is to come is hidden while a deed plays. What Block takes knocks the shield from 1.25 to 1 and counts it down. The shield and what it took stand where the blow came, at his shins if it came there. Block gained falls on as a stamp, without its "+5 BLOCK".
 Sound: none of its own. It is the blow's, or Block's.
 Why: he must see it where he looks.
 Files: `encounter/cues.ts`, `FxLayer.tsx`, `PlateParts.tsx`, `EnemyPlate.tsx`, `PlayerPlate.tsx`.
@@ -160,7 +160,7 @@ Files: `encounter/cues.ts`, `fx/fx.ts`, `LeftColumn.tsx`, `SpendClip.tsx`, `endt
 
 **8. Falls and newcomers (99, 56).**
 Now: a man from the window comes black, walks down through the air, and his bar was there before him.
-Shall be: the thud as the body lands. He lies 500, his light goes in 240, then the row closes on foot. A newcomer's bar and chip come as his foot stands in the row. From a window he drops to the floor in 220, with dust, then walks. Never black, never on air.
+Shall be: the thud as the body lands. He lies: seat and shoulders on the floor, the trunk level, whoever he is and however he stood (`stage/lying.ts` finds the fall from his own body). He lies 500, his light goes in 240, then the row closes on foot. A newcomer's bar and chip come as his foot stands in the row. From a window he drops to the floor in 220, with dust, then walks. Never black, never on air.
 Sound: `defeated` on the floor, `arrived` as the foot lands.
 Why: it ends most deeds, and today the bodies weigh nothing.
 Files: `stage/director.ts` (`defeat`, `walkIn`), `encounter/EnemyPlate.tsx`.
@@ -212,7 +212,7 @@ Files: `run/hub/Prologue.tsx`, `run/style.ts`.
 
 **4. The reward (24).**
 Now: everything stands there in one frame. The card he takes is gone, and nothing says where to.
-Shall be: the stamp starts where the fight left it (`ClosedStamp`), goes to the receipt's head in 240 and lands there. The receipt slides up under it. The offers come face down and turn over 90 apart. Under the pointer 12 px up and 1.04 in 90. Taken: it flies to the deck's button in 320, the button swells 1.2 to 1 and counts. The others drop off the page in 160, 40 apart. Then the next page. The purse in `RunBar.tsx` counts up by each coin that lands; fight flies them as the case closes. No "+0" at full health, unless something took the heal away.
+Shall be: the stamp starts where the fight left it (`ClosedStamp`), goes to the receipt's head in 240 and lands there. The receipt slides up under it, over the last picture of the fight, which lies there until the folder has come (`shared/app/App.tsx`, 240); behind it the place stays where the fight drew it, and only its light goes down. The offers come face down and turn over 90 apart. Under the pointer 12 px up and 1.04 in 90. Taken: it flies to the deck's button in 320, the button swells 1.2 to 1 and counts. The others drop off the page in 160, 40 apart. Then the next page. The purse in `RunBar.tsx` counts up by each coin that lands; fight flies them as the case closes. No "+0" at full health, unless something took the heal away.
 The flights are one small part, `run/Flights.tsx`, over every page outside a fight, mounted in `App.tsx`. It reads `runCues` in `run/cues.ts`, which is written and which nothing reads today. It serves deck, shelf and purse.
 Sound: `stamp`, `fly` as it leaves.
 Why: what he won must be seen to become his.

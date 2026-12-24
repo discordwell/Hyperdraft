@@ -1,0 +1,51 @@
+// The things a case's odd rule folds into (RuleSign.tsx): each a thing that stands in the place (the boat, the stairs, the
+// hotel's lift), drawn small on the symbols' own 24 by 24 grid in their hand: a silhouette in `currentColor`, its cuts in
+// `var(--cut)`. Nobody has to read one cold: it is told from the others, and pointing at it brings the rule back. What a
+// rule does in many cases (pays, brings a man, mends, hits harder) wears the symbol that thing has everywhere, and what
+// somebody's trait shows already wears the trait's (`ruleDrawing`).
+
+import { SYMBOLS } from "../shared/theme/symbols.ts";
+import type { SymbolName } from "../shared/theme/symbols.ts";
+import { TRAIT_GLYPH } from "../shared/ui/Sym.tsx";
+
+const LINE = 'stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+const CUT = (w = 1.5): string => `stroke="var(--cut)" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+
+export const RULE_THINGS: Readonly<Record<string, string>> = {
+  candle: `<path d="M8.6 10.4h6.8v8.2H8.6Z"/><path d="M12 1.6c2 2.3 2.9 3.6 2.9 5a2.9 2.9 0 0 1-5.8 0c0-1.4.9-2.7 2.9-5Z"/><path d="M4 19.4h16l-2 2.8H6Z"/><path d="M11.2 13v3" ${CUT(1.3)}/>`,
+  bell: `<path d="M12 2.4a1.8 1.8 0 0 1 1.8 1.8c3 .9 4.6 3.3 4.6 6.6 0 4 .9 5.6 2.6 7H3c1.7-1.4 2.6-3 2.6-7 0-3.3 1.6-5.7 4.6-6.6A1.8 1.8 0 0 1 12 2.4Z"/><path d="M9.4 19.2h5.2a2.6 2.6 0 0 1-5.2 0Z"/>`,
+  smoke: `<path d="M6.6 21.6a4.4 4.4 0 0 1-.9-8.7A5 5 0 0 1 11 6.6a4.8 4.8 0 0 1 8.7 2.1 4.4 4.4 0 0 1 .6 7.7 3.8 3.8 0 0 1-5 3.6 4.6 4.6 0 0 1-8.7 1.6Z"/><path d="M9.4 15.6c1.7-.3 2.6-1.4 2.4-2.9M15.4 14.4c1.5.1 2.5-.7 2.7-2" ${CUT(1.4)}/>`,
+  cup: `<path d="M3.4 9h13.2v6.4a5 5 0 0 1-5 5H8.4a5 5 0 0 1-5-5Z"/><path d="M17 10.6h1.4a2.8 2.8 0 0 1 0 5.6H17" ${LINE} stroke-width="2.2"/><path d="M7.2 6.4c-1-1.5 1-2.3 0-4M12.4 6.4c-1-1.5 1-2.3 0-4" ${LINE} stroke-width="1.7"/>`,
+  note: `<path d="M9 3.4 20 1.6v3.8L11.4 6.8V18a3.9 3.4 0 1 1-2.4-3.2Z"/><path d="M17.6 5h2.4v10.6a3.9 3.4 0 1 1-2.4-3.2Z"/>`,
+  coffin: `<path d="M9 1.8h6l4.4 6.2L16 22.2H8L4.6 8Z"/><path d="M12 6v8.4M9.4 8.8h5.2" ${CUT(1.7)}/>`,
+  ice: `<path d="M12 1.8 21 6.4v10.8l-9 5-9-5V6.4Z"/><path d="M3.6 6.8 12 11.2l8.4-4.4M12 11.4v10M6 12.2l2.6 3.4" ${CUT(1.5)}/>`,
+  taken: `<path d="M3.4 8.2h10v13.4h-10Z"/><path d="M8.4 11.4l2.1 3.5-2.1 3.5-2.1-3.5Z" ${CUT(1.5)}/><path d="M12.4 9.6 19 3M13.8 2.4h5.8v5.8" ${LINE} stroke-width="2.6"/>`,
+  horseshoe: `<path d="M6 2.2h3.6L8.8 11.4a3.3 3.3 0 0 0 6.4 0l-.8-9.2H18l1.8 9.6a7.9 7.9 0 1 1-15.6 0Z"/><path d="M6.7 8.4h.1M17.2 8.4h.1M7.4 14.4h.1M16.5 14.4h.1M12 17.2h.1" ${CUT(1.9)}/>`,
+  stairs: `<path d="M2.2 21.6v-5h5v-5h5v-5h5v-4h4.6v19Z"/>`,
+  paper: `<path d="M4.4 2.2h15.2v19.6H4.4Z"/><path d="M7.4 6.4h9.2M7.4 9.8h9.2" ${CUT(1.6)}/><path d="M7.4 17c1.4-3 2.4-3 2.6-.8.2 1.6 1.2 1.6 2.2.2.8-1.2 1.4-1 1.8 0 .4.8 1.4.6 2.6-.4" ${CUT(1.5)}/>`,
+  shovel: `<path d="M13.8 10.2 19.4 4.6" ${LINE} stroke-width="2.6"/><path d="M17 2.6 21.4 7" ${LINE} stroke-width="2.8"/><path d="M10.4 9 15 13.6l-3.2 5.2C9.8 21.6 5.6 22 2 22c0-3.6.4-7.8 3.2-9.8Z"/>`,
+  lift: `<path fill-rule="evenodd" d="M4 5.4h16v16.4H4Zm2.2 2.2v12h11.6v-12Z"/><path d="M8 8.2v11M12 8.2v11M16 8.2v11" ${LINE} stroke-width="1.6"/><path d="M12 .8v4" ${LINE} stroke-width="2.4"/>`,
+  envelope: `<path d="M2 5h20v14.4H2Z"/><path d="M2.8 6 12 13.4 21.2 6" ${CUT(1.7)}/>`,
+  stick: `<path d="M8.6 7.4h6.8v14.4H8.6Z"/><path d="M8.6 11h6.8M8.6 18h6.8" ${CUT(1.4)}/><path d="M12 7c0-2.8 1.4-3.8 3.8-3.6" ${LINE} stroke-width="1.8"/><path d="m18.8.8.6 1.9 2 .2-1.5 1.3.5 1.9-1.7-1-1.7 1 .5-1.9L16 2.9l2-.2Z"/>`,
+  door: `<path d="M5 1.8h14v20.4H5Z"/><path d="M8 5h8v5.6H8ZM8 13.4h8v5.6H8Z" ${CUT(1.4)}/><circle cx="16.9" cy="12" r="1.1" fill="var(--cut)"/>`,
+  safe: `<path d="M2.6 3h18.8v16.4H2.6Z"/><path d="M5 19h3.6v3H5ZM15.4 19H19v3h-3.6Z"/><circle cx="12" cy="11.2" r="4" ${CUT(1.7)}/><path d="M12 7.2v2M12 13.2v2M8 11.2h2M14 11.2h2" ${CUT(1.5)}/>`,
+  reel: `<path fill-rule="evenodd" d="M12 1.8a10.2 10.2 0 1 0 0 20.4h10v-2.4h-3.6A10.2 10.2 0 0 0 12 1.8Zm0 3.4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Zm-4.6 4.6a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Zm9.2 0a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM12 14.2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z"/>`,
+  truck: `<path d="M1.6 5h12.6v11.4H1.6ZM15.2 8.4h4l3.2 4v4h-7.2Z"/><circle cx="6" cy="18" r="2.9"/><circle cx="17.8" cy="18" r="2.9"/><path d="M6 18h.1M17.8 18h.1" ${CUT(2)}/>`,
+  telephone: `<path d="M2 8.8C2 4.8 6.6 2.8 12 2.8s10 2 10 6v1.8h-5.6V8.2H7.6v2.4H2Z"/><path d="M7.8 10.2h8.4c.8 2.6 3.8 4.8 3.8 8v3H4v-3c0-3.2 3-5.4 3.8-8Z"/><circle cx="12" cy="15.8" r="2.6" ${CUT(1.6)}/>`,
+  boat: `<path d="M1.6 13.4h20.8L19 19.2H5Z"/><path d="M6.8 7.2h4.4v5H6.8ZM12.6 4.6h4.8v7.6h-4.8Z"/><path d="M2 22c1.7-1.4 3.3-1.4 5 0s3.3 1.4 5 0 3.3-1.4 5 0 3.3 1.4 5 0" ${LINE} stroke-width="1.8"/>`,
+  mirror: `<path fill-rule="evenodd" d="M12 1.6c4.2 0 7 3.8 7 8.4s-2.8 8.4-7 8.4-7-3.8-7-8.4 2.8-8.4 7-8.4Zm0 2.4C9.2 4 7.4 6.6 7.4 10s1.8 6 4.6 6 4.6-2.6 4.6-6S14.8 4 12 4Z"/><path d="M9.8 11.4 13.4 6.6M12 12.8l2-2.7" ${LINE} stroke-width="1.5"/><path d="M8 20h8v2.2H8Z"/>`,
+  newspaper: `<path d="M3 3.4h15.4v17.2H5.4A2.4 2.4 0 0 1 3 18.2Z"/><path d="M19.4 8H22v10.2a2.4 2.4 0 0 1-2.6 2.4Z"/><path d="M5.8 6.6h9.8" ${CUT(2.2)}/><path d="M5.8 10.6h4.4M5.8 13.6h4.4M5.8 16.6h4.4" ${CUT(1.3)}/><path d="M12 10.6h3.6v6H12Z" fill="var(--cut)"/>`,
+  cart: `<path d="M1.6 7.2h16.2v6.4H1.6Z"/><path d="M17.8 12.4 22.6 9" ${LINE} stroke-width="2.2"/><path fill-rule="evenodd" d="M9.6 11a5.6 5.6 0 1 1 0 11.2 5.6 5.6 0 0 1 0-11.2Zm0 2a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/><path d="M9.6 13v7.2M6 16.6h7.2" ${LINE} stroke-width="1.5"/>`,
+  house: `<path d="M12 1.6 22.4 10h-2.8v12H4.4V10H1.6Z"/><path d="M10 14.6h4v7.4h-4Z" fill="var(--cut)"/><path d="M7.6 11.6h.1M16.4 11.6h.1" ${CUT(2.4)}/>`,
+  pole: `<path d="M8 4.8h8v14.4H8Z"/><path d="M6.6 2.2h10.8v2.2H6.6ZM6.6 19.6h10.8v2.2H6.6Z"/><path d="m8 10.2 8-4M8 14.6l8-4M8 18.8l8-4" ${CUT(1.7)}/>`,
+  gavel: `<path d="M8.2 2.6 L16.6 7.4 L14.6 10.9 L6.2 6.1 Z M12.6 9.2 L14.7 10.4 L8.2 21 L5.4 19.4 Z"/><path d="M12.4 18.6 H22 V21.8 H12.4 Z"/>`,
+  gate: `<path d="M2.6 3h3.2v18.8H2.6ZM18.2 3h3.2v18.8h-3.2Z"/><path d="M5.8 7.2h12.4v2.4H5.8ZM5.8 16h12.4v2.4H5.8Z"/><path d="M6.2 16 17.8 9.4" ${LINE} stroke-width="2"/>`,
+  ghost: `<path d="M12 1.8c4.4 0 7.2 3.2 7.2 7.6v12.4l-2.4-2-2.4 2-2.4-2-2.4 2-2.4-2-2.4 2V9.4C4.8 5 7.6 1.8 12 1.8Z"/><path d="M9.4 9.2v1.6M14.6 9.2v1.6" ${CUT(2.1)}/>`,
+};
+
+/** The drawing a case's sign names: a thing of its place, a symbol of the page's own table, or a trait's. */
+export function ruleDrawing(pic: string): string {
+  const svg = RULE_THINGS[pic] ?? (pic in SYMBOLS ? SYMBOLS[pic as SymbolName].svg : undefined) ?? TRAIT_GLYPH[pic];
+  if (svg === undefined) throw new Error(`no drawing for a rule's sign: ${pic}`);
+  return svg;
+}

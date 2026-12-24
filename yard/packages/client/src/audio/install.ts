@@ -9,6 +9,8 @@ import { pairsMatter } from "../encounter/pairs.ts";
 import { faceOf } from "../shared/app/face.ts";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { plateKeyOf, rainsOn } from "../shared/assets/resolve.ts";
+import { STAGGER_AT } from "../shared/theme/weight.ts";
+import { endsOnStamp } from "../shared/timeline/blows.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import { speedFactor } from "../shared/timeline/durations.ts";
 import type { Where } from "./beds.ts";
@@ -71,8 +73,14 @@ function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" 
     const def = content.enemies[(kind(uid) ?? "") as EnemyId];
     return (def?.pattern.actions ?? []).find((a) => a.how !== undefined)?.how ?? null;
   };
+  const lampsAt = (d: Delivered): number => {
+    const ends = endsOnStamp(store.timeline.pending());
+    return ends?.how !== "won" ? 0 : (d.view.encounter?.enemies ?? []).filter((e) => !ends.goes.has(e.uid)).length;
+  };
+  let knelt = false;
   return (d) => {
     const s = store.getSnapshot(), { cue } = d;
+    if (cue.t === "event" && cue.event.e === "hit") knelt = cue.blow?.fells === "augie" && cue.event.amount - cue.event.absorbed >= STAGGER_AT;
     if (cue.t === "event" && cue.event.e === "cardMoved" && cue.event.from === "hand" && cue.event.to === "resolving") playing = (faceOf(store, cue.event.card)?.card ?? null) as CardId | null;
     if (cue.t === "block" && cue.block === "play" && cue.edge === "end") playing = null;
     const within = cue.t === "event" || cue.t === "block" ? cue.within : [];
@@ -82,6 +90,8 @@ function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" 
       card: within.includes("play") && !within.includes("trigger") ? playing : null,
       how,
       kind,
+      ...(cue.t === "event" && cue.event.e === "stepFilled" ? { lamps: lampsAt(d) } : {}),
+      knelt,
       standing: (d.view.encounter?.enemies.length ?? 0) + (s.stage?.waiting.length ?? 0),
       pairs: s.obs !== null && pairsMatter(content, s.obs.run),
       floor: id !== undefined && STONE.has(airOf(id)) ? "stone" : "wood",

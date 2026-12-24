@@ -16,7 +16,7 @@ export const DRAW = {
 // A mark's key is given only where it stands in a list: two marks set side by side in the markup (a follower's strike
 // and toughness) each keyed 0 drew React's duplicate-key error on every page with a follower's face (the slice's
 // integrator, 2026-12-20, pnpm gfx's frames).
-function mark(name: Mark, size: number, key?: number) {
+export function mark(name: Mark, size: number, key?: number) {
   return <svg key={key} data-glyph={name} width={size} height={size} viewBox="0 0 24 24"
     aria-hidden="true" dangerouslySetInnerHTML={{ __html: marks[name] }} />;
 }
@@ -48,6 +48,8 @@ export function costMarks(face: CardFace, at?: SlotAt) {
   const three = phone && head.young !== undefined && generic > 0 && colours.length > 0;
   const [size, gap] = three ? [14, 0] : [COLOUR_MARK, 1];
   const price: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", gap };
+  // Regression (a stranger's play, 2026-12-23): 3 over two green was read as 3 until the ninth fight. The colours are paid as well. The sign is by them: after the number it stood before a follower's power on a phone, as "5+ 7/6".
+  const and = generic > 0 && colours.length > 0;
   const pearls = (n: number) => <span style={{ display: "flex", alignItems: "center", gap: 1 }}>{mark("generic", COST_MARK)}{n}</span>;
   return <span data-cost="" data-rows={(generic > 0 || head.free ? 1 : 0) + (colours.length > 0 ? 1 : 0) + (head.young === undefined ? 0 : 1)} aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}${young}`} style={{
     display: "inline-flex", alignItems: "flex-start", flex: "none", ...(phone ? { flexDirection: "column", gap } : { gap: 4 }),
@@ -56,8 +58,9 @@ export function costMarks(face: CardFace, at?: SlotAt) {
   }}>
     <span style={price}>
       {(generic > 0 || head.free) && pearls(generic)}
-      {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * size }}>
-        {colours.map((c, i) => mark(c, size, i))}
+      {!!colours.length && <span style={{ display: "flex", alignItems: "center" }}>
+        {and && <span data-cost-and="" style={{ fontSize: "0.86em", lineHeight: 0.8 }}>+</span>}
+        <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * size }}>{colours.map((c, i) => mark(c, size, i))}</span>
       </span>}
     </span>
     {/* Its other price. A Wreckfish of 4, bright with 1 to spend, was read as a fault by four who saw it first; one over the other they were read as a sum and as a fraction (2026-12-23). */}

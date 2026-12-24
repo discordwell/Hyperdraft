@@ -121,7 +121,7 @@ function Ways(props: { readonly l: Laid; readonly keys: readonly (readonly [stri
 /** A list of cards in the room `r`, each seen whole or not at all; while more lie below, an arrow under them, or at `more`, goes to the next. `across`: a row of them, its arrow at its right. `attrs`: the room's; `list`: the list's own. */
 function ListIn(props: { readonly r: Rect; readonly name: string; readonly more?: Rect; readonly across?: boolean; readonly attrs?: object; readonly style?: CSSProperties; readonly list?: HTMLAttributes<HTMLDivElement>; readonly children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null), { more, across = false } = props;
-  const arrow = <ScrollMore list={list} name={props.name} bare whole="[data-strip]" across={across} />;
+  const arrow = <ScrollMore list={list} name={props.name} bare pieces="[data-strip]" across={across} />;
   return (
     <>
       <div {...props.attrs} data-list={props.name} className={across ? "row" : "col"} style={{ ...at(props.r), boxSizing: "border-box", flexWrap: "nowrap", gap: 0, alignItems: "stretch", ...props.style }}>
