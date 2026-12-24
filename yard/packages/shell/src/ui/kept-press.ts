@@ -1,6 +1,7 @@
 // A quick player knows where the next page has its control, and presses there while the page is still turning: the page on
 // the glass takes no press by then (app/turn.ts "goes"), and the one that comes was not there yet, so the press was lost
-// (a game's lead, 2026-12-23). It is kept, and is a press of the page that comes, once that page stands on the glass.
+// (a game's lead, 2026-12-23). It is kept, and is a press of the page that comes, once that page stands on the glass: until
+// then the browser gives a press to neither, though the page is drawn (app/turn.ts "comes").
 //
 // Only a press that is sure to be meant for it:
 // - He turned the page himself, just now (`byHand`). One that turned as a replay came to its end took him by surprise: of a
@@ -33,15 +34,22 @@ const nameOf = (el: Element | null): string | null => {
 
 /** What it reads of the store (app/store.ts). */
 export type Pages = {
-  readonly turning: "goes" | "comes" | null;
+  readonly turning: "goes" | "comes" | "came" | null;
   readonly turnedBy: PressAt | null;
   readonly waits: boolean;
   readonly page: { readonly follow: (fn: () => void) => () => void };
   interceptsInput(): boolean;
 };
 /** The page's part of it. */
-export type PressWorld = { readonly under: (x: number, y: number) => Element | null; readonly next: (then: () => void) => void };
-const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0) };
+export type PressWorld = {
+  readonly under: (x: number, y: number) => Element | null;
+  readonly next: (then: () => void) => void;
+  /** Whether a press fell on no page: the browser gives it to the root while it draws none. */
+  readonly fell: (on: EventTarget | null) => boolean;
+};
+const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0), fell: (on) => on === document.documentElement };
+/** Whether the page that comes is still to stand on the glass. */
+const toCome = ({ turning }: Pages): boolean => turning === "goes" || turning === "comes";
 
 const given = new WeakSet<Event>();
 /** Whether a click is a kept press's: the page swallows the browser's own click of that press, and not this one. */
@@ -52,7 +60,7 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
   let kept: { readonly id: number; readonly at: PressAt; readonly on: string | null; /** Only for a sign that opens something over any page. */ readonly sign: boolean; up: boolean } | null = null;
   const give = (): void => {
     const k = kept;
-    if (k === null || !k.up || store.turning === "goes") return;
+    if (k === null || !k.up || toCome(store)) return;
     kept = null;
     const el = world.under(k.at.x, k.at.y);
     // What the page that comes begins with waits under what a sign opens (app/App.tsx `PageStands`).
@@ -65,7 +73,9 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
     const at = { x: e.clientX, y: e.clientY, at: e.timeStamp }, by = store.turnedBy;
     const last = kept;
     kept = null;
-    if (store.turning !== "goes" || store.waits || e.button !== 0 || !e.isPrimary) return;
+    if (!toCome(store) || store.waits || e.button !== 0 || !e.isPrimary) return;
+    // The page that comes took it itself, a moment before its clock was let go.
+    if (store.turning === "comes" && !world.fell(e.target)) return;
     if (by !== null && isAgain(by, at, at.at)) return;
     // The second of two quick ones is the first's.
     if (last !== null && isAgain(last.at, at)) return void (kept = { ...last, id: e.pointerId, up: false });

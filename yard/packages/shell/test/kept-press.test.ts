@@ -29,14 +29,15 @@ afterEach(() => void vi.unstubAllGlobals());
 /** A page that turned by a press at 100, 100, with `goes` under the pointer at 400, 400 and `comes` there once it has turned. */
 function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyof Pages]: Pages[K] }> = {}) {
   const win = new EventTarget(), after: (() => void)[] = [], clicks: string[] = [];
-  let seen = () => {}, now = 1000;
+  let seen = () => {}, now = 1000, early = false;
+  const nowhere = ground();
   const store = { turning: "goes" as Pages["turning"], turnedBy: { x: 100, y: 100, at: 900 }, waits: false, interceptsInput: () => false, page: { follow: (fn: () => void) => ((seen = fn), () => {}) }, ...more };
   comes.addEventListener("click", (e) => clicks.push(isKept(e) ? "kept" : "other"));
-  keepPresses(store, win as unknown as Window, { under: () => comes as unknown as Element, next: (then) => void after.push(then) });
+  keepPresses(store, win as unknown as Window, { under: () => (store.turning === "comes" ? nowhere : comes) as unknown as Element, next: (then) => void after.push(then), fell: (on) => on === nowhere });
   const tell = (type: string, x: number, y: number, id = 1) => {
     const e = Object.assign(new Event(type), { clientX: x, clientY: y, pointerId: id, button: 0, isPrimary: true });
     Object.defineProperty(e, "timeStamp", { value: (now += 40) });
-    Object.defineProperty(e, "target", { value: goes });
+    Object.defineProperty(e, "target", { value: store.turning === "goes" ? goes : store.turning === "comes" && !early ? nowhere : comes });
     win.dispatchEvent(e);
     for (const then of after.splice(0)) then();
   };
@@ -44,8 +45,13 @@ function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyo
     clicks,
     down: (x = 400, y = 400) => tell("pointerdown", x, y),
     up: (x = 400, y = 400) => tell("pointerup", x, y),
-    comes: () => {
+    /** The page that comes is drawn and not on the glass; `takes`: the browser gives it its presses already. */
+    drawn: (takes = false) => {
       store.turning = "comes";
+      early = takes;
+    },
+    comes: () => {
+      store.turning = "came";
       seen();
     },
   };
@@ -119,6 +125,31 @@ it("as a page turns by itself, a press on a sign that opens something over any p
   expect(pressed(control("end-turn"), map()), "it was another control's").toEqual([]);
   expect(pressed(ground(), action("takeCard:1"))).toEqual([]);
   expect(pressed(ground(), control("skip"))).toEqual([]);
+});
+
+// Regression (2026-12-24, in a browser): the page that comes is drawn for a while before it stands on the glass, and a press
+// made or let go then fell on neither page.
+it("a press made or let go before the page that is drawn stands on the glass is that page's, once", () => {
+  const map = () => new Thing({ "data-control": "map", "data-opens-over": "" });
+  const made = turning(ground(), map(), { turnedBy: null });
+  made.drawn();
+  made.down();
+  made.up();
+  expect(made.clicks, "it does not stand there yet").toEqual([]);
+  made.comes();
+  expect(made.clicks).toEqual(["kept"]);
+  const letGo = turning(ground(), control("start"));
+  letGo.down();
+  letGo.drawn();
+  letGo.up();
+  letGo.comes();
+  expect(letGo.clicks).toEqual(["kept"]);
+  const took = turning(ground(), map());
+  took.drawn(true);
+  took.down();
+  took.up();
+  took.comes();
+  expect(took.clicks, "the page took it itself").toEqual([]);
 });
 
 it("a page turns by the last press where that was just now", () => {
