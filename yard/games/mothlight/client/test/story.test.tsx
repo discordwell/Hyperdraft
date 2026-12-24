@@ -21,7 +21,7 @@ afterEach(() => {
 function drawn(at: number): string {
   const b = boxFor({ w: 1728, h: 934 }, "desk");
   if (!b.ok) throw new Error("no box");
-  const page = STORY.draw!({ screen: STORY.screens![at]!, box: b.box, level: "full", skip: null, dots: null, go: null });
+  const page = STORY.draw!({ screen: STORY.screens![at]!, box: b.box, level: "light", skip: null, dots: null, go: null });
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: { game: client } as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, page)));
 }
 

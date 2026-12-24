@@ -438,8 +438,8 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
   has its canvas behind the title's own pictures.
 - The end of a build says what the title is drawn with, in KB as the site sends them, and names its largest pictures where that
   is over 1000: 3.3 seconds of a line of 300 KB a second (`node/weigh.ts`). It is advice. What a first fight fetches is not in it.
-- `needs(page, obs)` is what the page he goes to can't stand without yet. Until it is here the page he goes from stays, with
-  `data-waits` on the root for the game's sheet (`src/app/turn.ts`). Absent: a fight still on its way says so on a bare page.
+- A page waits for its pictures by itself, five seconds at the most, and the page before it stands until then. What cannot be read
+  off it a game names in `needs(page, obs)`: [turns.md](turns.md), "A page comes whole".
 - `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
   says the run came to it (`Engine.begins`): behind the introduction or the Tutorial. Absent: they stand there.
 
