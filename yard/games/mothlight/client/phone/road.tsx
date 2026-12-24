@@ -246,7 +246,7 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
             ))}
         </div>
         <Scrolls className="ph-dark-asks" region="answers">
-          <h2>{choice.name}</h2>
+          <h2 data-thing={`v:${choice.id}`}>{choice.name}</h2>
           <p>{choice.line}</p>
           {choice.answers.map((a, n) => <AnswerRow key={a.id} n={n} answer={a} given={a.id === given} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
         </Scrolls>

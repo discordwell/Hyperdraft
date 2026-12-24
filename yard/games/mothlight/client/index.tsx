@@ -1,5 +1,6 @@
 /// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
 
+import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import type { LogEntry } from "../../../packages/core/src/index.ts";
@@ -65,7 +66,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     hard: "Stronger foes, less healing, and a card in your deck that can't be played.",
     block: { word: "Block", line: saysOf("block").line },
   },
-  wiki: { cardFace, thingPage, why, meant: meantBy },
+  wiki: { cardFace, thingPage, why, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   lesson,
   engine,
   stood: stoodIn,

@@ -131,10 +131,14 @@ export function setGameTerms(next: GameTerms | undefined, gameTitle?: string): v
   emit();
 }
 
-/** Whether the game has the frame every game's wiki has, handed in with its terms. */
+let unheard: (() => void) | null = null;
+
+/** Whether the game has the frame every game's wiki has, handed in with its terms. Its pages are known as its entries come, whoever asked for them. */
 export function setFramed(on: boolean): void {
   if (on === framed) return;
   framed = on;
+  unheard?.();
+  unheard = on ? ENTRIES.subscribe(emit) : null;
   emit();
 }
 
@@ -143,7 +147,7 @@ export function setFramed(on: boolean): void {
  * terms has no file beside its page (packages/shell/bin/build.ts `writeShellAsk`), so none is asked for.
  */
 export function wantPages(): void {
-  if (framed && typeof fetch === "function") return void (ENTRIES.now().it === null && ENTRIES.want().then((came) => came && emit()));
+  if (framed && typeof fetch === "function") return void ENTRIES.want();
   if (file !== null || asking || terms === undefined || typeof fetch !== "function") return;
   asking = true;
   void askFile().then((f) => {
@@ -193,6 +197,8 @@ export const thingPageNamed = (word: string): string | null => termPageNamed(wor
 export function forgetPages(): void {
   file = null;
   framed = false;
+  unheard?.();
+  unheard = null;
   asking = false;
   terms = undefined;
   title = undefined;
