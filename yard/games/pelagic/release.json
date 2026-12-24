@@ -1,14 +1,14 @@
 {
- "commit": "48ce984910ab46004fc290110e6b092932ef0aa6",
+ "commit": "b8ffe7d77943f6a5fa305f5d6af1560e1cd1b459",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-24T05:01:15Z",
+ "moved": "2026-12-24T05:51:22Z",
  "news": {
-  "said": "Undo all you chose at a stop",
-  "at": "2026-12-24T05:01:15Z"
+  "said": "A new boss: the Flasher",
+  "at": "2026-12-24T05:51:22Z"
  }
 }
