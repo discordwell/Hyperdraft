@@ -83,13 +83,18 @@ function lastWavesWeaker(game: typeof noir, seeds: readonly number[]): string[] 
  * a first wave of two and the Miner, now brings two, the first wave one and the Miner.
  */
 const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = Object.fromEntries(
+  [
+    "lint 25: union_hall_the_last_rally: last wave 0 HP against the first's 54, and 0.0 a turn against 11.0",
+    "lint 25: union_hall_the_last_rally with special_police: last wave 18 HP against the first's 78, and 8.4 a turn against 15.7",
+    "lint 25: union_hall_the_last_rally with special_police, strike_broken: last wave 18 HP against the first's 78, and 8.4 a turn against 15.7",
+  ].map((x) => [x, "its squad comes one at a time, the Goon last"]).concat(
   // Act 2's old hits went up a quarter for the quiet first turn (fights.md section 2, rule 1), and the first wave's big
   // ones went up most: the Bouncer's 15 and the Bookkeeper's 10, each of which a pitch now stops.
   [
     "lint 25: rosa_hears_things: last wave 48 HP against the first's 76, and 16.0 a turn against 27.0",
     "lint 25: rosa_hears_things with special_police: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
     "lint 25: rosa_hears_things with special_police, strike_broken: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
-  ].map((x) => [x, "its first wave's swings can be answered"]).concat([
+  ].map((x) => [x, "its first wave's swings can be answered"]), [
     ["lint 25: the_dead_cart_act3: last wave 46 HP against the first's 79, and 19.0 a turn against 20.3", "one of the dead gets off the cart every turn besides"],
   ]),
 );

@@ -69,11 +69,13 @@ So few runs cannot show whether either makes a run harder to win, and no hit was
 | The last blow | 5.0 | 7.6 |
 | None from somebody who showed none as your turn began | 2.4 | 5.9 |
 | And the Torpedo of turn 2 coming in with his drum to load (`hardAtIt`) | 3.1 | 3.3 |
-| And one Torpedo at a time, and the second Union Man a move ahead of the first (`upTo: 1`, `skip: 1`): **as it stands** | 2.1 | 7.2 |
-| Instead of that, the last men no sooner than on Regular, tried and left out | -0.5 | not counted |
-| Instead of that, everybody who comes in getting ready first, tried and left out | not counted | -0.1 |
+| One Torpedo at a time (`upTo: 1`), the last three still together, the second Union Man a move ahead of the first (`skip: 1`) | 2.1 | 7.2 |
+| The squad one at a time from turn 2 on, the second Union Man two moves ahead: **as it stands** | 3.2 | 6.3 |
+| The same with the Goon before the second Torpedo, left out | 3.3 | 5.6 |
+| The last three together and no sooner than on Regular, left out | -0.5 | not counted |
+| Everybody who comes in getting ready first, left out | not counted | -0.1 |
 
-With the hall of the fourth row the average was right and the worst turn was not: a deck that had put nobody down met all seven at once, and they swung for 90 on turn 3 (two Picket Signs, two Torpedoes' bursts, the Dick and the Goon). As it stands an untouched hall swings for 32 on turn 2, for 36 on turn 3 or 57 to 62 when the last men are in by then, and for 25 to 45 on turn 4. No second Torpedo comes in while the first stands; whoever has put him down meets the second with his gun up. A middling deck with no attack in its hand on that turn 3 was played on by hand against 62: 31 lost, 28 left, and it could block most of turn 4. What the middling decks lose now they lose mostly on turn 2, to the Miner and the second Union Man together. Both rules count on Regular too. So look at the worst turn of a room beside its average (what comes if nobody is down yet), and keep it at about 60 or less before turn 4.
+With the hall of the fourth row the average was right and the worst turn was not: a deck that had put nobody down met all seven at once, and they swung for 90 on turn 3 (two Picket Signs, two Torpedoes' bursts, the Dick and the Goon). With one Torpedo at a time that was 57 to 62, and most strong decks had won as the last three came in. As it stands the Dick comes with the first Torpedo on turn 2, the second Torpedo on turn 3 and only if the first is down by then, and the Goon on turn 4 (on Regular on turns 4 and 5). An untouched hall swings for 33 on turn 2, 37 on turn 3 and 58 to 63 on turn 4, and five strong decks of twelve lose something where two did. The Goon came last because a Grab on turn 3 leaves you Exposed for the 62 of turn 4, which makes 93. The second Union Man's place in his round and the cap on Torpedoes count on Regular too. So look at the worst turn of a room beside its average (what comes if nobody is down yet), and keep it at about 60 or less.
 
 What each hard case of Act 3 takes from the strongest now, on six boards each: The Bailiff Calls 0, The Undertaker 1, The Other Mr. Sloane 6, The Quiet House 8, The Athenaeum Choir 9, Every Death in Harrow 14, Ashworth's Mirrors 15, The Croupier 29. The first two were the ones to give more to, and the Croupier the one to leave alone.
 

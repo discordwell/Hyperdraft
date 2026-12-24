@@ -176,8 +176,8 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   if (s.coming && under(l.scene.x, l.scene.w)) foot = Math.min(foot, l.scene.y - GAP * u);
   // Above every row placed before it that it would overlap (the drain's arrivals and the wave's tell, both at the drain).
   for (const p of before) if (p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half) foot = Math.min(foot, p.foot - CHIP_H * u - GAP * u);
-  // Under the run bar; the room's chips under the case band's strip too.
-  const top = (!s.coming && under(l.band.x, l.band.w) ? Math.max(l.band.y + l.band.h, l.runBar.y + l.runBar.h) : l.runBar.y + l.runBar.h) + CHIP_H * u + 4;
+  // Under the run bar; the room's chips under the case band's strip too, and on a phone those of who waits behind him, for the file lies over them there.
+  const top = ((!s.coming || (l.phone === true && spot.x < l.augie.feet.x)) && under(l.band.x, l.band.w) ? Math.max(l.band.y + l.band.h, l.runBar.y + l.runBar.h) : l.runBar.y + l.runBar.h) + CHIP_H * u + 4;
   const crowded = foot < top && before.some((p) => p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half && p.foot - CHIP_H * u < top + GAP * u);
   foot = Math.max(top, foot);
   const to = s.edge === true ? { x: spot.x, y: foot - (CHIP_H * u) / 2 } : spot;
