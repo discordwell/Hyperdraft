@@ -2526,6 +2526,13 @@
    ]
   },
   {
+   "case": "delve_a1_boss_badger",
+   "name": "The Badger",
+   "tier": "boss",
+   "act": 1,
+   "beats": "At each quarter of his bar he digs in instead of striking and falls asleep. A hit or any noise wakes him in the same Work, and he strikes then, 4 harder from there on: lay a wall and the heaviest hits in one Work. Left asleep he heals 10 a turn and is up by himself after three."
+  },
+  {
    "case": "delve_fight_13",
    "name": "The Thing in the Lake",
    "tier": "elite",
