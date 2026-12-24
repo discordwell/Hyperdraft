@@ -31,7 +31,7 @@ export function Gives({ id, name }: { id: string; name: string }) {
   const less = fewer.get(id) ?? 0, n = most - less;
   return (
     <>
-      <span key={n} className="pk-laid pk-gives"><b className="pk-counter">{10 * n}</b></span>
+      <span key={n} className="pk-laid pk-gives" data-say={`${10 * n} damage goes over from here with your press.`}><b className="pk-counter">{10 * n}</b></span>
       {!sent && n > 1 && <button type="button" className="pk-less" aria-label={`Leave one damage counter on ${name}`} onClick={() => takeFewer(id, less + 1)}><i aria-hidden>−</i></button>}
       {!sent && less > 0 && <button type="button" className="pk-less pk-more" aria-label={`Take one damage counter more from ${name}`} onClick={() => takeFewer(id, less - 1)}><i aria-hidden>+</i></button>}
     </>
