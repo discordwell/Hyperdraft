@@ -37,6 +37,11 @@ test('whoever is gone has a blow, a great ship, a cable or an empty tank that di
   let n = 0; const at = (s) => { const { f, q } = table(s, false); for (const e of q.gone) { n++; assert.ok(e.why !== 'destroyed' || e.id === 'him' || q.blows.some((b) => b.to === e.id && b.kills), `turn ${s.turn}: ${e.id} is ${e.why} by nobody: ${JSON.stringify(f.turns[0].events.filter((o) => [o.id, o.to, o.by].includes(e.id)))}`) } }
   plays(16, SMALL, at); plays(16, LARGE, at); assert.ok(n > 40, `${n} were gone`)
 })
+// (24 December 2026: the rules tell a torpedo of hers by its card and not which one it was, and so none of hers had its line to whom it strikes.)
+test('a torpedo or a mine that strikes is one that lies there, and its line begins at it', () => {
+  let n = 0; const HOW = ['gun', 'ram', 'torpedo', 'mine', 'work', 'shot', 'falls', 'arm', 'rail', 'rubble', 'cable'], at = (s) => { const { f, q } = table(s, false), lie = new Set(bodies(f.seen).map((b) => b.id)); for (const b of q.blows) { assert.ok(HOW.includes(b.how), `turn ${s.turn}: ${b.by} strikes ${b.to}, and nobody knows from where`); if (b.how === 'torpedo' || b.how === 'mine') { n++; assert.ok(b.start || !lie.has(b.id), `turn ${s.turn}: ${b.by}`) } } }
+  plays(16, SMALL, at); plays(16, LARGE, at); assert.ok(n > 20, `${n} torpedoes and mines`)
+})
 test('a pale body lies where that one lies after END, and whoever has none has not moved', () => {
   let n = 0; const at = (s) => {
     const { f, q } = table(s, false), [turn] = f.turns; if (!turn || turn.over) return; const now = new Map(bodies(rules.see(s)).map((b) => [b.id, b])), then = bodies(rules.see(rules.step(s, 'end').state)), pale = new Map(q.pale.filter((p) => !p.dead).map((p) => [p.id, p]))

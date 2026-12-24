@@ -10,6 +10,7 @@
 .next u{width:0;height:0;border:.26em solid transparent;border-left:.27em solid currentColor;border-right:0;text-decoration:none}.next s{display:block;box-sizing:border-box;width:.4em;height:.6em;border:.08em solid currentColor}
 .tag.next.his{border-color:#f4f8ff;background:#0a1220eb;color:#f4f8ff}.next.off span,.next span.off{position:relative;opacity:.62}.next.off span::after,.next span.off::after{content:'';position:absolute;left:-.3em;right:-.3em;top:calc(50% - .06em);height:.13em;background:#fff;rotate:-14deg}
 .phone .tag.less{font-size:22px;border-width:2px;border-radius:5px}.phone .tag.less:not(.harm){font-size:19px;border-width:1.6px}.phone .tag.less.small{font-size:16px}.phone .tag.next{font-size:17px;border-width:1.6px;border-radius:4px}
+/* a low window: the board is smaller there, and the numbers with it */@media(max-height:780px){.tb:not(.phone){& .tag.less.harm{font-size:32px}& .tag.less:not(.harm){font-size:28px}& .tag.less.small{font-size:22px}& .tag.next{font-size:25px}}}@media(max-height:620px){.tb:not(.phone){& .tag.less.harm{font-size:26px;border-width:2.6px}& .tag.less:not(.harm){font-size:22px}& .tag.less.small{font-size:18px}& .tag.next{font-size:20px;border-width:2px}}}
 /* the same while the turn is shown before it is ended */.tag.less.pre{margin:0;color:#fff;text-shadow:none;animation:none;opacity:1}.tag.less.pre:not(.harm){color:#0d1626}
 /* END TURN: her hull when this turn is over, and beside it what the turn after can take of that */
 .tb .tb-end{position:relative;display:block;text-align:left;overflow:hidden;padding:10px 16px 0}.tb:not(.phone) .tb-end{height:96px}.phone .tb .tb-end,.tb.phone .tb-end{height:58px;padding:4px 9px 0}
@@ -28,7 +29,7 @@
 /* a ship that has nothing to do: a thin ring, still, which gets bright and breathes while End turn is pointed at */
 .tag.idling s{border:1.8px solid #dfe9f7;opacity:.7;box-shadow:none;animation:none}.ending .tag.idling s{opacity:1;border-width:3px;box-shadow:0 0 12px #cfe0ff,inset 0 0 10px #cfe0ff;animation:idles 1.9s ease-in-out infinite}.phone .tag.idling s{border-width:1.4px}
 /* ×2, with the one order it costs */
-.tag.work button i{display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:currentColor}.phone .tag.work button i{width:7px;height:7px;margin-left:4px}.tag.work.twice{margin-top:-38px}.phone .tag.work.twice{margin-top:-30px}
+.tag.work button i{display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:currentColor}.tag.work.twice button::before{inset:-4px -4px -18px}/* the way from the ship to it is part of it */.phone .tag.work.twice button::before{inset:-4px}.phone .tag.work button i{width:7px;height:7px;margin-left:4px}.tag.work.twice{margin-top:-38px}.phone .tag.work.twice{margin-top:-30px}
 /* his page stands in the column under her orders, never on the board */
 .tb-info.column{width:212px;box-sizing:border-box;max-width:212px}.phone .tb-info.column{width:240px;max-width:240px}
 /* behind "?" */

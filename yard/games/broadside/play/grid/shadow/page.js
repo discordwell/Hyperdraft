@@ -702,7 +702,7 @@ function rests(t) {
 const still0 = (t, state) => !t.busy && !!t.shown?.turns.length && known(t, t.shown) === state
 const { host } = window, form = (id) => { const c = CARDS[id]; return !c || c.order ? 'plate' : c.torp || /^(mine|decoy)/.test(id) ? 'tube' : c.ship ? 'ship' : 'mount' } /* what a lift of the hand looks like: ../board/lift.js */, options = { host, form, marked, tells, legend, meets: straight, sign, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, taps, flank, told, flies, near, takes, finds, forecast, shows, hops, quiet, rests, land, note, him, captain: thinks, holds: must, refresher: led((t, back) => refresher(t, lessons, back)) }
 /** Who has to be in the picture, by the space it lies on now or then: whoever strikes her or can. (table.js, holds) */
-function must(t, f) { if (!f?.turns.length) return () => false; const { heat } = sight(f, null, []), { him } = f.seen; return (id) => heat.has(id) || id === 'him' && !!him }
+function must(t, f) { if (!f?.turns.length) return () => false; const { heat } = sight(f, null, []), { him } = f.seen; const hers = new Set((f.seen.ships ?? []).filter((q) => q.mine !== false || Math.hypot(...q.cell.map((v, i) => v - f.seen.me.at[i])) < 7 /* and his that are near her: she has to answer them */).map((q) => q.id)); return (id) => heat.has(id) || hers.has(id) || id === 'him' && !!him }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 /** The ship of the run that waits behind Continue, for the first page: what is left of her, and her parts where they sit. (The list of 23 December, 10.) */

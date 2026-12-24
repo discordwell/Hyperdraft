@@ -24,7 +24,7 @@ export function track(t, { id, at: from, face, mine, run, held = false }, k = 1)
 /** The ends of those ways: what lies on the glass, and their plates. later: so many End turns after the next one. */
 export function ends(t, all, dim = () => 1) {
   const { px, flat, UP } = t.scene, plates = [], glass = (pen) => all.flatMap((q) => { if (!q.rock && !q.more) return []; const h = q.great ? UP : 4, [x, z] = flat(q.at), a = px([x, z], h), b = px([x + q.dir[0] * 10, z + q.dir[1] * 10], h); return [{ key: `end ${q.id}`, html: pen.bar(a, [b[0] - a[0], b[1] - a[1]], q.more || null), dim: dim(q.id), layer: 1 }] })
-  for (const q of all) if (q.met && !q.rock && !q.more && q.n && q.turns > 1) plates.push({ key: `run ${q.id}`, at: q.at, h: q.great ? UP : 4, html: `<span>${'<u></u>'.repeat(Math.max(0, q.turns - 2))}−${q.n}</span>`, cls: `next ${q.harm ? '' : 'his'}`, of: q.id, dim: dim(q.id) })
+  for (const q of all) if (q.met && !q.rock && !q.more && q.n && q.turns > 1 && !(q.harm && q.great && q.turns < 4) /* what she loses in the next turns stands on her already, all of it together (signs.js) */) plates.push({ key: `run ${q.id}`, at: q.at, h: q.great ? UP : 4, html: `<span>${'<u></u>'.repeat(Math.max(0, q.turns - 2))}−${q.n}</span>`, cls: `next ${q.harm ? '' : 'his'}`, of: q.id, dim: dim(q.id) })
   return { glass, plates }
 }
 
@@ -32,6 +32,7 @@ export function ends(t, all, dim = () => 1) {
 export function deeds(t, f, q, dim) {
   const sc = t.scene, { low } = sc, v = f.seen, turn = f.turns[0]; if (!turn) return []; const at = (c) => sc.flat(c), body = new Map(bodies(v).map((b) => [b.id, b])), glass = [], looks = (id) => id != null && [t.focus, t.held, t.near].includes(id)
   const short = (a, b, cut) => { const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1, k = Math.min(cut, d * 0.35); return [[a[0] + dx / d * k, a[1] + dz / d * k], [b[0] - dx / d * k, b[1] - dz / d * k]] }
+  const finger = t.root.classList.contains('phone') || !!globalThis.matchMedia?.('(hover: none)').matches
   const late = (w) => w.how === 'board' && t.seen.left != null && w.of - w.n > t.seen.left - 1
   for (const s of v.ships ?? []) {
     const works = []; for (const w of [s.work ?? []].flat()) { const was = works.find((o) => o.to === w.to && o.how === w.how); if (!was) works.push({ ...w }); else was.n = w.n }
@@ -43,7 +44,7 @@ export function deeds(t, f, q, dim) {
       const d = Math.atan2(b[1] - a[1], b[0] - a[0]), c = !mine && w.to === 'me' && w.how !== 'board' ? THEIRS : mine ? HERS : THEIRS; low.line([a, b], 3 * sc.unit, c, dim(s.id, w.to), { y: 1.1 }); low.tip(b, d, 16, c, dim(s.id, w.to), 1.2)
       if (looks(s.id) || t.focus === w.to && !big) t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, ['shove', 'pull'].includes(w.how) ? (w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n} ${w.n === 1 ? 'space' : 'spaces'}` /* spaces, and no damage (the phone player, 2026-12-23) */ : 'no room to push') : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n, `work${mine ? '' : ' theirs'}${late(w) ? ' none' : ''}`)
     }
-    if (mine && own?.canTwice && looks(s.id) && t.held !== s.id && s.cell) t.tag(at(s.cell), 4, `<button data-key="twice:${s.id}">×2<i></i></button>`, 'work twice') // only while one looks at that ship, with what it costs: one order
+    if (mine && own?.canTwice && (finger || looks(s.id) || t.over === `twice:${s.id}`) && t.held !== s.id && s.cell) t.tag(at(s.cell), 4, `<button data-key="twice:${s.id}">×2<i></i></button>`, 'work twice') // only while one looks at that ship or at the button itself, with what it costs: one order. A finger looks at nothing before it presses, and for it the button stands there
     if (looks(s.id) && s.cell) { const told = [/^decoy/.test(s.card) && `<b>${s.name}</b>` /* a hollow ship was taken for a real one (a player, 2026-12-23) */, s.rests && !s.ends && '<em class="rests">rests</em>', s.hull < s.of && !s.ends && `<b>hull ${s.hull} of ${s.of}</b>`, s.fuel != null && !s.ends && `<q class="${s.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, s.fuel))}</q>`].filter(Boolean).join(''); if (told) t.tag(at(s.cell), 0, told, `own${mine ? '' : ' his'}`) }
   }
   for (const b of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === b.id).at(-1)?.at; if (to && !same(to, b.at) && looks(b.id)) { const [p, e] = short(at(b.at), at(to), 8); low.line([p, e], 3 * sc.unit, HERS, 0.8, { y: 1 }); low.tip(e, Math.atan2(e[1] - p[1], e[0] - p[0]), 15, HERS, 0.8, 1.1) } }

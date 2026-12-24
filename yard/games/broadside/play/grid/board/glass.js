@@ -19,18 +19,18 @@ export const middle = (what, g, inboard = false) => { if (typeof what === 'numbe
 
 /** The words of the drawings. P: what gives the pixel of a place. phone: everything is a little more than half as large. */
 export function pens(phone) {
-  const k = phone ? 0.56 : 1, W = (desk, small) => (phone ? small : desk)
+  const low = () => Math.max(0.6, Math.min(1, (globalThis.innerHeight ?? 934) / 860)) /* a low window: the board is smaller there */, K = () => (phone ? 0.56 : low()), W = (desk, small) => (phone ? small : desk * low())
   const burst = ([x, y], r, color = HARM, n = 9) => { const pt = (q, e) => Array.from({ length: 2 * n }, (_, i) => { const a = i * Math.PI / n + 0.3, l = q * (i % 2 ? e : 1) * (1 + 0.2 * Math.sin(i * 2.7)); return `${f(x + Math.cos(a) * l)},${f(y + Math.sin(a) * l * 0.88)}` }).join(' '); return `<polygon points="${pt(r * 1.35, 0.5)}" fill="${color}" opacity=".25"/><polygon points="${pt(r, 0.46)}" fill="${color}"/><polygon points="${pt(r * 0.58, 0.45)}" fill="#fff"/>` }
   const wedge = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, at = (t, u) => [a[0] + dx * t + nx * u, a[1] + dy * t + ny * u]; return (w0, w1) => `${L([at(0, -w0), at(1, -w1), at(1, w1), at(0, w0)])}Z` }
   return {
-    k, W,
+    W,
     /** the struck part: filled when it goes with this End turn, only its rim when the turn after can take it */
     struck: (pts, solid) => `<path d="${L(pts)}Z" fill="${solid ? HARM : 'none'}" fill-opacity=".5" stroke="${HARM}" stroke-width="${solid ? W(3, 2) : W(2.6, 1.8)}" stroke-linejoin="round"/>`,
     /** a blow: a third as wide where it leaves as where it lands, white inside. w: its width there. star: how large it bursts, 0: not at all */
-    beam: (a, b, { w = 22, color = HARM, star = 0 } = {}) => { const s = wedge(a, b), h = w * k / 2; return `${[[3.1, 0.1], [2.3, 0.16], [1.6, 0.24]].map(([q, o]) => `<path d="${s(h * 0.33 * q, h * q)}" fill="${color}" opacity="${o}"/>`).join('')}<path d="${s(h * 0.33, h)}" fill="${color}"/><path d="${s(h * 0.13, h * 0.4)}" fill="#fff"/>${star ? burst(b, star * (phone ? 0.62 : 1), color) : ''}` },
+    beam: (a, b, { w = 22, color = HARM, star = 0 } = {}) => { const s = wedge(a, b), h = w * K() / 2; return `${[[3.1, 0.1], [2.3, 0.16], [1.6, 0.24]].map(([q, o]) => `<path d="${s(h * 0.33 * q, h * q)}" fill="${color}" opacity="${o}"/>`).join('')}<path d="${s(h * 0.33, h)}" fill="${color}"/><path d="${s(h * 0.13, h * 0.4)}" fill="#fff"/>${star ? burst(b, star * (phone ? 0.62 : 1), color) : ''}` },
     burst: (p, r, color) => burst(p, r * (phone ? 0.62 : 1), color),
     /** the same for the turn after: its rim alone */
-    hollow: (a, b, w = 20) => `<path d="${wedge(a, b)(w * k * 0.17, w * k / 2)}" fill="${RIM_IN}" fill-opacity=".55" stroke="${HARM}" stroke-width="${W(2.4, 1.6)}" stroke-linejoin="round"/>`,
+    hollow: (a, b, w = 20) => `<path d="${wedge(a, b)(w * K() * 0.17, w * K() / 2)}" fill="${RIM_IN}" fill-opacity=".55" stroke="${HARM}" stroke-width="${W(2.4, 1.6)}" stroke-linejoin="round"/>`,
     /** a thin line of what comes to nothing, or of what is no blow */
     line: (a, b, color, w = W(2.9, 1.8)) => `<path d="${L([a, b])}" stroke="${DARK}" stroke-width="${f(w + 3)}" opacity=".5"/><path d="${L([a, b])}" stroke="${color}" stroke-width="${f(w)}"/>`,
     /** who does it, from where it is done */
@@ -38,7 +38,7 @@ export function pens(phone) {
     /** gone when the turn is over: red on what is hers, white on what is his; hollow: the turn after */
     cross: ([x, y], mine, r = W(14, 8), later = false) => { const d = `M${f(x - r)} ${f(y - r)}L${f(x + r)} ${f(y + r)}M${f(x + r)} ${f(y - r)}L${f(x - r)} ${f(y + r)}`, line = (tone, w) => `<path d="${d}" stroke="${tone}" stroke-width="${f(w)}" stroke-linecap="square"/>`; return later ? line(mine ? HARM : PALE, r * 0.8) + line(RIM_IN, r * 0.8 - W(4.8, 3)) : line(mine ? PALE : '#0a0f19', r * 0.84) + line(mine ? HARM : PALE, r * 0.46) },
     /** stopped there, across the way it came; more: so many more and something comes of it */
-    bar: ([x, y], [dx, dy], more = null, r = W(18, 10)) => { const d = Math.hypot(dx, dy) || 1, nx = -dy / d * r, ny = dx / d * r, l = L([[x - nx, y - ny], [x + nx, y + ny]]), s = W(24, 15), up = ny > 0 ? -1 : 1, w = W(6, 4); return `<path d="${l}" stroke="#0a0f19" stroke-width="${w + 4}"/><path d="${l}" stroke="#fff" stroke-width="${w}"/>${more ? `<text x="${f(x + up * nx * 1.2 + (up * nx >= 0 ? 5 : -5) * k)}" y="${f(y + up * ny * 1.2 + s * 0.36)}" font-size="${s}" fill="#fff" stroke="#0a0f19" stroke-width="${W(5, 4)}" paint-order="stroke" text-anchor="${up * nx >= 0 ? 'start' : 'end'}">+${more}</text>` : ''}` },
+    bar: ([x, y], [dx, dy], more = null, r = W(18, 10)) => { const d = Math.hypot(dx, dy) || 1, nx = -dy / d * r, ny = dx / d * r, l = L([[x - nx, y - ny], [x + nx, y + ny]]), s = W(24, 15), up = ny > 0 ? -1 : 1, w = W(6, 4); return `<path d="${l}" stroke="#0a0f19" stroke-width="${w + 4}"/><path d="${l}" stroke="#fff" stroke-width="${w}"/>${more ? `<text x="${f(x + up * nx * 1.2 + (up * nx >= 0 ? 5 : -5) * K())}" y="${f(y + up * ny * 1.2 + s * 0.36)}" font-size="${s}" fill="#fff" stroke="#0a0f19" stroke-width="${W(5, 4)}" paint-order="stroke" text-anchor="${up * nx >= 0 ? 'start' : 'end'}">+${more}</text>` : ''}` },
     /** a small dark plate with one of the drawn signs: the clamp on whoever does not go, the tank of a flight that is dry */
     badge: ([x, y], s, id, tone, too, ground = '#0b1424') => { const h = s / 2, c = s * 0.2; return `<path d="M${f(x - h + c)} ${f(y - h)}H${f(x + h)}V${f(y + h - c)}L${f(x + h - c)} ${f(y + h)}H${f(x - h)}V${f(y - h + c)}Z" fill="${ground}" fill-opacity=".94" stroke="${tone}" stroke-width="${W(2.2, 1.5)}"/><g transform="translate(${f(x - s * 0.38)} ${f(y - s * 0.38)}) scale(${(s * 0.76 / 32).toFixed(3)})" style="--a:${tone};--b:${too};--c:${ground}">${DRAWN[id]}</g>` },
     /** a rim round a part, on a dark line: a gun of his that can strike her in the turn after */

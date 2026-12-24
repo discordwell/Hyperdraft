@@ -169,12 +169,13 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       }
       return { far, u, v, fits }
     }
-    const most = S * k / LEAST; let lo = 200, hi = Math.max(210, Math.min(9000, most)); for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; if (at(d).fits) hi = d; else lo = d }
+    const most = S * k / least(); let lo = 200, hi = Math.max(210, Math.min(9000, most)); for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; if (at(d).fits) hi = d; else lo = d }
     let { far, u, v, fits } = at(hi); if (!fits && keeps) { const own = nearest(keeps), here = (q) => ({ far, u: own.u + (u - own.u) * q, v: own.v + (v - own.v) * q }); let a = 0, b = 1; for (let i = 0; i < 16; i++) { const q = (a + b) / 2; if (holds(here(q), keeps)) a = q; else b = q } ({ u, v } = here(a)) } // not all of them have room: she is in the picture, and the picture looks as far toward the others as that lets it
     return { far, u, v, mx: (box[0] + box[2]) / 2, my: (box[1] + box[3]) / 2 }
   }
   /** A space of the board is never narrower than so many pixels: who does not fit then has a small picture at the rim, with an arrow. ("Half the size", 12 times in two matches.) */
-  const LEAST = phone ? 22 : 56
+  let tight = 1 // smaller by a third where somebody who must be seen would lie outside or behind a lift of her hand: a ship of hers there could not be taken up
+  const least = () => (phone ? 22 : Math.max(30, Math.min(56, H * 0.06))) * tight
   /** On an open board, what the picture has to hold: the whole of her with her pipes, as she lies at `her`, and cells round her. places: [{ at, pad, clear, must }], pad: the room round it for what is written there, in pixels: left, over, right, under; must: who strikes her or can, and where the great ships will lie.
    *  How far off the eye is, is settled when a fight begins. calm: a turn is over, and it changes only for a reason: somebody who must be seen would lie outside, or it has been much too far for two turns. */
   let wide1 = 0
@@ -182,7 +183,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     if (!B?.open) return
     const [x, z] = flat(her.at), to = face(her.face), c = Math.cos(heads(to)), n = Math.sin(heads(to)), i = Math.cos(to - heads(to)), j = Math.sin(to - heads(to))
     wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4], must: true, own: true })), ...places.map(({ at, pad, clear, must, own }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: 0, pad, clear, must, own } })]
-    if (guest) return; const now = goes?.to ?? eye, must = wants.filter((w) => w.must), all = nearest(wants), fits = holds({ ...all }, wants); wide1 = calm && now.far > all.far * 1.7 ? wide1 + 1 : 0; aims1 = fits ? wants : must
+    if (guest) return; const now = goes?.to ?? eye, must = wants.filter((w) => w.must); tight = 1; if (!holds(nearest(must), must)) tight = 0.66; const all = nearest(wants), fits = holds({ ...all }, wants); wide1 = calm && now.far > all.far * 1.7 ? wide1 + 1 : 0; aims1 = fits ? wants : must
     if (calm && holds(now, must) && wide1 < 2) return
     wide1 = 0; airy = calm ? 1.15 : 1; nears(s)
   }
@@ -196,7 +197,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const shot = () => { if (guest?.shot) guest.shot(); else if (guest) guest.frame(0, clock); else space.render(cam); const q = document.createElement('canvas'); q.width = R.domElement.width; q.height = R.domElement.height; q.getContext('2d').drawImage(R.domElement, 0, 0); return q }
   let airy = 1, aims1 = null // how much farther than the nearest the camera stands; and what it holds: all, or, where that is too much, only who must be seen
   function nears(s) {
-    const to = nearest(aims1 ?? wants, wants.filter((w) => w.own)), room = S * frustum().k / LEAST; to.far = Math.max(to.far, Math.min(to.far * airy, room)); const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v, to.mx - now.mx, to.my - now.my) < 1) return
+    const to = nearest(aims1 ?? wants, wants.filter((w) => w.own)), room = S * frustum().k / least(); to.far = Math.max(to.far, Math.min(to.far * airy, room)); const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v, to.mx - now.mx, to.my - now.my) < 1) return
     if (!s) { goes = null; dip = 0; Object.assign(eye, to); lens(); return sky() }
     goes = { from: { ...eye, dip }, to, t0: clock, t1: clock + s }
   }

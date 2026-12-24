@@ -23,7 +23,7 @@ export function reach(t) {
   const press = (p) => p && { press: p }, middles = (way) => { const of = way.of && sc.cellOf(way.of); return [...way.pts, ...(of ? [sc.px(sc.flat(of))] : [])] }
   const nobody = (x, y) => !t.held || !t.under(x, y), empty = () => point([], (x, y) => !t.who(x, y) && nobody(x, y))
   function board(key) {
-    const [what, id] = key.split(':'), given = button(key === 'end' ? '.tb-end' : `[data-key="${key}"]`); if (given || !['card', 'send'].includes(what)) return press(given)
+    const [what, id] = key.split(':'), at = key === 'end' ? '.tb-end' : `[data-key="${key}"]`; let given = button(at); if (!given && what === 'twice') { t.points(id); given = button(at) } /* it stands there only while one points at the ship */ if (given || !['card', 'send'].includes(what)) return press(given)
     const way = t.ways(id).find((q) => q.key === key), to = way && middles(way)[0], over = to && document.elementFromPoint(...to), up = (p) => (p && over && over !== canvas && !t.held ? { drag: [p, to] } : press(p))
     // a space that no point of the glass shows is in nobody's reach, and nothing is taken up for it
     if (way?.cells && !over && !point(middles(way), (x, y) => { const at = sc.cellUnder(x, y, way.own || way.him != null ? sc.UP : 0); return way.cells.some((c) => [0, 1].every((i) => Math.abs(c[i] - at[i]) <= 0.5)) })) return null
