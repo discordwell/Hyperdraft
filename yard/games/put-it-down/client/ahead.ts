@@ -3,8 +3,10 @@
 
 /** What a run begins with (begins.tsx): it has a slow line to itself, for whoever presses waits for it. */
 const STREET = /^(?:bg\.house|street\.sign|man\.below\.(?:goes|hangs)|lift\.open)$/;
-/** Then what stands about in it, the map it goes up to, the landing of the first floors and the one that stands in for it, and all who move on it, their keys; then the pages after a fight, and the rest. */
-const ORDER = [STREET, /^(?:foe\.crate\.sits|relic\.(?:cage|rice))$/, /^map/, /^bg\.fight(?:\.low)?$/, /^(?:grand|mover)/, /^foe\.(?:sitter|aunt|boy|crate)/, /^card/, /^foe/, /^bg\.offer/, /^bg/, /./];
+/** Who comes to the first landing, and how they come: the two with the piano, and those of the first floors as they walk, get on, and sit. */
+const FIRST = /^(?:grand(?:\.leg)?|mover\.[01]\.(?:low|hip|shoulder|high)|foe\.(?:sitter|aunt|boy)\.(?:walks|climbs|stands|sits))$/;
+/** Then what stands about in it, the map it goes up to, the landing of the first floors and the one that stands in for it, who comes there, the keys a run begins with, what else is done on that floor, all other keys; then the pages after a fight, and the rest. */
+const ORDER = [STREET, /^(?:foe\.crate\.sits|relic\.(?:cage|rice))$/, /^map/, /^bg\.fight(?:\.low)?$/, FIRST, /^card\.(?:brace|shove|toolbox|grip|wax|middle|geton)$/, /^foe\.(?:sitter|aunt|boy|crate)/, /^mover/, /^card/, /^foe/, /^bg\.offer/, /^bg/, /./];
 export const inOrder = (names: readonly string[]): readonly string[] => ((nth) => [...names].sort((a, b) => nth(a) - nth(b)))((name: string) => ORDER.findIndex((r) => r.test(name)));
 
 /** So many at a time, that what the page itself asks for still comes through. */

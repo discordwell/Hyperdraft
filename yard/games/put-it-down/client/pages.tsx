@@ -27,7 +27,6 @@ import { BOARD, KEYS, RESTS, TELLS, cameDown, cleared, oftener, onFloor } from "
 import { ENDINGS, PICKS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
-import { landingOf } from "../fight/landings.ts";
 import { Skateboard, Things } from "../fight/lid.tsx";
 import { BODY, LEG, LEGS, THICK, layIn } from "../fight/moves.ts";
 import { Alive } from "./alive.tsx";
@@ -42,7 +41,9 @@ import { IDLE, afterOf, gladAt, grandAt } from "./moving.ts";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
 import { PHONE_BAR, phoneFight } from "./phone.ts";
-import { BAR_H, Bar, Behind, Copies, Flights, Minutes, Page, Pile, Price, Standing, Undo, cardKey, faceOf, floorNow, key, uidOf, useLastFight, useLeft, useMorning, usePace } from "./parts.tsx";
+import { isTakenUp } from "./sound.ts";
+import { TakenUp } from "./takes.tsx";
+import { BAR_H, Bar, Behind, Copies, Flights, Minutes, Page, Pile, Price, Standing, Undo, cardKey, faceOf, floorNow, key, landingNow, uidOf, useFlown, useLastFight, useLeft, useMorning, usePace } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
 type At<K> = Extract<RunPage<Mine>, { readonly at: K }>;
@@ -179,7 +180,7 @@ function Landed(props: { readonly model: Model; readonly size: Size; /** The gro
   /** The board and the keys come up from under the page's foot, so that no white key shines through the hand that goes (a white flash, 12-24). */
   const under = h - top - cut.board;
   const up = top - SEAT * k - l.floor * k, wide = w / k, tall = wide / PAINTED.wide, long = l.x[1] - l.x[0], foot = l.floor - PAINTED.from * tall;
-  const picture = landingOf({ floor: floorNow(o), kind: o.chart.stops.find((s) => s.id === o.chart.at)?.kind }, (x) => whole(x.replaceAll("/", ".")) !== null);
+  const picture = landingNow(o);
   const met = [...(seen?.who.values() ?? [])];
   const who = (met.length > 0 ? met : (GROUPS[props.sent]?.foes ?? [])).filter((id) => KINDS[id]?.way !== "lift").slice(0, 4);
   const homes = HOMES[picture] ?? ASIDE, lid = o.artifacts.map((a) => a.id).filter((id) => id !== props.gained), lies = l.floor - LEG - THICK;
@@ -263,16 +264,20 @@ export function OfferPage(props: Props) {
   if (page === null) return null;
   const { cards, artifacts, gained, gold } = page;
   const { size } = props.box, phone = useForm() === "phone";
+  const flies = useFlown(props), pace = usePace(1), taken = isTakenUp(flies) ? flies?.what.find((x) => x.t === "thing") : undefined, cut = cutOf(size.h, phone, "found");
   const high = (keys: "found" | "cards", n: number): number => (n > 1 ? standsHigh(size, keys, n, phone) : standsHigh(size, keys, n, phone, besideHand(size, keys, phone)));
   if (cards === null) {
     // One thing has a key of its own beside LEAVE IT, and is pressed itself as well.
     const one = artifacts?.length === 1 ? artifacts[0] : undefined;
     return (
+      <>
       <Page
         {...props} at="reward" picture="bg/find" title={one === undefined ? BOARD.finds : BOARD.find} keys="found" region="options"
         stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={high("found", artifacts?.length ?? 1)} {...(one === undefined ? {} : { takes: () => props.send({ kind: "act", key: key(`artifact:${id}`) }) })} />)}
         items={[...(one === undefined ? [] : [act({ at: `artifact:${one}`, says: KEYS.take, tells: { title: words.name(one), line: `${words.artifactWords(one)} ${TELLS.take}` }, first: true })]), act({ at: "decline", says: KEYS.leave, tells: { title: KEYS.leave, line: TELLS.leave }, moveOn: "leave" })]}
       />
+      {taken !== undefined && "id" in taken && pace > 0 && <TakenUp id={taken.id} at={`[data-at="${flies!.from}"] [data-art="relic/${taken.id}"]`} lid={(props.model.obs?.artifacts ?? []).map((a) => a.id)} size={size} bar={phone ? PHONE_BAR : BAR_H} floor={size.h - cut.keys - cut.board} pace={pace} />}
+      </>
     );
   }
   return (

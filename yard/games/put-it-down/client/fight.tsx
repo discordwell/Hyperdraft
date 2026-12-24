@@ -22,7 +22,6 @@ import { ENDS, helpers, lit, over, people, signOf, slope } from "../fight/beam.t
 import type { Body, End, Shown } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { CAGE } from "../fight/foes.ts";
-import { landingOf } from "../fight/landings.ts";
 import { type Means, meansOf } from "../fight/means.ts";
 import { BREATH, cardOf, costNow, door, nowOf, faceDoes, seatsOf, whyNot } from "../fight/door.ts";
 import { setsDown } from "../fight/times.ts";
@@ -39,7 +38,7 @@ import { HUE, INK } from "./skin.tsx";
 import { pointsAt } from "./lesson.ts";
 import { leavesOff } from "./music.ts";
 import type { Props } from "./parts.tsx";
-import { BAR_H, Bar, Behind, faceOf, floorNow, key, uidOf, useWhole } from "./parts.tsx";
+import { BAR_H, Bar, Behind, faceOf, key, landingNow, uidOf, useWhole } from "./parts.tsx";
 
 /**
  * What takes the key in the hand: a gold board under it and light rising from it, more of it while the key is there, and a house on the board where somebody goes home by it.
@@ -247,7 +246,7 @@ export function FightPage(props: Props) {
   const f = shown.fight;
   const then = now && over(f) === null ? tried(f, (held ?? look)?.slice(FIGHT.length) ?? null) : null;
   const top = on === null ? h - HAND.h - 36 : on.bed;
-  const picture = m.obs === null ? "bg/fight" : landingOf({ floor: floorNow(m.obs), kind: m.obs.chart.stops.find((s) => s.id === m.obs!.chart.at)?.kind }, (k) => whole(k.replaceAll("/", ".")) !== null);
+  const picture = m.obs === null ? "bg/fight" : landingNow(m.obs);
   // In the lesson its words stand at the top of the page, where somebody's head and number are: all of it stands lower, and the hand is nearly empty.
   const board: Rect = on !== null ? on.rect : { x: 16, y: BAR_H + 12 + (f.lesson ? 96 : 0), w: w - 32, h: top - BAR_H - 24 };
   const plays = now ? [...m.legal].flatMap((k) => ((play) => (play === null ? [] : [{ ...play, key: key(k) }]))(playOf(k.slice(FIGHT.length)))) : [];

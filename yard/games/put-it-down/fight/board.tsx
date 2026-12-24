@@ -151,7 +151,7 @@ export function tried(f: Fight, key: string | null): Then {
 const GRAND = 169 / 1656;
 /** What moves with a hand that tries an end; what a moment of the fight moves is ../client/moving.ts. */
 const tries = (glides: boolean): string => (glides ? "120ms ease-out" : "0ms");
-function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; readonly glide: string; readonly ghost?: boolean; readonly down?: boolean; /** What stands on it for good. */ readonly lid?: readonly string[]; readonly skate?: End | null; /** The cake slides off it. */ readonly falls?: boolean }) {
+export function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; readonly glide: string; readonly ghost?: boolean; readonly down?: boolean; /** What stands on it for good. */ readonly lid?: readonly string[]; readonly skate?: End | null; /** The cake slides off it. */ readonly falls?: boolean }) {
   const { l, h } = props;
   const long = l.x[1] - l.x[0];
   const ink = props.down === true ? "var(--hot)" : INK.ivory;
@@ -175,7 +175,7 @@ function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; 
 }
 
 /** One of the two, flat for now. A picture of him takes the place of the drawing in the box, and the box goes on moving as it does. */
-function Mover(props: { readonly l: Lay; readonly e: End; readonly h: number; readonly glide: string }) {
+export function Mover(props: { readonly l: Lay; readonly e: End; readonly h: number; readonly glide: string }) {
   const { l, e, h } = props;
   const holds = holdsOf(e);
   if (holds.length > 0) {
@@ -518,8 +518,8 @@ function Landing(props: { readonly l: Lay; readonly w: number; readonly picture:
 /** What the piano and the two throw on the floor under them: fainter the higher it hangs. */
 const Under = ({ l, f }: { readonly l: Lay; readonly f: Fight }) => (
   <>
-    <div aria-hidden="true" style={{ position: "absolute", left: l.x[0] - 10, top: l.floor - 22, width: l.x[1] - l.x[0] + 20, height: 26, borderRadius: "50%", background: INK.shade, opacity: 0.62 - 0.045 * (f.h[0] + f.h[1]) / 2, filter: "blur(5px)", mixBlendMode: "multiply", pointerEvents: "none" }} />
-    {ENDS.map((e) => <div key={e} aria-hidden="true" style={{ position: "absolute", left: l.x[e] + (e === 0 ? -104 : 0), top: l.floor - 10, width: 104, height: 16, borderRadius: "50%", background: INK.shade, opacity: 0.6, filter: "blur(3px)", mixBlendMode: "multiply", pointerEvents: "none" }} />)}
+    <div aria-hidden="true" data-under="" style={{ position: "absolute", left: l.x[0] - 10, top: l.floor - 22, width: l.x[1] - l.x[0] + 20, height: 26, borderRadius: "50%", background: INK.shade, opacity: 0.62 - 0.045 * (f.h[0] + f.h[1]) / 2, filter: "blur(5px)", mixBlendMode: "multiply", pointerEvents: "none" }} />
+    {ENDS.map((e) => <div key={e} aria-hidden="true" data-under="" style={{ position: "absolute", left: l.x[e] + (e === 0 ? -104 : 0), top: l.floor - 10, width: 104, height: 16, borderRadius: "50%", background: INK.shade, opacity: 0.6, filter: "blur(3px)", mixBlendMode: "multiply", pointerEvents: "none" }} />)}
   </>
 );
 
@@ -544,7 +544,7 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
   const root = useRef<HTMLDivElement>(null), air = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (ev === null) settle();
-    else if (was !== null && k > 0) play({ root: root.current!, air: air.current!, l, was, drawn, shown: props.shown, pace: k, quick: replayer.progress()?.rate ?? 1, q, glides: props.glides, bar, notice: props.glides || (!won && people(f).some((w) => w.want > 0)) ? null : { x: (root.current!.offsetWidth || 1e4) / 2, top: wonAt(l, bar), half: (wideOf(WON, 44) + 80) / 2, high: 82 } });
+    else if ((was !== null || ev.t === "arrives") && k > 0) play({ root: root.current!, air: air.current!, l, was: was ?? f, drawn, shown: props.shown, pace: k, quick: replayer.progress()?.rate ?? 1, q, glides: props.glides, bar, notice: props.glides || (!won && people(f).some((w) => w.want > 0)) ? null : { x: (root.current!.offsetWidth || 1e4) / 2, top: wonAt(l, bar), half: (wideOf(WON, 44) + 80) / 2, high: 82 } });
   }, [props.shown]);
   const drawnNow = now === f ? f : { ...f, h: now.h };
   /** How near to the piano's end the words of whoever stands on the landing may come: over the ladder, and not over the mover's head; on a phone over that too. */

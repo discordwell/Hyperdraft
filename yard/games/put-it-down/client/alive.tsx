@@ -10,7 +10,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { SoundAsk } from "../../../packages/shell/src/game.ts";
 import { painted, whole } from "./art.tsx";
 import { INK } from "./skin.tsx";
-import { itself } from "./sound.ts";
+import { itself, keyNote } from "./sound.ts";
 
 /** How a piece moves: leaves and cages turn about a point, washing blows, somebody breathes from his feet up, somebody speaks out, clouds go by, the piano is borne; hair streams, a hand plays or beckons, a basket turns on its rope, a bird flies, a ship sails, a fork rings, a sparrow pecks; two who carry, and what becomes of them is told below (`HAPPENS`). */
 type How = "heaves" | "leaves" | "hangs" | "blows" | "breathes" | "scolds" | "clouds" | "borne" | "streams" | "plays" | "beckons" | "turns" | "flies" | "sails" | "rings" | "pecks";
@@ -41,6 +41,8 @@ type Place = {
   readonly gull?: number;
   /** Water, as a few flat pieces of it. */
   readonly water?: readonly (readonly [number, number, number, number])[];
+  /** It rains, aslant as it is painted. */
+  readonly rain?: true;
 };
 
 const leaves = (x: number, y: number, w: number, h: number, ms: number): Piece => ({ how: "leaves", box: [x, y, w, h], from: [x + w / 2, y + h], ms, round: true });
@@ -137,11 +139,11 @@ export const PLACES: Readonly<Record<string, Place>> = {
     ],
   },
   "stop/exam": {
-    w: 1600, h: 533,
+    w: 1600, h: 533, rain: true,
     glows: [{ at: [1352, 165, 90, 130], ink: "#ffc65c", ms: 4300, most: 0.4 }, { at: [1362, 60, 100, 80], ink: "#ffc65c", ms: 4300, most: 0.25 }],
     pieces: [
-      cut("streams", 1300, 1, [520, 40], "520,-12 120,-12 60,30 66,78 150,72 300,88 420,92 500,80"),
-      cut("streams", 1650, 1.1, [510, 110], "500,70 420,80 300,78 150,66 60,108 56,158 84,204 150,204 250,186 300,200 290,228 330,214 372,176 400,158 440,160 480,150 520,120"),
+      cut("streams", 1300, 1.7, [520, 40], "520,-12 120,-12 60,30 66,78 150,72 300,88 420,92 500,80"),
+      cut("streams", 1650, 1.9, [510, 110], "500,70 420,80 300,78 150,66 60,108 56,158 84,204 150,204 250,186 300,200 290,228 330,214 372,176 400,158 440,160 480,150 520,120"),
       cut("plays", 290, 1, [740, 350], "742,318 800,282 870,268 920,282 925,312 900,330 905,362 868,366 820,350 770,348"),
       cut("plays", 370, 1, [900, 480], "900,440 940,400 975,360 1030,322 1080,320 1140,360 1150,388 1120,392 1150,430 1135,446 1105,428 1135,470 1120,484 1080,470 1010,470 950,490"),
     ],
@@ -233,7 +235,6 @@ const STYLE = `
 @keyframes pid-clouds { from { transform: translateX(calc(-7px * var(--by))) } to { transform: translateX(calc(9px * var(--by))) } }
 @keyframes pid-borne { from { transform: rotate(-.1deg) translateY(-1.2px) } to { transform: rotate(.12deg) translateY(1.6px) } }
 @keyframes pid-streams { 0% { transform: rotate(calc(-.7deg * var(--by))) skewY(calc(.5deg * var(--by))) } 40% { transform: rotate(calc(.3deg * var(--by))) skewY(calc(-.6deg * var(--by))) scaleX(1.006) } 100% { transform: rotate(calc(.7deg * var(--by))) skewY(calc(.4deg * var(--by))) } }
-@keyframes pid-plays { 0%, 18%, 38%, 60%, 100% { transform: none } 9%, 48% { transform: rotate(calc(-1.3deg * var(--by))) } 28% { transform: rotate(calc(.7deg * var(--by))) } 74% { transform: rotate(calc(-.6deg * var(--by))) translateX(calc(2px * var(--by))) } }
 @keyframes pid-beckons { from { transform: rotate(calc(-1deg * var(--by))) } to { transform: rotate(calc(1deg * var(--by))) } }
 @keyframes pid-turns { from { transform: rotate(calc(-.36deg * var(--by))) scaleX(calc(1 - .012 * var(--by))) } to { transform: rotate(calc(.36deg * var(--by))) scaleX(calc(1 + .006 * var(--by))) } }
 @keyframes pid-flies { from { transform: translate(calc(-2px * var(--by)), calc(3px * var(--by))) rotate(calc(.6deg * var(--by))) } to { transform: translate(calc(3px * var(--by)), calc(-4px * var(--by))) rotate(calc(-.6deg * var(--by))) } }
@@ -244,12 +245,13 @@ const STYLE = `
 @keyframes pid-wanders { 0% { transform: translate(-2.2%, .6%) } 30% { transform: translate(1.4%, -.8%) } 62% { transform: translate(2.4%, .9%) } 100% { transform: translate(-2.2%, .6%) } }
 @keyframes pid-steam { 0% { opacity: 0; transform: translate(0, 34%) scale(.7, .6) } 28% { opacity: .55 } 60% { opacity: .34 } 100% { opacity: 0; transform: translate(var(--aside), -34%) scale(1.25, 1.1) } }
 @keyframes pid-falls { from { transform: translate(0, -20px) rotate(var(--lies)) } 50% { transform: translate(var(--aside), calc(var(--high) * .5)) rotate(calc(var(--lies) + 120deg)) } to { transform: translate(0, calc(var(--high) + 20px)) rotate(calc(var(--lies) + 250deg)) } }
+@keyframes pid-rains { to { transform: translate(calc(-1 * var(--rain)), calc(2 * var(--rain))) } }
 @keyframes pid-glint { 0%, 62%, 100% { opacity: 0; transform: scaleX(.3) } 78% { opacity: .85; transform: none } }
 @keyframes pid-gull { from { transform: translate(var(--from), 0) } to { transform: translate(var(--to), var(--rise)) } }
 @keyframes pid-flap { from { d: path("M0 5Q6 -3 12 5Q18 -3 24 5") } to { d: path("M0 0Q6 1 12 5Q18 1 24 0") } }
 `;
 /** Those that have a beat of their own, and how many times as long as `ms` it is; the others go to and fro. */
-const BEATS: Partial<Record<How, number>> = { scolds: 9, plays: 7, rings: 5, pecks: 6 };
+const BEATS: Partial<Record<How, number>> = { scolds: 9, rings: 5, pecks: 6 };
 const line = (how: How, ms: number): string => ((n) => (n === undefined ? `pid-${how} ${ms}ms ease-in-out infinite alternate` : `pid-${how} ${ms * n}ms linear infinite`))(BEATS[how]);
 /** An outline's inside, soft at its edge, as a mask for its box. */
 const CUT = ([x, y, w, h]: Box, outlines: readonly string[], within?: number): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none"><filter id="s" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">${within === undefined ? `<feGaussianBlur stdDeviation="2.4"/>` : `<feMorphology operator="erode" radius="${within}"/><feGaussianBlur stdDeviation="0.5"/>`}</filter><g filter="url(#s)">${outlines.map((o) => `<polygon points="${o}"/>`).join("")}</g></svg>`)}") 0 0 / 100% 100% no-repeat`;
@@ -384,6 +386,49 @@ function OnTheLid({ still, k, x, y, from }: { readonly still: boolean; /** How l
   );
 }
 
+// ---- the girl at her piano ------------------------------------------------------------------------------------------
+
+/**
+ * What she practises, in steps of the scale: a run for her right hand, and what her left puts under it. At its end she strikes a wrong key, both hands
+ * are up in the air, and she begins again; the first time it is heard as loud as she plays, and from then on under what the page says.
+ */
+const STUDY = { each: 138, right: [7, 9, 11, 14, 11, 9, 7, 9, 8, 10, 12, 15, 12, 10, 8, 10, 9, 11, 13, 16, 13, 11, 9, 11, 10, 12, 14, 17], left: [[0, 7], [4, 4], [8, 8], [12, 5], [16, 9], [20, 6], [24, 10], [26, 7]], up: 1500 } as const;
+const lower = (a: SoundAsk): SoundAsk => ({ ...a, rate: (a.rate ?? 1) / 2 });
+function Practises({ k }: { readonly k: number }) {
+  const root = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const [left, right] = [...(root.current?.parentElement?.querySelectorAll<HTMLElement>('[data-moves="plays"]') ?? [])];
+    if (left === undefined || right === undefined) return;
+    const { each, up } = STUDY, wrong = each * STUDY.right.length, ms = wrong + up;
+    let heard: number[] = [], again = 0, under: Animation[] = [];
+    // A hand is over each key as it comes, up before it and down on it; the keyboard runs down to the right.
+    const goes = (el: HTMLElement, notes: readonly (readonly [number, number])[], mid: number, deep: number): void => {
+      const at = (t: number, along: number, high: number, turn: number): Keyframe => ({ offset: Math.min(1, t / ms), transform: `translate(${along * k}px, ${(along * 0.4 - high) * k}px) rotate(${turn}deg)` });
+      const last = (notes.at(-1)![1] - mid) * 2.2;
+      under.push(el.animate([
+        ...notes.flatMap(([n, key], i) => ((x) => [at(n * each - (n === 0 ? 0 : 52), x, deep, -1.6), at(n * each + 14, x, -deep, 1.2), ...((notes[i + 1]?.[0] ?? n + 1) - n > 2 ? [at(n * each + 210, x, 0, 0)] : [])])((key - mid) * 2.2)),
+        at(wrong, last, -deep * 1.4, 2), at(wrong + 90, last, deep * 3.2, -5), at(wrong + 420, last, deep * 2.6, -4), at(ms - 260, 0, deep * 2.4, -4), at(ms, 0, deep, -1.6),
+      ], { duration: ms }));
+    };
+    const plays = (round: number): void => {
+      const gain = round === 0 ? -7 : -15, says = (a: SoundAsk, after: number): number => window.setTimeout(() => void (document.visibilityState === "visible" && itself(a)), after);
+      under = [];
+      goes(right, STUDY.right.map((key, n) => [n, key] as const), 12, 5);
+      goes(left, STUDY.left, 7, 6);
+      heard = [
+        ...STUDY.right.map((key, n) => says(keyNote(key, gain + (n % 4 === 0 ? 2 : 0)), n * each)), ...STUDY.left.map(([n, key]) => says(lower(keyNote(key, gain + 1)), n * each)),
+        ...[16, 17].map((key) => says(keyNote(key, gain + 3), wrong)), says(lower(keyNote(9, gain + 3)), wrong),
+      ];
+      again = window.setTimeout(() => plays(round + 1), ms);
+    };
+    const begins = window.setTimeout(() => plays(0), 380);
+    return () => (window.clearTimeout(begins), window.clearTimeout(again), heard.forEach((n) => window.clearTimeout(n)), under.forEach((a) => a.cancel()));
+  }, [k]);
+  return <span ref={root} hidden />;
+}
+/** The rain, in two sheets: the nearer one is larger and quicker. */
+const RAIN = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260"><g stroke="#dfe6f6" stroke-linecap="round" stroke-width="1.5">${Array.from({ length: 15 }, (_, i) => ((x, y, n) => `<path opacity="${0.35 + ((i * 7) % 5) / 9}" d="M${x} ${y}l${-0.5 * n} ${n}"/>`)(24 + ((i * 97) % 234), (i * 61) % 215, 18 + ((i * 11) % 26))).join("")}</g></svg>`)}")`;
+
 /** The life of a painted place, in a box of `w` by `h` that the picture fills as a cover does, about its middle; or from the top, as wide as the box. */
 export const Alive = memo(function Alive(props: { readonly picture: string; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
   const still = levelOf(useSnap().shell.settings.motion) === "off";
@@ -401,11 +446,12 @@ export const Alive = memo(function Alive(props: { readonly picture: string; read
         <div key={`behind-${i}`} style={{ ...box(b), background: `url("${url}") ${(-x * k * b[2]) / ow}px ${(-y * k * b[3]) / oh}px / ${(wide * k * b[2]) / ow}px ${(place.h * k * b[3]) / oh}px no-repeat`, clipPath: `polygon(${line.split(" ").map((p) => p.split(",").map(Number)).map(([px, py]) => `${(px! - b[0]) * k}px ${(py! - b[1]) * k}px`).join(", ")})` }} />
       ))}
       {place.pieces.map(({ how, box: b, from = [b[0] + b[2] / 2, b[1]], ms, round, by = 1, cut: outlines }, i) => {
-        const painted = { background: `url("${url}") ${-b[0] * k}px ${-b[1] * k}px / ${wide * k}px ${place.h * k}px no-repeat`, transformOrigin: `${(from[0] - b[0]) * k}px ${(from[1] - b[1]) * k}px`, ...(how === "heaves" ? {} : { animation: line(how, ms), animationDelay: `${-(i * 1370) % 9000}ms` }), ["--by" as string]: by };
+        const painted = { background: `url("${url}") ${-b[0] * k}px ${-b[1] * k}px / ${wide * k}px ${place.h * k}px no-repeat`, transformOrigin: `${(from[0] - b[0]) * k}px ${(from[1] - b[1]) * k}px`, ...(how === "heaves" || how === "plays" ? {} : { animation: line(how, ms), animationDelay: `${-(i * 1370) % 9000}ms` }), ["--by" as string]: by };
         if (outlines !== undefined) return <div key={i} data-moves={how} style={{ ...box(b), ...painted, WebkitMask: CUT(b, outlines, place.within), mask: CUT(b, outlines, place.within) }} />;
         return <div key={i} data-moves={how} style={{ ...box(b), overflow: "hidden", WebkitMask: SOFT(round === true), mask: SOFT(round === true), maskComposite: "intersect" }}><div style={{ position: "absolute", inset: 0, ...painted }} /></div>;
       })}
       {folk}
+      {place.rain === true && <><Practises k={k} />{[[1, 860, 0.4], [1.7, 980, 0.5]].map(([size, ms, most], i) => <div key={i} style={{ position: "absolute", inset: `${-520 * size!}px ${-260 * size!}px 0 0`, opacity: most, backgroundImage: RAIN, backgroundSize: `${260 * size!}px`, ["--rain" as string]: `${260 * size!}px`, animation: `pid-rains ${ms}ms linear infinite` }} />)}</>}
       {(place.glows ?? []).map(({ at: [x, y, rx, ry], ink, ms, most, wanders }, i) => (
         <div key={i} style={{ ...box([x - rx, y - ry, 2 * rx, 2 * ry]), opacity: most, mixBlendMode: "screen", ...(wanders === true ? { animation: `pid-wanders ${ms * 2.6}ms ease-in-out infinite` } : {}) }}><div style={{ position: "absolute", inset: 0, background: `radial-gradient(closest-side, ${ink}, transparent)`, animation: `pid-glows ${ms}ms ease-in-out infinite`, animationDelay: `${-i * 700}ms` }} /></div>
       ))}

@@ -25,11 +25,21 @@ import { INK } from "./skin.tsx";
  * down from above it. By the names the shell gives a page that turns (packages/shell/src/app/turn.ts), four times as long as it gives a plain one;
  * with the motion setting off there is no turn at all.
  */
+const STOP = ["fight", "service", "rest", "reward"].map((page) => `[data-turn-to^="${page}"]`).join(", ");
 const UP = `
 @keyframes pid-sinks { to { transform: translateY(100%) } }
 @keyframes pid-from-above { from { translate: 0 -100% } to { translate: 0 0 } }
 html[data-turn-from="title"][data-turn-to="run"]::view-transition-old(root) { animation: pid-sinks calc(4.2 * var(--turn-ms)) cubic-bezier(.45, 0, .15, 1) both; mix-blend-mode: normal; }
 html[data-turn-from="title"][data-turn-to="run"] [data-region="app"] { animation: pid-from-above calc(4.2 * var(--turn-ms)) cubic-bezier(.45, 0, .15, 1) both; }
+/* Up in the house one goes in at the door that was pressed, and comes out of it again. */
+@keyframes pid-goes-in { 55% { opacity: .8 } to { transform: scale(3.4); opacity: 0 } }
+@keyframes pid-is-in { from { scale: .93; translate: calc(.07 * var(--turn-x)) calc(.07 * var(--turn-y)) } to { scale: 1; translate: 0 0 } }
+@keyframes pid-comes-out { to { transform: scale(.86); opacity: 0 } }
+@keyframes pid-is-out { from { scale: 1.16; translate: -8vw -8vh } to { scale: 1; translate: 0 0 } }
+html[data-turn-from="run"]:is(${STOP})::view-transition-old(root) { transform-origin: var(--turn-x) var(--turn-y); animation: pid-goes-in calc(1.6 * var(--turn-ms)) cubic-bezier(.5, 0, .85, .6) both; mix-blend-mode: normal; }
+html[data-turn-from="run"]:is(${STOP}) [data-region="app"] { animation: pid-is-in calc(1.6 * var(--turn-ms)) cubic-bezier(.2, .7, .3, 1) both; }
+html[data-turn-to="run"]:is(${STOP.replaceAll("to", "from")})::view-transition-old(root) { animation: pid-comes-out calc(1.4 * var(--turn-ms)) ease-in both; mix-blend-mode: normal; }
+html[data-turn-to="run"]:is(${STOP.replaceAll("to", "from")}) [data-region="app"] { animation: pid-is-out calc(1.6 * var(--turn-ms)) cubic-bezier(.2, .7, .3, 1) both; }
 `;
 if (typeof document !== "undefined" && document.getElementById("pid-turns") === null) document.head.append(Object.assign(document.createElement("style"), { id: "pid-turns", textContent: UP }));
 

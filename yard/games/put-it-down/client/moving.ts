@@ -6,7 +6,7 @@ import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, inLift,
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
 import { BODY, CABIN, type Grip, LEGS_UP, type Lay, type Pose, THICK, type Two, type Hangs, cabinIn, deep, goesHome, hisIn, isStuck, SQUARE, leaps, meets, movesOf, strikes, tilt, yOf } from "../fight/moves.ts";
 import { SUM, type Stood, fallIn, goesUp, long, standClear, wide } from "../fight/talks.ts";
-import { GLAD, HERS_LATER, JAMS, PRESS, falls, passes, setsDown, when } from "../fight/times.ts";
+import { COMES, GLAD, HERS_LATER, JAMS, PRESS, falls, isOnAt, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { HUE, INK } from "./skin.tsx";
 import { iron } from "../fight/marks.tsx";
@@ -282,7 +282,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
 
   const ms = Math.max(shown.ms, moves.ms);
   // Into the cage: what of it is past the cage's far post is seen no more.
-  const goesIn = sets !== null && now.cage !== undefined, post = cabin.x + cabin.w - 4, on = (e: End, t: number, at: string): string => (goesIn ? `translateX(${moves.rolls(t).by[e]}px) ${at}` : at);
+  const goesIn = sets !== null && now.cage !== undefined, comes = ev.t === "arrives", post = cabin.x + cabin.w - 4, on = (e: End, t: number, at: string): string => (goesIn || comes ? `translateX(${moves.rolls(t).by[e]}px) ${at}` : at);
   film(find("data-grand"), ms, (t) => ({ transform: on(0, t, grandAt(l, moves.h(t))), ...(goesIn ? { clipPath: `inset(-600px ${Math.max(-300, l.x[1] + moves.rolls(t).by[0] - post)}px -100px -300px)` } : {}) }));
   // The water in the bowl stays level, and swings a little after the piano has stopped.
   film(find("data-water"), ms, (t) => ({ transform: `rotate(${-tilt(l, moves.h(t)) + (t < w.at || ev.t !== "tip" ? 0 : 5 * Math.sin((t - w.at) / 28) * Math.max(0, 1 - (t - w.at) / 260))}deg)` }));
@@ -312,7 +312,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
       });
     });
   }
-  if (ev.t === "lift") {
+  if (ev.t === "lift" || (comes && ev.lift)) {
     for (const el of root.querySelectorAll("[data-cabin]")) film(el, ms, (t) => ({ transform: cabinAt(l, moves.cabin(t)) }));
     if (isStuck(now)) {
       const c = cabinIn(l);
@@ -320,7 +320,25 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
       film(root.parentElement, ms, (t) => ((u) => ({ transform: u <= 0 || u >= 1 ? "none" : `translate(${7 * Math.sin(u * Math.PI * 5) * (1 - u) ** 2}px, ${8 * Math.cos(u * Math.PI * 4) * (1 - u) ** 2}px)` }))((t - JAMS.at) / 360));
     }
   }
-  if (ev.t === "lift" || goesIn) {
+  if (comes) {
+    // Their shadows come with them, and what is read of the fight stands there once they do: the rungs from the lowest up.
+    for (const el of root.querySelectorAll("[data-under]")) film(el, ms, (t) => ({ transform: `translateX(${moves.rolls(t).by[0]}px)` }));
+    const shows = (el: Element, from: number, small: string): void => void under.add(el.animate([{ opacity: 0, scale: small, offset: 0 }], { duration: 170 / rate, delay: (COMES.there - 60 + from) / rate, fill: "backwards", easing: "ease-out" }));
+    for (const el of root.querySelectorAll<HTMLElement>("[data-rung]")) shows(el, 22 * Number(el.dataset["rung"]!.split("-")[1]), ".2 1");
+    for (const el of root.querySelectorAll("[data-ladder-ground], [data-scale], [data-level], [data-count], [data-behind]")) shows(el, 0, "1");
+    // The one who has just got on: dust under him, and the keys go down where he sits.
+    // The cage comes up its shaft too, and stops with a jolt where it always stops: a step short.
+    for (const el of root.querySelectorAll<HTMLElement>("[data-hoisted]")) film(el, ms, (t) => ((u, v) => ({ translate: `0 ${Number(el.dataset["hoisted"]) * (1 - u * (2 - u)) - (v <= 0 || v >= 1 ? 0 : 13 * Math.sin(v * Math.PI * 3) * (1 - v) ** 2)}px` }))(Math.max(0, Math.min(1, (t - COMES.cage.from) / (COMES.cage.to - COMES.cage.from))), (t - COMES.cage.to) / 330));
+    const keys = [...root.querySelectorAll("[data-ivory]")];
+    ev.on.forEach((uid, i) => ((b) => {
+      if (b === undefined) return;
+      const p = moves.body(b, isOnAt(i)), mid = ((b.place + 0.5) / PLACES) * keys.length, wide = 1.5 + b.weight;
+      dust(p.x, p.y, isOnAt(i), 16 + 7 * b.weight);
+      keys.forEach((key, n) => { if (Math.abs(n + 0.5 - mid) < wide) running.push(key.animate([{ transform: "none", opacity: 0 }, { transform: "translateY(4px)", opacity: 1, offset: 0.2 }, { transform: "none", opacity: 0 }], { duration: 420 / rate, delay: (isOnAt(i) + 14 * Math.abs(n + 0.5 - mid)) / rate })); });
+    })(now.who.find((x) => x.uid === uid)));
+    for (const e of ENDS) dust(l.x[e] + (e === 0 ? -30 : 30), l.floor, COMES.there - 70, 22);
+  }
+  if (ev.t === "lift" || (comes && ev.lift) || goesIn) {
     const at = (t: number): { readonly shut: number; readonly dark: number } => (goesIn ? moves.rolls(t) : moves.cabin(t));
     for (const side of [0, 1] as const) film(find(`data-door="${side}"`), ms, (t) => ({ transform: doorAt(side, at(t).shut) }));
     film(find("data-dark"), ms, (t) => ({ opacity: at(t).dark, easing: "step-end" }));
@@ -343,7 +361,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
     film(shade, over, (t) => ((p) => ({ transform: shadeAt(p), opacity: 0.22 * p.there * Math.max(0.35, 1 - p.up / 160) }))(pose(t)), own);
     // His number is over his head in each of them: it was laid out for the last.
     const tall = looks.map((x) => Number(x.dataset["tall"])), more = (t: number): number => (looks.length < 2 ? 0 : tall[Math.max(0, from.findLastIndex((f) => t >= f))]! - tall.at(-1)!);
-    if (!own) film(find(`data-chip="${b.uid}"`), over, (t) => ((p) => ({ transform: chipAt({ ...p, up: p.up + more(t) }), opacity: p.there }))(pose(t)));
+    if (!own) film(find(`data-chip="${b.uid}"`), over, (t) => ((p) => ({ transform: chipAt({ ...p, up: p.up + more(t) }), opacity: p.mute === true ? 0 : p.there }))(pose(t)));
   };
   const leaves = new Map<string, Pose>(), from = (b: Body, pose: (t: number) => Pose): ((t: number) => Pose) => ((it) => (leaves.set(b.uid, it(shown.ms)), it))(isThing(b) ? pose : meets(left.get(b.uid), pose));
   for (const b of now.who) carry(b, ms, false, find(`data-box="${b.uid}"`), find(`data-shade="${b.uid}"`), from(b, (t) => moves.body(b, t)));

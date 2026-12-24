@@ -30,7 +30,9 @@ import { Front, type Item, type On, cutOf } from "./front.tsx";
 import { Key } from "./key.tsx";
 import { PHONE_BAR } from "./phone.ts";
 import { HUE, INK } from "./skin.tsx";
-import { CLOCK_MS, FLIES_MS } from "./sound.ts";
+import { landingOf } from "../fight/landings.ts";
+import { whole } from "./art.tsx";
+import { CLOCK_MS, FLIES_MS, isTakenUp } from "./sound.ts";
 
 export type Props = ViewProps<Shape>;
 export const BAR_H = 36;
@@ -51,6 +53,9 @@ export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: w
 
 /** The floor the two stand on. */
 export const floorNow = (o: ObsOf<Shape>): number => floorOf(o.act, o.chart.stops.find((s) => s.id === o.chart.at)?.row ?? 0);
+
+/** The painted landing of that floor, by its key. */
+export const landingNow = (o: ObsOf<Shape>): string => landingOf({ floor: floorNow(o), kind: o.chart.stops.find((s) => s.id === o.chart.at)?.kind }, (x) => whole(x.replaceAll("/", ".")) !== null);
 
 /** A piano that an earlier run left in the house, with what is said of it. */
 export type Left = { readonly floor: number; readonly run: number; readonly says: string };
@@ -136,7 +141,7 @@ const FLOWN = { card: { w: 176, h: 236 }, rungs: { w: 74, h: 40 } } as const;
 
 let flew: { readonly obs: unknown; readonly flies: Flies } | null = null;
 /** What is on its way, or has landed while the page it was taken on still stands: it lies where it landed until the run is shown as it is now. */
-function useFlown({ model: { obs, view } }: Pick<Props, "model">): Flies | undefined {
+export function useFlown({ model: { obs, view } }: Pick<Props, "model">): Flies | undefined {
   const now = view?.flies;
   useLayoutEffect(() => { flew = now !== undefined ? { obs, flies: now } : flew?.obs === obs ? flew : null; }, [obs, now]);
   return now ?? (flew !== null && flew.obs === obs ? flew.flies : undefined);
@@ -147,7 +152,7 @@ export function Flights(props: Props) {
   const flies = useFlown(props), ms = usePace(FLIES_MS), root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = root.current, page = el?.parentElement;
-    if (el == null || page == null || flies === undefined || ms === 0) return;
+    if (el == null || page == null || flies === undefined || ms === 0 || isTakenUp(flies)) return;
     // The deck's sign lies beside the page, in the corner.
     const app = page.closest('[data-region="app"]') ?? page, on = page.getBoundingClientRect(), by = on.width / page.offsetWidth || 1;
     const at = (x: Element): Place => ((r) => ({ x: (r.x + r.width / 2 - on.x) / by, y: (r.y + r.height / 2 - on.y) / by, w: r.width / by, h: r.height / by }))(x.getBoundingClientRect());
@@ -171,7 +176,7 @@ export function Flights(props: Props) {
     });
     return () => hidden.forEach((a) => a.cancel());
   }, [flies, ms]);
-  if (flies === undefined || ms === 0) return null;
+  if (flies === undefined || ms === 0 || isTakenUp(flies)) return null;
   return (
     <div ref={root} aria-hidden="true" data-flies="" style={{ position: "absolute", inset: 0, pointerEvents: "none", /* Over the corner, whose deck a key goes into. */ zIndex: "calc(var(--z-inspect) + 2)", overflow: "hidden" }}>
       {flies.what.map((x, i) => (
@@ -296,7 +301,7 @@ export function Standing(props: { readonly id: string; readonly h: number; reado
   const held = (
     <span style={{ display: "flex", alignItems: "flex-end", gap: phone ? 6 : 12 }}>
       <span aria-hidden="true" style={{ width: props.h, height: props.h, flex: "none" }}><Art artKey={thing.picture} w={props.h} h={props.h} fit="contain" style={{ objectPosition: "50% 100%" }} /></span>
-      <span style={{ boxSizing: "border-box", width: phone ? (props.h > 62 ? 290 : 236) : large ? 380 : 300, marginBottom: phone ? 5 : (props.over ?? 18), padding: phone ? "3px 9px 5px" : large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: phone ? 1 : 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
+      <span data-paper="" style={{ boxSizing: "border-box", width: phone ? (props.h > 62 ? 290 : 236) : large ? 380 : 300, marginBottom: phone ? 5 : (props.over ?? 18), padding: phone ? "3px 9px 5px" : large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: phone ? 1 : 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
         <span className="display" style={{ fontSize: phone ? 15 : large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase", ...(phone ? { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } : {}) }}>{thing.name}{phone && props.says}</span>
         <Does text={thing.text} size={phone ? 13 : large ? 23 : 19} />
         {!phone && props.says}

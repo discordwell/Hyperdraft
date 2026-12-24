@@ -11,7 +11,7 @@ import { CARDS, KEPT } from "../fight/cards.ts";
 import { cameDown } from "../fight/moves.ts";
 import { cardOf } from "../fight/door.ts";
 import { isStuck } from "../fight/moves.ts";
-import { GO_EACH, HERS_LATER, JAMS, PRESS, ROLLS, passes, setsDown, when } from "../fight/times.ts";
+import { COMES, GO_EACH, HERS_LATER, JAMS, PRESS, ROLLS, isOnAt, passes, setsDown, when } from "../fight/times.ts";
 import type { PageEvent, Shape } from "./engine.ts";
 import { FIGHT, pitched, uidOf } from "./engine.ts";
 import { CLIMBS_MS } from "./house.ts";
@@ -19,6 +19,10 @@ import { CLOSING, closes, isOnTheWay } from "./music/closing.ts";
 
 /** What is taken flies so long to where it is kept, and is heard as it lands; then the clock in the bar runs to the new time. In ms at Normal. */
 export const FLIES_MS = 350, CLOCK_MS = 500;
+/** A thing taken up (takes.tsx): the two are there with the piano at `comes`; it goes up at `hops` and is on the lid at `lands`; they go on at `goes`, and are out of the page at `gone`. The page has turned by then: it stands for `ms`. */
+export const TAKEN = { comes: 470, hops: 330, lands: 620, goes: 830, gone: 1480, ms: 1230 } as const;
+/** Whether it is taken up so: from among those that are laid out for it. */
+export const isTakenUp = (flies: { readonly from: string } | undefined): boolean => flies?.from.startsWith("artifact:") === true;
 /** A hand is dealt from left to right, a key to an eighth of the fight's beat (82 to the minute, music/states.ts), and each is heard as it lands in the row (key.tsx) and goes down. */
 export const DEALT = { gap: 92, sounds: 215 } as const;
 /** A key that was played is seen to lie on its pile after so long, and what it does begins: a hand that shoves is there with it (moves.ts `slides`), 0.17 s after the key is let go. */
@@ -347,6 +351,13 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
     case "helps": return [...steps(4, wind + 30, 88, -3), ...(ev.carries[0] + ev.carries[1] > 0 ? [{ sound: "heaves", after: at - 40 }, { sound: "groans", after: at + 140, rate: 1.3, gain: -6 }] : [])];
     // His door, and his steps.
     case "comes": return [{ sound: "lift.opens", rate: 1.5, gain: -6 }, ...steps(2, 200, 110, -3)];
+    // Two with a piano: they walk, it creaks as they stop, and each who gets on is heard by what he weighs, and the strings under him.
+    case "arrives": return [
+      ...steps(5, 20, 118, 1, 0.6), { sound: "groans", after: COMES.there - 60, rate: 1.15, gain: -7 },
+      ...ev.on.flatMap((uid, i): SoundAsk[] => ((w) => [{ sound: "climbs", after: isOnAt(i) - COMES.hop + 70, rate: heft(w), gain: -5 }, { sound: "gets.on", after: isOnAt(i), rate: heft(w) }, { sound: "note.1", after: isOnAt(i) + 10, rate: semis(3 * (w?.place ?? 0) - 12), gain: -9 }])(shown.fight.who.find((x) => x.uid === uid))),
+      ...(ev.lift ? [{ sound: "lift.rises", after: wind } as const, { sound: "note.5", after: at, gain: -5 } as const, { sound: "lift.opens", after: at } as const] : []),
+      ...(shown.fight.cage !== undefined ? [{ sound: "lift.rises", after: COMES.cage.from } as const, { sound: "crate.on", after: COMES.cage.to, rate: 0.62 } as const] : []),
+    ];
     case "go": return ev.last === true ? [...steps(9, 900, 115, -5, 1.6), ...putDown(ev, shown.fight)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
     // Each crate that crashes is louder than the last and a step higher, and its oranges go down the stairs after it. And whoever goes with him who has just gone gives it up with a sigh.
     case "tell": if (ev.crash !== undefined) return ((nth) => [{ sound: "crate.breaks", rate: 0.8, gain: Math.min(3, nth - 2), dip: 5 }, { sound: "fall", rate: 0.7, gain: -3 }, { sound: "note.3", after: at, rate: semis(degree(Math.min(14, nth - 1)) - 12), gain: Math.min(2, -4 + nth) }, { sound: "oranges", after: at + 40, rate: 1.15, gain: -4 }])(shown.fight.made.music);
@@ -379,11 +390,12 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
   if (e.e === "artifact") return before !== null && "at" in before.page && before.page.at === "fight" ? said([{ sound: "crate.on" }]) : [];
   if (e.e === "flies") {
     const lands = e.flies.what.map((x): SoundAsk => (x.t === "thing" ? { sound: "crate.on", gain: 2 } : x.t === "rungs" ? { sound: "note.5", rate: semis(3), gain: -6 } : x.t === "out" ? { sound: "crate.on", rate: 0.7, gain: -6 } : { sound: "crate.on", rate: 1.7, gain: -2 }));
+    if (level !== "off" && isTakenUp(e.flies)) return [{ beat: "hold", ms: TAKEN.ms }, ...said([...steps(4, 20, 112, 0), { sound: "climbs", after: TAKEN.hops, rate: 0.7, gain: -6 }, { sound: "gets.on", after: TAKEN.lands, rate: 0.72, gain: 2 }, { sound: "note.1", after: TAKEN.lands + 12, rate: semis(-9), gain: -4 }, { sound: "groans", after: TAKEN.lands + 60, rate: 1.1, gain: -5 }, ...steps(4, TAKEN.goes + 30, 104, 1, 1.5)])];
     return level === "off" ? said(lands) : [{ beat: "hold", ms: FLIES_MS }, ...said(lands.map((a) => ({ ...a, after: FLIES_MS - 20 })))];
   }
   // They climb to the next stop, the page turns to it, and the hand comes as a run up the keys, and goes with the felt.
   if (e.e === "climbs") return level === "off" ? [] : [{ beat: "hold", ms: CLIMBS_MS }, ...said(steps(5, 30, 96, 2))];
-  if (e.e === "opens") return [{ beat: "cut" }];
+  if (e.e === "opens") return [{ beat: "cut" }, ...(level === "off" || e.shown.ev === null ? [] : [{ beat: "hold", ms: e.shown.ms } as const, ...said(heardIn(e.shown.ev, e.shown, null))])];
   // The shell has a card that is let go fly from under the pointer, as large as it lies in the hand. Held over somebody it is half as large and
   // hangs below him, so it sprang up to twice that, half of it over the page's edge (filmed 2026-12-24). A frame later it goes from its place.
   if (e.e === "played") return level === "off" ? [] : [{ beat: "hold", ms: 16 }];

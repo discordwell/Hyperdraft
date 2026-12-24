@@ -168,7 +168,7 @@ export function Hung({ l, f, under = 0, still = false, glides = false }: { reado
       <div aria-hidden="true" style={shaft(l, under)}>
         <div style={{ position: "absolute", inset: 0, background: `${part("lift.shaft")} left bottom / ${wide}px auto repeat-y` }} />
         {!still && <div style={{ position: "absolute", left: FRAME, bottom: 0, width: w, height: CABIN.h, overflow: "hidden", background: `linear-gradient(${INK.lacquer}, ${INK.hole})` }}>
-          <div style={{ position: "absolute", inset: 0, ...go }}>
+          <div data-hoisted={CABIN.h} style={{ position: "absolute", inset: 0, ...go }}>
             <img src={whole("lift.cabin") ?? undefined} alt="" draggable={false} style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h }} />
             {/* Who gets out next stands in it, in the half light. */}
             {who !== null && cage.lit < CAGE.squares && <img src={who.url} alt="" draggable={false} style={{ position: "absolute", left: w * 0.62 - who.w * 0.41, bottom: 8, width: who.w * 0.82, height: who.h * 0.82, filter: "brightness(.62) saturate(.8)" }} />}
@@ -178,7 +178,7 @@ export function Hung({ l, f, under = 0, still = false, glides = false }: { reado
       </div>
       {!still && <Front l={l} tip={tip} />}
       {!still && (
-        <svg aria-hidden="true" data-step={stopAt(cage)} width={long} height={PLATE} style={{ position: "absolute", left: from, top: l.floor, overflow: "visible", pointerEvents: "none", ...go }}>
+        <svg aria-hidden="true" data-hoisted={up} data-step={stopAt(cage)} width={long} height={PLATE} style={{ position: "absolute", left: from, top: l.floor, overflow: "visible", pointerEvents: "none", ...go }}>
           <defs><pattern id="pid-step" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="22" height="22" fill={INK.ochre} /><rect width="11" height="22" fill={INK.lacquer} /></pattern></defs>
           {/* What holds it: two arms from under the cabin. */}
           <path d={`M${long - 8} ${PLATE + 46}L${long - 116} ${PLATE - 3}M${long + 4} ${PLATE + 22}L${long - 60} ${PLATE - 3}`} stroke={INK.lacquer} strokeWidth={9} strokeLinecap="round" opacity={up < 40 ? 0 : 1} />

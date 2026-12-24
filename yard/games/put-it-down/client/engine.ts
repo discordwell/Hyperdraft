@@ -12,9 +12,11 @@ import { EVENTS } from "../content/events.ts";
 import { KEYS, RESTS, floorOf } from "../content/says.ts";
 import { GROUP_NAMES, STOPS, rungs, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
+import { arrives } from "../fight/beam.ts";
 import { cardOf, door, upToDate } from "../fight/door.ts";
 import { pitch } from "../fight/cards.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
+import { when } from "../fight/times.ts";
 import { did } from "./way-back.ts";
 
 const run = game.rules;
@@ -27,7 +29,7 @@ export type Flies = { readonly from: string; readonly what: readonly Flown[] };
 /** What moves while a step plays: the run bar's numbers, and the fight as the board shows it. */
 export type View = {
   readonly health: number; readonly healthMax: number; readonly gold: number; readonly moment: Shown | null;
-  /** The stop on the map the two are climbing to. */
+  /** The stop on the map the two are climbing to, or have come to while they are at it. */
   readonly climbs?: string;
   /** While a hand is dealt: how many keys it will have, so that those that lie there already keep their place. */
   readonly deals?: number;
@@ -111,7 +113,7 @@ function withKeys(was: Fight | null, now: Fight | null, turned: boolean, log: re
   const waits = (f: Fight): Fight => ({ ...f, hand: f.hand.filter((x) => !dealt.has(x)), draw: [...f.draw, ...ins.filter((x) => !f.draw.includes(x))] });
   const moments = turned || ins.length === 0 ? log : log.map((e) => (e.e === "moment" ? { ...e, shown: { ...e.shown, fight: waits(e.shown.fight) } } : e));
   const comes = ins.map((uid, i): PageEvent => ((ahead) => ({ e: "key", uid, goes: "in", deals: now!.hand.length, shown: seen({ ...now!, hand: now!.hand.filter((x) => !ahead.includes(x)), draw: [...now!.draw, ...ahead] }) }))(ins.slice(i + 1)));
-  return [...(turned || outs.length === 0 ? [] : [{ e: "played" } as const]), ...goes, ...moments, ...(was === null && now !== null ? [{ e: "opens", deals: now.hand.length, shown: seen(waits(now)) } as const] : []), ...comes];
+  return [...(turned || outs.length === 0 ? [] : [{ e: "played" } as const]), ...goes, ...moments, ...(was === null && now !== null ? [{ e: "opens", deals: now.hand.length, shown: ((f): Shown => ((ev) => ({ ...f, ev, ms: when(ev).ms }))(arrives(f.fight)))(seen(waits(now))) } as const] : []), ...comes];
 }
 
 /** What an act of a page gives, from its key; nothing for one of the map or of a fight, whose page shows it itself. */
@@ -125,8 +127,9 @@ function flown(a: Act<Mine>, log: readonly PageEvent[]): Flies | null {
 const sentHome = (s: RunState<Mine>): string | undefined => ((ask) => (ask !== undefined && "from" in ask && (ask.from === "fight" || ask.from === "hard") ? s.shown.groups.at(-1) : undefined))(s.asks[0]);
 
 function present(s: RunState<Mine>): View {
-  const f = fightIn(s), moment = f === null ? null : { fight: door.see(f) as Fight, ev: null, ms: 0 }, sent = sentHome(s);
-  return { ...(sent === undefined ? {} : { sent }), health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: moment === null ? s.gold : Math.max(0, s.gold - (moment.fight.turn - 1) * TURN_MINUTES), moment };
+  const f = fightIn(s), moment = f === null ? null : { fight: door.see(f) as Fight, ev: null, ms: 0 }, sent = sentHome(s), at = s.path.at(-1);
+  // They stand where they have climbed to for as long as the map is still there. Regression (12-24, filmed): in the last moment before the page turned, the two were back on the floor they came from.
+  return { ...(sent === undefined ? {} : { sent }), ...((s.place.at === "chart" && s.asks.length === 0) || at === undefined ? {} : { climbs: at }), health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: moment === null ? s.gold : Math.max(0, s.gold - (moment.fight.turn - 1) * TURN_MINUTES), moment };
 }
 
 export const cardName = (id: string, level: number): string => `${words.name(id)}${"+".repeat(level)}`;

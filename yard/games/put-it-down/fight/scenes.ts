@@ -1,9 +1,9 @@
 // What each is seen doing in a moment of the fight, by the pictures he was painted in: which one, from when, and which way he looks. The board
 // draws them (board.tsx) and ../client/moving.ts shows each in its time.
 
-import { type Body, type Ev, kindOf, sleeps } from "./beam.ts";
-import { GOES_UP, LETS, turnsTo } from "./moves.ts";
-import { ROUND_MS, when } from "./times.ts";
+import { type Body, type Ev, isThing, kindOf, onFloor, sleeps } from "./beam.ts";
+import { GOES_UP, LETS, nearer, turnsTo } from "./moves.ts";
+import { COMES, ROUND_MS, isOnAt, when } from "./times.ts";
 
 /** Which way each was painted looking: 1 to the right. */
 export const FACES: Readonly<Record<string, -1 | 1>> = { stands: 1, slides: -1, falls: -1, struck: -1, lands: -1, walks: 1, climbs: 1, puts: 1 };
@@ -25,6 +25,12 @@ export function scenes(w: Body, ev: Ev | null, old: Body = w, gone = false): rea
   if (ev !== null && "lost" in ev && ev.lost[w.uid] !== undefined && w.place < 0 && w.hung !== true) return ((t) => [one("stands"), { from: ev.t === "slide" ? t.at : 0, ways: ["hit", "stands"], to: look }, { from: t.land, ways: ["struck", "hit", "stands"], to: w.side === 0 ? -1 : 1 }] as const)(when(ev));
   // Under the end and out again, and with what it weighs on his head.
   if (ev?.t === "helps" && ev.uids.includes(w.uid)) return ((t, inwards) => [{ from: 0, ways: ["walks", "stands"], to: (w.side === 0) === inwards ? 1 : -1 }, { from: t.at, ways: ["empty", "stands"], to: look }] as const)(when(ev), w.helps === true);
+  // He comes along the landing as they set it down there, and gets on.
+  if (ev?.t === "arrives" && !isThing(w)) {
+    const i = ev.on.indexOf(w.uid), goes = isOnAt(i) - COMES.hop, to = nearer(w) === 0 ? 1 : -1;
+    if (i >= 0) return [{ from: 0, ways: ["walks", "stands"], to }, { from: goes, ways: ["climbs", "sits", "stands"], to }, { from: isOnAt(i), ways: rests, to: 0 }];
+    if (onFloor(w) && w.hung !== true && !(ev.lift && w.side === 1)) return [{ from: 0, ways: ["walks", "stands"], to: look }, { from: COMES.floor, ways: rests, to: look }];
+  }
   if (ev?.t !== "act" || ev.uid !== w.uid) {
     return [w.hung === true ? { from: 0, ways: ["hangs", "climbs", "stands"], to: w.side === 0 ? 1 : -1 } : one(...rests)];
   }

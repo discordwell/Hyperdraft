@@ -164,6 +164,8 @@ export type Ev =
   | { readonly t: "thing"; readonly id: string }
   /** The cake slides off that end. */
   | { readonly t: "cake"; readonly off: End }
+  /** They come to the landing with it, before the first hand: who gets on then, one after the other. The page alone says it (../client/engine.ts). `lift`: it comes up too. */
+  | { readonly t: "arrives"; readonly on: readonly string[]; readonly lift: boolean }
   /** `crack`: a rung is broken by hand. */
   | { readonly t: "stay" | "crack" };
 /** A moment of a step, for the board to show: the fight then, what just happened, how long it stands, and how many moments of the step came before it. */
@@ -219,6 +221,8 @@ export const isLevel = (f: Fight): boolean => slope(f) === 0;
 /** The rungs that are gone from both ladders. */
 export const broken = (f: Fight): number => 2 * TOP - f.reach[0] - f.reach[1];
 /** What stands in the lift, which weight for weight lights its squares: not the caretaker, who hangs from the piano over it. */
+/** They come to it with the piano: whoever is awake gets on then; who sleeps on it, and what stands on it, is brought along. */
+export const arrives = (f: Fight): Ev => ({ t: "arrives", on: f.who.filter((w) => w.place >= 0 && !isThing(w) && !sleeps(w)).map((w) => w.uid), lift: f.lift?.here === true });
 export const inLift = (f: Pick<Fight, "who" | "lift">): Body[] => (f.lift?.here === true ? f.who.filter((w) => onFloor(w) && w.side === 1 && w.hung !== true) : []);
 export const lit = (f: Pick<Fight, "who" | "lift">): number => inLift(f).reduce((n, w) => n + w.weight, 0);
 /** The trip it is on, or comes back for. */
