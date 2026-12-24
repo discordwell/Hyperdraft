@@ -471,9 +471,9 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
     const part = (t: number, a: number, b: number): number => Math.max(0, Math.min(1, (t - a) / (b - a)));
     const pops = (marks: string, each = 70): void => [...root.querySelectorAll<HTMLElement>(marks)].forEach((el, i) => under.add(el.animate([{ scale: ".2", opacity: 0 }, { scale: "1.5", opacity: 1, offset: 0.5 }, { scale: "1", opacity: 1 }], { duration: 420 / rate, delay: (i * each) / rate, fill: "backwards" })));
     if (ev.t === "stay") {
-      if (now.stay.heavy > was.stay.heavy) pops("[data-iron]", 90);
+      if (now.stay.heavy > was.stay.heavy) pops('[data-iron], [data-count="heavy"]', 90);
       if (now.just.floor > was.just.floor) pops("[data-ground]");
-      if (now.stay.racket > was.stay.racket) pops('[data-count="music"]');
+      if (now.stay.racket > was.stay.racket) pops('[data-count="racket"]');
       if (now.stay.third + now.stay.half > was.stay.third + was.stay.half) pops("[data-behind]");
       if (now.just.halves > was.just.halves) for (const b of now.who.filter((x) => !isThing(x) && x.place >= 0)) halfOff(b, 40);
     }

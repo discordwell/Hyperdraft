@@ -12,8 +12,10 @@ const SAYS: Readonly<Record<Count, { readonly glyph: string; readonly title: str
   music: { glyph: "note", title: "Music", line: "How often there was music." },
   rung: { glyph: "crack", title: "Rungs your keys broke", line: "Those that broke under a weight do not count." },
 };
+/** What keys of the new ten have begun that holds for the fight, and that nothing else shows while nobody is there whom it is about: a sign beside the counts. */
+type Holds = "heavy" | "racket" | "across";
 /** `slide`: how many places more every slide counts now. `first`: whether the first slide of this turn is made, where a key counts those after it. */
-export type Counted = { readonly what: Count | "slide"; readonly n: number; readonly first?: boolean; readonly glyph: string; readonly title: string; readonly line: string };
+export type Counted = { readonly what: Count | "slide" | Holds; /** `null`: the sign says all. */ readonly n: number | null; readonly first?: boolean; readonly glyph: string; readonly title: string; readonly line: string };
 
 export function countedIn(f: Fight): readonly Counted[] {
   return [...slides(f), ...(Object.keys(SAYS) as Count[]).flatMap((what): Counted[] => {
@@ -22,6 +24,15 @@ export function countedIn(f: Fight): readonly Counted[] {
     const n = f.made[what], { glyph, title, line } = SAYS[what];
     return [{ what, n, glyph, title: `${title}: ${n}`, line: `${line} ${[...ids.values()].map((uid) => ((c, [once, each]) => `${words.name(c.id)}${"+".repeat(c.level)} ${racketOf(c.id, c.level) > 0 ? `${each} for each: ${each * (n + 1)} for the next crate, which is one itself.` : `${once} and ${each} for each: ${once + each * n} now.`}`)(cardOf(f, uid), paysOf(f, uid))).join(" ")}` }];
   })];
+}
+/** A key was played on an empty lid, the iron weights stand only at people, and nothing said that it held. */
+export function heldIn(f: Fight): readonly Counted[] {
+  const { heavy, racket, across } = f.stay, next = racket * (f.made.music + 1 + f.rules["beat"]!), on = (id: string): string => `${words.name(id)} holds for this fight`;
+  return [
+    ...(heavy > 0 ? [{ what: "heavy", n: heavy > 1 ? heavy - 1 : null, glyph: "heavy", title: on("heavier"), line: `A hit counts as many times as the one who hits weighs${heavy > 1 ? ", and once more" : ""}.` } as const] : []),
+    ...(racket > 0 ? [{ what: "racket", n: next, glyph: "racket", title: on("racket"), line: `The next crate that falls off takes ${next} off everybody on the piano, and each one after it more.` } as const] : []),
+    ...(across > 0 ? [{ what: "across", n: null, glyph: "walksround", title: on("otherside"), line: `Whoever fell off gets on again at the other end${across > 1 ? ", as soon as it is level" : ""}.` } as const] : []),
+  ];
 }
 /** What every slide counts more now, by the key or the thing it comes from; and with AND AGAIN whether the first of the turn is made. A stranger could not tell which slides were second (12-24). */
 function slides(f: Fight): readonly Counted[] {

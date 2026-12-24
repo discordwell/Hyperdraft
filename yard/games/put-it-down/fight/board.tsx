@@ -20,7 +20,7 @@ import { HUE, INK } from "../client/skin.tsx";
 import { BAR_H } from "../client/parts.tsx";
 import { DRAG_RUNG, type Fit, TAP, WHOLE } from "../client/phone.ts";
 import { type Body, CLINGS, ENDS, type End, type Ev, type Fight, type Shown, PLACES, people, START, TIRE, TOP, breaksOf, heldBy, helpers, helpOf, hops, inLift, isLevel, isThing, kindOf, lowest, onFloor, over as endOf, PLAYS, slope, timesFrom, turnOver } from "./beam.ts";
-import { type Counted, countedIn } from "./counts.ts";
+import { type Counted, countedIn, heldIn } from "./counts.ts";
 import { door, readKey, seatsHeld } from "./door.ts";
 import { InPiano, Seats, Shuts, WouldOpen } from "./inside.tsx";
 import { FACES, scenes } from "./scenes.ts";
@@ -485,7 +485,7 @@ const Middle = ({ l, fit, many, h, between: [from, to], children }: { readonly l
 /** How much there was in this fight of what a key of the deck counts: its sign and the number (counts.ts). */
 function CountPlate({ c }: { readonly c: Counted }) {
   const tip = useTip({ title: c.title, line: c.line });
-  return <span {...tip} data-count={c.what} role="img" aria-label={c.title} style={{ pointerEvents: "auto" }}><Plate mark={{}}><Glyph name={c.glyph} size={22} />{c.what === "slide" && "+"}{c.n}{c.first !== undefined && <span data-first={c.first ? "made" : ""} style={{ width: 15, height: 15, boxSizing: "border-box", borderRadius: "50%", border: `3px solid ${INK.lacquer}`, background: c.first ? INK.ochre : "transparent" }} />}</Plate></span>;
+  return <span {...tip} data-count={c.what} role="img" aria-label={c.title} style={{ pointerEvents: "auto" }}><Plate mark={{}}><Glyph name={c.glyph} size={22} />{(c.what === "slide" || (c.what === "heavy" && c.n !== null)) && "+"}{c.n}{c.first !== undefined && <span data-first={c.first ? "made" : ""} style={{ width: 15, height: 15, boxSizing: "border-box", borderRadius: "50%", border: `3px solid ${INK.lacquer}`, background: c.first ? INK.ochre : "transparent" }} />}</Plate></span>;
 }
 /** The turn before the piano grows heavier, and the turn it has: nobody noticed it, and it cost a stranger a run (12-23). */
 function Tires({ f }: { readonly f: Fight }) {
@@ -663,7 +663,7 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       <Level l={l} f={now} asked={now.lid.includes("bowl")} fit={fit} />
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} now={now} floor={lowest(taken, e) === 0} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} takes={marks === e ? rungs : null} />)}
       <Behind f={taken} was={f} goes={goers.filter((w) => w.side === 0 && !isThing(w)).length} wide={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} top={bar + 10} fit={fit} />
-      {f.lesson !== true && <Middle l={l} fit={fit} h={(now.h[0] + now.h[1]) / 2} many={countedIn(now).reduce((n, c) => n + (c.what !== "slide" ? 1 : c.first === undefined ? 1.35 : 1.7), 0)} between={[reaches(l, 0, then?.weigh ?? null, now, (then === null ? f : end).owe[0], fit.q), reaches(l, 1, then?.weigh ?? null, now, (then === null ? f : end).owe[1], fit.q)]}>{countedIn(now).map((c) => <CountPlate key={c.what} c={c} />)}{then !== null && <Tires f={now} />}</Middle>}
+      {f.lesson !== true && <Middle l={l} fit={fit} h={(now.h[0] + now.h[1]) / 2} many={[...countedIn(now), ...heldIn(taken)].reduce((n, c) => n + (c.what !== "slide" ? 1 : c.first === undefined ? 1.35 : 1.7), 0)} between={[reaches(l, 0, then?.weigh ?? null, now, (then === null ? f : end).owe[0], fit.q), reaches(l, 1, then?.weigh ?? null, now, (then === null ? f : end).owe[1], fit.q)]}>{[...countedIn(now), ...heldIn(taken)].map((c) => <CountPlate key={c.what} c={c} />)}{then !== null && <Tires f={now} />}</Middle>}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.down === e} owes={(then === null ? f : end).owe[e]} fit={fit} />)}
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
       {f.who.map((w) => ((x) => x !== undefined && ((to, is) => (x.inside !== undefined && w.inside === undefined ? <WouldOpen key={w.uid} spot={to} /> : (Math.abs(to.x - is.x) + Math.abs(to.y - is.y) > BODY / 2 || (w.inside !== undefined && x.inside === undefined)) && <Pale key={w.uid} w={x} pose={to} />))(poseOf(l, soon, x), poseOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
