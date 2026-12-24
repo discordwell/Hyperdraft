@@ -32,7 +32,7 @@ const wayWord = (label: string) => { const way = label.split(': ')[1]; return wa
 export default defineGame<FinanceBoard>({
   id: 'finance',
   name: 'Finance',
-  line: 'Bring their Capital to 0. Borrow for Cash and Attack now, and pay for it every turn. The Rate changes daily: you see the next four days.',
+  line: 'Bring their Capital to 0. Borrow for Cash and Attack now, and pay for it every turn at the day’s Rate. You see the next four days.',
   theme: {
     '--t-ground': '#1f1b3d', '--t-ink': '#fff6e2', '--t-panel': '#fff8ea', '--t-panel-ink': '#241a3a', '--t-accent': '#0f6d63', '--t-accent-ink': '#fff8ea',
     '--t-can': '#ffd84a', '--t-aim': '#1d1430', '--t-good': '#1c8a52', '--t-bad': '#c9252b', '--t-font': "'Besley', Georgia, serif", '--t-display': "'Besley', Georgia, serif",
