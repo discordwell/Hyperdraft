@@ -814,6 +814,8 @@ export type EndPrice = {
   readonly godTrick: GodTrick | null;
   /** The Block she would have left that the Receiver, or its arm, takes. */
   readonly collected: number;
+  /** Who takes it and how much each: of two who would, the first leaves the second none. */
+  readonly collectors?: readonly { readonly foe: number; readonly n: number }[];
   /** Its next move's hits after that, as it will show them. */
   readonly nextBlow?: Blow;
   /** The spot's trick, where this ride does it. */
