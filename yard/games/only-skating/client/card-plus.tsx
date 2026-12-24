@@ -51,6 +51,14 @@ export function CardPicture(props: { readonly of: SmallCard; readonly w: number;
   );
 }
 
+/** How far right the first `n` letters of a name reach, and how far they are seen, in px of the page. */
+function rightOf(name: HTMLElement, n: number): number {
+  const range = document.createRange();
+  range.setStart(name.firstChild!, 0);
+  range.setEnd(name.firstChild!, n);
+  return range.getBoundingClientRect().right;
+}
+const ends = (name: HTMLElement): number => name.getBoundingClientRect().right + 0.5;
 /** As much of a Style's name as tells it from the others: about three letters of the phone's text. */
 const TELLS = 21;
 /** Whether the row leaves out its signs: some name shows less than tells it, of the `whole` it is, in px. */
@@ -70,20 +78,17 @@ export function CutPlus(props: { readonly on: string }) {
     row.removeAttribute("data-no-signs");
     for (const { plaque, name } of plaques) {
       plaque.removeAttribute("data-cut-plus");
-      name?.style.removeProperty("max-width");
+      name?.style.removeProperty("clip-path");
     }
     if (signsGo(plaques.flatMap(({ name }) => (name === null ? [] : [{ shown: name.clientWidth, whole: name.scrollWidth }])))) row.setAttribute("data-no-signs", "");
+    for (const { plaque, name } of plaques) if (name?.textContent?.endsWith("+") === true && rightOf(name, name.textContent.length) > ends(name)) plaque.setAttribute("data-cut-plus", "");
+    // Whole letters only: no sliver of the next one, nor of the + that is cut before the one that stands.
     for (const { plaque, name } of plaques) {
-      const words = name?.firstChild, at = words?.textContent?.indexOf("+") ?? -1;
-      if (name == null || words == null || at < 0) continue;
-      const plus = document.createRange();
-      plus.setStart(words, at);
-      plus.setEnd(words, at + 1);
-      const its = plus.getBoundingClientRect(), whole = name.getBoundingClientRect();
-      if (its.right <= whole.right + 0.5) continue;
-      plaque.setAttribute("data-cut-plus", "");
-      // Not a sliver of the one that is cut before the one that stands.
-      name.style.maxWidth = `${its.left - whole.left}px`;
+      const words = name?.textContent ?? "";
+      let n = words.length - (plaque.hasAttribute("data-cut-plus") ? 1 : 0);
+      if (name === null || (n === words.length && rightOf(name, n) <= ends(name))) continue;
+      while (n > 1 && rightOf(name, n) > ends(name)) n--;
+      name.style.clipPath = `inset(0 ${name.getBoundingClientRect().right - rightOf(name, n)}px 0 0)`;
     }
   }, [props.on]);
   return <style>{ROW}</style>;

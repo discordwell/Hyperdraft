@@ -35,7 +35,8 @@ function Plaque(props: { readonly face: CardFace; readonly uids: readonly number
   const tip = useTip({ title: uids.length > 1 ? `${name}, ${uids.length} in play` : name, line: face.text }, { page: cardPage(face), acts: false });
   const lit = fired !== null && uids.includes(fired.uid);
   const w = 34;
-  const room: CSSProperties = phone ? { ...pressRoom({ w, h: PLAQUE_H }), flex: "0 1 auto", minWidth: w } : {};
+  // Its press room is inside its width: with less than a tap the next plaque would lie on it.
+  const room: CSSProperties = phone ? { ...pressRoom({ w, h: PLAQUE_H }), flex: "0 1 auto", minWidth: Math.max(w, PHONE.tap) } : {};
   return (
     <span {...tip} data-in-play={face.id} data-card-uid={uids[0]} data-card-zone={props.zone} role="img" aria-label={`${name}, in play: ${face.text}`} style={{ display: "inline-flex", pointerEvents: "auto", ...room }}>
       <span className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 6, height: PLAQUE_H, minWidth: phone ? w : 0, padding: phone ? "0 6px 0 4px" : "0 10px 0 6px", boxSizing: "border-box", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 4, fontSize: phone ? PHONE.text : "var(--fs-md)", ...(phone ? { letterSpacing: 0 } : {}), lineHeight: 1, whiteSpace: "nowrap" }}>
