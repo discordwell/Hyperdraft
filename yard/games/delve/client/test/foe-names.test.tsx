@@ -75,6 +75,8 @@ const HERS_FIRST = [
   new RegExp(`^The \\d+ ore (${KIND}) carried (?:is|are) yours\\.$`),
   new RegExp(`^The block (${KIND}) carried is yours again next turn\\.$`),
   new RegExp(`^.+ on block \\d+ hits (${KIND})\\.$`),
+  new RegExp(`^.+ sets off (${KIND})'s gas: \\d+ at you and \\d+ at it\\.$`),
+  new RegExp(`^.+ burns (${KIND})'s gas off .+\\.$`),
   new RegExp(`^.+ takes \\d+ off (${KIND})'s number: \\d+ now\\.$`),
 ];
 const LEADS = new RegExp(`^(${KIND})`);

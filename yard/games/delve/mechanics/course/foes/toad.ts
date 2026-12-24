@@ -70,7 +70,7 @@ export const toad: Foe = {
     "Cards and things that neither hit nor dig are safe in the gas. A wall can stand there, and so can a Cairn.",
     "A light burns the gas off its own block as it is lit, and no gas spreads over a block where a light stands. Lights beside your blocks change nothing.",
     "After a blast the air is clear, and the gas starts again at the last block.",
-    "With gas over every block it goes off by itself on the toad's next turn, before its move.",
+    "With no block left to spread over, it goes off by itself on the toad's next turn, before its move.",
     "When it loses its move, the gas does not spread and does not go off by itself. A card can still set it off.",
   ],
   has: (me) => {

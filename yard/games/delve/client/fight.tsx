@@ -54,7 +54,7 @@ import { usePace } from "./lively.ts";
 import { moving, shieldRoom } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_CSS } from "./found.tsx";
-import { Blast, blastListed, blastWidth, gasOn } from "./gas.tsx";
+import { Blast, blastListed, gasOn } from "./gas.tsx";
 import { HandFeet, HandRow, feetOf } from "./hand.tsx";
 import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
 import { STEP, heardAt, isLow } from "./skin/hurt.ts";
@@ -1545,7 +1545,7 @@ export function Fight(props: Props) {
   });
   const free = phone === null ? null : freePlaces({ room: openingRoom(l), top: l.stage.y, wren: bodies[0]!, foes: [...awaited.map(bodyOf), ...heads], row: phone.phone.courseView, last: l.den.w > 0 ? l.den : cellAt(l.course, (course?.blocks.length ?? 1) - 1) });
   // On a phone a card picked up stands over Wren, clear of the foes and of what they do next.
-  const foesFrom = Math.min(l.size.w, ...l.figures.filter((f) => f.id !== HERO).map((f) => f.plate.x - (f.id === toad?.id ? blastWidth(gas!, true) : 0)), ...[...awaited.map(bodyOf), ...heads].map((r) => r.x));
+  const foesFrom = Math.min(l.size.w, ...l.figures.filter((f) => f.id !== HERO).map((f) => f.plate.x), ...[...awaited.map(bodyOf), ...heads].map((r) => r.x));
   const picked = phone === null || m.aim === null ? undefined : hand.find((h) => h.uid === m.aim);
   const read = phone === null ? undefined : hand.find((h) => h.uid === m.peek);
   const back = (): void => {

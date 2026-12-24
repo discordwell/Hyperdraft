@@ -119,7 +119,7 @@ describe("The Gas Toad", () => {
   });
 
   it("goes off a turn after a light took the last block it could spread over, and not in that one", () => {
-    const f = foeFight([{ key: "toad", full: FULL, move: "Tongue Lash" }], ["lamp"], { ...HARD, before: gas(4) });
+    const f = foeFight([{ key: "toad", full: FULL, move: "Tongue Lash" }], ["waymark"], { ...HARD, before: gas(4) });
     const t = asShown(f);
     expect([kinds(t), t.lost, lies(f, t).due]).toEqual([["looms"], 18, 1]);
     expect(kinds(asShown(nextTurn(f, t.next, [])))).toEqual(["blows", "spreads"]);

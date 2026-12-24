@@ -20,7 +20,7 @@ import { type CourseBox, cellAt, foesDid, pageObs } from "./table.tsx";
 export type GasOn = {
   /** The toad, by its uid. */
   readonly foe: number;
-  /** The blocks it lies over now, those the row as laid burns clean, and the one it spreads over after this Work. */
+  /** The blocks it lies over now, those the row as laid burns clean, and the one it spreads over after this Work, where it does not lie already. */
   readonly lies: readonly number[];
   readonly burns: readonly number[];
   readonly next: number | null;
@@ -47,12 +47,12 @@ export function gasOn(m: Pick<Model, "obs" | "shown" | "view">): GasOn | null {
   const said = (goes ?? before.findLast((s) => s.kind === "burns") ?? done.findLast((s) => s.n !== undefined)), looms = all.find((s) => s.kind === "looms");
   const burns = before.flatMap((s) => (s.kind === "burns" ? onBlock(s) : []));
   const lies = gasNow(f, did), spreads = will.find((s) => s.kind === "spreads");
-  const gone = goes === undefined && lies.length === 0;
+  const gone = goes === undefined && lies.length === 0, next = spreads === undefined ? undefined : onBlock(spreads)[0];
   return {
     foe: f.uid,
     lies,
     burns,
-    next: spreads === undefined ? null : (onBlock(spreads)[0] ?? null),
+    next: next === undefined || (lies.includes(next) && !burns.includes(next)) ? null : next,
     n: gone ? 0 : (said?.n ?? f.n ?? 0),
     sure: goes === undefined ? null : goes.kind === "sparks" ? "card" : "itself",
     by: goes !== undefined && "card" in goes.on ? goes.on.card : null,
@@ -69,7 +69,7 @@ const TITLE = { card: "This Work sets off the gas", itself: "The gas goes off by
 export const blastListed = (gas: GasOn, who: "her" | "toad", toad: string): Listed => ({
   glyph: "blast",
   title: TITLE[gas.sure ?? "none"],
-  line: who === "her" ? `It hits you for ${gas.n}. Your Guard meets it, then your walls.` : `It hits ${toad} for ${TWICE * gas.n}, twice as hard as you.`,
+  line: who === "her" ? `It hits you for ${gas.n}. Your Guard meets it, then your walls.` : `It hits ${toad} for ${TWICE * gas.n}, twice as hard as it hits you.`,
   n: who === "her" ? gas.n : TWICE * gas.n,
 });
 const laterListed = (gas: GasOn, toad: string): Listed => ({ glyph: "blast", title: "The gas goes off by itself next turn", line: `It hits you for ${gas.later} and ${toad} for ${TWICE * gas.later}, unless a card sets it off first.`, n: gas.later });
@@ -109,7 +109,7 @@ export function GasOnBlocks(props: { readonly gas: GasOn; /** The blocks of the 
     const r = cellAt(course, b), left = !has(b - 1), right = !has(b + 1), [l, w] = [left ? out : course.gap / 2, right ? out : course.gap / 2];
     return { r: { x: r.x - l, y: r.y - out, w: r.w + l + w, h: r.h + 2 * out }, ends: { left, right } };
   };
-  const tile = (b: number, thin: boolean, has: (b: number) => boolean) => <Cloud key={`${b}-${thin}`} {...boxOf(b, has)} from={b} cell={cell} thin={thin} name={thin ? "next" : "lies"} style={gas.burns.includes(b) ? { opacity: 0.35 } : !thin && came(b) && gas.went.length > 0 ? { animation: "delve-gas-comes var(--t-slow) ease-out" } : {}} />;
+  const tile = (b: number, thin: boolean, has: (b: number) => boolean) => <Cloud key={`${b}-${thin}`} {...boxOf(b, has)} from={b} cell={cell} thin={thin} name={thin ? "next" : "lies"} style={!thin && gas.burns.includes(b) ? { opacity: 0.35 } : !thin && came(b) && gas.went.length > 0 ? { animation: "delve-gas-comes var(--t-slow) ease-out" } : {}} />;
   const last = gas.went.length;
   return (
     <>
@@ -139,12 +139,6 @@ function Flame(props: { readonly n: number; readonly ink: "rose" | "moss"; reado
       <span>{props.n}</span>
     </span>
   );
-}
-
-/** How wide the toad's flame stands beside its plate, its gap with it. */
-export function blastWidth(gas: GasOn, phone: boolean): number {
-  const t = FLAME[phone ? "phone" : "desk"];
-  return gas.n === 0 ? 0 : 2 * t.off + 2 * t.pad + t.glyph + String(TWICE * gas.n).length * 0.62 * t.px;
 }
 
 /** What the blast hits each of them for, each at its own plate; and the gas over Wren, a turn before it goes off by itself and in that turn. */

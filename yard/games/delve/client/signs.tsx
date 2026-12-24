@@ -213,7 +213,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
   raised: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
   // The Gas Toad's gas is drawn over its blocks, and the blast's two numbers stand by what they take from (gas.tsx).
-  gassed: { as: "ground", glyph: "gas", title: "Gas", rank: 6 },
+  gassed: { as: "ground", glyph: "gas", title: "In the gas", rank: 6 },
   spreads: { as: "ground", glyph: "gas", title: "Gas comes here next", rank: 5 },
   burns: { as: "ground", glyph: "gas", title: "Burnt clean", rank: 7, good: true },
   sparks: { as: "ground", glyph: "blast", title: "Sets off the gas", rank: 79 },
