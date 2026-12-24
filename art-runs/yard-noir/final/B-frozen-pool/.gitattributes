@@ -236,6 +236,7 @@ card.duck.webp -filter -diff -merge
 card.good_scotch.webp -filter -diff -merge
 card.haymaker.webp -filter -diff -merge
 card.jab.webp -filter -diff -merge
+card.keep_an_eye_out.webp -filter -diff -merge
 card.lean_on_him.webp -filter -diff -merge
 card.lit_stick.webp -filter -diff -merge
 card.loaf_of_bread.webp -filter -diff -merge

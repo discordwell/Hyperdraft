@@ -15,6 +15,8 @@ export const MIDDLES: Readonly<Record<string, readonly [across: number, down: nu
   "card/duck": [31, 16],
   // His eyes beside the fist.
   "card/haymaker": [62, 50],
+  // The eye over the lid's rim, and the club's end on the lid.
+  "card/keep_an_eye_out": [35, 25],
   // The shadow's hat, and the man under its arm.
   "card/lean_on_him": [45, 17],
   // His eyes and the light in the drawer, which is at his right hand.
