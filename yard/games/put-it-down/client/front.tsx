@@ -26,10 +26,10 @@ export type Item = Worded | Risen;
 
 /** What a key that sets something is called on the page, for the group it is one of. */
 export const idOf = (setting: string): string => `pid-set-${setting}`;
-/** A key that sends nothing to the run. `picked`: it lies down, chosen; absent for one that chooses nothing. `down`: it was pressed, and what it asked for is on its way. */
-export const press = (p: Pick<Worded, "says" | "span" | "first"> & { readonly control: string; readonly tip: TipWords; readonly go: (e: MouseEvent) => void; readonly moveOn?: string; readonly picked?: boolean; readonly down?: boolean; readonly setting?: string }): Item => ({
-  id: p.control, says: <>{(p.picked !== undefined || p.down === true) && <span aria-hidden="true" className="pid-lamp" />}{p.says}</>, ...(p.span === undefined ? {} : { span: p.span }), ...(p.first === undefined ? {} : { first: p.first }),
-  button: (on, held) => <TipButton key={p.control} words={p.tip} data-control={p.control} data-move-on={p.moveOn} data-setting={p.setting} data-goes={p.down === true ? "" : undefined} id={p.setting === undefined ? undefined : idOf(p.setting)} {...(p.picked === undefined ? {} : { role: "radio", "aria-checked": p.picked, "data-selected": p.picked ? "true" : undefined })} onClick={p.go} {...on}>{held}</TipButton>,
+/** A key that sends nothing to the run. `picked`: it lies down, chosen; absent for one that chooses nothing. */
+export const press = (p: Pick<Worded, "says" | "span" | "first"> & { readonly control: string; readonly tip: TipWords; readonly go: (e: MouseEvent) => void; readonly moveOn?: string; readonly picked?: boolean; readonly setting?: string }): Item => ({
+  id: p.control, says: <>{p.picked !== undefined && <span aria-hidden="true" className="pid-lamp" />}{p.says}</>, ...(p.span === undefined ? {} : { span: p.span }), ...(p.first === undefined ? {} : { first: p.first }),
+  button: (on, held) => <TipButton key={p.control} words={p.tip} data-control={p.control} data-move-on={p.moveOn} data-setting={p.setting} id={p.setting === undefined ? undefined : idOf(p.setting)} {...(p.picked === undefined ? {} : { role: "radio", "aria-checked": p.picked, "data-selected": p.picked ? "true" : undefined })} onClick={p.go} {...on}>{held}</TipButton>,
 });
 type Acts = { readonly at: string; /** What it does, for whoever points at it: its name and a sentence or two. */ readonly tells: TipWords; readonly why?: string | undefined; readonly control?: string; readonly moveOn?: string };
 function Act({ p, on, held }: { readonly p: Acts; readonly on: On; readonly held: ReactNode }) {
@@ -50,7 +50,9 @@ const CSS = `
 button.pid-white:not(:disabled, [aria-checked="true"]):hover { filter: brightness(1.06); transform: translateY(5px); }
 /* A key with nothing on it is a key all the same: it goes down, and sounds. */
 span.pid-white:active { transform: translateY(13px); filter: brightness(0.94); }
-button.pid-white:not(:disabled):is(:active, [data-down], [data-goes]) { transform: translateY(13px); filter: brightness(0.94); }
+button.pid-white:not(:disabled):is(:active, [data-down]) { transform: translateY(13px); filter: brightness(0.94); }
+/* What of a pressed key is still to come is pale (press-fill.ts): over the lacquer it was nearly black, and nobody could read which key it is. */
+div:has(> [data-press-fills]) { background: ${INK.dust} !important; }
 .pid-sharp { position: absolute; top: 0; border-radius: 0 0 6px 6px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 86%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; pointer-events: none; }
 .pid-first { background: linear-gradient(180deg, ${INK.bone} 0, ${INK.lamp} 14%, ${INK.lamp} 90%, ${INK.ochre} 91%, ${INK.brass} 100%) !important; }
 .pid-white:disabled { top: 12px; border-style: none !important; }
@@ -62,7 +64,7 @@ button.pid-white:not(:disabled):is(:active, [data-down], [data-goes]) { transfor
 .pid-phone .pid-fits { gap: 3px; }
 .pid-phone .pid-plain { padding-bottom: calc(var(--pid-lip) + 6px) !important; }
 .pid-lamp { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid ${INK.lacquer}; }
-:is([aria-checked="true"], [data-goes]) .pid-lamp { background: ${INK.rust}; }
+[aria-checked="true"] .pid-lamp { background: ${INK.rust}; }
 .pid-risen { position: absolute; bottom: 0; z-index: 1; border: none !important; padding: 0 !important; margin: 0; min-width: 0 !important; background: none !important; text-transform: none !important; opacity: 1 !important; transition: transform 90ms ease-out; }
 button.pid-risen:not(:disabled):hover { transform: translateY(9px); }
 button.pid-risen:not(:disabled):active { transform: translateY(18px); }

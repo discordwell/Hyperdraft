@@ -2,7 +2,6 @@
 // can be done (front.tsx): the shell's title page (packages/shell/src/app/Title.tsx) in this game's own frame.
 
 import { type ReactNode, useState } from "react";
-import { LONGEST_MS } from "../../../packages/shell/src/app/whole.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
@@ -43,12 +42,6 @@ html[data-turn-to="run"]:is(${STOP.replaceAll("to", "from")}) [data-region="app"
 `;
 if (typeof document !== "undefined" && document.getElementById("pid-turns") === null) document.head.append(Object.assign(document.createElement("style"), { id: "pid-turns", textContent: UP }));
 
-/** Does it once what was drawn last is on the glass: a frame draws it, and what is asked for in that frame comes after. */
-export function onceSeen(go: () => void): void {
-  if (typeof requestAnimationFrame === "undefined" || document.visibilityState === "hidden") return go();
-  requestAnimationFrame(() => setTimeout(go));
-}
-
 /**
  * The owner, 12-24: "every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on". One press
  * starts; there is no page with a second START behind it. Only where a run is saved do REGULAR and HARD ask for a second press, in their own
@@ -57,41 +50,31 @@ export function onceSeen(go: () => void): void {
 export function TitlePage({ box: { size } }: Props) {
   const store = useStore();
   const { shell } = useSnap();
-  const [asks, ask] = useState<Difficulty | null>(null), [goesBy, goBy] = useState<string | null>(null);
+  const [asks, ask] = useState<Difficulty | null>(null);
   const { words } = store.game, phone = useForm() === "phone";
   const going = goingOn(shell.save), goes = going?.first === true, wide = phone ? 1 : 2, fresh = !store.played;
   /** What starts is written larger than what is beside it. */
   const large = (says: ReactNode): ReactNode => <span style={phone ? undefined : { fontSize: 25 }}>{says}</span>;
   /** And under it what it is, two lines high on each, so that the words stand in one row. */
   const under = (says: ReactNode, line: string | null | undefined): ReactNode => large(<>{says}{line != null && <small style={{ display: "block", minHeight: "2.4em", lineHeight: 1.2, fontSize: phone ? 11 : 14, textTransform: "none", letterSpacing: 0 }}>{line}</small>}</>);
-  /**
-   * The page after this one is worked out and drawn before anything of it is seen, for a tenth of a second on a quick machine and a whole one on a
-   * phone, and this one stands still meanwhile: the browser holds it. So the key that was pressed stays down with its lamp lit, and only when that is
-   * on the glass does the run begin.
-   */
-  const leaves = (by: string, go: () => void): void => {
-    if (goesBy !== null) return;
-    goBy(by);
-    onceSeen(() => (go(), setTimeout(() => goBy(null), LONGEST_MS + 1500)));
-  };
-  const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: going.words, says: large(<>{going.label}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => leaves("continue", () => store.send({ kind: "continue" })), down: goesBy === "continue", first: goes && asks === null, moveOn: "continue" })];
+  const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: going.words, says: large(<>{going.label}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => store.send({ kind: "continue" }), first: goes && asks === null, moveOn: "continue" })];
   const start = (v: Difficulty): Item => press({
     control: `new-${v}`, span: wide, tip: { title: DIFFICULTY_NAME[v], line: `Start a new run. ${difficultyLine(words, v)}` }, says: asks === v ? large("Press again") : under(DIFFICULTY_NAME[v], underIt(words, v)),
-    first: asks === null ? !goes && !fresh && v === store.lastDifficulty : asks === v, down: goesBy === `new-${v}`, moveOn: "start",
+    first: asks === null ? !goes && !fresh && v === store.lastDifficulty : asks === v, moveOn: "start",
     go(e) {
       if (asks !== v && store.givesUp() !== null) return ask(v);
       // The second half of a double click is no answer.
       if (asks === v && e.detail > 1) return;
-      leaves(`new-${v}`, () => store.send({ kind: "newRun", difficulty: v, variant: shell.variant }));
+      store.send({ kind: "newRun", difficulty: v, variant: shell.variant });
     },
   });
   const items: readonly Item[] = [
     ...(goes ? onward : []),
     ...DIFFICULTIES.map(start),
-    press({ control: "lesson", span: wide, tip: { title: "Tutorial", line: "How it is played, one thing at a time, with your own hands. Stop whenever you like." }, says: under("Tutorial", words.starts?.tutorial), go: () => leaves("lesson", () => store.openTutorial()), down: goesBy === "lesson", first: !goes && fresh }),
+    press({ control: "lesson", span: wide, tip: { title: "Tutorial", line: "How it is played, one thing at a time, with your own hands. Stop whenever you like." }, says: under("Tutorial", words.starts?.tutorial), go: () => store.openTutorial(), first: !goes && fresh }),
     ...(goes ? [] : onward),
-    press({ control: "settings", tip: SETTINGS_TIP, says: "Settings", go: () => goesBy === null && store.send({ kind: "drawer", open: SETTINGS_DRAWER }) }),
-    press({ control: "rules", tip: RULES_TIP, says: "Rules", go: () => goesBy === null && openWiki() }),
+    press({ control: "settings", tip: SETTINGS_TIP, says: "Settings", go: () => store.send({ kind: "drawer", open: SETTINGS_DRAWER }) }),
+    press({ control: "rules", tip: RULES_TIP, says: "Rules", go: () => openWiki() }),
   ];
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "clip", background: INK.lacquer }}>
