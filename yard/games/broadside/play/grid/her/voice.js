@@ -386,6 +386,8 @@ const FAR = {
   stopped: [['stopped', { k: 0.08, rate: 1.2, high: 500 }]], held: [['stopped', { k: 0.05, rate: 0.9, high: 300 }], ['inside', { at: 0.05, k: 0.06, rate: 1.2, low: 1200, high: 150 }]], in: [['inside', { k: 0.12, rate: 1.1, low: 1400, high: 110 }], ['loose', { at: 0.12, k: 0.03, high: 500 }]],
   // a flight runs dry, in the seconds of the picture (../pieces/ridges.js, OUT and TOGETHER): its engines cough and are out, one after another, each lower, and then its craft drift together and touch
   dries: [...[0, 1, 2, 3, 4].map((i) => ['rap', { at: 0.18 + 0.24 * i, k: 0.075 - 0.008 * i, rate: 0.72 - 0.07 * i, high: 180 }]), ['laid', { at: 1.75, k: 0.05, rate: 0.7, high: 200 }], ['laid', { at: 2.2, k: 0.06, rate: 0.6, high: 160 }]],
+  // on the map the other ship pushes one plate more into the last gap, far away, and it locks there (../board/gap.js): 24 times in a run, so it is low and soft
+  plate: [['shut', { k: 0.11, rate: 0.55, low: 700, high: 60 }], ['inside', { at: 0.05, k: 0.07, rate: 0.6, low: 600 }]],
   // four quick shots of a flight that goes through where a torpedo was, in the seconds of the picture (../pieces/boats.js, pass)
   sweeps: [0, 1, 2, 3].map((i) => ['rap', { at: 0.12 + 0.07 * i, k: 0.035 + 0.012 * i, rate: 1.45 + 0.08 * i, high: 500 }]),
   // a torpedo of hers: armor throws it off, or it is in him. His strikes her as hard

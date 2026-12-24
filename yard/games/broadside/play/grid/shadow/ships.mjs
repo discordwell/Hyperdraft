@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, back: where it was as the turn began, stays: the id of whom it is with again by itself, last: { id, at } whom it worked on, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, parries, parry, reach, say, smallOf, struck, sunk, under, wake, watches, wreck } from './core.mjs'
+import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, bound, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, parries, parry, reach, say, smallOf, struck, sunk, under, wake, watches, wreck } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 
@@ -351,6 +351,7 @@ function leavesBehind(s, i) {
 }
 /** The great ship in this chair is pushed a space, by a bow or by a Pusher: whatever lies there comes under it. false: there is no room for it. */
 export function budge(s, [dx, dy], by) {
+  if (s.bound?.firm) return false
   const was = B.nums(her(s)), other = B.nums(her(s.him)), to = B.cells(her(s)).map(([x, y]) => [x + dx, y + dy]); if (to.some(([x, y]) => !IN(x, y) || inMass(s, x, y) || other.includes(y * W + x))) return false
   s.x += dx; s.y += dy; say({ t: 'shove', id: 'me', at: [s.x, s.y], by }); along(s); under(s, B.nums(her(s)), lying(s).lies); wake(s, was); return true
 }
@@ -467,7 +468,7 @@ export function heading(s, p, left = p.run, gone = 0) {
   const meets = (face) => {
     const [dx, dy] = D[face]
     for (let i = 1; i <= left + 2 * p.run; i++) {
-      const x = p.x + dx * i, y = p.y + dy * i, k = gone + (i <= left ? 0 : Math.ceil((i - left) / p.run)), far = k ? pace(h) + (k - 1) * h.speed : 0, [t, o] = rel(h, x - ax * far, y - ay * far); if (Math.abs(t) > 3 || Math.abs(o) > 1) continue
+      const x = p.x + dx * i, y = p.y + dy * i, k = gone + (i <= left ? 0 : Math.ceil((i - left) / p.run)), far = k ? pace(h) + (k - 1) * bound(h, h.speed) : 0, [t, o] = rel(h, x - ax * far, y - ay * far); if (Math.abs(t) > 3 || Math.abs(o) > 1) continue
       g ??= grid(s); for (let j = 1; j < i; j++) { const a = p.x + dx * j, b = p.y + dy * j, v = IN(a, b) ? g[b * W + a] : 1; if (v && v !== (p.mine ? 3 : 1) && !fellow(s, p, v)) return 99 } // somebody or something stands before him
       return i
     }
