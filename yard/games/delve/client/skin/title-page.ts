@@ -55,7 +55,7 @@ export function titleSheet(phone: boolean): string {
   ${way}>i{position:absolute;inset:0;background-size:100% 100%;image-rendering:pixelated;filter:brightness(.88) saturate(.9)}
   ${WAYS.map(([x, control], i) => `${way}[data-control=${control}]{left:calc(var(--x) + ${i}*var(--pitch))}\n  ${way}[data-control=${control}]>i{background-image:${PICTURE[x]()}}`).join("\n  ")}
   ${way}>span{position:absolute;box-sizing:border-box;left:0;bottom:${cells(phone ? 1 : 3)};width:${cells(FRONT.w)};min-height:${cells(phone ? 12 : 11)};display:flex;align-items:center;justify-content:center;background:${I.text};border:${phone ? 2 : 3}px solid ${I.key};box-shadow:inset 0 calc(-1*var(--cell)) 0 ${I.coal};padding-bottom:var(--cell);text-transform:uppercase;letter-spacing:${phone ? ".02em" : ".05em"};font-size:${phone ? "clamp(12px,8*var(--cell),20px)" : cells(6)};line-height:1}
-  ${way}:hover:not(:focus-visible){outline:none!important}
+  ${phone ? "" : `${way}:hover:not(:focus-visible){outline:none!important}`}
   ${way}${on}>i,${way}[data-lit]>i,${way}[data-asking]>i{filter:none!important}
   ${way}${on}>span{background:${tone(I.text, 2)}}
   ${way}[data-lit]>span{background:${I.work};color:${I.key};box-shadow:inset 0 calc(-1*var(--cell)) 0 ${I.workDeep}}

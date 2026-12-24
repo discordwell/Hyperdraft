@@ -21,6 +21,7 @@ import { lostInAct3 } from "../facts.tsx";
 import client from "../index.tsx";
 import { INK } from "../skin.tsx";
 import { mineStyle } from "../skin/theatre.tsx";
+import { titleSheet } from "../skin/title-page.ts";
 import { entrance } from "../skin/world.ts";
 import type { Shape } from "../shape.tsx";
 import { TitlePage, WagersPage } from "../title.tsx";
@@ -129,7 +130,7 @@ describe("the entrance's inks (LN9)", () => {
     }
     // The ground under the canvas is coal, which the scene covers. Every fill, text ink and shadow the style lays over
     // the scene is neither orange nor near-black; the buttons' 2px brass keyline is the title's accent, as LN9 lets one be.
-    const fills = [...mineStyle(false).matchAll(/(?<![-\w])(?:background|color|text-shadow):[^;{}]*?(#[0-9A-Fa-f]{6})\b/g)].map((m) => m[1]!.toUpperCase());
+    const fills = [...(mineStyle(false) + titleSheet(false)).matchAll(/(?<![-\w])(?:background|color|text-shadow):[^;{}]*?(#[0-9A-Fa-f]{6})\b/g)].map((m) => m[1]!.toUpperCase());
     const over = [...new Set(fills)].filter((ink) => ink !== INK.coal.toUpperCase());
     expect(over.length).toBeGreaterThan(3);
     for (const ink of over) expect(nearBlack(ink) || redOrOrange(ink), ink).toBe(false);
