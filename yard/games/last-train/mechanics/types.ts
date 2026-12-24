@@ -643,7 +643,6 @@ export type FoeView = {
   readonly inWay: boolean;
   /** It takes half again as much now. */
   readonly flagged: boolean;
-  readonly strength: number;
 };
 
 /** A card in the hand as the train sees it. */

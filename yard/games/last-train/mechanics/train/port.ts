@@ -115,13 +115,13 @@ function namesOf(es: EncSim, e: EnemyState, ctx: TrainCtx, foes: readonly FoeVie
 
 /** The board's foes. */
 function foesOn(es: EncSim): FoeView[] {
-  const [flag, strength] = [statusThat(es, "takesMore"), statusThat(es, "hitBonus")];
+  const status = statusThat(es, "takesMore");
   const views: FoeView[] = [];
   for (const e of es.enc.enemies) {
     if (e.hp <= 0) continue;
     const d = foeDataOf(es.game, e.enemy);
-    const has = (of: string | null): number => (of === null ? 0 : ((e.statuses as StatusStacks)[of] ?? 0));
-    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged: has(flag) > 0, strength: has(strength) });
+    const flagged = status !== null && ((e.statuses as StatusStacks)[status] ?? 0) > 0;
+    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged });
   }
   return views;
 }

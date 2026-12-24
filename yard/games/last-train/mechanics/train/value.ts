@@ -291,7 +291,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     addFoe: (key, health) => {
       const uid = Math.max(0, ...foes.map((f) => f.uid)) + 1;
       const d = base.foe(key);
-      foes.push({ uid, key, hp: health, maxHp: health, at: d?.at ?? "ahead", role: d?.role ?? null, inWay: d?.inWay === true, flagged: false, strength: 0 });
+      foes.push({ uid, key, hp: health, maxHp: health, at: d?.at ?? "ahead", role: d?.role ?? null, inWay: d?.inWay === true, flagged: false });
       hp.set(uid, { hp: health, block: 0, flagged: 0 });
       at.seen = null;
       return uid;

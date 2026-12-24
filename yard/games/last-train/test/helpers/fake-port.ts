@@ -121,7 +121,7 @@ export const fittingHolds = (key: FittingKey, what: StandingName): number => bol
 
 /** The port on a fake fight. */
 export function fakePort(f: FakeFight): TrainPort {
-  const view = (x: FakeFoe): FoeView => ({ uid: x.uid, key: x.key, hp: x.hp, maxHp: x.maxHp, at: x.at, role: x.role, inWay: x.inWay, flagged: x.flagged > 0, strength: x.strength });
+  const view = (x: FakeFoe): FoeView => ({ uid: x.uid, key: x.key, hp: x.hp, maxHp: x.maxHp, at: x.at, role: x.role, inWay: x.inWay, flagged: x.flagged > 0 });
   const takeOut = (uid: number) => {
     f.draws = f.draws.filter((u) => u !== uid);
     f.hand = f.hand.filter((u) => u !== uid);
