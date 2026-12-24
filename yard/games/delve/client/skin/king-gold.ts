@@ -1,12 +1,13 @@
 // The King in gold, as the stage has him (2026-12-24, as asked: "When a piece comes off, it falls and stays lying for the
 // rest of that turn, so that a hit which 'did nothing' is seen to have done something"). He is the King in his own hall, with
 // his gate, his lamps and his Great Blow (king.ts); what is his alone is his gold: how much of it he has on, what flies off
-// him, what lies about, and what goes back up. How much he has on is told by the number on his breast and by nothing else.
+// him, what lies about, and what goes back up. How much he has on is told by the number on his breast, and each hit that is
+// too small takes one more piece off him, however high that is, till he hangs gold on again.
 
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "../gold-moves.ts";
 import type { BossSeen } from "../plan.ts";
 import { INK as I } from "../skin.tsx";
-import { at, both, burst, clamp, fall, goes, onWay, out, part, put, sprite, still, type Body, type Doing, type Hall, type Stands } from "./boss.ts";
+import { at, both, burst, clamp, fall, goes, onWay, out, part, put, sprite, still, type Body, type Doing, type Hall, type Stands, type Way } from "./boss.ts";
 import { plain, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { COMES_OFF, GILT, LOOSE, fieldAt, giltAt, loose, type Loose } from "./gilded.ts";
@@ -45,8 +46,9 @@ const show = (v: View, what: Loose, degrees: number, lies: boolean, k: number, x
   put(v, pictures([LOOSE.indexOf(what), lies ? 0 : ((Math.round(degrees/15)*15)%360+360)%360, lies ? 1 : 0, k].join(":")), x, y);
 
 export class KingGold extends King {
-  /** The number on his breast. */
-  private n = still(0);
+  /** The number on his breast, and how many of his pieces he has on. */
+  private n = 0;
+  private on = still(0);
   private lying: Piece[] = [];
   private hung: Hung[] = [];
   /** So many have come off him in this fight: each flies another way. */
@@ -56,7 +58,8 @@ export class KingGold extends King {
 
   protected override clear() {
     super.clear();
-    this.n = still(0);
+    this.n = 0;
+    this.on = still(0);
     this.lying = [];
     this.hung = [];
     this.flown = 0;
@@ -66,7 +69,7 @@ export class KingGold extends King {
     super.shows(k, now, playing, fresh);
     const n = k.gold?.n ?? 0;
     // While a replay plays, his gold comes and goes by its beats.
-    if (fresh || (!playing && this.n.to !== n)) this.n = still(n);
+    if (fresh || (!playing && this.n !== n)) this.has(n);
   }
 
   override does(d: Doing) {
@@ -76,10 +79,14 @@ export class KingGold extends King {
     if (move === GOLD_CHIPS) this.knocks(n, t);
     if (move === GOLD_GILDS || move === GOLD_PATCHED) this.hangs(n, t, move === GOLD_GILDS);
   }
-  /** One small piece flies off him, and with it whatever does not hold on him any more. */
+  private has(n: number, on: Way = still(giltAt(n))) {
+    this.n = n;
+    this.on = on;
+  }
+  /** The next of his pieces flies off him, with a small one, and whatever the number does not hold on him any more. The breastplate stays as long as there is a number on it. */
   private knocks(n: number, t: number) {
-    const was = giltAt(this.n.to), is = giltAt(n);
-    this.n = still(n);
+    const was = this.on.to, is = Math.max(Math.min(1, n), Math.min(was-1, giltAt(n)));
+    this.has(n, still(is));
     this.drops([SMALL[this.flown%SMALL.length]!, ...GILT.slice(GILT.length-was, GILT.length-is).flatMap(p => COMES_OFF[p])], t, 1);
   }
   private drops(all: readonly Loose[], t: number, wide: number) {
@@ -95,26 +102,25 @@ export class KingGold extends King {
     const from = [...floor.map(p => ({ what: p.what, from: p.to })), ...Array.from({ length: Math.max(0, many-floor.length) }, (_, i) => ({ what: SMALL[i%SMALL.length]!, from: [(i%2 ? 1 : -1)*(10+26*chance(i, 21)), -.4*chance(i, 22)] as const }))];
     this.hung = from.map((p, i) => ({ ...p, to: [(chance(i, 23)-.5)*26, 8+34*(i/from.length)], t0: t+ready*i/from.length }));
     if (his) this.lying = [];
-    this.n = { ...goes(this.n, n, t, GOLD_MS.hangs-UP.ms), t0: t+UP.ms };
+    this.has(n, { ...goes(this.on, giltAt(n), t, GOLD_MS.hangs-UP.ms), t0: t+UP.ms });
   }
 
-  /** How many of his pieces he has on now. */
-  private on(now: number): number { return giltAt(Math.round(at(this.n, now))); }
-  override art(art: string, now: number): string { return `${plain(art)}+gold${this.on(now)}`; }
+  private wearing(now: number): number { return Math.round(at(this.on, now)); }
+  override art(art: string, now: number): string { return `${plain(art)}+gold${this.wearing(now)}`; }
   /** The less he has on, the less of the floor he stands on. */
-  override stands(height: number, gone: number, unit: number, now: number) { const on = this.on(now); return { ...super.stands(height, gone, unit, now), shade: on >= 6 ? 1 : on >= 4 ? .85 : on >= 2 ? .65 : .45 }; }
+  override stands(height: number, gone: number, unit: number, now: number) { const on = this.wearing(now); return { ...super.stands(height, gone, unit, now), shade: on >= 6 ? 1 : on >= 4 ? .85 : on >= 2 ? .65 : .45 }; }
   override wears(body: Blow, x: number, y: number, cell: number, now: number) {
-    const f = fieldAt(body, this.on(now));
+    const f = fieldAt(body, this.wearing(now));
     this.breast = { x: x+f.x*cell, y: y+f.y*cell, turn: f.turn };
   }
   override worn() { return this.breast; }
   override moving(now: number): boolean {
-    return super.moving(now) || onWay(this.n, now) || this.hung.length > 0 || this.lying.some(p => now < p.t0+GOLD_MS.falls+BOUNCES);
+    return super.moving(now) || onWay(this.on, now) || this.hung.length > 0 || this.lying.some(p => now < p.t0+GOLD_MS.falls+BOUNCES);
   }
   override goesDown(body: Body, t: number) {
     super.goesDown(body, t);
     // What he still has on comes off him from the outside in.
-    const left = GILT.slice(GILT.length-this.on(t)), each = (FALL.gold[1]-FALL.gold[0])/Math.max(1, left.length);
+    const left = GILT.slice(GILT.length-this.wearing(t)), each = (FALL.gold[1]-FALL.gold[0])/Math.max(1, left.length);
     left.forEach((p, i) => this.drops([...COMES_OFF[p], "coin", "ring"], t+FALL.gold[0]+i*each, 1.5));
   }
 
@@ -151,7 +157,7 @@ export class KingGold extends King {
   override fallen(v: Hall, stands: Stands, front: boolean) {
     const f = this.fell;
     if (f === null || !front) return;
-    const e = v.t-f.t0, on = Math.ceil(this.on(f.t0)*(1-part(e, ...FALL.gold))), k = Math.round(f.height/v.unit)/tallOf(f.art), c = k*v.unit, steps = this.dims(v.t), bare = e >= FALL.crown[0];
+    const e = v.t-f.t0, on = Math.ceil(this.wearing(f.t0)*(1-part(e, ...FALL.gold))), k = Math.round(f.height/v.unit)/tallOf(f.art), c = k*v.unit, steps = this.dims(v.t), bare = e >= FALL.crown[0];
     stands(`${plain(f.art)}+gold${on}${bare ? "bare" : ""}`, f.height, "idle", poseAt(SITS, clamp(e/FALL.all), 0, STILL), f.x, f.y, steps === 0 ? 0 : `eyes-${steps}`, f.y);
     this.pieces(v, f.x, f.y, f.height);
     burst(v, part(e, FALL.sits, FALL.sits+380), 71, 26, f.x, f.y+c, 46*c, 14*c, [I.gold, I.lamp, I.crown]);

@@ -13,9 +13,9 @@ import { about, swung } from "./walker.ts";
 /** What he has on, as it comes off: the first of them first. */
 export const GILT = ["crowns", "dish-near", "dish-far", "skirt", "shoulder-near", "belly", "shoulder-far", "chest", "breast"] as const;
 export type Gilt = (typeof GILT)[number];
-/** The least number each is on him at, the last to come off first. */
-const FROM = [1, 3, 6, 9, 12, 14, 17, 20, 23] as const;
-/** How many of them he has on with the number `n` on his breast. */
+/** The least number each is on him at, the last to come off first: he has all of it on as he comes in (16 on Regular), and is that or more in most of a fight. */
+const FROM = [1, 2, 4, 6, 8, 10, 12, 14, 16] as const;
+/** How many of them he has on with the number `n` on his breast, where none has been struck off him since he last hung gold on. */
 export const giltAt = (n: number): number => FROM.filter(least => n >= least).length;
 const has = (on: number, piece: Gilt): boolean => on >= GILT.length-GILT.indexOf(piece);
 

@@ -4,6 +4,7 @@
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import { GOLD } from "../../content/act3/index.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "../gold-moves.ts";
 import { INK } from "../skin.tsx";
 import type { Stamp } from "../skin/batch.ts";
@@ -55,8 +56,21 @@ describe("The King in gold", () => {
     const gold = looks.map((r) => r.pixels.filter((c) => c !== "").length);
     for (let on = 1; on < looks.length; on++) expect(gold[on]!, `${on} on him`).toBeGreaterThan(gold[on - 1]!);
     expect(figure(ART).pixels).toEqual(looks.at(-1)!.pixels);
-    expect(giltAt(0)).toBe(0);
-    expect(giltAt(1)).toBe(1);
+    expect([giltAt(0), giltAt(1)]).toEqual([0, 1]);
+    // He comes in with all of it on, on Regular too.
+    expect(giltAt(Math.min(...GOLD.starts))).toBe(GILT.length);
+  });
+
+  it("loses one more of his pieces to each hit too small, however high his number is, and never his number's place", () => {
+    const s = stage(60);
+    s.says(60, 100, true);
+    s.chips(60, 3, 100);
+    expect(s.wears(3000)).toBe(`${ART}+gold${GILT.length - 3}`);
+    s.does(GOLD_GILDS, 4000, GOLD_MS.hangs, 63);
+    expect(s.wears(6000)).toBe(stage(63).wears(0));
+    const last = stage(3);
+    last.chips(3, 2, 100);
+    expect(last.wears(3000)).toBe(`${ART}+gold1`);
   });
 
   it.each(["still", "fist", "dons", "crash", "stagger", "reel"] as const)("keeps his number's place on the dark field: %s", (how) => {
@@ -84,7 +98,6 @@ describe("The King in gold", () => {
     s.chips(16, 5, 100);
     const lies = s.about(3000);
     expect(lies.size).toBeGreaterThan(100);
-    expect(s.wears(3000)).toBe(stage(11).wears(3000));
     // Her turn goes on, and he is mended in the middle of it: they lie where they lay.
     s.says(11, 3100, false);
     s.says(21, 4000, true);
