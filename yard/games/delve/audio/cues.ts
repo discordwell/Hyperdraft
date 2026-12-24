@@ -35,7 +35,7 @@ export const SOUNDS = [
   "noise.heard", "noise.stirs", "noise.mark", "noise.tell",
   // Bodies
   "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "hero.breath.in", "hero.breath.out", "hero.lamp", "status.rise", "status.ravenous", "status.other",
-  "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.paw", "foe.boot", "foe.fall", "foe.flee",
+  "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.paw", "foe.boot", "foe.chalk", "foe.fall", "foe.flee",
   // A blow, blow by blow (2026-12-23), asked for by the client's own beats (client/blow-sounds.ts): what winds up, what it lands with, what it lands on
   "swing.pick", "swing.throw", "swing.light", "wind.snarl", "wind.arm", "wind.stone", "wind.shell", "wind.boss", "wind.breath",
   "hit.light", "hit.flung", "body.stone", "body.hide", "body.shell", "body.man", "blow.deep",
@@ -61,8 +61,8 @@ export const SOUNDS = [
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
 
-/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); Wren near death, as she is seen to breathe (client/skin/hurt.ts); and what knocks on the title (client/skin/quiet.ts); what lives at the stall (client/stall-life.tsx); and the wind over a lost run (client/climb.tsx). */
-export const TIMED = ["gate.knock", "stall.sways", "stall.cloth", "dog.tag", "dog.tail", "climb.wind", "hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
+/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); Wren near death, as she is seen to breathe (client/skin/hurt.ts); and what knocks on the title (client/skin/quiet.ts); what lives at the stall (client/stall-life.tsx); the wind over a lost run (client/climb.tsx); and the Foreman's chalk (client/skin/stage.ts). */
+export const TIMED = ["gate.knock", "stall.sways", "stall.cloth", "dog.tag", "dog.tail", "climb.wind", "hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands", "foe.chalk"] as const satisfies readonly DelveSound[];
 
 export type Bus = "effects" | "ui";
 export const busOf = (id: DelveSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");

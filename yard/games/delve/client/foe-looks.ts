@@ -6,6 +6,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 import { POINTS } from "./skin/geode.ts";
 import { HOD_FULL } from "./skin/men.ts";
+import { boardAs } from "./skin/slate.ts";
 
 type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "from" | "under" | "n" | "holds" | "asleep" | "gas">;
 type Held = Pick<Asking, "n" | "holds">;
@@ -59,7 +60,7 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     // On the Shell-Beast's back it holds on with every hook it has, and its arm goes up while the Work as laid brings it down on her (2026-12-24).
     case "climber": return told.rides === true ? (said(told.will, "jumps") > said(told.done, "jumps") ? "rides-grab" : "rides") : told.reaches ? "grab" : null;
     case "crawler": return f.at === undefined ? null : "hangs";
-    case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
+    case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : boardAs(f.n);
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
     // Those he came with are no card of hers, so the sack is counted by its number: fuller once the light he takes is in it.
     case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes") - (told.carries === f.uid ? 1 : 0)))}`;
@@ -187,6 +188,8 @@ export const WREN_FALLS = "wren-falls";
 export const ROW_LANDS = "row-lands";
 /** What her One Last Job lies on has gone its last times (2026-12-24): it leans at them, breaks and is gone. Its beat's `who` is Wren, whose it was. */
 export const JOB_DONE = "job-done";
+/** The Foreman calls another number as her turn starts, `n` of its beat (skin/slate.ts). */
+export const CALLS_ANEW = "calls-anew";
 /** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */
 export const LAST_BLOW = "last-blow";
 export const FIGHT_WON = "fight-won";

@@ -38,7 +38,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
-import { ADDER_COMES, SLIDES, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, NEXT_COMES, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { ADDER_COMES, SLIDES, CALLS_ANEW, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, NEXT_COMES, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { GAITS, HAULS, walksAs, type Goes } from "./gaits.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
@@ -1180,7 +1180,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "cardRemoved":
       return [{ beat: "sound", sound: "card.remove" }];
     case "turnStarted":
-      return [{ beat: "turn", who: HERO }, ...houseLifts(at)];
+      return [{ beat: "turn", who: HERO }, ...houseLifts(at), ...callsAnew(at)];
     case "encounterStarted":
       // The first night has fallen on the page before, and she stands where the fight has her: its picture stays, and what that took longer is not waited for again.
       return nightFalls(at.before, at.obs) && at.level !== "off" ? [{ beat: "cut", same: true }, { beat: "hold", ms: CUT - NIGHT_MORE }] : [{ beat: "cut" }, ...bossNears(e.case, at)];
@@ -1199,6 +1199,13 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
 function houseLifts(at: At): readonly Beat[] {
   const house = "level" in at && at.level === "off" ? undefined : courseOf(at.obs ?? null)?.foes.find((f) => f.ask === "kinghouse" && (f.at ?? f.next) !== undefined);
   return house === undefined ? [] : [{ beat: "own", move: house.down === true ? HOUSE_DRAWS : HOUSE_LIFTS, who: foeFigure(house.uid), ms: 0 }];
+}
+
+/** The Foreman calls the number of her new turn as that starts, where it is another than the last. */
+function callsAnew(at: At): readonly Beat[] {
+  if ("level" in at && at.level === "off") return [];
+  const was = new Map(courseOf(at.before ?? null)?.foes.map((f) => [f.uid, f.n]));
+  return (courseOf(at.obs ?? null)?.foes ?? []).flatMap((f) => (f.ask !== "foreman" || f.n === undefined || (was.get(f.uid) ?? f.n) === f.n ? [] : [{ beat: "own", move: CALLS_ANEW, who: foeFigure(f.uid), n: f.n, ms: 0 }]));
 }
 
 /** Those on four legs that go heavily, however many there are, and those that never do. */

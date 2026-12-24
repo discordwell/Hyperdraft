@@ -4,6 +4,7 @@
 import { INK as I } from "../skin.tsx";
 import { about, legAt, over, shut, type Body, type Stance } from "./joints.ts";
 import { king } from "./king-body.ts";
+import { boardIn } from "./slate.ts";
 import { load } from "./taken.ts";
 import type { Model } from "./voxels.ts";
 
@@ -322,13 +323,13 @@ function foreman(m: Model, s: Stance, empty: boolean) {
       b(I.granite, x,neck-2,-2, 9,4,13, "steel");
       b(I.iron, x,neck-2,-2.6, 9,1.4,14, "steel");
     }
-    b(I.oak, 19,neck-4,3, 6,7,6, "weave");
-    b(I.skin, 19,neck+2,2, 6,5,6, "hide");
-    m.joint(16,neck+5,2, () => {
+    const { n: calls, low } = boardIn(s.doing) ?? { n: 0, low: 0 };
+    b(I.oak, 19,neck-4-Math.round(low*.6),3, 6,7,6, "weave");
+    b(I.skin, 19,neck+2-low,2, 6,5,6, "hide");
+    m.joint(16,neck+5-low,2, () => {
       b(I.oak, 0,0,0, 15,19,2, "grain");
       b(I.key, 1,1,-1, 13,17,1);
-      const calls = DIGITS[Number(/^calls-(\d)$/.exec(s.doing)?.[1] ?? 0)];
-      calls?.forEach((row, y) => { for (const run of row.matchAll(/#+/g)) b(I.lamp, 2+run.index,16-y,-2, run[0].length,1,1, "hide", 2); });
+      DIGITS[calls]?.forEach((row, y) => { for (const run of row.matchAll(/#+/g)) b(I.lamp, 2+run.index,16-y,-2, run[0].length,1,1, "hide", 2); });
     });
     m.joint(2+s.reach,neck,0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
       b(I.crown, 0,0,0, 11,9,9, "weave");

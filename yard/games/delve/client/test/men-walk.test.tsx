@@ -163,8 +163,8 @@ it("hears no man's boots over a plain blow, nor over -12", async () => {
   const at: Heard = { event: null, foe: () => "delve_watch", lands: "edge", after: 0, run: null, walled: false, off: false };
   const steps = (g: "tramps" | "trips") => heard([{ beat: "arrive", who: foeFigure(1), from: "right", by: { pose: walksAs(g), ms: GAITS[g].ms, waits: 350, behind: true } }], at);
   const both = [...steps("trips"), ...steps("tramps").map((s) => ({ ...s, after: (s.after ?? 0) + 350 }))];
-  const loud = await moments(audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }]))), { heavy: steps("tramps"), light: steps("trips"), both, foreman: hauled, home: haulsHome(), blow: heard([{ beat: "hit", who: "hero", amount: 9, blocked: false, by: "medium" }], at) }, PLAYED.settings);
-  for (const k of ["heavy", "light", "both", "foreman", "home"] as const) {
+  const loud = await moments(audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }]))), { heavy: steps("tramps"), light: steps("trips"), both, foreman: hauled, home: haulsHome(), chalk: [{ sound: "foe.chalk" }], blow: heard([{ beat: "hit", who: "hero", amount: 9, blocked: false, by: "medium" }], at) }, PLAYED.settings);
+  for (const k of ["heavy", "light", "both", "foreman", "home", "chalk"] as const) {
     expect(loud[k], k).toBeLessThan(-12);
     expect(loud.blow - loud[k], k).toBeGreaterThan(0);
   }
