@@ -234,7 +234,7 @@ describe("the page", () => {
   });
 
   test("each picture of the story comes in with its own, and the last one goes down to the slope; an act's begins with its own sound", () => {
-    expect([turned("newRun", "run"), overTurned("intro:0", "intro:1"), overTurned("intro:1", "intro:2")].map((a) => a?.sound)).toEqual(["ui.whale", "ui.hollis", "ui.pack"]);
+    expect([turned("title", "run", true), overTurned("intro:0", "intro:1"), overTurned("intro:1", "intro:2")].map((a) => a?.sound)).toEqual(["ui.whale", "ui.hollis", "ui.pack"]);
     expect([overTurned("scene:2", "scene:3"), overTurned("intro:2", null), overTurned("scene:2", null), overTurned(null, "scene:2")].map((a) => a?.sound)).toEqual(["ui.picture", "ui.slope", "ui.slope", undefined]);
     expect(turned("title", "run")?.sound).toBe("ui.slope");
   });
