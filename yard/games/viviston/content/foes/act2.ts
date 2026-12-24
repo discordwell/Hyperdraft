@@ -83,9 +83,9 @@ export const pigeon = foe({
  */
 export const bouncer = foe({
   act: 2, blunt: true, hull: 31, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3, least: 12, scratch: 1 }, asks: { icon: "thick", n: 12 },
-  text: "Caught or not, it strikes {bays:word} bays side by side from the second turn on, and what hurts it for less than {least} takes only {scratch} off its hull. Each hand counts alone.",
+  text: "Caught or not, it strikes {bays:word} bays side by side from the second turn on, and what hurts it for less than {least} takes only {scratch} off its hull. Each hand by itself.",
   plan: (_f, turn, roll, n) => [...(turn === 1 ? [] : row(roll, n.bays, n.hit).map((a) => ({ ...a, always: true }))), { t: "thick", n: n.least, always: true }],
-  does: { thick: { text: "What hurts it for less than {n} takes only 1 off its hull. Each hand counts alone.", run: () => {} } },
+  does: { thick: { text: "What hurts it for less than {n} takes only 1 off its hull. Each hand by itself.", run: () => {} } },
   on: {
     squeezed: (_c, _f, n, x) => (x < n.least ? Math.min(n.scratch, x) : x),
     hurts: (_c, _f, n, x, by, whole) => (by !== "hands" && whole < n.least ? Math.min(n.scratch, x) : x),

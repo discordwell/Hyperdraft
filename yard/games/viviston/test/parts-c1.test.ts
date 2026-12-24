@@ -479,9 +479,9 @@ describe("taken uncommons", () => {
     expect(hulls(go([{}, { hull: 7 }, { hull: 14 }, {}]))).toEqual([86, 86]);
     expect(events(press(board({ hand: ["longNose+own"], crates: 1, foes: [{}, { hull: 7 }, {}] }), "grab:a0:c0"), "throw:c0:f1").map((e) => e as { readonly t: string; readonly to?: string }).flatMap((e) => (e.t === "throw" ? [e.to] : []))).toEqual(["f1", "f2", "f3", "f3", "f1"]);
   });
-  it("Long Lance, Gathers Wrecks: takes the wrecks along, hits harder by each, and has them when it is back", () => {
+  it("Long Lance, Gathers Wrecks: takes the wrecks along, hits harder by twice the number of each, and is so much larger when it is back", () => {
     const foes = [{ hull: 3 }, { hull: 4 }, {}], s = press(board({ hand: ["longNose+metal"], crates: 1, foes }), "grab:a0:c0", "throw:c0:f1");
-    expect([hulls(s), inHand(s, "a0")?.n, s.things.length]).toEqual([[100 - (7 + 6 + 6)], 7 + 6 + 6, 1]);
+    expect([hulls(s), inHand(s, "a0")?.n, s.things.length]).toEqual([[100 - (7 + 2 * 6 + 2 * 6)], 7 + 2 * 6 + 2 * 6, 1]);
   });
 
   it("Wreck Lance: a wreck in it strikes the weakest for twice its number each turn and loses nothing", () => {
