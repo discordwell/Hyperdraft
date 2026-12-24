@@ -3,7 +3,7 @@
 //
 // - `scareByTurns n` (aimed): n more for each turn of the fight before this one (Found You!). `scareFirst n` (aimed): n
 //   more where no other card has frightened it this turn; Creeped Out landing is no card (Jump Scare). `scareByDrawn n`
-//   (aimed): n more for each card drawn after the deal, `CageState.drawn` (Extra! Extra!); `barsByDrawn n`: n bars for each
+//   (aimed): n more for each card drawn after the deal, `CageState.drawn` (Previously On); `barsByDrawn n`: n bars for each
 //   (Check the Locks' better face).
 // - `barsNext n`, `barsAfter n`: n bars more as his next turn starts, and as the one after it does (Steel Bars). What
 //   lifts a card's bars (Deluxe Cage) lifts them as the card is played.
@@ -12,7 +12,7 @@
 // - `blockByPlays n`, `barsByPlays n`: for each card played this turn, this one too (Lean on It). `quietTwice`, read
 //   from the card's face: a quiet card counts twice for both.
 // - `trade n`: up to n cards of his hand discarded, 0 for as many as he likes; `drawTraded n`: that many drawn and n more
-//   (New Plan). `box n`: up to n cards of his hand into the box until his next turn starts (box.ts).
+//   (Read Me the Rules). `box n`: up to n cards of his hand into the box until his next turn starts (box.ts).
 // - `hypeByLeft n`, `blockByLeft n`: as his turn ends, n Hype and n Block for each card left in his hand; `leftBack`: those
 //   cards wait in the box and come back as his next turn starts (Wait For It). It is used up: with Block for the cards
 //   held back, two copies that came round held O-5 off for ever (2026-12-22).
@@ -75,7 +75,7 @@ const creepAt = (quiet: number, every: number): number => 1 + (every > 0 ? Math.
 
 /**
  * The cards Lean on It counts: those played this turn and itself, and with `quietTwice` on its face each quiet one once
- * more. It is printed quiet, so it counts so too unless something lifts its Loud (Turn It Up), asked as its noise would
+ * more. It is printed quiet, so it counts so too unless something lifts its Loud (Up to Eleven), asked as its noise would
  * ask it (rules.ts `noise`).
  */
 function played({ s, port, ctx }: Pick<PointCtx, "s" | "port" | "ctx">): number {

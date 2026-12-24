@@ -16,18 +16,16 @@ import { closing } from "./script-shots.ts";
 import { unlit } from "./all-along.ts";
 import { inQuiet } from "./quiet.ts";
 import { refuse, refusedBy, stoodUp } from "./skin/no.ts";
-import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, follows, soundOf, touchSound } from "../audio/cues.ts";
+import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
-import { FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { LAST_TURN } from "../content/act3/script.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { lastDoor } from "./last-door.ts";
-import { stepsOf } from "./from-far.ts";
 import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
-import { cageOf, hisLamps, standOf, turnShown } from "./table.tsx";
+import { hisLamps, standOf } from "./table.tsx";
 import { tapeNow } from "./rewind.tsx";
 import { justPaid, wonModel } from "./room-behind.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
@@ -83,17 +81,6 @@ const theyThin = (m: Model): boolean => {
   const o = m.shown ?? m.obs;
   return m.told?.script?.turn === LAST_TURN && m.told.script.over === true && o?.screen.view === "encounter" && o.screen.enemies.some((e) => e.enemy === BOSSES_LATER.enemies.spider && standOf(m, e.uid as unknown as number) === "loose");
 };
-
-/** The steps SCP-1471 still has to go, as the page shows it; null where it is not, or not loose. */
-const stepsLeft = (m: Model): number | null => (turnShown(m)?.cage ?? cageOf(m.shown ?? m.obs))?.things.map(stepsOf).find((n) => n !== null) ?? null;
-/**
- * The step it has just taken, heard as it is seen to take it (2026-12-24). Nothing as it stands there at first, as a step is
- * taken back, or as it has struck and is far away again: that is silent, as asked.
- */
-function stepHeard(from: Model, to: Model): readonly (SoundAsk & { readonly sound: BeastSound })[] {
-  const [was, now] = [stepsLeft(from), stepsLeft(to)];
-  return was === null || now === null || now >= was || (was === FAR && now === 1) ? [] : follows(now);
-}
 
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
@@ -226,8 +213,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       // As the page goes, not at the press: it stands until the card he took is in his deck (stops.ts `keeps`; 2026-12-23).
       if (rewardPart(from.shown ?? from.obs) === "card" && rewardPart(to.shown ?? to.obs) === "trophy") return TURN_SOUND.swing;
-      const own = modelSound(from, to), step = stepHeard(from, to);
-      return step.length === 0 ? own : own === null ? step : [own, ...step];
+      return modelSound(from, to);
     },
     // LN673 (2026-12-20): a bed's file is fetched when its bed is first wanted, as block world's are. Regression (the
     // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and

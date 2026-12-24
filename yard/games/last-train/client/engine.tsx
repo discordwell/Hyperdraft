@@ -70,6 +70,7 @@ import { berthCards } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { AshState, Lever, TrainCtx, TrainRun } from "../mechanics/types.ts";
 import { ASH, LEVERS, TRAIN, at } from "../mechanics/types.ts";
+import type { End, Held, LeverThen } from "./ahead.tsx";
 import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
@@ -132,12 +133,46 @@ function pullPrice(g: Game, s: GameState, ctx: TrainCtx, lever: Pull, pulled: Tu
   return { energy, cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever), would: pulled ?? wereItPaid(g, s, lever, energy) };
 }
 
+/** The fight with at least so much energy left in it. */
+function paidFor(s: GameState, energy: number): GameState {
+  const paid = cloneState(s);
+  if (paid.screen.screen === "encounter") paid.screen.enc.player.energy = Math.max(energy, paid.screen.enc.player.energy);
+  return paid;
+}
+
 /** What a pull there is too little energy for would do, were there just enough; null for one that does nothing. */
 function wereItPaid(g: Game, s: GameState, lever: Pull, energy: number): TurnAhead | null {
-  const paid = cloneState(s);
-  if (paid.screen.screen !== "encounter" || paid.screen.enc.player.energy >= energy) return null;
-  paid.screen.enc.player.energy = energy;
+  const paid = paidFor(s, energy);
   return pulls(g, paid, lever) ? turnAhead(g, paid, payloadOf({ lays: [], lever })) : null;
+}
+
+/** Any end of the turn the page may ask for, with at least `least` energy for it once what goes before it is done. */
+function readEnd(g: Game, s: GameState, w: End, least?: number): TurnAhead | null {
+  const payload = payloadOf({ lays: [], lever: w.lever });
+  if (w.play !== undefined) return playAhead(g, s, w.play, payload, least);
+  if (w.lay !== undefined) return layAhead(g, s, w.lay, payload, least);
+  if (w.lift !== undefined) return liftAhead(g, s, w.lift, payload, least);
+  return w.sight === undefined ? turnAhead(g, s, payload) : aimAhead(g, s, w.sight, payload);
+}
+
+/**
+ * The lever as a card held would leave it, let go where it is. Why a pull can't be made is not said again: nothing has
+ * changed till the card is let go. A fight the card ends leaves no pull that does anything. Null where the card can't go
+ * there, or leaves a choice open.
+ */
+function leverAfter(g: Game, s: GameState, held: Held): LeverThen | null {
+  const next = actAhead(g, s, "play" in held ? held.play : `mech:${TRAIN}:${"lay" in held ? layPayload(held.lay) : liftPayload(held.lift)}`);
+  const end = readEnd(g, s, { lever: "end", ...held });
+  if (next === null || end === null) return null;
+  const es = onTurn(next) ? quiet(g, next) : null;
+  const ts = es === null ? null : trainIn(es);
+  const pull = (lever: Pull): LeverThen["pulls"][Pull] => {
+    if (es === null || ts === null) return null;
+    const ctx = ctxOf(es, ts);
+    const energy = leverCost(ctx, lever);
+    return { energy, cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, would: pulls(g, paidFor(next, energy), lever) ? readEnd(g, s, { lever, ...held }, energy) : null };
+  };
+  return { end, pulls: { highball: pull("highball"), wide: pull("wide") } };
 }
 
 /** The notches a card played or laid leaves too little energy for: none where it wins the fight. */
@@ -246,13 +281,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   };
   // Any other end of the turn (a card held over a carriage, a foe or the ground) is read when the page asks for it, from
   // this state.
-  keepAhead(fight, (w) => {
-    const payload = payloadOf({ lays: [], lever: w.lever });
-    if (w.play !== undefined) return playAhead(g, s.inner, w.play, payload);
-    if (w.lay !== undefined) return layAhead(g, s.inner, w.lay, payload);
-    if (w.lift !== undefined) return liftAhead(g, s.inner, w.lift, payload);
-    return w.sight === undefined ? turnAhead(g, s.inner, payload) : aimAhead(g, s.inner, w.sight, payload);
-  }, (key) => shutAfter(g, s.inner, key));
+  keepAhead(fight, { read: (w) => readEnd(g, s.inner, w), lever: (held) => leverAfter(g, s.inner, held), shuts: (key) => shutAfter(g, s.inner, key) });
   return fight;
 }
 

@@ -21,7 +21,7 @@
 // Core lets a module hold a cleared room open CLEARED_MOST (three) times a fight: his second form, the door, and the
 // terminal. The part comes in at the choice, before the door goes, so the room is never cleared there.
 
-import type { EncSim, EnemyId, EnemyState, EnemyUid, FlagId, GameEvent } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EnemyState, EnemyUid, FlagId, GameEvent } from "../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, forecastTurn, healPlayer, hesitate, loseBlock, resume, setFlag } from "../../../../packages/core/src/index.ts";
 import { FIGHT_TURNS, LAST_TURN, SCRIPT, SPIDERS } from "../../content/act3/script.ts";
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
@@ -93,8 +93,6 @@ export function gateCleared(es: EncSim, s: CageState): boolean {
   switch (s.gate.stage) {
     case "one": {
       const uid = bring(es, s, g.risen);
-      // What he opens his door to (types.ts `GateData.with`; 2026-12-24).
-      if (g.with !== undefined) bring(es, s, g.with);
       stageTo(s, "two", turn);
       cagePort(es, null).emit("unlocked", 1, uid);
       return true;
@@ -120,7 +118,6 @@ export function afterDoors(es: EncSim, s: CageState): void {
   const g = gateOf(es);
   if (g === undefined || s.gate?.stage !== "two" || es.enc.outcome !== null || !shutIn(es, g.risen)) return;
   s.waiting = [];
-  s.inCage = [];
   if (es.enc.enemies.length > 0) leave(es, es.enc.enemies.map((e) => e.uid));
 }
 
@@ -256,7 +253,7 @@ const doorman = (es: EncSim, g: GateData): EnemyState | undefined => es.enc.enem
  * Regression (a fresh player, 2026-12-22): blocking his whole hit gave him 65 Fright and brought in his second form, and
  * END TURN said only that Block stopped the hit.
  */
-export type DoorsDo = { readonly on: number; readonly gives: number; readonly swings: number; readonly shuts: boolean; readonly back: boolean; /** What he comes back as, by its id, where he does. */ readonly as?: EnemyId };
+export type DoorsDo = { readonly on: number; readonly gives: number; readonly swings: number; readonly shuts: boolean; readonly back: boolean };
 
 /** Hears a turn's end on a copy for what it does to the Doorman; null off his fight. `said`: null where it does nothing to him. */
 export function hearDoors(es: EncSim): { readonly hear: (e: GameEvent) => void; readonly said: () => DoorsDo | null } | null {
@@ -274,7 +271,7 @@ export function hearDoors(es: EncSim): { readonly hear: (e: GameEvent) => void; 
     if (his && e.ev === "locked") shuts = true;
     if (e.ev === "unlocked") back = true;
   };
-  return { hear, said: () => (gives === 0 && !back ? null : { on, gives, swings, shuts, back, ...(back ? { as: enemyId(g!.risen) } : {}) }) };
+  return { hear, said: () => (gives === 0 && !back ? null : { on, gives, swings, shuts, back }) };
 }
 
 /** What ending the turn on `payload` now does to the Doorman. */

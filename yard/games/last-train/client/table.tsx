@@ -502,9 +502,10 @@ export function asItLands(parts: readonly PartView[], act: FoeWork | null): read
   if (act === null || act.hits.length !== hits) return parts;
   let i = 0;
   return parts.map((p) => {
-    if (p.part !== "hit" || p.text !== undefined) return p;
+    if (p.part !== "hit") return p;
     i += p.hits;
-    return { ...p, perHit: act.hits[i - 1]?.amount ?? p.perHit };
+    // One whose number its own words count is passed over, not left out.
+    return p.text !== undefined ? p : { ...p, perHit: act.hits[i - 1]?.amount ?? p.perHit };
   });
 }
 

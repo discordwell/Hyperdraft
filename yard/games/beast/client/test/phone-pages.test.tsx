@@ -164,7 +164,7 @@ describe("the run's pages on a phone", () => {
       const rows = Math.max(12, ...map.stops.map((x) => (x.row ?? 0) + 1));
       const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((x) => (x.row ?? 0) === r).length);
       const l = phoneRunLayout(box.size, { bar: barNeedsOf(o), rows, perRow, rested: model.rest?.heal != null });
-      const plan = tagsWith(markup, { "data-region": "map" });
+      const plan = tagsWith(markup, { "data-plan-across": null });
       expect(plan.length, at(s)).toBe(1);
       near(boxOf(plan[0]!), l.plan, `${at(s)} the plan`);
       const stops = tagsWith(markup, { "data-stop": null });
@@ -253,7 +253,7 @@ describe("the cover on a phone", () => {
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
       const card = tagsWith(markup, { "data-region": "cover" });
       expect(card.length, at(s)).toBe(1);
-      const l = phoneTitleLayout(s, { buttons: 2, ran: false, title: client.words.title, hookChars: client.words.hook?.length ?? 0 });
+      const l = phoneTitleLayout(s, { buttons: 2, ran: false, titleChars: client.words.title.length, hookChars: client.words.hook?.length ?? 0 });
       const want = l.parts.find((p) => p.name === "card")!.r;
       expect(card[0], at(s)).toContain(`width:${want.w}px`);
       expect(card[0], at(s)).toContain(`max-height:${s.h - 2 * FOOT}px`);
@@ -339,8 +339,8 @@ describe("the words for the hand that plays", () => {
     expect(sayFor("keys", PILE_OPENS)).toBe(PILE_OPENS);
     expect(sayFor("touch", PILE_OPENS)).toBe("Tap it to see its cards.");
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(MOUSE_WORDS);
-    // No false hits: the Tally Counter trophy keeps its name, and no card's or trophy's words change, at any tier.
-    expect(sayFor("touch", "Tally Counter: Cards that count things in the cage count 2 more.")).toBe("Tally Counter: Cards that count things in the cage count 2 more.");
+    // No false hits: the Clicker trophy keeps its name, and no card's or trophy's words change, at any tier.
+    expect(sayFor("touch", "Clicker: Cards that count things in the cage count 2 more.")).toBe("Clicker: Cards that count things in the cage count 2 more.");
     const ctx = { game, combat: null };
     for (const c of Object.values(game.content.cards)) for (let tier = 0; tier <= topTier(game); tier++) expect(sayFor("touch", cardTextAt(ctx, c, tier))).toBe(cardTextAt(ctx, c, tier));
     for (const r of Object.values(game.content.relics)) {

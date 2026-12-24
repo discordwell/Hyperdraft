@@ -221,14 +221,26 @@ test("quick presses on a card never play it", async ({ page }) => {
     }
 });
 
+/** Whether a press on a card only marks it for a question, and a button gives what is marked, as the game says it is done (`ShellHooks.gesture`). */
+const isMarked = (page: Page) =>
+  page.evaluate(() => {
+    const yard = (window as unknown as Win).__yard;
+    return yard.legal().some(({ key }) => {
+      const g = yard.gesture(key), first = g?.kind === "steps" && g.steps.length > 1 ? g.steps[0]! : null;
+      return first?.kind === "click" && document.querySelector(first.at)?.closest("[data-hand-card], [data-card-uid]") != null;
+    });
+  });
+
 test("two quick presses pick one card for a question", async ({ page }) => {
   await open(page, ["fight-choice"]);
+  const marked = await isMarked(page);
   const before = await uids(page);
   const at = await card(page, 1);
   await page.mouse.move(at.x, at.y);
   await page.mouse.dblclick(at.x, at.y);
   await settle(page);
-  expect(await uids(page)).toEqual(before.filter((_, i) => i !== 1));
+  // Where a button gives what is marked, nothing has left the hand yet.
+  expect(await uids(page)).toEqual(marked ? before : before.filter((_, i) => i !== 1));
 });
 
 test("the next card up has no place lit that nothing points at", async ({ page }) => {

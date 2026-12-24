@@ -120,8 +120,8 @@ describe("A4 r2: 'Work' keeps one meaning on the page (LN449, LN450, LN451)", ()
 
 // A4 r2 integrator (2026-12-19; LN443, LN448, LN376; ask A3-keyword-words): three keyword lines said what the engine does
 // not. "edge" (now "tool") said every card that hits is one; "Cairn" said every Cairn lifts the cards to its right, which Waymark,
-// Standing Stone, Guide Stone and Heaped Cairn count as and do not; "lit" left out what the meadow's
-// dark did then. Each is read against the pool's own data here.
+// Standing Stone, Guide Stone and Heaped Cairn count as and do not; "lit" left out that on the meadow a foe in the dark
+// hits past Guard. Each is read against the pool's own data here.
 describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
   const cards = Object.values(game.content.cards).flatMap((c) => {
     const d: CourseCardData | undefined = KINDS[c.id.replace(/^delve_/, "") as keyof typeof KINDS]?.course;
@@ -143,9 +143,9 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
     expect(words.keywords["Cairn"]).toMatch(/does only what its own words say/);
   });
 
-  it("lit: on the meadow a foe in the dark hides its move, as the tuning has it, and nothing is said of Guard, which meets every hit", () => {
-    expect(/hides its next move/.test(words.keywords["lit"]!)).toBe(COURSE_TUNING.fellDark === "unread");
-    expect(words.keywords["lit"]).not.toMatch(/Guard/);
+  it("lit: on the meadow a foe in the dark hides its move and hits past Guard, as the tuning has it", () => {
+    if (COURSE_TUNING.fellDark === "strike") expect(words.keywords["lit"]).toMatch(/hides its next move, and its hits get past your Guard/);
+    if (COURSE_TUNING.fellDark === "none") expect(words.keywords["lit"]).not.toMatch(/Guard/);
   });
 
   it("Raise the Fold's count says the other walls it counts, by number, with none standing too", () => {
