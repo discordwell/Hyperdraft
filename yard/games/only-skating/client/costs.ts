@@ -222,7 +222,7 @@ export function leftsOf(turn: LineTurn | null, would: Would | null, asked: strin
     if (would === null) return now === null ? [] : [[f.uid, now]];
     // With no line up, nor by the card, it is the ride that does something to him.
     const rides = landsThen.length > 0 ? null : endWith(would, END.ride), left = rides?.left[f.uid];
-    if (rides !== null && typeof left === "number") return ((falls, by) => [[f.uid, { hp: f.hp, max: f.max, leaves: left, falls, up: null, signs: signsOf({ falls, up: null }, by, [], thing), sure: false, nth: 0, would: now?.leaves !== left }]])(rides.out[f.uid] === true, rides.by[f.uid]);
+    if (rides !== null && typeof left === "number") return ((falls, by) => [[f.uid, { hp: f.hp, max: f.max, leaves: left, falls, up: null, signs: signsOf({ falls, up: null }, by, [], thing), nth: 0, would: now?.leaves !== left }]])(rides.out[f.uid] === true, rides.by[f.uid]);
     const then = endWith(would, `endTurn:land:${f.uid}`);
     if (then === null && landsThen.length > 0 && landsThen.every((x) => x !== UNSURE && x.out[f.uid] === true)) return [[f.uid, { hp: f.hp, max: f.max, leaves: 0, falls: true, up: null, signs: [signOf(landsThen.map((x) => (x === UNSURE ? x : x.by[f.uid]))[0], thing)], nth: 0, would: now?.falls !== true }]];
     if (then === null || then.leaves === UNSURE || then.down === UNSURE || then.up === UNSURE || then.goes === UNSURE) return [];
