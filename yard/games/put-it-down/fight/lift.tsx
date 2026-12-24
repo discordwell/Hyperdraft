@@ -4,24 +4,27 @@
 
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { figureOf, whole } from "../client/art.tsx";
+import { NAIL, OutOfOrder, figureOf, painted, whole } from "../client/art.tsx";
 import { IDLE, cabinAt, doorAt } from "../client/moving.ts";
 import { INK } from "../client/skin.tsx";
 import { type Fit, TAP } from "../client/phone.ts";
 import { type Cage, type Ev, type Fight, type Lift, START, comesOut, lit, risesOf, signOf, stopAt } from "./beam.ts";
 import { CAGE, KINDS, TRIPS } from "./foes.ts";
-import { CABIN, type Lay, LEGS, cabinIn } from "./moves.ts";
+import { setsDown } from "./times.ts";
+import { CABIN, type Lay, LEGS, cabinIn, cabinOf, hisIn, isStuck } from "./moves.ts";
 
 const FRAME = 12;
 /** Only what is over the landing's floor is seen of it: what goes down goes behind that. `under`: and only what is under the bar. */
 const shaft = (l: Lay, under = 0) => ((c) => ({ position: "absolute", left: c.x - FRAME, top: 0, width: c.w + 2 * FRAME, height: l.floor, overflow: "hidden", pointerEvents: "none", ...(under === 0 ? {} : { clipPath: `inset(${under}px 0 0 0)` }) }) as const)(cabinIn(l));
 const place = (l: Lay, f: Fight) => {
-  const { w } = cabinIn(l), away = f.lift?.here === false;
-  return { position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign, transform: cabinAt(l, away ? 1 : 0) } as const;
+  const { w } = cabinIn(l);
+  return { position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign, transform: cabinAt(l, cabinOf(l, f)), transformOrigin: "50% 40%" } as const;
 };
 
 /** A part of it as it is painted (../art/lift.py). */
 const part = (name: string): string => `url("${whole(name) ?? ""}")`;
+/** How wide the sign is that is hung on it. */
+const SIGN = 118;
 /** How high the wheel it hangs from stands over its sign. */
 const ROOF = 34;
 
@@ -54,6 +57,31 @@ const trips = (lift: Lift): string => ((n) => `${n} ${n === 1 ? "trip" : "trips"
 /** What the sign says over its squares: a small cabin for each trip it makes, the ones it has made empty. */
 const Trips = ({ lift, size = 20 }: { readonly lift: Lift; readonly size?: number }) => <span style={{ display: "flex", gap: 6 }}>{TRIPS.map((_, i) => <svg key={i} width={size} height={size} viewBox="0 0 20 20" opacity={i < lift.gone ? 0.35 : 1}><path d="M2 2h16v16H2zM10 2v16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" /></svg>)}</span>;
 
+/** Its two gates in the hole of the cabin, so far `shut`. */
+const Gates = ({ w, shut }: { readonly w: number; readonly shut: number }) => (
+  <div style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h, overflow: "hidden" }}>
+    {([0, 1] as const).map((side) => (
+      <div key={side} data-door={side} style={{ position: "absolute", top: 0, bottom: 0, left: side === 0 ? 0 : w / 2, width: w / 2, transform: doorAt(side, shut) }}><div style={{ height: "100%", background: `${part("lift.gate")} center / 100% 100%`, transform: side === 1 ? "scaleX(-1)" : undefined }} /></div>
+    ))}
+  </div>
+);
+/** How dark it is then. */
+const OUT = 0.72;
+/** Its lamps out, the one inside and those of its sign: over all of it. */
+const Dark = ({ w, is }: { readonly w: number; readonly is: number }) => <div data-dark="" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign, background: `rgb(from ${INK.lacquer} r g b / ${OUT})`, opacity: is }} />;
+
+/** The end of the act by this way: its last load was too much for the lift, and now his sign is true. How he comes and hangs it is ../client/moving.ts (times.ts `JAMS`); as he stands here he has. */
+function Him({ l }: { readonly l: Lay }) {
+  const { x } = cabinIn(l), at = hisIn(l);
+  return (
+    <>
+      {(["goes", "hangs", "leans"] as const).map((way) => ((p) => p !== null && (
+        <div key={way} aria-hidden="true" data-his={way} style={{ position: "absolute", left: x + (way === "leans" ? at.leans : at.hangs) - p.w / 2, top: l.floor + 6 - p.h, width: p.w, height: p.h, zIndex: 4, pointerEvents: "none", opacity: way === "leans" ? 1 : 0 }}><img src={p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", transform: way === "leans" ? undefined : "scaleX(-1)" }} /></div>
+      ))(painted(`man.below.${way}`)))}
+    </>
+  );
+}
+
 /** The doors, the frame round them and the sign: before the people. `now`: with the held act done. `end`: when the turn ends. `was`: the moment before. */
 export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly under?: number; readonly l: Lay; readonly f: Fight; readonly now: Fight; readonly end: Fight; readonly was: Fight | null; readonly ev: Ev | null; readonly fit: Fit }) {
   const lift = f.lift!, { x, w } = cabinIn(l);
@@ -63,6 +91,7 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
   const n = signOf(shows), on = full ? n : lit(shows), then = !full && lift.here && end.lift!.gone > lift.gone;
   /** As the fight begins its squares light up one after the other, three times over: a stranger went by the numbers over the heads for a whole turn before he saw what wins here (12-24). */
   const opens = f.turn === 1 && lift.gone === 0;
+  const ends = isStuck(f) && setsDown(ev) !== null;
   const squares = Math.min(24, Math.floor((w - 22) / n) - 4);
   const more = TRIPS.length - shows.lift!.gone;
   const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. Nothing else wins here. ${staysDown(more)}${more > 1 ? `: the next one takes ${TRIPS[shows.lift!.gone + 1]!.takes}` : ""}. Every ${risesOf(f)} turns one more of them gets out of it, and at once when somebody goes home by himself.` }, { page: "e:lift" });
@@ -73,11 +102,7 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
 .${IDLE.on} .pid-square { animation: pid-square 1.3s ease-out 3 backwards; }`}</style>}
       <div style={{ ...shaft(l, under), zIndex: 3 }}>
         <div data-cabin="" style={place(l, f)}>
-          <div style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h, overflow: "hidden" }}>
-            {([0, 1] as const).map((side) => (
-              <div key={side} data-door={side} style={{ position: "absolute", top: 0, bottom: 0, left: side === 0 ? 0 : w / 2, width: w / 2, transform: doorAt(side, lift.here ? 0 : 1) }}><div style={{ height: "100%", background: `${part("lift.gate")} center / 100% 100%`, transform: side === 1 ? "scaleX(-1)" : undefined }} /></div>
-            ))}
-          </div>
+          <Gates w={w} shut={cabinOf(l, f).shut} />
           <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
           <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${trips(shows.lift!)}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>
             <span className="display" style={{ display: "flex", alignItems: "center", gap: 8, height: 26, padding: "0 10px", borderRadius: 5, background: full || then ? INK.lamp : "transparent" }}>{full || then ? <><Glyph name="down" size={24} /><Trips lift={{ ...shows.lift!, gone: shows.lift!.gone + (then ? 1 : 0) }} /></> : <Trips lift={shows.lift!} />}</span>
@@ -85,8 +110,11 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
             {/* On a phone it is lower than a finger: room over and under it. */}
             {fit.k < 1 && <span aria-hidden="true" style={{ position: "absolute", inset: `${-Math.max(0, (TAP / fit.k - CABIN.sign) / 2)}px 0` }} />}
           </div>
+          <Dark w={w} is={cabinOf(l, f).dark} />
+          {ends && <OutOfOrder w={SIGN} data-his-sign="" style={{ left: hisIn(l).nail - SIGN * NAIL[0], top: 14 }} />}
         </div>
       </div>
+      {ends && <Him l={l} />}
       {!lift.here && !goes && ev === null && (
         <div {...away} data-lift="away" role="img" aria-label={`The lift is away: back at the turn's end, ${trips(lift)}`} className="display" style={{ pointerEvents: "auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, position: "absolute", left: x, width: w, top: l.floor - CABIN.h - CABIN.sign, boxSizing: "border-box", padding: "8px 4px", borderRadius: 3, background: INK.ivory, color: INK.lacquer, textAlign: "center", fontSize: 18, lineHeight: 1.25, zIndex: 3, transform: `rotate(-2deg)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, boxShadow: `0 4px 10px ${INK.lacquer}` }}>
           <Trips lift={lift} />
@@ -163,6 +191,7 @@ export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: numbe
 .${IDLE.on} .pid-square { animation: pid-square 1.3s ease-out 3 backwards; }`}</style>}
       <div style={{ ...shaft(l, under), zIndex: 1 }}>
         <div style={{ position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign }}>
+          <Gates w={w} shut={0} />
           <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
           <div {...tip} data-cage={`${on}/${all}`} data-soon={soon} data-tip-clear="" role="img" aria-label={`The cage hangs ${now} rungs down, and ${then} once it has taken her end up. ${on} of ${all} squares lit, ${soon} when the turn ends.`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, pointerEvents: "auto" }}>
             <span className="display" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: w < 235 ? 8 : 14, height: 28, fontSize: w < 235 ? 17 : 19, lineHeight: 1 }}>
@@ -173,6 +202,7 @@ export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: numbe
             <span style={{ display: "grid", gridTemplateColumns: `repeat(${row}, ${size}px)`, gap: 4 }}>{Array.from({ length: all }, (_, i) => <span key={i} data-square={i < on ? "lit" : i < soon ? "soon" : ""} className={opens ? "pid-square" : undefined} style={{ ...(opens ? { animationDelay: `${500 + i * 60}ms` } : {}), width: size, height: size, boxSizing: "border-box", borderRadius: 3, background: i < on ? INK.lamp : i < soon ? INK.haze : INK.seam, border: `2px solid ${i < on ? INK.ivory : i < soon ? INK.lamp : INK.dust}`, boxShadow: i < on ? `0 0 7px ${INK.lamp}` : undefined }} />)}</span>
             {fit.k < 1 && <span aria-hidden="true" style={{ position: "absolute", inset: `${-Math.max(0, (TAP / fit.k - CABIN.sign) / 2)}px 0` }} />}
           </div>
+          <Dark w={w} is={0} />
         </div>
       </div>
     </>

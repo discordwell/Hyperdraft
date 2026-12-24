@@ -36,6 +36,11 @@ export const setsDown = (ev: Ev | null): { readonly from: number; readonly to: n
 export const HERS_LATER = 90;
 /** And then, so long after the end he carried has touched the floor: he straightens up and is glad, he throws his arms up, and he sits down against the piano. */
 export const GLAD = { from: 150, cheers: 660, rests: 1560, ms: 2150 } as const;
+/** The lift's last trip: its load is too much for it. It goes as ever and jams at `at`, its lamp goes out by `dark`; and when the piano is down (`setsDown`), so long after that the man underneath
+ * comes along, hangs his sign on it, and turns round. */
+export const JAMS = { at: 980, dark: 1420, he: { comes: 40, hangs: 620, sign: 860, turns: 1200 } } as const;
+/** The cage with its last square lit, from when the piano is down: from when to when they roll it in, when its gates are shut, and when its lamps are out. */
+export const ROLLS = { from: 130, to: 1230, shuts: 1530, dark: 1700 } as const;
 /** How much later each of several goes home. */
 export const GO_EACH = 130;
 

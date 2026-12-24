@@ -10,7 +10,8 @@ import { type Body, ENDS, type Ev, type Fight, type Shown } from "../fight/beam.
 import { CARDS } from "../fight/cards.ts";
 import { cameDown } from "../fight/moves.ts";
 import { cardOf } from "../fight/door.ts";
-import { GO_EACH, HERS_LATER, PRESS, passes, setsDown, when } from "../fight/times.ts";
+import { isStuck } from "../fight/moves.ts";
+import { GO_EACH, HERS_LATER, JAMS, PRESS, ROLLS, passes, setsDown, when } from "../fight/times.ts";
 import type { PageEvent, Shape } from "./engine.ts";
 import { FIGHT, pitched, uidOf } from "./engine.ts";
 import { CLIMBS_MS } from "./house.ts";
@@ -266,8 +267,15 @@ function playedIn(shown: Shown, before: ObsOf<Shape> | null): SoundAsk[] {
   return card === undefined ? [] : [noteOf(card.id, card.level)];
 }
 
+/** How the act ends, from when the piano is down: the man underneath comes along in his slippers and hangs up his sign, or the piano is rolled in, the gates shut and the lamps go out. */
+const endsWith = (f: Fight, down: number): SoundAsk[] =>
+  isStuck(f) ? [...steps(4, down + JAMS.he.comes + 60, 140, -3, 0, "slippers"), { sound: "press", after: down + JAMS.he.sign, gain: 2 }]
+  : f.cage !== undefined ? [{ sound: "lift.rises", after: down + ROLLS.from, rate: 0.9 }, { sound: "lift.opens", after: down + ROLLS.to + 40, rate: 0.8 }, { sound: "snaps", after: down + ROLLS.shuts + 40, rate: 1.6, gain: -8 }]
+  : [];
+/** The bang with which the lift jams, and its lamp. */
+const jams: readonly SoundAsk[] = [{ sound: "fall", after: JAMS.at, rate: 0.55, gain: 3, dip: 8 }, { sound: "groans", after: JAMS.at + 120, rate: 0.7 }, { sound: "snaps", after: JAMS.dark - 60, rate: 1.6, gain: -8 }];
 /** Nobody is left: his end comes to the floor, and hers, and what closes the fight ends with them. */
-const putDown = (ev: Ev, lift: boolean): SoundAsk[] => ((sets) => (sets === null ? [] : [{ sound: "end.down", after: sets.from, rate: 0.8, gain: -4 }, { sound: "held", after: sets.to - 140, rate: 0.8, gain: 6 }, { sound: "held", after: sets.to + HERS_LATER - 140, rate: 0.95, gain: 6 }, ...closes(ev, lift)]))(setsDown(ev));
+const putDown = (ev: Ev, f: Fight): SoundAsk[] => ((sets) => (sets === null ? [] : [{ sound: "end.down", after: sets.from, rate: 0.8, gain: -4 }, { sound: "held", after: sets.to - 140, rate: 0.8, gain: 6 }, { sound: "held", after: sets.to + HERS_LATER - 140, rate: 0.95, gain: 6 }, ...endsWith(f, sets.to), ...closes(ev, f.lift !== null)]))(setsDown(ev));
 
 /** The sound of a step that is one's own: the boy is barefoot, the man off the night shift in slippers, the caretaker has his keys on him. */
 const STEP: Readonly<Record<string, string>> = { boy: "patters", night: "slippers", keeper: "boots" };
@@ -317,14 +325,14 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
     case "lift":
       switch (ev.does) {
         // The bell, the doors, and it goes.
-        case "goes": return [{ sound: "note.5", gain: -4 }, { sound: "note.5", after: 170, rate: semis(-4), gain: -5 }, { sound: "lift.opens", after: 60, rate: 0.9 }, { sound: "lift.rises", after: at, rate: 0.8 }, ...putDown(ev, shown.fight.lift !== null)];
+        case "goes": return [{ sound: "note.5", gain: -4 }, { sound: "note.5", after: 170, rate: semis(-4), gain: -5 }, { sound: "lift.opens", after: 60, rate: 0.9 }, { sound: "lift.rises", after: at, rate: 0.8 }, ...(isStuck(shown.fight) ? jams : []), ...putDown(ev, shown.fight)];
         case "comes": return [{ sound: "lift.rises", after: wind }, { sound: "note.5", after: at, gain: -5 }, { sound: "lift.opens", after: at }];
         case "opens": return [{ sound: "lift.opens" }];
       }
       break;
     // His door, and his steps.
     case "comes": return [{ sound: "lift.opens", rate: 1.5, gain: -6 }, ...steps(2, 200, 110, -3)];
-    case "go": return ev.last === true ? [...steps(9, 900, 115, -5, 1.6), ...putDown(ev, shown.fight.lift !== null)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
+    case "go": return ev.last === true ? [...steps(9, 900, 115, -5, 1.6), ...putDown(ev, shown.fight)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
     case "tell": return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : cameDown(shown.fight, shown) !== undefined ? [{ sound: "knocks", dip: 4 }] : [{ sound: "word", after: at - 40 }];
     case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "cake": return [{ sound: "slips", after: wind }, { sound: "over", after: at }, { sound: "fall", after: land, rate: 0.75 }, { sound: "slips", after: land + 40, rate: 0.6 }];

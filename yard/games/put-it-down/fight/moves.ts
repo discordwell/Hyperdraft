@@ -3,7 +3,8 @@
 // leaned, squashed and turned round, and never bent, so any picture can stand in it. When things happen is said by times.ts.
 
 import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, holdsOn, isThing, kindOf, other, sleeps, slope, under as underOf } from "./beam.ts";
-import { CAKE_MS, GO_EACH, HERS_LATER, PRESS, STRUCK_MS, falls, passes, setsDown, when } from "./times.ts";
+import { TRIPS } from "./foes.ts";
+import { CAKE_MS, GO_EACH, HERS_LATER, JAMS, PRESS, ROLLS, STRUCK_MS, falls, passes, setsDown, when } from "./times.ts";
 
 export const THICK = 62;
 /** Its legs, wheels and all: an end at 0 stands on them. */
@@ -24,6 +25,17 @@ export const layIn = (r: Rect): Lay => {
 /** The lift stands behind her end and to the right of it: where its cabin is, and how high, sign and roof over it. */
 export const CABIN = { w: 252, h: 244, sign: 74 } as const;
 export const cabinIn = (l: Lay): { readonly x: number; readonly w: number } => ((x) => ({ x, w: Math.min(CABIN.w, l.edge[1] - BODY - x) }))(l.x[1] + 142);
+/** How far the cabin goes down until nothing of it is seen. */
+export const deep = (l: Lay): number => CABIN.h + CABIN.sign + TOP * l.u;
+/** After its last trip it hangs so far under the landing, in px, and so crooked, in degrees. */
+const STUCK = { px: 92, lean: 5 } as const;
+export const isStuck = (f: Pick<Fight, "lift">): boolean => f.lift !== null && !f.lift.here && f.lift.gone >= TRIPS.length;
+/** The lift's cabin: how far it is down its shaft, 0 where it stands to 1 where it is out of sight, how far its doors are shut, how crooked it hangs, and how dark it is in it. */
+export type Hangs = { readonly down: number; readonly shut: number; readonly lean: number; readonly dark: number };
+/** Where it is while nothing moves it. */
+export const cabinOf = (l: Lay, f: Pick<Fight, "lift">): Hangs => (isStuck(f) ? { down: STUCK.px / deep(l), shut: 1, lean: STUCK.lean, dark: 1 } : { down: f.lift?.here === false ? 1 : 0, shut: f.lift?.here === false ? 1 : 0, lean: 0, dark: 0 });
+/** Where on it, from its left side, his sign is hung, he stands to hang it (his hand is not over the middle of him), and he stands after that. */
+export const hisIn = (l: Lay): { readonly nail: number; readonly hangs: number; readonly leans: number } => ((w) => ({ nail: 0.36 * w, hangs: 0.36 * w + 19, leans: 0.82 * w }))(cabinIn(l).w);
 /** How high the ends are drawn: one that lies on the floor stands on its wheel, which is a little way in from it. */
 export const lain = (f: { readonly h: Two; readonly down: End | null }): Two => (f.down === null || f.h[f.down] > 0 ? f.h : f.down === 0 ? [-WHEEL * f.h[1], f.h[1]] : [f.h[0], -WHEEL * f.h[0]]);
 /** Where its outer legs are, as a share of its length (board.tsx), and what that lifts an end by for each rung of the other one. */
@@ -61,8 +73,9 @@ export type Moves = {
   /** How far down the lid each has slipped by the end of the moment, in places, towards the lower end: he goes from there in the next one. */
   readonly slipped: ReadonlyMap<string, number>;
   h(t: number): Two;
-  /** The lift: how far it is down its shaft, 0 where it stands to 1 where it is out of sight, and how far its doors are shut. */
-  cabin(t: number): { readonly down: number; readonly shut: number };
+  cabin(t: number): Hangs;
+  /** The cage with its last square lit: how far the piano's end has been rolled towards it, his and hers, in px (she stops in it, and the piano goes on past her), and how far its gates are shut and how dark it is. */
+  rolls(t: number): { readonly by: Two; readonly shut: number; readonly dark: number };
   /** How far a mover's knees give, 0 to 1, and how far he leans back from the piano, in degrees. */
   knee(e: End, t: number): number;
   back(e: End, t: number): number;
@@ -223,16 +236,31 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
     };
     return [each(0), each(1)];
   };
-  const cabin = (t: number): { readonly down: number; readonly shut: number } =>
-    ev?.t === "lift" && ev.does === "goes" ? { down: falls(part(t, at, land)), shut: smooth(part(t, wind - 260, wind)) }
-    : ev?.t === "lift" && ev.does === "comes" ? { down: 1 - soft(part(t, wind, at)), shut: 1 - smooth(part(t, at, land)) }
-    : { down: now.lift?.here === false ? 1 : 0, shut: now.lift?.here === false ? 1 : 0 };
+  const rests = cabinOf(l, now), jams = isStuck(now);
+  /** A lamp that goes out: a flicker, and it is dark. */
+  const out = (t: number, from: number, to: number): number => (t < from ? 0 : t >= to ? 1 : [0.9, 0.1, 0.8, 0.25][Math.min(3, Math.floor(4 * part(t, from, to)))]!);
+  const cabin = (t: number): Hangs => {
+    const shut = smooth(part(t, wind - 260, wind));
+    if (ev?.t === "lift" && ev.does === "goes" && jams) return {
+      shut, down: t < JAMS.at ? rests.down * falls(part(t, at, JAMS.at)) : rests.down * (1 + 0.16 * give(t, JAMS.at, 320)),
+      lean: rests.lean * (soft(part(t, JAMS.at, JAMS.at + 90)) + 0.7 * give(t, JAMS.at + 60, 900, 4)), dark: out(t, JAMS.at + 60, JAMS.dark),
+    };
+    if (ev?.t === "lift" && ev.does === "goes") return { ...rests, down: falls(part(t, at, land)), shut };
+    return ev?.t === "lift" && ev.does === "comes" ? { ...rests, down: 1 - soft(part(t, wind, at)), shut: 1 - smooth(part(t, at, land)) } : rests;
+  };
+  const rolls = (t: number): ReturnType<Moves["rolls"]> => {
+    if (sets === null || now.cage === undefined) return { by: [0, 0], shut: 0, dark: 0 };
+    const c = cabinIn(l), from = sets.to + ROLLS.from, to = sets.to + ROLLS.to, far = c.x + Math.min(108, 0.42 * c.w) - l.x[0];
+    // Slow to start, for it is heavy, and it stops softly.
+    const by = far * smooth(part(t, from, to));
+    return { by: [by, Math.min(by, c.x + c.w - 92 - l.x[1])], shut: smooth(part(t, to + 40, sets.to + ROLLS.shuts)), dark: out(t, sets.to + ROLLS.shuts + 40, sets.to + ROLLS.dark) };
+  };
   const knee = (e: End, t: number): number => {
     let k = 0;
     if (ev?.t === "tip" && !down.includes(e)) k = ev.to[e] > ev.from[e] ? 0.9 * smooth(part(t, 0, wind)) * (1 - soft(part(t, wind, at))) : ev.to[e] < ev.from[e] ? 0.45 * give(t, at, w8.ms - at, 2) : 0;
     if (down.includes(e)) k = 1;
     // Nobody left who wants it put down: the two take a breath, she a little after him.
-    if (sets !== null) k = 0.5 * arc(part(t, sets.to + HERS_LATER * e, sets.to + HERS_LATER * e + 420));
+    if (sets !== null) k = now.cage === undefined ? 0.5 * arc(part(t, sets.to + HERS_LATER * e, sets.to + HERS_LATER * e + 420)) : 0.5 * Math.abs(Math.sin(rolls(t).by[e] / 34));
     if (down.length > 0 && !down.includes(e)) k = Math.max(0, 0.8 * ring(t, at, 420));
     for (let i = 0; i < pressed(e); i++) k = Math.max(k, 0.95 * (1 - 0.6 * part(t, PRESS.first + PRESS.each * i + 60, w8.ms)) * part(t, PRESS.first + PRESS.each * i - 10, PRESS.first + PRESS.each * i + 50) * (1 - part(t, w8.ms - 200, w8.ms)));
     for (const d of dips) if (d.e === e) k = Math.max(k, Math.min(0.8, d.by * 1.6) * Math.max(0, give(t, d.at, d.ms, 1)) * 2);
@@ -319,7 +347,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
   };
 
   return {
-    ms: w8.ms + rings, h, cabin, knee, back, falls: count, slipped: new Map(now.who.flatMap((x) => ((n) => (n > 0.001 ? [[x.uid, n] as const] : []))(slip(x, w8.ms)))),
+    ms: w8.ms + rings, h, cabin, rolls, knee, back, falls: count, slipped: new Map(now.who.flatMap((x) => ((n) => (n > 0.001 ? [[x.uid, n] as const] : []))(slip(x, w8.ms)))),
     body(b, t) {
       const H = h(t);
       const was_ = old(b.uid), is = now.who.find((x) => x.uid === b.uid);
