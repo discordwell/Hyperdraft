@@ -152,6 +152,9 @@ const hintSize = (says: string) => ({ w: Math.min(260, 24 + 8 * says.length), h:
 /** The question's line: between the foot of the plates and the number keys' badges on the cards' tops. */
 const ASK_H = 28;
 
+/** How much is left of a card that goes with the mouse, over a control of the page: the next click is the control's, so it is read through the card, with its price. */
+const OVER_CONTROL = 0.25;
+
 /** How a held card is seen over a place, by what the game says of its size there (`heldOver`): not at all, whole, or through. */
 const seenThrough = (size: HeldSize | null | undefined): number | boolean => (size === undefined ? true : size === null ? 0 : false);
 
@@ -548,6 +551,13 @@ export function Hand(props: HandProps) {
   const dragged = drag !== null && held !== null;
   /** It goes with the mouse, taken up by a click: the next click is what lets it go. */
   const carries = dragged && byItself;
+  /** Where the page's controls stand, read again as the hand is drawn. */
+  const controls = useRef<readonly Rect[]>([]);
+  const isControl = (p: Point): boolean => controls.current.some((b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+  const goesOverControl = (): boolean => goesByItself() && draggedCard() !== null && draggedOver() === null && isControl(drags.get()!);
+  /** Whether the card that goes with the mouse is over one, and none of its own places is there: the next click is the control's. */
+  const overControl = useSyncExternalStore(drags.subscribe, goesOverControl, goesOverControl);
+
   /** The card that goes with the mouse, and what ends that; and the click that takes one up, until the page has it up. */
   const carrying = useRef<{ readonly uid: number; readonly stop: Carried } | null>(null);
   const clicked = useRef<{ readonly uid: number; readonly at: { readonly clientX: number; readonly clientY: number }; readonly card: Rect } | null>(null);
@@ -673,8 +683,8 @@ export function Hand(props: HandProps) {
     laysBack: (): void => void (props.up !== null && settle(props.up, { t: "back" })),
     /** Whether a control of the page is there and no place of the card's stands over it: a press there is the control's, so the card is over nothing. */
     onControl: (uid: number, over: string, at: Point): boolean => {
-      const on = (b: Rect): boolean => at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h, place = over === TABLE ? null : latest.current.stands(uid, over);
-      return !(place !== null && on(place)) && controls.current.some(on);
+      const place = over === TABLE ? null : latest.current.stands(uid, over);
+      return !(place !== null && at.x >= place.x && at.x <= place.x + place.w && at.y >= place.y && at.y <= place.y + place.h) && isControl(at);
     },
     /** A click with the card that goes with the mouse, where it is now. */
     click: (e: MouseEvent["nativeEvent"]): void => {
@@ -786,8 +796,6 @@ export function Hand(props: HandProps) {
       window.removeEventListener("pointerdown", other, { capture: true });
     };
   }, [someUp]);
-  // Where the page's controls stand, read again as the hand is drawn.
-  const controls = useRef<readonly Rect[]>([]);
   const [holes, setHoles] = useState<string | undefined>(undefined);
   useLayoutEffect(() => {
     controls.current = held === null ? [] : controlsOnPage();
@@ -1267,8 +1275,8 @@ export function Hand(props: HandProps) {
       {arrow()}
       <DragLayer
         faceOf={(uid) => (uid === aimed ? null : (cardAt(uid)?.face ?? null))}
-        // Seen through over a place, so it hides nothing of what it is about to be played on.
-        clear={(over) => over !== null && over !== TABLE && seenThrough(props.heldOver?.(over))}
+        // Seen through over a place, so it hides nothing of what it is about to be played on, nor of a control about to be pressed.
+        clear={(over) => (overControl ? OVER_CONTROL : over !== null && over !== TABLE && seenThrough(props.heldOver?.(over)))}
         sizeAt={({ over }) => (over === null ? null : (props.heldOver?.(over) ?? null))}
         draw={carried}
       />
