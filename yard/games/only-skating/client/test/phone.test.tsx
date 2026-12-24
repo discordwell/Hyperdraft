@@ -620,10 +620,10 @@ describe("what LAND and RIDE ON say on a phone", () => {
     let things = 0;
     for (const key of FIGHT_KEYS) {
       const { html, store } = phoneMarkup(lineFor(spotFight(key), 40), [w, h], null), l = phoneLayoutFor(store.getSnapshot().model as never, box)!;
-      const bars = l.foes.map((f) => f.plate), thing = /<button[^>]*data-land="thing"[^>]*left:([\d.]+)px;top:calc\(([\d.]+)px/.exec(html), on = { size: "phone", parts: 1 } as const, wide = (landWide(on) + landOut(on)) * l.u;
-      // The place's own thing has a LAND too, where it stands on the stage.
-      const lands = [...bars.map((b) => ({ x: b.x, y: landTop(l), w: b.w, h: 34 * l.u })), ...(thing === null ? [] : [{ x: Number(thing[1]) - wide / 2, y: Number(thing[2]) - 16 * l.u, w: wide, h: 34 * l.u }])], line = /<[a-z]+[^>]*data-lies="[^"]*"[^>]*>/.exec(html)![0];
-      const [x, y, lw, lh] = ["left", "top", "width", "height"].map((s) => Number(new RegExp(`[";]${s}:([\\d.]+)px`).exec(line)![1])) as [number, number, number, number], clear = [...bars, ...lands, { x, y, w: lw, h: lh }];
+      const bars = l.foes.map((f) => f.plate), thing = /<button[^>]*data-land="thing"[^>]*left:([\d.]+)px;top:calc\(([\d.]+)px/.exec(html), on = { size: "phone", parts: 1 } as const, wide = landWide(on) * l.u;
+      // The place's own thing has a LAND too, where it stands on the stage; its price hangs out at the strip's end.
+      const lands = [...bars.map((b) => ({ x: b.x, y: landTop(l), w: b.w, h: 34 * l.u })), ...(thing === null ? [] : [{ x: Number(thing[1]) - wide / 2, y: Number(thing[2]) - 16 * l.u, w: wide, h: 34 * l.u }])], prices = lands.slice(bars.length).map((r) => ({ ...r, x: r.x + r.w + landOut(on) * l.u - 55 * l.u, w: 55 * l.u })), line = /<[a-z]+[^>]*data-lies="[^"]*"[^>]*>/.exec(html)![0];
+      const [x, y, lw, lh] = ["left", "top", "width", "height"].map((s) => Number(new RegExp(`[";]${s}:([\\d.]+)px`).exec(line)![1])) as [number, number, number, number], clear = [...bars, ...lands, ...prices, { x, y, w: lw, h: lh }];
       const tail = { x: room.w - 122 * l.u, y: room.h - 137 * l.u, w: 122 * l.u, h: 137 * l.u };
       // What each says of where its words stand: the nearest part round it that says it (the shell's `TipLayer`).
       const says = (mark: string): string => [...html.slice(0, html.indexOf(mark)).matchAll(/data-tip-stands="(foot[^"]*)"/g)].at(-1)![1]!;
@@ -632,9 +632,8 @@ describe("what LAND and RIDE ON say on a phone", () => {
         for (let high = 80; high <= room.h - 16; high += 10) {
           const tip = { w: 268 * l.u, h: high }, others = clear.filter((c) => c !== anchor);
           const p = placeAt(at, anchor, anchor, tip, room, others) ?? placeLeast(at, anchor, tip, room, others, placeTip(anchor, tip, room, others));
-          // Words half as high as the page have no place clear of the thing's strip: its price at the strip's end is clear of them still.
-          const own = lands.slice(bars.length).map((r) => (high <= room.h * 0.48 ? r : { ...r, x: r.x + r.w - 60 * l.u, w: 60 * l.u }));
-          expect([...bars, ...lands.slice(0, bars.length), ...own, anchor].filter((r) => meet({ ...p, ...tip }, r)), `${key}, ${who}, ${high} px high at ${Math.round(p.x)}, ${Math.round(p.y)}`).toEqual([]);
+          // No place is clear of the thing's whole strip: its price is.
+          expect([...bars, ...lands.slice(0, bars.length), ...prices, anchor].filter((r) => meet({ ...p, ...tip }, r)), `${key}, ${who}, ${high} px high at ${Math.round(p.x)}, ${Math.round(p.y)}`).toEqual([]);
         }
     }
     expect(things).toBeGreaterThan(0);

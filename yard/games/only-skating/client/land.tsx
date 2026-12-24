@@ -190,7 +190,8 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
         ))}
       </Strip>
       {!props.cannot && !all && (
-        <span style={{ display: "inline-flex", margin: `0 ${u(-z.out)} 0 ${u(-z.over)}` }}>
+        // It hangs out of the strip, and of a strip half hidden it is the half she needs.
+        <span data-tip-clear="" style={{ display: "inline-flex", margin: `0 ${u(-z.out)} 0 ${u(-z.over)}` }}>
           <PriceTold of={props.end} block={props.block} comes={props.price.comes} h={z.price} f={z.priceF} star={props.star} would={props.price.would} paper bare={look.bare === true && !ends} />
         </span>
       )}
