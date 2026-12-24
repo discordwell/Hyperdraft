@@ -60,7 +60,7 @@ const PLAIN: OwnEntries["plain"] = {
   land: "You hit a foe with everything you have built up. That ends your turn.",
   ride: "You end your turn and hit nobody. What you have built stays, and you go on with it next turn.",
   decay: "Go a turn without hitting, and you lose one symbol of each kind.",
-  stale: "The same card, played again before you hit, does half. The next time a quarter, then nothing.",
+  stale: "The same card, played again before you hit, does half. The next time a quarter, then nothing. Another card of the same name counts in full.",
   style: "A card that stays on the table and helps you for the whole fight.",
   spin: "One of the four symbols. It makes your hit bigger than the others do.",
   grind: "One of the four symbols. Most cards that have it also guard you.",
@@ -202,7 +202,7 @@ const LOOKS: Readonly<Record<string, string>> = {
 const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "prizefighter", "lord_deep"];
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
-const WAYS: OwnEntries["beside"] = Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!]));
+const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases.a4_park.name };
 
 const ruleOf = new Map(moduleRules(game).map((r) => [r.id, r.text]));
 const NUMBER = /\d+|\b(?:one|two|three|four|five|six)\b/g;
@@ -305,6 +305,33 @@ const SHOWS: OwnEntries["shows"] = {
   "c:when_in_rome", stale: "c:primo", "draw-pile": "c:sticky_feet", fight: "s:fight", "hard-fight": "s:hard", boss: "s:boss", rest: "s:rest", shop: "s:shop", stash: "s:stash",
 };
 
+/** Whom she meets and does not fight, or not yet: who they are, and what they do for her. */
+const MEET = "Who you meet";
+const PEOPLE: OwnEntries["pages"] = [
+  {
+    id: "scuff", name: "Scuff", under: MEET, pic: "person/player", looks: "skater woman board", asks: ["who am I", "my character", "the player"],
+    text: ["The skater you play.", "Lord Alabaster has the Deep End, the oldest pool there is. She is on her way to skate it.", "What she takes from the dark gods shows on her body for the rest of the run."],
+  },
+  {
+    id: "wheels", name: "Wheels", under: MEET, pic: "person/mentor", looks: "woman wooden legs wheels cart", asks: ["shopkeeper", "seller", "who runs the shop", "the cart"],
+    text: ["She runs the cart. Every shop on the map is hers, and she sells you cards and board parts for coin.", "After your first fight you choose one of three board parts from it, for nothing.", "Win a run on Hard, and she has three boards for the next one."],
+  },
+  {
+    id: "velvet", name: "Velvet", under: MEET, pic: "e:velvet", looks: "woman purple coat floating skateboard", asks: ["who sells the gifts", "the saleswoman"],
+    text: ["She sells for the dark gods. You see two of their gifts at each Rest, and you can take them or walk on.", "A gift is yours for the run, and you owe the god it comes from. His Bailiff comes to your fights until you have paid.", "She sells to everybody who stands in your way, too."],
+  },
+  {
+    id: "nibs", name: "Nibs", under: MEET, waits: { act: 2 }, pic: "scene/a2-open", looks: "young ogre orc big", asks: ["the ogre who comes along"],
+    text: ["A young brute who comes along with you from Act 2 on. Lord Alabaster took the crater he lived in.", "He doesn't fight, and he won't eat you."],
+  },
+  {
+    id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord"],
+    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep Pool]]. The map shows which."],
+  },
+];
+/** The sign a word has on the game's pages, where the word does not name it itself. */
+const WORD_SIGNS: OwnEntries["wordSigns"] = { bar: "times", block: "guard", coin: "gold", "draw-pile": "draw", "discard-pile": "discard", "hard-fight": "hard", "the-crowd": "crowd", spot: "stairs" };
+
 export const entries: OwnEntries = {
   say: {
     relic: ["board part", "board parts"], upgraded: "Fixed", money: "coin",
@@ -312,15 +339,17 @@ export const entries: OwnEntries = {
     rarities: { fence: "shop" },
     relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "After your first fight, after a hard fight, and in shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too." },
     helper: { name: "Wheels", pic: "person/mentor" },
-    examples: ["why did my line do nothing", "when should I land", "skeleton with a spear", "how do I stop wiping out", "720", "how do I get more coin"],
+    examples: ["why did my line do nothing", "when should I land", "man with a broom", "how do I stop wiping out", "720", "how do I get more coin"],
   },
   sections: {
-    how: { pic: "char/player/idle" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
-    hints: { line: "Decks that win often mix two of these.", pic: "person/mentor" }, plan: { pic: "glyph:map" },
+    how: { pic: "thing/kerb_help" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
+    hints: { line: "Decks that win often mix two of these.", pic: "person/mentor" }, plan: { pic: "thing/kerb_book" },
   },
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
+  wordSigns: WORD_SIGNS,
+  pages: PEOPLE,
   first: ["line", "land", "ride", "bar", "grip", "closing-in", "block"],
   wordGroups: [
     { id: "line", name: "Your line", words: ["line", "trick", "bar", "land", "ride", "decay", "stale", "style"] },

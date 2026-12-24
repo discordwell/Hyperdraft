@@ -66,7 +66,7 @@ export function Pic(props: { readonly pic: PicKey | null; readonly w: number; re
   const { draw, w } = useFrame();
   const box: CSSProperties = { width: props.w, height: props.h };
   // An entry's address is drawn as what it shows: a stop its sign, an event its scene.
-  const own = props.pic !== null && /^[tvsd]:/.test(props.pic) ? picOf(w, props.pic) : props.pic;
+  const own = props.pic !== null && /^[tvsdu]:/.test(props.pic) ? picOf(w, props.pic) : props.pic;
   if (own === null || own.startsWith("glyph:")) {
     const size = Math.min(props.w, props.h);
     return (

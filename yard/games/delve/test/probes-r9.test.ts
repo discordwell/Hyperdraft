@@ -79,7 +79,7 @@ describe("R1: the strong player lays a card that lifts the cards to its right be
   // The mason, Hard, dev seed 1000003, its first Work that laid a Fold right of a wall: "wall, Fold, wall, Lampstone,
   // Pick". Laid first, the Fold stands as the walls after it are laid, and each gives the wall it is laid next to
   // health to strike for (rule course.fold-strike).
-  it("R1: where it laid a wall, then Raise the Fold, it lays the Fold before the walls", () => {
+  it("R1: where it laid a wall, then Ring Wall, it lays the Fold before the walls", () => {
     const { row, state } = saved("r9-fold-first");
     expect(row.slice(0, 2)).toEqual(["wall@0", "fold@1"]);
     const now = strongRow(pack, state);
@@ -91,16 +91,16 @@ describe("R1: the strong player lays a card that lifts the cards to its right be
     expect(blockOf(now, "wall")).toBeLessThan(blockOf(now, "fold"));
   });
 
-  // The cairn road with Read the Grain given after fight 2, Hard, dev seed 1000003, the Great Tor: "Cairn, wall, Grain,
-  // Pick". Laid before the wall, Read the Grain builds it a tier up, with more health.
-  it("R1: where it laid a wall, then Read the Grain, it lays Read the Grain before the wall", () => {
+  // The cairn road with Staircase given after fight 2, Hard, dev seed 1000003, the Great Tor: "Cairn, wall, Grain,
+  // Pick". Laid before the wall, Staircase builds it a tier up, with more health.
+  it("R1: where it laid a wall, then Staircase, it lays Staircase before the wall", () => {
     const { row, state } = saved("r9-grain-first");
     expect(row).toEqual(["cairn@0", "wall@1", "grain@2", "pick@3"]);
     const now = strongRow(pack, state);
     expect(blockOf(now, "grain")).toBeLessThan(blockOf(now, "wall"));
   });
 
-  // Since 2026-12-22 Read the Grain gives the first card to its right nothing, so that row alone no longer tells the
+  // Since 2026-12-22 Staircase gives the first card to its right nothing, so that row alone no longer tells the
   // leaf's term from none: the term is read on the wall it builds.
   it("the leaf: a wall built with more health than its own tier's is worth more; with no worth for that health, the two are alike", () => {
     const worth = (health: number, leaf: Leaf): number => {
@@ -114,7 +114,7 @@ describe("R1: the strong player lays a card that lifts the cards to its right be
 
 // ---- R2: a road's scaler is paid once at the leaf ("Two Folds do not add up") ----------------------------------------
 
-describe("R2: two Raise the Folds standing are worth no more at the leaf than one (rule course.fold-strike)", () => {
+describe("R2: two Ring Walls standing are worth no more at the leaf than one (rule course.fold-strike)", () => {
   /** The leaf on the pack's meadow: a drystone wall standing, and one or two Folds beside it on the course. */
   function folds(n: 1 | 2): number {
     const deck = ["fold", "fold", "wall", "wall", "pick", "pick", "brace", "brace"] as const;
@@ -145,9 +145,9 @@ describe("R2: two Raise the Folds standing are worth no more at the leaf than on
 // ---- R7: a spike rings each time it fires ----------------------------------------------------------------------------
 
 describe("R7: a spike's words say the noise it makes as often as it rings", () => {
-  // Raise the Fold standing on block 2, a Swing Through laid on block 1: the Fold fires twice and rings twice. Its words
+  // Ring Wall standing on block 2, a Once More laid on block 1: the Fold fires twice and rings twice. Its words
   // said "It makes 1 noise at every Work" (rule noise.heard: "at every Work it fires").
-  it("R7: with a Swing Through before it the Fold rings twice in one Work, and its words say each time it fires", () => {
+  it("R7: with a Once More before it the Fold rings twice in one Work, and its words say each time it fires", () => {
     const s0 = fightOf("pack", ["fold", "swing", "wall", "brace", "brace", "brace"]);
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "fold")[0]!, 1, { health: 10 }));
     const rang = courseEvents(work(s, `${inHand(s, "swing")[0]}@0`).events).filter((e) => e.startsWith("rang")).length;

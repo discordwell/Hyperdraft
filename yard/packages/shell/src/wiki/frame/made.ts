@@ -143,7 +143,7 @@ export function picOf(w: Wiki, to: string): Pic | null {
       const kind = w.e.eventKinds.find((k) => k.id === x.it.kind);
       return x.it.pic ?? kind?.pic ?? (kind?.stop === undefined ? null : (entry(w, "s", kind.stop)?.pic ?? null));
     }
-    case "u": return null;
+    case "u": return x.it.pic ?? null;
   }
 }
 

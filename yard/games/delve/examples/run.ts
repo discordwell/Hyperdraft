@@ -66,36 +66,36 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // course.forge-more (A3 r1 S45, 2026-12-12): Keld's Heirloom rises two tiers a raise. In the caves a Muffle quiets a
-    // roots-metal Pick that digs the seam's 6 lake-iron ore, and a roots-metal Sledge fells the three Crawlers. Then the
+    // roots-metal Pick that digs the seam's 6 lake-iron ore, and a roots-metal Sledgehammer fells the three Crawlers. Then the
     // stone Heirloom rises to lake-iron for one raise's price, 4 of the 6.
     id: "forge-step",
     title: "Keld's Heirloom rises two levels for one raise's price: level 1 to level 3 for 4 lake-iron ore",
     teaches: [],
-    setup: fight(10, [card("Muffle", "muffle"), card("PickA", "pick", 4), ...cards("Brace", "brace", 5), card("Sledge", "sledge", 4), card("Heirloom", "heirloom"), ...cards("Brace", "brace", 5, 6)], {
+    setup: fight(10, [card("Muffle", "muffle"), card("PickA", "pick", 4), ...cards("Brace", "brace", 5), card("Sledgehammer", "sledge", 4), card("Heirloom", "heirloom"), ...cards("Brace", "brace", 5, 6)], {
       act: 2,
       enemies: { CrawlerA: 1, CrawlerB: 2, CrawlerC: 3 },
       shuffles: [
-        ["Muffle", "PickA", "Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Sledge", "Heirloom", "Brace6", "Brace7", "Brace8", "Brace9", "Brace10"],
-        ["Sledge", "Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "PickA", "Heirloom", "Brace6", "Brace7", "Brace8", "Brace9", "Brace10", "Muffle"],
+        ["Muffle", "PickA", "Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Sledgehammer", "Heirloom", "Brace6", "Brace7", "Brace8", "Brace9", "Brace10"],
+        ["Sledgehammer", "Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "PickA", "Heirloom", "Brace6", "Brace7", "Brace8", "Brace9", "Brace10", "Muffle"],
       ],
     }),
     script: [
       work("{Muffle}@3,{PickA}@4"),
-      // A4 (2026-12-18): Crawlers is two, then one. The Sledge fells the two, the third comes in, and the Sledge again fells it.
-      work("{Sledge}@0"),
-      work("{Sledge}@0"),
+      // A4 (2026-12-18): Crawlers is two, then one. The Sledgehammer fells the two, the third comes in, and the Sledgehammer again fells it.
+      work("{Sledgehammer}@0"),
+      work("{Sledgehammer}@0"),
       expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: { "3": 6 } }, { check: "tier", card: "Heirloom", is: 1 }),
       { act: { do: "hub", id: COURSE, payload: "raise:{Heirloom}" } },
       expect({ check: "tier", card: "Heirloom", is: 3 }, { check: "carried", id: COURSE, at: "ore", is: { "3": 2 } }),
     ],
   },
   {
-    // course.forge-more (A3 r1 S45, 2026-12-12): Keld's Commission, used up as it fires, has the forge owe one raise for
+    // course.forge-more (A3 r1 S45, 2026-12-12): Keld's Favour, used up as it fires, has the forge owe one raise for
     // nothing. As forge-raise: a roots-metal Pick digs the meadow's 4 bluesilver ore and three more fell the wolf it wakes and the Diggers. Keld
     // raises the stone Mattock to bluesilver, the meadow's metal, for no ore; the next raise, a Brace's, is paid, 3 of
     // the 7.
     id: "forge-free",
-    title: "Keld's Commission has the forge raise one card for no ore, as high as the act's own ore raises to; the next raise is paid",
+    title: "Keld's Favour has the forge raise one card for no ore, as high as the act's own ore raises to; the next raise is paid",
     teaches: [],
     setup: fight(3, [card("PickA", "pick", 4), card("Commission", "commission"), ...cards("Brace", "brace", 2), card("Mattock", "mattock"), card("Brace4", "brace"), ...cards("Pick", "pick", 3, 1, 4), ...cards("Brace", "brace", 3, 5)], {
       enemies: { DiggerA: 1, DiggerB: 2 },
@@ -150,19 +150,19 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // content.kit; promise 17. The King's fight with the menders' bucket in the kit. A4 (2026-12-18): two Hall Miners
-    // stand in front of him, so a stone Sledge, which strikes every foe, reaches him for 15; his first move would have
+    // stand in front of him, so a stone Sledgehammer, which strikes every foe, reaches him for 15; his first move would have
     // his menders patch him for 20.
     id: "kit-bucket",
     title: "With the menders' bucket, the King's menders stop patching him",
     teaches: [],
-    setup: fight(20, [card("Sledge", "sledge"), ...cards("Brace", "brace", 4)], {
+    setup: fight(20, [card("Sledgehammer", "sledge"), ...cards("Brace", "brace", 4)], {
       act: 3,
       flags: [KIT.dew],
       enemies: { MinerA: 1, MinerB: 2, King: 3 },
     }),
     script: [
       expect({ check: "enemyHp", enemy: "King", is: KING.hp[0] }),
-      work("{Sledge}@0,{Brace1}@3,{Brace2}@4,{Brace3}@5"),
+      work("{Sledgehammer}@0,{Brace1}@3,{Brace2}@4,{Brace3}@5"),
       expect({ check: "enemyHp", enemy: "King", is: KING.hp[0] - 15 }),
     ],
   },

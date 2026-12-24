@@ -5,7 +5,7 @@
 
 import type { ClientInfo } from "@yard/protocol";
 import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Intro, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, storageKey } from "../game.ts";
+import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, pageName, storageKey, undoStands } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
 import type { RunLogBox } from "../session/runlog.ts";
@@ -31,6 +31,7 @@ import { figureAt } from "../stage/figure-box.ts";
 import { HAND_MOVES } from "../ui/hand/way.ts";
 import type { PressAt } from "../ui/again.ts";
 import type { Settling } from "../ui/settle.ts";
+import { CORNER_DRAWERS } from "./corner.ts";
 import { pageHeld } from "./held.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
@@ -195,8 +196,12 @@ export class Store<G extends GameShape> {
    * the stash; and with them kept off, its own went pale.
    */
   private leftWith: readonly Legal<G>[] | null = null;
+  /** Whether UNDO stood on the page a step leaves, while that page stands (`ShellState.undoStood`); null for a step that leaves none. */
+  private leftUndo: boolean | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
+  /** The page's own drawer (a pile looked through in a fight) that a sign of the corner was pressed over. */
+  private beneath: string | null = null;
   /** The introduction drawn over the page (ShellState.intro; null for none), and the screen of it drawn (ShellState.introAt). */
   intro: Intro | null = null;
   /** The introduction that was opened last: the page it stands on may be drawn on after it is closed, until the next one can come (app/turn.ts). */
@@ -609,6 +614,7 @@ export class Store<G extends GameShape> {
       announce: this.announce,
       undoDepth: s?.undoDepth() ?? 0,
       aheadDepth: s?.aheadDepth() ?? 0,
+      ...(this.leftUndo === null || this.turnedOn() ? {} : { undoStood: this.leftUndo }),
       free: s?.difficulty === "regular",
       back: this.back || this.peeked !== null,
       ...(this.wayOpen === null ? {} : { way: true }),
@@ -641,9 +647,13 @@ export class Store<G extends GameShape> {
 
   /** What the page that stands offers. */
   private offered(): readonly Legal<G>[] {
+    return (this.turnedOn() ? null : this.leftWith) ?? this.session?.legal() ?? [];
+  }
+
+  /** Whether the game draws the next page already, while the step that led there still plays. */
+  private turnedOn(): boolean {
     const obs = this.session?.obs() ?? null;
-    const left = this.game.slice.turned?.({ obs, shown: this.shownObs ?? obs, local: this.local }) === true ? null : this.leftWith;
-    return left ?? this.session?.legal() ?? [];
+    return this.game.slice.turned?.({ obs, shown: this.shownObs ?? obs, local: this.local }) === true;
   }
 
   /** Whether the lesson's step has ended its fight: what comes after that is no board of the lesson, and never shown. */
@@ -704,9 +714,14 @@ export class Store<G extends GameShape> {
     return this.session;
   }
 
+  /** Whether something he opened lies over the page: a drawer, the wiki. What plays waits under it (App.tsx `PageStands`). */
+  covered(): boolean {
+    return this.drawer !== null || pageHeld();
+  }
+
   /** Whether a press is a skip now: a replay the player did not start is playing (§6.10). */
   interceptsInput(): boolean {
-    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel" && !pageHeld();
+    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel" && !this.covered();
   }
 
   /** Whether the still moment after a replay the player did not start holds (`INERT_MS`): no action is taken until it is over, or `goOn`. */
@@ -824,14 +839,16 @@ export class Store<G extends GameShape> {
       this.fx.flyOn();
       this.replayer.finish();
     }
-    const page = this.pageNow(), had = s.legal();
+    const page = this.pageNow(), had = s.legal(), from = this.pageStands(), stood = undoStands(this.snap);
     const r = s.act(key, this.game.slice.holds?.(this.modelNow()) ?? null);
     if (!r.ok) {
       this.status = r.reason;
       this.emit();
       return r.reason;
     }
-    this.afterCommit(r, page === "fight" && this.fightsOn(r) ? null : had);
+    const on = page === "fight" && this.fightsOn(r);
+    this.leftUndo = on || this.pageOf(s) === from ? null : stood;
+    this.afterCommit(r, on ? null : had);
     return null;
   }
 
@@ -926,7 +943,7 @@ export class Store<G extends GameShape> {
   /** The page is drawn from here on from this observation, the newest, but where a lesson's last board stays. */
   private show(obs: ObsOf<G> | null): void {
     if (obs === null || !this.offBoard(obs)) this.shownObs = obs;
-    this.leftWith = null;
+    this.leftWith = this.leftUndo = null;
   }
 
   private holdInert(since = this.deps.clock.now()): void {
@@ -997,7 +1014,7 @@ export class Store<G extends GameShape> {
     if (this.coachedOver()) return this.endCoached();
     this.pushedAt = this.deps.clock.now();
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
-    if (this.drawer !== null) this.drawer = null;
+    if (this.drawer !== null) this.shutDrawer();
     else if (held !== null) this.local = held;
     else if (this.leaveTutorial()) return;
     else if (this.wait?.for === "scene") this.hurried = true;
@@ -1147,7 +1164,8 @@ export class Store<G extends GameShape> {
    * an undo changed the page and a screen reader heard nothing). `then`: what is kept of the moment before the page is drawn.
    */
   private goes(s: Session<G>, move: () => boolean, says: string, then: () => void = () => {}, turn = false): boolean {
-    const [stretch, page, end] = [s.stretch(), this.pageNow(), s.runKept()?.end];
+    const page = this.pageStands();
+    const [stretch, end] = [s.stretch(), s.runKept()?.end];
     const obs = s.obs(), left = { local: this.local, keptOn: this.keptOn };
     if (!move()) return false;
     if (typeof obs === "object" && obs !== null) this.stood.set(obs, left);
@@ -1195,16 +1213,37 @@ export class Store<G extends GameShape> {
     return slice.onSettle?.(obs, free) ?? free;
   }
 
-  /** The kind of page the run stands on now. */
+  /** The page on the glass now, by its name; null off a run. */
+  private pageStands(): string | null {
+    const { model, shell } = this.snap;
+    return shell.screen === "game" ? pageName(this.game.views.route(model, shell)) : null;
+  }
+
+  /** The page the run stands on now, by its name: from one part of a reward to the one before it is to another page too. */
   private pageOf(s: Session<G>): string {
     const { engine, slice, views } = this.game, shell = this.shellState();
-    return views.route(slice.model({ obs: s.obs(), shown: s.obs(), view: s.view(), legal: engine.legal(s.obs()), local: this.local, shell, profile: this.profileNow() }), shell).view;
+    return pageName(views.route(slice.model({ obs: s.obs(), shown: s.obs(), view: s.view(), legal: engine.legal(s.obs()), local: this.local, shell, profile: this.profileNow() }), shell));
   }
 
   openDrawer(name: string | null): void {
-    if (name !== null && this.drawer !== name) this.look(`drawer:${name}`);
-    this.drawer = this.drawer === name ? null : name;
+    if (name === null || this.drawer === name) this.shutDrawer();
+    else {
+      this.look(`drawer:${name}`);
+      const over = this.game.views.corner !== undefined && CORNER_DRAWERS.has(name);
+      if (!over) this.beneath = null;
+      else if (this.drawer !== null && !CORNER_DRAWERS.has(this.drawer)) this.beneath = this.drawer;
+      this.drawer = name;
+    }
     this.emit();
+  }
+
+  /**
+   * The page stands as it was once the map is shut (app/corner.ts, the owner's words), the pile open on it too.
+   * Regression (2026-12-24, walked): the map opened over the discard pile and shut, the pile was gone.
+   */
+  private shutDrawer(): void {
+    this.drawer = this.beneath;
+    this.beneath = null;
   }
 
   /** The scene the page's stage stands now (app/App.tsx), for what flies to a figure of it; null with none. */
@@ -1914,7 +1953,7 @@ export class Store<G extends GameShape> {
   }
 
   private clearUi(): void {
-    this.drawer = null;
+    this.drawer = this.beneath = null;
     this.intro = null;
     this.introAt = 0;
     this.status = null;

@@ -12,8 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { undoKey } from "../app/machine.ts";
-import type { Snapshot } from "../app/store.ts";
-import type { GameShape } from "../game.ts";
+import { undoStands } from "../game.ts";
 import type { Leads } from "../session/stood.ts";
 import { PHONE } from "../theme/css.ts";
 import { whenHeld } from "./hold.ts";
@@ -28,8 +27,10 @@ import { tips, useTip } from "./Tip.tsx";
  */
 export function undoLine(leads: Leads | null, why: "yet" | "kept" | "boss" | "changed" | "end"): string {
   if (leads !== null) {
-    const { to, before } = leads;
-    return to === null ? `Back to before ${before}.` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}.`;
+    // What a step costs and gives is left out of what was done (session/did.ts), and of a bargain what is owed for it, a sentence or
+    // two of its own ("More, for Land 4 flips in one line, or ..."); a card's name may end its sentence itself.
+    const { to } = leads, did = leads.before.replace(/, for .+$/, ""), before = /[.!?]$/.test(did) ? did : `${did}.`;
+    return to === null ? `Back to before ${before}` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}`;
   }
   if (why === "boss") return "This is as far back as you can go: the last boss stays beaten.";
   if (why === "changed") return "This is as far back as you can go: the game has changed since.";
@@ -37,8 +38,8 @@ export function undoLine(leads: Leads | null, why: "yet" | "kept" | "boss" | "ch
   return why === "kept" ? "You can't take back your last move, because it showed you something you hadn't seen." : "Nothing to undo yet.";
 }
 
-/** Whether UNDO has a place on this page: on Regular it stays, grey where the way back begins, and on Hard it is there while something can go back. */
-export const undoStands = (snap: Pick<Snapshot<GameShape>, "shell">): boolean => snap.shell.undoDepth > 0 || snap.shell.free === true;
+// Where a game asks whether to put its own UNDO on a page.
+export { undoStands };
 
 /** How many UNDOs the game itself has on the page now. */
 let own = 0;

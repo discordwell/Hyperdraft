@@ -233,8 +233,9 @@ it, and each tells at a glance from the others:
 - **Health**: one rose bar for every figure, on the flat dark plate.
 - **Rarity**: the shell's printed corner, in azure for an uncommon card and rose for a rare one. The lozenges of the
   composed screens wait on a card face that knows its metal.
-- **Letters**: Arial Rounded MT Bold for titles, numbers and Work, its line box set to hold its capitals; Avenir Next
-  for words.
+- **Letters** (as asked, 2026-12-24): two families on every page, no third. Londrina Solid Black, cut by hand as the blocks
+  are, for names, numbers, titles and buttons; Fira Sans Condensed for words. Both are cut to the signs the game writes
+  (client/fonts/cut.py). A card's name is in small letters, a button's word and a title in capitals.
 - **A hit and a fall**: a struck figure flashes toward pale rime. A figure falls into its built defeat pose, then a
   stone thing turns back to stone and the rest fade.
 - **A figure not built yet** stands in as cubes in this palette, its head a rounded mass with its eyes in relief: a

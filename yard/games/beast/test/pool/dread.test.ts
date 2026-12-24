@@ -214,7 +214,7 @@ describe("P-dread: each word played", () => {
     expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([4, 6]);
   });
 
-  it("copyCreep: Across the Hall copies half its thing's Creeped Out onto every other loose thing", () => {
+  it("copyCreep: Pass It On copies half its thing's Creeped Out onto every other loose thing", () => {
     const r = fakeRoom([BIG, BIG, BIG]);
     creep(r, 1, 4);
     playKind(r, "across_hall", 1);
@@ -370,7 +370,7 @@ describe("P-dread: its trophies", () => {
     expect([r.fright(1), r.fright(2)]).toEqual([DREAD_TROPHY.doll, DREAD_TROPHY.doll]);
   });
 
-  it("Incident Report: each give of Creeped Out gives 1 more", () => {
+  it("Broken Heater: each give of Creeped Out gives 1 more", () => {
     const r = room(["bedtime"]);
     playKind(r, "under_bed", 1);
     playKind(r, "cold_spot", null);
@@ -378,7 +378,7 @@ describe("P-dread: its trophies", () => {
     expect(r.said("dread:bedtime")).toHaveLength(3);
   });
 
-  it("Glow Stick: the first thing he aims at this fight gets 4, and none after it", () => {
+  it("Ice Pack: the first thing he aims at this fight gets 4, and none after it", () => {
     const r = room(["glow_stick"]);
     creep(r, 1, 5);
     creep(r, 2, 5);
@@ -395,7 +395,7 @@ describe("P-dread: its trophies", () => {
     expect([r.s.panic[key(1)] ?? 0, r.s.panic[key(2)] ?? 0]).toEqual([0, 3]);
   });
 
-  it("Blackout Curtains: one thing is Spooked as the fight starts, the hardest to break, and hears each Loud twice", () => {
+  it("Blackout Curtains: one thing is Jumpy as the fight starts, the hardest to break, and hears each Loud twice", () => {
     const r = room(["blackout"], [{ nerve: 20, push: 2 }, BIG]);
     turnStartRules(r.s, r.port, r.ctx, 1);
     expect(r.s.spooked).toEqual([2]);
@@ -553,11 +553,11 @@ describe("P-dread: words and worth", () => {
     const said: Readonly<Record<keyof typeof DREAD_KINDS, readonly [string, string]>> = {
       under_bed: ["Give a thing 4 Chills. Frighten it 2.", "Give a thing 4 Chills. Frighten it by its Chills."],
       cold_spot: ["Give every loose thing 1 Chill, +1 for every 2 quiet cards played before it this turn.", "Give every loose thing 1 Chill, +1 for each quiet card played before it this turn."],
-      look_behind: ["Frighten a thing 5. All Chills double.", "Frighten a thing 9. All Chills double."],
+      look_behind: ["Frighten a thing 6. All Chills double.", "Frighten a thing 10. All Chills double."],
       overnight: ["each turn's first card gives every loose thing 1 Chill.", "your first 2 cards each turn both give every loose thing 1 Chill."],
       night_terrors: ["Double its Chills.", "Give a thing 4 Chills."],
       flicker: ["Each Chill becomes 3 Fright.", "Each Chill becomes 4 Fright."],
-      boo: ["Frighten a thing 4, +2 for each Chill on it.", "Frighten a thing 4, +3 for each Chill on it."],
+      boo: ["Frighten a thing 6, +2 for each Chill on it.", "Frighten a thing 6, +3 for each Chill on it."],
       ghost_story: ["plus half its Fright", "plus ¾ of its Fright"],
       monster_vents: ["Give a thing 3 Chills.", "Give a thing 5 Chills."],
       under_covers: ["Gain 4 Block, plus half the Chills on loose things.", "plus ¾ of the Chills on loose things"],
@@ -671,7 +671,7 @@ describe("P-dread: the measuring player fires the Dread", () => {
     expect(plays(position("pair", ["night_terrors"], [0, 3]))).toEqual(["night_terrors@2"]);
   });
 
-  it("Across the Hall from the moth Creeped Out 6, so the room gains its half", () => {
+  it("Pass It On from the moth Creeped Out 6, so the room gains its half", () => {
     expect(plays(position("moths", ["across_hall"], [0, 6, 0]))).toEqual(["across_hall@2"]);
   });
 });

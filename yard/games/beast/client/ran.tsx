@@ -6,8 +6,8 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { endLine } from "../../../packages/shell/src/session/past.ts";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
-import { howFar, whatBeat } from "../../../packages/protocol/src/index.ts";
-import type { LogEntry } from "../../../packages/core/src/index.ts";
+import { whatBeat } from "../../../packages/protocol/src/index.ts";
+import type { LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
 import { PHONE_BLOCK } from "./phone/views.tsx";
@@ -17,10 +17,19 @@ export const LOST_DARE = "A lost dare";
 
 const forfeited = (xs: readonly LogEntry[]): boolean => xs.some((x) => ("block" in x ? forfeited(x.children) : x.e === "mech" && x.by === DARE && x.ev === "forfeit"));
 
+/** Where a run stands, said the same everywhere (under CONTINUE, in the question before it is given up, of his past runs): "act 1, stop 4 of 12"; the act alone before its first stop. */
+const standsIn = ({ act, map }: Observation["run"]): string => {
+  const row = map?.stops.find((s) => s.id === map.at)?.row;
+  return map === undefined || row === undefined ? `act ${act}` : `act ${act}, stop ${row + 1} of ${Math.max(...map.stops.map((s) => s.row)) + 1}`;
+};
+
+/** The line under the title's CONTINUE (as asked, 2026-12-24: "Act 1, stop 4 of 15. 58 of 70 health."). */
+export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = ({ run }) => `A${standsIn(run).slice(1)}. ${run.hp} of ${run.maxHp} health.`;
+
 export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o, end) => {
   const log = (end?.shown ?? []) as readonly LogEntry[];
   const by = end === null ? null : whatBeat(log, end.before);
-  return { where: howFar(o, { one: "room", many: "rooms" }), by: by !== null && by.foe === null && forfeited(log) ? { name: LOST_DARE, foe: null } : by };
+  return { where: `in ${standsIn(o.run)}`, by: by !== null && by.foe === null && forfeited(log) ? { name: LOST_DARE, foe: null } : by };
 };
 
 /**

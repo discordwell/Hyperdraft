@@ -19,7 +19,7 @@ import type { OwnPage, Question } from "../../../packages/wiki/src/registry.ts";
 import { gods, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
-import { fight, foe, wayOf } from "../content/keys.ts";
+import { STARTER, fight, foe, wayOf } from "../content/keys.ts";
 import { MAP, SEAM_HEAL, STASH } from "../content/map.ts";
 import { PARTS } from "../content/parts.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
@@ -69,6 +69,12 @@ const kick = points("kickflip") * one;
 const HALF = shareWord(t.stale.steps[1]!);
 /** The closing-in hits of the first rides in a row. */
 const closing = (n: number): number => t.closing.first * t.closing.times ** n;
+const blocks = (k: CardKey): boolean => POOL[k].block !== undefined;
+/** Cards by their names with how many of each: "three Ollies, two Board Ups and a Boneless". */
+function counted(keys: readonly CardKey[]): string {
+  const all = [...new Set(keys)].map((k) => ((n) => (n === 1 ? `${/^[AEIOU]/.test(card(k)) ? "an" : "a"} ${card(k)}` : `${numberWord(n)} ${card(k)}s`))(keys.filter((x) => x === k).length));
+  return `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
+}
 
 // ---- the people against her ------------------------------------------------------------------------------------------------
 
@@ -191,6 +197,15 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
     {
+      id: "what-hard-changes",
+      q: "What does Hard change?",
+      a: "Foes have half as much health again, and most of their hits are twice as hard. You heal a little less between acts, and Undo goes back less far. Win on Hard, and Wheels has three boards for your next run.",
+      also: [
+        "What is harder on Hard?", "What's different on Hard?", "What does Hard do?", "What does Hard mode do?", "What is the difference between Regular and Hard?", "What's the difference between Regular and Hard?", "How much harder is Hard?", "How hard is Hard?", "Is Hard much harder?", "Should I play Hard?", "Should I play on Hard?",
+        "Why should I play Hard?", "What do I get for winning on Hard?", "What do I get for playing Hard?", "Regular or Hard?", "Do foes have more health on Hard?", "Do they hit harder on Hard?",
+      ],
+    },
+    {
       id: "same-order",
       q: "Do they always do their moves in the same order?",
       a: "Yes. Each of them goes round the same few moves in the same order, so his big hit comes back. In many hard fights it's bigger each time. Some open with a move they never do again.",
@@ -206,7 +221,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "easier-on-regular",
       q: "What is easier on Regular?",
       a: "Foes have about two thirds of the health they have on Hard and hit about half as hard. And there's no Pebble in your deck.",
-      also: ["What is the difference between Regular and Hard?", "Do they have less health on Regular?", "Should a beginner play Hard?", "What changes on Hard?", "Is Regular easier?", "Should I start on Regular or Hard?", "How much harder is Hard?"],
+      also: ["Do they have less health on Regular?", "Should a beginner play Hard?", "Is Regular easier?", "Should I start on Regular or Hard?"],
     },
     {
       id: "new-ones-hit",
@@ -407,14 +422,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Handrail's Block come before their hits?", "Does Death Grip's Grip come in time to save me?", "If Rot drops a foe does it still hit me?", "When do my symbols come off, before or after they hit?"],
     },
   ],
-  "u:line.trick": [
-    {
-      id: "damage-or-to-the-line",
-      q: "What's the difference between damage and to the line?",
-      a: `What goes to the line is multiplied when you land. Damage goes on after that as it is: at ×2, +${points("ollie_flip")} to the line hits for ${points("ollie_flip") * 2}, and +${points("ollie")} damage for ${points("ollie")}.`,
-      also: [`Why does ${card("ollie")} say damage and ${card("ollie_flip")} say to the line?`, `Is +${points("ollie")} damage more than +${points("ollie_flip")} to the line?`, "Why did 13 points at x2 only do 20?", "Is damage multiplied?", "Are points better than damage?", "What does to the line mean?"],
-    },
-  ],
   "u:line.mix": [
     {
       id: "spin-and-a-flip",
@@ -553,6 +560,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:block": [
     {
+      id: "which-cards-block",
+      q: "Which cards make Block?",
+      a: `Most grinds do, and a few others. You start with ${counted(STARTER.filter(blocks))}.`,
+      also: ["Which cards give Block?", "Cards that make Block", "Cards that give Block", "Cards with Block", "Block cards", "How do I get Block?", "How do I get more Block?", "How do I make Block?", "How do I block?", "What gives Block?", "What gives me Block?", "How do I guard myself?", "How do I defend?"],
+    },
+    {
       id: "block-lasts",
       q: "Does Block stay for the next turn?",
       a: `No. What's left of it goes when your turn starts. Ride with ${numberWord(t.seven20)} grinds, more than any other kind, and it stays one turn more.`,
@@ -689,6 +702,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:trick": [
     {
+      id: "damage-or-to-the-line",
+      q: "What's the difference between damage and to the line?",
+      a: `What goes to the line is multiplied when you land. Damage goes on after that as it is: at ×2, +${points("ollie_flip")} to the line hits for ${points("ollie_flip") * 2}, and +${points("ollie")} damage for ${points("ollie")}.`,
+      also: [`Why does ${card("ollie")} say damage and ${card("ollie_flip")} say to the line?`, `Is +${points("ollie")} damage more than +${points("ollie_flip")} to the line?`, "Why did 13 points at x2 only do 20?", "Is damage multiplied?", "Are points better than damage?", "What does to the line mean?"],
+    },
+    {
       id: "ollie-multiplied",
       q: `Is an ${card("ollie")} multiplied?`,
       a: "No. It has no symbol, so it's no trick. Its damage goes on after the multiplying.",
@@ -702,6 +721,15 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "t:stale": [
+    {
+      id: "trick-did-not-count",
+      q: "Why did my trick not count?",
+      a: `Most often because you played that very card before in this line. It counts ${stepsSaid(t)}, until you land. A foe can do it as well, and then it says so on him.`,
+      also: [
+        "Why did my trick do nothing?", "Why did this trick not count?", "Why did my trick score nothing?", "Why didn't my trick count?", "Why does my trick not count?", "Why did my card do less?", "Why did my card count half?", "Why is my card worth half?", "Why is my card worth less?",
+        "Can I play the same card twice?", "Does the same card count twice?", "What happens if I play the same card twice?", "The same card twice", "Why did my card give no points?", "Why did my trick give less?", "Why did I get no points for a trick?",
+      ],
+    },
     {
       id: "why-half",
       q: "Why does my card only count half?",
@@ -760,6 +788,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "t:energy": [
+    {
+      id: "cannot-play-a-card",
+      q: "Why can't I play this card?",
+      a: `It costs more energy than you have left. You get ${eco.energy} a turn. Some foes also stop one kind of trick for a turn, and say so the turn before.`,
+      also: ["Why can't I play my card?", "Why can't I play a card?", "Why is my card grey?", "Why are my cards dark?", "Why can I not play this?", "I can't play my cards", "Why won't it let me play a card?", "Why does my card do nothing when I press it?"],
+    },
     {
       id: "spare-energy",
       q: "Do I keep energy I don't use?",
@@ -1094,6 +1128,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Why can't I play a grind?", "Why can't I grind?", "Why can't I play grinds?", "Why are my grinds greyed out?", "How long am I roped?", "How long does roped last?", "Why can't I play my spins?", "Why can't I play my flips?", "Why can't I play my hand tricks?"],
     },
   ],
+  "t:draw-pile": [
+    {
+      id: "what-i-start-with",
+      q: "What is in my deck when I start?",
+      a: `${numberWord(STARTER.length).replace(/^./, (c) => c.toUpperCase())} cards: ${counted(STARTER)}. On Hard there is a ${game.content.cards[game.content.hardJunk]!.name} as well, and it does nothing.`,
+      also: ["What do I start with?", "What cards do I start with?", "What is the starting deck?", "The starting deck", "Starting deck", "Starter deck", "Starter cards", "What is my starting deck?", "What are the starter cards?", "Which cards do I start with?"],
+    },
+  ],
   "t:hard-fight": [
     {
       id: "hard-fight-worth-it",
@@ -1304,6 +1346,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:act": [
     {
+      id: "how-long-is-a-run",
+      q: "How long is a run?",
+      a: `${numberWord(game.content.acts.length).replace(/^./, (c) => c.toUpperCase())} acts. The first ${numberWord(game.content.acts.length - 1)} are a map with a boss at the end. The last is one Rest and one fight.`,
+      also: ["How many acts are there?", "How many acts?", "How long is the game?", "How many bosses are there?", "How many levels are there?", "How far is it to the end?", "How much is left of the run?", "When does the run end?", "Which act is the last?"],
+    },
+    {
       id: "no-way-back",
       q: "Can I go back to a stop I passed?",
       a: "No. Every road on the map goes one way, and you visit one stop of a row. What you passed is shut for good, and the next act has a map of its own.",
@@ -1337,6 +1385,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "t:shop": [
+    {
+      id: "what-a-shop-costs",
+      q: "What does a shop cost?",
+      a: `A card costs ${eco.cardPrice.common} coin, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}. A card that is already fixed costs half as much again, and one card is at half price. A board part costs ${eco.relicPrice.common} to ${eco.relicPrice.rare}. The first card you have taken out of your deck costs ${eco.removal.base}.`,
+      also: ["How much does the shop cost?", "How much is a card?", "How much does a card cost in the shop?", "How much is a board part?", "What can I buy?", "What does the shop sell?", "What do things cost in the shop?", "Prices in the shop", "Shop prices", "What should I buy?"],
+    },
     {
       id: "two-cards-out",
       q: "Can I take two cards out at one shop?",
