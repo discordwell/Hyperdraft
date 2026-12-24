@@ -51,7 +51,7 @@ const RAISED: Painting<Joint> = {
     [[665, 480], [710, 640], [742, 785], [705, 890]], [[535, 480], [505, 635], [515, 780], [410, 872]]),
 };
 const GUARD: Painting<Joint> = {
-  url: url('hit'), behind: { ...RAISED, joints: { ...RAISED.joints, pelvis: [604, 440], thorax: [618, 255] } }, arms: [
+  url: url('hit'), behind: { ...RAISED, near: .89, joints: { ...RAISED.joints, pelvis: [606, 440], thorax: [612, 255] } }, arms: [
     [[512, 305], [524, 284], [546, 267], [572, 261], [598, 276], [622, 299], [648, 320], [668, 331], [660, 300], [800, 300], [800, 432], [740, 436], [690, 432], [655, 418], [625, 405], [590, 388], [560, 376], [535, 360], [518, 340]],
     [[340, 250], [420, 262], [445, 280], [458, 305], [495, 330], [504, 352], [498, 385], [484, 425], [462, 450], [440, 455], [340, 455]],
   ],
@@ -66,7 +66,7 @@ const LOOSE: Painting<Joint> = {
   ],
   marks: [[690, 318, 36], [572, 352, 30], [500, 252, 15], [600, 412, 26], [456, 384, 26], [640, 226, 30]],
   joints: joints([590, 490], [600, 265], [535, 292], [462, 215], [605, 655], [[665, 290], [725, 430], [712, 590], [700, 712]], [[470, 330], [460, 460], [430, 595], [416, 715]],
-    [[650, 530], [712, 690], [750, 805], [700, 885]], [[530, 530], [495, 680], [482, 800], [405, 880]]),
+    [[650, 530], [712, 690], [750, 805], [700, 885]], [[548, 530], [506, 680], [482, 800], [405, 880]]),
 };
 const LANDED: Painting<Joint> = {
   url: url('attack'), marks: [[560, 268, 36], [640, 330, 32], [412, 322, 14], [610, 420, 28], [430, 385, 26], [300, 350, 22]],
@@ -134,7 +134,7 @@ export function prizefighter(key: string) {
     const on = name === 'recover' ? .3 : Math.min(1.1, Math.abs(a)), into = a > 0 ? on : 0, back = a < 0 ? on : 0, far = Math.min(1, into);
     const shares = [Math.max(0, 1-s)*(1-far), (1-Math.abs(s-1))*(1-far), Math.max(0, s-1)*(1-far), far, 0];
     PAINTED.forEach(({ joints: own }, n) => {
-      const stance = s < 1 ? between(LOOSE.joints, GUARD.joints, s < .3 ? s : Math.max(.3, through(s)), own) : between(GUARD.joints, RAISED.joints, through(s-1), own);
+      const stance = s < 1 ? between(LOOSE.joints, GUARD.joints, Math.max(Math.min(.8*s, .24), through(s)), own) : between(GUARD.joints, RAISED.joints, through(s-1), own);
       him.lay(n, shares[n]!, moved(into > 0 ? between(stance, LANDED.joints, through(into), own) : stance));
     });
     function moved(p: Pose): Pose {

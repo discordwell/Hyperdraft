@@ -24,8 +24,8 @@ export type Painting<J extends string> = {
   readonly bleeds?: Mark;
   /** Round each of his two arms, where it is painted over the rest of him: it is cut out, and moves over him. */
   readonly arms?: readonly [readonly At[], readonly At[]];
-  /** Another painting of him, that shows what those arms were painted over; it stands in their shade. */
-  readonly behind?: Painting<J>;
+  /** Another painting of him, that shows what those arms were painted over; it stands in their shade. `near`: how much nearer to the middle of each limb it is taken from, so that no edge of him shows; an edge there is, is left off. */
+  readonly behind?: Painting<J> & { readonly near?: number };
 };
 /** `sole`: where the ground is, `middle`: what of him is over his place. */
 export type Frame = { readonly wide: number; readonly high: number; readonly sole: number; readonly middle: number };
@@ -35,6 +35,8 @@ const CELL = 20;
 /** How far beside a limb there may still be paint, in its thickness. */
 const PAINT = 1.62;
 const MARKS = 6;
+/** How wide the lit edge of him is painted. */
+const EDGE = 14;
 /** How much of an upper arm stays with the rest of him where the arm is cut out. */
 const KEEPS = .4;
 /** How much of the way one painting may be behind the next and still be seen whole, and where it is gone. */
@@ -79,7 +81,7 @@ function sheetOf<J extends string>(p: Painting<J>, limbs: readonly Limb<J>[], f:
   const ends = (l: Limb<J>): At => { const [a, b] = [p.joints[l.from], p.joints[l.to]]; return cut && layer === 0 && l.arm !== undefined ? [a[0]+(b[0]-a[0])*KEEPS, a[1]+(b[1]-a[1])*KEEPS] : b; };
   const parts = [...limbs.map((l, i) => ({ i, a: p.joints[l.from], b: ends(l), thick: l.thick, over: l.over ?? 1 })),
     ...(p.loose ?? []).map((l) => ({ i: limbs.findIndex((x) => x.name === l.on), a: l.from, b: l.to, thick: l.thick, over: 1 }))].filter((x) => has(limbs[x.i]!));
-  const mine = bound(p, limbs, f), theirs = p.behind === undefined ? null : bound(p.behind, limbs, f).map((m) => m.invert()), spot = new T.Vector3(), sum = new T.Vector3();
+  const mine = bound(p, limbs, f), near = p.behind?.near ?? 1, theirs = p.behind === undefined ? null : bound(p.behind, limbs, f).map((m) => m.invert().scale(new T.Vector3(1, near, 1))), spot = new T.Vector3(), sum = new T.Vector3();
   const behind: number[] = [], place: number[] = [], uv: number[] = [], bones: number[] = [], weighs: number[] = [], faces: number[] = [], known = new Map<string, number>();
   const corner = (i: number, j: number): number => {
     const key = `${i} ${j}`, was = known.get(key);
@@ -91,7 +93,8 @@ function sheetOf<J extends string>(p: Painting<J>, limbs: readonly Limb<J>[], f:
     place.push(at[0]-f.middle, j*CELL, 0); uv.push(at[0]/f.wide, 1-at[1]/f.high);
     // The same place of him in the painting behind.
     sum.set(0, 0, 0);
-    if (theirs) for (const [k, w] of four) sum.addScaledVector(spot.set(at[0]-f.middle, j*CELL, 0).applyMatrix4(mine[k]!).applyMatrix4(theirs[k]!), w/all);
+    const rest = [...by].filter(([k]) => limbs[k]!.arm === undefined), whole = rest.reduce((n, [, w]) => n+w, 0);
+    if (theirs) for (const [k, w] of rest) sum.addScaledVector(spot.set(at[0]-f.middle, j*CELL, 0).applyMatrix4(mine[k]!).applyMatrix4(theirs[k]!), w/whole);
     behind.push((sum.x+f.middle)/f.wide, 1-(f.sole-sum.y)/f.high);
     known.set(key, known.size);
     return known.size-1;
@@ -126,27 +129,29 @@ const VERTEX = `
   }`;
 /** `arm`: 1 and 2 for what is in that arm of his, 0 for the rest of him, with what is behind them where they were. `lamp`: how much of the lamp over him is on him, from 0 to 1; `hurt`: how much of his health is gone. */
 const FRAGMENT = `
-  uniform sampler2D picture, arms, back, backArms, smog; uniform float arm, light, shown, lamp, hurt; uniform vec2 frame; uniform vec3 marks[${MARKS}], bleeds;
+  uniform sampler2D picture, arms, back, backArms, smog; uniform float arm, shy, light, shown, lamp, hurt; uniform vec2 frame; uniform vec3 marks[${MARKS}], bleeds;
   varying vec2 st, by; varying float high;
   void main(){
     vec4 l=texture2D(picture,st); vec2 cut=texture2D(arms,st).rg; float over=max(cut.x,cut.y);
     if(arm>.5) l.a*=smoothstep(0.,.5,arm>1.5?cut.y:cut.x);
     else if(over>0.){
       vec4 b=texture2D(back,by); cut=texture2D(backArms,by).rg; b.a*=1.-smoothstep(0.,.5,max(cut.x,cut.y)); b.rgb*=.66;
+      if(shy>0.) b.a*=texture2D(back,by-vec2(shy,0.)).a*texture2D(back,by+vec2(shy,0.)).a;
       l=over>.5?b:mix(l,b,smoothstep(0.,.5,over)*b.a);
     }
     vec3 c=l.rgb; vec2 p=vec2(st.x,1.-st.y)*frame;
     if(bleeds.z>0.){
-      float red=smoothstep(.05,.17,c.r-1.32*max(c.g,c.b))*(1.-smoothstep(bleeds.z*.85,bleeds.z,distance(p,bleeds.xy)));
+      float red=smoothstep(.02,.1,c.r-1.32*max(c.g,c.b))*(1.-smoothstep(bleeds.z*.85,bleeds.z,distance(p,bleeds.xy)));
       c=mix(c,dot(c,vec3(.3,.59,.11))*vec3(1.42,1.06,.88),red*(1.-smoothstep(.1,.4,hurt)));
     }
     float rough=texture2D(smog,st*3.1).g-.5;
     for(int i=0;i<${MARKS};i++){
       vec3 m=marks[i]; float on=clamp(hurt*7.4-float(i)-.5,0.,1.); if(on<=0.||m.z<=0.) continue;
-      vec2 q=(p-m.xy)/m.z; float turn=float(i)*2.3+.5; vec2 cut=vec2(q.x*cos(turn)+q.y*sin(turn),q.y*cos(turn)-q.x*sin(turn));
-      float sore=on*(1.-smoothstep(.2,1.15,length(q)+rough*1.3)), split=on*(1.-smoothstep(.035,.1,abs(cut.y+.16*cut.x*cut.x+rough*.12)))*(1.-smoothstep(.5,.72,abs(cut.x)));
-      float runs=on*(1.-smoothstep(.02,.07,abs(q.x-.12+rough*.1)))*step(0.,q.y)*(1.-smoothstep(.5,1.5+rough,q.y));
-      c=mix(c,c*vec3(.86,.44,.46),sore*.85); c=mix(c,vec3(.36,.045,.035),max(split,runs*.8)*.9);
+      // A cut nearly across, sore all round it, and what runs down from it.
+      vec2 q=(p-m.xy)/m.z; float lean=mod(float(i),2.)*.8-.35, off=q.y-lean*q.x+.2*q.x*q.x+rough*.12, drop=q.x-.2*lean+rough*.07;
+      float sore=on*(1.-smoothstep(.1,1.2,length(q*vec2(.8,1.))+rough*1.2)), split=on*(1.-smoothstep(.02,.085,abs(off)))*(1.-smoothstep(.3,.62,abs(q.x)));
+      float runs=on*step(0.,off)*max((1.-smoothstep(.015,.05,abs(drop)))*(1.-smoothstep(.5,1.1,q.y)),(1.-smoothstep(.01,.035,abs(drop-.21)))*(1.-smoothstep(.2,.6,q.y)));
+      c=mix(c,c*vec3(.74,.46,.5),sore*.8); c=mix(c,vec3(.27,.04,.035),max(split,runs*.7)*.85);
     }
     // The light comes down on him: his head, his shoulders and his fists have the most of it.
     float falls=smoothstep(60.,760.,high);
@@ -159,7 +164,7 @@ export function puppet<J extends string>(limbs: readonly Limb<J>[], paintings: r
   const sheets = paintings.map((p, n) => {
     const own = {
       shown: { value: 1 }, light: { value: 1 }, picture: painted(p.url), arms: { value: armsOf(p, f) },
-      back: p.behind ? painted(p.behind.url) : { value: null }, backArms: { value: p.behind ? armsOf(p.behind, f) : null },
+      back: p.behind ? painted(p.behind.url) : { value: null }, backArms: { value: p.behind ? armsOf(p.behind, f) : null }, shy: { value: p.behind?.near === undefined ? 0 : EDGE/f.wide },
       marks: { value: Array.from({ length: MARKS }, (_, i) => new T.Vector3(...(p.marks[i] ?? [0, 0, 0]))) }, bleeds: { value: new T.Vector3(...(p.bleeds ?? [0, 0, 0])) },
     };
     const bones = limbs.map((l) => { const b = new T.Bone(); b.name = l.name; root.add(b); return b; }), skeleton = new T.Skeleton(bones, bound(p, limbs, f));
