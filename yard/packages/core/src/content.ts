@@ -700,8 +700,6 @@ export type WaveDef = {
   readonly afterTurnEnd?: true;
   /** It comes on its turn and no sooner: not into an empty room, and not a turn earlier on Hard or in a soured case. */
   readonly onItsTurn?: true;
-  /** Rule 134 passes it over: its turn on Hard is its turn elsewhere, for a room that is full enough without it. */
-  readonly noSoonerOnHard?: true;
 };
 
 /**

@@ -2,7 +2,7 @@
 // 133, 135-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseStepDef, Difficulty, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveDef, WaveTurn } from "../content.ts";
+import type { ActDef, CaseDef, CaseStepDef, Difficulty, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
 import type { Effect } from "../ops.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
@@ -79,8 +79,7 @@ export function onDifficulty(def: CaseDef, difficulty: Difficulty): CaseDef {
 }
 
 /**
- * The case as played: every wave's turn 1 earlier on Hard (134; not one with
- * `noSoonerOnHard`) and 1 earlier
+ * The case as played: every wave's turn 1 earlier on Hard (134) and 1 earlier
  * when soured (148), moved by Fork 6's `waveOffset`, never before turn 2; each
  * step asking its own number on Hard where it has one (SymbolsGoal `hardCount`);
  * and the largest symbol step +1 on Hard in Acts 2 and 3 where the game says so
@@ -92,9 +91,8 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   const own = caseSteps(plain).some((s) => asked(game, s, run.difficulty) !== s);
   const def = own ? { ...plain, beats: plain.beats.map((b) => ({ ...b, steps: b.steps.map((s) => asked(game, s, run.difficulty)) as unknown as typeof b.steps })) as unknown as typeof plain.beats } : plain;
   const { economy, tuning } = game.content;
-  const later = (w: WaveDef): number => (tuning.waveOffset ?? 0) - (run.difficulty === "hard" && w.noSoonerOnHard !== true ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
-  const moves = (w: WaveDef): boolean => w.onItsTurn !== true && later(w) !== 0;
-  const moved = heldOff(game, run, def.waves.some(moves) ? { ...def, waves: def.waves.map((w) => (moves(w) ? { ...w, turn: shiftedTurn(w.turn, later(w)) } : w)) } : def);
+  const later = (tuning.waveOffset ?? 0) - (run.difficulty === "hard" ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
+  const moved = heldOff(game, run, later === 0 ? def : { ...def, waves: def.waves.map((w) => (w.onItsTurn === true ? w : { ...w, turn: shiftedTurn(w.turn, later) })) });
   const extra = (run.difficulty === "hard" && run.act >= 2 ? economy.hard.largestStepExtra : 0) + (soured ? 1 : 0) + (def.tier === "boss" && run.act === game.content.acts[game.content.acts.length - 1]!.act ? readOut(game, run) : 0);
   // A case with no step (X4b) has no step to grow.
   if (extra === 0 || moved.beats.length === 0) return moved;

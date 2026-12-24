@@ -150,13 +150,6 @@ describe("souring (rule 148)", () => {
     expect(turns(effectiveCase(game, runAt("hard", 1), C("waves"), false))).toEqual([2, [2, 3], [3, 4], null]);
   });
 
-  it("a wave that is no sooner on Hard comes there on its own turn; a soured case still brings it a turn earlier", () => {
-    const [first, last] = mkCase("full", { waves: [3, [4, 5]] }).waves as [WaveDef, WaveDef];
-    const g = world({ cases: [...cases, { ...mkCase("full"), waves: [first, { ...last, noSoonerOnHard: true }] }] });
-    const at = (d: "regular" | "hard", soured: boolean) => turns(effectiveCase(g, runAt(d, 1), C("full"), soured));
-    expect([at("regular", false), at("hard", false), at("hard", true)]).toEqual([[3, [4, 5]], [2, [4, 5]], [2, [3, 4]]]);
-  });
-
   it("a wave only Hard has comes after the case's own there, and nowhere on Regular", () => {
     const extra: CaseDef = { ...mkCase("extra", { waves: [null] }), hardWaves: mkCase("late", { waves: [2] }).waves as NonEmpty<WaveDef> };
     const g = world({ cases: [...cases, extra], acts: [mkAct(), mkAct({ act: 2, coldOpens: ["cold"] }), mkAct({ act: 3, coldOpens: ["cold"] })] });
