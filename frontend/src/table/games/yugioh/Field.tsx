@@ -265,7 +265,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
   const late = ghost && side === 'you' && card.stands === 'atk' && card.ready === false, waits = card.frozen || late || stopped;
   return (
     <Thing
-      id={id} ghost={ghost} className="yg-block yg-mon" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
+      id={id} ghost={ghost} exact className="yg-block yg-mon" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={down && card.hidden ? side : toneOf(undefined, side)} data-stands={card.stands} data-fights={fight && (goes || fight.t === id) ? '' : undefined}
       data-done={done ? '' : undefined} data-own-way={ownWay ? '' : undefined}
     >
@@ -351,7 +351,7 @@ function Pad({ way, at, card, wide }: { way: Way; at: Block; card: Card; wide: n
   );
   // To play a spell it may be let go anywhere on the open table: this only says so.
   if (way === 'play') return <div {...own} data-aimed={aim === 'table' ? '' : undefined}>{top}</div>;
-  return <Place name={way} label={WAYS[way].label} {...own}>{top}</Place>;
+  return <Place name={way} exact={way === 'set'} label={WAYS[way].label} {...own}>{top}</Place>;
 }
 
 function PadsOf({ pads, card }: { pads: Pads; card: Card }) {
@@ -368,14 +368,15 @@ function PadsOf({ pads, card }: { pads: Pads; card: Card }) {
 /** What a monster of yours that you hold can do without aiming at a card: strike at the other player, whose whole side is the
  * place for it, or turn to the other stance, on a small slab beside it. */
 function Acts() {
-  const court = useCourt(), { board, hold, open, card } = usePlay<DuelBoard>(), id = hold?.source && board.you.monsters.includes(hold.source) ? hold.source : null;
+  const court = useCourt(), { board, hold, open, card, table } = usePlay<DuelBoard>(), id = hold?.source && board.you.monsters.includes(hold.source) ? hold.source : null;
   const block = useBlock()(id ?? ''), own = id ? card(id) : undefined;
   if (!id || !own || !block) return null;
   const river = flat(court, court.back('you', 0, NOBODY, true))[0][1] - 10 * court.s, top = flat(court, block, block.h), guards = own.stands === 'atk';
+  const no = table.moves.some((m) => m.source === id && m.why_not !== null && m.placement === 'foe'); // it cannot strike now: drawn there it says why
   const [from, to] = court.phone ? [top[0], top[1]] : [top[3], top[2]]; // at its foot; on a phone at its head: below lie Undo and the big button
   return (
     <>
-      {open('place:foe') && <Place name="foe" className="yg-foe" label="The other player" style={{ left: 0, top: 0, width: court.W, height: river }} />}
+      {(no || open('place:foe')) && <Place name="foe" className="yg-foe" label="The other player" style={{ left: 0, top: 0, width: court.W, height: river }} />}
       {open('place:turn') && (
         <Place name="turn" className="yg-stance" label={guards ? 'Turn to defence' : 'Turn to attack'} style={{ left: (from[0] + to[0]) / 2, top: from[1] }}>
           <Chip tone={guards ? 'guard' : 'attack'}><Sign name={guards ? 'shield' : 'blade'} />{guards ? own.def : own.atk}</Chip>
