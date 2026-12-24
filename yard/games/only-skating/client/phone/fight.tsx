@@ -49,7 +49,7 @@ import { CrowdAsk, CrowdSign } from "../crowd.tsx";
 import { cardSeen, goesRound, choiceWords, endsOn, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, choiceSays, costSays, freePlay, laidChips, landedOn, noted, plannedCost, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops, popsAt } from "../pops.tsx";
 import { GOES_UP, ON_HEAD, hopped, onItsHead } from "../on-head.ts";
-import { pointing } from "../pointed.ts";
+import { pointing, useAnswered } from "../pointed.ts";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
 import { LiftFlight } from "../lifted.tsx";
@@ -348,6 +348,7 @@ export function PhoneFight(props: Props) {
   const l = phoneLayoutFor(m, box);
   const trick = mechOf(o)?.line.spot.trick ?? null;
   const cooks = endsOnTheCook(o?.run.map);
+  useAnswered(enc?.turn ?? null, () => (setOverFoe(null), setAsksRide(false), setAsksThing(false)));
   if (o === null || enc === null || l === null) return null;
   const v = m.view;
   const presented = v?.encounter ?? null;

@@ -178,8 +178,12 @@ it("Wheels stands in her shop beside the shelves that scroll, and not on one of 
 describe("a finger that has gone up points at nothing", () => {
   afterEach(() => setInputKind("mouse"));
   const TOUCH = { pointerType: "touch" }, state = position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless", "feeble"], energy: 3 });
+  const desk = boxFor({ w: 1728, h: 934 }, "desk");
+  if (!desk.ok) throw new Error("1728x934 draws no box");
+  type Form = readonly [typeof box, ComponentType<ViewProps<Shape>>];
+  const PHONE: Form = [box, PhoneFight as Form[1]], DESK: Form = [desk.box, DeskFight as Form[1]];
   /** The page over again for the store as it stands. */
-  const fight = async (store: Store<Shape>) => mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(() => createElement(PhoneFight as ComponentType<ViewProps<Shape>>, { box, model: useSnap().model as never, send: (msg) => store.send(msg) })))));
+  const fight = async (store: Store<Shape>, [box, Page] = PHONE) => mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(() => createElement(Page, { box, model: useSnap().model as never, send: (msg) => store.send(msg) })))));
   type On = Awaited<ReturnType<typeof fight>>;
   const marks = (on: On) => ({ says: on.says(), bars: on.of("span").filter((x) => x["data-scrape"] !== undefined).map((x) => [x["data-scrape"], x["data-falls"]]), ends: on.of("span").filter((x) => x["data-will-hit"] !== undefined).length });
   /** All a browser tells of a tap, and of the mouse it makes up where the page then changes under it. */
@@ -207,6 +211,33 @@ describe("a finger that has gone up points at nothing", () => {
     const after = marks(on);
     expect(after).toEqual(marks(await fight(store)));
     expect(after.bars.length).toBeGreaterThan(0);
+  });
+
+  // Regression (by mouse, 2026-12-24): it still rests on RIDE ON after the press, and the line said the next ride's 37 where it was 10.
+  it.each([["mouse", "desk", DESK], ["keys", "desk", DESK], ["mouse", "phone", PHONE]] as const)("a turn that has gone by leaves nothing pointed at under a mouse at rest (ended by the %s, %s), until it goes off and comes back or a hand's breadth away", async (by, _, form) => {
+    const { store } = await page(state, PhoneFight as ComponentType<ViewProps<Shape>>), ride = store.getSnapshot().model.legal.find((l) => l.key === "endTurn:ride")!.key;
+    const on = await fight(store, form), mouse = (clientX: number) => ({ pointerType: "mouse", clientX, clientY: 300 }), over = (x: number) => on.moves("data-action-key", ride as string, mouse(x));
+    const rest = marks(on);
+    setInputKind(by);
+    await on.point("data-action-key", ride as string, mouse(700));
+    await over(702);
+    expect(marks(on)).not.toEqual(rest);
+    await on.after(() => { store.send({ kind: "act", key: ride }); store.settleNow(); });
+    const after = marks(await fight(store, form));
+    expect(marks(on)).toEqual(after);
+    // The page has changed under it, and a hand is never quite still.
+    await on.point("no-such-thing", "", mouse(702));
+    await on.point("data-action-key", ride as string, mouse(702));
+    await over(707);
+    expect(marks(on)).toEqual(after);
+    await over(780);
+    expect(marks(on), "a hand's breadth away").not.toEqual(after);
+    await on.after(() => { store.send({ kind: "act", key: ride }); store.settleNow(); });
+    const last = marks(await fight(store, form));
+    expect(marks(on)).toEqual(last);
+    await on.point("no-such-thing", "", mouse(820));
+    await on.point("data-action-key", ride as string, mouse(790));
+    expect(marks(on), "gone off and come back").not.toEqual(last);
   });
 
   it("a foe tapped leaves nobody pointed at", async () => {
