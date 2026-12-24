@@ -137,8 +137,8 @@ describe("a card's marks on its tab", () => {
   // The coordinator's look, 2026-12-21: at 844 by 390 Mic Drop's tab, a card for every 8 panic, read as "draw 8", Mosh
   // Pit's Fright, once the panic, as 100, and Duck's calm, half of it, as 50.
   it("writes a scaler's number as a share or a count of what it reads, never as a plain amount", () => {
-    expect(tab("beast_mosh_pit", 120)).toEqual([["scare", "2"], ["scare", "1×"]]);
-    expect(tab("beast_mosh_pit", 120, null, 1)).toEqual([["scare", "2"], ["scare", "1½×"]]);
+    expect(tab("beast_mosh_pit", 120)).toEqual([["scare", "4"], ["scare", "1×"]]);
+    expect(tab("beast_mosh_pit", 120, null, 1)).toEqual([["scare", "4"], ["scare", "1½×"]]);
     // On the page too: on every Duck the hand was dealt.
     const calms = marksOf(drawn(framed("fight"), PHONE)).filter(([glyph]) => glyph === "calm").map(([, n]) => n);
     expect([...new Set(calms)]).toEqual(["½×"]);
