@@ -764,7 +764,8 @@ function RiseHint(props: { readonly board: Board; readonly at: Pt; readonly k: n
     if (!says) return;
     risesSaid(turn);
     const since = performance.now();
-    const press = (): void => void (performance.now() - since > RISE_READ && setRead(turn));
+    // Regression (the lead, 2026-12-24): it went in the middle of the press, and the card pressed was not taken up. It goes after it.
+    const press = (): void => void (performance.now() - since > RISE_READ && setTimeout(() => setRead(turn)));
     window.addEventListener("pointerdown", press, true);
     return () => window.removeEventListener("pointerdown", press, true);
   }, [says, turn]);
