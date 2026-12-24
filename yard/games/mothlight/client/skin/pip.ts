@@ -161,7 +161,7 @@ export type Joints = Readonly<Record<"flight" | "body" | "head" | "eyes" | "scar
 /** `lamp`: where the lantern's flame burns. `light`: how bright it is, and how much of it falls on Pip; 0 is out. */
 /** Another lantern than Pip's own: one unit high, its middle at 0, and where its fire is from there. */
 export type Other = { readonly root: THREE.Object3D; readonly fire: readonly [across: number, up: number]; burns(time: number, light: number): void };
-export type Pip = { root: THREE.Group; /** Hangs another lantern on the ring in the place of Pip's own: the one the run began with. Null: its own. */ hold(other: Other | null): void; lamp: THREE.Object3D; joints: Joints; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** 0 as in the fights; 1: turned to what he looks at far off, his lantern held up to it. */ lift(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. `fails`: what its wings do about it (falter.ts). */ worn(by: number, eased?: number, fails?: Faltering): void; animate(time: number, attack: number, hit: number): void };
+export type Pip = { root: THREE.Group; /** Hangs another lantern on the ring in the place of Pip's own: the one the run began with. Null: its own. */ hold(other: Other | null): void; lamp: THREE.Object3D; joints: Joints; /** The two on his head. */ readonly feelers: readonly THREE.Object3D[]; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** 0 as in the fights; 1: turned to what he looks at far off, his lantern held up to it. */ lift(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. `fails`: what its wings do about it (falter.ts). */ worn(by: number, eased?: number, fails?: Faltering): void; animate(time: number, attack: number, hit: number): void };
 
 const REST: Faltering = { up: 0, sags: 0 };
 /** How far he turns to what he lifts his lantern to, and his head after it, how high his arm goes and how far out from him, in radians. */
@@ -360,5 +360,5 @@ export function makePip(): Pip {
     cloth.emissive.setRGB(.024+.32*hit,.013+.043*hit,.023+.021*hit);
   }
   animate(0,0,0);
-  return {root, lamp: wick, joints: {flight, body, head, eyes, scarf, arm, hand, lantern: lamp, wings, feet}, light, swing, lift, worn, hold, animate};
+  return {root, lamp: wick, joints: {flight, body, head, eyes, scarf, arm, hand, lantern: lamp, wings, feet}, feelers, light, swing, lift, worn, hold, animate};
 }
