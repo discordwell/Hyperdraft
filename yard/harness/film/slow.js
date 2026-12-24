@@ -37,7 +37,11 @@
   Object.defineProperty(Animation.prototype, 'startTime', { ...began, get() { return moves.has(this) ? stood - origin - (this.currentTime ?? 0) / this.playbackRate : began.get.call(this) } })
   Animation.prototype.pause = function film$pause() { moves.delete(this); return pause.call(this) }
   const film$hold = () => { for (const a of document.getAnimations()) if (state.call(a) === 'running' && a.timeline === document.timeline) { pause.call(a); moves.add(a) } }
-  const film$move = (by) => {
+  // By as much as the clock has gone since they were last moved: a script that waits makes it go on too.
+  let moved = 0
+  const film$move = (to) => {
+    const by = to - moved
+    moved = to
     for (const a of moves) {
       if (state.call(a) !== 'paused') { moves.delete(a); continue }
       const at = (a.currentTime ?? 0) + by * a.playbackRate, end = a.effect?.getComputedTiming().endTime ?? 0
@@ -46,14 +50,15 @@
   }
   window.__filmClock = {
     later, state: () => ({ lag, stood }),
-    hold: (at) => { stood = Math.max(at, film$now()); held = new Map(); for (const t of timers.values()) drop(t.real); film$hold() },
-    /** To `at`: what is due until then, each at its own time and with what it leads to, and then one frame. */
+    hold: (at) => { stood = Math.max(at, film$now()); held = new Map(); for (const t of timers.values()) drop(t.real); film$hold(); moved = stood },
+    /** To `at`: what is due until then, each at its own time and with what it leads to, and then one frame. The time it is then. */
     to: async (at) => {
       if (stood === null) return
-      film$hold(); film$move(at - stood)
+      film$hold(); film$move(Math.max(stood, at))
       for (;;) { let t = null; for (const x of timers.values()) if (x.due <= at && (t === null || x.due < t.due)) t = x; if (t === null) break; stood = Math.max(stood, t.due); safely(() => film$fire(t)); await new Promise((go) => later(go, 0)) }
       stood = Math.max(stood, at); const h = held, n = stood - origin; held = new Map(); for (const f of h.values()) safely(() => f(n))
       film$hold()
+      return stood
     },
     wake: (behind) => { stood = null; lag = behind; const h = held; held = null; for (const f of h.values()) requestAnimationFrame(f); for (const t of timers.values()) film$arm(t); for (const a of moves) if (state.call(a) === 'paused') a.play(); moves.clear() },
   }
