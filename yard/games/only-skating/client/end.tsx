@@ -292,14 +292,14 @@ export const AGAIN_WORDS = "Drop in again";
  * and the ways on. The next run is one press, straight to its first choice: no page asks how hard, the story is not told again.
  */
 function Foot(props: { readonly o: SkateObs; readonly as: Ending; readonly offers: boolean; readonly box: DesignBox; readonly send: Send<Shape> }) {
-  const { o, box, send, offers } = props, { w } = box.size, phone = box.form === "phone", { iron, stone } = kerbOf(box);
+  const { o, box, send, offers } = props, { undoDepth } = useSnap().shell, { w } = box.size, phone = box.form === "phone", { iron, stone } = kerbOf(box);
   const edge = marginOf(w, phone), wide = Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH)), last = o.run.difficulty;
   const deal = useStore().deal(), { again, none } = useDress().words, on = offers ? (again?.none ?? none.title) : deal === null ? null : (again?.on(deal.name) ?? deal.name);
   return (
     <Kerb box={box}>
       <HerBoard deck={o.run.deck as unknown as readonly Owned[]} wide={wide} next={null} style={{ position: "absolute", left: edge, bottom: phone ? 3 : 7, rotate: "-0.6deg" }} />
       <div data-row="ways" style={{ position: "absolute", right: edge + (phone ? 0 : 14), top: iron, height: stone }}>
-        <TakeBack style={{ position: "relative", right: "auto", bottom: "auto", flex: "none", marginRight: phone ? 2 : 10 }} />
+        {undoDepth > 0 && <TakeBack style={{ position: "relative", right: "auto", bottom: "auto", flex: "none", marginRight: phone ? 2 : 10 }} />}
         {/* The one just played is the same again, on the board that was lost with where there was one; beside boards laid out it is hers. */}
         <AgainButton label={AGAIN_WORDS} difficulty={last} send={send} noDeal={offers}>
           {DIFFICULTY_NAME[last].toUpperCase()}
