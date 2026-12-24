@@ -34,6 +34,8 @@ export const COMES_NEARER = 900;
 const TAKES = { lies: [1.15, 0.05], stands: [0.55, 0.55] } as const;
 /** Whoever stands over her has his middle so far from her feet, a share of his height, as the fight's last picture has him (the shell's stage/director.ts `STANDS_OVER`). */
 const OVER_HER = 0.3;
+/** So much is left free beside him, a share of his height. */
+const BY_HIM = 0.06;
 /** With so much of the page between them he stayed where he stood. */
 const APART = 0.2;
 /** She lies so far from the side of one who has no legs, a share of her height. */
@@ -64,7 +66,7 @@ export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, endi
   const beside = him !== null && him.feet.x - fell.feet.x > W * APART;
   const her: Standing = beside ? { ...fell, feet: { x: him.feet.x - (hasLegs(him.enemy) ? OVER_HER * him.height : reachOf(him.enemy).left * him.height + OFF_HIM * fell.height), y: him.feet.y } } : fell;
   const lies = ending === "lost", [back, fore] = TAKES[lies ? "lies" : "stands"], from = her.feet.x - back * her.height;
-  const to = Math.max(her.feet.x + fore * her.height, him === null ? 0 : him.feet.x + TAKES.stands[1] * him.height);
+  const to = Math.max(her.feet.x + fore * her.height, him === null ? 0 : him.feet.x + (reachOf(him.enemy).right + BY_HIM) * him.height);
   // He may stand lower than she, on the floor before what she rode on.
   const low = Math.max(her.feet.y, him?.feet.y ?? 0), top = Math.min(her.feet.y - her.height * (lies ? 0.6 : 1), him === null ? low : him.feet.y - him.height * (topOf(look.figureArt(him.enemy)) ?? 1));
   const { x, wide, tall, most } = STANDS[beside ? "beside" : ending], k = Math.max(1, Math.min(most[box.form], (H * tall) / (low - top), (W * wide) / (to - from))), w = W / k, h = H / k;
