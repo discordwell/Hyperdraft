@@ -10,7 +10,7 @@
 // pointer is gone from it, and a window changes its size.
 //
 // It takes nothing of the shell's: each client says itself where a thing leads and what is a card (`LitOn`; the shell's
-// is lit.ts, Harrow's packages/client/src/shared/wiki/Frame.tsx).
+// is lit.ts, the first game's packages/client/src/shared/wiki/Frame.tsx).
 
 import type { Form } from "../layout/screens.ts";
 import { ATTR } from "../page.ts";
