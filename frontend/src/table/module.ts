@@ -219,6 +219,8 @@ export interface GameModule<B extends Board = Board> {
   /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
    * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
   dealsItself?: boolean;
+  /** So many ms a match begins with something of the game's own, before the first hand leaves its deck; a press or a key ends the wait. Together with the deal it is over in about two seconds. */
+  opening?: number;
 
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */

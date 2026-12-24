@@ -135,6 +135,8 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     case 'gain': return [{ voice: beat.stolen ? 'pocket' : 'dig', pan }];
     case 'rob': return [{ voice: 'snatch', pan }];
     case 'discard': return [{ voice: 'draw', pan }]; // the board says it when it is torn, and when what is carried off is put down
+    case 'cast': return [{ voice: 'swing', gain: -3, pan: panOf(before, id) }]; // what it does is heard when it is there
+    case 'reaches': return [{ voice: beat.good ? 'pocket' : 'swing', gain: -4, pan: panOf(before, beat.source ?? undefined) }];
     case 'gust': return [{ voice: 'gust', pan: panOf(before, beat.source ?? undefined) }];
     case 'carry': return [{ voice: 'chip', gain: -3, pan }];
     case 'wear': return [{ voice: 'gear', pan }];
