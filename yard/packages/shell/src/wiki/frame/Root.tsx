@@ -409,10 +409,10 @@ const AskWhole = (props: { readonly q: string }) => (
 
 /** The letters of a tab under its picture, and the way back over the shelf with its word, in the frame's px. */
 const TAB = { desk: { word: 34, back: 38, most: 62 }, phone: { word: 17, back: 19, most: 30 } } as const;
-/** A picture smaller than this says nothing: the tab is its word. */
-const LEAST_PIC = 18;
+/** A picture smaller than this says nothing: the tab is its word. The smallest phone we ask for (667x331) has 17 for it. */
+const LEAST_PIC = 16;
 
-/** The shelf: over it the page the player was on, small, whose press leads back to it (the page itself stands there, wiki/StepBack.tsx), and under it a tab for each section. */
+/** The shelf: over it the page the player was on, small, whose press leads back to it (the page itself stands there, wiki/StepBack.tsx), and under it a tab for each section. A card stands for the cards as the first of a pile; any other picture as it is. */
 function Shelf(props: { readonly on: SectionId | null; readonly home: boolean }) {
   const { w, form, box, close } = useFrame();
   const hole = holeOf(box, form), t = TAB[form];
@@ -425,7 +425,7 @@ function Shelf(props: { readonly on: SectionId | null; readonly home: boolean })
       </button>
       <div className="wk-tabs">
         {w.sections.map((s) => {
-          const own = w.e.sections[s]?.pic ?? null, cards = s === "cards" || s === "decks";
+          const own = w.e.sections[s]?.pic ?? null, cards = own?.startsWith("c:") === true && (s === "cards" || s === "decks");
           return (
             <To key={s} to={`/${s}`} className={cls("wk-tab", cards && "wk-tab-cards", s === props.on && "wk-on")}>
               {pic >= LEAST_PIC && (cards ? <Pic pic={own} w={Math.round(pic * 0.72)} h={Math.round(pic * 0.86)} fit="cover" /> : <Pic pic={own} w={Math.round(pic * 1.3)} h={pic} />)}
