@@ -17,6 +17,7 @@ import { ROOMS } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
+import { KINDS } from "../../mechanics/train/cards.ts";
 import type { AshState, TrainRun, TrainState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { paintedAtWork, stage } from "../art.tsx";
@@ -232,6 +233,21 @@ describe("the cue table on the train's whistle", () => {
     expect(first(coupled("headbutt", "coupling_rod", "brace").laid, posed(FIG.car(2), "coupling_rod")).b).toMatchObject({ as: "attack" });
     // With nothing ahead of it to set off, it does nothing, and stands as it is.
     expect(first(coupled("double_shift").laid, posed(FIG.car(1), "double_shift")).b).not.toHaveProperty("as");
+  });
+
+  // Regression (a stranger's look, 2026-12-24): Beef Up, Cow Pie, Tune-Up, Return Ticket and Dine and Dash only hopped, turn after
+  // turn: their rule holds all along, so nothing of it is told in their own turn.
+  it("shows a carriage whose rule holds all along in its picture at work each time it has its turn", () => {
+    const kinds = (Object.keys(KINDS) as CardKey[]).filter((k) => KINDS[k as keyof typeof KINDS].coupled[0].length > 0 && KINDS[k as keyof typeof KINDS].coupled[0].every((a) => a.do === "while"));
+    expect(kinds).toEqual(expect.arrayContaining(["beef_up", "cow_pie", "tune_up", "return_ticket", "dine_and_dash"]));
+    for (const kind of kinds) {
+      expect(paintedAtWork(kind), kind).toBe(true);
+      const own = structuredClone(fightStart(game, EXAMPLE.fight)) as LtState;
+      own.inner.run.deck[HB[0] as CardUid] = { ...own.inner.run.deck[HB[0] as CardUid]!, card: card(kind) };
+      const turn = steps(own, [layKey({ card: HB[0], flatcar: 1 }), "endTurn:"]);
+      for (const b of beats(turn.laid)) if (posed(FIG.car(1), kind)(b.b)) expect(b.b, kind).toMatchObject({ as: "attack" });
+      expect(beats(turn.laid).some(({ b }) => posed(FIG.car(1), kind)(b)), kind).toBe(true);
+    }
   });
 
   it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
