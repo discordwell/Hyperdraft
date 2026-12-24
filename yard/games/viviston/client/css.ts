@@ -44,7 +44,6 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf button.hf-take:focus-visible { border-radius: 20px; }
 .hf button:disabled { opacity: 1; }
 .hf svg { display: block; flex: none; }
-.hf-order { font-family: Bodoni, "Bodoni MT", Didot, serif; font-weight: 600; letter-spacing: .01em; }
 .hf { --good: #a9e3d3; --bad: #ffb4a8; } :is(.hf-paper, .hf-card, .hf-slip, .hf-deed, .hf-answer, .hf-note, .hf-asked-in, .hf-strip, .hf-further) { --good: var(--game-teal); --bad: var(--game-cost); }
 .hf-good { color: var(--good); }
 .hf-bad { color: var(--bad); }

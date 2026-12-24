@@ -523,10 +523,15 @@ describe("Act 3's elites", () => {
 
   // A player, 2026-12-23: his step "began at 4 of 5, and nobody says why". It was a relic of his own.
   it("a step that a relic of yours has begun says which one", () => {
-    const steps = (relics: RelicId[]) => { const v = observe(game, start("the_other_mr_sloane", PUNCH, [], 900, relics)).screen; if (v.view !== "encounter") throw new Error("no fight"); return v.beats[0]!.steps.map((x) => [x.placed, x.startedBy, x.startRelic]); };
+    const fresh = (relics: RelicId[]) => start("the_other_mr_sloane", PUNCH, [], 900, relics);
+    const steps = (s: GameState) => seen(s).beats[0]!.steps.map((x) => [x.placed, x.startedBy, x.startRelic]);
     const press = "press_card" as RelicId;
-    expect(steps([press])).toEqual([[1, ["Press Card"], press], [0, undefined, undefined]]);
-    expect(steps([])).toEqual([[0, undefined, undefined], [0, undefined, undefined]]);
+    const none = [0, undefined, undefined];
+    // Which of the two it begins is his to say, so it goes down with the first card he plays.
+    expect([steps(fresh([press])), seen(fresh([press])).given]).toEqual([[none, none], [{ relic: press, name: "Press Card", n: 1 }]]);
+    const first = seen(fresh([press]));
+    expect(steps(act(fresh([press]), `play:${first.hand[0]!.uid}:e${first.enemies[0]!.uid}`))).toEqual([[1, ["Press Card"], press], none]);
+    expect(steps(fresh([]))).toEqual([none, none]);
   });
 
   it("the Bailiff: the newest relic is off, reading the writ brings it back, and with his last tag he leaves with one", () => {

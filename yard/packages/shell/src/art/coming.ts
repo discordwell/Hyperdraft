@@ -203,9 +203,9 @@ export function awaited(): readonly string[] {
 /** The page's own box, or null before there is one. */
 const pageBox = (): Element | null => document.querySelector('[data-region="app"]');
 
-/** Whether something lies on the page, has a size there and is under nothing he reads first. By the page and not by the window: as one page gives way to the next it may be moved out of the window whole (app/turn.ts). */
+/** Whether something lies on the page, has a size there and is under nothing he reads first. By the page and not by the window: as one page gives way to the next it may be moved out of the window whole (app/turn.ts). What stood before the script and stands over the page still is no part of it (app/early.ts). */
 function inSight(e: Element, page: DOMRect | undefined): boolean {
-  if (e.closest("[inert]") !== null) return false;
+  if (e.closest("[inert], [data-early]") !== null) return false;
   if (page === undefined || page.width === 0 || page.height === 0) return true;
   const r = e.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.right > page.left && r.left < page.right && r.bottom > page.top && r.top < page.bottom;

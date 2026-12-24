@@ -58,7 +58,9 @@ export const icons: Record<string, string> = {
   rope:'M0-13Q14-12 7 1L4 5L10 11L6 13L0 7L-6 13L-10 11L-4 5L-8 0Q-13-12 0-13ZM0 3Q10-8 0-9Q-9-8 0 3Z',
   // Identical silhouettes on the card, in the line and beside a map face.
   ...symbols,
-  grip:'M-11-7Q-10-11-7-9V-3H-11ZM-6-10Q-4-14-2-10V-3H-6ZM-1-10Q1-13 3-10V-3H-1ZM4-8Q7-12 9-7V-3H4ZM-11-1H-6V4H1V2H-4V-1H11L10 5L6 9V13H-6V9L-11 5Z',
+  // Grip keeps her on her board: she stands on it, her arms out. A fist is a hand that holds something, or a blow.
+  grip:'M-1.75-11A3.62 3.62 0 1 0 5.5-11A3.62 3.62 0 1 0-1.75-11ZM-11.15-8.46L-4.62-5.5H5.7L11.5-9.56L13.5-6.69L6.8-2H3.5V-.55L8.75 1.13V7H5V3.87L.69 2.5L-4.38 4.5V7H-8.12V2L-2.25-.38V-2H-5.36L-12.6-5.29ZM-15 3.5L-11.75 3.25L-9.75 7H9.75L11.75 3.25L15 3.5L12 10.25H-12ZM-9.25 12.63a2.38 2.38 0 1 0 4.75 0a2.38 2.38 0 1 0-4.75 0ZM4.5 12.63a2.38 2.38 0 1 0 4.75 0a2.38 2.38 0 1 0-4.75 0Z',
+  fist:'M-11-7Q-10-11-7-9V-3H-11ZM-6-10Q-4-14-2-10V-3H-6ZM-1-10Q1-13 3-10V-3H-1ZM4-8Q7-12 9-7V-3H4ZM-11-1H-6V4H1V2H-4V-1H11L10 5L6 9V13H-6V9L-11 5Z',
   sword: 'M-9 11l-2-2 5-5-4-4 2-2 3 2L6-12l6-1-1 6L0 4l2 4-2 2-4-4z',
   shield: 'M0-13L11-9 10 2Q9 8 0 13Q-9 8-10 2L-11-9ZM0-9V9Q7 5 7 1L8-7Z',
   sack: 'M-5-8l-3-5 6 2 4-2 6 1-4 5ZM-4-5Q-21 13 0 12Q21 13 4-5Z',

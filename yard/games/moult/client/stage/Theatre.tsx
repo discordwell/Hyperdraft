@@ -4,6 +4,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { StageProbe, StageProps, Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
 import { askFor, awaited, quiet as pageQuiet, stillOf } from "../../../../packages/shell/src/art/coming.ts";
+import { hasSmall } from "../../../../packages/shell/src/art/small.ts";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { StageClock } from "../../../../packages/shell/src/stage/driver.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
@@ -99,7 +100,7 @@ function Stage(props: StageProps) {
       // The leaf's first ruled line, as book/Leaf.tsx lays it.
       paint.size(w, h + head, per, head, feet + RULED);
       company.awaits(paint.has, now);
-      if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || stillOf(ground, 0) !== null || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
+      if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || stillOf(ground, 0) !== null || hasSmall(ground) || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
       const moving = company.moving(now);
       company.would = would.get() ?? 0;
       company.wakes = wakes.get();

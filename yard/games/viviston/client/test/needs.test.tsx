@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
+import { GROUPS } from "../../content/groups.ts";
 import { nameOf, NAMES } from "../../look/art.ts";
 import { handNames } from "../../look/plain-hands.ts";
 import { isPainted, wholeOf } from "../../look/ships.ts";
@@ -19,14 +20,12 @@ vi.mock("../../look/fetched.ts", () => ({
   fetched: (src: string) => { line.asked.push(src); return line.here.has(src) ? Promise.resolve({ src }) : new Promise<void>((done) => line.wait.set(src, [...(line.wait.get(src) ?? []), done])); },
 }));
 vi.mock("../../../../packages/shell/src/art/small.ts", () => ({ hasSmall: () => true, smallComes: () => Promise.resolve({}), smallOf: () => ({}), sizeOf: () => ({ w: 4, h: 4 }) }));
-/** The script of a fight is on its way until it is let through. */
-const script = vi.hoisted(() => { let lets = (): void => undefined; const here = new Promise<void>((done) => { lets = done; }); return { here, comes: () => lets() }; });
-vi.mock("../fights.tsx", async () => { await script.here; return {}; });
+vi.mock("../fights.tsx", () => ({}));
 /** A few KB each. */
-const LITTLE = /^(jib|seat)-/;
+const LITTLE = /^seat-/;
 const comes = (src: string): void => { line.here.add(src); for (const done of line.wait.get(src) ?? []) done(); };
 
-const { awaits, needsOf, needs } = await import("../needs.ts"), { needsFirst } = await import("../../look/needs.ts"), { needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
+const { needsOf, needs } = await import("../needs.ts"), { needsFirst, ofKind } = await import("../../look/needs.ts"), { comesNext, needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
 const begun = (seed: number): Observation => engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "hard" : "regular", variant: null } as never, engine.profiles.fresh));
 /** The same run in a fight with these, and with these hands. */
 const fights = (kinds: readonly string[], arms: readonly string[] = begun(1).deck.slice(0, 5).map((c) => c.id)): Observation => ({ ...begun(1), page: { at: "fight", fight: { foes: kinds.map((kind) => ({ kind })), arms: arms.map((card) => ({ card })) } } }) as unknown as Observation;
@@ -60,6 +59,24 @@ describe("the list of a page", () => {
     }
     expect([...wanting]).toEqual([]);
   });
+  // Regression (2026-12-24): one first chart in three waited for a whole sheet of the last act besides, for the ship that lies far off before the city.
+  it("is for every first chart on the first sheet, which is all it has to wait for", () => {
+    const elsewhere = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) for (const name of names(needsFirst(begun(seed)))) if (!LITTLE.test(name) && copy(name)?.[0] !== 0) elsewhere.add(name);
+    expect([...elsewhere]).toEqual([]);
+  });
+});
+
+describe("what is fetched while a chart is read", () => {
+  // Regression (2026-12-24): of five of the nine that end an act a picture came behind all others there are, 25 MB later: a stone wall of the last ones, and a ship of other people than the first on that chart.
+  it("is who ends the act with the first stops of that act, whole and with the wall it has, before whatever only another act shows", () => {
+    const bosses = Object.keys(GROUPS).filter((g) => GROUPS[g]!.rank === "boss"); expect(bosses.length).toBeGreaterThan(8);
+    for (const group of bosses) {
+      const obs = begun(4), foes = GROUPS[group]!.foes.map((id) => ({ id, parts: [] })), stops = obs.chart.stops.map((s) => (s.kind === "boss" ? { ...s, foes } : s)); expect(stops.some((s) => s.kind === "boss" && !s.open)).toBe(true);
+      const all = names(comesNext({ ...obs, chart: { ...obs.chart, stops } } as Observation)), here = new Set([...stops.flatMap((s) => s.foes.flatMap((f) => ofKind(f.id))), ...names(needsAt(obs)), ...handNames()]), first = all.findIndex((name) => /^(part|arm|grip|fight|seat)-/.test(name) && !here.has(name));
+      for (const name of foes.flatMap((f) => ofKind(f.id))) { expect(all, `${name} of ${group}`).toContain(name); expect(all.indexOf(name), `${name} of ${group}`).toBeLessThan(first); }
+    }
+  });
 });
 
 describe("a page whose pictures are on their way", () => {
@@ -83,11 +100,5 @@ describe("a page whose pictures are on their way", () => {
   it("is there at once where nothing is wanting", async () => {
     await goes(180_000); const obs = begun(7); for (const src of pictures("run", obs)) comes(src);
     expect(needs("run", obs)).toBeNull();
-  });
-  // Regression (2026-12-24): pressed before the script was here, Continue came to a page without anything on it after five seconds, for as long as the script of the fight was on its way.
-  it("is not gone to from the title before its script is here, however long that takes; the first chart has none to wait for", async () => {
-    const its = awaits(fights(["cutter"]), true); let up = false; expect(its).not.toBeNull(); void its!.then(() => { up = true; });
-    await goes(60_000); expect(up).toBe(false);
-    script.comes(); await its; expect(awaits(null, true)).toBeNull();
   });
 });

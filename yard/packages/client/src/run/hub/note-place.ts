@@ -157,6 +157,8 @@ function within(a: Point, b: Point, k: Box): number {
   return t1 <= t0 ? 0 : (t1 - t0) * Math.hypot(b.x - a.x, b.y - a.y);
 }
 
+const far = (l: { readonly from: Point; readonly to: Point }) => Math.hypot(l.to.x - l.from.x, l.to.y - l.from.y);
+
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** The box around both. */
@@ -204,8 +206,10 @@ export class NoteSizes {
  * centred on it and then flush with either end, then below it on either side, every one held inside `bounds`. The first
  * that stands over nothing in `keep` wins, its line counted with it, and what it passes too near (`LINE_ROOM`). When none does, any place in the window: the one
  * over the least of `keep`, and of those the one with the shortest line. Null when there is none at all: the note waits.
+ * `parts` are what the thing is made of, a pin and its tag: the line ends on the nearest of them, not in a corner of the
+ * box around them, where there is nothing (2026-12-24, on film: the map's first note pointed at the roofs beside its pin).
  */
-export function placeNote(thing: Box, size: { readonly w: number; readonly h: number; /** How much of `h` its turn makes. */ readonly tilt?: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = []): Place | null {
+export function placeNote(thing: Box, size: { readonly w: number; readonly h: number; /** How much of `h` its turn makes. */ readonly tilt?: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = [], parts: readonly Box[] = [thing]): Place | null {
   const { w, h, tilt = 0 } = size;
   const midX = thing.x + thing.w / 2;
   const midY = thing.y + thing.h / 2;
@@ -216,13 +220,13 @@ export function placeNote(thing: Box, size: { readonly w: number; readonly h: nu
   const clear = (p: Point): boolean => {
     const note = { x: clamp(p.x, bounds.x, bounds.x + bounds.w - w), y: clamp(p.y, bounds.y, bounds.y + bounds.h - h), w, h };
     if (overlap(note, thing) > 0) return false;
-    const line = arrowBetween(note, thing);
+    const line = parts.map((p) => arrowBetween(note, p)).reduce((a, b) => (far(b) < far(a) ? b : a));
     const from = atPaper(line.from, note, tilt);
     const { to } = line;
     if (never.some((k) => overlap(note, k) + within(from, to, k) > 0)) return false;
     const near = (k: Box): Box => ({ x: k.x - LINE_ROOM, y: k.y - LINE_ROOM, w: k.w + 2 * LINE_ROOM, h: k.h + 2 * LINE_ROOM });
     const cost = [...keep, ...never].reduce((sum, k) => sum + overlap(note, k) + within(from, to, near(k)) * ARROW_W, 0);
-    const len = Math.hypot(to.x - from.x, to.y - from.y) / 1000;
+    const len = far({ from, to }) / 1000;
     if (best === null || cost + len < best.cost) best = { note, from, to, cost: cost + len };
     return cost === 0;
   };

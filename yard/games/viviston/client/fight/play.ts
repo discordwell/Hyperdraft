@@ -8,6 +8,7 @@ import { gape } from "./gape.ts";
 import { DEATH, STILL, homes } from "./ends.ts";
 import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
+import { told as numbered } from "./gash.ts";
 import { pxOf } from "./hits.ts";
 import { inTurn } from "./order.ts";
 import type { Ev, Fight, Foe, Hand, Thing } from "./seam.ts";
@@ -264,11 +265,14 @@ function blows(events: readonly Ev[]): ReadonlySet<Ev> {
 const netted = (thrown: Ev, e: Ev): boolean => thrown.t === "throw" && e.t === "seize" && e.id === thrown.id && e.by === thrown.to;
 /** Which hand of hers a ship goes for: one is cut, or lets go at once of what it held. */
 const cuts = (events: readonly Ev[], i: number): string | null => { const e = events[i], then = events[i + 1]; return (e?.t === "cut" ? e.arm : e?.t === "act" && (then?.t === "letgo" || then?.t === "out") ? then.arm : null) ?? null; };
-/** What is seen on the ship that does it, in a piece of it that comes down: a hand goes limp that it puts to sleep, one piece for each; or lights of the city go out. Whose, and which piece (asked for so, 2026-12-24). */
-function falls(events: readonly Ev[], e: Ev): { readonly by: string; readonly piece: number } | null {
-  if (e.t === "dark") return e.by == null ? null : { by: e.by, piece: 0 };
+/** What passes over her hands is over the middle of its way as they let go, and so much later at the end of it (asked for so, 2026-12-24). */
+const PASSES = 0.55;
+/** What is seen on the ship that does it, in a piece of it that comes down: a hand goes limp that it puts to sleep, one piece for each; lights of the city go out; or it passes over her, whether a hand lets go or not. Whose, and which piece (asked for so, 2026-12-24). */
+function falls(events: readonly Ev[], e: Ev): { readonly by: string; readonly piece: number; /** So many seconds later it is at its place. */ readonly after: number } | null {
+  if (e.t === "act" && e.act === "tidy" && e.by != null) return { by: e.by, piece: 0, after: PASSES };
+  if (e.t === "dark") return e.by == null ? null : { by: e.by, piece: 0, after: 0 };
   const i = events.indexOf(e), act = events[i - 1]; if (act?.t !== "act" || act.by == null) return null;
-  return e.t === "letgo" && act.act === "snuff" ? { by: act.by, piece: events.slice(0, i - 1).filter((q) => q.t === "act" && q.act === "snuff" && q.by === act.by).length } : null;
+  return e.t === "letgo" && act.act === "snuff" ? { by: act.by, piece: events.slice(0, i - 1).filter((q) => q.t === "act" && q.act === "snuff" && q.by === act.by).length, after: 0 } : null;
 }
 /** What has been seen on its way: it needs no mark. */
 const seen = new WeakSet<Ev>();
@@ -280,8 +284,8 @@ function launch({ at, e, struck, rests }: Beat, t: number, s: Stage, own: Readon
     if (on || goesOn.has(e)) { s.goesOn(by, goesIn(e) ? into : s.stops(rib), lead, rests, sweeps.has(e)); seen.add(e); } else if (s.blow(by, goesIn(e) ? into : s.stops(rib), lead, e.t === "blank" ? "stops" : "strikes", rests)) { seen.add(e); if (e.order !== undefined) s.orders(e.order, lead); }
   }
   if (e.t === "blast" && e.id !== undefined) s.blow(e.id, rib === null ? s.middle : blunt.has(e) ? s.dents(rib) : s.rib(rib, true), lead, "self");
-  const down = falls(events, e); if (down !== null) s.orders(down.by, lead, down.piece);
-  const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && (e.act === "snuff" && s.caps(by) ? true : e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
+  const down = falls(events, e); if (down !== null) s.orders(down.by, lead + down.after, down.piece);
+  const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && ((e.act === "snuff" || e.act === "tidy") && s.caps(by) ? true : e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
   if (e.t === "seize" && e.id !== undefined && s.pos.has(by) && s.takes(by, e.id, lead, nets.has(e))) seen.add(e);
   if (e.t === "land" && e.id !== undefined) { const hit = events[events.indexOf(e) + 1]?.t === "gone" ? events[events.indexOf(e) + 2] : events[events.indexOf(e) + 1]; s.dives(e.id, rib === null ? place(e.to ?? "") : hit?.t === "block" || hit?.t === "blank" ? s.stops(rib) : s.dents(rib), lead, DIVES / 1000); }
   if (e.t === "lull") s.shuts(lead);
@@ -384,7 +388,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
       if (rib === null || ribAt === null) break;
       const through = e.t === "wound", blunt = e.t === "batter", to = through ? rib : blunt ? s.dents(ribAt) : s.front(ribAt); if (crossed(events, e)) break; if (!seen.has(e)) s.marks(e.by ?? "", { x: to.x, y: to.y - 34 * z }, "#ffb3a5");
       if (s.bursts(e.by ?? "")) { bits(to, "#ffb27a", 26); s.add({ k: "ring", x: to.x, y: to.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); }
-      if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 6 + Math.min(24, Math.round(1.2 * n))); s.add({ k: "say", x: rib.x, y: rib.y - 58 * z, of: { id: `w${ribAt}`, x: 0, y: -58 * z, way: { x: 0, y: -42 * z } }, text: `${n}`, px: pxOf(n), color: "#ff7a68", from: now, life: 1, stays: true }); /* one that Thin Skin makes of a blunt blow: it falls on her as that does, and the hand closes over it (asked for so, 2026-12-24) */ if (e.soft !== undefined) s.clenches(e.soft, takes / 1000); if (room !== null) s.struck(ribAt, n, room, e.soft === undefined ? null : (e.by ?? "")); }
+      if (through) { const was = wound?.n ?? 0, is = e.now ?? was + n; if (wound !== undefined) wound.n = is; s.gashed(ribAt, was, is, n, e.by ?? null, room === null); s.add({ k: "say", x: rib.x, y: rib.y - 58 * z, of: { id: `w${ribAt}`, x: 0, y: -58 * z, way: { x: 0, y: -42 * z } }, text: `${n}`, px: pxOf(n), color: "#ff7a68", from: room === null ? now : now + numbered(n), life: 1, stays: true }); /* one that Thin Skin makes of a blunt blow: it falls on her as that does, and the hand closes over it (asked for so, 2026-12-24) */ if (e.soft !== undefined) s.clenches(e.soft, takes / 1000); if (room !== null) s.struck(ribAt, n, room, e.soft === undefined ? null : (e.by ?? "")); }
       else if (blunt) { if (room !== null) { s.struck(ribAt, n, room, e.by ?? ""); s.pours(ribAt, n, takes / 1000, quick.has(e)); } }
       else {
         if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", /* one that is torn: between its halves, for a hand comes to rest above */ s.her.rests === true && thing.n === 0 ? -34 : 44); }

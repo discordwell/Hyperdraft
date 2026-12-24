@@ -56,8 +56,8 @@ export function filesOf(art: Pick<ArtTable, "picture" | "standIn">, key: string)
 
 const loads = new Map<string, Promise<void>>();
 
-/** Loads and decodes each URL once; a failed load is counted and resolves, so the page never waits on it. */
-export function preloadArt(urls: readonly string[]): Promise<void> {
+/** Loads and decodes each URL once; a failed load is counted and resolves, so the page never waits on it. Not `shown`: for a page further on, and no page stands without it (`askFor`). */
+export function preloadArt(urls: readonly string[], shown = true): Promise<void> {
   if (typeof Image === "undefined") return Promise.resolve();
   return Promise.all(
     urls.map((url) => {
@@ -65,7 +65,7 @@ export function preloadArt(urls: readonly string[]): Promise<void> {
       if (p === undefined) {
         const img = new Image();
         img.decoding = "async";
-        const over = askFor(url);
+        const over = askFor(url, shown);
         img.src = url;
         p = img
           .decode()

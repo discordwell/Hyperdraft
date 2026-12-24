@@ -11,7 +11,8 @@
 // steps wins, then the one that leaves the most progress on the steps left
 // open, then the one that puts more on the leftmost step where two plans
 // differ, then the one that uses fewer wilds. What you put on a step with your
-// own hand goes there before any of that. A spend holds about ten symbols
+// own hand goes there before any of that, and next the step you marked takes as
+// many as it can. A spend holds about ten symbols
 // and a beat a step or two, and each beat's best plan for a given rest of the
 // pool is worked out once, so the search is small. The pool is a multiset, so
 // the order of the cards never matters.
@@ -22,7 +23,7 @@ import { SYMBOLS } from "@yard/core";
 /** What a spend puts on the case: real symbols (wilds from cards already removed) and wilds. */
 export type Pool = { readonly symbols: readonly Sym[]; readonly wilds: number };
 
-/** Where symbols go: the steps left to right, and the optional step, first if chosen and otherwise with what the case has no use for. */
+/** Where symbols go: the steps left to right, and the optional step, first if marked and otherwise with what the case has no use for. */
 export type Allocation = {
   readonly optional: number;
   readonly steps: readonly { readonly key: StepKey; readonly n: number }[];
@@ -32,12 +33,16 @@ export type Allocation = {
   readonly lost: number;
 };
 
-/** What you put on a step with your own hand: at least so many of the pool go there, if it still takes them. */
-export type Wish = { readonly key: StepKey; readonly n: number };
-const NO_WISH: readonly Wish[] = [];
-
 /** The symbols one placement uses. */
 export type Take = { readonly symbols: readonly Sym[]; readonly wilds: number };
+
+/**
+ * What you put on a step with your own hand: these very symbols of the pool go there, as many of them as it still takes.
+ * Regression (a player, 2026-12-24): it said how many and not which. With a lens on Roy's step already, the lips dropped
+ * there were counted as granted by that lens and laid on Ray's, so the step refused the card.
+ */
+export type Wish = { readonly key: StepKey; readonly take: Take; /** Wilds the cards put there make between them (a Hunch, the Floor), which go with them. */ readonly made: number };
+const NO_WISH: readonly Wish[] = [];
 
 /** An Allocation that also says which symbols go where, so a caller can apply one step and re-plan with the exact rest. */
 export type PlacementPlan = {
@@ -60,11 +65,12 @@ export type PlacementPlan = {
  * take progress (31, 183); when its last step fills the rest moves on to the
  * next beat (33), where a step that does not take symbols takes none unless it
  * fills at once (a Defeat already true, `defeatDoneKeys` lists those, 35).
- * With `optionalFirst`, the optional step takes what it can first (42);
- * otherwise it takes what the case has no use for, never one it could use.
+ * The step marked `first` takes what it can before any other, the optional one
+ * too (42); not marked, that one takes what the case has no use for, never one
+ * it could use.
  */
-export function planPlacement(progress: CaseProgress, pool: Pool, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[]): Allocation {
-  const plan = planPlacementDetail(progress, pool, optionalFirst, defeatDoneKeys);
+export function planPlacement(progress: CaseProgress, pool: Pool, first: StepKey | null, defeatDoneKeys: readonly StepKey[]): Allocation {
+  const plan = planPlacementDetail(progress, pool, first, defeatDoneKeys);
   return {
     optional: takeSize(plan.optional),
     steps: plan.steps.map((s) => ({ key: s.key, n: takeSize(s.take) })),
@@ -76,15 +82,15 @@ export function planPlacement(progress: CaseProgress, pool: Pool, optionalFirst:
 /**
  * planPlacement with the symbols of each placement. Ties go to the plan that uses fewer wilds, so wilds stay for a
  * re-plan. `hold` is whether the placement holds (ruling 16), read by holdsNow as it starts; a caller that plans again
- * part way through a placement passes the value it started with. `wishes` come before the rest of rule 27's order.
+ * part way through a placement passes the value it started with. `wishes` and then `first` come before the rest of rule 27's order.
  */
-export function planPlacementDetail(progress: CaseProgress, pool: Pool, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[], hold = holdsNow(progress, defeatDoneKeys), wishes = NO_WISH): PlacementPlan {
+export function planPlacementDetail(progress: CaseProgress, pool: Pool, first: StepKey | null, defeatDoneKeys: readonly StepKey[], hold = holdsNow(progress, defeatDoneKeys), wishes = NO_WISH): PlacementPlan {
   const bag = bagOf(pool);
-  const key = planKey(progress, bag, optionalFirst, defeatDoneKeys, hold, wishes);
+  const key = planKey(progress, bag, first, defeatDoneKeys, hold, wishes);
   const h = hashKey(key);
   const bucket = plans.get(h);
   if (bucket !== undefined) for (const e of bucket) if (sameKey(e.key, key)) return e.plan;
-  const plan = searchPlacement(progress, bag, optionalFirst, defeatDoneKeys, hold, wishes);
+  const plan = searchPlacement(progress, bag, first, defeatDoneKeys, hold, wishes);
   if (plans.size >= PLAN_CACHE || ids.size >= PLAN_CACHE) {
     plans.clear();
     ids.clear();
@@ -118,11 +124,11 @@ function idOf(x: StepKey | SymbolsGoal): number {
   return n;
 }
 
-/** Everything planPlacementDetail reads, as numbers: whether the optional step goes first and the placement holds; the Defeat ways already true; the pool; each beat's steps (key, filled, symbols placed, symbol goal); the optional step; the wishes. */
-function planKey(progress: CaseProgress, bag: Bag, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[], hold: boolean, wishes: readonly Wish[]): number[] {
+/** Everything planPlacementDetail reads, as numbers: the step that goes first and whether the placement holds; the Defeat ways already true; the pool; each beat's steps (key, filled, symbols placed, symbol goal); the optional step; the wishes. */
+function planKey(progress: CaseProgress, bag: Bag, first: StepKey | null, defeatDoneKeys: readonly StepKey[], hold: boolean, wishes: readonly Wish[]): number[] {
   const k = scratch;
   k.length = 0;
-  k.push((optionalFirst ? 1 : 0) + (hold ? 2 : 0), defeatDoneKeys.length);
+  k.push(first === null ? 0 : idOf(first), hold ? 1 : 0, defeatDoneKeys.length);
   for (const d of defeatDoneKeys) k.push(idOf(d));
   k.push(bag.wilds, ...bag.counts, progress.beats.length);
   for (const b of progress.beats) {
@@ -134,8 +140,11 @@ function planKey(progress: CaseProgress, bag: Bag, optionalFirst: boolean, defea
   }
   const o = progress.optional;
   if (o === null) k.push(-1);
-  else k.push(o.filled ? 1 : 0, o.placed, idOf(o.def.goal), o.def.asked === true ? 1 : 0);
-  for (const w of wishes) k.push(idOf(w.key), w.n);
+  else k.push(o.filled ? 1 : 0, o.placed, idOf(o.def.key), idOf(o.def.goal), o.def.asked === true ? 1 : 0);
+  for (const w of wishes) {
+    const { counts, wilds } = bagOf(w.take);
+    k.push(idOf(w.key), wilds, w.made, ...counts);
+  }
   return k;
 }
 
@@ -154,26 +163,39 @@ function sameKey(a: readonly number[], b: readonly number[]): boolean {
   return true;
 }
 
-function searchPlacement(progress: CaseProgress, bag: Bag, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[], hold: boolean, wishes: readonly Wish[]): PlacementPlan {
+function searchPlacement(progress: CaseProgress, bag: Bag, first: StepKey | null, defeatDoneKeys: readonly StepKey[], hold: boolean, wishes: readonly Wish[]): PlacementPlan {
   const total = bagSize(bag);
-  const search = new BeatSearch(progress.beats, new Set(defeatDoneKeys), hold, wishes);
+  const said: Said = { wishes, first };
+  const search = new BeatSearch(progress.beats, new Set(defeatDoneKeys), hold, said);
   const open = progress.beats.findIndex((b) => b.steps.some((s) => !s.filled));
   // One that waits for the next turn takes nothing in this one (content BeatDef `nextTurn`).
   const start = progress.beats[open]?.nextTurn === true ? -1 : open;
-  const optional = openOptional(progress.optional, optionalFirst);
-
-  // Rule 42: put first, the optional step takes as many as it can, which ones chosen for the case's sake. Otherwise the
-  // case goes first, and of its equal plans the one that leaves the optional step the most (upTo lists the most first).
-  const optionalTakes = optional === null ? [EMPTY_TAKE] : optionalFirst ? takesOf(bag, optional.goal, optional.left) : upTo(bag, optional.goal, optional.left);
-  let best: { optional: Take; walk: Walk } | null = null;
-  for (const ot of optionalTakes) {
-    const walk = start === -1 ? NO_WALK : search.from(start, minus(bag, ot));
-    if (best === null || better(walk, best.walk, wishes)) best = { optional: ot, walk };
+  let best: Laid | null = null;
+  for (const optional of optionalTakes(progress.optional, bag, said)) {
+    const walk = start === -1 ? NO_WALK : search.from(start, minus(bag, optional));
+    const laid: Laid = { optional: progress.optional === null ? null : { key: progress.optional.def.key, take: optional }, walk };
+    if (best === null || better(laid, best, said)) best = laid;
   }
-  const chosen = best ?? { optional: EMPTY_TAKE, walk: NO_WALK };
-  const steps = chosen.walk.steps.map((s) => ({ key: s.key, take: s.take }));
-  const placed = takeSize(chosen.optional) + steps.reduce((n, s) => n + takeSize(s.take), 0);
-  return { optional: chosen.optional, steps, held: chosen.walk.held, lost: total - placed - takeSize(chosen.walk.held) };
+  const walk = best?.walk ?? NO_WALK;
+  const optional = best?.optional?.take ?? EMPTY_TAKE;
+  const steps = walk.steps.map((s) => ({ key: s.key, take: s.take }));
+  const placed = takeSize(optional) + steps.reduce((n, s) => n + takeSize(s.take), 0);
+  return { optional, steps, held: walk.held, lost: total - placed - takeSize(walk.held) };
+}
+
+/**
+ * The ways to put some of the pool on the optional step, the most first. Marked first, it takes as many as it can, which
+ * ones chosen for the case's sake (rule 42). Otherwise the case goes first, and of its equal plans the one that leaves this
+ * step the most is taken. One that takes symbols only when asked takes, of a card put on it by hand, that card's.
+ */
+function optionalTakes(o: OptionalState | null, bag: Bag, { wishes, first }: Said): readonly Take[] {
+  if (o === null || o.filled) return NOTHING;
+  const { goal, key } = o.def;
+  const left = Math.max(0, goal.count - o.placed);
+  if (first === key) return wishes.length === 0 ? takesOf(bag, goal, left) : upTo(bag, goal, left);
+  if (o.def.asked !== true) return upTo(bag, goal, left);
+  const wish = wishes.find((w) => w.key === key);
+  return wish === undefined ? NOTHING : upTo(bagOf(shared(expandBag(bag), withMade(wish))), goal, left);
 }
 
 /**
@@ -219,8 +241,7 @@ export function holdsNow(progress: CaseProgress, defeatDoneKeys: readonly StepKe
 
 /** Rule 42: what the optional step takes of symbols the case has no use for, as many as it needs and its wilds last. */
 export function spareTake(progress: CaseProgress, waste: Pool): Take {
-  const optional = openOptional(progress.optional, false);
-  return optional === null ? EMPTY_TAKE : upTo(bagOf(waste), optional.goal, optional.left)[0]!;
+  return optionalTakes(progress.optional, bagOf(waste), UNSAID)[0]!;
 }
 
 /** The symbol goal of a step, or null (rule 37: at most one way takes symbols). */
@@ -243,6 +264,14 @@ type Placement = { readonly key: StepKey; readonly at: number; readonly take: Ta
 type Walk = { readonly filled: number; readonly progress: number; readonly steps: readonly Placement[]; readonly held: Take };
 
 const EMPTY_TAKE: Take = { symbols: [], wilds: 0 };
+const NOTHING: readonly Take[] = [EMPTY_TAKE];
+
+/** What you have said of where symbols are to go: on which step you put which, and the one you marked to go first. */
+type Said = { readonly wishes: readonly Wish[]; readonly first: StepKey | null };
+const UNSAID: Said = { wishes: NO_WISH, first: null };
+
+/** Where a whole pool goes: what of it the optional step gets, and the rest from the open beat on. */
+type Laid = { readonly optional: { readonly key: StepKey; readonly take: Take } | null; readonly walk: Walk };
 const NO_WALK: Walk = { filled: 0, progress: 0, steps: [], held: EMPTY_TAKE };
 
 function bagOf(pool: Pool): Bag {
@@ -260,18 +289,39 @@ function minus(b: Bag, t: Take): Bag {
   return { counts, wilds: b.wilds - t.wilds };
 }
 
-/** How much of what you put on steps yourself a plan has there. */
-const granted = (w: Walk, wishes: readonly Wish[]): number => wishes.reduce((sum, x) => sum + Math.min(x.n, takeSize(w.steps.find((s) => s.key === x.key)?.take ?? EMPTY_TAKE)), 0);
+/** What two takes have in common, symbol by symbol and wild by wild. */
+export function shared(a: Take, b: Take): Take {
+  const rest = [...b.symbols];
+  const symbols = a.symbols.filter((s) => {
+    const i = rest.indexOf(s);
+    if (i !== -1) rest.splice(i, 1);
+    return i !== -1;
+  });
+  return { symbols, wilds: Math.min(a.wilds, b.wilds) };
+}
 
-/** Rule 27's order: what you put somewhere yourself, then more steps finished, then more progress on the steps left open, then more on the leftmost step where the two differ. */
-function better(a: Walk, b: Walk, wishes: readonly Wish[]): boolean {
+/** All a wish asks for: the cards' own symbols, and the wilds they make. */
+export const withMade = (w: Wish): Take => ({ symbols: w.take.symbols, wilds: w.take.wilds + w.made });
+
+/** What lies on this step by a plan. */
+const takeAt = ({ optional, walk }: Laid, key: StepKey): Take => (optional?.key === key ? optional.take : (walk.steps.find((s) => s.key === key)?.take ?? EMPTY_TAKE));
+
+/** How much of what you put on steps yourself a plan has there. */
+const granted = (l: Laid, wishes: readonly Wish[]): number => wishes.reduce((sum, w) => sum + takeSize(shared(takeAt(l, w.key), withMade(w))), 0);
+
+/** Rule 27's order: what you put somewhere yourself, then more on the step you marked, then more steps finished, then more progress on the steps left open, then more on the leftmost step where the two differ. */
+function better(a: Laid, b: Laid, { wishes, first }: Said): boolean {
   if (wishes.length > 0) {
     const d = granted(a, wishes) - granted(b, wishes);
     if (d !== 0) return d > 0;
   }
-  if (a.filled !== b.filled) return a.filled > b.filled;
-  if (a.progress !== b.progress) return a.progress > b.progress;
-  return leftmost(a.steps, b.steps) > 0;
+  if (first !== null) {
+    const d = takeSize(takeAt(a, first)) - takeSize(takeAt(b, first));
+    if (d !== 0) return d > 0;
+  }
+  if (a.walk.filled !== b.walk.filled) return a.walk.filled > b.walk.filled;
+  if (a.walk.progress !== b.walk.progress) return a.walk.progress > b.walk.progress;
+  return leftmost(a.walk.steps, b.walk.steps) > 0;
 }
 
 /** Positive when `a` puts more on the leftmost step where the two plans differ, negative when `b` does, 0 when they place alike. */
@@ -287,12 +337,6 @@ function leftmost(a: readonly Placement[], b: readonly Placement[]): number {
   return 0;
 }
 
-/** The optional step's need, or null when it takes nothing: filled, or put last where it takes symbols only when asked. */
-function openOptional(o: OptionalState | null, first: boolean): { goal: SymbolsGoal; left: number } | null {
-  if (o === null || o.filled || (!first && o.def.asked === true)) return null;
-  return { goal: o.def.goal, left: Math.max(0, o.def.goal.count - o.placed) };
-}
-
 /** The best plan from a beat on for each rest of the pool, each worked out once (rules 31, 33, 35, 183). */
 class BeatSearch {
   private readonly memo = new Map<string, Walk>();
@@ -302,10 +346,10 @@ class BeatSearch {
   private readonly done: ReadonlySet<StepKey>;
   /** Ruling 16: whether this placement holds what the open beat leaves (holdsNow). */
   private readonly hold: boolean;
-  private readonly wishes: readonly Wish[];
+  private readonly said: Said;
 
-  constructor(beats: readonly BeatState[], done: ReadonlySet<StepKey>, hold: boolean, wishes: readonly Wish[]) {
-    this.wishes = wishes;
+  constructor(beats: readonly BeatState[], done: ReadonlySet<StepKey>, hold: boolean, said: Said) {
+    this.said = said;
     this.beats = beats;
     this.done = done;
     this.hold = hold;
@@ -338,7 +382,7 @@ class BeatSearch {
       const o = open[j];
       if (o === undefined) {
         const walk = this.close(bi, open, chosen, rest);
-        if (best === null || better(walk, best, this.wishes)) best = walk;
+        if (best === null || better({ optional: null, walk }, { optional: null, walk: best }, this.said)) best = walk;
         return;
       }
       if (o.takes === null) {
@@ -491,6 +535,8 @@ function compositions(limit: readonly number[], from: number, sum: number): numb
   }
   return out;
 }
+
+const expandBag = (bag: Bag): Take => ({ symbols: expand(bag.counts), wilds: bag.wilds });
 
 function expand(counts: readonly number[]): Sym[] {
   const out: Sym[] = [];
