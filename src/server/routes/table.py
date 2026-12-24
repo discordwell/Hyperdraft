@@ -249,19 +249,19 @@ async def seat(ask: Open, options: Optional[dict[str, Any]] = None) -> Seated:
     """Open a match as asked: the decks named or fitting ones, each in the seat it needs or by the toss."""
     rules = await asyncio.to_thread(table_game, ask.game)
     if rules is None:
-        raise HTTPException(status_code=404, detail=f"There is no table for {ask.game}.")
+        raise HTTPException(status_code=404, detail=f"There is no table for {ask.game[:80]}.")
     if ask.level not in LEVELS:
         raise HTTPException(status_code=400, detail=f"The levels are {' and '.join(LEVELS)}.")
-    known = {d.id: d for d in rules.decks()}
+    known = {d.id for d in rules.decks()}
+    for deck in (ask.deck, ask.foe_deck):
+        if deck and deck not in known:
+            raise HTTPException(status_code=400, detail=f"There is no deck called {deck[:80]}.")
     first_you, first_foe = rules.first_match()
-    if ask.deck is None and ask.foe_deck is not None:
+    if ask.foe_deck and not ask.deck:
         you = _someone(rules, ask.foe_deck, first_you, first_foe)
     else:
         you = ask.deck or first_you
-    foe = ask.foe_deck or (first_foe if ask.deck is None else _someone(rules, you, first_you, first_foe))
-    for deck in (you, foe):
-        if deck not in known:
-            raise HTTPException(status_code=400, detail=f"There is no deck called {deck}.")
+    foe = ask.foe_deck or (_someone(rules, you, first_you, first_foe) if ask.deck else first_foe)
     mine, theirs = rules.seat_for(you), rules.seat_for(foe)
     if mine is not None and mine == theirs:
         raise HTTPException(status_code=400, detail="Both decks play the same side.")

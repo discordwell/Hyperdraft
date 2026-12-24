@@ -34,6 +34,11 @@ THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to
 # Each says where it is seen: the enemy hero's loss, armor won, minions brought, or what the card itself has become.
 COUNTS = {"aimed_shot": "hurt", "red_cut": "hurt", "shield_rush": "hurt", "last_fire": "hurt", "iron_wall": "armor", "loose_the_hounds": "board",
           "strike_force": "board", "ember_blade": "blade", "lone_shadow": "body"}
+# What a card makes of the stone or card that is chosen for it, where that is not what the chosen one costs afterwards: the damage it deals,
+# what your own hero loses, the Armor or the Attack it brings, or how often its Ember happens (``_does``).
+MAKES = {"pour": "damage", "feed_the_fire": "damage", "blood_rite": "hurts", "smelt": "armor", "anvil_brute": "attack", "echo": "ember", "star_charts": "ember"}
+MADE = {"damage": "{n} damage", "hurts": "{n} damage to your hero", "cost": "costs {n}", "body": "{attack}/{health}"}
+AGAIN = {"star_charts": 1}  # how often more than any other time
 _PART = re.compile(r"\b(Ember|Glow|Trap): ")
 
 
@@ -129,6 +134,8 @@ class Hearthstone(TableGame):
             def held(c: Card) -> str:
                 id = card(c)
                 cards[id]["cost"] = g.cost(i, c)
+                if own and (does := _chosen_for(g, i, c)):
+                    cards[id]["does"] = does
                 return because(counted(c, id), _cheaper(g, i, c), [(c.atk, c.hp, "on it")])
 
             def because(id: str, costs: list[tuple[int, str]], body: list[tuple[int, int, str]]) -> str:
@@ -141,6 +148,8 @@ class Hearthstone(TableGame):
                     return str(x.card.id)
                 id = card(x.card)
                 cards[id]["cost"] = _taken_back(g, i, x.card)
+                if own and (does := _chosen_for(g, i, x.card)):
+                    cards[id]["does"] = does
                 return counted(x.card, id)
 
             def unit(m: Minion) -> str:
@@ -193,7 +202,8 @@ class Hearthstone(TableGame):
             asked = {"by": "you" if g.ask.seat == me else "foe", "from": CARDS[g.ask.source].name}
             if g.ask.seat == me:
                 asked.update(what=g.ask.what, into=g.ask.into or None, skip=g.ask.skip or None, at=[str(i) for i in g.ask.at],
-                             cards=[str(c.id) if str(c.id) in cards else show(c.id, c.d) for c in g.ask.cards])
+                             cards=[str(c.id) if str(c.id) in cards else show(c.id, c.d) for c in g.ask.cards],
+                             does={str(c.id): does for c in g.ask.cards if (does := _does(g, me, g.ask.source, c, Move("pick", c.id))) is not None})
         you, foe = side(me), side(1 - me)
         for id in (asked or {}).get("cards", ()):  # one that lies in their graveyard comes to who chooses it
             cards[id] = {k: v for k, v in cards[id].items() if k not in ("across", "ember_across")}
@@ -487,7 +497,8 @@ class Hearthstone(TableGame):
         if ids(foe.get("hand")):
             out.append("  You know they hold: " + ", ".join(name(i) for i in ids(foe["hand"])))
         if isinstance(ask, dict) and ask.get("by") == "you":
-            out.append(f"{say(ask.get('from'))} asks: {say(ask.get('what'))}")
+            does = "; ".join(f"{name(id)}: {MADE[d['as']].format(**d)}" for id, d in (ask.get("does") or {}).items() if d["as"] in MADE)
+            out.append(f"{say(ask.get('from'))} asks: {say(ask.get('what'))}" + (f" {does}." if does else ""))
         return "\n".join(out)
 
 
@@ -712,6 +723,63 @@ def _taken_back(g: Game, seat: int, card: Card) -> int:
     look = g.clone()
     look.take_back(seat, card.id)
     return look.cost(seat, next((c for c in look.sides[seat].hand if c.id == card.id), card))
+
+
+def _chosen_for(g: Game, seat: int, card: Card) -> dict[str, dict[str, Any]]:
+    """Of a card that is aimed at a stone, out of the hand or the hearth: what it does with each it can be aimed at now."""
+    d = card.d
+    if d.target not in ("own:stone", "foe:stone") or g.phase != "main" or g.active != seat or g.ask is not None:
+        return {}
+    if all(c.id != card.id for c in g.sides[seat].hand):
+        if g.take_refusal(seat) is not None:
+            return {}
+        g = g.clone()
+        g.take_back(seat, card.id)
+        card = next((c for c in g.sides[seat].hand if c.id == card.id), card)
+    if g.play_refusal(seat, card) is not None:
+        return {}
+    stones = {x.card.id: x.card for s in g.sides for x in s.hearth}
+    out: dict[str, dict[str, Any]] = {}
+    for move in g.plays(seat, card):
+        if move.target in stones and (does := _does(g, seat, card.key, stones[move.target], move)) is not None:
+            out[str(move.target)] = does
+    return out
+
+
+def _does(g: Game, seat: int, asks: str, chosen: Card, move: Move) -> Optional[dict[str, Any]]:
+    """What ``move``, which chooses this stone or card for the card ``asks``, does by the rules: ``as`` says what ``n`` is (``MAKES``), else
+    it is what the chosen one costs in the hand, or in the hearth, that it then lies in, or the body it stands there with. None: it keeps
+    the number it has."""
+    makes = MAKES.get(asks)
+    if makes is None and g.ask is not None and g.ask.into == "hearth":
+        return None
+    w = g.clone()
+    own, foe, at = w.sides[seat], w.sides[1 - seat], g.ask.note if g.ask is not None else 0
+    foe.life, foe.hearth = 999, [x._replace(down=False) for x in foe.hearth]  # nobody falls of it, and no trap springs
+    _, aimed = w.minion(at)
+    if aimed is not None:
+        aimed.kw &= ~SHIELD  # it stops the blow, and the blow is no smaller for it
+    held, lay, stood, armor = {c.id for c in own.hand}, {x.card.id for x in own.hearth}, {m.id for m in own.board} | {move.src}, own.armor
+    own_atk = next((c.d.atk + c.atk for c in own.hand if c.id == move.src), 0)
+    w.log = []
+    w.do(move)
+    log = w.log or []
+    if makes in ("damage", "hurts"):
+        whom = own.hero_id if makes == "hurts" else at
+        return {"as": makes, "n": next((e["n"] for e in reversed(log) if e["what"] == "hit" and e["id"] == whom and e.get("src") == chosen.id), 0)}
+    if makes == "armor":
+        return {"as": makes, "n": own.armor - armor}
+    if makes == "attack":
+        return {"as": makes, "n": next((m.atk - own_atk for m in own.board if m.id == move.src), 0)}
+    if makes == "ember":
+        return None if chosen.d.ember is None else {"as": makes, "n": g.embers(seat) + AGAIN.get(asks, 0)}
+    if (came := next((m for m in own.board if m.id not in stood and m.key == chosen.key), None)) is not None:
+        return {"as": "body", "attack": w.attack_of(seat, came), "health": came.hp}
+    if (card := next((c for c in own.hand if c.id not in held and c.key == chosen.key), None)) is not None:
+        return None if card.d.is_trap else {"as": "cost", "n": w.cost(seat, card)}
+    if (stone := next((x.card for x in own.hearth if x.card.id not in lay and x.card.key == chosen.key), None)) is not None:
+        return None if stone.d.is_trap else {"as": "cost", "n": _taken_back(w, seat, stone)}
+    return None
 
 
 def _worth_taking(g: Game, seat: int) -> list[str]:

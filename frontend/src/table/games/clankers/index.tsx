@@ -115,6 +115,7 @@ export default defineGame<Clankers>({
   emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : 'Your turn'), // that they attack is on the sign, from the first of them on
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${Math.ceil(board.turn / 2)}`), // the rules count both sides' turns
+  goesOn: (step, last) => (step.kind === 'block' && last.kind === 'block') || undefined, // who steps into the way does it with the others (`useCrowd`)
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
   pickWord: () => 'This one',
   atOnce: (move, _board, touch) => move.kind === 'pick' && !touch, // the pointer has shown what it does; a program out of the hand asks no more, also when it draws a card

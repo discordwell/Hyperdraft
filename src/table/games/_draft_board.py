@@ -290,10 +290,10 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
         blocks = [(b, a) for a, bs in g.blk.items() for b in bs] if stage != "attacked" else still_placed(game) if mine and g.active != me else []
     foe = SEATS[1 - g.active]
     lanes = [{"attacker": show(a), "at": foe, "blockers": [show(b) for b, x in blocks if x == a], "dies": False, "kills": [],
-              "through": 0} for a in attackers]
+              "through": None} for a in attackers]
     out: dict[str, Any] = {"by": "you" if g.active == me else "foe", "stage": stage, "lanes": lanes, "result": None, "strikes": [], "could": []}
     if stage == "done" or g.over is not None or g.ask is not None and g.ask.seat != me and g.ask.kind not in ("main", "respond", "attack", "block"):
-        return out      # what they are choosing from is theirs to know
+        return out      # what they are choosing from is theirs to know: how it ends is not told, and no number stands for it
     ends = endings(g, me, tuple(attackers), lambda _: tuple(blocks))
     after, strikes = next((e.g, e.strikes) for e in ends if e.meant)
     falls = [{i for i in g.bf if died(g, e.g, i)} for e in ends]
@@ -307,6 +307,8 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
         lane.update(dies=lane["attacker"] in dead, kills=[b for b in lane["blockers"] if b in dead], through=min(hits))
         if max(hits) > min(hits):
             lane["most"] = max(hits)
+        if lane["attacker"] in g.fs and not max(hits):
+            lane["struck"] = True       # with first strike: nothing more of it gets through
         if maybe := [i for i in (lane["attacker"], *lane["blockers"]) if i in perhaps - dead]:
             lane["maybe"] = maybe
     if comes := arrivals(g, me, [e.g for e in ends]):

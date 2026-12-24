@@ -32,7 +32,7 @@ def constants() -> dict[str, object]:
         "CAPITAL": C.CAPITAL, "HAND": _WORDS[C.HAND], "MORE": _WORDS[C.SECOND_MORE], "HAND_MOST": _WORDS[C.HAND_MOST],
         "FIRST_CASH": C.FIRST_CASH, "CASH_MOST": C.CASH_MOST,
         "AHEAD": _WORDS[C.TAPE_SHOWN - 1], "RATE_LEAST": min(C.RATES), "RATE_MOST": max(C.RATES), "DECK": size, "FLOOR": _WORDS[C.FLOOR_MOST],
-        "FIXTURES": _WORDS[C.FIXTURES_MOST], "HIDDEN": _WORDS[C.HIDDEN_MOST], "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3, "SIX": 6,
+        "FIXTURES": _WORDS[C.FIXTURES_MOST], "HIDDEN": _WORDS[C.HIDDEN_MOST], "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3, "SIX": 6, "FOUR": 4,
         "BAG": ", ".join(str(r) for r in sorted(C.RATES)),
     }
 
@@ -67,12 +67,12 @@ MANUAL = (
         "The Rate is what one Debt costs you when you end your turn: {RATE_LEAST} in the sun, {RATE_MOST} in a storm. Your bill is your Debts "
         "times today's Rate, and it is paid in Capital.",
         "The flags over the street show today's Rate and the next {AHEAD} days'. The red slips under them are what each side would pay on that day "
-        "for the Debts it has now.",
+        "if nobody does anything more.",
     ), (
         ("Who pays when?", "Each side at the end of its own turn. A day is one turn of each side, and both pay that day's Rate.", "when is the rate paid", "when do i pay for my debt", "does the rate count for both", "do they pay too", "when does the bill come"),
         ("Can a bill beat me?", "Yes. At {ZERO} Capital you are out, whoever's turn it is.", "can i die from debt", "can i lose by paying", "what happens at 0 capital", "lose on my own turn", "can i kill myself", "did i just kill myself", "i lost in my own turn", "do my own cards hurt me"),
         ("How are the Rates chosen?", "The first two days are {ONE}. After that every {SIX} days have {BAG}, in any order.", "which rate comes next", "is the rate random", "how high can the rate go", "what rates are there", "what if the market has no more days", "what happens when the weather cards run out", "how many days does a match have", "how do i know what the rate is tomorrow", "is there a last day", "how often is the rate 0"),
-        ("Can a Rate change?", "Some cards change it, for both sides or for one. The flags and the slips change with it.", "why is my rate higher than theirs", "why did the rate go up", "change the rate", "why do i pay more than the rate says", "can i make the rate lower", "how do i lower the rate", "why is the rate different now"),
+        ("Can a Rate change?", "Some cards change it, for both sides or for one. The flag of today shows what the side whose turn it is pays. Where a side pays another Rate on a later day, that Rate hangs under the flag.", "why is my rate higher than theirs", "why did the rate go up", "change the rate", "why do i pay more than the rate says", "can i make the rate lower", "how do i lower the rate", "why is the rate different now"),
         ("Why did I lose Capital at the end of my turn?", "You paid today’s Rate for every Debt you have. The red end of your banner shows it before.",
          "why did i lose capital at the end of my turn", "why do i lose life when i end my turn", "red bit at the bottom of my flag",
          "what is the red number at my flag", "what is my bill", "how much will i pay at the end of my turn",
@@ -92,9 +92,9 @@ MANUAL = (
         ("What happens to the gear it wears?", "It goes to the discard with it.", "what happens to gear when the trader dies", "is my gear lost", "get gear back", "does gear stay when the trader goes back to my hand", "umbrella after my trader died", "do i get my gear back", "where does the gear go"),
         ("Why did my Trader die?", "It took as much damage in one turn as its Health, or a card destroyed it. The clock at the top of the table shows it again.",
          "why did my trader die", "my balloon popped", "my trader burst", "both died when they fought", "my trader is gone", "where did my trader go", "what killed my trader", "my trader disappeared", "why was my trader destroyed", "what happened to my trader"),
-        ("Why did I lose Capital when my Trader died?", "It had Debt. When a Trader dies, you pay {ONE} Capital at once for each Debt on it, and then that Debt is gone.",
+        ("Why did I lose Capital when my Trader died?", "It had Debt: when a Trader dies, you pay {ONE} Capital at once for each Debt on it, and then that Debt is gone. A Grizzly of theirs takes {THREE} more, and a Weasel that bet on it {FOUR}.",
          "my balloon popped and i lost money too", "why did i lose capital", "my trader died and i lost life",
-         "my animal popped do i still owe the money", "do i still owe the debt when my trader dies", "is the debt gone when the trader dies", "my guy died and then i lost even more", "who pays when my trader dies with debt", "do i still owe when my trader is dead", "debt of a dead trader", "what happens to the debt when a trader dies"),
+         "my animal popped do i still owe the money", "do i still owe the debt when my trader dies", "is the debt gone when the trader dies", "my guy died and then i lost even more", "who pays when my trader dies with debt", "do i still owe when my trader is dead", "debt of a dead trader", "what happens to the debt when a trader dies", "lost capital when my <trader> died why", "why did i lose so much when my <trader> died"),
     ), "test_a_death_as_the_wiki_tells_it"),
     ("attack", "Attacking and blocking", (
         "You attack once a turn. Line up as many of your Traders as you like, then attack with all of them together. A Trader can attack from the turn "
@@ -113,13 +113,13 @@ MANUAL = (
         ("Why can’t my Trader attack?", "It came this turn: it can attack from the next, unless it is Fast. Or you have attacked already: there is one attack a turn, with all of them "
          "together.",
          "why cant my trader attack", "why cant i attack", "why cant my new guy attack", "why cant i attack again i still have one left", "attack twice",
-         "i just bought it and it wont attack", "i just played him why cant he attack", "can i play a trader and attack with it the same turn", "my new animal cant attack", "wont attack i just bought it", "my calf wont attack i just bought it", "it wont let me attack", "my trader wont attack", "the trader is grey", "attack button does nothing", "nobody of mine can attack", "my trader just stands there", "trader cannot attack this turn"),
+         "i just bought it and it wont attack", "i just played him why cant he attack", "can i play a trader and attack with it the same turn", "my new animal cant attack", "wont attack i just bought it", "my calf wont attack i just bought it", "it wont let me attack", "my trader wont attack", "the trader is grey", "attack button does nothing", "nobody of mine can attack", "my trader just stands there", "trader cannot attack this turn", "my <trader> wont attack"),
         ("How do I block?", "When they attack, drag one of your Traders onto the attacker: none does it by itself. The two hit each other, and your Capital is spared.",
          "how do i block", "how do i defend", "stop their attack", "put a trader in the way", "protect my capital",
          "they walked right past my trader and hit me", "my traders did not stop them", "nobody blocked for me", "how do i defend myself", "how do i protect my capital", "how do i stop their attack"),
         ("Why can’t my Trader block?", "It attacked in your turn, and is spent until your next one. Or the attacker Slips past, and nobody can block that one. Or the attacker has a "
          "blocker already.",
-         "why cant i block", "my trader wont block", "my animals wont block", "cant block the hummingbird", "blocking does not work"),
+         "why cant i block", "my trader wont block", "my animals wont block", "cant block the hummingbird", "blocking does not work", "my <trader> wont block", "why cant <trader> block", "<trader> cannot block them", "can my <trader> block now"),
         ("Can they attack me directly?", "Yes. They always attack your Capital, and you choose who blocks. You cannot choose to attack one of their Traders either.",
          "can they attack me directly", "can i attack a trader", "attack their trader", "choose whom i attack",
          "they hit me though i had traders standing there"),
@@ -159,7 +159,7 @@ MANUAL = (
         ("Why can’t I play this card?", "It costs more Cash than you have: borrow for it, or wait. Or your side is full: {FLOOR} Traders, {FIXTURES} fixtures, {HIDDEN} face-down orders. "
          "The coin is bright under every card you can pay for.",
          "why cant i play this card", "3 cash short", "cash short", "cant play my card", "what can i pay for",
-         "the trader in my hand is grey and i cant buy it", "card is grey", "it wont let me play this", "my card is not lit up", "nothing happens when i click the card", "cant use this card", "the card is dark", "clicking the card does nothing", "why is my card greyed out", "card cannot be played", "why cant i play a second big one", "why does the card go back to my hand", "i cant put the trader down"),
+         "the trader in my hand is grey and i cant buy it", "card is grey", "it wont let me play this", "my card is not lit up", "nothing happens when i click the card", "cant use this card", "the card is dark", "clicking the card does nothing", "why is my card greyed out", "card cannot be played", "why cant i play a second big one", "why does the card go back to my hand", "i cant put the trader down", "<trader> is grey and i cant buy it"),
         ("How many Traders can I have?", "As many as {FLOOR} on your side at the same time, and with them {FIXTURES} fixtures and {HIDDEN} face-down orders.",
          "how many traders can i have", "how many fixtures can i have", "how many face down orders can i have", "is my side full", "is there room for more traders", "is there a limit of traders", "my side is full", "no more room on my side", "maximum traders on the table", "no space for another trader", "how many traders fit on the board", "why cant i put down another trader", "is there a limit for fixtures", "how many cards can lie on my side"),
         ("What is an order?", "A card that happens once and is gone. A face-down order waits first, and springs in their turn by itself.",
@@ -169,7 +169,7 @@ MANUAL = (
         ("What did they do with my Trader?", "A face-down order of theirs went off. Undertow takes the next Trader you play, and Riptide sends your strongest attacker back to your hand.",
          "i played a trader and it went to their side", "attacked and my strongest went back to my hand", "why did my trader go to them",
          "they took my trader", "my trader is on their side", "can they steal my trader"),
-        ("Why did all my Traders die?", "A card did it. Black Swan kills every Trader with Debt, on both sides, and each side pays for that Debt.",
+        ("Why did all my Traders die?", "A card did it. Black Swan kills every Trader with Debt, on both sides, and each side pays for that Debt. Crash does {THREE} damage to every Trader.",
          "black swan killed everything", "everything died", "all my traders are gone", "everything died at once", "they killed my whole side"),
         ("How do I put gear on a Trader?", "Drag it from your hand onto one of your Traders. Its numbers and its Credit become the Trader’s, for as long as the Trader is there.",
          "how to put the umbrella on him", "put a hat on my trader", "how do i use gear", "what do i do with a gear card", "equip a trader", "how to put the umbrella on the calf"),

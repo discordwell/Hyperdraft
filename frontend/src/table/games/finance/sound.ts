@@ -3,7 +3,8 @@
 import type { Cue, Palette, Room, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
 import { pumped } from './blow';
-import { list, type Card, type FinanceBoard } from './types';
+import { nthIn } from './goes';
+import { list, rateOn, type Card, type FinanceBoard } from './types';
 
 const db = (n: number) => 10 ** (n / 20);
 
@@ -88,6 +89,8 @@ const voices: Record<string, Voice> = {
   block: { ms: 230, level: -10, variants: 2, draw: (s) => { squeak(s, 0, 0.1, 240, 330, 0.6); thud(s, 0.06, 110, 0.1, 0.7); } },
   // One steps forward to attack: the drum of the parade, a stroke for each.
   drum: { ms: 300, level: -9, ...often, draw: (s) => { for (const [at, k] of [[0, 0.45], [0.075, 1]]) { s.tone({ type: 'sine', freq: s.vary(172, 0.03), to: 92, at, dur: 0.15, hold: 0.02, peak: k, attack: 0.002 }); s.burst({ at, dur: 0.02, type: 'bandpass', freq: 1500, q: 0.8, peak: k * 0.6 }); s.grains({ at: at + 0.004, span: 0.11, count: 16, dur: [0.004, 0.012], freq: [1700, 4600], q: 1, db: [-24 + 20 * Math.log10(k), -11 + 20 * Math.log10(k)] }); } } },
+  /** Many of them at once: one roll that swells, and its last stroke. */
+  roll: { ms: 640, level: -9, variants: 2, draw: (s) => { for (let i = 0; i < 11; i++) { const at = i < 10 ? i * 0.036 + s.between(0, 0.004) : 0.385, k = i < 10 ? 0.2 + 0.045 * i : 1; s.tone({ type: 'sine', freq: s.vary(i < 10 ? 186 : 172, 0.03), to: i < 10 ? 120 : 92, at, dur: i < 10 ? 0.06 : 0.17, hold: 0.01, peak: k * 0.9, attack: 0.002 }); s.burst({ at, dur: 0.018, type: 'bandpass', freq: 1500, q: 0.8, peak: k * 0.6 }); s.grains({ at: at + 0.003, span: i < 10 ? 0.04 : 0.12, count: i < 10 ? 6 : 16, dur: [0.004, 0.012], freq: [1700, 4600], q: 1, db: [-24 + 20 * Math.log10(k), -11 + 20 * Math.log10(k)] }); } } },
   // They make up their minds: the crowd draws in its breath, the drum gets faster, and the rubber tighter with it.
   hush: { ms: 1050, level: -15, draw: (s) => { for (let i = 0; i < 9; i++) { const at = s.between(0, 0.22); s.burst({ at, dur: s.between(0.55, 0.8), type: 'bandpass', freq: s.between(620, 1100), to: s.between(1600, 2900), q: 1.5, attack: 0.5, peak: 0.42 }); } people(s, 0.05, 0.7, 4, 0.22, OH, 1.12); } },
   ...Object.fromEntries([1, 2, 3, 4].map((k): [string, Voice] => [`tense${k}`, { ms: 230, level: -9, variants: 2, draw: (s) => {
@@ -111,7 +114,7 @@ const voices: Record<string, Voice> = {
   // The day.
   turn: { ms: 1500, level: -10, draw: (s) => { bell(s, 0, 1318, 0.7, 0.7); bell(s, 0.14, 1760, 1.2, 0.8); } },
   theirs: { ms: 1100, level: -17, draw: (s) => { bell(s, 0, 587, 0.9, 0.8); s.burst({ at: 0, dur: 0.5, type: 'lowpass', freq: 320, attack: 0.12, peak: 0.5 }); } },
-  begin: { ms: 2300, level: -9, draw: (s) => { people(s, 0, 1.9, 13, 1, AH, 1.16); for (const [i, at] of [0.5, 0.64].entries()) bell(s, at, 1046, 1.1, 0.35 + i * 0.1); } },
+  begin: { ms: 2300, level: -9, draw: (s) => { people(s, 0, 1.9, 13, 1, AH, 1.16); for (const [i, at] of [0.5, 0.64].entries()) bell(s, at, 1046, 1.1, 0.35 + i * 0.1); for (const [i, at] of [0.6, 0.71, 0.82, 0.93, 1.08].entries()) flap(s, at, 0.4 - i * 0.04, 620 + i * 40); } }, // the flags run out, the banners are let down
   // What the game says itself, the soonest first: they are drawn in this order. The air that goes into a Trader that comes, in three sizes.
   airs: { ms: 420, level: -13, variants: 2, draw: (s) => { air(s, 0, 0.3, 1500, 3100, 0.8, 0.1); squeak(s, 0.2, 0.1, 480, 720, 0.45); } },
   airm: { ms: 620, level: -12, variants: 2, draw: (s) => { air(s, 0, 0.46, 1000, 2700, 0.9, 0.16); squeak(s, 0.2, 0.12, 300, 390, 0.35); squeak(s, 0.38, 0.12, 380, 560, 0.5); } },
@@ -151,6 +154,9 @@ const voices: Record<string, Voice> = {
   // Paper.
   order: { ms: 460, level: -10, variants: 2, draw: (s) => { paper(s, 0, 0.09, 0.9); flap(s, 0.02, 0.7, 1200); air(s, 0.1, 0.27, 500, 2300, 0.6, 0.2); } },
   stamp: { ms: 260, level: -6, variants: 2, draw: (s) => { thud(s, 0, 105, 0.2, 1); s.modal(0, [{ f: s.vary(430, 0.04), decay: 0.09, amp: 0.4 }, { f: s.vary(1060, 0.04), decay: 0.05, amp: 0.25 }]); paper(s, 0.012, 0.05, 0.5); } },
+  // A great thumb comes down on somebody: all the air goes out of him at once. And one of his places for Debt breaks off its row.
+  pressed: { ms: 560, level: -3, variants: 2, draw: (s) => { thud(s, 0, 78, 0.26, 1.2); bonk(s, 0, 152, 0.16, 0.8); air(s, 0.02, 0.34, 3100, 480, 1, 0.01); squeak(s, 0.03, 0.17, 760, 250, 0.7); squeak(s, 0.23, 0.13, 270, 420, 0.4); } },
+  snap: { ms: 130, level: -9, ...often, draw: (s) => { s.burst({ at: 0, dur: 0.012, type: 'highpass', freq: 2600, attack: 0.0005, peak: 1.1 }); s.modal(0, [{ f: s.vary(940, 0.02), decay: 0.07, amp: 0.6 }, { f: s.vary(1720, 0.02), decay: 0.035, amp: 0.35 }]); s.burst({ at: 0.03, dur: 0.07, type: 'bandpass', freq: 1500, to: 700, q: 0.9, peak: 0.3 }); } },
   envelope: { ms: 330, level: -12, variants: 2, draw: (s) => { paper(s, 0, 0.16, 0.9); s.burst({ at: 0.2, dur: 0.05, type: 'lowpass', freq: 1200, peak: 1 }); s.tone({ type: 'sine', freq: 210, to: 130, at: 0.2, dur: 0.06, peak: 0.7 }); } },
   plank: { ms: 300, level: -7, variants: 2, draw: (s) => { thud(s, 0, 88, 0.18, 1); s.modal(0, [{ f: s.vary(310, 0.04), decay: 0.16, amp: 0.7 }, { f: s.vary(742, 0.04), decay: 0.09, amp: 0.4 }, { f: s.vary(1390, 0.04), decay: 0.05, amp: 0.2 }]); thud(s, 0.115, 104, 0.08, 0.28); } },
   rate: { ms: 340, level: -8, variants: 2, draw: (s) => { flap(s, 0, 0.8, 800); flap(s, 0.09, 0.9, 700); s.modal(0.17, [{ f: 523, decay: 0.16, amp: 0.5 }, { f: 1244, decay: 0.09, amp: 0.3 }]); thud(s, 0.17, 120, 0.1, 0.8); } },
@@ -201,21 +207,22 @@ const storm: Room = { seconds: 41, level: -21, draw(s) {
 /** A Trader is heard as it comes down (`Trader.tsx`); before that, the card they hold up. */
 const PLAYED: Record<Card['kind'], Cue[] | null> = { trader: null, gear: [{ voice: 'order' }], order: [{ voice: 'order' }], hidden: [{ voice: 'envelope' }], fixture: [{ voice: 'plank', after: 0.28 }] };
 
-const rateOf = (board: FinanceBoard) => { const day = board.tape?.[0]; return day?.your_rate ?? day?.their_rate ?? day?.rate ?? 1; };
+const rateOf = (board: FinanceBoard) => rateOn(board.tape?.[0], board.active) ?? 1;
 const weather = (rate: number) => ['street', ...(rate >= 2 ? ['rain'] : []), ...(rate >= 3 ? ['storm'] : [])];
 
 export default {
   voices,
   rooms: { street, rain, storm },
   room: (at) => (at.page === 'match' ? weather(rateOf(at.board)) : at.page === 'end' && at.won === false ? ['street', 'rain'] : ['street']),
-  hears({ is, step, beat, before, after, usual, theirs }) {
+  hears({ is, step, steps, beat, before, after, usual, theirs }) {
+    const nth = theirs && steps ? nthIn(step, steps) : 0;
     const card = step.source ? (after.cards[step.source] ?? before.cards[step.source]) as Card | undefined : undefined;
     if (is === 'move') {
       if (step.kind === 'end') return step.by === 'you' ? null : undefined; // it rang as it was pressed
       if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind] ?? (step.by === 'you' ? null : [{ voice: 'play' }, { voice: 'line', after: 0.28, gain: -4 }]); // it hangs on its string
       if (!step.source && usual.some((cue) => cue.voice === 'play')) return [{ voice: 'envelope' }];
       if (step.kind === 'block') return theirs ? [{ voice: 'swish', gain: -4 }, { voice: 'block', after: 0.25, gain: 3 }] : [{ voice: 'block' }]; // it swings in, and is there
-      if (step.kind === 'send') return [{ voice: 'drum' }];
+      if (step.kind === 'send') return nth > 1 ? null : [{ voice: nth ? 'roll' : 'drum' }]; // the drum calls the first, and rolls for all that come after
       if (step.kind === 'back') return [{ voice: 'back' }];
       if (step.kind === 'borrow' || step.kind === 'repay') return step.by !== 'you' || performance.now() - pumped.at < 1500 ? null : [{ voice: step.kind === 'borrow' ? 'pump2' : 'vent' }]; // at the pump every stroke was heard; theirs is heard as the air goes in
       return usual;
@@ -223,8 +230,8 @@ export default {
     // What the pictures sound by themselves: a blow, a burst, Capital that is lost, Debt on its way (`Blows.tsx`). An order that does something is heard by what it does.
     const own: Record<string, Cue[] | null> = {
       blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: null, throw: beat?.alone !== true ? null : list(beat.at).length ? [{ voice: 'stamp', after: 0.35 }] : [{ voice: 'slip' }], wear: null,
-      cash: null, air: beat?.good ? [{ voice: 'vent', gain: -2 }] : [{ voice: 'pump2', gain: -3 }, ...(Number(beat?.much) > 1 ? [{ voice: 'pump4', after: 0.17, gain: -3 }] : [])],
-      grow: [{ voice: beat?.good === false ? 'vent' : beat?.joined || Number(beat?.ate) > 2 ? 'airl' : beat?.ate ? 'airm' : 'airs' }], home: beat?.water ? null : list(beat?.targets).length ? [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }] : null, join: [{ voice: 'vent', gain: -2 }, { voice: 'airm', after: 0.2 }], take: [{ voice: 'take' }], wake: null, barred: null, spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
+      cash: null, air: beat?.good ? [{ voice: 'vent', gain: -2 }] : nth ? [{ voice: `pump${Math.min(5, 2 + nth)}`, gain: -4 }] : [{ voice: 'pump2', gain: -3 }, ...(Number(beat?.much) > 1 ? [{ voice: 'pump4', after: 0.17, gain: -3 }] : [])],
+      grow: beat?.cuts ? null : [{ voice: beat?.good === false ? 'vent' : beat?.joined || Number(beat?.ate) > 2 ? 'airl' : beat?.ate ? 'airm' : 'airs' }], home: beat?.water ? null : list(beat?.targets).length ? [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }] : null, join: [{ voice: 'vent', gain: -2 }, { voice: 'airm', after: 0.2 }], take: [{ voice: 'take' }], wake: null, barred: null, spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
       turn: [{ voice: 'draw' }], hurt: beat?.flies === true ? null : [{ voice: list(beat?.targets).length > 2 ? 'thump' : 'bump' }], come: null, burn: [{ voice: 'refuse' }],
     };
     if (!beat) return usual.filter((cue) => cue.voice === 'draw' || cue.voice === 'deal');

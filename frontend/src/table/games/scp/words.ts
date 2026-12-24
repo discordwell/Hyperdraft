@@ -243,7 +243,8 @@ function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
   const expected = known(laid) && (thieves === 'you' || !!laid.known); // they had looked at it before
   // The same Paperclip Colony filled the page three times (2026-12-24); cards that burn with it are to be read.
   const short = steal ? again && !burned.length && !pays : !!lie && (expected || !(burned.length || pays || brings.length));
-  const outcome: Outcome = steal ? 'stolen' : lie ? 'lie' : find('slips') ? 'slips' : find('stays') ? 'stays' : 'seen';
+  // A monster nobody has got away with stays, whatever kept it there: over one that had burned their last card stood "Not a monster" (2026-12-24).
+  const outcome: Outcome = steal ? 'stolen' : lie ? 'lie' : find('slips') ? 'slips' : step.board.cards[card].kind === 'monster' ? 'stays' : 'seen';
   return {
     kind: 'reveal', shows: card, outcome, sound: null, place: raw.place as string,
     lasts: hangs(!!short, burned.length, pays), ...(short && { glance: true }),
@@ -270,7 +271,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     }
     case 'break': {
       const crew = name(b.by);
-      return { kind: 'break', card: b.card, by_crew: b.by, n, source: null, lasts: 2.4, sound: null, says: `${crew ?? 'The crew'} breaks ${name(b.card) ?? 'the door'}${n ? ` for ${n}` : ''}` };
+      return { kind: 'break', card: b.card, by_crew: b.by, n, source: null, lasts: all.slice(i).some((x) => x.what === 'wreck' && x.card === b.card) ? 2 : 2.4, sound: null, says: `${crew ?? 'The crew'} breaks ${name(b.card) ?? 'the door'}${n ? ` for ${n}` : ''}` };
     }
     case 'way': return { kind: 'way', card: b.card, by_crew: b.by, source: null, lasts: 2.4, sound: null, says: `${name(b.by) ?? 'The crew'} gets past ${name(b.card) ?? 'the door'}` };
     case 'take': return { kind: 'take', card: b.card, n, lasts: 1.6, sound: null, says: `Walks on through ${name(b.card) ?? 'the door'}` };
@@ -319,7 +320,8 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       if (before.some((x) => x.what === 'turn') || alone) return null; // the card a turn begins with
       return { kind: 'draw', set: { [`${who}.hand_size`]: board[who].hand_size + count, [`${who}.library`]: Math.max(0, board[who].library - count) }, by: who, says: count === 1 ? 'draws a card' : `draws ${count} cards` };
     }
-    case 'wreck': return { kind: 'wreck', words: 'Wrecked', targets: b.card ? [b.card as string] : [], says: `${name(b.card) ?? 'A door'} is wrecked` };
+    case 'wreck': return { kind: 'wreck', words: 'Wrecked', ...(!!b.card && board.run?.door === b.card && { lasts: 1.3 }), // both its halves fall (`LIE_MS`)
+      targets: wreckAt(b.card, board, step.board), says: `${name(b.card) ?? 'A door'} is wrecked` };
     case 'lost': return { kind: 'lost', words: 'Lost', targets: [b.card as string], says: `${name(b.card)} is lost` };
     case 'show': // theirs are read, as many as there are; your own you know. They stood for a quarter of a second (2026-12-24).
       return { kind: 'show', cards: b.cards, ...(sideOf(board, 'guards') === 'foe' && { lasts: 2 + 0.6 * ((b.cards as string[]) ?? []).length }), says: `Shown: ${((b.cards as string[]) ?? []).map(name).join(', ')}` };
@@ -331,3 +333,17 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
  *  next one. `walksThrough`: who goes through it shut. */
 export const isThrough = (beats: readonly Beat[], door: string | null, walksThrough: (crew: string) => boolean): boolean =>
   door !== null && beats.some((b) => b.card === door && (b.kind === 'break' || b.kind === 'take' || (b.kind === 'way' && !walksThrough(b.by_crew as string))));
+
+const doorsOf = (board: Scp): string[] => placesOf(board).flatMap((cell) => cell.doors ?? []);
+/** The door on the board that is wrecked. One that nobody had closed yet is another card there than the one that is turned up as it goes. */
+const wreckAt = (card: unknown, was: Scp, is: Scp): string[] => {
+  const stood = doorsOf(was), left = doorsOf(is);
+  return stood.includes(card as string) ? [card as string] : stood.filter((id) => !left.includes(id)).slice(0, 1);
+};
+/** The doors that are wrecked in this moment. */
+export const wreckedIn = (beats: readonly Beat[]): string[] => beats.flatMap((b) => (b.kind === 'wreck' ? b.targets ?? [] : []));
+/** How the door they stand at goes when the blow that breaks it wrecks it: its halves are loose from then on, and `down` with the beat that says so.
+ *  `all` are the step's beats as the rules tell them. */
+export const fallsOf = (beats: readonly Beat[], all: readonly Beat[] | undefined, door: string | null): 'loose' | 'down' | undefined => (
+  door === null || !beats.some((b) => b.kind === 'break' && b.card === door) || !all?.some((b) => b.what === 'wreck' && b.card === door) ? undefined
+    : beats.some((b) => b.kind === 'wreck' && b.targets?.includes(door)) ? 'down' : 'loose');

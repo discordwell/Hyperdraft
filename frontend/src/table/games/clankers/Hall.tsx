@@ -1,5 +1,5 @@
 /** The door is the hall itself (critic-13b, 2026-12-24: it hid the best room of all the games): the two that are picked stand on its floor left and right of the
- * yellow line, rain runs down the panes, and the crane brings the new one when another deck is picked. */
+ * yellow line, rain runs down the panes, and the crane brings the new one when another deck is picked. Yours stands on the right, as at the table: when the match begins the hall stays where it is. */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
@@ -8,10 +8,12 @@ import { bodyOf, benchOf, hallOf } from './art';
 import { Hook, Trolley } from './Crane';
 import { Cutout } from './Machine';
 import { dust } from './paints';
-import { fetchForDoor } from './pictures';
+import { fetchForDoor, fetchPhotographs } from './pictures';
 import { nowOf, settles } from './strike';
-import { bulkOf, type Card, type Shop } from './types';
+import { SHOPS, type Card, type Shop } from './types';
 
+/** How heavily each comes down, as its body on the table would (`bulkOf`): a deck says nothing of it. */
+const HEAVY: Record<Shop, number> = { forge: 0.92, bulwark: 0.83, ethos: 0.58, mirth: 0.5 };
 /** Ms: the crane runs to that side, lets the new one down on the chain, and draws its hook up again. */
 const RUNS = 130, DOWN = 330, UP = 520;
 const FALLS = 'cubic-bezier(.45, 0, .9, .62)';
@@ -28,7 +30,7 @@ function Half({ shop, side, phone }: { shop: Shop; side: 'left' | 'right'; phone
 export function DoorHall({ you, foe }: { you: string; foe: string }) {
   const [mine, theirs] = [you, foe].map((id) => id as Shop), phone = usePhone();
   const line = useRef<HTMLDivElement>(null), cart = useRef<HTMLDivElement>(null), was = useRef({ you, foe });
-  useEffect(() => void fetchForDoor([mine, theirs], phone), [mine, theirs, phone]);
+  useEffect(() => void fetchForDoor([mine, theirs], phone, SHOPS), [mine, theirs, phone]);
   useLayoutEffect(() => {
     const side = was.current.you !== you ? 'you' : was.current.foe !== foe ? 'foe' : null, crane = cart.current?.parentElement;
     was.current = { you, foe };
@@ -36,13 +38,13 @@ export function DoorHall({ you, foe }: { you: string; foe: string }) {
     const from = crane.dataset.at;
     crane.dataset.at = side;
     if (still() || !cart.current!.animate) return;
-    if (from !== side) cart.current!.animate([{ translate: `${side === 'you' ? '' : '-'}40vw 0` }, { translate: '0 0' }], { duration: RUNS + 60, easing: 'ease-out' });
-    const at = (y: string, turn: number) => ({ transform: `translateY(${y})`, rotate: `${turn}deg` }), lean = from === side ? 0 : side === 'you' ? -5 : 5;
+    if (from !== side) cart.current!.animate([{ translate: `${side === 'you' ? '-' : ''}40vw 0` }, { translate: '0 0' }], { duration: RUNS + 60, easing: 'ease-out' });
+    const at = (y: string, turn: number) => ({ transform: `translateY(${y})`, rotate: `${turn}deg` }), lean = from === side ? 0 : side === 'you' ? 5 : -5;
     line.current!.animate([{ ...at('0px', 0), easing: 'ease-in' }, { ...at('calc(-1 * var(--rest))', lean), offset: RUNS / (RUNS + DOWN + UP), easing: FALLS }, { ...at('var(--low)', 0), offset: (RUNS + DOWN) / (RUNS + DOWN + UP), easing: 'cubic-bezier(.4, 0, .2, 1)' }, at('0px', 0)], { duration: RUNS + DOWN + UP });
   }, [you, foe]);
   return (
     <div className="clk-door" style={{ '--bench-is': `url(${benchOf(phone)})` } as CSSProperties}>
-      <Half shop={mine} side="left" phone={phone} /><Half shop={theirs} side="right" phone={phone} />
+      <Half shop={theirs} side="left" phone={phone} /><Half shop={mine} side="right" phone={phone} />
       <div className="clk-panes"><i /><i /></div>
       <div className="clk-door-crane" data-at="you">
         <div ref={cart} className="clk-door-cart">
@@ -57,13 +59,14 @@ export function DoorHall({ you, foe }: { you: string; foe: string }) {
 const cardOf = (deck: Deck): Pick<Card, 'name' | 'art'> => ({ name: deck.name, art: deck.art ?? '' });
 
 export function DoorRobot({ deck, shown, yours }: { deck: Deck; shown: Deck | null; yours: boolean }) {
-  const stands = useRef<HTMLDivElement>(null), floor = useRef<HTMLCanvasElement>(null), was = useRef(deck.id), seen = useRef(shown), way = yours ? 1 : -1, card = cardOf(deck);
+  const stands = useRef<HTMLDivElement>(null), floor = useRef<HTMLCanvasElement>(null), was = useRef(deck.id), seen = useRef(shown), way = yours ? -1 : 1, card = cardOf(deck);
   if (shown) seen.current = shown; // they go as they were
   const { current: open } = seen;
+  useEffect(() => fetchPhotographs((deck.makes ?? []).map((art) => ({ name: '', art }))), [deck]);
   useLayoutEffect(() => {
     if (was.current === deck.id) return;
     was.current = deck.id;
-    const el = stands.current!, heavy = bulkOf(card as Card), pan = -0.4 * way, moves = !still() && !!el.animate, lands = moves ? RUNS + DOWN : 0;
+    const el = stands.current!, heavy = HEAVY[deck.id as Shop], pan = -0.4 * way, moves = !still() && !!el.animate, lands = moves ? RUNS + DOWN : 0;
     if (moves) say('chain', { gain: -5, pan });
     say('thud', { after: lands / 1000, gain: heavy * 8 - 4, pan });
     if (!moves) return;

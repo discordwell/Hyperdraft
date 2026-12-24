@@ -21,6 +21,7 @@ export const weight = (n: number) => Math.min(1, n / 260);
 /** When what is Knocked Out meets the ground (`pk-fall`, and `fall` in sound.ts). */
 export const FELL_MS = 420;
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
+const VOLLEY_MS = 340; // all six of Phantom Dive in the air
 const WARD_MS = 1100; // the shield of the one that lets nothing through
 const FOUND = 1900; // nothing was found: the same, in a few words
 
@@ -29,12 +30,23 @@ const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'mulligan', 'noth
 
 /** Each is drawn until it has run out, also when the next has begun; but only one lies in one place at a time, and of what one of theirs pays or gets back only the last is read. */
 export function Fx() {
-  const { table } = usePlay<PokemonBoard>();
+  const { table, board, laid, laying } = usePlay<PokemonBoard>();
   const { coming, beat, beats, beatMs, shows, step, steps, lookingBack, pace = COMMON_MS } = table;
   const [on, setOn] = useState<{ key: string; beat: PkBeat; ms: number }[]>([]);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  // Damage counters that you have laid out leave together, as you say so. The rules take them one by one, and each Hit Point goes with its own.
+  const leaves = !!laying?.going && !!board.ask?.lay?.each, left = useRef(0);
+  useLayoutEffect(() => {
+    if (!leaves) return;
+    left.current = [...laid.values()].reduce((sum, n) => sum + n, 0);
+    const key = `volley ${step?.n}`, by = board.you.active ?? undefined;
+    setOn((was) => [...was, { key, beat: { kind: 'volley', by, at: [...laid.keys()], ns: [...laid.values()].map((n) => 10 * n) }, ms: VOLLEY_MS }]);
+    const timer = setTimeout(() => { timers.current.delete(timer); setOn((was) => was.filter((x) => x.key !== key)); }, LASTS);
+    timers.current.add(timer);
+  }, [leaves]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (!coming || !beat) return;
+    if (beat.kind === 'counters' && beat.by && left.current > 0) { left.current--; return; }
     const key = `${coming.n}.${beats.length}`;
     const one = beatMs / (beat.lasts ?? 1);
     const told = beat as unknown as PkBeat, seen = told.kind === 'strike' ? { ...told, by: striker(steps ?? [], coming, told) } : told;
@@ -43,7 +55,7 @@ export function Fx() {
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
-    }, decides(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
+    }, decides(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' || seen.kind === 'mulligan' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
   const last = useRef(step);
@@ -67,18 +79,20 @@ export function Fx() {
     const all = timers.current;
     return () => all.forEach(clearTimeout);
   }, []);
-  return <div className="pk-fx" aria-hidden>{on.map((x) => <Happening key={x.key} beat={x.beat} ms={x.ms} />)}</div>;
+  return <div className="pk-fx" aria-hidden>{on.map((x) => <Happening key={x.key} beat={x.beat} ms={x.ms} told={!x.key.startsWith(`${coming?.n}.`)} />)}</div>;
 }
 
 /** The match goes with this Prize card. With less motion theirs is one like any other. */
 const decides = (b: PkBeat) => !!b.last && (b.seat === 'you' || !still());
 
-function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
+/** `told`: the board has gone on, by itself or because somebody pressed. */
+function Happening({ beat, ms, told }: { beat: PkBeat; ms: number; told: boolean }): ReactNode {
   switch (beat.kind) {
     case 'strike': return <Struck beat={beat} strike={beat.aside ? calm(strikeOf(beat.name, beat.type)) : strikeOf(beat.name, beat.type)} ms={ms} />;
     case 'flip': return <Flip beat={beat} />;
     case 'damage': return <Blow beat={beat} />;
     case 'counters': return beat.struck_by ? <Blow beat={{ ...beat, by: beat.struck_by }} /> : <>{beat.by && <Struck beat={{ ...beat, at: [beat.on!] }} strike={HAUNT} ms={260} />}<Said on={beat.on} words={`−${beat.n}`} way="hurt" type="Psychic" aside={beat.aside} /></>;
+    case 'volley': return <><Struck beat={beat} strike={HAUNT} ms={ms} />{beat.at!.map((id, i) => <Said key={id} on={id} words={`−${beat.ns![i]}`} way="hurt" type="Psychic" />)}</>;
     case 'poison': case 'burn': case 'recoil': return <Said on={beat.on} words={`−${beat.n}`} way="hurt" type={beat.kind === 'burn' ? 'Fire' : 'Psychic'} />;
     case 'heal': return <Said on={beat.on} words={`+${beat.n}`} way="heal" aside={beat.aside} />;
     case 'status': return <Said on={beat.on} words={named(beat.status)} way="status" status={named(beat.status)} />;
@@ -86,7 +100,7 @@ function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
     case 'ko': return <Fall beat={beat} />;
     case 'prize': return decides(beat) ? <Last beat={beat} ms={ms} /> : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': case 'find': case 'recover': case 'discard': return <Passes beat={beat} ms={ms} />;
-    case 'look': case 'mulligan': return <Shown beat={beat} />;
+    case 'look': case 'mulligan': return <Shown beat={beat} told={told} />;
     case 'nothing': return <Nothing beat={beat} />;
     default: return null;
   }
@@ -456,10 +470,10 @@ function Passes({ beat, ms }: { beat: PkBeat; ms: number }) {
 }
 
 /** Cards that nobody took lie open between the two for a moment, a first hand without a Basic where the new one will be held. */
-function Shown({ beat }: { beat: PkBeat }) {
+function Shown({ beat, told }: { beat: PkBeat; told: boolean }) {
   const word = beat.kind === 'mulligan' ? 'No Basic Pokémon: seven new cards' : beat.missed ? 'The top of your deck: nothing to take' : 'The top of your deck';
   return (
-    <div className="pk-shown" data-kind={beat.kind} data-seat={beat.seat}>
+    <div className="pk-shown" data-kind={beat.kind} data-seat={beat.seat} data-told={told ? '' : undefined}>
       <small>{word}</small>
       <div>{beat.arts?.length ? beat.arts.map((a, i) => <Seen key={i} art={a} name={beat.names?.[i]} />) : Array.from({ length: beat.n ?? 1 }, (_, i) => <Back key={i} />)}</div>
     </div>

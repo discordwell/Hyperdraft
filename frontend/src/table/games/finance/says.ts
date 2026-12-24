@@ -53,12 +53,18 @@ export const leftSays = (who: Who, left: number, after: { card: boolean; attack:
 
 const WHEN = ['today', 'tomorrow', 'in 2 days', 'in 3 days'];
 
-/** A red slip under a flag. */
-export function slipSays(who: Who, day: Day, i: number): string {
-  const bill = num(who === 'you' ? day.your_bill : day.their_bill) ?? 0, rate = num(who === 'you' ? day.your_rate : day.their_rate) ?? 0;
-  return `${have(who)} pay ${bill} ${WHEN[i]}${rate && bill % rate === 0 ? `: ${bill / rate} Debt at Rate ${rate}` : ''}.`;
+/** A red slip under a flag. `owes`: their Debt now; by then a card may have made it more. */
+export function slipSays(who: Who, day: Day, i: number, owes: number): string {
+  const bill = num(who === 'you' ? day.your_bill : day.their_bill) ?? 0, rate = num(who === 'you' ? day.your_rate : day.their_rate) ?? 0, debt = rate ? bill / rate : 0;
+  return `${have(who)} pay ${bill} ${WHEN[i]}${Number.isInteger(debt) && debt ? `: ${debt} Debt${debt === owes ? '' : ' by then'} at Rate ${rate}` : ''}.`;
 }
 
-/** The flag. `printed`: what it said before a card changed it. */
-export const flagSays = (i: number, rate: number, printed: number): string =>
-  `${upper(WHEN[i])} each Debt costs ${rate} Capital${printed === rate ? '' : `, and not ${printed}: a card has changed it`}.`;
+/** What one side pays for a Debt that day, where the flag says another Rate. */
+export const ownSays = (who: Who, i: number, rate: number): string => `${upper(WHEN[i])} each Debt costs ${who === 'you' ? 'you' : 'them'} ${rate} Capital.`;
+
+/** The flag: for both sides, or for the one that has yet to pay, and what it said before a card changed it. */
+export function flagSays(i: number, rate: number, day: Day): string {
+  const you = num(day.your_rate), foe = num(day.their_rate), printed = num(day.rate) ?? rate, when = `${upper(WHEN[i])} each Debt costs`;
+  if (you !== null && foe !== null && you !== foe) return `${when} you ${you} Capital and them ${foe}: a card has changed it.`;
+  return printed === rate ? `${when} ${rate} Capital.` : `${when} ${foe === null ? 'you ' : you === null ? 'them ' : ''}${rate} Capital, and not ${printed}: a card has changed it.`;
+}

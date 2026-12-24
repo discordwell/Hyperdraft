@@ -402,7 +402,22 @@ def test_hard_turns_nothing_up_only_to_be_struck():
         assert bot.think(s.d.copy(), 0, random.Random(n), bot.HARD) == bot.END
 
 
+def test_hard_turns_nothing_up_to_be_struck_by_whoever_comes_next():
+    """Match 849b613fb2b34b80, step 13 (2026-12-24): with nobody on the other side it turned Kuriboh (300) up after its battle, and lost 1200 through it."""
+    s = Scene(mine=["Mystic Tomato", "Kuriboh/set"], hand=["Gravekeeper's Guard"], backs=["Soul Exchange", "Compulsory Evacuation Device"],
+              their_hand=["Blade Knight", "Dekoichi the Battlechanted Locomotive", "D.D. Warrior Lady", "Snatch Steal", "Premature Burial"],
+              their_grave=["Breaker the Magical Warrior"], turn=3, plain=False)
+    s.d.phase, s.d.summoned = "after", True
+    assert s.can("flip", "Kuriboh")
+    for n in range(4):
+        assert bot.think(s.d.copy(), 0, random.Random(n), bot.HARD) == bot.END
+
+
 @pytest.mark.parametrize("scene, move, open_", [
+    (dict(hand=["Kuriboh"], their_hand=["Sangan"], turn=1), "summon", True),  # nobody there yet, and nobody attacks on the first turn
+    (dict(hand=["Kuriboh"], turn=1), "summon", False),  # nobody who could come
+    (dict(hand=["Kuriboh"], their_hand=["Sangan"]), "summon", False),  # it can strike their life
+    (dict(hand=["Luster Dragon"], their_hand=["Sangan"], turn=1), "summon", False),
     (dict(hand=["Sangan"], theirs=["Luster Dragon"]), "summon", True),
     (dict(hand=["Sangan"], theirs=["Luster Dragon"]), "set", False),
     (dict(hand=["Sangan"], theirs=["Luster Dragon"], their_backs=["Mirror Force"]), "summon", True),
@@ -497,3 +512,22 @@ def test_the_number_beside_a_life_is_what_the_attacks_then_do(mine, theirs, up, 
     s.do("end")
     s.d.plain = True
     assert played(s.d) == most
+
+
+def test_a_person_is_not_asked_about_a_card_of_their_own_on_their_own_turn():
+    """Critic, 2026-12-24: with Chain Strike lying there every card one played oneself was followed by "Let it happen"."""
+    def scene(**more) -> Scene:
+        s = Scene(**{"hand": ["Poison of the Old Man", "Pot of Greed"], "backs": ["Chain Strike"], "plain": False, **more})
+        s.d.silent = s.d.spared = frozenset((0,))
+        return s
+    s = scene().do("play", "Poison of the Old Man", "hurt")
+    assert s.asked == (0, "main") and s.life == (8000, 7200) and s.d.spell("Chain Strike").seen == (), "nor does it say that it let something pass"
+    s = scene(life=(8000, 1600)).do("play", "Poison of the Old Man", "hurt")
+    assert s.asked == (0, "respond") and s.do("answer", "Chain Strike").d.over[0] == 0, "but where that wins"
+    assert scene(hand=["Heavy Storm"]).do("play", "Heavy Storm").can("answer", "Chain Strike"), "and where it would be lost with the rest"
+    s = scene(their_backs=["Solemn Judgment"]).do("play", "Pot of Greed").do("answer", "their Solemn Judgment")
+    assert s.can("answer", "Chain Strike"), "what they do is asked about"
+    s = scene(hand=[], backs=["Poison of the Old Man", "Chain Strike"], theirs=["Luster Dragon"], first=1).do("attack", "their Luster Dragon").do("answer", "Poison of the Old Man", "hurt")
+    assert s.can("answer", "Chain Strike"), "and on their turn one's own card counts"
+    s = Scene(hand=["Pot of Greed"], backs=["Chain Strike"], plain=False).do("play", "Pot of Greed")
+    assert s.asked == (0, "respond"), "a bot is asked as ever"

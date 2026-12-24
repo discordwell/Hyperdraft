@@ -26,6 +26,17 @@ const DECKS: Record<string, Dye[]> = {
 };
 export const dyesOf = (deck: string): Dye[] => DECKS[deck] ?? ['C'];
 
+/** The creature each served deck wins with, no two the same, and the side its painting has it look to. */
+const CHAMPIONS: Record<string, [name: string, looks: 'left' | 'right']> = {
+  mono_red_netdeck: ['Nova Hellkite', 'right'], golgari_midrange_netdeck: ['Sentinel of the Nameless City', 'right'], simic_ouroboroid_netdeck: ['Ouroboroid', 'right'], sc32_2026_02_03_1st_mono_green_landfall_netdeck: ['Mightform Harmonizer', 'right'],
+  sc32_2026_02_03_4th_izzet_lessons_netdeck: ['Quantum Riddler', 'left'], sc64_2026_02_02_7th_ub_netdeck: ['Doomsday Excruciator', 'right'], azorius_simulacrum_netdeck: ['Marang River Regent', 'right'], jeskai_control_netdeck: ['The Unagi of Kyoshi Island', 'left'],
+};
+export const EVERY = Object.keys(CHAMPIONS);
+export const championOf = (deck: string): { name: string; looks: 'left' | 'right'; flies: boolean } | null => {
+  const [name, looks] = CHAMPIONS[deck] ?? [];
+  return name && looks ? { name, looks, flies: !!CUTS[name]?.airy } : null;
+};
+
 /** The colours of mana a land makes; none for one that makes only colourless, or none at all. */
 export function manaOf(card: Card | undefined): Dye[] {
   const own = landColour(card?.name);

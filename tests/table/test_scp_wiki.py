@@ -233,6 +233,12 @@ def test_every_card_says_what_it_is_for_in_signs_with_the_numbers_of_its_text():
     assert [name for name, signs in uses.items() if not signs and known[name] and name not in {"The Defector in Blue"} | set(spent)] == []
 
 
+def test_the_paintings_that_are_fetched_ahead_are_those_of_the_decks():
+    """Both decks' paintings are fetched while the curtain hangs (`decks.json`): one that is missing comes up as an empty sheet."""
+    ahead = json.loads(client_source("games/scp/decks.json"))
+    assert ahead == {d.key: list(dict.fromkeys(c.art for c in (d.boss, *d.cards))) for d in SITES + CREWS}
+
+
 def test_the_signs_as_the_wiki_tells_them():
     """Every sign the table can draw (`marks.tsx`) has its place in the chapter "The signs", with its number out of the rules: a new one
     fails here until it is told."""

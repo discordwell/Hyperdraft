@@ -10,7 +10,7 @@
   "{cup any empty}": ["A light of any colour will do here.", "the glass with a star", "the cup with a white star"],
   "{heart 3}": ["Its health. The dark part at the top is what it has lost. When none is left, it falls.", "the red heart with a number", "the heart", "the top of the heart is black", "a black part of the heart", "a heart that is half dark"],
   "{heart 7 3}": ["Its health now, and what this blow would leave it.", "the heart with a small number", "two numbers on a heart"],
-  "{heart 3 ×}": ["This blow would make it fall.", "the heart with a cross", "the black x on a heart", "the torn paper"],
+  "{heart 3 falls}": ["This blow would make it fall.", "the skull at a heart", "the little skull", "the torn paper"],
   "{burst 3}": ["The damage it takes.", "the white star with a number", "the spiky star with a number"],
   "{paw 3}": ["The damage its attack does now.", "the paw with a number", "the paw", "what is the paw", "the number on the paw", "the paw number", "the animal foot"],
   "{dots 3}": ["One for each light the attack asks for. Gold: the creature has it.", "a little dot under the paw", "the little dots under the paw", "the yellow dots under the paw", "the small dots"],
@@ -42,6 +42,12 @@
   "{spool}": ["It takes back what you did last.", "the red spool", "the red thread", "the red reel"]
  },
  "called": {
+  "d:storm": ["the lightning deck", "the sizzle deck"],
+  "d:orchard": ["the tree deck"],
+  "d:fen": ["the ghost deck", "the swamp deck"],
+  "d:thieves": ["the moon deck", "the stealing deck"],
+  "d:tent": ["the circus deck"],
+  "d:dawn": ["the bird deck", "the sun deck"],
   "t:ghost": ["the see through creature above my candles", "the grey bird", "the pale creature on the table"],
   "t:bench": ["the row behind", "the creatures at the back"],
   "t:charm": ["spell", "magic card"],

@@ -148,10 +148,13 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     const shotHeard = (lob: boolean, x: number, gain: number) => hear(lob ? 'mortar' : 'gun', fires(lob ? 'lob' : 'gun', clock), x, gain);
     const strikes = () => {
       if (!from || !at || !striker) return;
-      if (!isShot(style)) return void (volley && volley.nth > 1 && !full ? 0 : hear('wind', 0, stood.get(striker)!.x, -2)); // of a whole row the first are heard to swing, and the heaviest
-      const force = Math.max(b.hit ?? 0, b.through ?? 0);
-      shoots(striker, style === 'lob', force, b.home);
-      shotHeard(style === 'lob', from.x, Math.min(3, force * 0.35 - 3));
+      if (!isShot(style) && !(volley && volley.nth > 1 && !full)) hear('wind', 0, stood.get(striker)!.x, -2); // of a whole row the first are heard to swing, and the heaviest
+      const all = [striker, ...(b.pack ?? [])], force = Math.max(b.hit ?? 0, b.through ?? 0) / all.length;
+      for (const lob of [false, true]) {
+        const guns = all.filter((id) => strikesAs(b, was, id) === (lob ? 'lob' : 'gun'));
+        for (const id of guns) shoots(id, lob, force, b.home);
+        if (guns.length) shotHeard(lob, point(guns[0], 0.6)?.x ?? from.x, Math.min(3, force * 0.35 - 3 + 1.5 * Math.log2(guns.length)));
+      }
     };
     /** They fire from home, all at once: one report for the guns among them and one for the mortars. */
     const salute = () => {

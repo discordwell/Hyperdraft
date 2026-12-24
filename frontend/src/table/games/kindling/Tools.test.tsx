@@ -14,9 +14,10 @@ const side = (front: string) => ({ candles: 6, front, bench: [], ghosts: [], han
 const board = { turn: 2, whose: 'you', deciding: 'main', turn_of: 'you', no_attack_yet: false, you: { ...side('a1'), hand: [] }, foe: side('b1'), cards: { a1: creature('a1'), b1: creature('b1') } };
 const move = (id: string, kind: string, more: Partial<Move>): Move => ({ id, label: id, kind, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [], ...more });
 
-let sent: string[], lies: Element | null;
+let sent: string[], lies: Element | null, foreseen: object;
 beforeEach(async () => {
   sent = [];
+  foreseen = board;
   localStorage.clear();
   markIntro('kindling');
   document.elementFromPoint = () => lies;
@@ -31,7 +32,7 @@ beforeEach(async () => {
       page.last += 1;
       page.steps = [...page.steps, { ...page.steps[0], n: page.last, by: 'you', kind: 'attack', label: 'Poke', source: 'a1', targets: ['b1'] }];
     }
-    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board } : page));
+    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board: foreseen } : page));
   });
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
   await waitFor(() => expect(document.querySelector('[data-thing=a1]')).toBeTruthy());
@@ -93,4 +94,20 @@ it('a tap on the lit bell makes the attack that is pointed out: it put it back',
   expect(document.querySelector('.t-end')).toHaveTextContent('Attack');
   fireEvent.click(document.querySelector('.t-end')!);
   await waitFor(() => expect(sent).toEqual(['attack']));
+});
+
+// It was a black cross at the corner of the box beside it, read as the button that closes that, and stayed there through the whole blow (2026-12-24).
+it('whom the strike would bring down has a skull at its heart, until the strike is let go', async () => {
+  foreseen = { ...board, cards: { ...board.cards, b1: { ...board.cards.b1, health: 0 } } };
+  const [mine, theirs, table] = ['[data-thing=a1]', '[data-thing=b1]', '.kin'].map((s) => document.querySelector(s)!), last = () => document.querySelector('.kin-will[data-last]');
+  at('pointerdown', mine, 300, 'mouse');
+  at('pointermove', table, 500, 'mouse');
+  await waitFor(() => expect(document.querySelector('.t-play')).toHaveAttribute('data-holding'));
+  at('pointermove', theirs, 800, 'mouse');
+  await waitFor(() => expect(last()?.querySelector('svg')).toBeTruthy(), { timeout: 3000 });
+  expect(last()).toHaveTextContent('');
+  at('pointerup', theirs, 800, 'mouse');
+  expect(last()).toBeNull();
+  await waitFor(() => expect(sent).toEqual(['attack']));
+  expect(last()).toBeNull();
 });

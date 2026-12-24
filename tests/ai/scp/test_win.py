@@ -24,6 +24,8 @@ LISTS = {
                        theatre=1, broadcast=1, relocation=2, rotation=1, coverstory=1, answerbox=2, ghost=1, portrait=1),
     "serpent": dict(lucid=1, defector=2, sato=3, cross=1, noname=1, helix=1, motorcade=1, briefcase=1, borrowedlock=1, benefactor=1, van=1,
                     photograph=2, oracle=2, sideways=3, coldtrail=1, sprint=3, press=2, embassy=2, fire=1),
+    "wreckers": dict(helix=3, cross=2, sato=3, motorcade=2, van=1, briefcase=1, safehouse=2, redstring=1, benefactor=1, fire=3, sprint=2, embassy=1,
+                     press=1, photograph=1, oracle=2, bell=4),
 }
 
 
@@ -33,7 +35,7 @@ def dealt(deck: str) -> tuple[Card, list[Card]]:
 
 def standing(guards: str, thieves: str, turn: int, score: tuple[int, int], money: tuple[int, int], hands: tuple[str, str], tables: tuple[str, str],
              gone: tuple[str, str], cells: dict[int, tuple[str, int, int, str]], runs: int = 0, office: str = "") -> Site:
-    """A position at the start of a turn. A cell: its card, its heat, the turn it was laid in, its doors from the outside in ("*": closed);
+    """A position at the start of a turn. A cell: its card ("": none), its heat, the turn it was laid in, its doors from the outside in ("*": closed);
     ``office``: the doors before that, outside the Front Desk. Everything laid has been seen; what is named nowhere is in the decks."""
     s = C.deal(dealt(guards), dealt(thieves), 1, FRONT)
     s.turn, s.seat, s.score, s.money, s.once, s.flags = turn, 1 - turn % 2, list(score), list(money), set(), {"runs": runs} if runs else {}
@@ -52,8 +54,9 @@ def standing(guards: str, thieves: str, turn: int, score: tuple[int, int], money
         s.table[side] += [take(side, k) for k in tables[side].split()]
         s.gone[side] = [take(side, k) for k in gone[side].split()]
     for p, (card, heat, laid, doors) in cells.items():
-        s.cells[p] = C.Cell(take(GUARDS, card), heat, [take(GUARDS, k.strip("*")) for k in doors.split()], laid)
-        s.seen.add(s.cells[p].card)
+        s.cells[p] = C.Cell(take(GUARDS, card) if card else -1, heat, [take(GUARDS, k.strip("*")) for k in doors.split()], laid)
+        if card:
+            s.seen.add(s.cells[p].card)
         s.shut |= {d for d, k in zip(s.cells[p].doors, doors.split()) if k.endswith("*")}
     s.cells[C.OFFICE].doors[:0] = more = [take(GUARDS, k) for k in office.split()]
     s.shut |= {*more, *s.cells[C.OFFICE].doors} if office else set()
@@ -144,3 +147,28 @@ def test_the_guards_put_a_door_before_the_office_that_is_walked_into(seed):
                  runs=1, office="lowalarm")
     s.acts = 2
     assert len(turn_of_hard(s, seed).cells[C.OFFICE].doors) == 3
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_the_guards_lay_no_bare_monster_that_would_win_it_for_the_thieves(seed):
+    """Two points from the end they laid a monster worth two without a door, beside another one, and lost it in the next turn (critic, 2026-12-24)."""
+    s = standing("secondchance", "wreckers", 7, (1, 7), (10, 2), ("deepwell heaven labyrinth ward patient", "helix"), ("", "cross motorcade sato"),
+                 ("hallway", "oracle sato fire sprint cross sprint embassy"), {1: ("", 0, 5, "team* guillotine*")})
+    s = turn_of_hard(s, seed)
+    assert all(cell.doors or cell.card < 0 or s.cards[cell.card].kind != C.MONSTER for cell in s.cells)
+
+
+@pytest.mark.parametrize("since, did, within", [(0.0, "", 0.6), (2.0, "lay", 1.4), (2.0, "gain", 0.6)])
+def test_the_first_thing_of_a_turn_is_soon_decided(since, did, within):
+    """Two seconds went by before anything was seen of a turn of theirs (critic, 2026-12-24). What follows may take as long as the thing before it is seen."""
+    s = standing("nightshift", "serpent", 13, (0, 3), (6, 4), ("mold knife lattice drill", "sato oracle press"), ("intake", "helix cross"),
+                 ("broadcast", "sprint"), {2: ("curfew", 2, 9, "labyrinth")})
+    now = [since]
+
+    def clock() -> float:  # it goes on by a hundredth whenever it is looked at, and it is looked at before every deal that is tried
+        now[0] += .01
+        return now[0]
+
+    bot = Bot("guards", "hard", random.Random(1))
+    bot.clock, bot.did = clock, did
+    assert bot.move(s) in s.moves() and now[0] - since < within

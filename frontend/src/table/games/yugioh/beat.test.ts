@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Beat, Step } from '../../types';
 import { played } from '../../beats';
 import { patched } from '../../kit/compare';
-import { beat, leaves } from './beat';
+import { beat, causeOf, leaves, type Happened } from './beat';
 import { castOf } from './cast';
 import { clockOf } from './strike';
 import { greatest, historyOf } from './Story';
@@ -164,6 +164,28 @@ it('strikes what it takes from where it lies, when it has asked for something fi
   expect(castOf(works.board, { ...table, beat: works.beat, beats: [pays.beat, works.beat] })).toMatchObject({ id: 'v', on: ['a', 'b'], held: false });
 });
 
+it('knows in whose element something goes: whoever cost a tribute and did it, until somebody else begins', () => {
+  const cards = { m: { name: 'Mobius', kind: 'monster', attribute: 'WATER', atk: 2400, tributes: 1, stands: 'atk' }, b: { name: 'Bug', kind: 'monster', attribute: 'EARTH', atk: 450, stands: 'atk' } } as unknown as DuelBoard['cards'];
+  const by = (...told: [what: string, card?: string][]) => causeOf(told.map(([what, card]) => ({ what, card })) as Happened[], cards)?.attribute;
+  expect(by(['aim', 'm'], ['bare'], ['destroy', 'x'])).toBe('WATER');
+  expect(by(['tribute', 't'], ['land', 'm'], ['discard', 'x'])).toBe('WATER');
+  expect(by(['aim', 'm'], ['answer', 's'], ['destroy', 'x'])).toBeUndefined(); // the answer did it
+  expect(by(['aim', 'b'], ['destroy', 'x'])).toBeUndefined();
+  expect(by(['clash', 'm'], ['destroy', 'x'])).toBeUndefined();
+});
+
+it('burns the card that fire takes out of a hand, and yours lies there until it has', () => {
+  const cards = { t: { name: 'Thestalos', kind: 'monster', attribute: 'FIRE', atk: 2400, tributes: 1, stands: 'atk' }, h: { name: 'Frog' } };
+  const board = { active: 'foe', you: { ...EMPTY, hand: ['h'], hand_size: 1 }, foe: { ...EMPTY, hand_size: 2, monsters: ['t'] }, cards, chain: [], clashes: {}, moment: null } as unknown as DuelBoard;
+  const seen = (who: 'you' | 'foe') => {
+    const step = { n: 1, by: 'foe', kind: 'summon', source: 't', targets: [], undoes: null, board, beats: [{ what: 'land', who: 'foe', card: 't', stands: 'atk' }, { what: 'discard', who, card: 'h' }] } as unknown as Step<DuelBoard>;
+    const { beat: b, board: now } = played(step, board, beat)[1];
+    return [(b as { burns?: boolean }).burns, now.you.hand, now.foe.hand_size];
+  };
+  expect(seen('you')).toEqual([true, ['h'], 2]);
+  expect(seen('foe')).toEqual([true, ['h'], 1]);
+});
+
 /** 2026-12-24: the Vortex that took four monsters and decided the match was not among what the last page tells. */
 it('counts a spell that takes monsters among the greatest blows, by what they could strike with', () => {
   const cards = { v: { name: 'Lightning Vortex' }, a: { atk: 1900 }, b: { atk: 3000 } };
@@ -175,4 +197,24 @@ it('counts a spell that takes monsters among the greatest blows, by what they co
     step(4, [{ what: 'works', who: 'foe', card: 'v' }, ...['a', 'b'].map((card) => ({ what: 'destroy', who: 'you', card }))], board(5300, [], 5)), step(5, [hurt(5300)], board(0, [], 6)),
   ];
   expect(greatest(historyOf(steps).blows, 'you').map((b) => [b.at.n, b.much, b.fell ?? 0])).toEqual([[3, 1000, 0], [4, 4900, 2], [5, 5300, 0]]);
+});
+
+/** Critic, 2026-12-24: what a card takes itself had no blow. It is on its way first, longer for more; and out of one ring both lives are hit at once. */
+it('lets what a card takes fly before the life goes down, and takes from both at once where it goes to both', () => {
+  const side = () => ({ monsters: [], backs: [], hand: [], grave: [], banished: [], extra: [], life: 8000 });
+  const board = { active: 'you', you: side(), foe: side(), cards: { r: { name: 'Ring' } }, chain: [], clashes: {}, moment: null } as unknown as DuelBoard;
+  const told = (...beats: object[]) => {
+    let now = board;
+    return beats.map((raw) => {
+      const b = beat(raw as Record<string, unknown>, now, { n: 1, by: 'you', kind: 'play', source: 'r', targets: [], beats, board } as unknown as Step<DuelBoard>);
+      if (b) now = patched(now, b.set);
+      return b && [now.you.life, now.foe.life, b.lasts];
+    });
+  };
+  const burn = (n: number, more = {}) => ({ what: 'burn', card: 'r', who: 'foe', n, ...more }), hurt = (who: string, n: number) => ({ what: 'hurt', card: 'r', who, n });
+  const [little, much] = [told(burn(500), hurt('foe', 500)), told(burn(2000), hurt('foe', 2000))];
+  expect([little[0]!.slice(0, 2), little[1]!.slice(0, 2)]).toEqual([[8000, 8000], [8000, 7500]]);
+  expect(much[0]![2]!).toBeGreaterThan(little[0]![2]!);
+  const both = told(burn(1900, { both: true }), hurt('foe', 1900), hurt('you', 1900));
+  expect([both[1]!.slice(0, 2), both[2]]).toEqual([[6100, 6100], null]);
 });

@@ -5,6 +5,7 @@
  * (`origin/main:yard/games/last-train/audio`).
  */
 import type { MagicBoard } from '../../magic';
+import { crack } from '../../magic/crack';
 import { hears } from '../../magic/hears';
 import type { Palette, Voice } from '../../audio';
 import { creak, drone, embers, flame, glass, knock, MODES, note, paper, shatter, struck, thud, wood } from '../../audio/stuff';
@@ -128,6 +129,13 @@ const voices: Record<string, Voice> = {
     creak(s, 0.12, 0.3, 140, 0.35);
     china(s, 0.03, 0.8, 0.9);
   }), 2),
+  rises: v(980, -4, (s) => s.hall(0.9, 1100, -11, () => { // out of the pile, and from below the floor of the car
+    s.burst({ at: 0, dur: 0.46, type: 'bandpass', freq: 130, to: 640, q: 1.1, attack: 0.3, peak: 1.5 });
+    drone(s, 0, note('D2'), 0.6, 1, 280);
+    creak(s, 0.03, 0.36, 92, 0.6);
+    paper(s, 0.24, 0.16, 700, 2600, 0.8);
+    for (const [i, name] of (['D4', 'F4', 'A4'] as const).entries()) glass(s, 0.34 + i * 0.07, note(name), 0.42, 0.22);
+  }), 2),
   climb: v(320, -11, (s) => { // one glass after the other is struck, up the row
     glass(s, 0, note('D5'), 0.3, 0.6);
     wood(s, 0, 294, 0.5, 0.05);
@@ -226,6 +234,10 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: 1200, q: 0.6, attack: 0.001, peak: 1.2 });
     embers(s, 0.04, 0.45, 14, 0.6);
     china(s, 0.03, 0.2, 0.3);
+  }),
+  bolt: v(1100, -1, (s) => { // lightning in the window, and every glass in the car
+    crack(s);
+    china(s, 0.07, 0.5, 0.8);
   }),
   kill: v(460, -5, (s) => { // a knife goes into the table
     s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: 2600, to: 4800, q: 2, attack: 0.03, peak: 0.6 });

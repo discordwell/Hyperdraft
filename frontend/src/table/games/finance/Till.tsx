@@ -2,21 +2,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { say } from '../../audio';
 import { Pile, Place, Stat, usePlay } from '../../kit';
-import { read, write } from '../../memory';
 import type { Move } from '../../types';
 import { pumped } from './blow';
-import { strokeCoin } from './Life';
-import { RESTS_MS, STILL_PX, downBy, laidOn, moved, rested } from './pull';
+import { handAt } from './pull';
 import { Crate, Fitted, Slip, minus } from './signs';
 import { Discard } from './Street';
-import { KINDS, useTool, type Way } from './tool';
+import { KINDS, doesOn, stroke, useTool, type Way } from './tool';
 import TERMS from './terms.json';
 import type { FinanceBoard } from './types';
-
-/** One that hardly moves for so long, or turns there, has been laid on; any other is carried past. */
-const LAID_MS = 110;
-/** One who rests there and has never pulled is shown which way; this browser remembers that they have. */
-const ASKS_MS = 550, PULLED = 'hyperdraft:finance:pulled';
 
 /** Laid on the pump, a Trader borrows one Debt, and one more for each pull down on the handle; the board shows each. Let go, it
  *  has borrowed that many. On the coin it pays back the same way. Tapped there, it is asked how much. Gives back the strokes so far. */
@@ -31,85 +24,35 @@ function usePouring(): { n: number; into: Way | null; asks: boolean } {
   /** The amount that letting go would make. `tapped`: with a finger or a key, which are asked. */
   const poured = useRef<Move | null>(null), tapped = useRef(false);
   if (!ways) tapped.current = by === 'tap';
-  /** A stroke is felt and heard: higher as the rubber gets tighter; a coin comes out for it, or goes in. */
-  const stroke = useCallback((k: number, back: boolean) => {
-    pumped.at = performance.now();
-    say(back ? 'vent' : `pump${Math.min(5, k)}`, { pan: -0.6 });
-    say('coin', { after: 0.23, gain: -2, pan: -0.7 });
-    strokeCoin(el('place:pump')?.closest('.fi')?.querySelector<HTMLElement>('.fi-coins') ?? null, el('place:pump'), el('place:cash'), back);
-  }, [el]);
   useEffect(() => {
-    const strokes = into ? moves.filter((m) => m.source === source && m.kind === KINDS[into] && m.why_not === null).sort((a, b) => a.x! - b.x!) : [];
-    const on = into && el(`place:${into}`);
+    const strokes = into && source ? doesOn(moves, into, source).filter((m) => m.why_not === null) : [], on = into && el(`place:${into}`);
     if (!on || !strokes.length) return;
     if (strokes.length > 1) for (const m of strokes) void look.current(m); // each is known by the time its stroke comes
-    let k = 0, y = pointer.current.y, x = pointer.current.x, handle = laidOn(y), held = false, stood = { x, y }, laid: ReturnType<typeof setTimeout>, timer: ReturnType<typeof setTimeout>, asking: ReturnType<typeof setTimeout>;
-    const shows = () => on.style.setProperty('--down', String(k < strokes.length ? downBy(handle, y) : 1));
-    const pull = () => {
-      poured.current = strokes[k++];
-      rest(poured.current);
-      setN(k);
-      stroke(k, into === 'cash');
-    };
-    /** It is in the hand once the hand has come to it, not from a fingertip away. */
-    const comes = () => {
-      const r = on.getBoundingClientRect();
-      held ||= x >= r.left && x <= r.right && y >= r.top - r.height * 0.35 && y <= r.bottom;
-      if (!held) handle = laidOn(y);
-    };
-    const rests = () => {
-      if (!held || !k) return;
-      handle = rested(handle, y);
-      shows();
-    };
-    const waits = () => {
-      clearTimeout(timer);
-      clearTimeout(asking);
-      timer = setTimeout(rests, RESTS_MS);
-      if (k < strokes.length && !read(PULLED, false)) asking = setTimeout(() => setAsks(true), ASKS_MS);
-    };
-    const lies = () => {
-      clearTimeout(laid);
-      pull();
-      shows();
-      waits();
-    };
-    const comesOn = () => {
-      clearTimeout(laid);
-      laid = setTimeout(lies, LAID_MS);
-    };
-    const move = (e: PointerEvent) => {
-      ({ clientX: x, clientY: y } = e);
-      comes();
-      if (Math.hypot(x - stood.x, y - stood.y) > STILL_PX) {
-        stood = { x, y };
-        if (k) waits();
-        else comesOn();
-      }
-      const next = moved(handle, y);
-      handle = next.handle;
-      if (!k && handle.up !== null) lies();
-      else if (next.stroke) {
-        write(PULLED, true);
-        setAsks(false);
-        if (k < strokes.length) pull();
-        else say('refuse', { pan: -0.6 });
-      }
-      if (k) shows();
-    };
-    comes();
-    comesOn();
+    const hand = handAt(pointer.current, {
+      most: strokes.length,
+      reached: (x, y) => { const r = on.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top - r.height * 0.35 && y <= r.bottom; },
+      pull: (k) => {
+        poured.current = strokes[k - 1];
+        rest(poured.current);
+        setN(k);
+        stroke(el, into, k);
+      },
+      refuse: () => say('refuse', { pan: -0.6 }),
+      down: (part) => on.style.setProperty('--down', String(part)),
+      asks: setAsks,
+    });
+    const move = (e: PointerEvent) => hand.to(e.clientX, e.clientY);
     window.addEventListener('pointermove', move);
     return () => {
       window.removeEventListener('pointermove', move);
-      for (const t of [laid, timer, asking]) clearTimeout(t);
+      hand.gone();
       on.style.removeProperty('--down');
       setN(0);
       setAsks(false);
       if (poured.current) rest(null, poured.current);
       poured.current = null;
     };
-  }, [into, source, moves, rest, stroke, el, pointer]);
+  }, [into, source, moves, rest, el, pointer]);
   /** It stood in the street all the while: the frame has nothing to bring home from the pump. */
   const stays = useCallback((id: string | null | undefined) => {
     const it = id ? el(`thing:${id}`) : null;
@@ -139,7 +82,7 @@ function usePouring(): { n: number; into: Way | null; asks: boolean } {
 export function Till({ pumping }: { pumping: boolean }) {
   const { open, board, hold, note, table, sent, aim } = usePlay<FinanceBoard>();
   const air = open('place:pump'), pay = open('place:cash');
-  const { n, into, asks } = usePouring(), tool = useTool();
+  const laid = usePouring(), tool = useTool(), { n, into, asks } = tool.n ? { ...tool, into: tool.pulled } : laid;
   const ask = (e: MouseEvent) => {
     const way = (e.target as HTMLElement).closest<HTMLElement>('[data-place=pump], [data-place=cash]')?.dataset.place as Way | undefined;
     if (hold || !table.yours || !way) return;

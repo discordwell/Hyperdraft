@@ -906,12 +906,15 @@ def test_what_a_turn_brings():
 @plays("minecraft", "Can a new mob strike at once?", "Do I have to strike?", "Can I play cards after I strike?")
 def test_new_mobs_and_the_order_of_a_turn():
     quick = {m.name for m in MOBS if "quick" in m.keys}
-    assert quick == {"Wolf Pack", "Alex's Scout", "Cave Dweller"} == set(re.findall(r"\[([^\]]+)\]", SAID["#mobs", "Can a new mob strike at once?"]))
+    assert {*quick, "Blood Moon"} == {"Wolf Pack", "Alex's Scout", "Cave Dweller", "Blood Moon"} == set(re.findall(r"\[([^\]]+)\]", SAID["#mobs", "Can a new mob strike at once?"]))
     at = At("Iron Golem lane1", hand="Wolf Pack, Snow Golem", torches=(0, 1, 2))
     assert ("end",) in C.legal(at.w)
     at.strike(at.mine[0], next(iter(at.aims(at.mine[0]))))
     new = [at.play(name, sorted(at.places(name))[0]) for name in ("Wolf Pack", "Snow Golem")]
     assert [bool(at.aims(m)) for m in new] == [True, False]
+    at = At(hand="Blood Moon, Zombie", theirs=("Snow Golem lane0",))
+    at.play("Blood Moon")
+    assert at.aims(at.play("Zombie", "lane0")), "a monster played after it"
 
 
 @plays("minecraft", "Can I end my turn without doing anything?", "How much health do I have?")
@@ -1014,6 +1017,23 @@ def test_what_is_made_and_where_it_stands():
     walls = {act[2] for act in C.legal(a.w, every=True) if act[:2] == ("craft", "wall")}
     assert walls == {f"sq{i}" for i in range(9)} - {"sq0", "sq7"}
     assert not [act for act in C.legal(a.w, every=True) if a.mine[0].id in act]
+
+
+@plays("minecraft", "Do I still wake up with a monster beside my Bed?", "Does a torch keep Creeper Ambush away?")
+def test_what_comes_in_beside_the_bed():
+    bed = At()
+    square = next(m.sq for m in bed.w.pieces.values() if m.card.name == "Bed" and m.owner == FOE)
+    for name, woken in (("Zombie", True), ("Creeper", True), ("Sleep-Stealer", False)):
+        a = At(f"{name} foe{square - 1}")
+        a.w.seats[FOE].hp = 0
+        C._settle(a.w)
+        assert (a.w.over is None) == woken and (a.w.seats[FOE].hp == HEALTH) == woken, name
+    dark, lit = At(hand="Creeper Ambush"), At(hand="Creeper Ambush", theirs=("Torch sq4",))
+    assert lit.places("Creeper Ambush") == dark.places("Creeper Ambush") - {place for place in dark.places("Creeper Ambush") if str(place).endswith("4")}
+    assert len(lit.places("Creeper Ambush")) == 7, "every square but the Bed's and the torch's"
+    lit.play("Creeper Ambush", next(iter(lit.places("Creeper Ambush"))))
+    creeper = next(m for m in lit.w.pieces.values() if m.card.name == "Hidden Creeper")
+    assert not [act for act in C.legal(lit.w, every=True) if act[:2] == ("strike", creeper.id)]
 
 
 @plays("minecraft", "Can I sleep in my Bed?", "How much health does a Bed have?", "Where do I stand?", "Does my sword work when they strike me?")

@@ -19,7 +19,7 @@ import { useSetIn } from './setIn';
 import { Effects, Mark } from './signs';
 import { disc, field, scaleOf, standing } from './stage';
 import { Hero, Minion, Piles } from './Units';
-import { known, type Answer, type Hearthstone, type Side } from './types';
+import { doesOf, known, type Answer, type Hearthstone, type Side } from './types';
 
 /** Your cards. Each says by its light whether it can be played now; one that a burn would make possible wakes. */
 function HandCard({ id, nth }: { id: string; nth?: number }) {
@@ -35,7 +35,7 @@ function HandCard({ id, nth }: { id: string; nth?: number }) {
       className={`hs-held ${nth === undefined ? '' : 'hs-down'}`} style={{ '--nth': nth } as CSSProperties} data-own={id} data-lit={could ?? plays ? '' : undefined} data-wakes={could && !plays ? '' : undefined}
       data-far={!plays && board.active === 'you' && card.trap === null && card.cost > board.you.mana ? '' : undefined}
     >
-      <Held id={id} card={card} />
+      <Held id={id} card={card} does={doesOf(board, null, id)} />
     </span>
   );
 }

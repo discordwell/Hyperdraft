@@ -121,6 +121,32 @@ def test_an_attack_is_looked_at_again_where_they_did_something_in_between():
     assert [lane["attacker"] for lane in t.fight["lanes"]] == [aspirant]
 
 
+def test_while_they_choose_whom_to_give_up_no_number_stands_for_how_the_fight_ends():
+    """The critic, 2026-12-24: on an attacker for whom she gave up three others stood 7, 0, 8, 0, 9."""
+    t = Table(Scene(theirs=("Carrion Feeder", "Attended Knight"), mine=("Vorstclaw",)), attacks="Carrion Feeder")
+    g = t.game.g
+    D.apply(g, ("block", ()))
+    told = [t.fight["lanes"][0]["through"]]
+    D.apply(g, ("act", t.scene.id("Carrion Feeder"), 0, ()))
+    assert g.ask.prompt == "Sacrifice" and t.fight["result"] is None
+    told.append(t.fight["lanes"][0]["through"])
+    D.apply(g, ("pick", t.scene.id("Attended Knight")))
+    told.append(t.fight["lanes"][0]["through"])
+    assert told == [1, None, 2]
+
+
+def test_who_has_struck_first_has_no_number_any_more():
+    """Seen on 2026-12-24: a 0 stood on Attended Knight until the others had struck too."""
+    s = Scene(theirs=("Attended Knight", "Carrion Feeder"), mine=("Vorstclaw",), hand=("Lightning Bolt",), colours="RW")
+    t = Table(s, attacks="Attended Knight")
+    g = t.game.g
+    D.apply(g, ("block", ()))
+    while not g.fs:
+        assert "struck" not in t.fight["lanes"][0] and t.fight["lanes"][0]["through"] == 2
+        D.apply(g, D.PASS)
+    assert t.fight["stage"] == "blocked" and t.fight["lanes"][0]["struck"] is True
+
+
 def test_going_to_combat_first_waits_for_the_attack():
     t = _aspirant()
     t.do("go:combat")

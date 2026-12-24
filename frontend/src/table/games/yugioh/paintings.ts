@@ -8,6 +8,7 @@ import type { DuelBoard } from './types';
 /** How wide a card's painting is asked for: in the hand and on the court the same file, so that it is there when it is put down. */
 export const artWidth = (phone: boolean) => (phone ? 110 : 186);
 const LARGE = 300; // held up to be read
+const WHOLE = 640; // all of the painting there is
 
 const kept = new Map<string, HTMLImageElement>();
 function want(src: string, twice?: string): Promise<void> {
@@ -18,13 +19,16 @@ function want(src: string, twice?: string): Promise<void> {
   kept.set(src, img);
   return typeof img.decode === 'function' ? img.decode().catch(() => { kept.delete(src); }) : Promise.resolve();
 }
-const card = (art: string, width: number) => want(pic(art, width), pic(art, width * 2));
+const card = (art: string, width: number) => want(pic(art, width), width < WHOLE ? pic(art, width * 2) : undefined);
 
 /** The picture of this address, when it is there to be drawn from at once. */
 export const ready = (src: string): HTMLImageElement | null => {
   const img = kept.get(src);
   return img?.complete && img.naturalWidth ? img : null;
 };
+
+/** The largest there is of a card's painting, to stand over the whole court (towers.ts). */
+export const paintingOf = (art: string): HTMLImageElement | null => [WHOLE, LARGE, artWidth(false), artWidth(true)].reduce<HTMLImageElement | null>((had, width) => had ?? ready(pic(art, width)), null);
 
 /** The court itself, before the page that shows it: called when the game is loaded, at the shelf's press or on its door. */
 export function layCourt() {
@@ -60,5 +64,6 @@ export function fetchPaintings(board: DuelBoard, phone: boolean) {
     for (const id of Object.keys(board.cards)) add(board.cards[id].art, width);
     for (const c of board.unseen) add(c.art, width);
   }
+  for (const c of [...Object.values(board.cards), ...board.unseen]) if (c.kind === 'monster' && ((c as { tributes?: number }).tributes || Number((c as { atk?: number }).atk) >= 2500)) add(c.art, WHOLE);
   void go();
 }

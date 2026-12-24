@@ -41,7 +41,7 @@ it('a first hand without a Basic lies on the side of whoever had it, and nothing
   rerender(<Fx />);
   expect(of()).toEqual(['you', 'foe']);
   const board = (more: object) => ({ turn: 0, ask: null, foe_is_asked: true, ...more }) as unknown as PokemonBoard;
-  expect([rolls(0, board({})), rolls(1, board({})), rolls(0, board({ turn: 1 })), rolls(0, board({ foe_is_asked: false }))]).toEqual([1000, 0, 0, 0]);
+  expect([rolls(0, board({})), rolls(1, board({})), rolls(0, board({ turn: 1 })), rolls(0, board({ foe_is_asked: false }))]).toEqual([560, 0, 0, 0]);
 });
 
 // Every card they threw away or took lay large in the middle, and of twenty steps none was the important one (2026-12-23).

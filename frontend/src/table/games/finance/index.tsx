@@ -6,9 +6,11 @@ import { beat } from './beat';
 import { landsIn } from './blow';
 import { blowUp, Ending } from './Ending';
 import { Face } from './Face';
+import { goesOn } from './goes';
 import TERMS from './terms.json';
-import { BillScreen, BorrowScreen, Door, DeckBalloon } from './Screens';
+import { BillScreen, BorrowScreen, Door, DeckBalloon, Leads } from './Screens';
 import { Slip } from './signs';
+import { together } from './Stroke';
 import { withSigns } from './Told';
 import { anchorSlug } from '../../../wiki/anchors';
 import type { Beat } from '../../types';
@@ -46,6 +48,7 @@ export default defineGame<FinanceBoard>({
   Face,
   Picture: Door,
   DeckFace: DeckBalloon,
+  DeckStands: Leads,
   wiki: true,
   terms: TERMS,
   plain: ['Capital', 'Cash', 'Debt', 'Credit', 'Rate', 'Attack', 'Health', 'Spent'], // what the two pages before the first match are about, and what the table shows
@@ -74,8 +77,7 @@ export default defineGame<FinanceBoard>({
   lesson,
   tell,
   beat,
-  /** The answer to an attack is one movement with the blow: who blocks swings in, and it falls. */
-  goesOn: ({ kind }, last) => (/^(fight|block|unblock)$/.test(last.kind) && /^(block|done)$/.test(kind)) || undefined,
+  goesOn,
   turnName: (board) => (board.phase === 'deal' ? 'Opening hand' : `Day ${board.turn}`),
   yourMove: (board) => (board.phase === 'block' ? 'They attack' : undefined),
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
@@ -83,6 +85,7 @@ export default defineGame<FinanceBoard>({
   endWord,
   // "Take one": the cards lie there open, and Undo puts back the one that was taken. Where something new was turned up by it a finger points it out first.
   atOnce: (move, _board, touch) => move.kind === 'pick' && !(touch && move.chance),
+  together,
   pickWord: (move) => ({ block: 'Step in', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
