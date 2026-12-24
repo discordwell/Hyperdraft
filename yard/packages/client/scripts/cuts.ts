@@ -10,7 +10,6 @@
 //
 // Only what the first scene is made of is cut here (PARTS); the rest is cut by the bundler, a file for each `import()`.
 
-import { createHash } from "node:crypto";
 import type { Plugin } from "vite";
 
 /** The modules a part of the page begins at (shared/app/parts.ts), in the order a player comes to them. */
@@ -107,13 +106,9 @@ export function rounds(asks: Asks): readonly (readonly string[])[] {
   });
 }
 
-/**
- * The bundler's part: which file a module goes into (`fileOf`, for the output's groups), and the first script's name, made
- * of the whole build: a page left open knows by it that another build stands at its address (the shell's node/build-file.ts).
- */
+/** The bundler's part: which file a module goes into (`fileOf`, for the output's groups). The first script's name says that anything changed at all (the shell's node/build-file.ts). */
 export function cuts(): Plugin & { readonly fileOf: (id: string) => string | null } {
   let files: ReadonlyMap<string, string> = new Map();
-  const written = new Map<string, string>();
   return {
     name: "yard-cuts",
     apply: "build",
@@ -122,14 +117,6 @@ export function cuts(): Plugin & { readonly fileOf: (id: string) => string | nul
       const asks = new Map<string, readonly string[]>();
       for (const id of this.getModuleIds()) asks.set(id, this.getModuleInfo(id)?.importedIds ?? []);
       files = cut(asks);
-      written.clear();
-    },
-    renderChunk: {
-      order: "post",
-      handler(code, chunk) {
-        written.set(chunk.fileName, code);
-        return null;
-      },
     },
     generateBundle: {
       order: "post",
@@ -139,12 +126,6 @@ export function cuts(): Plugin & { readonly fileOf: (id: string) => string | nul
         const asks = new Map(Object.values(bundle).flatMap((f) => (f.type === "chunk" ? [[f.fileName, f.imports] as const] : [])));
         for (const round of rounds(asks)) this.warn(`These files ask for each other, and one of them runs before what it needs: ${round.join(", ")}. A module of LATER may be in use in the first scene.`);
       },
-    },
-    augmentChunkHash(chunk) {
-      if (!chunk.isEntry) return;
-      const sum = createHash("sha256");
-      for (const [name, code] of [...written].sort(([a], [b]) => (a < b ? -1 : 1))) sum.update(name).update(code);
-      return sum.digest("hex");
     },
   };
 }

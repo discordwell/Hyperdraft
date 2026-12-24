@@ -26,7 +26,7 @@ export function firstScripts(bundle: Rollup.OutputBundle, until: keyof typeof UN
   return [...all];
 }
 
-/** What each script up to the first scene weighed when somebody last looked, in KB: `YARD_KEEP_WEIGHTS=1` on a build writes it anew. */
+/** What each script up to the first scene weighed when somebody last looked, in KB: `YARD_KEEP_WEIGHT=yes` on a build writes it anew, as for the shell's games (its node/weigh.ts). */
 const KEPT = fileURLToPath(new URL("first-scene.json", import.meta.url));
 /** Growth nobody needs to hear of (KB). */
 const QUIET_KB = 2;
@@ -57,7 +57,7 @@ export function weighsFirstScene(pub: string, opens: () => readonly string[]): P
       };
       const [first, behind] = [weights(title), weights(scripts.filter((c) => !title.includes(c)))];
       console.log(scriptsSay(first, behind, existsSync(KEPT) ? (JSON.parse(readFileSync(KEPT, "utf8")) as Record<string, number>) : {}));
-      if (process.env["YARD_KEEP_WEIGHTS"] === "1") writeFileSync(KEPT, `${JSON.stringify({ ...first, ...behind }, null, 1)}\n`);
+      if (process.env["YARD_KEEP_WEIGHT"] === "yes") writeFileSync(KEPT, `${JSON.stringify({ ...first, ...behind }, null, 1)}\n`);
       for (const f of Object.keys(bundle)) if (/-\d+-(normal|italic)-[^/]*\.woff2$/.test(f) && !/-latin-/.test(f)) parts.set(f, Buffer.byteLength((bundle[f] as Rollup.OutputAsset).source));
       const art = `${pub}/art/B/`;
       const pictures = readdirSync(art);
