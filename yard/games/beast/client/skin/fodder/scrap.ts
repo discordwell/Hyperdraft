@@ -284,7 +284,7 @@ export const scrap: Build = kit => {
     const hop = floor(time / .85 + .3 * sin(time * .5)), bolts = calm * (chance(hop, which) > .42 ? 1 : 0), high = pens * sin(time * .8);
     gx.to(mix(-.52, -.52 + 1.15 * (chance(hop, which + 7) - .35), bolts) * (1 - pens) + pens * (-.6 + .2 * sin(time * 1.9)) + .1 * fright * sin(time * 50), d, 38, .25); gy.to(mix(.13, .75 * (chance(hop, which + 8) - .5), bolts) * (1 - pens) - .4 * high * pens - .1 * blow, d, 38, .25);
     ball.rotation.set(gy.now, gx.now, 0); socket.position.set(-7.6 - 1.6 * r(6), -2.6 - 3 * shut, 7.4 + 1.4 * slack); socket.rotation.set(0, -.34, .1);
-    const blinks = time === 0 ? 0 : max(0, sin(time * 1.13 + which * 2)) ** 60, wide = open.to((1 - shut) * (.5 + .08 * sin(time * .6) - .14 * ready + .52 * fright + .1 * hit) * (1 - .95 * blinks) * (1 - .9 * (hit > .6 ? 1 : 0)), d, 30, .35);
+    const blinks = time === 0 ? 0 : (1 - min(1, 3 * fright)) * max(0, sin(time * 1.13 + which * 2)) ** 700, wide = open.to((1 - shut) * (.5 + .08 * sin(time * .6) - .14 * ready + .52 * fright + .1 * hit) * (1 - .95 * blinks) * (1 - .9 * (hit > .6 ? 1 : 0)), d, 30, .35);
     upper.rotation.set(-1.12 * wide + .06, 0, .12 - .16 * ready); lower.rotation.set(1.05 * wide - .04, 0, .04);
     pupil.scale.set(1 + .55 * fright - .14 * ready, 1 + .8 * fright - .3 * ready, 1);
 

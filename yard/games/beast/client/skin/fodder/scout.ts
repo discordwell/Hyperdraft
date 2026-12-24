@@ -265,19 +265,20 @@ export const scout: Build = kit => {
 
     // The wall. They run from it, so it stays where it fell while the room goes by; in the cage they have others.
     const e = kit.body.matrixWorld.elements, unit = Math.hypot(e[0]!, e[1]!, e[2]!) || 1, here = e[12]! / unit;
-    if (panic > .02 && pens < .5 && d > 0 && seen !== null && abs(here - seen) < 40) { behind -= here - seen; anew = true; }
-    if (panic <= .02 || pens >= .5 || time === 0) behind = 0;
+    const off = max(flees, out);
+    if (off > .02 && pens < .5 && d > 0 && seen !== null && abs(here - seen) < 40) { behind -= here - seen; anew = true; }
+    if (off <= .02 || pens >= .5 || time === 0) behind = 0;
     if (time === 0) anew = false;
     seen = time === 0 ? null : here;
     wall.position.x = -23.5 + behind;
     bricks.forEach((b, k) => {
       // In the cage they take it down and put it up again there; run in, it is left behind.
-      const built = since < .25 ? 0 : since < 9 ? step(.55 + (b.y * .5 + b.late * .4), .85 + (b.y * .5 + b.late * .4), since) : 1, shaken = shoves * .5 * heave(time * 1000), left = max(panic, 0);
+      const built = since < .25 ? 0 : since < 9 ? step(.55 + (b.y * .5 + b.late * .4), .85 + (b.y * .5 + b.late * .4), since) : 1, shaken = shoves * .5 * heave(time * 1000), left = off;
       const u = b.up.to(min(built, 1 - left), d, built > .5 ? 9 : 16, .2), lies = 1 - u, y = HIGH / 2 + b.y * HIGH;
       b.p.position.set(b.along + b.fly.z * lies * .6, mix(y, HIGH / 2, min(1, lies * 1.3)) + 5 * sin(min(1, max(0, lies)) * PI) * (b.y + .3), b.x + (b.fly.x * -1) * lies + shaken * sin(k * 3 + time * 30));
       b.p.rotation.set(lies * (b.y === 0 ? .1 : BACK * (k % 2 ? 1 : 0)), (chance(k, 12) - .5) * .09 + b.fly.spin * lies * .5, lies * (b.y === 0 ? 0 : (k % 3 - 1) * .25));
       b.p.scale.setScalar(anew && behind === 0 ? max(.001, step(.02, .5, u)) : 1);
-      if (anew && k === bricks.length - 1 && behind === 0 && u > .98 && panic === 0) anew = false;
+      if (anew && k === bricks.length - 1 && behind === 0 && u > .98 && off === 0) anew = false;
     });
 
     // The four: one looks out through his glasses, one points and shouts, two have their rifles over the wall.
