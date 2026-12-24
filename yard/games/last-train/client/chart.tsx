@@ -37,7 +37,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { CARRIAGE_SHORT, foePage } from "./wiki.tsx";
+import { CARRIAGE_SHORT, foePage, riderTip } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
@@ -45,7 +45,6 @@ import { BERTH, BERTH_CARRIAGES, fitting } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { Trouble } from "../mechanics/types.ts";
-import { riderPage } from "../wiki/pages.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { Purse, SPENT_LINE } from "./clopper.tsx";
@@ -454,9 +453,9 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
 
 /** A rider aboard, as the bars draw her: her whole figure, and her name and what she does for the train. On a phone she is a tap's size. */
 export function RiderHeld(props: { readonly rider: Aboard }) {
-  const { key, name, text } = props.rider;
+  const { key, name } = props.rider;
   const phone = useForm() === "phone";
-  const tip = useTip({ title: name, line: text }, { page: `u:${riderPage(key)}` });
+  const tip = useTip(...riderTip(props.rider));
   return (
     <span {...tip} role="img" aria-label={name} data-held={`rider/${key}`} style={{ display: "inline-flex", flex: "none", alignItems: "center", justifyContent: "center", width: phone ? TAP : FITTING + 8, height: phone ? TAP : FITTING, ...(phone ? { margin: "0 -4px" } : {}) }}>
       <Art artKey={`char/${key}/idle`} w={FITTING + 8} h={FITTING} fit="contain" alt="" />

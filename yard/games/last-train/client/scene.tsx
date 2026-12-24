@@ -17,7 +17,7 @@ import type { DesignBox, FigureId, PageKind, Rect, StageFigure, StageScene, Weig
 import { aspectOf, figureId, hasOwnCar } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLayout } from "./shape.tsx";
 import type { DrawnTrain } from "./road.tsx";
-import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow, trainWon } from "./road.tsx";
+import { BILL, NAILED, ridersOn, trainInFight, trainNow, trainWon } from "./road.tsx";
 import { ART, FIG, atStation, cardKind, pageObs } from "./shape.tsx";
 import { comingIn } from "./arrival.ts";
 import { BOARDS } from "./blow.ts";
@@ -217,18 +217,11 @@ export function newRunScene(m: Pick<Model, "asks">, box: DesignBox): StageScene 
   ]);
 }
 
-/** The riders on a train, each where she sits (road.tsx), those on one roof side by side, and the Devil's bills on its carriages: each goes with what it is on. */
+/** The riders on a train, each where she sits (road.tsx `ridersOn`), and the Devil's bills on its carriages: each goes with what it is on. */
 function onBoard(run: Pick<DrawnTrain, "bills" | "seated">, l: { readonly engine: Spot; readonly cars: readonly Spot[]; readonly caboose: Spot }): { readonly aboard: readonly StageFigure[]; readonly bills: readonly StageFigure[] } {
   const spot = (id: FigureId, art: string, feet: Spot["feet"], height: number): Spot => ({ id, art, feet, height, box: { x: feet.x, y: feet.y - height, w: 0, h: height } });
   const E = l.engine.box;
-  const back = run.seated.filter((r) => r.seat === "back").map((r) => r.key);
-  const aboard = run.seated.map(({ key, seat }) => {
-    const off = seat === "front" || seat === "tender" ? OFF_CARS[seat] : null;
-    const on = off !== null ? l.engine : typeof seat === "number" ? (l.cars[seat - 1] ?? l.caboose) : l.caboose;
-    const x = seat === "back" ? on.box.x + (on.box.w * (back.indexOf(key) + 1)) / (back.length + 1) : on.feet.x;
-    const feet = off === null ? { x, y: on.box.y + SUNK * on.height } : { x: E.x + off.x * E.w, y: on.feet.y - off.up * E.h };
-    return figure(spot(`rider:${key}`, key, feet, RIDER_TALL[key] * E.h), "medium", "left", on.id);
-  });
+  const aboard = ridersOn(run.seated, l).map(({ key, feet, height, on }) => figure(spot(`rider:${key}`, key, feet, height), "medium", "left", on.id));
   const bills = run.bills.flatMap((n) => {
     const on = l.cars[n - 1];
     // Its foot is just before the carriage's, which draws it in front, and its picture hangs above that.
