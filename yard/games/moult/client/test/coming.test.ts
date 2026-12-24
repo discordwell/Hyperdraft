@@ -1,4 +1,4 @@
-// From the middle of an act on, on Hard, somebody more comes into an ordinary room, as turn 2 ends or as turn 1 does. A stranger with a
+// From the middle of an act on, in the King from its third stop on, on Hard, somebody more comes into an ordinary room, as turn 2 ends or as turn 1 does. A stranger with a
 // deck killed whole rooms on turn one and wrote that Hard gets too easy from there (2026-12-23). The sign at the edge says how many and when.
 
 import { describe, expect, it } from "vitest";
@@ -11,6 +11,8 @@ import { MOULT } from "../../mechanics/kinds.ts";
 import { engine } from "../engine.tsx";
 
 const rooms = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
+/** The stop from which it is another. */
+const from = (room: string): number => (game.content.cases[room as never]!.mech![MOULT] as RoomData).late!.from;
 const late = rooms.map((c) => [c.name, c.id, Number(c.hardWaves![0]!.turn) - 1] as const);
 const enc = (state: GameState) => {
   if (state.screen.screen !== "encounter") throw new Error("the fight is over");
@@ -58,7 +60,7 @@ const isOver = (state: GameState): boolean => {
 describe.each(late)("%s, deep in its act", (_, room, last) => {
   it("the sign says how many come and at the end of which turn, and so many do, dead or alive the rest", () => {
     for (const kills of [false, true]) {
-      let state = met(room, 7);
+      let state = met(room, from(room));
       const { n } = sign(state)!;
       for (let turn = 1; turn <= last; turn++) {
         expect(sign(state)).toMatchObject({ n, turn: last, says: expect.stringContaining(turn === last ? "when this turn ends" : "when your next turn ends") });
@@ -77,14 +79,14 @@ describe.each(late)("%s, deep in its act", (_, room, last) => {
   });
 
   it("nobody comes at a stop before that, nor on Regular: the room is over when it is empty", () => {
-    for (const early of [met(room, 6), met(room, 12, "regular")]) {
+    for (const early of [met(room, from(room) - 1), met(room, 12, "regular")]) {
       expect(sign(early)).toBeNull();
       expect(isOver(early)).toBe(true);
     }
   });
 
   it("the words under the sign are one sentence of 130 letters at most", () => {
-    const { says } = sign(met(room, 7))!;
+    const { says } = sign(met(room, from(room)))!;
     expect(says.length).toBeLessThanOrEqual(130);
     expect(says.split(/[.!?](?:\s|$)/).filter((s) => s !== "")).toHaveLength(1);
   });
@@ -96,8 +98,8 @@ describe("A room that opens otherwise deep in its act", () => {
   it.each(otherwise)("%s: the foe always shows that move as she walks in, and before that stop it does not", (_, room, i, move) => {
     const shown = (stop: number, n: number) => enc(met(room, stop, "hard", n)).enemies[i]!.intent?.action as string | undefined;
     const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
-    expect(new Set(seeds.map((n) => shown(7, n)))).toEqual(new Set([move]));
-    expect(new Set(seeds.map((n) => shown(6, n)))).not.toEqual(new Set([move]));
+    expect(new Set(seeds.map((n) => shown(from(room), n)))).toEqual(new Set([move]));
+    expect(new Set(seeds.map((n) => shown(from(room) - 1, n)))).not.toEqual(new Set([move]));
   });
 
   // What the first Ked shows over its head and the marks it wears, as she walks in.

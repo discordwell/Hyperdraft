@@ -2,7 +2,7 @@
 // is true of each animal are in the notes. Numbers are Hard's.
 
 import type { ActionDef, CardDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { DEEP, aside, ball, beast, cracks, does, fall, fight, grows, guards, late, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
+import { aside, ball, beast, cracks, does, fall, fight, grows, guards, late, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
 import { OVER, PAST } from "../../mechanics/beasts.ts";
 import { OFFER } from "../../mechanics/beasts/loy.ts";
 import { atLeast, card, does as own, worn } from "../cards/kit.ts";
@@ -277,7 +277,7 @@ export const beasts3: EnemyDef[] = [
   // Two blows, as every one of Loy's: at one of 100 a single Slip or Miss was the answer, and the best decks lost nothing to it (2026-12-24).
   beast("loy_dressed", "Loy in your Shell", {
     acts, hp: 2400, role: "boss",
-    moves: [move("all", "Your old claw", "club", strikes(50, 2)), move("cuts", "Cut, Cut", "hatchet", strikes(36, 2))],
+    moves: [move("all", "Your old claw", "club", strikes(40, 2)), move("cuts", "Cut, Cut", "hatchet", strikes(36, 2))],
     order: { opener: ["all"], cycle: ["cuts"] },
     rules: [{ is: "dressed", all: "all" }, { is: "steps" }], grows: { cuts: 4 },
   }),
@@ -295,21 +295,34 @@ export const left3: CardDef[] = [
  * The Seam and the Stall have one way to open, as their Gentlemen make one move; the Chair killed more both other ways.
  * The Passage has one too: with its other opening, the tail lifted first, to moult on turn 2 was the rule.
  */
+/**
+ * She has her deck as she walks into this act, and four in five of its ordinary rooms are met before stop 7 (`DEEP`), so here somebody more
+ * comes from the third stop on. 2026-12-24: in runs by hand 13 of 20 rooms cost nothing. Who comes was tried on the decks that lose least here,
+ * until nearly half of them lost something in a room and hardly any died; no foe has a number raised. Vinegar and Stall are as they were:
+ * as many lose something there already.
+ */
+const SOON = 3;
+
 export const fights3: CaseDef[] = [
   fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"),
   or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"),
   or(fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"), "vinegaroon", "taster@forks"),
-  fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"),
-  // The Doorhead opens to a hit of 20 or more, and the Gentleman drinks the Might that makes it one. The other rooms here have no `late`:
-  // 2026-12-24, half the decks lose something in each as it is, and one more foe killed ordinary ones there (a Petitioner 4 to 6 of 20).
-  late(or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"), DEEP, { comes: ["seam_louse"], after: 1 }),
-  fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"),
-  or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"),
-  or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"),
+  // Here and in the next room the Doorhead opens to a hit of 20 or more, and the Gentleman drinks the Might that makes it one.
+  late(fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"), SOON, { comes: ["seam_louse"], after: 1 }),
+  late(or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"), SOON, { comes: ["seam_louse"], after: 1 }),
+  // The axe wants thick Shell and the razor a quick end; a moult, or thick Shell, brings the Petitioner on to her arm.
+  late(fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"), SOON, { comes: ["petitioner"], after: 1 }),
+  // She may not touch the one, and has to be quick with the other: the Courser is not to be killed before it has run.
+  late(or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"), SOON, { comes: ["courser@runs"], after: 1 }),
+  // The shot wants all her Shell kept for it, and the Courser runs at her before that, whatever is done to it.
+  late(or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"), SOON, { comes: ["courser@runs"], after: 1 }),
   fight(3, "a3_stall", "Barber-Surgeon and two Gentlemen", "normal", "barber_surgeon", "seam_louse", "seam_louse"),
-  or(fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"), "taster@forks", "headsman"),
-  or(fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"), "petitioner", "courser@runs_on"),
-  or(fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"), "courser", "vinegaroon"),
+  // Both want her thick, and thick Shell or a moult brings the Petitioner on to her arm.
+  late(or(fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"), "taster@forks", "headsman"), SOON, { comes: ["petitioner"], after: 1 }),
+  // One great blow does for the Petitioner before it can take hold, and the Taster eats the first card of a turn.
+  late(or(fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"), "petitioner", "courser@runs_on"), SOON, { comes: ["taster@fork"], after: 1 }),
+  // Limbs are what she answers the claws and the runs with, and the Barber-Surgeon takes them off.
+  late(or(fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"), "courser", "vinegaroon"), SOON, { comes: ["barber_surgeon"], after: 1 }),
   fight(3, "a3_aubrey", "Sir Aubrey, Brooding", "elite", "sir_aubrey", "sac"),
   fight(3, "a3_boxer", "Bet Hannaway, the King's Boxer", "elite", "bet_hannaway", "stinger", "stinger"),
   fight(3, "a3_back", "The King Scratches", "elite", "lord_left", "lord_right", "lord_nape", "kings_leg@comes"),
