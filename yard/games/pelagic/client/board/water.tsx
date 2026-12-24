@@ -65,7 +65,7 @@ import type { Corner } from "./stings.ts";
 import { LentRow, REACHED, reached } from "./lent.tsx";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { berth, buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, homes, kinSize, landsAt, nextSeen, nextWays, openPlaces, restOf, statusesOn, hunterSize, unlit } from "./stand.ts";
+import { berth, buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, hollowOf, homes, kinSize, landsAt, nextSeen, nextWays, openPlaces, restOf, statusesOn, hunterSize, unlit } from "./stand.ts";
 import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
@@ -691,6 +691,8 @@ export function Water(props: Props) {
       {/* Who of hers would stand on the hunt's side, there: what it would be. */}
       {!b.playing && b.fish.map((f) => f.stands !== null && lands.has(f.id) && <Crossed key={f.id} f={f} at={lands.get(f.id)!} k={k} size={size} name={b.hunter?.name ?? "The hunter"} />)}
 
+      {!b.playing && b.floor.signs.map((i, n) => <Hung key={i} at={berth(i, u)} size={hollowOf(u) * 2 * k} k={k} old={n < b.floor.old} read={heldId === null && b.acting === null} />)}
+
       {/* Who would come with what is in the hand: its numbers, where it would stand. */}
       {b.ghosts.map((x, i) => {
         const p = ghosts.get(x.id);
@@ -928,6 +930,13 @@ function GhostAnchor(props: { readonly x: Ghost; readonly at: Pt; readonly k: nu
   );
 }
 
+/** A sign of hers in one of her places (No Vacancy), which the stage draws: what it says as it is pointed at. */
+function Hung(props: { readonly at: Pt; readonly size: number; readonly k: number; readonly old: boolean; readonly read: boolean }) {
+  const { at: p, size, k, old, read } = props;
+  const tip = useTip({ title: "Closed", line: old ? "You closed this place in the last fight. It opens after this one." : "You closed this place for this fight and the next." });
+  return <span data-hung={old ? "old" : "new"} {...(read ? tip : {})} style={{ position: "absolute", left: 0, top: 0, width: size, height: size, transform: placed(p, k), pointerEvents: read ? "auto" : "none", zIndex: 1 }} />;
+}
+
 /** One of hers as it would stand on the hunt's side: its numbers there, under the skin the stage draws. */
 function Crossed(props: { readonly f: Fish; readonly at: Pt; readonly k: number; readonly size: number; readonly name: string }) {
   const { f, at: p, k, size } = props;
@@ -1149,6 +1158,7 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
   // The lead, 2026-12-23: the count ran ahead of the food, which falls out of a body as that reaches the bed.
   const now = Math.max(0, b.food.now - useSyncExternalStore(live.subscribe, live.owed, live.owed));
   const a = b.outcome?.after ?? null;
+  const worth = b.food.pays.each * now + b.food.pays.change;
   // Round all of it, however high it is heaped, and down to its number.
   const high = now === 0 ? 0 : -heapAt(now - 1, now, 11).y;
   const tip = useTip({ title: "Food", line: foodSaid(b, now) }, { page: THING.term(TERM.fall) });
@@ -1166,6 +1176,8 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
         {/* What a dark strike kills falls here too. */}
         {b.doubt && !b.playing && <Doubt size={size * 0.8} way="+" />}
       </Tag>
+      {/* It is money too: so much of the mana that has no colour. */}
+      {worth > 0 && <span data-food-pays={worth} style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", translate: "0 -50%" }}><Tag size={Math.round(size * 0.86)} tone="plain"><Glyph name="generic" size={Math.round(size * 0.72)} />{worth}</Tag></span>}
       {!b.playing && <span style={{ position: "absolute", left: "calc(100% + 3px)", top: "50%", translate: "0 -50%" }}><Bait n={b.bait.comes} size={Math.round(size * 0.86)} of="heap" /></span>}
       {/* Its working stands over the heap, between those that eat of it: two abreast, and up as it needs. A phone has room for one, clear of her life. */}
       {props.math && b.food.parts.length > 0 && (

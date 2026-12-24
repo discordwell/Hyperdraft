@@ -5,16 +5,16 @@
 
 import type { CardId, CardUid, EncSim, Game, GameState, RelicId } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, addEnemy, arrivalOrigin, cloneState, createCard, createLog, encSim, endTurnThroughEnemyTurn, initialRun, seed, startEncounter, startPlayerTurn } from "../../../../packages/core/src/index.ts";
-import { fallOf } from "../state.ts";
+import { fallOf, fallRunOf } from "../state.ts";
 import type { CardKind, Cause, FallState, Follower } from "../types.ts";
-import { PLAY } from "../types.ts";
+import { FALL, PLAY } from "../types.ts";
 import { cutShort, shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, keepsakeOf, keepsakeWords, moreCome, wordsOf } from "./data.ts";
 import { byId, foeMark, foeRead, hunterOf, kinOf, kinPower, powerOf, ready, toughnessOf } from "./floor.ts";
 import { showMarks } from "./foes.ts";
 import { Ctx } from "./lines.ts";
 import { turnOver } from "./ledger.ts";
-import { costNow, manaNow } from "./mana.ts";
+import { costNow, foodPays, manaNow } from "./mana.ts";
 import { fallActs, fallCardOp, fallPlays } from "./play.ts";
 import { happen, oneThing } from "./queue.ts";
 import { askLooks, moveCard } from "./verbs/card.ts";
@@ -117,6 +117,10 @@ function setUp(game: Game, kin: With): GameState {
   // What the hunt did in that round is put right, and the fight's counts are those of a middle.
   es.enc.piles.unseen.push(...es.enc.piles.hand.splice(3).map((h) => h.uid));
   joins(c);
+  // One follower she has left at home, for whoever fetches from there.
+  const { unseen } = es.enc.piles;
+  const last = unseen.findLastIndex((uid) => of("follower").includes(uid));
+  if (last >= 0) es.run.mech = { ...es.run.mech, [FALL]: { ...fallRunOf(es.run), home: unseen.splice(last, 1) } };
   s.fall = 4;
   s.looks = [];
   Object.assign(s.ledger.fight, { inks: 1, inkcards: 1, mysunk: 2, allsunk: 3 });
@@ -342,7 +346,11 @@ function heldOf(game: Game, card: string, tier: number, kin: With): Yield {
     }
     aTurn(x);
     x.s.ledger.turn.bled += BLED;
-    const turn = inTurn(x);
+    // Where food pays, two go for mana in a turn, and nobody eats those.
+    const paid = foodPays(x.es, x.s) === 0 ? 0 : Math.min(2, x.s.fall);
+    x.s.fall -= paid;
+    const now = inTurn(x);
+    const turn = { ...now, mana: now.mana + paid * foodPays(x.es, x.s) };
     roundEnds(x, null);
     return read(x, turn, {});
   };

@@ -70,8 +70,9 @@ export const AWAY = "own.away";
 /** As a fight is won: her cards keep what they say they keep, each deed done pays, and the kit gains what the fight brings. */
 export function fallRunClose(es: EncSim, s: FallState | null, before: FallRun): FallRun {
   if (es.enc.outcome !== "victory") return before;
-  const { grown: _grown, next: _next, away: _away, ...rest } = before;
-  const r: FallRun = s === null ? before : { ...rest, ...wonGrowth(es, s, before), ...(s.flags[AWAY] === undefined ? {} : { away: true }) };
+  const { grown: _grown, next: _next, away: _away, shut: _shut, ...rest } = before;
+  const shut = s?.signs?.at.slice(s.signs.old) ?? [];
+  const r: FallRun = s === null ? before : { ...rest, ...wonGrowth(es, s, before), ...(s.flags[AWAY] === undefined ? {} : { away: true }), ...(shut.length === 0 ? {} : { shut }) };
   const done = s === null ? [] : fightDeeds(es).filter((d) => deedDone(s, d));
   if (s !== null) for (const d of done) tell(es, s, FALL_EV.deed, fightDeeds(es).indexOf(d), { cause: { by: "rule", key: "deed" } });
   if (done.length > 0) gainGold(es, done.length * fallTuning(es.game).deedPays);

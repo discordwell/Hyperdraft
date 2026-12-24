@@ -7,6 +7,7 @@ import { caseId, cloneState, createLog, encSim, startEncounter } from "../../../
 import { game } from "../content/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { CROWD_AT_WIN, KIT_FIXED, castOnce, deedDone, fallCarried, fallRunClose, fedOnce, kitName, stonesIn } from "../mechanics/fall/run.ts";
+import { floorNow } from "../mechanics/fall/own.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import type { FallRun, FallState, Follower } from "../mechanics/types.ts";
@@ -91,6 +92,37 @@ describe("what a fight tells the run", () => {
     const { run } = won(es);
     expect(run.cast[nip]).toBe(2);
     expect(run.fed).toEqual(["krill>lanternfish"]);
+  });
+});
+
+describe("the places No Vacancy closes", () => {
+  const ends = (w: Water, outcome: "victory" | "loss" = "victory"): FallRun => {
+    const { es } = w;
+    es.enc.outcome = outcome;
+    return fallRunClose(es, fallOf(es)!, fallRunOf(es.run));
+  };
+
+  it("stay closed in the next fight, and are open again in the one after", () => {
+    const first = new Water({ hand: ["no-vacancy", "nip"] }).cast("no-vacancy", { name: ["place 4", "place 6"] });
+    expect(ends(first).shut).toEqual([4, 6]);
+    const next = new Water({ shut: [4, 6], hand: ["no-vacancy"], floor: ["fry", "krill"] });
+    expect(floorNow(next.es, next.s)).toBe(4);
+    expect(ends(new Water({ shut: [4, 6] })).shut).toBeUndefined();
+    // Only what is closed in this one goes on to the next.
+    next.cast("no-vacancy", { name: ["place 5"] });
+    expect(floorNow(next.es, next.s)).toBe(3);
+    expect(ends(next).shut).toEqual([5]);
+  });
+
+  it("are the ones a ring need not close", () => {
+    // The Humpback's net closes a place a turn: after two signs it has three turns to come to where she stands already.
+    const w = new Water({ hunt: "a1-humpback", hand: ["no-vacancy"] });
+    const ring = floorNow(w.es, w.s);
+    w.cast("no-vacancy", { name: ["place 5", "place 6"] });
+    const signed = floorNow(w.es, w.s);
+    expect(signed).toBe(ring - 2);
+    w.end();
+    expect(floorNow(w.es, w.s)).toBe(signed);
   });
 });
 

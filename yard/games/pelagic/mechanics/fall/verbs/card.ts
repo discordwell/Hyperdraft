@@ -6,6 +6,7 @@
 
 import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts";
 import { beginScry, drawCards, shuffleDiscardIntoDraw, toDiscard, toDrawTop, toExhausted, toHandOrDiscard } from "../../../../../packages/core/src/index.ts";
+import { fallRunOf } from "../../state.ts";
 import type { CardKind, Cause, FallState, Look } from "../../types.ts";
 import { FALL, FALL_EV } from "../../types.ts";
 import { cardByUid, faceAt, wholeCost } from "../data.ts";
@@ -168,6 +169,16 @@ export function takeLooks(es: EncSim, s: FallState): boolean {
     taken(es, s, l, took as CardUid, top.filter((u) => u !== took));
   }
   return true;
+}
+
+/** The flag of a card that has come from home in this fight, by its number: it is at home again once the fight is over. */
+const FROM_HOME = "fromhome ";
+/** The cards she left at home that can still be sent for. */
+export const homeOf = (es: EncSim, s: FallState): readonly number[] => fallRunOf(es.run).home.filter((uid) => s.flags[`${FROM_HOME}${uid}`] === undefined);
+/** A card comes from home, to her hand or straight to the spent pile. */
+export function comesFromHome(es: EncSim, s: FallState, uid: number, to: "hand" | "spent", cause: Cause): void {
+  s.flags[`${FROM_HOME}${uid}`] = 1;
+  moveCard(es, s, uid, to, cause);
 }
 
 // ---- which card ------------------------------------------------------------------------------------------------------------

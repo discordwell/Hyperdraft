@@ -20,6 +20,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   // ---- Glow
   krill: "Whatever joins before it in the turn. After Spawning Run or Reef Edge it brings a fry, and each of them that strikes with it makes its Shoal bigger.",
   lanternfish: "Cards that count what joins, such as False Bottom and Comb Jelly. It can go home and join again every turn, 1 bigger each time.",
+  "homesick-eel": "The dearest card you own, which need not lie in your deck. With Pilotfish aboard it fetches one and still guards.",
   "little-fry": "Krill, Comb Jelly and Spawning Run, which all want something to have joined first. It is a trick too, so Bosun hits harder for it.",
   moray: "A big follower that stands on your floor already, for it strikes as Moray joins and again as the turn ends. Sea Cucumber gulps before each of the two.",
   bristlemouth: "Other Bristlemouths. Three of them are 3/3 each, and with Shoal they strike together for 15.",
@@ -61,6 +62,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "brittle-star": "Followers that want its food. Tripod Fish gulps 1 as it drops, and Sea Cucumber gulps the rest when it next strikes.",
   "tripod-fish": "Food that drops more than once in a turn. With Sea Lily on your floor, Spawning Run feeds it twice, and it can still strike.",
   "stir-the-silt": "A turn of cheap cards, with this as the last of them. After Nip, Scraps and Little Fry it drops 4 food.",
+  "paid-in-fish": "A full heap and a card without a colour. Seven food bring Sperm Whale, whole, on a turn that has no mana left. Egg Case gives a food back for each follower you cast.",
   chum: "Ocean Sunfish, cast small. Let one strike through, and what it cost you is the food that makes it 8/8.",
   "marine-snow": "An early turn, for it drops more each time. Four turns later it has dropped 10 food, and Hot Plume makes 30 damage of them.",
   "pelican-eel": "Sea Cucumber, which grows 4 each time it strikes over 2 food. With Enough for All each of yours grows by twice the food that lies there.",
@@ -133,6 +135,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   cuttlefish: "Vampire Squid, for then the third ink does six things and takes this one card. A practised Black Water counts it as three.",
   "carry-stones": "Sources that do something as you lay them. Reef Edge, Drop-off and Hot Seep do it again, and Trench Amphipod doubles for each.",
   "turncoat-octopus": "Tricks that cost little. After Change Colour, Nip and Scraps it strikes for 8.",
+  "no-vacancy": "Strawberry Squid, who strikes once for each card you draw, and Nine Brains, which hits for each. Pilotfish still finds room, for a guest takes no place.",
   "same-again": "Black Water, which then hits twice for every ink, and Scraps, which drops 4 food.",
   "black-water": "An ink every turn. After three of them it is 9 damage for 2 mana, and with Same Again before it 18.",
   "vampire-squid": "An ink of Heat, which each kin then takes twice, and one of Drift, which brings two ghosts. False Bottom hits for both.",

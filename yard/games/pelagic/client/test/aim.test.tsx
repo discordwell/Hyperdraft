@@ -331,3 +331,20 @@ describe("the hand beside a card that is held", () => {
     expect(beside(plain, "krill", (uid) => `play:${uid}`)).toEqual({ scraps: { mana: 1, dark: true } });
   });
 });
+
+describe("a card that names any number of things", () => {
+  it("shows all it has marked while the mouse rests on the one it marked last", () => {
+    // Regression (2026-12-24): two places closed by No Vacancy showed one card to draw, and the first of them showed none.
+    const w = new Water({ hunt: "a1-shark", floor: ["krill"], hand: ["no-vacancy"] });
+    w.s.mana = { glow: 1, drift: 1, heat: 0, any: 0 };
+    const s: PgState = { inner: w.state, draft: NO_DRAFT, spending: false };
+    const uid = fallView(engine, s).hand[0]!.card;
+    const [one, two] = [DROP.hollow(2), DROP.hollow(4)];
+    const shown = (over: string | null, marked: readonly string[]) => given(s, uid, { uid, by: "up", over, key: null, marked }).shown;
+    expect(shown(one, [])).toBe(shown(null, [one]));
+    expect(shown(one, [one])).toBe(shown(null, [one]));
+    expect(shown(one, [one])).not.toBeNull();
+    expect(shown(two, [one, two])).toBe(shown(null, [one, two]));
+    expect(shown(two, [one, two])).not.toBe(shown(null, [one]));
+  });
+});

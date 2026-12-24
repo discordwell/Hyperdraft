@@ -3,12 +3,15 @@
 // test/wiki-questions.test.ts plays them all.
 
 import { expect } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import { cardOf, faceAt, idOf, wholeCost } from "../../mechanics/fall/data.ts";
+import { manaNow } from "../../mechanics/fall/mana.ts";
+import { floorNow } from "../../mechanics/fall/own.ts";
 import { fallView } from "../../mechanics/fall/observe.ts";
 import { FALL_TUNING } from "../../mechanics/fall/tuning.ts";
 import { game } from "../../content/index.ts";
 import { shownStrikes } from "../../mechanics/fall/block.ts";
-import { nextFight, packWith, read } from "../helpers/fight.ts";
+import { fallIn, nextFight, packWith, read } from "../helpers/fight.ts";
 import { HUNT, grow, strike, withHunt } from "../helpers/hunt.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { refused } from "../helpers/proof.ts";
@@ -169,6 +172,43 @@ export const PROOFS: Proofs = {
       // The fourth and, after three fry, the eighth.
       [{ floor: ["fry", "fry", "fry", "coelacanth"], hand: ["let-go", "let-go", "let-go", "let-go", "let-go"], fight: { mysunk: 3 } }, (w) => { w.cast("let-go", { name: ["coelacanth"] }); for (const k of ["fry", "fry", "fry", "coelacanth"]) w.cast("let-go", { name: [k] }); }, { floor: ["coelacanth 7/6"] }],
     ],
+  },
+  "fetched-home-again": {
+    says: "no",
+    shows: "a Wreckfish left at home comes to her hand, the fight is won, and in the next one it lies in no pile",
+    run: () => {
+      const w = new Water({ floor: ["homesick-eel"], hand: ["nip"], home: ["wreckfish"], deck: ["scraps"], health: 2 });
+      w.act("homesick-eel", { name: ["wreckfish"] });
+      expect(w.hand).toEqual(["nip", "wreckfish"]);
+      w.cast("nip", { at: "hunter" });
+      const { piles } = read(w.game, nextFight(w.game, w.state, HUNT)).enc;
+      expect([...piles.hand.map((h) => h.uid), ...piles.discard, ...piles.unseen, ...piles.window].map((uid) => w.state.run.deck[uid as never]!.card)).not.toContain("wreckfish");
+      expect(Object.values(w.state.run.deck).map((c) => c.card)).toContain("wreckfish");
+    },
+  },
+  "fish-pays-last": {
+    says: "no",
+    shows: "with three mana and seven food Sperm Whale takes all three mana and four of the food; and a Swimming Cucumber, all Drift, cannot be paid with the three left",
+    run: () => {
+      const w = new Water({ hand: ["paid-in-fish", "sperm-whale", "swimming-cucumber"], food: 7, mana: { drift: 2, heat: 3 } });
+      w.cast("paid-in-fish").cast("sperm-whale");
+      expect([w.food, manaNow(w.s)]).toEqual([3, 0]);
+      refused((x) => x.cast("swimming-cucumber"))(w);
+    },
+  },
+  "vacancy-opens": {
+    says: "fact",
+    shows: "two places are closed and the fight is won; the next opens with four, and the one after it with six",
+    run: () => {
+      const places = (s: GameState): number => floorNow(read(w.game, s), fallIn(w.game, s));
+      const w: Water = new Water({ hand: ["no-vacancy", "nip"], health: 2 });
+      w.cast("no-vacancy", { name: ["place 5", "place 6"] }).cast("nip", { at: "hunter" });
+      expect(w.state.screen.screen).toBe("reward");
+      const next = nextFight(w.game, w.state, HUNT);
+      expect(places(next)).toBe(FALL_TUNING.floor - 2);
+      const after = new Water({ hand: ["nip"], shut: [5, 6], health: 2 }).cast("nip", { at: "hunter" });
+      expect(places(nextFight(w.game, after.state, HUNT))).toBe(FALL_TUNING.floor);
+    },
   },
   "worm-eaten-card": {
     says: "no",

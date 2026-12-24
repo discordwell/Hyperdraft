@@ -216,7 +216,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     places: ({ es, own }, all) => ringPlaces(es.enc.turn, own.least, all),
     starts: ({ es, s, e, own }) => {
       const all = fallTuning(es.game).floor;
-      const [was, now] = [ringPlaces(es.enc.turn - 1, own.least, all), ringPlaces(es.enc.turn, own.least, all)];
+      // A place her own sign has closed is one the ring need not.
+      const [was, now] = [es.enc.turn - 1, es.enc.turn].map((turn) => Math.min(ringPlaces(turn, own.least, all), s.signs?.left ?? all)) as [number, number];
       if (now >= was) return;
       oneThing(es, s, () => {
         tell(es, s, FALL_EV.ring, now, { who: { e: e.uid }, cause: ruleCause("own") });
@@ -978,11 +979,11 @@ export function swordOf(s: FallState): { readonly f: number; readonly n: number 
 }
 /** How a rule turns its fight and what comes then, or null for one that never does. */
 export const laterSaid = (own: OwnRule, at: (hard: number) => number): string | null => (WORDS[own.word] as Word<OwnRule>).later?.(own, at) ?? null;
-/** Places on her floor now. */
+/** Places on her floor now: what a ring leaves of them, and what the signs she hung do. */
 export function floorNow(es: EncSim, s: FallState): number {
   const all = fallTuning(es.game).floor;
   const r = ownNow(es, s);
-  return r?.word.places?.(r.at, all) ?? all;
+  return Math.min(r?.word.places?.(r.at, all) ?? all, s.signs?.left ?? all);
 }
 /** The form of its turn that stands now, null for the turn as written; undefined where its rule picks none. */
 export function ownForm(es: EncSim, s: FallState): string | null | undefined {

@@ -24,7 +24,7 @@ import type { Measure } from "./board/measure.ts";
 import { lifeTop, measureOf } from "./board/measure.ts";
 import { boxesOf } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE, TAKES } from "./board/skin-paint.ts";
-import { berth, hollowOf, placesOfSix, restOf } from "./board/stand.ts";
+import { berth, hollowOf, openPlaces, placesOfSix, restOf } from "./board/stand.ts";
 import { faceInHand } from "./cards.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
 import { packOf } from "./gestures.tsx";
@@ -157,7 +157,10 @@ export const isOut = (f: Fish): boolean => f.order.kind !== "w";
 /** The place of one of hers on the floor, in px of the water. */
 export function seatOf(b: Board, u: Measure, id: number): Rect | null {
   const i = placesOfSix(live.spots, b.fish).get(id);
-  if (i === undefined) return null;
+  return i === undefined ? null : hollowRect(u, i);
+}
+/** One of her six places, from 0, in px of the water. */
+function hollowRect(u: Measure, i: number): Rect {
   const [p, r] = [berth(i, u), hollowOf(u)];
   return { x: (p.x - r) * u.k, y: (p.y + 6 - r * 0.72) * u.k, w: 2 * r * u.k, h: 1.44 * r * u.k };
 }
@@ -193,8 +196,15 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   });
   // The two ways in, or young alone beside those it would name whole.
   const ways = (["whole", "young"] as const).filter((w) => held !== null && offers(held.plays, DROP.way(w)));
-  const wayAt = wayRects(stage, u.phone, ways);
+  const wayAt = wayRects(u, stage, ways, b.food.pays.each > 0);
   const named = new Set(view?.aims.followers ?? []);
+  // The empty places, for a card that closes them. The last of all takes no sign, and says so.
+  const could = new Set(held?.plays.any?.of ?? []);
+  const hollows = view === null || view.aims.places.length === 0 ? [] : openPlaces(live.spots, b.fish).map((i): Place => {
+    const [name, r] = [DROP.hollow(i + 1), hollowRect(u, i)];
+    const marked = held!.now.marked.includes(name);
+    return { name, says: "an empty place", rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: marked ? "It stays open after all." : "Closed for this fight and the next.", ...(could.has(name) ? {} : { shut: "Your last place stays open" }) };
+  });
   // The three a card of no colour may do stand over all that swims there.
   const [hers, three] = [ink.slice(0, 1), ink.slice(1)];
   return [
@@ -210,6 +220,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     }),
     ...b.fish.flatMap((f) => f.riders.filter((g) => named.has(g.id)).flatMap((g) => swims(DROP.follower(g.id), g.name, [g.fig]))),
     ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and does nothing its card says until it has eaten ${view?.young?.food ?? 0} food.` })),
+    ...hollows,
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
     ...o.sources.map((s): Place => ({ name: DROP.source(s.uid), says: s.name, rect: s.rect })),
     ...o.spent.map((c): Place => ({ name: DROP.card(c.uid), says: c.name, rect: c.rect })),
@@ -244,7 +255,7 @@ export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): 
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
   // Whose place it may take: her six places are lit for that in the water (board/skin-places.ts).
   if (!lit && card !== null && takesPlace(card.view).some((id) => DROP.follower(id) === place) && !(card.now.marked.length === 0 && namesOf(card.view).includes(place))) return { borderStyle: "none", background: "none" };
-  if (!lit && place.startsWith("seat:")) return { borderStyle: "none", background: "none" };
+  if (!lit && (place.startsWith("seat:") || /^p\d/.test(place))) return { borderStyle: "none", background: "none" };
   return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : TAKES, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: `${RING_COMES} var(--pg-ring) ease-out` };
 };
 
@@ -350,9 +361,9 @@ export function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w:
   return { w: Math.round(h * 0.71), h };
 }
 
-/** Where it stands, by whom its card may go to: they wait for the next tap. Over her fish at the left; for a card that names one of hers, rides one, or takes the place of one, over the hunt; for one that may do both, between the two. */
+/** Where it stands, by whom its card may go to: they wait for the next tap. Over her fish at the left; for a card that names one of hers or an empty place, rides one, or takes the place of one, over the hunt; for one that may do both, between the two. */
 export function phonePeekX(l: Pick<FightLayout, "stage">, w: number, view: Pick<HandView, "aims" | "aboard" | "full" | "places"> | null): number {
-  if (view === null || view.aims.followers.length + view.aboard.length + view.full.length + view.places.length === 0) return PHONE_LINE_W + 4;
+  if (view === null || view.aims.followers.length + view.aims.places.length + view.aboard.length + view.full.length + view.places.length === 0) return PHONE_LINE_W + 4;
   return Math.round(l.stage.x + (l.stage.w - w) * (view.aims.foes.length > 0 ? 0.4 : 1)) - 4;
 }
 

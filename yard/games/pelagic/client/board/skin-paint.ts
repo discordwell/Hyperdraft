@@ -813,6 +813,19 @@ export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "noguard"
 
 // ---- food, bubbles, marks ----------------------------------------------------------------------------------------------
 
+/** A ring round a food the held card would take for its cost, in the green of all that takes a held card. */
+export function taken(g: G, p: Pt & { readonly r: number }, k: number): void {
+  g.save();
+  g.globalAlpha *= k;
+  for (const [w, col] of [[8, C.ink], [4.4, TAKES]] as const) {
+    g.beginPath();
+    g.arc(p.x, p.y, p.r + 4.5, 0, TAU);
+    g.lineWidth = w;
+    g.strokeStyle = col;
+    g.stroke();
+  }
+  g.restore();
+}
 export function pearl(g: G, x: number, y: number, r: number, i = 0, alpha = 1, ghost = false): void {
   if (alpha < 0.02 || r < 0.3) return;
   g.save();

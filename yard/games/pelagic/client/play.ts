@@ -31,10 +31,10 @@ export function playKey(card: number, named: readonly string[] = [], way: Way = 
   return `play:${card}${foe === undefined ? "" : `:${foe}`}${how === "" ? "" : `>${how}`}` as ActionKey;
 }
 
-/** The drop each thing the card can name stands under: a foe, one of hers, a card of the hand or the spent pile, a laid source. */
+/** The drop each thing the card can name stands under: a foe, one of hers, a card of the hand or the spent pile, a laid source, a place of her floor. */
 export function namesOf(view: Pick<HandView, "aims">): readonly string[] {
-  const { foes, followers, cards, sources } = view.aims;
-  return [...foes.map(DROP.foe), ...followers.map(DROP.follower), ...cards.map(DROP.card), ...sources.map(DROP.source)];
+  const { foes, followers, cards, sources, places } = view.aims;
+  return [...foes.map(DROP.foe), ...followers.map(DROP.follower), ...cards.map(DROP.card), ...sources.map(DROP.source), ...places.map(DROP.hollow)];
 }
 
 /** What a card can do now: the play at each place that takes it at once, and, for one that may stay up, what it marks and how it goes. */
@@ -62,7 +62,9 @@ export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, mark
   else if (alone !== null || names.length === 0) put(DROP.stage, alone ?? playKey(card));
   else if (most > 1 || least === 0) {
     const go = (named: readonly string[]): ActionKey | null => (takes(playKey(card, named)) ? playKey(card, named) : null);
-    return { at, any: { of: last ? marked : names, most, go } };
+    // As many of her places as can close, and no more: the last stays open.
+    const of = last ? marked : asks?.of !== "place" ? names : names.filter((d) => marked.includes(d) || go([...marked, d]) !== null);
+    return { at, any: { of, most, go } };
   }
   if (view.kind === "source") put(DROP.pool, playKey(card));
   return { at };
@@ -130,7 +132,8 @@ export function keyNow(plays: Plays, now: Pick<HandNow, "by" | "over" | "marked"
   const { over, marked } = now;
   if (over === null ? now.by === "up" : over === DROP.stage) return plays.at.get(DROP.stage) ?? plays.any?.go(marked) ?? null;
   if (over === null) return null;
-  return plays.at.get(over) ?? (plays.any?.of.includes(over) === true ? plays.any.go(marked.includes(over) ? marked.filter((d) => d !== over) : [...marked, over]) : null);
+  // Over a thing it has marked, the play as it stands: a press there only takes the mark back, and the mouse rests there after it marked.
+  return plays.at.get(over) ?? (plays.any?.of.includes(over) === true ? plays.any.go(marked.includes(over) ? marked : [...marked, over]) : null);
 }
 
 /** The places pressed in turn, with the card up, to make the play `key`: its own place, else each thing it names and then the water. */
