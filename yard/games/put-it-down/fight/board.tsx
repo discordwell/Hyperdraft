@@ -278,7 +278,7 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly left: n
       <div aria-hidden="true" data-shade={w.uid} style={{ ...SHADE, transform: shadeAt(now), transition: glide }} />
       <div data-box={w.uid} style={{ position: "absolute", ...(props.inside !== null ? { zIndex: 2 } : {}), left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(now), transition: glide }}><Figure w={w} ev={props.ev} old={props.old} /></div>
       <div {...tip} data-chip={w.uid} style={{ position: "absolute", ...(props.inside !== null ? { zIndex: 3 } : {}), left: 0, top: 0, width: BODY, height: BODY, transform: chipAt(now), transition: glide, pointerEvents: "auto", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
-        {!isThing(w) && props.inside !== null && props.means !== null && <span data-means={props.means.glyph} style={{ position: "absolute", left: BODY / 2, bottom: BODY + over(w, props.ev) - 26 + OVER, transform: `translateX(-50%)${q === 1 ? "" : ` scale(${q})`}`, transformOrigin: "50% 100%", width: 28, height: 26, borderRadius: 8, background: INK.ivory, color: INK.lacquer, display: "grid", placeItems: "center" }}><Glyph name={props.means.glyph} size={21} style={props.means.back ? { transform: "scaleX(-1)" } : {}} /></span>}
+        {!isThing(w) && props.inside !== null && props.means !== null && <span data-means={props.means.glyph} data-caged-says="" style={{ position: "absolute", left: BODY / 2, bottom: BODY + over(w, props.ev) - 26 + OVER, transform: `translateX(-50%)${q === 1 ? "" : ` scale(${q})`}`, transformOrigin: "50% 100%", width: 28, height: 26, borderRadius: 8, background: INK.ivory, color: INK.lacquer, display: "grid", placeItems: "center" }}><Glyph name={props.means.glyph} size={21} style={props.means.back ? { transform: "scaleX(-1)" } : {}} /></span>}
         {!isThing(w) && props.inside !== null && (
           <span className="display" data-number={w.uid} style={{ ...CHIP, position: "relative", alignSelf: "flex-end", marginBottom: -34, padding: "1px 6px", fontSize: WORN, textAlign: "center", boxShadow: `0 2px 0 ${INK.shade}`, transform: `translateX(${props.inside}px)${q === 1 ? "" : ` scale(${q})`}`, transformOrigin: "50% 0" }}>
             {w.want}
@@ -338,15 +338,15 @@ function Tires({ l, f, fit }: { readonly l: Lay; readonly f: Fight; readonly fit
 
 /** How far down the painted landing its floor begins, and how wide it is for its height. */
 const GROUND = { from: 0.7, wide: 16 / 9 } as const;
-/** The landing as it is painted, set so that its floor begins where theirs does; under it the floor goes on. */
-function Landing(props: { readonly l: Lay; readonly w: number }) {
-  const url = whole("bg.fight");
+/** The landing as it is painted, set so that its floor begins where theirs does; under it the floor goes on. What moves in it (../client/alive.tsx) knows its picture by the key. */
+function Landing(props: { readonly l: Lay; readonly w: number; readonly picture: string }) {
+  const url = whole(props.picture.replaceAll("/", "."));
   if (url === null) return null;
   const { l, w } = props, h = w / GROUND.wide;
   return (
     <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: 2000, overflow: "hidden", pointerEvents: "none", background: INK.floor }}>
       <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: l.floor - GROUND.from * h, width: w, height: h, maxWidth: "none" }} />
-      <Alive picture="bg/fight" w={w} h={h} style={{ top: l.floor - GROUND.from * h }} />
+      <Alive picture={props.picture} w={w} h={h} style={{ top: l.floor - GROUND.from * h }} />
       {/* Its last strip is let into the floor that goes on under the hand, and the hand's end of the floor lies in the shade. */}
       <div style={{ position: "absolute", left: 0, top: l.floor + (1 - GROUND.from) * h - 90, width: w, height: 90, background: `linear-gradient(transparent, ${INK.floor})` }} />
       <div style={{ position: "absolute", left: 0, top: l.floor + 40, width: w, height: 340, background: `linear-gradient(transparent, ${INK.shade})`, opacity: 0.55, mixBlendMode: "multiply" }} />
@@ -361,7 +361,7 @@ const Under = ({ l, f }: { readonly l: Lay; readonly f: Fight }) => (
   </>
 );
 
-export function Board(props: { readonly shown: Shown; /** `tried`, while the player can act. */ readonly then: Then | null; readonly rect: Rect; readonly glides: boolean; readonly prefix: string; readonly look: (key: string | null) => void; readonly press: (key: string) => void; /** On a phone: how small it is drawn, in a page so large in its own px, how far down the bar comes and what of the bar has nothing in it, and what a press on a ladder or an end opens. */ readonly phone?: { readonly fit: Fit; readonly page: { readonly w: number; readonly h: number }; readonly bar: number; readonly free: readonly [number, number]; readonly opens: (e: End) => void } }) {
+export function Board(props: { readonly shown: Shown; /** `tried`, while the player can act. */ readonly then: Then | null; readonly rect: Rect; /** The painted landing behind them, by its key (landings.ts). */ readonly picture: string; readonly glides: boolean; readonly prefix: string; readonly look: (key: string | null) => void; readonly press: (key: string) => void; /** On a phone: how small it is drawn, in a page so large in its own px, how far down the bar comes and what of the bar has nothing in it, and what a press on a ladder or an end opens. */ readonly phone?: { readonly fit: Fit; readonly page: { readonly w: number; readonly h: number }; readonly bar: number; readonly free: readonly [number, number]; readonly opens: (e: End) => void } }) {
   const { phone } = props, fit = phone?.fit ?? WHOLE, { q } = fit, bar = phone?.bar ?? BAR_H;
   const { fight: f, ev } = props.shown;
   const l = layIn(props.rect);
@@ -443,7 +443,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
     onClick: () => void (tapped.current === e && phone?.opens(e)),
   });
   const ahead = then === null || f.lesson || end.down !== null || overOf(end) !== null ? null : opensWith(end);
-  const landing = <Landing l={l} w={props.rect.w + 2 * props.rect.x} />;
+  const landing = <Landing l={l} w={props.rect.w + 2 * props.rect.x} picture={props.picture} />;
   const small = phone === undefined ? null : ({ position: "absolute", left: 0, top: 0, width: phone.page.w, height: phone.page.h, transform: `scale(${fit.k})`, transformOrigin: "0 0", pointerEvents: "none" } as const);
   return (
     <>
@@ -451,7 +451,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
     {small !== null && <div aria-hidden="true" style={small}>{landing}{f.lift !== null && <Cabin l={l} f={f} still />}</div>}
     <div ref={root} data-region="board" className={props.glides ? IDLE.on : undefined} style={small === null ? { position: "absolute", inset: 0, pointerEvents: "none" } : { ...small, zIndex: 2 }}>
       {small === null && landing}
-      {whole("bg.fight") === null && <div aria-hidden="true" style={at({ x: props.rect.x - 40, y: l.floor, w: props.rect.w + 80, h: FOOT + 500 }, { background: INK.slab, borderTop: `4px solid ${INK.shade}` })} />}
+      {whole(props.picture.replaceAll("/", ".")) === null && <div aria-hidden="true" style={at({ x: props.rect.x - 40, y: l.floor, w: props.rect.w + 80, h: FOOT + 500 }, { background: INK.slab, borderTop: `4px solid ${INK.shade}` })} />}
       {f.lift !== null && <Cabin l={l} f={f} under={phone?.bar ?? 0} />}
       {hasRope(f) && <Pipes l={l} />}
       {ENDS.map((e) => (f.floor[e] > 0 || (was !== null && was.floor[e] > 0)) && <div key={e} aria-hidden="true" data-floor={e} style={at({ x: e === 0 ? l.x[0] - 300 : l.x[1] - 60, y: l.floor - TOP * l.u, w: f.lift === null ? 360 : cabinIn(l).x + cabinIn(l).w + 12 - l.x[1] + 60, h: TOP * l.u }, { clipPath: `inset(0 0 0 0)`, overflow: "hidden", pointerEvents: "none" })}><div style={{ height: "100%", /* A course of stone for each rung. */ background: `url("${whole("lift.step") ?? ""}") left top / auto ${l.u}px`, boxShadow: `inset 14px 0 14px -10px ${INK.shade}`, transform: `translateY(${(TOP - f.floor[e]) * l.u}px)` }} /></div>)}

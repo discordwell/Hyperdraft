@@ -20,12 +20,14 @@ import type { Mine } from "../content/index.ts";
 import { ENDS, over } from "../fight/beam.ts";
 import type { End } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
+import { landingOf } from "../fight/landings.ts";
 import { cardOf, costNow, saysNow, whyNot } from "../fight/door.ts";
 import { pitch } from "../fight/cards.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
+import { whole } from "./art.tsx";
 import { FIGHT, endsAt } from "./engine.ts";
 import { Key } from "./key.tsx";
 import { BAR_READS, freeOfBar, onPage, phoneFight } from "./phone.ts";
@@ -33,7 +35,7 @@ import { Rungs } from "./rungs.tsx";
 import { HUE, INK } from "./skin.tsx";
 import { pointsAt } from "./lesson.ts";
 import type { Props } from "./parts.tsx";
-import { BAR_H, Bar, Behind, faceOf, key, uidOf, useWhole } from "./parts.tsx";
+import { BAR_H, Bar, Behind, faceOf, floorNow, key, uidOf, useWhole } from "./parts.tsx";
 
 const HAND = { h: 250, w: 186, whole: 140, gap: 3 } as const;
 /** A key pointed at, whole and larger: its words are read there. */
@@ -147,6 +149,7 @@ export function FightPage(props: Props) {
   const f = shown.fight;
   const then = now && over(f) === null ? tried(f, (held ?? look)?.slice(FIGHT.length) ?? null) : null;
   const top = on === null ? h - HAND.h - 36 : on.bed;
+  const picture = m.obs === null ? "bg/fight" : landingOf({ floor: floorNow(m.obs), kind: m.obs.chart.stops.find((s) => s.id === m.obs!.chart.at)?.kind }, (k) => whole(k.replaceAll("/", ".")) !== null);
   // In the lesson its words stand at the top of the page, where somebody's head and number are: all of it stands lower, and the hand is nearly empty.
   const board: Rect = on !== null ? on.rect : { x: 16, y: BAR_H + 12 + (f.lesson ? 96 : 0), w: w - 32, h: top - BAR_H - 24 };
   const plays = now ? [...m.legal].flatMap((k) => ((play) => (play === null ? [] : [{ ...play, key: key(k) }]))(playOf(k.slice(FIGHT.length)))) : [];
@@ -179,9 +182,9 @@ export function FightPage(props: Props) {
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <Points />
-      <Behind picture="bg/fight" w={w} h={h} />
+      <Behind picture={picture} w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} then={then} rect={board} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board shown={shown} then={then} rect={board} picture={picture} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
       <div className="col" style={on !== null ? { position: "absolute", left: 0, top: 0, visibility: f.lesson ? "hidden" : undefined } : { position: "absolute", left: 24, bottom: 24, gap: 10, alignItems: "flex-start" }}>
