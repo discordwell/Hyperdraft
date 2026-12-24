@@ -41,7 +41,7 @@ import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { countedFx } from "../mechanics/line/boards.ts";
-import { cardFxOf, cardLineOf, isPlain, kindOf } from "../mechanics/line/data.ts";
+import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
 import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
@@ -51,7 +51,8 @@ import { HandSlim } from "./hand-slim.tsx";
 import type { Lifts } from "./hand-on.ts";
 import { HAND_PLACE, liftedFrom, useHandOn } from "./hand-on.ts";
 import { SCUFFED } from "./scuffed.tsx";
-import type { Gets, LineChip } from "./line.tsx";
+import type { Gets, LineChip } from "./kerb-line.tsx";
+import { Line } from "./kerb-line.tsx";
 import { Carried, HerLight, inTheAir, stands, teaches } from "./hand-moves.tsx";
 import { laidW } from "./hand-row.ts";
 export { RAISED } from "./hand-moves.tsx";
@@ -83,15 +84,15 @@ import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
-import { KIND_NAME, LINE_UID, Line, NextIn, asksFirst, blockThen, landingAt, landings, lineFace, nextAt, offSign, outOf, skateEnd, speaksOfGrip } from "./line.tsx";
+import { KIND_NAME, LINE_UID, NextIn, asksFirst, landingAt, landings, lineFace, nextAt, offSign, outOf, skateEnd, speaksOfGrip } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp, NOTHING } from "./line.tsx";
 import { scoringNothing } from "./signs.tsx";
 import { godName } from "./gods.ts";
-import { Asks, AsksElsewhere, debtOn } from "./asks.tsx";
+import { Asks, Owes, debtOn } from "./asks.tsx";
 import { knowsPlaying } from "./played.ts";
-import { Foretold, WOULD_FRAMES, wouldPace } from "./num.tsx";
-import type { Ridden, Would } from "./would.ts";
+import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
+import type { Numbers, Ridden, Would } from "./would.ts";
 import { costWith, doesNothing, endThen, landsWith, ridden, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
@@ -122,7 +123,6 @@ const OVER_HIM: CSSProperties = { position: "absolute", left: "50%", bottom: "ca
 export const AIMED_LOOK = { outline: "3px solid var(--hot)", outlineOffset: 2 } as const;
 
 /** What the crowd wants and what her board does stand on the iron after the line, and the most each is wide there. */
-const ON_IRON = { position: "relative", flex: "none" } as const, CROWD_W = 200, BOARD_W = 180;
 
 /** The ring at a foe's feet while a card held can be played on it: a target mark, wider than a landing's ring. */
 const AIM_RING = 72;
@@ -389,8 +389,6 @@ export const rideLeaves = (o: SkateObs, asked: boolean): Ridden | null => {
   if (!LEFT.has(o)) LEFT.set(o, ridden(o));
   return LEFT.get(o)!;
 };
-/** Her line's cards, the ones that ride would take off it as going. */
-export const stayOn = (cards: readonly LineChip[], left: Ridden | null): readonly LineChip[] => (left === null ? cards : cards.map((c) => (left.cards.includes(c.uid) ? c : { ...c, goes: true as const })));
 const LEFT = new WeakMap<SkateObs, Ridden | null>();
 /**
  * Who loses his turn by a ride, of those over whom no blow says it (costs.ts `Over`). `lost`: he does not have it by any
@@ -460,7 +458,7 @@ export const herOf = (o: Pick<SkateObs, "run" | "screen">, mech: FightMech | nul
 /** A picture on a chip of the line. */
 const lies = (c: SmallCard | null): Pick<LineChip, "art" | "fixed"> => ({ art: c?.art ?? null, ...(c?.fixed === true ? { fixed: true as const } : {}) });
 
-/** The cards of the line as its chips draw them, each with the kind its card is filed under and what it does from the line; `wiped`: those a foe has taken off it by now, whichever of a card lies there last. */
+/** The cards of the line as they are drawn, each with what it does from the line; `wiped`: those a foe has taken off it by now, whichever of a card lies there last. */
 export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip[] {
   const played = gameForRun(game, o.run.tuning === null ? {} : { tuning: o.run.tuning.name });
   // What a ride took off the bar is no card's in the rules, which only count each kind: the first in the line that put one there has lost it.
@@ -478,8 +476,23 @@ export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip
       gone[k] -= n;
       return n === 0 ? [] : [[k, n]];
     }));
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), kind: def === undefined ? null : (kindOf(def) ?? (c.plain ? null : (v.spot.kinds[0] ?? null))), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
   });
+}
+
+/**
+ * Those cards as what she looks at would leave them (`then`; would.ts): what each would give there, one it takes off the
+ * line as going, one it brings as coming, and in the place of one nobody can know yet a card with nothing said of it.
+ */
+export function laidChips(v: LineView, o: SkateObs, wiped: Wiped, then: Numbers["line"] | null): readonly LineChip[] {
+  const now = lineChips(v, o, wiped);
+  if (then === null || then.cards === UNSURE) return now;
+  const known = then.cards.flatMap((c) => (c === UNSURE ? [] : [c])), bar = KINDS.some((k) => then.bar[k] === UNSURE) ? v.bar : (then.bar as Bar);
+  const chips = lineChips({ ...v, cards: known, bar }, o), laid: LineChip[] = [];
+  let next = 0;
+  for (const c of now) laid.push(chips[next]?.uid === c.uid ? chips[next++]! : { ...c, goes: true });
+  const unknown = then.cards.length - known.length;
+  return [...laid, ...chips.slice(next).map((c) => ({ ...c, comes: true as const })), ...Array.from({ length: unknown }, (_, i): LineChip => ({ uid: -2 - i, name: "", points: 0, plain: false, put: {}, comes: true, unsure: true }))];
 }
 
 /**
@@ -493,7 +506,7 @@ export function getsNext(o: SkateObs, hand: readonly HandCard[], held: number | 
   const h = was.find((x) => (x.uid as number) === uid);
   const def = h === undefined ? undefined : game.content.cards[h.card as keyof typeof game.content.cards];
   if (h === undefined || def === undefined || cardLineOf(game, def) === null) return null;
-  return { uid: h.uid as number, kind: kindOf(def) ?? null, open: uid !== looked || held === uid };
+  return { uid: h.uid as number, open: uid !== looked || held === uid };
 }
 
 /** Who says the gods' moments: the dark gods say their own lines; the rest is the telling's own. */
@@ -606,6 +619,8 @@ export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at:
   };
 }
 
+/** The foe an end lands on, by its key. */
+export const landedOn = (turn: SkateObs["turn"], key: ActionKey | null): number | null => turn?.ends.find((e) => e.key === key)?.foe ?? null;
 /** What one of them does, as it stands over him: nothing any more for one whose turn no end leaves him. */
 export const overHead = (e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost">): Intent | null =>
   ends.lost.has(e.uid as number) ? { chips: [LOST_CHIP], unread: false } : intentOf(e, enc, ends.costs.blows.get(e.uid as number));
@@ -743,7 +758,7 @@ export function Fight(props: Props) {
   const gets = getsNext(o, held.hand, heldUid, looked, m.shell.replayKind === "own");
   const piles = pilesAt(box.size.w / l.u);
   const band = { top: l.bandTop, left: 0, right: 0, bottom: 0 } as const;
-  const herPlate = heroPlate(o, enc, v, mech);
+  const herPlate = heroPlate(o, enc, v, mech), lineThen = would?.then.line ?? rides;
   const falls = kerbFalls(l.kerb, box);
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w };
   // Under the place's sign, or under its sentence while that may stand: the Styles in play, and then what is said.
@@ -770,10 +785,10 @@ export function Fight(props: Props) {
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={stageLit} hero={l.hero} />
       <FigureAnchor name={game.words?.hero ?? "You"} line={herPlate.tip ?? ""} page={herPlate.page} rect={figureRect(l.hero.feet, l.hero.height, l.kerb.y)} figure={herPlate.figure} />
-      <FightKerb {...props} o={o} l={l} plate={{ ...herPlate, ...blockThen(enc.block, would?.then.block) }} hpThen={would?.then.hp} name={game.words?.hero ?? "You"} said={(crowd === null ? 0 : CROWD_W) + (mech?.line.board == null ? 0 : BOARD_W)} signs={mech !== null && dealt && (
+      <FightKerb {...props} o={o} l={l} plate={herPlate} then={would?.then ?? null} hand={held.hand} name={game.words?.hero ?? "You"} signs={mech !== null && dealt && (
         <>
-          {crowd !== null && <CrowdSign crowd={crowd} style={ON_IRON} />}
-          <BoardSign line={mech.line} style={ON_IRON} />
+          {crowd !== null && <CrowdSign crowd={crowd} />}
+          <BoardSign line={mech.line} />
         </>
       )} />
       {foes.map((e, nth) => {
@@ -821,7 +836,8 @@ export function Fight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} />}
       <OverStage takes={takes} act={act}>
-      {mech !== null && <Line line={mech.line} then={would?.then.line ?? rides} gets={gets} same={looksAt} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={17} />} cards={stayOn(lineChips(mech.line, o, m.wiped), would == null ? rides : null)} turn={o.turn} rect={l.line} asksAt={l.hero.feet.x + l.hero.height * 0.5} to={l.hero.plate.x + l.hero.plate.w} gripSaid={speaksOfGrip(held.hand)} dealt={dealt} land={act} blocked={blocked} />}
+      {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} />}
+      {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={17} at={{ left: l.hero.feet.x + l.hero.height * 0.5, bottom: box.size.h - l.kerb.y + 6 * l.u }} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} box={box} l={l} fresh={fresh} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
