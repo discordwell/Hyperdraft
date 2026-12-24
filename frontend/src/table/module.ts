@@ -111,6 +111,10 @@ export interface Laying {
   ready: boolean;
   /** What the big button says. */
   word: string;
+  /** Each thing takes one, and a second press takes it back. */
+  once?: boolean;
+  /** The id of the move that says "no more", where fewer than are due are laid. Default: the one of kind `stop`. */
+  stop?: string;
 }
 
 export interface GameModule<B extends Board = Board> {
@@ -231,6 +235,9 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
   endSays?: (move: Move, board: B) => string | undefined;
+  /** Whether a move ends the turn as well: while it is pointed out the big button makes it, with that word on it, for that is what it
+   * would do anyhow. Default: none does, and the button puts back what is held. */
+  endsToo?: (move: Move) => boolean;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
   /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo

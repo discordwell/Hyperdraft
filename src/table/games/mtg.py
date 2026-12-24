@@ -27,7 +27,9 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
              could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing: in your first main phase too, with no lanes as long as nobody is sent
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null, about: id (the card it asks about, which lies nowhere on the table),
-             options: [{id, label, card}], picked: [option id], least, most}
+             options: [{id, label, card}], picked: [option id], least, most,
+             (the draft adds, where one question takes several answers) lay: {of: how many, got: [id], again: they are counters, and one creature
+             may be given several, more: and gets so many besides}}
 
 Kinds of move (``src/ai/mtg/hand.py`` says what each does): keep, mulligan | land, cast, act, mana (and special, adventure,
 left, right, crew, cycle) | send, home, send_all, attack, combat, end | guard, unguard, block | pass | choose, pick,
@@ -38,6 +40,7 @@ place ``front``, and one called back to ``home``.
 Steps the table adds inside a move: trigger (an ability has gone on the stack), resolve, part (the next thing a spell of several
 does, with no words: its ``resolve`` has said it all), attack, block, damage, turn. A
 ``damage`` has a beat for each attacker: {kind: "blow", source, targets, blows: [[from, to, amount]]}, with what strikes back.
+A step that leaves a creature on the table which nobody cast ends with {kind: "comes", shows: id}.
 """
 from __future__ import annotations
 
@@ -57,10 +60,13 @@ from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.cards.mtg import CARDS
-from src.engine.types import EventLog
+from src.engine.mana import mana_value
+from src.engine.queries import is_creature
+from src.engine.types import EventLog, ZoneType
 from src.table import telling
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _mtg_board as view
+from src.table.games._comes import shown_first
 from src.table.games._ladder import deal_from
 from src.table.games._mtg_outcome import came_of
 from src.table.games._mtg_tell import tell
@@ -73,6 +79,7 @@ AHEAD = 1.5         # won tries that Hard's own line starts with when the lines 
 KEEPS = 3.0  # and its rule about the opening hand: of 470 sevens it sends back with two to four lands as many were won kept
 _UNSAID = frozenset({*"WUBRGC", "pool", "land_drop", "tapped", "library", "sick", "cost", "printed"})  # of what a move changes
 _GO, _TO_COMBAT, _END = (Action(f"go:{what}", "", kind) for what, kind in (("attack", "attack"), ("combat", "combat"), ("end", "end")))
+_UNPLAYED = (ZoneType.LIBRARY, ZoneType.HAND, ZoneType.GRAVEYARD)
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
 
 # Each deck's name, its one sentence, and the card whose painting stands for it.
@@ -131,7 +138,7 @@ class _Watched:
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         parts: dict[str, list[dict[str, Any]]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
-        since = len(game.state.event_log)
+        since, lay = len(game.state.event_log), [i for i, o in game.state.objects.items() if o.zone in _UNPLAYED]
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
             for seat in said:
@@ -155,12 +162,16 @@ class _Watched:
 
         with P.watching(tell):
             result = super().apply(game, a)
+        played = {a.source, *(h.source for things in told.values() for h in things if h.kind == "cast")}
+        came = [i for i in lay if i not in played and (o := game.state.objects.get(i)) is not None and o.zone == ZoneType.BATTLEFIELD
+                and is_creature(o, game.state) and not o.state.face_down]
         for seat, things in told.items():
             first = things[0] if things else None
             if first is not None and _is_the_move(a, first):
                 things[0] = Happening("move", first.label if first.kind in ("attack", "block") else said[seat], first.board)
             else:
                 things.insert(0, Happening("move", said[seat], own.get(seat) if things else None))
+            told[seat] = shown_first(things, came, lambda i: mana_value(game.state.objects[i], game.state))
         object.__setattr__(game, _TOLD, told)
         return result
 

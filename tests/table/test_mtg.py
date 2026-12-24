@@ -444,6 +444,23 @@ def test_a_search_with_one_kind_to_find_takes_it():
     assert {"Choose your Forest in the library", "Choose your Swamp in the library", "Take none"} <= set(moves(match))
 
 
+def test_a_creature_nobody_cast_is_held_up_before_it_stands_there():
+    """Reported 2026-12-24 (match 8e8c1b66505942d8): the Craterhoof that Nature's Rhythm found stood in the back row 0.6 s later and
+    had made all of them 11/11, and nobody had seen its card. One that is cast has been read as a spell."""
+    forest, comes = {"board": ["Forest"] * 11 + ["Llanowar Elves"], "hand": ["Nature's Rhythm"], "library": ["Craterhoof Behemoth", "Shock"] * 3}, []
+    match = table({}, forest, active="foe", bot=lambda: Passer(["Cast Nature's Rhythm with X = 8", "Choose a card"]))
+    for step in match.steps:
+        comes += [(step.kind, step.board["cards"][b["shows"]]["name"], b["shows"] in step.board["foe"]["creatures"]) for b in step.beats if b["kind"] == "comes"]
+    assert comes == [("choose", "Craterhoof Behemoth", True)]
+    assert [s.kind for s in match.steps[4:6]] == ["trigger", "resolve"], "what it does as it comes is told after it"
+    mine = table({"board": ["Forest"] * 6, "hand": ["Nature's Rhythm", "Llanowar Elves"], "library": ["Badgermole Cub", "Llanowar Elves"] * 3}, {})
+    do(mine, "Cast Llanowar Elves")
+    assert not any(s.beats for s in mine.steps)
+    do(mine, "Cast Nature's Rhythm with X = 2")
+    do(mine, "Choose your Badgermole Cub")
+    assert [b["kind"] for s in mine.steps for b in s.beats] == ["comes"]
+
+
 def test_each_part_of_a_spell_of_several_is_a_step_of_its_own():
     """Reported 2026-12-24: five things in 0.9 s (Jeskai Revelation). Only the first step has words, and they say it all."""
     you = {"board": ["Island"] * 5 + ["Mountain", "Plains"], "hand": ["Jeskai Revelation"], "library": ["Negate"] * 9}
@@ -736,6 +753,17 @@ def test_a_warped_card_says_what_it_was_paid_and_that_it_leaves():
     assert names(match, "you", "creatures") == ["Nova Hellkite"] and match.board()["cards"][match.board()["you"]["creatures"][0]]["warped"] == "{2}{R}"
     do(match, "End turn")
     assert names(match, "you", "creatures") == [] and names(match, "you", "exile") == ["Nova Hellkite"]
+
+
+def test_the_second_way_to_cast_a_card_has_a_place_beside_it():
+    """Held over the table, a card that could be warped or cast whole showed neither what it taps nor where it will stand (2026-12-24)."""
+    def ways(lands, card):
+        match = table({"board": lands, "hand": [card]}, {})
+        return {m.label.partition(card)[2]: m.placement for m in match.legal() if m.source in match.board()["you"]["hand"]}
+    assert ways(["Forest"] * 6, "Mightform Harmonizer") == {"": None, " (warp {2}{G})": "use:warp"}
+    assert ways(["Forest"] * 3, "Mightform Harmonizer") == {" (warp {2}{G})": None}, "the one way there is goes on the table"
+    assert set(ways(["Island"] * 5, "Consult the Star Charts").values()) == {None, "use:kicker"}
+    assert set(ways(["Mountain"] * 6, "Burst Lightning").values()) == {None}, "what is aimed is asked where it is let go"
 
 
 def test_a_spell_with_modes_does_what_was_chosen_though_the_other_side_could_answer():

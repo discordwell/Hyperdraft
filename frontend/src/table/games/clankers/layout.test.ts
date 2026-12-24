@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { coreAt } from './Floor';
-import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, type Homes, type Spot } from './layout';
+import { EDGE, grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, type Homes, type Spot } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
 const BODIES = ['tinkerling', 'tungsten_walker', 'embankment', 'foundryman', 'counterweight_walker', 'scout_drone', 'heavy_assembly', 'loop_engine'];
@@ -33,7 +33,7 @@ describe('the two numbers of every robot', () => {
               if (s.x - wide / 2 < -0.01 || s.x + wide / 2 > at.w + 0.01) wrong.push(`${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked: the figure of ${id} outside`);
             }
             signs.forEach((a, i) => {
-              if (a.x - a.r < -1 || a.x + a.r > at.w + 1) wrong.push(`${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked: ${a.id} outside`);
+              if (a.x - a.r < EDGE || a.x + a.r > at.w - EDGE) wrong.push(`${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked: ${a.id} outside`); // two were cut by a phone's edge (2026-12-24)
               signs.slice(i + 1).forEach((b) => {
                 const near = Math.hypot(a.x - b.x, a.y - b.y) / (a.r + b.r);
                 if (a.id !== b.id && near < 0.86) wrong.push(`${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked: ${a.id} on ${b.id} ${near.toFixed(2)}`);

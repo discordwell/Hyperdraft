@@ -62,7 +62,7 @@ export function Strip({ told: { name, line, why, again, text, made, means, foot 
 }
 export const hasWords = ({ name, line, why, text, made, means, foot }: Told): boolean => !!(name || line || why || text || made || means.length || foot);
 
-/** Where they are drawn, but for `but` and what is round it or in it. What is hidden is in nobody's way: SCP's house, under its corridor, sent the words over "Turn back" (2026-12-24). */
+/** Where they are drawn, but for `but` and what is round it or in it. What is hidden is in nobody's way (SCP's house, under its corridor). */
 export const boxes = (all: Iterable<Element>, but: Element | null | undefined) => [...all].filter((e) => e !== but && !but?.contains(e) && !e.contains(but ?? null) && shows(e)).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
 /** The window without the strip at its head. */
 export const roomIn = (page: Element | null | undefined) => {
@@ -184,8 +184,8 @@ export function Inspect() {
     if (way !== 'hand') {
       fitted(it, up, room.height, room.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
-      const to = way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one') ?? [], at), room)
-        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button)') ?? [], at), room);
+      const to = way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
+        : besideOf(was, own, [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button)') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)], room); // its own numbers may hang out of it
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });
       it.dataset.side = to.side;
       return null;

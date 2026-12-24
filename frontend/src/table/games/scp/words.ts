@@ -45,6 +45,7 @@ const blame = (by: LieBy[] = []): string => by.map(({ name, cards, pays }) => (p
 export const SAYS = {
   money: (whose: string, n: number) => `${whose} money: ${n}. It pays for cards and for doors.`,
   actions: (whose: string, n: number) => `${whose} actions left this turn: ${n}.`,
+  actionsNext: (whose: string, n: number) => `${whose} actions next turn: ${n}.`,
   thievesCards: (n: number) => `The thieves' cards: ${n}. When one must burn and there is none, the guards win.`,
   /** 2026-12-23: it speaks of what lies there. On a monster you know, how much of what it needs is there; on a lie you know, what the heat adds; else both. */
   heat: (n: number, on: Card | undefined) => {
@@ -277,7 +278,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       if (sideOf(board, 'thieves') !== 'you' || !card || !known(after.cards[card]) || place < 1) return null;
       const { kind } = after.cards[card];
       return {
-        kind: 'look', card, place: b.place as string, lasts: 1.5, sound: null, set: { [`${path}.card`]: card, [`cards.${card}`]: after.cards[card] },
+        kind: 'look', card, place: b.place as string, lasts: 1.5, sound: null, // the one in the cell stays shut until this one is gone: through an open door the name was read before it tore
         says: `Behind the curtain of ${placeName(place).toLowerCase()}: ${name(card)}, ${kind === 'monster' ? 'a monster' : 'a lie'}`,
       } satisfies Looked;
     }
@@ -312,7 +313,8 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     }
     case 'wreck': return { kind: 'wreck', words: 'Wrecked', targets: b.card ? [b.card as string] : [], says: `${name(b.card) ?? 'A door'} is wrecked` };
     case 'lost': return { kind: 'lost', words: 'Lost', targets: [b.card as string], says: `${name(b.card)} is lost` };
-    case 'show': return { kind: 'show', cards: b.cards, says: `Shown: ${((b.cards as string[]) ?? []).map(name).join(', ')}` };
+    case 'show': // theirs are read, as many as there are; your own you know. They stood for a quarter of a second (2026-12-24).
+      return { kind: 'show', cards: b.cards, ...(sideOf(board, 'guards') === 'foe' && { lasts: 2 + 0.6 * ((b.cards as string[]) ?? []).length }), says: `Shown: ${((b.cards as string[]) ?? []).map(name).join(', ')}` };
     default: return null;
   }
 }

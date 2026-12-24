@@ -84,6 +84,8 @@ export interface Side {
   id: string;
   core: string;
   workshop: number;
+  /** So far below nothing it went (a move that ends the match, foreseen); 0 for one that stands. */
+  workshop_below?: number;
   workshop_when_whole: number;
   turns_begun: number;
   compute: number;
@@ -95,7 +97,7 @@ export interface Side {
   machines: string[];
   programs_run: string[];
   this_turn: { built: number; welded: number; programs: number } | null;
-  /** On its own turn: what is left of its workshop if everybody who stands on the other side now attacks next turn. */
+  /** On its own turn: what is left of its workshop if everybody who stands on the other side now attacks next turn; below 0 by how much it is lost. */
   workshop_if_they_all_strike_back: number | null;
   [key: string]: unknown;
 }
@@ -118,6 +120,7 @@ export interface Lane {
 export interface Attack {
   by: Who;
   lanes: Lane[];
+  /** What the fight leaves of the workshop; below 0 by how much it is lost. */
   workshop_after: number;
   /** How many attacks more the machines last that hit those on their way, by their ids; at 0 one is empty, and goes. */
   water_after?: Record<string, number>;
