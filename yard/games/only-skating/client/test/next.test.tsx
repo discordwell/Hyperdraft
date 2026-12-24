@@ -8,7 +8,8 @@ import { CUT_OUTS, FINAL_NAMES, art } from "../art.tsx";
 import client from "../index.tsx";
 import { INTRO } from "../intro.ts";
 import { KERB_PIECES } from "../kerb.tsx";
-import { firstPictures, nextPictures, storyFrom } from "../next.ts";
+import { storyFrom } from "../newcomer.ts";
+import { firstPictures, nextPictures } from "../next.ts";
 import type { SkateObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 

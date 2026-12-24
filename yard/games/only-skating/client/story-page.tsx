@@ -15,7 +15,7 @@ import { SCENE_IN_MS, ScenePictures } from "../../../packages/shell/src/ui/Frame
 import { shade, useThing } from "./cost.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { underCorner } from "./margins.ts";
-import { storyFrom } from "./next.ts";
+import { storyFrom } from "./newcomer.ts";
 import { COSTS } from "./skin/palette.ts";
 import { u, unit, unitOf } from "./unit.ts";
 import { OverTail, Tail, tailH, tailW, wideOf } from "./way-on.tsx";
