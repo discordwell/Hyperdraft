@@ -261,6 +261,13 @@ export const mends = (es: EncSim, e: EnemyState, n: number, why: Why): void => {
   by(es, e, why);
   healEnemy(es, e.uid, n);
 };
+/** Two and more of those whose name takes more than an s at its end. */
+const MANY: Readonly<Record<string, string>> = { "Victualler's Man": "Victualler's Men", "Chucker-out": "Chuckers-out", "Long-legs": "Long-legs", Chinch: "Chinches", "Gentleman of the Seam": "Gentlemen of the Seam" };
+/** "a Ked", "an Earwig", "one more Ked", "two Chuckers-out", "three more Keds". */
+export function several(n: number, name: string, more = false): string {
+  if (n === 1) return `${more ? "one more" : /^[AEIO]/.test(name) ? "an" : "a"} ${name}`;
+  return `${["two", "three", "four"][n - 2] ?? n}${more ? " more" : ""} ${MANY[name] ?? `${name}s`}`;
+}
 export const nameOf = (es: EncSim, e: Pick<EnemyState, "enemy">): string => enemyDef(es.game.content, e.enemy).name;
 export const comeIn = (es: EncSim, enemy: string): EnemyUid => addEnemy(es, enemy as EnemyId, { origin: arrivalOrigin(es, enemy as EnemyId), cast: null, ownStep: null, from: null });
 export const cardName = (es: EncSim, card: CardUid): string => defOf(es.game, es.run, card).name;
