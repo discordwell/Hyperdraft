@@ -59,7 +59,7 @@ export const hints: Hints = {
     },
     {
       name: "Squeeze again and again", cards: ["politeCough", "oneWithButtons"],
-      lines: ["A Quick Spur squeezes several times a turn. Grown into In Step, it does so once more for each other hand on that ship.", "So put your hands on one ship, and let a Command grab last: every other hand squeezes at once, and again as the turn ends."],
+      lines: ["A Quick Spur squeezes its ship once for each hand that holds a ship. Grown into In Step, once more for each other hand on its own.", "So put your hands on ships, and let a Command grab last: every other hand squeezes at once, and again as the turn ends."],
     },
     {
       name: "Let go and strike", cards: ["sorryGun", "itchyPalm", "whip"],
