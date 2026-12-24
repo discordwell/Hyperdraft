@@ -350,6 +350,11 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, { readonly sou
     sand1: { sounds: [{ sound: "mark.sanded", rate: 0.8 }, { sound: "case.floor", rate: 0.6, after: 520 }], ms: 900 },
     sand2: { sounds: [{ sound: "mark.sanded", rate: 0.72 }, { sound: "case.floor", rate: 0.55, after: 520 }], ms: 900 },
   },
+  // A piece jerks off its catch and rides over her on the crane; and comes down on her, then on the bottom of the pool (skin/spots/hung.ts).
+  "a3-collection": Object.fromEntries(KINDS.flatMap((k, i) => [
+    [`loose-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.8 + i * 0.04 }, { sound: "foe.block", rate: 0.55, gain: -7, after: 420 }], ms: 200 }],
+    [`fall-${k}`, { sounds: [{ sound: "case.floor", rate: 0.5 + i * 0.03, after: 340 }, { sound: "foe.block", rate: 0.5, gain: -4, after: 350 }, { sound: "case.floor", rate: 0.8, gain: -5, after: 760 }], ms: 240 }],
+  ] as const)),
 };
 /** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
 function movedBeats(e: Mech, at: At): readonly Beat[] {

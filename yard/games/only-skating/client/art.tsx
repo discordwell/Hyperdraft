@@ -78,7 +78,7 @@ const SAME_FIGURE: Readonly<Record<string, string>> = {
 /** The art run's id a figure key is drawn by (`char.<id>.<pose>`): Scuff's keys `player`, a foe its own or `SAME_FIGURE`'s; null for no figure. */
 export function finalIdOf(key: string): string | null {
   if (heroGodsOf(key) !== null) return HERO_ART;
-  const id = figureId(key);
+  const id = figureId(looksLike(key));
   return id === null ? null : (SAME_FIGURE[id] ?? looksLike(id));
 }
 
@@ -170,11 +170,9 @@ export const art: ArtTable = {
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key): Drawn => {
-    // The title's picture of her, by its file's name, is her drawing until it is here.
-    const figure = key.startsWith(`char/${HERO_ART}/`) ? "hero" : key;
-    // A picture with no drawing of its own (the undercity's people) leaves its place empty until it is here.
-    const none = FINALS[key.replaceAll("/", ".")] === undefined ? null : NOTHING;
-    return (size) => sized(standIn(figure, "idle") ?? none ?? standInOrMissing(figure, "idle"), size);
+    // Whoever has a picture is nobody else until it is here: his place stands empty. So does that of a picture with no drawing of its own.
+    const final = (FINALS[key.replaceAll("/", ".")] ?? CUT_OUT[key]) !== undefined, drawn = final && figureId(key) !== null ? null : standIn(key, "idle");
+    return (size) => sized(drawn ?? (final ? NOTHING : standInOrMissing(key, "idle")), size);
   },
   // A desk's window is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
   middle: (key) => (key.startsWith("scene/") ? [0.5, 0.1] : null),

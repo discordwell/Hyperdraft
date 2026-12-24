@@ -1,8 +1,8 @@
 /// <reference path="../../../../packages/shell/node_modules/vite/client.d.ts" />
 // The bodies that come out of files (skin/figures/<body>.glb; bodies.ts says who stands in which), each fetched ahead of
 // the first fight that needs it (sets-ahead.ts) and kept once it is here. What reads such a file is a part of the script
-// of its own, fetched with the first of them. A fight stands its foes in the bodies that were here as it began, to its end:
-// one that comes later waits for the next, and its foe stands as he is drawn in code.
+// of its own, fetched with the first of them. Whoever's body is not here stands as he is drawn in code until it is, and
+// then, once he is at rest, in it (the shell's scene.tsx `Cast.stale`).
 
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
 import { BODIES, STRIKES, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
@@ -92,12 +92,17 @@ const standsAmong = (all: ReadonlyMap<BodyId, Filed>) => (key: string, drawn: ()
   const row = whoseBody(key), filed = row === null ? undefined : all.get(row.body);
   return row === null || filed === undefined ? null : standing(row.body, filed)(row, key, drawn);
 };
-/** The bodies that are here now, as a way to stand somebody in his: null for one who has none, or whose is not here. */
-export function bodiesHere(): (key: string, drawn: () => Cast) => Cast | null {
-  const now = new Map(here);
-  standsIn(now.keys());
-  return standsAmong(now);
+const embodies = standsAmong(here);
+/** Stands somebody in his body: null for one who has none, or whose is not here. */
+export function bodied(key: string, drawn: () => Cast): Cast | null {
+  standsIn(here.keys());
+  return embodies(key, drawn);
 }
+/** Whether whoever `key` is has a body, and it is here. */
+export const hasBody = (key: string): boolean => {
+  const row = whoseBody(key);
+  return row !== null && here.has(row.body);
+};
 
 /** For the pictures, which are drawn with no stage (sitter.ts): every body there is, fetched. */
 export const fetchEveryBody = (): Promise<unknown> => Promise.all((Object.keys(BODIES) as BodyId[]).map(fetchBody));
