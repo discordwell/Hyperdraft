@@ -132,3 +132,20 @@ describe("You're Hired, Déjà Moo and Look, No Hooves, opened by themselves", (
     expect(kindOf(r.state, fightTrain(r.state).cars[at(5)]!)).toBe("hired_hand");
   });
 });
+
+describe("Dead Ringers and Cowpower, opened by themselves", () => {
+  it("opens on turn 1 with both in the hand and Heat for the Steam Hammer, and has the energy to play one Dead Ringers, lay the other and play Cowpower", () => {
+    let s = startState(game, "ringers", 7);
+    expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_gang"), 1]);
+    const { hand } = enc(s).piles;
+    expect(hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.ringers.hand);
+    const hp = enc(s).enemies[0]!.hp;
+    s = take(s, `play:${hand[0]!.uid}`).state;
+    expect([hp - enc(s).enemies[0]!.hp, Object.keys(fightTrain(s).cars)]).toEqual([6, ["1", "2", "3", "4", "5", "6"]]);
+    const heat = fightTrain(s).heat;
+    s = take(s, `play:${hand[2]!.uid}`).state;
+    expect(fightTrain(s).heat - heat).toBe(3 + 4);
+    s = take(s, `endTurn:${hand[1]!.uid}@7`).state;
+    expect(Object.values(fightTrain(s).cars).map((uid) => kindOf(s, uid))).toContain("dead_ringers");
+  });
+});

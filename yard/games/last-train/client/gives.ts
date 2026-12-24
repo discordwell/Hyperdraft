@@ -59,11 +59,12 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /your Highballs activate your train (twice|three times), not once/i, glyph: "highball", text: (m) => (m[1] === "twice" ? "+1" : "+2") },
   { find: /flag [\w ]+? for (\d+) turn/i, glyph: "exposed" },
   { find: /rattle [\w ]+? for (\d+) turn/i, glyph: "shaken" },
-  { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
+  { find: /couple (?:the (?:last|top) (\d+) cards|(\d+) new Cinders)/i, glyph: "couple", text: (m) => m[1] ?? m[2]! },
   { find: /(?:last (\d+) destroyed carriages couple|couples) again/, glyph: "couple", text: (m) => m[1] ?? "" },
   // Every card you couple, and no carriage of its own: not the bare sign, which is what a destroyed carriage does.
   { find: /each card you couple does its Play line/i, glyph: "couple", text: () => "", of: "play-line" },
   { find: /(?<!each card you couple )(?:(?:next|first) (?:(two|three) cards|card) you couple [\w ]*)?\bdo(?:es)? (?:its|their) Play lines?(?: (twice|three times))?/, glyph: "play-line", text: (m) => (m[2] !== undefined ? (m[2] === "twice" ? "×2" : "×3") : /you couple/.test(m[0]) ? String(COUNTED[m[1] ?? ""] ?? 1) : "") },
+  { find: /each dead carriage does/i, glyph: "cinder", text: () => "", of: "fire" },
   { find: /does the Play lines? of/, glyph: "play-line", text: () => "" },
   { find: /draw no hand|draw a hand only/i, glyph: "no-hand", text: () => "" },
   { find: /your train activates (\w+) times/i, glyph: "passes", text: (m) => String(COUNTED[m[1]!] ?? m[1]) },

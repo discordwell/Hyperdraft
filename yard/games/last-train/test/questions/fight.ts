@@ -476,10 +476,28 @@ export const PROOFS: Proofs = {
       { setup: fightOf("a1_rustlers", RUSTLERS, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "boarder"), seen("heat", PAN))] },
     ],
   },
+  "dead-work": {
+    says: "yes",
+    shows: "Headbutt, two Cinders and Dead Ringers: each Cinder hits as the Headbutt does. With a Cinder at the front, that one does nothing.",
+    plays: [
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), c("Ring", "dead_ringers"), ...cinders(1), ...spare(2), ...cinders(1, 2), ...spare(9, 3)], bolted("old_flatcar")),
+        script: [end("{Head}@1,{Ash1}@2,{Ring}@4"), end("{Ash2}@3"), now(seen("flatcars.1.chip", `Does what carriage 1 does: Deal ${BUTT} damage.`), seen("flatcars.2.chip", `Does what carriage 1 does: Deal ${BUTT} damage.`))],
+      },
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), c("Ring", "dead_ringers"), ...cinders(1), ...spare(12)]),
+        script: [end("{Ash1}@1,{Head}@2,{Ring}@3"), end(), now(events(...fires("Head", 2, [], BUTT), ...fires("Ring", 3), "run:2"))],
+      },
+    ],
+  },
   "dead-shift": {
     says: "no",
-    shows: "Double Shift coupled right behind a Headbutt activates it again; with a Cinder between them it activates nothing. Played, it activates a Headbutt at the back, and nothing with a Cinder at the back.",
+    shows: "Double Shift coupled right behind a Headbutt activates it again; with a Cinder between them it activates nothing. Played, it activates a Headbutt at the back, and nothing with a Cinder at the back, but the Cinder with Dead Ringers coupled.",
     plays: [
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...cinders(1), c("Ring", "dead_ringers"), ...spare(2), c("Shift", "double_shift"), ...spare(4, 3)]),
+        script: [end("{Head}@2,{Ash1}@3,{Ring}@1"), play("Shift"), now(events(...fires("Ash1", 3, [], BUTT)))],
+      },
       {
         setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...cinders(1), c("Shift", "double_shift"), ...spare(7)]),
         script: [

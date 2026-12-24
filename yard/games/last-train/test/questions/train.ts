@@ -1311,8 +1311,9 @@ export const PROOFS: Proofs = {
   },
   "highball-cinders": {
     says: "fact",
-    shows: "Three carriages activate in a Highball and it drops three Cinders. With a dead carriage for one of them it drops two, and with a foe on one of two it drops one.",
+    shows: "Three carriages activate in a Highball and it drops three Cinders. With a dead carriage for one of them it drops two, and with a foe on one of two it drops one. With Dead Ringers on the train the dead carriage counts too, and so does Dead Ringers.",
     plays: [
+      { setup: gang([c("Head", "headbutt"), cinder("Ash"), c("Ring", "dead_ringers"), ...spares(12)]), script: [end("{Head}@1,{Ash}@2,{Ring}@3"), end(":hb"), now(ashEvents("dropped:3"))] },
       { setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]), script: [end("{Head}@1,{Shovel}@2,{Spare1}@3"), end(":hb"), now(ashEvents("dropped:3"))] },
       { setup: gang([c("Head", "headbutt"), cinder("Ash"), c("Shovel", "coal_shovel"), ...spares(12)]), script: [end("{Head}@1,{Ash}@2,{Shovel}@3"), end(":hb"), now(ashEvents("dropped:2"))] },
       { setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]), script: [end("{Head}@1,{Shovel}@2"), now(sits(2, "boarder")), end(":hb"), now(ashEvents("dropped:1"))] },
