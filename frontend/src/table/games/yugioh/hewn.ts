@@ -7,7 +7,9 @@ const WALLS: Record<Cut, readonly [number, number, number][]> = {
   gold: [[104, 54, 18], [186, 118, 32], [240, 184, 66], [255, 226, 134], [255, 250, 222]],
   bare: [[30, 22, 52], [62, 44, 74], [120, 92, 104], [196, 176, 160], [250, 242, 226]],
 };
-const CAP = 0.74, SUN = [-0.5, -0.62, 0.6] as const, STEEP = 1.15;
+const CAP = 0.74, STEEP = 1.15;
+/** Where the light comes from over the whole court. */
+export const SUN = [-0.5, -0.62, 0.6] as const;
 
 /** How wide a line is, in heights of its capitals. */
 const wide = new Map<string, number>();
@@ -22,8 +24,8 @@ export function widthOf(line: string): number {
   return out;
 }
 
-/** How far each point of the letters is from their edge, in pixels (Felzenszwalb and Huttenlocher, one row or column after another). */
-function depthOf(alpha: Uint8ClampedArray, w: number, h: number): Float32Array {
+/** How far each point of a shape is from its edge, in pixels (Felzenszwalb and Huttenlocher, one row or column after another). */
+export function depthOf(alpha: Uint8ClampedArray, w: number, h: number): Float32Array {
   const FAR = 1e9, far = new Float32Array(w * h), n = Math.max(w, h);
   for (let i = 0; i < w * h; i++) far[i] = alpha[i * 4 + 3] > 127 ? FAR : 0;
   const f = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1);
