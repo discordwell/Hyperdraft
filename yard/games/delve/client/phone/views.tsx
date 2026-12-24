@@ -605,11 +605,8 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         <Slot cart={l.cart} h={size.h} />
       </div>
       <HandedOver paid={props.model.paid ?? null} o={o} />
-      {/* The crusher stands before the rock she is on, so all of the stall is on her layer and after her. Regression (a phone's
-          pages looked through by finger, 2026-12-24): she had a layer of her own and it none, and the rock hid the crusher
-          and its price from everybody who played on a phone. */}
       <OnHerRock model={props.model} box={props.box} />
-      <div data-stall="" inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0, zIndex: 1 }}>
+      <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         <UnderCart cart={l.cart} h={size.h} />
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
@@ -651,7 +648,12 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             <PackStrip key={k.c.uid} narrow of={k} o={o.inner} came={k.uids.some((uid) => came.has(uid))} held={held?.uid === k.c.uid} lift={lift(k.c.uid)} {...t.mine(k.c.uid)} />
           ))}
         </ListIn>
-        <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o.inner} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
+        {/* It stands before the rock she is on. Regression (a phone's pages looked through by finger, 2026-12-24): she had come
+            onto a layer of her own, and the rock hid the crusher and its price from everybody who played on a phone. The box
+            has no size, so a finger still finds her plate beside it. */}
+        <div data-before-her="" style={{ position: "absolute", left: 0, top: 0, zIndex: 1 }}>
+          <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o.inner} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
+        </div>
         {s.leave !== null && (
           <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP, padding: 0 }}>
             Leave

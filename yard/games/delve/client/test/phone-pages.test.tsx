@@ -39,6 +39,7 @@ import { cardFace, tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
 import { cellAt, faceOf, layoutOfModel } from "../table.tsx";
+import { lampAt } from "../work-lamp.tsx";
 import { isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_TITLE, RIM_TITLE, figureBox, putsBack } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST, rowMarksWidth } from "../course.tsx";
@@ -1275,4 +1276,14 @@ describe("her pack at the belt's end on a phone", () => {
       expect(dig.y + dig.h, at(s)).toBeLessThanOrEqual(s.h - high);
     }
   });
+});
+
+// Regression (a phone's pages looked through, 2026-12-24): the lamp on Work stood on the last digit of what the turn leaves
+// the last of three foes.
+it("stands the lamp on Work clear of every foe's plate", () => {
+  for (const s of PHONES) for (const id of ["hall-menders", "fell-woken"]) {
+    const { model, box } = onPhone(frame(id), s), l = layoutOfModel(model, box)!, lamp = lampAt(l.work.y - l.course.y, true);
+    expect(lamp.side).toBe("right");
+    for (const f of l.figures) expect(f.plate.x + f.plate.w, `${at(s)} ${id} ${f.id}`).toBeLessThanOrEqual(l.work.x + l.work.w - lamp.in - lamp.w);
+  }
 });
