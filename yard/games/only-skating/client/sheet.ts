@@ -210,8 +210,8 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 [data-region="fight"] ${FOES} [data-hp-bar] > span:not([data-hp-lost], [data-hp-soon], [data-hp-cut]) { background: linear-gradient(#f04a5c, #e02c42 35%, #b81c30) !important; mask: ${WEAR}; }
 [data-region="fight"] ${FOES} { align-items: flex-start !important; padding: 0 !important; border: none; }
 [data-region="fight"] ${FOES} > button { display: flex; align-items: flex-start; padding: 0 !important; }
-${row(`${LAID.desk} > [data-status-row] { grid-area: 1 / 2; min-height: 0 !important; width: max-content; justify-self: center; margin: -40px -60px var(--foe-bar) !important; padding-bottom: 2px; flex-wrap: nowrap !important; }`, "desk")}
-${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }`, "phone")}
+${row(`${LAID.desk} > :first-child > [data-status-row] { grid-area: 1 / 1 / 2 / 3; width: max-content; justify-self: center; margin: -60px -80px calc(var(--u) * 42) !important; }`, "desk")}
+${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; }`, "phone")}
 [data-form="phone"] ${FOES} { position: relative; }
 [data-tail] { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
 ${LANDS} { transition: translate .12s ease-out; }

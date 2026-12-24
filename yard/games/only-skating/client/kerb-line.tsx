@@ -155,7 +155,7 @@ const ROW: CSSProperties = { position: "absolute", left: 0, display: "flex", ali
 const faceOf = (t: LineChip): CSSProperties => ({ position: "absolute", inset: 0, boxSizing: "border-box", overflow: "hidden", borderRadius: 3, border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, background: "var(--ink)", color: "var(--paper)", lineHeight: 1, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(t.comes === true ? { opacity: 0.62, filter: "saturate(0.6)" } : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}), ...(t.wiped === true ? WIPED : {}) });
 
 /** The signs of what is on the bar, each of them lit until a ride has taken it off. */
-const signsOf = (signs: ReturnType<typeof stuckLay>["signs"], sign: number, off: Symbols): ReactNode =>
+const signsOf = (signs: ReturnType<typeof stuckLay>["signs"], sign: number, off: Symbols): readonly ReactNode[] =>
   signs.map(({ k, n }, i) => {
     const gone = (off[k] ?? 0) >= signs.slice(0, i + 1).reduce((m, x) => m + (x.k === k ? x.n : 0), 0);
     return (

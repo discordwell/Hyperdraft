@@ -29,7 +29,7 @@ export const useKerbH = (): number => (useForm() === "phone" ? PHONE_KERB_H : KE
 
 const PIECE = { iron: "thing/kerb_iron", stone: "thing/kerb_stone", tail: "thing/kerb_tail", nuts: "thing/kerb_nuts", radio: "thing/kerb_radio", deck: "thing/kerb_deck" } as const;
 /** Her board from above, which a fight is played on, and the paper that is read and pressed there (tail.tsx, cost.tsx). */
-const BOARD: readonly string[] = ["thing/grip", "thing/tail", "thing/ply", "thing/paper"];
+const BOARD: readonly string[] = ["thing/grip", "thing/wax", "thing/tail", "thing/ply", "thing/paper"];
 /** Every piece, those a fight's kerb is made of first. */
 export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.radio, ...BOARD, PIECE.tail];
 /** What the line is read on in a fight: the face of the iron under its lit edge, darker. */

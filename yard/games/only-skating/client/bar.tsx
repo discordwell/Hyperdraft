@@ -135,7 +135,7 @@ export function Blessings(props: { readonly gods: GodsView; readonly size: numbe
 }
 
 /** One god's mark on the bar, with how many of its blessings she holds when more than one; each named in its tooltip. */
-function GodMark(props: { readonly god: Kind; readonly held: readonly Held[]; readonly gods: GodsView; readonly room: number; readonly size?: number }) {
+export function GodMark(props: { readonly god: Kind; readonly held: readonly Held[]; readonly gods: GodsView; readonly room: number; readonly size?: number }) {
   const held = props.held;
   const each = held.map((b) => `${b.name}: ${blessingState(props.gods, b.id)}`);
   const tip = useTermTip(TERM.god[props.god], { title: `${held.length === 1 ? "A blessing" : `${held.length} blessings`} of ${godName(props.god)}`, line: `${each.join(" ")}${props.room === 0 ? "" : ` You can take ${props.room} more.`}` });

@@ -1,32 +1,16 @@
-// The line and its ends (T7 r1, the fight unit, 2026-12-14; brought to the T4 r4 rules by unit client, 2026-12-20;
-// shape.tsx `End`, `LineTurn`). The mechanic page's sections 2.1 to 2.6:
+// The words of her line and of the ends of a turn (shape.tsx `End`, `LineTurn`): what each kind is for, the sum in words,
+// what LAND (land.tsx) and RIDE ON (tail.tsx) say under the pointer, and their claims (`data-says`), the engine's own step
+// on a copy (turn.tsx). The line itself is drawn in kerb-line.tsx. Every number is the engine's.
 //
-// - `Line`, under Scuff's plate, in two rows. Its top row: a chip for each card in the line (its kind's symbol and its points), the line's points, the bar of
-//   four kinds (each kind's symbol and count, the lead ringed), Grip beside it (LN600), the closing-in hit, what Dead Hang
-//   holds and the sand. Over it, the counter (2.6, LN615): "Land 2 more grinds to clear the debt", and what a debt
-//   asks whose Bailiff is not on the stage (asks.tsx). It is the zone a trick flies to (`data-zone="line"`) and the control a landing's
-//   drag starts on (`data-control="line"`): dragged onto a foe, it lands there, and while it is held every foe it can land
-//   on is ringed (LN503).
-// - The words of an end of the turn, and its claims (`data-says`), the engine's own step on a copy (turn.tsx): what LAND
-//   (land.tsx) and RIDE ON (tail.tsx) say under the pointer.
-//
-// Words at rest: the counter's. Every number is the engine's, every other sentence behind a hover.
-//
-// T7 r5 (the fight unit, 2026-12-20; LN496, LN606): each thing of the line that has a meaning anchors its term (shape.tsx
-// `TERM`, wiki/terms.ts): each kind on the bar, whose popout says first what the kind is for, as a small tutorial would
-// (the term's own short, else `KIND_FOR`), Grip, the closing-in hit, what Dead Hang holds, the line's points and the
-// counter, by the feat it counts toward. A hover opens its words, a mouse's click opens its wiki page, and a finger's
-// popout carries the way to it (`useTermTip`). The counter's words mark the rule words they hold (the shell's `Words`).
+// Each thing that has a meaning anchors its term (shape.tsx `TERM`, wiki/terms.ts): a hover opens its words, a mouse's
+// click its wiki page, and a finger's popout carries the way to it (`useTermTip`).
 
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
-import type { ActionKey, CardFace, FigureId, PlateModel, Rect } from "../../../packages/shell/src/game.ts";
+import { useRef } from "react";
+import type { CardFace, FigureId } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
-import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { at } from "../../../packages/shell/src/ui/place.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -35,23 +19,16 @@ import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { story } from "../bible/story.ts";
-import { staleLine } from "../mechanics/line/stale.ts";
 import { KIND_WORD } from "../mechanics/line/words.ts";
-import type { Lot, SpotArrival, SpotMark, Symbols, TimesPart } from "../mechanics/types.ts";
+import type { Lot, SpotArrival } from "../mechanics/types.ts";
 import { FoeSign } from "./stop-figure.tsx";
-import { GOD_TRICK_OF } from "../mechanics/types.ts";
-import { PicturePlus } from "./card-plus.tsx";
-import type { KindPart } from "./sum.tsx";
-import { SumParts, figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
-import { FRAMED_EDGE, KIND_INK } from "./skin.tsx";
-import type { Aside, N, Takes } from "./num.tsx";
-import { Num, UNSURE, WORSE_ON_PAPER, wayInk, wouldCome } from "./num.tsx";
-import { PACE, pageRate } from "./pace.ts";
+import { figure, whole } from "./sum.tsx";
+import type { N } from "./num.tsx";
+import { UNSURE } from "./num.tsx";
 import { markGlyph } from "./place-marks.ts";
 import { cornerSizes, marginOf } from "./margins.ts";
-import type { Numbers } from "./would.ts";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
-import { CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, ultimatesOn } from "./shape.tsx";
+import { DROP, FIG, KINDS, VALUE, foeOfFigure, ultimatesOn } from "./shape.tsx";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
@@ -168,13 +145,6 @@ export function lineFace(line: LineView): CardFace {
 
 /** A number after a card, as the strip writes it. */
 export const written = (n: N | undefined, sign = ""): string | undefined => (n === undefined ? undefined : n === UNSURE ? UNSURE : `${sign}${figure(n)}`);
-
-const ON_SHIELD = { would: "var(--on-chip)", worse: WORSE_ON_PAPER } as const;
-/** Her plate's shield with the card she looks at played, where that changes it: what it is steps aside, over it. */
-export function blockThen(now: number, then: N | undefined): Pick<PlateModel, "blockThen"> {
-  if (then === undefined || then === now) return {};
-  return { blockThen: <Num now={now === 0 ? "" : String(now)} would={written(then)} by={{ to: "over", size: 0.8, gap: 6, ink: "var(--paper)" }} ink={wayInk(now, then, "less", ON_SHIELD)} attrs={now === 0 ? {} : { "data-value-of": valueField.block(FIG.hero) }} /> };
-}
 
 /** How many they are, all these lots together. */
 const heads = (lots: readonly Lot[]): number => lots.flat().reduce((n, x) => n + x.n, 0);
@@ -356,13 +326,6 @@ export const spotEaten = (s: LineView["spot"]): boolean => !s.bonus && s.trick =
 
 /** 2026-12-19, LN509 (the owner's number, as shape.tsx `ultimatesOn` and mechanics/feats.ts read it): four of a kind is an Ultimate. */
 export const ULTIMATE_AT = 4;
-
-/**
- * The line's own look: dark iron with bone letters and its worn edge, as every plate of the interface is (packet sections
- * 1 and 6: "the interface is dark iron and slate"). T7 r6 (looker-screen 5): it was a bone band, the brightest thing on
- * the fight, and the kinds' pale inks were faint on it.
- */
-export const LINE_LOOK: CSSProperties = { background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke) solid var(--game-iron-edge)" };
 
 /** Whether a card in her hand speaks of Grip: then what she holds of it matters, none too. */
 export const speaksOfGrip = (hand: readonly { readonly text?: string | undefined }[]): boolean => hand.some((c) => /\bGrip\b/.test(c.text ?? ""));
