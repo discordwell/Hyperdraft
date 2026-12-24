@@ -20,6 +20,7 @@ import { VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { GIVES } from "./skin/foe-bodies.ts";
 import { ease } from "./skin/foe-pose.ts";
+import { SLIP, SLIP_LIT, Strip } from "./taped.tsx";
 import { thingAttr } from "./wiki.tsx";
 
 type Pay = CageView["pays"]["rungs"][number];
@@ -45,10 +46,6 @@ export function payRows(pays: CageView["pays"], step?: CageView["step"]): readon
   const shut = pays.shut.reduce((n, x) => n + x, 0);
   return [...(pays.rungs.length === 0 ? [] : [payTip(pays)]), ...(shut === 0 ? [] : [{ title: `Your shut cells pay ${shut}`, line: PAID }]), ...(step === undefined || !bonusShown(step, false) ? [] : [bonusTip(step)])];
 }
-
-/** The tag's edge, in the prize's colour. */
-const EDGE = `2.5px solid ${PALETTE.pink}`;
-const TAG: CSSProperties = { display: "inline-flex", alignItems: "center", background: PALETTE.paper, color: PALETTE.ink, border: EDGE, borderRadius: 3, whiteSpace: "nowrap", lineHeight: 1 };
 
 /** The prices a phone's short tag has room for: where the cage stands, and the next two. */
 const PHONE_RUNGS = 3;
@@ -108,7 +105,7 @@ export function CagePay(props: { readonly pays: CageView["pays"]; readonly previ
     <>
       <PayTag tag={tag} pays={shown.pays} rect={shown.rect} preview={falls === null ? props.preview : null} tight={props.tight === true || falls === "hangs"} clear={props.clear === true} over={phone && props.over === true} />
       {lost !== undefined && (
-        <div ref={price} aria-hidden="true" data-price-lost="" className="display" style={{ position: "absolute", left: was.rect.x + was.rect.w * 0.52, top: was.rect.y + was.rect.h * 0.2, display: "inline-flex", alignItems: "center", gap: 2, padding: phone ? "1px 3px" : "2px 5px", borderRadius: 4, background: PALETTE.ink, color: PALETTE.paper, border: EDGE, fontSize: phone ? 12 : 17, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3 }}>
+        <div ref={price} aria-hidden="true" data-price-lost="" className="display" style={{ position: "absolute", left: was.rect.x + was.rect.w * 0.52, top: was.rect.y + was.rect.h * 0.2, display: "inline-flex", alignItems: "center", gap: 2, padding: phone ? "1px 3px" : "2px 5px", ...SLIP_LIT, fontSize: phone ? 12 : 17, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3 }}>
           <Glyph name="prize" size={phone ? 12 : 18} />
           {amount(lost)}
         </div>
@@ -125,8 +122,8 @@ const OVER = 17;
 
 /** The middle of the tag's upper edge on the cage. */
 const tagAt = (r: Rect, phone: boolean, over: boolean): { readonly left: number; readonly top: number } => ({ left: r.x + r.w * 0.42, top: over ? r.y - OVER : r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1) });
-/** The tag's height, as its letters, its rungs' frames and its own edge make it. */
-const TAG_H = { phone: 24, desk: 33 };
+/** The tag's height, as its letters, its rungs' frames and its paper make it. */
+const TAG_H = { phone: 23, desk: 35 };
 
 // ---- the room's bonus ---------------------------------------------------------------------------------------------------
 
@@ -153,7 +150,7 @@ export function BonusSign(props: { readonly step: Step; readonly won: boolean; r
   const { left, top } = tagAt(props.rect, phone, phone && props.over === true), under = (phone ? TAG_H.phone : TAG_H.desk) + 1;
   const lit = step.now !== "open", size = phone ? 12 : 17;
   return (
-    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(lit ? { "data-lit": "" } : {})} {...(props.clear === true ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...TAG, position: "absolute", left, top: top + under, transform: `translateX(-50%)${props.tight === true ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: `50% ${-under}px`, gap: phone ? 2 : 4, padding: phone ? "1px 4px" : "3px 7px", fontSize: size, zIndex: 2, ...(lit ? { background: PALETTE.ink, color: PALETTE.paper } : {}) }}>
+    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(lit ? { "data-lit": "" } : {})} {...(props.clear === true ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, position: "absolute", left, top: top + under, transform: `translateX(-50%)${props.tight === true ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: `50% ${-under}px`, gap: phone ? 2 : 4, padding: phone ? "3px 5px" : "5px 9px", fontSize: size, zIndex: 2, ...(lit ? SLIP_LIT : {}) }}>
       <Glyph name="liked" size={size + 1} />
       <Glyph name={PAID_IN[step.gives.kind]} size={size} />
       {step.gives.n > 0 && <span>{step.gives.kind === "card" ? `+${step.gives.n}` : step.gives.n}</span>}
@@ -182,7 +179,8 @@ function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonl
   // Where the drawing hangs it (skin/cage.ts `openCage`): from the middle of the cage's top rail.
   const place: CSSProperties = { ...tagAt(r, phone, props.over), transform: `translateX(-50%)${props.tight ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: "50% 0" };
   return (
-    <div {...tip} ref={props.tag} role="img" aria-label={`${words.title}. ${words.line}`} data-cage-pays={String(at)} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...TAG, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+    <div {...tip} ref={props.tag} role="img" aria-label={`${words.title}. ${words.line}`} data-cage-pays={String(at)} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "4px 4px 2px" : "6px 8px 4px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+      <Strip small={phone} />
       <Glyph name="prize" size={phone ? 12 : 18} />
       {shown.map((p, i) => {
         const k = from + i + 1;
@@ -237,7 +235,8 @@ export function CountPay(props: { readonly tally: Tally; readonly at: { readonly
   return (
     <>
       {last && big > 0 && moves && <div ref={star} aria-hidden="true" style={{ position: "absolute", left: props.at.x, top: props.at.y, lineHeight: 0, pointerEvents: "none", zIndex: 1 }} dangerouslySetInnerHTML={{ __html: look.star({ w: size, h: size }) }} />}
-      <div ref={tag} aria-hidden="true" data-cell-counts={prices[counted - 1]} className="display" style={{ ...TAG, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -50%)", gap: 2, padding: phone ? "1px 3px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+      <div ref={tag} aria-hidden="true" data-cell-counts={prices[counted - 1]} className="display" style={{ ...SLIP, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -50%)", gap: 2, padding: phone ? "4px 5px 2px" : "6px 8px 4px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+        <Strip small />
         <Glyph name="prize" size={phone ? 12 : 18} />
         <span>{prices[counted - 1]}</span>
       </div>
@@ -250,7 +249,8 @@ export function CellPay(props: { readonly i: number; readonly pays: number; read
   const phone = useForm() === "phone";
   const tip = useTip({ title: `This cell pays ${props.pays}`, line: PAID }, { focusable: false });
   return (
-    <div {...tip} role="img" aria-label={`This cell pays ${props.pays}. ${PAID}`} data-cell-pays={String(props.i)} className="display" style={{ ...TAG, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -50%)", gap: 2, padding: phone ? "1px 3px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+    <div {...tip} role="img" aria-label={`This cell pays ${props.pays}. ${PAID}`} data-cell-pays={String(props.i)} className="display" style={{ ...SLIP, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -50%)", gap: 2, padding: phone ? "4px 5px 2px" : "6px 8px 4px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+      <Strip small />
       <Glyph name="prize" size={phone ? 12 : 18} />
       <span data-value-of={VALUE.cellPays(props.i)}>{props.pays}</span>
     </div>

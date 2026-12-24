@@ -14,6 +14,8 @@ import { phoneBar } from "./bar.tsx";
 import type { CardSheet, PhoneFightLayout } from "./fight.tsx";
 import { GAP, HELD_PX, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, heldFace, phoneCardSheet, phoneHandSlots, tabName } from "./fight.tsx";
 import type { Page, Part } from "./rect.tsx";
+import type { PlanGeometry } from "../plan-lies.ts";
+import { PLAN_COLS, columnsOf } from "../plan-lies.ts";
 import { BAR_H, FOOT, SAID_TAB, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
 import { lockersInside } from "../low-security.tsx";
@@ -142,33 +144,30 @@ const linesOf = (chars: number, px: number, w: number): number => Math.max(1, Ma
 
 /** A room of the plan on a phone: what a tap takes, a finger's size at least, 56 at most; the plan's columns (A to G). */
 export const ROOM = { least: TAP, most: 56 } as const;
-export const PLAN_COLS = 7;
 /** The room drawn inside what a tap takes: a share of its row's pitch, so a corridor between two rows has room to show. */
 export const ROOM_DRAWN = { share: 0.62, least: 26 } as const;
 /** Between two rooms of a row, two columns apart. */
 const LINE_GAP_PLAN = 4;
 
-/** The plan across in a box: what a tap on a room takes, the room drawn in it, and where a row's column stands. */
-export type PlanGeometry = { readonly room: { readonly w: number; readonly h: number }; readonly drawn: { readonly w: number; readonly h: number }; readonly pitch: { readonly x: number; readonly y: number }; at(row: number, col: number): Rect; drawnAt(row: number, col: number): Rect };
-
 /**
- * The plan drawn across (the desk draws it up the sheet, grid.tsx `sheetOf`): the act's first row at the left, its last
- * at the right, each row's rooms down its column at the desk's columns (`columnsOf`: one at D, two at C and E, three at
- * B, D and F, four at A, C, E and G, so two rooms of a row stand two columns apart at least). Twelve rows of 44 px rooms
- * do not stand up a phone's 190 px of plan, and stand across its 636. What a tap on a room takes is a finger's size; the
- * room drawn in it is narrower, so the corridors between rows show; the two share a middle.
+ * The plan on a phone (plan-lies.ts): what a tap on a room takes is a finger's size; the room drawn in it is narrower, so
+ * the ways between two rows show; the two share a middle. Twelve rows of 44 px rooms do not stand up a phone's 190 px of
+ * plan, and stand across its 636. `least`: where nothing is taken from it (`phonePlanOver`), a room is as narrow as its row.
  */
-export function phonePlanGeometry(rows: number, box: Rect): PlanGeometry {
+export function phonePlanGeometry(rows: number, box: Rect, least: number = ROOM.least): PlanGeometry {
   const px = box.w / Math.max(1, rows);
-  const w = Math.max(ROOM.least, Math.min(ROOM.most, Math.floor(px - GAP)));
+  // A little of the sheet over the first rooms and under the last, where it has that to spare.
+  const edge = Math.min(6, Math.floor(Math.max(0, box.h - 4 * ROOM.least - 3 * LINE_GAP_PLAN) / 8)), tall = box.h - 2 * edge;
+  const w = Math.max(least, Math.min(ROOM.most, Math.floor(px - GAP)));
   // A row's rooms stand two columns apart at the least, so a room may be as tall as two columns' pitch less a gap: the
   // columns' middles run from a room's half height under the top to a half height over the foot.
-  const h = Math.max(ROOM.least, Math.min(ROOM.most, Math.floor((box.h - 3 * LINE_GAP_PLAN) / 4)));
-  const py = (box.h - h) / (PLAN_COLS - 1);
+  const h = Math.max(ROOM.least, Math.min(ROOM.most, Math.floor((tall - 3 * LINE_GAP_PLAN) / 4)));
+  const py = (tall - h) / (PLAN_COLS - 1);
   const dw = Math.max(ROOM_DRAWN.least, Math.round(px * ROOM_DRAWN.share));
   const dh = Math.max(ROOM_DRAWN.least, Math.round(Math.min(h, 2 * py * ROOM_DRAWN.share)));
-  const at = (row: number, col: number): Rect => ({ x: Math.round(box.x + (row + 0.5) * px - w / 2), y: Math.round(box.y + col * py), w, h });
+  const at = (row: number, col: number): Rect => ({ x: Math.round(box.x + (row + 0.5) * px - w / 2), y: Math.round(box.y + edge + col * py), w, h });
   return {
+    paper: box,
     room: { w, h },
     drawn: { w: dw, h: dh },
     pitch: { x: px, y: py },
@@ -180,8 +179,8 @@ export function phonePlanGeometry(rows: number, box: Rect): PlanGeometry {
   };
 }
 
-/** The desk's columns of a row's rooms (grid.tsx `columnsOf`), by how many rooms the row has. */
-export const columnsOf = (n: number): readonly number[] => (n <= 1 ? [3] : n === 2 ? [2, 4] : n === 3 ? [1, 3, 5] : [0, 2, 4, 6]);
+/** The plan in the map's drawer of a phone `size` large: the whole act across it, his place, the ways on and its boss in one look. */
+export const phonePlanOver = (rows: number, size: Size): PlanGeometry => phonePlanGeometry(rows, { x: 0, y: 0, w: drawerBodyW(size), h: Math.max(160, size.h - TAP - 14) }, 0);
 
 /** The run page's needs: the bar, the plan's rows and each row's rooms, a heal just taken. */
 export type RunNeeds = { readonly bar: BarNeeds; readonly rows: number; readonly perRow: readonly number[]; readonly rested: boolean };
@@ -555,9 +554,11 @@ export const drawerPanel = (size: Size): Rect => {
   return { x: size.w - w, y: 0, w, h: size.h };
 };
 
+/** How wide a drawer's body is: less its sides and the edge at its left. */
+export const drawerBodyW = (size: Size): number => drawerPanel(size).w - 2 * 12 - 2;
+
 /** A drawer's needs: which drawer, and how many of what it lists. */
 export type DrawerNeeds =
-  | { readonly kind: "map"; readonly rows: number; readonly perRow: readonly number[] }
   | { readonly kind: "videos"; readonly videos: number }
   | { readonly kind: "video"; readonly acts: number; readonly caught: number }
   | { readonly kind: "book"; readonly pages: number };
@@ -566,7 +567,7 @@ export type DrawerNeeds =
 export const LIST_ROW = 56;
 
 /** A drawer's past video: its plan drawn small (the past sheet), and what it caught as pictures a tap's size. */
-export const PAST_PLAN_H = 140;
+export const PAST_PLAN_H = 200;
 
 /**
  * Rows laid down a drawer's body one under another, each whole or not at all: a row past the body's foot is not laid,
@@ -591,9 +592,9 @@ function flowIn(body: Rect): { row(h: number): Rect | null; readonly cut: () => 
 
 /**
  * A drawer on a phone (the shell's sheet at the right, its title and close mark at the top; a strip of the page left in
- * sight, which a tap shuts it on): the plan across, its head the act's place and the Route; the past videos a row each;
- * a past video's sheets, its plan and what it caught; the Site's book a page a row. Rows past the drawer's foot scroll in
- * it (`scrolls`). The deck and the piles are lists of cards (`saidTabs`).
+ * sight, which a tap shuts it on): the past videos a row each; a past video's sheets, its plan and what it caught; the
+ * Site's book a page a row. Rows past the drawer's foot scroll in it (`scrolls`). The map's is its plan alone
+ * (`phonePlanOver`); the deck and the piles are lists of cards (`saidTabs`).
  */
 export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { readonly scrolls: boolean } {
   const panel = drawerPanel(size);
@@ -603,10 +604,6 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
   parts.push(part("close", "control", { x: panel.x + panel.w - SIDE - TAP, y: 0, w: TAP, h: TAP }, L));
   const body: Rect = { x: panel.x + SIDE, y: TAP + GAP, w: panel.w - 2 * SIDE, h: size.h - FOOT - TAP - GAP };
   const f = flowIn(body);
-  const words = (name: string, px: number): void => {
-    const r = f.row(lineH(px) + 2);
-    if (r !== null) parts.push(part(name, "words", r, { ...L, px }));
-  };
   const list = (prefix: string, n: number, kind: "control" | "explain"): void => {
     for (let k = 0; k < n; k++) {
       const r = f.row(LIST_ROW);
@@ -615,19 +612,6 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
     }
   };
   switch (need.kind) {
-    case "map": {
-      words("head", 13);
-      const top = f.row(0);
-      if (top === null) break;
-      const plan: Rect = { ...body, y: top.y, h: body.y + body.h - top.y };
-      parts.push(part("plan", "area", plan, L));
-      // Twelve rows a finger wide need more than the drawer's width at every phone: the plan scrolls across in it, opened
-      // at his row.
-      const shown = Math.min(need.rows, Math.floor(plan.w / (ROOM.least + GAP)));
-      const g = phonePlanGeometry(shown, plan);
-      for (let r = 0; r < shown; r++) columnsOf(need.perRow[r] ?? 1).forEach((col, k) => parts.push(part(`room ${r + 1}.${k + 1}`, "explain", g.at(r, col), { in: "plan", layer: 1 })));
-      return { size, parts, scrolls: shown < need.rows };
-    }
     case "videos":
       list("video", need.videos, "control");
       break;
@@ -635,11 +619,9 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
       const head = f.row(TAP);
       if (head !== null) {
         parts.push(part("back", "control", { x: head.x, y: head.y, w: TAP, h: TAP }, L));
-        parts.push(part("video words", "words", { x: head.x + TAP + GAP, y: head.y, w: head.w - TAP - GAP, h: TAP }, { ...L, px: 13 }));
-      }
-      if (need.acts > 1) {
-        const r = f.row(TAP);
-        if (r !== null) for (let k = 0; k < need.acts; k++) parts.push(part(`sheet ${k + 1}`, "control", { x: r.x + k * (72 + GAP), y: r.y, w: 72, h: TAP }, { ...L, px: 13 }));
+        const tabs = need.acts > 1 ? need.acts * (TAP + GAP) : 0;
+        parts.push(part("video words", "words", { x: head.x + TAP + GAP, y: head.y, w: head.w - TAP - GAP - tabs, h: TAP }, { ...L, px: 13 }));
+        if (tabs > 0) for (let k = 0; k < need.acts; k++) parts.push(part(`sheet ${k + 1}`, "control", { x: head.x + head.w - (need.acts - k) * (TAP + GAP) + GAP, y: head.y, w: TAP, h: TAP }, { ...L, px: 13 }));
       }
       const plan = f.row(PAST_PLAN_H);
       if (plan !== null) parts.push(part("past plan", "picture", plan, L));

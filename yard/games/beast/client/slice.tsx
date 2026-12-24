@@ -13,7 +13,7 @@
 import type { GameEvent, View } from "../../../packages/core/src/index.ts";
 import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import { BOSSES_LATER } from "./acts.ts";
+import { BOSSES_LATER, isRisen } from "./acts.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScenes, writeHistory } from "./history.tsx";
 import { playing, seamAt, seamOf, unseen } from "./seam.ts";
 import { scriptTurn } from "./script-shots.ts";
@@ -104,7 +104,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     return { ...was, dares: [...(was.dares ?? []), { now: dare, n: e.n }] };
   }
   if (e.e === "cardUpgraded" && d.cue.within.some((b) => b.block === "play")) return { ...(told ?? { ran: [], burst: false }), better: e.card as unknown as number };
-  if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.unlocked) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
+  if (e.e === "arrived" && isRisen(e.def)) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.scp3125) return { ...(told ?? { ran: [], burst: false }), gate: "goes" };
   // Half of it goes with the health it loses, as its egg stands there.
   if (e.e === "hp" && e.unit.unit === "enemy" && told?.laying === (e.unit.uid as unknown as number)) {
@@ -120,6 +120,11 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
   if (sign?.kind === "comesUp" && "card" in sign.on) return { ...was, behind: sign.on.card };
+  if (sign?.kind === "leans" || sign?.kind === "breaksIn") return { ...was, heaves: { does: sign.kind === "leans" ? "pushes" : "hits", at: d.at ?? 0 } };
+  if (sign?.kind === "chainOff") {
+    const { heaves: _, ...rest } = was;
+    return { ...rest, loosened: (was.loosened ?? 0) + 1 };
+  }
   if (sign?.kind === "givesBack") return { ...was, gaveBack: [...(was.gaveBack ?? []), sign.foe] };
   if (sign?.kind === "lays") return { ...was, laying: sign.foe };
   if (sign?.kind === "hatches") return { ...was, hatched: [...(was.hatched ?? []), sign.foe] };

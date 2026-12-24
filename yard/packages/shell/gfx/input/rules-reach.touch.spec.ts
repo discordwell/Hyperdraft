@@ -58,8 +58,8 @@ async function unreached(page: Page): Promise<string[] | null> {
       const drawn = live.flatMap((el) => {
         const r = el.getBoundingClientRect();
         if (r.height > 88) return [`a bar ${Math.round(r.width)}x${Math.round(r.height)}`];
-        // In a row of controls (a drawer's head, the introduction's foot); the run bar is drawn to its own height.
-        const beside = el.closest("[data-region=run-bar]") !== null ? [] : [...(el.parentElement?.children ?? [])].filter((c) => c !== el && c.matches("button, [data-control]"));
+        // In a row of controls (a drawer's head, the introduction's foot); the run bar and the corner are drawn to their own height.
+        const beside = el.closest("[data-region=run-bar], [data-region=corner]") !== null ? [] : [...(el.parentElement?.children ?? [])].filter((c) => c !== el && c.matches("button, [data-control]"));
         const tallest = Math.max(0, ...beside.map((c) => c.getBoundingClientRect().height));
         return r.height < tallest - 1 ? [`${Math.round(r.height)} px tall beside a control ${Math.round(tallest)} px tall`] : [];
       });

@@ -142,13 +142,14 @@ const GATE_KEYS = ["risen", "door", "part", "terminal", "portal", "spider", "won
 /** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, `comes` a way the gate knows, and nothing else. */
 function readGate(raw: Json): GateData | string {
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, [...GATE_KEYS, "comes"]);
+  const bad = extra(raw, [...GATE_KEYS, "comes", "with"]);
   if (bad !== null) return bad;
   const comes = GATE_WAYS.find((w) => w === raw["comes"]);
   if (comes === undefined) return `says no way he comes (${GATE_WAYS.join(", ")})`;
   const missing = GATE_KEYS.find((k) => typeof raw[k] !== "string" || raw[k] === "");
   if (missing !== undefined) return `names no ${missing}`;
-  return { comes, ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes">) };
+  if (raw["with"] !== undefined && (typeof raw["with"] !== "string" || raw["with"] === "")) return "has him come back with nobody it names";
+  return { comes, ...(raw["with"] === undefined ? {} : { with: raw["with"] as string }), ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes">) };
 }
 
 /** A case's optional step (types.ts `CageStep`), or why it does not parse: a name, what to do, a judge the cage knows and a pay. */
@@ -416,8 +417,9 @@ export function cageCheck(game: Game): readonly MechFault[] {
     // standing aside (the cage never reads them), and flags the game has.
     const gate = data.gate;
     if (gate !== undefined) {
-      for (const k of ["risen", "door", "part", "terminal", "portal", "spider"] as const) {
-        const e = enemies[gate[k]];
+      for (const k of ["risen", "with", "door", "part", "terminal", "portal", "spider"] as const) {
+        if (gate[k] === undefined) continue;
+        const e = enemies[gate[k]!];
         if (e === undefined) fault("case", `${path}.gate.${k}`, `${c.name}'s front gate names ${gate[k]} as its ${k}, a thing the game does not have`);
         else if ((k === "door" || k === "terminal" || k === "portal") !== (readThingAside(e) === true)) fault("case", `${path}.gate.${k}`, `${c.name}'s ${k}, ${e.name}, ${k === "door" || k === "terminal" || k === "portal" ? "must stand aside" : "stands aside, and is a thing of the fight"}`);
       }

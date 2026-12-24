@@ -116,6 +116,9 @@ const places = (i: LayoutInput): number => (placed(i, "back") !== undefined && i
 /** Where the star stands on the desk, as a share of the room's side: before the hole in the wall, short of the cells. */
 const STAR_AT = 0.385;
 
+/** The Doorman's furnace (furnace.tsx): as tall as the Beast, and so wide for its height. */
+const FURNACE_WIDE = 0.78;
+
 export function lastRoom(i: LayoutInput, left: number, right: number, top: number, ground: number, heroH: number, lineShare: number, tap = 0) {
   const spots = new Map<number, Stand>();
   const place = (uid: number, x: number, y: number, height: number) => {
@@ -123,7 +126,9 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   };
   const { last } = rowRoom(i);
   const door = i.roomDoor === undefined ? null : roomDoorAt({ right, top, ground, heroH, reach: i.roomDoor });
-  if (last === null) return { row: i.roster, from: left, to: right, spots, cell: 0, ceiling: top, door };
+  // It stands between the cage and the Doorman, who has the row from there on.
+  const furnace: Rect | null = i.furnace !== true ? null : { x: Math.round(left), y: Math.round(ground - heroH), w: Math.round(heroH * FURNACE_WIDE), h: Math.round(heroH) };
+  if (last === null) return { row: i.roster, from: left, to: right, spots, cell: 0, ceiling: top, door, furnace };
   const portal = placed(i, "back"), terminal = placed(i, "front"), part = last === "part", script = part || last === "script";
   const w = right - left, h = ground - top;
   const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
@@ -166,10 +171,10 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
     const height = Math.min(h * .23, (back - top) * .84, slot / celled(uid));
     place(uid, right - bank + (k + .5) * slot, back, height);
   });
-  const from = left;
+  const from = furnace === null ? left : furnace.x + furnace.w + gap;
   // The part is as tall as the room, so it stands beside the cells and not under them.
   const to = part && !short ? right - bank : script || !past.length ? edge - (tap ? margin : 0) : right - bank - beside;
-  return { row, from, to, spots, cell: slot, ceiling: script && !part && past.length && !short ? back + h * .02 : top, door };
+  return { row, from, to, spots, cell: slot, ceiling: script && !part && past.length && !short ? back + h * .02 : top, door, furnace };
 }
 
 /**

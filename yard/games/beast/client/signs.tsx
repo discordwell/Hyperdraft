@@ -684,6 +684,25 @@ export function TimesOver(props: { readonly kind: OverAgain; readonly name: stri
   );
 }
 
+/** What a card says that SCP-2006 has seen before (mechanics/cage/foes/scp_2006.ts), as asked, word for word, 2026-12-24. */
+export const SEEN_SAYS = "It has seen this card before: it scares it half as much.";
+/** On a card of the hand, at its top edge: it has been seen, so its Fright, which it shows, is half. */
+export function SeenMark() {
+  const tip = useTip({ title: "SCP-2006", line: SEEN_SAYS }, { focusable: false });
+  return (
+    <span {...tip} data-seen="" role="img" aria-label={SEEN_SAYS} className="display" style={slipOnCard(PALETTE.cream)}>
+      <Glyph name="seen" size={20} />
+    </span>
+  );
+}
+/** The same on a phone's tab, at its foot, and how wide it is there. */
+export const SEEN_W = 22;
+export const SeenTab = (props: { readonly right: number }) => (
+  <span data-seen="" role="img" aria-label={SEEN_SAYS} style={{ position: "absolute", right: props.right, bottom: 1, width: SEEN_W, boxSizing: "border-box", display: "inline-flex", justifyContent: "center", borderRadius: 3, border: `1.5px solid ${INK}`, background: PALETTE.cream, color: INK }}>
+    <Glyph name="seen" size={14} />
+  </span>
+);
+
 /** Over a thing that is up out of the held card's reach (mechanics/cage/foes/shoes.ts, vents.ts). */
 export function Misses(props: { readonly who: string; readonly uid: number; readonly at: Rect; readonly u: number }) {
   return (

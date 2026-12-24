@@ -65,8 +65,10 @@ export type EndOffer = {
   readonly key: ActionKey;
   /** The pack's own name for it (`endTurnNames[key]`): "End turn", "End turn: shut the door on two", "End turn: hold the door (take 4)", "End turn: the cage bursts (2 get out)". */
   readonly name: string;
-  /** What the door does: nothing (the cage is empty), shuts (the bars hold, or he holds it), or bursts. */
-  readonly does: "none" | "shut" | "burst";
+  /** What the door does: nothing (the cage is empty), shuts (the bars hold, or he holds it), or bursts. `holds`: only what stays in the cage is in there (`stays`), and it is kept in. */
+  readonly does: "none" | "shut" | "burst" | "holds";
+  /** What stays in the cage whatever the door does (SCP-2317, 2026-12-24): how many bars it breaks at this end, what it `hits` for past them as they burst, before his Block, and whether one more chain then comes off it. */
+  readonly stays?: { readonly name: string; readonly breaks: number; readonly hits: number; readonly loosens: boolean };
   /** The health holding costs (Block does not stop it); 0 for any end that is not `hold`. */
   readonly takes: number;
   /**
@@ -455,6 +457,10 @@ export type CageTold = {
   readonly hatched?: readonly number[];
   /** The card SCP-106 has come up behind since the step began: his fingers are there as he is heard, and not once the step is over (behind.tsx `behindAt`; 2026-12-23). */
   readonly behind?: number;
+  /** How many chains have come off SCP-2317 since the step began (chained.tsx; 2026-12-24): each falls, and it rises, as that is heard. */
+  readonly loosened?: number;
+  /** What SCP-2317 does as that is told, and when: it pushes on bars that hold, or comes through them; until its next chain comes off. */
+  readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number };
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
@@ -604,6 +610,8 @@ export const ZONE = {
   wall: "wall",
   /** The middle of SCP-3125's part: the card its field takes goes into it (skin/field.tsx). */
   field: "field",
+  /** The burning man's hand in the Doorman's furnace: the card that burns goes into it (furnace.tsx). */
+  furnace: "furnace",
   /** The Grey Man's palm: the card his field takes is wiped out in it (palm.tsx). */
   palm: "palm",
   reward: "reward",
@@ -634,8 +642,8 @@ export const CONTROL = {
   /** That door itself, which goes in too when it is pressed (2026-12-23). */
   openDoor: "open-door",
   deck: "deck",
-  /** The deck's sign in the corner, before the map's (finder.tsx). */
-  deckKey: "deck-key",
+  /** The stack of tapes at a desk's lower left, which keeps the deck's number and opens the deck too (finder.tsx). */
+  tapes: "tapes",
   map: "map",
   toTitle: "to-title",
   draw: "draw-pile",
@@ -748,10 +756,14 @@ export const GLYPHS = [
   "hit", "cut", "noBars", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and the keys on his ring
   "swing", "key",
+  // 2026-12-24: a chain that comes off SCP-2317
+  "chain",
   // 2026-12-22: a move that takes Fright off the thing itself (SCP-914 on 1:1)
   "mend",
   // a thing that holds some of his cards
   "net",
+  // 2026-12-24: a card a thing has seen before (SCP-2006)
+  "seen",
   // 2026-12-24: an antimemetic field, as the next card costs one of his hand and as it costs none
   "takes", "takesNone",
   // 2026-12-24: the steps SCP-1471 still has to go, a card each
@@ -825,12 +837,17 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   refines: "raised",
   doubles: "deck",
   wrecks: "exhausted",
+  feeds: "exhausted",
   halves: "lowered",
   leaves: "raised",
   winds: "winds",
   windsLong: "winds",
   lays: "lays",
   hatches: "hatches",
+  learns: "seen",
+  chainOff: "chain",
+  leans: "cut",
+  breaksIn: "hit",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };
@@ -858,10 +875,9 @@ export type ThingArtId = (typeof THING_ART)[keyof typeof THING_ART];
 /** The Beast's art id: `char.player.<pose>` (`ArtTable.hero`). */
 export const HERO_ART = "player";
 
-/** Art keys the files share: the host's face, the plan of an act, a place's backdrop, the intro and close panels, the fallen. */
+/** Art keys the files share: the host's face, a place's backdrop, the intro and close panels, the fallen. */
 export const ART = {
   face: "face/host",
-  plan: (act: number) => `map/act${act}`,
   hall: "bg/cells/hall",
   post: "bg/cells/post",
   /** The title's hall with him in it, as its 3D draws them (skin/title-hall.jpg, taken by art/title-hall.ts): what stands there until that does. */

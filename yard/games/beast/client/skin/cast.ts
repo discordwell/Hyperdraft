@@ -14,6 +14,7 @@ import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
 import { SCP_939_FIGURE } from './scp_939.ts';
+import { SCP_2006_FIGURE } from './scp_2006.ts';
 import { SCP_1471_FIGURE } from './scp_1471.ts';
 import { SCP_3199_FIGURE } from './scp_3199.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
@@ -91,6 +92,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
   ...OLD_THINGS,
   ...SCP_939_FIGURE,
+  ...SCP_2006_FIGURE,
   ...SCP_1471_FIGURE,
   ...SCP_3199_FIGURE,
   ...SIDE_DOOR_FIGURE,

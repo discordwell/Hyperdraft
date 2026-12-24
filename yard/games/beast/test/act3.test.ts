@@ -61,11 +61,11 @@ describe("act three's encounters", () => {
   });
 
   it("use each of the act's own kinds, each named once, and list every thing and person for the art plan", () => {
-    // A room's things, its calls, and the front gate's chain (A4 r3: his second form, SCP-3125's part, the spiders, and
+    // A room's things, its calls, and the front gate's chain (A4 r3: his second form and what he opens his door to, SCP-3125's part, the spiders, and
     // the figures that stand aside).
     const chainOf = (c: (typeof ACT_THREE.cases)[number]): string[] => {
       const g = caseDataOf(joined, c.id).gate;
-      return g === undefined ? [] : [g.risen, g.door, g.part, g.terminal, g.portal, g.spider];
+      return g === undefined ? [] : [g.risen, ...(g.with === undefined ? [] : [g.with]), g.door, g.part, g.terminal, g.portal, g.spider];
     };
     const used = new Set(ACT_THREE.cases.flatMap((c) => [...allOf(c).map((e) => e.enemy as string), ...(caseDataOf(joined, c.id).calls ?? []), ...chainOf(c)]));
     expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual([]);
@@ -864,7 +864,7 @@ describe("A Hundred Days at the gate (LN746)", () => {
   // and the cage's rule says it of every cell, naming no thing, since the manual quotes it before Act 2.
   it("is said in the traits of both of the Doorman's forms, SCP-3125's part and the spider entity, and in the cage's rule", () => {
     const card = joined.content.cards[kindId("hundred_days")]!.name;
-    for (const k of ["gate_one", "gate_two", "scp_3125", "spider"] as const) {
+    for (const k of ["gate_one", "gate_two", "gate_chains", "gate_fire", "scp_3125", "spider"] as const) {
       const traits = joined.content.enemies[foeId(k)]!.traits ?? [];
       expect(traits, k).toContainEqual(expect.objectContaining(HUNDRED_DAYS_ON[k]));
       expect(HUNDRED_DAYS_ON[k].says, k).toContain(card);
