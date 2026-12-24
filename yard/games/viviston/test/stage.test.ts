@@ -1275,6 +1275,24 @@ test("a hand that stowed lies over its bay while it has had its act, and from th
   } } finally { herBack.at = herBack.belly = () => null; }
 });
 
+// On a phone the 3 of a hand lay on the 18 of the blow, at 13 of 52 kinds of ship with three hands on them (found on the page, 2026-12-24): the blow was not among what a grip keeps clear of.
+test("on a phone the grip of no hand on a ship lies on what that ship strikes with, and it keeps its place while the ship rocks", async () => {
+  const wrong: string[] = []; let blows = 0; rests = painted = whole = true;
+  try {
+    for (const kind of Object.keys(KINDS)) {
+      const s = board({ hand: ["palm:3", "palm:4", "palm:2"], deck: ["palm"], foes: [kind], crates: 4, turn: 3, on: { a0: "f1", a1: "f1", a2: "f1" } }), stage = up(844, 390, true), seen = stage as unknown as { p(id: string): Spot; onWrist(a: object): Spot | null; arms: { along?: (id: string, far: number) => Spot }; icons: readonly { readonly id: string; readonly icon?: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]; incoming: ReadonlyMap<string, Spot> };
+      // As the painted arms have it: beside the wrist, and from there down to her.
+      heel = (id) => { const q = seen.p(id); return { x: q.x + 15, y: q.y + sway }; }; seen.arms.along = (id, far) => { const q = seen.p(id); return { x: q.x - 0.2 * far, y: q.y + 8 + far + sway }; }; let sway = 0;
+      await lies(stage, s); for (let i = 5; i < 9; i++) frame?.(i * 16);
+      const at = s.arms.map((a) => seen.onWrist(a)!), signs = [...seen.incoming].filter(([id]) => /^xf1\.[a-z]+$/.test(id)); blows += signs.length;
+      for (const [id, q] of signs) for (const [i, g] of at.entries()) if (Math.abs(g.x - q.x) < 14 && Math.abs(g.y - q.y) < 10) wrong.push(`${kind}: the grip of a${i} at ${Math.round(g.x)},${Math.round(g.y)} on ${id} at ${Math.round(q.x)},${Math.round(q.y)}`);
+      let was = at; for (let i = 9; i < 40; i++) { const had = sway; sway = 4 * Math.sin(i / 3); frame?.(i * 16); const now = s.arms.map((a) => seen.onWrist(a)!); now.forEach((q, n) => { if (Math.hypot(q.x - was[n]!.x, q.y - sway - was[n]!.y + had) > 8) wrong.push(`${kind}: the grip of a${n} hops from ${Math.round(was[n]!.x)},${Math.round(was[n]!.y)} to ${Math.round(q.x)},${Math.round(q.y)}`); }); was = now; }
+      stage.dispose();
+    }
+  } finally { rests = painted = whole = false; heel = null; }
+  expect(blows).toBeGreaterThan(20); expect(wrong).toEqual([]);
+});
+
 // "I pointed at nine places: the same sign, or nothing" (a stranger at the first boss, 2026-12-24), and a throw that came late was nowhere spoken of.
 test("wherever a ship is pointed at, at its middle, its hull, its ring, its name or any icon, it says all that it asks for", async () => {
   rests = painted = true; /* no line is said meanwhile, that would be known to the next test */ hush(true); const missing: string[] = []; let names = 0;

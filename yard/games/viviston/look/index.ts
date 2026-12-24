@@ -47,7 +47,8 @@ export const whale: HerBody = {
   arms: (host) => armsIn(host),
 };
 /** Her arms, on every page the same: those of a body with uprights stand on them as cranes (asked for so, 2026-12-23). On two canvases of their own: behind what lies in `host`, and before it. */
-function armsIn(host: HTMLElement): Arms {
+/** All that her arms can be asked: `along` was not handed on, and on no page did a number find the place further down an arm (2026-12-24). */
+function armsIn(host: HTMLElement): Required<Arms> {
   const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
   let it: Arms | null = null, size: Parameters<Arms['size']> | null = null, last: Parameters<Arms['draw']> | null = null, gone = false;
   // The shields are nobody's body: they are drawn as before, over the arms, and only a page that has one takes their drawing; that is made ready on the chart, for it holds the page up (needs.ts). Null: there is no WebGL here.
@@ -59,7 +60,7 @@ function armsIn(host: HTMLElement): Arms {
   void theArms().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); front.dataset['arms'] = 'there'; }, (e: unknown) => console.warn('her arms did not come', e));
   return {
     draw(arms, now, calm, over) { last = [arms, now, calm, over]; atWork.arms = arms; it?.draw(arms, now, calm); if (over !== undefined && over.length > 0) cover(); shields?.draw(over ?? [], now, calm); },
-    there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null, plus: (id, far) => it?.plus?.(id, far) ?? null, ends: (id) => it?.ends?.(id) ?? null, off: (id, at) => it?.off?.(id, at) ?? null, spans: (...asks) => it?.spans?.(...asks) ?? null, feet: () => it?.feet?.() ?? null,
+    there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null, plus: (id, far) => it?.plus?.(id, far) ?? null, along: (id, far) => it?.along?.(id, far) ?? null, ends: (id) => it?.ends?.(id) ?? null, off: (id, at) => it?.off?.(id, at) ?? null, spans: (...asks) => it?.spans?.(...asks) ?? null, feet: () => it?.feet?.() ?? null,
     size(...all) { size = all; it?.size(...all); shields?.size(...all); },
     dispose() { gone = true; if (atWork.arms === last?.[0]) atWork.arms = []; behind.remove(); front.remove(); it?.dispose(); shields?.dispose(); },
   };

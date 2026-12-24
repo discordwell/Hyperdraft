@@ -1,6 +1,6 @@
 // What she tears off them: the taken commons and uncommons. The words and the exact rules: C1 and C2 of the pool.
 
-import { NEVER, part, squeezed } from "../../fight/types.ts";
+import { NEVER, part } from "../../fight/types.ts";
 import type { Act, Broken, C, Card, Hand, Hit, SeenFoe } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
 
@@ -95,7 +95,7 @@ export const dogLead = part({
   metal: {
     name: "Tightening Line", text: "+{more} grip each time that ship is hurt, but not by a squeeze.",
     // What the hands on it squeeze out of it is not a hit.
-    on: { hurtHeld: (c, a, n, f, _x, by) => { if (!squeezed(c, f, by)) c.grip(a, n.more); } },
+    on: { hurtHeld: (c, a, n) => { if (!c.squeezing) c.grip(a, n.more); } },
   },
 });
 
