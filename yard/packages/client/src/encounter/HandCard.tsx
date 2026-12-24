@@ -19,7 +19,7 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { Card, wordsStand } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { aimedFace, cardNow, cardWords } from "../shared/ui/card/words.ts";
+import { aimedFace, cardName, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { dragOf, pressCard, startPress } from "./drag.ts";
@@ -143,7 +143,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   if (slot.staged) {
     // A staged card leaves an empty dashed place, so no card moves when another is staged (ui-v2 D19: "a staged card
     // leaves the hand and sits in its slot"); what it is and that a press returns it is its tooltip.
-    return <StagedPlace uid={uid} name={raw.name} rect={props.rect} aside={aside} index={index} />;
+    return <StagedPlace uid={uid} name={cardName(raw)} rect={props.rect} aside={aside} index={index} />;
   }
 
   let r = props.rect;
@@ -242,14 +242,14 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
       {choosing && m.enc.pending !== null && m.enc.pending.choice !== "scryPlace" && (
         // The choice's button sits on the spend band, which a choice cannot use; the rest of the card presses it too.
         <div data-choose-band={uid} style={{ position: "absolute", bottom: 3 - below, left: big.x - r.x + 3, width: big.w - 6, height: big.w < 136 ? 30 : 34, zIndex: 1 }}>
-          <ChooseButton actionKey={chooseKey} choice={m.enc.pending.choice} name={raw.name} index={index} size={big.w < 136 ? 20 : 24} />
+          <ChooseButton actionKey={chooseKey} choice={m.enc.pending.choice} name={cardName(raw)} index={index} size={big.w < 136 ? 20 : 24} />
         </div>
       )}
       <div
         {...tip}
         className="enc-lift"
         role="button"
-        aria-label={`${slotKey(index) || index + 1}: ${raw.name}${raw.upgraded ? "+" : ""}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${misses ? " Drunk: played now, it misses." : ""}${face !== undefined && face !== null && face.deadSymbols.length > 0 ? " Drunk: its symbols are dead this turn, so it cannot be spent." : ""}`}
+        aria-label={`${slotKey(index) || index + 1}: ${cardName(raw)}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${misses ? " Drunk: played now, it misses." : ""}${face !== undefined && face !== null && face.deadSymbols.length > 0 ? " Drunk: its symbols are dead this turn, so it cannot be spent." : ""}`}
         data-misses={misses ? "true" : undefined}
         data-select={uid}
         style={{ position: "absolute", left: middle - laid / 2, width: laid, height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}

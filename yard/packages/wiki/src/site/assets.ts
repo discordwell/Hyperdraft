@@ -143,6 +143,7 @@ a.kw-symbol:not(.chip) svg.g, .sym svg.g { width: 0.95em; height: 0.95em; vertic
 .cf-bar { background: var(--bar); color: var(--cream); padding: 5px 8px 4px 40px; border-radius: 6px 6px 0 0; min-height: 34px; display: flex; align-items: center; }
 .cf-junk .cf-bar { color: var(--ink); padding-left: 10px; }
 .cf-title { font: 22px/1 var(--display); text-transform: uppercase; color: inherit; text-decoration: none; letter-spacing: 0.02em; }
+.cf-plus { font-weight: 400; font-size: 1.4em; line-height: 0; vertical-align: -0.09em; margin-left: 1px; color: var(--yellow); -webkit-text-stroke: 0.05em currentColor; }
 a.cf-title:hover { color: var(--yellow); }
 .cf-cost { position: absolute; left: -8px; top: -9px; width: 40px; height: 40px; border-radius: 50%; background: var(--yellow); border: 3px solid var(--slate-dark); color: var(--slate-dark); font: 26px/34px var(--display); text-align: center; box-shadow: 2px 2px 0 var(--charcoal); }
 .cf-up .cf-cost { background: var(--yellow); }

@@ -12,13 +12,14 @@ import type { CSSProperties } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame, raritySaid } from "../shared/ui/card/rarity.tsx";
 import { RAIL } from "../shared/layout/encounter.ts";
 import { PHONE, useForm } from "../shared/layout/phone.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import { MAX_AT_REST } from "../shared/hooks/words.ts";
+import { NameLines } from "../shared/ui/card/Name.tsx";
 
 /** A text's words as the word counter counts them (shared/hooks/words.ts): tokens with a letter in them. */
 const wordsIn = (t: string): number => t.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
@@ -47,7 +48,7 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
   if (pv.habits.length === 0) return <div data-region="in-play" style={at({ ...layout.inPlay, h: 1 }, { pointerEvents: "none" })} />;
   const name = (uid: number): string => {
     const f = faceOf(uid);
-    return f === null ? "" : `${f.name}${f.upgraded ? "+" : ""}`;
+    return f === null ? "" : cardName(f);
   };
   const open = enc.beats.find((b) => b.state === "open");
   const named = railShown(pv.habits.map(name), props.m.hand.map((h) => name(h.uid)), open?.steps.map((x) => x.name) ?? [], snap.obs?.run.difficulty === "hard");
@@ -94,7 +95,7 @@ const PLAQUE_CORNER = 20;
  */
 function Habit(props: { readonly uid: number; readonly face: CardFaceView | null }) {
   const f = props.face;
-  const name = `${f?.name ?? ""}${f?.upgraded === true ? "+" : ""}`;
+  const name = f === null ? "" : cardName(f);
   // On a phone the plaque is a tap tall, and its printed corner takes no tap of its own (under a finger it would take
   // a third of the plaque): the plaque's words say the rarity instead (unit hermark-phone, verify r1: the corner was
   // pressed in 16 by 16 and the plaque in 26).
@@ -128,7 +129,7 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
       }}
     >
       <RarityCorner rarity={rarity} w={0} radius={0} fit={PLAQUE_CORNER} quiet={phone} />
-      {name}
+      {f !== null && <NameLines face={f} />}
     </div>
   );
 }

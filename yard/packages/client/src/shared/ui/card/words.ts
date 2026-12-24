@@ -20,7 +20,18 @@ export function cardLine(f: CardFaceView): string {
   return ways === "" ? what : `${what} ${ways[0]!.toUpperCase()}${ways.slice(1)}.`;
 }
 
-export const cardName = (f: CardFaceView): string => `${f.name}${f.upgraded ? "+" : ""}`;
+/** A card's upgrades as they stand behind its name: "+", and one more for each further one; nothing on a card as it came. */
+export const plusOf = (f: Pick<CardFaceView, "tierMark">): string => "+".repeat(f.tierMark.plus);
+
+/**
+ * A card's name in a sentence, a title or a label, its + on it. The owner, 2026-12-24, for every game: "cards should show
+ * if they have an upgrade or not. Little + next to the card title!" An exact wish, which stays through later changes: no
+ * page reads a card's bare `name` (test/shared/card-names.test.ts); where it is drawn as a title, card/Name.tsx draws it.
+ */
+export const cardName = (f: Pick<CardFaceView, "name" | "tierMark">): string => `${f.name}${plusOf(f)}`;
+
+/** The order of a list of cards by name, the plain one before the upgraded. */
+export const byName = (a: CardFaceView, b: CardFaceView): number => a.name.localeCompare(b.name) || a.tier - b.tier;
 
 /** What is on a card in hand now beside its own words, each drawn as a mark: this turn's draw of a drunk hand, and Paired. */
 export type CardNow = { readonly miss: boolean; readonly dead: boolean; readonly refused: boolean; readonly paired: boolean };
@@ -45,5 +56,5 @@ export function aimedFace(f: CardView | HandCardView | null, target: number | nu
 export function upgradeOf(f: CardFaceView): { readonly now: CardFaceView; readonly up: CardFaceView | null } {
   const u = f.upgrade;
   if (u === null) return { now: f, up: null };
-  return { now: { ...f, upgraded: false, cost: u.from.cost, text: u.from.text }, up: { ...f, upgraded: true, cost: u.to.cost, text: u.to.text, upgrade: null } };
+  return { now: { ...f, upgraded: false, cost: u.from.cost, text: u.from.text }, up: { ...f, upgraded: true, tier: f.tier + 1, tierMark: { ...f.tierMark, plus: f.tierMark.plus + 1 }, cost: u.to.cost, text: u.to.text, symbols: u.to.symbols ?? f.symbols, upgrade: null } };
 }

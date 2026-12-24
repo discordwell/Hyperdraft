@@ -19,6 +19,7 @@ import { useSaid } from "./ask.ts";
 import type { WikiPages } from "./pages.ts";
 import { hasPage, pageAt, pagesNow, printedCard, subscribePages, wantPages } from "./pages.ts";
 import { questionOf, wiki } from "./store.ts";
+import { cardName, upgradeOf } from "../ui/card/words.ts";
 
 /** The panel's words. */
 export const WIKI_WORDS = {
@@ -221,7 +222,7 @@ function CardButton(props: { readonly id: string }) {
   const face = printedCard(props.id.slice(2));
   if (face === null) return null;
   return (
-    <button type="button" data-wiki-link={props.id} aria-label={face.name} onClick={() => wiki.open(props.id)} style={{ padding: 0, minHeight: 0, minWidth: 0, background: "none", border: "none", textTransform: "none", letterSpacing: 0, fontFamily: "var(--font-body)" }}>
+    <button type="button" data-wiki-link={props.id} aria-label={cardName(face)} onClick={() => wiki.open(props.id)} style={{ padding: 0, minHeight: 0, minWidth: 0, background: "none", border: "none", textTransform: "none", letterSpacing: 0, fontFamily: "var(--font-body)" }}>
       <Card face={face} act={act} w={SMALL.w} h={SMALL.h} tip={false} />
     </button>
   );
@@ -262,7 +263,7 @@ function CardPicture(props: { readonly id: string }) {
   const act = useSnap().obs?.run.act ?? 1;
   const face = printedCard(props.id);
   if (face === null) return null;
-  const up = face.upgrade === null ? null : { ...face, upgraded: true, cost: face.upgrade.to.cost, text: face.upgrade.to.text, symbols: face.upgrade.to.symbols ?? face.symbols, upgrade: null };
+  const { up } = upgradeOf(face);
   return (
     <div data-wiki-faces="" className="row" style={{ gap: 10, margin: "4px 0 10px" }}>
       <Card face={face} act={act} w={152} h={212} tip={false} />

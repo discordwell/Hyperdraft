@@ -26,6 +26,7 @@ import { SYMBOL_ORDER } from "../parts.tsx";
 import { SpeakerFace, StoryLines, useHold } from "../hub/parts.tsx";
 import { Casebook } from "./Casebook.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
+import { byName } from "../../shared/ui/card/words.ts";
 
 type Sort = "symbol" | "type" | "cost";
 
@@ -40,7 +41,7 @@ function rank<T>(order: readonly T[], v: T | undefined): number {
 export function sortedDeck(cards: readonly CardView[], by: Sort): CardView[] {
   const key = (c: CardView): number =>
     by === "type" ? rank(TYPE_ORDER, c.type) : by === "cost" ? (c.cost ?? 99) : rank<CardSymbol>(SYMBOL_ORDER, c.symbols[0]);
-  return [...cards].sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name) || Number(a.upgraded) - Number(b.upgraded) || a.uid - b.uid);
+  return [...cards].sort((a, b) => key(a) - key(b) || byName(a, b) || a.uid - b.uid);
 }
 
 /** Cards of a drawer, equal ones once; `each`, where their order is told, every one by itself. */
@@ -175,7 +176,7 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
     case "draw": {
       if (enc === null) return null;
       const shown = new Set<number>([...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted, ...enc.habits].map((c) => c.uid));
-      const unseen = obs.run.deck.filter((c) => !shown.has(c.uid)).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      const unseen = obs.run.deck.filter((c) => !shown.has(c.uid)).sort(byName);
       return (
         <CardDrawer
           title={`DRAW ${enc.window.length + enc.unseenCount}`}

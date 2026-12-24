@@ -8,6 +8,7 @@ import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { cardName } from "../shared/ui/card/words.ts";
 import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { phoneTextFloor } from "../shared/layout/run-phone.ts";
@@ -63,7 +64,7 @@ function DeckWork(props: { readonly frame: Frame }) {
         ? (obs.run.favors ?? []).map((f) => ({ id: f.favor, attrs: { "data-favor": f.favor }, title: `${words.press} ${f.name}`, key: keyOf(obs, "letGo", (a) => a.favor === f.favor), now: f.card, n: 1 }))
         : once(s.upgrades.map((c) => ({ c, now: obs.run.deck.find((d) => d.uid === c.uid) ?? c })), (x) => x.now, (x) => ({ ...x.c, uid: null })).map(([{ c, now }, ...others]) => {
             const t = does === "remove" ? "removeCard" : does === "copy" ? "copyCard" : "upgrade";
-            return { id: String(c.uid), attrs: { "data-card-uid": c.uid }, title: `${words.press} ${now.name}`, key: keyOf(obs, t, (a) => a.card === c.uid), now, n: 1 + others.length, ...(does === "upgrade" ? { up: c } : {}) };
+            return { id: String(c.uid), attrs: { "data-card-uid": c.uid }, title: `${words.press} ${cardName(now)}`, key: keyOf(obs, t, (a) => a.card === c.uid), now, n: 1 + others.length, ...(does === "upgrade" ? { up: c } : {}) };
           });
   if (obs === null || s === null) return null;
   const act = obs.run.act;
