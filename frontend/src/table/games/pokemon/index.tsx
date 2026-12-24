@@ -395,6 +395,8 @@ export default defineGame<PokemonBoard>({
   atOnce: (move, { ask }, touch) => !touch && ask?.final?.includes(move.id.split('|')[1]) === false,
   lays,
   pickWord,
+  // Cards that are spread out have their own buttons (Asked.tsx). Who is benched as the match begins is no question.
+  yesWord: (move, board) => (board.phase === 'setup' || ['deck', 'discard'].includes(board.ask?.where ?? '') ? undefined : pickWord(move, board)),
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';
