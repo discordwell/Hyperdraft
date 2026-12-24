@@ -41,7 +41,7 @@ function page() {
   card.addEventListener("click", () => void (picked = true));
   for (const t of [card, bare, lay, work]) t.addEventListener("click", () => heard.push(t.name || "ground"));
   let quiet = 0;
-  tapEach(win as unknown as Window, { under: (x) => under(x) as unknown as Element, next: (then) => void after.push(then), soon: (then) => then(), acts: () => void quiet++ });
+  tapEach(() => void quiet++, win as unknown as Window, { under: (x) => under(x) as unknown as Element, next: (then) => void after.push(then), soon: (then) => then() });
   const tell = (type: string, id: number, x: number, ms: number, more: object = {}, stop = false): Event => {
     const e = Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: 50, pointerId: id, pointerType: "touch", button: 0, ...more });
     Object.defineProperty(e, "timeStamp", { value: (now += ms) });

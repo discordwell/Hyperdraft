@@ -10,7 +10,7 @@
 // browser's.
 
 import { clickFor } from "./click.ts";
-import { TIP_PRESS_MS, TIP_SLOP, tips } from "./Tip.tsx";
+import { TIP_SLOP, isTap } from "./hold.ts";
 
 /** How far apart two taps are for two fingers' at least: nearer, they are one finger's quick two (again.ts). */
 const APART = 24;
@@ -22,14 +22,17 @@ const controlOf = (el: unknown): Element | null => (el instanceof Element ? el.c
 type Place = { readonly clientX: number; readonly clientY: number };
 type Finger = Place & { readonly id: number; readonly down: PointerEvent; readonly on: Element | null; /** Another lay on the glass with it. */ both: boolean; moved: boolean };
 
-/** The page's part of it. `next`: once a release has done all it does; `soon`: once a click has been answered and drawn; `acts`: the press under way is a control's, and reads nothing. */
-export type FingerWorld = { readonly under: (x: number, y: number) => Element | null; readonly next: (then: () => void) => void; readonly soon: (then: () => void) => void; readonly acts: () => void };
-const BROWSER: FingerWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0), soon: queueMicrotask, acts: () => tips.holdOnly() };
+/** The page's part of it. `next`: once a release has done all it does; `soon`: once a click has been answered and drawn. */
+export type FingerWorld = { readonly under: (x: number, y: number) => Element | null; readonly next: (then: () => void) => void; readonly soon: (then: () => void) => void };
+const BROWSER: FingerWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0), soon: queueMicrotask };
 
 const far = (a: Place, b: Place): number => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 
-/** Gives each finger's tap its click where two are at it. Installed before the page hears a press. Returns the uninstall. */
-export function tapEach(win: Window = window, world: FingerWorld = BROWSER): () => void {
+/**
+ * Gives each finger's tap its click where two are at it. Installed before the page hears a press. `acts`: told that the press
+ * under way is a control's, and reads nothing (Tip.tsx `holdOnly`). Returns the uninstall.
+ */
+export function tapEach(acts: () => void, win: Window = window, world: FingerWorld = BROWSER): () => void {
   const down = new Map<number, Finger>();
   /** Taps that have lifted and whose click has not come. */
   let waiting: Finger[] = [];
@@ -47,7 +50,7 @@ export function tapEach(win: Window = window, world: FingerWorld = BROWSER): () 
     clickFor(on, f, (click) => ours.add(click));
     // What it has brought under another finger is what that one taps: it came down where nothing took a tap, to read it.
     world.soon(() => {
-      for (const o of down.values()) if (o.on === null && !o.moved && controlOf(world.under(o.clientX, o.clientY)) !== null) world.acts();
+      for (const o of down.values()) if (o.on === null && !o.moved && controlOf(world.under(o.clientX, o.clientY)) !== null) acts();
     });
   };
   const comes = (e: PointerEvent): void => {
@@ -67,7 +70,7 @@ export function tapEach(win: Window = window, world: FingerWorld = BROWSER): () 
     moves(e);
     const f = down.get(e.pointerId);
     down.delete(e.pointerId);
-    if (f === undefined || f.moved || f.down.defaultPrevented || e.timeStamp - f.down.timeStamp >= TIP_PRESS_MS) return;
+    if (f === undefined || f.moved || f.down.defaultPrevented || !isTap(f.down, e)) return;
     waiting.push(f);
     if (f.both) world.next(() => waiting.includes(f) && give(f));
   };

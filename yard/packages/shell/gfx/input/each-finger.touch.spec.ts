@@ -26,7 +26,7 @@ async function open(page: Page, installed: boolean): Promise<{ readonly cdp: CDP
   await page.evaluate((installed) => {
     const w = window as unknown as Win;
     w.seen = [];
-    if (installed) w.each.tapEach();
+    if (installed) w.each.tapEach(() => undefined);
     document.addEventListener("click", (e) => void w.seen.push((e.target as Element).id || "page"));
   }, installed);
   return {
