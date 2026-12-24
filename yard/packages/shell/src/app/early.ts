@@ -34,6 +34,7 @@ import { BUILD_FILE } from "./build.ts";
 import { watchScript } from "./lost.ts";
 import { dropNext, nextRun } from "./newest.ts";
 import { START_CONTROL } from "./starts.ts";
+import type { AtOnce } from "./turn.ts";
 import { readWindow } from "./window.ts";
 
 /** What a browser keeps that a title draws: a run to go on with or one that is won (going-on.ts), how many runs it finished, whether his wins say anything, and what the game keeps on the device (`EarlyTitles.device`, or null). */
@@ -250,10 +251,11 @@ const NAMED = ["hooks", "skin", "variant", "start"] as const;
 
 /**
  * What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, the presses
- * that bring its page where he is on this file's, how far that page's moves have got, and that page itself (`standsOver`).
+ * that bring its page where he is on this file's, once no press is under way there (`released`), how far that page's moves
+ * have got, and that page itself (`standsOver`).
  */
 type Leaves = {
-  yardEarly?: { readonly stills: Readonly<Record<string, string>>; readonly pictures: ComingPictures; readonly presses: () => readonly string[]; readonly moves: () => ReadonlyMap<string, number>; over?: Over };
+  yardEarly?: { readonly stills: Readonly<Record<string, string>>; readonly pictures: ComingPictures; readonly presses: () => readonly string[]; readonly released: () => Promise<unknown> | null; readonly moves: () => ReadonlyMap<string, number>; over?: Over };
   yardBuild?: Promise<Response>;
 };
 
@@ -277,18 +279,39 @@ export type Over = {
 function overPage(): HTMLElement {
   const over = document.createElement("body");
   for (const { name, value } of document.body.attributes) over.setAttribute(name, value);
-  over.style.cssText = "position:absolute;left:0;top:0;width:100vw;height:100vh;height:100dvh;overflow:clip;z-index:2147483000;background:var(--ground)";
+  over.style.cssText = "position:absolute;left:0;top:0;width:100vw;height:100vh;height:100dvh;overflow:clip;z-index:2147483000;background:inherit";
   return over;
 }
 
 /** What stands over the script's page from now on: the page before the script, or where none was drawn the one that says the game is on its way. */
-export function standsOver(root: HTMLElement): Over {
+function standsOver(root: HTMLElement): Over {
   const early = (globalThis as Leaves).yardEarly?.over;
   if (early !== undefined && early.page.isConnected) return early;
   const page = overPage();
   page.append(...root.childNodes);
   document.documentElement.append(page);
   return { page, lacks: () => {}, whole: () => {}, off: () => page.remove() };
+}
+
+/**
+ * The script takes the page over: `draw` draws its own under the one that stood before it. Where he asked for a page there, or
+ * goes on to one from the page he came by (`goesOn`), that one stands as he left it, his button filling, until the page he
+ * asked for is whole (turn.ts `first`): drawn anew for a moment, it lost that light. Else the script's title is the one that
+ * stood there, and nothing is seen of it.
+ *
+ * A press under way is let end first. Regression (played on a loaded machine by the makers of one game, 2026-12-24): the
+ * button went down before the script took the page over and came up after it, on another button than it went down on, so the
+ * browser made no click of it. The button had answered, and nothing happened.
+ */
+export async function giveOver(root: HTMLElement, first: AtOnce["first"], goesOn: () => boolean, draw: (page: HTMLElement) => void): Promise<void> {
+  await (globalThis as Leaves).yardEarly?.released();
+  const over = standsOver(root);
+  if (goesOn() || leaves(pressedSoFar())) return first(() => draw(over.page), over);
+  try {
+    draw(over.page);
+  } finally {
+    over.off();
+  }
 }
 export const leftStills = (): Readonly<Record<string, string>> => (globalThis as Leaves).yardEarly?.stills ?? {};
 /** The pictures that came while that page stood, by their whole addresses, which the script draws at once, and those it had asked for that are still on their way. */
@@ -404,8 +427,8 @@ const WAYS = Object.values(START_CONTROL).map(named);
 /** Whether these presses begin a run, or ask first: the page is only gone through (main.tsx). */
 export const beginsRun = (presses: readonly string[]): boolean => presses.some((p) => p === START || p === BEGINS.regular || p === BEGINS.hard);
 
-/** Whether these presses lead away from the page they were made on: its picture stands until the page they lead to is whole (turn.ts `first`). */
-export const leaves = (presses: readonly string[]): boolean => presses.some((p) => p === START || WAYS.includes(p));
+/** Whether these presses lead away from the page they were made on. */
+const leaves = (presses: readonly string[]): boolean => presses.some((p) => p === START || WAYS.includes(p));
 
 /** A button as this file and the script both find it: by the control or the setting it is. */
 function nameOf(el: Element | null): string | null {
@@ -427,6 +450,17 @@ const focused = (page: HTMLElement): string | null => (page.contains(document.ac
 
 /** How far what a press on the page before the script waits for has come: the script's files (`startScript`), then what the script says (`Over.lacks`). */
 const soFar = wayThere(() => performance.now());
+
+/** The longest a press is waited for, ms, from when it began: a finger may rest there. And how long after it was let go a browser still makes its click, where it looks for a second tap first. */
+const HELD_MS = 1500, CLICKS_MS = 350;
+/** Once the press that begins now has made its click, or makes none. */
+const pressEnds = (): Promise<unknown> =>
+  new Promise<unknown>((on) => {
+    const once = { once: true, capture: false } as const;
+    for (const kind of ["click", "pointercancel"]) addEventListener(kind, on, once);
+    for (const kind of ["pointerup", "keyup"]) addEventListener(kind, () => setTimeout(on, CLICKS_MS), once);
+    setTimeout(on, HELD_MS);
+  });
 
 /** Stands the title over the root, the new-run page as he turns to it, and each again as the window changes, until the script's page is on the glass. */
 export function standEarly(t: EarlyTitles, root: HTMLElement): void {
@@ -457,7 +491,8 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   const pictures = comingPictures(stills, byWhole(t.weighs, (kb) => kb));
   // A run the page before this one left him to begin: the title is only gone through.
   if (pressed !== null) pictures.stop();
-  const leaves: NonNullable<Leaves["yardEarly"]> = ((globalThis as Leaves).yardEarly = { stills, pictures, presses, moves });
+  let press: Promise<unknown> | null = null;
+  const leaves: NonNullable<Leaves["yardEarly"]> = ((globalThis as Leaves).yardEarly = { stills, pictures, presses, released: () => press, moves });
   let storage: KeyValueStore | null = null;
   let kept: Kept | null = null;
   try {
@@ -547,6 +582,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   root.setAttribute(STANDING, "");
   document.documentElement.dataset["skin"] = t.skin;
   addEventListener("resize", draw);
+  for (const kind of ["pointerdown", "keydown"]) over.addEventListener(kind, () => (press ??= pressEnds().then(() => (press = null))));
   over.addEventListener("click", (e) => {
     const el = root.hasAttribute(STANDING) && e.target instanceof Element ? e.target.closest(`[${EARLY}] :is([data-control], [data-setting])`) : null;
     const name = nameOf(el);

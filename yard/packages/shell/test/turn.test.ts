@@ -465,8 +465,10 @@ describe("the page that stood before the script", () => {
       await t.pass(100);
       expect([hers.playState, own.playState]).toEqual(["paused", "running"]);
       t.line.lacks = LACKS_NOTHING;
-      await t.pass(100);
+      await t.pass(48);
       if (!none) await t.change();
+      // Where the browser keeps no picture of a page it has been seen so for a frame first.
+      await t.pass(48);
       expect([hers.playState, own.playState, t.store.turning, t.begun.length]).toEqual(["running", "running", none ? null : "comes", none ? 0 : 1]);
     }
   });
@@ -478,7 +480,9 @@ describe("the page that stood before the script", () => {
     await t.pass(LONGEST_MS - 100);
     expect([told.includes("off"), t.on(), t.store.waits]).toEqual([false, "newRun", true]);
     await t.pass(200);
-    expect([told.slice(-2), t.store.waits, t.store.turning, t.clock.stands]).toEqual([["whole", "off"], false, null, 0]);
+    expect([told.slice(-2), t.store.waits, t.store.turning]).toEqual([["whole", "off"], false, null]);
+    await t.pass(48);
+    expect(t.clock.stands).toBe(0);
   });
 
   it("goes at once in a photograph, and what goes wrong as the other is drawn is said", () => {

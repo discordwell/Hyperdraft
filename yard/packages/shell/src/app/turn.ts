@@ -453,12 +453,12 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     };
     const gives = (): void => {
       over.whole();
-      free();
       const { settings } = shown.snap.shell, way = world === null || nobody() || levelOf(settings.motion) === "off" ? null : turnOf(game, from, shown.stands, settings.speed);
       if (way === null) {
         cut();
         return void (nobody() ? (held().forEach((a) => a.play()), began()) : seenFirst(held(), began, looks.next));
       }
+      free();
       // It has yet to be photographed, with the page that comes under it: no name a game's sheet gives a piece of either is for this.
       turn(way, () => (over.off(), held().forEach((a) => a.play())), CUT);
       go();
