@@ -471,9 +471,13 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     take: () => {},
     give: () => {},
     letOut: () => [],
+    bringBack: () => [],
+    moveOut: () => {},
     playedOut: () => [],
     purse: () => 0,
     pay: () => {},
+    places: () => 8,
+    bringIn: () => [],
     layEgg: () => undefined,
   };
 }

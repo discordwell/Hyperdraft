@@ -59,6 +59,7 @@ const BUILDS = {
   crossed_bars: (p) => { for (const side of sides) { p.box(steel, 0, 0, side * 2, 7, 74, 7, side * .72); p.box(navy, 0, 0, side * 2, 8.4, 9, 8.4, side * .72); } p.ball(gold, 0, 0, 7, 5); },
   bar_panel: (p) => railed(p, steel, navy, 6, 62, 74),
   barrier: (p) => { railed(p, steel, steel, 8, 66, 34, 1.7); for (const side of sides) p.box(steel, side * 26, -22, 0, 5, 12, 20); p.box(lemon, 0, 0, 3, 46, 11, 2); },
+  pizza: (p) => { p.box(card, 0, 0, 0, 46, 5, 42); p.box(red, 0, 2.8, 0, 27, .8, 10); },
   carton: (p) => { p.box(card, 0, 0, 0, 42, 34, 32); p.box(cream, 0, 0, 0, 8, 35, 33); for (const side of sides) p.box(card, side * 25, 19, 0, 17, 2, 30, side * -.5); },
   plank: (p) => { p.box(wood, 0, 0, 0, 15, 80, 7, .5); p.box(card, 0, 0, 3, 3, 70, 3, .5); for (const side of sides) p.ball(steel, -side * 17, side * 31, 5, 2.2); },
   domino: (p) => { p.box(black, 0, 4, 0, 32, 64, 12); p.box(white, 0, 4, 6.4, 27, 2, 1); for (const [x, y] of [[-7, 26], [7, 26], [-7, 14], [7, 14], [0, -12]] as const) disc(p, white, x, y, 6.6, 3.6, 1.4); },

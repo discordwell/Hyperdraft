@@ -189,6 +189,16 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "pizza-pays": {
+    says: "no",
+    shows: "One D-Class is left and the dare asks for two. Two more come for the pizza, all three run in behind one door, and the dare on two is won. The cell of three pays 1, for the one who was there before.",
+    plays: [
+      {
+        setup: MOTH([card("Dare", "last_to_leave"), card("Pizza", "leave_the_light_on"), card("Hello1", "hello"), card("Hello2", "hello"), card("Bars", "put_up_bars")]),
+        script: [...plays("Dare", "Pizza", "Hello1", "Hello2", "Bars"), end(), now(WON, dares(`won:${dare.paysPerHead * 2}/Dare`), gold(1 + dare.paysPerHead * 2))],
+      },
+    ],
+  },
   "hold-two": {
     says: "no",
     shows: "Two Hold It Ins hold back Hello, Loud 2. The first one played lands 2, Encore after it lands its own 3, and the second then lands 2, where it would land 7 if it had saved those.",
@@ -527,8 +537,8 @@ export const PROOFS: Proofs = {
     plays: [
       { setup: EYES([card("Hype", "hype_man"), card("Guards", "front_row"), card("Viral", "go_viral"), ...rest(3)]), script: [...plays("Hype", "Guards"), now(seen("hype", HYPE), block(0)), ...plays("Viral"), now(seen("hype", 2 * HYPE), block(HYPE))] },
       {
-        setup: EYES([card("Fan", "superfan"), card("Photo", "group_photo"), card("Viral", "go_viral"), ...rest(3)], held("biscuit")),
-        script: [...plays("Fan", "Photo"), now(seen("hype", HYPE), ...fright(6, 6)), ...plays("Viral"), now(seen("hype", 2 * HYPE), ...thing(0, { fright: 6 + loud("go_viral") + HYPE }))],
+        setup: EYES([card("Fan", "superfan"), card("Shot", "reaction_shot"), card("Viral", "go_viral"), ...rest(3)]),
+        script: [...plays("Fan", "Shot"), now(seen("hype", HYPE), ...fright(loud("superfan") + HYPE, loud("superfan") + HYPE)), ...plays("Viral"), now(seen("hype", 2 * HYPE), ...thing(0, { fright: loud("superfan") + HYPE + loud("go_viral") + HYPE }))],
       },
       { setup: EYES([card("Hype", "hype_man"), card("Viral", "go_viral"), ...rest(3)]), script: [...plays("Hype", "Viral"), now(seen("hype", 2 * HYPE), block(0), ...thing(0, { fright: 3 + loud("go_viral") }))] },
     ],

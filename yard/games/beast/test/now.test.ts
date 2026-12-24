@@ -115,7 +115,7 @@ function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
       // A card came before it this turn: its number is its own work, and Creeped Out has landed.
       es.enc.turnState.played = 1;
       for (const th of es.enc.enemies.slice(0, 2)) famOf(c, "dread").creep[`${th.uid}`] = { "-1": 4 };
-      c.cells.push({ heads: 1, kinds: ["x"], classes: ["safe"], row: 1, hundred: true });
+      c.cells.push({ heads: 1, kinds: [es.enc.enemies[0]!.enemy], classes: ["safe"], row: 1, hundred: true });
     },
     trophies,
   );
@@ -137,7 +137,7 @@ function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number
   const ctx = ruleCtx(es);
   // The card it may use up before it is used up (Bury the Tape).
   for (let k = mayUse(es); k > 0; k--) toExhausted(es, es.enc.piles.hand[0]!.uid);
-  const now = () => [port.health(), c.bars, pullOf(c, port, ctx), c.hype, es.enc.player.block, es.enc.piles.hand.length, frightOf(c, port.things()[0]!), famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`]?.["-1"] ?? 0, Object.values(famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`] ?? {}).reduce((x, y) => x + y, 0)];
+  const now = () => [port.health(), c.bars, pullOf(c, port, ctx), c.hype, es.enc.player.block, es.enc.piles.hand.length, es.enc.enemies.length, frightOf(c, port.things()[0]!), famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`]?.["-1"] ?? 0, Object.values(famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`] ?? {}).reduce((x, y) => x + y, 0)];
   // Read with no target, the parts before it made no guest of the thing it is aimed at.
   for (const op of ops) if (aimed && op.op === "mech" && op.ev === "guest") applyCardEv(c, port, "guest", op.n as number, target, ctx);
   // The door is kept open before who waits behind it is counted (Foot in the Door).

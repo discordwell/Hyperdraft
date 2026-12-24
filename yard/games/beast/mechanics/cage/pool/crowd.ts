@@ -32,12 +32,16 @@ export const CROWD_KINDS = {
   // which stays (page.look-alike; the contract's skeleton, A3 r1 p1).
   squeeze_in: { name: "Squeeze In", ...crowd, role: "reader", aimed: false, usedUp: true, rarity: "uncommon", base: face(0, c("barsByPush", 100), c("bars", 3)), upgraded: again(face(0, c("barsByPush", 100), c("bars", 3), c("usedUpOn", 2))) },
   mixed_company: { name: "Mixed Company", ...crowd, role: "reader", aimed: false, rarity: "common", base: face(0, c("bars", 3), c("barsByClasses", 6)), upgraded: face(0, c("bars", 3), c("barsByClasses", 9)) },
+  // As asked, 2026-12-24, in these words and under this name: a room of two or of one gets the company a bet and a card that counts ask
+  // for. What it costs is no number: they push, and one left loose hits. Its id is the first idea's, two things at a light.
+  leave_the_light_on: { name: "FREE PIZZA!", ...crowd, role: "maker", aimed: false, usedUp: true, rarity: "uncommon", base: face(0, c("letIn", 2)), upgraded: face(0, c("letIn", 2), c("letInByHeads", 1)) },
   // 2026-12-24: the others push one to it, loose or in the cage. So it is most in a full room and less with every door that
   // shuts, and the small one beside the big one takes the most. (It read the cage's push alone for a day: in one hand of six
   // of a run it did anything.)
   peer_pressure: { name: "Peer Pressure", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scareByPush", 100)), upgraded: face(0, c("scareByPush", 150)) },
-  // The bridge from heads into Hype, the Show's count.
-  group_photo: { name: "Group Photo", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(1, c("hype", 1), c("hypeByHeads", 2)), upgraded: face(1, c("hype", 1), c("hypeByHeads", 3)) },
+  // As asked, 2026-12-24, in these words: one door for everybody he has caught, for all their push at once. It gave Hype by
+  // the head until then. Quiet, for its noise would land on those who have just come back.
+  group_photo: { name: "Group Photo", ...crowd, role: "reader", aimed: false, usedUp: true, rarity: "uncommon", base: face(0, c("stepBack")), upgraded: face(0, c("stepBackHalf")) },
   // A maker by class: a room of one class runs in together.
   bring_friend: { name: "Bring a Friend", ...crowd, role: "maker", aimed: true, rarity: "uncommon", base: face(1, c("scare", 5), c("scareClass", 5)), upgraded: face(1, c("scare", 5), c("scareClass", 9)) },
   // The chain on the board: its target's Fright lands on the loose thing to its right too; better, on both sides.

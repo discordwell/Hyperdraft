@@ -15,6 +15,8 @@ import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } fr
 import { CAGE, key } from "../types.ts";
 import { handToBox, inHandAnew, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
+import { staysHome } from "./house.ts";
+import { COMES, placesLeft } from "./let-in.ts";
 import { remake } from "./made.ts";
 import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
@@ -356,6 +358,16 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       touch(kinds.length > 0);
       return [];
     },
+    places: real.places,
+    bringIn: (n) => {
+      touch(Math.min(n, real.places()) > 0);
+      return [];
+    },
+    bringBack: (kinds) => {
+      touch(kinds.some((kind) => !staysHome(es.game, kind)));
+      return [];
+    },
+    moveOut: () => touch(true),
     layEgg: () => touch(true),
     handToBox: () => touch(true),
     fromBox: (uids) => touch(uids.length > 0),
@@ -557,6 +569,25 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
         return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: last[i]! }), turn: es.enc.turn };
       });
     },
+    places: () => placesLeft(es, cage() ?? { cells: [] }),
+    bringIn: (n) => {
+      const s = cage()!;
+      return Array.from({ length: Math.min(n, placesLeft(es, s)) }, () => {
+        const uid = addEnemy(es, COMES, { origin: arrivalOrigin(es, COMES), cast: null, ownStep: null, from: null });
+        s.arrived[String(uid)] = es.enc.turn;
+        s.letIn = [...(s.letIn ?? []), uid];
+        s.written++;
+        return uid;
+      });
+    },
+    bringBack: (kinds) => {
+      const shut = es.enc.defeated.flatMap((d) => d.caged ?? []).slice(-kinds.length);
+      return kinds.flatMap((kind, place) => {
+        const id = enemyId(kind);
+        return staysHome(es.game, kind) ? [] : [{ place, uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: shut[place]!, left: 0, acts: true }) }];
+      });
+    },
+    moveOut: (uid) => void defeatEnemies(es, [asUid(uid)], "fled"),
     layEgg: (uid) => layEgg(es, asUid(uid)),
     handToBox: (box) => handToBox(es, box),
     fromBox: (uids, kept) => {

@@ -394,6 +394,21 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.tone({ type: "triangle", freq: f * 3.4, to: f * 1.2, at: 0.03, dur: 0.13, attack: 0.02, peak: 0.24 });
     swish(s, 0.02, 0.14, 900, 3400, 0.22);
   }),
+  // An old camera on its stand: the plate drops, the flash powder goes up in one puff, and its lamp ticks as it cools.
+  "photo.flash": fx(520, -4, (s) => {
+    latch(s, 0, 0.8);
+    s.burst({ at: 0.05, dur: 0.05, type: "highpass", freq: 3400, q: 0.7, attack: 0.001, peak: 1 });
+    s.burst({ at: 0.055, dur: 0.24, type: "lowpass", freq: s.vary(4200, 0.08), to: 380, q: 0.7, attack: 0.004, peak: 0.9 });
+    thump(s, 0.055, 120, 0.12, 0.7);
+    for (const [at, f, amp] of [[0.27, 5200, 0.3], [0.36, 4600, 0.2], [0.44, 4900, 0.12]] as const) s.modal(at, [{ f: s.vary(f, 0.05), decay: 0.035, amp }]);
+  }),
+  // A front door's bell, two notes down, and the keys to it put in somebody's hand.
+  "house.won": fx(860, -6, (s) => {
+    const f = s.vary(659, 0.02);
+    bell(s, 0, f, 0.5, 0.9);
+    bell(s, 0.2, f * 0.794, 0.6, 0.9);
+    for (let i = 0; i < 6; i++) s.modal(0.44 + (i === 0 ? 0 : s.between(0.01, 0.2)), [{ f: s.between(3200, 6400), decay: s.between(0.04, 0.09), amp: s.between(0.15, 0.4) }]);
+  }),
   // A thing takes Fright: it jumps, a slide whistle up and a rattle of its teeth.
   "fright.land": fx(260, -4, (s) => {
     slide(s, 0, 620, 1650, 0.16, 0.8);

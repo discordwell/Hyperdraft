@@ -160,13 +160,14 @@ export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
   return x?.foe?.lostBy ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (behind === undefined ? null : { behind });
 }
 /**
- * The marks a thing's plate draws: all but the one its sign says with its number (it waits behind another). Five spiders
+ * The marks a thing's plate draws: all but the one its sign says with its number (it waits behind another), and the small
+ * house over its own head (signs.tsx `Houses`). Five spiders
  * stand side by side in SCP-3125's room, and on a phone the chips under one covered the next (2026-12-22). With a card held,
  * whether it would be one of a pair in the cage or left over (A Cell for Two) is as the card leaves it. `onBody`: those its
  * figure wears as it is drawn now (the Doorman's keys on his belt), which need no second sign.
  */
 export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, "pair"> | null = null, onBody: readonly ThingMark["id"][] = []): readonly ThingMark[] {
-  const marks = x.marks.filter((m) => m.id !== "behind" && !onBody.includes(m.id));
+  const marks = x.marks.filter((m) => m.id !== "behind" && m.id !== "moved" && !onBody.includes(m.id));
   return after === null ? marks : [...(after.pair === undefined ? [] : [after.pair]), ...marks.filter((m) => !isPairing(m))];
 }
 
@@ -179,6 +180,8 @@ export type ThingAfter = { readonly fright: number; readonly panic: number; read
 /** A card he played this turn that a play gives back to him, as it is then: what its horn says, what Hold It In keeps in of that, and whether it is a tier better. */
 export type TakenBack = { readonly uid: number; readonly loud: number; readonly hushed?: number; readonly better?: true };
 
+/** One who would come into the room: who, and its line in the cage's view as it stands there. */
+export type Arrival = { readonly uid: number; readonly enemy: string; readonly name: string; readonly x: CageThing };
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
  * the screen before the play that pushes it past its nerve). The cage's numbers and his Block only: a card that draws
@@ -192,7 +195,7 @@ export type PlayPreview = {
   readonly pull?: number;
   readonly braced?: number;
   readonly push: number;
-  /** What the cage pays after the play (`CageView.pays`). */
+  /** What the cage pays after the play (`CageView.pays`); of each cell that stands shut now, in its place, 0 for one the play empties. */
   readonly pays: CageView["pays"];
   /** What a one-hand room's signs would say after the play (`CageView.oneHand`). */
   readonly oneHand?: CageView["oneHand"];
@@ -213,8 +216,16 @@ export type PlayPreview = {
   readonly runsIn: readonly number[];
   /** The things a door shuts on in the middle of the turn, as this play is done. */
   readonly shutsIn: readonly number[];
+  /** The things shut in in this fight that step back into the cage (Group Photo, 2026-12-24), by the uids they were shut in under. Absent where none does. */
+  readonly returns?: readonly number[];
+  /** The room's bonus, where the play is what loses it, or has it back (2026-12-24): one of the room moves out, a door is opened again. */
+  readonly bonus?: "lost" | "back";
+  /** Who moves out into his next fight (You Won a House!, 2026-12-24), and whether it waits in the cage there. */
+  readonly moves?: { readonly uid: number; readonly caged: boolean };
   /** Who changes places, of a card that swaps two: the one that runs in and the one that gets out for it (mechanics/cage/index.ts `swapsAt`). */
   readonly swaps?: { readonly in: number; readonly out: number };
+  /** Whom the card lets into the room (FREE PIZZA!), by the uids they then have, each as it stands there. Absent where nobody comes. */
+  readonly arrives?: readonly Arrival[];
   /** The card is in his hand again once it is done (Got Your Nose!, the Thing in Gold). */
   readonly back?: true;
   /** It opens a page to pick cards from before anything of it is done (pick-page.tsx). The rest is what stands once it is done with one card taken, but for his Hype: what he spends is his to choose there. */
@@ -370,7 +381,7 @@ export type WithNone = { readonly glyph: "scare"; readonly n: number };
  * fight. `extra`: every other coin the fight brought, by the name of what brought it (a trophy, the room's bonus, the
  * dares won), less than none for pay given back for the bonus; absent for none. `rungs`: the pay is a one-hand room's, by its signs, and no cell's. `glyph`: its mark on a phone.
  */
-export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly glyph: GlyphName }[] };
+export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number; /** How many of them are paid for, where a card of his let some in (FREE PIZZA!). */ readonly paid?: number }[]; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly glyph: GlyphName }[] };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -515,6 +526,8 @@ export type CageTold = {
   readonly plays?: number;
   /** The card that was made better as it was played (Same Again Porridge): its black bar comes off it where it lies (fight.tsx `OutCards`). */
   readonly better?: number;
+  /** A card of his has let somebody in since the step began (FREE PIZZA!, 2026-12-24): the box is on the floor, and they are on their way to it. */
+  readonly pizza?: true;
   /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
   readonly sunk?: readonly number[];
   readonly gaveBack?: readonly number[];
@@ -834,6 +847,8 @@ export const GLYPHS = [
   "hit", "cut", "noBars", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and the keys on his ring
   "swing", "key",
+  // 2026-12-24: a thing that moves out and waits in his next fight (You Won a House!)
+  "house",
   // 2026-12-24: a chain that comes off SCP-2317
   "chain",
   // 2026-12-22: a move that takes Fright off the thing itself (SCP-914 on 1:1)
@@ -869,7 +884,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "key", stopped: "oneShort", turn: "waits", behind: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "key", stopped: "oneShort", moved: "house", turn: "waits", behind: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
 /** What a thing's own rule will do to something, drawn on it before it happens. */
 export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | null; readonly tip: TipWords };
 /** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */
@@ -1090,6 +1105,8 @@ export type CagePlateProps = { readonly cage: CageView; readonly box: Rect; read
  */
 export type ThingLineProps = {
   readonly thing: CageThing;
+  /** The figure it is the plate of, where that is not the thing's own (fight.tsx `Expected`). */
+  readonly figure?: FigureId;
   /** It is standing up on the page: its nerve is counted up as it does (door.tsx `useRises`). */
   readonly rises?: boolean;
   readonly enemy: EncounterView["enemies"][number] | null;

@@ -588,7 +588,9 @@ export function playNow(cage: CageView | null, pick: CardPick | null, preview: P
   // The Site Security shuts the door on them as the card is done, or they walk straight out of it (2026-12-23).
   const out = preview?.does.filter((s) => s.kind === "walksOut") ?? [];
   if (out.length > 0) return `The door is ${out[0]!.n} ${out[0]!.n === 1 ? "bar" : "bars"} short, so ${numberWord(out.length)} of them ${out.length === 1 ? "walks" : "walk"} straight out.`;
-  if (preview?.does.some((s) => s.kind === "shutsDoor") === true) return `It gets ${numberWord(preview.shutsIn.length)} of them shut in at once.`;
+  const back = preview?.returns?.length ?? 0;
+  if (preview?.does.some((s) => s.kind === "shutsDoor") === true) return `It gets ${numberWord(preview.shutsIn.length + back)} of them shut in at once.`;
+  if (back > 0) return `${numberWord(back).replace(/^./, (x) => x.toUpperCase())} of them ${back === 1 ? "steps" : "step"} back into your cage.`;
   const n = preview?.runsIn.length ?? 0;
   return n === 0 ? null : `It runs ${numberWord(n)} of them into your cage.`;
 }
@@ -884,7 +886,7 @@ export function ThingLine(props: ThingLineProps) {
   const x = rising(props.thing, up);
   const e = props.enemy;
   const pv = props.preview;
-  const fig = thingFigure(x.uid);
+  const fig = props.figure ?? thingFigure(x.uid);
   const arrived = useStood(useAlong(fig), props.box);
   const block = useStore().game.words.block;
   const tip = useTip({ title: x.name, line: frightLine(x) });

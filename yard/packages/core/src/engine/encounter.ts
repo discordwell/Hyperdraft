@@ -672,8 +672,10 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
  * (delve's body that gets up, 2026-12-22); absent, all of it. `was`: the uid a module caged it under this fight, of one
  * the module lets out again (the Beast's burned cell, 2026-12-22): it is among the caged no more. `skip`: the moves into
  * its pattern it starts (content `EnemySlot.skip`). `opensWith`: the moves it makes before its order (`EnemySlot.opensWith`).
+ * `acts`: it was in the room all along, so it is not just in, and makes its move in the enemy turn that comes (the Beast's
+ * Group Photo, 2026-12-24).
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly skip?: number; readonly opensWith?: readonly ActionId[]; readonly at?: number; readonly was?: EnemyUid };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly skip?: number; readonly opensWith?: readonly ActionId[]; readonly at?: number; readonly was?: EnemyUid; readonly acts?: true };
 
 /** The moves the one a slot stands for makes before his order, on this run's difficulty (content `EnemySlot.opensWith`, `hardOpensWith`, `hardAtIt`). */
 export function opensWithOf(run: Pick<RunState, "difficulty">, slot: EnemySlot): Pick<Arrival, "opensWith"> {
@@ -712,10 +714,10 @@ export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid
   // not attack right away."): an arrival during your turn is just in. It sits out the enemy turn that follows and shows
   // now the move it makes in the one after, rolled as that turn's intents are (rule 48's key names the turn it acts on).
   if (es.enc.phase === "player" && es.enc.turn > 0) {
-    added.justIn = true;
+    added.justIn = arrival.acts !== true;
     runFoeCame(es, added.uid);
     // An arrival its own gift felled has no intent to show.
-    if (es.enc.enemies.includes(added)) showEnemyIntent(es, added.uid, es.enc.turn + 1);
+    if (es.enc.enemies.includes(added)) showEnemyIntent(es, added.uid, es.enc.turn + (added.justIn ? 1 : 0));
   }
   return added.uid;
 }

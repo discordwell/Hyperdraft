@@ -1,4 +1,5 @@
-// What the figures of SCP-3125's room do as they come and go (2026-12-23), each a move of the figure's own (foe-acts.ts
+// What the figures of SCP-3125's room do as they come and go (2026-12-23), and who steps out of a cell back into the cage
+// (Group Photo, 2026-12-24), each a move of the figure's own (foe-acts.ts
 // `FoeAct`) in place of a walk to or from the room's edge: the star tears open down the wall, each spider comes out through
 // it legs first and lands at the end of the line, and the star closes behind the last. No three here: the beats read the
 // lengths too.
@@ -64,7 +65,25 @@ export const WIPES = { out: 620, sunk: 980, hit: 620, home: 900, back: 460, up: 
 /** How far short of whom he lays his palm on he stands, and how much higher than on the floor, in his heights. */
 const PALM_ON = { short: 0.56, up: 0 } as const;
 
+/** One steps out of its cell and hops back into the cage (Group Photo), in ms at Normal: when it is off the floor, when it lands, and how long after it the next one goes. */
+export const STEPS_BACK = { off: 90, lands: 430, next: 120 } as const;
+
 export const ROOM_ACTS = {
+  // From where it stood in its cell and as tall as it stood there, in one hop over what is between, and down on both feet.
+  stepsBack: {
+    ms: 600, aim: "on",
+    at: (t, to): FoePose => {
+      const from = to ?? { across: 1.6, up: 0, tall: 1 }, { off, lands } = STEPS_BACK;
+      const goes = ease(t, off, lands), size = from.tall + (1 - from.tall) * goes, down = swell(t, lands - 10, lands + 60, 600);
+      return {
+        across: from.across * (1 - goes),
+        up: from.up * (1 - goes) + leap(t, off, lands, 0.45),
+        tall: size * (1 - 0.16 * swell(t, 0, off - 20, off + 80)) * (1 - 0.2 * down),
+        wide: size * (1 + 0.14 * down),
+        tip: 0.18 * swell(t, off, (off + lands) / 2, lands),
+      };
+    },
+  },
   // He stands at the far door, then halfway, then in his place; he is moved in the dark, and stands quite still in the light.
   allAlong: {
     ms: ALL_ALONG.ends, aim: "on",

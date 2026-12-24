@@ -153,6 +153,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // Starstruck: its next hit lands softer.
   starstruck: { svg: inked("M11 2.6l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L3 8.4l5.6-.6Z", PALETTE.lemon, 1.4) + line("M19.4 15.4v5M16.9 17.9h5", 1.6), title: "Starstruck" },
   // A prize he gave it, which it holds instead of its move: a wrapped box in his ribbon.
+  house: { svg: inked("M5 10.6h14v10H5Z", PALETTE.cream) + inked("M12 2.8l10 8.6H2Z", PALETTE.pink, 1.6) + inked("M9.9 14h4.2v6.6H9.9Z", PALETTE.deep, 1.2), title: "Moves out" },
   gift: { svg: inked("M4 10h16v10.5H4Z", PALETTE.cream) + inked("M3 7h18v3H3Z", PALETTE.cream, 1.4) + inked("M10.8 7h2.4v13.5h-2.4Z", PALETTE.pink, 1) + line("M12 7c-1.6-3.6-6-3.2-4.4-.2M12 7c1.6-3.6 6-3.2 4.4-.2", 1.6), title: "Prize" },
   // Asleep, in a room one hand long: three Zs, each bigger as they rise.
   asleep: { svg: line("M3 15.4h4.4L3 20.6h4.6", 2) + line("M8.6 8.6h5.6l-5.6 6.8h5.9", 2.3) + line("M14.8 2.6h6.4l-6.4 7.6h6.8", 2.6), title: "Asleep" },

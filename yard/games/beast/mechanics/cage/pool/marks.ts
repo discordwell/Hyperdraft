@@ -19,7 +19,8 @@ export const MARKS_KINDS = {
   // A3 r1 (ask T7-name-five): no name past four words.
   // 2026-12-22: the better face throws the big hit back.
   prize: { name: "Prize Nobody Asked For", group: "cage", aimed: true, usedUp: true, rarity: "common", base: face(1, c("prize")), upgraded: face(1, c("prizeBack")) },
-  house: { name: "You Won a House!", group: "cage", aimed: false, usedUp: true, rarity: "rare", base: face(4, c("prizeAll")), upgraded: face(4, c("prizeAllBack")) },
+  // As asked, 2026-12-24, in these words: a fight put off, one thing of it, and paid for there. It gave everybody loose a prize until then.
+  house: { name: "You Won a House!", group: "cage", aimed: true, usedUp: true, rarity: "rare", base: face(4, c("moveOut")), upgraded: face(4, c("moveIn")) },
   // A3 r2 (judge-sameness 1.1): it shuts the door and frightens what is still loose, so the new cage can fill again in
   // the same turn: a second door for Turnstile and an open dare, which neither Force It Shut nor Packed House gives.
   slam: { name: "Slam the Door", group: "cage", aimed: false, rarity: "uncommon", base: face(3, c("shutNow"), c("scareLoose", 4)), upgraded: face(3, c("shutNow"), c("scareLoose", 4), c("scareByShut", 2)) },
