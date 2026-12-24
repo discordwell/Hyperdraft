@@ -100,6 +100,8 @@ const cast: Bible["cast"] = [
   { id: "boss-2", name: "Suet the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["Bring her here and you can eat first."] },
   // Act 2's other boss. He is there to be fought, and says nothing.
   { id: "fighter", name: "the Prizefighter", role: "boss", want: "the purse", fear: "going down" },
+  // The third: two men and one boss. They stand in the road and say nothing either.
+  { id: "pair", name: "the Two Brothers", role: "boss", want: "to be the heavier one", fear: "being the one who is up in the air" },
   // The collector (LN261, LN270): a name and a design of his own. He keeps ground, and nothing alive.
   { id: "boss-3", name: "Lord Alabaster", role: "boss", want: "nothing he keeps ever touched", fear: "a mark", voice: ["You're standing on my collection."] },
   // Four of them (LN624), each named in `gods` by its kind of trick, with no colour or number of its own. They sell,
@@ -305,6 +307,8 @@ const act2: Scene[] = [
   { key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Suet the Cook", fight: true, meets: meet(["boss-2", "boss-2"]) },
   // He fights whoever comes along the road, for the purse the Levy's front line puts up. He has nothing to say.
   { key: "a2-ring", act: 2, day: 12, slot: "boss", title: "The Prizefighter", fight: true },
+  // The road goes past them and no other way. Whoever is on the ground sees to her.
+  { key: "a2-plank", act: 2, day: 12, slot: "boss", title: "The Two Brothers", fight: true },
   // 8.3: the closing. The camp wanders off hungry, and the dome is on the horizon.
   ...his("a2-boss", {
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "The Dome", fight: false,
@@ -508,6 +512,7 @@ export const story: Bible = {
       { act: 1, boss: "town-clock", scene: "a1-clock", why: [] },
       { act: 2, boss: "boss-2", scene: "a2-boss", why: [] },
       { act: 2, boss: "fighter", scene: "a2-ring", why: [] },
+      { act: 2, boss: "pair", scene: "a2-plank", why: [] },
       { act: 3, boss: "boss-3", scene: "a3-boss", why: ["want.ground", "boss-3.harm", "boss-3.tie"] },
       // The villain is the last act's boss: she has sold to everybody in Scuff's way, and now she has sold Scuff.
       { act: 4, boss: "villain", scene: "a4-boss", why: ["boss-4.harm", "turn.cost", "boss-4.why"] },

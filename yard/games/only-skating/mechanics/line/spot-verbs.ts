@@ -39,7 +39,7 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
  * With `again` it stays open once it is done. `place`: the place does it by itself, and there is nothing to have done.
  *
  * A boss's row names him (`boss`): the spot keeps its bonus by kind beside it, and when he is down it is over, whoever
- * stood with him goes home, and the landing that fells him says so.
+ * stood with him goes home, and the landing that fells him says so. Where two of him stand there it is over with the last.
  */
 /** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `says`: how long he goes on getting up, for one whom no count but the place itself stops. */
 export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly says?: string };
@@ -270,8 +270,8 @@ const AT_THE_GATE = { hard: 50, regular: 80 } as const;
 export const gateOf = (hard: boolean): number => (hard ? AT_THE_GATE.hard : AT_THE_GATE.regular);
 /** On him, while she sees the fight for the first time. */
 export const homeTrait = (men: number, hard: boolean): FoeTrait => ({ id: "sent_home", name: `\u2212${men * gateOf(hard)}`, says: `${men === 1 ? "The man you sent home" : `The ${numberWord(men)} men you sent home`} got to him first.`, n: men * gateOf(hard) });
-/** Whoever a room is known by: the one with the most health. */
-export const greatest = (es: EncSim): number | null => es.enc.enemies.reduce<EncSim["enc"]["enemies"][number] | null>((most, e) => (most === null || e.hp > most.hp ? e : most), null)?.uid ?? null;
+/** Whoever a room is known by: the one with the most health when whole, the first of two alike. */
+export const greatest = (es: EncSim): number | null => es.enc.enemies.reduce<EncSim["enc"]["enemies"][number] | null>((most, e) => (most === null || e.maxHp > most.maxHp ? e : most), null)?.uid ?? null;
 
 /** Keeps a mark for the rest of the act. */
 export function mark(s: LineState, m: ActMark, n = 1): void {
