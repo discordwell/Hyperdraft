@@ -5,7 +5,7 @@ import { newRun, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { carriedWords, roadOf } from "../mechanics/road.ts";
 import { lanternOf, wickOf } from "../mechanics/wick.ts";
-import { begin, enc, fight, flame, hand, legal, lost, marks, page, play, quiet, says, withEnergy } from "./table.ts";
+import { begin, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
 
 const FILL = ["fold", "fold", "fold", "fold", "fold"];
 /** Flame on each foe, in the board's order. */
@@ -82,6 +82,25 @@ describe("Look Over There", () => {
   it("turns nothing where no foe moves", () => {
     const s = quiet(turned(0));
     expect(lost(play(s, "endTurn:"))).toEqual([0, 0]);
+  });
+  // Played before a foe with spines, any one hit felled it from full health, and Kingfisher stopped the game (test players, 2026-12-24).
+  it.each(["beam", "swoop", "diver", "diver+", "firefly"])("takes one prick of a foe's spines for each hit of %s, and no prick for a prick", (card) => {
+    const struck = (first: string) => {
+      const s = play(withEnergy(fight([first, card, ...FILL], { room: "3_trench", foes: [112, 90] }), 3), first === "lookthere" ? "play:1:e1" : "play:1");
+      enc(s).player.block = 0;
+      const t = play(withEnergy(s, 3), "play:2:e1");
+      return { foe: lost(t)[0]!, you: s.run.hp - t.run.hp };
+    };
+    const plain = struck("fold"), turned = struck("lookthere");
+    expect(plain.you).toBeGreaterThan(0);
+    expect(turned).toEqual({ foe: plain.foe + plain.you, you: 0 });
+  });
+  it("lets a prick thrown back by Turn the Wave be the end of it", () => {
+    const laid = play(withEnergy(fight(["wave", "firefly", ...FILL], { room: "3_trench", foes: [112, 90] }), 3), "play:1");
+    enc(laid).player.block = 20;
+    const t = play(laid, "play:2:e1");
+    expect([page(t).block, t.run.hp]).toEqual([17, laid.run.hp]);
+    expect(lost(t)[0]! - lost(laid)[0]! - nums("firefly")[0]!).toBeLessThanOrEqual(6);
   });
 });
 
