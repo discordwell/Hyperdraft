@@ -19,7 +19,9 @@ import { chanceMark, metChance, publicModel, simIn } from "../../sim/src/model.t
  * into that engine's, and what "Show me" is to play into the page's again. `full`: the player looks as far ahead on a slow
  * device as on a quick one, for a game it plays too badly with less. `card`: a card's name, for a page that writes it otherwise
  * than core's `cardLabel`. `together`: what is said of several steps in a row, of which `each` is told by itself, where some of
- * them are said as one ("sent three ghosts to guard").
+ * them are said as one ("sent three ghosts to guard"). `plain`: for a game whose turn is laid out and then worked as one, the
+ * keys that lay it out as it was worked, and the key that worked it, from the state that key was taken on; null for any other
+ * key. What was laid, lifted and laid elsewhere before is then no step of the turn.
  */
 export type Rules<G extends GameShape> = {
   readonly engine: Pick<Engine<G>, "did" | "legal" | "name" | "observe" | "pack" | "step">;
@@ -28,6 +30,7 @@ export type Rules<G extends GameShape> = {
   readonly full?: true;
   readonly card?: (card: CardView) => string;
   readonly together?: (steps: readonly { readonly key: ActionKey; readonly on: ObsOf<G> }[], each: readonly Did[]) => readonly Did[];
+  readonly plain?: (on: StateOf<G>, key: ActionKey) => readonly ActionKey[] | null;
 };
 
 /** The pack's state inside the engine's (Engine.pack), and one of the pack's put into the engine's. */
@@ -75,6 +78,19 @@ export type Part<G extends GameShape> = { readonly start: StateOf<G>; readonly t
 /** A turn: its number as the page counts it, its parts, and the state after it. */
 export type Turn<G extends GameShape> = { readonly n: number; readonly parts: readonly Part<G>[]; readonly after: StateOf<G> };
 
+/** Those keys taken one after another, each with the state it is taken on; null where there are none, or one is refused. */
+function plainly<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonly ActionKey[] | null): readonly Taken<G>[] | null {
+  const taken: Taken<G>[] = [];
+  let on = from;
+  for (const key of keys ?? []) {
+    const s = r.engine.step(on, key);
+    if (!s.ok) return null;
+    taken.push({ key, on });
+    on = s.state;
+  }
+  return taken.length === 0 ? null : taken;
+}
+
 /** The turns of a fight kept, or null where this build cannot go through it: it refuses one of the keys, or it is no fight. */
 export function turnsOf<G extends GameShape>(r: Rules<G>, fight: Pick<FightKept<G>, "base" | "keys">): readonly Turn<G>[] | null {
   const states = statesOf(r.engine, fight);
@@ -88,7 +104,8 @@ export function turnsOf<G extends GameShape>(r: Rules<G>, fight: Pick<FightKept<
     taken.push({ key, on });
     const came = cameOf(r, before, after);
     if (came === "goes on") continue;
-    parts.push({ start: taken[0]!.on, taken, ends: came === "ended" });
+    const start = taken[0]!.on;
+    parts.push({ start, taken: plainly(r, start, r.plain?.(on, key) ?? null) ?? taken, ends: came === "ended" });
     taken = [];
     if (came !== "ended") continue;
     turns.push({ n: before.turn, parts, after });

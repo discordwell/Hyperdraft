@@ -1,11 +1,13 @@
 // The pages between fights: words and cards on the vellum, a picture in its frame beside them, thin rules. Sizes are in
 // `--u` (page.tsx).
 
+import { grown } from "./grown.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../skin.tsx";
 import { BOARD_CSS } from "./board.ts";
 import { FOOT_CSS } from "./foot.ts";
 import { ACTED_CSS } from "./acted.tsx";
+import { LIVELY_CSS } from "./lively.tsx";
 import { BREATH_CSS } from "./figures.tsx";
 import { WHERE_CSS } from "./where.tsx";
 import { EDGES_CSS } from "./edges.ts";
@@ -43,7 +45,7 @@ const PAGE = `
 .m-there > .m-standing { position: static; }
 .m-head { display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
 .m-head h1 { font-size: calc(58 * var(--u)); }
-.m-head p { font-size: max(15px, calc(24 * var(--u))); max-width: 34em; }
+.m-head p { font-size: ${grown("max(15px, calc(24 * var(--u)))")}; max-width: 34em; }
 
 .m-way:not(.m-main):hover, .m-way:not(.m-main):active:not(:disabled) { background: none; border: none; box-shadow: none; color: ${INK.iron}; }
 .m-way { background: none; border: none; box-shadow: none; color: ${INK.iron}; font-family: var(--font-display); font-weight: 600; font-size: max(19px, calc(32 * var(--u))); line-height: 1; padding: calc(9 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); min-height: 0; min-width: 0; text-align: left; border-radius: 0; }
@@ -108,7 +110,7 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 /* What lies under an open drawer is shut to the hand; it does not go pale for that. */
 [inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
-.m-told .m-plate > div { max-width: 38em; display: grid; gap: calc(12 * var(--u)); font-size: max(15px, calc(30 * var(--u))); }
+.m-told .m-plate > div { max-width: 38em; display: grid; gap: calc(12 * var(--u)); font-size: ${grown("max(15px, calc(30 * var(--u)))")}; }
 .m-told .m-plate[data-placed] > div { flex: 1; min-width: 0; max-width: none; align-items: start; }
 /* The first said is read first, though it stand on the right: the answer begins a clear step lower, and comes a breath later. (The lead, 2026-12-23) */
 .m-told .m-plate[data-placed] p { grid-area: 1 / 1; } .m-told .m-plate[data-placed] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
@@ -200,9 +202,9 @@ const MAP = `
 
 .m-ahead { position: absolute; left: calc(30 * var(--u)); top: calc(24 * var(--u)); width: calc(272 * var(--u)); pointer-events: none; }
 .m-ahead h1 { font-size: calc(60 * var(--u)); line-height: 1.08; }
-.m-ahead p { margin-top: calc(26 * var(--u)); font-size: calc(21 * var(--u)); line-height: 1.2; height: 1.2em; white-space: nowrap; }
+.m-ahead p { margin-top: calc(26 * var(--u)); font-size: ${grown("calc(21 * var(--u))")}; line-height: 1.2; height: 1.2em; white-space: nowrap; }
 .m-ahead ul { list-style: none; margin: calc(12 * var(--u)) 0 0; padding: 0; border-top: calc(2 * var(--u)) solid ${INK.iron}; }
-.m-ahead li { display: grid; grid-template-columns: calc(52 * var(--u)) 1fr auto; align-items: center; height: calc(56 * var(--u)); border-bottom: 1px solid ${INK.line}; font-size: calc(24 * var(--u)); }
+.m-ahead li { display: grid; grid-template-columns: calc(52 * var(--u)) 1fr auto; align-items: center; height: calc(56 * var(--u)); border-bottom: 1px solid ${INK.line}; font-size: ${grown("calc(24 * var(--u))")}; }
 .m-ahead li i { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .m-ahead li b { font-family: var(--font-display); font-weight: 600; font-size: calc(30 * var(--u)); white-space: nowrap; }
 .m-ahead li[data-none] { opacity: .45; }
@@ -225,6 +227,7 @@ const OFFERS = `
 button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; background: none; box-shadow: none; }
 /* A copy of what is on its way over the page (goes.tsx). */
 .m-lifted { position: absolute; z-index: 3; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.m-jar-name { position: absolute; z-index: 3; translate: 0 -50%; pointer-events: none; display: grid; padding: 4px 12px 5px; background: var(--chip); color: var(--on-chip); border: 1.5px solid var(--chip-frame); font-size: max(17px, calc(22 * var(--u))); line-height: 1.2; white-space: nowrap; }
 .m-lifted > * { display: block; width: 100% !important; height: 100% !important; margin: 0 !important; }
 
 .m-offer { display: flex; flex-direction: column; padding: calc(44 * var(--u)) calc(64 * var(--u)) calc(26 * var(--u)); gap: calc(16 * var(--u)); }
@@ -274,7 +277,7 @@ const REST = `
 const EVENT = `
 .m-event { display: flex; flex-direction: column; align-items: flex-start; padding: calc(44 * var(--u)) calc(72 * var(--u)) calc(24 * var(--u)); gap: calc(28 * var(--u)); overflow-y: auto; }
 .m-event .m-head { box-sizing: border-box; gap: calc(18 * var(--u)); }
-.m-event .m-head p { font-size: max(15px, calc(28 * var(--u))); line-height: 1.32; }
+.m-event .m-head p { font-size: ${grown("max(15px, calc(28 * var(--u)))")}; line-height: 1.32; }
 .m-event .m-head p b { display: block; margin-bottom: calc(8 * var(--u)); color: ${INK.lobster}; font-weight: 700; }
 `;
 
@@ -295,11 +298,11 @@ const DECK = `
 .m-end .m-end-rules { position: absolute; right: 0; top: calc(-14 * var(--u)); min-height: 44px; font-size: max(17px, calc(28 * var(--u))); }
 .m-end-how h1[data-lines="2"] { line-height: 1; white-space: normal; text-wrap: balance; } .m-end-how h1[data-lines="2"]::first-letter { float: left; font-size: 1.92em; line-height: .9; margin: .03em .09em 0 0; }
 .m-end-how p { text-align: left !important; }
-.m-end-how .m-where { margin-top: calc(18 * var(--u)); font-size: max(15px, calc(31 * var(--u))); line-height: 1.25; text-wrap: balance; }
-.m-sum { margin: 0; font-size: max(15px, calc(23 * var(--u))); line-height: 1.3; text-wrap: pretty; }
+.m-end-how .m-where { margin-top: calc(18 * var(--u)); font-size: ${grown("max(15px, calc(31 * var(--u)))")}; line-height: 1.25; text-wrap: balance; }
+.m-sum { margin: 0; font-size: ${grown("max(15px, calc(23 * var(--u)))")}; line-height: 1.3; text-wrap: pretty; }
 /* Why she lost (why.tsx). */
 .m-ask { margin: auto 0 0; } .m-ask + nav, .m-why + nav { margin-top: 0; }
-.m-why, .m-ask .m-way { font-size: max(16px, calc(26 * var(--u))); }
+.m-why, .m-ask .m-way { font-size: ${grown("max(16px, calc(26 * var(--u)))")}; }
 .m-end-side > .m-why { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(8 * var(--u)); padding-top: calc(12 * var(--u)); border-top: 1px solid ${INK.horn}; line-height: 1.3; }
 .m-end-side[data-asked] :is(.m-sum, .m-end-deck) { display: none; }
 .m-why > div { flex: 0 1 auto; min-height: 0; overflow-y: auto; } .m-why p { margin: 0; text-align: left !important; } .m-why p + p { margin-top: calc(6 * var(--u)); }
@@ -333,4 +336,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${OFFERS}\n${ENTRY_CSS}\n${PLUS_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${MAP_OFFERS_CSS}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${TITLE_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${OFFERS}\n${ENTRY_CSS}\n${PLUS_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${LIVELY_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${MAP_OFFERS_CSS}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${TITLE_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

@@ -4,7 +4,7 @@
 // A kit file (kit.ts).
 
 import * as core from "@yard/core";
-import type { Action, EventBlock, Game, GameEvent, GameState, LegalAction, Observation } from "@yard/core";
+import type { Action, CardId, EventBlock, Game, GameEvent, GameState, LegalAction, Observation } from "@yard/core";
 import type { KitFight, KitRow } from "./kit-row.ts";
 
 /** The part of a row the run itself says. */
@@ -308,3 +308,12 @@ function wayKind(game: Game, obs: Observation, { action }: LegalAction): string 
 export const cardName = (game: Game, c: { readonly card: string; readonly tier?: number; readonly upgraded?: boolean }): string => `${c.card}${"+".repeat(Math.max(0, tierOf(c) - (game.content.tuning.starterTier ?? 0)))}`;
 
 const tierOf = (c: { readonly tier?: number; readonly upgraded?: boolean }): number => c.tier ?? (c.upgraded === true ? 1 : 0);
+
+/**
+ * A card by the name a row gives it (`cardName`), as a deck set up by hand takes it. Regression (2026-12-24): "+", "++" and
+ * "+++" were all laid one tier up from none, which in the game whose starter stands at tier 1 is no better than plain.
+ */
+export function cardNamed(game: Game, name: string): { readonly card: CardId; readonly upgraded: boolean; readonly tier?: number } {
+  const card = name.replace(/\++$/, "") as CardId, up = name.length - card.length;
+  return up === 0 ? { card, upgraded: false } : { card, upgraded: true, tier: (game.content.tuning.starterTier ?? 0) + up };
+}

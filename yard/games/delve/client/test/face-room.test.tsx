@@ -19,12 +19,16 @@ import { laidBox } from "../course.tsx";
 import { RAISE } from "../bunk.tsx";
 import { handReads, handStands, raisedWidth } from "../hand.tsx";
 import { LISTED } from "../listed.tsx";
-import { phoneNightLayout } from "../phone/pages.tsx";
+import { phoneNightLayout, phoneRewardLayout } from "../phone/pages.tsx";
+import { phoneRoom } from "../frame/room.ts";
+import { OPENING, PARTNERS } from "../../content/seeds.ts";
+import { pairReads } from "../pair.tsx";
+import { readsAt } from "../skin.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import type { Printed } from "../reckon.ts";
 import { shared, titleOn } from "../reckon.ts";
 import { HAND_RAISES, cellAt, fightLayout, handFull, handSlots } from "../table.tsx";
-import { OFFERED, SMALL_LAYOUT, offeredAt } from "../views.tsx";
+import { OFFERED, OPENING_RULE, OPENING_STORY, SMALL_LAYOUT, offeredAt } from "../views.tsx";
 
 type Size = { readonly w: number; readonly h: number };
 type Said = Printed & { readonly k: KindKey; readonly tier: number; readonly wide: number };
@@ -70,6 +74,21 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     expect(named(at.filter((x) => x.at.high < 36).map((x) => x.c))).toEqual(["turf"]);
     // A phone's two large ones, before and after the forge, at each of its sizes.
     for (const s of PHONE_SIZES) expect(PRINTED.filter((c) => shared(c, phoneNightLayout(s, { cards: 1, picked: RAISE }).face).past > 1).map((c) => c.k), `${s.w} by ${s.h}`).toEqual([]);
+  });
+
+  // Regression (the first morning filmed at 667 by 331, 2026-12-24): five of the six cards on the page had no picture.
+  it("in the first morning's pairs on a phone, both cards of a pair at one size, the big ones nearly all with their picture", () => {
+    const first = (keys: readonly KindKey[]) => PRINTED.filter((c) => c.tier === 1 && keys.includes(c.k)), big = first(OPENING), small = first(Object.values(PARTNERS).flatMap((p) => p.map((x) => x.card)));
+    const bare = [{ w: 667, h: 331 }, ...PHONE_SIZES].map((s) => {
+      const b = boxFor(s, "phone");
+      if (!b.ok) throw new Error("no box");
+      const { front, behind } = phoneRewardLayout(phoneRoom(b.box.size), { kind: "opening", cards: 3, relics: 0, gains: 0, next: true, skip: true, tiles: 0, leftover: 0, relicChars: 0, openingChars: `${OPENING_STORY} ${OPENING_RULE}`.length, pairs: true, corner: true }).pair!;
+      const without = (cards: readonly Said[], face: Size) => cards.filter((c) => shared(c, face, undefined, { ...readsAt(face.w, face.h), ...pairReads(front) }).high === 0);
+      return { at: `${s.w} by ${s.h}`, big: named(without(big, front)), small: named(without(small, behind)).length };
+    });
+    // Three of the six say too much for 110 by 161, at any size a phone's words may be.
+    expect(bare.filter((b) => b.big.length > 0).map((b) => [b.at, [...b.big].sort()])).toEqual([["667 by 331", ["fold", "lightroom", "temper"]]]);
+    expect(Math.max(...bare.map((b) => b.small))).toBeLessThanOrEqual(6);
   });
 
   it("laid, and on the stall", () => {

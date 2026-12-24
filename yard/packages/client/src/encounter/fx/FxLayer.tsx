@@ -7,7 +7,7 @@ import { useStore } from "../../shared/app/context.tsx";
 import { Glyph } from "../../shared/ui/Glyph.tsx";
 import { Card, CardBack } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
-import { DISC, LOSS, ease, fxOf, poseAt, shieldAt, tokenAt } from "./fx.ts";
+import { DISC, LOSS, ease, fxOf, lossGoing, poseAt, shieldAt, tokenAt } from "./fx.ts";
 import { closedAt } from "../../shared/layout/closed.ts";
 import type { Size } from "../../shared/layout/screens.ts";
 import { ClosedStamp } from "../../shared/ui/ClosedStamp.tsx";
@@ -63,7 +63,7 @@ function Loss(props: { readonly it: Extract<Item, { kind: "loss" }>; readonly t:
   const { it, t, still } = props;
   const rises = it.his && !it.blocked ? LOSS.his : LOSS.up;
   const up = still ? 1 : ease(t / rises);
-  const going = still ? 0 : Math.max(0, (t - rises - LOSS.stays) / LOSS.goes);
+  const going = still ? 0 : lossGoing(t, rises);
   const at = { x: it.starts.x + (it.at.x - it.starts.x) * up, y: it.starts.y + (it.at.y - it.starts.y) * up };
   const edge = Math.max(5, it.size * 0.13);
   const [fill, rim] = it.his && !it.blocked ? ["var(--hp)", "var(--paper)"] : ["var(--paper)", "var(--ink)"];
@@ -102,6 +102,20 @@ function Coin(props: { readonly it: Extract<Item, { kind: "coin" }>; readonly t:
   );
 }
 
+/** One of two numbers that change places: over the hand, the one a little above the other. */
+function Trade(props: { readonly it: Extract<Item, { kind: "trade" }>; readonly t: number }) {
+  const { what, n, starts, ends, from, until } = props.it;
+  const f = Math.min(1, Math.max(0, (props.t - from) / Math.max(1, until - from)));
+  const s = f * f * (3 - 2 * f);
+  const [x, y] = [starts.x + (ends.x - starts.x) * s, starts.y + (ends.y - starts.y) * s - (what === "energy" ? 150 : 40) * 4 * s * (1 - s)];
+  const look = what === "energy" ? { background: "var(--cost)", color: "var(--on-cost)", border: "4px solid var(--ink)", borderRadius: "50%" } : { background: "var(--manila-lit)", color: "var(--slip-ink)", border: "4px dashed var(--slip-ink)", borderRadius: 6 };
+  return (
+    <span data-fx="trade" data-trade={what} className="display" style={{ position: "absolute", left: 0, top: 0, width: 76, height: 76, display: "grid", placeItems: "center", fontSize: 50, lineHeight: 1, boxSizing: "border-box", boxShadow: "var(--shadow-hard)", transform: `translate(${x - 38}px, ${y - 38}px) scale(${0.75 + 0.5 * 4 * s * (1 - s)})`, ...look }}>
+      {n}
+    </span>
+  );
+}
+
 export function FxLayer(props: { readonly act: number; /** The page's, which places the stamp of a closed case where the next page has it too. */ readonly size: Size }) {
   const store = useStore();
   const fx = fxOf(store);
@@ -116,8 +130,13 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
       {items.map((it) => {
         if (it.kind === "card") return t < it.keys[0]!.t ? null : <FlyingCard key={it.id} it={it} t={t} act={props.act} />;
         if (it.kind === "token") return t < it.keys[0]!.t ? null : <Token key={it.id} it={it} t={t} />;
+        if (it.kind === "disc") {
+          const { r } = poseAt(it.keys, t);
+          return <span key={it.id} data-fx="disc" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.w, boxSizing: "border-box", borderRadius: "50%", background: "var(--pip-on)", border: `${r.w * 0.12}px solid var(--ink)`, transform: `translate(${r.x}px, ${r.y}px)` }} />;
+        }
         if (it.kind === "coin") return t < it.t0 ? null : <Coin key={it.id} it={it} t={t} />;
         if (t < it.from) return null;
+        if (it.kind === "trade") return <Trade key={it.id} it={it} t={t} />;
         if (it.kind === "shield") return <Shield key={it.id} it={it} t={t} />;
         if (it.kind === "loss") return <Loss key={it.id} it={it} t={t - it.from} still={fx.stands()} />;
         const f = (t - it.from) / Math.max(1, it.until - it.from);

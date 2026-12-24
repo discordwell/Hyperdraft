@@ -1,10 +1,10 @@
-# Harrow, 1931: whole runs on Hard (the live build 1c6e5856f, whose rules are those of 12ce956b54), read by 11:19 UTC on 24 December 2026
+# Harrow, 1931: whole runs on Hard, and Nobody Move with its new rule (live since 16:45, 8920fcf48), read by 16:54 UTC on 24 December 2026
 
-- **A strong human should win a little more than half of the runs on Hard.** Our strongest test player won 11 of 20, and the player with a person's habits 13 of 19. On an earlier build of today the strongest won 9 of the same 20 starts.
-- **Nobody falls in Act 1.** The runs that ended did so in Acts 2 and 3, and no single case ends many: Down Number Nine ended three, all of which came to it with under 23 health.
-- **Act 1's big men take too long to go down once there is nothing left to solve.** In 15 of 25 meetings Captain Royce still stood when the last step that asks for symbols was full, mostly with more than half of his health, and one to five turns more went by. The Ragman, the professor of the School on Cable Street and Victor keep a player waiting the same way. In Acts 2 and 3 it hardly happens.
-- **Captain Royce and the Ragman cost enough, but threaten nobody.** Each takes 10 to 14 health, and neither ended a run of these two players.
-- **The dearest hard case is Nobody Move.** It took 32 health in seven meetings, let nobody by for nothing and ended one run.
-- **The changed rooms hold in whole runs.** The Reading Room took 12 health in fifteen meetings, seven of them free; The Other Mr. Sloane 5 in ten. Neither ended a run.
-- **What to change first:** what the men of Act 1 do once the last step is full, Captain Royce first. That is being made.
-- How: twenty starts on Hard by each player, one run of the second still going. The first takes what serves the deck best; the second takes cards and routes as a person does and thinks as hard in a fight. Both see only what a player sees. Health is what was lost less what keepsakes gave back.
+- **A strong human should win about half of the runs on Hard.** Our strongest test player won 10 of 20, and the player with a person's habits 9 of 20. On the build before, the same starts gave 9 and 13.
+- **Nobody keeps you waiting any more.** Captain Royce, the Ragman, the professor of the School on Cable Street and Victor go down about half a turn after the last step is full, and never later than two turns. Before it was a turn on the middle, and up to five.
+- **They cost as much as before.** Royce takes 10 health and the Ragman 9. One run of 40 ended at the Ragman's Loft, the only one that fell in Act 1.
+- **The hard cases of Act 2 weigh much the same.** Before the same decks Nobody Move and Coyle's Furnace take 15 health and Pour Night 22. That a hit now shakes Lonnie Pike has not made his case cheaper. Agnes is hard to keep alive: in nearly half of the fights our test player lost her, and the relic with her.
+- **Down Number Nine is the hardest of the ordinary cases that many runs meet in Act 2.** It takes 15 health and ended two of the runs.
+- **Most lost runs end in Act 3,** three of them at The Ashworth House.
+- **What to change first:** nothing in what these runs show.
+- How: twenty starts on Hard by each of two players on 339ec23b7, beside the same starts on 8796104c1. The live build has three cards more, Drunk and Disorderly, Crack Wise and Come On In, which are not counted yet. The first player takes what serves the deck best, the second takes cards and routes as a person does and thinks as hard in a fight. Both see only what a player sees. The three hard cases were set before one deck of each of 39 of these runs, dealt twice, and Nobody Move again on the live build. Regular was not played.

@@ -118,7 +118,7 @@ function useSeenEndings(ending: EndingKey | null): readonly string[] {
 export const markBurns = (ending: EndingKey | null, seen: readonly string[]): boolean => ending === "a4-down" && !seen.includes(ENDING_ID["a4-free"]);
 
 /** The mark's middle and its width, in shares of that picture's width and height: the Hands on the concrete. */
-const BURNS = { x: 0.88, y: 0.615, wide: 0.18 } as const;
+const BURNS = { x: 0.935, y: 0.505, wide: 0.13 } as const;
 /** How wide the whole picture is in a window that cuts it (Art.tsx `cover`), and where its left and its top edge lie: the mark stays on its sign however much is cut. */
 const WHOLE = "max(100cqw, 100cqh * 16 / 9)", [ACROSS, DOWN] = sceneMiddle("scene/a4-down-2"), LEFT = `(100cqw - ${WHOLE}) * ${ACROSS}`, TOP = `(100cqh - ${WHOLE} * 9 / 16) * ${DOWN}`;
 function Mark(props: { readonly moves: boolean }) {

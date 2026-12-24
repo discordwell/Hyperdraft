@@ -244,10 +244,10 @@ export const sound = {
   skin: (how?: How): void => say("skin", how),
   /** A new hand comes out of her, the `i`th of those that come now: its joint goes home a little higher than the one before. */
   out: (i: number, how?: How): void => say("out", { step: i, ...how }),
-  /** It closes on a ship, or on what is left of one, `large` as it is drawn: a small one is had at once, on a great one each finger has a way to go, and it weighs (asked for so, 2026-12-24). */
+  /** It closes on a ship, or on what is left of one, `large` as it is drawn: a small one is had at once, on a great one each finger has a way to go, and it weighs (asked for so, 2026-12-24). The music gives way a little as it touches: with a crest of a boss's it went over -1 dB (measured 2026-12-24). */
   grip({ whose = "melk", large = SIZES.small, in: when, rate = 1, ...how }: Whose & Touch & { readonly large?: number } = {}): void {
     const great = large >= GREAT, k = Math.max(0, Math.min(1, great ? (large - GREAT) / (SIZES.large - GREAT) : (large - SIZES.small) / (GREAT - SIZES.small)));
-    say(`${great ? "grasp" : "grip"}.${whose}`, { ...how, rate: rate * mix(1.08, 0.94, k) }, laid(AT.meets.hand, when));
+    say(`${great ? "grasp" : "grip"}.${whose}`, { dip: 3, ...how, rate: rate * mix(1.08, 0.94, k) }, laid(AT.meets.hand, when));
   },
   /** One hand presses, and the hull gives. `harm`: what it took off it. `nears`: how near to breaking it is after that; 0: it breaks, and that is heard by itself. */
   squeeze: (harm = 6, { whose = "melk", nears = 1, in: when, ...how }: Whose & Touch & { readonly nears?: 0 | Nears } = {}): void => say(`bends${nears}.${whose}`, { gain: [-3, -1, 0][size(harm, 5, 12) - 1]!, ...how }, laid(AT.meets.hull, when)),
@@ -336,6 +336,8 @@ export const sound = {
   /** The hook of the Capstan goes into her, before anybody has seen whose it is. */
   hooked: (how: How = {}): void => say("capstan.hooked", { dip: 6, ...how }),
   /** As it comes it winds itself in: the `i`th of its five hauls, each lower and heavier; with the last it stands. */
+  /** A ship is dragged past one more bay of hers, the `nth` on its way: deeper and heavier each time. */
+  drags: (nth: number, { in: when }: Touch = {}): void => say("drags", { rate: 1.09 * 0.955 ** (nth - 1), gain: 0.5 * (nth - 1) - 1.5, dip: 3 }, laid(AT.meets.drag, when)),
   tugs: (i: number): void => (i < HAULS ? say("capstan.tugs", { rate: 1.26 * 0.86 ** (i - 1), gain: 1.4 * (i - 1) - 2.5, dip: 3 }) : say("capstan.drawn", { dip: 8 })),
   /** And shuts its press once, on nothing. */
   clacks: (how: How = {}): void => say("capstan.clacks", { dip: 6, ...how }),

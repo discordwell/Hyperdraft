@@ -64,4 +64,6 @@ it("is kept by the map at the stop where it came off, on its act's page alone", 
   const road = roadAfter({ key: "land", before: map("s3"), after: map("s3"), came: true }, NEW_ROAD);
   expect(road.came).toEqual(["s3"]);
   expect(roadAfter({ key: "x", before: { ...(map("t1") as object), run: { act: 3, hp: 1, maxHp: 1, gold: 0 } } as never, after: map("t1") }, road).came, "another act's page").toEqual([]);
+  // Regression (2026-12-24, seen on the first map of Act 3): until her first step there, two stops and the boss wore the ring she had struck an act before.
+  expect(roadAfter({ key: "on", before: map("s3"), after: { ...(map("s3") as object), run: { act: 3, hp: 1, maxHp: 1, gold: 0, map: { at: null, next: [], stops: [] } } } as never }, road).came, "the first page of the next act").toEqual([]);
 });

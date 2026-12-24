@@ -105,7 +105,7 @@ describe("the slice's batch (T7)", () => {
     for (const pose of POSES) expect(jobs.get(`char/${id}/${pose}`)?.status, `${id} ${pose}`).toBe("real");
   });
 
-  it("the Night Guard, drawn as the office guard, has his cage; the intro's second picture is kept", () => {
+  it("the Site Security, drawn as the office guard, has his cage; the intro's second picture is kept", () => {
     expect(jobs.get("char/beast_guard/defeat")?.status).toBe("real");
     expect(jobs.get("panel/intro_2")?.status).toBe("real");
   });
@@ -176,7 +176,7 @@ describe("the figure masks the screens tool draws", () => {
 });
 
 // Regression (G1, 2026-12-17): the raw folder lagged the kept finals, which the pinned build d6710594b made. It held
-// older raws of the Counting Man's and the Thing from the Bottom's attacks and none of the drain hands, the thousand
+// older raws of the Counting Man's and SCP-2662's attacks and none of the Fox Shield, the thousand
 // eyes or the guard's cage, so `pnpm art:finals --game beast` rewrote the two attacks to their pre-LN165 paintings and
 // dropped two things from the manifest. Every kept figure's final must come back from its raw through the tool.
 //

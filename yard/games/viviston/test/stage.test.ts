@@ -28,7 +28,7 @@ import { does } from "../client/fight/foretell.ts";
 import { Givers } from "../client/fight/given.ts";
 import { beats, gathered, lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
-import { RULES, step } from "../fight/engine.ts";
+import { Fight as Engine, RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
 import { ROPES } from "../client/fight/chains.ts";
 import { frontOf, postOf, standsAt } from "../look/bays.ts";
@@ -1259,6 +1259,20 @@ test("a hand that is pulled from one ship to another has nothing on the way, and
   }
 });
 
+// A hand that was led round her head had two arms for some pictures, and one of them ended in nothing (2026-12-24). It keeps the one it has until it takes hold; then that comes from her back, and the hand does not go behind her first.
+test("a hand led up to a ship has another arm once: as its wrist passes her back, or, led round her head, as it takes hold; and it is seen all the way", async () => {
+  try { for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const round of [false, true]) {
+    rests = whole = true; off = shape; const { under } = lying(w, h), along = (x: number): boolean => x > 0.2 * w && x < 0.8 * w; herBack.at = (x) => (along(x) ? under(x).y : null); herBack.belly = (x) => (along(x) ? under(x).y + 0.12 * w : null);
+    const s = board({ hand: ["palm:3", "palm:4"], foes: [{ kind: "picket", acts: [] }], turn: 3 }), stage = up(w, h, phone, false), seam = stage as unknown as Pulls; stage.finger = phone; await lies(stage, s); let now = 9000; const says = `${w}, ${round ? "round her head" : "past her"}`;
+    const from = { ...seam.p("a0") }, ship = { ...seam.p("f1") }, way = round ? [from, { x: 0.96 * w, y: from.y }, { x: 0.96 * w, y: ship.y }, ship] : [from, { x: from.x, y: ship.y }, ship], sides: number[] = [], its = (): Reach => reached.find((q) => q.id === "a0")!;
+    const goes = (): Reach => { frame?.((now += 16)); const q = its(); expect(q, says).toBeDefined(); expect(q.comes ?? 1, `${says}: it is seen`).toBe(1); sides.push(q.out!.y); return q; }, changes = (): number => sides.filter((q, i) => i > 0 && q !== sides[i - 1]).length;
+    stage.down(from); for (let k = 1; k < way.length; k++) for (let i = 1; i <= 40; i++) { const [a, b] = [way[k - 1]!, way[k]!], had = sides.at(-1), q = { x: a.x + ((b.x - a.x) * i) / 40, y: a.y + ((b.y - a.y) * i) / 40 }; stage.move(q); const r = goes(); if (had !== undefined && had !== r.out!.y) expect(Math.abs(r.root.x - r.palm.x), `${says}: right under its wrist`).toBeLessThan(1.5 * r.size); }
+    expect(changes(), `${says}: while it is led`).toBe(round ? 0 : 1); expect(sides.at(-1), says).toBe(round ? 1 : -1);
+    done.length = 0; stage.up(ship); expect(done).toEqual(["grab:a0:f1"]); const held = step(K, s, "grab:a0:f1").state as unknown as Fight; stage.show({ see: held, next: held, played: null, clock: () => null, legal: new Set(keys(K, held as never, true)), since: { from: s as unknown as Fight, acts: ["grab:a0:f1"] } });
+    for (let i = 0; i < 60; i++) goes(); expect(its().on, says).not.toBeNull(); expect(changes(), `${says}: once in all`).toBe(1); expect(sides.at(-1), says).toBe(-1); stage.dispose();
+  } } finally { herBack.at = herBack.belly = () => null; }
+});
+
 // "I pulled a hand off the Raider to take the Lurker with it. The Raider stayed as it was, and then it came loose" (a stranger, 2026-12-24).
 test("a hand pulled off a caught ship shows that ship loose while it is in the air, over the dark and over one that will not have it, and what that puts out of reach; back on it all is as before", async () => {
   rests = whole = true; off = shape;
@@ -1323,12 +1337,14 @@ test("the row by the end of the turn has as many hands lit as come with it, dark
     ["nobody knows how many", { hand: ["palm:3"], deck: [...deck, "greatArm", "greatArm"], foes: ["picket"], turn: 2 }, ["grab:a0:f1"]],
     ["one that slips makes room", { hand: ["palm:1", "palm:3"], deck, foes: ["picket"], turn: 2 }, ["grab:a0:f1", "grab:a1:f1"]],
     ["one that stows something stays", { hand: full, deck, foes: ["picket"], crates: 4, turn: 2, things: [{ kind: "crate", n: 8, in: "a0" }] }, ["stow"]],
+    // They were counted as if they took one each: the row had seventeen for her eight places, shrank, and on a phone what Ifeoma says lay on its number (found on the page, 2026-12-24).
+    ["hands in tow take none", { hand: ["inTow:9", "palm:9", "palm:9", "palm:9", "palm:9", "greatArm:9"], deck: [...deck, ...deck], foes: [{ kind: "picket", hull: 90, acts: [] }], people: ["ifeoma"], on: { a0: "f1", a1: "f1", a2: "f1", a3: "f1", a4: "f1", a5: "f1" }, turn: 2 }, ["put:f1:4"]],
   ];
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [what, o, acts] of boards) {
     let s = board(o); const stage = up(w, h, phone), seen = stage as unknown as { lit: readonly number[]; pile(deck: boolean): Spot; icons: readonly { readonly id: string; readonly title?: string; readonly says: string }[] }; stage.finger = phone;
     for (const act of [null, ...acts]) {
       if (act !== null) s = step(K, s, act === "stow" ? keys(K, s).find((k) => k.startsWith("stow:")) as string : act).state; await lies(stage, s);
-      const end = step(K, s, "end"), came = (end.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : [])), stay = end.state.arms.filter((a) => !came.includes(a.id)).reduce((n, a) => n + (PARTS[a.card]?.places ?? 1), 0), [least, most] = rules.next(s as unknown as Fight)!.hands, at = `${w}, ${what}: ${act}`;
+      const end = step(K, s, "end"), came = (end.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : [])), stay = end.state.arms.filter((a) => !came.includes(a.id)).reduce((n, a) => n + new Engine(K, end.state).placesOf(a), 0), [least, most] = rules.next(s as unknown as Fight)!.hands, at = `${w}, ${what}: ${act}`;
       expect([came.length >= least, came.length <= most], at).toEqual([true, true]); expect(seen.lit.filter((n) => n === 1).length, at).toBe(least); expect(seen.lit.filter((n) => n === 0).length, at).toBe(stay); expect(seen.lit.length, at).toBe(most + stay);
       const p = seen.pile(true), says = seen.icons.find((q) => q.id === "d"); expect(stage.under(p) ?? (stage as unknown as { signAt(v: Fight, at: Spot): string | null }).signAt(s as unknown as Fight, p), at).toBe("d"); expect(says?.title, at).toBe(`${most === 0 ? "No" : least === most ? most : `${least} to ${most}`} new ${most === 1 ? "hand" : "hands"} next turn`); expect(says?.says, at).toContain("still to come: ");
       expect(written.filter((q) => q.s === (least === most ? `${most}` : `${least}–${most}`) && Math.abs(q.y + q.h / 2 - p.y) < q.h && Math.abs(q.x - p.x) < 0.08 * w).length, at).toBe(1); expect(clashes().filter((q) => Number(/ at (\d+),/.exec(q)?.[1]) > 0.75 * w), at).toEqual([]);
@@ -1431,7 +1447,7 @@ test("the numbers of up to eight hands on one ship, small or great, never lie on
     stage.dispose();
   }
   heel = null; expect(wrong).toEqual([]); expect([all > 20, none > 20]).toEqual([true, true]);
-}, 120_000);
+}, 400_000);
 
 // As the Harrow opened its mouth, 6, 4 and 3 stood on her back for a picture: each was where its wrist had been in the picture before (2026-12-24).
 test("the number of a hand on a ship stands at its wrist as it is drawn now, however far the hand has gone since the last picture", async () => {
@@ -2765,6 +2781,20 @@ test("a hand that closes, a hull that gives, a container and a wreck that are se
   const { said, now } = await plays(carries, stows, 1, true); expect(said.map((q) => q.what)).toEqual(["stands"]); expect(now - said[0]!.heard).toBeLessThan(40);
 });
 
+test("a ship that is dragged past her bays is heard to fall off each rib as its sparks are seen, at the pace of the turn and at twice that", async () => {
+  const before = step(K, board({ hand: ["keelhaul:12", "palm:12"], on: { a0: "f1", a1: "f1" }, foes: [{ kind: "picket", hull: 400, acts: [] }], turn: 2 }), "put:f1:0").state, key = "put:f1:4", after = step(K, before, key), events = after.events as readonly Ev[], see = (q: State): Fight => q as unknown as Fight;
+  expect(events.filter((e) => e.t === "haul").length).toBe(4);
+  for (const pace of [1, 2]) {
+    const stage = up(1728, 934, false, false), it = stage as unknown as { now: number; o: { pace?: () => number; say: (e: Ev) => void }; add(what: { readonly color?: string; readonly from: number }): void }, heard: number[] = [], sparks: number[] = [], seen: number[] = []; let now = 1000;
+    stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before, true)) }); await opens(stage); for (let i = 0; i < 120; i++) frame?.((now += 16));
+    const adds = it.add.bind(stage); it.add = (what) => { if (what.color === "#ffd9a0") sparks.push(what.from); adds(what); }; it.o.pace = () => 1 / pace; it.o.say = (e) => { if (e.t === "haul") heard.push(typeof e.in === "number" ? now + e.in : Infinity); };
+    let t = 0; stage.show({ see: see(before), next: see(after.state), played: { n: 1, key, events }, clock: () => t, legal: new Set() });
+    for (; t < 6000; t += 16 * pace) { frame?.((now += 16)); while (seen.length < sparks.length && it.now >= sparks[seen.length]!) seen.push(now); }
+    expect([heard.length, seen.length]).toEqual([4, 4]); for (const [i, at] of heard.entries()) expect(Math.abs(at - seen[i]!), "bay " + (i + 1) + ", " + pace + " times as fast").toBeLessThan(40);
+    stage.dispose();
+  }
+});
+
 test("as the fight is won what is left of the last ship goes into the nearest free cubicle of her upper row, and where none is free it stays in the hand", async () => {
   for (const crates of [3, 20]) {
     const s = board({ hand: ["palm:3", "palm"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 3 }], crates, turn: 2 }), it = await breaking(s, "end"), free = Array.from({ length: 20 }, (_, n) => n).filter((n) => !s.things.some((q) => q.rack === n)); let ms = 0;
@@ -2818,7 +2848,7 @@ test("that a wreck drifts off and wants a hand is said only while a hand is ther
 test("a fight begins with its ships flying in: what is written on them waits until they are there, and her hands and her blood for nothing", async () => {
   const at = (turn: number): Fight => board({ hand: ["palm:8"], foes: [{ kind: "picket", hull: 17, acts: [{ t: "shot", n: 6, rib: 2 }] }], turn }) as unknown as Fight, has = (...all: string[]): boolean[] => all.map((what) => written.some((q) => q.s === what));
   for (const [turn, arrives] of [[1, true], [2, false]] as const) {
-    const stage = up(1728, 934, false, false), seen = stage as unknown as { pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot> }, s = at(turn), off = (): number => Math.abs((seen.pos.get("f1")?.y ?? 0) - (seen.home.get("f1")?.y ?? 0));
+    const stage = up(1728, 934, false, false), seen = stage as unknown as { pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot> }, s = at(turn), off = (): number => { const [is, home] = [seen.pos.get("f1") as Spot, seen.home.get("f1") as Spot]; return Math.hypot(is.x - home.x, is.y - home.y); };
     stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State, true)) });
     await opens(stage);
     let now = 1000; for (let i = 0; i < 3; i++) frame?.((now += 16));

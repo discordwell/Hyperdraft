@@ -59,15 +59,15 @@ export function Angles(props: { readonly w: number; readonly h: number; readonly
   );
 }
 
-/** The red light and its word: on while he fights, an empty ring between fights, and out as he falls. It never blinks. */
-export function Rec(props: { readonly on: boolean; readonly size?: number; /** False where the row has no room for the word. */ readonly word?: boolean }) {
+/** The red light and its word: on while he fights, an empty ring between fights, and out as he falls. It never blinks but for this one (2026-12-24, asked for so): off and on again, once, as SCP-1471 falls (`off`; filming.tsx). */
+export function Rec(props: { readonly on: boolean; readonly off?: boolean; readonly size?: number; /** False where the row has no room for the word. */ readonly word?: boolean }) {
   const s = props.size ?? 16;
-  const words = props.on ? CAMERA_TIPS.on : CAMERA_TIPS.off;
+  const words = props.on ? CAMERA_TIPS.on : CAMERA_TIPS.off, lit = props.on && props.off !== true;
   const tip = useTip(words, { focusable: false });
   return (
-    <span {...tip} data-rec={props.on ? "on" : "off"} role="img" aria-label={words.title} style={{ pointerEvents: "auto", height: "100%", display: "inline-flex", alignItems: "center", gap: 7, ...(props.on ? {} : { opacity: 0.75 }) }}>
-      <span style={{ width: s, height: s, boxSizing: "border-box", borderRadius: "50%", ...(props.on ? { background: PALETTE.greaseRed, border: `2px solid ${PALETTE.paper}` } : { border: `2.5px solid ${PALETTE.paper}` }) }} />
-      {props.word !== false && <span style={{ fontWeight: 700 }}>REC</span>}
+    <span {...tip} data-rec={lit ? "on" : "off"} role="img" aria-label={words.title} style={{ pointerEvents: "auto", height: "100%", display: "inline-flex", alignItems: "center", gap: 7, ...(props.on ? {} : { opacity: 0.75 }) }}>
+      <span style={{ width: s, height: s, boxSizing: "border-box", borderRadius: "50%", ...(lit ? { background: PALETTE.greaseRed, border: `2px solid ${PALETTE.paper}` } : { border: `2.5px solid ${PALETTE.paper}` }) }} />
+      {props.word !== false && <span style={{ fontWeight: 700, ...(props.off === true ? { opacity: 0.42 } : {}) }}>REC</span>}
     </span>
   );
 }
@@ -122,6 +122,8 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
   );
 }
 
+/** Marks the deck's count, whatever it says now: what he gets flies to it (stop-moves.ts `deckCounted`). */
+export const DECK_COUNT = "data-deck-count";
 /** What his deck comes to with what is pointed at. */
 type DeckThen = { readonly from: number; readonly to: string };
 
@@ -144,7 +146,7 @@ export function Tapes(props: { /** The deck's sign on a phone; on a desk the cor
         {spine(-1, 2, PALETTE.door)}
         <rect x="1" y="6" width={rect.w - 2} height={rect.h - 7} style={{ fill: PALETTE.glass, stroke: PALETTE.paper }} strokeWidth="2" />
       </svg>
-      <span style={{ position: "absolute", left: 3, right: 3, top: reach + 10, height: rect.h - 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: props.px ?? 19, lineHeight: 1, letterSpacing: 0, fontWeight: 700 }}>
+      <span {...{ [DECK_COUNT]: "" }} style={{ position: "absolute", left: 3, right: 3, top: reach + 10, height: rect.h - 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: props.px ?? 19, lineHeight: 1, letterSpacing: 0, fontWeight: 700 }}>
         {props.then === undefined ? (
           <>
             <Glyph name="deck" size={(props.px ?? 19) - 1} />
@@ -163,7 +165,8 @@ export function Tapes(props: { /** The deck's sign on a phone; on a desk the cor
 /** The way through the act: the tape's running line along the picture's lower edge, from corner to corner. */
 export function RouteLine(props: { readonly word: string; readonly parts: readonly number[]; readonly rect: Rect }) {
   const share = (x: number): number => Math.min(1, Math.max(0, x));
-  const now = Math.max(0, props.parts.findIndex((x) => x < 1));
+  // Of a run that is won every part is full, and he stands at the end of the last.
+  const on = props.parts.findIndex((x) => x < 1), now = on < 0 ? props.parts.length - 1 : on;
   const tip = useTip(CAMERA_TIPS.route, { focusable: false });
   // The line is thin: a pointer finds it a little over it and under it too.
   const { y, h, ...across } = props.rect;
@@ -212,6 +215,10 @@ export function Finder(props: {
   readonly size: { readonly w: number; readonly h: number };
   /** The red light: on while he fights. */
   readonly live: boolean;
+  /** A film plays down to the picture's foot: his money, his deck and the way through the act are not under it. */
+  readonly film?: boolean;
+  /** His camera is off for a moment (filming.tsx): the light is out and the angles are gone. */
+  readonly off?: boolean;
   readonly plate: PlateModel;
   readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean };
   readonly deck: { readonly count: string; readonly then?: DeckThen; readonly label: string; readonly tip: TipWords; readonly open: () => void };
@@ -229,9 +236,9 @@ export function Finder(props: {
   return (
     <div data-region="run-bar" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: BAR_ROOM, pointerEvents: "none" }}>
       <style>{deskLesson(size.w)}</style>
-      <Angles w={size.w} h={size.h} />
+      {props.off !== true && <Angles w={size.w} h={size.h} />}
       <div className="display" style={{ position: "absolute", left: 24, top: 18, display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-lg)", lineHeight: "30px", zIndex: "var(--z-live)", ...ON_PICTURE }}>
-        <Rec on={props.live} />
+        <Rec on={props.live} off={props.off === true} />
         {props.dress?.middle?.(o, act)}
         <span style={{ display: "contents", pointerEvents: "auto" }}>
           <VariantMark name={variant} named={head.dealNamed} />
@@ -250,11 +257,13 @@ export function Finder(props: {
         <span style={{ display: "contents", pointerEvents: "auto" }}>{props.counts}</span>
         {props.held}
       </div>
-      <span style={{ pointerEvents: "auto" }}>
-        <TapeCounter {...props.money} rect={place.money} />
-        <Tapes {...props.deck} control={CONTROL.tapes} rect={place.deck} />
-      </span>
-      {bar?.progress !== undefined && <RouteLine word={bar.progress.word} parts={bar.progress.parts} rect={place.route} />}
+      {props.film !== true && (
+        <span style={{ pointerEvents: "auto" }}>
+          <TapeCounter {...props.money} rect={place.money} />
+          <Tapes {...props.deck} control={CONTROL.tapes} rect={place.deck} />
+        </span>
+      )}
+      {props.film !== true && bar?.progress !== undefined && <RouteLine word={bar.progress.word} parts={bar.progress.parts} rect={place.route} />}
     </div>
   );
 }
@@ -268,6 +277,8 @@ export function PhoneFinder(props: {
   readonly size: { readonly w: number; readonly h: number };
   readonly bar: ReturnType<typeof phoneBar>;
   readonly live: boolean;
+  /** As on a desk. */
+  readonly off?: boolean;
   /** Who watches, and the likes and the subscribed where they have room. */
   readonly channel: readonly DressItem[];
   readonly plate: PlateModel;
@@ -277,7 +288,7 @@ export function PhoneFinder(props: {
   readonly held: ReactNode;
   /** The run's deal or tuning by name, or null for a plain run. */
   readonly variant: string | null;
-  /** UNDO in a fight; between fights the corner has it (run-corner.tsx). */
+  /** UNDO in a fight; between fights, and on a page a card opens, the corner has it (run-corner.tsx). */
   readonly undo?: ReactNode;
   /** His cells, between fights. */
   readonly cells?: ReactNode;
@@ -296,9 +307,9 @@ export function PhoneFinder(props: {
       {/* The phone's own rules of the bar are for a row right under it (phone/parts.tsx `PHONE_CSS`). */}
       <span style={{ display: "contents" }}>
         <style>{inLesson(6, 6, PHONE.bar)}</style>
-        <Angles w={size.w} h={size.h} inset={3} arm={10} />
+        {props.off !== true && <Angles w={size.w} h={size.h} inset={3} arm={10} />}
         <div style={{ ...spot(rect("rec")), justifyContent: "flex-start", pointerEvents: "none", ...ON_PICTURE }}>
-          <Rec on={props.live} size={12} word={!folds.has("rec")} />
+          <Rec on={props.live} off={props.off === true} size={12} word={!folds.has("rec")} />
         </div>
         <span style={{ pointerEvents: "auto" }}>
           <TapeCounter {...props.money} rect={drawn(rect("prize"), 34)} />

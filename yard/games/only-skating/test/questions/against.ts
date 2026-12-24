@@ -2,12 +2,12 @@
 // is written: test/helpers/proof.ts.
 
 import { expect } from "vitest";
-import type { ActNo, EnemyState, GameState, LogEntry, Profile, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
+import type { ActNo, EnemyState, EnemyView, GameState, LogEntry, Observation, Profile, RunState } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, intentHidden, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
 import { owing } from "../../client/doors.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
-import { FIGHTS, FIGHT_KEYS, fight, foe } from "../../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, STARTER, fight, foe } from "../../content/keys.ts";
 import { AGAIN, FOLLOWS } from "../../content/map.ts";
 import type { Bar, BlessingId, Kind } from "../../mechanics/types.ts";
 import { DEBT } from "../../mechanics/types.ts";
@@ -15,7 +15,7 @@ import { debtRunOf } from "../../mechanics/state.ts";
 import type { FightOpts } from "../helpers/fight.ts";
 import { act, debtIn, edit, endTurn, fightOf, firstLanding, flat, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
-import { blockIs, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
+import { AT_PLAIN, blockIs, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
 import type { Way } from "../helpers/stops.ts";
 import { keysOf, onward, run, stepped, to, until, wonHere } from "../helpers/stops.ts";
 
@@ -32,6 +32,8 @@ const room = (key: string, { hard, deck, block, ...o }: Room = {}): GameState =>
     es.enc.player.block = block ?? es.enc.player.block;
   });
 const enemies = (s: GameState): readonly EnemyState[] => read(game, s).enc.enemies;
+/** The foes as she sees them. */
+const viewsOf = (s: GameState): readonly EnemyView[] => (observe(game, s).screen as Extract<Observation["screen"], { readonly view: "encounter" }>).enemies;
 const on = (s: GameState): boolean => s.screen.screen === "encounter";
 const placeOf = (s: GameState, k: FoeKey): number => enemies(s).findIndex((e) => e.enemy === foe(k));
 const his = (s: GameState, k: FoeKey): EnemyState => enemies(s)[placeOf(s, k)]!;
@@ -124,6 +126,32 @@ const DEALS = dealTable(game)!;
 
 export const PROOFS: Proofs = {
   // ---- a fight, and who is in it ------------------------------------------------------------------------------------------
+  "red-splash": {
+    says: "fact",
+    shows: "whoever shows a hit hits her for just that as she lands, and her Block comes off it; two who have only just come in hit her for nothing, and on the turn after it for what they showed",
+    run: () => {
+      const shown = (x: GameState): number[] => viewsOf(x).flatMap((e) => (e.intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : [])));
+      const land = (x: GameState): string => `land:${enemies(x)[0]!.uid}`, up = lined(room(AT_PLAIN), 1), just = lined(room("a1-new-boots"), 1);
+      expect(shown(up).length).toBeGreaterThan(0);
+      expect(hitsOn(up, land(up))).toEqual(shown(up));
+      expect(hp(blockIs(up, 0)) - hp(lands(blockIs(up, 0)))).toBe(shown(up).reduce((a, b) => a + b, 0));
+      expect(hp(up) - hp(lands(blockIs(up, 3)))).toBe(shown(up).reduce((a, b) => a + b, 0) - 3);
+      expect(viewsOf(just).every((e) => e.justIn === true)).toBe(true);
+      expect(hitsOn(just, land(just))).toEqual([]);
+      const then = lined(lands(just), 1);
+      expect(hitsOn(then, land(then))).toEqual(shown(just));
+    },
+  },
+  "hidden-move": {
+    says: "fact",
+    shows: "a Long Mask's move is hidden after a ride with a trick up, not after one with none, and shows again on the turn after a landing; nobody else hides his",
+    run: () => {
+      const s = room("a3-masks"), hides = (x: GameState): boolean[] => enemies(x).map((e) => intentHidden(read(game, x), e.uid));
+      const up = rides(plays(s, ["kickflip"]));
+      expect([hides(s), hides(up), hides(rides(s)), hides(lands(lined(up, 1)))].map((h) => h.some((b) => b))).toEqual([false, true, false, false]);
+      expect(hides(rides(plays(room(AT_PLAIN), ["kickflip"]))).some((b) => b)).toBe(false);
+    },
+  },
   "lost-turn": {
     says: "no",
     shows: "on the bridge the knight loses his Hammer to a ride and turns round next turn as he would have; it is back when his order comes to it. The Sisters who knelt through their shields ring the bell next",
@@ -464,7 +492,7 @@ export const PROOFS: Proofs = {
   },
   "one-shot-the-lord": {
     says: "fact",
-    shows: "a million on each of his floors: he is up twice on the Clean Floor and once under the Collection, whole each time; in the Deep Pool he gets up on steps 1 and 2 and stays down on step 3",
+    shows: "a million on each of his floors: he is up twice on the Clean Floor and once under the Collection, whole each time; in the Deep End he gets up on steps 1 and 2 and stays down on step 3",
     run: (a) => {
       const ready = (s: GameState): GameState => edit(game, s, (es) => void (lineIn(game, es.state).spot.trick!.n = Math.max(9, lineIn(game, es.state).spot.trick!.n)));
       let [ups, s] = [0, ready(room("a3-boss"))];
@@ -813,6 +841,61 @@ export const PROOFS: Proofs = {
       expect(starts(profile).parts).toEqual([]);
       expect(DEALS.offered(profile)).toEqual([]);
       expect(DEALS.offered(profileAfterRun(profile, over("won"), game))).toHaveLength(3);
+    },
+  },
+  "down-the-stairs": {
+    says: "no",
+    shows: "at Boots on the Stair the first ride lets one of three hit her, the next all three, and no foe has lost health; there is no second fall",
+    run: () => {
+      const s = marked(edit(game, fightOf(game, fight("a1-first-boots"), STARTER), (es) => void (es.run.hp = es.run.maxHp = 900)), { grip: 9 }), next = rides(s);
+      const moves = (x: GameState): number => hitsOn(x).length;
+      expect(viewOf(s).ride.trick?.n).toBe(2);
+      expect(moves(next) - moves(s)).toBe(2);
+      expect(foeHp(next)).toEqual(foeHp(s));
+      expect(viewOf(next).ride.trick).toBeUndefined();
+    },
+  },
+  "on-my-jacket": {
+    says: "fact",
+    shows: "at Scouts a landing with him holding on costs what the answer says on each setting and the one that wins nothing; a ride costs no Grip to tear loose, and he loses half of what the landing would have dealt",
+    run: (a) => {
+      for (const [difficulty, said] of [["regular", /costs you (\d+) health/], ["hard", /or (\d+) on Hard/]] as const) {
+        const s = edit(game, fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2, difficulty }), (es) => { for (const e of es.enc.enemies) { e.hp = e.maxHp = 900; e.block = 0; } es.enc.player.block = 99; });
+        const up = marked(lined(s, 40), { grip: 1 });
+        expect(hp(up) - hp(lands(up)), difficulty).toBe(Number(said.exec(a)![1]));
+        const dealt = foeHp(up)[0]! - foeHp(lands(up))[0]!, rode = rides(up);
+        expect(foeHp(up)[0]! - foeHp(rode)[0]!).toBe(Math.floor(dealt / 2));
+        expect([hp(up) - hp(rode) > 0, lineIn(game, rode).grip]).toEqual([true, 1]);
+      }
+    },
+  },
+  "bailiff-hits-harder": {
+    says: "fact",
+    shows: "a Bailiff alone with her hits for twice as much on turn 3 as on turn 2; knocked out he is back in the next fight (that paying him is for good: after-paying)",
+    run: () => {
+      let s = room("a1-first-boots", { debt: owes([GIFT.hands]) });
+      const hits: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        const alone = only(s, (e) => standing(s).includes(e.uid));
+        hits.push(hitsOn(alone).slice(viewOf(alone).closing.next > 0 ? 1 : 0).reduce((n, h) => n + h, 0));
+        s = rides(alone);
+      }
+      expect(hits[2]).toBe(hits[1]! * 2);
+      const out = lands(lined(s, HUGE), foes(s).indexOf(standing(s)[0]!));
+      expect(on(out), "he fell with the rest").toBe(false);
+      expect(standing(nextFight(game, out, fight("a1-pilgrims")))).toHaveLength(1);
+    },
+  },
+  "got-away": {
+    says: "yes",
+    shows: "in the trench the second ride in a row ends the fight with everybody standing; coin and a choice of cards follow, as after a landing that fells them all",
+    run: () => {
+      const s = lined(room("a2-trench"), 20), once = rides(s);
+      expect(on(once)).toBe(true);
+      const away = rides(once), won = wins(s);
+      expect([on(away), on(won)]).toEqual([false, false]);
+      expect(away.run.gold).toBeGreaterThan(once.run.gold);
+      expect(away.screen.screen).toBe(won.screen.screen);
     },
   },
 };

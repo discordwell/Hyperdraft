@@ -15,11 +15,32 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { engine } from "./engine.tsx";
 import { lessonEnd } from "./lesson-end.tsx";
-import type { BeastObs, BeastState, Shape } from "./shape.tsx";
-import { cageOf, encounterOf, loudNumber, presentedHand } from "./table.tsx";
-import { AIMED_CARD, CAGE, END_TURN, by, doorAt } from "./wiki.tsx";
+import type { BeastObs, BeastState, Model, Shape } from "./shape.tsx";
+import { CONTROL, TAKES_THING } from "./shape.tsx";
+import { cageOf, encounterOf, loudNumber, pageObs, presentedHand } from "./table.tsx";
 
 type Seen = TutorialSeen<Shape>;
+
+/** A step's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
+const by = (s: Seen, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
+
+const CAGE = "[data-open-cage]", END_TURN = `[data-control="${CONTROL.endTurn}"]`;
+/** A card that can be played on a thing now, never merely the first in the hand, which may be one that takes no thing. */
+export const AIMED_CARD = `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`;
+
+/** The first card of his hand that puts up bars as it is played now, by the plays' own previews; null for none. */
+function barsCard(m: Model): number | null {
+  const [turn, bars] = [pageObs(m)?.turn, cageOf(pageObs(m))?.bars ?? 0];
+  const puts = (uid: number): boolean => m.legal.some((l) => l.action.t === "play" && (l.action.card as unknown as number) === uid && (turn?.previews[l.key]?.bars ?? 0) > bars);
+  return presentedHand(m)?.hand.find((h) => puts(h.uid))?.uid ?? null;
+}
+
+/** What the lesson points at as it says what the cage pushes: END TURN once the bars hold; until then a card that puts some up, and the cage with none in the hand. */
+export function doorAt(m: Model): string {
+  if ((cageOf(pageObs(m))?.door.short ?? 0) <= 0) return END_TURN;
+  const card = barsCard(m);
+  return card === null ? CAGE : `[data-card-zone="hand"][data-card-uid="${card}"]`;
+}
 
 /** Both turns' cards. */
 const HAND: readonly KindKey[] = ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"];

@@ -295,6 +295,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { at: is.word("right"), status: is.status, stacks: is.size, from: is.opt(is.count) },
     fire: () => undefined,
+    holds: true,
     // A3 r2 (bold R5; B5.24-routes, L124, LN297): with `from`, a hit gives its foe the status only when the foe already
     // holds `from` of it, so the starter's own hits feed nothing until a card the player takes has cracked the foe.
     onHit: (op, x, hit) => {
@@ -322,6 +323,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { at: is.word("right"), status: is.status, per: is.whole },
     fire: () => undefined,
+    holds: true,
     liftsHit: (op, x, hit) => (!reachesBlock(op.at, x.thing, hit.block) || !hit.edge ? 0 : stepsAt(op.per, x.thing.tier) * x.port.stacks(hit.foe, op.status)),
     words: (op, s) => `${op.at === "next" ? "if the next card is a tool, it hits" : "tools to its right hit"} +${s.n(op.per)} per ${oneOf(op.status)}`,
     // An edge on half the blocks to its right, each hit more by what the front foe holds now, or by one card's worth of it
@@ -354,6 +356,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { status: is.status, to: is.word("front") },
     fire: () => undefined,
+    holds: true,
     onFall: (op, x, foe, held) => carryFall(x, op, foe, held),
     // A3 r2 (the true-text C12): the front foe gains them, also when a foe behind it fell.
     words: (op) => `a fallen foe's ${statusName(op.status)} go to the next`,

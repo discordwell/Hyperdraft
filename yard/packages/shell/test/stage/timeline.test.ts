@@ -79,6 +79,19 @@ describe("the layout", () => {
     }
   });
 
+  it("sends a hand off beside the blow it follows, a card each gap, and begins what comes next when both are done; with motion off after it, as without", () => {
+    for (const n of [2, 6]) for (const level of ["light", "off"] as const) {
+      const [turn] = act("e1", "hero", { amount: 6 }) as Extract<Log<FxEvent>[number], { readonly children: unknown }>[];
+      const log = (cards: number): Log<FxEvent> => [{ ...turn!, children: [...turn!.children, ...Array.from({ length: cards }, (): FxEvent => ({ e: "brace", who: "hero", n: 1 }))] }, ...act("e2", "hero", { amount: 6 })];
+      const told = (beside: boolean): typeof fixtureCues => ({ ...fixtureCues, beats: (cue, at) => fixtureCues.beats(cue, at).map((b): Beat => (b.beat === "guard" ? { beat: "card", uid: 1, from: "hand", to: "discard", behind: true, ...(beside ? { beside: 60 } : {}) } : b)) });
+      const laid = (cards: number, beside: boolean) => layoutReplay<FxShape>(V, { shown: log(cards), panels: [] }, { engine: fixtureEngine, cues: told(beside), obs: V, timing: { level, reach: () => 0 } }, "normal").cues;
+      const cues = laid(n, true), hit = cues.find((c) => c.beats.some((b) => b.beat === "hit"))!, next = (of: typeof cues) => of.findLast((c) => c.beats.some((b) => b.beat === "turn"))!.at;
+      const out = cues.filter((c) => c.beats.some((b) => b.beat === "card")).map((c) => c.at - hit.at);
+      if (level === "off") expect([out, next(cues)]).toEqual([laid(n, false).filter((c) => c.beats.some((b) => b.beat === "card")).map((c) => c.at - hit.at), next(laid(n, false))]);
+      else expect([out, next(cues)]).toEqual([Array.from({ length: n }, (_, k) => 60 + 90 * k), Math.max(next(laid(0, false)), hit.at + 60 + 90 * n)]);
+    }
+  });
+
   // Regression (a foe that throws and then steps in to strike, 2026-12-24): the last thing it threw was counted among the
   // blows of the attack that began as it landed, so the first attack was told of one blow too few.
   it("tells each of two attacks its own blows where the second begins as the first's last blow lands", () => {

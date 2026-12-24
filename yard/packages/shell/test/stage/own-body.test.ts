@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Told } from "../../src/stage/director.ts";
 import { Director } from "../../src/stage/director.ts";
 import type { Cast } from "./fixture.ts";
-import { act, scene, tableEnv } from "./fixture.ts";
+import { act, fixtureTable, scene, tableEnv } from "./fixture.ts";
 import type { Mounted } from "./stage-harness.ts";
 import { mount } from "./stage-harness.ts";
 
@@ -127,6 +127,23 @@ describe("a body that goes and falls by itself", () => {
     expect(Math.abs(plain.home)).toBeLessThan(1);
   });
 
+  // Regression: the second of two stabs went up into the air over her, as the first had, which her Block had thrown off.
+  it("has its blow thrown up by the Block that met it, and not the next one of the same attack, which goes through", () => {
+    const table = fixtureTable(), looks = (art: string) => ({ ...table.looks(art), ...(art === "duelist" ? { blocks: "stands" as const } : {}) });
+    const off = [[true, true], [true, false], [false, true]].map((met) => {
+      const d = new Director({ ...tableEnv({ ...table, looks }), ...BODY, strikes: () => true, answers: () => true });
+      d.place(scene(CAST), 0);
+      for (let t = 0; t <= 800; t += 16) d.present(t);
+      const foe = d.rigs.get("foe")!, lands = 1200, apart = 500;
+      d.beat({ beat: "attack", who: "foe", at: ["hero"], hits: 2, swing: "blow", weight: "medium" }, 800, lands - 800, []);
+      for (const [i, blocked] of met.entries()) d.beat({ beat: "hit", who: "hero", amount: 6, blocked, by: "medium" }, lands + apart * i, apart, []);
+      return Math.max(...Array.from({ length: 30 }, (_, i) => d.toldOf(foe, lands + apart + 8 * i)?.swing?.off ?? 0));
+    });
+    expect(off[0]).toBeGreaterThan(0.5);
+    expect(off[1]).toBe(0);
+    expect(off[2]).toBeGreaterThan(0.5);
+  });
+
   it("stands on over them where it has come to, on the page that says so, without a step", () => {
     const d = new Director({ ...tableEnv(), ...BODY, strikes: () => true, answers: () => true }), lands = 1200, END = lands + 1250;
     d.place(scene(CAST), 0);
@@ -212,6 +229,29 @@ describe("a body that goes and falls by itself", () => {
     });
     expect(kept!.some(([, gone]) => gone! < -0.05)).toBe(true);
     expect(forgets).toEqual(kept);
+  });
+
+  it("is told of its blow where somebody on it gives the order for that, on the stage's own times, and goes on moving as any other", () => {
+    for (const swing of ["shot", "sweep"] as const) {
+      const runs = [{}, { manned: () => true }].map((env) => {
+        const m = mount(CAST, { env });
+        m.play(act("foe", "hero", { amount: 5, swing }));
+        const swings: (NonNullable<Told["swing"]> | undefined)[] = [], leans: number[] = [];
+        for (let t = 0; t < 2400; t += 8) {
+          m.run(8, 8);
+          const r = m.driver.director.rigs.get("foe")!;
+          swings.push(m.driver.director.toldOf(r, m.now())?.swing);
+          leans.push(Math.round(r.lunge.at(m.now()) * 10), Math.round(r.tilt.at(m.now()) * 1000));
+        }
+        return { swings, leans, cues: m.cues.map((c) => Math.round(c.t)) };
+      }), [other, own] = runs as [(typeof runs)[number], (typeof runs)[number]];
+      expect(other.swings.every((s) => s === undefined), swing).toBe(true);
+      expect(own.swings.some((s) => s !== undefined && s.at < 0.5), swing).toBe(true);
+      expect(own.swings.filter((s) => s?.at === 1).length, swing).toBeGreaterThan(4);
+      expect(own.swings.at(-1), swing).toBeUndefined();
+      expect(own.leans, swing).toEqual(other.leans);
+      expect(own.cues, swing).toEqual(other.cues);
+    }
   });
 
   it("lies at once with motion off, and takes no strides", () => {

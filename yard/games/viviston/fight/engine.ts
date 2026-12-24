@@ -1644,7 +1644,7 @@ export class Fight implements C {
     this.s.lure = rib;
     this.ev.push({ t: "lure", rib });
   }
-  darken(n: number): void {
+  darken(n: number, by?: string): void {
     const { s } = this;
     const k = Math.min(n, s.lights);
     if (k <= 0) return;
@@ -1652,7 +1652,7 @@ export class Fight implements C {
     s.city = Math.max(0, s.city - k);
     s.dark += k;
     s.earned = [...s.earned, { v: "lights", n: -k }];
-    this.ev.push({ t: "dark", n: k, left: s.lights });
+    this.ev.push({ t: "dark", n: k, left: s.lights, ...(by === undefined ? {} : { by }) });
   }
   carry(key: string, value: Json): void {
     this.s.carry = { ...this.s.carry, [key]: value };
@@ -2390,7 +2390,7 @@ export class Fight implements C {
         const g = act.id === undefined ? f : this.foe(act.id);
         return g ? this.mendFoe(g, Math.min(n, Math.max(0, g.max - g.hull))) : undefined;
       }
-      case "light": return this.darken(Math.max(1, n));
+      case "light": return this.darken(Math.max(1, n), f.id);
       case "leave": return this.leave(f);
       case "load":
       case "none": return;

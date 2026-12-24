@@ -2,16 +2,16 @@
 // own step, and the copy is read as the page reads the fight (engine.tsx `observe`: every end of the turn stepped too), so
 // a number shown before is the number shown after. Nothing here reckons.
 //
-// The copy knows no more than she does: how the cards nobody has seen lie is drawn again. Where a card draws or asks her
-// to choose, it is played once for each kind of card that could be on top and for each answer she could give, and what
-// does not come the same in all of them is `UNSURE`.
+// The copy knows no more than she does: how the cards nobody has seen lie is drawn again, and a move somebody hides is
+// made up. Where a card draws or asks her to choose, it is played once for each kind of card that could be on top and for
+// each answer she could give, and what does not come the same in all of them is `UNSURE`.
 //
 // All of a hand is worked out behind the page, a few ms at a time, once the fight stands as it is (`ahead`): by the time
 // the pointer is over a card its numbers are there.
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import type { GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
-import { SCREEN_SEED, cloneState, gameForRun, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyUid, Game, GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cloneState, createLog, encSim, gameForRun, intentHidden, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
 import type { Bill, BillPart, Blow } from "./bill.ts";
@@ -22,7 +22,7 @@ import { UNSURE } from "./num.tsx";
 import type { LineView, TimesPart } from "../mechanics/types.ts";
 import type { Extra } from "./tally.ts";
 import { tallyOf } from "./tally.ts";
-import type { End, Kind, Model, SkateObs } from "./shape.tsx";
+import type { End, Kind, Model, SkateObs, TookBy } from "./shape.tsx";
 import { DROP, mechOf, pageObs } from "./shape.tsx";
 import { wouldDo } from "./spot-board.tsx";
 
@@ -40,6 +40,8 @@ export type EndNumbers = {
   readonly goes: Maybe<boolean>;
   /** Everybody who is out of the fight with it, by uid. */
   readonly out: Readonly<Record<string, Maybe<true>>>;
+  /** What has a hand in what becomes of each, by uid: only her blow, or the rule that does (`Took.by`). */
+  readonly by: Readonly<Record<string, Maybe<TookBy | "blow">>>;
   readonly wins: Maybe<boolean>;
   readonly goesOn: Maybe<boolean>;
   /** It does the spot's trick. */
@@ -90,7 +92,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), by: Object.fromEntries(e.took.map((t) => [t.uid, t.by ?? ("blow" as const)])), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
   });
   return {
     hp: o.run.hp,
@@ -119,6 +121,22 @@ function common(a: Json, b: Json): Json {
 /** Whether a step showed her a card nobody had seen, or put the piles in an order nobody knows. */
 const turnedUp = (log: readonly LogEntry[]): boolean => log.some((x) => ("block" in x ? turnedUp(x.children) : x.e === "shuffled" || (x.e === "cardMoved" && x.from === "unseen")));
 
+/** The foes who hide their moves from her now. */
+const hiding = (g: Game, state: GameState): readonly EnemyUid[] => {
+  const es = encSim({ game: g, state, log: createLog(false) });
+  return es.enc.enemies.filter((e) => intentHidden(es, e.uid)).map((e) => e.uid);
+};
+/** A copy with those moves made up, and nothing on it of the ones they have: none at all, or the heaviest hit each of them knows. What is not the same with both is not hers to know. */
+function madeUp(g: Game, copy: GameState, who: readonly EnemyUid[], heavy: boolean): void {
+  if (copy.screen.screen !== "encounter") return;
+  for (const e of copy.screen.enc.enemies) {
+    if (!who.includes(e.uid) || e.intent === null) continue;
+    const hit = (a: ActionDef): number => Math.max(-1, ...a.effect.flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount] : [])));
+    const [top] = [...(g.content.enemies[e.enemy]?.pattern.actions ?? [])].sort((a, b) => hit(b) - hit(a));
+    e.intent = heavy && top !== undefined ? { ...e.intent, action: top.id } : null;
+  }
+}
+
 /** The most ways one card is played: more kinds of card than this on top of her pile are taken evenly. */
 const WAYS = 12;
 
@@ -141,21 +159,36 @@ export function* playing(state: GameState, key: string): Generator<undefined, Nu
     all = n === null ? null : all === null ? n : (common(all as Json, n as Json) as Numbers);
     return n !== null;
   };
+  const asks = (s: GameState): boolean => s.screen.screen === "encounter" && s.screen.enc.pending !== null;
   /** The fight as each way of answering what the card asks leaves it. */
-  function* answered(s: GameState): Generator<GameState> {
-    const asks = s.screen.screen === "encounter" && s.screen.enc.pending !== null;
-    if (!asks) return yield s;
+  function* answers(s: GameState): Generator<GameState> {
+    if (!asks(s)) return yield s;
     for (const l of legalActions(g, s)) {
       const r = step(g, s, l.action, { events: false });
-      if (r.ok) yield* answered(r.state);
+      if (r.ok) yield* answers(r.state);
     }
+  }
+  /** The same, and first of all as the last answer to each question leaves it (none of them, or no more): there may be more ways than are played, and those begin with her picking every card. */
+  function* answered(s: GameState): Generator<GameState> {
+    let last = s;
+    while (asks(last)) {
+      const l = legalActions(g, last).at(-1), r = l === undefined ? null : step(g, last, l.action, { events: false });
+      if (r?.ok !== true) break;
+      last = r.state;
+    }
+    if (last !== s && !asks(last)) yield last;
+    yield* answers(s);
   }
   const dealt = (deal: (copy: GameState) => void) => {
     const copy = cloneState(state);
     deal(copy);
     return step(g, copy, play.action);
   };
-  const first = dealt((copy) => redrawPiles(copy, SCREEN_SEED));
+  const hides = hiding(g, state);
+  const first = dealt((copy) => {
+    redrawPiles(copy, SCREEN_SEED);
+    madeUp(g, copy, hides, false);
+  });
   if (!first.ok) return null;
   const ways = turnedUp(first.events) ? waysUnseen(state) : 0;
   let left = WAYS;
@@ -163,6 +196,14 @@ export function* playing(state: GameState, key: string): Generator<undefined, Nu
     if (!meet(s)) return null;
     yield;
     if (--left <= 0) break;
+  }
+  if (hides.length > 0) {
+    const r = dealt((copy) => {
+      redrawPiles(copy, SCREEN_SEED);
+      madeUp(g, copy, hides, true);
+    });
+    if (r.ok) for (const s of answered(r.state)) if (!meet(s)) return null;
+    yield;
   }
   for (let i = 0; i < Math.min(ways, WAYS); i++) {
     const r = dealt((copy) => redrawOtherwise(copy, Math.floor((i * ways) / Math.min(ways, WAYS))));
@@ -340,6 +381,14 @@ export function useOnEach(m: Model, uid: number | null): ReadonlyMap<string, Wou
   return new Map(now === null ? [] : plays.flatMap(({ key, target }): [string, Would][] => ((then) => (then == null ? [] : [[DROP.foe(target!), { now, then }]]))(ahead.read(o!, key))));
 }
 
+/** What a card held that is for nobody of theirs would do, while it is over what takes it for something else (the Wood Chipper); null for one that is for a foe. */
+export function useOnHer(m: Model, uid: number | null): Would | null {
+  const o = m.obs, key = o === null || pageObs(m) !== o || m.shell.replayKind !== null || uid === null ? null : (playsOf(o, uid).find((p) => p.target === null)?.key ?? null);
+  const get = () => (key === null || o === null ? null : (ahead.read(o, key) ?? null));
+  const then = useSyncExternalStore(ahead.subscribe, get, get), now = then === null || o === null ? null : numbersOf(o);
+  return now === null || then === null ? null : { now, then };
+}
+
 /** Her health after a card that could be for any of several, where it is the same whoever it is for; else null. */
 export function healthOfAll(ways: readonly (Numbers | null | undefined)[]): N | null {
   const all = ways.map((w) => w?.hp);
@@ -376,4 +425,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, by: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };

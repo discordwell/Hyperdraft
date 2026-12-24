@@ -54,6 +54,8 @@ export type Cut = {
   readonly foot: number;
   /** The rock over the face's top row, up to the grass. */
   readonly over: number;
+  /** Where the lamp on the road's sign hangs, before the rock. */
+  readonly sign: { readonly x: number; readonly y: number };
 };
 
 /** Splinters of gold in a block's face: small while it stands behind another, larger once it is reached, and more of them the richer it is. */
@@ -123,6 +125,21 @@ function dish(r: Raster, x: number, y: number, is: Find["is"]) {
   }
 }
 const DISHES: ReadonlySet<Find["is"]> = new Set(["bread", "goblet", "silver", "dish", "knife"]);
+
+/** One of a site's own finds, where it lies. */
+function find(r: Raster, x: number, y: number, is: Find["is"]) {
+  if (is === "chest") chest(r, x, y);
+  else if (is === "lamp") heart(r, x, y);
+  else if (is === "star") star(r, x, y);
+  else dish(r, x, y, is);
+}
+
+/** And by itself, with none of the rock or the table round it: a dish stands on the lower half of its picture. */
+export function findAlone(is: Find["is"]): Raster {
+  const r = new Raster(SIDE, SIDE);
+  find(r, 0, DISHES.has(is) ? -5 : 0, is);
+  return r;
+}
 
 /** A loose stone: three lumps with the dark between them. */
 function loose(r: Raster, x: number, y: number, ink: string, near: boolean, seed: number) {
@@ -238,6 +255,7 @@ export function cut(c: Cut): Raster {
   const py = (at: number) => y0 + (c.h - 1 - Math.floor(at / c.w)) * SIDE;
   for (const [at, b] of c.blocks.entries()) if ((b.is === "lamp" || b.is === "star") && !b.open) r.lamp(px(at) + SIDE / 2, py(at) + SIDE / 2, -8, b.is === "star" ? 20 : b.near ? 34 : 30);
   if (c.lamp !== null) r.lamp(px(c.lamp) + SIDE / 2, py(c.lamp) + SIDE * 0.7, -8, 46);
+  r.lamp(c.sign.x, c.sign.y, -8, 44);
   // The mass: beds of the place's rock from the grass down, a block at a time so its texture never repeats in rows.
   const beds = [g.strata[0]?.[0] ?? g.under, g.under, g.strata[1]?.[0] ?? g.under];
   const bedAt = (y: number) => beds[Math.min(beds.length - 1, Math.floor((top - y - 1) / (SIDE * 2)))]!;
@@ -276,7 +294,7 @@ export function cut(c: Cut): Raster {
       if (!b.open) {
         r.box(x + 2, y, -1, 5, 4, DEEP, I.granite, "rock", 0, seed + 1);
         r.box(x + 17, y, -1, 5, 4, DEEP, I.granite, "rock", 0, seed + 2);
-        dish(r, x, y, b.is);
+        find(r, x, y, b.is);
       }
       continue;
     }
@@ -291,9 +309,7 @@ export function cut(c: Cut): Raster {
     joint(r, x, y, g.course, b.near);
     if (b.kind === "arrow") arrow(r, x, y);
     if (b.kind === "gold") gold(r, x, y, b.near, b.rich ?? 0.5, seed);
-    if (b.is === "chest") chest(r, x, y);
-    if (b.is === "lamp") heart(r, x, y);
-    if (b.is === "star") star(r, x, y);
+    if (b.is !== undefined) find(r, x, y, b.is);
   }
   // The ring of stones round a shaft's mouth.
   for (const [at, b] of c.blocks.entries())

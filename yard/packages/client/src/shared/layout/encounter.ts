@@ -72,6 +72,8 @@ export type EncounterCounts = {
    * takes that much more of the top strip from the case band (encounter-phone.ts).
    */
   readonly kit?: boolean;
+  /** A step is bought with money here: on a phone the purse stands in the top strip too, beside what he keeps (encounter-phone.ts). */
+  readonly purse?: boolean;
   /** Which cards of the hand stand up, in its order: they serve the open step. */
   readonly stands?: readonly boolean[];
   /** How many things he keeps, at the top right beside the tabs. */
@@ -179,6 +181,8 @@ export type EncounterLayout = {
   readonly card: { readonly w: number; readonly h: number };
   readonly clip: Rect;
   readonly clipSlots: readonly Rect[];
+  /** Where he can spend more cards than lie side by side: the one place they are let go on, where each lies as a slip of its symbols (`slipRects`). */
+  readonly slips?: Rect;
   /** One spend slot's size, for `spendSlotRects`. */
   readonly spendSlot: { readonly w: number; readonly h: number };
   readonly endTurn: Rect;
@@ -555,6 +559,28 @@ export function spendSlotRects(clip: Rect, slot: { readonly w: number; readonly 
   return Array.from({ length: n }, (_, i) => rect(from + i * (w + CLIP_PAD), clip.y + CLIP_PAD, w, h));
 }
 
+/**
+ * How many slots lie side by side on a desk; of more, as few as a witness who spends ten has, none is large enough for a
+ * card. Regression (2026-12-24): Dot's ten were 12 px wide each.
+ */
+const SIDE_BY_SIDE = 4;
+
+/** How far the slips keep from the edge of their place and from each other, and how many lie under each other. */
+const SLIPS = { edge: 4, gap: 3, rows: 3 } as const;
+
+/**
+ * Where what is spent lies in the one place of more than lie side by side: `n` slips under each other, column after column.
+ * Up to three places take one, up to six two, and never larger for being few, so that those that lie there stay where they
+ * are as the next one comes.
+ */
+export function slipRects(place: Rect, n: number, limit: number): Rect[] {
+  const columns = Math.max(n, Math.min(limit, 2 * SLIPS.rows)) <= SLIPS.rows ? 1 : n <= 2 * SLIPS.rows ? 2 : 3;
+  const rows = Math.max(SLIPS.rows, Math.ceil(n / columns));
+  const w = (place.w - 2 * SLIPS.edge - (columns - 1) * SLIPS.gap) / columns;
+  const h = (place.h - 2 * SLIPS.edge - (rows - 1) * SLIPS.gap) / rows;
+  return Array.from({ length: n }, (_, i) => rect(place.x + SLIPS.edge + Math.floor(i / rows) * (w + SLIPS.gap), place.y + SLIPS.edge + (i % rows) * (h + SLIPS.gap), w, h));
+}
+
 /** The calling cards' places from the foot up, in `columns` of one height. */
 export function favorRects(x: number, foot: number, w: number, h: number, n: number, columns: number): Rect[] {
   const rows = Math.ceil(n / columns);
@@ -743,7 +769,8 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const clipY = risesTo + 4;
   const clip = rect(clipX, clipY, clipW, endTurn.y - 10 - clipY);
   const slot = { w: x(N.slot.w, W.slot.w) * ends, h: y(N.slot.h, W.slot.h) * ends };
-  const clipSlots = spendSlotRects(clip, slot, c.spendSlots);
+  const slips = c.spendSlots > SIDE_BY_SIDE ? rect(clip.x + CLIP_PAD, clip.y + CLIP_PAD, clip.w - 2 * CLIP_PAD, slot.h) : null;
+  const clipSlots = slips === null ? spendSlotRects(clip, slot, c.spendSlots) : Array.from({ length: c.spendSlots }, () => slips);
   const handX = x(N.hand.x, W.hand.x) * ends;
   const hand = row({ x: handX, w: clipX - x(10, 12) * ends - handX });
   // The row begins at the block, not in the middle; what serves the open step stands up out of it.
@@ -787,6 +814,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     card,
     clip,
     clipSlots,
+    ...(slips === null ? {} : { slips }),
     spendSlot: slot,
     endTurn,
   };

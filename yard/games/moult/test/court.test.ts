@@ -225,7 +225,7 @@ describe("The Dowager", () => {
     expect(now!.statuses.exposed).toBeGreaterThan(0);
   });
 
-  it("keeps a quarter of each size in the turn it climbs out, whatever she deals, and breaks on her next before it has struck", () => {
+  it("keeps a quarter of each size in the turn it climbs out, whatever she deals; the second breaks on her next turn, the last only after it has struck", () => {
     const hits = (state: GameState, size: string): GameState => { Object.assign(enc(state).player, { energy: 9, block: 900 }); enc(state).player.statuses.grit = 900; for (const e of foes(state, "dowager_")) e.block = 0; return play(state, "cut", foes(state, size)[0]!.uid); };
     const signOf = (state: GameState, size: string) => seen(state).enemies.find((e) => (e.enemy as string) === size)?.traits?.find((t) => (t.id as string) === "keeps")?.n;
     // The one it left is broken first, for it stands before it.
@@ -237,10 +237,17 @@ describe("The Dowager", () => {
       for (let hit = 0; hit < 2; hit++) state = hits(state, size);
       expect(foes(state, size)[0]!.hp).toBe(quarter);
       state = ended(state);
-      expect([signOf(state, size), foes(state, size)[0]!.intent!.action]).toEqual([undefined, "stick"]);
+      const last = size === "dowager_3";
+      expect([signOf(state, size), foes(state, size)[0]!.intent!.action]).toEqual([last ? quarter : undefined, "stick"]);
       state = hits(state, size);
+      if (last) {
+        expect(foes(state, size)[0]!.hp).toBe(quarter);
+        state = ended(state);
+        expect(signOf(state, size)).toBeUndefined();
+        state = hits(state, size);
+      }
       // The last of them is the end of the fight.
-      expect(state.screen.screen === "encounter" ? foes(state, size).length : "over").toBe(size === "dowager_3" ? "over" : 0);
+      expect(state.screen.screen === "encounter" ? foes(state, size).length : "over").toBe(last ? "over" : 0);
     }
   });
 });

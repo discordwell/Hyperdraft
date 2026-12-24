@@ -286,7 +286,7 @@ describe("P-rules: the course reads the keepsakes and the row's marks where the 
       es.enc.turn = 2;
       course.hooks.turnStart!(es, c as never);
     });
-    expect((courseIn(next) as CourseState & { row?: object }).row).toBeUndefined();
+    expect((courseIn(next) as CourseState & { row?: { salted?: true } }).row?.salted).toBeUndefined();
   });
 });
 

@@ -3,7 +3,8 @@
 import { panes } from "../../content/foes/glasshouse.ts";
 import type { Act, Fight, Foe } from "./seam.ts";
 
-export type Shows = { readonly how?: number; readonly marks?: readonly number[] };
+/** `down`: where the loose pieces of a ship of the Court are (look/stone.ts). */
+export type Shows = { readonly how?: number; readonly marks?: readonly number[]; readonly down?: readonly number[] };
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 const first = (f: Foe, t: string): Act | undefined => f.acts.find((a) => a.t === t);
 const shots = (f: Foe): readonly Act[] => f.acts.filter((a) => a.t === "shot");
@@ -32,18 +33,20 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   pressBoat: (f) => ({ how: typeof f.memo?.["card"] === "string" && f.memo["card"] !== "" ? 1 : 0 }),
   // Six places that fill: it drinks what our open wounds bleed. And it burns her every turn it is there, held or not: its four tanks are fuller by half a one each time (asked for so, 2026-12-23).
   tick: (_f, v) => ({ how: clamp((v.turn - 1) / 8), marks: row(bleeding(v) / 4, 6) }),
-  // A place for every shot that is coming.
-  thankYouForWaiting: (f) => ({ marks: row(shots(f).length, 10) }),
+  // A place for every shot that is coming. And one of its ten cubes is down for each more than the one that comes anyway (asked for so, 2026-12-24).
+  thankYouForWaiting: (f) => ({ marks: row(shots(f).length, 10), down: row(shots(f).length - 1, 10) }),
   // A light for each of its four guard ships that still stands, and the last is its own.
   // And with each of them that broke one more of its eight slabs comes down (asked for so, 2026-12-24).
   knowYourStation: (f, v) => ({ how: clamp((4 + Number(f.memo?.["broke"] ?? 0)) / 8), marks: [...["turretA", "turretB", "turretC", "turretD"].map((kind) => standing(v, kind)), 1] }),
   turretA: () => ({ marks: [1] }), turretB: () => ({ marks: [1] }), turretC: () => ({ marks: [1] }), turretD: () => ({ marks: [1] }),
-  monitor: (f) => ({ how: clamp(1 - (first(f, "load")?.in ?? 0) / 3) }),
+  // The way of its disc over its window: every second turn it is there and a light goes out, and in the turn before that it sets out (asked for so, 2026-12-24).
+  monitor: (f) => ({ how: clamp(1 - (first(f, "load")?.in ?? 0) / 3), down: [clamp(1 - ((first(f, "load")?.in ?? 0) + 1) / 2)] }),
   // Open, or shut.
   oyster: (f) => ({ how: shots(f).length > 0 ? 1 : 0 }),
   ram: (f) => ({ how: clamp(1 - (shots(f)[0]?.in ?? 0) / 3) }),
   // The shutter that is down is what may not be done.
-  weDontDoThatHere: (f) => ({ marks: ["noThrowing", "noHolding", "noSqueezing"].map((t) => (first(f, t) === undefined ? 0 : 1)) }),
+  // And its slab stands before that (asked for so, 2026-12-24).
+  weDontDoThatHere: (f) => { const marks = ["noThrowing", "noHolding", "noSqueezing"].map((t) => (first(f, t) === undefined ? 0 : 1)); return { marks, down: [marks.indexOf(1) + 1] }; },
   // He stands behind this shutter, or comes to it next, or is elsewhere.
   station: (f) => ({ how: shots(f).some((a) => (a.in ?? 0) <= 0) ? 1 : first(f, "load") !== undefined || shots(f).length > 0 ? 0.3 : 0 }),
 };

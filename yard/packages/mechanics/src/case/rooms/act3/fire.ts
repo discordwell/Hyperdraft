@@ -46,7 +46,7 @@ export const fireRule: RoomRule = {
       const hot = heat(es);
       const card = kindling(es)[0];
       if (card !== undefined) {
-        emitMech(es, "case", "burns", 1, () => `${cardSaid(es.game, es.run, card)} goes on the fire.`);
+        emitMech(es, "case", "burns", 1, () => `${cardSaid(es.game, es.run, card)} goes on the fire.`, { card });
         loseForRun(es, card);
       } else if (booksOf(es, s) > 0) {
         keep(es, { books: booksOf(es, s) - 1 });
@@ -62,6 +62,6 @@ export const fireRule: RoomRule = {
     const by = feeder(es);
     const n = booksOf(es, s);
     const left: Left = { n, of: dataOf(es).books, says: `${n} ${n === 1 ? "book" : "books"} left` };
-    return by === undefined ? { left, short: "The fire is out", sign: { off: true } } : { left, wants: { by: by.uid, cards: kindling(es), says: "On the fire" } };
+    return by === undefined ? { left, short: "The fire is out", sign: { off: true } } : { left, wants: { by: by.uid, cards: kindling(es), says: "On the fire", hits: dataOf(es).heat ?? 0 } };
   },
 };
