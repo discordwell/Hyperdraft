@@ -19,6 +19,8 @@ const RUN: Readonly<Record<string, () => State>> = {
   find: () => ({ ...chart(), asks: [{ ask: "offer", from: "find", gold: 0, mended: 0, gained: null, cards: null, artifacts: ["sewing", "bowl"] }] }) as State,
   offer: () => ({ ...chart(), asks: [{ ask: "offer", from: "fight", gold: 0, mended: 0, gained: null, cards: [{ id: "inyougo", level: 1 }, { id: "yourback", level: 0 }], artifacts: null }] }) as State,
   shop: () => ({ ...chart(), place: { at: "shop", shelf: { cards: [{ id: "inyougo", level: 1, price: 20, sale: false }, { id: "yourback", level: 0, price: 16, sale: true }], artifacts: [], odd: [], removal: 20 } } }) as State,
+  five: () => ({ ...chart(), asks: [{ ask: "offer", from: "fight", gold: 0, mended: 0, gained: null, cards: [{ id: "heavier", level: 1 }, { id: "nosaw", level: 0 }, { id: "thatlldo", level: 1 }], artifacts: null }] }) as State,
+  sold: () => ({ ...chart(), place: { at: "shop", shelf: { cards: [{ id: "racket", level: 1, price: 22, sale: false }, { id: "nosaw", level: 1, price: 30, sale: true }, { id: "heavier", level: 0, price: 14, sale: false }], artifacts: [], odd: [], removal: 20 } } }) as State,
   lost: () => ({ ...hurt(), health: 0, place: { at: "end", won: false } }) as State,
 };
 const SIZES = [[1440, 800], [1280, 692], [844, 390], [740, 340]] as const;

@@ -9,6 +9,8 @@ import { SUM, type Stood, fallIn, goesUp, long, standClear, wide } from "../figh
 import { GLAD, HERS_LATER, JAMS, PRESS, falls, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { HUE, INK } from "./skin.tsx";
+import { iron } from "../fight/marks.tsx";
+import { glyphs } from "./glyphs.tsx";
 
 /** The classes of what moves by itself, while the board says it may (`on`). */
 export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano", rests: "pid-rests", waits: "pid-waits", kicks: "pid-kicks" } as const;
@@ -195,12 +197,21 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   const caged = new Set(inLift(now).filter((x) => x.hung !== true).map((x) => x.uid)), cabin = cabinIn(l);
   /** Where somebody is when the moment is over, and as high as he is then: whoever slid stands up again. */
   const stoodAt = (b: Body): { readonly at: { readonly x: number; readonly y: number }; readonly head: number; /** How far under that his face begins: the boy's arms are over it. */ readonly arms: number } => ((p, h) => ((at) => ({ at, head: at.y - p.up - h, arms: Math.max(0, h - BODY) }))(p.said ?? p))(moves.body(b, Math.max(shown.ms, when(ev).ms)), b.inside !== undefined ? LEGS_UP : (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY));
+  /** Where a number comes from with one of the five keys of 12-24: half of what he wanted, the hit as often as the other weighs, and the noise of a crate as often as there was music. */
+  const five = (uid: string, n: number): string | null => {
+    if (ev.t === "tell" && ev.crash !== undefined) return now.made.music > 1 ? `${now.stay.racket} × ${now.made.music}` : null;
+    if (ev.t === "tell" && ev.blow !== undefined) return `${n / ev.blow} × ${ev.blow}`;
+    if (ev.t !== "slide") return null;
+    const half = ev.halved?.[uid] ?? 0, rest = n - half, half_ = half > 0 ? "½ + " : "";
+    if (uid === ev.uid) return half === 0 || rest !== ev.counts * ev.each * (ev.times ?? 1) ? null : `${half_}${ev.counts} × ${ev.each}${ev.times === undefined ? "" : ` × ${ev.times}`}`;
+    return ev.blow !== undefined ? `${half_}${rest / ev.blow} × ${ev.blow}` : half > 0 ? `${half_}${rest}` : null;
+  };
   const falling = Object.entries(lost).flatMap(([uid, n]) => {
     const b = now.who.find((x) => x.uid === uid) ?? was.who.find((x) => x.uid === uid);
     if (b === undefined || n <= 0) return [];
     // One number over each head: this one stands where he will stand when the moment is over, in the place of what he says, which comes back
     // after it. It is never over his face, nor over whoever is under him as it falls.
-    const { at, head } = stoodAt(b), times = ev.t === "slide" ? (ev.times ?? 1) : 1, sum = ev.t === "slide" && ev.each * times > 1 && n === ev.counts * ev.each * times ? `${ev.counts} × ${ev.each}${times > 1 ? ` × ${times}` : ""}` : ev.t === "strike" && ev.nth > 1 ? `${n / ev.nth} × ${ev.nth}` : null;
+    const { at, head } = stoodAt(b), times = ev.t === "slide" ? (ev.times ?? 1) : 1, sum = five(uid, n) ?? (ev.t === "slide" && ev.each * times > 1 && n === ev.counts * ev.each * times ? `${ev.counts} × ${ev.each}${times > 1 ? ` × ${times}` : ""}` : ev.t === "strike" && ev.nth > 1 ? `${n / ev.nth} × ${ev.nth}` : null);
     const size = q * Math.min(66, 36 + n), high = size + (sum === null ? 0 : SUM.high * q);
     return [{ uid, n, x: at.x, head, sum, size, falls: { his: at.x, top: head - 6 - high, half: Math.max(long(n) * size + 8 * q, sum === null ? 0 : wide(sum) * SUM.size * q + 6 * q) / 2, high } }];
   });
@@ -395,6 +406,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
       film(el.querySelector("[data-flap]"), ms, (t) => ({ transform: `scaleY(${1 - u(t) ** 2})` }));
     }
   }
+  fiveKeys();
   if (ev.t === "stay" && now.just.back > was.just.back) {
     // All his strength leaves his scale, dot by dot, for the places every slide counts more.
     const page = root.getBoundingClientRect(), by = page.width / root.offsetWidth || 1, mid = (el: Element): readonly [number, number] => ((r) => [(r.x + r.width / 2 - page.x) / by, (r.y + r.height / 2 - page.y) / by] as const)(el.getBoundingClientRect());
@@ -451,6 +463,50 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
     // Every key of it goes down at once, and they come up one after another, from the end that struck.
     const keys = [...root.querySelectorAll("[data-ivory]")], low = now.down === 0;
     keys.forEach((key, i) => running.push(key.animate([{ transform: "translateY(4px)", opacity: 1 }, { transform: "translateY(4px)", opacity: 1, offset: 0.5 }, { transform: "none", opacity: 0 }], { duration: (260 + 16 * (low ? i : keys.length - i)) / rate, delay: w.at / rate })));
+  }
+
+  /** What five keys of 12-24 do on the landing, as they are played and as they work (../fight/marks.tsx). */
+  function fiveKeys(): void {
+    if (ev === null) return;
+    const part = (t: number, a: number, b: number): number => Math.max(0, Math.min(1, (t - a) / (b - a)));
+    const pops = (marks: string, each = 70): void => [...root.querySelectorAll<HTMLElement>(marks)].forEach((el, i) => under.add(el.animate([{ scale: ".2", opacity: 0 }, { scale: "1.5", opacity: 1, offset: 0.5 }, { scale: "1", opacity: 1 }], { duration: 420 / rate, delay: (i * each) / rate, fill: "backwards" })));
+    if (ev.t === "stay") {
+      if (now.just.heavy > was.just.heavy) pops("[data-iron]", 90);
+      if (now.just.floor > was.just.floor) pops("[data-ground]");
+      if (now.stay.racket > was.stay.racket) pops('[data-count="music"]');
+      if (now.stay.third + now.stay.half > was.stay.third + was.stay.half) pops("[data-behind]");
+      if (now.just.halves > was.just.halves) for (const b of now.who.filter((x) => !isThing(x) && x.place >= 0)) halfOff(b, 40);
+    }
+    // Half of it is off him in the instant in which his foot begins to slip.
+    if (ev.t === "slide") for (const uid of Object.keys(ev.halved ?? {})) ((b) => b !== undefined && halfOff(b, uid === ev.uid ? 0 : moves.falls.get(uid) ?? w.at))(was.who.find((x) => x.uid === uid));
+    // An iron weight comes down on whoever is hit, as large as it counts.
+    const blow = ev.t === "slide" || ev.t === "tell" ? ev.blow : undefined;
+    if (blow !== undefined) for (const uid of Object.keys(lost)) if (ev.t !== "slide" || uid !== ev.uid) {
+      const b = now.who.find((x) => x.uid === uid) ?? was.who.find((x) => x.uid === uid), at = moves.falls.get(uid) ?? w.at;
+      if (b === undefined) continue;
+      const p = moves.body(b, at), size = 58 + 9 * Math.min(6, blow), y = p.y - p.up - BODY * 0.62;
+      const el = fly({ width: `${size}px`, height: `${size}px`, transformOrigin: "50% 100%" }, at + 460, (t) => ((u, off) => ({ transform: `translate(${p.x - size / 2}px, ${y - size / 2 - 150 * (1 - u * u)}px) scale(${1 + 0.3 * Math.max(0, 1 - part(t, at, at + 160)) * (t >= at ? 1 : 0)}, ${1 - 0.34 * Math.max(0, 1 - part(t, at, at + 160)) * (t >= at ? 1 : 0)})`, opacity: t < at - 110 ? 0 : 1 - off }))(part(t, at - 110, at), part(t, at + 300, at + 460)));
+      el.innerHTML = `<svg class="display" width="100%" height="100%" viewBox="0 0 36 36" style="overflow:visible">${iron(blow)}</svg>`;
+    }
+    // The crate has crashed down the stairs: its noise goes out in rings from where it fell, the wider the louder it was.
+    if (ev.t === "tell" && ev.crash !== undefined) {
+      const x = l.x[ev.crash.off] + (ev.crash.off === 0 ? -70 : 70), y = l.floor - 24, wide = 260 + 60 * Math.min(8, now.made.music);
+      for (let i = 0; i < 3; i++) fly({ width: "100px", height: "100px", boxSizing: "border-box", borderRadius: "50%", border: `${7 - i}px solid ${i === 1 ? INK.ochre : INK.ivory}`, zIndex: "4" }, 90 * i + 480, (t) => ((u) => ({ transform: `translate(${x - 50}px, ${y - 50}px) scale(${0.2 + (wide / 100) * (1 - (1 - u) ** 2)})`, opacity: t < 90 * i ? 0 : 0.9 * (1 - u) }))(part(t, 90 * i, 90 * i + 480)));
+      film(find("data-grand"), ms, (t) => ({ transform: `${grandAt(l, moves.h(t))} translate(0px, ${-7 * Math.sin(part(t, w.at, w.at + 200) * Math.PI * 3) * (1 - part(t, w.at, w.at + 200))}px)` }));
+    }
+    // Whoever has gone home is what those at his end go by: a small house comes from where he was to each of them, and to who waits behind the doors.
+    if (ev.t === "tell" && ev.after !== undefined) {
+      const page = root.getBoundingClientRect(), by = page.width / root.offsetWidth || 1, door = find("data-behind")?.getBoundingClientRect();
+      const to: Two[] = [...Object.keys(lost).flatMap((uid) => ((b) => (b === undefined ? [] : [((p) => [p.x, p.y - BODY * 0.8] as const)(moves.body(b, w.at))]))(now.who.find((x) => x.uid === uid))), ...(door !== undefined && ev.after.behind.some((n) => n > 0) ? [[(door.x + door.width / 2 - page.x) / by, (door.y + door.height / 2 - page.y) / by] as const] : [])];
+      const e = to.length === 0 ? 1 : to.reduce((n, [x]) => n + x, 0) / to.length < (l.x[0] + l.x[1]) / 2 ? 0 : 1, from: Two = [l.x[e] + (e === 0 ? -60 : 60), l.floor - 70];
+      for (const [x, y] of to) fly({ width: "42px", height: "42px", boxSizing: "border-box", borderRadius: "50%", background: "var(--focus)", color: INK.lacquer, border: `3px solid ${INK.lacquer}`, zIndex: String(READS) }, w.at + 170, (t) => ((u) => ({ transform: `translate(${from[0] - 21 + (x - from[0]) * u}px, ${from[1] - 21 + (y - from[1]) * u - 60 * 4 * u * (1 - u)}px) scale(${t < 90 ? 0.4 + (0.8 * t) / 90 : 1.2 - 0.5 * part(t, w.at, w.at + 170)})`, opacity: 1 - part(t, w.at, w.at + 170) }))(part(t, 60, w.at) ** 1.4)).innerHTML = `<svg width="100%" height="100%" viewBox="-3 -3 30 30">${glyphs["home"]!.svg}</svg>`;
+      if (ev.after.behind.some((n) => n > 0)) pops("[data-behind]");
+    }
+  }
+  /** Half of what he wanted leaves him at his feet: a disc breaks in two. */
+  function halfOff(b: Body, from: number): void {
+    const p = moves.body(b, from), size = 54, y = p.y - p.up - 18, part = (t: number, a: number, c: number): number => Math.max(0, Math.min(1, (t - a) / (c - a)));
+    for (const side of [-1, 1]) fly({ width: `${size}px`, height: `${size}px`, borderRadius: "50%", boxSizing: "border-box", background: side < 0 ? INK.ivory : "var(--hot)", border: `4px solid ${INK.lacquer}`, clipPath: side < 0 ? "inset(0 50% 0 0)" : "inset(0 0 0 50%)" }, from + 520, (t) => ((on, u) => ({ transform: `translate(${p.x - size / 2 + (side > 0 ? 58 * u : -6 * u)}px, ${y - size / 2 + (side > 0 ? 70 * u * u - 34 * u : -8 * u)}px) rotate(${side > 0 ? 70 * u : -8 * u}deg) scale(${on})`, opacity: t < from ? 0 : 1 - part(t, from + 400, from + 520) }))(0.4 + 0.75 * Math.sin((part(t, from, from + 130) * Math.PI) / 1.6), part(t, from + 150, from + 520)));
   }
 
   /** Our wound: each red square jumps from the row onto the end and drives it down a rung, and the top rung of the ladder breaks off. */

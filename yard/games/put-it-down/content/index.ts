@@ -22,7 +22,7 @@ export const TURN_MINUTES = 3;
 /** The last floor on which the wedding comes down the stairs, and the one on which its cake is handed in. */
 const WEDDING = 7, TABLE = 12;
 /** The keys one would know this game by: whoever plays for the first time has them among the first three offered (asked for on 12-24). */
-export const MEETS = ["bestseat"];
+export const MEETS = ["bestseat", "racket"];
 /** Who gives in to the first thing one tries: an act's first stop, and never a later one. */
 const SOFT = Object.keys(GROUPS).filter((id) => GROUPS[id]!.soft);
 /** What can be done where nobody is home: the cake is handed in on one floor alone, by whoever still has it. */
@@ -67,7 +67,7 @@ export const book: Book<Mine> = {
     return {};
   },
   // The first three offered pay for three of the five ways: what a deck can be about is seen before anything is taken. From then on one of the three offered is of the way the deck holds most of.
-  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1], first: ["rock", "longway", "tune", "bestseat", "worn"], leans: 1 },
+  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1], first: ["rock", "longway", "tune", "bestseat", "racket", "worn"], leans: 1 },
   shop: {
     price: { card: { common: 20, uncommon: 30, rare: 45 }, artifact: 50, vary: 0.1, sale: 0.5 },
     shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1, build: { n: 1, odds: { common: 1, uncommon: 1 } } }, removal: { price: 20, more: 10 },

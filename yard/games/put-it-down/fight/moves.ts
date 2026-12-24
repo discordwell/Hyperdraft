@@ -36,8 +36,8 @@ export type Hangs = { readonly down: number; readonly shut: number; readonly lea
 export const cabinOf = (l: Lay, f: Pick<Fight, "lift">): Hangs => (isStuck(f) ? { down: STUCK.px / deep(l), shut: 1, lean: STUCK.lean, dark: 1 } : { down: f.lift?.here === false ? 1 : 0, shut: f.lift?.here === false ? 1 : 0, lean: 0, dark: 0 });
 /** Where on it, from its left side, his sign is hung, he stands to hang it (his hand is not over the middle of him), and he stands after that. */
 export const hisIn = (l: Lay): { readonly nail: number; readonly hangs: number; readonly leans: number } => ((w) => ({ nail: 0.36 * w, hangs: 0.36 * w + 19, leans: 0.82 * w }))(cabinIn(l).w);
-/** How high the ends are drawn: one that lies on the floor stands on its wheel, which is a little way in from it. */
-export const lain = (f: { readonly h: Two; readonly down: End | null }): Two => (f.down === null || f.h[f.down] > 0 ? f.h : f.down === 0 ? [-WHEEL * f.h[1], f.h[1]] : [f.h[0], -WHEEL * f.h[0]]);
+/** How high the ends are drawn: one that lies on the floor, put down for good or for this turn, stands on its wheel, which is a little way in from it. */
+export const lain = ({ h }: { readonly h: Two }): Two => (h[0] === 0 && h[1] > 0 ? [-WHEEL * h[1], h[1]] : h[1] === 0 && h[0] > 0 ? [h[0], -WHEEL * h[0]] : h);
 /** Where its outer legs are, as a share of its length (board.tsx), and what that lifts an end by for each rung of the other one. */
 export const LEGS = [0.08, 0.5, 0.92] as const;
 const WHEEL = LEGS[0] / LEGS[2];
@@ -133,7 +133,7 @@ const roundTo = (l: Lay, x: number): number => (x < (l.x[0] + l.x[1]) / 2 ? l.x[
 const TALLEST = 166;
 export const stoops = (l: Lay, H: Two, w: Pick<Body, "side">): number => Math.max(0.62, Math.min(1, (l.floor - onLid(l, H, w.side === 0 ? 0.6 : PLACES - 1.6).y - THICK) / TALLEST));
 /** So long he takes from how the last moment left him to how this one has him, and further than that he was not left by it. */
-const MEETS = { ms: 130, px: 160 } as const;
+const MEETS = { ms: 130, px: 190 } as const;
 /**
  * A moment is cut where the next begins, and he goes on from there: whoever was run into and went home of it was back on his place in one picture, and then walked (12-24).
  * `last`: how the moment before left him.
@@ -149,7 +149,7 @@ export function meets(last: Pose | undefined, pose: (t: number) => Pose): (t: nu
 /** How one goes home, seen from when the moment begins: he turns, comes down off the lid, and walks off the landing on the side he is nearer to. */
 export function goesHome(l: Lay, was: Fight, w: Body, i: number, last: boolean): { readonly ms: number; pose(t: number): Pose } {
   // Whoever hung from an end lets go of it, and goes from there: he stood in the row beside it in one picture.
-  const s = w.hung === true ? { x: l.x[w.side] + (w.side === 0 ? IN : -IN), y: l.floor, turn: 0 } : spotOf(l, was, w), high = !onFloor(w);
+  const s = w.hung === true ? { x: l.x[w.side] + (w.side === 0 ? IN : -IN), y: l.floor, turn: 0 } : spotOf(l, { ...was, h: lain(was) }, w), high = !onFloor(w);
   const out = high ? (s.x < (l.x[0] + l.x[1]) / 2 ? -1 : 1) : w.side === 0 ? -1 : 1;
   const start = i * GO_EACH, turned = start + (last ? 420 : 160), down = high ? turned + 320 : turned;
   const from = { x: high ? s.x + out * 80 : s.x, y: high ? l.floor + 14 : s.y };

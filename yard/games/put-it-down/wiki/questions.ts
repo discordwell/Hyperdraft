@@ -214,13 +214,25 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:allgot": [
     { id: "allgot-next-floor", q: `If I win the floor with ${name("allgot")}, do I start the next floor with 1 less?`, a: `No. On every floor you begin with ${BREATH[0]} black keys of his and ${BREATH[1]} of hers. The ${num("allgot", "burst")} less is only for the next turn of the same fight.`, also: ["does All You've Got carry over to the next fight", "is the 1 less gone when the fight is over"] },
   ],
+  "c:heavier": [
+    { id: "heavier-crate", q: `Does ${name("heavier")} work on crates?`, a: "No. A crate weighs 1, so its hit counts once, as always. Tuned it counts twice, also where the crate comes down right beside somebody.", also: ["do crates hit harder with Heavier Than He Looks", "how much does a crate weigh for a hit", "Heavier Than He Looks with Mind Your Heads"] },
+  ],
+  "c:racket": [
+    { id: "racket-itself", q: `Does ${name("racket")} count the crate that is falling?`, a: `Yes. The first crate that falls off has everybody on the piano want it ${num("racket", "racket")} less, and the second ${2 * num("racket", "racket")}. Other music before it counts too: play ${name("hum")} first, and every crate after it takes more.`, also: ["how much does the first crate take with What a Racket", "does music from other keys help What a Racket", "why does each crate take more than the last one"] },
+  ],
+  "c:nosaw": [
+    { id: "nosaw-end", q: `Do rungs break at an end that is down on the floor when the turn ends?`, a: "No. The floor carries that end and everybody at it, and nobody has to lift it up again. The other end has to be carried as always.", also: ["what does it cost to put an end on the floor", "does an end on the floor weigh anything", "is Nobody Saw That free at the end of the turn"] },
+  ],
+  "c:thatlldo": [
+    { id: "thatlldo-dots", q: `At which slope does ${name("thatlldo")} halve somebody?`, a: `At as many rungs as there are dots over his head, the sailor at the lower of his two numbers, and at no other. His face stands beside that rung while the key holds. With ${name("near")} it is 1 rung for everybody.`, also: ["what is the gentlest slope that moves him", "where do I have to stop for That'll Do", "why was he not halved with That'll Do", "what do the faces beside the rungs mean"] },
+  ],
   "c:stuck": [
     { id: "stuck-out", q: `How do I get rid of a ${name("stuck")}?`, a: `Have it taken out like any other key: at the open door for ${BOOK.out} minutes, or by somebody on the stairs, such as ${name("dentist")} for ${takes("dentist", "pull")} rungs. Until then it stays in your deck from floor to floor.`, also: ["does the Stuck Key go away after the fight", "is a Stuck Key for ever", "can the dentist pull a Stuck Key", "can I throw away the dead card"] },
   ],
 
   // ---- on the lid ------------------------------------------------------------------------------------------------------------------------------------
   "r:cage": [
-    { id: "cage-no-double", q: `Does the ${name("cage")} make my music take twice as much?`, a: `No. ${name("hum")} still takes ${HUM} off each of them. Only ${name("encore")} gains by it, because it counts how often there was music: after one ${name("hum")} it takes ${ENCORE.once + BEATS * ENCORE.each} and not ${ENCORE.once + ENCORE.each}.`, also: ["does the Birdcage double my music cards", "does Birdcage double Hum Along", "what does counts as 2 times mean", "what does the Birdcage do without Encore", "does the Birdcage work with Keep Playing"] },
+    { id: "cage-no-double", q: `Does the ${name("cage")} make my music take twice as much?`, a: `No. ${name("hum")} still takes ${HUM} off each of them. Only ${name("encore")} and ${name("racket")} gain by it, because they count how often there was music: after one ${name("hum")} ${name("encore")} takes ${ENCORE.once + BEATS * ENCORE.each} and not ${ENCORE.once + ENCORE.each}.`, also: ["does the Birdcage double my music cards", "does Birdcage double Hum Along", "what does counts as 2 times mean", "what does the Birdcage do without Encore", "does the Birdcage work with Keep Playing"] },
   ],
   "r:skate": [
     { id: "skateboard-lies", q: `Does the ${name("skate")} go back to its end after somebody rode it?`, a: "No. It stays at the end he rode it to, until somebody or a crate rides it back from there. Every fight begins with it at her end.", also: ["how do I get somebody onto the Skateboard", "how often does the Skateboard work", "where does the Skateboard lie next turn"] },

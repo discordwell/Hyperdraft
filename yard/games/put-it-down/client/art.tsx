@@ -93,6 +93,7 @@ const DRAWN_BY: Readonly<Record<keyof typeof FIGHT_VERBS, string>> = {
   inside: "inside", seat: "bestseat", heft: "heft",
   now: "nowdoes", useful: "carries", across: "walksround",
   chorus: "note", quiet: "quiet", tune: "notes", draw: "draw",
+  heavy: "heavy", racket: "racket", stand: "stands", halves: "halves", follow: "follows",
 };
 /** A card's: the first thing it does, on the ground of its build. */
 function card(id: string): Drawn {

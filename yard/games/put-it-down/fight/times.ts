@@ -90,7 +90,8 @@ export function when(ev: Ev | null): When {
     case "helps": return ev.carries[0] + ev.carries[1] > 0 ? plain(40, 430, 900) : plain(20, 360, 400);
     case "comes": return plain(80, 200, 460);
     case "go": return ev.last === true ? plain(420, 420, 1480 + GLAD.ms) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
-    case "tell": return ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
+    // A crate that crashes is heard as it lands, and the next one comes soon; and who goes with him has seen him go.
+    case "tell": return ev.crash !== undefined ? plain(20, 90, 330) : ev.after !== undefined ? plain(120, 300, 640) : ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
     case "crack": return plain(60, 140, 420);
     // The lid opens under him at `wind`, he is gone in it at `at`, and lies among the strings with his legs up at `land`.
     case "in": return { wind: 170, at: 430, land: 520, ms: 900 };
