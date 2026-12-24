@@ -537,24 +537,27 @@ function PhoneReward(props: Props) {
 /** What a tap on a thing of the cart, or on a card to fix, does. */
 const LOOK_TAP = "Tap to take a closer look.";
 
-/** The cart's shelves on a phone: she stands on the kerb at their left, as far from them as the tail is at their right, in sight wherever they are scrolled to; on them the parts, the eight cards a fight could offer or she has fixed, then the ones sold only here, the tile that takes a card out and the way on. */
+/** The cart's shelves on a phone: she stands on the kerb at the left of the cards, as the tail lies at their right, in sight wherever they are scrolled to; on them the parts, the eight cards a fight could offer or she has fixed, then the ones sold only here, the tile that takes a card out and the way on. */
 function PhoneShop(props: Props) {
   const m = props.model;
   const [dear, setDear] = useState(false);
   const shop = shopOf(m);
   const named = (cards: readonly ShelfCard[]) => cards.map((c) => ({ ...c, at: shelfName.card(c.face) }));
-  const her = Math.round(tailW(props.box) / WHEELS_BROAD.all);
+  // The eight cards take two rows with her beside them as without her. The parts lie over her head at their full width.
+  const room = tailW(props.box), her = Math.round(room / WHEELS_BROAD.all);
   const page = (open: () => void, look: (name: string) => void) => (
     <>
       <Page {...props} region="fence" clear align="flex-start" way={<Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />} behind={<PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} region="fence" />}>
         {shop !== null && (
           <>
             <PartsForSale parts={shop.parts} phone onLook={look} />
-            <Offered zone={ZONE.shop} size={LISTED.phone} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
-            <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
-              <TurnedUp o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} side="row" />
-              <Offered zone={ZONE.shop} size={LISTED.phone} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
-              {shop.takesOut && <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />}
+            <div className="col" style={{ width: "100%", boxSizing: "border-box", paddingLeft: room - PHONE.edge, gap: PHONE.gap, flexShrink: 0 }}>
+              <Offered zone={ZONE.shop} size={LISTED.phone} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
+              <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
+                <TurnedUp o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} side="row" />
+                <Offered zone={ZONE.shop} size={LISTED.phone} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
+                {shop.takesOut && <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />}
+              </div>
             </div>
           </>
         )}

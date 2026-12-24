@@ -520,10 +520,10 @@ function Shop(props: Props) {
   const [on, setOn] = useState<number | null>(null);
   const [dear, setDear] = useState(false);
   const seen = shop === null ? undefined : [...shop.offered, ...shop.only, ...shop.fixed].find((c) => c.uid === on && !c.sold);
-  // She stands as high as the lowest shelf and the room round it (over that her head was before a price at 1366 by 768),
+  // She stands as high as the lowest shelf and the room over it (higher, her head was before a price at 1728 and at 1366),
   // between that shelf and the tail: her cart is not to lie under the tail.
   const lowest = shelves.x + (shelves.w + 4 * size.w + 2 * CARD_GAP + SHELF.between) / 2, tail = tailW(props.box);
-  const wheels = Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + 2 * SHELF.gap, (props.box.size.w - tail - lowest) / 1.3);
+  const wheels = Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + SHELF.gap, (props.box.size.w - tail - lowest) / 1.3);
   /** A group of a shelf; nothing at all, its sign included, where a run is sold none of them (deals/the-same-ten.ts). */
   const cards = (of: readonly ShelfCard[], look: (name: string) => void, shelf: "offered" | "only" | "fixed") =>
     of.length > 0 && (
