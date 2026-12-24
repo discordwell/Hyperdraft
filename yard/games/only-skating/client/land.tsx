@@ -117,8 +117,10 @@ export function LandComes(props: { readonly then: EndNumbers; readonly at: { rea
   );
 }
 
-export function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; readonly price: Priced; readonly star: number; readonly part: SeenPart | null; readonly thing: string | null; readonly mark?: LandMarked | undefined; readonly brings: boolean; readonly goesOn: boolean; /** The fight is won with it. */ readonly wins: boolean; /** What it is landed on, where that is no foe. */ readonly on?: ReactNode }) {
+function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; readonly price: Priced; readonly star: number; readonly part: SeenPart | null; readonly thing: string | null; readonly mark?: LandMarked | undefined; readonly brings: boolean; readonly goesOn: boolean; /** The fight is won with it. */ readonly wins: boolean; /** What it is landed on, where that is no foe. */ readonly on?: ReactNode }) {
   const z = LOOKS[props.look.size], { look, mark } = props, all = onlyAsks(mark, props.price), p = look.parts && !all ? props.part : null;
+  // The number a whole fight is about, where it is what this takes of her too: it stands on the strip once.
+  const twice = mark?.asks === false && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
   const beside: CSSProperties = { display: "inline-flex", alignItems: "center", marginRight: u(2), padding: `${u(2)} ${u(5)}`, background: COSTS.ink, clipPath: "polygon(0 6%,97% 0,100% 93%,3% 100%)" };
   // What it does that no number says: her turn goes on after it, what is in him comes out, or it wins the fight.
   const does = props.goesOn ? <span data-goes-on="" style={{ display: "inline-flex", margin: `0 ${u(-4)}` }}><ThingHeld thing={{ picture: ART.part(part("double_set")), name: "", text: "" }} size={small(props.look) ? 18 : 30} /></span> : props.brings ? <Glyph name={thingGlyph("receiver")} style={{ width: u(z.f * 0.9), height: u(z.f * 0.9) }} /> : null;
@@ -133,7 +135,7 @@ export function LandFace(props: { readonly look: LandLook; readonly cannot: bool
         {p !== null ? <span style={beside}><PartSign part={p} h={z.part} thing={props.thing} all={isAll(p, props.price.comes)} /></span> : mark !== undefined && (look.parts || all) && (
           <span data-land-asks={mark.does} style={{ ...beside, gap: u(3), color: COSTS.bone, fontSize: u(z.part * 0.86) }}>
             <Glyph name={mark.sign} style={{ width: "1.1em", height: "1.1em" }} />
-            <span style={mark.would ? WOULD_LINE : undefined}>{mark.n}</span>
+            {!twice && <span style={mark.would ? WOULD_LINE : undefined}>{mark.n}</span>}
           </span>
         )}
       </Strip>

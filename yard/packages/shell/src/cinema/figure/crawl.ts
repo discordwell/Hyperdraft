@@ -76,6 +76,23 @@ const CALLS_ON = 0.4;
  * the least of it, as one that lies is (`LYING_LIT`).
  */
 const STANDING_LIT = 0.6;
+/**
+ * How each leg lies once it is dead, in the order of its feet, degrees: how far in over the belly (minus: out over its edge), how far
+ * forward (minus: back), and how much further its foot is bent. No two alike. And how high over its foot a leg grows out of it.
+ */
+const LIMP = [
+  [14, 22, 66],
+  [18, -36, 30],
+  [-14, -40, -34],
+  [24, 10, 52],
+  [22, -18, 56],
+  [6, 14, 60],
+  [-10, -50, 34],
+  [-12, 20, -28],
+  [18, -6, 78],
+  [26, -34, 26],
+] as const;
+const HIP = 0.19;
 /** As long as it lies there, ms. */
 const LIES_MS = 1e4;
 
@@ -105,11 +122,12 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
   const jaw = at("weapon"), stone = joints.get("stone"), feelers = ["-1", "1"].flatMap((side) => (joints.has(`feel${side}`) && joints.has(`feeltip${side}`) ? [{ base: at(`feel${side}`), end: at(`feeltip${side}`), late: side === "1" ? 2.1 : 0 }] : []));
   /** The way it lies along, to its head; the level line across it, about which it bends up; and to the side of it that is seen. */
   const ahead = rings[0]!.rest.at.clone().sub(rings.at(-1)!.rest.at).setY(0).normalize(), bends = ahead.clone().cross(Y).normalize(), near = bends.clone().multiplyScalar(bends.z < 0 ? -1 : 1);
+  /** Which way about `ahead` a leg on the near side goes in under it: 1 against it, -1 with it. */
+  const inside = ahead.clone().cross(Y).dot(near) > 0 ? -1 : 1;
   const along = (p: THREE.Vector3): number => p.clone().sub(rings[0]!.rest.at).dot(ahead);
   /** The ring that stays where it is as its front goes up; the one over each foot; and each foot's own side of the middle. */
   const keeps = Math.min(N - 1, figure.crawl!.root - 1);
   const over = feet.map(({ rest }) => rings.reduce((best, ring, k) => (k > 0 && Math.abs(along(ring.rest.at) - along(rest.at)) < Math.abs(along(rings[best]!.rest.at) - along(rest.at)) ? k : best), 1));
-  const aside = feet.map(({ rest }, i) => rest.at.clone().sub(rings[over[i]!]!.rest.at).dot(near));
   // One that has eaten its fill: its rear rings and what is under them stand out as far as `swells` says, each its own part of that, and push
   // the others apart; its feet stay on the ground, further out and thicker.
   if (as.swells !== undefined) {
@@ -246,10 +264,10 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
     feet.forEach((foot, i) => {
       const k = over[i]!, far = i % 2, pair = i >> 1, { rest } = foot, held = carried(k, rest.at), stands_ = rest.at.clone(), by = new THREE.Quaternion();
       if (down) {
-        // In the air they still run for a moment. Then they shut over its belly, each when it will: drawn in to the middle, and folded down on it.
-        const u = smooth(clamp(shuts * 1.5 - 0.35 * chance(own, i + 20))), runs = does.rolls * (1 - u) * 0.14 * sin(does.rolls * 19 - pair * 1.3 + far * Math.PI);
-        const ring = rings[k]!.rest.at, out = Math.sign(aside[i]!) || 1, folded = rest.at.clone().addScaledVector(near, -aside[i]! * 0.62 * u).addScaledVector(Y, 0.6 * (ring.y - rest.at.y) * u).addScaledVector(ahead, runs + 0.05 * (chance(own, i + 40) - 0.5) * u);
-        puts(foot, carried(k, folded), R[k]!.clone().multiply(about(ahead, out * Math.sign(bends.dot(near)) * -1.15 * u)));
+        // In the air they still run for a moment. Then each goes limp, one after another: over from where it grows out, and bent once more at its foot.
+        const [over_, back_, bent] = LIMP[i % LIMP.length]!, u = smooth(clamp(shuts * 1.5 - 0.35 * chance(own, i + 20))), runs = does.rolls * (1 - u) * 0.42 * sin(does.rolls * 19 - pair * 1.3 + far * Math.PI);
+        const inward = ahead.clone().multiplyScalar(inside * (far ? 1 : -1)), lean = about(bends, back_ * RAD * u + runs).multiply(about(inward, over_ * RAD * u)), grows = rest.at.clone().addScaledVector(Y, HIP * foot.bone.scale.y);
+        puts(foot, carried(k, rest.at.clone().sub(grows).applyQuaternion(lean).add(grows)), R[k]!.clone().multiply(lean).multiply(about(inward, bent * RAD * u)));
         return;
       }
       // Along the ground: back under it while it stands, as fast as it goes itself; up and forward while it swings. Those of a side run one after another, the other side half a step off.
