@@ -20,8 +20,8 @@ const ALL = Object.keys(CARDS).filter((id) => CARDS[id].order !== 'none')
 /** His orders by random keys, in his own chair. */
 function hisKeys(s, die) { const out = []; let t = rules.turned(s); for (let i = 0; i < 9; i++) { const keys = rules.legal(t).filter((k) => k.kind !== 'end'), kinds = [...new Set(keys.map((k) => k.kind))]; if (!kinds.length) break; const kind = kinds[Math.floor(die() * kinds.length)], may = keys.filter((k) => k.kind === kind), { key } = may[Math.floor(die() * may.length)]; t = rules.step(t, key).state; out.push(key) } return out }
 /** Fights by random keys, with every card there is: at(state, seen) before each key, done(state, seen, next, events) after each End turn. */
-function plays(fights, at, done = () => {}, lineups = Object.keys(rules.FOES_OF).filter((id) => !rules.CAPTAIN_OF[id])) {
-  for (let seed = 1; seed <= fights; seed++) {
+function plays(fights, at, done = () => {}, lineups = Object.keys(rules.FOES_OF).filter((id) => !rules.CAPTAIN_OF[id]), [first, step] = [1, 1]) {
+  for (let seed = first; seed <= fights; seed += step) {
     const die = dice(seed * 77), deck = [...rules.DECKS.first, ...Array.from({ length: 12 }, () => ALL[Math.floor(die() * ALL.length)])], parts = Object.keys(PARTS).filter(() => die() < 0.2)
     let s = rules.start(seed, lineups[seed % lineups.length], 'regular', { deck, parts })
     for (let i = 0; i < 160 && !rules.over(s); i++) {
@@ -392,7 +392,7 @@ test('a card says the numbers it plays by', () => {
 const MATCHES = Object.keys(rules.CAPTAIN_OF)
 /** Who holds the end of an act is drawn along when she is too far away: the one time a great ship lies where nothing said it would. */
 const kept = (s) => s.captain.stays && Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) >= RULES.kept
-test('a match: what the page says End turn will do is what it does, to both great ships and to every ship of both, whatever is sealed', () => {
+for (const third of [1, 2, 3]) test(`a match: what the page says End turn will do is what it does, to both great ships and to every ship of both, whatever is sealed (${third} of 3)`, () => { // it takes a minute: its thirds run side by side
   let turns = 0, rams = 0, crushed = 0, told = 0, swept = 0, taken = 0
   plays(2 * MATCHES.length + 16, (s, v) => {
     const cells = [...v.me.cells, ...v.him.cells, ...v.foes.flatMap((f) => f.cells), ...v.ships.map((p) => p.cell)].map(String); assert.equal(new Set(cells).size, cells.length, `turn ${v.turn}: somebody lies on somebody: ${JSON.stringify(v.ships.map((p) => [p.id, p.kind, p.cell]))}`)
@@ -409,8 +409,8 @@ test('a match: what the page says End turn will do is what it does, to both grea
       const now = rules.step(next, `his:${hisKeys(next, dice(turns)).join(';')}`).state, last = rules.step(now, 'end'), t = last.state, lies = (cells) => cells.map(String).sort().join()
       if (!rules.see(now).ram && !t.over && !kept(t) && !last.events.some((e) => e.id === 'him' && (e.t === 'held' || (e.t === 'shove' && e.by[0] === 's')))) { told++; if (last.events.some((e) => e.id === 'me' && e.t === 'shove' && e.by[0] === 's')) return /* a Pusher moved her */; const way = rules.see(now), there = rules.see(t); for (const id of v.him.end?.id === 'fall' ? ['him'] /* she goes ahead there and is thrown back over the same spaces */ : ['me', 'him']) { const q = v[id].cone.filter((c) => lies(c.cells) === lies(there[id].cells)); if (q.length) { swept++; assert.ok(q.some((c) => lies(c.sweeps) === lies(way[id].shadow)), `turn ${v.turn}, ${id}: the pane is what it passes over`) } } assert.ok([...v.him.cone, ...v.him.also].some((q) => lies(q.cells) === lies(rules.see(t).him.cells)), `turn ${v.turn} with ${s.captain.name}: he lies where he could`) }
     }
-  }, [...MATCHES, ...Array(8).fill('match.crossing')]) // that one begins close: the captains begin far off, and played at random hardly anybody was ever crushed
-  assert.ok(turns > 150 && crushed > 3 && told > 100 && swept > 200 && taken > 5, `${taken} taken by cards, ${swept} swept, ${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
+  }, [...MATCHES, ...Array(8).fill('match.crossing')], [third, 3]) // that one begins close: the captains begin far off, and played at random hardly anybody was ever crushed
+  assert.ok(turns > 50 && crushed > 1 && told > 33 && swept > 66 && taken > 1, `${taken} taken by cards, ${swept} swept, ${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
 })
 
 test('no hint of a captain holds a number that belongs to a part or a card: hull, spaces, armor, plates or orders', () => { // 23 December: "two plates" and "at most 3 hull" stood there after both had changed
