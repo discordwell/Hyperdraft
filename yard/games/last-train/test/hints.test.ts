@@ -246,9 +246,9 @@ describe("what beginners get wrong", () => {
   it("the cards said to do little alone wait for a partner the first deck lacks, and those said to be good wait for none", () => {
     const has = holdsOf(STARTER.map((k) => ({ card: k, tier: 0 })), [], []);
     const dark = (k: CardKey): boolean => signsOf({ card: k, tier: 0 }, has).some((x) => !x.lit);
-    expect((["runaway_boiler", "condenser", "shake_the_grate", "cowhand", "cowcatcher"] as const).map(dark)).toEqual([true, true, true, false, false]);
+    expect((["runaway_boiler", "condenser", "cowhand", "cowcatcher"] as const).map(dark)).toEqual([true, true, false, false]);
     const worth = (...ks: readonly CardKey[]): readonly number[] => ks.map((k) => CARD_PRICES[k]);
-    expect(Math.max(...worth("runaway_boiler", "condenser", "shake_the_grate", "mail_car"))).toBeLessThan(0);
+    expect(Math.max(...worth("runaway_boiler", "condenser", "mail_car"))).toBeLessThan(0);
     expect(Math.min(...worth("cowhand", "cowcatcher", "trip_hammer"))).toBeGreaterThan(5);
   });
 

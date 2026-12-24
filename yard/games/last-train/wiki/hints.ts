@@ -82,10 +82,11 @@ export const hints = {
       name: "Heat",
       lines: [
         `${c("coal_shovel")} and ${c("hot_box")} generate Heat every pass, and ${c("steam_hammer")} spends ${coupled("steam_hammer", "spend")} of it on one big hit. Let the rest pile up for a ${c("firebox_blast")} or a ${c("well_done")}, which turn each Heat into ${played("firebox_blast", "hit")} damage.`,
+        `A ${c("slow_roast")} behind them hits for all the Heat your train generated in the pass, and spends none of it.`,
         "It takes off about turn 3, when the first big Blast is ready.",
         `It is weak to three small foes, unless you have a ${c("scalding_jet")}, and to ${foe("cold_front")}, which halves your Heat.`,
       ],
-      cards: ["coal_shovel", "hot_box", "steam_hammer", "firebox_blast", "well_done", "scalding_jet"],
+      cards: ["coal_shovel", "hot_box", "steam_hammer", "slow_roast", "firebox_blast", "well_done", "scalding_jet"],
       relics: ["breakfast_shovel", "superheater"],
     },
     {
@@ -146,7 +147,7 @@ export const hints = {
     `You stand your best card at the back. The back carriage is what the ${FOES.heeler.name}s bite, what ${foe("hook_car")} takes and what ${foe("company_town")} shells. Put a ${c("brace")}, a spare ${c("headbutt")} or a Cinder there.`,
     `You lay the card that spends ahead of the one that makes. ${c("coal_shovel")} goes ahead of ${c("steam_hammer")}. The other way round the Hammer has nothing to spend the first time.`,
     `You end the turn with Cinders in your hand and energy left. Each one burns you for ${ash.burn}, and Block doesn't stop it. Lay one for ${t.layFloor} energy on an empty carriage at the back: it no longer burns, and it takes the next bite, hook or Drag for you.`,
-    `You take cards that need a partner you don't have. ${c("runaway_boiler")}, ${c("condenser")} and ${c("shake_the_grate")} do little alone. A dashed sign on an offered card means nothing in your deck goes with it yet. Early on take cards that hit or guard by themselves, such as ${c("cowhand")} or ${c("cowcatcher")}.`,
+    `You take cards that need a partner you don't have. ${c("runaway_boiler")} and ${c("condenser")} do little alone. A dashed sign on an offered card means nothing in your deck goes with it yet. Early on take cards that hit or guard by themselves, such as ${c("cowhand")} or ${c("cowcatcher")}.`,
     `You take a ${c("mail_car")} early. It draws you more ${c("headbutt")}s and ${c("brace")}s, and leaves no energy to play them. Take cards that hit first, such as ${c("trip_hammer")} or ${c("cowhand")}, and a ${c("mail_car")} once there is something worth drawing.`,
     "You go Wide open to get a fight started. You have the train for one more turn, and then you pay to lay it all again while the foes go on. Build first, and pull it when the two big passes finish the job.",
     "You sit behind Block to wait it out. Nearly every foe gains Strength as it moves, so the hit you stop now gets through later. Block the big turns, and let your train do the hitting meanwhile.",
