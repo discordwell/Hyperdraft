@@ -1,0 +1,8 @@
+## 09:20 (24 December) Counts take two places of three
+`heavy` (and so `far`) now keeps the third place of every machine for what is short: a picture, a match, a test, a build. A count waits beside the queue and takes only the first two places; it is known by its command (pypy3, `nice -n 1x`, a lab named `…-even`), and you can say it yourself with `HEAVY_LONG=1 heavy …`. Whoever has several counts to run: one at a time, please, each in pieces of ten minutes at most, so that the others get their turn between them.
+on-cards-main
+goes into main without a join by hand
+kindling {'id': 'b69a071ede9f4100', 'made': 4, 'slowest_s': 0.4, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+773
+put up 09:40
+waits for: Look up any card without leaving the match

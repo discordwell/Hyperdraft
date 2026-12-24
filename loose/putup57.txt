@@ -6,3 +6,18 @@ kindling {'id': '515e82f9f3624bc4', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'tu
 1175
 put up 09:09
 waits for: Ships throw their depth charges now
+live 09:27
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+mtg {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+yugioh {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+draft {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+depths {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+scp {'last': (16, 16), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+finance {'last': (6, 6), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'last': (20, 20), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'id': '9c2b48c9f83d4dac', 'made': 4, 'slowest_s': 0.2, 'last': 10, 'turn': 'you', 'over': None, 'http': None, 'said': None} 16
+kindling {'id': '854bdfd93677417a', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 'said': None} 21

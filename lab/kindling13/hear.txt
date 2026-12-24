@@ -1,65 +1,19 @@
-✘ [ERROR] Could not resolve "@kit/shell/src/wiki/room"
+               ms  late  top at   peak   loud  level  laptop  clicks  set/drawn
+slam.1        620     0       5    2.3  -10.8      0     3.7            29.8/53
+slam.2        620     0       5    2.4  -10.5      0     3.7            29.2/71
+snuff.1       720     0       0   -2.7  -15.7     -4     0.0             1.9/64
+snuff.2       720     0       0   -2.5  -15.8     -4     0.0              1.7/9
+hurt.1       1000     0      70    0.3  -11.9     -1     2.9            13.8/35
+hurt.2       1000     0      40    0.8  -12.0     -1     0.2             7.3/22
+flares        300     3      30  -15.0  -28.0    -14     0.0              2.4/8
+last         2100     0      95   -2.0  -13.0     -2     0.0            12.8/56
+lastOfYours  2500     0     130    0.1  -11.8     -1     0.5            12.4/81
+fall.1       1250     7      55   -4.3  -17.0     -5     1.9             6.5/28
+fall.2       1250     7      55   -4.1  -17.0     -5     2.0             5.0/23
 
-    src/wiki/room.ts:2:34:
-      2 │ import { holeOf, stoodBack } from '@kit/shell/src/wiki/room';
-        ╵                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~
+late, top at: ms until it is heard and until it is loudest (that is what falls on a contact). peak dBFS, loud LUFS. laptop: what a small speaker takes off, dB.
+set/drawn: ms on the page's own thread at one go / altogether; all of it 449 ms, the longest at one go 30.
 
-  You can mark the path "@kit/shell/src/wiki/room" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+Nothing wrong that can be measured.
 
-✘ [ERROR] Could not resolve "@kit/shell/src/wiki/frame/Root"
-
-    src/wiki/frame.ts:6:35:
-      6 │ export { WikiRoot, type Nav } from '@kit/shell/src/wiki/frame/Root';
-        ╵                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-  You can mark the path "@kit/shell/src/wiki/frame/Root" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
-
-✘ [ERROR] Could not resolve "@kit/shell/src/wiki/frame/state"
-
-    src/wiki/frame.ts:8:38:
-      8 │ ...t { reading, type LitPage } from '@kit/shell/src/wiki/frame/state';
-        ╵                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-  You can mark the path "@kit/shell/src/wiki/frame/state" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
-
-✘ [ERROR] Could not resolve "@kit/shell/src/wiki/frame/made"
-
-    src/wiki/frame.ts:10:45:
-      10 │ ...ressOf, madeOf, type Wiki } from '@kit/shell/src/wiki/frame/made';
-         ╵                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-  You can mark the path "@kit/shell/src/wiki/frame/made" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
-
-✘ [ERROR] Could not resolve "@kit/wiki/src/entries"
-
-    src/wiki/entries.ts:2:94:
-      2 │ ...dress, type CardEntry, type Entries } from '@kit/wiki/src/entries';
-        ╵                                               ~~~~~~~~~~~~~~~~~~~~~~~
-
-  You can mark the path "@kit/wiki/src/entries" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
-
-~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:1472
-  let error = new Error(text);
-              ^
-
-Error: Build failed with 5 errors:
-src/wiki/entries.ts:2:94: ERROR: Could not resolve "@kit/wiki/src/entries"
-src/wiki/frame.ts:6:35: ERROR: Could not resolve "@kit/shell/src/wiki/frame/Root"
-src/wiki/frame.ts:8:38: ERROR: Could not resolve "@kit/shell/src/wiki/frame/state"
-src/wiki/frame.ts:10:45: ERROR: Could not resolve "@kit/shell/src/wiki/frame/made"
-src/wiki/room.ts:2:34: ERROR: Could not resolve "@kit/shell/src/wiki/room"
-    at failureErrorWithLog (~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:1472:15)
-    at ~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:945:25
-    at ~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:897:52
-    at buildResponseToResult (~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:943:7)
-    at ~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:970:16
-    at responseCallbacks.<computed> (~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:622:9)
-    at handleIncomingPacket (~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:677:12)
-    at Socket.readFromStdout (~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:600:7)
-    at Socket.emit (node:events:514:28)
-    at addChunk (node:internal/streams/readable:575:12) {
-  errors: [Getter/Setter],
-  warnings: [Getter/Setter]
-}
-
-Node.js v24.24.0
+wavs, and all.png with every waveform and spectrum: ~/lab/kindling13/hear
