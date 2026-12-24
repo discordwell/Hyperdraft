@@ -184,3 +184,16 @@ for (const by of ["mouse", "finger"] as const)
       expect([await cardsUp(page), await revision(page), await page.locator("[data-hand-card]").count()]).toEqual([[], before, hand]);
     });
   });
+
+// From the Beast's own hand (2026-12-24): the card that goes with the mouse lay over END TURN and what it says the turn costs.
+test("a card that goes with the mouse is seen through over a control of the page, and whole over the table", async ({ page }) => {
+  await fight(page);
+  test.skip(!(await forTheTable(page, async (at) => (await page.mouse.move(at.x, at.y, { steps: 4 }), page.mouse.click(at.x, at.y)))), "no card of this hand is played on the open table");
+  const seen = () => page.evaluate(() => Number(getComputedStyle(document.querySelector("[data-drag-ghost]")!).opacity)), all = await controls(page);
+  await page.mouse.move(720, 300, { steps: 4 });
+  await expect.poll(seen, "over the table").toBe(1);
+  for (const c of all) {
+    await page.mouse.move(c.x, c.y, { steps: 4 });
+    await expect.poll(seen, c.name).toBeLessThan(0.5);
+  }
+});
