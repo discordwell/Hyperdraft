@@ -32,14 +32,11 @@ function isBlow(all: Told[], at: number): boolean {
 /** Seen on the table where it happens, by whoever does it: no card is held up for it first, unless its words are new. (What a charm does is seen after the charm.) */
 const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', 'swallow']);
 /** How long each stays, against a blow. A turn has about ten of these, and most are over at a glance. */
-const LASTS: Record<string, number> = { blow: 0.8, swallow: 1.3, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+const LASTS: Record<string, number> = { blow: 0.8, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
 /** The number of a last blow is gone before the paper begins to burn, and is read by then. */
 const LAST_BLOW = 1;
 /** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
 const GROWS = { vast: 1.7, other: 1.3 };
-/** One of the bench is seen large on the wall first: so long until it stands at its place, in ms, and with the light on it there. */
-export const risesFor = (vast: boolean) => (vast ? 930 : 680);
-const RISES = { vast: 2.45, other: 1.8 };
 /** Who hurts somebody by what happens to it has done that first: it has swallowed, or it stands in front and is seen. */
 const SENDS: Record<string, number> = { feed: 1.35, front: 1.75, lay: 1.3 };
 
@@ -69,7 +66,7 @@ export const burning = (mine: boolean, quick: number) => ({ comes: (mine ? 150 :
 
 export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
   const b = changed(raw, board, step);
-  const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : LASTS[b?.kind ?? ''] ?? 1;
+  const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
   return b && { ...inside(b as unknown as Told & { came?: number }, step, board), ...b, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
@@ -189,8 +186,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       const form = b.form ? board.cards[b.form] ?? step.board.cards[b.form] : undefined;
       const grown = later?.kind === 'creature' && later.form === b.form ? later : { ...c, ...form, kind: 'creature' as const, form: b.form! };
       set[`cards.${id}`] = { ...grown, lights: c.lights };
-      const side = sideOf(board, id), benched = !!side && board[side].front !== id;
-      return { ...raw, kind: b.kind, from: c.form, benched, aside: benched && board.cards[board[side].front ?? '']?.size === 'vast', set };
+      return { ...raw, kind: b.kind, from: c.form, set };
     }
     case 'attack': {
       const until = all.findIndex((x, i) => i > at && (x.kind === 'attack' || x.kind === 'turn'));

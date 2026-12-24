@@ -5,6 +5,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import MatchPage from '../Match';
 import { introSeen, markIntro } from '../memory';
 import type { Move, Page } from '../types';
+import { looseOf } from './loose';
 import type { Card, Item, MagicBoard, Side } from './index';
 
 const side = (id: string, more: Partial<Side> = {}): Side => ({
@@ -185,6 +186,36 @@ describe('Magic', () => {
     await waitFor(() => expect(body).toHaveAttribute('data-unravels'), { timeout: 2000 }); // like everybody's
     await waitFor(() => expect(body!.isConnected).toBe(false), { timeout: 4000 });
   });
+});
+
+// The critic, 2026-12-24: after "0: Add {C}{C}{C}" three colourless lay ready, and no place on the page said so.
+it.each(['draft', 'mtg'])('%s: mana made and not spent lies there as its signs, and what is held shows how much of it goes', async (game) => {
+  const pool = (more?: Side['pool']) => board({ stack: [], active: 'you', you: side('p1', { creatures: ['seer'], hand: ['titan'], hand_size: 1, pool: more }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) } });
+  ahead = pool({ C: 1 });
+  await sit(game, pool({ G: 1, C: 2 }), [{ ...PASS, id: 'cast', label: 'Cast Grave Titan', kind: 'cast', source: 'titan' }]);
+  const lies = () => [...document.querySelectorAll('.mx-loose > span')].map((e) => e.querySelector('i')!.dataset.of + (e.getAttribute('data-how') ?? ''));
+  await waitFor(() => expect(lies()).toEqual(['G', 'C', 'C']), { timeout: 8000 });
+  expect(document.querySelector('.mx-loose')).toHaveAttribute('data-say', expect.stringContaining('not spent'));
+  const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=titan]')!;
+  held.focus();
+  fireEvent.keyDown(held, { key: 'Enter' });
+  await waitFor(() => expect(lies()).toEqual(['Gspends', 'C', 'Cspends']), { timeout: 8000 });
+});
+
+it('much mana is told by its number, one sign of each kind', () => {
+  expect(looseOf({ G: 9, U: 1 })).toEqual([{ of: 'U', n: 1 }, { of: 'G', n: 9 }]);
+  expect(looseOf({})).toEqual([]);
+});
+
+// The critic, 2026-12-24: a skull and a slash for Seam Rip, and then the creature that had died came back.
+it.each([['draft', '.mx-unit'], ['mtg', '.ty-fig']])('%s: who is exiled is neither struck nor torn: it goes in one piece to the card that holds it', async (game, css) => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { left: 300, top: 100, width: 120, height: 150, right: 420, bottom: 250, x: 300, y: 100, toJSON() {} } as DOMRect; });
+  const rip: Item = { ...shot, by: 'you', kind: 'trigger', name: 'Seam Rip', text: 'exile target nonland permanent an opponent controls' }, gun = card('Seam Rip', { types: ['Enchantment'], line: 'Enchantment', power: undefined, toughness: undefined, base: undefined });
+  const stood = { active: 'you' as const, ask: null, you: side('p1', { others: ['gun'] }) };
+  await sit(game, board({ ...stood, stack: [rip], foe: side('p2', { creatures: ['seer'] }), cards: { ...board().cards, gun } }), [], 'foe');
+  now = { ...now, last: 1, steps: [{ n: 1, by: 'you', kind: 'resolve', label: 'Seam Rip’s ability', source: 'gun', targets: ['seer'], placement: null, undoes: null, beats: [], board: board({ ...stood, stack: [], foe: side('p2', { exile: ['seer'] }), cards: { gun, seer: card('Faerie Seer', { held_by: 'Seam Rip' }) } }) }] } as Page;
+  await waitFor(() => expect(document.querySelector(`.t-moving > ${css}[data-gone=dies]`)).toHaveAttribute('data-flung'), { timeout: 5000 });
+  expect(document.querySelector('.ty-blow, .mx-half, [data-torn], [data-unravels=on]')).toBeNull();
 });
 
 // The critic, 2026-12-23: "3/-1" at the end of a fight.

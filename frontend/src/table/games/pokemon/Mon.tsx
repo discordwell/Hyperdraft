@@ -185,7 +185,7 @@ function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
     <>
       <span className="pk-cost">{a.cost.map((t, i) => <Bead key={i} type={t} empty={empty[i]} />)}</span>
       <span className="pk-strike-name" data-long={/\S{11}/.test(a.name) && n ? '' : undefined}>{a.name}</span>
-      <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined}>
+      <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined} data-long={String(n).length > 3 ? '' : undefined}>
         {upTo && <small>up to</small>}{n === 0 && !a.nothing ? '' : a.attacks_twice && n ? `${n}+${n}` : n}
         {a.weakness && !!n && <WeakSign />}
         {!!a.counters && <Counters n={a.counters} />}

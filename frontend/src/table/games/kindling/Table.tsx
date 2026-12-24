@@ -10,7 +10,6 @@ import { burning, quickness, sideOf } from './beat';
 import { Chooses } from './Chooses';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
-import { useLets } from './Halves';
 import { keepsTheWall } from './keeps';
 import { Kin, type Points } from './Kin';
 import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
@@ -28,7 +27,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   const [dawns] = useState(() => steps.length < 2); // the candles are lit as the match begins
   const ended = lookingBack ? null : over;
   const won = ended ? (ended.won === null ? undefined : ended.won ? 'you' : 'foe') : undefined;
-  const room = useRef<HTMLDivElement>(null), lets = useLets();
+  const room = useRef<HTMLDivElement>(null);
   // One unit of the plan, also for what the frame draws over the board: the held card, a creature as it falls.
   useLayoutEffect(() => {
     const el = room.current;
@@ -59,7 +58,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   return (
     <PlanHere.Provider value={plan}>
       <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-over={ended ? '' : undefined} data-asks={board.deciding ?? undefined}
-        data-lets={lets} data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
+        data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
 }

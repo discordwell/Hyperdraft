@@ -414,16 +414,27 @@ class Game:
                     return "P"
         return card.weak
 
+    def guard(self, me: int, source: Mon, target: Mon) -> Optional[str]:
+        """The Pokémon that lets no damage of an attack by ``source`` through to ``target``: often ``target`` itself."""
+        foe, to = self.seats[1 - me], self.face(target)
+        if to.ability is not None and to.ability.name == "Safeguard" and "ex" in self.face(source).tags and self.has(target, "Safeguard"):
+            return target.id
+        if target is foe.active:
+            return None
+        if "tera" in to.tags:
+            return target.id
+        for m in foe.mons():
+            if self.has(m, "Wave Veil"):
+                return m.id
+        return None
+
     def dealt(self, me: int, source: Mon, target: Mon, amount: int) -> int:
         """What ``amount`` from ``source`` does to ``target`` once everything between them has counted."""
-        if amount <= 0:
+        if amount <= 0 or self.guard(me, source, target) is not None:
             return 0
         foe = self.seats[1 - me]
         card, to = self.face(source), self.face(target)
-        front = target is foe.active
-        if to.ability is not None and to.ability.name == "Safeguard" and "ex" in card.tags and self.has(target, "Safeguard"):
-            return 0
-        if front:
+        if target is foe.active:
             if source.tool:
                 tool = self.cards[source.tool].name
                 if tool == "Defiance Band" and self.behind(me):
@@ -438,8 +449,6 @@ class Game:
                 amount *= WEAKNESS
             if to.resist and to.resist == card.type:
                 amount -= RESISTANCE
-        elif "tera" in to.tags or any(self.has(m, "Wave Veil") for m in foe.mons()):
-            return 0
         return max(0, amount)
 
     def base(self, me: int, m: Mon, attack: Attack) -> int:
@@ -462,7 +471,8 @@ class Game:
             to = self.touch(to)
             to.damage += done
             self.struck += (to.id,)
-        self.beat("damage", on=to.id, n=done, left=self.left(to), by=source.id,
+        held = self.guard(me, source, to) if amount > 0 and not done else None
+        self.beat("damage", on=to.id, n=done, left=self.left(to), by=source.id, **({"held": held} if held else {}),
                   weak=to is foe.active and self.weakness(1 - me, self.face(to)) == self.face(source).type)
         return done
 
@@ -628,13 +638,29 @@ class Game:
     def ask(self, seat: int, kind: str, prompt: str, options: Iterable[str], then: Callable, *data: Any,
             stop: Optional[str] = None, always: bool = False, **more: Any) -> None:
         """Put one question. ``then(g, seat, answer, *data)`` gets the answer, None for ``stop``. A question with one
-        possible answer is not asked, unless ``always``: when that it was not asked would tell the other seat something."""
+        possible answer is not asked, unless ``always``: when that it was not asked would tell the other seat something. Pokémon
+        that are the same to the last point are one answer: the first of them, which is the nearest."""
         options = tuple(options)
+        if len(options) > 1 and stop is None and kind != "counter" and more.get("where", "play") == "play" and self.alike(options):
+            options = options[:1]
         if len(options) + (stop is not None) <= 1 and not always:
             _go_on(self, more.get("source", ""), then, seat, options[0] if options else None, *data)
             return
         assert self.asked is None, f"{kind} asked while {self.asked} is open"
         self.asked = Ask(seat, kind, prompt, options, then, data, stop, **more)
+
+    def alike(self, mids: tuple[str, ...]) -> bool:
+        """Whether these Pokémon in play are the same to the last point, so that the same comes of choosing any of them."""
+        turn, first = self.turn, None
+        for mid in mids:
+            m, whose = self.mon(mid), self.owner(mid)
+            is_so = (whose, m is self.seats[whose].active, [self.cards[c].n for c in m.cards], sorted([self.cards[e].n for e in m.energy]),
+                     self.cards[m.tool].n if m.tool else 0, m.damage, m.status, m.marks, m.para, m.came == turn, m.grew == turn, m.used == turn)
+            if first is None:
+                first = is_so
+            elif is_so != first:
+                return False
+        return True
 
     def picks(self, seat: int, kind: str, prompt: str, pool: Iterable[str], low: int, high: int, then: Callable,
               *data: Any, stop: str = "Done", where: str = "hand", **more: Any) -> None:
