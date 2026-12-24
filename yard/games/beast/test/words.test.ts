@@ -145,7 +145,7 @@ describe("a card's words, read from its operations", () => {
     expect(textAt("creepy_mask", 1)).toBe(`Frighten a thing ${num("creepy_mask", 1, "scare") + 3}. Make it Jumpy twice. Loud 1.`);
     expect(textAt("prize", 0)).toBe("Give a thing a prize: it loses its next move. Used up. Loud 1.");
     expect(textAt("double_take", 0)).toBe("Double a thing's Fright. Loud 1.");
-    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
+    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba (?:loose )?thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
   });
 
   // The coordinator, 2026-12-22: "A word with a popout of its own is not explained again on the card", so what a mark does

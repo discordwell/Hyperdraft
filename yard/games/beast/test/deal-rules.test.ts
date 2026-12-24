@@ -170,7 +170,7 @@ describe("Back-to-Front Earmuffs", () => {
     for (const k of KIND_KEYS) {
       for (const tier of [0, 1]) {
         const plain = cageCardText(game, game.content.cards[kindId(k)]!, tier)!;
-        expect(words(dealt, k, tier), k).toMatch(/ Quiet\.$| Loud \d+\.$|^Loud \d+\.$|^Quiet\.$/);
+        expect(words(dealt, k, tier), k).toMatch(/ Quiet\.$| Loud \d+( so far)?\.$|^Loud \d+\.$|^Quiet\.$/);
         expect(words(dealt, k, tier).endsWith("Loud 3."), k).toBe(plain.endsWith("Quiet."));
       }
     }
