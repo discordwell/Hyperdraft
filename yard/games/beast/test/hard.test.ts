@@ -6,13 +6,14 @@ import type { Difficulty, GameState } from "../../../packages/core/src/index.ts"
 import { observe, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
-import { ACT_THREE_PIECES, foeId } from "../content/act3/index.ts";
+import { ACT_THREE_PIECES, RISEN, foeId } from "../content/act3/index.ts";
 import { ACT_TWO_PIECES, foeId as officeId } from "../content/act2/index.ts";
-import { HARD_PUSH, hardBlowOf, hardPushOf } from "../content/hard.ts";
+import { HARD_PUSH, hardBlowOf, hardPushOf, risenBlowOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 import { hardBlowIn } from "../mechanics/cage/port.ts";
+import { GATE_WAYS } from "../mechanics/types.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { cageObserve } from "../mechanics/cage/words.ts";
 import { cageIn, read } from "./helpers/cage-fixture.ts";
@@ -121,5 +122,15 @@ describe("the blows on Hard", () => {
     const { blow: doorman } = blowOf("a3_gate");
     expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_scp_3125", "beast_a3_spider"].map((k) => at("a3_gate", k))).toEqual([doorman, doorman, 0, 0]);
     expect(doorman).toBeGreaterThan(0);
+  });
+
+  it("are the way's own for his second form where it has a number, and the room's for his first in all three", () => {
+    for (const way of GATE_WAYS) {
+      const key = way === "queue" ? "a3_gate" : `a3_gate_${way}`;
+      const c = game.content.cases[pieceCaseId({ key })]!;
+      const { blow: room } = blowOf(key), { blow: own = room } = risenBlowOf(way);
+      const at = (enemy: string): number => hardBlowIn(game, c, enemy, 1, 5);
+      expect([at("beast_a3_gate_one"), at(RISEN[way]), at("beast_a3_scp_2317")], way).toEqual([room, own, 0]);
+    }
   });
 });

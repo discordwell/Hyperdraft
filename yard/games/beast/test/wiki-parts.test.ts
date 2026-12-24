@@ -11,7 +11,7 @@ import { moduleRules, shellAskFile } from "../../../packages/wiki/src/ask.ts";
 import { describeWaves } from "../../../packages/wiki/src/cases.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { KINDS, ONE_HAND } from "../content/fights.ts";
-import { HARD_PUSH, hardBlowOf } from "../content/hard.ts";
+import { HARD_PUSH, hardBlowOf, risenBlowOf } from "../content/hard.ts";
 import { RISEN } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { caseDataOf, thingDataOf } from "../mechanics/cage/data.ts";
@@ -20,6 +20,7 @@ import { hardBlowIn } from "../mechanics/cage/port.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
 import { CAGE_RULES } from "../mechanics/cage/words.ts";
 import type { RungPay } from "../mechanics/types.ts";
+import { GATE_WAYS } from "../mechanics/types.ts";
 import { CREDITS } from "../client/credits.ts";
 import { examples as EXAMPLES } from "../examples/index.ts";
 import { creditLines } from "../../../packages/protocol/src/credits.ts";
@@ -130,7 +131,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
   it("is a harder blow on the page of each thing whose moves have one, and of no other", () => {
     const blow = (id: string): string[] => enemyParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each of its moves"));
     const says = (id: string): string => /hits ((?:up to )?\d+) harder(?: in Acts? [\d and]+)? from turn two on/.exec(blow(id)[0] ?? "")?.[1] ?? "nothing";
-    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_a2_scp_914", "beast_guard"].map(says)).toEqual(["3", "3", "3", "3", "5", "up to 10", "nothing", "nothing"]);
+    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_a2_scp_914", "beast_guard"].map(says)).toEqual(["3", ...GATE_WAYS.map((w) => String(risenBlowOf(w).blow ?? 3)), "5", "up to 10", "nothing", "nothing"]);
     expect(blow("beast_moth")).toEqual(["On Hard, each of its moves that hits you hits 10 harder in Act 3 from turn two on, shared out over its hits."]);
     // The ones who come in later too, those only Hard brings and those another calls.
     const met = (id: string) => cases.filter((c) => caseDataOf(game, c.id).oneHand === undefined && [...caseSlots(c).map((e) => e.enemy as string), ...(caseDataOf(game, c.id).calls ?? [])].includes(id));
@@ -156,6 +157,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
     const blows = (id: string) => caseParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each move"));
     expect(blows("beast_a2_desk")).toEqual([expect.stringContaining(`hits ${hardBlowOf(2, { key: "a2_desk", kind: "post" }).blow} harder from turn two on`)]);
     expect(blows("beast_a2_nets")).toEqual([]);
+    expect(blows("beast_a3_gate_chains")).toEqual([`On Hard, each move of the Doorman's that hits you here hits 3 harder from turn two on, shared out over its hits, and ${risenBlowOf("chains").blow} harder once he has come back.`]);
   });
 });
 

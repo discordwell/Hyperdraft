@@ -12,7 +12,7 @@
 
 import type { CaseDef, EnemyDef, EnemyId, NonEmpty, WaveDef, Way } from "../../../packages/core/src/index.ts";
 import { wayId } from "../../../packages/core/src/index.ts";
-import type { CaseData } from "../mechanics/types.ts";
+import type { CaseData, GateData, GateWay } from "../mechanics/types.ts";
 
 /** How much harder each thing pushes the bars, by act (mechanics/cage/port.ts `pushOn`). */
 export const HARD_PUSH = [0, 1, 1] as const;
@@ -48,6 +48,17 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
   const blow = p.oneHand !== undefined ? 0 : (OWN_BLOW[p.key] ?? (p.kind === "hard" ? hard : p.kind === "boss" ? boss : room));
   return blow === 0 ? {} : { blow };
 }
+
+/**
+ * What each hit of the Doorman's second form grows by on Hard, in the ways he comes that have a number of their own; his
+ * first form has the room's in all three (`HARD_BLOW`). 2026-12-24: at the chains a strong deck blocked his first hit, his
+ * door swung back, and he was shut in before his second. The others took two to five hits, and in nearly every fight the bars
+ * held to the end. So it is his hits that grow, and not his nerve or SCP-2317's push: 6 each, where the room's is 3. At 8
+ * he ended four more of the same twenty decks.
+ */
+const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 6 };
+/** The same for the front gate's own data. */
+export const risenBlowOf = (way: GateWay): Pick<GateData, "blow"> => (RISEN_BLOW[way] === undefined ? {} : { blow: RISEN_BLOW[way]! });
 
 /**
  * How much more nerve a thing has on Hard, in hundredths, before core's tenth more for the big ones. 2026-12-23: the
