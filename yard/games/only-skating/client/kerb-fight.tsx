@@ -157,7 +157,7 @@ export function StonePlate(props: ComponentProps<typeof Plate> & { readonly k: n
   const at = { "--foe-bar": `${tall}px`, "--foe-wide": `${bar}px`, "--foe-gap": `${b.gap * k}px`, "--foe-feet": `${high}px`, "--foe-shield": (b.shield * k) / (30 * u) };
   return (
     <span {...(aimed === true ? { "data-aimed": "" } : {})} style={{ display: "contents", ...(at as CSSProperties) }}>
-      <Plate {...rest} u={u} emptyRow={false} plate={p.instead === undefined ? { ...p, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />
+      <Plate {...rest} u={u} tall plate={p.instead === undefined ? { ...p, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />
     </span>
   );
 }

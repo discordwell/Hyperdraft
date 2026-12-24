@@ -7,7 +7,7 @@
 // the game's `FactsTable.truth` names the same way); a status chip says its owner and glyph (`data-status-of`,
 // `data-status`), its count its text.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import { useState } from "react";
 import type { FigureId, PlateModel, StatusChip as StatusChipModel } from "../../game.ts";
 import { useForm } from "../../app/box.ts";
@@ -306,9 +306,9 @@ export function StatusChip(props: { readonly figure: FigureId; readonly chip: St
 }
 
 /** The status row (ui-v2 D6): each status now with its count, under the figure's bar. */
-export function StatusRow(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly u: number }) {
+export function StatusRow(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly u: number; readonly row?: Ref<HTMLSpanElement> }) {
   return (
-    <span data-status-row={props.figure} style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: 27 * props.u, alignItems: "center" }}>
+    <span ref={props.row} data-status-row={props.figure} style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: 27 * props.u, alignItems: "center" }}>
       {props.statuses.map((c) => (
         <StatusChip key={c.glyph} figure={props.figure} chip={c} u={props.u} />
       ))}

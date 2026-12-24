@@ -37,6 +37,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | Nine sounds and a track in a game with none of its own | `audio` | [sound.md](sound.md) |
 | A figure that makes a move of its own | `animate` and `plays` on the stage's cast | [moves.md](moves.md) |
 | A foe that goes down with the blow that fells it | nothing, or `late` on its `defeat` beat | [moves.md](moves.md) |
+| The box under a figure as high as what it says: it opens for the first sign and closes after the last, never under a blow | nothing; `tall` on a `<Plate>` the game draws into below its bar | `src/ui/plate/Plate.tsx` |
 | The plates and intents of those who close up after it, on their way with them | nothing; `useAlong` and `data-goes-with` for a part of the game's own | [moves.md](moves.md) |
 | One page fades into the next, the page that comes live at once; a turn in the game's own manner | nothing, or `turn` and the game's own sheet | [turns.md](turns.md) |
 | A run goes on in the next build, in the middle of a fight too; one no build can open yet is set aside, not written over | `anyBuild` in the pack, `migrateSave` in the engine; a higher `schema` when the state's shape changes | `src/engine.ts` |
