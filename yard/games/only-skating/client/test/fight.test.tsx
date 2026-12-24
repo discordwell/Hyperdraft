@@ -173,9 +173,6 @@ describe("the fight's layout", () => {
         const large = lookedAtBox(l, 10, i);
         expect(large.x + large.w, `card ${i + 1} pointed at, at ${name}`).toBeLessThanOrEqual(l.hand.x + l.hand.w + 1);
       });
-      // The line sits under her feet.
-      expect(l.line.x).toBeLessThan(l.hero.feet.x);
-      expect(l.line.x + l.line.w).toBeGreaterThan(l.hero.feet.x);
     });
 
     it(`stands the tallest figure of every fight over half the figure band at ${name}`, () => {
@@ -463,35 +460,17 @@ describe("a card with no foe", () => {
 // LN496, LN606 (2026-12-19): each thing on the line that has a meaning anchors its term, a kind's popout saying first
 // what the kind is for, and a mouse's click opens its page (the term's id on `data-term-of`).
 describe("the line's terms", () => {
-  it("anchors each kind on the bar and the line's points to its term, a kind's words opening with what it is for", () => {
-    const s = troopersWithALine();
-    const m = page(s, [1440, 900]);
-    const terms = client.words.terms!;
-    const { bar } = mechOf(client.engine.observe(s))!.line;
-    for (const k of KINDS) {
-      const t = tagsWith(m, "data-bar-kind").find((x) => x.value === k);
-      // A kind that is not in the line is not on the page.
-      expect(t !== undefined, k).toBe(bar[k] > 0);
-      if (t === undefined) continue;
-      expect(t.tag, k).toContain(`data-term-of="${TERM.kind[k]}"`);
-      const short = terms.terms.find((x) => x.id === TERM.kind[k])?.short ?? KIND_FOR[k];
-      expect(/data-tip-line="([^"]*)"/.exec(t.tag)![1]!.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&"), k).toMatch(new RegExp(`^${short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
-    }
-    const spins = page(troopersFourSpins(), [1440, 900]);
-    const at = spins.indexOf(tagsWith(spins, "data-value-of").find((x) => x.value === VALUE.line)!.tag);
-    expect(spins.slice(spins.lastIndexOf("<span", spins.lastIndexOf('role="img"', at)), at)).toContain(`data-term-of="${TERM.line}"`);
-    // Every id the line anchors is one of the game's terms.
-    for (const id of new Set(tagsWith(m, "data-term-of").map((t) => t.value))) expect(terms.terms.some((x) => x.id === id), id).toBe(true);
+  it("anchors what it comes to, and every mark on her that has one, to its term", () => {
+    const m = page(troopersFourSpins(), [1440, 900]), terms = client.words.terms!.terms;
+    const at = m.indexOf(tagsWith(m, "data-line-total")[0]!.tag);
+    expect(m.slice(0, at)).toContain(`data-term-of="${TERM.line}"`);
+    for (const id of new Set(tagsWith(m, "data-term-of").map((t) => t.value))) expect(terms.some((x) => x.id === id), id).toBe(true);
   });
 
-  it("draws a kind of the line as many times as it lies there, four at most", () => {
-    const four = troopersFourSpins();
-    const { bar } = mechOf(client.engine.observe(four))!.line;
-    const m = page(four, [1440, 900]);
-    for (const k of KINDS.filter((x) => bar[x] > 0)) {
-      const at = m.indexOf(tagsWith(m, "data-bar-kind").find((x) => x.value === k)!.tag);
-      expect(m.slice(at, m.indexOf(">+", at)).split(`data-glyph="${kindGlyph(k)}"`).length - 1, k).toBe(Math.min(4, bar[k]));
-    }
+  it("draws each kind on the bar as many times as it lies there, on the cards that put it there", () => {
+    const four = troopersFourSpins(), { bar } = mechOf(client.engine.observe(four))!.line;
+    const puts = [...page(four, [1440, 900]).matchAll(/data-puts="(\w+):(\d+)"/g)];
+    for (const k of KINDS) expect(puts.filter((x) => x[1] === k).reduce((n, x) => n + Number(x[2]), 0), k).toBe(bar[k]);
   });
 });
 
@@ -499,16 +478,16 @@ describe("the line's sum on the page", () => {
   // Regression (2026-12-23, the owner: "Two numbers stand alone and say nothing of what they are"; and a person's look at the
   // lesson): a yellow 0 stood in the middle of the wall, and after a landing the sum that was, till the page had drawn again.
   it.each([[1728, 934], [1024, 768], [844, 390]] as const)("stands there only while something lies on the line, at %i by %i", (w, h) => {
-    const sum = (s: GameState): string => tagsWith(page(s, [w, h]), "data-value-of").find((x) => x.value === VALUE.line)!.tag;
-    expect(sum(troopers())).toContain("visibility:hidden");
-    expect(sum(troopersFourSpins())).not.toContain("visibility:hidden");
+    const total = (s: GameState): readonly string[] => tagsWith(page(s, [w, h]), "data-line-total").map((x) => x.value);
+    expect(total(troopers())).toEqual([]);
+    expect(total(troopersFourSpins())).toEqual([String(turnOf(troopersFourSpins())!.ends.find((e) => e.kind === "land")!.deals)]);
   });
 
   // Seen 2026-12-22: "14 ×1.58" stood over landings of 16, since the multiplier raises the tricks' points alone.
   it("comes to what a landing deals, with plain cards and tricks in one line", () => {
     const spin = tricksOf("spin")[0]!;
     const s = lay(troopers(), ["ollie", spin, "ollie", "brace", "brace"], ["ollie", spin, "ollie"], 9);
-    const m = page(s);
+    const m = page(s, [1728, 934]);
     const read1 = (of: string): number => {
       const at = m.indexOf(`data-value-of="${of}"`);
       expect(at, of).toBeGreaterThan(-1);
@@ -518,6 +497,7 @@ describe("the line's sum on the page", () => {
     const deals = turnOf(s)!.ends.find((e) => e.kind === "land")!.deals!;
     expect(times).toBeGreaterThan(1);
     expect(Math.floor(read1(VALUE.line) * times) + read1(VALUE.linePlain)).toBe(deals);
+    expect(Number(tagsWith(m, "data-line-total")[0]!.value)).toBe(deals);
   });
 });
 

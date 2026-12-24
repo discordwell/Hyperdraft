@@ -9,7 +9,7 @@
 //   (hand-slim.tsx, table.tsx `cardMarks`). A phone's card is too small for its words at the phone's 12 px (Handplant's
 //   74 letters at 83 px wide), so its whole face stands over the hand while it is pressed or up, the others aside, and a
 //   hold opens its words;
-// - the line (phone/line.tsx) dragged onto a foe lands it there; a tap on a foe's strip lands too;
+// - the line (kerb-line.tsx) dragged onto a foe lands it there; a tap on a foe's strip lands too;
 // - a tap on her board's tail rides on; UNDO stands at the hand's other end;
 // - a hold opens words on anything, and the lift after it plays nothing (the shell's anchors, ui/Tip.tsx).
 //
@@ -45,7 +45,7 @@ import { u, unit } from "../unit.ts";
 import { BossName, bossName } from "../boss-name.tsx";
 import { ParkDark, darkOf } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { AIMED_LOOK, cardSeen, choiceWords, endsOn, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, choiceSays, costSays, freePlay, lineChips, noted, plannedCost, playAt, playsOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, stayOn, wholeLine } from "../fight.tsx";
+import { AIMED_LOOK, cardSeen, choiceWords, endsOn, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, choiceSays, costSays, freePlay, laidChips, landedOn, noted, plannedCost, playAt, playsOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
@@ -59,14 +59,14 @@ import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
 import { FightKerb } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
-import { LINE_UID, NextIn, asksFirst, blockThen, landings, lineFace, offSign, skateEnd, speaksOfGrip } from "../line.tsx";
+import { LINE_UID, NextIn, asksFirst, landings, lineFace, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, landsWith, useWould } from "../would.ts";
 import { herOf, holdsPart, stampOf, stamped } from "../fight.tsx";
 import { Hung } from "../hung.tsx";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
 import { HandStamp } from "../line.tsx";
-import { Asks, AsksElsewhere, debtOn } from "../asks.tsx";
+import { Asks, Owes, debtOn } from "../asks.tsx";
 import { handCard } from "../hand-keys.ts";
 import { Carried, HerLight, inTheAir, teaches } from "../hand-moves.tsx";
 import type { Lifts } from "../hand-on.ts";
@@ -81,8 +81,8 @@ import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, laidFoes, layoutF
 import { LETTER } from "../closer.tsx";
 import { CutPlus, faceTitle } from "../card-plus.tsx";
 import { cornerSizes } from "../margins.ts";
-import { PhoneLine } from "./line.tsx";
-import { CROWDED, LINE_PRESS, OVER_HEAD, PILES, TOP, besideHer, foesPart, landTop, phoneCard, phoneRow } from "./table.ts";
+import { Line } from "../kerb-line.tsx";
+import { CROWDED, OVER_HEAD, PILES, TOP, besideHer, foesPart, landTop, phoneCard, phoneRow } from "./table.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -113,8 +113,6 @@ export function skateAt(l: FightLayout): { readonly x: number; readonly y: numbe
 }
 /** How wide "Skate with her" stands with its sign, and how high. */
 const SKATE_W = 190, SKATE_H = 40;
-/** How tall what the crowd says beside her is on a phone, with a gap over it. */
-const CROWD_SIGN = 31;
 
 /**
  * How large what stands over a foe's head is drawn, of the size it has room for in a fight of a few: a crowd's stand as
@@ -246,7 +244,7 @@ function SaidBeside(props: { readonly lines: ReturnType<typeof saidLines>; reado
   }
   const { l, box } = props;
   const r = besideHer(l, box);
-  const place = (i: number): CSSProperties => (i === 0 ? { left: r.x, top: r.y, maxWidth: r.w } : { left: PHONE.edge, bottom: box.size.h - l.kerb.y + LINE_PRESS, maxWidth: l.hero.plate.w - PHONE.edge });
+  const place = (i: number): CSSProperties => (i === 0 ? { left: r.x, top: r.y, maxWidth: r.w } : { left: PHONE.edge, bottom: box.size.h - l.kerb.y + 3, maxWidth: (l.kerb.joints[0] ?? l.stage.w / 2) - PHONE.edge });
   return (
     <div {...props.attrs} style={{ ...props.then, position: "absolute", inset: 0, top: Math.max(0, props.under + 2 - r.y), pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {says.map((s, i) => (
@@ -375,7 +373,7 @@ export function PhoneFight(props: Props) {
   const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
   // Two Styles lay over the heat of Suet's pot and the button on it: where nobody is to come and nothing is said, they hang over it.
   const overPot = trick !== null && thingAt(l, trick.key).own && !speaks && skate === null && mech !== null && mech.line.next.length === 0;
-  const herPlate = heroPlate(o, enc, v, mech, true);
+  const herPlate = heroPlate(o, enc, v, mech), lineThen = would?.then.line ?? rides;
   const falls = kerbFalls(l.kerb, box);
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
   const fresh = mech !== null && nothingDone(enc, mech.line, held);
@@ -387,7 +385,12 @@ export function PhoneFight(props: Props) {
       {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={stageLit} hero={l.hero} />
-      <FightKerb {...props} o={o} l={l} plate={{ ...herPlate, ...blockThen(enc.block, would?.then.block) }} hpThen={would?.then.hp} name={game.words?.hero ?? "You"} signs={null} said={0} />
+      <FightKerb {...props} o={o} l={l} plate={herPlate} then={would?.then ?? null} hand={held.hand} name={game.words?.hero ?? "You"} signs={mech !== null && dealt && (
+        <>
+          {crowd !== null && <CrowdSign crowd={crowd} phone />}
+          <BoardSign line={mech.line} phone />
+        </>
+      )} />
       {foes.map((e) => {
         const uid = e.uid as number;
         const f = l.foes.find((x) => x.uid === uid);
@@ -421,7 +424,8 @@ export function PhoneFight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch says={teaches(o, enc.turn, mech?.line ?? null)} />}
       <OverStage takes={takes} act={act}>
-      {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? rides} gets={getsNext(o, held.hand, heldUid, peeked?.uid ?? null, m.shell.replayKind === "own")} same={looksAt} cards={stayOn(lineChips(mech.line, o, m.wiped), would == null ? rides : null)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} gripSaid={speaksOfGrip(held.hand)} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={13} bare={(uid) => rows.has(uid) && asksOver(uid) === null} />} />}
+      {mech !== null && <Line phone line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={getsNext(o, held.hand, heldUid, peeked?.uid ?? null, m.shell.replayKind === "own")} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} />}
+      {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={13} bare={(uid) => rows.has(uid) && asksOver(uid) === null} at={{ left: besideHer(l, box).x, bottom: box.size.h - l.kerb.y + 3 }} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} box={box} l={l} fresh={fresh} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
@@ -454,10 +458,6 @@ export function PhoneFight(props: Props) {
       {speaks && (
         <SaidBeside under={fresh && trick !== null ? saidOn(trick, box, l).foot : 0} then={saidThen(m.said, "phone")} lines={m.said != null ? saidLines(m.said, mech) : opening} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
       )}
-      {/* On a stage too low for both, the way out of the last fight has the room. */}
-      {crowd !== null && dealt && (skate === null || !legal.has(skate.key) || l.kerb.y - skateAt(l).y - PHONE.tap > CROWD_SIGN + LINE_PRESS) && <CrowdSign crowd={crowd} phone style={{ left: besideHer(l, box).x, bottom: box.size.h - l.kerb.y + LINE_PRESS }} />}
-      {/* In the room the words have: her board's sentence says as much while it stands there. */}
-      {mech !== null && dealt && !speaks && <BoardSign line={mech.line} phone style={{ left: besideHer(l, box).x, bottom: box.size.h - l.kerb.y + LINE_PRESS + (crowd === null ? 0 : 31) }} />}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} phone guest={(o as SkateObs).trace !== undefined} />}
       {crowd !== null && dealt && (
         <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
