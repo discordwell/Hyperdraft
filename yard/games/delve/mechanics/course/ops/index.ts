@@ -10,7 +10,7 @@ import type { Say } from "../words.ts";
 import { COUNT_OPS } from "./counts.ts";
 import { DIG_OPS } from "./dig.ts";
 import { EDGE_OPS } from "./edges.ts";
-import type { FieldTest, FireCtx, Hit, OpHandler, Part, PoolOpName, StandCtx } from "./family.ts";
+import type { FieldTest, FireCtx, Hit, HitCtx, OpHandler, Part, PoolOpName, StandCtx } from "./family.ts";
 import { LIGHT_OPS, lightPort } from "./lights.ts";
 import { NOISE_OPS, noisePort } from "./noise.ts";
 import { ROW_OPS, rowPort } from "./row.ts";
