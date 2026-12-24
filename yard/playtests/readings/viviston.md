@@ -1,9 +1,10 @@
-# HOLD FAST: Hard with the new worths of the parts (5d3559daa9; the live build of 06:00 plays the same but for one ship of Act 2, which is easier), read by 06:04 UTC on 24 December 2026
+# HOLD FAST: Hard once one Parting Blow is enough for whoever knows the parts (31fb99bf7e, live since 06:18 UTC as 39800e7e7), read by 06:24 UTC on 24 December 2026
 
-- **Hard is a little under an even chance for a strong player who goes by looks:** 21 of 48 runs won. One who knows what each part is worth won 46 of 48.
-- **Whoever knows the worths builds the same deck nearly every time.** 34 of 47 such decks hold Parting Blow, Twin Lance, Squeeze Engine and Chain Stopper together. Decks chosen by looks are as different from each other as before.
-- **Two Parting Blows and two Twin Lances are all a deck needs of them.** Without either it loses 13 of 105 hard fights and bosses, with two of each 3, with four of each 2. The two parts do the same job: four of one kind alone are nearly as good.
-- **Bulging Forearm is the part that still pays by the fourth copy.** Squeeze Engine adds nothing to these decks.
-- **The three bosses of Act 2 ask about the same:** 17 to 22 blood from a deck chosen by looks, and each ends three or four of some forty. In Act 3 Absolute costs the most, 34, and has become the hard one for whoever knows the worths too.
-- **What to change first:** what a second and third copy of Parting Blow counts, so that the good decks part again. Nothing in the parts themselves.
-- How: 48 whole runs on Hard by each of the game's own two test players. Then the decks of the one who knows the worths, with no copy to four copies of a part in place of plain Palms, in up to 105 hard fights and bosses of Acts 2 and 3.
+- **Hard is about an even chance for a strong player who goes by looks:** 25 of 48 runs won, 21 on the build before. One who knows what each part is worth won 47 of 48.
+- **The good decks have parted again.** Whoever knows the worths used to end with four or five Parting Blows and as many Twin Lances every time. Now it holds one or two of the first and seldom the second, and two such decks share 40 of 100 kinds of part, where it was 59.
+- **Chain Stopper is the part to look for.** Each copy up to the fourth still saves blood, the first most. It was in 44 of the 48 decks.
+- **Long Lance and Perch look better than they are in a grown deck.** Both save next to nothing there.
+- **The three bosses of Act 2 cost whoever goes by looks about the same,** 21 to 23 blood, and end 23 of 129 meetings. In Act 3 Absolute is still the dearest, 28.
+- **Whoever knows the parts has nothing to fear yet.** No boss takes more than 9 blood from such a deck.
+- **What to change first:** what the foes of Act 3 do, one step harder. Act 2 is hard enough for a first look.
+- How: 48 whole runs on Hard by each of the game's own two test players, every boss of an act before the same decks, and the parts counted copy by copy in 91 hard fights and bosses of Acts 2 and 3.

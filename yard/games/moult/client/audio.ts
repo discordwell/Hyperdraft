@@ -44,7 +44,8 @@ export const audio: GameAudio<Shape> = {
   // sound: the first picture of the story as a new run opens; and between two acts and at the end the first of theirs, under
   // which a map is not seen to grow, nor heard to, till the last of them is gone (`over`).
   page: (from, to, obs, model) => {
-    if (from === "newRun" && to === "run") return { sound: "told.1" };
+    if (to === "run" && model?.shell.intro === true) return { sound: "told.1" };
+    if (from === "newRun" || to === "newRun") return null;
     if (to === "fight") return null;
     const told = to === "run" || to === "ending" ? acts(obs, (model?.scene ?? 0) + 1) : null;
     if (told !== null) return told;

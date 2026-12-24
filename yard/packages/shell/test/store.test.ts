@@ -9,7 +9,7 @@ import { memoryStore } from "../src/session/save.ts";
 import { storageKey } from "../src/game.ts";
 import { newRun } from "./fixture/engine.ts";
 import { driveTo, tiny } from "./fixture/game.tsx";
-import { render, tagsWith, testStore } from "./helpers.ts";
+import { paged, render, tagsWith, testStore } from "./helpers.ts";
 
 const key = (s: string) => s as never;
 
@@ -17,8 +17,6 @@ describe("the store", () => {
   it("opens on the title, starts a run on the fight, and routes by the game's model", () => {
     const { store } = testStore();
     expect(store.getSnapshot().shell.screen).toBe("title");
-    store.send({ kind: "newRunPage" });
-    expect(store.getSnapshot().shell.screen).toBe("newRun");
     store.send({ kind: "newRun", difficulty: "regular", variant: null });
     const s = store.getSnapshot();
     expect(s.shell.screen).toBe("game");
@@ -311,6 +309,20 @@ describe("the store", () => {
     expect(store.send({ kind: "continue" })).toBe("no save to continue");
   });
 
+  // What the stage goes by, so that a fight's figures do not walk in a second time (StageProps.stands).
+  it("knows a run taken up from one just begun, until something is done in it", () => {
+    const { store, clock } = testStore({ storage: memoryStore() });
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    expect(store.takenUp()).toBe(false);
+    expect(store.press("end")).toBeNull();
+    clock.advance(INERT_MS + 1);
+    store.send({ kind: "title" });
+    expect(store.send({ kind: "continue" })).toBeNull();
+    expect(store.takenUp()).toBe(true);
+    expect(store.press("end")).toBeNull();
+    expect(store.takenUp()).toBe(false);
+  });
+
   // Ask T7-title-pages (the second game's slice, 2026-12-09): after a lost run, the title offered CONTINUE, which opened
   // the loss page again, whose only control went back to the title. A run that has ended is not offered; its profile is.
   it("offers no CONTINUE for a run lost on Hard, and keeps its profile for the next", () => {
@@ -347,7 +359,7 @@ describe("the store", () => {
   });
 
   it("says on the new-run page that a new run gives up the saved one, and words each difficulty in a tooltip", () => {
-    const { store } = testStore({ storage: memoryStore() });
+    const { store } = testStore({ storage: memoryStore(), game: paged() });
     store.send({ kind: "newRunPage" });
     expect(render(store)).not.toContain('data-region="replaces-save"');
     expect(tagsWith(render(store), { "data-setting": "difficulty-regular", "data-tip": "Regular" })).toHaveLength(1);
@@ -360,7 +372,7 @@ describe("the store", () => {
 
   it("starts a run under the new-run page's variant, and moves the page's address when it names another", () => {
     const moved: string[] = [];
-    const { store } = testStore({ variant: "base", onVariant: (n) => moved.push(n) });
+    const { store } = testStore({ variant: "base", onVariant: (n) => moved.push(n), game: paged() });
     store.send({ kind: "newRunPage" });
     expect(store.getSnapshot().shell.variant).toBe("base");
     store.send({ kind: "newRun", difficulty: "hard", variant: "sharp" });
