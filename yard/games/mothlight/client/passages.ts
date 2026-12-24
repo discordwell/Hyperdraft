@@ -198,11 +198,11 @@ const WAYS: Readonly<Record<string, Way>> = {
 const EAST: Way = {
   ms: PASSES.east,
   run({ el, was, after, pace }) {
-    // The two seas run into each other where they meet.
-    const times = { duration: PASSES.east * pace, delay: after, fill: "both", easing: "cubic-bezier(0.5, 0, 0.2, 1)" } as const;
+    // The two seas run into each other where they meet, and what is left of the first goes once the second is there.
+    const ms = PASSES.east * pace, slides = { duration: ms * 0.8, delay: after, fill: "both", easing: "cubic-bezier(0.5, 0, 0.2, 1)" } as const, meet = px(el.offsetWidth * 0.2);
     play("lift", { rate: 0.8 / Math.max(0.7, pace) });
-    const goes = [el.animate([{ translate: "80% 0" }, { translate: "0 0" }], { ...times, fill: "backwards" }), was!.animate([{ translate: "0 0" }, { translate: "-80% 0" }], times)];
-    return [...goes, ...masked(el, "pass-side", [passes(el, el.offsetWidth * 0.2, 0, times.duration, after, "cubic-bezier(0.7, 0, 0.6, 1)")])];
+    const blends = el.animate([{ "--pass": meet }, { "--pass": meet, offset: 0.66, easing: "ease-in-out" }, { "--pass": "0px" }], { duration: ms, delay: after, fill: "both" });
+    return [el.animate([{ translate: "80% 0" }, { translate: "0 0" }], { ...slides, fill: "backwards" }), was!.animate([{ translate: "0 0" }, { translate: "-80% 0" }], slides), ...masked(el, "pass-side", [blends])];
   },
 };
 /** The trading boat and what she pushes off go as one (road/trader.tsx). */
