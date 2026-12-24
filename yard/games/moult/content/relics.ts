@@ -40,7 +40,7 @@ export const relics: readonly RelicDef[] = [
   relic("peg", "Claw Peg", "common", "The first hit each fight that would take health takes a limb instead. When you lose a limb, gain 6 Shell.", [thing("peg"), on("limb", [shell(6)])]),
   relic("jack", "Boot-jack", "common", "Moulting costs no energy while you wear 10 Shell or less.", [thing("jack", 10)], { emptiedBy: ["horn", "key", "grease"] }),
   relic("gauge", "Brass Gauge", "common", `End your turn in ${HEAVY} Shell or more and gain 1 energy next turn.`, [turnEnd([next(energy(1))], atLeast(worn, HEAVY))], { emptiedBy: ["grease"] }),
-  relic("steel", "Butcher's Steel", "common", "Might counts twice in the first attack you play each turn.", [thing("steel", 1)]),
+  relic("steel", "Butcher's Steel", "common", "The first attack you play each turn counts Might once more.", [thing("steel", 1)]),
   relic("pauldron", "Cheap Pauldron", "common", "A foe that breaks the last of your Shell is Cracked 2.", [on("broken", [crackIt(2)])], { emptiedBy: ["grease"] }),
   relic("shirt", "Clean Shirt", "common", "Win a fight while you are Soft and heal 6.", [won([heal(6)], isSoft)]),
   relic("hook", "Belt Hook", "common", "When your turn ends, keep the card in your hand that costs the most.", [thing("hook")], { emptiedBy: ["belt"] }),

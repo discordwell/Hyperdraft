@@ -366,6 +366,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   /** The least strike that reaches it in the turn that is played. */
   let reach = 0;
   const hooks = own?.word === "hooks";
+  const slimes = own?.word === "slimes";
+  const slimed = (b: Body): void => {
+    if ((b.slime ?? 0) === 0) b.power -= b.slime = Math.floor(b.power / 2);
+  };
   const barrel = own?.word === "barrels" ? enemyDef(es.game.content, enemyId(idOf(own.kin))) : null;
   let food = a.food;
   let mana = a.mana;
@@ -739,7 +743,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         const dies = x.n >= b.toughness;
         const goes = x.through ? Math.max(0, x.n - b.toughness - 1) : 0;
         // One it cannot find strikes for nothing, and bites on guard.
-        const cost = (buried ? -b.power * price : b.fresh ? 0 : pays(b)) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + roundWorth(b.deeds) * rounds * 0.4 : 0) + goes * dear + (hooks && !dies ? pays(b) : 0) - (own?.word === "breath" && x.first === true && !dies ? BREATH * dear : 0);
+        const cost = (buried ? -b.power * price : b.fresh ? 0 : pays(b)) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + roundWorth(b.deeds) * rounds * 0.4 : 0) + goes * dear + (hooks && !dies ? pays(b) : slimes && x.from === null && !dies && (b.slime ?? 0) === 0 ? pays(b) / 2 : 0) - (own?.word === "breath" && x.first === true && !dies ? BREATH * dear : 0);
         if (cost < low) {
           low = cost;
           best = b;
@@ -768,6 +772,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (own?.word === "breath" && x.first === true && x.n < best.toughness) next -= 1;
       if (x.n >= best.toughness) (x.answers ? met : fallen).push(best);
       else if (hooks && x.bites === null) best.stunned = true;
+      else if (slimes && x.from === null) slimed(best);
       else if (x.sword && turned === null) {
         turned = turn + 1;
         best.power += x.n;
@@ -819,7 +824,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       const added = (b === first ? lead : 0) + more(b);
       if (!buried && !hidden) hits += cap === Infinity ? Math.max(0, strikeOf(b) + added - off()) : Math.min(cap, b.power + added) * Math.max(1, Math.round(strikeOf(b) / Math.max(1, b.power)));
       gives(b.deeds.strikes, 1, b);
-      if (own?.word === "slimes" && (b.slime ?? 0) === 0) b.power -= b.slime = Math.floor(b.power / 2);
+      if (slimes) slimed(b);
       if (own?.word !== "mouth" || turned !== null) continue;
       mine.splice(mine.indexOf(b), 1);
       mouth.push(b);
