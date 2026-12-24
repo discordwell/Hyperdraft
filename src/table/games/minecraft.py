@@ -15,6 +15,7 @@ from src.engine import minecraft_core as C
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+from src.table.sides import across
 
 
 NAMES = {
@@ -65,19 +66,19 @@ class Minecraft(TableGame):
         w, me = game.world, SEATS.index(seat)
         cards: dict[str, Any] = {}
 
-        def face(cid: str, spec: Optional[C.Card] = None, owner: Optional[int] = None, **more: Any) -> str:
-            """A card in a hand, a grave, worn or to be crafted. With its ``owner`` a weapon says what it deals in their hands."""
+        def face(cid: str, owner: int, spec: Optional[C.Card] = None, lies: bool = False, **more: Any) -> str:
+            """A card in a hand, worn, to be crafted, or one that ``lies`` in a grave. A weapon says what it deals, or would, in its owner's hands."""
             spec = spec or w.card(cid)
-            cards[cid] = told = {"name": spec.name, "kind": spec.kind, "cost": _named(spec.cost), **_numbers(spec), **_words(spec), **more}
-            if owner is not None and spec.slot == C.WEAPON:
-                told |= {k: re.sub(r"(?<=Your strike deals )\d+", str(C.dealt(w, owner, spec)), told[k]) for k in ("says", "text")}
+            cards[cid] = told = {"name": spec.name, "kind": spec.kind, "cost": _named(spec.cost), **_numbers(spec), **_words(spec, owner == me), **more}
+            if spec.slot == C.WEAPON and not lies:
+                told |= {k: re.sub(r"(?<= strike deals )\d+", str(C.dealt(w, owner, spec)), told[k]) for k in ("says", "text", "across") if k in told}
             return cid
 
         def piece(p: C.Piece) -> str:
             """A card in the world, with its numbers as they are now."""
             spec, lit = p.card, C.piece_lit(w, p)
             told = {"name": spec.name, "kind": spec.kind, "side": "you" if p.owner == me else "foe", "health": p.hp, "max_health": p.top,
-                    "lit": lit, **_words(spec)}
+                    "lit": lit, **_words(spec, p.owner == me)}
             if spec.mob:
                 told |= {"attack": C.power(w, p), "printed_attack": spec.atk, "tired": p.tired, "came_this_turn": p.fresh, "stepped": p.moved,
                          "frozen": p.frozen, "guards": p.lane is not None and not p.tired and not C.hidden(w, p), "hidden": C.hidden(w, p),
@@ -91,11 +92,11 @@ class Minecraft(TableGame):
         def side(i: int) -> dict[str, Any]:
             s, own = w.seats[i], i == me
             rest, awake = C.bed(w, i), C.sleepless(w, i)
-            hand = [face(c) for c in s.hand if own or c in s.shown]
+            hand = [face(c, i) for c in s.hand if own or c in s.shown]
             told = {"id": SEATS[i], "health": max(0, s.hp), "max_health": C.HEALTH, "oil": s.oil, "oil_limit": C.OIL,
                     "materials": dict(zip(C.MATERIALS, s.mats)), "hand": hand, "hand_size": len(s.hand), "library": len(s.library),
-                    "graveyard": [face(c) for c in s.grave],
-                    "gear": {slot: face(c, owner=i) if c else None for slot, c in zip(C.SLOTS, s.gear)},
+                    "graveyard": [face(c, i, lies=True) for c in s.grave],
+                    "gear": {slot: face(c, i) if c else None for slot, c in zip(C.SLOTS, s.gear)},
                     "strike": C.fist(w, i), "armor": C.armor(w, i), "acted": s.acted,
                     "stands": "home" if s.out is None else C.LANES[s.out], "bed": rest.id if rest else None,
                     "kept_awake_by": awake.id if awake else None,  # while it stands there the Bed wakes nobody
@@ -104,7 +105,7 @@ class Minecraft(TableGame):
             if own:
                 told["crafts"] = {name: _named(C.recipe_cost(w, i, name)) for name in C.RECIPES}
                 for name, made in C.MADE.items():  # what is crafted has a face like any card
-                    face(name, C.card(made), i, cost=told["crafts"][name], **({"health": C.card(made).hp + C.forged(w, i)} if name == "wall" else {}))
+                    face(name, i, C.card(made), cost=told["crafts"][name], **({"health": C.card(made).hp + C.forged(w, i)} if name == "wall" else {}))
             return told
 
         def ground(i: int, lane: int) -> dict[str, Any]:
@@ -177,10 +178,32 @@ class Minecraft(TableGame):
         return out
 
 
-def _words(spec: C.Card) -> dict[str, Any]:
-    """``says`` is the card's own words, ``text`` the same with its keywords spelled out. ``comes``: where a mob comes into
-    play, "light", "dark" or "light or dark"."""
+# On a card of theirs "the other player", "the player" and "enemy" mean whoever reads it; and what the rule of `across` leaves to be written by hand.
+_YOU = (
+    (r"\bthe other player's (?=events)", "your "), (r"\bthe other player's", "yours"), (r"\bthe other player has\b", "you have"),
+    (r"\bthe other player (get|take|draw)s\b", r"you \1"), (r"\bthe other base\b", "your base"),
+    (r"\bthe player\b", "you"), (r"\benemy mob\b", "mob of yours"),
+    (r"\blit for you\b", "lit for them"),  # the folk of a Beacon
+    (r"^dig\b", "they dig"), (r"^mine\b", "they mine"),
+)
+
+
+def words_across(spec: C.Card) -> str:
+    """A card's words as the other side reads them (``src/table/sides.py``), "" where they are the same. A Bed says what it is for."""
+    said = spec.text or ("bed" in spec.keys and KEYWORDS["bed"][1]) or ""
+    turned = across(said) or said
+    for was, now in _YOU:
+        turned = re.sub(was, now, turned, flags=re.I)
+    turned = re.sub(r"(?:^|(?<=\. ))[a-z]", lambda m: m[0].upper(), turned)
+    return "" if turned == said else turned
+
+
+def _words(spec: C.Card, mine: bool = True) -> dict[str, Any]:
+    """``says`` is the card's own words, ``text`` the same with its keywords spelled out, ``across`` on a card of theirs what it
+    says to whoever reads it from the other side. ``comes``: where a mob comes into play, "light", "dark" or "light or dark"."""
     said = {"keywords": [name for key, (name, _) in KEYWORDS.items() if key in spec.keys], "says": spec.text, "text": full_text(spec)}
+    if not mine and (turned := words_across(spec)):
+        said["across"] = turned
     return said | {"comes": "light or dark" if "both" in spec.keys else "light" if spec.kind == C.FOLK else "dark"} if spec.mob else said
 
 

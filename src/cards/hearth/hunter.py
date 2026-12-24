@@ -5,8 +5,8 @@ H = "Hunter"
 BEAST = {"tribe": "Beast"}
 _beast = lambda m: m.d.tribe == "Beast"
 
-hero(H, "Inuo the Houndmaster", "kamigawa/ronin_houndmaster", "Hide traps in your fire and let the pack run at their throat.",
-     across="They hide traps in their fire and let the pack run at your throat.")
+hero(H, "Inuo the Houndmaster", "kamigawa/ronin_houndmaster", "Burn traps, which go off when the enemy attacks or plays a minion. Attack with beasts every turn.",
+     across="They burn traps, which go off when you attack or play a minion. They attack with beasts every turn.")
 power(H, "Arrow", 2, "Deal 2 damage to the enemy hero.", "kamigawa/boomerang",
       lambda g, me, src, t: g.hit(foe_hero(g, me), 2, g.sides[me].power_id, me),
       across="They deal 2 damage to your hero.")

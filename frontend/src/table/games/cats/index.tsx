@@ -7,6 +7,7 @@ import { Ending } from './Ending';
 import { Face } from './Face';
 import lesson from './lesson.json';
 import rules from './rules.json';
+import { slug } from '../../kit/Inspect';
 import { withSigns } from './AsOnTable';
 import { BREEDS } from './Signs';
 import { Story } from './Story';
@@ -44,7 +45,7 @@ function tell({ kind, label }: Step<CatsBoard>) {
 export default defineGame<CatsBoard>({
   id: 'cats',
   name: 'Cats',
-  line: 'Win the trick, take both cats home, and mind the bowl.',
+  line: 'Each round you both play a cat. The bigger number takes both cats home, where they earn points.',
   theme: {
     '--t-ground': '#1f4b4f', '--t-ink': '#fdf3df', '--t-panel': '#fdf5e3', '--t-panel-ink': '#3a2d45', '--t-accent': '#c43f63', '--t-accent-ink': '#fff8ea',
     '--t-can': '#f0c758', '--t-aim': '#e04b72', '--t-good': '#2f9268', '--t-bad': '#c93654', '--t-radius': '14px',
@@ -56,9 +57,10 @@ export default defineGame<CatsBoard>({
   Face,
   about: (card: CatCard, id, board) => {
     if (card.kind !== 'cat') return { text: card.says ?? card.text, flavour: card.flavor };
-    return { line: `${BREEDS[card.breed]}: ${card.breed_text}`, text: card.says, now: [madeOf(id, board), wouldDo(id, board)].filter(Boolean).join(' ') || undefined, flavour: card.flavor };
+    return { wiki: `card-src-cards-cats-house-${slug(card.name)}`, line: `${BREEDS[card.breed]}: ${card.breed_text}`, text: card.says, now: [madeOf(id, board), wouldDo(id, board)].filter(Boolean).join(' ') || undefined, flavour: card.flavor };
   },
   signs: withSigns,
+  wiki: true,
   terms: rules.words,
   plain: Object.keys(rules.words), // they are in most sentences: one that is held open says them, one after another
   calmDeck: true,

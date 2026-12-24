@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+import re
 
 import pytest
 
@@ -10,8 +11,9 @@ from src.ai.minecraft.port import PORT, SEATS
 from src.cards.minecraft.world import DECKS
 from src.engine import minecraft_core as C
 from src.table.game import Setup
-from src.table.games.minecraft import GAME
+from src.table.games.minecraft import GAME, words_across
 from src.table.match import Match
+from tests.table.two_readings import faults
 
 ME, FOE = 0, 1
 
@@ -328,3 +330,23 @@ def test_what_can_be_crafted_shows_what_is_then_crafted(beside):
     assert shown["sword"]["says"] == sword["says"] == f"Your strike deals {after['you']['strike']}."
     paid = {m: n - after["you"]["materials"][m] for m, n in before["you"]["materials"].items()}
     assert paid == {m: sum(before["you"]["crafts"][r].get(m, 0) for r in ("wall", "sword")) for m in paid}
+
+
+def test_a_card_of_theirs_speaks_to_whoever_reads_it():
+    """A stranger reads "you" as himself: on their cards, wherever those lie, you is the reader, and no word means him that calls him somebody else."""
+    crooked = {n: a for n, d in C.CARDS.items() if (a := words_across(d) or d.text) and re.search(r"\b(other player|other base|enemy|the player)\b|\blit for you", a)}
+    assert crooked == {}
+    by_hand = ("Beacon", "Explore Map", "Strip Mine", "Find Diamonds")
+    plain = [d for n, d in C.CARDS.items() if d.text and n not in by_hand and not re.search(r"other (player|base)|the player|enemy", d.text)]
+    assert len(plain) > 30 and [wrong for d in plain for wrong in faults(d.text, words_across(d))] == []
+
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=["Chest"])
+    w = position(("builder", "builder"), 4, bare, {**bare, "gear": ["Diamond Sword"]}, [(ME, "Bed", "sq7", 6, False), (FOE, "Bed", "sq7", 6, False), (ME, "Chest", "sq0", 4, False), (FOE, "Chest", "sq0", 4, False),
+                                                        (FOE, "Enchanting Table", "sq1", 4, False), (FOE, "Wither", "lane1", 6, False)], (False,) * 3)
+    board = seen_by_me(w)
+    said = {side: {c["name"]: c.get("across", c["says"]) for c in board["cards"].values() if c.get("side") == side} for side in ("you", "foe")}
+    assert (said["you"]["Chest"], said["foe"]["Chest"]) == ("When your turn begins, you draw a card.", "When their turn begins, they draw a card.")
+    assert said["foe"]["Wither"] == "As it comes, you take 1 for each other monster they have."
+    assert said["you"]["Bed"] == "" and said["foe"]["Bed"].startswith("When they would fall, they wake here")
+    worn = board["cards"][board["foe"]["gear"]["weapon"]]
+    assert worn["across"].startswith(f"Their strike deals {board['foe']['strike']}.") and "across" not in board["cards"][board["you"]["hand"][0]]
