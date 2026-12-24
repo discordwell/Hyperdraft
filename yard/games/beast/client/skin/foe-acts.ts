@@ -121,7 +121,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // And as the turn ends he goes down with the card he is behind, and comes up with it.
   sinks: { ms: 900, aim: "none", at: (t) => ({ tall: 1 - 0.55 * trip(t, 0, L, 460, 880), wide: 1 + 0.16 * trip(t, 0, L, 460, 880), attack: 0.5 * trip(t, 60, L - 40, L + 60, 520) }) },
   // SCP-2006 has not seen this card before: off the floor with both feet, down again, and a shake.
-  learns: { ms: 680, aim: "none", at: (t) => ({ up: leap(t, 0, 380, 0.16), tall: 1 + 0.08 * swell(t, 0, 150, 380) - 0.1 * swell(t, 340, 410, 600), wide: 1 + 0.1 * swell(t, 340, 410, 600), tip: 0.07 * sin(t / 20) * trip(t, 380, 430, 480, 680) }) },
+  learns: { ms: 680, aim: "none", at: (t) => ({ eyes: 1 + 0.5 * trip(t, 0, 60, 420, 680), up: leap(t, 0, 380, 0.16), tall: 1 + 0.08 * swell(t, 0, 150, 380) - 0.1 * swell(t, 340, 410, 600), wide: 1 + 0.1 * swell(t, 340, 410, 600), tip: 0.07 * sin(t / 20) * trip(t, 380, 430, 480, 680) }) },
   // The Doorman bows his head to what the fire takes (gate_fire.ts).
   feeds: { ms: 640, aim: "none", at: (t) => ({ tip: 0.09 * trip(t, 0, L, 420, 640), tall: 1 - 0.03 * trip(t, 0, L, 420, 640) }) },
   // SCP-049 dabs a sign off his slip; at a card that does not fit he draws himself up and shakes his beak; and with the slip full he bows over it.
@@ -268,6 +268,14 @@ export const STANCES = {
   veryFine: satDown,
   rough: satDown,
   coarse: satDown,
+
+  // SCP-2006 before each of its blows: both arms up under the sheet, and shaking (scp_2006.ts's; asked for so, 2026-12-24).
+  boos: (t: number): FoePose => ({ tall: 1 + 0.01 * sin(t / 52) * ease(t, 0, 320) }),
+  gathers: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 320) + 0.016 * sin(t / 31) * ease(t, 0, 320), tip: 0.014 * sin(t / 27) * ease(t, 0, 320) }),
+  // SCP-2006 while he holds a card that it has seen before: its arms hang and its lids are half down (scp_2006.ts's; asked for so, 2026-12-24).
+  seen_it: ofItsBody,
+  // SCP-2006 in the cage: it sits with its knees at its chin, the sheet pulled tight round it (scp_2006.ts's).
+  huddles: ofItsBody,
 
   // SCP-1471 right behind him, and on a phone a step beside him: nothing of it moves but its two hands, onto his shoulders (scp_1471.ts's).
   lays: ofItsBody, lays_by: ofItsBody,
@@ -423,7 +431,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   old_wing: "cocks",
   bear: "cocks",
   scp_939: "crouches",
-  scp_2006: "looms",
+  scp_2006: { "Say Boo": "boos", "Drop the Sheet": "gathers" },
   scp_1471: "lays",
   masked: "cocks",
   head: "cocks",

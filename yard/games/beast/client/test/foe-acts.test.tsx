@@ -165,6 +165,12 @@ describe("how a thing stands while its rule holds it so", () => {
     // SCP-096 sits with its back to him until a card is aimed at it.
     const shy = foeFight(["scp_096", "clerk"], ["surprise", "hello"], { bars: 0 });
     expect([shy, playIn(shy, 1), playIn(shy, 0, 1), playIn(shy, 0, 0)].map((g) => stance(g)[0])).toEqual(["sobs", "sobs", "sobs", "seen"]);
+    // SCP-2006 has seen that before: from the moment such a card is held until all it does is told (asked for so, 2026-12-24); in the cage it sits.
+    const seen = playIn(foeFight(["scp_2006"], ["surprise", "surprise", "duck"], { bars: 0 }), 0, 0), as = (told: Partial<Shape["model"]>) => stance(seen, { ...modelOf(seen), ...told })[0];
+    const playing = toldAfter(null, { cue: { t: "block", edge: "start", block: { block: "play", label: "", children: [{ e: "cardMoved", card: seen.hand[1], from: "hand", to: "resolving", index: 0 }] }, within: [] } } as never);
+    expect([as({}), as({ aim: seen.hand[1]! }), as({ aim: seen.hand[2]! }), as({ told: playing })]).toEqual([null, "seen_it", null, "seen_it"]);
+    expect(toldAfter(playing, { cue: { t: "block", edge: "end", block: { block: "play", label: "", children: [] }, within: [] } } as never)?.plays).toBeUndefined();
+    expect(stance(foeFight([{ key: "scp_2006", in: true }], ["duck"], { bars: 40 }))).toEqual(["huddles"]);
     // The last dog of a pack sits back at its nerve while it waits for tomorrow.
     const pack = foeFight([{ key: "kennel_dog", fright: 19 }, { key: "kennel_dog", fright: 19 }], ["hello"], { bars: 20 });
     expect([pack, playIn(pack, 0)].map((g) => stance(g)[1])).toEqual([null, "listens"]);

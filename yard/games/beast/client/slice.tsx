@@ -62,6 +62,11 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === LEAVES) return { ...(told ?? { ran: [], burst: false }), gate: "leaves" };
   // The replay waits as a fight ends only for how it is won (beats.tsx `wonBeats`).
   if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), won: true };
+  if (d.cue.t === "block" && d.cue.block.block === "play") {
+    const { plays: _, ...was } = told ?? { ran: [], burst: false };
+    const out = d.cue.block.children.flatMap((x) => ("e" in x && x.e === "cardMoved" && x.from === "hand" && x.to === "resolving" ? [x.card as unknown as number] : []))[0];
+    return d.cue.edge === "start" && out !== undefined ? { ...was, plays: out } : told === null ? null : was;
+  }
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
   if (e.e === "mech" && e.by === CAGE && e.ev === "script") {

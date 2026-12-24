@@ -1157,6 +1157,11 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return dueOf(x) === null ? null : "listens";
         case "scp_096":
           return x.inCage ? null : x.foe?.spent === true ? "seen" : "sobs";
+        // The card held or being played is one it has seen before, so it scares it only half (mechanics/cage/foes/scp_2006.ts).
+        case "scp_2006": {
+          const card = m.aim ?? m.told?.plays;
+          return x.inCage ? (bursting ? "shoves" : "huddles") : card != null && cage.seen?.includes(card) === true ? "seen_it" : null;
+        }
         case "scp_914": {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
           return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
