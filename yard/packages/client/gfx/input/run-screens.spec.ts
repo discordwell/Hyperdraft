@@ -43,6 +43,15 @@ test("the title keeps a save, and REGULAR asks in its own place before it gives 
   expect(errors).toEqual([]);
 });
 
+test("the title reaches the window's edges at every shape of it", async ({ page }) => {
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  for (const [width, height] of [[1280, 720], [1440, 900], [1728, 934], [1920, 1080], [1024, 768], [2560, 1080], [844, 390]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => { const b = (await page.locator("[data-region=title]").boundingBox())!; return [b.x, b.y, b.width, b.height].map((n) => Math.round(n) + 0); }).toEqual([0, 0, width, height]);
+  }
+});
+
 for (const size of [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
