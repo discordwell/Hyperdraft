@@ -75,7 +75,7 @@ const FOES: OwnEntries["foes"] = {
   },
   brand_inspector: {
     rule: "He climbs onto your front carriage on turn 1 and every third turn after. The turn before he climbs again, he hits the one he stands on.",
-    looks: "detective magnifying glass sherlock coat",
+    looks: "goblin big book branding irons horns hat coat",
   },
   ramrod: {
     rule: "On turn 2 and every third turn after he hits both ends of your train at once. On turn 3 he whistles for a Fence Rider. While one stands, he hits you twice instead of whistling.",
@@ -127,7 +127,7 @@ const FOES: OwnEntries["foes"] = {
   },
   slag_ladle: {
     rule: "Each pour sets a carriage alight: it works twice next turn, and then it burns up.",
-    looks: "gravy boat sauce pot cauldron ladle bowl bucket fire",
+    looks: "big pot cauldron bucket bowl lava fire cogwheel",
   },
   tuba: {
     rule: "It sits on your back carriage, and on turn 3 and every second turn after it hits what it sits on.",
@@ -240,7 +240,7 @@ const FOES: OwnEntries["foes"] = {
   },
   her_hook: {
     rule: "It takes your back carriage every second turn and keeps it until it falls.",
-    looks: "crane spool thread winch red needle",
+    looks: "crane spool rope winch red bow ribbon",
   },
   devil: {
     rule: "He makes two moves a turn: a hit and 1 Drag on one turn, and on the next he destroys the carriage that hits hardest, hits you and hides behind Block.",

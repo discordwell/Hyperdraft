@@ -15,7 +15,7 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { seedsOf } from "../../../../packages/sim/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import type { FightKey } from "../../content/keys.ts";
+import type { CardKey, FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
 import type { AshState, TrainRun, TrainState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
@@ -212,6 +212,25 @@ describe("the cue table on the train's whistle", () => {
     for (const turn of [laid, stepLaid(state, "endTurn:").laid]) expect(first(turn, posed(FIG.car(1), "mail_car")).b).toMatchObject({ as: "attack" });
     expect(paintedAtWork("get_off_my_train")).toBe(true);
     expect(first(laid, posed(FIG.car(2), "get_off_my_train")).b).not.toHaveProperty("as");
+  });
+
+  // Regression (the carriages painted anew, 2026-12-24): a Cinder that drops cut a carriage's own hit out of its turn, and
+  // one that only sets another off, or changes two about, was told as doing nothing: none of them was seen at work.
+  it("shows a carriage in its picture at work whatever its act is told as: a Cinder dropped, another set off, two changed about", () => {
+    const coupled = (...kinds: readonly CardKey[]): Stepped => {
+      const own = structuredClone(fightStart(game, EXAMPLE.fight)) as LtState;
+      const uids = [HB[0], BR[0], BR[1]].slice(0, kinds.length);
+      uids.forEach((uid, i) => void (own.inner.run.deck[uid as CardUid] = { ...own.inner.run.deck[uid as CardUid]!, card: card(kinds[i]!) }));
+      const { state } = steps(own, uids.map((uid, i) => layKey({ card: uid, flatcar: i + 1 })));
+      return stepLaid(state, "endTurn:");
+    };
+    const slag = coupled("slag_shot").laid;
+    expect(first(slag, posed(FIG.car(1), "slag_shot")).b).toMatchObject({ as: "attack" });
+    expect(first(slag, posed(FIG.car(1), "slag_shot")).i).toBeLessThan(first(slag, (b) => b.beat === "hit").i);
+    expect(first(coupled("headbutt", "double_shift").laid, posed(FIG.car(2), "double_shift")).b).toMatchObject({ as: "attack" });
+    expect(first(coupled("headbutt", "coupling_rod", "brace").laid, posed(FIG.car(2), "coupling_rod")).b).toMatchObject({ as: "attack" });
+    // With nothing ahead of it to set off, it does nothing, and stands as it is.
+    expect(first(coupled("double_shift").laid, posed(FIG.car(1), "double_shift")).b).not.toHaveProperty("as");
   });
 
   it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
