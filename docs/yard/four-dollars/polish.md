@@ -87,7 +87,9 @@ By the event, as today, but:
 | `turnStarted`; `shuffled`; the refill of energy | 300; 300 to 400; 150 | gap 40; gap 160; attached |
 | in a spend: `spent`; its cards | 200; 200 each in turn | 80; dur 220, attached |
 | `placed` | 120 + 60 a further symbol | dur 400 + 90 a further symbol, gap 80 more than that |
-| `stepFilled`; a spend, at most | 500; 1400 | dur 500, gap 260; 2200 |
+| `stepFilled`; a spend, at most | 500; 1400 | dur 500, gap 260; 2200, its blows not counted |
+| a keepsake or a Habit that does its thing (24 December) | 250, then what it does | lit for 420 from the moment of what it does; the next 60 later; the same one again counts up in its light |
+| the keepsakes at a turn's end; a turn's start, at most (24 December) | as long as they took; 800 with every blow pressed into it | 500; 800: what is no blow and no fall, for these keep their time |
 | `cardRemoved` | 400 each | dur 300, gap 60 |
 | `encounterEnded`, won; lost | 1200; 1600 | dur 1350, gap 650, coins and heal inside the rest; 1900 |
 | `runEnded`, lost | 2000 | 400 |
