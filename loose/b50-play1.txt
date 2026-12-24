@@ -1,0 +1,2 @@
+hearthstone desk: "moves": 32, "over": { "won": false, "cause": "the hero fell", "turns": 13, "broke": false }, "pressed": 136, "previews": 115, "preview_ms": { "median": 66, "worst": 87 }, "wrong": {}}
+finance phone: "moves": 60, "over": null, "pressed": 96, "previews": 121, "preview_ms": { "median": 67, "worst": 204 }, "wrong": {}}

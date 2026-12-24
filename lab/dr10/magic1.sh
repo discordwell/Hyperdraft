@@ -1,0 +1,2 @@
+cd ~/lab/dr10
+for z in desk phone; do node look.mjs $z stop "wait 500" "eval window.__s=[];window.__t=setInterval(()=>{const l=[...document.querySelectorAll('.ty-plate')].map(e=>e.dataset.of+':'+[...e.querySelectorAll('.ty-pt > b')].map(b=>b.textContent).join('/')).join(' ');if(__s.at(-1)!==l)__s.push(l)},20);0" "drag css:.t-hand-card > Llanowar Elves" "wait 300" "shot m1" "wait 3000" "shot m2" "eval window.__s" 2>&1 | cut -c1-900; done

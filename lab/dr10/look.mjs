@@ -39,7 +39,7 @@ for (const s of steps) {
   if (how === 'let') { touch ? await T('touchEnd') : await page.mouse.up(); await wait(1300); }
   if (how === 'tap') await press(...await mid(a));
   if (how === 'over') { const [x, y] = await mid(a); if (touch) { await T('touchStart', x, y); await wait(900); } else { await page.mouse.move(x, y, { steps: 3 }); await wait(1100); } }
-  if (how === 'lift') await T('touchEnd');
+  if (how === 'lift' && touch) await T('touchEnd');
   if (how === 'wait') await wait(+a);
   if (how === 'slips') { // every slip that comes within so many ms: where it is, whose, and a picture 300 ms later
     const until = Date.now() + +a.split(' ')[0], name = a.split(' ')[1]; let last = '', n = 0;

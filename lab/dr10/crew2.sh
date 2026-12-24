@@ -1,0 +1,3 @@
+cd ~/lab/dr10
+for z in desk phone; do node look.mjs $z crew "tap Smuggler's Copter" "wait 400" "tap Attended Knight" "wait 1200" "btn ^All attack" "wait 900" "btn ^Attack" "wait 1200" "btn ^Yes" "wait 1500" "eval document.querySelector('.mx-asked')?.innerText" "shot dis1" "tap css:.t-hand-card" "wait 600" "shot dis2" "btn ^This one" "wait 0" "shot dis3" "wait 500" "shot dis4" "wait 500" "shot dis5" "wait 700" "shot dis6" "wait 1500" "shot dis7" 2>&1 | cut -c1-400; done
+node look.mjs desk crew "drag css:.t-hand-card > place:home" "wait 1500" "shot pr1" "eval document.querySelector('.mx-asked')?.innerText" "over Grave Titan" "wait 600" "shot pr2" "tap Grave Titan" "wait 1500" "shot pr3" "moves ." 2>&1 | cut -c1-600
