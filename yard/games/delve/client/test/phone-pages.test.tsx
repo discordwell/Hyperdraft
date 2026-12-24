@@ -56,7 +56,7 @@ import { phoneRoom } from "../frame/room.ts";
 import { SMALL, smallTall } from "../phone/small.tsx";
 import { BLOCK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
-import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine, shelvesOf, stallOf } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
 import { choiceLine, forgeOffers, forgeRaises, offerWords } from "../views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
@@ -370,8 +370,7 @@ describe("the run's pages on a phone", () => {
   it("stands the trader's cards at the layout's place and size, the take-out tile beside them", () => {
     for (const s of PHONES) {
       const { markup } = onPhone(frame("trader"), s);
-      const fence = fenceOf(frame("trader"));
-      const l = phoneTraderLayout(phoneRoom(s), { first: 4, own: 2, keepsakes: fence.relics.length, line: "", leftover: 0 });
+      const o = engine.observe(frame("trader")), l = phoneTraderLayout(phoneRoom(s), { ...shelvesOf(stallOf(o, o.legal)!), line: "", leftover: 0 });
       // Her cards are drawn at the read face, not the desk's 152 by 212 where the room is short.
       expect(markup).toContain(`width:${l.face.w}px;height:${l.face.h}px`);
       expect(tagsWith(markup, { "data-drop": DROP.takeOut }).length, at(s)).toBe(1);

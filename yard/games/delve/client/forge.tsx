@@ -33,6 +33,8 @@ import { cardFrame } from "./skin.tsx";
 import { faceOf, firesAtMetal } from "./table.tsx";
 import { CARD, CARD_BUTTON, FREE, OTHERS_CLEAR, TOP_TIER, forgeLists, forgePrices, forgeStands, forgeWords, offerWords } from "./views.tsx";
 import type { ForgeOffer, ForgeRaise, ForgeStand, ForgeTile, OrePrice } from "./views.tsx";
+import { largeOf } from "./wide.ts";
+import { widthOf } from "./plays.ts";
 
 /** How wide a card of the forge is on a desk, beside the act's map and on a won fight's ledge, and the gap between two, in px. */
 export const FORGE_W = 310;
@@ -265,6 +267,9 @@ function faceWithin(full: Size, wide: number): Size {
   return { w, h: Math.round((w * LISTED.h) / LISTED.w) };
 }
 
+/** How many blocks the card of an offer takes. */
+const blocksOf = ({ card }: Offered): number => (card === null ? 1 : widthOf(card.card));
+
 /** The card pointed at, large, as it is and as the forge would make it with what is new on it marked, and what that costs under them. */
 function Raises(props: { readonly offer: Offered; readonly o: Observation; readonly size: Size; readonly style: CSSProperties }) {
   const { offer, o, size } = props, c = offer.card;
@@ -366,7 +371,7 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
         <Raises
           offer={shown}
           o={o.inner}
-          size={pane === "left" ? large : faceWithin(large, pane.upTo - EDGE)}
+          size={pane === "left" ? largeOf(large, blocksOf(shown), large.w * 1.5) : largeOf(faceWithin(large, pane.upTo - EDGE), blocksOf(shown), (pane.upTo - EDGE - FORGED_W - PANE_ROUND) / 2)}
           style={pane === "left" ? { right: "calc(100% + 24px)", top: (lay.maxH ?? 0) / 2, transform: "translateY(-50%)" } : { bottom: "calc(100% + 16px)", left: `calc(50% - ${(props.at?.mid ?? page.w / 2) - EDGE}px)` }}
         />
       )}

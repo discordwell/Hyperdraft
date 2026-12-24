@@ -72,6 +72,8 @@ import type { Stock } from "./views.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
 import { type Hers, Herself, hersIn } from "./frame/herself.tsx";
 import { CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, PriceTag, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine, wareFace } from "./views.tsx";
+import { laidAs, placesOf, widths } from "./wide.ts";
+import { widthOf } from "./plays.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -467,7 +469,7 @@ function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<
 
 /** One of hers to trade for: where a card of the pack is let go. Under it, a card for a card; or the gold the card held needs on top. `layout`: the size its face is laid out at, a card's on the desk. `clear`: no explanation stands on it. */
 export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]>; readonly s: Stall; readonly o: Observation; readonly held: PackCard | null; readonly size: Size; readonly layout?: Size; readonly clear?: boolean; readonly picked: boolean; readonly press: () => void; readonly ask: (card: string | null) => void }) {
-  const { c, held, size, layout = CARD } = props;
+  const { c, held, size, layout = laidAs(size, CARD) } = props;
   const lit = litFor(props.s, c.slot, held);
   const target = DROP.trade(c.slot.card.card);
   const over = useDropUnder() === target;
@@ -648,8 +650,10 @@ const GROUP_GAP = 24;
 /** The cart's posts on either side of its wares, and the gap to the crusher. */
 const POST = 16;
 const BESIDE = 12;
-/** How much wider than a ware the crusher is: it is one of the page's two uses. */
-const WIDER = 1.5;
+/** How much wider than a ware the crusher is: it is one of the page's two uses. Beside a ware of two or three blocks it gives some of that up. */
+const WIDER = 1.5, WIDER_BY_WIDE = 1.2;
+/** How much of its width a ware of one block keeps beside a wide one. */
+const KEEPS = 0.86;
 /** The cloth over the first shelf, a shelf's board, which a price tag stands on, and a caption's height over a group. */
 const CLOTH = 80;
 const BOARD = 32;
@@ -669,7 +673,7 @@ export type StallLayout = {
   readonly ware: Size;
   /** A keepsake's place on the lower shelf, as tall as a ware. */
   readonly keepsake: Size;
-  /** Where the wares stand, on the page: the cards that are traded for, the two for gold, and the keepsakes. */
+  /** Where the wares stand, on the page, a card of two or three blocks as wide as they are: the cards that are traded for, the two for gold, and the keepsakes. */
   readonly first: readonly Rect[];
   readonly own: readonly Rect[];
   readonly keepsakes: readonly Rect[];
@@ -689,7 +693,8 @@ export type StallLayout = {
  * second, each as wide as the first shelf lets it be; the crusher on the ground beside it; she and Leave under both; and the
  * room the pack has at the right.
  */
-export function stallLayout(box: Size, n: { readonly first: number; readonly own: number; readonly keepsakes: number }): StallLayout {
+export function stallLayout(box: Size, n: Shelves): StallLayout {
+  const takes = n.takes ?? { first: Array.from({ length: n.first }, () => 1), own: Array.from({ length: n.own }, () => 1) }, wide = [...takes.first, ...takes.own].some((x) => x > 1);
   const k = CARD.h / CARD.w;
   const w = box.w - 2 * PAD - EDGE_W;
   const { h } = overBelt(box, "desk");
@@ -700,7 +705,7 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   const fixed = PAD / 2 + CLOTH + 2 * BOARD + CAPTION + 4 + UNDER + 10 + LEAVE + PAD;
   const cw = Math.floor(Math.min(CARD.w, byWidth, (h - fixed) / (2 * k)));
   const ware = { w: cw, h: Math.round(cw * k) };
-  const crusherW = Math.round(Math.min(cw * WIDER, (CRUSHER.w * h) / ROWS));
+  const crusherW = Math.round(Math.min(cw * (wide ? WIDER_BY_WIDE : WIDER), (CRUSHER.w * h) / ROWS));
   const inner = stall - 2 * POST - BESIDE - crusherW;
   // What the window has over goes to the ground under the cart first, then to the cloth and the sky over it.
   const over = Math.max(0, h - fixed - 2 * ware.h);
@@ -711,10 +716,13 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   const y1 = top + cloth + 2;
   const y2 = y1 + ware.h + BOARD + CAPTION + 2;
   const ground = y2 + ware.h + BOARD + under;
-  const gap = n.first > 1 ? (inner - n.first * cw) / (n.first - 1) : 0;
-  const first = Array.from({ length: n.first }, (_, i): Rect => ({ x: Math.round(x + i * (cw + gap)), y: y1, ...ware }));
-  const own = Array.from({ length: n.own }, (_, i): Rect => ({ x: x + i * (cw + WARE_GAP), y: y2, ...ware }));
-  const from = own.length === 0 ? 0 : own.length * (cw + WARE_GAP) - WARE_GAP + GROUP_GAP;
+  const row = { one: cw, least: Math.round(cw * KEEPS), gap: WARE_GAP };
+  const firstW = widths(takes.first, inner, row), gap = n.first > 1 ? (inner - firstW.reduce((a, b) => a + b, 0)) / (n.first - 1) : 0;
+  const first = placesOf(firstW, gap).map((by, i): Rect => ({ x: Math.round(x + by), y: y1, w: firstW[i]!, h: ware.h }));
+  // What gold buys leaves the keepsakes two thirds of a ware each.
+  const ownW = widths(takes.own, inner - (n.keepsakes === 0 ? 0 : GROUP_GAP + n.keepsakes * (Math.round((cw * 2) / 3) + WARE_GAP) - WARE_GAP), row);
+  const own = placesOf(ownW, WARE_GAP).map((by, i): Rect => ({ x: x + by, y: y2, w: ownW[i]!, h: ware.h }));
+  const from = own.length === 0 ? 0 : own.at(-1)!.x + own.at(-1)!.w - x + GROUP_GAP;
   const kw = Math.floor(Math.min(cw, (inner - from - (n.keepsakes - 1) * WARE_GAP) / Math.max(1, n.keepsakes)));
   const keepsake = { w: kw, h: ware.h };
   const keepsakes = Array.from({ length: n.keepsakes }, (_, i): Rect => ({ x: x + inner - (n.keepsakes - i) * (kw + WARE_GAP) + WARE_GAP, y: y2, ...keepsake }));
@@ -736,8 +744,12 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   };
 }
 
-/** How many of each kind the cart's shelves hold. */
-export const shelvesOf = (s: Stall) => ({ first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+/** How many of each kind the cart's shelves hold, and how many blocks each card there takes; a card of one block each where that is not said. */
+export type Shelves = { readonly first: number; readonly own: number; readonly keepsakes: number; readonly takes?: { readonly first: readonly number[]; readonly own: readonly number[] } };
+export const shelvesOf = (s: Stall): Shelves => {
+  const takes = (all: Stall["first"] | Stall["own"]): readonly number[] => all.map((c) => widthOf(c.slot.card.card));
+  return { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, takes: { first: takes(s.first), own: takes(s.own) } };
+};
 
 /** What stands over a group of the stall, as a sign on its tag: the two sold for gold, and the pack, whose cards trade. */
 export const CAPTIONS = {
@@ -814,6 +826,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
     ...s.first.flatMap((c) => (c.slot.sold ? [] : [{ card: c.slot.card, uid: WARE_UID + c.index, line: tradeLine(c.slot, s.starter) }])),
     ...own.flatMap((c) => (c.slot.sold ? [] : [{ card: c.slot.card, uid: c.uid, line: c.line }])),
   ].find(({ uid }) => uid === shows);
+  // A wide one of hers stands from over the crusher to the right, over the pack: to the left it would hide the wares it is one of.
+  const hers = shows !== null && pack.every(({ c }) => c.uid !== shows), largeAt: CSSProperties = hers && large !== undefined && widthOf(large.card.card) > 1 ? { left: l.crusher.x - (props.box.size.w - PAD - EDGE_W - l.pack.w), top: PAD } : LARGE_AT;
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
   const shut = { inert: under, "aria-hidden": under ? true : undefined } as const;
@@ -831,18 +845,18 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
         <div data-zone="shop" {...OFFERS}>
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} {...point(WARE_UID + c.index)} {...leave} style={placed(l.first[i]!)}>
-              <TradeWare c={c} s={s} o={o} held={t.lights} size={l.ware} clear={t.asked} ask={t.ask} {...t.hers(c.slot.card.card)} />
+              <TradeWare c={c} s={s} o={o} held={t.lights} size={l.first[i]!} clear={t.asked} ask={t.ask} {...t.hers(c.slot.card.card)} />
             </div>
           ))}
         </div>
         {s.own.length > 0 && (
           <div data-zone="own" {...OFFERS} style={unlit}>
-            <span style={{ position: "absolute", left: l.own[0]!.x, top: l.own[0]!.y - CAPTION, width: l.own.at(-1)!.x + l.ware.w - l.own[0]!.x, display: "grid", justifyItems: "center" }}>
+            <span style={{ position: "absolute", left: l.own[0]!.x, top: l.own[0]!.y - CAPTION, width: l.own.at(-1)!.x + l.own.at(-1)!.w - l.own[0]!.x, display: "grid", justifyItems: "center" }}>
               <Caption of="own" high={CAPTION - 4} />
             </span>
             {own.map(({ slot, uid, k, stock, line }, i) => (
               <div key={slot.card.card} {...point(uid)} {...leave} {...(k === null ? {} : taken.on(k))} style={placed(l.own[i]!)}>
-                <CardForGold up={k !== null && taken.up === k} face={slot.card} uid={uid} k={k} o={o} price={slot.price} zone="shop" line={line} stock={stock} size={l.ware} />
+                <CardForGold up={k !== null && taken.up === k} face={slot.card} uid={uid} k={k} o={o} price={slot.price} zone="shop" line={line} stock={stock} size={l.own[i]!} />
               </div>
             ))}
           </div>
@@ -883,7 +897,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           </div>
           <ScrollMore list={list} name="pack" bare />
         </div>
-        {large !== undefined && held === null && !under && <CardPane {...large} o={o} style={LARGE_AT} />}
+        {large !== undefined && held === null && !under && <CardPane {...large} o={o} style={largeAt} />}
         {keepsake !== undefined && held === null && !under && <KeepsakePane of={keepsake} style={LARGE_AT} />}
       </div>
       {opened && <StallTakeOut s={s} o={props.o} first={props.model.removes ?? null} send={props.send} />}

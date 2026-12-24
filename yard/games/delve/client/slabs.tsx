@@ -29,6 +29,7 @@ import { BOSSES, fightLayout, heroSaid, hourAt, tallOf, weightOf } from "./table
 import { OUT } from "./taken.tsx";
 import { BREAKS, WON, atParting } from "./won.tsx";
 import { PRESS, enamel } from "./enamel.ts";
+import { placesOf, widths } from "./wide.ts";
 
 /** So many cells under a room's foot its ground is paving, its edge and the beds under that (skin/rooms.ts `brink`); from there down it is rock. */
 const BRINK = 70;
@@ -56,7 +57,7 @@ export type WonPlaces = {
   readonly foot: number;
 };
 /** What a room has to hold: what is offered, each as wide and as tall as it is at the least and at the most. */
-export type WonNeeds = { readonly n: number; readonly least: { readonly w: number; readonly h: number }; readonly most: number; readonly dig: boolean; /** How tall one so wide has to be. */ readonly tall?: (w: number) => number };
+export type WonNeeds = { readonly n: number; /** How many blocks each card offered takes; one each where that is not said. */ readonly takes?: readonly number[]; readonly least: { readonly w: number; readonly h: number }; readonly most: number; readonly dig: boolean; /** How tall one so wide has to be. */ readonly tall?: (w: number) => number };
 
 const mix = (a: number, b: number, u: number): number => a + (b - a) * Math.min(1, Math.max(0, u));
 
@@ -88,7 +89,7 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   const left = (from + 9) * unit, span = way.x - 4 * unit - left, gap = Math.round(mix(18, 34, (w - 1024) / 416));
   const { n, least, most } = need, shape = least.h / least.w;
   const cw = n === 0 ? 0 : Math.round(Math.max(Math.min(least.w, (span - (n - 1) * gap) / n), Math.min(most, (span - (n - 1) * gap) / n, (foot - 34) / shape)));
-  const ch = Math.max(Math.round(cw * shape), need.tall?.(cw) ?? 0), all = n * cw + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
+  const ch = Math.max(Math.round(cw * shape), need.tall?.(cw) ?? 0), wide = widths(need.takes ?? Array.from({ length: n }, () => 1), span, { one: cw, least: Math.round(cw * 0.86), gap }), all = wide.reduce((a, b) => a + b, 0) + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
   const ledge = l.bandTop, high = l.stage.h, front = Math.min(ledge - 2 * unit, high + CUT * unit);
   // He lies clear of the slabs, his head whole (2026-12-23, asked for), and of the hole and him who waits by it (digon.tsx): before it, or right of it where there is no room for that.
   const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(500, w - 40), right = pitX + pitW + 7 * unit, pitY = Math.max(ground + 5 * unit, front - 82), pitH = front - pitY;
@@ -99,7 +100,7 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   return {
     room: { w: w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: h / unit, k, sill },
     unit, high, ledge, from, foot, way,
-    offers: Array.from({ length: n }, (_, i) => ({ x: x0 + i * (cw + gap), y: top, w: cw, h: ch })),
+    offers: placesOf(wide, gap).map((by, i) => ({ x: x0 + by, y: top, w: wide[i]!, h: ch })),
     plate: her.plate,
     pit: need.dig ? { x: pitX, y: pitY, w: pitW, h: pitH } : null,
     lies: { x: lieX, y: lieY, tall },

@@ -67,6 +67,8 @@ import { SIDE, TAP } from "./rect.tsx";
 import type { WareAt } from "./pages.tsx";
 import { besideOffer, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneBunk, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, STRIP_GAP, COL_W, WON_SILL, wonGround, PACK_GAP } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
+import { placesOf } from "../wide.ts";
+import { widthOf } from "../plays.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -389,7 +391,7 @@ export function phoneRewardAt(m: Model, o: DelveObs, box: Size, gains: number) {
   // She stands at the left of what the opening offers; a row of four, of pairs, or of three on a short phone has only room for her plate over it.
   const beside = kind === "opening" && !pairs && besideOffer(box, cards.length, relics.length), past = beside ? PAST : 0;
   const relicChars = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);
-  const need = { kind, cards: cards.length, relics: relics.length, gains, waits: kind === "fight" && o.face === undefined && o.atBoss !== undefined, digOn: o.face !== undefined, corner: !beside, next: (o.next ?? null) !== null, skip: (skip ?? leave) !== null, tiles: forgeLists(tiles, m.raised) ? tiles.length : 0, leftover: rest.length, relicChars, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs };
+  const need = { kind, cards: cards.length, takes: cards.map((c) => (pairs ? 1 : widthOf(c.face.card))), relics: relics.length, gains, waits: kind === "fight" && o.face === undefined && o.atBoss !== undefined, digOn: o.face !== undefined, corner: !beside, next: (o.next ?? null) !== null, skip: (skip ?? leave) !== null, tiles: forgeLists(tiles, m.raised) ? tiles.length : 0, leftover: rest.length, relicChars, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs };
   return { l: movedBy(phoneRewardLayout(phoneRoom(box, past), need), past), beside };
 }
 
@@ -398,7 +400,7 @@ const gainsOn = (m: Model, o: DelveObs): number => (rewardKind(o.inner) !== "fig
 /** What a reward offers on a phone, each where it stands. */
 function offeredAt({ cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, l: ReturnType<typeof phoneRewardAt>["l"]): readonly Rect[] {
   const offer = rectOf(l, "offer");
-  return cards.length > 0 ? cards.map((_, i) => rectOf(l, `card ${i + 1}`) ?? { x: offer!.x + i * (l.face.w + 8), y: offer!.y, w: l.face.w, h: l.face.h })
+  return cards.length > 0 ? cards.map((_, i) => rectOf(l, `card ${i + 1}`) ?? { x: offer!.x + (placesOf(l.wide, GAP)[i] ?? 0), y: offer!.y, w: l.wide[i] ?? l.face.w, h: l.face.h })
     : relics.flatMap((_, i) => { const w = rectOf(l, `relic ${i + 1} words`); return w === null || offer === null ? [] : [{ x: offer.x, y: w.y, w: offer.w, h: w.h }]; });
 }
 /** Where the parts of a won fight's end stand on a phone (slabs.tsx `phonePlaces`). */
@@ -492,8 +494,8 @@ export function PhoneReward(props: Props) {
             }
             const r = offers[i]!;
             return (
-              <div key={c.uid} {...(won ? { "data-slab": "" } : {})} style={{ ...(won ? SLAB_STONE : {}), position: "absolute", left: r.x - offer.x, top: r.y - offer.y, width: l.face.w, height: l.face.h }}>
-                <OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={l.face} />
+              <div key={c.uid} {...(won ? { "data-slab": "" } : {})} style={{ ...(won ? SLAB_STONE : {}), position: "absolute", left: r.x - offer.x, top: r.y - offer.y, width: r.w, height: r.h }}>
+                <OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={{ w: r.w, h: r.h }} />
               </div>
             );
           })}
@@ -594,6 +596,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const pack = rectOf(l, "pack")!;
   const line = rectOf(l, "line");
   const wares = { first: l.wares.filter((w) => w.group === "first"), own: l.wares.filter((w) => w.group === "own"), keepsake: l.wares.filter((w) => w.group === "keepsake") };
+  const sizeOf = ({ r }: WareAt): Size => ({ w: r.w, h: r.h });
   const placed = (ware: WareAt): CSSProperties => ({ position: "absolute", left: ware.r.x - shop.x, top: ware.r.y - shop.y });
   // No card of the pack pays for the two for gold or a keepsake: out of the light while one is held.
   const unlit = held === null ? {} : DARK;
@@ -617,7 +620,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
           )}
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} data-zone="shop" style={placed(wares.first[i]!)}>
-              <TradeWare c={c} s={s} o={o.inner} held={t.lights} size={l.face} layout={l.face} ask={t.ask} {...t.hers(c.slot.card.card)} />
+              <TradeWare c={c} s={s} o={o.inner} held={t.lights} size={sizeOf(wares.first[i]!)} layout={sizeOf(wares.first[i]!)} ask={t.ask} {...t.hers(c.slot.card.card)} />
             </div>
           ))}
           {s.own.map((c, i) => {
@@ -625,7 +628,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             const stock: Stock = c.slot.sold ? "sold" : k === null ? "short" : "open";
             return (
               <div key={c.slot.card.card} data-zone="own" {...(k === null ? {} : t.taken.on(k))} style={{ ...placed(wares.own[i]!), ...unlit }}>
-                <CardForGold up={k !== null && t.taken.up === k} face={c.slot.card} uid={OWN_UID + c.index} k={k} o={o.inner} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, s.gold)} stock={stock} size={l.face} />
+                <CardForGold up={k !== null && t.taken.up === k} face={c.slot.card} uid={OWN_UID + c.index} k={k} o={o.inner} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, s.gold)} stock={stock} size={sizeOf(wares.own[i]!)} />
               </div>
             );
           })}

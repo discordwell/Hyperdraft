@@ -40,9 +40,12 @@ import { askStill, askedStill, stillKey, stillSize } from "./skin/stills.ts";
 import type { When } from "./skin/asked.ts";
 import { bunkBehind, gardenBehind, stallBehind, stopBehind } from "./skin/theatre.tsx";
 import { stopOf } from "./skin/wayside.ts";
+import { wonPlaces } from "./slabs.tsx";
 import { shelvesOf, stallLayout, stallOf } from "./stall.tsx";
 import { courseOf, handCardOf, layoutOfModel, sceneOf } from "./table.tsx";
-import { CARD, OFFERED, deskRock, route } from "./views.tsx";
+import { CARD, OFFERED, offeredAt, deskRock, route } from "./views.tsx";
+import { laidAs } from "./wide.ts";
+import { widthOf } from "./plays.ts";
 
 /** A card a page offers, and how wide it is laid out there, in the page's px; `pic`: the size of its picture where it stands as a strip of a list (listed.tsx). */
 export type Offered = { readonly card: string; readonly w: number; readonly pic?: Size };
@@ -53,14 +56,15 @@ export function offeredOn(o: DelveObs, box: Box): readonly Offered[] {
   const phone = box.form === "phone", s = o.inner.screen;
   if (s.view === "reward" && s.choice?.choice === "card") {
     const { options } = s.choice, pairs = options.some((f) => f.partner !== undefined);
-    const l = phone ? phoneRewardLayout(box.size, { kind: s.opening === true ? "opening" : "fight", cards: options.length, relics: 0, gains: 0, next: false, skip: false, tiles: 0, leftover: 0, relicChars: 0, openingChars: 0, pairs }) : null;
-    const pair = l === null ? deskPair(box.size.w) : l.pair;
-    return options.flatMap((f) => (f.partner === undefined || pair === null ? [{ card: f.card, w: l?.face.w ?? OFFERED.laid }] : [{ card: f.card, w: pair.front.w }, { card: f.partner.card, w: pair.behind.w }]));
+    const l = phone ? phoneRewardLayout(box.size, { kind: s.opening === true ? "opening" : "fight", cards: options.length, takes: options.map((f) => (pairs ? 1 : widthOf(f.card))), relics: 0, gains: 0, next: false, skip: false, tiles: 0, leftover: 0, relicChars: 0, openingChars: 0, pairs }) : null;
+    const pair = l === null ? deskPair(box.size.w) : l.pair, takes = options.map((f) => widthOf(f.card));
+    const won = phone || pairs || s.opening === true ? null : wonPlaces(box.size, null, { n: options.length, takes, least: OFFERED.least, most: OFFERED.most, dig: o.face !== undefined }).offers;
+    return options.flatMap((f, i) => (f.partner === undefined || pair === null ? [{ card: f.card, w: won === null ? (l?.wide[i] ?? l?.face.w ?? OFFERED.laid) : offeredAt(won[i]!).w }] : [{ card: f.card, w: pair.front.w }, { card: f.partner.card, w: pair.behind.w }]));
   }
   const stall = stallOf(o, o.legal);
   if (stall === null) return [];
-  const w = phone ? phoneTraderLayout(box.size, { first: stall.first.length, own: stall.own.length, keepsakes: stall.fence.relics.length, line: "", leftover: 0 }).face.w : CARD.w;
-  return [...stall.first, ...stall.own].map((c) => ({ card: c.slot.card.card, w }));
+  const shelves = shelvesOf(stall), wide = phone ? phoneTraderLayout(box.size, { ...shelves, line: "", leftover: 0 }).wares.filter((x) => x.group !== "keepsake").map((x) => x.r.w) : ((l) => [...l.first, ...l.own].map((r) => laidAs(r, CARD).w))(stallLayout(box.size, shelves));
+  return [...stall.first, ...stall.own].map((c, i) => ({ card: c.slot.card.card, w: wide[i]! }));
 }
 
 /** The picture a card `w` wide has in its window, on a screen of `px` of its own pixels to one of the page's: before the card is laid out. */

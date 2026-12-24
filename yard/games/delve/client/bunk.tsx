@@ -57,6 +57,7 @@ import { Alike, DeckOut, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
 import { Forge } from "./forge.tsx";
 import { CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
+import { laidAs } from "./wide.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -525,7 +526,7 @@ export function listCols(n: number, w: number, pane: number): number {
 
 /** One of the pane's faces, in the frame of its metal, as the forge's peek draws a raised card: the listed one grown, words and all, where there is room for it so large. */
 export function PaneFace(props: { readonly faced: Faced; readonly tier: number; readonly size: Size }) {
-  const { size } = props, layout = size.h > LISTED.h ? LISTED : size;
+  const { size } = props, layout = size.h > LISTED.h ? laidAs(size, LISTED) : size;
   return (
     <span data-pane-tier={String(props.tier)} style={{ display: "block", ...cardFrame(props.tier) }}>
       <SmallCard layout={layout} size={size}>

@@ -113,6 +113,8 @@ import { useListed } from "./listed.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SettingsBench } from "./bench.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader } from "./phone/views.tsx";
+import { laidAs } from "./wide.ts";
+import { widthOf } from "./plays.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -120,9 +122,9 @@ export const PAD = 16;
 export const CARD = { w: 152, h: 212 } as const;
 /** A card offered after a fight, or on the first morning, on a desk: where one meets it for the first time, so it stands larger than any other and its words with it (as asked, 2026-12-23). `most`: across, with `least`'s shape. */
 export const OFFERED = { least: { w: 176, h: 220 }, most: 244, laid: 188 } as const;
-/** What a card offered `r` large is laid out at before it is drawn at its size: with the room for it, its words stand a quarter larger than a hand card's. */
+/** What a card offered `r` large, of one block or more, is laid out at before it is drawn at its size: with the room for it, its words stand a quarter larger than a hand card's. */
 export function offeredAt(r: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
-  return { w: OFFERED.laid, h: Math.round((OFFERED.laid * r.h) / r.w) };
+  return laidAs(r, { w: OFFERED.laid, h: Math.round((OFFERED.laid * OFFERED.least.h) / OFFERED.least.w) });
 }
 
 /** How large a card of the run's first choice is drawn, on a desk `h` tall. */
@@ -760,7 +762,7 @@ const offerTall = ({ name, text }: { readonly name: string; readonly text: strin
 export function placesWon(size: Size, fell: Fell | null, { cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, digs: boolean): WonPlaces {
   const pairs = cards.some((c) => c.partner !== null), pair = deskPair(size.w).size, wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pair.w : OFFERED.most;
   // Every keepsake's slab is as tall as the wordiest needs.
-  return wonPlaces(size, fell, { n: cards.length || relics.length, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pair : OFFERED.least, most: wide, dig: digs, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw))) });
+  return wonPlaces(size, fell, { n: cards.length || relics.length, ...(pairs || cards.length === 0 ? {} : { takes: cards.map((c) => widthOf(c.face.card)) }), least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pair : OFFERED.least, most: wide, dig: digs, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw))) });
 }
 
 /**
@@ -1252,7 +1254,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
   const phone = useForm() === "phone";
   // A phone's trader lays her cards out at the room's read face (phone/views.tsx), its words at their own sizes; the
   // desk's shelves draw a card's layout at their size.
-  const layout = phone ? size : CARD;
+  const layout = phone ? size : laidAs(size, CARD);
   const on = props.k === null ? null : [props.k as string];
   const costs = on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.price, on });
   return (

@@ -9,13 +9,14 @@ import { phoneTraderLayout } from "./phone/pages.tsx";
 import { phoneRewardAt } from "./phone/views.tsx";
 import { phoneRoom } from "./frame/room.ts";
 import type { DelveObs, Model } from "./shape.tsx";
-import { OWN_UID, WARE_UID, shelvesOf, stallOf } from "./stall.tsx";
+import { OWN_UID, WARE_UID, shelvesOf, stallOf, stallLayout } from "./stall.tsx";
 import { cellAt, encounterOf, faceOf, handSlots, layoutOfModel } from "./table.tsx";
 import { deskPair, pairReads } from "./pair.tsx";
 import { CARD, firstOffer, offeredAt, placesWon, rewardKind, rewardParts, wareFace } from "./views.tsx";
 import { gainedOf } from "./slice.tsx";
 import { fellOn } from "./slabs.tsx";
 import { oreWon } from "./won.tsx";
+import { laidAs } from "./wide.ts";
 
 const none: readonly FaceAhead[] = [];
 
@@ -57,8 +58,8 @@ function rewardOn(there: Model, o: DelveObs, box: DesignBox, gains: number): rea
   const face = (c: Pick<(typeof cards)[number], "face" | "uid">, at: Size, reads?: FaceAhead["reads"]): FaceAhead => ({ ...wareFace(faceOf(c.face, c.uid, o.inner).face, at), reads });
   if (phone) {
     const { l } = phoneRewardAt(there, o, box.size, gains);
-    return cards.flatMap((c) => {
-      if (l.pair === null || c.partner === null) return [face(c, l.face)];
+    return cards.flatMap((c, i) => {
+      if (l.pair === null || c.partner === null) return [face(c, { w: l.wide[i] ?? l.face.w, h: l.face.h })];
       const reads = pairReads(l.pair.front);
       return [face(c, l.pair.front, reads), face(c.partner, l.pair.behind, reads)];
     });
@@ -77,9 +78,9 @@ export function facesOn(m: Model, o: DelveObs, box: DesignBox): readonly FaceAhe
   }
   const stall = stallOf(o, o.legal);
   if (stall === null) return rewardOn(there, o, box, gainsOn(m, o));
-  const at = phone ? phoneTraderLayout(phoneRoom(box.size), { ...shelvesOf(stall), line: "", leftover: stall.rest.length }).face : CARD;
+  const shelves = shelvesOf(stall), wares: readonly Size[] = phone ? phoneTraderLayout(phoneRoom(box.size), { ...shelves, line: "", leftover: stall.rest.length }).wares.filter((x) => x.group !== "keepsake").map(({ r }) => ({ w: r.w, h: r.h })) : ((l) => [...l.first, ...l.own].map((r) => laidAs(r, CARD)))(stallLayout(box.size, shelves));
   const face = (card: Parameters<typeof faceOf>[0], uid: number): CardFace => faceOf(card, uid, o.inner).face;
-  return [...stall.first.map((c) => face(c.slot.card, WARE_UID + c.index)), ...stall.own.map((c) => face(c.slot.card, OWN_UID + c.index))].map((f) => wareFace(f, at));
+  return [...stall.first.map((c) => face(c.slot.card, WARE_UID + c.index)), ...stall.own.map((c) => face(c.slot.card, OWN_UID + c.index))].map((f, i) => wareFace(f, wares[i]!));
 }
 
 /** The face of the card `uid` as it lies on the course of `o`, on a desk; a phone's is its picture alone. */

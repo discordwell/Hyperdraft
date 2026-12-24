@@ -13,7 +13,7 @@ import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx"
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { Pluses, Still } from "./card.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { cardFrame, voxel } from "./skin.tsx";
+import { Blocks, blocksPinned, cardFrame, voxel } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
 import { faceOf } from "./table.tsx";
 
@@ -127,6 +127,7 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
           {/* The notches hang where a whole face has them, under its name; here from the picture's top. */}
           {props.rarity === true && <RarityCorner rarity={c.rarity} w={96} radius={0} words={false} />}
           {face.pinned !== undefined && <span style={{ position: "absolute", left: 6, top: -36 }}>{voxel.card?.pinned?.(face.pinned, 157)}</span>}
+          <span style={{ position: "absolute", left: 0, right: 0, top: pic.h - 9 }}><Blocks n={blocksPinned(face.pinned)} w={Math.min(pic.w, 72)} h={pic.h} /></span>
         </span>
         <span className="col" style={{ flex: "1 1 0", minWidth: 0, justifyContent: "center", gap: 1, padding: narrow ? "2px 6px" : low === undefined ? "4px 8px" : "2px 8px" }}>
           <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: narrow ? 13 : low === undefined ? STRIP.name : LOW.name, lineHeight: 1.1 }}>
