@@ -1,3 +1,5 @@
+on machine 1
+far: three heavy things run on machine 1, yours waits for a place
 clankers compiled
 depths compiled
 draft compiled
@@ -21,4 +23,4 @@ clankers plays: 0
 scp plays: 1
 pokemon plays: 0
 mtg plays: 0
-880 passed, 9 skipped in 99.29s (0:01:39)
+1028 passed, 18 skipped in 70.76s (0:01:10)

@@ -1,0 +1,7 @@
+far: three heavy things run on machine 1, yours waits for a place
+✓ built in 12.28s
+up
+"Their used cards: 2. What they have fed or played lies here.\n\nWiki"
+./shots/k9e-n.png
+"Your used cards: 2. What you have fed or played lies here."
+"What happened\nThe cards are dealt\nTurn 3\nYou end the turn\nSizzle takes 2 damage\nThe Fen King's Court feeds your ghost of Index Owl to Bookdrop (rain)\nBookdrop has Glow now\nThe Fen King's Court plays Prism on Alley Reaper: its newest light turns to moon\nThe Fen King's Court draws a card\nThe Fen King's Court turns Bookdrop into Cogbubble\nThe Fen King's Court draws a card\nThe Fen King's Court plays Firecracker on your Sizzle\nSizzle takes 2 damage\nSizzle falls\nOne of your candles goes out\nYou draw a card\nThe Fen King's Court brings down The Fen King with Furnace Wyrm\nFurnace Wyrm loses \n3 of your candles go out\nYou lost. The last candle went out: The Fen King fell"

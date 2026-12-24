@@ -1,0 +1,10 @@
+build 47 = da42aea64ecab6a11ff4424dd415a6a68982540e
+changed on the server: src/ai/kindling/port.py src/ai/mtg/hand.py src/ai/scp/bot.py src/engine/kindling_core.py src/table/games/_draft_board.py src/table/games/_mtg_board.py src/table/games/clankers.py src/table/games/draft.py src/table/games/kindling.py src/table/games/minecraft.py src/table/games/mtg.py src/table/sides.py src/wiki/clankers.py src/wiki/draft.py src/wiki/kindling.py src/wiki/mtg.py 
+older than its board: cats, depths, draft, finance, hearthstone, minecraft, pokemon, scp, yugioh
+14 names gone from all of src/cards
+matches: cats phone hearthstone desk pokemon phone mtg desk yugioh phone depths desk scp phone clankers desk finance phone minecraft desk kindling phone draft desk
+3298 tests dealt:
+3297 passed, 1 skipped in 189.82s (0:03:09)
+mtg plays: 0
+matches: 12 of 12, threw: 0, broke: 0
+01:10

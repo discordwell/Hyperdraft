@@ -1,7 +1,0 @@
-landed e8152c8564938a62abe1fac5a0701cecf05139be
-on-cards-main
-goes into main without a join by hand
-kindling {'id': '853bc208c7b34310', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
-1330
-put up 22:32
-waits for: On a phone your hand shows every creature\
