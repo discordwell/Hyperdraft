@@ -20,6 +20,8 @@ import client from "../index.tsx";
 import { kerbH } from "../kerb.tsx";
 import type { Shape } from "../shape.tsx";
 import { FIG, pageObs } from "../shape.tsx";
+import { ON_HARD } from "../skin/boards.tsx";
+import { overPictures } from "../over.tsx";
 import { laidEnd } from "../stood.ts";
 
 const sizes = [
@@ -45,6 +47,17 @@ function lost(difficulty: "regular" | "hard", store = storeOn()): Store<Shape> {
   store.settleNow();
   store.press("endTurn:ride");
   store.settleNow();
+  return store;
+}
+/** A run won, its last pictures gone on from. */
+function won(difficulty: "regular" | "hard"): Store<Shape> {
+  const store = storeOn(), s = structuredClone(fightOf(game, fight("a2-trench"), DECK, { difficulty })) as GameState;
+  store.loadFixture({ ...s, screen: { screen: "over", result: "won" } } as Shape["state"]);
+  store.settleNow();
+  for (let m = store.getSnapshot().model; m.scene < overPictures(m).length; m = store.getSnapshot().model) {
+    store.send({ kind: "game", msg: { t: "scene" } });
+    if (store.getSnapshot().model.scene === m.scene) throw new Error("the pictures do not go on");
+  }
   return store;
 }
 const drawn = (store: Store<Shape>, box: DesignBox): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
@@ -95,6 +108,20 @@ describe("the next run", () => {
       const { shell, obs } = store.getSnapshot();
       expect(shell).toMatchObject({ screen: "game", intro: false });
       expect(obs!.run.difficulty).toBe(last);
+    }
+  });
+
+  // 2026-12-24: the page's one sentence sent him to Hard, and the button it lit was Regular.
+  it("is Hard first after a win on Regular while no board has been lent, and Regular again once one has", () => {
+    for (const size of sizes) {
+      const store = won("regular"), ways = (html: string) => [...html.matchAll(/<button[^>]*data-control="([a-z-]+)"[^>]*data-move-on="new-run"[^>]*>([A-Z]+)/g)].map((w) => [w[1], w[2]]);
+      const first = drawn(store, boxOf(size));
+      expect(ways(first), size.form).toEqual([["again", "HARD"], ["new-regular", "REGULAR"]]);
+      expect(first).toContain(ON_HARD);
+      store.openDeals(true);
+      const later = drawn(store, boxOf(size));
+      expect(ways(later), size.form).toEqual([["again", "REGULAR"], ["new-hard", "HARD"]]);
+      expect(later).not.toContain(ON_HARD);
     }
   });
 });
