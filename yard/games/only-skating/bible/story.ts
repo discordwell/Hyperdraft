@@ -170,12 +170,12 @@ const throughTheGate = (when: string): Line[] => [
 ];
 
 const act1: Scene[] = [
-  // Three pictures: the war she would rather skate through; Lord Alabaster, who takes the ground from under her; and the
-  // road to the pool he has. The owner, 2026-12-24: "Referencing the final boss from the beginning is generally good, in the
-  // way that villains work", so he stands in front in the second, on every run, and his name is over his own line.
-  // Wheels says the owner's "never ends well" (LN262, 2026-12-13), and Scuff the title (LN258). The armoured knights stand
-  // in the first (LN281). The third gives each god's name beside its kind's sign, in the zine's margin, so every run sees
-  // which god is whose kind (LN624; the names are `gods`, at the foot).
+  // Three pictures, one or two lines each: the war she would rather skate through; Lord Alabaster, who takes the ground
+  // from under her; and the road to the pool he has. The owner, 2026-12-24: "Referencing the final boss from the beginning
+  // is generally good, in the way that villains work", so he stands in front in the second, on every run, and his name is
+  // over his own line. Wheels says the owner's "never ends well" (LN262, 2026-12-13), and Scuff the title (LN258). The
+  // armoured knights stand in the first (LN281). The third gives each god's name beside its kind's sign, in the zine's
+  // margin, so every run sees which god is whose kind (LN624; the names are `gods`, at the foot).
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "The Lift", fight: false,
     meets: meet(["player", "narrator"], ["sweeper", "narrator"], ["boss-3", "boss-3"], ["mentor", "mentor"], ["sellers", "mentor"]),
@@ -184,8 +184,7 @@ const act1: Scene[] = [
       say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: a black cathedral city under searchlights and far guns, a column of the Levy marching over a bridge, a row of the Unbending standing on the wall as still as pillars, drop ships crossing the sky, and high above them all one small, slight woman on a handrail" }),
       say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: the best ledges in the city go up on chains into the smoke with her on them; an Attendant has hung a velvet rope round them, a squad of the Unbending stands behind it, as still as pillars, and Lord Alabaster stands in front, as tall as he is" }),
       say("player", "I'm not taking anything. I'm only skating it."),
-      say("mentor", "Lord Alabaster's got the Deep End, our oldest pool.", { when: "the third picture: the whole road as a page of the zine, from the city to the dome with the pool in it, with four blots of black ink in its margins, each in the shape of one kind of trick's sign, with DON'T written over it and a name beside it in an old skater's hand: the Carver by spin's, the Scab by grind's, the Kick by flip's, the Catch by Hands'" }),
-      say("player", "I'm going to skate it."),
+      say("player", "Lord Alabaster's got the Deep End, our oldest pool. I'm going to skate it.", { when: "the third picture: the whole road as a page of the zine, from the city to the dome with the pool in it, with four blots of black ink in its margins, each in the shape of one kind of trick's sign, with DON'T written over it and a name beside it in an old skater's hand: the Carver by spin's, the Scab by grind's, the Kick by flip's, the Catch by Hands'" }),
       say("mentor", "If something in the dark offers to help you, say no. It never ends well."),
     ],
   },
