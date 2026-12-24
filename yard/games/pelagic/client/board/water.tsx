@@ -1234,7 +1234,7 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
 }
 
 /** What a mark among the beads says that it does on that turn. */
-const DOES: Partial<Readonly<Record<GlyphName, string>>> = { wakes: "wakes by itself", eat: "eats", swallow: "swallows your biggest", hunts: "runs again" };
+const DOES: Partial<Readonly<Record<GlyphName, string>>> = { wakes: "wakes by itself", eat: "eats", swallow: "swallows your biggest", hunts: "is at full strength" };
 
 /** What its strikes are stronger by since it came (signs.ts `grownSign`), with its meal where it eats this turn. */
 function Grown(props: { readonly h: Hunter; readonly sign: Sign; readonly size: number }) {
