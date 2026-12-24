@@ -15,7 +15,7 @@ describe("the title before the game", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const store = memoryStore();
       const { run } = Session.newRun(noir, { seed: 2, difficulty }, { mode: "run", store, profile: NEW_CLIENT_PROFILE }).obs();
-      expect(savedRun(store.getItem(SAVE_KEY))).toEqual({ act: run.act, day: run.day, hp: run.hp, maxHp: run.maxHp, hard: difficulty === "hard", over: null });
+      expect(savedRun(store.getItem(SAVE_KEY))).toEqual({ act: run.act, day: run.day, hp: run.hp, maxHp: run.maxHp, hard: difficulty === "hard", teller: null, over: null });
     }
   });
 
@@ -40,5 +40,7 @@ describe("the title before the game", () => {
     read(fileURLToPath(new URL("../../src/main.tsx", import.meta.url)));
     expect(seen.size).toBeGreaterThan(20);
     expect(game).toEqual([]);
+    // Regression (2026-12-24): core's deals.ts, read by its own file, brought the engine behind it: 134 KB before the title in place of 22.
+    expect([...seen].filter((f) => /\/core\/src\/(?:engine|run)\//.test(f))).toEqual([]);
   });
 });

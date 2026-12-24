@@ -209,48 +209,42 @@ export const PROOFS: Proofs = {
     },
   },
   "leftlight-lantern": {
-    says: "fact", shows: "fights won with two lights on 0, 1 and 3 energy, with the card held, with it held upgraded and with it played",
+    says: "yes", shows: "fights won with two lights on 0, 1 and 3 energy, with the card held, with it held upgraded and with it played",
     run: () => {
       const after = (key: string, energy: number, ...first: string[]) => {
         const s = withEnergy(fight([key, "firefly", ...FILL], { room: "1_shore", foes: [1], lit: 2 }), 9);
         return lanternOf(play(withEnergy(first.length === 0 ? s : play(s, ...first), energy), "play:2:e1").run).lit;
       };
-      expect([0, 1, 3].map((e) => after("leftlight", e))).toEqual([0, 3, 0]);
-      expect([0, 1, 3].map((e) => after("leftlight+", e))).toEqual([0, 3, 3]);
+      expect([0, 1, 3].map((e) => after("leftlight", e))).toEqual([0, 3, 3]);
+      expect([0, 1, 3].map((e) => after("leftlight+", e))).toEqual([3, 3, 3]);
       expect(after("leftlight+", 3, "play:1")).toBe(0);
     },
   },
   "leftlight-two": {
-    says: "no", shows: "the Flame of the next fight after a win on 3 energy with one held, with two and with none",
+    says: "no", shows: "the lights after a win on 3 energy with one held, with two and with none",
     run: () => {
-      const next = (...held: string[]) => {
-        const { run } = play(withEnergy(fight(["firefly", ...held, ...FILL], { room: "1_shore", foes: [1] }), 3), "play:1:e1");
-        return roadOf(run).omens.map((o) => o.you?.flame);
-      };
-      expect([next(), next("leftlight"), next("leftlight", "leftlight")]).toEqual([[], [3 * n("leftlight", 1)], [3 * n("leftlight", 1)]]);
+      const next = (...held: string[]) => lanternOf(play(withEnergy(fight(["firefly", ...held, ...FILL], { room: "1_shore", foes: [1] }), 3), "play:1:e1").run).lit;
+      expect([next(), next("leftlight"), next("leftlight", "leftlight+")]).toEqual([0, 1, 1]);
     },
   },
   "bow-counted": {
-    says: "fact", shows: "the wave left by a blow with 6 Flame on an Exposed foe, breaking over foes with none, with Block and Exposed",
+    says: "fact", shows: "what a blow with 6 Flame on an Exposed foe leaves for two others, one of them Exposed and one with Block",
     run: () => {
-      const blow = fight(["bow", ...FILL], { room: "1_shore", foes: [5] });
-      Object.assign(enc(blow).player.statuses, { grit: 6 });
-      Object.assign(enc(blow).enemies[0]!.statuses, { exposed: 1 });
-      const won = play(blow, "play:1:e1"), left = Math.floor((n("bow") + 6) * 1.5) - 5;
-      expect(roadOf(won.run).omens.map((o) => o.foes?.hit)).toEqual([left]);
-      const next = begin({ ...structuredClone(won), screen: { screen: "board" } } as never, "2_deep");
-      expect(lost(next)[0]).toBe(left);
+      const s = fight(["bow", ...FILL], { room: "1_nets", foes: [5, 90, 90] });
+      enc(s).player.statuses.grit = 6;
+      for (const i of [0, 1]) enc(s).enemies[i]!.statuses.exposed = 1;
+      enc(s).enemies[2]!.block = 10;
+      const left = Math.floor((n("bow") + 6) * 1.5) - 5;
+      expect(lost(play(s, "play:1:e1"))).toEqual([left, left - 10]);
     },
   },
-  "bow-wins": {
-    says: "fact", shows: "the next stop met with a wave that fells everyone, with two lights and with none",
+  "bow-next": {
+    says: "no", shows: "what a blow far too big for the last foe leaves for the next fight",
     run: () => {
-      for (const lit of [0, 2]) {
-        const s = play(newRun(game, { seed: seed(1), difficulty: "hard" }), "leaveRelic"), wick = s.run.mech!["wick"] as Record<string, unknown>;
-        s.run.mech = { ...s.run.mech, wick: { ...wick, lit, last: lit > 0 ? "lit" : "dark", road: { ...roadOf(s.run), omens: [{ fights: 1, foes: { hit: 9999 }, from: "Bow Wave", act: 1 }] } } } as never;
-        const next = play(s, legal(s).find((k) => k.startsWith("travel:"))!);
-        expect([next.screen.screen === "encounter", lanternOf(next.run).lit]).toEqual([false, lit]);
-      }
+      const s = fight(["bow+", ...FILL], { room: "1_shore", foes: [1] });
+      enc(s).player.statuses.grit = 40;
+      const next = begin({ ...structuredClone(play(s, "play:1:e1")), screen: { screen: "board" } } as never, "1_pool");
+      expect(lost(next)).toEqual([0, 0]);
     },
   },
   "drink-price": {

@@ -346,6 +346,19 @@ export const moved = (es: EncSim, n: number, at: number, says: () => string, foe
   if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotMoved, n, says, { own: { at, ...(thing === undefined ? {} : { thing }) } satisfies SpotMoved, ...(foe === undefined ? {} : { foe: foe as EnemyUid }) });
 };
 
+/**
+ * The trick can't be done here any more, and wasn't. Regression (2026-12-24, somebody new to it): three tricks landed as
+ * the Hung Tram's sign asks, after one of the two had fallen, paid nothing, and nothing had said that they wouldn't.
+ */
+export const lost = (at: Pick<SpotAt, "es" | "now">): void => {
+  if (at.now.state !== "open") return;
+  at.now.state = "gone";
+  saysLost(at);
+};
+export const saysLost = ({ es, now }: Pick<SpotAt, "es" | "now">): void => {
+  if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotLost, now.n, () => "That can't be done here any more.");
+};
+
 /** He does nothing this turn: the move he shows is lost; and it is his again, but for one the Provost's Whistle has taken. */
 export const waits = (es: EncSim, uid: number): boolean => hesitate(es, uid as EnemyUid);
 export const wakes = (es: EncSim, uid: number): boolean => !justBlown(es) && resume(es, uid as EnemyUid);

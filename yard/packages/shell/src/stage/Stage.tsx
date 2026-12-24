@@ -16,7 +16,7 @@ import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from
 import type { StageCue, StageProps, StageScene, StageTable } from "../game.ts";
 import type { ShellParts } from "../app/context.tsx";
 import type { Later } from "../app/later.ts";
-import { behind, later, useLater, useLostPart } from "../app/later.ts";
+import { later, soon, useLater, useLostPart } from "../app/later.ts";
 import { stageGaveUp, stageThrew, unavailable } from "../cinema/available.ts";
 import { StageFallback, StageUnder } from "./fallback.tsx";
 import { levelOf } from "./level.ts";
@@ -90,7 +90,7 @@ export function StandardStage(props: StageProps) {
   // After the pictures the page draws; a page that needs it sooner asks for it itself (app/App.tsx). Regression (a first visit
   // measured, 2026-12-24): a title with its stage on it asked for the canvas's ten scripts ahead of its own pictures.
   useEffect(() => {
-    if (!alone) void behind([CANVAS]);
+    if (!alone) soon(CANVAS);
   }, [alone]);
   if (alone || canvas.lost) return <StageInPage {...props} />;
   if (canvas.it !== null) return <canvas.it.CanvasStage {...props} />;

@@ -71,7 +71,8 @@ and `to` stays at the place it stood in.
   while its bar is still running out. Its `defeat` beat is told on the blow's cue with `after`, and what follows (another's
   move, the end of the fight) waits until it lies. This holds on the shell's two stages and on any that hands its falls' times
   to `replay.setGoing` with the third argument (`director.goingMs(who, how, kill)`). `late: true` on the beat keeps the fall
-  for its own cue, for a game that says something in between.
+  for its own cue, for a game that says something in between. A fall `by` a move of its own goes with its blow too, and takes
+  whoever else falls in its cue along: a boss and what he brought.
 - One that stood dark in its place until its turn came gives `was`, the id it stood there under. The stage carries that figure
   on into the light, where it would have drawn a second one beside it.
 - Name who comes from the moment they come, not from the end of the turn: the page the player sees is the one before the step

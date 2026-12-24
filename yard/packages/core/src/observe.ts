@@ -1320,6 +1320,11 @@ function ifClearedView(es: EncSim): IfClearedView | null {
     defeatEnemies(sim, [e.uid], "killed");
     drive(sim);
   }
+  // It is a card of yours that fells the last of them, and with the first card you play goes down what a relic brought to
+  // the case's start. Regression (Pruitt Against the Ashworth Trust, 2026-12-24): the Mayor's Rates in Print swore Nell in
+  // behind the blow, a Masked Guest came for it, and the page had said that nobody would.
+  es.game.rules.goals.layWaiting(sim);
+  drive(sim);
   if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
   const cleared = clearedBy(es.game, events);
   if (cleared !== null && cleared.then === "passed") {

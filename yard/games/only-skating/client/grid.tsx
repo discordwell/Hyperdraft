@@ -686,8 +686,9 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
         <path d={d} fill="none" stroke={POCKET.lip} strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
       </svg>
       {props.across ? (
-        <div className="col" style={{ position: "absolute", right: props.w - x + 14, top: y + h * 0.34, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
-          <span className="display" style={{ fontSize: phone ? "var(--fs-lg)" : asText(27), lineHeight: 1 }}>The Undercity</span>
+        <div className="col" style={{ position: "absolute", right: props.w - x + 14, top: y + h * 0.34, maxWidth: x - 20, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
+          {/* In two lines where there is no room for one, the first over where the one would stand. */}
+          <span className="display" style={{ display: "flex", alignItems: "flex-end", height: "1em", fontSize: phone ? "var(--fs-lg)" : asText(27), lineHeight: 1, whiteSpace: "normal", textAlign: "right" }}><span>The Undercity</span></span>
           {props.pays && (
             <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
               <Glyph name="gold" size={24} />

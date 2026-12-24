@@ -38,12 +38,19 @@ export function wayRects(u: Measure, stage: Rect, ways: readonly Way[], pays: bo
   };
 }
 
-/** The same two beside each other at one of her empty places, `at`, on which the card was let go: the hand is there. */
-export function waysAt(u: Measure, stage: Rect, at: Rect): Readonly<Record<Way, Rect>> {
+/**
+ * The same two beside each other at one of her empty places, `at`, on which the card was let go: the hand is there. One
+ * alone stands beside that place, where the card is seen already, a little higher: the raised card is under them.
+ */
+export function waysAt(u: Measure, stage: Rect, at: Rect, ways: readonly Way[]): Readonly<Record<Way, Rect>> {
   const [big, small, gap] = u.phone ? [74, 60, 8] : [136, 104, 10];
   const clear = (x: number, from: number, to: number): number => Math.max(from, Math.min(to, x));
   const x = clear(at.x + at.w / 2 - (big + gap + small) / 2, stage.x + 6, stage.x + stage.w - big - gap - small - 6);
   const y = clear(at.y + at.h / 2, stage.y + big / 2 + 12, stage.y + stage.h - big / 2 - 14);
+  if (ways.length === 1) {
+    const beside = (size: number): Rect => ({ x: clear(at.x + at.w + gap, stage.x + 6, stage.x + stage.w - size - 6), y: y - size * 0.62, w: size, h: size });
+    return { whole: beside(big), young: beside(small) };
+  }
   return { whole: { x, y: y - big / 2, w: big, h: big }, young: { x: x + big + gap, y: y - small / 2, w: small, h: small } };
 }
 
@@ -94,7 +101,7 @@ function Bubble(props: { readonly way: Way; readonly card: string; readonly view
 
 /** `over`: the drop the held card is over; `marked`: on a full floor, the way it will come once she has said whose place it takes (play.ts `playsFull`): whole until she presses the small one; `all`: a card let go on the open water takes the one way there is. */
 export function Ways(props: { readonly ways: readonly Way[]; readonly all: boolean; readonly card: string; readonly view: HandView; readonly u: Measure; readonly stage: Rect; /** Whether food pays costs (`wayRects`). */ readonly pays: boolean; /** The empty place it was let go on. */ readonly at: Rect | null; readonly over: string | null; readonly marked: Way | null }) {
-  const rects = props.at === null ? wayRects(props.u, props.stage, props.ways, props.pays) : waysAt(props.u, props.stage, props.at);
+  const rects = props.at === null ? wayRects(props.u, props.stage, props.ways, props.pays) : waysAt(props.u, props.stage, props.at, props.ways);
   return (
     <div data-region="ways" style={{ display: "contents" }}>
       {props.ways.map((w) => (

@@ -103,6 +103,16 @@ describe("Pressed Men", () => {
   const S = unhurt(spotFight("a1-sacks"));
   const him = standing(S).find((e) => e.enemy === "sergeant")!.uid;
   const men = uids(S).filter((uid) => uid !== him);
+  it("is over too where a card of the landing fells the Sergeant after it, and LAND says so", () => {
+    const dealt = plantHand(game, unhurt(spotFight("a1-sacks", {}, [...STARTER, "dominoes"])), ["dominoes"]), chief = standing(dealt).find((e) => e.enemy === "sergeant")!.uid;
+    const s = play(game, dealt, inHand(game, dealt, "dominoes")[0]!).state, first = uids(s).find((uid) => uid !== chief)!, { deals } = landing(s, first).landing;
+    // Nothing of it carries on to the Sergeant, and he has less than Dominoes takes off him.
+    const at = edit(game, s, (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { block: 0, hp: (e.uid as number) === first ? deals : (e.uid as number) === chief ? deals - 1 : e.maxHp })));
+    const l = landing(at, first);
+    expect(l.landing.fells).toEqual([first]);
+    expect(l.words).toContain("His last man goes home, and it's over.");
+    expect(over(endTurn(game, at, `land:${first}`).state)).toBe(true);
+  });
   it("is over when the Sergeant falls with his men up, and each who goes home takes health off whoever waits at the gate", () => {
     const s = lineFor(S, hpOf(S, him));
     expect(landing(s, him).landing.trick?.says).toBe("His two men go home, and it's over.");
@@ -225,6 +235,17 @@ describe("The Rite", () => {
     const encore = gameForRun(game, { tuning: "deal-encore" }), land = viewOf(s, encore).lands.find((l) => l.foe === front)!;
     expect([land.landing.up.includes(front), land.landing.trick]).toEqual([true, undefined]);
     expect(grants(endTurn(encore, s, `land:${front}`).state)).toEqual([]);
+  });
+  it("is not said to bless it where a card of the landing fells him before he can", () => {
+    const deck = plantHand(game, unhurt(spotFight("a1-rite", {}, [...STARTER, ...keys, "dominoes"])), [...keys, "dominoes"]), last = inHand(game, deck, "kickflip")[0]!;
+    const next = plantHand(game, unhurt(endTurn(game, play(game, deck, last).state, "ride").state), ["dominoes"]), s = play(game, next, inHand(game, next, "dominoes")[0]!).state;
+    const [him, other] = uids(s) as [number, number], { deals } = landing(s, other).landing;
+    const at = edit(game, s, (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { block: 0, hp: (e.uid as number) === other ? deals : deals - 1 })));
+    expect(landing(s, other).words).toContain("it's Fixed");
+    expect(landing(at, other).landing.fells).not.toContain(him);
+    expect(landing(at, other).words).not.toContain("it's Fixed");
+    const after = endTurn(gameForRun(game, { tuning: "deal-encore" }), at, `land:${other}`);
+    expect(grants(after.state)).toEqual([]);
   });
   it("makes one that is Fixed already 4 points better for good", () => {
     const fixed = edit(game, unhurt(lineFor(taken.state, 0)), (es) => void ((es.run.deck[card as never] as { tier: number }).tier = 1));
