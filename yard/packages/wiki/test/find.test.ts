@@ -81,6 +81,13 @@ describe("what a player types", () => {
     expect([back.asksFirst, back.asks[0]?.ask.id]).toEqual([true, "take-back"]);
   });
 
+  // Regression (Only Skating, 2026-12-24): "who is wheels" opened a hunter with wheels on his cart, and Wheels stood under him.
+  it("opens whoever is asked after by name, whatever they are, before a foe with that word in his rule", () => {
+    const peopled = indexOf({ ...wiki, pages: [...wiki.pages, { id: "shell", name: "Shell", text: ["She sells you cards."] }, { id: "lord", name: "The Lord", text: ["He has the beach."] }] });
+    const to = (line: string) => { const s = shownOf(find(peopled, line)!); return [s.asksFirst, s.groups[0]?.hits[0]?.doc.to]; };
+    expect([to("who is shell"), to("Who's the Lord?"), to("who shuts its shell")]).toEqual([[false, "u:shell"], [false, "u:lord"], [false, "e:crab"]]);
+  });
+
   it("opens what is named outright before any question about it", () => {
     for (const [line, to] of [["block", "t:block"], ["guard", "t:block"], ["drag", "t:drag"], ["odds", "u:offers"]] as const) {
       const s = shown(line)!;
