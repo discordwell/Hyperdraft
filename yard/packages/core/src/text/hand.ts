@@ -31,6 +31,7 @@
 // passive text and a Spent: text happen later, so their counts print as their
 // rule too.
 
+import type { Action } from "../actions.ts";
 import type { CardUid, EnemyUid } from "../ids.ts";
 import type { Op } from "../ops.ts";
 import type { EffectCtx, GameState } from "../state.ts";
@@ -41,6 +42,7 @@ import { defOf, encSim } from "../engine/lookup.ts";
 import { faceNow, namesChosen, needsTarget, playedEffect, startCardPlay, targetsOf } from "../engine/encounter.ts";
 import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
+import { activeTriggers } from "../engine/triggers.ts";
 import type { PartCtx } from "./render.ts";
 import { cardText, effectSentences } from "./render.ts";
 import { mechCardText } from "../mechanic.ts";
@@ -92,14 +94,16 @@ export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
 }
 
 /**
- * Whether what playing this card does, aimed at `target`, turns on cards nobody has seen: a part that counts something or
- * hangs on an "if" comes after the play has met some (The Whole Story's Fill, after its draw).
+ * Whether what comes of an action that draws turns on the cards it draws: something you have pays for a pair among them
+ * (Connections, the Matchbook), or it plays a card with a part that counts something or hangs on an "if" once the play has
+ * met some of them (The Whole Story's Fill, after its draw).
  */
-export function turnsOnUnseen(game: Game, state: GameState, uid: CardUid, target: EnemyUid | null): boolean {
+export function turnsOnUnseen(game: Game, state: GameState, action: Action): boolean {
   const es = encSim({ game, state, log: quiet });
-  const face = faceNow(es, uid);
-  if (face === null) return false;
-  const at = playParts(es, uid, target);
+  if (activeTriggers(es).some((t) => t.trigger.on === "cardDrawnPaired")) return true;
+  const face = action.t === "play" ? faceNow(es, action.card) : null;
+  if (action.t !== "play" || face === null) return false;
+  const at = playParts(es, action.card, action.target);
   const reads = (op: Op): boolean => /"per":|"cond":"(?!paired")/.test(JSON.stringify(op));
   return playedEffect(es, face).some((op, i) => at(i).combat?.countsUnknown === true && reads(op));
 }

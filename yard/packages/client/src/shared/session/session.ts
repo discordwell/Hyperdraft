@@ -849,7 +849,7 @@ export class Session {
       const first = this.planOn(null, legal.action, spend, optionalFirst, sent);
       if (first === null || !first.reveals) return first?.plan ?? null;
       // Regression (2026-12-24): The Whole Story+ said the case would close, for the cards two samples drew it showed four symbols, and it went on.
-      if (legal.action.t === "play" && turnsOnUnseen(this.game, this.state, legal.action.card, legal.action.target)) return null;
+      if (turnsOnUnseen(this.game, this.state, legal.action)) return null;
       // What else a card drawn may do is tried with each kind of them on top once.
       for (let way = 0; way < waysUnseen(this.state); way++) {
         const other = this.planOn(way, legal.action, spend, optionalFirst, sent)?.plan ?? null;
