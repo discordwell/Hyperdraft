@@ -118,6 +118,14 @@ describe("the number over a carriage", () => {
     expect(f.cars.map((uid) => said(a, uid))).toEqual(["3 then 15", "2"]);
   });
 
+  // Found as Look, No Hooves was joined with these numbers (2026-12-24): the next turn's passes stood there in one sum.
+  it("is one pass's own for a turn that starts with several", () => {
+    const f = stood({ cars: ["look_no_hooves", "headbutt", "cowhand"] });
+    const a = turnAhead(f.game, f.s, "")!;
+    expect(a.starts.passes).toBe(3);
+    expect([said(a, f.cars[1]!), said(a, f.cars[2]!)]).toEqual(["2", "2"]);
+  });
+
   it("says no number that hangs on a card nobody has seen", () => {
     const f = stood({ cars: ["clinker_s_rake" as CardKey, "headbutt"].map((k) => (k === "headbutt" ? k : CARD_KEYS.find((x) => x.startsWith("clinker"))!)) as CardKey[], draw: ["cinder", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"] });
     const a = turnAhead(f.game, edit(f.s, (es) => {
@@ -139,8 +147,8 @@ describe("over every carriage there is", () => {
 
   it("is what then lands on a foe that takes it whole", () => {
     const roll = ((x: number) => (n: number) => (x = (x * 48271) % 2147483647) % n)(77);
-    // Till the Cows makes two passes in one end of the turn, and a flagged foe takes more than leaves the carriage.
-    const kinds = CARD_KEYS.filter((k) => k !== "till_the_cows_come_home" && !JSON.stringify(CARDS[k]).includes('"flag"'));
+    // Till the Cows makes two passes in one end of the turn, Look, No Hooves three as a turn starts, and a flagged foe takes more than leaves the carriage.
+    const kinds = CARD_KEYS.filter((k) => k !== "till_the_cows_come_home" && k !== "look_no_hooves" && !JSON.stringify(CARDS[k]).includes('"flag"'));
     const seen = new Set<string>();
     for (let i = 0; i < 400; i++) {
       const cars = Array.from({ length: 4 }, () => kinds[roll(kinds.length)]!);

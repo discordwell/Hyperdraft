@@ -11,7 +11,7 @@
 
 import type { EncSim, EnemyDef, EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, enemyDef, intentHidden, redrawPiles } from "../../../../packages/core/src/index.ts";
-import type { EndStep, RunTally, TrainCtx, Whistle } from "../types.ts";
+import type { EndStep, TrainCtx, Whistle } from "../types.ts";
 import { TRAIN } from "../types.ts";
 import { amount } from "./acts.ts";
 import { foeWordOf } from "./foe-words/table.ts";
@@ -86,13 +86,24 @@ export function firstWorks(game: Game, copy: GameState, payload: string, depth =
   es.run.hp += UNHURT;
   es.run.maxHp += UNHURT;
   const works: Record<string, Partial<Record<WorkKind, number[]>>> = {};
-  type When = { readonly step: EndStep | null; readonly pass: RunTally };
+  type When = { readonly step: EndStep | null; readonly pass: number };
   /** When each did its first of a kind, and when it first activated: the step of the turn's end, and the pass in it. */
   const did = new Map<string, When>();
   const activated = new Map<number, When>();
-  const now = (): When => ({ step: s.turn.ending, pass: s.run });
-  // What is heard as a turn starts, before its pass, is one with the pass.
-  const isNow = (w: When): boolean => w.step === s.turn.ending && (w.step === null || w.pass === s.run);
+  /** Which pass it is, one more each time the train starts another: a turn may start with several. What is heard as a turn starts, before its first pass, is one with that pass. */
+  let pass = 0;
+  let run = s.run;
+  let opens = false;
+  const passNow = (): number => {
+    if (s.run !== run) {
+      run = s.run;
+      if (opens) opens = false;
+      else pass += 1;
+    }
+    return pass;
+  };
+  const now = (): When => ({ step: s.turn.ending, pass: passNow() });
+  const isNow = (w: When): boolean => w.step === s.turn.ending && w.pass === passNow();
   const first = <K>(of: Map<K, When>, key: K): When => of.get(key) ?? of.set(key, now()).get(key)!;
   watchWorks(
     ctxOf(es, s),
@@ -105,6 +116,8 @@ export function firstWorks(game: Game, copy: GameState, payload: string, depth =
   );
   // A foe that has just come in takes no part in the foes' turn, and goes on showing the move it shows.
   endTurn(es, payload, () => {
+    pass = passNow() + 1;
+    opens = true;
     for (const e of es.enc.enemies) e.justIn = true;
   });
   return works;

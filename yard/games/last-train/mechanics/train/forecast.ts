@@ -371,7 +371,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const opening: Record<string, Partial<Record<WorkKind, number[]>>> = {};
   const ctx = ctxOf(es, s);
   watchWorks(ctx, (card, kind, ns) => {
-    if (when === "pass") addWork(opening, card, kind, ns);
+    // Of a turn that starts with several passes, the first: no number is several passes in one.
+    if (when === "pass" && starts.passes === 0) addWork(opening, card, kind, ns);
   });
   // Whose each thing is: that of the carriage whose act is under way.
   const { act: watched, ...others } = ctx.sees!;
