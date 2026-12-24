@@ -16,7 +16,7 @@ import { dealsOf, deckCards, gameForRun, newRun, observe, seed as runSeed, step 
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { OWN_STATUSES } from "../../content/statuses.ts";
-import { TWICE } from "../../mechanics/course/foes/toad.ts";
+import { TIMES } from "../../mechanics/course/foes/toad.ts";
 import type { Preview } from "../../mechanics/course/forecast.ts";
 import { preview, signIn } from "../../mechanics/course/forecast.ts";
 import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
@@ -94,7 +94,7 @@ function sweep(t: Tally, label: string, deck: readonly KindKey[], tier: number, 
       }
       t.rows++;
       if (JSON.stringify(p.dealt.map((d) => d.amount)) !== JSON.stringify(real.cards)) t.wrong.push(`${where}: previewed ${p.dealt.map((d) => d.amount)}, dealt ${real.cards}`);
-      const gas = p.signs.flatMap((x) => (x.kind === "sparks" ? [TWICE * (x.n ?? 0)] : []));
+      const gas = p.signs.flatMap((x) => (x.kind === "sparks" ? [TIMES * (x.n ?? 0)] : []));
       t.gas += gas.length;
       if (JSON.stringify(gas) !== JSON.stringify(real.gas)) t.wrong.push(`${where}: the flame said the gas takes ${gas}, it took ${real.gas}`);
       const dealt = dealtOf(p);

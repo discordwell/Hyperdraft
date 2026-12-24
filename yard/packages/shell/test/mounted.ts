@@ -123,12 +123,12 @@ export async function mounted(node: ReactNode) {
     if (!stopped) body.hears.get(type)?.(e);
   });
   return {
-    /** The mouse goes onto the first element with this attribute, or off the page where there is none. */
-    point: async (attr: string, value = "") => {
+    /** The mouse goes onto the first element with this attribute, or off the page where there is none. `how`: what else the browser says of it. */
+    point: async (attr: string, value = "", how: object = {}) => {
       const from = under;
       under = body.all().find((k) => k.attrs.get(attr) === value) ?? null;
-      await fire("pointerout", from, under);
-      if (from === null) await fire("pointerover", under, null);
+      await fire("pointerout", from, under, how);
+      if (from === null) await fire("pointerover", under, null, how);
     },
     /** It clicks where it is, `how`: what else the browser says of it. */
     click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
@@ -136,6 +136,8 @@ export async function mounted(node: ReactNode) {
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** It goes up again, over that element. */
     release: (attr: string, value: string, how: object) => fire("pointerup", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    /** A pointer moves on the first element with this attribute, `how`: what the browser says of it. */
+    move: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** The style each element with this attribute has now. */
     styles: (attr: string) => body.all().filter((k) => k.attrs.has(attr)).map((k) => ({ ...k.style }) as Readonly<Record<string, unknown>>),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */

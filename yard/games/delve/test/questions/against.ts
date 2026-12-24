@@ -22,7 +22,7 @@ import { foeId } from "../../content/foes.ts";
 import { game as pack } from "../../content/index.ts";
 import { CRACKS, RAVENOUS, RISE, UNDERMINED } from "../../content/statuses.ts";
 import { SHOCK } from "../../mechanics/course/foes/eel.ts";
-import { TWICE, blastOf } from "../../mechanics/course/foes/toad.ts";
+import { TIMES, blastOf } from "../../mechanics/course/foes/toad.ts";
 import { canTake, choicePayload, eventHere } from "../../mechanics/course/events.ts";
 import { KEEP } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
@@ -400,25 +400,30 @@ export const PROOFS: Proofs = {
   },
   "toad-left-alone": {
     says: "fact",
-    shows: "left alone for five turns on both difficulties: its breath costs more each turn past a wall, and on the turn after the gas has the fifth block all of it goes off by itself, for the number in the answer, twice that from the toad, and the air is clear",
+    shows: "left alone for five turns on both difficulties: its breath costs more each turn, and nothing while a wall stands; on the turn after the gas has the fifth block all of it goes off by itself, wall or no wall, for the number in the answer, three times that from the toad, and the air is clear",
     play: () => {
       for (const hard of [false, true]) {
-        const f = fight([["wall", 4]], { ...LONG, place: "salt", foes: [{ is: "toad" }], tier: "boss", ...(hard ? { hard: true as const } : {}) });
-        const gas = () => (f.own(f.foes[0]!).gas ?? []).length;
-        const len = f.course.blocks.length, breaths: number[] = [];
-        f.work("wall@1");
-        while (gas() < len) {
-          expect(f.next()).toBe("Breathe Out");
-          breaths.push(f.costs());
+        const meets = (deck: readonly Card[]) => fight(deck, { ...LONG, place: "salt", foes: [{ is: "toad" }], tier: "boss", ...(hard ? { hard: true as const } : {}) });
+        const gas = (f: Fight) => (f.own(f.foes[0]!).gas ?? []).length;
+        const bare = meets(["brace"]), len = bare.course.blocks.length, breaths: number[] = [];
+        bare.work();
+        while (gas(bare) < len) {
+          expect(bare.next()).toBe("Breathe Out");
+          breaths.push(bare.costs());
         }
         expect(breaths.length).toBeGreaterThan(1);
         expect([...breaths].sort((a, b) => a - b), "harder each turn").toEqual(breaths);
         expect(new Set(breaths).size).toBe(breaths.length);
-        const bare = fight(["brace"], { ...LONG, place: "salt", foes: [{ is: "toad" }], tier: "boss", ...(hard ? { hard: true as const } : {}) });
-        while ((bare.own(bare.foes[0]!).gas ?? []).length < len) bare.work();
-        const was = bare.hurt();
-        expect([bare.costs(), bare.hurt() - was, bare.signs("blows").length]).toEqual([blastOf(hard, len), TWICE * blastOf(hard, len), 1]);
-        expect((bare.own(bare.foes[0]!).gas ?? []).length).toBeLessThan(2);
+        const walled = meets([["wall", 4]]);
+        walled.work("wall@1");
+        expect([walled.next(), walled.costs()], "a wall stops its breath").toEqual(["Breathe Out", 0]);
+        const late = meets([["wall", 4]]);
+        while (gas(late) < len) late.work();
+        for (const [f, row] of [[bare, ""], [late, "wall@1"]] as const) {
+          const was = f.hurt();
+          expect([f.costs(row), f.hurt() - was, f.signs("blows").length]).toEqual([blastOf(hard, len), TIMES * blastOf(hard, len), 1]);
+          expect(gas(f)).toBeLessThan(2);
+        }
       }
     },
   },

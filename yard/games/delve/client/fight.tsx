@@ -33,6 +33,7 @@ import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presenc
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { cardData } from "../mechanics/course/data.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
@@ -74,7 +75,7 @@ import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
 import { PhonePiles, Piles } from "./frame/piles.tsx";
 import { DIGIT_EM } from "./type.ts";
-import { READ, rowLights, standsDark, aheadWords, withSnaps, darkHead, dozesHead, hourAt, foesDid, growsOf, oreTold, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
+import { READ, rowLights, standsDark, aheadWords, withSnaps, darkHead, dozesHead, hourAt, foesDid, growsOf, oreTold, playedGame, playsNow, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
 import { movesRow, withMoves, withRule } from "./foe-moves.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -1475,6 +1476,7 @@ export function Fight(props: Props) {
     return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: f.face } }];
   });
   const takes = hand.map((h) => widths[h.uid] ?? 1);
+  const plays = (h: (typeof hand)[number]): boolean => playsNow(turn, h.uid, cardData(playedGame(o.inner), h.card.card));
   // What is still to be dealt has its pictures at a hand's own size by the time it comes (card.tsx), each drawn for the first card in the hand as wide as it.
   const inDeck = [...new Set<string>((m.obs ?? o).inner.run.deck.map((c) => c.card))], ahead = (i: number) => (takes.indexOf(takes[i]!) === i ? inDeck.filter((id) => wideAs(id) === takes[i]).join(" ") : undefined);
   const dealt = v.turn > 0;
@@ -1702,7 +1704,7 @@ export function Fight(props: Props) {
       {phone !== null ? (
         <>
           <PhonePiles r={phone.phone.piles} n={piles} opens={opens} />
-          <PhoneHand l={phone} hand={hand.map((h) => ({ uid: h.uid, tier: h.card.tier, width: widths[h.uid] ?? 1, faced: h.faced, chips: h.chips, order: orderIn(left, h.uid), firing: throwing === h.uid, more: m.more?.includes(h.uid) === true }))} aim={m.aim} reads={read !== undefined} foes={foesFrom} can={(uid) => laysAnywhere(turn, uid)} says={(uid) => costSays(o, uid)} onDown={turn !== null ? (uid) => (e, ghost) => lifted(uid, ZONE.hand, e, ghost) : undefined} onLift={back}
+          <PhoneHand l={phone} hand={hand.map((h) => ({ uid: h.uid, tier: h.card.tier, width: widths[h.uid] ?? 1, faced: h.faced, chips: h.chips, order: orderIn(left, h.uid), firing: throwing === h.uid, more: m.more?.includes(h.uid) === true, can: plays(h) }))} aim={m.aim} reads={read !== undefined} foes={foesFrom} says={(uid) => costSays(o, uid)} onDown={turn !== null ? (uid) => (e, ghost) => lifted(uid, ZONE.hand, e, ghost) : undefined} onLift={back}
             onHold={(uid) => send({ kind: "local", msg: { t: "peek", card: uid } })}
             onPick={(uid) => {
               const was = m.aim;
@@ -1725,7 +1727,7 @@ export function Fight(props: Props) {
           ground={ground}
           o={o.inner}
           blocks={handBlocks(v.hand, widths)}
-          items={hand.map((h, i) => ({ uid: h.uid, card: h.card, faced: h.faced, chips: h.chips, takes: takes[i]!, more: m.more?.includes(h.uid) === true, order: orderIn(left, h.uid), firing: throwing === h.uid, can: laysAnywhere(turn, h.uid), why: laysNowhere(turn, h.uid), says: costSays(o, h.uid), ahead: ahead(i) }))}
+          items={hand.map((h, i) => ({ uid: h.uid, card: h.card, faced: h.faced, chips: h.chips, takes: takes[i]!, more: m.more?.includes(h.uid) === true, order: orderIn(left, h.uid), firing: throwing === h.uid, can: plays(h), why: laysNowhere(turn, h.uid), says: costSays(o, h.uid), ahead: ahead(i) }))}
           aim={m.aim}
           onDown={turn === null ? undefined : (uid, e, card) => lifted(uid, ZONE.hand, e, card)}
           onPick={(uid) => turn !== null && pick(uid)}

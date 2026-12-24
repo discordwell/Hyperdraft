@@ -22,14 +22,15 @@ import { edgeOf } from "./answers.ts";
 import { onPlank } from "./shelves.ts";
 import { Named, heldBy, namedIn } from "./named.tsx";
 import { Digging } from "./place-moves.tsx";
-import { COSTS, type Dug } from "./place-times.ts";
+import { COSTS, type Dug, atCamp, paysOut } from "./place-times.ts";
 import { Wound } from "./numbers.tsx";
 import type { DelveObs, PaidNow, Shape } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
 import type { Rooms } from "./skin/bunkhouse.ts";
 import { Wayside, inTexels, texelsAcross, useStopAhead } from "./skin/theatre.tsx";
+import { panAt } from "./skin/camp-scene.ts";
 import { digsAt } from "./skin/place-scene.ts";
-import { digSpots, paidAt, shelfOf, topOf, type How, type Stop } from "./skin/wayside.ts";
+import { campSpots, digSpots, paidAt, shelfOf, topOf, type How, type Stop } from "./skin/wayside.ts";
 import { HandedOver } from "./stall-moves.tsx";
 import { CARD, CARD_BUTTON, ON_SLAB, choiceLine } from "./views.tsx";
 
@@ -94,7 +95,7 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
     <>
       <div role="img" aria-label={ev.name} data-event-art={ev.id} style={{ position: "absolute", inset: 0, zIndex: -1 }}>
         <Wayside stop={stop} place={place} rooms={rooms} out={out} up={up !== null && (out.includes(up) || digs || (chosen !== null && up !== road)) ? null : up} took={chosen} how={how} />
-        {props.dug === "tin" && chosen !== null && <span data-tin="" style={{ position: "absolute", ...tinAt(page, rooms) }} />}
+        {paysOut(props.dug) && chosen !== null && <span data-tin="" style={{ position: "absolute", ...tinAt(page, rooms, props.dug === "pan") }} />}
         {props.dug !== null && <Digging dug={props.dug} past={chosen !== null} place={place} page={page} rooms={rooms} />}
       </div>
       {lost > 0 && chosen !== null && <Wound n={lost} at={woundAt(page, rooms, props.dug, { x: at.x + chosen * at.pitch + at.w / 2, y: at.y + (at.h - at.signs) / 2 })} after={props.dug === null ? 0 : COSTS[props.dug]} />}
@@ -148,16 +149,22 @@ function Slot(props: { readonly stop: Stop; readonly took: number | null; readon
   return <span aria-hidden="true" data-slot="" style={{ position: "absolute", left: (at.x - at.w / 2) * cell, top: at.y * cell - 3, width: at.w * cell, height: 6, background: "var(--game-lit)", opacity: 0, pointerEvents: "none" }} />;
 }
 
-/** Where the coins of the tin come out of it, as large as they do (won.tsx). */
-function tinAt(page: Size, rooms: Rooms): CSSProperties {
-  const w = texelsAcross(page.w, page.h), cell = page.h / ROWS, { sets, unit } = digSpots(w, ROWS, inTexels(rooms, w, ROWS)), size = page.h < 500 ? 20 : 30;
-  return { left: sets.x * cell - size / 2, top: (sets.y - 8 * unit) * cell - size / 2, width: size, height: size };
+/** Where the coins of the tin come out of it, or of the pan she has in her hands, as large as they do (won.tsx). */
+function tinAt(page: Size, rooms: Rooms, pan: boolean): CSSProperties {
+  const w = texelsAcross(page.w, page.h), cell = page.h / ROWS, inside = inTexels(rooms, w, ROWS), { sets, unit } = digSpots(w, ROWS, inside), size = page.h < 500 ? 20 : 30;
+  const { x, y } = pan ? panAt(w, ROWS, inside) : { x: sets.x, y: sets.y - 8 * unit };
+  return { left: x * cell - size / 2, top: y * cell - size / 2, width: size, height: size };
 }
 
-/** Where a wound of hers is said: over her head where she digs, else over the thing she took. */
+/** Where a wound of hers is said: over her head where she digs, at the hook the pan hung on, else over the thing she took. */
 function woundAt(page: Size, rooms: Rooms, dug: Dug | null, thing: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } {
-  if (dug === null) return thing;
-  const w = texelsAcross(page.w, page.h), cell = page.h / ROWS, she = digsAt(dug, w, ROWS, inTexels(rooms, w, ROWS));
+  if (dug === null || (atCamp(dug) && dug !== "pan")) return thing;
+  const w = texelsAcross(page.w, page.h), cell = page.h / ROWS;
+  if (atCamp(dug)) {
+    const { hook, unit } = campSpots(w, ROWS, inTexels(rooms, w, ROWS));
+    return { x: hook.x * cell, y: (hook.y + 13 * unit) * cell };
+  }
+  const she = digsAt(dug, w, ROWS, inTexels(rooms, w, ROWS));
   return { x: she.x * cell, y: (she.y - 1.2 * she.tall) * cell };
 }
 

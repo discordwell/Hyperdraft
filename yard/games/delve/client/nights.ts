@@ -6,6 +6,7 @@
 import type { Beat, Block, Cue, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import type { DelveEvent, Night } from "./shape.tsx";
+import { HERO_OUT } from "./shape.tsx";
 import type { DelveSound } from "../audio/cues.ts";
 import { FLY } from "./stall-times.ts";
 
@@ -48,7 +49,7 @@ export function nightBeats(cue: Cue<DelveEvent>, level: MotionLevel | undefined)
   if (!told.includes(e)) return null;
   switch (e.e) {
     case "hp":
-      return on === "sleep" && e.delta > 0 ? [{ beat: "heal", who: "hero", amount: e.delta }, hold(NIGHT.sleep.ends - NIGHT.sleep.mends)] : null;
+      return on === "sleep" && e.delta > 0 ? [{ beat: "heal", who: HERO_OUT, amount: e.delta }, hold(NIGHT.sleep.ends - NIGHT.sleep.mends)] : null;
     case "cardUpgraded":
       return [heard("forge.raise", 0), hold(NIGHT.sit.ends - NIGHT.sit.blows[2])];
     case "cardRemoved": {

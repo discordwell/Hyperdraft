@@ -26,7 +26,7 @@ import { shareWords } from "../content/statuses.ts";
 import { SHOCK } from "../mechanics/course/foes/eel.ts";
 import { ruleOf } from "../mechanics/course/foes/index.ts";
 import { SPLITS } from "../mechanics/course/foes/stone.ts";
-import { TWICE, blastOf } from "../mechanics/course/foes/toad.ts";
+import { TIMES, blastOf } from "../mechanics/course/foes/toad.ts";
 import { KEEP } from "../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS } from "../mechanics/course/kinds.ts";
@@ -1300,7 +1300,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "toad-left-alone",
       q: "What if I never set off the toad's gas?",
-      a: `Its breath hits you past your walls, harder for every block the gas lies over. With no block left to spread to, all the gas goes off by itself on the next turn. That hits you for ${blastOf(false, CAVES)}, ${blastOf(true, CAVES)} on Hard, and the toad for ${timesWord(TWICE)} as much.`,
+      a: `Its breath hits you harder for every block the gas lies over, though your walls stop it. With no block left to spread to, all the gas goes off by itself on the next turn. That hits you past your walls for ${blastOf(false, CAVES)}, ${blastOf(true, CAVES)} on Hard, and the toad for ${timesWord(TIMES)} as much.`,
       also: ["What happens when the gas is on every block?", "Does the gas go away by itself?", "How long can I leave the gas alone?"],
     },
   ],

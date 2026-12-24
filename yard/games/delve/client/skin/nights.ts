@@ -39,11 +39,11 @@ const BARE: Hands = { lead: null, off: null };
 /** The cards in her hand on her way to the fire. */
 const CARDS: Hands = { lead: { kind: "slab", size: .55, ink: I.paper }, off: null };
 
-/** Where a night is spent on a page of the bunk, in shares of its width and height: the foot of the card on the anvil, her hand as a card leaves it, and the fire. */
+/** Where a night is spent on a page of the bunk, in shares of its width and height: over her as she sleeps, the foot of the card on the anvil, her hand as a card leaves it, and the fire. */
 export function nightPlaces(w: number, h: number, rooms: Rooms) {
-  const { anvil, fire, by } = nightSpots(w, h, rooms);
+  const { over, anvil, fire, by } = nightSpots(w, h, rooms);
   const share = ({ x, y }: { readonly x: number; readonly y: number }) => ({ x: x/w, y: y/h });
-  return { anvil: share(anvil), hand: share({ x: fire.x-FROM_FIRE+HAND.x, y: by.y-HAND.y }), fire: share(fire) };
+  return { asleep: share(over), anvil: share(anvil), hand: share({ x: fire.x-FROM_FIRE+HAND.x, y: by.y-HAND.y }), fire: share(fire) };
 }
 
 /** Where she stands on the page's ledge, in texels, and how large beside her size in the bunk. */
