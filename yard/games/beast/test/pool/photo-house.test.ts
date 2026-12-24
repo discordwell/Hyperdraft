@@ -238,6 +238,22 @@ describe("You Won a House!", () => {
       const [a, b] = [door(chairs, chairs.things.slice(0, 1)), door(moths, moths.things.slice(0, 1))];
       expect([now(a), now(photo(a)), now(b), now(photo(b))]).toEqual(["kept", "kept", "lost", "open"]);
     });
+
+    // Regression (found as another card was merged, 2026-12-24): Group Photo gave who came along a new number, and with it they were the room's own.
+    it.each(["chair", "moth"])("still counts out who came along, after Group Photo brought them back: a %s", (kind) => {
+      const photo = (f: FoeFight): FoeFight => cast({ ...f, s: edit(f.s, (es, c) => { c.bars = 0; toHand(es, deckOf(f.s, "group_photo")[0]!); }) }, "group_photo");
+      const f = asFight(run(["group_photo", "duck", "duck", "duck", "duck", "duck", "duck"], [{ enemy: thingId(kind) }], pieceCaseId({ key: "moths" }))), along = f.things.at(-1)!, own = f.things.slice(0, -1);
+      const back = photo(door(f, [along])), [came] = cage(back).inCage;
+      expect([came === along, cage(back).cameAlong, viewOf(back).things.find((x) => x.uid === came)!.marks.map((m) => m.id)]).toEqual([false, [{ uid: came, enemy: thingId(kind) }], ["moved"]]);
+      // They get out again: nobody of the room's own did.
+      const out = asShown(back).after;
+      expect([cage(out).inCage, cage(out).escaped ?? 0]).toEqual([[], 0]);
+      // And one door on all of the room's own is that, with whoever came along loose.
+      expect(now(door(out, own))).toBe("kept");
+      // Of a cell with both in it, it is one of them who came along, not two and not none.
+      const both = photo(door(f, [along, own[0]!]));
+      expect([cage(both).inCage.length, cage(both).cameAlong!.filter((x) => cage(both).inCage.includes(x.uid)).length]).toEqual([2, 1]);
+    });
   });
 
   it.each(TIERS)("a searching player counts what one who moves out asks of him in the next fight, the last one too (tier %i)", (tier) => {

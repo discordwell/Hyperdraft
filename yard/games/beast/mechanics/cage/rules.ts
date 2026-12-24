@@ -31,7 +31,7 @@ import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
-import { cameWith, ownCells } from "./house.ts";
+import { cameBack, cameWith, ownCells } from "./house.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -668,8 +668,9 @@ function stepBack(s: CageState, port: CagePort, ctx: RuleCtx): readonly number[]
   foesEnter(pointCtx(s, port, ctx));
   delete s.opening;
   if (back.length === 0) return [];
-  const first = ownCells(s, port.things().map((th) => th.uid))[0];
+  const standing = port.things().map((th) => th.uid), first = ownCells(s, standing)[0];
   if (first !== undefined) s.firstShut ??= first;
+  Object.assign(s, cameBack(s, standing, back));
   let place = 0;
   s.cells = s.cells.flatMap((c) => {
     const from = place;

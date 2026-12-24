@@ -66,6 +66,22 @@ export function ownCells(s: Pick<CageState, "cells" | "cameAlong">, standing: re
   return own.filter((kinds) => kinds.length > 0);
 }
 
+/**
+ * Who came along, after some stepped back out of their cells under new numbers (Group Photo): `back`, each with its place
+ * among all who were shut in, the cells one after another. Whom a cell holds of them is as `ownCells` has it.
+ */
+export function cameBack(s: Pick<CageState, "cells" | "cameAlong">, standing: readonly number[], back: readonly { readonly uid: number; readonly place: number }[]): Pick<CageState, "cameAlong"> {
+  if (s.cameAlong === undefined) return {};
+  const left: (string | null)[] = s.cells.flatMap((c) => c.kinds);
+  return {
+    cameAlong: s.cameAlong.map((x) => {
+      const place = standing.includes(x.uid) ? -1 : left.indexOf(x.enemy);
+      if (place >= 0) left[place] = null;
+      return { ...x, uid: back.find((b) => b.place === place)?.uid ?? x.uid };
+    }),
+  };
+}
+
 /** Who waits for his next fight as this one closes: those who moved out of it, and those a room one hand long passed on. */
 export function waitsOn(es: EncSim, s: CageState | null, kept: CageRun): Pick<CageRun, "housed"> {
   const housed: readonly Housed[] = [...(oneHandOf(es.game, es.enc.caseId) === null ? [] : (kept.housed ?? [])), ...(s?.movedOut ?? [])];
