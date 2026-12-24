@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 import { useLayoutEffect, useMemo, useState } from "react";
-import { useStore } from "../app/context.tsx";
+import { useSnap, useStore } from "../app/context.tsx";
 import { CORNER_CONTROL } from "../app/corner.ts";
 import type { CardFace, DesignBox, Size } from "../game.ts";
 import { ATTR } from "../page.ts";
@@ -99,8 +99,8 @@ function boxBeside(box: DesignBox, w: number): DesignBox {
  * ordinary drawer the column has its room as it is, and stands there where the drawer covers one of the page's own cards.
  */
 export function useCardsBeside(name: string, box: DesignBox): { readonly box: DesignBox; readonly column: { readonly w: number; readonly drawn: ReactNode } | null } {
-  const { views } = useStore().game, phone = box.form === "phone", full = fullOf(views.full, name, box);
-  const faces = useOffered(name === CORNER_CONTROL.map && views.keepsOffers?.(box) !== true, full === null ? `[data-region="drawer-${name}"]` : null);
+  const { views } = useStore().game, { model } = useSnap(), phone = box.form === "phone", full = fullOf(views.full, name, box);
+  const faces = useOffered(name === CORNER_CONTROL.map && views.keepsOffers?.(model, box) !== true, full === null ? `[data-region="drawer-${name}"]` : null);
   const at = faces.length === 0 ? null : besideDrawer(full, box.size, phone), lay = at === null ? null : offeredLay(faces.length, at.h, phone);
   const w = lay?.w ?? 0, left = useMemo(() => (w === 0 || full === null ? box : boxBeside(box, w)), [box, w, full === null]);
   if (at === null || lay === null) return { box, column: null };

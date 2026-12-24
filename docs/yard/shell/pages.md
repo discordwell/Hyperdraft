@@ -54,8 +54,8 @@ view are given a `box` that much narrower, so draw to `props.box` and read no si
 - The cards are those with a `data-card-zone` of `reward`, `offer` or `shop`, or in a `data-zone` of that name. The shell's
   `<Card zone>` says it; a card the game draws itself puts `<CardOf face>` (`src/ui/card/page.tsx`) in it.
 - A map in an ordinary drawer leaves the page beside it, and the column stands there only where the drawer covers one of the cards.
-- `views.keepsOffers: (box) => true`: the map leaves the page's cards in sight itself, as Delve!'s on a desk, or draws them in a place of its own
-  with `useOffered()` and `<OfferedCards faces lay draw>`, as Moult's (`client/pages/map-offers.tsx`).
+- `views.keepsOffers: (model, box) => true`: the map leaves the page's cards in sight itself, as Delve!'s does on a desk where there is room beside them,
+  or draws them in a place of its own with `useOffered()` and `<OfferedCards faces lay draw>`, as Moult's (`client/pages/map-offers.tsx`).
 - The column's ground is `.ink`; a game dresses it at `[data-region="offered"]`.
 
 A drawer hangs under the corner on a desk; on a phone its title stands in the corner's row. So a `wide` one passes the corner's
