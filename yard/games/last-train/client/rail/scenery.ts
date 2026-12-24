@@ -348,7 +348,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (held > 0 && engine !== null) rings(marks, t, () => Plates.on(figure(FIG.engine) ?? engine, 0), from === null ? Math.PI / 2 : Math.atan2(from.y - from.h / 2 - engine.y, from.x - engine.x), sizeOf(held), k);
       } else if (n !== null && n > 0) ride.strike(t, n, 0, -0.9 * DEG, 40);
       else if (f !== undefined && n === null) {
-        bearing.struck(b, f, t);
+        bearing.struck(b, f, t, flies.fromAbove(b.who, t));
         // One that runs comes down on the foot it slips on.
         if (bearing.scratched(b.who) === t) {
           if (gear.strideOf(f.art) !== null) bearing.skips(b.who, toLanding(travel.stride + bearing.stepsOf(b.who), saltOf(b.who)));
@@ -410,11 +410,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const kind = from === FIG.hero ? played : car === undefined ? null : cardOn(car.art);
       const size = Number(b.cue.slice(5)) as Size;
       const flung = flungOf(kind, from === FIG.hero, struck++);
-      // It goes for the middle of him as he stood: laid out by the blow he is drawn wider, and his middle is where it was.
+      // It goes for him where the shell's star stands: a little before his middle, and on it once the blow has him laid out wider.
       const stood = (figure(who) ?? inPlace(who))?.w ?? 0;
       const at = (): Point => {
         const s = figure(who) ?? inPlace(who);
-        return s === null ? { x: 0, y: 0 } : { x: s.x - 0.1 * Math.min(stood, s.w), y: met(who).y };
+        return s === null ? { x: 0, y: 0 } : { x: s.x - (s.w > 1.05 * stood ? 0 : 0.1 * s.w), y: met(who).y };
       };
       const paint = kind === null ? undefined : KINDS[kind as keyof typeof KINDS]?.paint;
       const flown = flung !== null && flies.throws({ flung, size, by: from, who, from: () => muzzle(from), to: at, starts: t, lands: t + dur, k, ...(paint === undefined ? {} : { ink: PAINT[paint] }) });

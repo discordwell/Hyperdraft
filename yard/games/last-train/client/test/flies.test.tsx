@@ -27,7 +27,7 @@ const [STARTS, LANDS] = [1000, 1000 + SHOT_MS];
 /** What stands on the stage of one throw, `t` ms along: how many pictures, and the nearest and the furthest of them from him. */
 function thrown(kind: string, o: { readonly played?: boolean; readonly ms?: number; readonly nth?: number } = {}) {
   const flies = new Flies(new Marks());
-  for (const [name, row] of Object.entries(FLY_CUTS)) flies.has(name, row, Texture.WHITE.source as ImageSource);
+  for (const [name, row] of Object.entries(FLY_CUTS)) flies.has(name, row, Texture.WHITE.source as unknown as ImageSource);
   const flung = flungOf(kind, o.played ?? true, o.nth)!;
   const lands = STARTS + (o.ms ?? SHOT_MS);
   const throwIt = (starts: number, end: number): boolean => flies.throws({ flung, size: 1, by: FIG.hero, who: FIG.foe(1), from: () => FROM, to: () => TO, starts, lands: end, k: 1 });
@@ -36,7 +36,7 @@ function thrown(kind: string, o: { readonly played?: boolean; readonly ms?: numb
     flies.draw(t, true);
     return flies.root.children.slice(2).filter((c) => c.visible).map((c) => ({ x: c.x, y: c.y, turn: c.rotation, far: Math.hypot(c.x - TO.x, c.y - TO.y) }));
   };
-  /** Whether a rope is round him. */
+  /** Whether what is drawn, a rope or a gush, is on him. */
   const roped = (t: number): boolean => {
     flies.draw(t, true);
     const b = flies.root.children[1]!.getLocalBounds();
@@ -61,7 +61,7 @@ describe("what comes at a foe", () => {
   it("is on him as the blow lands, whichever way it comes, and has left him before the next act", () => {
     for (const { kind, played, nth, flung } of all) {
       const { seen, roped, lands } = thrown(kind, { played, nth });
-      if (flung.way === "loops") {
+      if (flung.way === "loops" || flung.way === "pours") {
         expect([roped(STARTS), roped(lands), roped(lands + 640)], kind).toEqual([false, true, false]);
         continue;
       }
@@ -75,7 +75,7 @@ describe("what comes at a foe", () => {
   it("keeps the time the blow has, at Fast as at Normal", () => {
     for (const { kind, played, nth, flung } of all) {
       const { seen, roped, lands } = thrown(kind, { played, nth, ms: SHOT_MS / 2 });
-      expect(flung.way === "loops" ? roped(lands) : seen(lands).length > 0, kind).toBe(true);
+      expect(flung.way === "loops" || flung.way === "pours" ? roped(lands) : seen(lands).length > 0, kind).toBe(true);
       expect(seen(lands + 400), kind).toEqual([]);
     }
   });

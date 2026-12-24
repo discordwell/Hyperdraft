@@ -11,14 +11,14 @@ export type Strike = keyof typeof STRIKES;
  * How it goes for him. `butts`: front first, faster and faster. `drops`: from over him, straight down. `swings`: round a
  * point of its own. `slams`: a leaf on its hinge, flat into him. `flies`: thrown, turning over as it goes. `bites`: two jaws,
  * open, that shut on him. `presses`: laid flat on him and leant on. `darts`: a handful, points first. `loops`: a noose on
- * its rope. `passes`: right through him.
+ * its rope. `pours`: a gush of it, its head on him and its tail after it. `passes`: right through him.
  */
-export type Way = "butts" | "drops" | "swings" | "slams" | "flies" | "bites" | "presses" | "darts" | "loops" | "passes";
+export type Way = "butts" | "drops" | "swings" | "slams" | "flies" | "bites" | "presses" | "darts" | "loops" | "pours" | "passes";
 /** And how it leaves him: `back` the way it came; `bounces` off him with the land; `rolls` over him and on; `breaks` in pieces; `spreads` over him and runs down. */
 export type Goes = "back" | "bounces" | "rolls" | "breaks" | "spreads";
 
 export interface Flung {
-  /** Its picture, a row of rail/fly-cuts.ts; a noose is drawn. */
+  /** Its picture, a row of rail/fly-cuts.ts; a noose and a gush are drawn. */
   readonly thing: string;
   readonly way: Way;
   readonly goes: Goes;
@@ -58,12 +58,12 @@ export const FLUNG: Readonly<Record<string, { readonly played: readonly Flung[];
   kitchen_car: [f("pan", "swings", "back", "by.iron")],
   mad_cow: [f("mad_barrel", "butts", "back", "by.brow")],
   meltdown: [f("bomb", "flies", "spreads", "by.shot")],
-  milk_run: { played: [f("can", "flies", "bounces", "by.iron")], coupled: [f("milk", "butts", "spreads", "by.splat")] },
+  milk_run: { played: [f("can", "flies", "bounces", "by.iron")], coupled: [f("milk", "pours", "spreads", "by.splat")] },
   moving_violation: [f("door", "slams", "back", "by.stamp")],
   nobody_left_behind: [f("lifebuoy", "flies", "bounces", "by.club")],
   on_the_fly: [f("sack", "flies", "bounces", "by.club")],
   powder_car: [f("powder", "flies", "breaks", "by.shot")],
-  ram: [f("front_plate", "presses", "back", "by.brow")],
+  ram: { played: [f("front_plate", "presses", "back", "by.brow")], coupled: [f("ram_block", "butts", "back", "by.brow")] },
   ratchet: [f("saw", "drops", "rolls", "by.hammer")],
   rivet_gun: [f("rivet", "darts", "bounces", "by.shot", 4)],
   round_up: [f("rope", "loops", "back", "by.whip")],
@@ -94,6 +94,7 @@ export function flungOf(kind: string | null, played: boolean, nth = 0): Flung | 
 /** The pictures a thing is made of, by their names in rail/fly-cuts.ts: a jaw above and one below, what falls out of a safe, the barbs of a wire. */
 const PARTS: Readonly<Record<string, readonly string[]>> = {
   rope: [],
+  milk: [],
   punch: ["punch_down", "punch_up"],
   safe: ["safe", "safe_open", "hat", "note"],
   calf: ["calf", "coin"],

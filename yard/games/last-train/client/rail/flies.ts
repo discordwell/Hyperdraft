@@ -40,6 +40,11 @@ const TIPS: Readonly<Record<string, number>> = { blue_cow: -0.8 };
 /** What does not stand up as it falls, but turns: whole turns on its way down. */
 const TURNS: Readonly<Record<string, number>> = { saw: 1.4, flywheel: 0.9, grindstone: 2.2 };
 
+/** A flat round thing is painted from its edge; turning in the air it shows its face, drawn this many times as tall. */
+const FACES: Readonly<Record<string, number>> = { chip: 2.3 };
+/** What drops goes up over him first, for this share of its way. */
+const RISES = 0.42;
+
 /** Where one piece of it is: the place of its anchor, its turn, its size and how it is pressed, and its cover. */
 interface Lay {
   readonly x: number;
@@ -106,10 +111,13 @@ function bounced(f: Flight, q: number, turn: number, spin = 1): Lay {
   return { x: to.x + (185 + 45 * h) * q * f.K, y: to.y + (-250 - 60 * f.own[2]) * q * f.K + 330 * q * q * f.K, turn: turn + spin * (3.6 + h) * q, k: 1 - 0.4 * q, alpha: ends(q, 0.8) };
 }
 
+/** Painted with its front to the left or the right, as a head is; else to the top or the foot of its picture. */
+const isSideways = (cut: FlyCut): boolean => (cut.front ?? 180) % 180 === 0;
+
 /** Front first. */
 function butts(f: Flight, cut: FlyCut): { readonly face: 1 | -1; readonly lay: (t: number) => Lay | null } {
   const painted = cut.front ?? 180;
-  const sideways = painted === 180 || painted === 0;
+  const sideways = isSideways(cut);
   const face = !sideways ? 1 : (painted === 180) === Math.cos(f.way) <= 0 ? 1 : -1;
   const front = rad(face === 1 ? painted : 180 - painted);
   const full = wrap(f.way - front);
@@ -144,20 +152,19 @@ function butts(f: Flight, cut: FlyCut): { readonly face: 1 | -1; readonly lay: (
   };
 }
 
-/** Up over him before he knows, and down. `after` holds back one of several. */
-function drops(f: Flight, aside: number, after: number): (t: number) => Lay | null {
+/** Up over him before he knows, and down. */
+function drops(f: Flight): (t: number) => Lay | null {
   const tips = TIPS[f.flung.thing] ?? 0;
   const lean = tips + 0.13 * f.own[0];
   const spins = (TURNS[f.flung.thing] ?? 0) * Math.PI * 2;
   const heavy = f.size >= 2 ? 1 : 0.8;
   return (t) => {
     const [a, b] = [f.from(), f.to()];
-    const bx = b.x + (aside + 12 * f.own[1]) * f.K;
+    const bx = b.x + 12 * f.own[1] * f.K;
     const top = Math.min(a.y, b.y - 250 * f.K) - 26 * f.K;
     if (t < f.lands) {
-      const u = near(f, t - after);
-      const up = 0.42;
-      const y = u < up ? mix(a.y, top, out(u / up)) : mix(top, b.y, ((u - up) / (1 - up)) ** 2);
+      const u = near(f, t);
+      const y = u < RISES ? mix(a.y, top, out(u / RISES)) : mix(top, b.y, ((u - RISES) / (1 - RISES)) ** 2);
       return { x: mix(a.x, bx, out(Math.min(1, u / 0.6))), y, turn: tips !== 0 ? lean * smooth(u) : lean + (spins === 0 ? -0.35 * f.side * (1 - u) : -spins * (1 - u) * 0.5), k: mix(FAR, 1, smooth(Math.min(1, u / 0.7))) };
     }
     const h = pressed(f, t);
@@ -288,14 +295,16 @@ function darts(f: Flight, cut: FlyCut, i: number, n: number, sticks: boolean): (
   const flat = cut.front === null;
   const points = flat ? 0 : f.way - rad(cut.front ?? 0);
   const late = (n - 1 - i) * 5 * f.pace;
+  const face = FACES[f.flung.thing] ?? 1;
   return (t) => {
+    const tall = mix(1, face, Math.abs(Math.sin((t - f.starts) / 34 + i)));
     const [a, b] = [f.from(), f.to()];
     const [nx, ny] = [-Math.sin(f.way), Math.cos(f.way)];
     const [ex, ey] = [b.x + (nx * wide + 10 * own(2)) * f.K, b.y + (ny * wide + 12 * own(3)) * f.K];
     const u = over(t, f.starts + late, f.lands - f.starts - late);
     if (t < f.lands) {
       const p = u ** 1.7;
-      return { x: mix(a.x + nx * wide * 0.35 * f.K, ex, p), y: mix(a.y + ny * wide * 0.35 * f.K, ey, p), turn: flat ? (0.2 + 0.25 * own(4)) * f.side - 5 * f.side * (1 - u) : points + 0.12 * own(4), k: mix(FAR, 1, p) };
+      return { x: mix(a.x + nx * wide * 0.35 * f.K, ex, p), y: mix(a.y + ny * wide * 0.35 * f.K, ey, p), turn: flat ? (0.2 + 0.25 * own(4)) * f.side - 5 * f.side * (1 - u) : points + 0.12 * own(4), k: mix(FAR, 1, p), tall };
     }
     if (sticks) {
       // Stuck in him a moment, shaking, and they fall.
@@ -304,7 +313,7 @@ function darts(f: Flight, cut: FlyCut, i: number, n: number, sticks: boolean): (
       return { x: ex - Math.cos(f.way) * 16 * f.K, y: ey - Math.sin(f.way) * 16 * f.K + 95 * q * q * f.K, turn: points + 0.12 * own(4) + shakes + 0.9 * own(5) * q, k: 1 - 0.3 * q, alpha: ends(q) };
     }
     const q = over(t, f.lands + 14 * f.pace, 230 * f.pace);
-    return { x: ex + (70 + 90 * hash01(f.by, i + 3)) * q * f.K, y: ey + (-150 - 70 * own(6)) * q * f.K + 260 * q * q * f.K, turn: points + (4 + 3 * own(5)) * q, k: 1 - 0.45 * q, alpha: ends(q, 0.8) };
+    return { x: ex + (70 + 90 * hash01(f.by, i + 3)) * q * f.K, y: ey + (-150 - 70 * own(6)) * q * f.K + 260 * q * q * f.K, turn: points + (4 + 3 * own(5)) * q, k: 1 - 0.45 * q, tall, alpha: ends(q, 0.8) };
   };
 }
 
@@ -375,7 +384,6 @@ export class Flies {
   private readonly asked = new Map<string, () => void>();
   private flights: { readonly f: Flight; readonly pieces: readonly Piece[]; readonly until: number }[] = [];
   private readonly count = new Map<FigureId, number>();
-  private readonly came = new Map<FigureId, { readonly way: number; readonly above: boolean }>();
   private roped = false;
   private readonly marks: Marks;
 
@@ -401,9 +409,9 @@ export class Flies {
     this.cuts.set(name, { row, whole: part(row.whole), bits: row.bits.map((b) => part(b.at)) });
   }
 
-  /** Which way what struck him last came, radians, and whether from above; null for one nothing has been thrown at. */
-  cameAt(who: FigureId): { readonly way: number; readonly above: boolean } | null {
-    return this.came.get(who) ?? null;
+  /** Whether what strikes him at `t` comes down on him. */
+  fromAbove(who: FigureId, t: number): boolean {
+    return this.flights.some(({ f }) => f.who === who && f.flung.way === "drops" && Math.abs(t - f.lands) < 40);
   }
 
   /** Throws it; false where a picture of it is not in, and nothing is thrown. */
@@ -424,8 +432,7 @@ export class Flies {
     const f: Flight = { ...o, K: LARGE[o.size] * Math.max(LEAST, o.k), pace, off: o.lands + HELD[o.size] * pace, way: Math.atan2(b.y - a.y, b.x - a.x), side: a.x >= b.x ? 1 : -1, own: [own(1), own(2), own(3)] };
     const pieces = this.pieces(f, have, n);
     this.flights.push({ f, pieces, until: o.lands + 620 * pace });
-    this.came.set(o.who, { way: f.way, above: o.flung.way === "drops" });
-    this.leaves(f, have[0]?.row);
+    this.leaves(f, have[0]?.row, pieces);
     return true;
   }
 
@@ -442,6 +449,7 @@ export class Flies {
 
   private pieces(f: Flight, cuts: readonly Cut[], nth: number): Piece[] {
     const { flung } = f;
+    if (flung.way === "pours") return [];
     const first = cuts[0];
     if (first === undefined) return [];
     const { row, whole } = first;
@@ -455,9 +463,7 @@ export class Flies {
           return [this.piece(whole, row, f, go.face, go.lay)];
         }
         case "drops":
-          return cuts.length === 2 && flung.goes === "back"
-            ? cuts.map((c, i) => this.piece(c.whole, c.row, f, i === 0 ? 1 : -1, drops(f, (i - 0.5) * 66, i * 16 * f.pace)))
-            : [this.piece(whole, row, f, TIPS[flung.thing] === undefined ? either : 1, drops(f, 0, 0))];
+          return [this.piece(whole, row, f, TIPS[flung.thing] === undefined ? either : 1, drops(f))];
         case "swings":
           return [this.piece(whole, row, f, f.side, swings(f, row, k), "pivot")];
         case "slams": {
@@ -507,27 +513,24 @@ export class Flies {
   }
 
   /** The streaks behind it, and what stays on him and flies off him. */
-  private leaves(f: Flight, row: FlyCut | undefined): void {
-    const { marks, under } = this;
+  private leaves(f: Flight, row: FlyCut | undefined, pieces: readonly Piece[]): void {
+    const { marks } = this;
     const { thing, way } = f.flung;
     const { K, lands, size } = f;
     const line = Math.max(1.6, 3 * f.k);
-    if (way !== "loops" && way !== "passes" && way !== "slams") {
-      const down = way === "drops";
-      const turn = down ? Math.PI / 2 : f.way;
+    if (way === "darts") for (const p of pieces) this.streaks(f, [DART], p.lay, 0.4 * (row?.reach ?? 0) * K);
+    else if (row !== undefined && way !== "loops" && way !== "pours" && way !== "passes" && way !== "slams" && pieces[0] !== undefined) {
+      const { base: k, face, lay } = pieces[0];
+      // What swings is watched at its head, and the streaks go round with it.
+      const [vx, vy] = way === "swings" ? [(row.hits[0]! - (row.pivot?.[0] ?? 0)) * k * face, (row.hits[1]! - (row.pivot?.[1] ?? 0)) * k] : [0, 0];
       // They begin where the thing ends: behind a head comes its body, over a crate its lid.
-      const [w, h] = [row?.whole[2] ?? 1, row?.whole[3] ?? 1];
-      const behind = ((row?.reach ?? 0) * (way === "butts" ? 0.66 : (0.42 * h) / Math.max(w, h)));
-      under.add(f.starts + 0.3 * (lands - f.starts), lands + 50 * f.pace, (pen, t) => {
-        const [a, b] = [f.from(), f.to()];
-        const u = near(f, t);
-        const p = down ? Math.max(0, (u - 0.42) / 0.58) ** 2 : u ** 2;
-        const [x, y] = down ? [b.x, mix(Math.min(a.y, b.y - 250 * K) - 26 * K, b.y, p)] : [mix(a.x, b.x, p), mix(a.y, b.y, p)];
-        const long = Math.min(0.42 * Math.hypot(b.x - a.x, b.y - a.y), 170 * K) * p * (1 - over(t, lands, 50 * f.pace));
-        if (long < 8) return;
-        for (const [across, share, thick] of [[-0.3, 0.75, 4.4], [0.02, 1, 6.4], [0.33, 0.6, 3.8]] as const)
-          pen.at(x - Math.cos(turn) * behind * K, y - Math.sin(turn) * behind * K, turn).poly([0, (across * 100 - thick) * K, 0, (across * 100 + thick) * K, -long * share, across * 100 * K], DRAW.white, line * 0.7);
-      });
+      const [w, h] = [row.whole[2]!, row.whole[3]!];
+      const deep = (way === "butts" && isSideways(row) ? w : h) / Math.max(w, h);
+      const behind = row.reach * (way === "butts" ? 0.66 * deep : way === "swings" ? 0.3 : 0.42 * deep) * K;
+      this.streaks(f, STREAKS, (t) => {
+        const l = lay(t);
+        return l === null ? null : { x: l.x + (vx * Math.cos(l.turn) - vy * Math.sin(l.turn)) * l.k, y: l.y + (vx * Math.sin(l.turn) + vy * Math.cos(l.turn)) * l.k };
+      }, behind);
     }
     const inks = CRUMBS[thing];
     if (inks !== undefined) this.flings(f, 3 + 2 * size, (i, pen, u) => pen.poly(scrap(i, (8 + 2 * size) * (1 - 0.5 * u)), inks[i % 2]!, 2.4 * f.k));
@@ -573,6 +576,28 @@ export class Flies {
     if (way === "bites" && thing === "punch") this.flings(f, 1, (_, pen, u) => pen.dot(0, 0, 8 * (1 - 0.4 * u), DRAW.paper, 2.4 * f.k));
   }
 
+  /** Streaks along the way a thing came, from `behind` px after it: longer the faster it is, and into it as it strikes. */
+  private streaks(f: Flight, lines: readonly Streak[], spot: (t: number) => Point | null, behind: number): void {
+    // What drops goes up first; only its way down is streaked.
+    const since = f.flung.way === "drops" ? mix(f.starts, f.lands, RISES) : f.starts;
+    this.under.add(mix(f.starts, f.lands, 0.3), f.lands + 50 * f.pace, (pen, t) => {
+      const { back, far } = trail(spot, Math.min(t, f.lands - 0.01), since);
+      const long = Math.min(far - behind, 165 * f.K * over(t, since, f.lands - since) ** 2 * (1 - over(t, f.lands, 50 * f.pace)));
+      if (long < 8) return;
+      for (const [across, share, thick] of lines) {
+        const [one, other] = [[] as number[], [] as number[]];
+        for (let i = 0; i <= 8; i++) {
+          const p = back(behind + (i / 8) * long * share);
+          if (p === null) break;
+          const [mid, wide] = [across * 100 * f.K, thick * f.K * (1 - i / 8)];
+          one.push(p.x + p.nx * (mid + wide), p.y + p.ny * (mid + wide));
+          other.unshift(p.x + p.nx * (mid - wide), p.y + p.ny * (mid - wide));
+        }
+        if (one.length > 2) pen.at(0, 0).poly([...one, ...other], DRAW.white, Math.max(1.2, 2.1 * f.k));
+      }
+    });
+  }
+
   /** `n` small things off him and away with the land. */
   private flings(f: Flight, n: number, draw: (i: number, pen: Pen, u: number) => void): void {
     const ms = 270 * f.pace;
@@ -607,6 +632,7 @@ export class Flies {
         sprite.alpha = l.alpha ?? 1;
       }
       if (f.flung.way === "loops" && t >= f.starts) this.ropes(f, t);
+      if (f.flung.way === "pours" && t >= f.starts) this.pours(f, t);
       return true;
     });
   }
@@ -618,6 +644,31 @@ export class Flies {
     const wide = 6 * Math.max(LEAST, f.k);
     for (const [ink, w] of [[DRAW.steel, wide + 10 * f.k], [DRAW.line, wide + 5.4 * f.k], [f.ink ?? DRAW.hide, wide]] as const)
       for (const points of [r.line, r.ring]) this.rope.poly(points, false).stroke({ color: ink, width: w, cap: "round", join: "round" });
+  }
+
+  /** A gush over the land from her side to him: thick at its head, thin at its tail, which comes after it into him. */
+  private pours(f: Flight, t: number): void {
+    const [a, b] = [f.from(), f.to()];
+    const head = near(f, t) ** 1.5;
+    const tail = t < f.lands ? Math.max(0, head - 0.62) : mix(0.38, 1, over(t, f.lands, LEAVES.spreads * f.pace) ** 1.4);
+    if (head - tail < 0.02) return;
+    this.roped = true;
+    const high = (62 + 18 * f.own[1]) * f.K;
+    const spot = (u: number): Point => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u) - high * 4 * u * (1 - u) });
+    const edge = (side: 1 | -1, share: number): number[] => Array.from({ length: 13 }, (_, i) => {
+      const s = i / 12;
+      const u = mix(tail, head, s), [p, q] = [spot(u), spot(u + 0.01)];
+      const way = Math.atan2(q.y - p.y, q.x - p.x) + (Math.PI / 2) * side;
+      // It swells and thins on its way, as what is poured does.
+      const wide = share * f.K * (3 + 21 * s ** 0.8 + 3.4 * Math.sin(s * 9 + t / 22 + side)) * (s === 1 ? 0.55 : 1);
+      return [p.x + Math.cos(way) * wide, p.y + Math.sin(way) * wide] as const;
+    }).flat();
+    const back = (line: readonly number[]): number[] => Array.from({ length: line.length / 2 }, (_, i) => [line[line.length - 2 - 2 * i]!, line[line.length - 1 - 2 * i]!]).flat();
+    const nose = spot(Math.min(1.04, head + 0.04));
+    const shape = [...edge(1, 1), nose.x, nose.y, ...back(edge(-1, 1))];
+    const line = 5.4 * Math.max(LEAST, f.k);
+    this.rope.poly(shape, true).stroke({ color: DRAW.steel, width: line + 6 * f.k, join: "round" }).poly(shape, true).fill({ color: DRAW.white }).stroke({ color: DRAW.line, width: line, join: "round" });
+    this.rope.poly([...edge(1, 0.72), ...back(edge(1, 0.42))], true).fill({ color: DRAW.steel });
   }
 
   private drop(s: Sprite): void {
@@ -640,6 +691,34 @@ export class Flies {
     for (const stop of this.asked.values()) stop();
     this.root.destroy({ children: true });
   }
+}
+
+/** A streak: how far to the side of the middle, how long of the longest, how thick at its head. */
+type Streak = readonly [across: number, share: number, thick: number];
+const STREAKS: readonly Streak[] = [[-0.3, 0.75, 4.4], [0.02, 1, 6.4], [0.33, 0.6, 3.8]];
+/** The one behind each of a handful. */
+const DART: Streak = [0, 0.8, 4.6];
+
+/** The way it has come, looked back along from `t`: how `far` that is, and the place so many px behind it with which way is across there. */
+function trail(spot: (t: number) => Point | null, t: number, since: number): { readonly far: number; readonly back: (px: number) => (Point & { readonly nx: number; readonly ny: number }) | null } {
+  const legs: { readonly from: Point; readonly to: Point; readonly at: number; readonly long: number }[] = [];
+  let [last, at] = [spot(t), 0];
+  for (let i = 1; i <= 24 && last !== null; i++) {
+    const p = spot(mix(t, since, i / 24));
+    if (p === null) break;
+    const long = Math.hypot(p.x - last.x, p.y - last.y);
+    if (long === 0) continue;
+    legs.push({ from: last, to: p, at, long });
+    at += long;
+    last = p;
+  }
+  const back = (px: number): (Point & { readonly nx: number; readonly ny: number }) | null => {
+    const leg = legs.find((l) => px <= l.at + l.long) ?? legs[legs.length - 1];
+    if (leg === undefined) return null;
+    const u = (px - leg.at) / leg.long;
+    return { x: mix(leg.from.x, leg.to.x, u), y: mix(leg.from.y, leg.to.y, u), nx: (leg.from.y - leg.to.y) / leg.long, ny: (leg.to.x - leg.from.x) / leg.long };
+  };
+  return { far: at, back };
 }
 
 /** Px of the page to one of its written picture, at its largest. */

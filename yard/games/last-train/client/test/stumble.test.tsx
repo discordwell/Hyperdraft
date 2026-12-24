@@ -8,6 +8,7 @@ import { withSound } from "../heard.ts";
 import { Bearing } from "../rail/bearing.ts";
 import FOES from "../rail/foes.json" with { type: "json" };
 import { stumblerOf } from "../rail/ride.ts";
+import { Stumbles } from "../rail/stumble.ts";
 
 const STILL = { dx: 0, dy: 0, turn: 0, breathes: false, value: 1 } as const;
 const MS = 8;
@@ -52,6 +53,29 @@ describe("one who is scratched", () => {
     const way = (kind: string, faces: "left" | "right", rides?: string): number => Math.sign(borne({ ...figure(kind, "e1", faces), ...(rides === undefined ? {} : { rides }) }, [{ at: 0 }], 200).at(-1)!.dx);
     for (const kind of ["coyote", "outrider", "vulture", "gandy_dancer", "milk_train"]) expect([way(kind, "left"), way(kind, "right")], kind).toEqual([1, 1]);
     expect([way("brand_hand", "left", "car:2"), way("brand_hand", "right", "car:2")]).toEqual([1, -1]);
+  });
+
+  it("goes down under what comes from over it, whoever of its kind it is, and takes the next one another way", () => {
+    /** How it bears itself after the last of these blows, moment by moment. */
+    const borneBy = (kind: string, id: string, above: readonly boolean[]): readonly number[] => {
+      const stumbles = new Stumbles();
+      above.forEach((from, i) => stumbles.hit(figure(kind, id), 4, 1500 * i, from));
+      return [60, 100, 140, 180, 220, 260, 300].flatMap((ms) => {
+        const { nose, sinks, trips, down } = stumbles.at(id, 1500 * (above.length - 1) + ms)!;
+        return [nose, sinks, trips, down];
+      });
+    };
+    /** 1 for the same way, however hard; less for another. */
+    const alike = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, x, i) => sum + x * b[i]!, 0) / (Math.hypot(...a) * Math.hypot(...b));
+    const ids = Array.from({ length: 12 }, (_, i) => `e${i}`);
+    for (const kind of KINDS) {
+      const under = borneBy(kind, "e0", [true]);
+      for (const id of ids) {
+        expect(alike(under, borneBy(kind, id, [true])), `${kind} ${id}`).toBeGreaterThan(0.85);
+        expect(alike(under, borneBy(kind, id, [true, true])), `${kind} ${id}, twice`).toBeLessThan(0.8);
+      }
+      expect(Math.min(...ids.map((id) => alike(under, borneBy(kind, id, [false])))), kind).toBeLessThan(0.8);
+    }
   });
 
   it("is sent further by the next blow before he is up again, and by no number of them far from his plate", () => {
