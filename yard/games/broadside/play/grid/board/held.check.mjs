@@ -504,6 +504,14 @@ const CASES = {
     for (let i = 0; i < 4; i++) { await page.evaluate((s) => window.table.begin(s), struck); await page.waitForFunction(() => !window.table.busy); await tap(); await page.waitForFunction(() => window.table.busy); await tap(600); await page.waitForTimeout(300); await page.waitForFunction(() => !window.table.busy, null, { timeout: 40000 }); now = await turn(); if (await page.evaluate(() => window.during)) break /* on a slow machine the turn may be over before the second finger comes, and then it rightly ends the next */; now = null }
     if (now === null) return 'no finger came while the turn played'; if (now !== was + 1) return `${now - was} turns went by`; await tap(); await page.waitForTimeout(300); const next = await turn(); await page.close(); return next === was + 2 || 'the tap after it does nothing'
   },
+  // (24 December 2026: the picture stands while a turn plays, and in the lesson of the swing it stood for good: the fight was won, its last End turn never came to its end, and nothing could be pressed.)
+  'the last End turn of every lesson comes to its end, wherever the eye has to go for it': async (page) => {
+    for (const l of lessons) {
+      let s = l.state; const keys = right(l); for (const k of keys.slice(0, -1)) { if (duel.see(s).waits) s = duel.step(s, 'his:').state; s = duel.step(s, k).state } if (duel.see(s).waits) s = duel.step(s, 'his:').state
+      await page.evaluate((s) => window.table.begin(s), s); await stands(page); const done = await page.evaluate((k) => Promise.race([window.table.press(k).then(() => true), new Promise((go) => setTimeout(() => go(false), 15000))]), keys.at(-1)); if (!done) return `${l.over}: fifteen seconds after its last End turn it still plays`
+    }
+    return true
+  },
   // (23 December: the first lesson kept the five places of the fight dealt before it. At 667x375 its box lay over the whole Corvette it asks one to drag, and at 844x390 over a third of it.)
   'on a phone the box of a lesson lies beside the card it asks for, and the card is as wide as in a fight': async () => {
     for (const [width, height] of [[844, 390], [667, 375]]) {

@@ -95,7 +95,7 @@ export function signs(t, q, { dim = () => 1, seen, after, was = null, stage = 'r
       if (!a) continue
       const bend = b.how === 'torpedo' && seen.small?.find((p) => p.id === b.id)?.run?.[0]?.turns; if (bend) for (const c of bend) { put(`bend ${b.id}`, pen.line(P(a, h), P(c.at, h), color), k, 0); a = c.at } // it turns on its way
       const height = big ? UP : 4; let p0 = P(a, h), p1 = P(lands, height); const d = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, to = (r) => { p1 = [p1[0] - (p1[0] - p0[0]) / d * r, p1[1] - (p1[1] - p0[1]) / d * r] }, out = b.how === 'gun' ? 0 : Math.min(d * 0.4, half(b.id) * 0.5); p0 = [p0[0] + (p1[0] - p0[0]) / d * out, p0[1] + (p1[1] - p0[1]) / d * out]
-      const works = b.hurts || mine && !b.stops && (b.kills || b.dmg > 0 || b.lost)
+      const works = b.hurts || mine && !b.stops && (b.kills || b.dmg > 0 || b.lost || b.n > 0 && !big && q.gone.some((e) => e.id === b.to)) // of what breaks it together each has its beam, not only the last (lesson 3: two Guns)
       if (b.stops) { // it comes to nothing there
         to(big ? 0 : Math.min(d * 0.4, half(b.to) * 0.8)); const key = `${b.to} ${b.side ?? ''}`, first = !barred.has(key), more = first && b.stops.more > 0 && mine ? b.stops.more : null; if (b.stops.why !== 'guard') barred.add(key)
         put(`blow ${b.by} ${b.to} ${b.part}`, pen.line(p0, p1, mine ? HERS : THEIRS) + pen.bar(p1, [p1[0] - p0[0], p1[1] - p0[1]], more), k, 1); const by = b.stops.why === 'guard' && body.get(b.stops.who); if (by) put(`guard ${b.by}`, pen.dots(p1, P(by.at, 6), mine ? THEIRS : HERS), 0.8 * k, 1) // and who does it

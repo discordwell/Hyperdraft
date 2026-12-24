@@ -136,7 +136,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const v = new T.Vector3()
   /** Whoever waits until the picture has come to where it goes. It moves while a turn is shown and never while somebody gives orders: a drop would miss (a stranger, 23 December). */
   const arrivals = new Set(), arrived = () => (B?.open && !guest && on.has('me') ? new Promise((go) => arrivals.add(go)) : Promise.resolve())
-  const arrives = (moves) => { if (arrivals.size && (!moves && !goes && !comes || guest || !on.has('me'))) { for (const go of arrivals) go(); arrivals.clear() } }
+  const arrives = (moves) => { if (arrivals.size && (!moves && (!goes || stood) && !comes || guest || !on.has('me'))) { for (const go of arrivals) go(); arrivals.clear() } }
   /** The cell under a place on the screen, with what lies between two cells; h above the board. */
   /** Whose drawn body lies under this point of the page: { id, d }, the nearest to the eye, or null. What is drawn there answers, and not the middle of a space. (The list, 2: "any point of a ship".) */
   const ray = new T.Raycaster(), seenOf = (p, out = []) => { if (p.visible) { if (p.isMesh) out.push(p); for (const c of p.children) seenOf(c, out) } return out }

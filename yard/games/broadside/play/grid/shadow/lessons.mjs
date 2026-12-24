@@ -30,7 +30,7 @@ export function meeting(his, more) {
 export const lessons = [
   {
     over: 'Launch', asks: 'This is your ship. Drag the Corvette onto one of her six bays, the open holds in her sides.', then: ['That took one of her three orders, the dots beside the cards. The Corvette leaves the bay when you press End turn.'], answer: 'It is out. In a fight you can send it on once every turn, and that takes no order.',
-    state: board([['chaser', 12, 3, 2, { held: 2 }]], { hand: ['corvette'] }), good: (s) => s.ships.length === 1, moves: /^card/,
+    state: board([['chaser', 12, 3, 2, { held: 4 }]], { hand: ['corvette'] }), good: (s) => s.ships.length === 1, moves: /^card/,
   },
   { // a ship that is out, and the number on End turn (the owner's order for the title, by the lead, 2026-12-24)
     over: 'What it costs', asks: 'A torpedo strikes her with this End turn: it is red, and −3 stands on her side. Drag the Fighters onto the torpedo.', then: [(phone) => `Nothing is red any more. ${phone ? 'Hold' : 'Rest the pointer on'} End turn: the turn plays once and goes back. Then press it.`], answer: 'Solid red strikes with this End turn. A red rim can strike the turn after.',
