@@ -8,6 +8,8 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import type { OwnEntries } from "../../../packages/wiki/src/entries-own.ts";
 import type { Address, Row, Side } from "../../../packages/wiki/src/entries.ts";
 import { game } from "../content/index.ts";
+import { ACT2_FOES } from "../content/foes/act2.ts";
+import { ACT3_FOES } from "../content/foes/act3.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, buildOf } from "../content/keys.ts";
 import { FOE_CAR } from "../mechanics/train/foe-words/cars.ts";
@@ -15,13 +17,16 @@ import { relicRules } from "../mechanics/train/bolted.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { Feeds, Stuff } from "../mechanics/train/feeds.ts";
 import { feedsOf } from "../mechanics/train/feeds.ts";
+import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
 import { eventKinds, events, stops } from "./happenings.ts";
 
+const { herd: HERD } = ACT3_FOES.night_herd.data;
+
 const FOES: OwnEntries["foes"] = {
   heeler: {
-    rule: "From turn 2 on, one dog goes for you and the other bites your back carriage. Next turn they change over.",
+    rule: "They take turns: while one bites your back carriage, the other goes for you. The first bite is on turn 2.",
     hint: "Your back carriage is whatever stands last when you end your turn. It needn't be your best one.",
     looks: "dog dogs corgi puppy boot blue heeler",
   },
@@ -56,7 +61,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "strongman ogre big green man striped moustache muscles",
   },
   notice_imp: {
-    rule: "He bills you 3 for every loaded carriage, and the turn after it comes one big hit.",
+    rule: "He climbs onto your third carriage. Then he bills you 3 for every loaded carriage on one turn, and hits you hard on the next.",
     hint: "Bill, big hit, bill, big hit. You always know which is next.",
     looks: "goblin posters glue paste broom paper imp",
   },
@@ -72,17 +77,17 @@ const FOES: OwnEntries["foes"] = {
   },
   bronc_rider: {
     rule: "Every second turn he goes for the carriage that hit hardest in your last pass.",
-    hint: "He tells you a turn ahead when he comes for it.",
+    hint: "He comes for it on turns 2, 4 and 6. Which carriage hits hardest before that is up to you.",
     looks: "cowboy brown horse bucking",
   },
   brand_inspector: {
-    rule: "He climbs onto your front carriage on turn 1 and again every third turn, and brands what he stands on.",
+    rule: "He climbs onto your front carriage on turn 1 and every third turn after. The turn before he climbs again, he hits the one he stands on.",
     hint: "He is only interested in the front of your train.",
     looks: "detective magnifying glass sherlock coat",
   },
   ramrod: {
-    rule: "On turn 2 and every third turn after he hits both ends of your train at once.",
-    hint: "While a Fence Rider stands beside him, his whistle is a hit on you. With none, he only whistles.",
+    rule: "On turn 2 and every third turn after he hits both ends of your train at once. On turn 3 he whistles for a Fence Rider. While one stands, he hits you twice instead of whistling.",
+    hint: "The rider he calls has little health, and leaving it costs you twice.",
     looks: "preacher ram sheep lance boxing glove tall hat",
   },
   milk_train: {
@@ -102,7 +107,7 @@ const FOES: OwnEntries["foes"] = {
   },
   model_one: {
     rule: "It does one thing: it hits you, 3 harder every turn, and later more than that.",
-    hint: "Time is on its side.",
+    hint: "Time is on its side, not on yours.",
     looks: "robot claws boiler arms machine",
   },
   rail_gang: {
@@ -121,12 +126,12 @@ const FOES: OwnEntries["foes"] = {
     looks: "armchair red chair old man seat throne",
   },
   wire_stringer: {
-    rule: "It puts The Fence in your train's way, and every hit on The Fence costs you 2 health, Block or no Block.",
+    rule: `It puts The Fence in your train's way, and every hit on The Fence costs you ${ACT2_FOES.fence.data.pricks} health, Block or no Block.`,
     hint: "It is the number of hits that hurts, not their size.",
     looks: "spider reel wire legs metal drum",
   },
   fence: {
-    rule: "It never hits. It stands in the way, and each hit on it costs you 2 health that no Block stops.",
+    rule: `It never hits. It stands in the way, and each hit on it costs you ${ACT2_FOES.fence.data.pricks} health that no Block stops.`,
     hint: "It is the number of hits that hurts, not their size.",
     looks: "scarecrow coat hat barbed wire gate cloak",
   },
@@ -162,7 +167,7 @@ const FOES: OwnEntries["foes"] = {
   },
   model_two: {
     rule: "On turn 2 and every third turn after it rolls in from the front, through as many carriages as it takes to stop it.",
-    hint: "Your Block meets it first, and then every carriage it goes through takes 10 off it.",
+    hint: `Your Block meets it first, and then every carriage it goes through takes ${TRAIN_TUNING.hold} off it.`,
     looks: "steamroller rolling pin roller robot",
   },
   auditor: {
@@ -176,7 +181,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "gramophone record player phonograph music",
   },
   company_town: {
-    rule: "It builds models out of its own health until two stand, and hits you and your back carriage every turn.",
+    rule: "It builds models out of its own health until two stand. While two stand, it hits you and your back carriage every turn instead.",
     hint: "Everything it builds, it pays for itself. So who is really hurt when a model falls?",
     looks: "town factory houses hamster wheel bus boss act 2",
   },
@@ -186,53 +191,53 @@ const FOES: OwnEntries["foes"] = {
     looks: "carriage cart buggy bone car",
   },
   outrider: {
-    rule: "It shoots your first blue carriage. If you have none, it shoots you.",
+    rule: "On turns 2, 4 and 6 it shoots your first blue carriage. If you have none, it shoots you.",
     hint: "Each of the three hunts one colour, and always the first of it from the front.",
     looks: "cowboy lasso horse rider rope",
   },
   outrider_white: {
-    rule: "It shoots your first white carriage. If you have none, it shoots you.",
+    rule: "On turns 1, 3 and 5 it shoots your first white carriage. If you have none, it shoots you.",
     hint: "Each of the three hunts one colour, and always the first of it from the front.",
     looks: "cowboy lasso horse rider rope",
   },
   outrider_yellow: {
-    rule: "It shoots your first yellow carriage. If you have none, it shoots you.",
+    rule: "On turns 2, 4 and 6 it shoots your first yellow carriage. If you have none, it shoots you.",
     hint: "Each of the three hunts one colour, and always the first of it from the front.",
     looks: "cowboy lasso horse rider rope",
   },
   tie_burner: {
-    rule: "He sets your front carriage alight, and the turn after it the great brand falls on you.",
-    hint: "The brand falls on turns 2, 5 and 8. The other turns are yours.",
+    rule: "He sets your front carriage alight on turns 1, 3 and 4. On turn 2 he only hits, and then he starts over.",
+    hint: "What he sets alight is always the one in front. It needn't be your best one.",
     looks: "welder goggles torch fire mask",
   },
   coyote: {
-    rule: "Fell one and the other goes mad: it gains 28 Strength.",
-    hint: "They would rather not be parted.",
+    rule: `Beat one and the other goes mad: from then on each of its hits does ${ACT3_FOES.coyote.data.mad} more.`,
+    hint: "Nobody goes mad if nobody is left.",
     looks: "fox wolf red scarf",
   },
   hound: {
-    rule: "Each one bites for every hound that stands, and on turn 2 hardest of all.",
-    hint: "Three of them bite for 54 on turn 2. Two bite for 24.",
+    rule: "On two turns of three it bites harder for every hound that still stands. On the third it does one plain hit.",
+    hint: "One hound fewer makes all the others weaker.",
     looks: "dog greyhound grey dog wolf",
   },
   night_rider: {
-    rule: "A small hit, a lullaby, and then Lights Out: both hit hard on the same turn.",
-    hint: "Nobody hits you during the lullaby. It isn't for resting.",
+    rule: "A hit, a bigger hit, and then a lullaby, in which he hits nobody. The second rider is one move ahead of the first.",
+    hint: "While one sings, only the other hits you. On turns 1 and 4 neither sings.",
     looks: "pyjamas nightcap sleep ghost horse nightgown",
   },
   night_herd: {
-    rule: "If the herd falls it stampedes and you lose 15 health. Beat everybody else, and two cows ride with you for the rest of the run.",
+    rule: `If the herd falls it stampedes and you lose ${HERD.stampede} health. Beat everybody else, and ${HERD.spared} cows ride with you for the rest of the run.`,
     hint: "Your carriages leave them alone while another foe stands. A hit on every foe doesn't.",
     looks: "cows santa hats sleepy christmas",
   },
   vulture: {
-    rule: "It is in the air: a card you play does half to it, your carriages hit in full. It carries off the carriage that gave you the most Block.",
-    hint: "It knows what it wants, and you know what it wants.",
+    rule: "It is in the air: a card you play does only half to it. Your carriages hit it in full.",
+    hint: "From your hand you only ruffle it. What else have you got that hits?",
     looks: "bird buzzard knife fork napkin",
   },
   mail_engine: {
-    rule: "Every second turn it makes a special delivery: the one big hit of the fight.",
-    hint: "The big one isn't always the one that matters.",
+    rule: "It hits you every turn and does nothing else. Every second hit is a little bigger.",
+    hint: "It is the plain one. Look at what the other two do for each other.",
     looks: "present gift wrapped train ribbon parcel",
   },
   gun_car: {
@@ -241,8 +246,8 @@ const FOES: OwnEntries["foes"] = {
     looks: "cannon gift ribbon gun present",
   },
   mail_van: {
-    rule: "It never hits: it makes your third carriage sit out, then makes every foe 2 stronger.",
-    hint: "It is the quiet one of the three.",
+    rule: "It never hits you. On one turn it makes every foe 2 stronger, on the next it hits your third carriage.",
+    hint: "It is the quiet one of the three, and the other two hit harder for it.",
     looks: "present box parcel gift wagon",
   },
   drover: {
@@ -257,7 +262,7 @@ const FOES: OwnEntries["foes"] = {
   },
   sawyer: {
     rule: "On turns 1, 3 and 5 it cuts off your back carriage, unless you Highball that turn.",
-    hint: "The lever costs 1 energy. So does knowing which turn it is.",
+    hint: "It doesn't cut on even turns. You can save the lever for the odd ones.",
     looks: "beaver wood teeth",
   },
   hangmans_widow: {
@@ -271,12 +276,12 @@ const FOES: OwnEntries["foes"] = {
     looks: "crane spool thread winch red needle",
   },
   devil: {
-    rule: "He makes two moves a turn, and on every second turn he destroys the carriage that hit hardest.",
+    rule: "He hits you every turn. On turn 3 and every fourth turn after he also destroys the carriage that hit hardest.",
     hint: "He always goes for the best thing you have. Have more than one.",
     looks: "devil satan horse rider boss final act 3",
   },
   devil_aboard: {
-    rule: "He kicks the carriage he stands on off the train and steps onto the next. With none left ahead of him he goes for you.",
+    rule: "Every turn he destroys the carriage he stands on, climbs onto the next one ahead, and hits you. On your front carriage he hits you twice instead.",
     hint: "Every carriage between him and the cab is one more turn.",
     looks: "devil satan coat whip boss final second",
   },
@@ -285,7 +290,7 @@ const FOES: OwnEntries["foes"] = {
 const PLAIN: OwnEntries["plain"] = {
   play: "Use the card now. It does its upper line once, and you will draw it again later.",
   couple: "Put the card on your train instead. From then on it does its lower line every turn, by itself, and never costs you anything again.",
-  lay: "Drag a card from your hand onto an empty place on the train. You can still take it back until you end your turn.",
+  lay: "Move a card from your hand onto an empty place on the train. You can still take it back until you end your turn.",
   pass: "Once every turn, just after you draw, your whole train goes to work: each card on it does its lower line, from the front to the back.",
   activate: "A card on your train does its lower line. It costs nothing.",
   repeat: "A card on your train does its lower line again in the same turn.",
@@ -300,8 +305,7 @@ const PLAIN: OwnEntries["plain"] = {
   alight: "That card on your train is on fire. It works twice each time instead of once, and at the end of your next turn it is gone.",
   "cows-aboard": "Cows riding on a card of your train. Each one makes every damage and every shield number on it 1 bigger.",
   cinder: "A piece of burnt coal among your cards. You can't use it, and if it is still in your hand when your turn ends it burns you for 2.",
-  "ash-pan": "Where the burnt coal waits. It comes into your cards the next time you shuffle.",
-  "dead-carriage": "A useless card sitting on a place of your train. It does nothing but be in the way, which is sometimes just what you want.",
+  "dead-carriage": "A useless card on a place of your train. It does nothing, but a foe that goes for that place gets it instead of a good one.",
   "knocked-loose": "That card is off your train. You will draw it again and can put it back.",
   uncouple: "Take a card off your train and back into your hand.",
   block: "A shield for this turn. It takes the hits meant for you and for your train, and what is left of it is gone when your next turn starts.",
@@ -315,7 +319,7 @@ const PLAIN: OwnEntries["plain"] = {
   aim: "The foe your train shoots at. Press another one to change it, as often as you like, for nothing.",
   "in-the-way": "This foe stands in front of the others. Your train has to get through it first; a card you throw yourself goes past.",
   aboard: "A foe standing on your train. The card under its feet does nothing until you beat it.",
-  ahead: "A foe on the track in front of you. That kind slows your train down.",
+  ahead: "A foe on the track in front of you. Most of that kind stop your last carriages.",
   alongside: "A foe riding beside you. That kind goes for you, or for something on your train.",
   smoke: "You can't see what this foe is about to do until something hits it.",
   "front-carriage": "The first card on your train, right behind the engine.",
@@ -324,7 +328,7 @@ const PLAIN: OwnEntries["plain"] = {
   "middle-carriage": "The card halfway along your train.",
   "carriage-ahead": "Ahead is the next card towards the engine, behind is the next one away from it.",
   fitting: "Something for your train that you keep for the whole run. It works by itself.",
-  rider: "Somebody who climbs aboard for the rest of the run. She brings one more place on your train, and helps you in her own way.",
+  rider: "Somebody who climbs aboard for the rest of the run. Each rider brings one more carriage, and helps you in a way of their own.",
   deck: "All the cards you own.",
   "draw-pile": "The cards you haven't drawn yet. When it is empty, the cards you used are shuffled and become the new one.",
   "discard-pile": "The cards you have used. They come round again.",
@@ -333,7 +337,7 @@ const PLAIN: OwnEntries["plain"] = {
   "start-of-turn": "Your shield goes, you get 3 energy and five cards, and your train works once.",
   "end-of-turn": "The cards you put on the train start working, the lever does its part, your hand goes, and then the foes move.",
   hook: "It lifts the last card off your train and keeps it until you beat whoever holds it.",
-  colour: "What a card is mostly for: blue hits, white shields, yellow makes steam, green gives cards and energy, lilac burns, pink is cows.",
+  colour: "What a card is mostly for: blue hits, white shields or works the train, yellow makes steam, green gives cards and energy, lilac burns, pink is cows.",
   berth: "A bed for one card: it is already on your train when a fight starts.",
   "bill-of-sale": "What the Devil's help costs. When Act 3 starts he takes the card it hangs on, and a place of your train with it.",
   unknown: "You find out what it is when you get there, and then you choose.",
@@ -344,8 +348,8 @@ const FIRST: readonly string[] = ["play", "couple", "carriage", "pass", "block",
 const WORD_GROUPS: OwnEntries["wordGroups"] = [
   { id: "your-turn", name: "Your turn", words: ["play", "couple", "lay", "energy", "block", "deck", "draw-pile", "discard-pile", "extra-card", "next-turn", "start-of-turn", "end-of-turn", "upgraded", "colour"] },
   { id: "your-train", name: "Your train", words: ["train", "carriage", "locomotive", "caboose", "pass", "activate", "repeat", "swap", "loaded", "sit-out", "drag", "cows-aboard", "knocked-loose", "uncouple", "aim"] },
-  { id: "fire-and-steam", name: "Fire and steam", words: ["heat", "highball", "wide-open", "alight", "cinder", "ash-pan", "dead-carriage"] },
-  { id: "which-carriage", name: "Which carriage", words: ["front-carriage", "back-carriage", "third-carriage", "middle-carriage", "carriage-ahead", "coupled-last", "hit-hardest", "most-block", "carriage-short"] },
+  { id: "fire-and-steam", name: "Fire and steam", words: ["heat", "highball", "wide-open", "alight", "cinder", "dead-carriage"] },
+  { id: "which-carriage", name: "Which carriage", words: ["front-carriage", "back-carriage", "third-carriage", "middle-carriage", "carriage-ahead", "coupled-last", "hit-hardest", "carriage-short"] },
   { id: "foes", name: "Foes", words: ["intent", "health", "grit", "exposed", "shaken", "ahead", "alongside", "aboard", "in-the-way", "smoke", "hook", "model"] },
   { id: "the-run", name: "The run", words: ["map", "fight", "hard-fight", "boss", "pick-up", "rider", "wreck", "water", "shop", "unknown", "fitting", "berth", "money", "bill-of-sale", "hard"] },
 ];
@@ -422,24 +426,24 @@ const PLANS: OwnEntries["plans"] = [
 const MISTAKES: OwnEntries["mistakes"] = [
   { head: "Throwing every card", text: "A [[c:headbutt|Headbutt]] hits for 6 once, or for 2 every time your train works. Two turns later they are even, and the one on the train is still going.", pic: "c:headbutt" },
   { head: "Steam behind the hammer", text: "Your train works from the front to the back. [[t:heat|Heat]] made behind the card that spends it comes a turn too late.", pic: "c:coal_shovel" },
-  { head: "Pulling the lever every turn", text: "Every carriage that works in a [[t:highball|Highball]] drops a [[t:cinder|Cinder]]. They come back when you shuffle, and each one you draw is a card you didn't.", pic: "c:cinder" },
+  { head: "Pulling the lever every turn", text: "A [[t:highball|Highball]] leaves a [[t:cinder|Cinder]] in your next hand for every two carriages that worked in it. Each one takes the place of a card.", pic: "c:cinder" },
   { head: "Wide open too early", text: "It burns the whole train by the end of your next turn. It is for ending a fight, or for a train you can spare.", pic: "c:rolling_blaze" },
   { head: "Blocking only for yourself", text: "Your [[t:block|Block]] guards the train too. If any of a hit gets past it, the whole carriage is gone.", pic: "c:brace" },
   { head: "Waiting", text: "Nearly every foe hits harder with each move it makes. Sitting behind Block only puts it off.", pic: "c:buffer_stop" },
   { head: "Never moving the sight", text: "Your train shoots at the weakest foe until you say otherwise. Press another one, whenever you like, for nothing.", pic: "c:semaphore" },
   { head: "Leaving a foe on board", text: "The carriage under its feet does nothing, not even in a Highball, until you beat it.", pic: "c:get_off_my_train" },
-  { head: "Riding past a Pick-up", text: "There are two in every act. Each brings one more carriage for the rest of the run, up to eight.", pic: "s:pickup" },
+  { head: "Riding past a Pick-up", text: "There are two in every act. Each brings one more carriage for the rest of the run, up to eight.", pic: "s:pick-up" },
   { head: "Free to play, not to lay", text: "A card that costs 0 to play still costs 1 to put on the train.", pic: "c:handful_of_coal" },
 ];
 
 const HOW: OwnEntries["how"] = {
   turn: [
-    { head: "Look what is coming", text: "The signs over a foe say what it does when you end your turn. These two set a carriage [[t:alight|alight]] and hit you." },
-    { head: "Throw a card", text: "You have five cards and 3 [[t:energy|energy]]. Drag one onto a foe and it does its upper line, [[t:play|Play]], once." },
-    { head: "Or put it on the train", text: "Drag it onto an empty [[t:carriage|carriage]]. Now it does its lower line, [[t:couple|Couple]], every turn, for nothing." },
-    { head: "End your turn", text: "What you put on the train works once, straight away. Then the foes move." },
-    { head: "The train goes to work", text: "Every turn begins with a [[t:pass|pass]]: each carriage does its lower line, from the front to the back." },
-    { head: "Or pull the lever", text: "For 1 energy the whole train goes once more: a [[t:highball|Highball]]. Each carriage that works in it leaves a burnt coal, a [[t:cinder|Cinder]], to deal with later." },
+    { head: "Look what is coming", text: "The signs over a foe say what it does when you end your turn: whom it hits, and for how much.", shows: ["glyph:hit", "glyph:car-hit", "e:yard_bull"] },
+    { head: "Throw a card", text: "You have five cards and 3 [[t:energy|energy]]. Pull one onto a foe and it does its upper line, [[t:play|Play]], once.", shows: ["c:headbutt", "glyph:act"] },
+    { head: "Or put it on the train", text: "Put it on an empty [[t:carriage|carriage]]. Now it does its lower line, [[t:couple|Couple]], every turn, for nothing.", shows: ["c:headbutt", "glyph:couple"] },
+    { head: "End your turn", text: "What you put on the train works once, straight away. Then the foes move.", shows: ["glyph:flatcar"] },
+    { head: "The train goes to work", text: "Every turn begins with a [[t:pass|pass]]: each carriage does its lower line, from the front to the back.", shows: ["glyph:whistle"] },
+    { head: "Or pull the lever", text: "For 1 energy the whole train goes once more before the foes move: a [[t:highball|Highball]]. It leaves burnt coal in your next hand, a [[t:cinder|Cinder]] for every two carriages that worked.", shows: ["glyph:highball", "c:cinder"] },
   ],
   hard: [
     { head: "They want your train", text: "Foes go for the first carriage, the last, the best. Your [[t:block|Block]] guards them all.", shows: ["glyph:car-hit"] },
@@ -447,9 +451,9 @@ const HOW: OwnEntries["how"] = {
     { head: "They get stronger", text: "Most hit harder with every move. A long fight is a lost one.", shows: ["glyph:grit"] },
   ],
   run: [
-    { head: "Take the line you like", text: "You see every stop of the act before you choose, all but the question marks." },
-    { head: "Win, and take a card", text: "You heal a little, get some money, and take one of three cards. Or none." },
-    { head: "Three acts, three bosses", text: "The Hangman Express, the Company Town, and the Devil, who wants his train back." },
+    { head: "Take the line you like", text: "The map shows what every stop of the act is, but for the question marks. You take one stop a day.", shows: ["s:fight", "s:shop", "s:water", "s:unknown"] },
+    { head: "Win, and take a card", text: "You heal a little, get some money, and take one of three cards. Or none.", shows: ["glyph:gold", "glyph:deck"] },
+    { head: "Three acts, three bosses", text: "Each act ends with a boss. After it you heal all you have lost. Beat the third, and you have won the run.", shows: ["glyph:last"] },
   ],
 };
 

@@ -460,7 +460,7 @@ export function meantBy(o: LtObs, foe: number): readonly Meant[] | null {
   const only = (tip: string): string => cap([CAR_HIT_RULE, DRAG_RULE].reduce((x, rule) => x.replace(rule, ""), tip).replace(`${i.name}: `, "").trim());
   return i.parts.flatMap((p): Meant[] => {
     const word = p.part === "mech" || (p.part === "hit" && p.text !== undefined) ? words.shift() : undefined;
-    const chips = p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i)];
+    const chips = p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, null, holdsFor(e.enemy as string))];
     const car = p.part === "mech" ? p.ev.split(":")[1] : p.part === "hit" ? p.flags?.find((f) => f.startsWith("car:"))?.slice("car:".length) : undefined;
     return chips.map(({ glyph, n, times, tip }): Meant => {
       if (word?.ev === "kick") return { glyph: foeSign(word.ev)!.glyph, n: null, times: 1, say: only(tip) };
