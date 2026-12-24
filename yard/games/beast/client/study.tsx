@@ -6,7 +6,7 @@
 import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
 import { Card } from "./pictured.tsx";
-import { titleOf } from "./plus.tsx";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";

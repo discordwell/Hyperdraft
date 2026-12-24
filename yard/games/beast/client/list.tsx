@@ -10,7 +10,7 @@ import { CardList, listLay } from "../../../packages/shell/src/ui/CardList.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Copies } from "./fight.tsx";
 import { Card } from "./pictured.tsx";
-import { titleOf } from "./plus.tsx";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { raisedOf } from "./raised.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import { lineH, wrap } from "./phone/rect.tsx";

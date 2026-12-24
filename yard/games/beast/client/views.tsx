@@ -41,7 +41,7 @@ import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS, HandedContract } from "./deals.tsx";
 import { Card } from "./pictured.tsx";
-import { titleOf } from "./plus.tsx";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";

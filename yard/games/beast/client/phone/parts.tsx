@@ -14,7 +14,7 @@ import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { titleOf } from "../plus.tsx";
+import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
 import { raisedOf } from "../raised.tsx";
 import { faceOf } from "../table.tsx";
 import { SHEET_BETWEEN, phoneCardSheet, sheetNote } from "./fight.tsx";
