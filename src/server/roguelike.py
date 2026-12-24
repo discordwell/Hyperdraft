@@ -23,10 +23,11 @@ A build is a static site whose engine runs in the page, so serving it is serving
 Pages, JSON and the scripts and style sheets that keep their names (the wiki's) are revalidated on every load, the
 hashed ``assets/`` kept for a year, and pictures and sounds shown from the browser's copy while it asks for a newer one
 (cache_headers.py). A script goes out as the copy the build pressed beside it (scripts/roguelike/build-yard.sh) to a
-browser that takes one. A page's ETag is its version: two builds' pages can be of one size and one second, and a browser
-must never be told that the one it holds is still the page. The pressed copy has a tag of its own, so no browser joins
-half of one to half of the other. ``X-Game-Version`` names the version a file or an answer is of. Redirects are by path
-alone: an absolute URL would say ``http://``, the scheme the server sees behind the TLS proxy.
+browser that takes one, or as its difference from the script of an older build which the browser holds (differences.py).
+A page's ETag is its version: two builds' pages can be of one size and one second, and a browser must never be told that
+the one it holds is still the page. The pressed copy has a tag of its own, so no browser joins half of one to half of the
+other. ``X-Game-Version`` names the version a file or an answer is of. Redirects are by path alone: an absolute URL would
+say ``http://``, the scheme the server sees behind the TLS proxy.
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from starlette.types import Receive, Scope, Send
 
 from .ask import AskSettings, mount_ask
 from .cache_headers import FOREVER, NO_CACHE, REVALIDATE, SHOW_THEN_ASK, pressed
+from .differences import with_difference
 from .shelf import HASHED, NAME, PAGES, STYLE, VERSION_HEADER, Game, Shelf, Version
 
 IMAGE = re.compile(r"^(.*)\.(png|webp)$")
@@ -81,6 +83,7 @@ def _file(path: Path, name: str, version: Version, request: Request) -> Response
     response = pressed(path, request.headers.get("accept-encoding", ""), {VERSION_HEADER: version.version})
     if name.startswith(HASHED):
         response.headers["Cache-Control"] = FOREVER
+        response = with_difference(response, name, version, request)
     elif name.endswith(PAGES):
         response.headers["Cache-Control"] = REVALIDATE
         response.headers["ETag"] = f'"{version.version}{"-br" if "Content-Encoding" in response.headers else ""}"'
