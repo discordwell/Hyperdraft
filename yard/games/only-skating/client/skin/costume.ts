@@ -41,7 +41,7 @@ function belt(p: Object3D, w: number, d: number) {
   }
 }
 export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) {
-  const scuff = id === 'scuff', old = id === 'wheels', lord = id === 'alabaster', bone = lord || id === 'attendant',
+  const scuff = id === 'scuff', old = id === 'wheels', lord = id === 'alabaster',
     brute = id === 'greedygut', knight = id === 'unbending', levy = id === 'levy', dealer = id === 'velvet';
   if (knight) { cuirass(p, rank);
     if (raw === 'knight_captain') {
@@ -53,7 +53,7 @@ export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) 
       for(const s of both) loft(p,P.dusk,[[16,4,11,s*21],[27,8,14,s*19],[33,4,9,s*14]],.74,.055);
     }
      return; }
-  if (bone) { keeper(p, lord); return; }
+  if (lord) { keeper(p); return; }
   rod(p, brute ? P.green : P.skin, [0, 25, 0], [0, 38, 1], 4.3, 3.15);
   if (brute) {
     loft(p, P.green, [[-10, 17, 12], [2, 23, 18], [11, 25, 20], [24, 27, 18], [32, 28, 14], [37, 19, 12], [39, 9, 9]], .89, .018);
