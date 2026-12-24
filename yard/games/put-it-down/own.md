@@ -84,7 +84,7 @@ stands beside her end for a turn before he gets on, five on the lid at most, and
 |---|---|
 | It is the rungs that win, and not who goes home | Everywhere else her end down is a price. Here it is the way, and the people are what makes it dear: whoever she has thrown to stands at the end that has to come up |
 | The cage says how far down her end goes | One deep pull is not the answer of every turn. At a stop of 1 one pulls his end instead, and gets her end empty for the stop of 5 |
-| It moves on only when it has taken her up | A good stop can be waited for, and a second pull in a turn (Get On Then, And Up, Seesaw) meets another height, so there and back wins squares |
+| It moves on only when it has taken her up | A good stop can be waited for, and a second pull in a turn (Get On Then, Seesaw) meets another height, so there and back wins squares |
 | One more gets out by the turns, and not by the squares | Taking two rungs a turn and waiting was free otherwise |
 | They want it twice what they want on a floor | At the numbers of a floor they were gone by the second turn, and nobody was left to mind |
 
@@ -103,13 +103,20 @@ from there to the seat beside it, and of 120 fights on floor 11, with three good
 
 **Put Your Back into It** takes the place of Let It Hang in the way of the deep pull: all his strength goes into the pull, a place more for each, and he carries nothing this turn. So his end has to be empty, or stand on a crate.
 
-**A key that is no longer to be had** (`gone` in `fight/cards.ts`) is never offered or sold and not in the book, and a run that was saved with it plays it as before.
+**Whoever is on the floor** is worth something with three keys, and before them he was only what gets on again. After You (it took the place of And Up, which was Get On Then once more) has one of them do now what the sign over his head
+says, and tuned as many as one likes: he sits in the middle seat before the throw and not after it, she puts her crate on where the throw needs it, a jump is spent for nothing. Whoever did it does nothing more when the turn ends. It goes to nobody
+for whom nothing would happen, and nobody gets on where it slopes. Make Yourself Useful (for Hoist) keeps everybody on the floor there when the turn ends, and each carries his weight at the end he stands at: the end they were thrown off is light and well held.
+Its price is a turn: nobody is on the lid to throw when the next one begins. Other Side, Please (for Over to You) stays: whoever falls gets on at the other end, the boy and the caretaker too, so that what is thrown off one end does not weigh there; it weighs on
+the other. Tuned he is there as soon as it is level, by a key, a hand or because a turn begins, so with a second throw he crosses the whole lid again. That one deep pull at her end is free with it is so; the one after it stands at his.
+Heave is played at an end, his or hers, so Hoist was the same key; by the cage only at his, for her end is not taken up there.
+
+**A key that is no longer to be had** (`gone` in `fight/cards.ts`) is never offered or sold and not in the book, and a run that was saved with it plays it as before: Let It Hang, And Up, Over to You, Hoist.
 
 Each of four has a key that stays for the whole fight and counts the keys of the deck: so many for every one that throws once more, has a crate, is music, breaks a rung. It lies in the first hand of every fight, and says what it comes to with this deck, also where it is offered: so every key one takes afterwards makes it more. While these keys counted what had been done in the fight, four keys of a way won less than two, for a floor is over in four turns. Three quicker ones (Seasick, Encore, Look What You Did) still count the fight, and that number stands under the piano with its sign (`fight/counts.ts`).
 
 | Way | What is counted | Keys that make it | Keys that pay for it | Its thing on the lid |
 |---|---|---|---|---|
-| There and back | keys that throw once more; for Seasick swings: a throw the other way than the one before | Get On Then, And Up, Seesaw, Foot Against It, As We Were | To and Fro (stays), Seasick | the oil tin |
+| There and back | keys that throw once more; for Seasick swings: a throw the other way than the one before | Get On Then, Seesaw, Foot Against It, As We Were | To and Fro (stays), Seasick | the oil tin |
 | Crates | keys with a crate | One More Crate, That Goes Up Too, Stand Back, Counterweight, Coming Through, Round Again | Mind Your Heads (stays) | the hand truck |
 | Music | keys with music; for Encore each time there was any | Hum Along, Lullaby, Play Something, Keep Playing | Encore, Keep Playing (stays) | the birdcage |
 | Rungs to spend | keys that break a rung; for Look What You Did the rungs they broke, not those a weight broke | Never Mind My Back, All You've Got, Just for a Second | Already Scratched (stays), Look What You Did | the stepladder |

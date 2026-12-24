@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { endsOf, goldAt, sendsHome } from "../../fight/board.tsx";
 import { layIn } from "../../fight/moves.ts";
-import { landing } from "../../test/landing.ts";
+import { act, landing } from "../../test/landing.ts";
 import { FightPage } from "../fight.tsx";
 import { RUN, drawn } from "./drawn.tsx";
 
@@ -46,4 +46,16 @@ test("a key that was only pressed goes to the piano or to who stands on it, and 
     const lid = (l.floor - 38 - ((h[e]! + (h[0] + h[1]) / 2) / 2) * l.u - 62) * k, wall = (l.floor - 38 - Math.min(h[e]!, (h[0] + h[1]) / 2) * l.u + 50) * k;
     expect([h, e, rect.y < lid && rect.y + rect.h > lid, rect.y + rect.h > wall]).toEqual([h, e, true, false]);
   }
+});
+
+test("the end that is taken up for nothing says so on the piano, and by an arrow whoever fell off is seen to get on at the other end", () => {
+  const page = (fight: unknown): string => drawn({ w: 1440, h: 800 }, "desk", (props) => <FightPage {...props} />, {}, ((run) => ({ ...run, place: { ...run.place, fight } }) as typeof run)(RUN.fight()));
+  const f = landing([7, 7], [["sitter", -1, 100], ["night", 2, 100]], ["heave", "useful"]);
+  f.hand = ["c1", "c2"];
+  expect([page(f).includes("data-free"), page(f).includes("data-rounds")]).toEqual([false, false]);
+  expect(page(act(f, "play:c1@e1")).match(/data-free="[01]"/g)).toEqual(['data-free="1"']);
+  const fell = { ...f, stay: { ...f.stay, across: 1 }, who: f.who.map((w) => (w.id === "sitter" ? { ...w, fell: true, plan: { do: "on", end: 0 } } : w)) };
+  expect(page(fell).match(/data-rounds="[^"]*"/g)).toEqual(['data-rounds="w1&gt;0"']);
+  // Three weights are carried for her, and are seen as three.
+  expect(page(act(f, "play:c2")).match(/data-below/g)).toHaveLength(3);
 });
