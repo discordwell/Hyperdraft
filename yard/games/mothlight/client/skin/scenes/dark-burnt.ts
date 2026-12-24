@@ -109,7 +109,7 @@ function planks({ put, stuff, roll }: Making): void {
 /** The strongbox: iron all over, scorched and shut; it opens as it is dug out. */
 const BOX = { x: 0, y: 0.17, z: 1.26, w: 1.16, h: 0.56, d: 0.74 };
 function strongbox({ near, stuff, onFrame, light }: Making): void {
-  const plate: Stuff = { color: "#5c6478", rough: 0.5, metal: 0.45 }, band: Stuff = { color: "#8c94a8", rough: 0.4, metal: 0.55 }, rivet: Stuff = { color: "#a9b0c0", rough: 0.32, metal: 0.6 }, brass: Stuff = { color: "#d19a4c", rough: 0.3, metal: 0.75 };
+  const plate: Stuff = { color: "#8490b0", rough: 0.5, metal: 0.45 }, band: Stuff = { color: "#bcc6dc", rough: 0.4, metal: 0.55 }, rivet: Stuff = { color: "#d6dcea", rough: 0.32, metal: 0.6 }, brass: Stuff = { color: "#d19a4c", rough: 0.3, metal: 0.75 };
   const { w, h, d } = BOX, base = new Heap(), top = new Heap(), all = new THREE.Group(), lid = new THREE.Group(), soot = (tint: string) => (_u: number, _v: number, _x: number, y: number) => new THREE.Color(tint).lerp(new THREE.Color("#1a1620"), 0.75 * ramp(y, -0.02, -h / 2) + 0.1 * sin(y * 40));
   const slab = (heap: Heap, s: Stuff, at: V3, [a, b, c]: V3) => { const g = new THREE.BoxGeometry(a, b, c, 4, 3, 1), p = g.getAttribute("position"), r = min(0.012, c * 0.3); times(p.count, (i) => { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (z > c / 2 - 1e-4 && (abs(x) > a / 2 - 1e-4 || abs(y) > b / 2 - 1e-4)) p.setXYZ(i, x - Math.sign(x) * (abs(x) > a / 2 - 1e-4 ? r : 0), y - Math.sign(y) * (abs(y) > b / 2 - 1e-4 ? r : 0), z); }); g.computeVertexNormals(); heap.add(g.translate(...at), s, undefined, soot(s.color as string)); };
   slab(base, plate, [0, 0, 0], [w, h, d]);
@@ -165,7 +165,7 @@ function flames({ near, light, onFrame, maps }: Making): void {
     fragmentShader: `uniform sampler2D clouds; uniform float clock, live; varying vec2 q; varying float id, h; void main() { if (h < .02) discard; float t = clock * (.62 + .1 * fract(id * 7.)), y = q.y;
       float a = texture2D(clouds, vec2(q.x * .11 + id, y * .16 - t * .42)).r, b = texture2D(clouds, vec2(q.x * .24 - id, y * .3 - t * .8)).r, sway = (a - .5) * 1.5 * y + (b - .5) * .7 * y, x = q.x + sway;
       // Three tongues, the middle one highest, torn off at the top.
-      float tongue = max(1. - pow(abs(x) * 2.1, 1.5) - y, max(.62 - pow(abs(x + .42) * 3., 1.5) - y, .55 - pow(abs(x - .40) * 3., 1.5) - y)) + (b - .5) * .8 * smoothstep(.05, .7, y);
+      float tongue = max(1. - pow(abs(x) * 2.1, 1.5) - y, max(.62 - pow(abs(x + .42) * 3., 1.5) - y, .55 - pow(abs(x - .40) * 3., 1.5) - y)) + (b - .5) * .8 * smoothstep(.05, .7, y) * (1. - smoothstep(.8, 1., y));
       float in_ = smoothstep(.0, .16, tongue), core = smoothstep(.16, .62, tongue); vec3 c = mix(vec3(1., .20, .03), vec3(1., .60, .16), core); c = mix(c, vec3(1., .92, .62), smoothstep(.45, .9, tongue));
       float on_ = in_ * live * smoothstep(0., .10, y); gl_FragColor = vec4(c * (.62 + .38 * core), 1.);
       #include <colorspace_fragment>
@@ -202,7 +202,7 @@ function sparks({ near, light, onFrame }: Making): void {
 
 /** The red of the coals nearest to us, on what turns to us: the box, and his coat from below. */
 function red({ near, onFrame }: Making): void {
-  const m = new THREE.PointLight("#ff6a2c", 0, 0, 2.0);
+  const m = new THREE.PointLight("#ff9c62", 0, 0, 2.0);
   m.position.set(0.1, 0.42, 2.5);
   near.add(m);
   onFrame((f) => { m.intensity = (3.1 + 5 * flares(f)) * (1 + 0.06 * sin(f.time * 7.7) + 0.05 * sin(f.time * 12.9)) * (1 - 0.7 * f.dark); });
@@ -215,7 +215,7 @@ const DIGS: Pose = { arm: [0.86, 0.36, 0.36], hand: [0.3, -0.5, 0.84], wings: [0
 export const burnt = (): Scene => ({
   eye: { at: [0, 1.72, 5.0], to: [0, 1.32, 0], up: 0.22, upright: true },
   moon: { at: [0.3, 1.2, 0.42], shine: 0.7 },
-  over: "#4a5cb0", under: "#3a1410", dim: 0.5,
+  over: "#6076cc", under: "#2c1a26", dim: 0.75,
   skies: { stars: 0.6, swell: 0.04 },
   air: [7, 46],
   bounce: 0.5,
