@@ -468,6 +468,7 @@
 .scp-behind { position: absolute; inset: 0; overflow: clip; }
 .scp-behind > .t-painting { position: absolute; inset: 0; filter: brightness(1.12); }
 .scp-behind > .scp-laid-name { left: 0; padding: calc(60 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u)); font-size: calc(38 * var(--u)); }
+.scp:not([data-phone]) .scp-scene[data-state=last] > .scp-world .scp-behind > .scp-laid-name { padding-bottom: calc(76 * var(--u)); } /* over the two strips of tape */
 .scp-leaves { position: absolute; inset: 0; z-index: 2; perspective: calc(1500 * var(--u)); perspective-origin: 50% 45%; }
 .scp-leaf { will-change: transform; /* painted once: at the end of its slam it was gone for a picture on a slow machine */ position: absolute; top: 0; width: 50%; height: 100%; overflow: clip; background: linear-gradient(90deg, #3a4644, #5d6e69 42%, #44514d); transition: translate .5s cubic-bezier(.7, 0, .25, 1); }
 .scp-leaf .t-painting { position: absolute; top: 0; width: 200%; max-width: none; height: 100%; filter: brightness(1.45) contrast(1.02); }
@@ -820,6 +821,7 @@
 .scp[data-phone] .scp-nights { font-size: calc(11 * var(--u)); color: #ffe6dd; margin-bottom: calc(4 * var(--u)); }
 .scp[data-phone] .scp-laid-name { inset: 0 auto auto 16%; padding: calc(4 * var(--u)); background: none; font-size: calc(11 * var(--u)); text-shadow: 0 1px 3px #000, 0 0 6px #000; text-align: left; max-width: 60%; }
 .scp[data-phone] .scp-cell[data-guards] .scp-laid-name { left: 37%; }
+.scp[data-phone] .scp-behind > .scp-laid-name { inset: 0 0 auto; max-width: none; padding: calc(12 * var(--u)) calc(14 * var(--u)); font-size: calc(21 * var(--u)); text-align: center; }
 .scp[data-phone] .scp-door { flex-direction: column; gap: .15em; font-size: calc(16 * var(--u)); }
 .scp[data-phone] .scp-door:not([data-shut]):has(.t-stat) { inset-inline: auto; font-size: calc(13 * var(--u)); padding: 0; }
 .scp-worked { position: absolute; z-index: 6; left: 50%; top: 50%; translate: -50% -50%; white-space: nowrap; pointer-events: none; animation: scp-worked .5s cubic-bezier(.2, 1.5, .4, 1) both; transition: opacity .35s 1.5s; }
@@ -974,8 +976,8 @@
     & .scp-card-foot { inset-block-start: 54cqw; }
     & .scp-card-n { gap: 1.6cqw; font-size: var(--type); }
     & :is(.scp-mark, .scp-use) { flex-wrap: wrap; gap: 0 .06em; max-width: var(--free); }
-    & .scp-mark:has(> .scp-door-price) { flex-flow: column; align-items: flex-start; gap: 1.6cqw; }
-    & .scp-door-price { margin: 0; padding: 0; border: 0; font-size: .92em; }
+    & .scp-mark:has(> .scp-door-price) { row-gap: 1.6cqw; }
+    & .scp-door-price { flex-basis: 100%; margin: 0; padding: 0; border: 0; font-size: .92em; }
   }
 }
 
