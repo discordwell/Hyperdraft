@@ -145,5 +145,5 @@ it("a phone's rule sign hangs right of what the band plays, and the slip with wh
   clock.advance(400);
   const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
   expect(tuneEnd(m)).toBeGreaterThan(160);
-  expect(tuneEnd({ ...m, layout: { ...m.layout, phone: false } })).toBe(0);
+  expect(tuneEnd(encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!)).toBe(0);
 });
