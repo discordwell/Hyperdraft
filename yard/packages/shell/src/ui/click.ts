@@ -129,10 +129,21 @@ export const closes = (close: () => void, on?: EventTarget) => (e: Pick<MouseEve
   close();
 };
 
+/** The longest a page takes from a press to what it opens: an older press opened something else. */
+const OPENS_MS = 1500;
+
+/**
+ * The press that opened what has just come over the page: the last one heard, if it was made a moment ago. Regression
+ * (2026-12-24, a game whose fight is a window of its own in the page, where no press is heard here): a drawer opened from
+ * it took its own first quick press for the second of the last one heard, minutes old and made at the same place, and the
+ * button under it did nothing.
+ */
+export const openedBy = (last: PressAt | null, now: number): PressAt | null => (last !== null && now - last.at < OPENS_MS ? last : null);
+
 /** For what a press opens over the page: the second of two quick presses, made where the one that opened it was, presses nothing on it. */
 export function useOpenedByPress(): void {
   useEffect(() => {
-    const opened = lastPress();
+    const opened = openedBy(lastPress(), performance.now());
     if (opened !== null) swallowAgain(opened);
   }, []);
 }
