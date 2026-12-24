@@ -115,6 +115,12 @@ export interface Laying {
   once?: boolean;
   /** The id of the move that says "no more", where fewer than are due are laid. Default: the one of kind `stop`. */
   stop?: string;
+  /** Several alike, of which the server asks for one at a time: each thing that can be laid, and the answer that stands for it. */
+  as?: ReadonlyMap<string, string>;
+  /** All that the big button makes, where those are not the answers as they were pressed (the next of several alike is asked for once the first is made). */
+  ids?: readonly string[];
+  /** Laid with a mouse, the last that is due makes them all: Undo takes them back. */
+  atOnce?: boolean;
 }
 
 export interface GameModule<B extends Board = Board> {
@@ -150,6 +156,9 @@ export interface GameModule<B extends Board = Board> {
   paints?: () => Promise<unknown>;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
+  /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
+   * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. Default: its picture. */
+  DeckStands?: ComponentType<{ deck: Deck; shown: Deck | null; yours: boolean }>;
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
   Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
@@ -179,6 +188,13 @@ export interface GameModule<B extends Board = Board> {
   calmDeck?: boolean;
   /** The game has a wiki page (`/draft/<id>/wiki`). */
   wiki?: boolean;
+  /** Under which words what lies at a path of the board ("yard", "cells.2.doors") stands in the wiki's list of this table ("As a list"). What is
+   * named so is told there also where the table does not draw it. Default: a `Pile` by its label, anything else "Yours" or "Theirs" by its side (lies.ts). */
+  heads?: (zone: string, board: B) => string | undefined;
+  /** Whether this move, refused, answers "Why can't it attack?" there (why.ts). Default: by its kind (attack, send, fire, strike, run). */
+  strikes?: (move: Move, board: B) => boolean;
+  /** What the board tells you of by name and not as a card of its own (the Prize cards you know), for the same list: `About.wiki` of each. */
+  toldOf?: (board: B) => { name: string; cards: string[] }[];
 
   /** How a step reads, from its verb on: "plays Fireball on Leper Gnome". The frame puts the name before it, and turns the
    * verb for "You". Empty for what is no news: the log leaves it out. After "· " it has
@@ -217,9 +233,11 @@ export interface GameModule<B extends Board = Board> {
   turnName?: (board: B) => string;
 
   /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
-   * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). A number: how long that takes, in
-   * ms; they do not begin before it, and you are not called; a press ends it. */
-  dealsItself?: boolean | number;
+   * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
+  dealsItself?: boolean;
+  /** So many ms a match begins with something of the game's own, before the first hand leaves its deck; a press or a key ends the wait. Together with the deal it is over in about two seconds.
+   * With `dealsItself` its own deal is in it: they do not begin, and you are not called, before it is over. */
+  opening?: number;
 
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
@@ -312,6 +330,9 @@ export interface GameModule<B extends Board = Board> {
 export const saysOf = (game: Pick<GameModule, 'says'>, card: Board['cards'][string], where: Way): readonly string[] => game.says?.(card, where) ?? [];
 export const aboutOf = (game: Pick<GameModule, 'about'>, card: Board['cards'][string], id: string, board: Board): About =>
   game.about?.(card, id, board) ?? { text: typeof card.text === 'string' ? card.text : undefined };
+
+/** What this turn is called: "Turn 4", "Day 3". */
+export const turnIn = <B extends Board>(game: Pick<GameModule<B>, 'turnName'>, board: B): string => game.turnName?.(board) ?? `Turn ${board.turn}`;
 
 /** How long the last blow is seen before the end is told, ms: then the last page comes, and with it what the end sounds like. */
 export const endsIn = (game: Pick<GameModule, 'ends'>, steps: Table['steps']): number => game.ends?.(steps) ?? 1300;

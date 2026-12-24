@@ -1,5 +1,5 @@
 /** Who begins: a coin of stone, pale on your side and red on theirs, goes up from the water, turns over and over, and comes down on the side of whoever
- *  has the first turn. It is in the air while both hands are dealt; a press anywhere lets it fall at once. */
+ *  has the first turn. It is in the air while both hands are dealt; a press or a key lets it fall at once. */
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { chips, dust, jolt } from './grit';
@@ -7,9 +7,9 @@ import type { Court } from './layout';
 import { STONE } from './stone';
 import type { Side } from './types';
 
-/** From the first picture of the match until it is over: nobody does anything before that (`dealsItself`). */
+/** From the first picture of the match until it is over: nobody does anything before that (`opening`). */
 export const TOSSED = 1350;
-const FLIES = 1000, LIES = 420, GOES = 260, TURNS = 5, SPIRAL = Array.from({ length: 81 }, (_, i) => {
+const PRESSES = ['pointerdown', 'keydown'] as const, FLIES = 1000, LIES = 420, GOES = 260, TURNS = 5, SPIRAL = Array.from({ length: 81 }, (_, i) => {
   const a = (i / 80) * Math.PI * 6.2, r = 2 + (i / 80) * 33;
   return `${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`;
 }).join('L');
@@ -46,7 +46,7 @@ export function toss(court: Court, who: Side): void {
   const lands = () => {
     if (down) return;
     down = true;
-    document.removeEventListener('pointerdown', skip);
+    PRESSES.forEach((press) => document.removeEventListener(press, skip));
     say('coinlands');
     const foot = { x, y, w: w * 1.05, h: w * 0.7 };
     dust(foot, 0.6);
@@ -58,5 +58,5 @@ export function toss(court: Court, who: Side): void {
   };
   const skip = () => goes.forEach((a) => a.finish());
   goes[0].onfinish = lands;
-  document.addEventListener('pointerdown', skip, { once: true });
+  PRESSES.forEach((press) => document.addEventListener(press, skip));
 }

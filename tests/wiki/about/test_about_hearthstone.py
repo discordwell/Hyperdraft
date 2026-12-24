@@ -473,8 +473,9 @@ def test_the_castle():
     assert len(At("Paladin", hand="sworn_brothers", side="retainer " * 5).do("play", "sworn_brothers").mine()) == BOARD_MAX
 
 
-@plays("hearthstone", "What is left of a minion after Lay Down Arms?", "Is Golden Oath for one turn or for good?")
+@plays("hearthstone", "What is left of a minion after Lay Down Arms?", "Is Golden Oath for one turn or for good?", "Is there Silence?")
 def test_larger_and_smaller():
+    assert not [c.name for c in SERVED if "ilence" in c.text]
     a = At("Paladin", hand="lay_down_arms oath", their_side="morning_star").do("play", "lay_down_arms", "morning_star")
     m = a.see("morning_star")
     assert (m.atk, m.hp) == (1, 1) and m.kw == CARDS["morning_star"].kw
@@ -887,3 +888,71 @@ def test_what_lies_in_the_hearth():
     a.see("morning_star").hp = 1
     a.do("play", "falling_star", "hero").do("attack", "morning_star", "flame_spirit")
     assert sorted(c.key for c in a.s.grave) == ["falling_star", "morning_star"]
+
+
+@plays("hearthstone", "Can my hero and my minions attack in the same turn?", "How long does Ember Blade last?", "What can I burn?", "Does the order of my attacks matter?")
+def test_everything_attacks_once_and_the_blade_twice():
+    assert [d.name for d in SERVED if d.kind == "weapon"] == ["Ember Blade"] and CARDS[KEY["Ember Blade"]].hp == 2
+    a = At("Warrior", hand="ember_blade falling_star snare treant", side="retainer", their_side="temple_guardian")
+    assert all(a.can("burn", k) for k in ("ember_blade", "falling_star", "snare", "treant"))
+    a.do("play", "ember_blade")
+    assert not a.can("attack", "me", "hero") and a.can("attack", "me", "temple_guardian")
+    a.t.board.clear()
+    a.do("attack", "me", "hero").do("attack", "retainer", "hero")
+    assert a.t.life == LIFE - 2 - 1 and a.s.blade[1] == 1 and not a.can("attack")
+    a.end(2).do("attack", "me", "hero")
+    assert a.s.blade[1] == 0 and not a.can("attack", "me")
+
+
+@plays("hearthstone", "How much life does a hero have?", "How much mana do I have next turn?", "Do both players burn cards?", "How many cards can I play in one turn?")
+def test_life_and_mana_and_both_hearths():
+    for hero in HEROES:
+        a = At(hero, hand="echo echo", fire="echo echo", their_fire="echo echo echo")
+        assert a.s.life == LIFE == 30
+        a.end(2)
+        assert a.s.mana == 1 + 2 and a.do("burn", a.s.hand[0].id).s.mana == 1 + 3
+    a = At("Mage", hand="falling_star falling_star retainer retainer", mana=9)
+    for card in [c.id for c in a.s.hand if c.key == "retainer"]:
+        a.do("play", card)
+    a.end()
+    assert a.can("burn")
+
+
+@plays("hearthstone", "How do I stop a minion that attacks at once?", "What is the difference between Rush and Charge?")
+def test_rush_charge_and_taunt():
+    for name, hero in (("Blade Rat", True), ("Cellar Scorpion", False)):
+        a = At(hand=KEY[name], their_side="retainer").do("play", KEY[name])
+        mine = a.s.board[0].id
+        assert a.can("attack", mine, "retainer") and a.can("attack", mine, "hero") == hero
+        a = At(hand=KEY[name], their_side="temple_guardian retainer").do("play", KEY[name])
+        assert {m.target for m in a.g.legal() if m.kind == "attack"} == {a.id("temple_guardian")}
+    a = At("Hunter", down="snare")
+    a.end()
+    a.t.hand = [a.g.make(KEY["Blade Rat"])]
+    a.t.mana = 10
+    a.do("play", a.t.hand[0].id).do("attack", a.t.board[0].id)
+    assert not a.t.board and a.t.hand[0].key == KEY["Blade Rat"] and a.s.life == LIFE
+
+
+@plays("hearthstone", "Can the enemy do something to my hearth?", "Which Traps are there?")
+def test_who_reaches_a_hearth_that_is_not_his():
+    assert {d.name for d in SERVED if re.search(r"enemy's (hearth|face-down stones)", d.text)} == {"Stone Breaker", "Steal the Fire", "Ash Reader", "Speaker for the Ashes", "Everything Burns"}
+    assert {d.name for d in SERVED if d.is_trap} == {"Snare", "Powder Keg", "Ambush", "Jaws"}
+    decks = {hero: {CARDS[k if isinstance(k, str) else k[0]].name for k in cards} for hero, cards in LISTS.items()}
+    holds = lambda name: {hero for hero, names in decks.items() if name in names}
+    assert all(holds(t) == {"Hunter"} for t in ("Snare", "Powder Keg", "Ambush", "Jaws")) and holds("Everything Burns") == {"Warlock"}
+    assert all(holds(c) == {"Priest"} for c in ("Steal the Fire", "Ash Reader", "Speaker for the Ashes"))
+
+
+@plays("hearthstone", "Which cards make a minion larger for good?", "Can I hit my own minion with a spell?")
+def test_what_stays_on_a_minion_and_what_hits_my_own():
+    for name, side, grown in (("Golden Oath", "retainer", (5, 5)), ("Paper Ward", "retainer", (1, 3)), ("Drill Captain", "retainer", (2, 2)), ("Beast Friend", KEY["Blade Rat"], None)):
+        a = At(hand=KEY[name], side=side)
+        was = a.see(side).atk, a.see(side).hp
+        a.do("play", KEY[name], *([] if name == "Drill Captain" else [side])).end(2)
+        assert (a.see(side).atk, a.see(side).hp) == (grown or (was[0] + 2, was[1] + 2)), name
+    a = At("Warrior", hand="falling_star " + KEY["Ring of the Hammer"], side=KEY["The Wounded General"], their_side="retainer")
+    assert a.can("play", "falling_star", KEY["The Wounded General"])
+    before = a.g.attack_of(a.me, a.see(KEY["The Wounded General"]))
+    a.do("play", KEY["Ring of the Hammer"])
+    assert a.g.attack_of(a.me, a.see(KEY["The Wounded General"])) == before + 6

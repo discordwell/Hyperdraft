@@ -253,7 +253,7 @@ def test_the_bed_as_the_wiki_tells_it():
     assert rest.sq == 7 and rest.hp == C.card("Bed").hp
     w.names["armor"] = "Diamond Armor"
     C.wear(w, FOE, "armor")
-    C.hurt(w, FOE, HEALTH + 9, straight=True)
+    C.hurt(w, FOE, HEALTH + 9)
     C.apply(w, ("mine", FOREST))
     assert w.over is None and w.seats[FOE].hp == HEALTH and C.bed(w, FOE) is None and C.armor(w, FOE) == 0
     both = w.copy()
@@ -303,8 +303,10 @@ def test_what_hangs_on_a_turn_is_told_without_a_word_of_the_day():
     """There is a sun and a moon on the screen: "each evening" was read as once a nightfall."""
     hour = re.compile(r"\b(morning|evening|noon|dawn|dusk|daybreak|nightfall|sunrise|sunset|day|night)s?\b", re.I)
     assert not {c.name: c.text for c in C.CARDS.values() if (c.turn_begins or c.turn_ends) and hour.search(c.text)}
-    # what the cards call daybreak and nightfall has no second name anywhere a player or an AI reads
-    told = {c.name: c.text for c in C.CARDS.values()} | {"the wiki": wiki.build().model_dump_json()}
+    # what the cards call daybreak and nightfall has no second name anywhere a player or an AI reads; `also` is what one may type to find it
+    def read(x):
+        return " ".join(read(v) for k, v in x.items() if k != "also") if isinstance(x, dict) else " ".join(map(read, x)) if isinstance(x, list) else str(x)
+    told = {c.name: c.text for c in C.CARDS.values()} | {"the wiki": read(wiki.build().model_dump())}
     told |= {page.name: page.read_text() for page in (GUIDES / "minecraft").glob("*.md")}
     assert not [name for name, text in told.items() if re.search(r"\b(morning|evening)s?\b", text, re.I)]
 

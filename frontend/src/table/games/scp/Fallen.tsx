@@ -74,14 +74,15 @@ export const goneAt = (robbed: number | null): number[] => {
 /** Under the cells from the second on the light falls on the guards' own desk, and ends there (`Near`). */
 const DESK_TOP = 642;
 /** The thieves are off with it. The lid is shut, and the house is red at once; the one white light is in the cell they have emptied. That goes out first, and then every
- *  place stands open and black, but for the alarm that turns in the office. `guards`: seen by those who are left with it. */
-export function Robbed({ s, place, guards }: { s: Site; place: number | null; guards: boolean }) {
+ *  place stands open and black, but for the alarm that turns in the office. `guards`: seen by those who are left with it. `shown`: the places where something hidden has
+ *  just turned over (`at_end`): it can still be made out there. */
+export function Robbed({ s, place, guards, shown }: { s: Site; place: number | null; guards: boolean; shown: readonly boolean[] }) {
   const { house, phone } = s, ways = phone ? house.halls : house.shafts, way = place === null ? null : ways[place], at = goneAt(place);
   return (
     <div className="scp-fallen" aria-hidden>
       <i className="scp-alert" style={box([-600, -600, house.size[0] + 600, house.size[1] + 600])} />
       {way && <i className="scp-open-way" style={box(phone ? way : [way[0] - 46, way[1], way[2] + 46, guards && place! > 1 ? DESK_TOP : house.water + 18])} />}
-      {house.places.flatMap((r, p) => [r, ways[p]].map((of, i) => <i key={`${p} ${i}`} className="scp-black" style={{ ...box(of), animationDelay: `${at[p]}ms` }} />))}
+      {house.places.flatMap((r, p) => [r, ways[p]].map((of, i) => <i key={`${p} ${i}`} className="scp-black" data-shown={!i && shown[p] ? '' : undefined} style={{ ...box(of), animationDelay: `${at[p]}ms` }} />))}
       <span className="scp-turns" style={box(house.places[0])}><i /></span>
     </div>
   );

@@ -43,10 +43,13 @@ function useSite(): [React.RefObject<HTMLDivElement>, Site] {
   return [own, s];
 }
 
+const stands = (board: Scp, id: string) => placesOf(board).some((c) => c.card === id || c.doors.includes(id)) || [board.you, board.foe].some((side) => side.hand.includes(id) || side.table.includes(id));
+
 /** What a card asks of you, when the cards to choose from are on the board: the card, and what it does in its signs. */
 function Asks() {
   const { board, table } = usePlay<Scp>(), q = board.question;
   if (q?.who === 'you' && table.yours) {
+    if (q.cards.length && !q.cards.some((id) => stands(board, id))) return null; // the panel holds them out, with the card itself: The Archive Sprint showed itself three times (2026-12-24)
     const card = board.cards[q.card], answers = q.kind === 'press' ? table.moves : []; // both stand here, side by side; the cell shows too
     return (
       <div className="scp-asks t-stuff" data-look={q.card} data-small="">
@@ -209,7 +212,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
           <Sends s={s} flight={flight} />
           {spent?.burns && <Burns key={spent.id} s={s} spent={spent} />}
           {won === 'guards' && <Fallen s={s} told={told} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}
-          {won === 'thieves' && <Robbed s={s} place={robbed} guards={guards} />}
+          {won === 'thieves' && <Robbed s={s} place={robbed} guards={guards} shown={placesOf(board).map(({ card }, p) => !guards && (p ? card !== null && known(board.cards[card]) : board.foe.hand.length > 0))} />}
         </div>
       </div>
       {(settled || board.run) && <HallLight run={run} s={s} seen={run !== null} on={inside} glow={hall} ready={setHall} />}
