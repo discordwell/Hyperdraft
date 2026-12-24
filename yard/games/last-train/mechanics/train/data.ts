@@ -26,7 +26,7 @@ import { foeWordOf } from "./foe-words/table.ts";
 import { ownProblem } from "./own.ts";
 import { isObj, rulesProblem, sideProblem, whole } from "./shape.ts";
 
-const ROLE: Readonly<Record<FoeRole, true>> = { hangman: true, hook: true, town: true, model: true, devil: true, herd: true };
+const ROLE: Readonly<Record<FoeRole, true>> = { hangman: true, hook: true, town: true, model: true, house: true, devil: true, herd: true };
 
 type Raw = Readonly<Record<string, unknown>>;
 const some = (x: unknown): boolean => whole(x) && x >= 1;
@@ -92,6 +92,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   herd: [(x) => isObj(x) && some(x["stampede"]) && some(x["spared"]), "a stampede and the cows that are spared"],
   calls: [OTHER, "a foe and a health of 1 or more"],
   then: [OTHER, "a foe and a health of 1 or more"],
+  throws: [OTHER, "a foe and a health of 1 or more"],
   keeps: [(x) => typeof x === "string", "a foe"],
   mends: [(x) => x === true, "true"],
   twice: [(x) => x === true, "true"],
@@ -130,6 +131,7 @@ function read(enemy: EnemyDef): Foes {
       ...(regular.calls === undefined ? {} : { calls: onHard(regular.calls) }),
       ...(regular.then === undefined ? {} : { then: onHard(regular.then) }),
       ...(regular.bets === undefined ? {} : { bets: { ...regular.bets, first: regular.bets.hard ?? regular.bets.first } }),
+      ...(regular.throws === undefined ? {} : { throws: onHard(regular.throws) }),
     };
     foes.set(enemy, (data = { regular, hard }));
   }
@@ -238,8 +240,8 @@ function enemyFaults(game: Game, def: EnemyDef): MechFault[] {
   const problem = foeDataProblem(def.mech?.[TRAIN]);
   if (problem !== null) out.push(fault("foe-data", `${path}.mech.${TRAIN}`, `${def.name}: ${problem}`));
   else {
-    const { town, calls, then, keeps } = foeData(def)!;
-    const others = [["town-model", "town.model", town?.model, "builds"], ["foe-other", "calls.foe", calls?.foe, "calls"], ["foe-other", "then.foe", then?.foe, "becomes"], ["foe-other", "keeps", keeps, "keeps carriages for"]] as const;
+    const { town, calls, then, throws, keeps } = foeData(def)!;
+    const others = [["town-model", "town.model", town?.model, "builds"], ["foe-other", "calls.foe", calls?.foe, "calls"], ["foe-other", "then.foe", then?.foe, "becomes"], ["foe-other", "throws.foe", throws?.foe, "throws"], ["foe-other", "keeps", keeps, "keeps carriages for"]] as const;
     for (const [code, where, foe, does] of others) if (foe !== undefined && game.content.enemies[foe as EnemyId] === undefined) out.push(fault(code, `${path}.mech.${TRAIN}.${where}`, `${def.name} ${does} ${foe}, which is no enemy of the game`));
   }
   for (const action of def.pattern.actions) {

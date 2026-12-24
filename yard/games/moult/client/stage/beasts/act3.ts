@@ -117,9 +117,9 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   headsman: {
     ...PLAIN, breath: [2300, 0.02], heavy: 0.7, hurt: { rear: 0.1, lean: -0.1 }, falls: { ms: 1500, reels: { lean: 0.08 }, to: { sy: 0.66, bend: 0.24, lean: 0.12 }, pose: "dead", lands: 0.7, force: 0.4, stays: true },
     moves: {
-      sways: quiet({ wind: 700, stay: 300, draw: { lean: -0.08, rot: 0.02 }, hit: { lean: 0.09, rot: -0.02 }, poses: ["rest", "wind"] }),
+      sways: rush({ wind: 480, wait: 80, go: 36, stop: 200, stay: 160, back: 520, step: 0.9, draw: { lean: -0.08, rot: 0.02 }, hit: { lean: 0.06, reach: 0.06 }, poses: ["rest", "strikes"], mark: "crush", at: 0.65, force: 0.8 }),
       // Down on the one beside it.
-      spares: quiet({ wind: 700, stay: 300, draw: { lean: -0.08, rot: 0.02 }, hit: { lean: -0.14, rot: 0.02 }, poses: ["rest", "rest"] }),
+      spares: quiet({ wind: 560, stay: 460, draw: { lean: -0.08, rot: 0.02 }, hit: { lean: 0.06, reach: 0.06 }, poses: ["rest", "strikes"] }),
       strikes: rush({ wind: 360, wait: 300, go: 36, stop: 230, stay: 160, back: 560, step: 0.9, draw: { lean: -0.08, rear: 0.1 }, hit: { lean: 0.06, reach: 0.06 }, poses: ["rest", "strikes"], mark: "crush", at: 0.65, force: 1 }),
       holds: bite({ wind: 120, wait: 60, go: 60, stop: 110, stay: 120, back: 420, step: 0.9, draw: { lean: 0.1 }, hit: { lean: 0.05, shake: 0.01 }, poses: ["rest", "strikes"], mark: "crush", at: 0.6, force: 0.6 }),
       lunge: rush({ wind: 50, wait: 0, go: 40, stop: 170, back: 480, step: 0.95, draw: {}, hit: { lean: 0.06, reach: 0.06 }, poses: ["rest", "strikes"], mark: "crush", force: 0.9 }),

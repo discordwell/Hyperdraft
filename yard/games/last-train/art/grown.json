@@ -647,9 +647,9 @@
   "sand_the_rails": {
    "name": "Release the Brakes",
    "paint": "bone",
-   "card": "The hill is steep, and the train does not slip. The black locomotive climbs a grade so steep that it stands slantwise across the whole picture, side-on, from its tender low at the right up to its cowcatcher high at the left. In the middle, close to us and large, its big raspberry-pink wheels bite into what lies on the rail: one long, thick layer of bone white sand, heaped like a snowdrift, with hard lemon-white sparks under every wheel. Above, left of the middle, on the beam over the cowcatcher, stands Daisy, her forelegs braced, her neck stretched out over the rail, and from her teeth hangs a big burst canvas sack, out of which the sand falls straight down in one broad smooth stream. Her look is level and businesslike. The pale sand, falling and lying, is the brightest shape and reads first, then the wheels in it, then the cow. Nobody else is in the picture. Behind it, quiet and softer than the subject, in a few large shapes in the night's own colours: a long dark slope of the Low Country with one bare tree, under a deep violet night that glows rose low over the ground.",
-   "car": "A sand car: a flatcar carrying one giant sack of sand, as fat as a cow, sitting upright in the middle of the deck and sagging a little over its own foot, side-on: a round heavy belly of thick canvas, a short neck gathered and tied with one deep plum cord, and above the cord the cloth standing up in two corners like a pair of ears. On its near side is sewn one square slate-grey patch. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle half of the deck's length. The whole sack is bone white, the colour of the cars that guard the train, with soft pale grey in its few big folds.",
-   "work": "the cord has gone and the sack has slumped over toward screen-left with its mouth wide open: one broad smooth stream of bone-white sand pours out of it and lies in a big round heap on the front half of the deck, a few lemon-white glints on the heap, the empty top of the sack hanging down over it"
+   "card": "Nothing holds her back any more. The black locomotive comes toward us from the right, cut by the picture's edges, its big raspberry-pink wheels already a blur, and off the rim of the first and largest wheel springs its brake block: one huge curved shoe of bone white iron, as long as the wheel is high, close to us at the left, its worn inner side polished bright, a thick pale steel bolt flying out of it with a few lemon-white sparks. Behind it, smaller and smaller along the train, the next two wheels throw off their blocks as well. On the footplate above stands Daisy, a stalk of grass in her mouth, looking ahead as if it were nothing, and with one hind leg stretched straight out behind her she kicks the tall steel brake lever right over. The flying block is the brightest shape and reads first, then the wheels, then the cow. Nobody else is in the picture. Behind it, quiet and softer than the subject, in a few large shapes in the night's own colours: the open Low Country with one far flat-topped hill, a full white moon over it, under a deep violet night that glows rose low over the ground.",
+   "car": "A brake car: a flatcar carrying, on the front half of the deck, one big pale steel wheel with six spokes, standing upright in a low slate iron cradle, and gripped from both sides by two curved brake shoes on jointed slate iron arms; behind it, on the back half, one tall lever with a square loop for a handle, standing straight up before a slate iron cogged quadrant, and one thin steel rod along the planks from the lever's foot to the wheel's cradle. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The two brake shoes and the lever are bone white, the colour of the cars that guard the train; the wheel is plain pale steel.",
+   "work": "the lever has been thrown right over backwards and lies almost flat over the end of the deck, a sharp lemon-white flash at its foot; both brake shoes have sprung wide open off the wheel, a few small lemon-white sparks between; and the wheel spins free, its spokes one round blur"
   },
   "scalding_jet": {
    "name": "Scalding Jet",
@@ -1242,18 +1242,6 @@
     "hit": "he is knocked back on one heel, the other long leg kicked up high before him; the satchel has burst open and four white sheets whirl up behind it, and his own sheet, seal and all, has slapped flat across his face, so that he has been served himself; both hands grope for it and the hat tips off behind"
    }
   },
-  "riverboat_queen": {
-   "name": "The Riverboat Queen",
-   "like": "machine",
-   "wide": true,
-   "who": "The Riverboat Queen, a gambling paddle steamer that races the train down the river beside the line",
-   "look": "It is read by its silhouette: a long low hull with a high curved bow at screen-left, three white decks stacked on it like a wedding cake, each shorter than the one below, one huge round paddle wheel at the stern at screen-right, and two tall funnels side by side in the middle whose tops flare into great crowns, five points each. From the bow a long boom of pale steel reaches up and out to screen-left and ends in the wide flat head of a croupier's rake, as broad as a door, held level like a tray and quite empty. The foredeck behind the boom is bare and flat, with room for one railway car. At the rail of the top deck, before the funnels, as large as a third of the boat's height and easy to see, stands the Queen who owns it: a grand, stout old lady gambler with a lilac-grey face, a heavy chin, painted lips and sleepy lemon-yellow eyes, under an enormous hat with one ostrich plume, in a raspberry-pink gown with wide shoulders, a fan of five bare white playing cards in one gloved hand. No face on the boat, and no writing on it anywhere. The hull is slate, the decks bone-white with a few big round-topped windows that shine lemon-white, rails, boom and rake pale steel; the paddle wheel, the crowns, the gown and one broad stripe along the hull are deep raspberry pink, a cool bluish pink and never scarlet.",
-   "poses": {
-    "idle": "level on its keel, steaming toward screen-left, the rake held out level and empty; the Queen upright at her rail, her weight on one elbow, looking down over her cards toward screen-left as at somebody who is about to lose",
-    "attack": "she takes the pot: the boom has swung hard over toward screen-left and its rake is tipped right down on its edge, as if it had just swept a table clean, still empty; the bow is dug in and the stern lifted, the paddle wheel throwing a few big drops of pale water behind it; white steam blasts up out of both crowned funnels and streams back; the Queen leans far out over her rail, one gloved arm flung out toward screen-left, her five cards laid open in the other hand, laughing with her mouth wide open, her plume streaming back",
-    "hit": "she has lost: struck from above and from screen-left, the whole boat rocked back on its stern with the bow up, the boom and its empty rake thrown up steeply over the foredeck; the top deck is stove in at its front corner with three broken white planks flying from it, both crowned funnels lean apart, and one crown has jumped off its funnel into the air; the Queen is thrown back with both arms up, her hat knocked off two small horns and a head of white curl papers, her five cards flying"
-   }
-  },
   "rodeo_clown": {
    "name": "Rodeo Clown",
    "like": "imp",
@@ -1378,18 +1366,21 @@
     "attack": "swinging the lantern as a gang swings a sledgehammer: both fists on the end of its long handle, his whole back turned into the blow, head down and horns foremost, one boot stamped forward; low at screen-left the lantern's iron hood strikes with a hard burst of lemon-white sparks, its glass whole and trailing one broad curved streak of light, and the whistle swings forward on its ring",
     "hit": "knocked back on the heels of his boots, for once bolt upright: head flung back, horns to the sky, forelock on end, eyes round, one arm thrown wide and the lantern swung up behind his shoulder in the other fist; the breath bursts out through his nose in two short jets of pale steam, and the whistle on his ring stands straight out in it and shrills"
    }
+  },
+  "riverboat_queen": {
+   "name": "The Riverboat Queen",
+   "like": "machine",
+   "wide": true,
+   "who": "The Riverboat Queen, a gambling paddle steamer that races the train down the river beside the line",
+   "look": "It is read by its silhouette: a long low hull with a high curved bow at screen-left, three white decks stacked on it like a wedding cake, each shorter than the one below, one huge round paddle wheel at the stern at screen-right, and two tall funnels side by side in the middle whose tops flare into great crowns, five points each. From the bow a long boom of pale steel reaches up and out to screen-left and ends in the wide flat head of a croupier's rake, as broad as a door, held level like a tray and quite empty. The foredeck behind the boom is bare and flat, with room for one railway car. At the rail of the top deck, before the funnels, as large as a third of the boat's height and easy to see, stands the Queen who owns it: a grand, stout old lady gambler with a lilac-grey face, a heavy chin, painted lips and sleepy lemon-yellow eyes, under an enormous hat with one ostrich plume, in a raspberry-pink gown with wide shoulders, a fan of five bare white playing cards in one gloved hand. No face on the boat, and no writing on it anywhere. The hull is slate, the decks bone-white with a few big round-topped windows that shine lemon-white, rails, boom and rake pale steel; the paddle wheel, the crowns, the gown and one broad stripe along the hull are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "level on its keel, steaming toward screen-left, the rake held out level and empty; the Queen upright at her rail, her weight on one elbow, looking down over her cards toward screen-left as at somebody who is about to lose",
+    "attack": "she takes the pot: the boom has swung hard over toward screen-left and its rake is tipped right down on its edge, as if it had just swept a table clean, still empty; the bow is dug in and the stern lifted, the paddle wheel throwing a few big drops of pale water behind it; white steam blasts up out of both crowned funnels and streams back; the Queen leans far out over her rail, one gloved arm flung out toward screen-left, her five cards laid open in the other hand, laughing with her mouth wide open, her plume streaming back",
+    "hit": "she has lost: struck from above and from screen-left, the whole boat rocked back on its stern with the bow up, the boom and its empty rake thrown up steeply over the foredeck; the top deck is stove in at its front corner with three broken white planks flying from it, both crowned funnels lean apart, and one crown has jumped off its funnel into the air; the Queen is thrown back with both arms up, her hat knocked off two small horns and a head of white curl papers, her five cards flying"
+   }
   }
  },
  "riders": {
-  "bet_chip": {
-   "name": "A gambling chip",
-   "like": "machine",
-   "who": "A gambling chip, one gambling chip as big as a cart wheel, the stake of the Riverboat Queen, who bets against the train",
-   "look": "It is read by its silhouette: a thick, plain, round disc, no more. Its edge is deep raspberry pink, a cool bluish pink and never scarlet, with five broad blocks of bone-white let into it at even distances; its top is bone-white with one raspberry-pink ring and, in the middle, one plain pale steel crown of five points. No writing and no number on it. It is made of heavy glossy enamelled iron with a rounded rim, and is worn at two places on its edge.",
-   "poses": {
-    "idle": "lying flat, seen from the side and a little from above, so that its top is a flat wide oval and its thick edge shows all along the front; the same to the left and to the right, so that many of it can be stacked one on another"
-   }
-  },
   "cow_on_the_line": {
    "name": "The cow on the line",
    "like": "cow",
@@ -1476,6 +1467,15 @@
    "look": "Four cows packed close side by side in one small cattle pen, and the pen goes wherever they go. It has no floor: it is only a low square wall of three broad solid boards, one above another, nailed to stout corner posts, and it hangs on the cows' shoulders and comes down to their knees. Over its top board look out four heads close together, and below its lowest board stand a few of their legs. All four have kind, eager faces and big dark eyes; one rests her chin on the top board, and the smallest can only just see over it, so that no more than her eyes and her ears show. They are real cattle drawn in a painted style, with no tags, no clothes and no hands. It is read by its silhouette: a wooden box with cows' heads on top and cows' legs below. One is white, one a pale dun, one a soft grey and the small one slate with a white face; the boards are a pale ash grey with round pale steel nail heads",
    "poses": {
     "idle": "standing still in a row inside their pen, all four heads looking toward screen-left with their ears up, very pleased, as if nobody would notice about the pen"
+   }
+  },
+  "bet_chip": {
+   "name": "A gambling chip",
+   "like": "machine",
+   "who": "A gambling chip, one gambling chip as big as a cart wheel, the stake of the Riverboat Queen, who bets against the train",
+   "look": "It is read by its silhouette: a thick, plain, round disc, no more. Its edge is deep raspberry pink, a cool bluish pink and never scarlet, with five broad blocks of bone-white let into it at even distances; its top is bone-white with one raspberry-pink ring and, in the middle, one plain pale steel crown of five points. No writing and no number on it. It is made of heavy glossy enamelled iron with a rounded rim, and is worn at two places on its edge.",
+   "poses": {
+    "idle": "lying flat, seen from the side and a little from above, so that its top is a flat wide oval and its thick edge shows all along the front; the same to the left and to the right, so that many of it can be stacked one on another"
    }
   }
  },
@@ -1598,7 +1598,7 @@
   },
   "sand_dome": {
    "name": "Butter Dish",
-   "object": "a locomotive's sand dome that is a desert island: a round slate iron dome with a riveted pale steel foot, its top hinged open like a lid, heaped with pale ash-white sand, and in the sand one small palm tree, leaning, with five big jade-green leaves"
+   "object": "a butter dish off a locomotive: a round slate iron dish with a riveted rim, and on it one great square block of bright lemon-yellow butter, a thick curl shaved along its top and hanging over the edge; the clear glass dome that covers it leans back against it, tipped off, a small bone-white cow standing on its top for a handle"
   },
   "shock_absorber": {
    "name": "Shock Absorber",
@@ -2040,7 +2040,6 @@
    "relic.old_flatcar": "8044ed83aca2",
    "relic.open_gate": "d70d4f3e0aea",
    "relic.salt_lick": "27e7110f8966",
-   "relic.sand_dome": "b6e718c20486",
    "relic.shock_absorber": "bbb115039777",
    "relic.steam_dome": "b345d31e08cc",
    "relic.straight_through_firebox": "e999951a830d",
@@ -2105,7 +2104,7 @@
    "card.ratchet": "24779ec0f1cc",
    "card.return_ticket": "9af3a3532a69",
    "card.rivet_gun": "759549d31464",
-   "card.sand_the_rails": "214422b37407",
+   "card.sand_the_rails": "5307338b6133",
    "card.scalding_jet": "9cfb2845069b",
    "card.scrap_heap": "687ed5ae066c",
    "card.semaphore": "cbc015955963",
@@ -2183,8 +2182,8 @@
    "char.car_return_ticket.idle": "44a6058afad4",
    "char.car_rivet_gun.attack": "b7329f1139b9",
    "char.car_rivet_gun.idle": "1796359f1572",
-   "char.car_sand_the_rails.attack": "8eda4da257e5",
-   "char.car_sand_the_rails.idle": "7ec79b55fbc1",
+   "char.car_sand_the_rails.attack": "3086ee5d9c43",
+   "char.car_sand_the_rails.idle": "8ae3bb4ff3ed",
    "char.car_scalding_jet.attack": "e36bad84c4e6",
    "char.car_scalding_jet.idle": "21597ec1bada",
    "char.car_scrap_heap.idle": "9b384b634d06",
@@ -2245,7 +2244,8 @@
    "panel.a2_mid": "64051372e495",
    "relic.breakfast_shovel": "c182bf20a07f",
    "relic.knuckle_coupler": "032e02f317d8",
-   "relic.salvage_hook": "b6dbc1bef60c"
+   "relic.salvage_hook": "b6dbc1bef60c",
+   "relic.sand_dome": "a89468ac8652"
   },
   "bosses": {
    "char.bessemer.attack": "17d09c56f159",

@@ -18,8 +18,9 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import { hardLine } from "./hard.ts";
-import { startOf, withLesson } from "./lesson/engine.ts";
+import { withLesson } from "./lesson/engine.ts";
 import { game } from "../content/index.ts";
 import { audio, heard } from "./audio.ts";
 import { GIVE } from "./stage/Give.tsx";
@@ -47,8 +48,6 @@ const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */
 const id = env["VITE_YARD_GAME"] ?? "scaffold";
 
-const taught = withLesson(withMore(engine));
-
 const client: GameClient<Shape> = {
   id,
   ns: namespaceOf(id),
@@ -65,12 +64,10 @@ const client: GameClient<Shape> = {
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
     // What the game takes from elsewhere (credits.ts): the shell's credits page, reached from the title and the settings.
     credits: CREDITS,
-    // What Hard does, from the pack's economy (hard.ts), on the new-run page.
+    // What Hard does, from the pack's economy (hard.ts), on the title.
     hard: hardLine(game.content.economy),
   },
-  engine: taught,
-  // The Tutorial: the lesson's six steps, whose words and buttons are on the game's own slip (lesson/Lesson.tsx).
-  guided: { own: true, begins: () => taught.starts![startOf(1)]!(0) },
+  engine: withLesson(withMore(engine)),
   views,
   // The page is as wide as the window (drawn for 1728 by 934): no plain band at its sides.
   fillsWindow: true,
@@ -87,6 +84,7 @@ const client: GameClient<Shape> = {
   skin: skins,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   slice: withFeats(slice),
   cues: heard(cues),
   stage,

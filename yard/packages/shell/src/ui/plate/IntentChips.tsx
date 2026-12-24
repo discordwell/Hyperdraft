@@ -32,6 +32,8 @@ const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n
 
 /** How faint a chip is drawn that nothing comes of (`IntentChip.idle`). */
 const IDLE: CSSProperties = { opacity: 0.45 };
+/** Hits that are counted up as you play (`per`), while there are none. */
+const UNCOUNTED: CSSProperties = { opacity: 0.62 };
 
 /** A chip whose count has come to what it counts up to (`IntentChip.of`). */
 const reached = (c: IntentChip): boolean => c.n !== null && c.of !== undefined && c.n >= c.of;
@@ -44,11 +46,20 @@ const chipSaid = (c: IntentChip, title: string): string =>
 /** A chip's number as it is drawn, for what measures it; nothing for a chip with none. */
 export const chipNumber = (c: Pick<IntentChip, "n" | "times" | "of">): string => (c.n === null ? "" : `${c.times > 1 ? `${c.times}×` : ""}${c.n}${c.of === undefined ? "" : `/${c.of}`}`);
 
-/** A chip's number, "2×" small before it for several hits. */
-function ChipNumber(props: { readonly chip: IntentChip }) {
+/** A chip's number, "2×" small before it for several hits; what is counted up as you play stands after it, its glyph and its count. */
+function ChipNumber(props: { readonly chip: IntentChip; readonly u: number }) {
   const c = props.chip;
   const phone = useForm() === "phone", least = useDeskLeast();
   if (c.n === null) return null;
+  if (c.per !== undefined)
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
+        {c.n}
+        <span style={{ fontSize: `max(0.7em, ${phone ? 11 : least}px)` }}>×</span>
+        <Glyph name={c.per} size={Math.max(12, 18 * props.u)} />
+        {c.times}
+      </span>
+    );
   return (
     <span>
       {c.times > 1 && <span style={{ fontSize: `max(0.7em, ${phone ? 11 : least}px)` }}>{c.times}×</span>}
@@ -65,8 +76,9 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   const title = useGlyphTitle(c.glyph);
   const tip = useTip({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
   return (
-    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} {...(reached(c) ? { face: LIT } : {})} {...(c.idle === true ? { style: IDLE } : {})}>
-      <ChipNumber chip={c} />
+    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} {...(reached(c) ? { face: LIT } : {})} {...(c.idle === true ? { style: IDLE } : c.per !== undefined && c.times === 0 ? { style: UNCOUNTED } : {})}>
+      <ChipNumber chip={c} u={props.u} />
+      {c.ends !== undefined && <Glyph name={c.ends} size={Math.max(12, 20 * props.u)} />}
     </ChipFace>
   );
 }
@@ -82,7 +94,8 @@ function JoinedChip(props: { readonly chip: IntentChip; readonly u: number; read
     <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...(c.idle === true ? IDLE : {}) }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u, ...(reached(c) ? { ...LIT, borderRadius: 4 * props.u, padding: `0 ${3 * props.u}px` } : {}) }}>
         <Glyph name={c.glyph} size={Math.max(12, 20 * props.u)} />
-        <ChipNumber chip={c} />
+        <ChipNumber chip={c} u={props.u} />
+        {c.ends !== undefined && <Glyph name={c.ends} size={Math.max(12, 20 * props.u)} />}
       </span>
       {props.named && (
         <span className="small" data-label-of={c.glyph} style={{ fontSize: namePx(props.u) }}>
@@ -98,8 +111,8 @@ function JoinedChip(props: { readonly chip: IntentChip; readonly u: number; read
  * it, as every chip does (ChipFace). Regression (ask T7-unread-name, the second game's slice, 2026-12-09): on a hall
  * where every foe's intent was the stamp, Names on named no intent.
  */
-function UnreadStamp(props: { readonly u: number }) {
-  const tip = useTip(UNREAD_TIP);
+function UnreadStamp(props: { readonly u: number; readonly says?: string | undefined }) {
+  const said = { ...UNREAD_TIP, line: props.says ?? UNREAD_TIP.line }, tip = useTip(said);
   const store = useStore();
   const labels = useSnap().shell.settings.labels;
   const glyph = store.game.glyphs[UNREAD_GLYPH];
@@ -107,7 +120,7 @@ function UnreadStamp(props: { readonly u: number }) {
   const phone = useForm() === "phone";
   const s = 28 * props.u;
   return (
-    <span {...tip} data-intent-unread="true" data-chip-glyph={UNREAD_GLYPH} role="img" aria-label={`${UNREAD_TIP.title}. ${UNREAD_TIP.line}`} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...(phone ? chipRoom(s, labels) : {}) }}>
+    <span {...tip} data-intent-unread="true" data-chip-glyph={UNREAD_GLYPH} role="img" aria-label={`${said.title}. ${said.line}`} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...(phone ? chipRoom(s, labels) : {}) }}>
       <span className="display" style={{ width: s, height: s, display: "inline-grid", placeItems: "center", border: `${1.5 * props.u}px dashed var(--chip-frame)`, borderRadius: 4 * props.u, background: "var(--chip)", color: "var(--on-chip)", fontSize: fs(20 * props.u), lineHeight: 1 }}>
         {glyph !== undefined ? <Glyph name={UNREAD_GLYPH} size={Math.max(12, 20 * props.u)} /> : "?"}
       </span>
@@ -150,7 +163,7 @@ export function IntentRow(props: { readonly figure: FigureId; readonly intent: I
     );
   return (
     <div role="group" data-intent-of={props.figure} aria-label={i.unread ? UNREAD_TIP.title : "Intent"} style={{ display: "flex", alignItems: "flex-end", gap: 6 * props.u, ...props.style, ...arrivedStyle(arrived) }}>
-      {i.unread ? <UnreadStamp u={props.u} /> : i.chips.map((c, k) => <IntentChipView key={k} chip={c} u={props.u} />)}
+      {i.unread ? <UnreadStamp u={props.u} says={i.says} /> : i.chips.map((c, k) => <IntentChipView key={k} chip={c} u={props.u} />)}
     </div>
   );
 }

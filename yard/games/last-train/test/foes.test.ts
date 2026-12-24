@@ -280,7 +280,7 @@ describe("the foes' words on the train", () => {
     enemyOpApply(ctx, "light:hardest", 0, 100);
     expect(ctx.s.alight).toEqual({ "1": 2 });
     expect(enemyOpText("light:front", 0)).toBe("sets your front carriage alight");
-    expect(enemyOpText("light:hardest", 0)).toBe("sets the carriage that hit hardest in your last pass alight");
+    expect(enemyOpText("light:hardest", 0)).toBe("sets the carriage that just hit hardest alight");
   });
 
   it("the carriage that gained the most Block in the last pass: the back one of those tied, and the back one where none did or no pass is known", () => {
@@ -374,7 +374,7 @@ describe("the foes' words on the train", () => {
     expect(enemyOpText("board:third", 0)).toBe("climbs aboard your third carriage, or the carriage nearest it");
     // Regression (2026-12-23): "the foe it works for gains 1 Strength" was said of a Vulture's too, and it works for nobody.
     expect(enemyOpText("hook:rear", 0)).toBe(`takes your back carriage off the train and holds it until it falls, and each carriage it holds gives ${TRAIN_TUNING.hangmanStep} Strength`);
-    expect(enemyOpText("hook:blocker", 0)).toBe(`takes the carriage that gained the most Block in your last pass, or your back one if none did, off the train and holds it until it falls, and each carriage it holds gives ${TRAIN_TUNING.hangmanStep} Strength`);
+    expect(enemyOpText("hook:blocker", 0)).toBe(`takes the carriage that just gained the most Block, or your back one if none did, off the train and holds it until it falls, and each carriage it holds gives ${TRAIN_TUNING.hangmanStep} Strength`);
     for (const ev of ["drag", "board:rear", "board:front", "board:third", "hook:rear", "hook:blocker", "pull", "town", "light:front", "light:hardest"]) expect([ev, enemyOpText(ev, 2)]).toEqual([ev, expect.not.stringMatching(/^(lays|boards|hooks)\b|on the hook/)]);
   });
 });
@@ -437,7 +437,7 @@ function promise20(settle: typeof settleFoes): void {
   expect(ctx.port.over()).toBe(true);
 }
 
-describe("promise 20: felling the Company Town ends the fight, its models leave with it", () => {
+describe("promise 20: felling the Company Town ends the fight once no house of its is left, and its models leave with it (its house: foes/house.test.ts)", () => {
   it("promise 20: the Town felled while two models stand; the settle sends them off", () => promise20(settleFoes));
 
   it("break: models left when the Town falls, caught by promise 20", () => {

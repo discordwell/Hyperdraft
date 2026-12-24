@@ -13,6 +13,7 @@
 
 import { createElement } from "react";
 import type { GameClient, SkinSet } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { RAIL_ROW, TITLE_ENGINE, TITLE_PLACE, art, stage } from "./art.tsx";
@@ -20,11 +21,12 @@ import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { heardIn } from "./heard.ts";
 import { CREDITS } from "./credits.ts";
-import { engine } from "./engine.tsx";
+import { engine, tutorialBegins } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { stamps } from "./gains.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./chart.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
@@ -44,7 +46,7 @@ import { TicketFace } from "./ticket.tsx";
 import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
 import { cardFace, foeSigns, pageDrawn, thingPage, upgradesFor, why } from "./wiki.tsx";
-import { BLOCK_WORDS, KINDS, LESSON_AGAIN } from "./words.tsx";
+import { BLOCK_WORDS, KINDS } from "./words.tsx";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -70,11 +72,13 @@ export const client: GameClient<Shape> = {
     kinds: KINDS,
     credits: CREDITS,
     hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk]?.name ?? null),
+    regular: "Easier fights, good for a first run.",
   },
   engine,
   skin,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   views,
   turn,
   slice,
@@ -83,10 +87,14 @@ export const client: GameClient<Shape> = {
   numbers,
   stamps,
   gestures,
+  // 2026-12-24, the owner: "as well as a tutorial that you can click on": the first fight with its lesson (lesson.ts), and a way
+  // out of it on its page at every moment (fight.tsx).
+  guided: { begins: () => tutorialBegins(), own: true },
   frames,
   facts,
   audio,
-  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }), front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
+  // `frame`: the wiki every game is to have, in Last Train's dress, which comes with it.
+  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }), frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,

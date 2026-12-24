@@ -36,8 +36,10 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import { INTRO } from "./intro.ts";
-import { cues } from "./later.tsx";
+import { hadTheGuide } from "./lesson/had.ts";
+import { cues, meantBy } from "./later.tsx";
 import { lesson } from "./lesson/waters.ts";
 import { lore } from "./lore.tsx";
 import { goesOn, runSaid } from "./run-said.ts";
@@ -71,6 +73,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   slice,
   cues,
   stage,
@@ -85,7 +88,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   turn,
   runSaid,
   goesOn,
-  wiki: { cardFace: (card) => printedFaceOf(card, 0), ...lore },
+  wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, ...lore },
   upgradesOf,
   // A look at her deck is drawn in the water by the game's own page (looking.tsx).
   sort: "own",
@@ -100,5 +103,7 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
   views: viewsOf(dress),
   ...(dress === null ? {} : { frame: dress.frame }),
 });
+
+hadTheGuide(client.ns, () => globalThis.localStorage);
 
 export default defineGame<Shape>(clientWith(DRESS));

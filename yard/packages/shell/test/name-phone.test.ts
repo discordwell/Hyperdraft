@@ -49,7 +49,7 @@ describe("a card title's steps on a phone", () => {
 
   // Regression (the bench at 1024 by 768, 2026-12-22): in a hand of five "Cowcatcher+" stood as "COWCATCHER / +".
   it("keep an upgrade's + on the last word", () => {
-    const name = renderToStaticMarkup(createElement(TitleWords, { title: "Rivet Gun", step: nameSteps(true, true).at(-1)!, plus: true }));
+    const name = renderToStaticMarkup(createElement(TitleWords, { title: "Rivet Gun", step: nameSteps(true, true).at(-1)!, plus: "+" }));
     expect(name).toMatch(/Gun<span data-plus="true">\u2060\+<\/span><\/span>$/);
   });
 

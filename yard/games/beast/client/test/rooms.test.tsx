@@ -26,7 +26,7 @@ import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { queueOf } from "../../mechanics/cage/data.ts";
 import { CAPTION_LINES, speakerName } from "../dress.tsx";
-import { RUTH_HELD } from "../acts.ts";
+import { BOSSES_LATER, RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
 import { foeId } from "../../content/act3/index.ts";
 import { seats } from "../skin/back_in.ts";
@@ -285,7 +285,7 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(card.slice(card.indexOf("data-scene-lines="))).toMatch(new RegExp(`^[^]*?data-caption[^>]*>[^]*?>${WON_WORDS}<`));
     expect(card.split(WON_WORDS).length - 1).toBe(1);
     expect(card).toMatch(new RegExp(`data-tip="${AGAIN_WORDS.won}"[^>]*data-control="again"[^>]*>${AGAIN_WORDS.won}, on Regular<`));
-    expect(card).toContain('data-control="choose-run"');
+    expect(card).toContain('data-control="new-hard"');
     expect(card).toContain(`data-tip="${ENDING_TIPS.title.title}" data-tip-line="${ENDING_TIPS.title.line}"`);
     expect(card).toContain(`data-control="${CONTROL.toTitle}"`);
     expect(card).not.toContain('data-control="ending-continue"');
@@ -302,7 +302,7 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(caught(BLOCK)).toEqual(BLOCK.flatMap((c) => c.kinds));
     const boss = (kind: string): BlockCell => ({ heads: 1, kinds: [kind], classes: ["keter"], days: 0, hundred: false });
     // The Doorman holds the Beast's own door and SCP-3125 is in its room, so neither has a cell of the block.
-    const more = [...BLOCK, boss(foeId("gate_one")), boss(foeId("gate_two")), boss(foeId("scp_3125"))];
+    const more = [...BLOCK, boss(foeId("gate_one")), boss(foeId("gate_two")), boss(foeId("gate_chains")), boss(foeId("gate_fire")), boss(foeId("scp_3125"))];
     for (const e of ["gate_one", "gate_two", "scp_3125"] as const) expect(game.content.enemies[foeId(e) as never], e).toBeDefined();
     expect(caught(more)).toEqual(BLOCK.flatMap((c) => c.kinds));
     expect(count(draw(over("won", DAY_ONE, more), 2), "data-block-cell=")).toBe(BLOCK.length);
@@ -340,7 +340,7 @@ describe("the ending (screens.json 'Death and victory')", () => {
       expect(hard).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS.lost}, on Hard<`));
     }
     expect(last).not.toContain(WON_WORDS);
-    expect(draw(over("lost", [], []), 0)).not.toContain("ending-block");
+    expect(draw(over("lost", [], []), 0)).not.toMatch(/<\w+[^>]*\sdata-region="ending-block"/);
   });
 
   // The coordinator, 2026-12-23: door after door lights up with whom he shut in, then the line on the wall.
@@ -385,7 +385,10 @@ describe("the ending (screens.json 'Death and victory')", () => {
     const base = over("won", DAY_ONE, BLOCK);
     const passed = Object.values(game.content.map!.passed ?? {});
     expect(passed.length).toBeGreaterThan(1);
-    const won = (flags: readonly string[]): BeastObs => ({ ...base, run: { ...base.run, flags: flags as never } });
+    // They wait there where he comes with everything the run walked past, and in no other of his ways (content/act3/ways.ts).
+    const { gates } = BOSSES_LATER.cases;
+    const won = (flags: readonly string[], gate = gates.queue): BeastObs => ({ ...base, bosses: [...base.bosses!.slice(0, -1), gate], run: { ...base.run, flags: flags as never } });
+    expect(caughtAtGate(game, won(passed.slice(0, 2), gates.chains))).toEqual([]);
     const two = won(passed.slice(0, 2));
     expect(caughtAtGate(game, two).length).toBe(2);
     const card = draw(two, endingPagesOf(two).length - 1);

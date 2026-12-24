@@ -173,8 +173,8 @@ function hash(n: number): number {
 export const DEPTH = 1.3;
 /** How many px what lies on the ground at the row `y` goes by for one of the train's way. */
 export const goesBy = (y: number, g: { readonly rail: number; readonly height: number; readonly scale: number }): number => g.scale * (1 + (DEPTH * (y - g.rail)) / Math.max(1, g.height - g.rail));
-/** Whether the title or the new-run page stands on it. */
-const moonlit = (g: Going): boolean => g.page === "title" || g.page === "newRun";
+/** Whether the title stands on it. */
+const moonlit = (g: Going): boolean => g.page === "title";
 const middle = (g: Going) => (g.view.left + g.view.right) * .5;
 const railed = new Map<string, number | null>();
 
@@ -393,7 +393,7 @@ function horizon(act: Act, back: Container, art: Sheet, add: Add, aloft: Contain
   return (g: Going) => {
     const { rail, clock, way, view, rush, scale } = g;
     const mid = middle(g);
-    // Under the moon of the title and the new-run page (heaven.ts) the sky is clear: no riders in its clouds, no lamp behind them.
+    // Under the moon of the title (heaven.ts) the sky is clear: no riders in its clouds, no lamp behind them.
     const clear = moonlit(g);
     const air = airAt(rail, scale);
     const top = rail - SKY.h * air;

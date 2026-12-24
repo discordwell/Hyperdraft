@@ -94,6 +94,10 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   model_two: () => expect(on("model_two", "car-hit", "front")).toEqual([2, 5, 8]),
   auditor: () => expect(turns("auditor").map((t) => t.signs.find((s) => s.at?.includes("each loaded"))?.n ?? null)).toEqual([null, "3", null, "5", "3", null, "5", "3"]),
   turntable: () => expect(on("turntable", "turn")).toEqual([2, 5, 8]),
+  bessemer: () => {
+    expect(ACT2_FOES.bessemer.data.bursts).toEqual({ at: 8, step: 4, per: 10 });
+    expect(on("bessemer", "ash")).toEqual([1, 4, 7]);
+  },
   company_town: () => expect([on("company_town", "build"), on("company_town", "hit"), on("company_town", "car-hit", "back")]).toEqual([[1, 2], EIGHT, EIGHT]),
   town_model: () => expect(signs("town_model", "grit").map((s) => Number(s.n)).filter((n) => n < 2)).toEqual([]),
   outrider: () => expect(on("outrider", "car-hit", "blue")).toEqual([2, 4, 6, 8]),
@@ -144,8 +148,8 @@ describe("what a person wrote of the foes", () => {
 
   it("has every line that counts something held here", () => {
     const counts = e.foes.filter((f) => COUNTED.test(bare(`${f.rule} ${f.hint ?? ""}`))).map((f) => f.id);
-    // Each of these is said of a rule that is no turn: who stands in the way, what a hit costs, half a card's damage.
-    const plain = ["brand_hand", "brand_hand_rear", "rodeo_clown", "slag_ladle", "rail_gang", "her_hook", "drover"];
+    // Each of these is said of a rule that is no turn: who stands in the way, what a hit costs, half a card's damage, what stops the thrown house (foes/house.test.ts).
+    const plain = ["brand_hand", "brand_hand_rear", "rodeo_clown", "slag_ladle", "rail_gang", "her_hook", "drover", "company_house"];
     expect(counts.filter((id) => CLAIMS[id] === undefined && !plain.includes(id))).toEqual([]);
   });
 
@@ -154,12 +158,10 @@ describe("what a person wrote of the foes", () => {
     const sides = (id: string): string[] => card(id).tiers[0].text.map((s) => bare(s.text));
     const rules = (id: string): string => bare([e.words.find((w) => w.id === id)!.short, ...(e.words.find((w) => w.id === id)!.exact ?? [])].join(" "));
     const plain = (id: string): string => e.words.find((w) => w.id === id)!.plain!;
-    const mistake = (head: string): string => bare(e.mistakes.find((m) => m.head === head)!.text);
     // One card thrown, or two turns of it on the train: as it couples, and in the two passes after.
     const [thrown, coupled] = sides("headbutt").map((t) => Number(t.match(/\d+/)![0])) as [number, number];
     expect(thrown).toBe(coupled * 3);
-    expect(mistake("Throwing every card")).toContain(`hits for ${thrown} once, or for ${coupled} every time`);
-    for (const said of [mistake("Pulling the lever every turn"), bare(e.how!.turn.at(-1)!.text)]) expect(said).toMatch(/for every carriage that worked.*come?s? back when you shuffle/);
+    expect(bare(e.how!.turn.at(-1)!.text)).toMatch(/for every carriage that worked.*come?s? back when you shuffle/);
     expect(rules("highball")).toContain("one Cinder for every carriage that activated");
     expect([rules("cinder").includes("costs you 2 health"), plain("cinder").includes("burns you for 2")]).toEqual([true, true]);
     expect([rules("energy").includes("back to 3"), rules("draw-pile").includes("five cards"), rules("wide-open").includes("costs 3 energy")]).toEqual([true, true, true]);

@@ -497,7 +497,7 @@ export const story: Bible = {
     { path: "find/title", text: "Left on a siding", story: false },
     // The Slag Run opened by itself (content/starts.ts; client/start.tsx): the page it waits on, what the crew say as fire,
     // cows and the lever's last pull are first there to see, for a player who has read nothing else of the game, and the page after it.
-    { path: "start/slag/who", text: "You're a cow who stole the Devil's train. Every card you lay is a carriage, and activates each turn.", story: true },
+    { path: "start/slag/who", text: "You're a cow who stole the Devil's train. Every card you couple is a carriage, and activates each turn.", story: true },
     { path: "start/slag/fire", text: "An alight carriage activates twice each turn, then burns up.", story: true },
     { path: "start/slag/cows", text: "Each cow adds 1 to every number on her carriage.", story: true },
     { path: "start/slag/wide", text: "Pull that lever all the way and the whole train burns.", story: true },

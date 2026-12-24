@@ -1,9 +1,9 @@
 // The King's Miner (2026-12-22): the one nearest Wren lays his pick on a free block as each of her turns starts. It
 // fires at her in her own Work as a Pick laid there would fire, so what raises her cards raises it, and that is his whole
-// turn. The Miners behind him make their moves. In the Old Country he digs under her thickest wall on her second turn:
+// turn. The Miners behind him make their moves. In the Old Country he digs under her thickest wall on her second turn and on her fourth:
 // one wall laid on turn one took his every blow, and half the fights at Miner, Hound and Mender, in the Horn Hall and at the
-// Fountain cost nothing (as asked: "one thing its foes do that changes what she lays on turn two or three"). Once a
-// fight: every third turn set no more fights asking, and took 3 more health from the long ones (18 fights, Hard).
+// Fountain cost nothing (as asked: "one thing its foes do that changes what she lays on turn two or three"). The
+// fourth since 2026-12-23: after a fight's third Work the strongest player lost next to nothing in the act's rooms, on Hard.
 
 import { MINERS_PICK } from "../../../content/act3/foes.ts";
 import { onEither } from "../../../content/hard.ts";
@@ -14,7 +14,9 @@ import type { Foe, FoeCtx } from "./foe.ts";
 const MOVE = "Pick";
 /** Where he lays it, by turns, from 0. */
 const PLACES: readonly number[] = [3, 2, 4];
-const digsUnder = (x: FoeCtx, turn: number): boolean => x.c.place === "hall" && turn === 2 && !rests(x, turn);
+/** The turns he digs under a wall of hers in the Old Country. */
+const DIGS: readonly number[] = [2, 4];
+const digsUnder = (x: FoeCtx, turn: number): boolean => x.c.place === "hall" && DIGS.includes(turn) && !rests(x, turn);
 /**
  * Of two that opened the fight, both standing, the front one lays no pick every second turn (2026-12-22, as
  * asked of The Menders' Yard, the one room that opens on two: "change what the Miner does in that room, not his wall
@@ -41,11 +43,12 @@ const fired = (x: FoeCtx): boolean => x.me.own?.["fired"] === x.es.enc.turn;
 const [from, tier, most] = [MINERS_PICK.from, MINERS_PICK.tier, MINERS_PICK.most];
 
 export const household: Foe = {
-  says: () => "He lays his pick on your course. It strikes you in your Work, and what raises your cards raises it.",
+  says: () => "He lays his pick on your blocks. It strikes you in your Work, and what raises your cards raises it.",
+  brief: () => "He lays his pick on your blocks: it strikes you in your Work, and what raises your cards raises it.",
   more: [
     "The King's Miner nearest Wren lays it as the fight opens and as each foes' turn ends: on block 4, then block 3, then block 5, by turns, or on the nearest block that is free. No card can be laid there while he stands.",
     "Where two of them open a fight, he lays it on turns 1, 3, 5 and so on while both stand. On the turns between he makes his move.",
-    "In the Old Country the pick he lays on turn 2 goes in under a wall of yours. That is the wall with the most health as your turn starts, of two alike the one further right. His pick strikes as the Work comes to that block, and that wall does not meet it: your Guard so far does, and every other wall. With no wall standing it is block 3.",
+    "In the Old Country the pick he lays on turns 2 and 4 goes in under a wall of yours. That is the wall with the most health as your turn starts, of two alike the one further right. His pick strikes as the Work comes to that block, and that wall does not meet it: your Guard so far does, and every other wall. With no wall standing it is block 3.",
     `It activates when the Work comes to its block, for ${from[0]} and ${tier[0]} more a level, at most ${most[0]} in one Work; on Hard for ${from[1]} and ${tier[1]} more a level, at most ${most[1]} in one Work. Your Guard so far meets it, then the walls standing by then.`,
     "It gains what a Pick laid there would gain, and a card that has the next one activate twice doubles it, up to the same most. It is no tool of yours, so Temper lifts it and does not count it.",
     "That is all he does that turn. Felled or stilled before the Work comes to it, it does not activate. The Miners behind him make their moves. Of two who came in together, the second opened further on in the order of his moves.",

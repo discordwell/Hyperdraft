@@ -150,6 +150,8 @@ const RULES: GlyphSet = {
   follows: { svg: cut("M1.4 5.4L10 2.4L14.4 7.2L9.6 8.4L12.2 19L6 19.6ZM11.4 9.6L19.6 7.8L22.8 20.6L14.6 22.4Z"), title: "Card for card" },
   // A hand held out, and the shell that goes into it.
   offers: { svg: cut("M12 1.2C16 1.2 18.8 4 19 8.4L16.6 7.4L14.2 9L12 7.4L9.8 9L7.4 7.4L5 8.4C5.2 4 8 1.2 12 1.2ZM1.4 13.4H7.4L10 15.4H15.4C17 15.4 17 18 15.4 18H11V19H16.4L21 14.6C22.6 13.6 24 15.4 22.8 16.8L17.4 22.6H1.4Z"), title: "Your squire" },
+  // A point, in at the one place where her shell is open.
+  knows: { svg: line("M9.6 2.6C5 4 2.8 7.8 2.8 12.2C2.8 16.4 6 20 11.4 21.8C17 20 20.2 16.4 20.2 12.2C20.2 7.8 18 4 13.4 2.6", 2) + cut("M21.8 2.2L12.8 13.8L11.2 9.6L10.4 14.8L9 18.2L12.4 16.8L17.6 16L13.4 14.4L22.8 3.2Z"), title: "Knows you" },
   // Sand that has still to run down.
   inTurns: { svg: cut("M3.4 1.4H20.6V4.4H3.4ZM3.4 19.6H20.6V22.6H3.4ZM5.6 5.6H18.4L13.4 12L18.4 18.4H5.6L10.6 12ZM12 13.2L15 17H9Z"), title: "Turns until it comes" },
   mended: { svg: cut("M3 2.4H11L9 8.4L11.6 14L9.6 21.6H3ZM14 2.4H21V21.6H12.6L14.6 14L12 8.4Z") + line("M7 5.6H17.4M7 11.4H17.4M7 17.6H17.4", 1.7), title: "Mended on the left" },

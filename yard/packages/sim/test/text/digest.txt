@@ -7,4 +7,4 @@ herd hard 2: over act 1 day 6 actions 166 text d7720ad859aedb702c9bd87c chars 33
 herd regular 3: over act 1 day 6 actions 256 text 739d1a53933b18bacb0b19ca chars 518900
 first regular 13: over act 3 day 12 actions 1875 text f93bdeb26bb6acc0d81c38ec chars 10698219
 first hard 14: over act 3 day 12 actions 2421 text a8377d044c79d5569a857a0e chars 14808382
-first hard 20: over act 3 day 12 actions 1540 text 3b249952f15d4b4157a747bd chars 7851484
+first hard 20: over act 3 day 12 actions 1540 text ce03e48451dc520c8db515cc chars 7851568

@@ -43,7 +43,7 @@ import { linesToAppend, readRunLog } from "../packages/protocol/src/index.ts";
 import type { RunLogLine } from "../packages/protocol/src/index.ts";
 import { stateHash } from "../packages/protocol/src/runlog/hash.ts";
 import { launch } from "../packages/shell/gfx/browser.ts";
-import { perform, still } from "../packages/shell/gfx/drive.ts";
+import { begin, perform, still } from "../packages/shell/gfx/drive.ts";
 import { collectFacts } from "../packages/shell/gfx/facts.ts";
 import type { PageRead } from "../packages/shell/gfx/facts.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
@@ -171,17 +171,9 @@ export async function pastPanels(page: Page): Promise<void> {
 export async function startRun(page: Page, url: string, o: { readonly seed: number; readonly difficulty: Difficulty; readonly resting?: true }, saw: () => Promise<void> = async () => undefined): Promise<void> {
   await openUp(page, `${url}index.html?hooks=1&record=1&seed=${o.seed}${FLAT ? "&nowebgl=1" : ""}${o.resting === true ? "&motion=off" : ""}`);
   await saw();
-  // A title of the game's own begins a run at one press (Student Driver's).
-  const own = page.locator(`[data-control="new-${o.difficulty}"]`);
-  if ((await own.count()) > 0) await own.first().click();
-  else {
-    await page.locator('[data-control="new-run"]').click();
-    await saw();
-    await page.locator(`[data-setting="difficulty-${o.difficulty}"]`).click();
-    // A START that stands where NEW RUN stood takes no press for a moment: it would be a double click's second (the Beast's play disc).
-    await still(page);
-    await page.locator('[data-control="start"]').click();
-  }
+  // A button that stands where the one before it stood takes no press for a moment: it would be a double click's second.
+  const press = async (at: string): Promise<void> => (await still(page), page.locator(at).first().click());
+  await begin(page, { difficulty: o.difficulty, press, saw });
   await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
   await still(page);
   await pastPanels(page);

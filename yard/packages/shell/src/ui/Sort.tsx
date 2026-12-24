@@ -27,10 +27,11 @@ import type { ActionKey, CardFace, DesignBox } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { ActionButton } from "./Button.tsx";
 import { Card } from "./card/Card.tsx";
+import { titleOf } from "./card/name.ts";
 import { TIP_PRESS_MS, focusQuietly, tips, useTip } from "./Tip.tsx";
 import { ATTR, saysAttrs } from "../page.ts";
 import type { SortCardView, SortChoice } from "./sort.ts";
-import { SORT, lookFace, lookIn, moveTo, sortKey, sortLine, wordsOf } from "./sort.ts";
+import { SORT, lookFace, lookIn, moveTo, sortKey, sortLine, sortLineTip, wordsOf } from "./sort.ts";
 
 /** A pointer's travel, in design px, past which a press on a card is a drag and not a click. */
 const DRAG_SLOP = 8;
@@ -191,7 +192,7 @@ export function TakePanel(props: { readonly choice: SortChoice; readonly box: De
 function TakeCard(props: { readonly uid: number; readonly face: CardFace; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
   const words = wordsOf(useStore().game, useSnap().obs);
   const key = sortKey([props.uid], new Set());
-  const tip = useTip({ title: props.face.title, line: words.takeTip }, { focusOpens: false });
+  const tip = useTip({ title: titleOf(props.face), line: words.takeTip }, { focusOpens: false });
   return (
     <ActionButton
       actionKey={key}
@@ -239,6 +240,9 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   const key = sortKey(order, out);
   const doneTip = useTip(words.doneTip);
   const line = sortLine(store.game, props.choice, snap.obs);
+  const says = sortLineTip(store.game, props.choice, snap.obs);
+  const lineSays = useTip({ title: line, line: says ?? "" });
+  const lineTip = says === null ? {} : lineSays;
 
   // The line's rows as drawn, so the panel lays its cards under all of them and still ends above the hand.
   useLayoutEffect(() => {
@@ -374,13 +378,13 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
     >
       {phone ? (
         <div className="row" style={{ width: "100%", minHeight: PHONE.head, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
-          <span data-words="prompt" className="display" style={{ flex: "1 1 0", fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "left", textWrap: "balance", paddingLeft: 6 }}>
+          <span {...lineTip} data-words="prompt" className="display" style={{ flex: "1 1 0", fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "left", textWrap: "balance", paddingLeft: 6 }}>
             {line}
           </span>
           {buttons}
         </div>
       ) : (
-        <span ref={lineEl} data-words="prompt" className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: `${ROOM.line}px`, textAlign: "center", textWrap: "balance" }}>
+        <span {...lineTip} ref={lineEl} data-words="prompt" className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: `${ROOM.line}px`, textAlign: "center", textWrap: "balance" }}>
           {line}
         </span>
       )}
@@ -454,7 +458,7 @@ function SortSlot(props: {
 }) {
   const { uid, face, out, lifted, drag } = props;
   const words = wordsOf(useStore().game, useSnap().obs);
-  const tip = useTip({ title: face.title, line: words.cardLine }, { focusOpens: false });
+  const tip = useTip({ title: titleOf(face), line: words.cardLine }, { focusOpens: false });
   const switchTip = useTip(out ? words.discardedTip : words.discardTip, { focusOpens: false });
   const both = <E,>(a: ((e: E) => void) | undefined, b: (e: E) => void) => (e: E) => {
     a?.(e);
@@ -474,7 +478,7 @@ function SortSlot(props: {
         {...(out ? { [SORT.outAttr]: "true" } : {})}
         {...saysAttrs({ what: "leaves", of: `card:${uid}`, n: null, on: [props.answer] })}
         data-selected={lifted ? "true" : undefined}
-        aria-label={`${face.title}, ${props.place + 1} of ${props.of}${out ? `, ${words.discardedTip.title.toLowerCase()}` : ""}. ${words.cardHow}`}
+        aria-label={`${titleOf(face)}, ${props.place + 1} of ${props.of}${out ? `, ${words.discardedTip.title.toLowerCase()}` : ""}. ${words.cardHow}`}
         aria-pressed={lifted}
         onPointerDown={both(tip.onPointerDown, props.onPointerDown)}
         onPointerMove={both(tip.onPointerMove, props.onPointerMove)}
@@ -502,7 +506,7 @@ function SortSlot(props: {
         {/* No part of the face opens words of its own here: a press on it is the card's. */}
         <Card face={face} w={props.card.w} h={props.card.h} tips={false} kindWord={false} selected={lifted} {...(props.phone ? { textLeast: PHONE.words, wordsFirst: true } : {})} />
       </button>
-      <button type="button" {...switchTip} {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={out} aria-label={`${words.discardTip.title} ${face.title}`} onClick={props.onToggle} style={switchStyle}>
+      <button type="button" {...switchTip} {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={out} aria-label={`${words.discardTip.title} ${titleOf(face)}`} onClick={props.onToggle} style={switchStyle}>
         {label}
       </button>
     </div>

@@ -2,7 +2,7 @@
 import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
 import { inTurn } from "../../../../packages/shell/src/art/coming.ts";
-import { drawnPose, figureSheet, paintedId } from "../art.tsx";
+import { MENU_CARS, drawnPose, figureSheet, paintedId } from "../art.tsx";
 import { Handcars } from "./handcar.ts";
 import { horse } from "./horse.ts";
 import { type Loop, type Stride, strideOf } from "./strides.ts";
@@ -128,7 +128,7 @@ const WHEELS = STANDS.wheels as unknown as Readonly<Record<string, ByPose<Wheel>
 /** The middle and the span of the boots of each who stands on a handcar, in his painting's px. */
 const BOOTS = STANDS.boots as unknown as Readonly<Record<string, ByPose<number>>>;
 /** What a figure turns: its wheels' places, or null for one that has none. */
-const wheelsOf = (id: string): ByPose<Wheel> | null => (id === ART.flat ? { idle: FLAT_WHEELS } : id === ART.menu ? { idle: MENU_CAR.wheels } : WHEELS[id]) ?? null;
+const wheelsOf = (id: string): ByPose<Wheel> | null => (id === ART.flat ? { idle: FLAT_WHEELS } : MENU_CARS[id] !== undefined ? { idle: MENU_CAR.wheels } : WHEELS[id]) ?? null;
 
 function rolling(paint: Paint, group: Container, id: string, width: number, wheels: ByPose<Wheel>): Run {
   const most = Math.max(0, ...Object.values(wheels).map((w) => w.length));
@@ -244,7 +244,7 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
   const id = paintedId(art);
   if (!id) return null;
   const bounds = figureSheet(id, "idle")?.box;
-  const width = id === ART.flat ? 1144 : id === ART.menu ? MENU_CAR.w : bounds === undefined ? null : bounds[2] - bounds[0];
+  const width = id === ART.flat ? 1144 : MENU_CARS[id] !== undefined ? MENU_CAR.w : bounds === undefined ? null : bounds[2] - bounds[0];
   if (width === null) return null;
   const rig = rigOf(id);
   if (rig === "engine") return locomotive(paint, group, width);

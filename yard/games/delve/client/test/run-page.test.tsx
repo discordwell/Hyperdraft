@@ -1,6 +1,6 @@
 // Delve's pages between fights (views.tsx, grid.tsx): the run page is the act's map, drawn by the shell's RunMap from
 // the run's own map (core `MapView`), every stop open now a control and every stop's kind shown ahead; the harder way is
-// marked "Harder" with the keepsake it pays and a plain fight with its ore; the reward and the run page give every legal action a control (the cards,
+// marked with the keepsake it pays and a plain fight with its ore; the reward and the run page give every legal action a control (the cards,
 // skip, a relic, the forge); the forge's offers are read as cards of the deck with a price in ore. Each page's model is
 // built from the pack's own run as the contract types it (shape.tsx `DelveObs`, inner actions wrapped).
 //
@@ -25,18 +25,19 @@ import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
 import { DIG_ON_KEY } from "../digon.tsx";
 import { waitingAt } from "../../mechanics/course/hard-rooms.ts";
-import { HARDER, layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen, wayWords } from "../grid.tsx";
+import { layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen, wayWords } from "../grid.tsx";
 import { deskPlaces, hillOf, roomStates } from "../hillmap.tsx";
 import { GROUND } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
 import type { Hill } from "../skin/hillmap.ts";
-import { hillMap, roomSeat, wayInto, wrenIn } from "../skin/hillmap.ts";
+import { hillMap, lampIn, roomSeat, wayInto } from "../skin/hillmap.ts";
 import type { Raster } from "../skin/voxels.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { artOf } from "../lastdig.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
-import { BAR, forgeOffers, mapBox, rewardParts, runForge, runParts } from "../views.tsx";
+import { overBelt } from "../frame/room.ts";
+import { forgeOffers, mapBox, rewardParts, runForge, runParts } from "../views.tsx";
 import { doesOf, obsOf, played } from "./deep-run.ts";
 
 const modelOf = (o: DelveObs): Model => ({ obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, rested: 0, shell: {} as ShellState });
@@ -99,8 +100,8 @@ function render(s: GameState, w = 1440, h = 900, labels = false): string {
 function pictured(s: GameState, w = 1440, h = 900): Hill {
   const b = boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  const o = engine.observe({ inner: s, row: [] } satisfies DelveState), map = o.inner.run.map!, room = { w: b.box.size.w, h: b.box.size.h - BAR };
-  return hillOf(map, stopsOpen(o.legal), o.inner.run.act, o.dug ?? [], o.heads ?? {}, deskPlaces(map, mapBox(room)), room, 2);
+  const o = engine.observe({ inner: s, row: [] } satisfies DelveState), map = o.inner.run.map!, room = overBelt(b.box.size, "desk");
+  return hillOf(map, stopsOpen(o.legal), o.inner.run.act, o.dug ?? [], o.heads ?? {}, deskPlaces(map, mapBox(b.box)), room, 2);
 }
 /** A picture drawn part by part, whole. */
 function whole(parts: Generator<void, Raster>): Raster {
@@ -151,21 +152,25 @@ describe("the run page: the act's map", () => {
       const tag = tagsWithAttr(page, "data-stop").find((t) => t.includes(`data-stop="${stop.id}"`))!;
       expect(tag, stop.id).toMatch(new RegExp(` data-tip(-line)?="${html(map.kinds[stop.kind]!)}`));
     }
-    for (const stop of map.stops.filter((x) => x.been === undefined && x.says !== "")) expect(page, stop.id).toContain(html(stop.says));
+    for (const stop of map.stops.filter((x) => x.been === undefined && x.says !== "")) expect(page.toLowerCase(), stop.id).toContain(html(stop.says).toLowerCase());
   });
 
   // Regression (played by finger on a phone, 2026-12-23): a hold on a stop set its kind and all it says as the title, nine
   // lines of capitals over the stops beside it.
-  it("titles a stop by its kind or who waits there alone, and says the rest under it as sentences", () => {
+  // As asked (2026-12-23): "the title is the kind of stop, one line under it the pay".
+  it("titles a stop by its kind alone, and says under it who waits there and what it pays, or what it was", () => {
     const map = layerOf(modelOf(obsOf(board))).map!;
     for (const stop of map.stops) {
       const word = map.kinds[stop.kind]!;
       const words = wayWords(stop, word);
       expect(words.title, stop.id).toBe(word);
-      if ((stop.says ?? "") !== "") expect(words.line.toLowerCase(), stop.id).toContain(stop.says!.toLowerCase());
+      if (stop.been === undefined && (stop.says ?? "") !== "") expect(words.line.toLowerCase(), stop.id).toBe(`${stop.says!.toLowerCase().replace(/\.$/, "")}.`);
+      if (stop.been === "taken") expect(words.line, stop.id).toBe(`${stop.name!}.`);
       expect(words.line, stop.id).toMatch(/^$|^[A-Z0-9]/);
       expect(words.line, stop.id).not.toMatch(/\.\./);
-      expect(wayWords(stop, word, "Shield-bearer").title, stop.id).toBe("Shield-bearer");
+      expect(wayWords(stop, word, "Shield-bearer").title, stop.id).toBe(word);
+      if (stop.been === undefined) expect(wayWords(stop, word, "Shield-bearer").line, stop.id).toBe(`Shield-bearer. ${words.line}`.trim());
+      for (const pay of stop.been === undefined ? stopPays(stop) : []) expect(words.line.split(pay.says).length, `${stop.id} names ${pay.says} once`).toBe(2);
     }
   });
 
@@ -217,9 +222,9 @@ describe("the run page: the act's map", () => {
   });
 
   // B5.24-harder-shown and LN46 (the owner, 2026-12-10: "I don't know what the hard fight is"): the harder way is marked
-  // harder, and each fight ahead shows what it pays before it is taken (2026-12-23: a harder one its keepsake, a plain one
+  // harder, by its sign (2026-12-23, as asked: "Harder" goes, the +1 stays), and each fight ahead shows what it pays before it is taken (a harder one its keepsake, a plain one
   // the ore the course pays, `Mechanic.pays`), so the two are read against each other on the map.
-  it("marks each harder stop ahead with Harder and its keepsake, each plain fight with its ore in its metal's ink, and no other stop", () => {
+  it("marks each harder stop ahead with its keepsake and no word, each plain fight with its ore in its metal's ink, and no other stop", () => {
     for (const [i, s] of boards.entries()) {
       const act = i + 1;
       const map = obsOf(s).inner.run.map!;
@@ -231,7 +236,7 @@ describe("the run page: the act's map", () => {
       for (const stop of ahead) {
         const at = page.indexOf(`data-pays-of="${stop.id}"`);
         const mark = page.slice(at, Math.min(...["data-pays-of=", "</div>"].map((x) => page.indexOf(x, at + 1)).filter((x) => x > 0)));
-        expect(mark.includes(`>${HARDER}<`), stop.id).toBe(isHarder(stop.kind));
+        expect(mark, stop.id).not.toContain("Harder");
         expect(mark.includes("data-pay-keepsake"), stop.id).toBe(isHarder(stop.kind));
         // The ore the stop says it pays is what the course's close pays for a plain fight of this act; a harder one pays none.
         const more = plainPay(game, s.run.map!.stops.find((x) => x.id === stop.id)!.case!);
@@ -246,15 +251,14 @@ describe("the run page: the act's map", () => {
     }
   });
 
-  // A sign stands in its room of the picture (hillmap.tsx `deskPlaces`), and what the room pays hangs under the sign: from
-  // its left edge on in a hard room, where whoever waits stands at the sign's left.
+  // A sign stands in its room of the picture (hillmap.tsx `deskPlaces`), and what the room pays hangs under the sign.
   it("stands each sign in its room of the rock and hangs its mark under it, at every size of the grid", () => {
     for (const s of boards) {
       const map = obsOf(s).inner.run.map!;
       for (const [w, h] of SIZE_GRID) {
         const b = boxFor({ w, h });
         if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-        const page = render(s, w, h), room = { w: b.box.size.w, h: b.box.size.h - BAR }, { rooms, signs, size } = deskPlaces(map, mapBox(room));
+        const page = render(s, w, h), { rooms, signs, size } = deskPlaces(map, mapBox(b.box));
         const open = obsOf(s).legal.map((l) => l.key as string);
         for (const stop of map.stops.filter((x) => x.been !== "taken")) {
           const at = `${w}x${h} ${stop.id}`, tag = tagsWithAttr(page, "data-stop").find((t) => t.includes(`data-stop="${stop.id}"`))!, r = rooms.get(stop.id)!, sign = signs.get(stop.id)!;
@@ -264,7 +268,7 @@ describe("the run page: the act's map", () => {
           expect(x >= r.x && x + drawn <= r.x + r.w && y + drawn <= r.y + r.h, `${at}: in its room`).toBe(true);
           const mark = tagsWithAttr(page, "data-pays-of").find((t) => t.includes(`data-pays-of="${stop.id}"`));
           if (mark === undefined) continue;
-          expect(Math.abs(px(mark, "left") - (isHarder(stop.kind) ? x : sign.x)), at).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(px(mark, "left") - sign.x), at).toBeLessThanOrEqual(0.5);
           expect(px(mark, "top"), `${at}: under its sign`).toBeGreaterThan(sign.y);
         }
       }
@@ -279,7 +283,7 @@ describe("the run page: the act's map", () => {
       for (const [w, h] of SIZE_GRID) {
         const page = render(s, w, h), b = boxFor({ w, h });
         if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-        const high = markH(deskPlaces(map, mapBox({ w: b.box.size.w, h: b.box.size.h - BAR })).size);
+        const high = markH(deskPlaces(map, mapBox(b.box)).size);
         const stops = tagsWithAttr(page, "data-stop").map((t) => ({ id: /data-stop="([^"]+)"/.exec(t)![1]!, x: px(t, "left"), y: px(t, "top"), size: px(t, "width") }));
         for (const stop of paysAhead(map)) {
           const own = stops.find((x) => x.id === stop.id)!;
@@ -325,7 +329,7 @@ describe("the run page: the act's map", () => {
   });
 
   // 2026-12-23 (a first player: "The map shows what each room pays before you go in, but not who is in it").
-  it("draws who waits in each hard room and with the boss while it is ahead, and says his name first, before what the room pays", () => {
+  it("draws who waits in each hard room and with the boss while it is ahead, and says his name before what the room pays", () => {
     for (const s of [...boards, harderNow, harderBehind]) {
       const page = render(s);
       const map = obsOf(s).inner.run.map!;
@@ -339,11 +343,11 @@ describe("the run page: the act's map", () => {
         expect(mark, stop.id).not.toContain("data-foe-head");
         // And he answers as his sign does while he stands there.
         expect(mark.includes("data-stop-reach"), stop.id).toBe(who !== null && ["next", "ahead"].includes(hill.rooms[i]!.state));
-        if (who === null) continue;
+        // A room behind says its fight's own name (hard-rooms.ts `standsAt`).
+        if (who === null || stop.been !== undefined) continue;
         const tag = mark.slice(0, mark.indexOf(">"));
-        expect(/data-tip="([^"]*)"/.exec(tag)![1], stop.id).toBe(html(who.name));
-        const pays = `${map.kinds[stop.kind]!}${stop.says === "" ? "" : `: ${stop.says}`}.`;
-        expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html(pays)), stop.id).toBe(true);
+        expect(/data-tip="([^"]*)"/.exec(tag)![1], stop.id).toBe(html(map.kinds[stop.kind]!));
+        expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html([who.comes?.says ?? `${who.name}.`, stop.says === "" ? "" : `${stop.says[0]!.toUpperCase()}${stop.says.slice(1)}`].join(" ").trim())), stop.id).toBe(true);
       }
     }
   });
@@ -358,9 +362,9 @@ describe("the run page: the act's map", () => {
     for (const g of harder) expect(plain.has(g), String(g)).toBe(false);
   });
 
-  // Regression (A1 r2 verifier finding 6, G08): the map's mark of where the player stands names the game's hero. The
-  // picture has her there (skin/hillmap.ts), and her name is the tooltip of whoever points at her.
-  it("stands Wren in the last room she dug, her name its tooltip, and no word", () => {
+  // Regression (A1 r2 verifier finding 6, G08): the map's mark of where the player stands names the game's hero. Her
+  // lamp stands there (skin/hillmap.ts), and her name is the tooltip of whoever points at her.
+  it("stands her lamp in the last room she dug, her name its tooltip, and no word", () => {
     const o = obsOf(harderBehind);
     const hero = o.inner.words?.hero ?? "Wren";
     const page = render(harderBehind);
@@ -379,15 +383,15 @@ describe("the run page: the act's map", () => {
   });
 
   // The rooms' own boxes are in cells from the picture's foot, so a room's floor is its box's lower edge.
-  it("walks her from where she stands to the edge of the room chosen, over no other room", () => {
+  it("runs her lamp down the tunnel from where it stands to the edge of the room chosen, over no other room", () => {
     for (const s of [board, ...boards, harderBehind]) {
       const hill = pictured(s), seats = hill.rooms.map(roomSeat), next = hill.rooms.flatMap((r, i) => (r.state === "next" ? [i] : []));
       expect(next.length).toBeGreaterThan(0);
       for (const to of next) {
         const way = wayInto(hill, to), end = way.at(-1)!, room = seats[to]!;
         if (hill.at !== null) {
-          const she = wrenIn(hill.rooms[hill.at]!);
-          expect(way[0]).toEqual({ x: she.x + she.pic.w / 2, y: she.y });
+          const lamp = lampIn(hill.rooms[hill.at]!);
+          expect(way[0]).toEqual({ x: lamp.x + lamp.pic.w / 2, y: lamp.y });
         }
         expect(Math.max(room.x - end.x, end.x - room.x - room.w, room.y - 6 - end.y, end.y - room.y - room.h)).toBeLessThanOrEqual(1);
         way.slice(1).forEach((p, i) => {
@@ -418,7 +422,7 @@ describe("the run page as the place it is", () => {
     }
   });
 
-  // The rock covers the page under the bar, and every room stands inside the page, clear of each other and of the forge at
+  // The rock covers the page over her belt, and every room stands inside the page, clear of each other and of the forge at
   // its right, at every size of the grid (screen.clipping).
   it("covers the page with the rock, and keeps every room inside it, clear of the others and of the forge, at every size of the grid", () => {
     for (const s of boards) {
@@ -426,8 +430,8 @@ describe("the run page as the place it is", () => {
       for (const [w, h] of SIZE_GRID) {
         const b = boxFor({ w, h });
         if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-        const room = { w: b.box.size.w, h: b.box.size.h - BAR }, box = mapBox(room), at = `${w}x${h}`;
-        const right = room.w - runForge(room).clear, rooms = [...deskPlaces(map, box).rooms];
+        const room = overBelt(b.box.size, "desk"), box = mapBox(b.box), at = `${w}x${h}`;
+        const right = room.w - runForge(b.box).clear, rooms = [...deskPlaces(map, box).rooms];
         const section = tagsWithAttr(render(s, w, h), "data-section")[0]!;
         expect([px(section, "left"), px(section, "top"), px(section, "width"), px(section, "height")], at).toEqual([0, 0, room.w, room.h]);
         expect(box.w, at).toBeGreaterThanOrEqual(480);
@@ -509,7 +513,7 @@ describe("the reward", () => {
   });
 });
 
-describe("the ore on the run bar", () => {
+describe("the ore on her belt", () => {
   // The voxel packet's ladder (section 7): each metal's ore is its own ink, the skin's for that metal by its name.
   it("fills each metal's nugget with the skin's ink for that metal", () => {
     expect([2, 3, 4].map(metalInk)).toEqual(["var(--game-metal-bluesilver)", "var(--game-metal-lake-iron)", "var(--game-metal-roots-metal)"]);

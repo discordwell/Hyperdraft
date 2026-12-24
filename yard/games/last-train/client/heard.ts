@@ -97,6 +97,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   company_town: { ...ENGINE, rate: 0.78 },
   bessemer: { ...ENGINE, rate: 0.7, by: "by.fire" },
   town_model: { ...MACHINE, voice: "voice.motor", rate: 1.15 },
+  company_house: { voice: "voice.horn", on: "wood", falls: "falls.machine" },
 
   outrider: RIDER,
   outrider_white: { ...RIDER, rate: 1.06 },
@@ -135,6 +136,8 @@ const GOES_BY: Readonly<Record<string, GoesBy>> = {
   hangman: { lies: "goes.bursts", parts: [["goes.bell", 0, { dip: 14 }], ["goes.screams", 200], ["goes.ploughs", 467, { dip: 10 }], ["goes.bursts", 890, { dip: 18 }]] },
   hook_car: { lies: "falls.machine", parts: [["train.couple", 560, { rate: 0.8 }], ["falls.machine", 860]] },
   company_town: { lies: "goes.bursts", parts: [["goes.screams", 200, { dip: 14, rate: 0.86, gain: -3 }], ["goes.house", 540, { dip: 8 }], ["goes.house", 800, { rate: 0.92, dip: 8 }], ["goes.ploughs", 1030, { gain: -2 }], ["goes.bursts", 1240, { rate: 0.94, dip: 18 }]] },
+  // Its boards come down, and her wheels go over them.
+  company_house: { lies: "goes.house", parts: [["goes.house", 60, { dip: 8 }], ["train.clatter", 430]] },
   bessemer: { lies: "goes.bursts", parts: [["goes.screams", 0, { dip: 14, rate: 0.7, gain: -2 }], ["goes.house", 430, { rate: 0.8, dip: 8 }], ["goes.bursts", 760, { rate: 0.86, dip: 18 }], ["goes.ploughs", 860, { gain: -2 }], ["train.couple", 980, { rate: 0.7 }]] },
   riverboat_queen: { lies: "goes.bursts", parts: [["whistle.long", 0, { rate: 0.8, gain: -6, dip: 14 }], ["goes.bursts", 420, { rate: 1.1, dip: 18 }], ["goes.house", 640, { dip: 8 }], ["goes.ploughs", 880], ["falls.machine", 1150, { rate: 0.85, gain: -3 }]] },
   devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },

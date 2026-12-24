@@ -9,6 +9,7 @@
 // whoever waits at the end of the act's line, who stands on the chart she may call up over any page.
 
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
+import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
@@ -33,8 +34,11 @@ type Picture = string | null;
 const OFFERED = ["common", "uncommon", "rare"] as const;
 
 const poses = (key: string): readonly Picture[] => stage.poses(key).map((pose) => figureUrl(key, pose));
-/** A foe's poses, and the drawings it runs in. */
-const foePoses = (kind: string): readonly Picture[] => [...poses(ART.foe(kind)), ...ridesIn(ART.foe(kind))];
+/** A foe's poses, and the drawings it runs in; with the Company Town the house it throws, and what is left of it then. */
+const foePoses = (kind: string): readonly Picture[] => {
+  const throws = foeDataOf(game, kind as EnemyId)?.throws;
+  return [...poses(ART.foe(kind)), ...ridesIn(ART.foe(kind)), ...(throws === undefined ? [] : [...poses(ART.foe(throws.foe)), ...poses(ART.townLeft)])];
+};
 /** A foe, and who it becomes as it falls: what that one wears hangs on a carriage before it comes (claimed.tsx). */
 const andNext = (kind: string): readonly string[] => [kind, foeDataOf(game, kind as never)?.then?.foe as string | undefined].filter((k) => k !== undefined);
 const card = (kind: string): Picture => art.picture(`card/${kind}`);

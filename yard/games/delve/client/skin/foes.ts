@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { COMES_UP, DIGS_IN, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP, WOKEN_UP } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -46,6 +46,10 @@ const BLOWS = {
   jab: { keys: [[0,STILL],[.32,{hand:6,wrist:-70,tilt:10,stride:-10,arm:8},out],[.5,{hand:-9,wrist:-90,tilt:-16,stride:32,arm:4},fall],[.62,{hand:-7}],[1,STILL]], backs: { hand: 5, tilt: 4 } },
   /** From down behind it, up into her. */
   swing: { keys: [[0,STILL],[.32,{arm:-96,tilt:10,wrist:-20,stride:-10},out],[.5,{arm:38,tilt:-14,wrist:-8,stride:26},fall],[.68,{arm:66,tilt:-8}],[1,STILL]], backs: { arm: -70, tilt: 6 } },
+  /** The King in gold rocks back on the rim of all he wears, and forward, and his fist comes out of it in a gauntlet much too large. */
+  fist: { keys: [[0,STILL],[.3,{arm:58,hand:4,tilt:15,stride:-6,nod:6},out],[.38,{arm:62,hand:5,tilt:17}],[.5,{arm:88,hand:-12,tilt:-16,stride:0,nod:-4},fall],[.64,{arm:86,hand:-10,tilt:-12}],[1,STILL]], backs: { arm: 64, hand: 4, tilt: 11 } },
+  /** He stands with his arms out, as at a tailor's, and has it hung on him. */
+  dons: { keys: [[0,STILL],[.18,{arm:92,bend:-92,tilt:0,rise:1,nod:8},out],[.32,{tilt:5}],[.44,{tilt:-5}],[.56,{tilt:4}],[.68,{arm:98,bend:-98,tilt:-3,nod:14}],[.8,{arm:88,bend:-88,tilt:0}],[1,STILL]] },
   /** A breath, and the horn is blown in her face. */
   blare: { keys: [[0,STILL],[.34,{tilt:22,arm:86,wrist:-70,hand:2,nod:8},out],[.5,{tilt:-14,arm:112,hand:-3,wrist:-104,stride:20},fall],[.58,{tilt:-9,arm:106}],[.66,{tilt:-16,arm:114}],[.76,{tilt:-10,arm:106}],[1,STILL]], backs: { tilt: 8 } },
   /** Behind its shield, and all of it into her. */
@@ -71,6 +75,8 @@ const BLOWS = {
 
   /** Home first; then its mattock goes into the ground at its feet, and again, and it goes down after it. */
   burrow: { keys: [[0,STILL],[.4,STILL],[.5,{arm:150,wrist:-160,tilt:10}],[.58,{arm:34,wrist:-140,tilt:-30,low:3},fall],[.68,{arm:146,wrist:-160,tilt:6}],[.76,{arm:34,wrist:-140,tilt:-28},fall],[.86,{arm:140,tilt:4}],[.95,{arm:40,tilt:-24},fall],[1,STILL]] },
+  /** Down with its forepaws into the ground at its feet, again and again, a little deeper each time. */
+  scrape: { keys: [[0,STILL],[.14,{tilt:9,nod:6}],[.26,{tilt:-7,low:3,nod:-12},fall],[.38,{tilt:5,low:2}],[.5,{tilt:-8,low:5,nod:-14},fall],[.62,{tilt:4,low:4}],[.74,{tilt:-8,low:7,nod:-16},fall],[.88,{tilt:0,low:8,nod:-10}],[1,STILL]] },
   /** Its mattock comes out first, over its head; then it shakes the earth off, and stands. */
   erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-70,tilt:2}],[.31,{arm:168,wrist:-80,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
 
@@ -160,13 +166,13 @@ export const BLOW: Readonly<Record<BlowName, Motion<Blow>>> = BLOWS;
 /** Each foe's blow, and what it does when it strikes at no one. A foe with no row takes its family's (cast.ts). */
 export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
   wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
-  bear: ["maul", "roar"], thaw: ["gore", "roar"],
+  bear: ["maul", "roar"], badger: ["maul", "roar"], thaw: ["gore", "roar"],
   stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], pebble: ["roll", "stand"],
-  noonman: ["chop", "stand"], delver: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
-  hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"],
+  noonman: ["chop", "stand"], delver: ["chop", "stand"], delver2: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
+  hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
   household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
-  eel: ["lash", "stand"], serpent: ["lash", "stand"],
-  shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
+  eel: ["lash", "stand"], serpent: ["lash", "stand"], adder: ["lash", "stand"],
+  shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"], toad: ["gulp", "stand"],
 };
 
 /** How each takes a blow of hers, by how it strikes: what bites is a beast, what lashes has a neck to whip. */
@@ -215,6 +221,8 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [GOES_UNDER]: { blow: "burrow", held: 1 },
   [COMES_UP]: { blow: "erupt", held: .5, there: true, stays: .96 },
   [WAKES_UP]: { blow: "rouse", held: WOKEN.held },
+  [DIGS_IN]: { blow: "scrape", held: 1 },
+  [WOKEN_UP]: { blow: "roar", held: 1, ms: 520 },
   [FREEZES]: { blow: "breathe", held: .8 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };

@@ -480,7 +480,7 @@ describe("delve's cue table", () => {
   // 2026-12-22: a Watch throws his spear as he falls, and that act has begun under the blow that felled him.
   it("strikes Wren with a foe's last act without raising the foe that fell", () => {
     const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView;
-    const own = { foe: 1, kind: "drops", on: { foe: 1 }, n: 5 };
+    const own = { foe: 1, kind: "spear", on: { card: 1 }, n: 5 };
     const sign = { ...mech("sign"), about: { foe: 1, own } } as unknown as DelveEvent;
     const hit: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 5, attack: true, absorbed: 0 };
     const fell = { e: "defeated", enemy: 1, how: "killed" } as unknown as DelveEvent;

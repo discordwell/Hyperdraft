@@ -16,8 +16,8 @@ import type { MotionLevel } from "../../../../packages/shell/src/stage/rig.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { art, aspectOf, paintedId, stage } from "../art.tsx";
-import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, HERO_HOLD, INTENT, RACK, HOUND, RIDER, captionRoom, chipBox, crateRect, feetAlongside, groundOf, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
+import { art, aspectOf, paintedAtWork, paintedId, risesAtWork, stage } from "../art.tsx";
+import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, HERO_HOLD, INTENT, RACK, HOUND, RIDER, captionRoom, chipBox, chipClears, crateRect, feetAlongside, groundOf, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
 import { figuresOf } from "../scene.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
@@ -51,6 +51,9 @@ const stretched = (k: number): Aspect => (art) => {
   if (art.startsWith("enemy/")) return k > 1 ? 3.1 : 0.35;
   return a;
 };
+
+/** Every card whose carriage is painted at work too. */
+const KINDS_AT_WORK = Object.keys(game.content.cards).filter(paintedAtWork);
 
 type Case = { readonly name: string; readonly box: DesignBox; readonly input: LayoutInput; readonly aspect: Aspect };
 
@@ -455,7 +458,8 @@ function struckInputs(): readonly { readonly name: string; readonly input: Layou
     input: { flatcars: 3, cars, foes: c.enemies.map((e, i) => ({ uid: i + 1, kind: String(e.enemy), place: place(String(e.enemy)) })) },
   }));
   const places: readonly FoePlace[] = [{ at: "ahead" }, { at: "alongside" }, { at: "aboard", flatcar: 2 }];
-  const alone = Object.keys(game.content.enemies).flatMap((kind) => places.map((p) => ({ name: `${kind} ${p.at}`, input: { flatcars: 3, cars, foes: [{ uid: 1, kind, place: p }] } })));
+  // The house the Company Town throws stands nowhere but before the train.
+  const alone = Object.keys(game.content.enemies).flatMap((kind) => places.filter((p) => kind !== "company_house" || p.at === "ahead").map((p) => ({ name: `${kind} ${p.at}`, input: { flatcars: 3, cars, foes: [{ uid: 1, kind, place: p }] } })));
   return [...cases, ...alone];
 }
 
@@ -493,6 +497,24 @@ describe("a card's crate on a bare carriage", () => {
           expect(clear, `${name}, ${flatcars} carriages: ${c.id}'s chip ends at ${chip.y + chip.h}, its crate starts at ${crate.y}`).toBe(true);
         }
       }
+  });
+});
+
+// A look at films, 2026-12-24: the bowl of Handful of Coal tipped at work, and its fire was behind its own card.
+describe("the card over a carriage at work", () => {
+  it("goes up clear of a picture taller than the one at rest, at every size and length of train, and stays where it is over one no taller", () => {
+    const rises = Object.fromEntries(KINDS_AT_WORK.map((k) => [k, risesAtWork(k)]));
+    expect(rises["handful_of_coal"]).toBeGreaterThan(0.3);
+    expect(rises["rivet_gun"]).toBe(0);
+    for (const { name, box } of boxes)
+      for (const flatcars of [3, 6, FLATCARS_MOST])
+        for (const [kind, rise] of Object.entries(rises)) {
+          const l = trainLayout(box, { flatcars, cars: { "1": ART.car(kind) }, foes: [] }, aspectOf), c = l.cars[0]!;
+          const up = chipClears(c.chip, c.box, rise, l.bar.h);
+          const foot = c.chip.y - up + c.chip.h;
+          expect(foot <= c.box.y - rise * c.box.h || c.chip.y - up <= l.bar.h + 2 + EPS, `${name}, ${flatcars} carriages, ${kind}: ${foot}`).toBe(true);
+          expect(up === 0, `${name}, ${flatcars} carriages, ${kind}`).toBe(rise === 0 || c.chip.y <= l.bar.h + 2 + EPS);
+        }
   });
 });
 
@@ -579,6 +601,35 @@ describe("a foe felled this fight", () => {
 // Regression (a player's look, 2026-12-22): the Town's second model came on from the left through the first, and stood with
 // its back to Daisy.
 describe("the Town's models on the line ahead", () => {
+  it("leave the house the Town throws the place of the one that makes room for it", async () => {
+    const { fallenBy } = await import("../slice.tsx");
+    const foes = [{ uid: 1, enemy: "company_town" }, { uid: 2, enemy: "town_model" }, { uid: 3, enemy: "town_model" }];
+    const enc = { inner: { screen: { view: "encounter", case: { id: "a2_town" }, enemies: foes } } } as unknown as Parameters<typeof fallenBy>[0];
+    const thrown = [{ e: "arrived", enemy: 4, def: "company_house", hp: 44 }, { e: "mech", by: "train", ev: "makeWay", n: 0, about: { foe: 2 } }, { e: "defeated", enemy: 2, how: "fled" }];
+    expect(fallenBy(enc, enc, thrown as never, [])).toEqual([{ uid: 2, kind: "town_model", by: 4 }]);
+  });
+
+  it("stay where they stand as the house comes down, which lies under the cowcatcher unless one of them is there", () => {
+    const town = { uid: 1, kind: "company_town", place: { at: "alongside" } as FoePlace };
+    const on = (uid: number, kind = "town_model", gone = false) => ({ uid, kind, place: { at: "ahead" } as FoePlace, ...(gone ? { gone: true as const } : {}) });
+    const house = on(9, "company_house");
+    for (const { name, box } of boxes) {
+      const at = (...foes: Parameters<typeof trainLayout>[1]["foes"]) => {
+        const l = trainLayout(box, { flatcars: 3, cars: {}, foes: [town, ...foes] }, aspectOf);
+        return { cab: l.engine.feet.x, x: (uid: number) => l.foes.find((f) => f.uid === uid)!.feet.x };
+      };
+      const alone = at(house);
+      expect(alone.x(9), `${name}: alone`).toBeLessThan(alone.cab);
+      const one = at(on(2), house);
+      expect(one.x(9), `${name}: before the first model`).toBeLessThan(one.x(2));
+      expect(Math.abs(one.x(2) - at(on(2)).x(2)), `${name}: the first model stays`).toBeLessThan(1);
+      // The first has fallen, and the second stands in the place at the left.
+      const second = at(house, on(3));
+      expect(second.x(9), `${name}: behind the second model`).toBeGreaterThan(second.x(3));
+      expect(Math.abs(second.x(3) - at(on(2, "town_model", true), on(3)).x(3)), `${name}: the second model stays`).toBeLessThan(1);
+    }
+  });
+
   it("stand the first built furthest in, the next to its left, each facing Daisy", async () => {
     const { facesOf } = await import("../scene.tsx");
     const town = { uid: 1, kind: "company_town", place: { at: "alongside" } as FoePlace };

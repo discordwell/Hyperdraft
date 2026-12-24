@@ -4,20 +4,16 @@
 // stop is seen through it. Every page that gives way to the chart goes in pieces of its own (going.ts), so there is no
 // picture of it: the shell cuts there.
 //
-// The title and the new-run page are one stretch of line (front.ts): the train pulls on, and what is lettered on it goes
-// with it. Whatever comes after either is seen as from a train's window: the page goes off to the left with her train on it.
+// Whatever comes after the title is seen as from a train's window: the page goes off to the left with her train on it.
 
 import { ON_BOARD } from "./board.tsx";
-import { newRunLayout, titleLayout } from "./front.ts";
 import { CONTROL, FIG } from "./shape.tsx";
 
 /** How long each takes, in ms at Normal. A station's two choices stood on the chart itself until it had a page: it opens as fast as they came out there. */
-export const TURNS = { won: 420, opens: 420, station: 240, /** As long as the stage takes to roll her on (stage/director.ts `roll`). */ rolls: 700, leaves: 420, cab: 220 } as const;
+export const TURNS = { won: 420, opens: 420, station: 240, leaves: 420, cab: 220 } as const;
 
 /** The pages that are the act's chart, by the names the shell gives a page (its route and its part). */
 const CHART: ReadonlySet<string> = new Set(["run", "rest"]);
-/** The two pages her train stands on before a run. */
-const FRONT: ReadonlySet<string> = new Set(["title", "newRun"]);
 /** The pages a stop opens, from the chart. */
 const stops = (page: string): boolean => page === "run:stop" || page === "reward" || page.startsWith("service:");
 
@@ -27,15 +23,11 @@ const onBoard = (over: string): boolean => over.startsWith("drawer:") && ON_BOAR
 
 /** The turn from one page to another, for `GameClient.turn`: its time, null for a cut, undefined for the shell's own fade. */
 export function turn(from: string, to: string): { readonly ms: number } | null | undefined {
-  if (FRONT.has(from) && FRONT.has(to)) {
-    car();
-    return { ms: TURNS.rolls };
-  }
   // Steel is not seen through: the board comes up on its posts (rows.tsx), turns its flaps to be another page, and is gone.
   if (onBoard(from) || onBoard(to)) return null;
   // The chart called up over a page is there with the press, and the page is back with the next.
   if (from === MAP_OVER || to === MAP_OVER) return null;
-  if (FRONT.has(from) && !/^(?:drawer|over):/.test(to)) return { ms: TURNS.leaves };
+  if (from === "title" && !/^(?:drawer|over):/.test(to)) return { ms: TURNS.leaves };
   // The opening's last painting opens on Daisy, and she stands in the cab behind it.
   if (from === "intro") return { ms: TURNS.cab };
   if (from === "fight" && (to === "reward" || to === "ending")) return { ms: TURNS.won };
@@ -57,19 +49,6 @@ function she(): void {
   const k = app === null || app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth;
   const root = document.documentElement.style;
   for (const [name, px] of [["--she-x", x], ["--she-y", y], ["--she-in-x", (x - a.left) / k], ["--she-in-y", (y - a.top) / k]] as const) root.setProperty(name, `${Math.round(px)}px`);
-}
-
-/** Says for the sheet where the car the menu is lettered on stands on the title, and how far from there and how much larger it is on the new-run page. */
-function car(): void {
-  const app = typeof document === "undefined" ? null : document.querySelector<HTMLElement>('[data-region="app"]');
-  if (app === null || app.offsetWidth === 0) return;
-  const size = { w: app.offsetWidth, h: app.offsetHeight };
-  const form = app.dataset["form"] === "phone" ? "phone" : "desk";
-  const [here, there] = [titleLayout(size, form).pictures.car, newRunLayout(size, form, false).pictures.car];
-  const root = document.documentElement.style;
-  for (const [name, px] of [["--car-x", here.x], ["--car-y", here.y], ["--car-dx", there.x - here.x], ["--car-dy", there.y - here.y]] as const) root.setProperty(name, `${px.toFixed(2)}px`);
-  root.setProperty("--car-k", (there.w / here.w).toFixed(4));
-  root.setProperty("--box-k", (app.getBoundingClientRect().width / size.w).toFixed(4));
 }
 
 /** Both ends of a turn as they stand on the page's root (the shell's turn.ts): while the page that goes is kept, for its pieces' names, and from then on. */
@@ -100,39 +79,18 @@ const holeAt = (x: string, y: string): string => {
 };
 const opensAt = (x: string, y: string): string => `{ animation: lt-hole var(--turn-ms) cubic-bezier(.5, 0, .75, .4) both; ${holeAt(x, y)} }`;
 
-/** Between the title and the new-run page: the browser's picture of each piece that goes, and the page that comes. */
-const ROLL = "cubic-bezier(.65, 0, .35, 1)";
-const goes = (a: string, b: string, what: string): string => `${from(a, `="${b}"`, "goes")} ${what}`;
-const on = (a: string, b: string, what: string): string => from(a, `="${b}"`, "turn") + what;
-const boxed = (v: string): string => `calc(var(${v}) * var(--box-k, 1))`;
 const FRONT_CSS = `
-@keyframes lt-on { to { transform: translate(${boxed("--car-dx")}, ${boxed("--car-dy")}) scale(var(--car-k, 1)) } }
-@keyframes lt-back { from { translate: var(--car-dx) var(--car-dy); scale: var(--car-k, 1) } }
-@keyframes lt-up { from { translate: 0 40%; opacity: 0 } }
-@keyframes lt-down { to { translate: 0 40%; opacity: 0 } }
 @keyframes lt-past { to { translate: -100% 0 } }
 @keyframes lt-aboard { to { scale: 1.3 } }
-${goes("title", "newRun", '[data-region="title-board"]')} { view-transition-name: lt-menu }
-${goes("title", "newRun", '[data-region="title-head"]')} { view-transition-name: lt-head }
-${goes("newRun", "title", '[data-region="picks"]')} { view-transition-name: lt-picks }
-/* The train on the stage under them is one and the same, so nothing of the page that goes lies over it. */
-${on("title", "newRun", "::view-transition-old(root)")}, ${on("newRun", "title", "::view-transition-old(root)")} { animation: none; opacity: 0 }
-${on("title", "newRun", "::view-transition-old(lt-menu)")} { transform-origin: ${boxed("--car-x")} ${boxed("--car-y")}; animation: lt-on var(--turn-ms) ${ROLL} both }
-${on("title", "newRun", "::view-transition-old(lt-head)")} { animation: lt-dims calc(var(--turn-ms) * .3) ease-out both }
-${on("title", "newRun", ' [data-region="picks"]')} { animation: lt-up calc(var(--turn-ms) * .5) cubic-bezier(.2, .8, .3, 1) calc(var(--turn-ms) * .3) both }
-${on("newRun", "title", "::view-transition-old(lt-picks)")} { animation: lt-down calc(var(--turn-ms) * .4) cubic-bezier(.5, 0, .9, .6) both }
-${on("newRun", "title", ' [data-region="title-board"]')} { transform-origin: var(--car-x) var(--car-y); animation: lt-back var(--turn-ms) ${ROLL} both }
-${on("newRun", "title", ' [data-region="title-head"]')} { animation: yard-comes calc(var(--turn-ms) * .4) ease-out calc(var(--turn-ms) * .5) both }
-${[...FRONT].map((page) => `html[data-turn-from="${page}"]:not([data-turn-to="title"], [data-turn-to="newRun"], [data-turn-to^="drawer"], [data-turn-to^="over"])::view-transition-old(root)`).join(", ")} { animation: lt-past var(--turn-ms) cubic-bezier(.45, .05, .35, 1) both }
+html[data-turn-from="title"]:not([data-turn-to="title"], [data-turn-to^="drawer"], [data-turn-to^="over"])::view-transition-old(root) { animation: lt-past var(--turn-ms) cubic-bezier(.45, .05, .35, 1) both }
 /* Out of the opening's last painting the page goes in to her under the cab's roof: it opens where she stands in it, and never fades over the cab behind. */
-html[data-turn-from="intro"]:not([data-turn-to="newRun"])::view-transition-old(root) { transform-origin: 56% 42%; animation: lt-aboard var(--turn-ms) cubic-bezier(.5, 0, .8, .7) both, lt-hole var(--turn-ms) cubic-bezier(.5, 0, .75, .4) both; ${holeAt("56%", "42%")} }
+html[data-turn-from="intro"]:not([data-turn-to="title"])::view-transition-old(root) { transform-origin: 56% 42%; animation: lt-aboard var(--turn-ms) cubic-bezier(.5, 0, .8, .7) both, lt-hole var(--turn-ms) cubic-bezier(.5, 0, .75, .4) both; ${holeAt("56%", "42%")} }
 `;
 
 export const TURNS_CSS = `
 @property --hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes lt-out { 20%, to { opacity: 0 } }
 @keyframes lt-gone { from, to { opacity: 0 } }
-@keyframes lt-dims { to { opacity: 0 } }
 @keyframes lt-ground { 60%, to { translate: 0 105% } }
 @keyframes lt-hand { 50%, to { translate: 0 110% } }
 @keyframes lt-lever { 65%, to { translate: 10% 60% } }
