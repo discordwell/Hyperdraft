@@ -8,7 +8,7 @@ import { block, cloth, hard, lit, loft, man, plate, shown, toward, type Hold, ty
 import { EASY, fist, legs, open, shirt, type Look } from '../mtf.ts';
 import type { Bead } from '../soft.ts';
 import { skirt } from '../staff.ts';
-import { Clock, Outset, Pelt, bulb, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
+import { Clock, Outset, Penned, Pelt, bulb, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
 
 // SCP-4723 (2026-12-24): a cat with a pistol in its mouth, whom everybody takes for a man in a suit. The man is only a
 // picture: his feet are mist, what is thrown at him goes through him and leaves rings, and his shadow is a cat's. He does what
@@ -270,7 +270,7 @@ export const suit: Build = kit => {
   const muzzle = shone.joint(tool, 0, 1.4, 9.4);
 
   let washes = 0, seconds = 0, held = 0, cases = 0, kicks = 0;
-  const outset = new Outset();
+  const outset = new Outset(), pen = new Penned();
   const lookout = (t: number): readonly [turned: number, nods: number] => { const u = (t * .34) % 1, door = 1 - ease(u, .4, .5), clock = ease(u, .5, .58) * (1 - ease(u, .92, 1)); return [.34 * (1 - door) - .62 * door + .5 * clock, -.34 * clock]; };
   drill(shone, him, {
     easy: FOLDED, ready: POINTS, blow: FIRES, hit: STARTS, runs: FOLDED, calm: .35, before: 'braced', grips: BARE, sleeps: ROLLED,
@@ -359,13 +359,15 @@ export const suit: Build = kit => {
   kit.move((stage, attack, hit) => {
     const time = clock.at(stage);
     const dt = max(0, min(.1, time - was)), t = time === 0 ? 0 : time + own; was = time;
-    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), penned = max(kit.stands('penned', time), shoves, mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), runs = min(1, abs(mood.flees)), w1 = kit.wears('braced', time), w2 = kit.wears('braced_2', time);
+    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), penned = max(pen.now(kit.stands('penned', time), mood.flees), shoves, mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), runs = min(1, abs(mood.flees)), w1 = kit.wears('braced', time), w2 = kit.wears('braced_2', time);
     // The fight lets go of how he stood as the blow lands, and he is still on his way home from it.
     if (max(w1, w2) > .3) { claws = w2 > w1; if (blow > .02) struck = time; }
+    // A shot leaves as its blow sets out. Just out of a cage he had no time to get ready: she is at him with her claws.
+    const setOut = outset.since(time, blow, w1);
+    if (blow > .02 && max(w1, w2) < .3 && outset.brought && time - struck > 1.2) claws = true;
+    if (blow > .02 && outset.brought) struck = time;
     // A move that hits nobody has no way to stand before it: he cases the place.
     cases = time - struck > 1.2 ? min(1, 2.2 * blow) : 0;
-    // A shot leaves as its blow sets out.
-    const setOut = outset.since(time, claws ? 0 : blow, w1);
     kicks = claws ? 0 : outBy(setOut);
     // Something goes through him (foe-acts.ts `overIt` runs its blow below nothing): he is gone for that long, and there are rings where it went.
     const gone = attack < 0 ? min(1, -attack * 1.6) : 0;

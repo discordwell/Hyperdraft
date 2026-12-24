@@ -5,7 +5,7 @@ import { ease, heave } from '../foe-pose.ts';
 import { plate, shown } from '../man.ts';
 import type { Bead } from '../soft.ts';
 import type { Pen } from './nap.ts';
-import { Clock, Outset, Pelt, bulb, chance, cloud, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
+import { Clock, Outset, Penned, Pelt, bulb, chance, cloud, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
 
 // SCP-3092 (2026-12-24): a stuffed gorilla that is at war, knuckles on the floor, much mended. Grey-brown felt with black
 // thread through it, patches that match nothing, cotton coming out at a shoulder, glitter that will never come out of it
@@ -339,7 +339,7 @@ const ridge = new Pelt();
   flakes.frustumCulled = false; flakes.visible = false;
   all.add(flakes);
 
-  const outset = new Outset();
+  const outset = new Outset(), pen = new Penned();
   let which: 'pebble' | 'pail' | 'glitter' = 'pebble', struck = -9;
   let flew: { readonly at: number; readonly what: 'pebble' | 'pail' | 'glitter' } | null = null, armed = true, sorry = 0, sorrow: number | null = null, was = 0, scared = -9, went = -9, fell: number | null = null;
   const beads: Bead[] = [], own = floor(kit.who / 2) * 2.7;
@@ -347,14 +347,16 @@ const ridge = new Pelt();
   kit.move((stage, attack, hit) => {
     const time = clock.at(stage);
     const dt = max(0, min(.1, time - was)), at = time === 0 ? 0 : time + own; was = time;
-    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), third = kit.stands('braced_3', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
+    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), third = kit.stands('braced_3', time), penned = pen.now(kit.stands('penned', time), mood.flees) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
     // What has it sorry (foe-acts.ts `sorry`) runs its blow below nothing; it stays so until it has been in the cage a while.
     if (attack < -.05) sorrow = time;
     // One that sets out with no scare since its own blow goes by itself: it is sorry from its first step.
     if (hit > .05) scared = time;
-    if (fright > 0 && flew !== null && time - flew.at < 2 && scared < flew.at) sorrow = time;
+    if (mood.flees > 0 && flew !== null && time - flew.at < 2 && scared < flew.at) sorrow = time;
     if (fright > 0) went = time;
-    const grieves = sorrow !== null && time - sorrow < (penned > .5 ? 1.2 : 6) ? 1 : 0;
+    // Once it is out again, it is at war again.
+    if (mood.flees < 0) sorrow = null;
+    const grieves = sorrow !== null && time - sorrow < (max(penned, shoves) > .5 ? 1.2 : 6) ? 1 : 0;
     sorry = time === 0 ? (attack < 0 ? 1 : 0) : sorry + (grieves - sorry) * min(1, dt * 14);
     // Which blow it strikes is the one it stood ready for.
     const [w1, w2, w3] = [kit.wears('braced', time), kit.wears('braced_2', time), kit.wears('braced_3', time)], ready = max(w1, w2, w3);
@@ -362,7 +364,10 @@ const ridge = new Pelt();
     if (ready > .3) { which = w3 > max(w1, w2) ? 'glitter' : w2 > w1 ? 'pail' : 'pebble'; if (blow > .02) struck = time; }
     // The bucket goes over him once it is there; a pebble and the glitter leave where it stands, as the blow sets out.
     const setOut = outset.since(time, blow, ready);
-    if (armed && ready > .3 && (which === 'pail' ? blow > .8 : setOut > .04 && setOut < .5)) { flew = { at: time, what: which }; armed = false; }
+    // Just out of a cage it had no time to get ready, and hits him all the same.
+    if (blow > .02 && ready < .3 && outset.brought && time - struck > 1.2) which = 'pail';
+    if (blow > .02 && outset.brought) struck = time;
+    if (armed && (ready > .3 || outset.brought) && (which === 'pail' ? blow > .8 : setOut > .04 && setOut < .5)) { flew = { at: time, what: which }; armed = false; }
     if (setOut > .7 && blow < .1) armed = true;
 
     // Left to itself it stands, looks about, and every so often throws itself flat behind what it has.

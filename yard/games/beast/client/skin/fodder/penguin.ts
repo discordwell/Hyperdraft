@@ -5,7 +5,7 @@ import { ease, heave } from '../foe-pose.ts';
 import { shown } from '../man.ts';
 import type { Bead } from '../soft.ts';
 import { loft } from '../soft.ts';
-import { Clock, Outset, Pelt, bulb, chance, cloud, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
+import { Clock, Outset, Penned, Pelt, bulb, chance, cloud, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
 
 // SCP-7598 (2026-12-24): a Magellanic penguin, and nothing on it says that it explodes. It is as a real one is: a black back
 // with a little blue in it, a white front with one broad black band under its throat and a thin one that runs down both its
@@ -199,13 +199,13 @@ export const penguin: Build = kit => {
   const wisps = [0, 1, 2, 3, 4].map(n => { const puff = round(0x59606b, t => .5 * (1 - smooth(t, 0, 1))); puff.renderOrder = 4; scorch.add(puff); return { puff, n }; });
   const fades = (mesh: typeof flash, by: number, wide: number, high = wide): void => { mesh.visible = by > .004; mesh.material.opacity = min(1, by); mesh.scale.set(max(1e-4, wide), max(1e-4, high), 1); };
 
-  const outset = new Outset();
+  const outset = new Outset(), pen = new Penned();
   let fled: number | null = null, slid: number | null = null;
   const beads: Bead[] = SPINE.map(() => [0, 0, 0, 0, 0]);
   const clock = new Clock();
   kit.move((stage, attack, hit) => {
     const time = clock.at(stage);
-    const ready = kit.stands('braced', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
+    const ready = kit.stands('braced', time), penned = pen.now(kit.stands('penned', time), mood.flees) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
     // It goes off as its blow sets out, so the flash is at its widest as it lands.
     const setOut = outset.since(time, blow, kit.wears('braced', time));
     // It runs its first steps on its feet, slips, and is there on its belly; and it takes a moment to get up.
