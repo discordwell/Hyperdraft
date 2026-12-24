@@ -17,9 +17,10 @@ import { shoot } from "./shots.ts";
 const DEG = Math.PI / 180;
 /**
  * What a machine flings in one move, where that is not what its picture always throws (beats.tsx `FLINGS`): nothing of its own
- * (the kitchens do: diner.ts), what it holds put into the carriage over it, or a missile.
+ * (the kitchens do: diner.ts, and the juggler, who doesn't drive at her either: show.ts), what it holds put into the carriage
+ * over it, or a missile.
  */
-export type Fling = "kitchens" | "stabs" | Missile;
+export type Fling = "kitchens" | "stabs" | "juggles" | Missile;
 /** Back against the brake, on at the train, and home, ms at Normal; it is stopped this long before what it throws lands. */
 const LEGS = { back: 200, on: 120, home: 240 } as const;
 const STOPS = DRIVES_MS - LEGS.back - LEGS.on;
@@ -47,8 +48,8 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   "enemy/copy_works": [0.6, 0.88],
   "enemy/bessemer_two": [0.36, 0.77],
   "enemy/riverboat_queen": [0.45, 0.16],
-  // The bottle springs up from under his mallet.
-  "enemy/medicine_show": [0.45, 0.2],
+  // The weight goes off his mallet.
+  "enemy/medicine_show": [0.6, 0.27],
   "enemy/rail_gang": [0.353, 0.282],
   "enemy/turntable": [0.4, 0.6],
   "enemy/slag_ladle": [0.42, 0.72],
@@ -103,7 +104,7 @@ export class Drives {
    * has one; `to`: what it strikes; `room`: from its back to the page's edge; `ahead`: from its front to the back of the
    * one before it on its rail, which it runs no nearer to; `chips`: the ink of the Riverboat Queen's.
    */
-  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly ahead: number; readonly k: number; readonly chips?: string; readonly flings?: Fling }): void {
+  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly ahead: number; readonly k: number; readonly chips?: string; readonly flings?: Exclude<Fling, "juggles"> }): void {
     const { lands, pace, at, k, flings } = o;
     const dir = f.faces === "right" ? 1 : -1;
     const back = -Math.min(BACK.px, BACK.share * f.height, Math.max(BACK.least, o.room)), ahead = Math.max(0, Math.min(ON.px, ON.share * f.height, o.ahead));

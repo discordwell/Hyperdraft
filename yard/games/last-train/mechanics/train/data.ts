@@ -105,7 +105,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   beside: [(x) => isObj(x) && some(x["n"]), "how many of your places are beside it as the fight starts, 1 or more"],
   moon: [(x) => isObj(x) && Array.isArray(x["counts"]) && x["counts"].length > 0 && x["counts"].every(whole) && some(x["kept"]) && optional(x, "hard", some), "how many times a hit counts at each of its moves, and the damage a kept card adds to its own, 1 or more"],
   bets: [(x) => isObj(x) && some(x["first"]) && some(x["step"]) && optional(x, "hard", some), "a first bet and a step of 1 or more"],
-  bottles: [(x) => isObj(x) && some(x["turns"]) && Array.isArray(x["rounds"]) && x["rounds"].length > 0 && x["rounds"].every((r) => Array.isArray(r) && r.length > 0 && r.every((b) => typeof b === "string")), "the bottles of each round, and the turns a round lasts"],
+  bottles: [(x) => Array.isArray(x) && x.length > 0 && x.every((r) => Array.isArray(r) && r.length > 0 && r.every((b) => typeof b === "string")), "the bottles of each turn"],
   bursts: [(x) => isObj(x) && some(x["at"]) && some(x["step"]) && some(x["per"]), "how many Cinders, how many more each time, and the health each costs it, all 1 or more"],
 };
 
@@ -251,7 +251,7 @@ function enemyFaults(game: Game, def: EnemyDef): MechFault[] {
   if (problem !== null) out.push(fault("foe-data", `${path}.mech.${TRAIN}`, `${def.name}: ${problem}`));
   else {
     const { town, calls, then, throws, keeps, bottles } = foeData(def)!;
-    for (const key of new Set(bottles?.rounds.flat())) if (dataOf(game)(key)?.bottle !== true) out.push(fault("foe-bottle", `${path}.mech.${TRAIN}.bottles`, `${def.name} hands out ${key}, which is no bottle of the game`));
+    for (const key of new Set(bottles?.flat())) if (dataOf(game)(key)?.bottle !== true) out.push(fault("foe-bottle", `${path}.mech.${TRAIN}.bottles`, `${def.name} hands out ${key}, which is no bottle of the game`));
     const others = [["town-model", "town.model", town?.model, "builds"], ["foe-other", "calls.foe", calls?.foe, "calls"], ["foe-other", "then.foe", then?.foe, "becomes"], ["foe-other", "throws.foe", throws?.foe, "throws"], ["foe-other", "keeps", keeps, "keeps carriages for"]] as const;
     for (const [code, where, foe, does] of others) if (foe !== undefined && game.content.enemies[foe as EnemyId] === undefined) out.push(fault(code, `${path}.mech.${TRAIN}.${where}`, `${def.name} ${does} ${foe}, which is no enemy of the game`));
   }

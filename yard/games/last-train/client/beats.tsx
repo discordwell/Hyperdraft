@@ -42,7 +42,7 @@ import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import { paintedAtWork } from "./art.tsx";
 import { GOES, gaveBy, liesFor } from "./going.ts";
-import type { LtEvent, Shape } from "./shape.tsx";
+import type { LtEvent, Shape, TakenEvent } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { COAL, COAL_MS, fedFor, poursFor } from "./thrown.tsx";
 import { BOARDS, DRIVES_MS, DROPS_BACK_MS, DROPS_MS, GIVES, HATCH_MS, HOOKED_MS, HOUSE_MS, NEW_GAME_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
@@ -434,7 +434,7 @@ const isMachine = (foe: EnemyView): boolean => gaitOf(foe.enemy) === "wheels";
 const isBlow = (e: LtEvent): boolean => (isHit(e) ? e.target.unit === "player" : isTrain(e) && isTakes(e.ev));
 
 /** What a machine flings in a move, by the move, where that is not what it always throws (rail/drives.ts). */
-const FLINGS: Readonly<Record<string, Fling>> = { devil_table_1: "kitchens", devil_table_2: "stabs", devil_table_3: "gravy" };
+const FLINGS: Readonly<Record<string, Fling>> = { devil_table_1: "kitchens", devil_table_2: "stabs", devil_table_3: "gravy", medicine_show_1: "weight", medicine_show_2: "juggles" };
 /** How long the first hatch of his kitchens is open before the last of their pans land. */
 const SERVED_MS = 300;
 /** His dinner: a hatch of his kitchens for each of her places beside him, one after another, and all their pans at once. */
@@ -444,6 +444,25 @@ function servedNow(foe: EnemyView, who: FigureId, at: At): readonly Beat[] {
   return [{ beat: "scenery", cue: "serves", who, n, ms: HATCH_MS * n + SERVED_MS }, ...Array.from({ length: Math.min(n, 5) }, (_, i) => heard("train.clatter", { after: HATCH_MS * i, rate: 1.15 + 0.06 * i, gain: -6 }))];
 }
 
+/** Doctor Sulfur's acts (rail/show.ts), ms at Normal: how long he juggles before the first bottle goes, how long his weight is in the air, and how long his organ blows for one cure and for each more. */
+const ACTS_MS = { juggles: 820, tosses: 520, cure: 760, more: 460 } as const;
+/** The five notes his organ blows a cure in, low to high, and how far apart they are, by the length of one. */
+const CURE_NOTES = { rates: [0.75, 0.94, 1.12, 1.26, 1.5], each: 0.09 } as const;
+/** The Miracle Cure, before the Block it gives him: his organ blows it once for each time he does the act. */
+function curesNow(b: Block<LtEvent>, foe: EnemyView, at: At): readonly Beat[] {
+  if (at.level === "off" || foe.intent?.action !== "medicine_show_3" || !b.children.some((x) => !isBlock(x) && x.e === "block")) return [];
+  const n = at.before?.fight?.train.shows.find((x) => x.foe === (foe.uid as number))?.times ?? 1, ms = ACTS_MS.cure + ACTS_MS.more * (n - 1);
+  const notes = Array.from({ length: n }, (_, i) => CURE_NOTES.rates.map((rate, j) => heard(j % 2 === 0 ? "voice.tuba" : "voice.horn", { after: Math.round((ms / n) * (i + j * CURE_NOTES.each)), rate, gain: -7 }))).flat();
+  return [{ beat: "scenery", cue: "cures", who: FIG.foe(foe.uid as number), n, ms }, ...notes, heard("goes.bursts", { rate: 1.5, gain: -9 })];
+}
+
+/** The Juggler sets a bottle going round for each hit to come, and each is heard in his hand. */
+function jugglesNow(foe: EnemyView, who: FigureId, events: readonly LtEvent[], at: At): readonly Beat[] {
+  if (FLINGS[foe.intent?.action ?? ""] !== "juggles" || at.level === "off") return [];
+  const n = events.filter(isBlow).length;
+  return [{ beat: "scenery", cue: "juggles", who, n }, ...[0, 1, 2, 3].map((i) => heard("wood.0", { after: 30 + 205 * i, rate: 1.7 + 0.12 * (i % 3), gain: -8 }))];
+}
+
 /**
  * What a machine strikes with, crossing to the train (rail/drives.ts) so that it lands as this cue ends: `n` the flatcar
  * whose carriage takes the blow told `i`-th, also where her Block takes some of it first, and 0 for the engine.
@@ -451,7 +470,7 @@ function servedNow(foe: EnemyView, who: FigureId, at: At): readonly Beat[] {
 function thrown(cue: "drives" | "throws", foe: EnemyView, events: readonly LtEvent[], i: number, held = false): Beat {
   const [who, fling] = [FIG.foe(foe.uid as number), FLINGS[foe.intent?.action ?? ""]];
   const e = events[i];
-  return { beat: "scenery", cue: `${cue}:${isHit(e) ? sizeOf(e.amount) : 1}${fling === undefined ? "" : `:${fling}`}`, who, n: takenAt(events, i), ...(held ? { ms: DRIVES_MS } : {}) };
+  return { beat: "scenery", cue: `${cue}:${isHit(e) ? sizeOf(e.amount) : 1}${fling === undefined ? "" : `:${fling}`}`, who, n: takenAt(events, i), ...(held ? { ms: fling === "juggles" ? ACTS_MS.juggles : fling === "weight" ? ACTS_MS.tosses : DRIVES_MS } : {}) };
 }
 /** The flatcar whose carriage takes the blow told `i`-th, 0 for the engine. */
 function takenAt(events: readonly LtEvent[], i: number): number {
@@ -494,7 +513,7 @@ const isGives = (e: LtEvent): boolean => isTrain(e) && e.ev === "gives";
 function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const foe = actorOf(b, within, at);
   if (foe === null) return [];
-  return [{ beat: "turn", who: FIG.foe(foe.uid as number) }, ...(at.level !== "off" && flat(b).some(isGives) ? [] : blowBeats(b, foe, within, at))];
+  return [{ beat: "turn", who: FIG.foe(foe.uid as number) }, ...curesNow(b, foe, at), ...(at.level !== "off" && flat(b).some(isGives) ? [] : blowBeats(b, foe, within, at))];
 }
 
 /**
@@ -542,7 +561,9 @@ function blowBeats(b: Block<LtEvent>, foe: NonNullable<ReturnType<typeof actorOf
     const struck = does(events).flatMap((x) => (x.beat === "hit" && targets.concat(FIG.hero).includes(x.who) ? [x.who] : []));
     // What it does before its blow is told on the way to it.
     const atOnce = does(events.slice(0, first)).every((x) => x.beat === "sound");
-    return [{ beat: "attack", who, at: [...new Set(struck.length > 0 ? struck : targets)], hits: struck.length > 0 ? struck.length : hits, swing: "shot", weight, stays: true, flies: SHOT_MS, own: true }, thrown("drives", foe, events, first, atOnce), ...servedNow(foe, who, at)];
+    // The Juggler owes her no blow, so the shell never puts him in the picture with his mallet (stage/director.ts `hit`): he goes on juggling.
+    const owed = FLINGS[foe.intent?.action ?? ""] === "juggles" ? 0 : struck.length > 0 ? struck.length : hits;
+    return [{ beat: "attack", who, at: [...new Set(struck.length > 0 ? struck : targets)], hits: owed, swing: "shot", weight, stays: true, flies: SHOT_MS, own: true }, ...jugglesNow(foe, who, events, at), thrown("drives", foe, events, first, atOnce), ...servedNow(foe, who, at)];
   }
   return [{ beat: "attack", who, at: [...new Set(targets)], hits, swing: swingOf(foe), weight }];
 }
@@ -919,6 +940,15 @@ function handedBy(e: Extract<GameEvent, { e: "cardMoved" }>, parent: Block<LtEve
   return said !== undefined && isTrain(said) && said.ev === "handsOut" && said.about?.card === e.card && said.about.foe !== undefined ? ZONE.foe(said.about.foe as number) : null;
 }
 
+/** How long a bottle she left is on its way to him out of her hand, and how soon the next follows it, ms at Normal. */
+const TAKES_MS = { flies: 320, gap: 130 } as const;
+/** He takes what she left, one bottle after another, and drinks once he has the last. */
+function takenBeats(e: TakenEvent, parent: Block<LtEvent> | undefined, at: At): readonly Beat[] {
+  if (at.level === "off") return [];
+  const next = beside(e, parent).after[0], more = next !== undefined && "takenBy" in next;
+  return [{ beat: "card", uid: e.card as number, from: ZONE.hand, to: ZONE.foe(e.takenBy), ms: TAKES_MS.flies, gap: more ? TAKES_MS.gap : TAKES_MS.flies }, heard("card.slide", { rate: 1.2 }), heard("wood.0", { after: TAKES_MS.flies - 20, rate: 1.9, gain: -6 })];
+}
+
 const DROPPED_WAITS_MS = 60;
 /**
  * The Cinders burned in the hand, and the ash pan's (thrown.tsx): those that drop into it fall under what comes next, and
@@ -1067,7 +1097,7 @@ const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter"
  * its pause ends, and what he pulled goes with him, from the same moment. The Devil is thrown as his horse rears; at the
  * last he goes when he has said what he says, and in the moon it is until that has gone up again behind her train.
  */
-const LIES_MS = { hangman: 950, company_town: 1340, bessemer: 920, copy_works: 2450, riverboat_queen: 1250, medicine_show: 1900 } as const satisfies Partial<Record<FoeKey, number>>;
+const LIES_MS = { hangman: 950, company_town: 1340, bessemer: 920, copy_works: 2450, riverboat_queen: 1250, medicine_show: 2300 } as const satisfies Partial<Record<FoeKey, number>>;
 /** The same for a boss with no way of his own yet. */
 const DOWN_MS = 1200;
 const GOES_BY: Readonly<Record<string, number>> = { ...LIES_MS, company_house: 450, devil: 250, devil_aboard: 1500, devil_table: 2700, devil_moon: LEAPS.seen } satisfies Partial<Record<FoeKey, number>>;
@@ -1253,6 +1283,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [...(winsIt(g.enemy as number, at) && !ofBoss(at) ? paidBeats(at) : []), falls(g, at), ...his(g, within, at).map((x) => falls(x, at)), ...(ofBoss(at) && within.at(-1)?.block === BLOCK.car && endOf(within.at(-1)!)?.ev === "fire" && lastFall(within[0], at) === e ? [RAN] : []), ...lies(g, within, at)];
     }
     case "cardMoved": {
+      if ("takenBy" in g) return takenBeats(g as TakenEvent, within.at(-1), at);
       const burnt = burntOn(g);
       const from = burnt !== null ? ZONE.car(burnt) : (handedBy(g, within.at(-1), at) ?? PILE[g.from]);
       const to = PILE[g.to];

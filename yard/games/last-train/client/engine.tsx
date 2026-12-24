@@ -47,7 +47,7 @@ import {
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { BOXCAR, CINDER, fight } from "../content/keys.ts";
+import { BOTTLE_KEYS, BOXCAR, CINDER, bottle, fight } from "../content/keys.ts";
 import { RIDERS, isRider } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun, startState } from "../content/starts.ts";
@@ -90,7 +90,7 @@ import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext, withCopies } from "./rail/parts.ts";
 import { moonBy, moonOf } from "./moonlight.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
+import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TakenEvent, TrainView, TurnAhead } from "./shape.tsx";
 import { BLOCK, berthOfPayload, isHouse, layKey, liftKey, moveOf, openKey, readKey } from "./shape.tsx";
 import { TRIAL } from "./trying.ts";
 import { ALIGHT_ALREADY } from "./words.tsx";
@@ -619,6 +619,32 @@ function withBurntBack(entries: readonly LogEntry[]): readonly LogEntry[] {
   return walked(entries);
 }
 
+const BOTTLE_IDS: ReadonlySet<string> = new Set(BOTTLE_KEYS.map(bottle));
+/**
+ * A step's log with every bottle left in the hand told as he who handed it out takes it to drink (shape.tsx `TakenEvent`).
+ * The rules have it gone as her turn ends; on the page it lies there through his act, alone, and then goes to him.
+ * Regression (a stranger's look, 2026-12-24): it was gone before anybody moved, and 1.2 s later he drank out of the bottle
+ * he always holds: nothing showed that what she leaves is what makes him strong.
+ */
+function withBottlesTaken(entries: readonly LogEntry[], before: Observation): readonly LogEntry[] {
+  const bottles = new Set(before.run.deck.filter((c) => BOTTLE_IDS.has(c.card)).map((c) => c.uid));
+  if (bottles.size === 0 || !walk(entries, (e) => trainEvent(e) && e.ev === "swigs")) return entries;
+  let left: Extract<GameEvent, { readonly e: "cardMoved" }>[] = [];
+  const walked = (xs: readonly LogEntry[]): LogEntry[] =>
+    xs.flatMap((x): LogEntry[] => {
+      if ("block" in x) return [{ ...x, children: walked(x.children) }];
+      if (x.e === "cardMoved" && x.from === "hand" && x.to === "exhausted" && bottles.has(x.card)) {
+        left.push(x);
+        return [];
+      }
+      if (!trainEvent(x) || x.ev !== "swigs") return [x];
+      const goes = left.map((m) => ({ ...m, takenBy: x.about!.foe as number }) satisfies TakenEvent as GameEvent);
+      left = [];
+      return [...goes, x];
+    });
+  return walked(entries);
+}
+
 /**
  * What a boss says as it falls for good, told just before that fall (shape.tsx `WordsEvent`), wherever in the step it
  * comes: the Devil on his horse is only thrown onto the train (`then`), and says nothing yet; nor does what a boss brought.
@@ -1002,7 +1028,7 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays", "pan", "riding", "thrown", "burst", "bets", "beside", "moon"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBoxcars(withLastWords(linesStanding(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[]))), before.inner), after.inner))] as unknown as Log<LtEvent>,
+  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBottlesTaken(withBoxcars(withLastWords(linesStanding(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[]))), before.inner), after.inner), before.inner))] as unknown as Log<LtEvent>,
   name: nameOf,
   did: didOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").

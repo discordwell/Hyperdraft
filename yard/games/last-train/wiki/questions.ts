@@ -46,8 +46,8 @@ const DRAGS = listed(Object.values(FOES).filter((f) => f.act < 3 && f.cycle.some
 const TOWN = FOES.company_town.data.town!;
 const BURSTS = FOES.bessemer.data.bursts!;
 const QUEENS = FOES.riverboat_queen.data.bets!;
-/** What Doctor Sulfur hands out: for how many turns each round of it lasts, and what each bottle gives. */
-const SHOW = FOES.medicine_show.data.bottles!;
+/** The first turn Doctor Sulfur hands out so many bottles on, and what each of them gives. */
+const bottlesFrom = (n: number): number => FOES.medicine_show.data.bottles!.findIndex((b) => b.length === n) + 1;
 const [ENERGY, DRAWS] = [BOTTLES.horsepower.played[0][0].n, BOTTLES.eye_opener.played[0][0].n];
 /** The Block Doctor Sulfur's third act gives him. */
 const ACTS = FOES.medicine_show.cycle.map((m) => m.name);
@@ -320,7 +320,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "queen-miss", q: `Do I have to meet every bet of ${theFoe("riverboat_queen")}?`, a: "No. If you don't, she hits you once for the number she bet, and Block stops that like any other hit. Her next bet is low again. So meet the low ones, and let a high one go when you have the Block for it. Save some Block cards for when she bets on that.", also: ["how do I beat the Riverboat Queen", "what if I can't deal enough damage to the Riverboat Queen", "does Block stop the Riverboat Queen", "should I miss a bet on purpose"] },
   ],
   "e:medicine_show": [
-    { id: "show-bottle", q: `What are the bottles ${theFoe("medicine_show")} gives me?`, a: `Free cards for this turn only: one a turn, two from turn ${SHOW.turns + 1} and three from turn ${2 * SHOW.turns + 1}. ${BOTTLES.horsepower.name} gives you ${ENERGY} energy, and ${BOTTLES.eye_opener.name} draws ${DRAWS} cards. For each one you drink, he does this turn's act once more.`, also: ["what does Horsepower do", "what does Eye-Opener do", "what is the bottle in my hand", "why did Doctor Sulfur act twice", "why does he hit me twice"] },
+    { id: "show-bottle", q: `What are the bottles ${theFoe("medicine_show")} gives me?`, a: `Free cards for this turn only: one on turn ${bottlesFrom(1)}, two from turn ${bottlesFrom(2)} and three from turn ${bottlesFrom(3)}. ${BOTTLES.horsepower.name} gives you ${ENERGY} energy, and ${BOTTLES.eye_opener.name} draws ${DRAWS} cards. For each one you drink, he does this turn's act once more.`, also: ["what does Horsepower do", "what does Eye-Opener do", "what is the bottle in my hand", "why did Doctor Sulfur act twice", "why does he hit me twice"] },
     { id: "show-left", q: "What happens to a bottle I don't drink?", a: `${theFoe("medicine_show")} drinks it after his act and has 1 more Strength for the rest of the fight. Then it is gone: it goes to none of your piles.`, also: ["why does Doctor Sulfur get stronger", "what does the bottle over Doctor Sulfur mean", "what if I leave the bottle", "where did my bottle go"] },
     { id: "show-which", q: "Which bottles should I drink?", a: `Look at his act first. As ${ACTS[0]} a bottle costs you one more big hit, and as ${ACTS[1]} three small ones, each with all the Strength he has. As ${ACTS[2]} he doesn't hit you, but gets ${SHOW_CURE} more Block. Drink when you can block that or do without the damage, and drink them all when they let you beat him this turn.`, also: ["how do I beat Doctor Sulfur", "should I drink the bottle", "is it better to leave the bottle", "when do I drink Doctor Sulfur's bottles"] },
     { id: "show-keep", q: "Can I couple a bottle, or keep it for later?", a: "No. A bottle is played this turn or it is his. Nothing brings one back to your hand.", also: ["why can't I couple a bottle", "can I keep Horsepower", "can I put a bottle on my train"] },

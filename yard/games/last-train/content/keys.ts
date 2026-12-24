@@ -45,6 +45,9 @@ export const bottle = (key: BottleKey): CardId => cardId(key);
 /** The card a foe becomes that joins her train (mechanics/train/hire.ts): made in a fight and gone with it. */
 export const HIRED = "hired_hand" satisfies CardKey;
 
+/** The cards made in a fight for that fight, no junk: they are never of the deck she keeps. */
+export const MADE_IN_A_FIGHT: ReadonlySet<CardId> = new Set([card(HIRED), ...BOTTLE_KEYS.map(bottle)]);
+
 /** The starter deck, in order. */
 export const STARTER: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "brace", "brace"];
 
