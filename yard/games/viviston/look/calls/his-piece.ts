@@ -16,7 +16,7 @@ function stands(g: G, art: Art, name: string, unit: number): void {
 export const hisPiece: Call = {
   pictures: (_box, piece) => ['captain-beaten', piece],
   desk: { mid: [812, 238], side: [1420, 552], unit: 1, her: lies, words: 420, answers: { sell: { at: [1288, 92, 320], thing: [1320, 226, 240, 316, 0] }, swap: { at: [96, 238, 400] }, learn: { at: [96, 384, 400], thing: [552, 64, 520, 348, 0] } } },
-  phone: { mid: [350, 152], side: [600, 258], unit: 0.42, answers: { sell: { at: [572, 46, 220], thing: [560, 120, 104, 134, 0] }, swap: { at: [16, 106, 200] }, learn: { at: [16, 188, 200], thing: [232, 74, 238, 156, 0] } } },
+  phone: { mid: [350, 152], side: [600, 258], unit: 0.42, answers: { sell: { at: [572, 46, 220], thing: [560, 120, 104, 134, 0] }, swap: { at: [16, 111, 200] }, learn: { at: [16, 192, 200], thing: [232, 74, 238, 156, 0] } } },
   at({ mid, side, unit, now, piece }, t, moved) {
     const q = comes(0, AT.there, t), at = { x: mid.x - 220 * (1 - q) * unit, y: mid.y + (5 * Math.sin(now * 0.7) + 24 * (1 - q)) * unit }, turn = 0.012 * Math.sin(now * 0.43), on = placed(at, turn, HE.k * unit, HE.mid), finger = on(...HE.finger), craft = on(...HE.craft);
     // Where a hand has it: the middle of what of it stands out of her.

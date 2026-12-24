@@ -16,7 +16,7 @@ const DESK = { mid: [1090, 312], unit: 1 } as const, PHONE = { mid: [566, 152], 
 export const gangs: Call = {
   pictures: () => ['two-gangs'],
   desk: { ...DESK, her: lies, answers: { slick: { at: [96, 238, 380], thing: seat(DESK, SHIPS.slick) }, boarder: { at: [1402, 78, 240], thing: seat(DESK, SHIPS.boarder) }, wait: { at: [96, 356, 380] } } },
-  phone: { ...PHONE, answers: { slick: { at: [16, 116, 196], thing: seat(PHONE, SHIPS.slick) }, boarder: { at: [700, 44, 138], thing: seat(PHONE, SHIPS.boarder) }, wait: { at: [16, 184, 196] } } },
+  phone: { ...PHONE, answers: { slick: { at: [16, 116, 196], thing: seat(PHONE, SHIPS.slick) }, boarder: { at: [700, 44, 138], thing: seat(PHONE, SHIPS.boarder) }, wait: { at: [16, 194, 196] } } },
   at({ mid, unit, now }, t, moved) {
     // They come over her locked together, and go on tearing at one another; a ship that she holds still shakes less.
     const met = AT.there, q = comes(0, met, t), hit = rings(met, 900, t, 1.6), tears = soft(met, met + 200, t) * (1 - 0.8 * (moved?.go ?? 0)), k = TWO.k * unit, turn = 0.004 * tears * Math.sin(now * 17) + 0.03 * hit - 0.16 * (1 - q);

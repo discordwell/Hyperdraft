@@ -10,7 +10,7 @@ const BOX = { w: 960, h: 444, k: 0.6, top: [470, 47], hand: [566, 404], arm: [78
 export const sprout: Call = {
   pictures: () => ['sprout'], box: true,
   desk: { mid: [990, 262], unit: 1, her: lies, words: 480, answers: { grow: { at: [96, 250, 420], thing: [986, 270, 130, 136, 0] }, eat: { at: [1318, 176, 300], thing: [1116, 150, 164, 210, 0] } } },
-  phone: { mid: [456, 122], unit: 0.44, answers: { grow: { at: [16, 124, 200], thing: [454, 126, 58, 60, 0] }, eat: { at: [608, 72, 200], thing: [512, 72, 72, 94, 0] } } },
+  phone: { mid: [456, 122], unit: 0.44, words: 306, answers: { grow: { at: [16, 126, 200], thing: [454, 126, 58, 60, 0] }, eat: { at: [608, 72, 200], thing: [512, 72, 72, 94, 0] } } },
   at({ mid, unit, now, of, box }, t) {
     const from = of(box.id), rack = from === null ? mid : { x: from.x, y: from.y - 0.8 * from.r }, small = from === null ? 130 * unit : (from.r / 0.6) * 2.33, large = BOX.w * BOX.k * unit, go = soft(AT.out, 520, t), w = mix(small, large, go), k = w / BOX.w;
     // It pulls at the container it came out of, twice, and then again now and then.

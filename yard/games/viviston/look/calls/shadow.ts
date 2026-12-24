@@ -9,8 +9,8 @@ import { bowed, type Call, hung } from './call.ts';
 const CLOUD = { wide: 470, high: 190, light: [620, 210], ship: [-150, 44], hand: [330, 128] } as const, SHIP = { k: 0.36, mid: [594, 112] } as const, BOX = { wide: 62, high: 27 } as const, SHADE = { picture: 'bare-open', palm: [330, 270], turn: -1.36, small: 0.2, large: 0.62 } as const;
 export const shadow: Call = {
   pictures: () => ['ship-2', 'beak-2', 'jaw-2', 'fire', SHADE.picture, 'box-0', 'box-1', 'box-2', 'box-4'],
-  desk: { mid: [1090, 196], unit: 1, her: lies, answers: { scare: { at: [96, 236, 400], thing: [1330, 230, 180, 150, 0] }, bask: { at: [96, 356, 400] } } },
-  phone: { mid: [566, 92], unit: 0.44, answers: { scare: { at: [16, 104, 204], thing: [672, 108, 80, 66, 0] }, bask: { at: [16, 166, 204] } } },
+  desk: { mid: [1090, 196], unit: 1, her: lies, answers: { scare: { at: [96, 246, 400], thing: [1330, 230, 180, 150, 0] }, bask: { at: [96, 372, 400] } } },
+  phone: { mid: [566, 92], unit: 0.44, answers: { scare: { at: [16, 127, 204], thing: [672, 108, 80, 66, 0] }, bask: { at: [16, 194, 204] } } },
   at({ mid, unit, now }, t, moved) {
     const lit = comes(0, AT.there, t), go = soft(AT.there - 200, AT.there + 500, t), more = moved?.id === 'scare' ? moved.go : 0, flees = moved?.id === 'scare' && moved.done > 0 ? soft(0, 520, moved.done) : 0;
     const on = (x: number, y: number): Spot => ({ x: mid.x + x * unit, y: mid.y + y * unit }), held = on(CLOUD.hand[0], CLOUD.hand[1]), into = on(CLOUD.hand[0] - 26, CLOUD.hand[1] - 50), light = on(...CLOUD.light);
