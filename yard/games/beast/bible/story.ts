@@ -118,7 +118,7 @@ const cast: Bible["cast"] = [
   { id: "dread-4", name: "SCP-049", role: "minor", fear: "the one with the cages" },
   // 2026-12-21, LN703, LN738: Act 3's first Hard room after the middle, SCP-035, in place of the tall thing.
   { id: "dread-5", name: "SCP-035", role: "minor", fear: "being taken off" },
-  { id: "dread-6", name: "the thing up the flagpole", role: "minor", fear: "coming down" },
+  { id: "dread-6", name: "SCP-076-2", role: "minor", fear: "waking up back in his stone box" },
   { id: "double", name: "a wrong copy", role: "minor", fear: "the real one" },
   { id: "sentry", name: "office security", role: "minor" },
 ];
@@ -283,7 +283,7 @@ const act1: Scene[] = [
     { optional: { name: "Go through the pockets", pays: [{ kind: "gold" }] } }),
   fight("a1-chairs", 1, 3, "The Escort", host("Two doctors are being walked out of the block, and the guard walking them has a net."), host("Both doctors are shut in, and so's the guard who was looking after them."),
     { optional: { name: "Doctors first", pays: [{ kind: "gold" }] } }),
-  find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place. There's nobody else in here, but only my camera can see that that's not true."), host("I'm taking the cup. Somebody down here is going to win it."),
+  find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty odd gloves, a box of keys to nothing, and a cup for second place. There's nobody else in here, but only my camera can see that that's not true."), host("I'm taking the cup. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),
   find("a1-lost", 1, 3, "Lost Property", host("There's a black statue lying on the lost property, something red that breathes, and a doctor, and they're all asleep. I get one hand, and then the door shuts."), host("Nobody's coming back for the rest tonight.")),
   fight("a1-showers", 1, 4, "The Showers", host("Every shower in the staff block is running, and an officer with a red light is counting two prisoners through."), host("They're all shut in, he's still counting, and I've turned the taps off."),
