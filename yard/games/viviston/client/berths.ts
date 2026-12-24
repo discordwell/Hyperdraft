@@ -95,15 +95,15 @@ export const lineOf = (at: At, her: At, w: number): number => { const [dx, dy] =
 /** Close beside it, on whichever side she covers no stop, none of the ships beside one, and least of the ways, least of all one she can take now (`dear`), and rather above or under the way than ahead on it (asked for so, 2026-12-23). Where there is no such place close by she is drawn smaller rather than further off, and the line to her crosses no stop and no ship (asked for so, 2026-12-24). `y0`: how far up she can lie with her stern at `left`; `under`: so far she may go under the card of a stop that is pointed at, where all else is worse. */
 export function berth(at: At, solids: readonly Rect[], ways: readonly { readonly points: readonly At[]; readonly dear: boolean }[], long: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number; readonly under: number }): Lying {
   let best: Lying = { x: at.x, y: at.y - long * 0.32, w: long }, least = Infinity;
-  for (const small of [1, 0.86, 0.74, 0.64]) {
-    const w = long * small, [a, b] = [w * 0.52, w * 0.18], off = w * 0.14, less = (1 - small) * 200;
+  for (const small of [1, 0.86, 0.74]) {
+    const w = long * small, [a, b] = [w * 0.52, w * 0.18], off = w * 0.14, less = (1 - small) * 220;
     if (least <= less) break;
     for (const far of [1, 1.15, 1.3, 1.65, 2, 2.5, 3, 3.4]) for (let k = 0; k < 48; k++) {
       const turn = (k / 48) * 2 * Math.PI, c = { x: at.x + Math.cos(turn) * (a + off) * far, y: at.y + Math.sin(turn) * (b + off) * far };
       const over = (p: At, more: number): boolean => ((p.x - c.x) / (a + more)) ** 2 + ((p.y - c.y) / (b + more)) ** 2 < 1;
       const out = c.x - a < ground.x0 || c.x + a > ground.x1 || c.y - b < ground.y0(c.x - a) || c.y + b > ground.y1 + ground.under, low = Math.max(0, c.y + b - ground.y1);
-      let cost = less + (out ? 900 : 0) + low * 1.5 + (lineOf(at, c, w) / long) * 160 + Math.max(0, c.x - at.x) * 0.25; if (cost >= least) continue;
-      cost += solids.filter((r) => covers(c, w, r) || crosses(at, c, r)).length * 300; if (cost >= least) continue;
+      const line = lineOf(at, c, w) / long; let cost = less + (out ? 900 : 0) + low * 1.5 + line * 160 + Math.max(0, line - 0.7) * 500 + Math.max(0, c.x - at.x) * 0.8; if (cost >= least) continue;
+      cost += solids.filter((r) => covers(c, w, r) || crosses(at, c, r)).length * 900; if (cost >= least) continue;
       cost += ways.reduce((sum, { points, dear }) => sum + points.filter((p) => over(p, 8)).length * (dear ? 16 : 5), 0);
       if (cost < least) [best, least] = [{ ...c, w }, cost];
     }
