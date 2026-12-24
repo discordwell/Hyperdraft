@@ -38,7 +38,7 @@ const worn = (rule: string): boolean => {
 const GROUND = wanted ? "#0d0310" : "var(--game-dusk)", FIRST = `
 html, body, #hf-under, .hf-water[data-place="title"] { background: ${GROUND}; }
 [data-early] { --font-display: "First Serif", "Averia Serif", Georgia, serif; --font-body: "First Sans", "Averia Sans", sans-serif; }
-[data-early] > [role="status"] { display: none !important; }
+[data-early] > [role="status"]:not(:has([data-lost])) { display: none !important; }
 [data-early] .hf button { opacity: 1; cursor: pointer; }
 [data-early] .hf button[data-kept-press] { scale: .965; filter: brightness(1.16); }
 [data-early] .hf button small { visibility: hidden; }
