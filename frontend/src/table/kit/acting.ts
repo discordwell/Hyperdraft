@@ -211,6 +211,9 @@ export function bare(moves: readonly Move[]): Move[] {
 }
 
 const ENDS = new Set(['end_turn', 'end', 'pass', 'done']);
+/** A move that only lets something happen, or ends something, begins at no thing, whatever the rules say it is about: their creature whose
+ * ability waited glowed as if it could be used, and pulled a finger's breadth it answered "Let it happen" (Magic on a phone, 2026-12-24). */
+export const beginsNowhere = (m: Move): Move => (ENDS.has(m.kind) && m.source !== null && spotsOf(m).length === 0 ? { ...m, source: null } : m);
 /** The big button's move: the one that ends the turn, or the only bare one there is ("Let it hit"). */
 export function endMoveOf(moves: readonly Move[]): Move | undefined {
   const own = bare(moves);

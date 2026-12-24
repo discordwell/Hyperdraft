@@ -14,6 +14,7 @@ import { markRead, wasRead } from './memory';
 import { turnOf, type GameModule } from './module';
 import { PACE_MS, atIt, inPart, printed, tellingOf, upFor, type Reader } from './pace';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
+import { beginsNowhere } from './kit/acting';
 
 /** Held up for so much of the pace, a card has been read. */
 const SEEN = 0.3;
@@ -127,7 +128,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const asked = useRef<readonly Move[]>([]); // what you could do when it was last your move
   const looks = useRef(new Map<string, Promise<Preview<B>>>());
 
-  const take = useCallback((answer: Page<B>) => {
+  const take = useCallback((said: Page<B>) => {
+    const answer = { ...said, moves: said.moves.map(beginsNowhere) };
     const have = held.current.length;
     const fresh = answer.steps.filter((s) => s.n >= have);
     if (fresh.length && fresh[0].n !== have) return; // a gap: the next look asks from what we hold
