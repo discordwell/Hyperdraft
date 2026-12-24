@@ -119,7 +119,7 @@ const WHEN = ["Now", "Next", "Then", "Then"] as const;
 /** What a thing on the page says of itself just now, where the wiki's own words do not say it already. */
 export function nowSaid(thing: LitThing | null, own: string): string | null {
   const plain = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const lines = (thing?.says ?? "").split("\n").map((l) => l.trim()).filter((l) => l !== "" && !/^(drag|tap|press|click|hold|pull)\b/i.test(l) && !plain(own).includes(plain(l)));
+  const lines = (thing?.says ?? "").split("\n").map((l) => l.trim()).filter((l) => !/^(drag|tap|press|click|hold|pull)\b/i.test(l)).map((l) => l.replace(/([.!?])\s+(?:drag|tap|press|click|hold|pull)\b[^.!?]*[.!?]?/gi, "$1").trim()).filter((l) => l !== "" && !plain(own).includes(plain(l)));
   return lines.length === 0 ? null : lines.join("\n");
 }
 

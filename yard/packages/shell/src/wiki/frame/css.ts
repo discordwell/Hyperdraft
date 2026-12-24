@@ -10,7 +10,7 @@ import { APART } from "./bits.tsx";
 const D = ROOM.desk, P = ROOM.phone, T = ROOM.tall;
 
 /** What is set in the letters of the game's heads. */
-const HEADS = ".wk-h, .wk-root h1, .wk-root h2, .wk-peek h4, .wk-shown h4, .wk-tab b, .wk-btn, .wk-switch button, .wk-chip, .wk-tag, .wk-sg b, .wk-hp, .wk-lab, .wk-foe b, .wk-evt b, .wk-first b, .wk-step b, .wk-stop b, .wk-wrong b, .wk-num";
+const HEADS = ".wk-h, .wk-root h1, .wk-root h2, .wk-peek h4, .wk-shown h4, .wk-tab b, .wk-btn, .wk-switch button, .wk-chip, .wk-tag, .wk-sg b, .wk-hp, .wk-lab, .wk-foe b, .wk-nf-name b, .wk-evt b, .wk-first b, .wk-step b, .wk-stop b, .wk-wrong b, .wk-num";
 
 /** A phone, however it is held. */
 const SMALL = `:is([data-form="phone"], [data-form="tall"])`;
@@ -57,6 +57,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-rail { position: absolute; left: 0; top: 0; bottom: 0; width: ${D.rail}px; display: flex; flex-direction: column; padding: ${D.back.y}px 0 6px; background: var(--w-deep); }
 .wk-back { display: block; position: relative; width: ${D.back.w}px; margin: 0 auto 6px ${D.back.x}px; text-align: center; }
 .wk-hole { display: block; border-radius: 4px; box-shadow: 0 0 0 3px var(--w-paper); background: var(--w-raise); }
+.wk-aslist .wk-hole { display: grid; place-items: center; color: var(--w-ink); }
 .wk-lab { display: block; font-size: 17px; line-height: 1; padding: 9px 0 0; }
 .wk-tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
 .wk-tab { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-bottom: 3px; text-decoration: none; color: var(--w-ink-2); }
@@ -428,6 +429,14 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-aboutc p { margin: 0 0 4px; font-size: 18px; }
 .wk-aboutc p + p:not(.wk-from) { color: var(--w-ink-2); font-style: italic; }
 .wk-from { font-size: 16px; }
+/* what stands on the page now */
+.wk-nfs { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 18px 26px; }
+.wk-nf { display: flex; align-items: flex-start; gap: 18px; padding: 12px 14px; border-radius: 10px; background: var(--w-raise); }
+.wk-nf > a { flex: none; } .wk-nf > div { flex: 1; min-width: 0; }
+.wk-nf-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 2px 0 10px; text-decoration: none; color: inherit; } .wk-nf-name b { font-size: calc(27px * var(--w-k)); line-height: 1; } .wk-nf-name b i { font-style: normal; } .wk-nf-name span { font-size: 20px; font-weight: 700; }
+.wk-nf .wk-few, .wk-nf > div > p { margin: 0; }
+.wk-hangs { gap: 8px; margin: 8px 0 0 -8px; padding: 4px 8px; } .wk-hangs b { margin-top: 1px; font-size: 18px; } .wk-hangs p { font-size: 16px; }
+.wk-relic b i { margin-left: 9px; font-style: normal; }
 .wk-many { position: relative; }
 .wk-many > b { position: absolute; right: 6px; bottom: 6px; z-index: 5; padding: 5px 9px; font-size: 17px; line-height: 1; border-radius: 14px; background: var(--w-deep); color: var(--w-ink); }
 .wk-wrongs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 44px; }
@@ -477,11 +486,13 @@ ${SMALL} .wk-side .wk-wd dt { float: none; width: auto; padding: 4px 0 0; } ${SM
 ${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { height: 150px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
 ${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
 [data-form="phone"] .wk-planned { left: ${P.gut - 6}px; } ${SMALL} .wk-wordtop { gap: 16px; margin: 6px 0 16px; } ${SMALL} .wk-wordtop .wk-big { font-size: 19px; }
+${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; } ${SMALL} .wk-nf { gap: 12px; padding: 9px 10px; } ${SMALL} .wk-nf-name { margin-bottom: 6px; } ${SMALL} .wk-nf-name b { font-size: calc(22px * var(--w-k)); } ${SMALL} .wk-nf-name span { font-size: 17px; }
 /* a phone held upright: the line over the whole width, the shelf along the foot, and between them one column */
 [data-form="tall"] .wk-line { left: 0; height: ${T.line}px; padding: 8px calc(var(--corner-w, 0px) + 10px) 0 10px; gap: 6px; }
 [data-form="tall"] .wk-leaf { left: 0; top: ${T.line}px; bottom: ${T.foot}px; padding: 6px ${T.gut}px 30px; }
 [data-form="tall"] .wk-rail { top: auto; right: 0; bottom: 0; width: auto; height: ${T.foot}px; flex-direction: row; padding: 0; z-index: 41; }
 [data-form="tall"] .wk-back { flex: none; width: auto; margin: ${T.back.y}px 0 0 ${T.back.x}px; padding-right: 8px; } [data-form="tall"] .wk-hole { box-shadow: 0 0 0 2px var(--w-paper); }
+[data-form="tall"] .wk-aslist { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 10px 5px; color: var(--w-ink); } [data-form="tall"] .wk-aslist .wk-lab { padding: 6px 0 2px; font-size: 15px; white-space: nowrap; }
 [data-form="tall"] .wk-tabs { position: relative; min-width: 0; flex-direction: row; justify-content: flex-start; overflow: auto hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
 [data-form="tall"] .wk-tabs::-webkit-scrollbar { display: none; }
 [data-form="tall"] .wk-tabs { --w-to: 0px; --w-on: 0px; -webkit-mask: linear-gradient(90deg, transparent, var(--w-ink) var(--w-to), var(--w-ink) calc(100% - var(--w-on)), transparent); mask: linear-gradient(90deg, transparent, var(--w-ink) var(--w-to), var(--w-ink) calc(100% - var(--w-on)), transparent); }
