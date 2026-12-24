@@ -106,7 +106,7 @@ export function Blows({ l }: { l: Layout }) {
   const heldUp = useRef<HeldUp | null>(null);
   // Read while the next picture is made, before the frame takes the card away: from here it goes on, wherever it was on its way.
   const up = document.querySelector<HTMLElement>('.t-announce-card'), pane = up?.querySelector('.hs-up-glass')?.getBoundingClientRect();
-  if (pane?.width) heldUp.current = { id: up!.dataset.card!, rect: pane, words: up!.querySelector<HTMLElement>('.hs-up-words') };
+  if (pane?.width) heldUp.current = { id: up!.dataset.card!, rect: pane };
 
   // One that dies into its hearth, or is sent home, is the same thing in another place then: a likeness of it stays, to be struck and to burn, or to be lost in the smoke.
   const turned = useRef<{ of: Doing | null; panes: Map<string, HTMLElement> }>({ of: null, panes: new Map() });
@@ -166,9 +166,9 @@ export function Blows({ l }: { l: Layout }) {
   useLayoutEffect(() => {
     const root = canvas.current?.closest<HTMLElement>('.hs'), sheet = own.current;
     if (!root || !sheet || !doing || still()) return;
-    const stood = spots.current, stands = measured(), let_go = landed.current;
+    const stood = spots.current, stands = measured(), let_go = landed.current, held = heldUp.current; // now: what comes up with this very change is on the page before the microtask
     // The frame has seen the same change by then: what it set moving is on its things, and a copy of what is gone lies over the board.
-    queueMicrotask(() => root.isConnected && show(doing, { l, k, root, sheet, el, stood, stands, beatMs, letGo: let_go?.rect ?? null, heldUp: heldUp.current, turned: turned.current.panes }));
+    queueMicrotask(() => root.isConnected && show(doing, { l, k, root, sheet, el, stood, stands, beatMs, letGo: let_go?.rect ?? null, heldUp: held, turned: turned.current.panes }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doing]);
 
@@ -197,8 +197,8 @@ interface Stage {
   turned: ReadonlyMap<string, HTMLElement>;
 }
 
-/** The card of theirs that was held up last: which it was, where its pane was when it left, and the words under it. */
-interface HeldUp { id: string; rect: DOMRect; words: HTMLElement | null }
+/** The card of theirs that was held up last: which it was, where its pane was when it left, and whether that has been seen to go. */
+interface HeldUp { id: string; rect: DOMRect; gone?: boolean }
 
 const centre = (r: { left: number; top: number; width: number; height: number }): Spot => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
@@ -353,28 +353,20 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const blow: Blow = { look, from, to, u: u * (0.78 + Math.min(Math.abs(much), 10) * 0.055) * (isHero(id) ? 1.15 : 1), thrown, seed: Math.floor(Math.random() * 99) };
     sheet.add({ t0: t0 + late - HIT_MS, ms: LONG, draw: (x, t) => drawBlow(x, blow, t) });
   };
-  // ---- what they held up goes from there; its words stay behind and are gone
+  // ---- what they held up goes from there
   const eye = heldUp !== null && heldUp.id === d.source ? heldUp : null;
-  const sprung = heldUp?.words && !d.born && d.kind !== 'trap' ? cardIn(d, heldUp.id) : undefined, read = eye ?? (typeof sprung?.trap === 'string' ? heldUp : null);
-  if (read && typeof sprung?.trap === 'string') { // a trap has been read: its glass goes out there, and it strikes from its bed
-    const glass = baked((before.you.hearth.includes(read.id) ? readJob : upJob)(sprung))?.on, { width: w, height: h } = read.rect, at = centre(read.rect);
+  const sprung = heldUp && !heldUp.gone && !d.born && d.kind !== 'trap' ? cardIn(d, heldUp.id) : undefined;
+  if (heldUp && typeof sprung?.trap === 'string') { // a trap has been read: its glass goes out there, and it strikes from its bed
+    const glass = baked((before.you.hearth.includes(heldUp.id) ? readJob : upJob)(sprung))?.on, { width: w, height: h } = heldUp.rect, at = centre(heldUp.rect);
     if (glass) sheet.add({ t0, ms: 240, draw(x, t) {
       x.globalAlpha = (1 - t) ** 1.4;
       x.translate(at.x, at.y);
       x.scale(1 - 0.12 * t, 1 - 0.12 * t);
       x.drawImage(glass, -w / 2, -h / 2, w, h);
     } });
+    heldUp.gone = true;
   }
-  if (read?.words) {
-    const r = read.words.getBoundingClientRect(), words = read.words.cloneNode(true) as HTMLElement, stood = r.width ? r : null;
-    if (stood) {
-      Object.assign(words.style, { position: 'fixed', left: `${stood.left}px`, top: `${stood.top}px`, width: `${stood.width}px`, margin: '0', zIndex: '41' });
-      root.append(words);
-      const goes = go(words, [{ opacity: 1 }, { opacity: 0, transform: `translateY(${14 * u}px)` }], { duration: 190, easing: 'ease-in', fill: 'forwards' });
-      if (goes) goes.onfinish = () => words.remove(); else words.remove();
-    }
-    read.words = null;
-  }
+  if (eye) eye.gone = true;
   /** Where a card's doing comes from: itself where it stands, the fire that burns it, where it was let go, or the hero who casts it. */
   const origin = (id: string): Spot | undefined => {
     if (d.born === id) return by === 'you' ? mouth : heldUp?.id === id ? centre(heldUp.rect) : bedOf('foe', board.foe.hearth.length - 1);

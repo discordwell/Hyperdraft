@@ -118,8 +118,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     setSteps(held.current);
     setPage(rest);
     setOffline(false);
-    // A match opened just now plays from the deal; one come back to is shown as it stands.
-    if (opening && held.current.some((s) => s.by === (answer.watch ? 'foe' : 'you'))) setShown(held.current.length - 1);
+    // A match opened just now plays from the deal; one come back to is shown as it stands: something was chosen in it.
+    if (opening && held.current.some((s) => s.by === (answer.watch ? 'foe' : 'you') && s.kind !== 'alone')) setShown(held.current.length - 1);
   }, []);
 
   useLayoutEffect(() => { // what came with the press that opened it stands with the first picture of the page
@@ -169,7 +169,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const show = useCallback((n: number) => setShown((s) => Math.max(s, n)), []);
   const current = steps[shown] as Step<B> | undefined;
   const next = steps[shown + 1] as Step<B> | undefined;
-  const others = useCallback((s: Step | undefined) => s?.by === 'foe' || (watch && s?.by === 'you'), [watch]);
+  const others = useCallback((s: Step | undefined) => s?.by === 'foe' || (s?.by === 'you' && (watch || s.kind === 'alone')), [watch]);
   const going = useRef<{ by: Step['by']; parts: number }>({ by: null, parts: 0 }); // how long one side has been told without a break
   const rest = useRef({ n: -1, at: 0, still: 0 }); // what the step on the screen had still falling as it came there
   const told = useMemo(() => {

@@ -68,6 +68,7 @@ it('says in words what a step of theirs did', () => {
   expect(says('pick', [], { label: '2 Ralts', board: grown })).toBe('puts 2 Ralts on the Bench');
   expect(says('pick', [], { label: 'Evolve Kirlia (Active)', targets: ['theirs'], board: grown })).toBe('evolves Kirlia into Gardevoir ex');
   expect(says('stop', [{ kind: 'ko', on: 'mine' }], { label: 'Strike for 360' })).toBe('strikes for 360, and Iron Hands ex is Knocked Out');
+  expect(says('pick', [{ kind: 'strike' }, { kind: 'damage', on: 'benched', n: 0, held: 'monkey' }], { label: 'Hit their Raikou (Bench 1)' })).toBe('hits their Raikou: Munkidori lets no damage through');
 });
 
 // "You attack with Arm Press: 160 damage, and Knocks Out Scream Tail": only the first word is turned for the one who did it (2026-12-24).
