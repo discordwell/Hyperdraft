@@ -132,8 +132,9 @@ export function BribeSlot(props: { readonly m: EncounterModel; readonly uid: num
       }}
       style={slotLook(u, { takes, strong: spot?.strong === true, hot, meets: takes && aimedIn(hand!.places), shut: !b.open })}
     >
-      <Sym name="bribe" size={26 * u} />
+      {/* The number first: the spend's sign lies on the slot's right corner. */}
       {b.left > 1 && <span style={{ fontFamily: "var(--font-display)", fontSize: 28 * u, lineHeight: 1 }}>{b.left}</span>}
+      <Sym name="bribe" size={26 * u} />
       <SpentHere u={u} />
     </button>
   );
