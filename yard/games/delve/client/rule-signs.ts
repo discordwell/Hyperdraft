@@ -52,8 +52,8 @@ const MENDER = (f: Foe): Rule | null => ((f.n ?? 0) > 0 ? { glyph: "got-up", tit
 const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | undefined } = {
   // How often it bites stands over its head, and what each piece has left on the piece.
   adder: () => ({ glyph: "over", title: "Lies over your blocks" }),
-  // Asleep: the noise he has heard since he dug in, of what wakes him (2026-12-24, as asked: "the count stands on him while he sleeps ... 1/3").
-  badger: ({ asleep }) => (asleep === undefined ? { glyph: "wakes", n: BADGER.angrier, title: `Woken, his Claw hits ${BADGER.angrier} harder` } : { glyph: "noise", n: asleep.heard ?? 0, said: heardSaid(asleep.heard ?? 0), title: `${NOISE_TUNING.mark} noise wakes him` }),
+  // Asleep, till this Work wakes him: the noise he has heard since he dug in, of what wakes him (2026-12-24, as asked: "the count stands on him while he sleeps ... 1/3").
+  badger: ({ uid, asleep }, at) => (asleep === undefined || at.signs.some((s) => s.foe === uid && s.kind === "wakes") ? { glyph: "wakes", n: BADGER.angrier, title: `Woken, his Claw hits ${BADGER.angrier} harder` } : { glyph: "noise", n: asleep.heard ?? 0, said: heardSaid(asleep.heard ?? 0), title: `${NOISE_TUNING.mark} noise wakes him` }),
   bear: () => ({ glyph: "hears", title: "Hears you" }),
   bearer: () => ({ glyph: "stopped", title: "His shield" }),
   climber: () => ({ glyph: "must-hit", title: "Must be hit" }),

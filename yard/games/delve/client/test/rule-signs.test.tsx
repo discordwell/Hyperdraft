@@ -130,6 +130,8 @@ describe("the one sign of a foe's rule", () => {
       expect(on(bare), `${size.w}`).toEqual([["noise", "1/3"]]);
       expect(on(lay(bare, fold!, 1)), `${size.w}`).toEqual([["stirs", "2/3"]]);
       expect(on(lay(bare, pick!, 3)), `${size.w}`).toEqual([["stirs", "3/3"]]);
+      // A hit wakes him whatever he has heard, and what he heard is said no more: he stood up through his whole blow with "1/3" on him.
+      expect(on(lay(bare, pick!, 1)), `${size.w}`).toEqual([["wakes", undefined]]);
     }
   });
 });
