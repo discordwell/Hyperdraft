@@ -180,6 +180,8 @@ export type FightEntry = {
   readonly rows: readonly FightRow[];
   /** The other ways this fight can open, each whole like `rows`: luck picks one of them all as it begins, and what follows is sure. */
   readonly or?: readonly (readonly FightRow[])[];
+  /** What else is true of this fight: who comes once these have fallen, how it grows late in the act. */
+  readonly lines?: readonly Marked[];
   readonly waits?: Waits;
 };
 
@@ -455,6 +457,7 @@ export function entryFaults(e: Entries): string[] {
   for (const f of e.fights) {
     if (f.rows.length === 0) out.push(`fight ${f.id}: nobody stands in it`);
     leads(`fight ${f.id}`, [f.rows, ...(f.or ?? [])].flat().map((r) => `e:${r.foe}`));
+    texts(`fight ${f.id}`, ...(f.lines ?? []));
   }
   for (const f of e.foes) {
     const where = `e:${f.id}`;

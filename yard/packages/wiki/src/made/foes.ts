@@ -18,7 +18,7 @@ import { aloneIn, fightRows, rowsOf } from "./turns.ts";
 const KIND = { normal: "plain", elite: "hard", boss: "boss" } as const;
 
 /** Every fight of the pack, with each foe's turns. One that somebody stands in whose name is not said yet waits as they do. */
-export function fightsOf({ game, own, read, ...held }: Pick<FoesFrom, "game" | "own" | "read" | "unsaid" | "comesBack">): FightEntry[] {
+export function fightsOf({ game, own, read, fightParts, ...held }: FoesFrom, m: Marker): FightEntry[] {
   const c = game.content;
   const opens = new Set<string>(c.acts.flatMap((a) => (a.act === 1 ? a.coldOpens : [])));
   /** A foe's health in one fight, for one that has another in the next. */
@@ -32,9 +32,10 @@ export function fightsOf({ game, own, read, ...held }: Pick<FoesFrom, "game" | "
   return Object.values(c.cases).map((f): FightEntry => {
     const { rows, or } = fightRows(game, f.id, read);
     const where = own.where?.[f.id];
+    const lines = own.fightLines?.(f.id) ?? (fightParts?.(f.id, game) ?? []).flatMap((p) => p.lines);
     const hidden = f.enemies.map((e) => foeWaits({ game, ...held }, c.enemies[e.enemy]!)).find((w) => w?.unsaid === true);
     return {
-      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), rows: withHealth(f, rows), ...(or === undefined ? {} : { or: or.map((x) => withHealth(f, x)) }), ...(hidden !== undefined ? { waits: hidden } : f.act > 1 ? { waits: { act: f.act } } : {}),
+      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), rows: withHealth(f, rows), ...(or === undefined ? {} : { or: or.map((x) => withHealth(f, x)) }), ...(lines.length === 0 ? {} : { lines: lines.map((x) => m.mark(x, undefined, f.act)) }), ...(hidden !== undefined ? { waits: hidden } : f.act > 1 ? { waits: { act: f.act } } : {}),
     };
   });
 }
@@ -48,7 +49,7 @@ function roleOf(def: EnemyDef, stands: readonly FightEntry[]): FoeEntry["role"] 
 }
 
 /** `unsaid`: foes by id, and entries by address, whose name is not said before they have been met. */
-export type FoesFrom = { readonly game: Game; readonly own: OwnEntries; readonly read: Reader; readonly parts?: WikiOwn["enemyParts"]; readonly health?: WikiOwn["health"]; readonly unsaid: ReadonlySet<string>; readonly comesBack: Readonly<Record<string, readonly string[]>> };
+export type FoesFrom = { readonly game: Game; readonly own: OwnEntries; readonly read: Reader; readonly parts?: WikiOwn["enemyParts"]; readonly fightParts?: WikiOwn["caseParts"]; readonly health?: WikiOwn["health"]; readonly unsaid: ReadonlySet<string>; readonly comesBack: Readonly<Record<string, readonly string[]>> };
 
 /** What holds a foe back: the act it is first met in, and for one that another comes back as, that it has stood. */
 export function foeWaits({ game, unsaid, comesBack }: Pick<FoesFrom, "game" | "unsaid" | "comesBack">, def: EnemyDef): Waits | undefined {
@@ -85,8 +86,8 @@ const whole = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}$
  * What makes a foe another than the rest, where nobody wrote it: the first of its traits that is its own, else what it
  * does as something happens, else the hardest of its moves.
  */
-function ruleBy(game: Game, def: EnemyDef, common: ReadonlySet<string>, lines: readonly string[]): string {
-  const own = (def.traits ?? []).find((t) => !common.has(t.id));
+function ruleBy(game: Game, def: EnemyDef, common: ReadonlySet<string>, lines: readonly string[], tells: (line: string) => boolean): string {
+  const own = (def.traits ?? []).find((t) => !common.has(t.id) && !tells(t.says));
   if (own !== undefined) return whole(own.says);
   if (lines[0] !== undefined && def.traits === undefined) return lines[0];
   const hardest = [...movesOf(def.pattern)].sort((a, b) => hitsFor(b) - hitsFor(a))[0]!;
@@ -97,6 +98,7 @@ function ruleBy(game: Game, def: EnemyDef, common: ReadonlySet<string>, lines: r
 export function foesOf(from: FoesFrom, fights: readonly FightEntry[], m: Marker): FoeEntry[] {
   const { game, own } = from;
   const common = shared(game);
+  const unsaid = Object.values(game.content.enemies).filter((d) => foeWaits(from, d)?.unsaid === true);
   return Object.values(game.content.enemies).filter((d) => own.without?.[`e:${d.id}` as Address] === undefined).map((def): FoeEntry => {
     const to = `e:${def.id}` as Address;
     const said = own.foes?.[def.id] ?? {};
@@ -110,7 +112,9 @@ export function foesOf(from: FoesFrom, fights: readonly FightEntry[], m: Marker)
     const parts = placed(from.parts?.(def.id) ?? []);
     const told = parts.first.flatMap((p) => p.lines);
     const lines = [...[...parts.moves, ...parts.after].flatMap((p) => p.lines), ...foeRules(game, def)];
-    const later = lines.filter((x) => own.later?.(x, def.id) === true);
+    // A line that names somebody whose name is not said yet stands behind a press of its own.
+    const tells = (line: string): boolean => own.later?.(line, def.id) === true || (waits?.unsaid !== true && unsaid.some((d) => line.includes(d.name.replace(/^The /, ""))));
+    const later = lines.filter(tells);
     const exact = lines.filter((x) => !later.includes(x));
     const rows = stands.flatMap((f) => [f.rows, ...(f.or ?? [])].flat()).filter((r) => r.foe === def.id);
     const signs: TurnSign[] = [...rows, ...(alone === undefined ? [] : [alone])].flatMap((r) => signsIn(r.regular));
@@ -119,7 +123,7 @@ export function foesOf(from: FoesFrom, fights: readonly FightEntry[], m: Marker)
     return {
       id: def.id, name: def.name, ...(waits === undefined ? {} : { waits }), ...(said.asks === undefined ? {} : { asks: said.asks }), ...(said.looks === undefined ? {} : { looks: said.looks }),
       act, role: roleOf(def, stands),
-      health: { regular: health.regular, ...(health.hard === null ? {} : { hard: health.hard }) }, rule: said.rule ?? ruleBy(game, def, common, lines), ...(said.hint === undefined ? {} : { hint: said.hint }), ...(aims.length === 0 ? {} : { aims }),
+      health: { regular: health.regular, ...(health.hard === null ? {} : { hard: health.hard }) }, rule: said.rule ?? ruleBy(game, def, common, exact, tells), ...(said.hint === undefined ? {} : { hint: said.hint }), ...(aims.length === 0 ? {} : { aims }),
       ...(told.length === 0 ? {} : { told: told.map((x) => m.mark(x, to, act)) }),
       ...(exact.length === 0 ? {} : { exact: exact.map((x) => m.mark(x, to, act)) }), ...(later.length === 0 ? {} : { later: later.map((x) => m.mark(x, to)) }), fights: stands.map((f) => f.id), ...(alone === undefined ? {} : { alone }), ...(words.length === 0 ? {} : { words }),
     };

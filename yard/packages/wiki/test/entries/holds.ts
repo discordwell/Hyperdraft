@@ -1,32 +1,26 @@
-// The wiki of every game on core as its page reads it (`wiki/entries.json`): whole, small enough for a slow line, and true.
-// Each game is read once; what a foe does is played a second time on other luck, and what the wiki calls sure must hold.
+// The wiki of a game on core as its page reads it (`wiki/entries.json`): whole, small enough for a slow line, and true.
+// Each game is read once, in a file of its own beside this one, so that two are read at a time; what a foe does is played
+// a second time on other luck, and what the wiki calls sure must hold.
 
 import { isDeepStrictEqual } from "node:util";
 import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
-import { readManifest } from "../../core/node/manifest.ts";
-import { entriesFrom } from "../bin/entries.ts";
-import type { EntriesFrom } from "../src/build-entries.ts";
-import { buildEntries } from "../src/build-entries.ts";
-import type { Address, Course, Entries } from "../src/entries.ts";
-import { allEntries, entryFaults, linksOf } from "../src/entries.ts";
-import { straysOf } from "../src/made/strays.ts";
-import { playFight } from "../src/made/turns.ts";
-
-/** Each game, with the cards, relics and foes its wiki leaves out for good. */
-const GAMES: Readonly<Record<string, readonly Address[]>> = {
-  // An empty boxcar is no card of a deck: it stands on the train at the start of some fights.
-  "last-train": ["c:boxcar"],
-  // What the last foe of one ending lays in the hand is in no deck.
-  moult: ["c:offer"],
-};
+import { readManifest } from "../../../core/node/manifest.ts";
+import { entriesFrom } from "../../bin/entries.ts";
+import type { EntriesFrom } from "../../src/build-entries.ts";
+import { buildEntries } from "../../src/build-entries.ts";
+import type { Address, Course, Entries } from "../../src/entries.ts";
+import { allEntries, entryFaults, linksOf } from "../../src/entries.ts";
+import { straysOf } from "../../src/made/strays.ts";
+import { playFight } from "../../src/made/turns.ts";
 
 /** The page fetches the file as the wiki is opened. */
 const MOST_PACKED = 90 * 1024;
 
 const nameOf = (x: string): RegExp => new RegExp(`(^|[^A-Za-z])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z])`);
 
-describe.each(Object.entries(GAMES))("%s's wiki", (id, left) => {
+/** `left`: the cards, relics and foes its wiki leaves out for good. */
+export const wikiHolds = (id: string, left: readonly Address[] = []): void => void describe(`${id}'s wiki`, () => {
   let from: EntriesFrom;
   let e: Entries;
   beforeAll(async () => {

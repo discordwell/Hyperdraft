@@ -130,14 +130,14 @@ export function buildEntries(from: EntriesFrom): Entries {
   const c = game.content;
   const pairs = own.goes === undefined ? goesBy(terms.terms, from.hints?.ways, own.pairsBy) : () => [];
   const goesWith = (to: Address): readonly Row[] => pairs(to).map((r) => ({ ...r, with: r.with.filter((x) => own.without?.[x] === undefined) }));
-  const foeFrom = { game, own, read: from.read, parts: wiki.own.enemyParts, health: wiki.own.health, unsaid: new Set([...(terms.unsaid ?? []), ...(own.unsaid ?? [])]), comesBack: wiki.comesBack ?? {} };
+  const foeFrom = { game, own, read: from.read, parts: wiki.own.enemyParts, fightParts: wiki.own.caseParts, health: wiki.own.health, unsaid: new Set([...(terms.unsaid ?? []), ...(own.unsaid ?? [])]), comesBack: wiki.comesBack ?? {} };
   const waits = new Map(Object.values(c.enemies).map((d) => [d.id as string, foeWaits(foeFrom, d)] as const));
   const { goals, byName } = goalsOf(from, (id) => ({ act: waits.get(id)?.act ?? 1, unsaid: waits.get(id)?.unsaid === true }));
   const m = markerOf(goals, byName);
   const told = from.hints === undefined ? NOTHING_TOLD : toldBy(from.hints, (id) => Object.hasOwn(c.relics, id), own.groupOf);
   const seen = from.plan === undefined ? new Map<Address, readonly number[]>() : seenBy(from.plan);
 
-  const fights = fightsOf(foeFrom);
+  const fights = fightsOf(foeFrom, m);
   const cards = cardsOf(game, own, m, wiki.own.cardType);
   const wordGroups = wordGroupsOf(from);
   const words = wordsOf(from, m, wordGroups, cards);

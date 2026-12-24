@@ -48,8 +48,11 @@ export type OwnEntries = {
   readonly goes?: (to: Address) => readonly Row[];
   /** Rows that stand before those, whoever says them: the boss that leaves a relic. */
   readonly goesToo?: (to: Address) => readonly Row[];
-  /** Without `goes`: the words, by id, that pair what gives them with what uses them. Absent: every word that both have. */
-  readonly pairsBy?: readonly string[];
+  /**
+   * Without `goes`: the words, by id, that pair what gives them with what uses them, the nearest pairs first, each with the
+   * head over the ones that give it and over the ones that use it. Absent: every word that both have, as "These give Flame".
+   */
+  readonly pairsBy?: Readonly<Record<string, readonly [gives: string, uses: string]>>;
   /** Cards, relics and foes that have no entry, each with the reason. */
   readonly without?: Readonly<Record<Address, string>>;
   /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */
@@ -70,6 +73,8 @@ export type OwnEntries = {
   readonly unsaid?: readonly string[];
   /** Where a fight stands, if not on the road, by its id. */
   readonly where?: Readonly<Record<string, string>>;
+  /** What else is true of a fight, by its id. Absent: what the wiki has for its page (`WikiOwn.caseParts`). */
+  readonly fightLines?: (fight: string) => readonly string[];
 
   readonly events?: readonly EventEntry[];
   readonly eventKinds?: readonly EventKind[];
