@@ -15,7 +15,7 @@ import { courseTuning } from "./tuning.ts";
 export const SCALES = {
   /** Drive Home (round 5): the Cairns standing on the course as it fires (standing.ts `fedCount`). */
   cairn: "course:Cairns standing on the course",
-  /** Raise the Fold (round 5): the drystone walls standing on the course. */
+  /** Ring Wall (round 5): the drystone walls standing on the course. */
   wall: "course:drystone walls standing on the course",
   /** Temper (round 5; A4 r2, LN456): the edges laid this Work that it counts (standing.ts `counted`). */
   edges: "course:edges laid this Work",
@@ -32,7 +32,7 @@ export const SCALES = {
   oreBeyond: "course:ore dug beyond the seam's own this fight",
   /** Deep Echo, Echo Stone: the times the dark has heard you this fight. */
   marks: "course:times the dark has heard you this fight",
-  /** Dowsing: the ore left in the seam. */
+  /** Behind the Ore: the ore left in the seam. */
   oreLeft: "course:ore left in the seam",
   /** Brace the Door: the foes standing. */
   foes: "course:foes standing",
@@ -42,13 +42,13 @@ export const SCALES = {
   dark: "course:foes in the dark",
   /** Every Weak Spot, Tinker's Box: the different statuses on the front foe. */
   statuses: "course:different statuses on the front foe",
-  /** Tinker's Kit: the kinds laid or standing this Work. */
+  /** Bit of Everything: the kinds laid or standing this Work. */
   kinds: "course:kinds laid or standing this Work",
-  /** Shatter, Hold the Split: the Cracks on the front foe; Feather and Plug doubles every foe's. */
+  /** Shatter, Crumbling Blows: the Cracks on the front foe; Crack It Open doubles every foe's. */
   cracksFront: "course:Cracks on the front foe",
   /** Clear the Rubble (2026-12-22): the cards left in the hand, those not laid this Work. */
   hand: "course:cards left in the hand",
-  /** Counterweight (A3 r2 fixer, the referee's F15; bold R8): the Guard Wren has as it fires, which it spends. */
+  /** Drop Your Guard (A3 r2 fixer, the referee's F15; bold R8): the Guard Wren has as it fires, which it spends. */
   guard: "course:Guard Wren has",
 } as const satisfies Record<Exclude<Count, "own"> | "toppled" | "turns" | "guard", string>;
 export type ScaleWord = (typeof SCALES)[keyof typeof SCALES];
@@ -70,7 +70,7 @@ export function courseScales(game: Game, card: CardDef): readonly ScaleWord[] {
     // A3 r1: a pool op's counts are its family's to name (ops/index.ts).
     else if (isPoolOp(op)) out.push(...poolScales(op));
   }
-  // A3 r1 S16: a wall whose health is a count's as it is built (Tailings Heap: the ore dug this fight).
+  // A3 r1 S16: a wall whose health is a count's as it is built (Dirt Heap: the ore dug this fight).
   const per = data.wall?.healthPer;
   if (per !== undefined && per.count !== "own") out.push(SCALES[per.count]);
   // A spike that grows: its own number, which its ops read as the count `own`, rises at every Work by itself.

@@ -448,7 +448,7 @@ export function room(place: Place, w: number, h: number, yard = false, lamps?: L
   }
   r.contact().layer();
   court(r,ground,depth,own?.burns===undefined ? lamps : { burning: 3, ...lamps, also: [...(lamps?.also ?? []), ...own.burns(r)] },grassAt(hour),own?.paving);
-  own?.stands?.(r);
+  (own ?? cave)?.stands?.(r);
   if (round!==null) underOn(r,round);
   if (yard && own===null) cutStone(r);
   own?.light?.(r);

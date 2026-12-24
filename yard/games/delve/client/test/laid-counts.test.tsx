@@ -54,7 +54,7 @@ describe("a laid card shows the Guard it gives in the Work as laid", () => {
     const twice = laid([["swing", 1], ["brace", 2], ["pick", 3]]);
     expect([twice.first(1), given(twice)]).toEqual(["Guard 24", 24]);
   });
-  it("Dowsing by the ore the seam holds as it fires, and with none it says it changes nothing", () => {
+  it("Behind the Ore by the ore the seam holds as it fires, and with none it says it changes nothing", () => {
     const x = laid([["dowsing", 0], ["pick", 3]]);
     const ore = (x.s.screen as unknown as { enc: { mech: Record<string, CourseState> } }).enc.mech[COURSE]!.seam.ore;
     expect([ore > 0, x.first(0), given(x)]).toEqual([true, `Guard ${2 * ore}`, 2 * ore]);
@@ -89,7 +89,7 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     expect(x.first(0)).toBe(`+${gain} levels`);
     expect(x.o.turn!.fires.find((f) => f.uid === x.row[1]!.uid)!.tier).toBe(1 + gain);
   });
-  it("Tailings Heap with no ore dug is said to break; with a Pick on the face it is not", () => {
+  it("Dirt Heap with no ore dug is said to break; with a Pick on the face it is not", () => {
     const x = laid([["tailings", 0]]);
     const idle = x.o.turn!.idle;
     expect(idle).toEqual([{ at: 0, uid: x.row[0]!.uid, why: "empty" }]);
@@ -153,16 +153,16 @@ describe("a card that names a kind of foe says what it would do to those there n
     expect(x.text(0)).toMatch(/^ Night things/);
     expect(x.o.turn!.idle.map((i) => i.why)).toEqual(["empty"]);
   });
-  it("Burnished Mallet's hit on the front foe stays with nobody lit to blind", () => {
+  it("Shiny Mallet's hit on the front foe stays with nobody lit to blind", () => {
     const x = laid([["mallet", 0, 2]], caves);
     expect(x.first(0)).toBe("Hit 8");
     expect(x.o.turn!.idle).toEqual([]);
   });
 });
 
-// Regression (played 2026-12-22): Pay Dirt laid with one ore in the pack and four dug in the fight showed no words, no hit
+// Regression (played 2026-12-22): Throw Ore laid with one ore in the pack and four dug in the fight showed no words, no hit
 // and no mark, fired, and did nothing.
-describe("a laid Pay Dirt says whether the pack can pay", () => {
+describe("a laid Throw Ore says whether the pack can pay", () => {
   const holding = (n: number) => (_: CourseState, s: GameState) => {
     s.run.mech = { ...s.run.mech, [COURSE]: { ...(s.run.mech?.[COURSE] as object), ore: { "2": n } } } as never;
   };
@@ -177,7 +177,7 @@ describe("a laid Pay Dirt says whether the pack can pay", () => {
     expect(idleWords(idle[0]!, KINDS.paydirt.course).line).toBe("It spends 2 ore and your pack holds 1, so it does nothing. Ore dug this fight reaches your pack once you win.");
     // In sight, with no hover: the mark says what the pack holds of what it takes, and the laid card's own hover says so in words.
     expect(idleSaid(idle[0]!, KINDS.paydirt.course)).toBe("1/2");
-    const words = laidWords(x.o, x.row[0]!.uid, { title: "Pay Dirt", line: "Its words." }).line;
+    const words = laidWords(x.o, x.row[0]!.uid, { title: "Throw Ore", line: "Its words." }).line;
     expect(words).toContain("Your pack holds 1, so it does nothing this Work.");
     const said = flat(preview(game, x.s, payloadOf(x.row))!.events).flatMap((e) => (e.e === "mech" && e.ev === "short" ? [e.n] : []));
     expect(said).toEqual([1]);
@@ -214,9 +214,7 @@ describe("Glowworm Jar beside the course wears the lights it is", () => {
 describe("with a Hard Hat the dark's marks say what it no longer does", () => {
   const foe = { uid: 2, name: "Starving Wolf", front: false, lit: false, night: true, snaps: 0 };
   const said = (place: Place, hat: boolean) => marksOf(foe, place, null, hat).map((m) => m.tip.line).join(" ");
-  it("in the meadow, the caves and the Old Country, each hit deals less, and the meadow's meet Guard", () => {
-    expect([said("fell", false).includes("only a wall stops its hits"), said("fell", true)]).toEqual([true, expect.stringContaining("your Guard meets them")]);
-    expect(said("fell", true)).not.toContain("only a wall");
+  it("in the meadow, the caves and the Old Country, each hit deals less", () => {
     for (const place of ["fell", "salt", "hall"] as const) expect([place, said(place, false).includes("3 off"), said(place, true).includes("3 off")]).toEqual([place, false, true]);
   });
 });

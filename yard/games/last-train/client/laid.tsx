@@ -64,7 +64,8 @@ export function liftLaid(e: PointerEvent, o: { readonly card: number; readonly f
     away: true,
     blocked: o.blocked,
     // Its own middle says where it is, wherever it was taken hold of (the owner, 2026-12-24).
-    over: (_x, _y, middle) => nameOf(laidTo(o.places, middle.x, middle.y)),
+    middle: true,
+    over: (x, y) => nameOf(laidTo(o.places, x, y)),
     onDrop: (_, over) => {
       const act = laidAct(o.card, readName(over));
       if (act === null) return "none";

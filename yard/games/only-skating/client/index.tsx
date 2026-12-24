@@ -8,6 +8,7 @@
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { termsOf as withStatusRows } from "../../../packages/wiki/src/game-terms.ts";
@@ -42,7 +43,7 @@ import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { meantBy } from "./table.tsx";
-import { upgradeFaces } from "./turn.tsx";
+import { printedFace, upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -163,7 +164,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   gestures,
   // Her hand lays its own row round the card looked at (hand-row.ts); the shell moves each card there (ui/hand/moves.ts).
   handMoves: { way: 0, waits: "hand" },
-  // Six positions before a new player's first run (lesson.ts).
+  // The tutorial, for whoever asks for it on the title or in Settings: six positions (lesson.ts).
   lesson,
   frames,
   facts,
@@ -171,6 +172,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   forms: FORMS_LAID,
   // His window is 1728 by 934 (the owner, 2026-12-22): every page fills it, with no plain band at its sides.
   fillsWindow: true,
+  // The title is one picture: it has no edge inside a window of 21 by 9 either (lead, 2026-12-24).
+  titleFills: 2400,
   // One page rides past and the next comes (turns.ts).
   turn,
   // A fight's page comes when it can stand there whole; until then the one before it stays (first.ts).
@@ -188,7 +191,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   runSaid,
   sent,
   hooks: null,
-  wiki: { meant: meantBy },
+  wiki: { cardFace: printedFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
 };
 
 export default defineGame<Shape>(clientWith(DRESS));

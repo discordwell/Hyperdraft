@@ -47,7 +47,7 @@ import type { Thing } from "../things.ts";
 import { windUpOf } from "../things.ts";
 
 /** Act 1's own kinds, by key: the enemy id is `beast_<key>`. */
-export const ACT_ONE_THING_KEYS = ["third_chair", "shoes", "tapper", "gold", "twin", "old_wing", "scp_173", "scp_096", "scp_1048", "bear", "scp_939"] as const;
+export const ACT_ONE_THING_KEYS = ["third_chair", "shoes", "tapper", "gold", "twin", "old_wing", "scp_173", "scp_096", "scp_1048", "bear", "scp_939", "scp_2006"] as const;
 export type ActOneThingKey = (typeof ACT_ONE_THING_KEYS)[number];
 export const actOneThingId = (k: ActOneThingKey) => enemyId(`${PREFIX}${k}`);
 
@@ -94,6 +94,15 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // SCP-939, the act's second boss (2026-12-24): as big as the Grey Man, and it bites once for each Loud card he plays in the
   // turn (mechanics/cage/foes/scp_939.ts), so what is written here is one bite.
   scp_939: { name: "SCP-939", role: "boss", nerve: 68, push: 23, cls: "keter", moves: [move("Follow Your Voice", "bite", 10), move("Come Closer", "bite", 10), move("Bite Down", "bite", 12)], each: EACH_LOUD },
+  // SCP-2006, the act's third boss (2026-12-24): a card it has seen before frightens it half as much (mechanics/cage/foes/
+  // scp_2006.ts), so its fight is long enough for a deck to come round to the same cards: with less nerve than this it was over
+  // before one did, and a thin deck paid no more than a wide one. It hits every turn, a little and then more, and both of them
+  // harder each time round: 5, 9, 7, 13, 9, 17, then 11 and 21, so the turns a thin deck needs more are the dear ones.
+  scp_2006: {
+    name: "SCP-2006", role: "boss", nerve: 118, push: 23, cls: "keter",
+    opener: [move("Say Boo", "reach", 5), move("Drop the Sheet", "reach", 9), move("Say Boo", "reach", 7), move("Drop the Sheet", "reach", 13), move("Say Boo", "reach", 9), move("Drop the Sheet", "reach", 17)],
+    moves: [move("Say Boo", "reach", 11), move("Drop the Sheet", "reach", 21)],
+  },
 };
 
 /** A move's operations: its hit, if any, then the cage's word it says (a build is a call and hits nothing). */

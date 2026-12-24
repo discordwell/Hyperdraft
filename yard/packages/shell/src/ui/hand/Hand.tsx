@@ -76,6 +76,8 @@ export type HandProps = {
    * something to whoever stands there: null leaves it as it is.
    */
   readonly heldOver?: (place: string) => HeldSize | null | undefined;
+  /** The place of a card that goes with the pointer is told by the card's own middle (drag.ts `startDrag`, `middle`). An arrow's is where its point is. */
+  readonly byMiddle?: boolean;
   /**
    * The arrow of a card that is aimed (`HandCard.aims`), one shape for every game (AimLayer.tsx). `ink`, `on`: its colour,
    * and the one it has over somebody the card can go to; absent, the skin's. `in`: the element of the page it is drawn in, as large as the page, where it lies under something of the
@@ -544,7 +546,8 @@ export function Hand(props: HandProps) {
       away: true,
       blocked: () => latest.current.blocked,
       aims: aims(held),
-      over: (x, y, middle) => latest.current.under(uid, { x, y }, middle),
+      middle: props.byMiddle === true && !aims(held),
+      over: (x, y) => latest.current.under(uid, x, y),
       stands: (over) => latest.current.stands(uid, over),
       onDrop: (_, over, held) => latest.current.drop(uid, over, held),
       onLost: () => latest.current.lost(uid),
@@ -558,16 +561,18 @@ export function Hand(props: HandProps) {
      * thing's own middle decides the place"), and for an aimed card what its arrow points at. The card a name carries stands
      * over the finger: it is back in the hand while the finger is on the row, and no higher than the table's top.
      */
-    under: (uid: number, pointer: Point, middle: Point): string | null => {
+    under: (uid: number, x: number, y: number): string | null => {
       const card = cardAt(uid);
       if (card === null) return null;
       const o = designRect(root.current);
-      const spots = spotsOf(card, wanted(card), markedOf(uid));
-      const p = { x: pointer.x - o.x, y: pointer.y - o.y };
-      if (aims(card)) return aimedOver(spots, spotUnder(spots, row, props.table.rect, p.x, p.y));
-      const onto = props.ghost !== undefined && holds(props.table.rect, p.x, p.y) ? props.table.rect.y : Number.NEGATIVE_INFINITY;
-      if (props.ghost !== undefined && holds(row, p.x, p.y)) return null;
-      return spotUnder(spots, row, props.table.rect, middle.x - o.x, Math.max(onto, middle.y - o.y));
+      const spots = spotsOf(card, wanted(card), markedOf(uid)), p = { x: x - o.x, y: y - o.y };
+      const over = (y: number): string | null => spotUnder(spots, row, props.table.rect, p.x, y);
+      if (aims(card)) return aimedOver(spots, over(p.y));
+      if (props.ghost === undefined || props.byMiddle !== true) return over(p.y);
+      // A name's card stands over the finger. It is over nothing while the finger is on the row, and over the table's top while the finger is on the table.
+      const finger = p.y + props.ghost.h / 2 + NAME_OVER;
+      if (holds(row, p.x, finger)) return null;
+      return over(holds(props.table.rect, p.x, finger) ? Math.max(props.table.rect.y, p.y) : p.y);
     },
     stands: (uid: number, over: string): Rect | null => {
       const card = cardAt(uid), o = designRect(root.current);

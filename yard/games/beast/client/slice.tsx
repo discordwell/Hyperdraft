@@ -13,7 +13,7 @@
 import type { GameEvent, View } from "../../../packages/core/src/index.ts";
 import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import { BOSSES_LATER } from "./acts.ts";
+import { BOSSES_LATER, isRisen } from "./acts.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScenes, writeHistory } from "./history.tsx";
 import { playing, seamAt, seamOf, unseen } from "./seam.ts";
 import { scriptTurn } from "./script-shots.ts";
@@ -59,9 +59,19 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   for (const b of d.beats ?? []) if (b.beat === "sound" && b.sound.startsWith("tape.")) return { ...(told ?? { ran: [], burst: false }), quiet: "tape", quietAt: d.at ?? 0 };
   const poses = (name: RoomAct): boolean => d.beats?.some((b) => b.beat === "pose" && b.pose === name) === true;
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who, ...(poses("laysHand") ? { lays: true as const } : {}), ...(poses("wipesClean") ? { wipes: true as const } : {}) };
+  for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === "strikes") return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
   for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === LEAVES) return { ...(told ?? { ran: [], burst: false }), gate: "leaves" };
   // The replay waits as a fight ends only for how it is won (beats.tsx `wonBeats`).
   if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), won: true };
+  if (told?.struckAt !== undefined && (d.at ?? 0) > told.struckAt) {
+    const { struckAt, ...was } = told;
+    return toldAfter({ ...was, blowOver: true }, d);
+  }
+  if (d.cue.t === "block" && d.cue.block.block === "play") {
+    const { plays: _, ...was } = told ?? { ran: [], burst: false };
+    const out = d.cue.block.children.flatMap((x) => ("e" in x && x.e === "cardMoved" && x.from === "hand" && x.to === "resolving" ? [x.card as unknown as number] : []))[0];
+    return d.cue.edge === "start" && out !== undefined ? { ...was, plays: out } : told === null ? null : was;
+  }
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
   if (e.e === "mech" && e.by === CAGE && e.ev === "script") {
@@ -92,7 +102,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   }
   if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
     const { strikes, ...was } = told;
-    return { ...was, struck: [...(was.struck ?? []), strikes] };
+    return { ...was, struck: [...(was.struck ?? []), strikes], struckAt: d.at ?? 0 };
   }
   if (e.e === "mech" && e.by === DARE && e.ev === "forfeit") {
     const was = told ?? { ran: [], burst: false };
@@ -104,8 +114,13 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     return { ...was, dares: [...(was.dares ?? []), { now: dare, n: e.n }] };
   }
   if (e.e === "cardUpgraded" && d.cue.within.some((b) => b.block === "play")) return { ...(told ?? { ran: [], burst: false }), better: e.card as unknown as number };
-  if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.unlocked) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
+  if (e.e === "arrived" && isRisen(e.def)) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.scp3125) return { ...(told ?? { ran: [], burst: false }), gate: "goes" };
+  // Half of it goes with the health it loses, as its egg stands there.
+  if (e.e === "hp" && e.unit.unit === "enemy" && told?.laying === (e.unit.uid as unknown as number)) {
+    const { laying, ...was } = told;
+    return { ...was, laid: [...(was.laid ?? []), laying] };
+  }
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
   if (e.ev === "unlocked") return { ...was, gate: "changes", gateAt: d.at ?? 0 };
@@ -115,7 +130,16 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
   if (sign?.kind === "comesUp" && "card" in sign.on) return { ...was, behind: sign.on.card };
+  // The bars it breaks go as it pushes: this sign is all that tells of them, where one that comes through has `breaks` told.
+  if (sign?.kind === "leans") return { ...was, heaves: { does: "pushes", at: d.at ?? 0 }, bars: (was.bars ?? 0) - (sign.n ?? 0) };
+  if (sign?.kind === "breaksIn") return { ...was, heaves: { does: "hits", at: d.at ?? 0 } };
+  if (sign?.kind === "chainOff") {
+    const { heaves: _, ...rest } = was;
+    return { ...rest, loosened: (was.loosened ?? 0) + 1 };
+  }
   if (sign?.kind === "givesBack") return { ...was, gaveBack: [...(was.gaveBack ?? []), sign.foe] };
+  if (sign?.kind === "lays") return { ...was, laying: sign.foe };
+  if (sign?.kind === "hatches") return { ...was, hatched: [...(was.hatched ?? []), sign.foe] };
   // One that got out by a thing's own rule stands where it stood (mechanics/cage/foes).
   const out = outIn(e);
   if (out !== null) return { ...was, ran: was.ran.filter((uid) => uid !== out), out: [...(was.out ?? []), out] };

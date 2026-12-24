@@ -1,17 +1,21 @@
 // One coarse lattice per model. Poses move joints by whole cells, preserving
 // the skin of every part. All foes face left. Reflect Wren in model space.
-import { LIES } from "../foe-looks.ts";
+import { LIES, SLEEPS } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
+import { adder } from "./adder.ts";
 import { kingsHead } from "./kings-head.ts";
-import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
+import { BLOW, FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
 import { gilded } from "./gilded.ts";
+import { poseAt } from "./motions.ts";
 import { ROSE } from "./places/rose.ts";
 import { tool, type Tool } from "./tools.ts";
+import { asleep, badger } from "./badger.ts";
+import { geode, halves } from "./geode.ts";
 import { HOUSE_POSES, ruin, walker } from "./walker.ts";
 import { HANGS, NAPE, braid, face } from "./wren.ts";
 
-type Family = "person" | "stone" | "beast" | "bear" | "thaw" | "serpent" | "shell" | "crawler" | "house";
+type Family = "person" | "stone" | "beast" | "bear" | "thaw" | "serpent" | "shell" | "crawler" | "house" | "toad";
 type Person = { family: "person"; coat: string; hood: string; face: string; item: Tool };
 type Creature = { family: Exclude<Family, "person">; hide: string; accent: string };
 const person = (coat: string, hood: string, face: string, item: Tool): Person => ({ family: "person", coat, hood, face, item });
@@ -22,19 +26,23 @@ const cast: Record<string, Person | Creature> = {
   dam: animal("beast", I.furDeep, I.ash),
   gnawer: animal("beast", I.ash, I.furPale),
   bear: animal("bear", I.furDeep, I.furPale),
+  badger: animal("bear", I.slate, I.rime),
   thaw: animal("thaw", I.jade, I.ice),
   stone: animal("stone", I.slate, I.moss),
   pebble: animal("stone", I.stone, I.mantle),
   ringstone: animal("stone", I.slateDeep, I.ice),
   tor: animal("stone", I.granite, I.rootsMetal),
+  geode: animal("stone", I.granite, I.lakeIron),
   noonman: person(I.furPale, I.mane, I.mask, "pick"),
   delver: person(I.tile, I.peat, I.furPale, "mattock"),
   delver2: person(I.tile, I.peat, I.furPale, "mattock"),
   eel: animal("serpent", I.water, I.ice),
   serpent: animal("serpent", I.jade, I.crown),
+  adder: animal("serpent", I.jade, I.coal),
   shell: animal("shell", I.shellDeep, I.ash),
   crawler: animal("crawler", I.shell, I.moss),
   climber: animal("crawler", I.furPale, I.slate),
+  toad: animal("toad", I.pine, I.furPale),
   watch: person(I.slate, I.iron, I.skin, "spear"),
   maren: person(I.apron, I.greyHair, I.skin, "maul"),
   hod: person(I.pack, I.furDeep, I.skin, "trowel"),
@@ -68,11 +76,11 @@ export function inksOf(key: string): readonly string[] {
 
 const poses = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
 const unarmed = poses.filter(p => p !== "contact");
-export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
+export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "adder", "badger", "geode", "toad", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
 
 const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
   person: ["chop", "stand"], stone: ["slam", "stand"], beast: ["bite", "howl"], bear: ["maul", "roar"], thaw: ["gore", "roar"],
-  serpent: ["lash", "stand"], shell: ["drop", "stand"], crawler: ["stab", "stand"], house: ["drop", "stand"],
+  serpent: ["lash", "stand"], shell: ["drop", "stand"], crawler: ["stab", "stand"], house: ["drop", "stand"], toad: ["gulp", "stand"],
 };
 /** How a foe strikes, and what it does when it strikes at no one (foes.ts). */
 export const blowsOf = (key: string) => FOE_BLOWS[nameOf(key)] ?? FAMILY_BLOWS[look(key).family];
@@ -107,6 +115,8 @@ const DOING: Readonly<Record<string, Partial<Blow>>> = {
 };
 /** How long his teeth have grown on it, in cells over his own. */
 const fedOf = (s: { readonly doing: string }): number => Number(/^fed(\d)$/.exec(s.doing)?.[1] ?? 0);
+/** How often the Badger has been woken. */
+const wokenOf = (s: { readonly doing: string }): number => Number(/^woken-(\d)$/.exec(s.doing)?.[1] ?? 0);
 /** The most that can be seen of it. */
 export const MOST_FED = 6;
 
@@ -742,6 +752,46 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
   });
 }
 
+/** What the gas is made of, and the skin it swells. */
+const GAS = I.moss;
+/**
+ * The Gas Toad (2026-12-24), a cut-out for now: as wide as the tunnel, sitting at the row's end with its mouth open, the
+ * sack under its chin as big as its gas is wide (`gas-3`: over three blocks).
+ */
+function squat(m: Model, p: Creature, s: Stance) {
+  const b = m.add.bind(m), gas = Number(/^gas-(\d)$/.exec(s.doing)?.[1] ?? 0), low = s.down ? 5 : s.low;
+  // The hind leg folded at its side, and the feet out before it.
+  b(p.hide, 20,0,-3, 17,13-low/2,5, "hide", 1);
+  b(p.hide, 14,0,-4, 21,3,7, "hide", -1);
+  for (const z of [-3,9]) about(m, 8,10, s.stride*(z < 0 ? 1 : -.6), () => {
+    b(p.hide, 5,0,z, 6,14-low,4, "hide", z < 0 ? 0 : -3);
+    b(p.hide, 0,0,z-1, 10,2.6,6, "hide", z < 0 ? -1 : -4);
+  });
+  about(m, 26,4, s.tilt, () => {
+    b(p.hide, 3,3-low/3,0, 34,13-low/2,13, "hide");
+    b(p.hide, 5,16-low,1, 28,6,11, "hide", 1);
+    b(p.hide, 9,22-low,2, 18,3,9, "hide", 2);
+    b(p.accent, 3,3-low/3,-.6, 13,9-low/2,3, "hide", -2);
+    // Warts along its back.
+    for (const [x,y] of [[12,24],[18,25],[24,23],[30,20],[34,15],[27,17],[21,20]] as const) b(I.turf, x,y-low,1, 3,2.4,3, "leaf", 1);
+    m.joint(s.reach, 14-low+s.rise, 0, () => about(m, 10,4, s.nod, () => {
+      const gape = 2.4+s.jaw*.8;
+      // The sack hangs from its jaw, and the more it holds the further it stands out towards her.
+      const w = 7+2.6*gas, h = 4+2.5*gas;
+      if (!s.down) b(gas === 0 ? p.accent : GAS, 7-w,1-gape-h,-1.4-gas*.5, w,h,8+gas, gas === 0 ? "hide" : "glass", gas === 0 ? -1 : 1);
+      b(p.hide, -8,-gape,0, 20,2.6,12, "hide", -1);
+      b(I.coal, -7,2-gape,.6, 16,gape,10);
+      b(I.dress, -6,2-gape,.2, 11,1,8, "hide");
+      b(p.hide, -9,2,0, 22,7,12, "hide");
+      for (const z of [-1,8]) {
+        b(p.hide, 0,8,z, 8,5,5, "hide", z < 0 ? 1 : -2);
+        if (!s.hit && !s.down) { b(I.litEye, 0,9,z-.6, 5,3,4, "glass"); b(I.coal, 1,10,z-1, 3,1,1); }
+      }
+      b(I.coal, -9.4,6,2, 1,1.4,2);
+    }));
+  });
+}
+
 /** A beast's head by itself, on a neck that ends where its shoulders would begin: what it holds over a block of the course. */
 export function headOf(m: Model, key: string, blow: Partial<Blow> = {}) {
   const id = nameOf(key), p = look(key) as Creature, s = stance("idle", { ...STILL, ...blow }, key);
@@ -764,19 +814,20 @@ function cloth(m: Model, x: number, y: number, z: number) {
   b(I.gold, x+3.5,y+9,z-1.2, 2,12,1, "steel");
 }
 
-/** The earth a digger went down through, and the haft of its mattock out of it; the King's own has his cloth there too. */
-function heap(m: Model, kings: boolean) {
+/** The earth one went down through. A Great Digger's mattock stands out of it by the haft, and the King's own has his cloth there too; the Badger has his claws and leaves nothing. */
+function heap(m: Model, id: string) {
   const b = m.add.bind(m);
   b(I.peat, -8,0,-3, 30,4,12, "rock", 1);
   b(I.furDeep, -4,4,-1, 21,4,9, "rock");
   b(I.peat, 1,8,1, 11,3,6, "rock", 2);
   b(I.granite, -11,0,-5, 5,3,5, "rock", 2);
   b(I.granite, 18,3,-3, 5,3,5, "rock", 1);
+  if (id === "badger") return;
   about(m, 8,8, -24, () => {
     b(I.oak, 7,6,3, 3,18,3, "grain");
     b(I.copper, 6.5,18,2.5, 4,5,4, "weave", 2);
   });
-  if (kings) cloth(m, 14,2,4);
+  if (id === "delver2") cloth(m, 14,2,4);
 }
 
 /** A whole figure, as part of a model. */
@@ -785,7 +836,9 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   const s = stance(lies ? "hit" : pose, blow, key);
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
-  if (s.doing === "under") return heap(m, id === "delver2");
+  if (s.doing === "under") return heap(m, id);
+  if (s.doing === SLEEPS) return asleep(m, about);
+  if (id === "geode" && (pose === "defeat" || pose === "felled")) return halves(m, about);
   // On the stage it walks by itself (king-house.ts); these are its pictures anywhere else, where there is no WebGL too.
   if (p.family === "house") return pose === "defeat" ? ruin(m) : walker(m, HOUSE_POSES[pose]);
   if (id === "kinggold") {
@@ -794,9 +847,13 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
     return m.joint(0,s.up,0, () => gilded(m, pose === "defeat" ? { ...s, low: 7, nod: -20 } : s, on === undefined ? pose === "defeat" ? 0 : undefined : Number(on), { bare: bare !== undefined }));
   }
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
-  if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
+  if (id === "badger") badger(m, s, wokenOf(s), about);
+  else if (id === "geode") geode(m, s, about);
+  else if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
+  else if (id === "adder") adder(m, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
+  else if (p.family === "toad") squat(m, p, s);
   else beast(m, id, p, s);
   }));
 }
@@ -807,9 +864,17 @@ export function modelOf(key: string, pose: string, blow?: Blow) {
   return m;
 }
 
+/** The Geode in a picture that does not move, each a moment of what it does on the stage (foes.ts): rocked back with its lid wide, on her with it shut, struck, and on its way home. */
+const STOPS: Readonly<Record<string, readonly [blow: BlowName, at: number]>> = { attack: ["snap", .34], contact: ["snap", .5], hit: ["rock", .14], recover: ["snap", .76] };
+/** A figure as its pictures have it, where the stage does not move it itself. */
+function pictured(key: string, pose: string) {
+  const stop = nameOf(key) === "geode" ? STOPS[pose] : undefined;
+  return modelOf(key, pose, stop === undefined ? undefined : poseAt(BLOW[stop[0]], stop[1], 0, STILL));
+}
+
 const projection = cached(64, name => {
   const [key, pose] = name.split(":");
-  return modelOf(key!, pose!).project(key === "hero");
+  return pictured(key!, pose!).project(key === "hero");
 });
 export const figure = (key: string, pose = "idle") => projection(`${key}:${pose}`);
 /** How many cells a figure stands: every pose of it, and all it does, is drawn at the size this gives. */
@@ -823,6 +888,6 @@ export function figureAspect(key: string) {
 // of whole cells, then sample the skin in that grid. Never stretch a pose.
 const fitted = cached(120, name => {
   const [key, pose, height] = name.split(":");
-  return modelOf(key!, pose!).project(key === "hero", Number(height)/tallOf(key!));
+  return pictured(key!, pose!).project(key === "hero", Number(height)/tallOf(key!));
 });
 export const onGrid = (key: string, pose: string, cells: number) => fitted(`${key}:${pose}:${cells}`);

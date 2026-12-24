@@ -19,9 +19,9 @@ import { overBelt } from "./frame/room.ts";
 import { FORGED_W, Forged, PaneFace, paneFace } from "./bunk.tsx";
 import { LISTED, STRIP, Strip, changed, markedNew, useListed } from "./listed.tsx";
 import type { Say } from "./listed.tsx";
-import { usePace } from "./lively.ts";
+import { useFilms, usePace } from "./lively.ts";
 import { Peekable, nextFace } from "./peek.tsx";
-import { textW, wrap } from "./phone/rect.tsx";
+import { lineW, wrap } from "./phone/rect.tsx";
 import { Raising, StruckSheet, struck } from "./raise.tsx";
 import type { Stone } from "./raise.tsx";
 import type { DelveObs, Raised } from "./shape.tsx";
@@ -68,7 +68,7 @@ export function onLedge(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised
   const stands = forgeStands(o, tiles, raised?.places), first = stands.slice(0, raised?.opened ?? stands.length);
   const fit = Math.max(1, Math.floor((room + GAP) / (FORGE_W + GAP))), cols = Math.max(1, Math.ceil(first.length / Math.max(1, Math.ceil(first.length / fit))));
   const inner = FORGE_W - STRIP.pic - STRIP.round;
-  const tall = first.map((t) => Math.max(LEDGE_ROW, 14 + 18 * (textW(nameOf(t).length, STRIP.name, "display") + TAKES_W > inner ? 2 : 1) + 18.3 * wrap(textOf(saysOf(t, o.inner)), STRIP.words, inner).lines));
+  const tall = first.map((t) => Math.max(LEDGE_ROW, 14 + 18 * (lineW(nameOf(t), STRIP.name, "display") + TAKES_W > inner ? 2 : 1) + 18.3 * wrap(textOf(saysOf(t, o.inner)), STRIP.words, inner).lines));
   const rows = Array.from({ length: Math.ceil(tall.length / cols) }, (_, i) => Math.max(...tall.slice(i * cols, (i + 1) * cols)));
   return { cols, w: FORGE_W, h: Math.ceil(rows.reduce((a, h) => a + h + GAP, 0) - GAP + 4) };
 }
@@ -90,7 +90,7 @@ function TileGlyph(props: { readonly name: string; readonly size: number; readon
 
 /**
  * Beside a card's name, the level it fires at and the one it will, as its raised face says it, and the ore that takes.
- * Regression (a fresh player, 2026-12-23): of two Guide Stones, one at 2 and one at 3, a tile said only what each would be,
+ * Regression (a fresh player, 2026-12-23): of two Twin Cairns, one at 2 and one at 3, a tile said only what each would be,
  * so which was which took a hover. Every ore that may pay stands there, so the price does not change as more is dug; the one
  * it takes now stands out.
  */
@@ -251,7 +251,7 @@ function ForgeHead({ o, tiles, lists }: { readonly o: DelveObs; readonly tiles: 
  * the one pointed at stands large, beside the list, or over it from the page's left edge `upTo` where the cards a fight offers begin, whose words it leaves in sight. It stays while it shows a raise, though no offer is left.
  */
 export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly raised: Raised | null; readonly o: DelveObs; readonly lay: ForgeLay; readonly pane?: "left" | { readonly upTo: number }; readonly onPlate?: boolean; /** Its cards alone, in a room that needs no word for them (slabs.tsx). */ readonly bare?: boolean; /** Its top and its middle on the page, where it stands apart from the column. */ readonly at?: { readonly top: number; readonly mid: number }; /** Where Wren strikes what is raised, on a page with her at the stone. */ readonly stone?: Stone | null }) {
-  const { raised, lay, o, pane } = props, pace = usePace(), box = useDesignBox();
+  const { raised, lay, o, pane } = props, pace = usePace(), films = useFilms(), box = useDesignBox();
   const page = box?.size ?? { w: 1024, h: 768 }, large = paneFace(overBelt(page, "desk"));
   const stands = forgeStands(o, props.tiles, raised?.places);
   const list = useRef<HTMLDivElement>(null);
@@ -265,7 +265,7 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
   const placed = (t: ForgeStand, i: number): Placed => {
     const says = saysOf(t, o.inner);
     // Two lines of its words, as wide as they break to with some to spare, and its name's line.
-    const w = row ? STRIP.pic + STRIP.round + Math.ceil(Math.max(textW(textOf(says).length + 8, STRIP.words) / 2, textW(nameOf(t).length, STRIP.name, "display") + TAKES_W)) : lay.w;
+    const w = row ? STRIP.pic + STRIP.round + Math.ceil(Math.max(lineW(textOf(says), STRIP.words) / 2 + 4 * STRIP.words, lineW(nameOf(t), STRIP.name, "display") + TAKES_W)) : lay.w;
     return { o: o.inner, says, named: i === 0, w, narrow };
   };
   // A phone's one row stands on its ledge and has no room under it for a shelf.
@@ -287,7 +287,7 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
             return (
               <div key={key} onPointerEnter={() => setOver(i)} onFocus={() => setOver(i)} style={{ minWidth: 0 }}>
                 {"made" in t ? (
-                  <RaisedTile {...at} card={t.made} from={t.from} {...struck(raised?.uid === (t.made.uid as unknown as number), pace)} />
+                  <RaisedTile {...at} card={t.made} from={t.from} {...struck(films && raised?.uid === (t.made.uid as unknown as number), pace)} />
                 ) : "open" in t ? (
                   <ForgeButton {...at} offer={t.open} />
                 ) : (

@@ -1342,6 +1342,7 @@ export function Fight(props: Props) {
           table={{ rect: stageDrop(l), says: "the open ground" }}
           places={places}
           mark={(place, lit) => markFor(place, lit)}
+          byMiddle
           // Over a carriage it lies there already, small, and hangs nowhere else (the owner, 2026-12-24).
           heldOver={(place) => (heldUid !== null && laysOf(m.legal, heldUid).some((x) => DROP.flatcar(x.flatcar) === place) ? null : undefined)}
           arrow={{ ink: "var(--game-ink-bone)", on: "var(--game-ring)", in: arrowIn }}

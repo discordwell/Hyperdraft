@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
-import { ACTS, CHASE, DOOR, FALLS, WON, actNamed, goesTo, keyOf } from "../skin/acts.ts";
+import { ACTS, CHASE, DOOR, FALLS, REARS, WON, actNamed, goesTo, keyOf } from "../skin/acts.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import type { Room } from "../skin/places.ts";
 import { ROOM } from "../skin/places.ts";
@@ -14,6 +14,7 @@ import { PROP_NAMES } from "../skin/props.ts";
 import { SCENERY_NAMES } from "../skin/scenery.ts";
 import { STAGED } from "../skin/staged.ts";
 import { inFight, roomOf } from "../skin/theatre.tsx";
+import { TROPHY_PROPS } from "../skin/trophies.ts";
 import { isDark } from "../skin/flies.ts";
 import type { Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
@@ -61,12 +62,12 @@ describe("the Beast's acts", () => {
     expect([...seen.values()].filter((ids) => ids.length > 1)).toEqual([]);
   });
 
-  it("names no card the pack does not have, and builds nothing that no card holds and no picture shows", () => {
+  it("names no card the pack does not have, and builds nothing that he never holds and no picture or trophy shows", () => {
     const ids = new Set(Object.keys(game.content.cards).map(keyOf));
     expect(Object.keys(ACTS).filter((key) => !ids.has(key))).toEqual([]);
     const shown = new Set(Object.values(STAGED).flatMap(({ him, things = [] }) => [him?.holds?.name, ...things.map(({ name }) => name)]));
-    const held = new Set([...NAMES, ...Object.values(WON)].map((name) => actNamed(name)?.hand));
-    expect(PROP_NAMES.filter((name) => !held.has(name) && !shown.has(name))).toEqual([]);
+    const held = new Set([...NAMES, REARS, ...Object.values(WON)].map((name) => actNamed(name)?.hand));
+    expect(PROP_NAMES.filter((name) => !held.has(name) && !shown.has(name) && !TROPHY_PROPS.has(name))).toEqual([]);
     expect(SCENERY_NAMES.filter((name) => !shown.has(name))).toEqual([]);
   });
 
@@ -125,7 +126,7 @@ describe("the Beast's acts", () => {
     const { plays } = inFight(HERO) as { plays?: (name: string) => boolean | "goes" };
     expect(CARDS.map((id) => plays?.(id)).every((x) => x === "goes")).toBe(true);
     // Nor does a thing play one: its own acts are its rule's (foe-acts.ts).
-    const { plays: thing } = inFight("enemy/beast_moth");
+    const { plays: thing } = inFight("enemy/beast_moth") as { plays?: (name: string) => boolean | "goes" };
     expect([plays?.("attack"), plays?.("play"), ...["attack", "play", ...CARDS].map((x) => thing?.(x))].filter((x) => x !== false)).toEqual([]);
   });
 

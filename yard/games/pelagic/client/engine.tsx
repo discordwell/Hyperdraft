@@ -20,7 +20,7 @@
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, andList, bossCase, contentHash, continueRetired, foldPlayerEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
@@ -301,6 +301,17 @@ function nameOf(o: PgObs, key: ActionKey): string {
   return playSaid(o, key) ?? spokenName(o, key);
 }
 
+/** What she did by it, where the name says what a follower does ("Fibbet strikes and guards Whisk") or which stones it takes. */
+function didOf(o: PgObs, key: ActionKey): Did | null {
+  if (readKey(key)?.t !== "order" && !key.startsWith(MECH)) return null;
+  const name = nameOf(o, key), stones = /^Stones: (.+)$/.exec(name)?.[1];
+  if (stones !== undefined) return { do: `choose stones, ${stones}`, did: `chose stones, ${stones}`, done: `chosen stones, ${stones}` };
+  const does = /^(.+?) (strike|guard|eat|wait|rise|act)s\b(.*)$/.exec(name);
+  if (does === null) return null;
+  const said = `${does[1]} ${does[2]}${does[3]!.replace(/^ and guards\b/, " and guard")}`;
+  return { do: `have ${said}`, did: `had ${said}`, done: `had ${said}` };
+}
+
 /** The lines a client step says: a change of the draft, never the spend step opened or left. */
 function draftLines(log: Log<GameEvent>, before: PgObs): string[] {
   return draftKeys(log).flatMap((key) => {
@@ -486,6 +497,7 @@ export const engine: Engine<Shape> = {
   },
   shown: (log, before, after) => playerEvents(packBlocks(log), before, after) as unknown as Log<GameEvent>,
   name: nameOf,
+  did: didOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [...narrate(packBlocks(log), before, after, { turns: "rule" }), ...draftLines(log, before)],
   own: (a) => clientOf(a) !== null || OWN.has(packOf(a)!.t),

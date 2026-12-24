@@ -126,14 +126,12 @@ function turning(store: Store<Shape>): { change: (() => void) | null } {
 
 type Read = { readonly page: string; readonly moves: readonly string[]; readonly buttons: readonly string[]; readonly words: readonly string[] };
 const wordsIn = (markup: string): readonly string[] => markup.replace(/<style[^>]*>.*?<\/style>/gs, "").split(/<[^>]*>/).map((x) => x.trim()).filter((x) => x !== "");
-/** The count of the signs a foe's line leaves out, "+1" (fight.tsx `FoldedSigns`), read as what it counts: a reward's "+1" is ore. */
-const foldsSaid = (markup: string): string => markup.replace(/( data-folded="[^"]*"[^>]*><span[^>]*>\+\d+)</g, "$1 signs<");
 /** What stands on the glass: the moves that can be made there, every button, and its words. */
 function read(store: Store<Shape>, [w, h]: (typeof FORMS)[number]): Read {
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(w, h) })));
   const attr = (tag: string, name: string): string | undefined => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
   const buttons = [...markup.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].map((m) => ({ key: attr(m[1]!, "data-action-key"), name: attr(m[1]!, "data-control") ?? attr(m[1]!, "aria-label") ?? wordsIn(m[2]!).join(" "), off: m[1]!.includes(' disabled=""') }));
-  return { page: pageAt(store.page.getSnapshot()), moves: buttons.flatMap((b) => (b.key === undefined ? [] : [b.key])), buttons: buttons.map((b) => `${b.key ?? b.name}${b.off ? " (dead)" : ""}`), words: wordsIn(foldsSaid(markup)) };
+  return { page: pageAt(store.page.getSnapshot()), moves: buttons.flatMap((b) => (b.key === undefined ? [] : [b.key])), buttons: buttons.map((b) => `${b.key ?? b.name}${b.off ? " (dead)" : ""}`), words: wordsIn(markup) };
 }
 
 /** Leaves the page: what stood on it, what stands on it at each second while it is left and as its picture is taken, and the page after it. */
@@ -155,8 +153,7 @@ function leaving(way: Way, form: (typeof FORMS)[number]): { readonly was: Read; 
 
 const WAYS = between();
 const add = (name: string, way: Way): void => void WAYS.set(name, way);
-add("title, to the new run", { from: null, leaves: { kind: "newRunPage" } });
-add("newRun, to the run", { from: null, first: [{ kind: "newRunPage" }], leaves: { kind: "newRun", difficulty: "regular", variant: null } });
+add("title, to the run", { from: null, leaves: { kind: "newRun", difficulty: "regular", variant: null } });
 // With one way on she goes straight into the fight, with no map between.
 const OPENING = saveOf("opening");
 add("reward:card, takeCard and into the fight", { from: OPENING, leaves: engine.observe(OPENING).legal.find((l) => (l.key as string).startsWith("takeCard:"))!.key });
@@ -169,7 +166,7 @@ const LOST = lastWork(FRAMES.find((f) => inFight((f.save as DelveState).inner))!
 add("fight, lost", LOST);
 add("fight, the run won", WON);
 add("ending of a lost run, to the title", { ...LOST, first: [KEY.work], leaves: { kind: "title" } });
-add("ending of a won run, to the new run", { ...WON, first: [KEY.work], leaves: { kind: "newRunPage" } });
+add("ending of a won run, to the next run", { ...WON, first: [KEY.work], leaves: { kind: "newRun", difficulty: "hard", variant: null } });
 const NIGHT = WAYS.get("rest, offDuty rest")!, slept = storeOf(NIGHT.from);
 press(slept, NIGHT.leaves);
 slept.settleNow();
@@ -186,6 +183,8 @@ const builds = (s: DelveState | null, key: string): boolean => {
 };
 /** The piles come up on the fight's page as her hand is laid: they open a drawer and are no move. */
 const PILES = ["discard-pile", "draw-pile"];
+/** On Regular UNDO takes back the very step that is playing (the shell's Session): it can be pressed for as long as the blow it takes back is on the glass, and stood there grey before. */
+const TAKES_BACK = "undo";
 
 describe("a page that is left", () => {
   it("is every page of a run", () => {
@@ -205,7 +204,8 @@ describe("a page that is left", () => {
       for (const now of left) {
         expect(now.page).toBe(was.page);
         expect(now.moves, "its own moves, and none of the next page's").toEqual(was.moves.filter((x) => now.moves.includes(x) || !builds(way.from, x)));
-        expect(now.buttons.filter((x) => !was.buttons.includes(x) && !PILES.includes(x)), "a button that was not there, or is dead now").toEqual([]);
+        const lights = (x: string): boolean => x === TAKES_BACK && was.buttons.includes(`${x} (dead)`);
+        expect(now.buttons.filter((x) => !was.buttons.includes(x) && !PILES.includes(x) && !lights(x)), "a button that was not there, or is dead now").toEqual([]);
         const told = (x: string): boolean => next.page === was.page || (was.page === "fight" && (HEALTH.test(x) || MORE.test(x)));
         expect(now.words.filter((x) => !was.words.includes(x) && next.words.includes(x) && !told(x)), "words of the next page").toEqual([]);
       }

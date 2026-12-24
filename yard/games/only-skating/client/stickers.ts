@@ -61,6 +61,9 @@ export function cutLine(kinds: readonly Kind[], w: number, h: number): string {
   return `M${top.join(" L")} L${num(w)} ${num(h - r)} Q${num(w)} ${num(h)} ${num(w - r)} ${num(h)} L${num(r)} ${num(h)} Q0 ${num(h)} 0 ${num(h - r)} Z`;
 }
 
+/** How far down a cut's right corner lies, in shares of the sticker's width: what stands in that corner stands under it. */
+export const cutCorner = (kinds: readonly Kind[]): number => Math.max(0, topOf(kinds).at(-1)![1]);
+
 /** The cut's top alone, for the picture inside a fixed card's second edge. */
 const topPath = (kinds: readonly Kind[]): string => `polygon(${[...topOf(kinds).map(([x, y]) => `${num(x * 100)}% ${num(Math.max(0, y) * 100)}cqw`), "100% 100%", "0 100%"].join(", ")})`;
 
@@ -87,7 +90,9 @@ export type OneLine = { readonly words: number; readonly strip: number };
 /** High enough for a name of two lines at the size of one. */
 const STRIP = 33;
 /** The line of cards `w` wide, whose words are to be read at `px`: room for the longest rule there is, at that or a size under it. */
-export const lineFor = (w: number, px: number): OneLine => ({ strip: STRIP, words: Math.round((60 * px * px) / w + 1.2 * px) });
+export const lineFor = (w: number, px: number, /** The letters of the longest rule of the row, where that is known. */ letters = LONGEST): OneLine => ({ strip: STRIP, words: Math.round((0.8 * Math.min(LONGEST, letters) * px * px) / w + 1.2 * px) });
+/** The longest rule there is, in letters, its signs among them. */
+const LONGEST = 75;
 
 const CARD = ".card:has(> div > .card-bar)";
 const FACE = `${CARD} > div:has(> .card-bar)`;
@@ -121,6 +126,8 @@ ${CARD} .card-window img { width: 100% !important; height: 100% !important; obje
 ${CARD} .card-bar { order: 1; position: relative; padding: 0.8cqw 3cqw !important; gap: 3.4cqw !important; border-radius: 0 !important; background: var(--game-ink); color: var(--game-bone); }
 /* What it adds stands at the strip's end, and the name keeps clear of it, in another ink: white and gold are the number's (signs.tsx). */
 ${CARD} [data-card-name] { color: var(--game-pearl); }
+/* 2026-12-24, the owner: "Little + next to the card title!" Thicker than the letters before it, so that it is seen at the size a card has in the hand; an outline takes no room, and the name fits as it did. */
+.card [data-plus] { color: var(--game-pearl); -webkit-text-stroke: 0.07em currentColor; }
 ${CARD}:has(> [data-card-points]) .card-bar { padding-right: calc(4.5cqw + var(--points, 0px)) !important; }
 ${CARD} > [data-card-points] { right: 5cqw; z-index: 2; }
 ${CARD}[data-upgraded] > [data-card-points] { right: 7cqw; }
@@ -140,6 +147,8 @@ ${LINED} .card-window${BARE} { position: absolute !important; inset: var(--pad);
 ${LINED} .card-bar${BARE} { position: absolute; z-index: 1; left: var(--pad); right: var(--pad); bottom: calc(var(--words) - var(--in) + var(--pad)); }
 ${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw) !important; }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
+/* One that is fixed has its face further in, and its words the same room as the plain one's: read side by side in a list, they break alike and are as large. */
+${LINED}[data-upgraded] .card-text:not(:has(> div:empty)) { padding: 0.3cqw 2.1cqw 0.8cqw !important; }
 ${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
 /* A term is as large as the words round it, on a card and on a strip of tape. */
 [data-words="rules"] .kw { font-variant-caps: normal; letter-spacing: normal; }
@@ -147,8 +156,10 @@ ${CARD} .card-text .kw { border-bottom: 1.5px dotted var(--card-frame); }
 /* The cost is a wheel. */
 ${CARD} .card-cost { border: none; color: var(--game-ink); background: ${STICKER.wheel}; }
 ${CARD} .card-cost[data-playable="false"] { filter: none; color: var(--game-ink); background: ${STICKER.wheelOff}; }
-/* One she can't play this turn whatever she pays has its picture out. */
-[data-roped] ${CARD} .card-window { filter: grayscale(1) brightness(0.45); }
+/* One of her hand she cannot pay goes dark as a whole, looked at or not (the owner's sheet, 2026-12-24: these two numbers). */
+${CARD}:is([data-card-zone="hand"], [data-card-zone="peek"]):has(.card-cost[data-playable="false"]) { filter: saturate(0.45) brightness(0.6); }
+/* One she can't play this turn whatever she pays has its picture out besides. */
+[data-roped] ${CARD} .card-window { filter: grayscale(1) brightness(0.75); }
 [data-roped] ${CARD} .card-text > div { opacity: 0.55; }
 ${CARD} .card-also { z-index: 2; background: var(--game-ink); color: var(--game-bone); }
 ${CARD} .card-bar::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 100cqw; background: inherit; }

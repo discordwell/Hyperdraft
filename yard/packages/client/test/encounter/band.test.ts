@@ -137,7 +137,7 @@ async function bandMarkup(session: Session) {
   const markup = render(t.store, frameAt(1440, 900));
   const m = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), t.store.game.content);
   if (m === null) throw new Error("no encounter");
-  const band = renderToStaticMarkup(createElement(StoreContext.Provider, { value: t.store }, createElement(CaseBand, { m, preview: null })));
+  const band = renderToStaticMarkup(createElement(StoreContext.Provider, { value: t.store }, createElement(CaseBand, { m, preview: t.store.currentSession()!.plan([], false) })));
   return { markup, e: enc(t.store), band };
 }
 
@@ -153,7 +153,7 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     expect(tagsWith(markup, { "data-step-key": e.beats[1]!.steps[0]!.key, "data-tone": "wait" })).toHaveLength(1);
   });
 
-  it("draws a Defeat as the burst with its enemy's face beside its symbol step, both lit, and stamps a filled step", async () => {
+  it("draws a Defeat as a man on the floor with its enemy's face beside its symbol step, both lit, and stamps a filled step", async () => {
     const { markup, band } = await bandMarkup(referenceSession("v2-elite"));
     expect(tagsWith(markup, { "data-current": "true" })).toHaveLength(2);
     expect(tagsWith(band, { "data-defeat": "peacoat" })).toHaveLength(1);
@@ -168,7 +168,7 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     const { band, e } = await bandMarkup(referenceSession("v2-boss"));
     expect(tagsWith(band, { "data-tab": "flee swap" })).toHaveLength(1);
     expect(tagsWith(band, { "data-face": "debtor" })).toHaveLength(1);
-    // The Ragman's face is on the tab (his move changes) and on the burst of the later beat's Defeat.
+    // The Ragman's face is on the tab (his move changes) and on the later beat's Defeat.
     expect(tagsWith(band, { "data-face": "ragman" })).toHaveLength(2);
     expect(tagsWith(band, { "data-defeat": "ragman" })).toHaveLength(1);
     const read = e.beats[0]!.steps[0]!;
@@ -223,7 +223,7 @@ describe("the way through by fighting (rule 181, ruling 5)", () => {
 });
 
 describe("the drawings the band lacked (ui-v2-additions)", () => {
-  it("draws the two-way step as one tile, its name over the burst and the symbols split by the heavy or", async () => {
+  it("draws the two-way step as one tile, its name over the Defeat and the symbols split by the heavy or", async () => {
     const { band, e } = await bandMarkup(exampleSession(noir, "client-two-way", "end"));
     const coat = e.beats[1]!.steps[0]!;
     expect(coat.goals.map((g) => g.goal)).toEqual(["defeat", "symbols"]);

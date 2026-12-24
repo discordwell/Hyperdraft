@@ -1,6 +1,6 @@
 // Part P-mason's tests (A3 r1): the walls' ops on a fake fight (test/pool/kit.ts), and the mason road's cards written:
 // what each op does at the edges of its words (a Fold standing, a Rampart), and each card's words. The cards of the round
-// of 2026-12-22 (Buttress, Gatepost, Rebuild, Staggered Stones) are played whole in test/pool/walls-stones.test.ts.
+// of 2026-12-22 (Bounce Back, Gatepost, Rebuild, Wall on Wall) are played whole in test/pool/walls-stones.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
@@ -96,7 +96,7 @@ describe("P-mason: the walls' ops at the edges of their words", () => {
     expect([at(), at(4), at(1), at(3), at(1, 3)]).toEqual([[15 + M(), []], [15 + M(), []], [15 + M(), [M()]], [15 + M(), [M()]], [15 + M(), [M()]]]);
   });
 
-  // Regression (2026-12-22, a fresh player on Hard): laid beside Raise the Fold it hit for 13 and for 53, and gave no Guard
+  // Regression (2026-12-22, a fresh player on Hard): laid beside Ring Wall it hit for 13 and for 53, and gave no Guard
   // until its second turn. 2026-12-23: it gains health from a card to its left alone, and Guard with it.
   it("under a Fold a Rampart gives Guard for what a card to its left mends it by, and hits for one to its right, which gives none", () => {
     const beside = (at: number) => workOnce([laid(9, stands("post", { op: "unbatter", at: "right" }), at)], { cards: [rampart, wall, fold], course: { len: 5, built: [built(2, fold, 0, { health: 10 }), built(3, wall, 1, { health: 10 }), built(1, rampart, 3, { health: 10 })] } }).f;
@@ -147,7 +147,7 @@ describe("P-mason: the mason road's cards", () => {
     expect([WALLS_SCALE, FOE_HP_AT_LEAF]).toEqual([SCALES.wall, FOE_HP]);
   });
 
-  it("a mend is worth its health at the leaf, a Fold standing or not, since no wall hits for it; Buttress is worth its hits only beside a wall to its right", () => {
+  it("a mend is worth its health at the leaf, a Fold standing or not, since no wall hits for it; Bounce Back is worth its hits only beside a wall to its right", () => {
     const mend = { op: "mendWalls", at: "right", size: size(2) } as const;
     const back = MASON_KINDS.buttress.course.ops[0];
     const r = (foldUp: boolean, walls = 2) => ({
@@ -165,7 +165,7 @@ describe("P-mason: the mason road's cards", () => {
   });
 });
 
-// A4 r2 integrator (2026-12-19; LN443, LN448, the A3 r2 true-text C6): Raise the Fold wears "Wall 10", and Pen Them In,
+// A4 r2 integrator (2026-12-19; LN443, LN448, the A3 r2 true-text C6): Ring Wall wears "Wall 10", and Pen Them In,
 // "Every foe gains 1 Blinded for each wall standing on the course", left it out of its count. The pack's own cards.
 describe("A4 r2: a wall is a wall to every card that counts walls (LN443)", () => {
   const real = (key: "fold" | "penin") => inline(key, MASON_KINDS[key].course as never);
@@ -177,7 +177,7 @@ describe("A4 r2: a wall is a wall to every card that counts walls (LN443)", () =
     built(21, wall, folds + 1, { health: 10 }),
   ];
 
-  it("Pen Them In counts Raise the Fold standing: the Fold and two walls give every foe 3 Blinded", () => {
+  it("Pen Them In counts Ring Wall standing: the Fold and two walls give every foe 3 Blinded", () => {
     const { f } = workOnce([laid(3, penin, 3)], { foes: [{}, {}], cards: [wall, theFold], course: { built: walls(1) } });
     expect([f.stacks.get(stackKey(100, "blinded")), f.stacks.get(stackKey(101, "blinded"))]).toEqual([3, 3]);
   });
@@ -203,10 +203,10 @@ describe("A4 r2: a wall is a wall to every card that counts walls (LN443)", () =
     };
     const text = (id: string) => course.rules.find((r) => r.id === id)!.text;
     expect([gives(0), gives(1)]).toEqual([1, 1]);
-    expect(text("course.fold-strike")).toContain(`It gives the number on its card, ${gives(2)} times that with two other walls standing, ${gives(3)} times with three, ${gives(4)} times with four, and more after. It never counts itself or a second Fold.`);
-    expect(text("course.count")).toContain("Raise the Fold your other walls,");
-    // Under Mason's Plumb it pays from the first of them, and a Fold alone gives no more.
+    expect(text("course.fold-strike")).toContain(`It gives the number on its card, ${gives(2)} times that with two other walls standing, ${gives(3)} times with three, ${gives(4)} times with four, and more after. It never counts itself or a second Ring Wall.`);
+    expect(text("course.count")).toContain("Ring Wall your other walls,");
+    // Under Mason's Ladder it pays from the first of them, and a Fold alone gives no more.
     expect([gives(0, KEEP.masonplumb.from), gives(1, KEEP.masonplumb.from)]).toEqual([1, 3]);
-    expect(KEEPSAKE_WORDS.masonplumb).toContain("Raise the Fold grows one wall sooner");
+    expect(KEEPSAKE_WORDS.masonplumb).toContain("Ring Wall grows one wall sooner");
   });
 });

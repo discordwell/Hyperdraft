@@ -449,8 +449,8 @@ export function startDrag(opts: {
   readonly onDrop: (uid: number, target: string | null, held: DragState) => DropResult;
   /** A drop on no target asks `onDrop` too, with null: a card lifted off a board goes back to the hand. */
   readonly away?: boolean;
-  /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. `middle`: where the middle of what is held stands, for a table on which that says where it is. */
-  readonly over?: (x: number, y: number, middle: { readonly x: number; readonly y: number }) => string | null;
+  /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
+  readonly over?: (x: number, y: number) => string | null;
   /** A point on no target and not over the hand (`hand`, where it stands): the place near enough to take the card all the same, among the page's targets, or null. */
   readonly near?: (targets: readonly DropTarget[], point: { readonly x: number; readonly y: number }, hand: Rect | null) => DropTarget | null;
   /** Where a place that `over` names stands: a finger's arrow stays on it (`aims`). */
@@ -461,6 +461,11 @@ export function startDrag(opts: {
   readonly onLost?: () => void;
   /** The card stays where it is and is aimed from there (`DragState.aims`). */
   readonly aims?: boolean;
+  /**
+   * The place is told by the card's own middle, as large as it was lifted, never by the spot it was taken at (the owner,
+   * 2026-12-24, brief 5.148): held by its foot, a card lay over the table and was let go over nothing.
+   */
+  readonly middle?: boolean;
   readonly store?: DragStore;
 }): void {
   const e = opts.event;
@@ -480,12 +485,12 @@ export function startDrag(opts: {
   const { measure, inHand, over: landsOn } = landing(opts.from, opts.away, opts.near);
   /** Whether a card of the hand is still where it was (`CLICK`). */
   const near = (p: { x: number; y: number }): boolean => opts.from === "hand" && Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
-  /** Where the middle of what is held stands with the pointer at `p`, at the size it is drawn at now. */
-  const middle = (p: { x: number; y: number }): { x: number; y: number } => {
-    const d = store.get(), s = d !== null && d.uid === opts.uid ? d : { grab, w: card.w, h: card.h };
-    return { x: p.x - s.grab.x + s.w / 2, y: p.y - s.grab.y + s.h / 2 };
+  /** From the pointer to what tells the place. */
+  const [aside, down] = opts.middle === true ? [card.w / 2 - grab.x, card.h / 2 - grab.y] : [0, 0];
+  const at = (p: { x: number; y: number }): ReturnType<typeof landsOn> => {
+    const by = { x: p.x + aside, y: p.y + down };
+    return opts.over === undefined ? landsOn(by) : { over: opts.over(by.x, by.y), on: null };
   };
-  const at = (p: { x: number; y: number }): Lands => (opts.over === undefined ? landsOn(p) : { over: opts.over(p.x, p.y, middle(p)), on: null });
   /** The head of the arrow a finger aims by stands over it. */
   const up = opts.aims === true && e.pointerType === "touch" ? FINGER_UP : 0;
   /**

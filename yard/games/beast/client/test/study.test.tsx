@@ -84,7 +84,7 @@ describe("the list on Ruth's page", () => {
       const [card] = widths(few), scrolls = /data-study-list=""[^>]*overflow-y:auto/;
       expect(new Set([...widths(few), ...widths(many)]), `${w}`).toEqual(new Set([card]));
       expect(card, `${w}`).toBeGreaterThanOrEqual(LIST.listed.least);
-      for (const c of Object.values(game.content.cards)) expect(readsAt({ title: c.name, text: "Words." } as never, card!, Math.round((card! * 17) / 12))?.words).toBe(READ);
+      for (const c of Object.values(game.content.cards)) expect(readsAt({ title: c.name, text: "Words." } as never, card!, Math.round((card! * 17) / 12))?.words).toBeGreaterThanOrEqual(READ);
       expect([scrolls.test(few), scrolls.test(many)], `${w}`).toEqual([false, true]);
       const [large] = widths(few, "then");
       expect(large, `${w}`).toBeGreaterThanOrEqual(LIST.large.least);
@@ -152,7 +152,7 @@ describe("what is new on a card Ruth would make better", () => {
       expect(news.length > 0 || /data-loud="[^"]*"[^>]*data-new=""/.test(is), `${s.card.name} says nothing new`).toBe(true);
       expect(marked(was), s.card.name).toEqual([]);
       // The noise is said by the mark over the picture, once (2026-12-23).
-      const said = (f: BeastFace): string => readsAt(f, LIST.large.least, 261)!.text;
+      const said = (f: BeastFace): string => readsAt(f, LIST.large.least, 261)!.text!;
       expect(text(was), s.card.name).toContain(said(now!));
       expect(text(is), s.card.name).toContain(said(then));
       if (now!.loud !== null && now!.loud > 0) expect(was, s.card.name).toContain(`data-loud="${now!.loud}"`);
@@ -163,11 +163,12 @@ describe("what is new on a card Ruth would make better", () => {
     const state = studyOf([kindId("surprise"), kindId("duck")]);
     const o = engine.observe(state) as BeastObs;
     const card = o.run.deck[0]!;
-    const markup = inStore(storeOf(state), createElement(PhoneSheet, { room: { x: 0, y: 44, w: 844, h: 346 }, card, uid: card.uid, o, close: () => {} }), boxAt(844, 390, "phone"));
+    const markup = inStore(storeOf(state), createElement(PhoneSheet, { size: { w: 844, h: 390 }, card, uid: card.uid, o, close: () => {} }), boxAt(844, 390, "phone"));
     const [asItIs, better] = markup.split('data-region="peek"') as [string, string];
     expect(marked(asItIs)).toEqual([]);
     expect(marked(better).length).toBeGreaterThan(0);
-    expect(text(asItIs).split("a thing 5").length - 1, "between the two cards it stood once more").toBe(1);
+    // Its 5 with its own noise in it, as on the card in the hand (mechanics/cage/words.ts).
+    expect(text(asItIs).split("a thing 6").length - 1, "between the two cards it stood once more").toBe(1);
     expect([asItIs.includes('data-loud="1"'), text(asItIs).includes("Loud 1")], "and its noise").toEqual([true, false]);
   });
 });

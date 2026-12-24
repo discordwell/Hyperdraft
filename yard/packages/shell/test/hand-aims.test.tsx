@@ -41,7 +41,7 @@ beforeEach(() => void store.send.mockClear());
 async function takenUp(how: { readonly aims?: boolean; readonly foes?: readonly (typeof FOES)[number][]; readonly by?: "mouse" | "touch"; readonly at?: { readonly x: number; readonly y: number }; readonly ghost?: { readonly w: number; readonly h: number } } = {}) {
   const { aims = true, foes = FOES, by = "mouse", at: pressed = PRESSED } = how;
   const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), aims, ways: foes.map((f) => ({ key: `play:${uid}:${f.name}` as ActionKey, at: f.name })) }));
-  const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: null, onUp: () => {}, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, ...(how.ghost === undefined ? {} : { ghost: how.ghost }), places: foes.map((f) => ({ ...f, says: f.name })) } as never)));
+  const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: null, onUp: () => {}, byMiddle: true, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, ...(how.ghost === undefined ? {} : { ghost: how.ghost }), places: foes.map((f) => ({ ...f, says: f.name })) } as never)));
   const pointer = (x: number, y: number, more: object = {}) => ({ pointerId: 1, isPrimary: true, pointerType: by, button: 0, buttons: 1, clientX: x, clientY: y, timeStamp: 100, ...more });
   await page.press("data-hand-card", "2", pointer(pressed.x, pressed.y, { timeStamp: 0 }));
   /** Everything of the card that is seen: in its place, raised, and under the pointer. */

@@ -22,7 +22,7 @@ import { PILE_TIPS } from "../fight.tsx";
 import client from "../index.tsx";
 import { TabMarks } from "../phone/marks.tsx";
 import { PHONE_CSS, PhoneSheet } from "../phone/parts.tsx";
-import { PHONE_SIZES, TAP } from "../phone/rect.tsx";
+import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { DRAWER, VALUE, ZONE, thingFigure } from "../shape.tsx";
 import { cageOf, cardNumbers, encounterOf, faceOf, presentedHand } from "../table.tsx";
@@ -99,7 +99,7 @@ describe("a keyword's meaning under a finger", () => {
     expect(hand?.length ?? 0).toBeGreaterThan(0);
     let read = 0;
     for (const card of hand ?? []) {
-      const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { room: { x: 0, y: 0, ...PHONE }, card, uid: card.uid, o, close: () => {} }));
+      const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { size: PHONE, card, uid: card.uid, o, close: () => {} }));
       const face = between(sheet, "data-sheet-face", 'data-control="sheet-close"');
       for (const k of keywords(face)) expect(k.words, `${card.name}: ${k.name}`).toBeTruthy();
       if (keywords(face).length > 0) read++;
@@ -116,9 +116,11 @@ describe("a card's sheet and the wiki", () => {
     const o = engine.observe(record("fight").save as never) as BeastObs;
     const card = (encounterOf(o)?.hand as unknown as readonly (CardFaceView & { readonly uid: number })[])[0]!;
     setPagesFile({ v: 1, game: "t", title: "T", build: "", pages: [{ id: `c:${card.card}`, kind: "card", title: card.name, text: "", links: [] }] });
-    const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { room: { x: 0, y: 0, ...PHONE }, card, uid: card.uid, o, close: () => {} }));
+    const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { size: PHONE, card, uid: card.uid, o, close: () => {} }));
     const way = tagsWith(sheet, { "data-control": "card-page", "data-wiki-link": `c:${card.card}` });
     expect(way).toHaveLength(1);
+    // Under the bar, whose map can be pulled up while a card is read (as asked, 2026-12-24).
+    expect(px(tagsWith(sheet, { "data-region": "sheet" })[0]!, "top")).toBe(BAR_H);
     const close = tagsWith(sheet, { "data-control": "sheet-close" })[0]!;
     expect(px(way[0]!, "left")).toBe(px(close, "left"));
     expect(px(way[0]!, "top")).toBeGreaterThanOrEqual(px(close, "top") + TAP);
@@ -132,8 +134,8 @@ describe("a card's marks on its tab", () => {
   const tab = (card: string, w: number, loud: number | null = null, tier = 0) =>
     marksOf(drawn(framed("fight"), PHONE, () => createElement(TabMarks, { numbers: cardNumbers(null, { card, tier } as never), loud, w, most: 2 })));
 
-  // The coordinator's look, 2026-12-21: at 844 by 390 Mic Drop's tab, a card for every 8 panic, read as "draw 8", Mosh
-  // Pit's Fright, once the panic, as 100, and Duck's calm, half of it, as 50.
+  // The coordinator's look, 2026-12-21: at 844 by 390 Mic Drop's tab, a card for every 8 panic, read as "draw 8",
+  // Shake It Off's Fright, once the panic, as 100, and Duck's calm, half of it, as 50.
   it("writes a scaler's number as a share or a count of what it reads, never as a plain amount", () => {
     expect(tab("beast_mosh_pit", 120)).toEqual([["scare", "4"], ["scare", "1×"]]);
     expect(tab("beast_mosh_pit", 120, null, 1)).toEqual([["scare", "4"], ["scare", "1½×"]]);
@@ -150,7 +152,7 @@ describe("a card's marks on its tab", () => {
 
 describe("a thing's marks on a phone", () => {
   // Fault 2 and 3 (the beast-phone verifier, r1): the phone's line drew only Fright and, on a line 96 px wide or more,
-  // the push, so Spooked (e2), Starstruck (e3) and a narrow line's push (e1, 81 px at 844 by 390) were on no part of the
+  // the push, so Jumpy (e2), Starstruck (e3) and a narrow line's push (e1, 81 px at 844 by 390) were on no part of the
   // page; the desk draws each as a chip under the thing.
   it("draws each thing's push, its marks and its statuses on its line at every phone size", () => {
     const o = engine.observe(record("marks").save as never) as BeastObs;
@@ -231,8 +233,12 @@ describe("a finger's size on the run bar, the videos and the ending", () => {
     expect(plan.length).toBe(1);
     expect(attr(plan[0]!, "data-tip")).toBeTruthy();
     // What the plan draws (each room, its marks, his chalk) takes no pointer: the plan takes the tap.
-    expect(markup.slice(markup.indexOf(plan[0]!) + plan[0]!.length)).toMatch(/^<div style="pointer-events:none">/);
+    const drawing = markup.slice(markup.indexOf(plan[0]!) + plan[0]!.length);
+    expect(drawing).toMatch(/^<div style="pointer-events:none">/);
     const caught = tagsWith(markup, { "data-past-caught-read": null });
+    // Nor has any of it words of its own. Regression (2026-12-24): the drawer's list, which gives up its foot rather than cut
+    // a thing with words of its own, took each room for one and the plan stood wholly below its fold.
+    expect(drawing.slice(0, drawing.indexOf(caught[0]!))).not.toMatch(/data-tip=|data-thing=/);
     expect(caught.length).toBe(1);
     expect(px(caught[0]!, "min-height")).toBeGreaterThanOrEqual(TAP);
   });

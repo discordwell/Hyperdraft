@@ -9,7 +9,8 @@ import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Kind, LineCard, LineState, SpotArrival, SpotMark } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { mostOn } from "./bar.ts";
-import { cardName, goesOut, hang, hush, lineEnemyOp, robs, rope, throwsOut } from "./foes.ts";
+import { cardName } from "./card-name.ts";
+import { goesOut, hang, hush, lineEnemyOp, robs, rope, throwsOut } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${numberWord(n)} cards`);

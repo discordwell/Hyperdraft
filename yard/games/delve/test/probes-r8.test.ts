@@ -34,7 +34,7 @@ function workLines(s: GameState, payload: string, game: Game = fixture): string[
 const card = (key: KindKey): CardDef => pack.content.cards[kindId(key)] as CardDef;
 
 // Player model-d (run 1 lines 86 and 87): "no digging card in your hand is a high enough tier for roots-metal", and the
-// next Work a stone Pick laid right of a Cairn and a Read the Grain from the same hand dug 4. The line reads what stands
+// next Work a stone Pick laid right of a Cairn and a Staircase from the same hand dug 4. The line reads what stands
 // (T5 r6 F1) and not what the hand can lay to the digger's left. The meadow's seam is bluesilver: a wood Pick is two
 // tiers under it, and a Cairn laid to its left in the same Work lifts it to stone, one under, so it digs.
 describe("F3: the seam line counts a lift the hand can lay to the digger's left", () => {
@@ -70,18 +70,18 @@ describe("F4: Struck Lode's ore is said as it falls, heard or quiet", () => {
   });
 });
 
-// Player model-d (run 2 line 33): a wall laid left of a flat Raise the Fold mended by no Fold that Work, and the Fold
+// Player model-d (run 2 line 33): a wall laid left of a flat Ring Wall mended by no Fold that Work, and the Fold
 // "stands again with health 8" and struck nothing. Rule course.wall-flat says a flat spike that is a wall stands again
 // when it next fires, so the walls fired before it in that Work gain nothing from it; the card says only that it lies
 // flat.
 // A3 r1 (LN159): that a broken wall keeps its block and stands up again when it next fires is the tip of "stands up again"
 // (client/test/words.test.tsx) and rule course.wall-flat's. 2026-12-23, as asked for plain words: the rule names the Fold,
 // and its card, which is full, does not say it.
-describe("F5: Raise the Fold's words say what the cards beside a wall do, and the rule says when a broken Fold stands again", () => {
+describe("F5: Ring Wall's words say what the cards beside a wall do, and the rule says when a broken Fold stands again", () => {
   it("F5's guard: the Fold's words say that the card just right of a wall hits", () => {
     const text = cardText(pack, card("fold"), 1) ?? "";
     expect(text).toMatch(/^Wall .* Cards beside walls: .*, right hits \d+\./);
-    expect(pack.rules.mechanics.defining.rules.find((r) => r.id === "course.wall-flat")?.text ?? "").toContain("Raise the Fold");
+    expect(pack.rules.mechanics.defining.rules.find((r) => r.id === "course.wall-flat")?.text ?? "").toContain("Ring Wall");
   });
 
   it("F5: rule course.wall-flat says that a flat Fold stands again only when it next fires", () => {
@@ -99,8 +99,8 @@ describe("F6: Temper's words say that an edge laid to dig counts", () => {
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "temper")[0]!, 0));
     const row = withPick ? `${inHand(s, "mattock")[0]}@1,${inHand(s, "pick")[0]}@4` : `${inHand(s, "mattock")[0]}@1`;
     // A Work's line says one tier as "a tier" (the A3 r1 fixer's `temperPer` 1 gives one counted edge a single tier).
-    const line = workLines(s, row).find((l) => /Mattock activates, (\d+|a) levels? higher/.test(l)) ?? "";
-    const n = /Mattock activates, (\d+|a) levels? higher/.exec(line)?.[1];
+    const line = workLines(s, row).find((l) => /Mattock\+* activates, (\d+|a) levels? higher/.test(l)) ?? "";
+    const n = /Mattock\+* activates, (\d+|a) levels? higher/.exec(line)?.[1];
     return n === undefined ? -1 : n === "a" ? 1 : Number(n);
   };
 

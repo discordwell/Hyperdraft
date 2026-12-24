@@ -86,7 +86,7 @@ describe("the King in gold", () => {
       const f = atNotch(), turn = asShown(f);
       expect(he(turn.next).hp).toBe(NOTCH);
       expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["closes", 23], ["patched", 60], ["chips", 36], ["gilds", 36 + EACH]]);
-      expect(turn.said[0]).toBe("The King closes at a notch: 23 of Pick's hit is lost.");
+      expect(turn.said[0]).toBe("The King closes at a notch: 23 of Pick+++'s hit is lost.");
       expect([turn.lost, blowOf(f)]).toEqual([36, 36]);
     });
     it("but his number stays as low as it is where she has his menders' bucket", () => {

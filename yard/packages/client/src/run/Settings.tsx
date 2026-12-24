@@ -173,6 +173,12 @@ export function Settings() {
             <p className="pad-say">{RECORD_NOTE}</p>
           </div>
           <div className="pad-foot">
+            {/* In a phone's fight the corner has no room for it (shared/ui/Corner.tsx). */}
+            {phone && snap.screen === "encounter" && (
+              <button type="button" data-control="casebook" onClick={() => store.openDrawer("casebook")}>
+                CASEBOOK
+              </button>
+            )}
             {snap.obs !== null && (
               <button type="button" data-control="prologue" onClick={() => store.replayPrologue()}>
                 PROLOGUE

@@ -31,7 +31,7 @@ import type { Change } from "./event.ts";
 import { changes } from "./found.tsx";
 import { cardFrame } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
-import { faceOf, playedGame, raisedTier, raisesTo } from "./table.tsx";
+import { faceOf, markAt, playedGame, raisedTier, raisesTo } from "./table.tsx";
 
 /** The forge's raise of a card that rises more than a tier (`CardFaceView.upgrade` is one tier's); undefined for any other. */
 function risesPast(c: CardFaceView, o: Observation): { readonly tier: number; readonly text: string } | undefined {
@@ -53,7 +53,7 @@ export function nextFace(c: CardFaceView, uid: number, o: Observation, to?: { re
   if (c.upgrade === null || !raisesTo(c)) return null;
   to ??= risesPast(c, o);
   const tier = to?.tier ?? c.tier + 1;
-  const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: to?.text ?? c.upgrade.to.text, tierMark: { word: c.tierMark.word === null ? null : levelName(tier), plus: c.tierMark.plus + tier - c.tier }, upgrade: null };
+  const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: to?.text ?? c.upgrade.to.text, tierMark: markAt(c, tier, o), upgrade: null };
   // The card the forge would make, without the tiers it keeps in this fight (A4 r2 fixer, 2026-12-19).
   const f = faceOf(up, uid, o, undefined, undefined, undefined, null, undefined, false);
   return { tier, face: f.face, said: { title: `${c.name}, raised to ${levelName(tier)}`, line: f.said.line } };
