@@ -981,8 +981,8 @@ export function platesRule(m: Pick<Model, "told">): string | null {
  */
 function comesNearer(m: Model, l: FightLayout): FightLayout {
   const cage = turnShown(m)?.cage ?? cageOf(pageObs(m)), hero = l.stands.get(HERO)!;
-  // On a phone his counts stand over his head, so it looks over his shoulder beside them, and its sign keeps clear of the card he holds.
-  const room = onPhone(l) ? { top: l.counts.y - 2, clear: l.counts.x + l.counts.w + 3, left: heldFace(l).x + heldFace(l).w + PHONE_GAP, sign: { w: 92, h: PHONE_INTENT_H } } : { top: l.stage.y + HEAD, clear: 0, left: 0, sign: { w: 112, h: INTENT_H } };
+  // On a phone his counts stand close over his head, so it looks over his shoulder under them, and its sign keeps clear of the card he holds.
+  const room = onPhone(l) ? { top: l.counts.y + l.counts.h + 1, clear: hero.feet.x + 0.14 * hero.height, left: heldFace(l).x + heldFace(l).w + PHONE_GAP, sign: { w: 92, h: PHONE_INTENT_H } } : { top: l.stage.y + HEAD, clear: 0, left: 0, sign: { w: 112, h: INTENT_H } };
   let to = l;
   for (const t of l.things) {
     const steps = t.stand === "loose" ? stepsOf(lineOf(cage, t.uid)) : null;

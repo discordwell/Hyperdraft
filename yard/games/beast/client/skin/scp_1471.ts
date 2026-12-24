@@ -11,7 +11,7 @@ const hair = coat(0x141b22, 0, 0), under = coat(0x0b1016, 0, 0), bone = coat(0xe
 /** How far its hands lie before the rest of it, in hundredths of its height: he stands between the two. */
 const BEFORE_HIM = 78;
 /** Where they lie, from the floor under it: his shoulders, as it stands behind him, and as it stands beside him. */
-const SHOULDERS = { lays: [{ x: -28, y: 45 }, { x: 16.5, y: 44.5 }], lays_by: [{ x: -56, y: 46 }, { x: -17, y: 46 }] } as const;
+const SHOULDERS = { lays: [{ x: -28, y: 45 }, { x: 16.5, y: 44.5 }], lays_by: [{ x: -63, y: 51 }, { x: -18, y: 51 }] } as const;
 
 const behind: Build = kit => {
   kit.turn(0);
