@@ -18,6 +18,8 @@ import { varied } from "./varied.ts";
 type Ask = SoundAsk & { readonly sound: Sound };
 /** Between two lights that go out together, and how many are heard one by one. ms */
 const LIGHT = 520, MOST = 6;
+/** And so long after the last light is dark she still holds her breath. ms as drawn */
+const HELD = 260;
 /** How long the page stays after she has sailed: until the lights have been seen to go, ms as drawn. */
 export const staysFor = (before: Observation | null, last: Observation | null, days: number): number => Math.max(ARRIVED, before === null || last === null ? 0 : sailing(before.lights, last.lights, days).stays);
 /** A slow machine may have her arrive so much later than was reckoned. ms */
@@ -41,7 +43,9 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
   switch (e.e) {
     case "sailed": { const ms = (sails(e.days) + staysFor(before, last, e.days)) * quick(); journey = { from: before, to: last, ms, until: performance.now() + ms + LATE }; }
       // To a boss she goes without a sound: she holds her breath, and the days go out unheard (asked for so, 2026-12-23).
-      return last !== null && awaited(last) ? [] : [{ sound: "breath" }];
+      if (last !== null && awaited(last)) return [];
+      // The lights that go out on the way are the quietest there is: she holds her breath until the last of them is dark, and then lets it go (asked for so, 2026-12-24).
+      { const dark = before === null || last === null ? undefined : sailing(before.lights, last.lights, e.days).dark.at(-1); return [dark === undefined ? { sound: "breath" } : { sound: "breath.out", after: (dark + HELD) * quick() }]; }
     case "days": {
       if (journey.from === before && journey.to !== null && awaited(journey.to)) return [];
       // After a journey each is heard as it is seen to go out (`look/city/burns.ts`): somebody sings, and is cut off as it is dark.
@@ -74,4 +78,4 @@ export const heard = (e: PageEvent, before: Observation | null, last: Observatio
   return { beat: "sound", ...a, rate: varied(a.sound, a.rate, a.after) };
 });
 /** What the shell has to have drawn for it. */
-export const HEARD = ["breath", "day", "lights.on", "eat", "eat.look", "strips.look", "seal", "leaves", "rack", "box.leaves", "box.stands", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court"] as const satisfies readonly Sound[];
+export const HEARD = ["breath", "breath.out", "day", "lights.on", "eat", "eat.look", "strips.look", "seal", "leaves", "rack", "box.leaves", "box.stands", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court"] as const satisfies readonly Sound[];
