@@ -35,7 +35,7 @@ const CARD = 100, BLOCK = 300, WORK = 500;
 
 /** A page with a card at 100, a block at 300 and a button at 500. `block`: what stands on the block, once the card is picked up. */
 function page() {
-  const win = new EventTarget(), after: (() => void)[] = [], over: (() => void)[] = [], heard: string[] = [];
+  const win = new EventTarget(), after: (() => void)[] = [], over: (() => void)[] = [], heard: string[] = [], by: unknown[] = [];
   const card = new Thing("card"), bare = new Thing(""), lay = new Thing("lay");
   let work = new Thing("work");
   let picked = false, now = 1000;
@@ -45,6 +45,7 @@ function page() {
   for (const t of [card, bare, lay, work]) hears(t);
   let quiet = 0;
   tapEach(() => void quiet++, win as unknown as Window, { under: (x) => under(x) as unknown as Element, next: (then) => void after.push(then), over: (then) => void over.push(then), soon: (then) => then() });
+  win.addEventListener("click", (e) => by.push((e as PointerEvent).pointerType));
   const tell = (type: string, id: number, x: number, ms: number, more: object = {}, stop = false): Event => {
     const e = Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: 50, pointerId: id, pointerType: "touch", button: 0, ...more });
     Object.defineProperty(e, "timeStamp", { value: (now += ms) });
@@ -55,6 +56,8 @@ function page() {
   };
   return {
     heard,
+    /** What each click said had pressed, to all but the first who heard it. */
+    by,
     /** How often a press was said to be a control's, that had come down where none was. */
     quiet: () => quiet,
     down: (id: number, x: number, ms = 40, more: object = {}, stop = false) => void tell("pointerdown", id, x, ms, more, stop),
@@ -227,6 +230,20 @@ describe("a tap that has been answered, or never will be", () => {
     p.up(2, WORK);
     expect(p.click(1, WORK, AS_WEBKIT)).toBe(true);
     expect(p.heard).toEqual(["card", "work"]);
+  });
+
+  // Regression (three games in WebKit, 2026-12-24): a card tapped in the hand was taken up as a mouse takes one up, and hung
+  // over the field at the finger's place.
+  it("says that a finger pressed, where the browser calls its click a mouse's; a mouse's and a key's say what they did", () => {
+    const p = page();
+    p.down(2, CARD);
+    p.up(2, CARD);
+    p.click(2, CARD, { ...AS_WEBKIT, detail: 1 });
+    p.click(1, WORK, { ...AS_WEBKIT, detail: 0 });
+    p.down(1, WORK, 900, { pointerType: "mouse" });
+    p.up(1, WORK, 40, { pointerType: "mouse" });
+    p.click(1, WORK, { ...AS_WEBKIT, detail: 1 });
+    expect(p.by).toEqual(["touch", "mouse", "mouse"]);
   });
 
   it("is over once the browser has had its time to make its click, and made none", () => {
