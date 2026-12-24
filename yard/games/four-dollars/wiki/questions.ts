@@ -69,7 +69,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:beat": [{ id: "beat-rest", q: "If I spend more symbols than a step needs, does the rest go to the next step?", a: "Yes, once every open step is full. The symbols left over go on to the next steps in the same turn.", also: ["can I fill two steps in one turn", "do extra symbols go on to the next step", "can I solve two steps at once"] }],
   "t:case": [
-    { id: "case-end", q: "How do I end a case?", a: "Fill its steps. It closes the moment the last one is full. An ordinary case also closes when you have beaten everybody.", also: ["how do I close a case", "how do I finish a case", "how do I win a case", "how do I win a fight", "how do I solve a case", "when does a case end", "when is the fight over"] },
+    { id: "case-end", q: "How do I end a case?", a: "Fill its steps. It closes the moment the last one is full. Where a fist stands beside the steps, it also closes when you have beaten everybody.", also: ["how do I close a case", "how do I finish a case", "how do I win a case", "how do I win a fight", "how do I solve a case", "when does a case end", "when is the fight over"] },
     { id: "close-standing", q: "What happens to enemies still standing when the case closes?", a: "They do nothing more, though on Hard a blow already shown may still land. The pay is the same as if you had beaten them, unless the case says it pays by how it ends.", also: ["what happens to the other monsters when the case closes", "do leftover enemies matter when I close the case", "do I have to finish off the rest"] },
   ],
   "t:both": [

@@ -175,12 +175,19 @@ const answers = (s: GameState, who: string, way: string): GameState => take(s, (
 
 const cases: readonly CaseDef[] = Object.values(noir.content.cases);
 const stepsOf = (c: CaseDef): CaseStepDef[] => c.beats.flatMap((b) => b.steps);
+const tierOf = (s: GameState): CaseDef["tier"] => noir.content.cases[seen(s).case.id]!.tier;
 const NINTH = "ninth_street_shakedown";
 const LAMP = "the_lamplighters_round";
 const LOFT = "the_ledger_cage";
 const HOUSE = "the_ashworth_house_candle_chalk";
 /** The steps in court before the last ones. */
 const WITNESSES = ["swear_nell", "swear_doc", "swear_rosa", "swear_sorkin", "swear_ida"];
+/** The last act's court with everybody heard, and one card spent a turn, so that the last steps open with symbols still to come. */
+function inCourt(): GameState {
+  let s = inside("pruitt_against_the_ashworth_trust", solving("jab", "jab", "jab"), { act: 3 });
+  for (let i = 0; !WITNESSES.every((w) => filled(s, w)); i++) s = ends(rested(s), SOLVE[i % 2]!);
+  return s;
+}
 /** Ninth Street, everybody in the room a turn already: a Mugger (Swing 4, and 2 Grit to himself) and a Pickpocket (Jostle 6, then 6 Block). */
 const ninth = (...ids: readonly string[]): Setup => {
   const deck = deckOf(...ids);
@@ -594,10 +601,7 @@ export const AGAINST: Proofs = {
       const over = beats(s, "ragman");
       expect(over.screen.screen).toBe("reward");
       expect(over.run.lastEncounter).toMatchObject({ result: "victory" });
-      let court = inside("pruitt_against_the_ashworth_trust", solving("jab", "jab", "jab"), { act: 3 });
-      // One card a turn, so that the last steps open with symbols still to come.
-      for (let i = 0; !WITNESSES.every((w) => filled(court, w)); i++) court = ends(rested(court), SOLVE[i % 2]!);
-      const once = beats(court, "ashworth_in_court");
+      const once = beats(inCourt(), "ashworth_in_court");
       expect([going(once), lying(once, "ashworth_in_court"), filled(once, "what_i_signed")]).toEqual([true, true, false]);
       const twice = waits(once, LIES + 1);
       expect(filled(twice, "what_i_signed")).toBe(false);
@@ -635,36 +639,34 @@ export const AGAINST: Proofs = {
     pack: () => {
       const next = afterTheLoft(HP);
       expect([next.screen.screen, next.run.act, next.run.day]).toEqual(["board", 2, 1]);
-      const court = lastTurn(inside("pruitt_against_the_ashworth_trust", solving("jab", "jab", "jab"), { act: 3, day: eco.daysPerAct }));
-      expect(pastRewards(spends(rested(court))).screen).toMatchObject({ screen: "over", result: "won" });
+      expect(beats(waits(beats(inCourt(), "ashworth_in_court"), LIES + 1), "ashworth_in_court").screen).toMatchObject({ screen: "over", result: "won" });
       expect(noir.content.acts.at(-1)!.act).toBe(3);
     },
   },
   "boss-when": {
     says: "fact",
-    shows: "In each act the only lead on day 12 is the boss's, and following it opens his case; on day 11 no boss's case can be followed.",
+    shows: "In each act the day after day 11 opens the boss's case by itself, whatever he did that day. No lead on the map leads to a boss's case.",
     plays: [],
     pack: () => {
       for (const { act } of noir.content.acts) {
-        const on = (day: number): readonly string[] => {
-          const s = stateOf({ difficulty: level.now, seed: 1, start: { at: "board", act, day }, ...(day === eco.daysPerAct ? {} : { board: [open(TAR, day)] }) });
-          return legal(s).filter((a) => a.t === "follow").map((a) => noir.content.cases[fightOf(taken(s, a)).case]!.tier);
-        };
-        expect([act, on(eco.daysPerAct), on(eco.daysPerAct - 1).includes("boss")]).toEqual([act, ["boss"], false]);
+        const eve = stateOf({ difficulty: level.now, seed: 1, start: { at: "board", day: eco.daysPerAct - 1 }, act, board: [open(TAR, eco.daysPerAct - 1)], offDutyLeft: 2 });
+        const next = take(eve, (a) => a.t === "offDuty" && a.what === "rest");
+        expect([act, next.run.day, tierOf(next)]).toEqual([act, eco.daysPerAct, "boss"]);
       }
+      expect(Object.values(noir.content.leads).filter((l) => l.kind === "pool" && l.target.kind === "case" && noir.content.cases[l.target.case]!.tier === "boss").map((l) => l.id)).toEqual([]);
     },
   },
   "money-how": {
     says: "fact",
-    shows: "A Pickpocket beaten pays nothing. The coal cellar, Big Sal's and Captain Royce's closed each pay what cases of their kind pay.",
+    shows: "A Pickpocket beaten pays nothing. The coal cellar, the School on Cable Street and Captain Royce closed each pay what cases of their kind pay.",
     plays: [],
     pack: () => {
       const fought = inside(NINTH, deckOf("jab", "jab", "jab", "duck", "duck"));
       expect(beats(fought, "pickpocket").run.gold).toBe(fought.run.gold);
-      for (const [c, tier] of [["rats_in_the_coal_cellar_act1", "normal"], ["big_sals_back_office", "elite"], [ROYCE, "boss"]] as const) {
+      for (const [c, tier] of [["rats_in_the_coal_cellar_act1", "normal"], ["the_school_on_cable_street", "elite"], [ROYCE, "boss"]] as const) {
         const last = lastTurn(inside(c, solving("jab", "jab", "jab"), tier === "boss" ? { day: eco.daysPerAct } : {})), { lo, hi } = goldRange(eco, tier, 1, noir.content.acts[0]!);
         const paid = spends(rested(last)).run.gold - last.run.gold;
-        expect(noir.content.cases[fightOf(last).case]!.tier).toBe(tier);
+        expect(tierOf(last)).toBe(tier);
         expect([c, paid >= lo && paid <= hi]).toEqual([c, true]);
       }
     },

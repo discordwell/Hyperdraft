@@ -193,10 +193,10 @@ export const FIRST: Proofs = {
   },
   "case-end": {
     says: "fact",
-    shows: "The wine cellar closes as its last step fills, with everybody standing. The same cellar with everybody beaten closes with its steps open. A hard case with its first man down goes on.",
+    shows: "The wine cellar closes as its last step fills, with everybody standing. With everybody beaten it closes with its steps open.",
     plays: [
-      { setup: fight("wine_cellar", [...SOLVES, ...jabs(3)], { R1: 1, R2: 2, R3: 3 }, { day: 5 }), script: [check({ check: "enemies", are: ["R1", "R2", "R3"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory", way: "cracked" })] },
-      { setup: fight("wine_cellar", [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), ...jabs(2)], { R1: 1, R2: 2, R3: 3 }, { day: 5 }), script: [play("Shot"), play("BrawlA"), check({ check: "screen", is: "encounter" }), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" })] },
+      { setup: fight("wine_cellar", [...SOLVES, ...jabs(3)], { R1: 1, R2: 2, R3: 3, Goon: 4 }), script: [check({ check: "enemies", are: ["R1", "R2", "R3", "Goon"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory", way: "cracked" })] },
+      { setup: fight("wine_cellar", [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), ...jabs(2)], { R1: 1, R2: 2, R3: 3 }), script: [play("Shot"), play("BrawlA"), check({ check: "screen", is: "encounter" }), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" })] },
     ],
   },
 
