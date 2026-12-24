@@ -31,8 +31,20 @@ class Mind:
         self.seat, self.level, self.rng, self.judge, self.no_debt = seat, level, rng, judge, no_debt
         self.queue: list[Move] = []
         self.turn, self.looked = 0, 0                  # the turn it is in, and how often it has looked in it
+        self.slept: dict[str, set[str]] = {}           # by the id of a face-down order: what it has seen go by over it that did not wake it
+        self.over: tuple[str, set[str]] = ("", set())  # what its last move was to such an order, and those that lay there
 
     def move(self, f: Floor, clock: Optional[Callable[[], bool]] = None) -> Move:
+        lie = {h.id for h in f.seats[1 - self.seat].hidden}
+        moment, lay = self.over
+        if moment and lay <= lie:                      # none of them sprang
+            for cid in lay:
+                self.slept.setdefault(cid, set()).add(moment)
+        move = self._next(f, clock)
+        self.over = C.moment(f, move), lie
+        return move
+
+    def _next(self, f: Floor, clock: Optional[Callable[[], bool]]) -> Move:
         if self.queue:
             move = self.queue.pop(0)
             if any(m == move for m, _ in C.legal(f)):
@@ -50,7 +62,7 @@ class Mind:
 
     def _world(self, f: Floor) -> Floor:
         world = f.copy()
-        S.redeal(world, self.seat, self.rng)
+        S.redeal(world, self.seat, self.rng, self.slept)
         return world
 
     def _opening(self, f: Floor) -> list[Move]:
@@ -182,7 +194,7 @@ class Mind:
                 deal = self.rng.getrandbits(32)        # every line meets the same hand, or luck decides between them
                 for i in alive:
                     g = f.copy()
-                    S.redeal(g, self.seat, random.Random(deal))
+                    S.redeal(g, self.seat, random.Random(deal), self.slept)
                     won[i] += S.carry_on(after(g, i), self.seat, self.level.ahead, self.judge)
                 late = clock is not None and clock()
                 if late:

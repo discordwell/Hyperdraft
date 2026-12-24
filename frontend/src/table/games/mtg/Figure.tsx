@@ -1,7 +1,7 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
 import { memo, useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
-import { Cost, Moon, Out, Snail, TERMS, SignOf, cardAt, countersSay, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
+import { Cost, Moon, Out, Snail, TERMS, SignOf, cardAt, countersSay, drawn, has, meaning, signsOf, sure, type Card, type MagicBoard } from '../../magic';
 import { useAir } from '../../magic/clock';
 import { useGift } from '../../magic/gift';
 import { useBaked, type Job } from './cloth/bake';
@@ -128,10 +128,10 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
       </div>
     );
   }
-  if (card.power === undefined) return null;
+  if (card.power === undefined && !(ghost && has(card, 'Creature'))) return null;
   /** `flies`: of its damage, what has not hit it yet. */
   const left = (c: Card, flies = 0) => ({ p: num(c.power), t: num(c.toughness) === undefined ? undefined : Math.max(0, c.toughness! - (num(c.damage) ?? 0) + flies) });
-  const is = left(card), was = left(card, air ?? 0), next = then?.cards[id], stays = !!next && has(next, 'Creature') && [...then!.you.creatures, ...then!.foe.creatures].includes(id);
+  const is = left(card), was = left(card, air ?? 0), next = sure(then?.cards[id]), stays = !!next && has(next, 'Creature') && [...then!.you.creatures, ...then!.foe.creatures].includes(id);
   const will = stays ? left(next!) : is;
   if (fall && !fall.dies && will.t !== undefined) will.t = Math.max(0, will.t - fall.hurt);
   const warped = (ghost ? then?.cards[id] : card)?.warped;
@@ -147,9 +147,9 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
       <span className="ty-tag">
         {waits(card, mine) && !spot.bare && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
-        <span className="ty-pt" aria-label={`${was.p} power, ${was.t} toughness left${fall?.dies ? (fall.away ? ': it is exiled' : ': it dies') : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
+        <span className="ty-pt" aria-label={`${was.p ?? 'Unknown'} power, ${was.t ?? 'unknown'} toughness left${fall?.dies ? (fall.away ? ': it is exiled' : ': it dies') : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
           {fall?.dies ? <em className="ty-will" data-dies={fall.away ? 'away' : ''} data-say={fall.away ?? 'It dies of this.'}>{fall.away ? <Out /> : <Skull />}</em> : changes && <em className="ty-will" data-say={`After this it is ${will.p}/${will.t}.`}><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
-          <b data-way={way(was.p, p0)}>{was.p}</b><i>/</i><b data-way={way(was.t, t0)}>{was.t}</b>
+          <b data-way={way(was.p, p0)}>{was.p ?? '?'}</b><i>/</i><b data-way={way(was.t, t0)}>{was.t ?? '?'}</b>
           {!!more && <em className="ty-more" data-say={countersSay(stays ? next! : card)}>{more}</em>}
         </span>
         {(all.length > half || (spot.bare && waits(card, mine))) && <span className="ty-signs">{all.slice(half).map(sign)}{spot.bare && waits(card, mine) && SNAIL}</span>}
