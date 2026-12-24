@@ -352,7 +352,7 @@ describe("a map's stops", () => {
     }
     expect(shown(glossary)).toContain("Lockers Map stop It holds no fight: it offers a choice of 2 trophies, and you take one or leave both.");
     // What it holds is the game's to say, and it has said it in three ways so far.
-    expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you reach it");
+    expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you are in the room before it");
   });
 });
 

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game, GameState, MapRules, StopId } from "../../src/index.ts";
 import { UNKNOWN_STOP, caseDef, legalActions, mapFaults, mapView, newRun, openStops, seed, step } from "../../src/index.ts";
-import { dealOnEntry, makeMap } from "../../src/run/map.ts";
+import { dealBeside, dealOnEntry, makeMap } from "../../src/run/map.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { PLAN, game as entered } from "../../../../games/stub-map/content/plan.ts";
 
@@ -97,7 +97,7 @@ describe("a kind dealt from beside it", () => {
   });
 
   it("walked past was not met: the next stop of the kind is dealt as if it had never been", () => {
-    let told = 0;
+    const told = { gone: 0, entered: 0 };
     for (let n = 1; n <= 30; n++) {
       const run = initialRun(beside, { seed: seed(n), difficulty: "regular" }), map = makeMap(beside, run);
       const [a, b] = map.stops.filter((s) => s.kind === "odd");
@@ -106,11 +106,29 @@ describe("a kind dealt from beside it", () => {
       const past = { ...map, passed: [a.id], dealt: { [a.id]: bare } };
       expect(dealOnEntry(beside, run, past, b)).toBe(bare);
       // Gone into, it was met; and a kind dealt on entering counts every case dealt, as it did.
-      expect(dealOnEntry(beside, run, { ...past, passed: [], taken: [a.id] }, b)).not.toBe(bare);
-      expect(dealOnEntry(late, run, past, b)).not.toBe(bare);
-      told++;
+      if (dealOnEntry(beside, run, { ...past, passed: [], taken: [a.id] }, b) !== bare) told.gone++;
+      if (dealOnEntry(late, run, past, b) !== bare) told.entered++;
     }
-    expect(told).toBeGreaterThan(10);
+    // Not at every stop: on a low row the pool may hold one case alone.
+    expect(Math.min(told.gone, told.entered)).toBeGreaterThan(10);
+  });
+
+  // Two of the rest in a row are what a list under `apart` keeps from him: a neighbour's room must not use the list up.
+  it("holds a room of its kind's list where on entering it would, though its neighbour shows the one that is left", () => {
+    const [room] = (PLAN.kinds["odd"]!.does as { readonly cases: readonly CaseId[] }).cases;
+    const g = of({ ...PLAN, kinds: kinds("beside"), caseRows: {}, some: { odd: { bps: 10000, rooms: [[room!]] } } });
+    let pairs = 0;
+    for (let n = 1; n <= 30; n++) {
+      const run = initialRun(g, { seed: seed(n), difficulty: "regular" }), map = (run.map = makeMap(g, run));
+      const at = map.stops.find((a) => a.to.filter((id) => map.stops.find((x) => x.id === id)!.kind === "odd").length > 1);
+      if (at === undefined) continue;
+      pairs++;
+      map.at = at.id;
+      map.taken.push(at.id);
+      dealBeside(g, run);
+      for (const x of openStops(g, run).filter((y) => y.kind === "odd")) expect(map.dealt![x.id]).toBe(room);
+    }
+    expect(pairs).toBeGreaterThan(5);
   });
 
   it("is dealt as an act opens on one", () => {

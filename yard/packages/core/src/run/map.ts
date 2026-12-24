@@ -804,7 +804,7 @@ function dealtSoFar(rules: MapRules, map: MapState): { readonly met: readonly Ca
  * The part of a kind's pool this stop is dealt from (content `MapRules.some`): the rooms on its list, by the stop's own
  * roll or, under `apart`, because the last stop of the kind held none; or the rest. Of the listed rooms, one the run has
  * met in no act; with none such, one this act has not dealt; with none of those either, the rest of the pool. One shown on
- * a stop beside this one comes last of them, and never makes it one of the rest.
+ * a stop beside this one comes last of them, and stands on both where the list has no other: he walks into one.
  */
 function ofItsList(run: RunState, rules: MapRules, map: MapState, s: MapStop, pool: readonly CaseId[]): readonly CaseId[] {
   const some = rules.some?.[s.kind];
@@ -823,8 +823,8 @@ function ofItsList(run: RunState, rules: MapRules, map: MapState, s: MapStop, po
   const last = before === undefined ? run.closed.filter((c) => cases.includes(c)).at(-1) : map.dealt?.[before];
   const owed = some.apart === true && (last === undefined || !listed.includes(last));
   if (!owed && rollBelow(run.seed, rngKeys.mapCases(map.act, `${s.kind}/${s.id}`), 0, 10000) >= some.bps) return rest;
-  const from = fresh.length > 0 ? fresh : here;
-  return [from, here].map((cs) => cs.filter((c) => !dealt.next.includes(c))).find((cs) => cs.length > 0) ?? from;
+  const from = fresh.length > 0 ? fresh : here, other = from.filter((c) => !dealt.next.includes(c));
+  return other.length > 0 ? other : from;
 }
 
 /**
