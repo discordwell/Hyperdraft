@@ -112,6 +112,17 @@ describe("an answer beside a thing", () => {
     expect(besides(box(400, 700, 60, 24), size, room)).toEqual({ x: 280, y: 448 });
   });
 
+  // Regression (Only Skating on a phone, 2026-12-24): a foe's answer lay under the deck, the map and the wiki's own sign, and "12 health" could not be read.
+  it("keeps clear of the signs in the corner, and stands beside a small thing it has no room over or under", () => {
+    const phone = { w: 844, h: 390 }, corner = { w: 196, h: 40 }, tall = { w: 340, h: 370 };
+    for (const near of [box(487, 95, 90, 36), box(673, 95, 90, 36), box(647, 232, 145, 38), box(600, 80, 130, 150), box(700, 300, 40, 40)]) {
+      const at = { ...besides(near, tall, phone, corner), ...tall };
+      expect([at.x + at.w <= phone.w - corner.w || at.y >= corner.h, meets(at, near), at.x >= 0]).toEqual([true, false, true]);
+    }
+    expect(besides(box(660, 60, 60, 24), { w: 200, h: 90 }, phone, corner)).toEqual({ x: 590, y: 96 });
+    expect(besides(box(700, 6, 60, 60), { w: 200, h: 300 }, phone, corner)).toEqual({ x: 630, y: 78 });
+  });
+
   it("says what the page says of a thing now, where the wiki's own words do not, and never how it is pressed", () => {
     const thing = (says: string) => ({ to: "t:x", kind: "thing" as const, parts: [], title: "", wears: "", says });
     expect(nowSaid(thing("It burns off next turn.\nDrag it onto a carriage."), "Fire burns.")).toBe("It burns off next turn.");

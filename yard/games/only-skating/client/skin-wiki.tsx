@@ -61,6 +61,7 @@ const CSS = `
 .wk .wk-tray { background: ${laid("kerb_stone", "0 0 / 1200px 100%", BOOK.raise)}; }
 /* No page of this game writes a card's kind on it (test/looked.test.tsx). */
 .wk .card-kind { display: none; }
+[data-form="phone"].wk-root .wk-tab .wk-pic, [data-form="phone"].wk-root .wk-tab .wk-gl { scale: .86; }
 [data-form="phone"].wk-root .wk-peek { padding: 0 14px 10px; }
 [data-form="phone"].wk-root .wk-peek h4 { margin: 0 -14px 8px; padding: 8px 14px 6px; }
 [data-form="phone"].wk-root .wk-tc .wk-sg { padding: 0 5px; }
