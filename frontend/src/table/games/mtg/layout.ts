@@ -133,6 +133,8 @@ export interface Body {
   /** What its numbers and signs need, at least; and the numbers alone, where they stand so close that the signs go under them. */
   tag: number;
   bare: number;
+  /** How strong it is: of two ranks the strong stand in front. */
+  might: number;
 }
 export interface Spot extends Foot {
   k: number;
@@ -175,15 +177,24 @@ export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }:
 /** Whether they stand in two ranks: one rank while they are large in it. */
 const deep = (list: Body[], row: Row, one: number): boolean => list.length > 3 && row.rise > 0 && one <= row.k * 0.72;
 export const inTwo = (list: Body[], row: Row): boolean => deep(list, row, line(list, row, 10, 0).k);
-/** One rank, or two when that leaves them larger. */
+/** The rank behind steps aside, all of it as far, until each looks out between two of those in front. */
+function aside(far: [string, Spot][], near: readonly number[], { x0, x1 }: Row): [string, Spot][] {
+  const xs = far.map(([, { x }]) => x), left = Math.min(...xs) - x0, right = x1 - Math.max(...xs), edge = 60, clear = (by: number) => Math.min(...xs.map((x) => Math.min(...near.map((n) => Math.abs(x + by - n)))));
+  let best = 0;
+  for (let by = 6; by <= 120; by += 6) for (const to of [by, -by]) if (to < right - edge && -to < left - edge && clear(to) > clear(best) + 4) best = to;
+  return far.map(([id, spot]) => [id, { ...spot, x: spot.x + best }]);
+}
+/** One rank, or two when that leaves them larger: the strong in front, and what is small, and a land that has got up, behind them (the critic, 2026-12-24: a
+ *  6/7 was drawn half as large as the 2/2 before it). */
 export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
   let one = line(list, row, 10, step);
   if (row.crowd && (one.k < row.k || one.spots[0]?.[1].bare)) one = line(list, { ...row, x0: row.crowd[0], x1: row.crowd[1] }, 10, step);
   if (!deep(list, row, one.k)) return one.spots;
-  const tall = [...list].sort((a, b) => b.h - a.h || list.indexOf(a) - list.indexOf(b)), half = Math.floor(list.length / 2), back = new Set(tall.slice(0, half));
-  const far = line(list.filter((b) => back.has(b)), { ...row, x0: row.x0 + 20, x1: row.x1 - 20, y: row.y - row.rise, k: row.k * 0.74 }, 8, 0);
-  const near = line(list.filter((b) => !back.has(b)), { ...row, k: row.k * 0.78 }, 16, 0);
-  return [...far.spots, ...near.spots];
+  const front = new Set([...list].sort((a, b) => b.might - a.might || list.indexOf(a) - list.indexOf(b)).slice(0, Math.floor(list.length / 2)));
+  const near = line(list.filter((b) => front.has(b)), { ...row, k: row.k * 0.84 }, 16, 0);
+  const small = list.filter((b) => !front.has(b)), back = { ...row, x0: row.x0 + 20, x1: row.x1 - 20, y: row.y - row.rise, k: row.k * 0.74, few: undefined, tall: undefined }, each = Math.floor((back.x1 - back.x0) / small.length); // over all of the width
+  const far = line(small.every((b) => b.tag <= each) ? small.map((b) => ({ ...b, tag: each })) : small, back, 8, 0);
+  return [...aside(far.spots, near.spots.map(([, { x }]) => x), row), ...near.spots];
 }
 
 /** The banners of a fight, one for each attacker, given how many block it: with several it is wider. */
