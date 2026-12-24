@@ -206,8 +206,7 @@
 .mx-could i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-style: normal; font-size: 20px; }
 .mx-could i[data-whose=you] { background: var(--t-bad); } .mx-could i[data-whose=foe] { background: var(--t-good); } .mx-could i[data-whose=none] { background: #6d747b; }
 
-/* In a crowd on a phone: the painting, the numbers and the signs; the name comes with a hold. So it does where three signs would lie on it. */
-@container (max-width: 100px) { .mx .mx-unit > .mx-unit-in:has(> .mx-signs > i:nth-child(3)) > .mx-name { display: none; } }
+/* In a crowd on a phone: the painting, the numbers and the signs; the name comes with a hold. */
 @container (max-width: 62px) {
   .mx .mx-unit > .mx-unit-in > .mx-name { display: none; }
   .mx .mx-unit > .mx-unit-in > .mx-pt { min-width: 0; padding: .1em .25em 0; font-size: 14px; }

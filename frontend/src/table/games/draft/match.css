@@ -111,6 +111,8 @@
 @keyframes dr-tips { 30% { transform: translateY(-20px) rotate(-24deg); } 62% { transform: translateY(5px) rotate(64deg); } 80% { transform: translateY(0) rotate(52deg); } 100% { transform: translateY(3px) rotate(58deg); } }
 [data-dress=car][data-lost] .dr-lamp .on, [data-dress=car][data-lost] .dr-lamp::before { opacity: 0; transition-delay: .5s; }
 @media (prefers-reduced-motion: reduce) { [data-dress=car][data-lost] .dr-die { animation: none !important; } }
+  .t-table[data-game=draft] .mx-signs:has(> i:nth-child(3)) { gap: 1px; max-width: 58cqw; } .t-table[data-game=draft] .mx-signs:has(> i:nth-child(3)) > i { width: 15px; height: 15px; } /* three of them lie under the name and not on it (the critic, 2026-12-24: Vampire Nighthawk had lost his) */
+  @container (max-width: 100px) { .t-table[data-game=draft] .mx-signs:has(> i:nth-child(3)) { max-width: 40cqw; } } /* and beside the numbers: two and one */
 /* A land that leaves its window: the shutter snaps down over it. */
 [data-dress=car] .dc-bay .dr-shutter { animation: dr-snaps .34s .1s cubic-bezier(.5, 0, .9, .6) backwards; }
 @keyframes dr-snaps { 0% { transform: translateY(-101%); } 55% { transform: none; animation-timing-function: ease-out; } 75% { transform: translateY(-14%); animation-timing-function: ease-in; } 100% { transform: none; } }

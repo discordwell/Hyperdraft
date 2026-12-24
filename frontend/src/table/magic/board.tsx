@@ -208,18 +208,19 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
   const [least, most] = fight?.result?.between?.[who] ?? [fight?.result?.[who], fight?.result?.[who]];
   // A move weighed in a fight is told with its blows: the life a ninja's coming gives them is a part of how that fight ends.
   const whole = fightOf(preview?.board as MagicBoard | undefined)?.result, change = whole ? null : preview?.change(`${who}.life`);
-  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !change ? { least, most, asked: !!board.ask /* told anew then: a part of it may have come true already */ } : null, 0), after = will ?? went;
-  const to = typeof change?.to === 'number' ? change.to : null, says = lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && fight);
+  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !change ? { least, most, asked: !!board.ask /* told anew then: a part of it may have come true already */ } : null, 0);
+  const to = typeof change?.to === 'number' ? change.to : null, dies = to !== null && to <= 0 && side.life > 0; // a spell that wins is told like a blow that does (the critic, 2026-12-24: "-1" beside the die read "d1")
+  const after = will ?? went ?? (dies ? { least: to!, most: to! } : null), says = lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && !dies ? fight : null);
   const waits = board.ask?.kind === 'mulligan' ? board.active === who : who === 'you' && table.yours; // before the first turn, who begins
   return (
     <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name} data-say={says}>
       {Portrait && <Portrait who={who} name={name} deck={table.page!.decks[who].id} waits={waits} />}
       <span className="mx-who">{name}</span>
       <span className="mx-life" data-say={says}>
-        <Here.Provider value={(whole ? { ...play, preview: { ...preview!, change: () => null } } : play) as unknown as Play}><Life
+        <Here.Provider value={(whole || dies ? { ...play, preview: { ...preview!, change: () => null } } : play) as unknown as Play}><Life
           who={who} broken={side.life <= 0 && !coming} now={<span ref={play.bind(`stat:${who}.life`)} data-above="" data-late={felt}><Stat of={`${who}.life`} label="Life" held late={felt} floats={false} /></span>}
           after={after && (
-            <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
+            <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will || dies ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
               {after.least <= 0 ? <Skull /> : after.least}{after.most > Math.max(0, after.least) && <><i>–</i>{after.most}</>}
             </em>
           )}
