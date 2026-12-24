@@ -146,7 +146,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
-  stopGlyphs: () => mapGlyphs(),
+  stopGlyphs: (act) => mapGlyphs(undefined, act),
   slice,
   cues,
   stage,
