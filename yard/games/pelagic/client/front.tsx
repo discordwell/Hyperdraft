@@ -52,10 +52,11 @@ export function startRun(store: Store<GameShape>, difficulty: Difficulty): void 
 const SHADE = `text-shadow: 0 1px 6px ${p.ink};`;
 export const DRESS = `
 [data-region="title"] { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
-[data-front="desk"] { padding-top: 12%; }
+[data-front="desk"] { padding-top: 112px; }
+[data-front="desk"]:has([data-region="gives-up"]) { padding-top: 72px; }
 [data-front="phone"] { padding: 8px 10px 0 0; gap: 7px; justify-content: center; }
 [data-region="title"] h1 { flex: none; margin: 0; width: 520px; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: var(--name) center / contain no-repeat; }
-[data-front="phone"] h1 { width: 216px; }
+[data-front="phone"] h1 { width: 196px; }
 [data-region="title"] p { margin: 0; text-wrap: balance; ${SHADE} }
 [data-front="desk"] [data-words="story"] { max-width: 520px; font-size: var(--fs-lg); }
 [data-front="phone"] [data-words="story"] { font-size: 16px; line-height: 1.15; }
@@ -66,6 +67,7 @@ export const DRESS = `
 [data-front="phone"] [data-way] { font-size: 17px; }
 [data-way] > span { position: relative; width: 100%; aspect-ratio: 4 / 3; transform-origin: 50% 70%; transition: scale 170ms cubic-bezier(.3, 1.6, .5, 1); }
 [data-way]:is(:hover, :focus-visible, [data-asks]) > span { scale: 1.1; }
+[data-way]:not(:focus-visible) { outline: none !important; }
 [data-way]:active > span { scale: 1.02; transition-duration: 60ms; }
 [data-way] > span > i { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
 [data-way] > b { box-sizing: border-box; margin-top: 2px; padding: 6px 12px 5px; border: 2.5px solid transparent; border-radius: 999px; font-weight: inherit; white-space: nowrap; ${SHADE} }
@@ -76,7 +78,8 @@ export const DRESS = `
 [data-front="phone"] [data-region="gives-up"] { max-width: 100%; height: auto; min-height: 1.25em; font-size: 15px; }
 [data-region="beside"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 [data-region="beside"] button { background: color-mix(in srgb, var(--ink) 86%, transparent); }
-[data-front="phone"] [data-region="beside"] button { min-height: 44px; padding-inline: 12px; font-size: 16px; }
+[data-front="phone"] [data-region="beside"] { flex-wrap: nowrap; gap: 8px; }
+[data-front="phone"] [data-region="beside"] button { min-height: 44px; padding-inline: 8px; font-size: 15px; white-space: nowrap; }
 [data-front="phone"] header { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 [data-region="runs-told"] { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 18px; line-height: 1.3; text-align: left; ${SHADE} }
 [data-region="runs-told"] dt { grid-column: 1 / -1; text-align: center; font-size: 16px; opacity: .85; }
@@ -177,7 +180,7 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
           {going.label}
         </TipButton>
       )}
-      {store.story && (
+      {store.story && !(phone && going?.first === false) && (
         <TipButton words={{ title: "The story", line: "Shows how it begins." }} data-control="story" onClick={() => (store.send({ kind: "newRunPage" }), store.openIntro())}>
           THE STORY
         </TipButton>
