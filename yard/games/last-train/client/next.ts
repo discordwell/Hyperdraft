@@ -39,6 +39,8 @@ const foePoses = (kind: string): readonly Picture[] => {
   const throws = foeDataOf(game, kind as EnemyId)?.throws;
   return [...poses(ART.foe(kind)), ...ridesIn(ART.foe(kind)), ...(throws === undefined ? [] : [...poses(ART.foe(throws.foe)), ...poses(ART.townLeft)])];
 };
+/** A foe, and who it becomes as it falls: what that one wears hangs on a carriage before it comes (claimed.tsx). */
+const andNext = (kind: string): readonly string[] => [kind, foeDataOf(game, kind as never)?.then?.foe as string | undefined].filter((k) => k !== undefined);
 const card = (kind: string): Picture => art.picture(`card/${kind}`);
 /** The car a card stands as on the train, and at work. */
 const car = (kind: string): readonly Picture[] => [figureUrl(ART.car(kind), "idle"), figureUrl(ART.car(kind), "attack")];
@@ -99,7 +101,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     ...(tells(run !== undefined) ? Object.values(JAW).map(art.picture) : []),
     ...now,
     ...lineOf(act),
-    ...(met === null ? [] : [...met.flatMap(foePoses), ...move, ...ours, ...filesOf(art, waitingAt(act, o?.bosses).art)]),
+    ...(met === null ? [] : [...met.flatMap(andNext).flatMap(foePoses), ...move, ...ours, ...filesOf(art, waitingAt(act, o?.bosses).art)]),
     ...(way === null ? first.map((foe) => figureUrl(ART.foe(foe), "idle")) : way.near),
     ...landOf(act),
     ...move,

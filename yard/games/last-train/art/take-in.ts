@@ -402,7 +402,8 @@ const AT = {
  * how large a pose of it was painted against its rest, and `level`, by how many degrees one is thrown back, clockwise, to
  * be laid level again (0: it stays as painted). `round`: painted facing left, as all are, and turned round to face the
  * train, since it stands on the line ahead of it. `cut`: what is cut out of a pose, outlined in the painting's own px: a thing
- * that flies on its own, which the game draws, or one that would stand by itself on the page. A change here is taken in by naming the foe: `take-in.ts char.<id>`.
+ * that flies on its own, which the game draws, or one that would stand by itself on the page. `hat`: what it wears,
+ * outlined in its rest's px. A change here is taken in by naming the foe: `take-in.ts char.<id>`.
  */
 export type Foe = {
   readonly gait?: string;
@@ -420,6 +421,7 @@ export type Foe = {
   readonly drawn?: Readonly<Record<string, number>>;
   readonly level?: Readonly<Record<string, number>>;
   readonly cut?: Readonly<Record<string, readonly (readonly (readonly [number, number])[])[]>>;
+  readonly hat?: Readonly<Record<string, unknown>>;
 };
 
 /** How a new foe keeps up with the train, by what it was painted beside, until the hand says otherwise. */
@@ -446,6 +448,7 @@ export function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses
   const gone = (pose: string): boolean => poses.includes("idle") || poses.includes(pose);
   const left = Object.entries(row).flatMap(([part, v]) => {
     if (part === "stretch" || part === "strikes" || part === "burst" || part === "star" || part === "foot") return gone("attack") ? [] : [[part, v]];
+    if (part === "hat") return gone("idle") ? [] : [[part, v]];
     if (part !== "drawn" && part !== "level" && part !== "lies" && part !== "wheels" && part !== "cut") return [[part, v]];
     const stay = Object.entries(v as object).filter(([pose]) => !gone(pose));
     return stay.length === 0 ? [] : [[part, Object.fromEntries(stay)]];
