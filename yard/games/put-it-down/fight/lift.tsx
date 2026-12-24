@@ -17,7 +17,7 @@ const FRAME = 12;
 const shaft = (l: Lay, under = 0) => ((c) => ({ position: "absolute", left: c.x - FRAME, top: 0, width: c.w + 2 * FRAME, height: l.floor, overflow: "hidden", pointerEvents: "none", ...(under === 0 ? {} : { clipPath: `inset(${under}px 0 0 0)` }) }) as const)(cabinIn(l));
 const place = (l: Lay, f: Fight) => {
   const { w } = cabinIn(l), away = f.lift?.here === false;
-  return { position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign, transform: cabinAt(l, away ? 0 : f.floor[1], away ? 1 : 0) } as const;
+  return { position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign, transform: cabinAt(l, away ? 1 : 0) } as const;
 };
 
 /** A part of it as it is painted (../art/lift.py). */
@@ -43,7 +43,7 @@ export function Cabin({ l, f, under = 0, still = false }: { readonly l: Lay; rea
         </div>
       </div>
       {/* Its light falls out over the landing. */}
-      {f.lift?.here === true && !still && <div aria-hidden="true" style={{ position: "absolute", left: x - 150, top: l.floor - f.floor[1] * l.u - 30, width: w + 220, height: 120, borderRadius: "50%", background: `radial-gradient(closest-side, ${INK.lamp}, transparent)`, opacity: 0.5, mixBlendMode: "soft-light", pointerEvents: "none" }} />}
+      {f.lift?.here === true && !still && <div aria-hidden="true" style={{ position: "absolute", left: x - 150, top: l.floor - 30, width: w + 220, height: 120, borderRadius: "50%", background: `radial-gradient(closest-side, ${INK.lamp}, transparent)`, opacity: 0.5, mixBlendMode: "soft-light", pointerEvents: "none" }} />}
     </>
   );
 }
@@ -61,8 +61,8 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
   const n = signOf(shows), on = full ? n : lit(shows), then = !full && lift.here && end.lift!.gone > lift.gone;
   const squares = Math.min(24, Math.floor((w - 22) / n) - 4);
   const more = TRIPS.length - shows.lift!.gone;
-  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}. Every ${risesOf(f)} turns its floor comes up 1 under her end.` }, { page: "e:lift" });
-  const away = useTip({ title: "The lift is away", line: `It is back ${end.lift!.here ? "when this turn ends" : "when the next turn ends"}, with others in it. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}.` }, { page: "e:lift" });
+  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}. Every ${risesOf(f)} turns one more of them gets out of it.` }, { page: "e:lift" });
+  const away = useTip({ title: "The lift is away", line: `It is back when this turn ends, with others in it. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}.` }, { page: "e:lift" });
   return (
     <>
       <div style={{ ...shaft(l, under), zIndex: 3 }}>
@@ -82,9 +82,9 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
         </div>
       </div>
       {!lift.here && !goes && ev === null && (
-        <div {...away} data-lift="away" role="img" aria-label={`The lift is away: ${end.lift!.here ? "back at the turn's end" : "back a turn later"}, ${trips(lift)}`} className="display" style={{ pointerEvents: "auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, position: "absolute", left: x, width: w, top: l.floor - CABIN.h - CABIN.sign, boxSizing: "border-box", padding: "8px 4px", borderRadius: 3, background: INK.ivory, color: INK.lacquer, textAlign: "center", fontSize: 18, lineHeight: 1.25, zIndex: 3, transform: `rotate(-2deg)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, boxShadow: `0 4px 10px ${INK.lacquer}` }}>
+        <div {...away} data-lift="away" role="img" aria-label={`The lift is away: back at the turn's end, ${trips(lift)}`} className="display" style={{ pointerEvents: "auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, position: "absolute", left: x, width: w, top: l.floor - CABIN.h - CABIN.sign, boxSizing: "border-box", padding: "8px 4px", borderRadius: 3, background: INK.ivory, color: INK.lacquer, textAlign: "center", fontSize: 18, lineHeight: 1.25, zIndex: 3, transform: `rotate(-2deg)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, boxShadow: `0 4px 10px ${INK.lacquer}` }}>
           <Trips lift={lift} />
-          <Glyph name="next" size={24} /><span style={{ fontSize: 24, lineHeight: 1 }}>{end.lift!.here ? 1 : 2}</span>
+          <Glyph name="next" size={24} /><span style={{ fontSize: 24, lineHeight: 1 }}>1</span>
         </div>
       )}
     </>

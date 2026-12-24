@@ -37,13 +37,13 @@ export const shadeAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.
 export const chipAt = (p: Pose): string => ((at) => `translate(${at.x - BODY / 2}px, ${at.y - p.up - BODY - 26}px)`)(p.said ?? p);
 /** Where one holds on in his picture (../art/sizes.json `hand`), from the middle of his feet; turned round at her end, for all of them were painted at his. */
 const gripOf: Grip = (w, way, side) => ((p) => (p?.hand === undefined ? null : [(side === 0 ? 1 : -1) * (p.hand[0] - (p.mid ?? p.w / 2)), p.hand[1] - 1]))(painted(`foe.${w.id}.${way}`));
-/** The lift's cabin on its floor, so many rungs up, or `down` its shaft until nothing of it is seen; and one of its doors, `shut` 0 to 1. */
-export const cabinAt = (l: Lay, floor: number, down: number): string => `translateY(${down * (CABIN.h + CABIN.sign + TOP * l.u) - floor * l.u}px)`;
+/** The lift's cabin where it stands, or `down` its shaft until nothing of it is seen; and one of its doors, `shut` 0 to 1. */
+export const cabinAt = (l: Lay, down: number): string => `translateY(${down * (CABIN.h + CABIN.sign + TOP * l.u)}px)`;
 export const doorAt = (side: 0 | 1, shut: number): string => `translateX(${(side === 0 ? -1 : 1) * 100 * (1 - shut)}%)`;
 /** One of the two: the box he stands in, squashed as his knees bend, and the arm from his shoulder to the piano's end. */
 export const TALL = [176, 142] as const, WIDE = [40, 56] as const;
-export function moverAt(l: Lay, e: End, h: number, floor: number, knee = 0, back = 0): { readonly box: string; readonly arm: string } {
-  const s = e === 0 ? 1 : -1, x = l.x[e] - s * 46, ground = l.floor - floor * l.u;
+export function moverAt(l: Lay, e: End, h: number, knee = 0, back = 0): { readonly box: string; readonly arm: string } {
+  const s = e === 0 ? 1 : -1, x = l.x[e] - s * 46, ground = l.floor;
   const hand = Math.min(ground - 14, yOf(l, h) - 6);
   const sy = Math.max(74, Math.min(TALL[e], ground - hand + 34) * (1 - 0.3 * knee)) / TALL[e];
   const sx = 1 + (1 - sy) * 0.3 + knee * 0.12;
@@ -71,8 +71,8 @@ const REACH: readonly { readonly to: number; readonly at: readonly [number, numb
   { to: Infinity, at: [205, 278], by: [0.9, 1.075] },
 ];
 /** The painted one: which of the four, at this height, and how he is stretched so that his hands are at the piano's end. */
-export function holdAt(l: Lay, e: End, h: number, floor: number, knee = 0, back = 0): { readonly way: number; readonly box: readonly string[] } {
-  const s = e === 0 ? 1 : -1, ground = l.floor - floor * l.u, up = Math.max(18, ground - yOf(l, h) + 4);
+export function holdAt(l: Lay, e: End, h: number, knee = 0, back = 0): { readonly way: number; readonly box: readonly string[] } {
+  const s = e === 0 ? 1 : -1, ground = l.floor, up = Math.max(18, ground - yOf(l, h) + 4);
   const all = holdsOf(e);
   const way = REACH.findIndex((r) => up < r.to);
   const x = l.x[e] + s * 14;
@@ -89,7 +89,7 @@ export function holdAt(l: Lay, e: End, h: number, floor: number, knee = 0, back 
 export const AFTER = ["glad", "cheers", "rests"] as const;
 export const afterOf = (e: End): readonly { readonly way: (typeof AFTER)[number]; readonly p: Painted }[] => AFTER.flatMap((way) => ((p) => (p === null ? [] : [{ way, p }]))(painted(`mover.${e}.${way}`)));
 /** One of the two with nothing in his hands: he stands beside the end of the piano that is on the floor, or sits with his back against it. */
-export const gladAt = (l: Lay, e: End, floor: number, { way, p }: ReturnType<typeof afterOf>[number], up = 0, squash = 0): string => `translate(${l.x[e] + (e === 0 ? -1 : 1) * (way === "rests" ? p.w / 2 - 10 : 46) - p.w / 2}px, ${l.floor - floor * l.u - p.h - up}px) scale(${1 + squash * 0.5}, ${1 - squash})`;
+export const gladAt = (l: Lay, e: End, /** Nothing asks for it any more: pages.tsx still says 0. */ _: 0, { way, p }: ReturnType<typeof afterOf>[number], up = 0, squash = 0): string => `translate(${l.x[e] + (e === 0 ? -1 : 1) * (way === "rests" ? p.w / 2 - 10 : 46) - p.w / 2}px, ${l.floor - p.h - up}px) scale(${1 + squash * 0.5}, ${1 - squash})`;
 
 const FRAME = 1000 / 60;
 /** The first frame at or after a time: a number falls on the frame its blow lands on. */
@@ -177,7 +177,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
     return [{ uid, b, n, x: p.x, head, sum: ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : null }];
   });
   const caged = new Set(inLift(now).map((x) => x.uid)), cabin = cabinIn(l);
-  const inside = fallIn(falling.filter((o) => caged.has(o.uid)), { ...cabin, top: l.floor - now.floor[1] * l.u - CABIN.h, h: CABIN.h }, q);
+  const inside = fallIn(falling.filter((o) => caged.has(o.uid)), { ...cabin, top: l.floor - CABIN.h, h: CABIN.h }, q);
   for (const { uid, b, n, x: his, head, sum } of falling) {
     const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0, cage = inside.get(uid);
     const size = cage?.size ?? q * Math.min(66, 36 + n);
@@ -234,26 +234,25 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
   if (sets !== null) {
     film(find("data-level"), ms, (t) => ({ opacity: 1 - Math.max(0, Math.min(1, (t - sets.from) / 120)) }));
     film(find("data-won"), ms, (t) => ((u) => ({ transform: `translateX(-50%) scale(${u >= 1 ? 1 : 0.6 + 0.4 * u + 0.22 * Math.sin(u * Math.PI)})`, opacity: u > 0 ? 1 : 0 }))(Math.max(0, Math.min(1, (t - sets.to - HERS_LATER) / 240))));
-    for (const e of ENDS) dust(l.x[e] + (e === 0 ? 40 : -40), l.floor - now.floor[e] * l.u, sets.to + HERS_LATER * e, 52);
+    for (const e of ENDS) dust(l.x[e] + (e === 0 ? 40 : -40), l.floor, sets.to + HERS_LATER * e, 52);
   }
   for (const e of ENDS) {
     const after = sets === null ? [] : afterOf(e), down = (sets?.to ?? 0) + HERS_LATER * e, free = after.length === 0 ? Infinity : down + GLAD.from;
-    film(find(`data-mover="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).box }));
-    film(find(`data-arm="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).arm }));
-    holdsOf(e).forEach((_, i) => film(find(`data-hold="${e}-${i}"`), ms, (t) => ((at) => ({ transform: at.box[i]!, opacity: at.way === i && t < free ? 1 : 0, easing: "step-end" }))(holdAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)))));
+    film(find(`data-mover="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.knee(e, t), moves.back(e, t)).box }));
+    film(find(`data-arm="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.knee(e, t), moves.back(e, t)).arm }));
+    holdsOf(e).forEach((_, i) => film(find(`data-hold="${e}-${i}"`), ms, (t) => ((at) => ({ transform: at.box[i]!, opacity: at.way === i && t < free ? 1 : 0, easing: "step-end" }))(holdAt(l, e, moves.h(t)[e], moves.knee(e, t), moves.back(e, t)))));
     // It is down: he straightens up from it, throws his arms up and hops twice, and sits down against it.
     after.forEach((it, i) => {
       const from = i === 0 ? free : down + GLAD[it.way as "cheers" | "rests"], to = after[i + 1] === undefined ? Infinity : down + GLAD[after[i + 1]!.way as "cheers" | "rests"];
       film(find(`data-glad="${e}-${it.way}"`), ms, (t) => {
         const u = t - from, hop = it.way !== "cheers" ? 0 : Math.max(0, Math.min(1.999, (u - 60) / 330)) % 1;
         const soft = Math.max(0, 1 - u / (it.way === "rests" ? 190 : 120));
-        return { transform: gladAt(l, e, moves.floor(t)[e], it, 34 * 4 * hop * (1 - hop), u < 0 ? 0 : it.way === "rests" ? -0.16 * soft : 0.18 * soft), opacity: t >= from && t < to ? 1 : 0, easing: "step-end" };
+        return { transform: gladAt(l, e, 0, it, 34 * 4 * hop * (1 - hop), u < 0 ? 0 : it.way === "rests" ? -0.16 * soft : 0.18 * soft), opacity: t >= from && t < to ? 1 : 0, easing: "step-end" };
       });
     });
-    if (was.floor[e] !== now.floor[e]) film(root.querySelector(`[data-floor="${e}"] > div`), ms, (t) => ({ transform: `translateY(${(TOP - moves.floor(t)[e]) * l.u}px)` }));
   }
   if (ev.t === "lift") {
-    for (const el of root.querySelectorAll("[data-cabin]")) film(el, ms, (t) => ({ transform: cabinAt(l, moves.floor(t)[1], moves.cabin(t).down) }));
+    for (const el of root.querySelectorAll("[data-cabin]")) film(el, ms, (t) => ({ transform: cabinAt(l, moves.cabin(t).down) }));
     for (const side of [0, 1] as const) film(find(`data-door="${side}"`), ms, (t) => ({ transform: doorAt(side, moves.cabin(t).shut) }));
   }
   const carry = (b: Body, over: number, own: boolean, box: Element | null, shade: Element | null, pose: (t: number) => Pose): void => {
@@ -330,7 +329,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
     if (one !== undefined) {
       const from = one.left + one.w / 2, over = ev.off === 0 ? -10 : long + 10, lean = tilt(l, now.h);
       const on = (x: number): number => yOf(l, now.h[0] + ((now.h[1] - now.h[0]) * x) / long) - THICK - BACK;
-      const [out, ground] = [over + s * 96, l.floor - now.floor[ev.off] * l.u], part = (t: number, a: number, b: number): number => Math.max(0, Math.min(1, (t - a) / (b - a)));
+      const [out, ground] = [over + s * 96, l.floor], part = (t: number, a: number, b: number): number => Math.max(0, Math.min(1, (t - a) / (b - a)));
       const el = fly({ width: `${one.w}px`, height: `${one.h}px`, transformOrigin: "50% 100%" }, ms, (t) => {
         const u = falls(part(t, w.wind, w.at)), v = part(t, w.at, w.land), flat = part(t, w.land, w.land + 90);
         const x = t < w.at ? from + (over - from) * u : over + (out - over) * v, y = t < w.at ? on(Math.max(0, Math.min(long, x))) : on(ev.off === 0 ? 0 : long) + (ground - on(ev.off === 0 ? 0 : long)) * v * v;
@@ -342,11 +341,11 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
   }
   if (ev.t === "weigh") for (const e of ENDS) presses(e);
   if (ev.t === "tip" && ev.sink === true) {
-    for (const e of ENDS) if (now.h[e] <= now.floor[e]) for (const [out, size] of [[0, 90], [60, 60], [-60, 60]] as const) dust(l.x[e] + out, l.floor - now.floor[e] * l.u, w.at, size);
+    for (const e of ENDS) if (now.down === e) for (const [out, size] of [[0, 90], [60, 60], [-60, 60]] as const) dust(l.x[e] + out, l.floor, w.at, size);
     const shake = (t: number): string => ((u) => (u <= 0 || u >= 1 ? "none" : `translate(${15 * Math.sin(u * Math.PI * 5) * (1 - u) ** 2}px, ${13 * Math.cos(u * Math.PI * 4) * (1 - u) ** 2}px)`))((t - w.at) / 420);
     film(root.parentElement, ms, (t) => ({ transform: shake(t) }));
     // Every key of it goes down at once, and they come up one after another, from the end that struck.
-    const keys = [...root.querySelectorAll("[data-ivory]")], low = now.h[0] <= now.floor[0];
+    const keys = [...root.querySelectorAll("[data-ivory]")], low = now.down === 0;
     keys.forEach((key, i) => running.push(key.animate([{ transform: "translateY(4px)", opacity: 1 }, { transform: "translateY(4px)", opacity: 1, offset: 0.5 }, { transform: "none", opacity: 0 }], { duration: (260 + 16 * (low ? i : keys.length - i)) / rate, delay: w.at / rate })));
   }
 

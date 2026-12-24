@@ -2,7 +2,7 @@
 // here draws; board.tsx reads it frame by frame into the page's own animations. A figure is a box that stands on its feet: it is carried,
 // leaned, squashed and turned round, and never bent, so any picture can stand in it. When things happen is said by times.ts.
 
-import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, inLift, kindOf, under as underOf } from "./beam.ts";
+import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, under as underOf } from "./beam.ts";
 import { GO_EACH, HERS_LATER, PRESS, falls, letsGo, setsDown, when } from "./times.ts";
 
 export const THICK = 62;
@@ -39,13 +39,13 @@ export function onLid(l: Lay, h: Two, place: number): Spot {
   return { x: l.x[0] + (l.x[1] - l.x[0]) * t, y: yOf(l, h[0] + (h[1] - h[0]) * t) - THICK, turn: tilt(l, h) };
 }
 /** Where one's feet are. */
-export function spotOf(l: Lay, f: Pick<Fight, "who" | "lift"> & { readonly h: Two; readonly floor: Two }, w: Body): Spot {
+export function spotOf(l: Lay, f: Pick<Fight, "who" | "lift"> & { readonly h: Two }, w: Body): Spot {
   if (w.place >= 0) return onLid(l, f.h, w.place);
   const row = f.who.filter((x) => x.place < 0 && x.side === w.side);
   const i = row.findIndex((x) => x.uid === w.uid);
   if (w.side === 1 && f.lift?.here === true) {
     const c = cabinIn(l), n = Math.max(1, row.length), each = Math.min(74, (c.w - 104) / Math.max(1, n - 1));
-    return { x: c.x + c.w / 2 + (Math.max(0, i) - (n - 1) / 2) * each, y: l.floor - f.floor[1] * l.u, turn: 0 };
+    return { x: c.x + c.w / 2 + (Math.max(0, i) - (n - 1) / 2) * each, y: l.floor, turn: 0 };
   }
   // However many they are, the last of them still stands on the landing.
   const step = Math.min(116, (l.x[0] - ASIDE - l.edge[0] - 1.6 * BODY) / Math.max(1, row.length - 1));
@@ -59,7 +59,6 @@ export type Moves = {
   /** How long all of it runs. */
   readonly ms: number;
   h(t: number): Two;
-  floor(t: number): Two;
   /** The lift: how far it is down its shaft, 0 where it stands to 1 where it is out of sight, and how far its doors are shut. */
   cabin(t: number): { readonly down: number; readonly shut: number };
   /** How far a mover's knees give, 0 to 1, and how far he leans back from the piano, in degrees. */
@@ -151,16 +150,16 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
     if (ev.does === "hang") dips.push({ e: one.side, at, by: 0.5, ms: 300 });
   }
   for (const x of now.who) if (x.place >= 0 && old(x.uid) === undefined) dipAt(x.place, at, 0.34);
-  const flex = ENDS.map((e) => ev?.t === "stay" && (now.hold[e] > was.hold[e] || now.arms[e] > was.arms[e] || (now.shut[e] && !was.shut[e]) || now.stay.straps > was.stay.straps));
+  const flex = ENDS.map((e) => ev?.t === "stay" && (now.hold[e] > was.hold[e] || (now.shut[e] && !was.shut[e]) || now.stay.straps > was.stay.straps));
 
   const pressed = (e: End): number => (ev?.t === "weigh" ? Math.min(PRESS.most, ev.short[e]) : 0);
   const weighs = (e: End, t: number): number => {
-    const n = pressed(e), from = drawn[e], to = Math.max(now.h[e], now.floor[e] + (now.h[e] <= now.floor[e] ? LAST : 0));
+    const n = pressed(e), from = drawn[e], to = now.h[e];
     let h = from;
     for (let k = 0; k < n; k++) h = mix(h, mix(from, to, (k + 1) / n), soft(part(t, PRESS.first + PRESS.each * k, PRESS.first + PRESS.each * k + 80)));
     return n === 0 ? mix(from, to, part(t, 0, at)) : h - 0.12 * Array.from({ length: n }, (_, k) => give(t, PRESS.first + PRESS.each * k + 60, 260)).reduce((a, b) => a + b, 0);
   };
-  const down = ev?.t === "tip" && ev.sink === true ? ENDS.filter((e) => now.h[e] <= now.floor[e]) : [];
+  const down = ev?.t === "tip" && ev.sink === true ? ENDS.filter((e) => now.down === e) : [];
 
   const lies = lain(now), sets = setsDown(ev);
   const h = (t: number): Two => {
@@ -168,7 +167,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
       const to = lies[e], from = drawn[e];
       const dip = dips.reduce((n, d) => n + (d.e === e ? d.by * give(t, d.at, d.ms) : 0), 0);
       if (ev?.t === "weigh") return weighs(e, t);
-      if (sets !== null) return ((end) => mix(from, now.floor[e], falls(part(t, sets.from + 90 * e, end))) + 0.22 * give(t, end, 260, 2))(sets.to + HERS_LATER * e);
+      if (sets !== null) return ((end) => mix(from, 0, falls(part(t, sets.from + 90 * e, end))) + 0.22 * give(t, end, 260, 2))(sets.to + HERS_LATER * e);
       if (down.includes(e)) return t < at ? mix(to + LAST, to, falls(part(t, wind, at))) + 0.03 * Math.sin(t / 9) * part(t, 0, wind) * (t < wind ? 1 : 0) : to + 0.2 * arc(part(t, at, at + 150)) * (t < at + 150 ? 1 : 0);
       if (ev?.t !== "tip") return mix(from, to, smooth(part(t, 0, 120))) - dip;
       if (Math.abs(to - from) < 0.05) return ev.from[e] === ev.to[e] ? to : to + 0.16 * Math.sign(ev.to[e] - ev.from[e]) * give(t, 0, w8.ms, 2);
@@ -178,8 +177,6 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
     };
     return [each(0), each(1)];
   };
-  /** Its floor comes with it and goes with it, and jerks as it comes up a rung. */
-  const floor = (t: number): Two => ENDS.map((e) => (ev?.t !== "lift" ? now.floor[e] : ev.does === "goes" ? mix(was.floor[e], now.floor[e], soft(part(t, at, at + 260))) : mix(was.floor[e], now.floor[e], smooth(part(t, ev.does === "comes" ? at - 260 : wind, at))) + (was.floor[e] === now.floor[e] ? 0 : 0.08 * give(t, at, 160)))) as unknown as Two;
   const cabin = (t: number): { readonly down: number; readonly shut: number } =>
     ev?.t === "lift" && ev.does === "goes" ? { down: falls(part(t, at, land)), shut: smooth(part(t, wind - 260, wind)) }
     : ev?.t === "lift" && ev.does === "comes" ? { down: 1 - soft(part(t, wind, at)), shut: 1 - smooth(part(t, at, land)) }
@@ -191,7 +188,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
     // Nobody left who wants it put down: the two take a breath, she a little after him.
     if (sets !== null) k = 0.5 * arc(part(t, sets.to + HERS_LATER * e, sets.to + HERS_LATER * e + 420));
     if (down.length > 0 && !down.includes(e)) k = Math.max(0, 0.8 * ring(t, at, 420));
-    for (let i = 0; i < pressed(e); i++) k = Math.max(k, 0.95 * (1 - 0.6 * part(t, PRESS.first + PRESS.each * i + 60, w8.ms)) * part(t, PRESS.first + PRESS.each * i - 10, PRESS.first + PRESS.each * i + 50) * (1 - part(t, w8.ms - 200, w8.ms) * (now.h[e] <= now.floor[e] ? 0 : 1)));
+    for (let i = 0; i < pressed(e); i++) k = Math.max(k, 0.95 * (1 - 0.6 * part(t, PRESS.first + PRESS.each * i + 60, w8.ms)) * part(t, PRESS.first + PRESS.each * i - 10, PRESS.first + PRESS.each * i + 50) * (1 - part(t, w8.ms - 200, w8.ms)));
     for (const d of dips) if (d.e === e) k = Math.max(k, Math.min(0.8, d.by * 1.6) * Math.max(0, give(t, d.at, d.ms, 1)) * 2);
     return flex[e] === true ? Math.max(k, 0.8 * arc(part(t, 0, 260))) : k;
   };
@@ -212,7 +209,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
       return stand({ ...s, x: s.x - dir * 16 * force * Math.max(0, give(t, at, 230, 1)) * 2, turn: s.turn + dir * 24 * force * jolt }, { sx: 1 - 0.34 * force * jolt, sy: 1 + 0.2 * force * jolt });
     }
     const edge = onLid(l, H, lip);
-    const home = now.who.some((x) => x.uid === b.uid) ? spotOf(l, { ...now, floor: floor(t) }, b) : { x: edge.x + dir * (110 + 14 * far), y: spotOf(l, { ...now, floor: floor(t) }, { ...b, side: off, place: -1 }).y, turn: 0 };
+    const home = now.who.some((x) => x.uid === b.uid) ? spotOf(l, now, b) : { x: edge.x + dir * (110 + 14 * far), y: l.floor, turn: 0 };
     const first = under === undefined ? null : spotOf(l, was, under);
     // On somebody's head first, and off it.
     const hits = first === null ? home : { x: first.x - dir * 10, y: first.y - BODY * 0.62, turn: 0 };
@@ -225,10 +222,10 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
   };
 
   /** Where his feet are while his hands are at the lid's edge: where it is too low for all of him he hangs aslant, his heels on the floor. */
-  const hangsAt = (b: Body, H: Two, F: Two, swing = 0): Pose => {
+  const hangsAt = (b: Body, H: Two, swing = 0): Pose => {
     const holds = grip(b, "hangs", b.side), away = b.side === 0 ? -1 : 1;
     if (holds === null) return ((e) => stand({ x: e.x + away * 14, y: e.y + BODY * 0.92, turn: away * 21 * swing }, { sy: 1.08, sx: 0.96 }))(onLid(l, H, b.side === 0 ? -0.62 : PLACES - 0.38));
-    const ground = l.floor - F[b.side] * l.u, long = holds[1];
+    const ground = l.floor, long = holds[1];
     // Each beside the one who hung there before him.
     const nth = was.who.filter((x) => x.place < 0 && x.side === b.side && (x.hung === true || x.uid === b.uid)).findIndex((x) => x.uid === b.uid);
     const x = l.x[b.side] - away * (IN + 88 * Math.max(0, nth)), y = onLid(l, H, ((x - l.x[0]) / (l.x[1] - l.x[0])) * PLACES - 0.5).y - 3;
@@ -239,8 +236,8 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
 
   const acts = (b: Body, t: number, H: Two): Pose => {
     const does = ev?.t === "act" ? ev.does : null, far = ev?.t === "act" ? ev.far : 0;
-    const F = { ...now, h: H, floor: floor(t) };
-    const s0 = before === undefined ? spotOf(l, F, b) : spotOf(l, { ...was, h: H, floor: floor(t) }, before);
+    const F = { ...now, h: H };
+    const s0 = before === undefined ? spotOf(l, F, b) : spotOf(l, { ...was, h: H }, before);
     const s1 = spotOf(l, F, b);
     const lands = (n: number, ms = 240): Partial<Pose> => squash(n * ring(t, at, ms));
     const away = b.side === 0 ? -1 : 1;
@@ -250,7 +247,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
         const holds = grip(b, "climbs", b.side);
         if (holds !== null && t < at) {
           // To the edge of the lid, where his arms are on it, and up.
-          const mid = mix(wind, at, 0.42), hung = { x: s1.x - holds[0], y: Math.min(l.floor - floor(t)[b.side] * l.u, s1.y + holds[1]) };
+          const mid = mix(wind, at, 0.42), hung = { x: s1.x - holds[0], y: Math.min(l.floor, s1.y + holds[1]) };
           if (t < mid) return ((u) => stand({ x: mix(s0.x, hung.x, u), y: mix(s0.y, hung.y, u), turn: 0 }, { up: arc(u) * 22 }))(part(t, wind, mid));
           // Until one foot is on it; then he sits.
           return ((u) => stand({ x: mix(hung.x, s1.x, 0.5 * u), y: mix(hung.y, s1.y + 0.45 * holds[1], smooth(u)), turn: s1.turn * u }, { sx: 1 - 0.05 * arc(u), sy: 1 + 0.06 * arc(u) }))(part(t, mid, at));
@@ -271,7 +268,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
         return stand({ ...s, turn: s.turn + (quickly ? dir * 13 * arc(Math.min(1, u * 1.3) * 0.75) - dir * 12 * ring(t, at, 120, 1) : foot * 5) - (t < wind ? dir * 7 * arc(part(t, 0, wind)) : 0) }, { up: Math.abs(foot) * (quickly ? 17 : 9), ...squash(0.14 * ring(t, at, 120, 1)) });
       }
       case "hang": {
-        const hung = hangsAt(b, H, floor(t), t < at ? 0 : give(t, at, w8.ms - at, 3));
+        const hung = hangsAt(b, H, t < at ? 0 : give(t, at, w8.ms - at, 3));
         if (t < wind) return stand(s0, squash(0.26 * smooth(part(t, 0, wind))));
         return t < at ? ((u) => stand({ x: mix(s0.x, hung.x, u), y: mix(s0.y, hung.y, u), turn: hung.turn * u * u }, { up: arc(u) * (grip(b, "hangs", b.side) === null ? 40 : 64) }))(part(t, wind, at)) : hung;
       }
@@ -298,19 +295,19 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
   };
 
   return {
-    ms: w8.ms, h, floor, cabin, knee, back, falls: count,
+    ms: w8.ms, h, cabin, knee, back, falls: count,
     body(b, t) {
-      const H = h(t), F = floor(t);
+      const H = h(t);
       const was_ = old(b.uid), is = now.who.find((x) => x.uid === b.uid);
       if (b.uid === actor) return ev?.t === "slide" ? slides(is ?? b, t, H) : acts(is ?? b, t, H);
       // Whoever goes down with the lift is seen in it until its doors are shut.
-      if (is === undefined) return stand(spotOf(l, { ...was, h: H, floor: F }, b), { there: ev?.t === "lift" && t < wind ? 1 : 0 });
-      const s = spotOf(l, { ...now, h: H, floor: F }, is);
+      if (is === undefined) return stand(spotOf(l, { ...was, h: H }, b), { there: ev?.t === "lift" && t < wind ? 1 : 0 });
+      const s = spotOf(l, { ...now, h: H }, is);
       if (was_ === undefined) {
         if (ev?.t === "lift") return stand(s, { there: part(t, ev.does === "comes" ? at : wind, ev.does === "comes" ? at + 30 : at), ...(ev.does === "comes" ? {} : squash(0.12 * ring(t, at, 220))) });
         // Somebody new: thrown on by her, or put on by a hand of ours.
         if (ev?.t === "act" && one !== undefined && before !== undefined) {
-          const out = spotOf(l, { ...was, h: H, floor: F }, before);
+          const out = spotOf(l, { ...was, h: H }, before);
           const holds = ev.does === "put" ? grip(one, "puts", before.side) : null;
           // Off her hands, as she was painted holding it over her head.
           if (holds !== null) return ((u) => stand({ x: mix(out.x + (before.side === 0 ? 58 : -58) + holds[0], s.x, u), y: mix(out.y - holds[1], s.y, u * u), turn: s.turn * u }, { up: arc(u) * 34, there: t < wind + LETS ? 0 : 1, ...(t < at ? { sx: 0.6 + 0.4 * u, sy: 0.6 + 0.4 * u } : squash(0.3 * ring(t, at, 220))) }))(part(t, wind + LETS, at));
@@ -318,14 +315,14 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
         }
         return s.turn === 0 && is.place < 0 ? stand(s, { there: part(t, 0, 160) }) : stand(s, { up: 170 * (1 - part(t, 0, at) ** 2), there: part(t, 0, 60), ...squash(0.32 * ring(t, at, 130)) });
       }
-      if (is.hung === true) return hangsAt(is, H, F);
+      if (is.hung === true) return hangsAt(is, H);
       if (was_.hung === true && ev?.t === "weigh") {
         // Each rung that bursts jerks him; when the last has, he drops.
-        const hung = hangsAt(is, H, F, Array.from({ length: pressed(is.side) }, (_, i) => give(t, PRESS.first + PRESS.each * i, 260, 2)).reduce((n, x) => n + x, 0)), off = part(t, letsGo(ev), letsGo(ev) + OFF);
+        const hung = hangsAt(is, H, Array.from({ length: pressed(is.side) }, (_, i) => give(t, PRESS.first + PRESS.each * i, 260, 2)).reduce((n, x) => n + x, 0)), off = part(t, letsGo(ev), letsGo(ev) + OFF);
         return off === 0 ? hung : stand({ x: mix(hung.x, s.x, off), y: mix(hung.y, s.y, off * off), turn: hung.turn * (1 - off) }, { up: arc(off) * 20, ...squash(0.26 * ring(t, letsGo(ev) + OFF, 200)) });
       }
       if (is.place < 0 && was_.place < 0) {
-        const s0 = spotOf(l, { ...was, h: H, floor: F }, was_);
+        const s0 = spotOf(l, { ...was, h: H }, was_);
         const u = smooth(part(t, land, land + 240)), k = steps(u, Math.abs(s.x - s0.x));
         const stood = { ...s, x: mix(s0.x, s.x, u) };
         if (ev?.t === "slide" && under?.uid === b.uid) return stand({ ...stood, turn: ev.dir * 9 * ring(t, land, 260) }, squash(0.46 * (0.5 + 0.5 * force) * ring(t, land, 280)));

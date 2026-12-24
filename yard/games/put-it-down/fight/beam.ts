@@ -52,20 +52,20 @@ export type Body = {
 };
 /**
  * The lift at her end. Whatever is on the floor there stands in it, and each weight of it lights a square of its sign. When all are lit it goes
- * down with them, and only then. `gone`: how many trips it has made. `since`: the turn at whose end it came, or, while it is away, comes back, which is the one it left in.
+ * down with them, and only then. `gone`: how many trips it has made. `since`: the turn it came in; it is back at the end of the turn in which it went.
  */
 export type Lift = { gone: number; here: boolean; since: number };
 /**
  * What holds for the whole fight. `far`: every slide counts so many places more. `fro`: so many more in a tip that goes the other way than the last
  * one. `tune`, `tuneUp`: what the end of a turn takes off everybody on it, and how much more each time. `hit`: for each weight of whoever hits
- * one. `slick`: nobody holds on at any slope. `worn`: further for every 2 broken rungs.
+ * one. `slick`: nobody holds on at any slope. `worn`: further for every 3 broken rungs.
  */
 export type Stay = "far" | "fro" | "straps" | "round" | "tune" | "tuneUp" | "hit" | "slick" | "worn";
 /**
  * What holds for this turn alone. `soft`: of what nobody carries only every second breaks a rung. `quiet`: nobody who is on it does anything when it ends. `one`: what he
  * carries with carries her end too. `again`: how much more each further slide of the same one counts. `soap`: every slide counts so many more.
- * `door`: so many who fall off get on again at the other end. `down`: so many rungs further down goes the low end. `crash`: so much more a crate takes.
- * `up`: the high end comes up so many more. `full0`, `full1`: his end, or hers, comes up all the way, whatever stands on it.
+ * `door`: so many who fall off get on again at the other end. `down`: so many rungs an end hangs low for nothing. `crash`: so much more a crate takes.
+ * `full0`, `full1`: his end, or hers, is taken up again for nothing.
  */
 export type Just = "soft" | "quiet" | "one" | "again" | "soap" | "door" | "down" | "crash" | "full0" | "full1";
 export type Fight = {
@@ -78,8 +78,8 @@ export type Fight = {
   tips: number;
   /** What he and she can still spend on keys this turn. What they carry with is `arms`, and no key takes from it. */
   breath: [number, number];
-  /** For him and for her: how high the end hangs, the rungs that are whole, how high the floor is under it, what is carried, what is carried besides this turn, whether nothing falls off there. */
-  h: [number, number]; reach: [number, number]; floor: [number, number]; arms: [number, number]; hold: [number, number]; shut: [boolean, boolean];
+  /** For him and for her: how high the end hangs, the rungs that are whole, what is carried, what is carried besides this turn, whether nothing falls off there. */
+  h: [number, number]; reach: [number, number]; arms: [number, number]; hold: [number, number]; shut: [boolean, boolean];
   /** The way it was last tipped, and how many places more every slide counts in the tip that is under way (`fro`). */
   lean: number;
   turned: number;
@@ -118,8 +118,8 @@ export type Ev =
   /** `last`: with them the floor is won. */
   | { readonly t: "go"; readonly uids: readonly string[]; readonly last?: true }
   | { readonly t: "weigh"; readonly heavy: readonly [number, number]; /** How much of it is the way an end has to be taken up again. */ readonly up: readonly [number, number]; readonly held: readonly [number, number]; readonly short: readonly [number, number] }
-  /** The lift: it goes down with them, it comes back with others, its floor comes up, or one gets out in place of one who went home. `last`: it stays down, and the floor is won. */
-  | { readonly t: "lift"; readonly does: "goes" | "comes" | "rises" | "opens"; readonly uids: readonly string[]; readonly last?: true }
+  /** The lift: it goes down with them, it comes back with others, or one more gets out. `last`: it stays down, and the floor is won. */
+  | { readonly t: "lift"; readonly does: "goes" | "comes" | "opens"; readonly uids: readonly string[]; readonly last?: true }
   /** Something on the lid does what it does. */
   | { readonly t: "thing"; readonly id: string }
   /** The cake slides off that end. */
@@ -131,7 +131,7 @@ export type Shown = { readonly fight: Fight; readonly ev: Ev | null; readonly ms
 export type Log = Shown[] | null;
 
 export function clone(f: Fight): Fight {
-  return { ...f, h: [...f.h], reach: [...f.reach], floor: [...f.floor], arms: [...f.arms], breath: [...f.breath], hold: [...f.hold], shut: [...f.shut], stay: { ...f.stay }, just: { ...f.just }, owe: [...f.owe], prop: [...f.prop], stood: { ...f.stood }, times: { ...f.times }, who: f.who.map((w) => ({ ...w })), lift: f.lift && { ...f.lift }, lid: [...f.lid], draw: [...f.draw], hand: [...f.hand], gone: [...f.gone] };
+  return { ...f, h: [...f.h], reach: [...f.reach], arms: [...f.arms], breath: [...f.breath], hold: [...f.hold], shut: [...f.shut], stay: { ...f.stay }, just: { ...f.just }, owe: [...f.owe], prop: [...f.prop], stood: { ...f.stood }, times: { ...f.times }, who: f.who.map((w) => ({ ...w })), lift: f.lift && { ...f.lift }, lid: [...f.lid], draw: [...f.draw], hand: [...f.hand], gone: [...f.gone] };
 }
 const say = (f: Fight, log: Log, ev: Ev): void => void log?.push({ fight: clone(f), ev, ms: when(ev).ms, nth: log.length });
 
@@ -449,7 +449,6 @@ function liftActs(f: Fight, log: Log): void {
   if (lift === null) return;
   const { lets, then } = tripOf(lift);
   if (!lift.here) {
-    if (f.turn < lift.since) return;
     lift.here = true;
     const came = lets.map((id) => add(f, id, 1));
     say(f, log, { t: "lift", does: "comes", uids: came.map((w) => w.uid) });

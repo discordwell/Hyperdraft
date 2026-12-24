@@ -72,7 +72,6 @@ export function when(ev: Ev | null): When {
         case "goes": return { wind: 420, at: 560, land: 1360, ms: ev.last === true ? 2120 + GLAD.ms : 1560 };
         // It is there at `at`, and its doors are open at `land`.
         case "comes": return { wind: 120, at: 820, land: 1080, ms: 1300 };
-        case "rises": return plain(100, 560, 720);
         case "opens": return plain(180, 420, 760);
       }
       break;

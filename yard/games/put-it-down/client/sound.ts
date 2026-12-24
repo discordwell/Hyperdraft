@@ -256,7 +256,6 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
         // The bell, the doors, and it goes.
         case "goes": return [{ sound: "note.5", gain: -4 }, { sound: "note.5", after: 170, rate: semis(-4), gain: -5 }, { sound: "lift.opens", after: 60, rate: 0.9 }, { sound: "lift.rises", after: at, rate: 0.8 }, ...putDown(ev)];
         case "comes": return [{ sound: "lift.rises", after: wind }, { sound: "note.5", after: at, gain: -5 }, { sound: "lift.opens", after: at }];
-        case "rises": return [{ sound: "lift.rises" }];
         case "opens": return [{ sound: "lift.opens" }];
       }
       break;

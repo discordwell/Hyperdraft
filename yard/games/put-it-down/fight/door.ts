@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, go, health, heldBy, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, other, over, people, plan, prop, pull, put, rewind, signOf, sing, tell,  turnOver } from "./beam.ts";
+import { type Body, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, go, health, heldBy, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, tell, turnOver } from "./beam.ts";
 import { CARDS, type Piano, type Which } from "./cards.ts";
 import { KINDS, TRIPS } from "./foes.ts";
 
@@ -182,7 +182,7 @@ export const door: FightDoor<Fight> = {
     // What rungs are left they share, he the odd one.
     const reach: [number, number] = [Math.min(TOP, Math.ceil(left / 2)), Math.min(TOP, Math.floor(left / 2))];
     const f: Fight = {
-      dice, rules, cards: deck, healthMax, turn: 0, tips: 1, breath: [0, 0], h: [START, START], reach, floor: [0, 0], arms: [0, 0], hold: [0, 0], shut: [false, false],
+      dice, rules, cards: deck, healthMax, turn: 0, tips: 1, breath: [0, 0], h: [START, START], reach, arms: [0, 0], hold: [0, 0], shut: [false, false],
       lean: 0, turned: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, stood: {}, owe: [0, 0], winded: 0, prop: [0, 0], times: {}, who: [], lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, lid: artifacts.map((a) => a.id), skate: rules["skate"]! > 0 ? 1 : null, next: 1, tied: null, down: null,
       draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };

@@ -84,7 +84,7 @@ const HE = { rung: 28, on: 28, low: 7, high: 2, off: 10, fond: 10, wide: 3, squa
 function glance(f: Fight): number {
   if (over(f) === "won") return 1000;
   if (f.down !== null) return -1000;
-  const lies = Math.min(f.h[0] - f.floor[0], f.h[1] - f.floor[1]);
+  const lies = Math.min(f.h[0], f.h[1]);
   return -people(f).reduce((n, w) => n + 8 + w.want - (w.place >= 0 ? HE.on : 0), 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) - HE.low * Math.max(0, 4 - lies) ** 2 + HE.high * (f.h[0] + f.h[1]) + HE.square * lit(f) + HE.trip * (f.lift?.gone ?? 0);
 }
 /**
