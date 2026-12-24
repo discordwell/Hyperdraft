@@ -57,7 +57,7 @@ import { LOOK_ENDING_CSS } from "../look/ending-css.ts";
 import { LOOK_TITLE_CSS } from "../look/title-css.ts";
 import { FOUND_CSS } from "./found-css.ts";
 import { Opened } from "./opened.tsx";
-import { isPhone } from "./parts.tsx";
+import { NARROWEST, isPhone, laidIn } from "./parts.tsx";
 import { GraveyardPage, QuietPage } from "./found.tsx";
 import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
@@ -75,14 +75,9 @@ import { HeldPage } from "../look/hold.tsx";
 import { lookAhead, useDocksAhead } from "../look/ahead.ts";
 import { useNeeds } from "../look/needs.ts";
 
-/** The narrowest desk page: a window narrower than this gets the whole page smaller. */
-const NARROWEST = 1440;
 const fitted = (Of: View<Shape>): View<Shape> => (props) => {
-  const { size, scale, form } = props.box;
-  const k = size.w / NARROWEST;
-  if (form === "phone" || k >= 1) return <Of {...props} />;
-  const box = { ...props.box, size: { w: NARROWEST, h: size.h / k }, scale: scale * k };
-  return <div style={{ width: box.size.w, height: box.size.h, transform: `scale(${k})`, transformOrigin: "0 0" }}><Of {...props} box={box} /></div>;
+  const box = laidIn(props.box);
+  return box === props.box ? <Of {...props} /> : <div style={{ width: box.size.w, height: box.size.h, transform: `scale(${box.scale / props.box.scale})`, transformOrigin: "0 0" }}><Of {...props} box={box} /></div>;
 };
 /** A little of it whenever the page has nothing else to do. */
 function spare(work: Iterator<unknown>): void {

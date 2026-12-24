@@ -61,4 +61,15 @@ describe("the title's buttons with an explanation open", () => {
       expect([control, tips.get(), tap.defaultPrevented, click.defaultPrevented]).toEqual([control, null, false, false]);
     }
   });
+
+  // The page that the build writes knows no more of this browser than whether a run lies in it: Tutorial was lit there for everybody, and jumped to Regular as the script came (2026-12-24).
+  it("are not lit before the script has come, but for Continue", async () => {
+    const { client, other } = await loadClientWith<Early, GameClient<GameShape>>(readManifest("viviston"), join(SHELL, "app/early-draw.tsx"));
+    for (const size of [{ w: 1728, h: 934 }, { w: 844, h: 390 }]) {
+      const fit = boxOf(size, client.forms ?? [], undefined, client.fillsWindow === true);
+      if (!fit.ok) throw new Error("no page");
+      const lit = (save: boolean, runs: number): (string | undefined)[] => [...other.titleOf(client, { save, runs, streak: false, device: null })(fit.box).matchAll(/<button[^>]*class="hf-go[^>]*data-control="([^"]+)"/g)].map((m) => m[1]);
+      expect([lit(false, 0), lit(false, 5), lit(true, 0), lit(true, 5)]).toEqual([[], [], ["continue"], ["continue"]]);
+    }
+  });
 });

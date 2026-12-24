@@ -958,6 +958,20 @@ test("in her open bays a hand takes any container out of its own cubicle, and on
   stage.dispose(); stacks = false; cargo = new Map();
 });
 
+test("a container that held a blow is dented back in its cubicle too and says what it is worth now, a whole one says nothing, and what else is stowed there says its number", async () => {
+  // Reported on 2026-12-24: back in its bay it looked like the others, was thrown for 7 and did 3.
+  stacks = rests = painted = true; const { bays } = FLANK, all = cargoIn(16, 0, 4), stood = (n: number): Spot => { const { x, y } = standsAt(bays!, n); return { x, y }; };
+  cargo = new Map([...all.slice(0, 4).map((n, i) => [`box:${i}`, stood(n)] as const), ...all.map((n) => [`cubicle:${n}`, stood(n)] as const)]);
+  const hold = (worth: readonly number[]): State => { const s: State = { ...board({ hand: ["palm"], foes: ["picket"], crates: 4, turn: 2 }), cubicles: all }; s.things.forEach((q, i) => { q.rack = all[i]!; q.home = bayAt(all[i]!); q.n = worth[i]!; }); s.things.push({ ...s.things[0]!, id: "k1", kind: "wreck", of: "picket", n: 4, rack: all[4]!, home: bayAt(all[4]!) }); return s; };
+  const stage = up(), her = (stage as unknown as { o: { her: { tell: (what: { readonly dented?: Readonly<Record<string, readonly { readonly deep: number }[]>> }) => void } } }).o.her, was = her.tell; let bent: Readonly<Record<string, readonly { readonly deep: number }[]>> = {}; her.tell = (what) => { bent = what.dented ?? bent; was(what); };
+  const says = (i: number): readonly string[] => written.filter((q) => Math.hypot(q.x + q.w / 2 - stood(all[i]!).x, q.y + q.h / 2 - stood(all[i]!).y) < 4).map((q) => q.s);
+  await lies(stage, hold([3, 7, 5, 9])); expect(Object.keys(bent)).toEqual(["box:0", "box:2"]); expect(bent["box:0"]![0]!.deep, "the more it lost, the deeper").toBeGreaterThan(bent["box:2"]![0]!.deep);
+  expect([0, 1, 2, 3, 4].map(says)).toEqual([["3"], [], ["5"], ["9"], ["4"]]);
+  // In the next fight they are whole again.
+  await lies(stage, hold([7, 7, 7, 7])); expect(bent).toEqual({});
+  await lies(stage, hold([2, 7, 7, 7])); expect(Object.keys(bent)).toEqual(["box:0"]); stage.dispose(); expect(bent, "she is not dented on the next page").toEqual({});
+});
+
 test("of a full hold every container comes out, each from its own cubicle: the one under the pointer, and the one a hand is brought to", async () => {
   // Reported on 2026-12-23: of nine only three came, for the game named one to a bay, and these tests were given all of them.
   stacks = true; const { bays } = FLANK, all = cargoIn(16, 0, 16), stood = (n: number): Spot => { const { x, y } = standsAt(bays!, n); return { x, y }; };

@@ -8,6 +8,7 @@ import { whale } from "../look/index.ts";
 import { wanted } from "../look/wanted.ts";
 import type { Observation } from "../rules/observe.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
+import type { Dent } from "./fight/bends.ts";
 
 export type { Origin, Part } from "../ship/part.ts";
 
@@ -50,6 +51,8 @@ export type Told = {
   readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
   /** These of her containers turn gold where they lie: 1 when the light has gone all over it, and it settles until 4. All that are not named are as they are painted. It stays as it was told last. */
   readonly golden?: Readonly<Record<string, number>>;
+  /** These of her containers held a blow, and are dented there where they stand. All that are not named are whole. It stays as it was told last (asked for so, 2026-12-24). */
+  readonly dented?: Readonly<Record<string, readonly Dent[]>>;
   /** The piece of a part, by the part's id, is being set into its seat on her strip: 0, a hand still has it and she does not draw it; up to 1, its foot has sunk in. All that are not named stand in theirs. It stays as it was told last. */
   readonly sinks?: Readonly<Record<string, number>>;
   /** The doors of her back stand open, as everywhere but in a fight; false: they are shut, and she is armoured from her tail to her brow. It stays as it was told last (asked for so, 2026-12-23). */
@@ -85,6 +88,8 @@ export type Answers = {
   pick(x: number, y: number): string | null;
   /** The colour a container on her is painted. */
   paint(box: string): string | null;
+  /** Settles when everything that is seen of her has come, or will not: before that her picture stands in her place (`first/stands.ts`). A body that has none leaves it out. */
+  whole?(): Promise<void>;
   /** What she is drawn on: her shield is held round what is seen there. */
   canvas(): HTMLCanvasElement | null;
 };

@@ -190,8 +190,8 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     if (left !== null) draws(left.q, left.q.far * (1 - smooth((now - left.since) / BACK)));
     if (p.past) return; const far = since === null ? 1 : 1 - (1 - clamp((now - since) / GROWS)) ** 3, q = { it: armOf(p), back: p.back, far }; draws(q, far); its.q = q;
   }
-  /** The arm close behind its hand, that lies on what the hand has. */
-  const wrist = (g: CanvasRenderingContext2D, p: Pose): void => { const it = armOf(p), n = p.line.length - 1, step = away(p.line[n - 1]!, p.line[n]!) || 1; jib(g, d, it, Math.max(/* not over her armour with its side */ p.from + Math.ceil((8 * p.unit) / step), n - Math.ceil((1.1 * KNUCKLES * p.unit) / step)), n); };
+  /** The arm close behind its hand, that lies on what the hand has; before a high wall all of it, or its wrist ended in a cut on the glass (asked for so, 2026-12-24). */
+  const wrist = (g: CanvasRenderingContext2D, p: Pose, all = false): void => { const it = armOf(p), n = p.line.length - 1, step = away(p.line[n - 1]!, p.line[n]!) || 1; jib(g, d, it, Math.max(/* not over her armour with its side */ p.from + Math.ceil((8 * p.unit) / step), all ? 0 : n - Math.ceil((1.1 * KNUCKLES * p.unit) / step)), n); };
   function hand(g: CanvasRenderingContext2D, r: Reach, p: Pose): void { if (r.bare === true) return; const at = keeps(p, r.on), thumb = p.hand === 'bare-grip' && !rounds(r.on) ? thumbs[p.hand] : undefined; if (thumb !== undefined) lay(g, p, thumb); if (at === null) lay(g, p, hands[p.hand]!); else { dent(g, p, at); lay(g, p, hands[p.hand]!, at.how); } }
   /** Where the number of a hand is written: beside its wrist, on the black, and never on the hand (asked for so, 2026-12-23). */
   function figure(r: Reach, p: Pose): Spot {
@@ -239,7 +239,8 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
       // What has nothing to do lies behind all that is held; a hand lies on the arm of the next, so that each is seen whole.
       const armOn = (r: Reach, p: Pose): void => veiled(hid, r, p, () => veiled(back, r, p, () => arm(r, p, now))); for (const { r, p } of all) if (!p.free) armOn(r, p); const free = all.filter(({ p }) => p.free); for (const { r, p } of free) armOn(r, p); for (const { r, p } of free.toSorted((a, b) => b.p.palm.x - a.p.palm.x)) veiled(back, r, p, () => hand(back, r, p));
       for (const { r, p } of all) veiled(back, r, p, () => { if (r.bare === true) return; if (keeps(p, r.on)?.how === 'round') lay(back, p, hands[p.hand]!); const behindIt = p.free || (p.hand === 'bare-grip' && !rounds(r.on)) ? undefined : thumbs[p.hand]; if (behindIt !== undefined) lay(back, p, behindIt); });
-      for (const { r, cuff } of given) sleeve(r, cuff); for (const { r, p } of byNumber(all)) if (!p.free) { /* one known by its outline is never behind the hull: with an 8 it was seen by half behind one with a 3 */ const g = r.on?.hull === 'pinned' || (r.on?.hull === 'under' && grips[p.hand]!.own !== true) ? back : fore; veiled(g, r, p, () => { if (g === fore && !p.past && was.get(r.id)!.since === null) wrist(g, p); hand(g, r, p); }); }
+      const lies = (r: Reach, p: Pose): boolean => !p.past && was.get(r.id)!.since === null; for (const { r, p } of byNumber(all)) if (!p.free && r.on?.tall === true && lies(r, p)) veiled(fore, r, p, () => wrist(fore, p, true));
+      for (const { r, cuff } of given) sleeve(r, cuff); for (const { r, p } of byNumber(all)) if (!p.free) { /* one known by its outline is never behind the hull: with an 8 it was seen by half behind one with a 3 */ const g = r.on?.hull === 'pinned' || (r.on?.hull === 'under' && grips[p.hand]!.own !== true) ? back : fore; veiled(g, r, p, () => { if (g === fore && r.on?.tall !== true && lies(r, p)) wrist(g, p); hand(g, r, p); }); }
     },
     heel: (id) => figures.get(id) ?? null,
     plus: (id, far = 0) => { const at = signs.get(id), end = lines.get(id)?.at(-1), on = far === 0 ? end : along(id, far); return at === undefined || end === undefined || on == null ? null : { x: at.x + on.x - end.x, y: at.y + on.y - end.y }; },
