@@ -105,7 +105,9 @@ function rowIntent(m: EncounterModel, uid: number, plan: ScreenPlan | null, pres
     // While a replay runs the move after the one it shows is known only where that is the newest observation's too.
     return { intent, next: intent !== null && intent.action === enemy?.intent?.action ? (enemy.next ?? null) : null, statuses, acts: true, justIn: enemy?.justIn ?? false };
   }
-  return { intent: plannedIntent(plan, actor), next: actor.next ?? null, statuses: actor.statuses ?? statuses, acts: !plan.staged || actor.acts, justIn: actor.justIn };
+  const intent = plannedIntent(plan, actor);
+  // Gone, or the case closed, before the turn after: he does nothing then either, and wears the pause without the mark.
+  return { intent, next: actor.next ?? null, statuses: actor.statuses ?? statuses, acts: !plan.staged || actor.acts, justIn: actor.justIn && (intent?.nothing ?? null) === null };
 }
 
 /**
