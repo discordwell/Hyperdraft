@@ -13,6 +13,8 @@ import { BANG, NEXT, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, p
 
 /** The card a Sabre Wasp leaves. */
 export const GRUB = "grub_in";
+/** What one takes of her health as she draws it. */
+export const GRUB_BITES = 5;
 
 export type HaspRule =
   /** What each turn's sharpening adds to the next cut; the turn on which they stop waiting. */
@@ -128,7 +130,7 @@ export const HASP: Table<HaspRule> = {
     marks: (a, r) => (a.mine.n > 0 ? [{ id: "edge", name: "Sharpened", n: r.n * a.mine.n, says: `Its next cut does ${r.n * a.mine.n} more.` }] : []),
     worth: (a, r) => -0.6 * r.n * a.mine.n,
   },
-  lays: { words: { name: "Lays where it is thick", says: (r) => `If its drill finds ${r.shell} Shell or more on you, it leaves a Grub on top of your draw pile.` } },
+  lays: { words: { name: "Lays where it is thick", says: (r) => `If its drill finds ${r.shell} Shell or more on you, it leaves a Grub on your draw pile. As you draw that, it bites for ${GRUB_BITES}, past Shell.` } },
   // n: turns it still lies up full.
   gorges: {
     words: { name: "Flat until it drinks", says: (r) => `While it is flat, no hit does more than ${r.most} to it. Once it has drunk, every hit on it does double for ${r.turns} turns.` },
@@ -380,7 +382,7 @@ export const HASP: Table<HaspRule> = {
     },
     marks(a, r) {
       const n = toNext(a, r);
-      return n === null || !a.mine.in ? [] : [{ id: "toNext", name: "To the next one", n, says: `${n} more damage and you get one back.` }];
+      return n === null || !a.mine.in ? [] : [{ id: "toNext", name: "To the next one", n, says: `${n} more damage for one.` }];
     },
     // One it owes her does nothing for her until she has taken it.
     worth: (a) => -4 * a.mine.more,
