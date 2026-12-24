@@ -399,7 +399,7 @@ export function* looming(s) {
 }
 function* looks(s) {
   const a = !s.him || s.waits || over(s) ? null : ahead(s); if (!a || a.after.over) return null
-  const at = lies(s, a), then = (by) => ahead(given(s, by)).after, sure = losses(s, 2)[1]?.n ?? 0, all = [...cone(s, at), ...also(s, at).map((w) => ({ ...w, under: 0 }))].map(({ sweeps, under, ...w }) => ({ ...w, state: then(under ?? w.by) }))
+  const at = lies(s, a), then = (by) => ahead(given(s, by)).after, sure = losses(s, 2)[1]?.n ?? 0, all = [...cone(s, at), ...also(s, at).map((w) => ({ ...w, under: 0 }))].map(({ sweeps, under, ...w }) => ({ ...w, state: then(under ?? (w.drag ? 0 : w.by) /* the rule of an end swings him, and no order of his */) }))
   const ways = told(s, yield* most(all)), open = ways.filter((w) => !w.needs?.some((id) => CARDS[id])), worst = (l, n) => l.reduce((q, w) => (n(w) > (q ? n(q) : -1) ? w : q), null), top = worst(open, (w) => w.most ?? 0), n = Math.max(sure, top?.most ?? 0), card = worst(ways, (w) => w.laid?.n ?? -1)
   return { sure, most: n, by: top?.who ?? [], left: a.after.lights, laid: card?.laid.n > n ? { ...card.laid, by: card.by, ...(card.go !== undefined && { go: card.go }), ...(card.needs && { needs: card.needs }) } : null, ways }
 }
