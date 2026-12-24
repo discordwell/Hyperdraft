@@ -1,7 +1,7 @@
 // The rules on the shared table: core.mjs, ships.mjs and foes.mjs in the words of the door (README.md).
 import { BAYS, DRILLED, NOTES, WORDS } from './words.mjs'
 import { ACTS, AGAIN, BY_ACT, FIGHTS, MATCHES, TRADES } from './road.mjs'
-import { B, canLoad, CARDS, FOES, IN, PARTS, ROWS, RULES, W, armorAt, barelyAt, berth, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, drawn, end, farOf, fid, fire, fromMass, fullSide, gripped, grid, her, inMass, inRubble, inWake, lay, lineOf, listen, longOf, marksOf, newFight, plain, platesOf, pull, quick, reload, ring, shuffle, smallOf, twice, canTwice, wheel } from './core.mjs'
+import { B, beam, canLoad, CARDS, FOES, IN, PARTS, ROWS, RULES, W, armorAt, barelyAt, berth, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, drawn, end, farOf, fid, fire, fromMass, fullSide, gripped, grid, her, inMass, inRubble, inWake, lay, lineOf, listen, longOf, marksOf, newFight, plain, platesOf, pull, quick, reload, ring, shuffle, smallOf, twice, canTwice, wheel } from './core.mjs'
 import { rule } from './ends/index.mjs'
 import { fallsOf } from './foes.mjs'
 import { carried } from './left.mjs'
@@ -42,14 +42,14 @@ export const ROAD = {
   trades: TRADES,
   cards: {
     fighters: [0, 'plain'], bombers: [0, 'plain'], drones: [0, 'plain'], scramble: [0, 'plain'], lead: [0, 'seldom'], guard: [0, 'seldom'], aboard: [0, 'seldom'], again: [0, 'old'],
-    corvette: [1, 'plain'], tug: [1, 'plain'], boat: [1, 'plain'], grapple: [1, 'plain'], frigate: [1, 'seldom'], tender: [1, 'seldom'], ahead: [1, 'seldom'], seal: [1, 'plain'], destroyer: [1, 'old'], over: [1, 'old'],
+    corvette: [1, 'plain'], tug: [1, 'plain'], boat: [1, 'plain'], grapple: [1, 'plain'], frigate: [1, 'seldom'], tender: [1, 'seldom'], ahead: [1, 'seldom'], seal: [1, 'plain'], destroyer: [1, 'old'], side: [1, 'old'],
     torpedo: [2, 'plain'], slow: [2, 'plain'], mine: [2, 'plain'], gun: [2, 'plain'], spread: [2, 'seldom'], long: [2, 'seldom'], close: [2, 'seldom'], hold: [2, 'seldom'], roll: [2, 'plain'], jettison: [2, 'seldom'], seam: [2, 'seldom'],
   },
   drilled: DRILLED,
   /** What goes with what: a run leans a little toward what she has taken twice, and says nothing of it (../../run/table.mjs, LEANS). */
   families: [
     ['fighters', 'bombers', 'drones', 'lead', 'guard', 'scramble', 'aboard', 'again', 'bunkers', 'catapult', 'rail', 'patrol'], ['corvette', 'frigate', 'destroyer', 'tender', 'again', 'seam', 'deck2', 'crew', 'escort'],
-    ['torpedo', 'slow', 'spread', 'magazine'], ['gun', 'long', 'close', 'hold', 'roll', 'jettison', 'gundeck', 'telegraph'], ['tug', 'grapple', 'ahead', 'over', 'ram', 'bowTugs', 'telegraph', 'bulkheads'], ['mine', 'rack'],
+    ['torpedo', 'slow', 'spread', 'magazine'], ['gun', 'long', 'close', 'hold', 'roll', 'jettison', 'gundeck', 'telegraph'], ['tug', 'grapple', 'ahead', 'side', 'ram', 'bowTugs', 'telegraph', 'bulkheads'], ['mine', 'rack'],
   ],
   ships: Object.fromEntries(Object.entries(CARDS).filter(([, c]) => c.ship).map(([id, c]) => [id, c.hull * (c.flights ?? 1)])), // what goes out and stays, and the hull it has: so much is hers when she breaks it up
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', rack: 'small', patrol: 'small', rail: 'small', magazine: 'great', ram: 'great', deck2: 'great', gundeck: 'great', plates: 'great', escort: 'great', bulkheads: 'great' },
@@ -103,8 +103,8 @@ const silent = (s) => (s.fire || canFire(s) ? null : s.aim ? 'fire is held' : !s
 /** Why an order that stands there cannot be given now, in a few words. (The lead, 2026-12-23: "if two orders do not go together, both ways are closed, with the reason".) */
 export function closed(s, key) {
   const [what, by] = key.split(':'), none = s.orders ? null : 'No orders left', swings = s.helm ? 'A swing is ordered' : null
-  if (what === 'wheel') return swings ?? none
-  if (what === 'tugs') return s.tugged ? 'Once a fight' : swings ?? (s.dash ? 'Not with Full Burn' : s.orders < PARTS.bowTugs.cost ? none ?? `Takes ${PARTS.bowTugs.cost} orders` : null)
+  if (what === 'wheel') return swings ?? none ?? (s.slide && quick(s, Number(by)) ? 'Not with Sidestep' : null)
+  if (what === 'tugs') return s.tugged ? 'Once a fight' : swings ?? (s.dash ? 'Not with Full Burn' : s.slide ? 'Not with Sidestep' : s.orders < PARTS.bowTugs.cost ? none ?? `Takes ${PARTS.bowTugs.cost} orders` : null)
   if (what === 'ring') return s.rung ? 'Once a turn' : (Number(by) > 0 ? 'She goes no faster' : 'She goes no slower')
   return what === 'fire' ? silent(s) : null
 }
@@ -129,7 +129,7 @@ export function refuses(s, id) {
     const K = CARDS[c.id], poor = s.orders < costs(s, c) ? (s.orders ? `Costs ${costs(s, c)}, and ${s.orders} is left` : 'No orders left') : null
     if (!K.order) { for (let b = 0; b < 6; b++) no(b, poor ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : 'No gun lies on the Launch Rail'), !K.gun); if (K.torp && (poor || s.tube)) list.push({ to: { own: cell(s, 3, 0) }, why: poor ?? 'A torpedo lies at her bow' }) }
     else {
-      const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', seal: 'They are sealed already', seam: 'What you hit stays open already', roll: 'Both sides hold the same', hold: s.fire ? 'Fire is ordered' : 'They aim already', ahead: s.dash ? 'She does already' : gripped(s) ? 'The Grapple holds her' : s.still === 1 ? 'She lies still after the ram' : 'She has a swing ordered', over: 'She has a swing ordered' }[plain(c.id)]
+      const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', seal: 'They are sealed already', seam: 'What you hit stays open already', roll: 'Both sides hold the same', hold: s.fire ? 'Fire is ordered' : 'They aim already', ahead: s.dash ? 'She does already' : s.slide ? 'She goes sideways' : gripped(s) ? 'The Grapple holds her' : s.still === 1 ? 'She lies still after the ram' : 'She has a swing ordered', over: s.slide ? 'She goes sideways' : 'She has a swing ordered', side: s.slide ? 'She does already' : s.dash ? 'She burns ahead already' : gripped(s) ? 'The Grapple holds her' : s.still === 1 ? 'She lies still after the ram' : 'She swings this turn' }[plain(c.id)]
       if (K.order === 'foe' && s.him) {
         if (!to.includes('him')) for (const at of PARTS_OF) for (const c of partCells(s.him, at)) list.push({ to: { cell: c }, why: poor ?? (s.him.grip ? 'It is held already' : 'Too far from her') })
         for (const q of s.him.ships) if ((poor || !to.includes(sid(q)))) list.push({ to: { cell: [q.x, q.y] }, why: poor ?? (q.hook || (q.held ?? 0) >= K.turns ? 'It is held already' : inRubble(s, q.x, q.y) ? 'It lies in rubble' : 'Too far from her') })
@@ -139,6 +139,10 @@ export function refuses(s, id) {
         const shut = (K.around ? [2, 0, 1, 3] : [2]).filter((way) => poor || !to.includes(`off${way}`)).map((way) => [way, poor ?? (s.hand.length < 2 ? 'No other card in your hand' : lain(s, way))])
         for (const [way, says] of shut) for (const at of lanes(s, way).flat()) list.push({ to: { cell: at }, why: says })
         for (let b = 0; b < 6; b++) no(b, !poor && to.length ? `This goes on the spaces ${K.around ? 'beside' : 'behind'} her` : shut[0][1])
+      }
+      else if (K.order === 'beside') { // the outline on that side takes the press, and she herself where neither can be
+        for (const by of [-1, 1]) if (poor || !to.includes(`go${by}`)) for (const at of cellsIn(course({ ...s, dash: 0, slide: by, still: 0, grip: 0, mass: null }, 0, K.go).lies)) list.push({ to: { cell: at }, why: poor ?? (to.length || !why ? 'The dark mass is in the way' : why) })
+        for (let b = 0; b < 6; b++) no(b, !poor && to.length ? 'This goes on the spaces beside her' : why)
       }
       else if (K.order !== 'foe') { if (poor || !to.length) for (let b = 0; b < 6; b++) no(b, why) } else for (let b = 0; b < 6; b++) no(b, poor ?? 'This goes on a foe')
     }
@@ -158,7 +162,7 @@ export function legal(s) {
   for (const p of s.ships) if (canTwice(s, p)) keys.push({ key: `twice:${sid(p)}`, kind: 'twice', ship: sid(p), text: `${NAMES[p.card]} ${many(p.card) ? 'work' : 'works'} twice`, undo: `${NAMES[p.card]}, twice` })
   for (const c of s.hand) if (s.orders >= costs(s, c)) {
     const K = CARDS[c.id], name = NAMES[c.id], add = (k, to, where) => keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: name, card: c.uid, to, undo: `${name}, ${where}` })
-    for (const at of marksOf(s, c.id)) at === 'me' ? add(at, { own: deck(s) }, 'on her') : at[0] === 'o' ? add(at, { cells: lanes(s, Number(at[3])).flat() }, ['ahead', 'to starboard', 'astern', 'to port'][at[3]]) : at[0] === 'w' ? add(at, { own: [0, 1, 2].flatMap((i) => outer(s, i + (at === 'w1' ? 3 : 0))) }, at === 'w1' ? 'to starboard' : 'to port') : add(at, { id: at }, nameOf(s, at))
+    for (const at of marksOf(s, c.id)) at === 'me' ? add(at, { own: deck(s) }, 'on her') : at[0] === 'o' ? add(at, { cells: lanes(s, Number(at[3])).flat() }, ['ahead', 'to starboard', 'astern', 'to port'][at[3]]) : at[0] === 'g' ? add(at, { cells: cellsIn(course({ ...s, slide: Number(at.slice(2)) }, 0).lies) }, at === 'go1' ? 'to starboard' : 'to port') : at[0] === 'w' ? add(at, { own: [0, 1, 2].flatMap((i) => outer(s, i + (at === 'w1' ? 3 : 0))) }, at === 'w1' ? 'to starboard' : 'to port') : add(at, { id: at }, nameOf(s, at))
     if (K.mine) { const f = ahead(s).after, g = grid(f); for (let b = 0; b < 6; b++) if (fits(s, c.id, b)) { add(b, { own: outer(s, b) }, BAYS[b]); for (let far = 1; far <= K.far; far++) { const [x, y] = berth(f, b, far); if (IN(x, y) && !g[y * W + x]) add(`${b}:${far}`, { cell: [x + f.ox - s.ox, y + f.oy - s.oy] }, `${BAYS[b]}, ${['a space', 'two spaces', 'three spaces'][far - 1]} out`) } } continue } // where it will lie when this turn has ended: on the bay itself it is a space out
     if (!K.order) for (let b = 0; b < 6; b++) if (fits(s, c.id, b)) add(b, K.gun ? { own: outer(s, b) } : { own: outer(s, b), beside: beside(s, b) }, BAYS[b])
     if (inTube(s, c.id)) add('bow', { own: [cell(s, 3, 0)], beside: [cell(s, 4, -1), cell(s, 4, 0), cell(s, 4, 1), cell(s, 5, 0)], tube: true }, 'at her bow')
@@ -359,7 +363,8 @@ function stopped(s, turn, his) {
 function greatOf(s, a, his) {
   const ways = !his && s.him && !over(s) ? cone(s, lies(s, a)) : null, me = her(s), orders = [], to = his ? a.after.him : a.after, then = her({ ...to, x: to.x + a.dx, y: to.y + a.dy })
   const no = s.helm && stopped(his ?? s, s.helm.in, his); if (s.helm && !gripped(s) && !(his && s.helm.in >= 2)) orders.push({ text: no ?? `${his ? 'swings' : 'she swings'} to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in, by: no ? 0 : s.helm.by })
-  if (s.rung || s.dash) orders.push({ text: `${his ? 'goes' : 'she goes'} ${s.dash || s.speed} ahead`, in: 1 })
+  if (s.slide) orders.push({ text: `she goes ${NUMBER[CARDS.side.go]} spaces to ${beam(s) < 0 ? 'port' : 'starboard'}`, in: 1, slide: beam(s) })
+  else if (s.rung || s.dash) orders.push({ text: `${his ? 'goes' : 'she goes'} ${s.dash || s.speed} ahead`, in: 1 })
   if (s.still === 1) orders.push({ text: `${his ? 'lies' : 'she lies'} still after the ram`, in: 1 })
   if (s.grip) { const now = gripped(s), waits = now && s.helm && !(his && s.helm.in >= 2) ? ', the swing waits' : ''; orders.push({ text: loose(s, a) ? now ? `the Grapple breaks: ${his ? 'it' : 'she'} goes ahead${waits}` : 'the Grapple breaks' : `the Grapple holds ${his ? 'it' : 'her'}${waits}`, in: now || loose(s, a) ? 1 : 2 }) }
   if (s.fire) orders.push({ text: 'every loaded gun fires', in: 1 })
@@ -416,7 +421,7 @@ function foreseen(s) {
   const next = (q) => { const a = ahead(q); return a.after.over || ramOf(a) ? null : ramOf(ahead(a.after)) }, ram = next(given(s, 0)); if (!ram) return null
   const { by, side, to, cost } = ram, same = (r) => r?.by === by && r.side === side && r.to === to && r.cost === cost, other = (k) => !same(next(given(step(s, k.key).state, 0)))
   /** Only what moves one of the two great ships, or lets go of her: her helm, a card on either, a ship that shoves him, a ship at the Grapple that holds her. */
-  const claws = s.him.ships.filter((p) => p.card === 'claw').map(sid), moves = (k) => k.kind === 'helm' || (k.kind === 'card' && /:(me|him|w-?1)$/.test(k.key)) || (k.kind === 'send' && (claws.includes(k.to.id) || (k.to.id === 'him' && !!CARDS[s.ships.find((p) => sid(p) === k.ship).card].shoves)))
+  const claws = s.him.ships.filter((p) => p.card === 'claw').map(sid), moves = (k) => k.kind === 'helm' || (k.kind === 'card' && /:(me|him|(w|go)-?1)$/.test(k.key)) || (k.kind === 'send' && (claws.includes(k.to.id) || (k.to.id === 'him' && !!CARDS[s.ships.find((p) => sid(p) === k.ship).card].shoves)))
   return { by, side, her: by === 'me' ? cost : to, his: by === 'me' ? to : cost, sure: cone(s, lies(s, ahead(s))).every((w) => w.drag || same(next(given(s, w.by)))), open: s.helm?.in > 1 || legal(s).filter(moves).some(other) }
 }
 export function see(s) {

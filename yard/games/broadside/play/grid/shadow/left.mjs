@@ -7,9 +7,13 @@ export const CARRIES = { all: 14, least: 10, hurt: 9, same: 2, help: 1, parts: 2
 const K = (id) => CARDS[id], hurts = (id) => !!(K(id).hits || K(id).boards || K(id).brings || K(id).sends) && !K(id).mine && !K(id).leads, flies = (id) => !!K(id).fly && hurts(id), torpedo = (id) => !!K(id).torp, gun = (id) => !!K(id).gun
 /** What lives off other cards comes when he has three of those, and what is not here lives off nobody. */
 const NEEDS = { again: flies, aboard: flies, scramble: flies, lead: flies, rerun: torpedo, hold: gun, roll: gun, tender: (id) => K(id).ship && !K(id).fly }
+/** What he does not carry, whoever left it, and why. */
+export const NOT = {
+  side: 'where he can lie next turn is drawn from his cards (duel.mjs, also), and a ship that goes sideways is not in it yet',
+}
 /** left: what she left, oldest first. first: the deck she began with. its: he as he stands in captains.mjs; its.carries, { cards, parts }: what he has of his own whatever she left, for what a good player leaves is weak (he cost her 1.8 of 12 and ends the run; 23 December). lost: { deck, parts } of the ship she lost last: newer than all she left in this run, but for the cards every ship begins with, which come last as ever. Gives { deck, parts }. */
 export function carried(left, first, its, lost = null) {
-  const own = its.carries, deck = [], many = (f) => deck.filter(f).length, of = (id) => many((q) => plain(q) === plain(id)), works = (id) => !NEEDS[plain(id)] || many(NEEDS[plain(id)]) > 2, began = first.slice(), won = lost?.deck.filter((id) => { const i = began.indexOf(id); if (i >= 0) began.splice(i, 1); return i < 0 }), news = [...left, ...(lost ? [...lost.parts, ...won] : [])].toReversed(), cards = news.filter(K)
+  const own = its.carries, deck = [], many = (f) => deck.filter(f).length, of = (id) => many((q) => plain(q) === plain(id)), works = (id) => !NEEDS[plain(id)] || many(NEEDS[plain(id)]) > 2, began = first.slice(), won = lost?.deck.filter((id) => { const i = began.indexOf(id); if (i >= 0) began.splice(i, 1); return i < 0 }), news = [...left, ...(lost ? [...lost.parts, ...won] : [])].toReversed(), cards = news.filter((id) => K(id) && !NOT[plain(id)])
   for (const id of cards) if (hurts(id) && many(hurts) < CARRIES.hurt && of(id) < CARRIES.same) deck.push(id)
   for (const id of first) if (hurts(id) && many(hurts) < CARRIES.hurt && of(id) < CARRIES.same) deck.push(id)
   for (const id of cards) if (!hurts(id) && deck.length < CARRIES.all && of(id) < CARRIES.help && works(id)) deck.push(id)

@@ -59,6 +59,11 @@ const within = (g) => {
   const X = 27, H = 26, Z = 40; hue(g, INK.bay).box(0, -1, 0, 2 * X, 1, 2 * Z, { bev: 0 }); hue(g, D).box(0, H, 0, 2 * X, 1, 2 * Z, { bev: 0 }); for (const s of [-1, 1]) { hue(g, W).box(s * X, 0, 0, 1, H, 2 * Z, { bev: 0 }); hue(g, P).box(s * (X - 1.4), 0, Z, 5, H, 4, { bev: 0.6 }); hue(g, INK.lamp, KIND.lamp).box(s * (X - 3), 0.1, -2, 1, 0.6, 2 * Z - 8, { bev: 0 }); for (const z of [-20, 0, 20]) hue(g, B).box(s * (X - 1), 0, z, 2, H, 4, { bev: 0.4 }) }
   hue(g, P).box(0, H - 3, Z, 2 * X, 4, 4, { bev: 0.6 }); hue(g, P).box(0, -2.4, Z, 2 * X, 2.6, 4, { bev: 0.6 })
 }
+/** her underside, which nobody sees on the board: it is made with its keel up and hung under her turned over */
+const belly = (g) => {
+  hue(g, W).prism([[-182, -50], [-158, -57], [122, -57], [184, -4], [184, 4], [122, 57], [-158, 57], [-182, 50]], 12, 20, { bev: 1.2 }); for (const x of [-130, -84, -38, 8, 54, 100]) hue(g, B).box(x, 20, 0, 9, 5, 104, { bev: 1 })
+  hue(g, B).box(-20, 20, 0, 290, 10, 16, { bev: 1.4 }); g.sides((s) => hue(g, P).box(-24, 20, s * 46, 262, 4, 6, { bev: 0.8 }))
+}
 const claw = (g) => {
   hue(g, B).spun(-16, 0, 0, [[0, -6], [6, -5], [7.5, 0], [7.5, 0], [5, 7], [0, 7]], 8); hue(g, W).spun(-22, 0, 0, [[2, -26], [2, 0]], 8)
   for (let i = 0; i < 3; i++) g.at(0, 0, 0, [i * 2 * PI / 3 + PI / 2, 0, 0], () => { hue(g, P).pipe([[-13, 4, 0], [-4, 15, 0], [9, 16.5, 0]], 2.8, 2.3, 6); hue(g, P).pipe([[8.6, 16.8, 0], [17, 11, 0], [19, 4.5, 0]], 2.4, 0.4, 6) })
@@ -91,6 +96,8 @@ export const PLAIN = {
   jettison: [180, 20, (a) => { a.her({ run: 0.3 }); for (const [i, x, y, z, ...turn] of [[1, -214, 10, 30, 0.3, 0.3, 0.12], [0, -246, 34, -34, 0.9, 0.7, 0.5], [2, -262, -4, 36, 0.2, 2.6, 0.5], [3, -308, 24, -14, 0.7, -0.5, 0.3]]) a.steel(SHAPES[i], { at: [x, y, z], turn, k: 1.15 }); a.ship('gunboat', { his: true, at: [-352, 6, 10], k: 3.2 }); a.burst([-318, 16, 10], 26) }, { perspective: true, fov: 44, eye: [-300, 70, 130], target: [-262, 6, 0] }],
   // his side stands open, one small craft comes to weld it, and the next torpedo is there first
   seam: [180, 40, (a) => { a.steel(rent); a.ship('torpedoOurs', { at: [6, 34, 6], turn: [0, 0.35, -1.05], k: 1.7 }); a.flame([-4, 53, 10], [-24, 92, 17], 6); a.ship('tug', { his: true, at: [60, 18, 40], turn: 2.5, k: 1.3 }); a.burst([-46, -2, -4], 16) }, { perspective: true, fov: 42, eye: [0, 130, 90], target: [4, 10, 4] }],
+  // from below: her dark flank comes down like a ceiling, a row of engines burns along its far edge, and three small ones of his have nowhere left to go
+  side: [90, 10, (a) => { a.her(); a.steel(belly, { turn: [PI, 0, 0] }); for (const x of [-150, -106, -62, -18, 26, 70, 114]) a.flame([x, -20, -54], [x, -34, -170], 9); for (const [name, x, y, z, turn, k] of [['gunboat', -70, -64, 26, 0.9, 2.2], ['corvette', 10, -72, 50, -0.4, 2.1], ['gunboat', 84, -60, 20, 2.6, 2.2]]) a.ship(name, { his: true, at: [x, y, z], turn, k, run: 0.8 }) }, { perspective: true, fov: 54, eye: [20, -150, 130], target: [0, -20, -10] }],
   hold: [42, 26, (a) => { a.steel(turret(2, 4.2, 12, 30)); for (const z of [-6.5, 6.5]) a.burst([28.4, 7, z], 8) }],
   // ---- what stays when he is beaten: the crew of his yard, and it mends her
   hisCrew: [30, 22, (a) => { a.steel(mended); for (const [x, y] of [[-17, 3], [0, 6]]) a.ship('tug', { his: true, at: [x, y, 40], turn: -PI / 2, k: 1.5, run: 0.35 }); a.burst([-27, 20, 22], 17); a.burst([12, 22, 22], 17) }],

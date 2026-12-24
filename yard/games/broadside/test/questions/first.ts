@@ -243,7 +243,7 @@ export const PROOFS: Proofs = {
   },
   "swing-back": {
     says: "no",
-    shows: "The turn after a swing was ordered, with one of every card in the hand, a ship out, Bow Thrusters and a Throttle: whatever is pressed, she swings.",
+    shows: "The turn after a swing was ordered, with one of every card in the hand, a ship out, Bow Thrusters and a Throttle: whatever is pressed, she swings, and after a Sidestep she does it a turn later.",
     run: () => {
       const s = turns(press(small([["carrier", 12, 8, 2, { held: 99 }]], { parts: ["bowTugs", "telegraph"] }), "wheel:1"), 1);
       hand(s, ...Object.keys(ALL).filter((id) => id !== "claw"));
@@ -251,7 +251,8 @@ export const PROOFS: Proofs = {
       out(s, s, "corvette", at(s, 0, 3));
       const all = keys(s).filter((k) => k !== "end");
       expect(all.length).toBeGreaterThan(100);
-      for (const key of all) expect(end(press(s, key)).state.face, key).toBe((s.face + 1) % 4);
+      for (const key of all) { const then = end(press(s, key)).state; expect((/:go-?1$/.test(key) ? end(then).state : then).face, key).toBe((s.face + 1) % 4); }
+      expect(end(press(s, all.find((k) => k.endsWith(":go1"))!)).state.face).toBe(s.face);
     },
   },
   "breaks-first": {

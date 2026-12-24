@@ -85,7 +85,9 @@ function ahead(t, f) {
   ice(t, was.rubble, me); if (way) drifting(t, next.after.rubble, way); if (f.seen.him?.end?.id === 'shuts') plates(t, next)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1 && t.focus === 'me') t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   const swung = f.turns.findIndex((q, i) => q.after.me.face !== (i ? f.turns[i - 1].after.me : me).face); if (swung >= 0) hull(t, f.turns[swung].after.me, /^wheel/.test(t.over ?? '') || !!t.held && t.over ? 1 : 0.62, EDGE, me.fires && !swung ? later(volley(next, 'me'), me, 'me') : [])
-  if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
+  const aside = same(me.at, after.at) ? 0 : me.orders.find((o) => o.slide)?.slide ?? 0
+  if (aside) { hull(t, after, /^go-?1/.test(t.over ?? '') || !!t.held && t.over ? 1 : 0.62, EDGE); low.tip(t.scene.flat(from(after, 0, aside * 1.75)), t.scene.face((me.face + aside + 4) % 4), 30, EDGE, 1) } // to the side: her bow points where she does not go
+  else if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
   const last = f.turns[1]?.after.me; if (last && (!same(last.at, after.at) || last.face !== after.face) && f.turns[1].events.some((e) => e.id === 'me' && ['go', 'turn'].includes(e.t)) /* held, she is only pushed there, and an arrow stood beyond the bar that says so */) arrow(last, 22, THEN, 'the turn after', 'when two', root.classList.contains('phone') || last.face !== after.face) // in its own strip where there is room for the words
 }
 /** Rubble that moves: where it lies after this turn, its outline alone, and which way it goes. */

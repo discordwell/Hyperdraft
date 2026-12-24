@@ -497,6 +497,23 @@ export const PROOFS: Proofs = {
       expect([lies("bombers", false), lies("bombers", true)]).toEqual([undefined, undefined]);
     },
   },
+  "under-sidestep": {
+    says: "no", shows: "two Gunships about to leave, one right beside her and one a space farther off, and a Breaker: a turn without the card, and one with it",
+    run: () => {
+      const lies = (kind: string, o: number, ...keys: string[]) => { const s = turn(small([kind, [0, o], 0])).s, f = s.foes[0]!; [f.x, f.y] = cell(s, [0, o]); f.to = { x: cell(s, [0, 9])[0], y: cell(s, [0, 9])[1], face: 0 } as Foe["to"]; deals(s, "side"); const r = turn(s, keys); return [gone(r, `f${f.id}`), r.s.foes.length]; };
+      expect([lies("gunboat", 2), lies("gunboat", 2, "card:h0:go1"), lies("gunboat", 3, "card:h0:go1"), lies("gunboat", 2, "card:h0:go-1")]).toEqual([[undefined, 1], ["crushed", 0], [undefined, 1], [undefined, 1]]);
+      expect(lies("breaker", 2, "card:h0:go1")).toEqual([undefined, 1]);
+    },
+  },
+  "sidestep-great": {
+    says: "fact", shows: "his ship a space beside her: Sidestep, and Sidestep+",
+    run: () => {
+      const lies = (card: string) => { const s = match([0, 4]); deals(s, card); s.speed = s.him.speed = 0; const r = turn(s, ["card:h0:go1"]); return { goes: from(s, r.s.x, r.s.y), his: from(s, r.s.him.x, r.s.him.y)[1], hull: hisHull(s, r), still: (r.s as unknown as { still: number }).still }; };
+      const plain = lies("side"), better = lies("side2");
+      expect([plain.goes[1], plain.his, plain.hull]).toEqual([1, 4, 0]);
+      expect([better.goes[1], better.his, better.hull, better.still]).toEqual([3, 6, 2 * num("side2", "pushes"), 0]);
+    },
+  },
   // ---- Seal the Bays, and rams ----------------------------------------------------------------------------------------------
   "fire-while-sealed": {
     says: "yes", shows: "bays sealed, Fire ordered, a Corvette waiting in a bay and Fighters laid on another: the Gun hits him, and both stay in until the next turn ends",
