@@ -10,16 +10,16 @@
 // Wheels' card after a ride; a wipe-out's energy and Afterglow's after a ride. "After a ride" is read as the closing-in
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
-import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, EventLog, PlayedTo } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, addBlock, cloneState, defOf, emitMech, encSim, faceOf, loseForRun, playCard, playCost, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, addBlock, cloneState, createLog, defOf, emitMech, encSim, faceOf, loseForRun, playCard, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingsCounted, blessingWorks } from "../state.ts";
-import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, LineView, Reader } from "../types.ts";
-import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
+import type { ActKey, CardLine, Clause, Kind, LineState, LineView, Reader } from "../types.ts";
+import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, LAP, PURSES, atNow, clausesOf, comesHidden, costHeard, countSaid, fire, firePlay, fxNow, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countedAs, countsFirst, fire, firePlay, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
-import { blessingSize, symbolBlock, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
+import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { isChip } from "./chipper.ts";
 import { costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
@@ -360,36 +360,30 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
   es.log.emit({ e: "energy", delta, after: es.enc.player.energy });
 }
 
-/** What a card's own clause comes to when it is played now: it is played on a copy, for what energy she has (the place may ask what is left of it), and says it itself. */
+/** What a card's own clause counts to when it is played now: it is played on a copy, for what energy she has (the place may ask what is left of it). */
 function playedFor(es: EncSim, card: CardUid): number {
-  let n: number | null = null;
   const state = cloneState(es.state);
   redrawPiles(state, SCREEN_SEED);
-  const log: EventLog = { enabled: true, emit: (e) => void (e.e === "mech" && e.by === LINE && e.ev === LINE_EV.fired && e.about?.card === card && (n ??= e.n)), open() {}, close() {}, take: () => [] };
-  const copy = encSim({ game: es.game, state, log });
+  const copy = encSim({ game: es.game, state, log: createLog(false) });
   // Whatever she is being asked just now waits, and the card that asks it.
   copy.enc.pending = copy.enc.piles.resolving = null;
-  playCard(copy, card, null);
-  return n ?? 0;
+  return countedAs(card, () => playCard(copy, card, null));
 }
 
 /** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's; null for a card that counts nothing. */
 export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
-  // Regression (2026-12-24, the wiki's answers played again): Duck! and Come At Me said "4 now" of Long Masks who hid their move, and 74 came; and at Lord
-  // Alabaster's Collection Come At Me said 12 and gave 22, since its own flip changes what the place does.
-  const at = dataOf(es, card), none = at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0 ? null : forNothing(es, s, at.d, at.tier);
+  // Regression (2026-12-24): what comes before a card's own clause as it is played is all in its number. Quick Feet draws two on the third trick
+  // and Blindside said 4 of a hand of 6; No Grinds takes Block first and Dead Weight said 7 for 5; Come At Me's own flip changes the Collection.
+  const at = dataOf(es, card);
   // Points on a trick that scores nothing are none (Darkslide said 42 to a room that had just seen a grind).
+  const none = at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0 ? null : forNothing(es, s, at.d, at.tier);
   const counts = (what: string): boolean => what !== "points" || none === null || !(none.stale || none.no);
-  // Her Block the same: a foe who is against the trick (No Grinds) hits her as she plays it, and Dead Weight said 7 of the Block it then counted 5 of.
-  for (const c of clausesOf(es, card)) {
-    const d = c.on === "play" ? c.do.find((x) => x.per === "coming" || x.per === "block" || (c.purse === "block" && x.per !== undefined)) : undefined;
-    if (d !== undefined) return { n: d.per === "coming" && comesHidden(es) ? null : counts(d.act) ? playedFor(es, card) : 0, after: perSaid(d, c.purse) };
-  }
-  const share = es.run.deck[card] === undefined ? 1 : shareNext(es, s, card);
-  if (at?.d.reader !== undefined) return { n: counts(at.d.reader.pays) ? worn(readerPays(es, s, card, at.d.reader, at.tier), share) : 0, after: countSaid(at.d.reader.count) };
-  const face = es.run.deck[card] === undefined ? null : faceOf(es.game, es.run, card);
-  const block = (face?.effect ?? []).reduce((n, op) => n + (op.op === "block" && typeof op.amount === "number" ? worn(op.amount, share) : 0), 0);
-  const print = at === null ? emptyBar() : wornBar(printOf(es, s, at.d, at.tier), share);
-  const now = fxNow(es, s, card, print, block + symbolBlock(es, s, print), face === null || es.run.deck[card] === undefined ? 0 : playCost(es, card, face));
-  return now === null ? null : { n: counts(now.d.act) ? now.n : 0, after: perSaid(now.d, now.c.purse) };
+  const reader = at?.d.reader;
+  if (at !== null && reader !== undefined) return { n: counts(reader.pays) ? worn(readerPays(es, s, card, reader, at.tier), shareNext(es, s, card)) : 0, after: countSaid(reader.count) };
+  const lies = closingNow(es, s, card);
+  if (lies !== null) return { n: lies.n, after: perSaid(lies.d, lies.c.purse) };
+  const first = countsFirst(clausesOf(es, card));
+  if (first === null) return null;
+  // A move of theirs that is hidden is not told by a card that counts what is coming.
+  return { n: first.d.per === "coming" && comesHidden(es) ? null : counts(first.d.act) ? playedFor(es, card) : 0, after: perSaid(first.d, first.c.purse) };
 }

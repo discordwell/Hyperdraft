@@ -1,5 +1,5 @@
 // What a card does besides its points and its print: one registry, read by the rule (`fire`), the card's words
-// (`clauseWords`), the number beside it in hand (`fxNow`), the wiki's roles (`touches`) and the test player's price
+// (`clauseWords`), the number beside it in hand (`countedAs`), the wiki's roles (`touches`) and the test player's price
 // (`fxWorth`). A card's `mech.line` holds clauses as data (types.ts `Clause`); the three tables here say what each word of
 // a clause means: `COUNTS` what it may count, `ACTS` what it may do, `MOMENTS` when. A new card is one entry of data; a
 // new word is one row here, and nothing else is written beside it.
@@ -253,11 +253,11 @@ const purseOf = (c: Clause): PurseRow => PURSES[c.purse ?? "grip"];
 
 /**
  * What a clause would take of its purse now: 0 for one with no price, null where she holds too little of it. All of it is never less than
- * what one of its steps takes. `first`: what the card brings or costs her before it asks, of a card still in her hand.
+ * what one of its steps takes.
  */
-export function priceNow(es: EncSim, s: LineState, by: By, c: Clause, first: Partial<Record<Purse, number>> = {}): number | null {
+export function priceNow(es: EncSim, s: LineState, by: By, c: Clause): number | null {
   if (c.spend === undefined) return 0;
-  const held = purseOf(c).held(es, s, by) + (first[c.purse ?? "grip"] ?? 0);
+  const held = purseOf(c).held(es, s, by);
   const need = c.spend === "all" ? Math.max(1, held, ...c.do.map((d) => d.every ?? 1)) : c.spend;
   return held < need ? null : need;
 }
@@ -375,7 +375,7 @@ const cardsSaid = (n: number, more: boolean): string => (n >= 1 ? `${figure(n)} 
 
 /** An act that is so while its card is there (`standing`): nothing is done as it happens. */
 const isSo = (row: Omit<ActRow, "apply">): ActRow => ({ apply: () => false, ...row });
-/** What Any Second Now adds to the multiplier, as its words name it; the number it stands at is said after these (`fxNow`). */
+/** What Any Second Now adds to the multiplier, as its words name it; the number it stands at is said after these (`closingNow`). */
 const NEXT_CLOSING = "the next closing-in hit";
 /** The steps of a lap, as the line's own card operations (`cardop.ts`): what the line's cards do on a ride, once; and the closing in. */
 export const LAP = { rides: "lapRides", ends: "lapEnds" } as const;
@@ -938,8 +938,38 @@ function run(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment
   }
 }
 
+/** The first thing a card counts as it is played, whose number stands in its words ("for each spin on the bar (9 now)"); null for a card that counts nothing. */
+export function countsFirst(clauses: readonly Clause[]): { readonly c: Clause; readonly d: Do } | null {
+  for (const c of clauses) {
+    const d = c.on === "play" ? c.do.find((x) => x.per !== undefined) : undefined;
+    if (d !== undefined) return { c, d };
+  }
+  return null;
+}
+/** That number, for the card that is asked about while it is played on a copy (`countedAs`). */
+let asked: { readonly by: CardUid; n: number | null } | null = null;
+function noted(clauses: readonly Clause[], c: Clause, at: At, share: number): void {
+  const first = asked === null || asked.n !== null ? null : countsFirst(clauses);
+  if (first === null || first.c !== c) return;
+  const { d } = first;
+  // Symbols and then something more "for each": that many of them there are, however few symbols a second Full Send puts up.
+  asked!.n = d.act === "put" && c.do.some((x) => x !== d && x.per === d.per) ? amountOf({ ...d, n: 1 }, at) : wornAct(d.act, amountOf(d, at), share);
+}
+/** What a card's words count to as `play` plays it, all that comes before its own clause done by then: 0 where that clause does not happen. */
+export function countedAs(by: CardUid, play: () => void): number {
+  const before = asked, now = { by, n: null as number | null };
+  asked = now;
+  try {
+    play();
+  } finally {
+    asked = before;
+  }
+  return now.n ?? 0;
+}
+
 function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment, brings: Brings): void {
-  for (const c of isPart(by) ? (PART_ROWS[by].fx ?? NONE) : clausesOf(es, by)) {
+  const clauses = isPart(by) ? (PART_ROWS[by].fx ?? NONE) : clausesOf(es, by);
+  for (const c of clauses) {
     if (c.on !== on || !c.do.some((d) => open(es, d)) || (c.if !== undefined && !IFS[c.if].so(s))) continue;
     // A trick done again does less, by its place in the line, or as it is played; what it has nothing left of takes no price either.
     const share = isPart(by) ? 1 : mine !== null ? countsFor(mine) : on === "play" ? shareNow(es, s, by) : 1;
@@ -951,6 +981,7 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     if (spent === null) continue;
     const ops: Op[] = [];
     const at = atNow(es, s, by, { mine, on, was: without(s, mine), lost: brings.lost ?? 0, gained: brings.gained ?? 0, foe: brings.foe ?? null, aim: brings.aim ?? null, bar: brings.bar ?? s.bar, now: inHand, spent: brings.spent ?? spent, ops });
+    if (on === "play" && asked?.by === by) noted(clauses, c, at, share);
     if (spent > 0) purseOf(c).pay(es, s, spent, by, at.now);
     // The Best Trick Medal is seen to where the trick it finds is another than the last.
     const best = holds(es, "best_trick_medal") && readsBefore(c) ? trickBefore(at) : null;
@@ -1260,26 +1291,11 @@ export function clauseWords(c: Clause, style: boolean): string {
 
 // ---- the preview, the price and the wiki ---------------------------------------------------------------------------------------
 
-/**
- * What a card in hand would count to if it were played now ("(12 now)"), its own `print` on the bar, its own `block`
- * gained and its `cost` paid: its first counted play clause, or null for a card with none. Reads; writes nothing.
- */
-export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, block: number, cost: number): { readonly n: number; readonly d: Do; readonly c: Clause } | null {
+/** What a card says for as long as it lies in the line, where that grows with their next hit (Any Second Now): the number it would stand at now, or null. */
+export function closingNow(es: EncSim, s: LineState, by: CardUid): { readonly n: number; readonly d: Do; readonly c: Clause } | null {
   for (const c of clausesOf(es, by)) {
-    // What is so while it lies in the line, and grows with their next hit: the number it would stand at.
-    const near = c.on === "while" ? c.do.find((x) => x.act === "closingTimes") : undefined;
-    if (near !== undefined) return { n: worn(near.n, shareNext(es, s, by)) * closingHit(es, s), d: near, c };
-    const d = c.on === "play" ? c.do.find((x) => x.per !== undefined) : undefined;
-    if (d?.per === undefined) continue;
-    const bar = { ...s.bar };
-    for (const k of KINDS) bar[k] += print[k];
-    const grip = s.grip + print.hands;
-    const after: LineState = { ...s, bar, grip, flipsThisTurn: (s.flipsThisTurn ?? 0) + print.flip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
-    const spent = priceNow(es, after, by, c, { block, energy: -cost });
-    // Symbols and then something more "for each": that many of them there are, however few symbols a second Full Send puts up.
-    const each = d.act === "put" && c.do.some((x) => x !== d && x.per === d.per);
-    const n = spent === null ? 0 : amountOf(each ? { ...d, n: 1 } : d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
-    return { n: each ? n : wornAct(d.act, n, shareNext(es, s, by)), d, c };
+    const d = c.on === "while" ? c.do.find((x) => x.act === "closingTimes") : undefined;
+    if (d !== undefined) return { n: worn(d.n, shareNext(es, s, by)) * closingHit(es, s), d, c };
   }
   return null;
 }

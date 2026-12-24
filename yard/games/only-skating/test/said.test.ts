@@ -466,6 +466,14 @@ describe("a card that spends all she has of a thing counts what she has as it as
     expect(to.trickPoints - from.trickPoints).toBe(energy * (6 / 2));
   });
 
+  it("and the cards a Style draws before it asks (Blindside as the third trick, with Quick Feet)", () => {
+    const has = wears(unhurt(spotFight("a1-first-boots", {}, ["quick_feet", "blindside", ...Array.from({ length: 10 }, () => "ollie")])), "quick_feet");
+    const { says, from, to } = asks(edit(game, has, (es) => void (lineIn(game, es.state).tricksThisTurn = 2)), "blindside");
+    // She holds nothing else, and draws two; its own spin besides.
+    expect(says).toBe(2);
+    expect(to.bar.spin - from.bar.spin).toBe(says! + 1);
+  });
+
   it("and nothing for a trick that scores nothing (Darkslide after a grind, on a turn he has seen it before)", () => {
     const has = plantHand(game, unhurt(spotFight("a1-first-boots", {}, ["darkslide", "boardslide", ...Array.from({ length: 8 }, () => "ollie")])), ["boardslide"]);
     const at = edit(game, play(game, has, inHand(game, has, "boardslide")[0]!).state, (es) => void (lineIn(game, es.state).heckled = true));
