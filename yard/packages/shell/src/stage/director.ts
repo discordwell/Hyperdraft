@@ -184,9 +184,10 @@ const CRUMPLE_MS = 280;
 const LIES = { turn: 78 * DEG, light: 0.42 } as const;
 /**
  * One goes over to where it lies for good (StageFigure.lies): how long it is on its way down, how high it is thrown as a
- * share of its height, and the last give as it lands.
+ * share of its height, and the last give as it lands. One in the air already comes down out of that throw, no sooner than
+ * `least`.
  */
-const LAID = { ms: 460, up: 0.2, gives: 90, by: 0.03 } as const;
+const LAID = { ms: 460, up: 0.2, least: 300, gives: 90, by: 0.03 } as const;
 /** One lying there that is to go after all lies on this long, then fades in the dark, or at once and sooner as another comes in. */
 const LIES_ON = { still: 700, fades: 400, clears: 240 } as const;
 /** One felled by a blow built up to is thrown this share of his height for the biggest of them, and lifted this share on the way. */
@@ -290,7 +291,7 @@ export type Told = {
   readonly felled?: { readonly ms: number; readonly left: number; readonly up?: number; readonly back?: true };
   /** What it will strike with next, as the scene has it (game.ts StageFigure `ready`). */
   readonly ready?: string;
-  /** How it stands in the fight, as the scene has it (game.ts StageFigure `mood`), for one that answers with its own body. */
+  /** How it stands in the fight, as the scene has it (game.ts StageFigure `mood`). */
   readonly mood?: Readonly<Record<string, number>>;
   /** The picture it has up for all to see, by its address (game.ts StageFigure `shows`). */
   readonly shows?: string;
@@ -353,6 +354,8 @@ const RIDES_FROM = 0.6, RIDES_CLEAR = 0.3;
 const GUARDED_MS = 240;
 /** A body going home on its own legs takes this much longer over each stride than on its way to a blow. */
 const HOMEWARD = 1.4;
+/** The longest a stride is on the way in, ms, and how much harder than those before it the last of them jolts the ground. */
+const LONG_STRIDE = 240, LAST_JOLT = 1.3;
 /** How long it is told of a way it has come to the end of. */
 const WALKED_MS = 400;
 /** How long the stage tells a figure of a blow, how big a blow is the hardest, and what each class makes of the same one. */
@@ -1213,7 +1216,7 @@ export class Director {
       else if (shift < hair && (!r.slot.still(t) || shift < 0.5)) r.slot.retarget(x);
       else if (t < r.homing && r.walk !== null && r.walk.t1 === r.homing) {
         way = this.homeTo(r, x, t);
-      } else if (rolls(r)) r.slot.to(Math.max(t, this.exitsEnd()), rollMs(r, y), x, ease.inOut);
+      } else if (rolls(r)) r.slot.to(Math.max(t, this.exitsEnd()) + (f.rolls?.after ?? 0), f.rolls?.ms ?? rollMs(r, y), x, ease.inOut);
       else {
         const at = Math.max(t, r.walk?.t1 ?? t, this.outUntil(r), this.exitsEnd());
         const ms = Math.max(beat.slide, walkMs(shift, this.width));
@@ -1384,7 +1387,7 @@ export class Director {
     // a dog struck at the long of its stride was drawn struck where the stride's drawing lies, a body's length to the left.
     const strides = sway.pose !== undefined && s.pose === r.rest && s.from === null && r.leaveAt === null && r.poses.includes(sway.pose);
     const lays = strides ? (sway.lays ?? 0) : 0;
-    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), ...(sway.past === true ? { past: true as const } : {}), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
+    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), ...(sway.past === true ? { past: true as const } : {}), ...(sway.tall === undefined ? {} : { tall: sway.tall }), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
   }
 
   /**
@@ -1465,12 +1468,13 @@ export class Director {
   /**
    * One that fell comes to lie where the scene has it (StageFigure.lies): from where the blow that felled it left it, once
    * that blow's pause is over, it goes over in the air in its struck drawing and lands with dust. The beat of its defeat
-   * may come before its scene, and what it has begun ends here, or after it, and then has nothing left to do.
+   * may come before its scene, and one it has thrown is thrown once: it comes down out of that throw to where it lies. Or
+   * after it, and then has nothing left to do.
    */
   private layDown(r: Rig, f: StageFigure, lies: Lies, t: number): void {
     const { x, y } = f.feet;
     const k = r.took;
-    const at = k !== null && !k.blocked && r.leaveAt === null && k.t + k.hs + KILL_GAP > t ? k.t + k.hs + KILL_GAP : t;
+    const at = k !== null && !k.blocked && k.t + k.hs + KILL_GAP > t ? k.t + k.hs + KILL_GAP : t;
     // What rides on another has gone over that one's side.
     const was = this.sampleOf(r, at, { now: 0, reduced: false, idles: false });
     const tall = r.height * r.grow.at(at);
@@ -1498,15 +1502,24 @@ export class Director {
     r.pool.to(t, beat.lightOff, 0, ease.in);
     r.alpha.set(t, 1);
     r.pose.cut(at, "hit");
-    r.slot.set(at, was.x).to(at, LAID.ms, x, ease.linear);
-    for (const c of [r.lunge, r.knock, r.leap, r.spin, r.tilt, r.squash]) c.set(at, 0);
-    r.dy.set(t, from - y).to(at, LAID.ms, 0, ease.in);
+    const air = was.y - was.ground, thrown = air < -1 && !r.lift.still(at);
+    const ms = thrown ? Math.max(LAID.least, r.lift.endsAt() - at) : LAID.ms, land = at + ms;
+    r.slot.set(at, was.x).to(at, ms, x, ease.linear);
+    for (const c of [r.lunge, r.knock, r.leap]) c.set(at, 0);
+    for (const c of [r.tilt, r.squash]) c.to(at, LAID.gives, 0);
+    r.dy.set(t, from - y).to(at, ms, 0, ease.in);
     r.feetY = y;
-    r.grow.set(t, tall / Math.max(1, f.height)).to(at, LAID.ms, 1, ease.inOut);
-    const air = was.y - was.ground, up = LAID.ms * 0.4, land = at + LAID.ms;
-    r.lift.set(at, air).to(at, up, air - LAID.up * f.height, ease.out).to(at + up, LAID.ms - up, 0, ease.in);
+    r.grow.set(t, tall / Math.max(1, f.height)).to(at, ms, 1, ease.inOut);
+    if (thrown) {
+      r.lift.onward(at, ms, 0, air);
+      r.spin.onward(at, ms, 0);
+    } else {
+      const up = ms * 0.4;
+      r.spin.set(at, 0);
+      r.lift.set(at, air).to(at, up, air - LAID.up * f.height, ease.out).to(at + up, ms - up, 0, ease.in);
+    }
     r.lift.to(land, LAID.gives, -LAID.by * f.height, ease.out).to(land + LAID.gives, LAID.gives, 0, ease.in);
-    r.over.to(at, LAID.ms, 1, ease.inOut);
+    r.over.to(at, ms, 1, thrown ? ease.linear : ease.inOut);
     r.lies = land;
     this.dust(r, land, 1.2);
     this.punch(land, r.side === 1 ? -1 : 1, 0, CLASS[r.weight].punch);
@@ -1600,7 +1613,9 @@ export class Director {
       return;
     }
     const start = from === "left" ? -this.bleed.left - r.height * 0.6 : this.width + this.bleed.right + r.height * 0.6;
-    const ms = Math.max(beat.walk, walkMs(x - start, this.width));
+    // On legs of its own it takes two strides at the least, each as long as they are.
+    const gait = this.env.gait?.(r.who) ?? null;
+    const ms = Math.max(beat.walk, walkMs(x - start, this.width), gait === null || r.looks.enters !== undefined ? 0 : 2 * Math.min(gait.stride, LONG_STRIDE));
     if (r.looks.enters === "slides") {
       // On from the edge with no step, slowing as it comes to its place (a car coupled on).
       r.slot.place(start);
@@ -1611,10 +1626,9 @@ export class Director {
       return;
     }
     const glides = r.looks.enters === "glides";
-    const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
-    const gait = glides ? ease.soft : strides(steps);
+    const steps = Math.max(gait === null ? 1 : 2, Math.round(ms / this.strideMs(r)));
     r.slot.place(start);
-    r.slot.to(t, ms, x, gait);
+    r.slot.to(t, ms, x, glides ? ease.soft : strides(steps));
     if (glides) r.walked = { t0: t, of: ms };
     // The walk's lean by class: a small figure scurries, a man leans into the walk, a heavy figure lands each step with
     // a squash, a boss with dust.
@@ -1746,10 +1760,13 @@ export class Director {
         return;
       case "arrive":
         this.arrive(b.who, b.from, t, b.out, b.by);
+        if (b.drops !== undefined) this.punch(t, 1, 0.01, b.drops);
         return;
       case "defeat": {
-        // One that goes with the blow in this cue falls by that blow's moment, a ripple's own.
-        const at = b.after === undefined ? t : (this.rigs.get(b.who)?.took?.t ?? t);
+        // One that goes with the blow in this cue falls by that blow's moment, a ripple's own; one whom it did not strike, or
+        // who has a move of its own to go by, as that blow's pause ends.
+        const blow = this.rigs.get(b.who)?.took?.t;
+        const at = b.after === undefined ? t : b.by === undefined && blow !== undefined && blow >= t ? blow : t + b.after;
         const goes = b.own === undefined ? null : this.ownGoing(b.who, b.own, at, dur);
         if (goes === null) this.defeat(b.who, b.how, at, b.by, b.back);
         this.jolt(b.who, at, b.force ?? 0);
@@ -2122,7 +2139,9 @@ export class Director {
     if (gait !== null) {
       r.walk = { t0, t1: t0 + ms, period: ms / steps, amp: 0, own: true };
       if (gait.jolt > 0) for (let k = 1; k <= steps; k++) {
-        this.punch(t0 + (k * ms) / steps, r.side, 0.3 * gait.jolt, gait.jolt);
+        // It comes down on the last of them with all it has, and stands.
+        const jolt = gait.jolt * (k === steps ? LAST_JOLT : 1);
+        this.punch(t0 + (k * ms) / steps, r.side, 0.3 * jolt, jolt);
         this.dust(r, t0 + (k * ms) / steps, 0.7);
       }
       return;
@@ -2586,7 +2605,7 @@ export class Director {
 
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
-    const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
+    const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood;
     const over = r.standsOver === null ? (r.overThem ? 1 : null) : t <= r.standsOver ? null : ease.inOut(Math.min(1, (t - r.standsOver) / LOOKS_DOWN));
     const ready = !r.staysReady && r.swung !== null && r.swung !== r.readyFrom && t >= r.swung.blow ? null : r.ready;
     const body = ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(ready === null ? {} : { ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };

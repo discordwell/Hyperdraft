@@ -313,8 +313,9 @@ const KEY_OF: Readonly<Record<string, string>> = { deck: "d", map: "m", rules: "
 
 /** Opens what a sign or a pile opens, by a press or by its key, and sees that something came. */
 async function open(at: At, on: Seen): Promise<boolean> {
-  const name = on.name.replace(/^control=/, ""), key = at.by.kind === "desk" && at.chance.is(0.4) ? KEY_OF[name] : undefined;
   const was = await openNow(at.page);
+  // A letter with the wiki open is typed into its search.
+  const name = on.name.replace(/^control=/, ""), key = at.by.kind === "desk" && at.chance.is(0.4) && !was.wiki ? KEY_OF[name] : undefined;
   at.did.push(`${name} opened by ${key === undefined ? "a press" : `the key ${key}`}`);
   await (key === undefined ? press(at, on) : at.page.keyboard.press(key));
   const other = async (): Promise<boolean> => ((n) => n.wiki !== was.wiki || n.over !== was.over)(await openNow(at.page));
@@ -761,9 +762,9 @@ export async function pressAgain(at: Hands): Promise<{ readonly gap: number; rea
  * nothing waited for: it takes the step, or it only hurries what plays. A card of the hand is gone to once it has lain a
  * moment where it is.
  */
-export async function pressAhead(at: Hands, key: string, chance: Chance): Promise<void> {
+export async function pressAhead(at: Hands, key: string, chance: Chance): Promise<string | null> {
   const g = await at.page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key);
-  if (g === null || g.kind === "steps" || g.kind === "key") return;
+  if (g === null || g.kind === "steps" || g.kind === "key") return null;
   await wait(at, chance.int(500));
   const go = async (sel: string): Promise<boolean> => {
     if (/card-zone/.test(sel)) await wait(at, 350);
@@ -775,9 +776,16 @@ export async function pressAhead(at: Hands, key: string, chance: Chance): Promis
     if (/card-zone/.test(g.from)) await wait(at, 350);
     const a = await seenPoint(at.page, g.from), b = await at.page.locator(g.to).first().boundingBox({ timeout: 300 }).catch(() => null);
     if (a !== null && b !== null) await drag(at, a, { x: (a.x + b.x + b.width / 2) / 2, y: (a.y + b.y + b.height / 2) / 2 }, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
-    return;
+    return null;
   }
-  for (const sel of [...(g.via ?? []), g.at]) if (!(await go(sel))) return;
+  const card = /^play:(\d+)/.exec(key)?.[1];
+  for (const sel of [...(g.via ?? []), g.at]) {
+    // The table plays whichever card is up. That is hers where her press was on it; where the hand had moved on before the press came, she sees another and leaves it.
+    const up = await at.page.evaluate(([sel, key]) => ((k) => (k === null || k === key ? null : { plays: k, on: (window as unknown as Win).__presses?.findLast((x) => x.startsWith("press")) ?? "" }))(document.querySelector(sel!)?.getAttribute("data-action-key") ?? null), [sel, key]);
+    if (up !== null) return card !== undefined && new RegExp(` on card-uid=${card}\\b`).test(up.on) ? `card ${card} was pressed, and another came up: ${up.plays}` : null;
+    if (!(await go(sel))) return null;
+  }
+  return null;
 }
 
 /** What stands up or open on the page and was asked for by no press meant for it, in words; null where nothing does. */

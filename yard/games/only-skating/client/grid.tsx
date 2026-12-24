@@ -31,6 +31,8 @@ import { reachedNow } from "../../../packages/shell/src/wiki/pages.ts";
 import type { TipExtra } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { parties } from "../bible/story.ts";
 import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
@@ -684,8 +686,9 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
         <path d={d} fill="none" stroke={POCKET.lip} strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
       </svg>
       {props.across ? (
-        <div className="col" style={{ position: "absolute", right: props.w - x + 14, top: y + h * 0.34, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
-          <span className="display" style={{ fontSize: phone ? "var(--fs-lg)" : 27, lineHeight: 1 }}>The Undercity</span>
+        <div className="col" style={{ position: "absolute", right: props.w - x + 14, top: y + h * 0.34, maxWidth: x - 20, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
+          {/* In two lines where there is no room for one, the first over where the one would stand. */}
+          <span className="display" style={{ display: "flex", alignItems: "flex-end", height: "1em", fontSize: phone ? "var(--fs-lg)" : asText(27), lineHeight: 1, whiteSpace: "normal", textAlign: "right" }}><span>The Undercity</span></span>
           {props.pays && (
             <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
               <Glyph name="gold" size={24} />
@@ -715,7 +718,7 @@ export function whoWaits(s: Pick<MapStopFacts, "name">, word: string, up: boolea
 
 /** Along the undercity's foot, under each of its stops, who waits there or what it is, so the whole road is read from the hole. A picture: each stop's own tooltip says it too. */
 function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }) {
-  const phone = useForm() === "phone";
+  const phone = useForm() === "phone", text = useTextFactor();
   const { map, geo } = props, box = geo.below, high = phone ? ON_PHONE.name : BELOW_NAME_H;
   if (box === null) return null;
   const under = new Set(map.stops.filter(isBelow).map((s) => s.id));
@@ -731,7 +734,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
         const ends = phone && up ? p.x + 6 : null;
         return (
           <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: ends ?? p.x, top: box.y + box.h - high - 2, height: high, display: "flex", alignItems: "center", transform: `translateX(${ends === null ? "-50%" : "-100%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
-            {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up, apart)}
+            {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up, apart / text)}
           </span>
         );
       })}
@@ -777,7 +780,7 @@ function AtTheStart(props: Waiting & { readonly geo: ZineGeometry }) {
 }
 
 /** Where Lord Alabaster's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
-const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number }>> = { 1: { wide: 3.7, up: 1.15 }, 2: { wide: 6.6, up: 0.4 } };
+const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number; /** Its daylight held back, so that the stops and the white lord before it are seen first. */ readonly dim: string }>> = { 1: { wide: 3.7, up: 1.15, dim: "brightness(.6) saturate(.7)" }, 2: { wide: 6.6, up: 0.4, dim: "brightness(.66) saturate(.8)" } };
 /** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings: under the sign of what he does who stands before the dome (`AT_THE_DOME`). */
 export const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const, BOSS_BASE = 1.5;
 /** What his base and a mark round it go by, that no other stop's do. */
@@ -813,7 +816,7 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
   // As near the road's end as the page is wide enough for, a little of it past the edge where it is near.
   const left = Math.min(p.x - wide / 2, props.w - wide * 0.94);
   return (
-    <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top: p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
+    <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top: p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", filter: size.dim, maskImage: "linear-gradient(#000 84%, transparent)" }}>
       <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
     </div>
   );

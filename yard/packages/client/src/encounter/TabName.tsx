@@ -29,6 +29,7 @@ export function TabName(props: { readonly face: CardFaceView; readonly size: num
   const size = useTextPx()(props.size);
   const el = useRef<HTMLSpanElement>(null);
   const said = useRef<HTMLSpanElement>(null);
+  const narrow = useRef<HTMLSpanElement>(null);
   const fonts = useFontsIn();
   const key = `${cardName(face)}|${size}|${props.room}|${fonts}`;
   const [fit, setFit] = useState<{ readonly key: string; readonly px: number; /** How wide its letters are drawn, of their width. */ readonly wide: number; readonly cut: Cut | null }>({ key, px: size, wide: 1, cut: null });
@@ -40,7 +41,9 @@ export function TabName(props: { readonly face: CardFaceView; readonly size: num
       if ((said.current?.offsetHeight ?? 0) > cut.lines * px * LINE + 1) setFit({ key, px, wide, cut: { ...cut, over: true } });
       return;
     }
-    const over = e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
+    // What is drawn narrower counts in its box as wide as it was laid out, so there its own box is asked whether its words fit.
+    const laid = narrow.current ?? e;
+    const over = e.scrollHeight > e.clientHeight + 1 || laid.scrollWidth > laid.clientWidth + 1;
     if (over && px > LEAST) setFit({ key, px: Math.max(LEAST, px - 0.5), wide, cut });
     else if (over && wide > NARROWEST) setFit({ key, px, wide: Math.max(NARROWEST, wide - 0.05), cut });
     else if (over) setFit({ key, px, wide: 1, cut: { lines: Math.max(1, Math.floor((e.clientHeight + 1) / (px * LINE))), over: false } });
@@ -51,7 +54,7 @@ export function TabName(props: { readonly face: CardFaceView; readonly size: num
       {cut === null && wide === 1 ? (
         <NameLines face={face} />
       ) : cut === null ? (
-        <span style={{ display: "block", width: `${100 / wide}%`, transform: `scaleX(${wide})`, transformOrigin: "0 0", ...(typeof props.style?.textIndent === "number" ? { textIndent: props.style.textIndent / wide } : {}) }}>
+        <span ref={narrow} style={{ display: "block", width: `${100 / wide}%`, transform: `scaleX(${wide})`, transformOrigin: "0 0", ...(typeof props.style?.textIndent === "number" ? { textIndent: props.style.textIndent / wide } : {}) }}>
           <NameLines face={face} />
         </span>
       ) : (

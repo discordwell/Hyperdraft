@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
+import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -16,7 +18,7 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { sceneMiddle } from "./art.tsx";
+import { art, sceneMiddle } from "./art.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
@@ -61,6 +63,15 @@ export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePic
   const ends = storyEnding(o, m.ending ?? null);
   const { seam, scenes } = roadPictures(m);
   return [...seam, ...scenes, ...(ends.length > 0 ? ends : endingPictures(o))];
+}
+
+/**
+ * The files of the painting on the panel that comes, by its name (laid.tsx `over`, "over:scene:2"), for the shell's
+ * `GameClient.needs`: it is on the page before its words. It is the only picture there: who speaks is a name on a slip.
+ */
+export function overNeeds(page: string, m: Parameters<typeof overPictures>[0]): readonly string[] {
+  const [, kind, n] = page.split(":"), key = kind === SCENE_OVER ? overPictures(m)[Number(n) - 1]?.picture : null;
+  return key == null ? [] : filesOf(art, key);
 }
 
 /** Whether one of them lies over the page now: the page under it is out of reach. */

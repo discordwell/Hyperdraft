@@ -1,6 +1,6 @@
 // Last Train in the wiki every game is to have (packages/shell/src/wiki/frame/): its night, its lemon and its letters,
-// what a foe looks at as a small train with those carriages lit, and a card as the carriage it makes in the train. It
-// comes with the wiki and not before it (index.tsx).
+// what a foe looks at as a small train with those carriages lit, a card as the carriage it makes in the train, and the
+// sections on the shelf as the train itself (shelf.tsx). It comes with the wiki and not before it (index.tsx).
 //
 // The colours are the first of two designs, which the owner has seen (2026-12-24): "yeah, solid". The deep plums are the
 // book's own, darker than anything a fight draws: the page behind it is dimmed to them.
@@ -11,6 +11,7 @@ import { Picture } from "../../../packages/shell/src/ui/Art.tsx";
 import { FLAT_BOX, figureSheet, figureUrl, hasOwnCar } from "./art.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { ART } from "./shape.tsx";
+import { OnShelf, isOnShelf, shelfCss } from "./shelf.tsx";
 import { INK, PAINT, RARITY } from "./skin.tsx";
 
 /** The Devil's raspberry in a lighter ink, for a number on the deep plum, and in a deeper one under white letters. */
@@ -32,7 +33,7 @@ const CSS = `
 .wk .lt-flat { opacity: .8; }
 .wk .lt-eyes { display: block; width: 300px; max-width: 100%; height: auto; fill: ${INK.steel}55; color: ${INK.plumDeep}; }
 [data-form="phone"].wk-root .lt-eyes { width: 200px; }
-`;
+${shelfCss({ ties: BOOK.ties, night: DEVIL.light })}`;
 
 // ---- what a foe looks at -----------------------------------------------------------------------------------------------
 
@@ -115,4 +116,7 @@ export function Placed(props: { readonly card: string }) {
 /** What stands large at both ends of every train, and the levers, which say their own names. */
 const BARE = ["t:locomotive", "t:caboose", "t:end-of-turn", "t:highball", "t:wide-open"];
 
-export const DRESS: WikiFrame = { css: CSS, Eyes, Placed, bare: BARE };
+/** The sections on the shelf are her train (shelf.tsx); every other picture is the frame's. */
+const Pic: NonNullable<WikiFrame["Pic"]> = ({ pic, h, otherwise }) => (isOnShelf(pic) ? <OnShelf pic={pic} h={h} /> : otherwise);
+
+export const DRESS: WikiFrame = { css: CSS, Eyes, Placed, bare: BARE, Pic };

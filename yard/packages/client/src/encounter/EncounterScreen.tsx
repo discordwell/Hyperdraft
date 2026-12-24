@@ -60,7 +60,7 @@ import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
 import type { LaidThen } from "./laid.ts";
-import { aimOf, betteredNext, callsIn, clearTags, clearsAll, hpCuts, pinnedOn, playAfter, provoked, putOn, rewrittenBy, sentOff, shownPlays, statusGhosts, stopAim } from "./targeting.ts";
+import { aimOf, betteredNext, callsIn, clearTags, clearsAll, hpCuts, leftBehind, pinnedOn, playAfter, provoked, putOn, rewrittenBy, sentOff, shownPlays, statusGhosts, stopAim } from "./targeting.ts";
 import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
@@ -77,6 +77,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const placing = useSyncExternalStore(fx.subscribe, fx.getPlacing, fx.getPlacing);
   const ending = useSyncExternalStore(fx.subscribe, fx.getEnding, fx.getEnding);
   const boss = useSyncExternalStore(fx.subscribe, fx.getBoss, fx.getBoss);
+  const table = useSyncExternalStore(fx.subscribe, fx.getTable, fx.getTable);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const pointed = useSyncExternalStore(drag.subscribe, drag.getOver, drag.getOver);
   // A card springing back (DragLayer) hides its hand slot until it lands.
@@ -174,15 +175,15 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const after = settled ? playAfter(session, playKey) : null;
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, known: snap.knownEnemies, pose: m.augie.pose, faces: m.augie.faces, step: m.augie.step, stage: snap.stage, roomIntent, intents: snap.intents, comesNow })),
-    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, snap.knownEnemies, m?.augie.pose, m?.augie.step, snap.stage, reducedMotion, roomIntent, snap.intents, comesNow],
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, known: snap.knownEnemies, pose: m.augie.pose, faces: m.augie.faces, step: m.augie.step, stage: snap.stage, roomIntent, intents: snap.intents, comesNow, outside: table === "away" })),
+    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, snap.knownEnemies, m?.augie.pose, m?.augie.step, snap.stage, reducedMotion, roomIntent, snap.intents, comesNow, table === "away"],
   );
   if (m === null || scene === null) return null;
   const falls = fallsNow(m, snap, shown, clears, all);
   // Over the box that stops him his own move is struck out as it is, not gone (IntentChips.tsx).
   const moves = plan !== null && shown !== null && held !== null && stopsHim(held.zone) && held.target !== null ? overHisBox(plan, shown, held.target) : swung;
   return (
-    <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? table ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
       <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} form={props.frame.form} scene={scene} />
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
@@ -190,7 +191,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. Where cards are paid with money
           (Big Sal's telling) it stands in the star over the block there, and the purse, which would lie on a step, stays away. A lesson pays nothing, so it shows none as its case closes. */}
       <HisInFight u={m.layout.u} kept={m.layout.kept} purse={(m.enc.paysGold === true && m.layout.phone !== true) ||(m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || (snap.mode !== "guided" && (ending === "won" || fx.closed() !== null))} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
-      <CaseBand m={m} preview={steps} laidThen={laidThen} reduced={reducedMotion} rewrites={new Map([...rewrittenBy(settled ? session : null, shownOptions), ...comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead", held.uid) ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)])} />
+      <CaseBand m={m} preview={steps} laidThen={laidThen} leaves={settled && leftBehind(session, shownOptions, shown?.plan ?? null, m.enc.optional)} reduced={reducedMotion} rewrites={new Map([...rewrittenBy(settled ? session : null, shownOptions), ...comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead", held.uid) ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)])} />
       <Leaves by="left">
         <InPlayRail m={m} />
         <Favors m={m} />

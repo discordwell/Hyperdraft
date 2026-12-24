@@ -15,9 +15,10 @@ import { pageNeeds } from "./laid.tsx";
 import { LESSON_FIGHTS, LESSON_FOES } from "./lesson.ts";
 import { lessonFirst, told } from "./newcomer.ts";
 import { firstPictures, headsOf, picturesOf } from "./next.ts";
-import type { Shape } from "./shape.tsx";
+import type { Model, Shape } from "./shape.tsx";
 import { allCame, comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
+import { overNeeds } from "./over.tsx";
 import { SPOT_IDS, spotOfFight } from "./spots.ts";
 import { caseAt } from "./stop-figure.tsx";
 import { encounterOf, placeIn } from "./table.tsx";
@@ -40,6 +41,9 @@ const missing = (list: readonly (string | null)[]): readonly string[] => list.fi
 /** Fetches those of these pictures that are not here, for a page further on: the one she goes to now does not wait for them. */
 const ahead = async (list: readonly (string | null)[]): Promise<void> => void (sparing() || (await preloadArt(missing(list), false)));
 
+/** Whoever she meets first as she stands now: she may have pressed REGULAR while her own body came. */
+const foesNext = (): void => void wantBodiesSoon((lessonFirst() ? TUTORIAL : FIGHT).bodies);
+
 type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 /**
  * The first minute as she stands now, in errands, nearest first: the map; the place of her first fight with her body and the
@@ -52,7 +56,7 @@ type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 function firstMinute(): readonly Errand[] {
   const { map, kerb, cards } = firstPictures();
   const errandsOf = (of: typeof FIGHT | typeof TUTORIAL): readonly Errand[] => [
-    { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS), ahead(kerb)]) },
+    { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS, foesNext), ahead(kerb)]) },
     { name: `who is in ${of.name}`, go: () => wantBodiesSoon(of.bodies).then(() => ahead(of === FIGHT ? cards : [])) },
   ];
   const [now, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];
@@ -114,9 +118,10 @@ export function useNextRun(): void {
 
 /** The fight that was waited for last: it is waited for once, as it begins. */
 let waited: string | null = null;
-/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt once it has come, so the page shows none of their pictures yet: they are named here, with the kerb's and the heads of who comes, and have the line behind the bodies. */
+/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), a picture of the story with its painting (over.tsx), and a fight with its place and who is in it. Its cards are dealt once it has come, so the page shows none of their pictures yet: they are named here, with the kerb's and the heads of who comes, and have the line behind the bodies. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
-  const script = pageNeeds(page);
+  const script = pageNeeds(page), model = page.startsWith("over:") ? (told()?.getSnapshot().model as Model | undefined) : undefined;
+  if (model !== undefined) return overNeeds(page, model);
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
   if (obs === null || enc === null) return script;
   const place = placeIn(enc, obs.run.act);

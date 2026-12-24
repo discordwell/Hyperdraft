@@ -115,7 +115,7 @@ describe("what stands on a notch", () => {
           const d = notch === "end" ? done(game, s.inner, "") : done(game, says.poor ? withEnergy(s.inner, pulls[notch].energy) : s.inner, payloadOf({ lays: [], lever: notch }));
           const falls = enc.enemies.filter((e) => e.hp > 0 && would.foes[String(e.uid)]!.sure && ["before", "after"].includes(d.felled.get(e.uid as unknown as number) ?? ""));
           expect(says.fells.length, `${where}: who falls`).toBe(falls.length);
-          if (key !== "a3_devil") expect(says.fells, `${where}: when`).toEqual(falls.map((e) => (d.felled.get(e.uid as unknown as number) === "before" ? "falls" : "then-falls")));
+          if (key !== "a3_devil") expect(says.fells, `${where}: one skull for each`).toEqual(falls.map(() => "falls"));
           met.fells += falls.length;
           if (notch === "end") continue;
           for (const [sign, k, gave] of [["hit", "damage", d.damage], ["guard", "block", Math.max(0, d.by.block - enc.player.block)]] as const) {
@@ -189,7 +189,7 @@ describe("what stands on a notch", () => {
     expect(givesLine([{ glyph: "hit", n: 14, sure: true }, { glyph: "guard", n: 6, sure: true }])).toBe("14 damage and 6 Block in all.");
     expect(givesLine([{ glyph: "hit", n: 0, sure: true }])).toBe("No damage in all.");
     expect(givesLine([{ glyph: "hit", n: 14, sure: false }, { glyph: "guard", n: 6, sure: false }])).toBe("At least 14 damage and at least 6 Block in all.");
-    expect(fellsLine(["falls", "falls", "then"])).toBe(" 2 foes fall before they act. A foe falls and fights on.");
+    expect(fellsLine(["before", "before", "after", "then"])).toBe(" 2 foes fall before they act. A foe falls after it acts. A foe falls and fights on.");
   });
 
   it("holds two things at the most, damage and Block before the rest, and a number not known for sure as so much or more", () => {

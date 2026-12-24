@@ -16,7 +16,7 @@ import type { Mark } from "../../src/shared/timeline/cue.ts";
 import { layoutReplay } from "../../src/shared/timeline/timeline.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { drunkChip } from "../../src/encounter/PlayerPlate.tsx";
-import { assets, enc, frameAt, render, tagsWith } from "./helpers.ts";
+import { assets, enc, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
 
 const NIGHT = "drunk-the-night-after";
 
@@ -75,10 +75,10 @@ describe("drinking on the encounter screen", () => {
       expect(inner(markup, 'data-region="drunk"')).toBe("5 40% 20%");
       // The tooltip: the chances as the next turn starts, and that it drops by one a turn.
       expect(chip[0]).toContain('data-tip="Drunk 5"');
-      expect(chip[0]).toContain("aria-label=\"Drunk 5. As your next turn starts, each Attack you draw misses on 40% and each card loses its symbols on 20%. Then it drops by 1.\"");
+      expect(chip[0]).toContain("aria-label=\"Drunk 5. Nothing in this hand misses. As your next turn starts, each Attack you draw misses on 40% and each card loses its symbols on 20%. Then it drops by 1.\"");
       // Ruling 26: a card drawn later in the turn comes clean, in the tooltip's small line, which says no chance twice.
-      expect(drunkChip(e.drinking, e.drunk).tip.math).toMatch(/come clean\./);
-      expect(drunkChip(e.drinking, e.drunk).tip.math).not.toContain("%");
+      expect(drunkChip(e.drinking, e.drunk, e.hand).tip.math).toMatch(/come clean\./);
+      expect(drunkChip(e.drinking, e.drunk, e.hand).tip.math).not.toContain("%");
       // Nothing stands under END TURN any more (ui-v2 D19).
       expect(markup).not.toContain("data-end-turn-line");
       expect(markup).not.toContain("enc-glass");
@@ -110,7 +110,7 @@ describe("drinking on the encounter screen", () => {
     const ghost = tagsWith(markup, { "data-drink-preview": "5" });
     expect(ghost).toHaveLength(1);
     expect(ghost[0]).toContain('data-tip="Drunk 5 after this card"');
-    expect(ghost[0]).toMatch(/aria-label="Drunk 5 after this card\. Next turn reads Drunk 5: 40% miss, 20% dead symbols[^"]*"/);
+    expect(ghost[0]).toMatch(/aria-label="Drunk 5 after this card\. As your next turn starts, each Attack you draw misses on 40% and each card loses its symbols on 20%\."/);
     expect(text(markup)).not.toMatch(/FEWER SPEND|DRUNK STAYS|BLURRED|REELING|BILL/);
   });
 
@@ -130,6 +130,17 @@ describe("drinking on the encounter screen", () => {
     expect(tagsWith(markup, { "data-dead-symbol": "lens" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-dead-symbol": "book" })).toHaveLength(1);
     expect(text(markup)).not.toMatch(/THIS MISSES|DRUNK THIS/);
+  });
+
+  // Regression (a look at a phone, 2026-12-24): the badge said "Jab misses this turn", and the phone's small cards wore no mark of it.
+  it("marks the same two on a phone's small cards", async () => {
+    await assets();
+    const markup = render(at(NIGHT, 4), phoneFrame());
+    const misses = tagsWith(markup, { class: "enc-hand-card enc-phone-tab" }).filter((t) => t.includes("it misses"));
+    expect(misses).toHaveLength(1);
+    expect(misses[0]).toContain("Needle Beer");
+    expect(tagsWith(markup, { "data-misses-stamp": "true" })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-dead-symbols": "lens book" })).toHaveLength(1);
   });
 
   it("marks Iron Liver's paid miss apart from a miss, and Open Tab's dead card with the wild it spends as", async () => {

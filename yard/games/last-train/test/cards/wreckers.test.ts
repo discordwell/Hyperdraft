@@ -28,6 +28,11 @@ describe("the Wreckers' cards", () => {
       plus: "Play: Gain # Block; # if a carriage was destroyed since your last turn. Couple: The hit that destroys this carriage goes no further, and you get this card back.",
     },
     loose_coupling: { says: "Play: Destroy your back carriage to gain # Block. Couple: Gain # Block. When this carriage is destroyed, draw # cards." },
+    go_down_swinging: {
+      says: "Play: Destroy your back carriage. It does its Play line twice as it goes. Couple: Whenever another carriage is destroyed, that one does its Play line.",
+      plus: "Play: Destroy your back carriage. It does its Play line three times as it goes. Couple: Whenever another carriage is destroyed, that one does its Play line twice.",
+      grows: [SCALE_COUNTS.lost],
+    },
     insurance_job: {
       says: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: When another carriage is destroyed, gain # energy and draw a card next turn.",
       plus: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: When another carriage is destroyed, gain # energy and draw # cards next turn.",
@@ -36,6 +41,11 @@ describe("the Wreckers' cards", () => {
     scrap_heap: { says: "Play: Deal # damage, plus # for each carriage destroyed this fight. Couple: Deal # damage for each carriage destroyed this fight.", grows: [SCALE_COUNTS.lost] },
     wrecking_crane: { says: "Play: Deal # damage. Destroy your back carriage to deal # more. Couple: Destroy the carriage ahead. If you do, deal # damage." },
     kindling: { says: "Play: Deal # damage. Each carriage destroyed since last turn generates # Heat. Couple: Deal # damage. Each carriage destroyed generates # Heat.", grows: [SCALE_COUNTS.lost] },
+    twice_cooked: {
+      says: "Play: Upgrade your back carriage for this fight, set it alight and activate it. Couple: When another carriage burns up, its card comes back upgraded for this fight, free to couple that turn.",
+      plus: "Play: Upgrade your two back carriages for this fight, set them alight and activate them. Couple: When another carriage burns up, its card comes back upgraded for this fight, free that turn.",
+      grows: [SCALE_COUNTS.lost],
+    },
     spare_parts: {
       says: "Play: Couple the last # cards in your discard pile on empty carriages. Couple: Once a turn, when another carriage is destroyed, it couples again next turn.",
       plus: "Play: Couple the last # cards in your discard pile on empty carriages. Couple: Whenever another carriage is destroyed, it couples again next turn.",

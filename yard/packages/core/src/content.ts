@@ -193,6 +193,8 @@ export type RelicDef = {
   readonly fights?: number;
   /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
   readonly against?: CaseTier;
+  /** Two that say the same here never stand in one choice while there are others to draw: they have the same catch. Absent: it stands beside any. */
+  readonly apart?: string;
 };
 
 /**
@@ -1190,6 +1192,8 @@ export type Economy = {
    * (`RunState.leftBehind`). Absent: it is drawn as any other.
    */
   readonly leftLast?: true;
+  /** The same for a rare card offered and left (a game whose `RunState.leftBehind` keeps cards). Absent: it is drawn as any other. */
+  readonly raresLeftLast?: true;
   readonly daysPerAct: number; // 12 (rule 106)
   readonly offDutyPerAct: number; // 4 (rule 109)
   /**
@@ -1477,6 +1481,13 @@ export type MapSpacing = {
    * more than one stop there leads to something else as well, so the last fork is a choice. Default: none is asked for.
    */
   readonly lastFork?: StopKind;
+  /**
+   * A kind every way can turn to on a row before the last, as `lastFork` on the last: each stop of the row before leads to
+   * one, and to something else as well where it leads to more than one stop. It stands on that row whatever its `from`
+   * (Mothlight, 2026-12-24: of 200 beginners the second room of Act 2 ended 45 of the 85 who came to it, all with no way
+   * to health before it). `acts` absent: every act. Default: none.
+   */
+  readonly forks?: readonly { readonly row: number; readonly kind: StopKind; readonly acts?: readonly ActNo[] }[];
   /** Kinds never met twice in a row along a path. Default: every kind but the plain fights. */
   readonly notTwice: readonly StopKind[];
   /** The first row a kind may stand on, by kind. Default: harder fights and rests from row 2, shops and studies from row 1. */

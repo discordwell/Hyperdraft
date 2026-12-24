@@ -50,7 +50,7 @@ import { bodyState, isMade, loadBody, loadFolds } from "./body.ts";
 import { keepsShape } from "./noir-cast.ts";
 import { SHADE } from "./figure-shade.ts";
 import { listening, mannerOf } from "./manner.ts";
-import type { Chest, Foot } from "./reach.ts";
+import type { Chest, Foot, Walks, Wall } from "./reach.ts";
 import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
@@ -256,20 +256,25 @@ export class StageApp {
     this.driver = new StageDriver(deps.clock, deps.timeline, {
       ...deps.env,
       hasArt: (pose) => this.views.get("augie")?.hasArt(pose) === true,
-      front: (who, pose) => {
+      front: (who, pose, at) => {
         const r = this.driver.director.rigs.get(who);
         const v = this.views.get(who);
-        return r === undefined || v === undefined ? null : v.front(r, pose);
+        return r === undefined || v === undefined ? null : v.front(r, pose, at);
+      },
+      strikes: (who, pose, thing) => {
+        const r = this.driver.director.rigs.get(who);
+        const v = this.views.get(who);
+        return r === undefined || v === undefined ? null : v.strikes(r, pose, thing);
       },
       endUp: (who, pose) => {
         const r = this.driver.director.rigs.get(who);
         const v = this.views.get(who);
         return r === undefined || v === undefined ? null : v.endUp(r, pose);
       },
-      back: (who, pose) => {
+      back: (who, pose, from, to) => {
         const r = this.driver.director.rigs.get(who);
         const v = this.views.get(who);
-        return r === undefined || v === undefined ? null : v.back(r, pose);
+        return r === undefined || v === undefined ? null : v.back(r, pose, from, to);
       },
       // A painting art top-up 4 added, as loaded for the figure (actors.ts `posesOf` asks only for those on disk).
       painted: (who, pose) => this.views.get(who)?.hasArt(pose) === true,
@@ -856,6 +861,22 @@ export class StageApp {
     return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
   }
 
+  /** The wall behind somebody between two heights on the page, which has the canvas `at` there (reach.ts `Wall`). */
+  wall(who: "augie" | number, top: number, foot: number, at: { readonly x: number; readonly y: number }): Wall | null {
+    const w = this.destroyed ? null : this.driver.director.wall(who, top - at.y, foot - at.y);
+    return w === null ? null : { ...w, from: w.from + at.x };
+  }
+
+  /** Behind the small of Augie's back as he is drawn now, on the canvas. */
+  hip(): { readonly x: number; readonly y: number } | null {
+    const r = this.driver.director.rigs.get("augie");
+    const v = this.views.get("augie");
+    if (this.destroyed || r === undefined || v === undefined) return null;
+    const s = sample(r, this.driver.time.now(), { now: this.idleNow, reduced: this.scene?.reducedMotion === true, drunk: 0, idles: false, level: this.deps.level?.() ?? "light", scale: (this.scene?.width ?? 1440) / 1440 });
+    const back = v.back(r, s.pose, 0.42 * r.height, 0.55 * r.height);
+    return back === null ? null : { x: s.x - r.side * back, y: s.y - 0.48 * r.height };
+  }
+
   /** Augie's face in the pose he rests in, on the canvas: standing, on guard or crouched. Where he leans, the top of his outline is his back, and his head is ahead of it. */
   face(): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null {
     const r = this.driver.director.rigs.get("augie");
@@ -866,6 +887,10 @@ export class StageApp {
   /** Where the blow that has just fallen on somebody is marked, on the canvas, or null while none is drawn. */
   struck(who: "augie" | number): { readonly x: number; readonly y: number } | null {
     return this.destroyed ? null : this.fx.struckOn(who, this.driver.time.now() - JUST);
+  }
+
+  walks(): Walks | null {
+    return this.destroyed ? null : this.driver.director.walks(this.driver.time.now());
   }
 
   enters(uid: number): void {

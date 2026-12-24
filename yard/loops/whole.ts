@@ -107,7 +107,7 @@ const SEEDS = 40;
 /** How many faults one act played alone goes on past; with somebody who fidgets, who may meet one at each of a hundred things done. */
 const FAULTS = process.argv.includes("--fidget") ? 14 : 6;
 /** How long a press waits for its control where somebody fidgets, ms: one that something lies over is a fault, and is not waited out. */
-const FIDGET_WAIT_MS = 12_000;
+const FIDGET_WAIT_MS = 20_000;
 /** How long the page is given to send its record's last line after the ending. */
 const RECORD_WAIT_MS = 15_000;
 /** The player's name in the record. */
@@ -383,7 +383,11 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         n++;
         if (fidget !== undefined) states.set(n, s), fidget.twin.act(key);
         if (how === "hurried") {
-          if (next !== undefined && e.ended(r.log) === null) await pressAhead(hands!, next, chanceOf(n, key));
+          const amiss = next !== undefined && e.ended(r.log) === null ? await pressAhead(hands!, next, chanceOf(n, key)) : null;
+          if (amiss !== null) {
+            diverged = { at: n, after: `${key}, and ${next} pressed while it played`, kind: "control", path: next!, page: amiss, engine: "the card pressed is the one picked up" };
+            break run;
+          }
           await still(page);
           await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
           await putDown(hands!);

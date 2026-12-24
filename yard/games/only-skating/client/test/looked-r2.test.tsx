@@ -37,7 +37,8 @@ import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lay as layIn } from "./pack.tsx";
-import { CUT_OUTS, cutOut, headOf, sceneMiddle } from "../art.tsx";
+import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
+import { CUT_OUTS, art, cutOut, headOf, sceneMiddle } from "../art.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { Fight, lineChips } from "../fight.tsx";
@@ -49,6 +50,7 @@ import { offSign } from "../line.tsx";
 import { NEXT_FOOT, NextIn, nextAt, nextShown, nextWide } from "../next-in.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
+import { overNeeds } from "../over.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
 import { stands } from "../spot-board.tsx";
 import { saidOn, signEnd, signFoot } from "../spot-sign.tsx";
@@ -132,6 +134,9 @@ describe("the seams between acts", () => {
     };
     expect(over()).toMatchObject({ name: "scene:1" });
     expect(over()!.words).toContain(first);
+    // What the page waits for: the painting of the one that comes, and none of the others'.
+    expect(overNeeds("over:scene:2", store.getSnapshot().model)).toEqual(filesOf(art, seam[1]!.picture!));
+    expect(overNeeds("over:rested", store.getSnapshot().model)).toEqual([]);
     for (let k = 0; k < seam.length; k++) store.send({ kind: "local", msg: { t: "scene" } });
     expect(store.getSnapshot().model.seam).toBeNull();
     expect(over()?.words ?? "").not.toContain(first);
@@ -290,13 +295,14 @@ describe("the pages between fights", () => {
 // ---- the replay -----------------------------------------------------------------------------------------------------------
 
 describe("the replay of their turn", () => {
-  // First-timer 9: each debt line went as the next foe acted. A Bailiff come in stays said through their turn.
-  it("keeps a Bailiff's coming said through their turn, to her own", () => {
+  // First-timer 9: each debt line went as the next foe acted. A Bailiff come in stays said through their turn, and while her cards come.
+  it("keeps a Bailiff's coming said through their turn, until she can act", () => {
     const came = at(mech(DEBT, DEBT_EV.bailiff), [{ beat: "hold" }]);
     const said = saidAt(came, null);
     expect(said).toEqual({ ev: "bailiff", n: 1 });
     expect(saidAt(at(ev({ e: "hit" }), [{ beat: "turn", who: FIG.foe(2) }]), said)).toBe(said);
-    expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), said)).toBeNull();
+    expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), said)).toBe(said);
+    expect(slice.onSettle!(engine.observe(troopers()), { ...slice.init(), said }).said).toBeNull();
   });
 
   // LN501: the line is never lost, so the slice draws nothing of it lost; the coin is drawn as the replay folds it.

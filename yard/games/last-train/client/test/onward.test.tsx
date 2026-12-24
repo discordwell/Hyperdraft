@@ -12,7 +12,7 @@ import { game } from "../../content/index.ts";
 import { standing } from "../../test/helpers/road-stops.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { ARM_LANDS, GOES, NAMES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, opensAt, opensFor, shownNow } from "../going.ts";
+import { ARM_LANDS, GOES, NAMES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, layerOf, opensAt, opensFor, shownNow } from "../going.ts";
 import { NEAR_CSS } from "../near-css.ts";
 import { route } from "../pages.tsx";
 import { stageScene } from "../scene.tsx";
@@ -110,11 +110,13 @@ describe("the last blow", () => {
     expect(after.filter((b) => b.beat === "cut" || b.beat === "hold")).toEqual([]);
   });
 
-  it("is followed by the open land for a moment, and then by the whole offer, 1.2 s after it and half of that at Fast", () => {
+  it("is followed by the open land for a moment, and then by what it paid, 1.2 s after it and half of that at Fast", () => {
     // The page turns 160 to 300 ms after the blow lands, by how heavy he is.
-    const whole = 230 + GOES.after + 2 * GOES.apart + GOES.rises;
-    expect(whole).toBeGreaterThan(1100);
-    expect(whole).toBeLessThanOrEqual(1250);
+    const first = 200 + GOES.after + GOES.rises;
+    expect(first).toBeGreaterThan(1150);
+    expect(first).toBeLessThanOrEqual(1250);
+    // All of it is there a moment later.
+    expect(2 * GOES.apart).toBeLessThanOrEqual(120);
     // The hand is down and the ground clear long before.
     expect(TURNS.won).toBeLessThanOrEqual(GOES.after - 200);
   });
@@ -141,16 +143,36 @@ describe("the way to a fight", () => {
   // Regression (a film, 2026-12-23): the train that stood loaded over the chart was another train, bare, in the frame the fight
   // opened in. What stands on it is put off as she rolls there (rail/unload.ts), so the fight opens on the train that came.
   it("is run with the train the fight opens on: what stood on its carriages is put off as she sets out", () => {
-    // The run played on from its first fight to the next.
-    const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
-    let c = WON as { readonly step: Committed<Shape>; readonly state: LtState };
-    for (let n = 0; n < 60 && !(c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter"); n++) c = take(c.state, player.next(c.state)[0]!);
-    const { before, after } = c.step;
     const box = boxFor({ w: 1728, h: 934 }, "desk", true);
     if (!box.ok) throw new Error("no box");
-    const cars = (obs: LtObs): readonly string[] => stageScene({ obs, shown: before, before, view: null, legal: [], shell: SHELL } as unknown as Model, box.box, "run")!.figures.filter((f) => String(f.id).startsWith("car:")).map((f) => f.art);
-    expect(cars(before).some((art) => art !== ART.flat)).toBe(true);
-    expect(cars(after)).toEqual(cars(before).map(() => ART.flat));
+    const cars = (obs: LtObs, from: LtObs): readonly string[] => stageScene({ obs, shown: from, before: from, view: null, legal: [], shell: SHELL } as unknown as Model, box.box, "run")!.figures.filter((f) => String(f.id).startsWith("car:")).map((f) => f.art);
+    // Her first fight won with a card left on her front carriage: one is laid, coupled as the turn ends, and the foes, a
+    // scratch from falling, are struck.
+    // (No player of the sim's goes here: what it leaves on her train, and which way it goes, changes with what it learns.)
+    let won: { readonly step: Committed<Shape>; readonly state: LtState } = { ...WON, state: structuredClone(WON.fight) };
+    if (won.state.inner.screen.screen === "encounter") for (const e of won.state.inner.screen.enc.enemies) e.hp = 1;
+    for (const does of ["lay:", "endTurn:", "play:", "play:", "play:"]) {
+      const key = engine.observe(won.state).legal.find((l) => (l.key as string).startsWith(does))?.key;
+      if (key !== undefined) won = take(won.state, key as ActionKey);
+    }
+    expect(won.step.after.inner.screen.view).toBe("reward");
+    // On to the next, by what the pages between them offer: a way to a fight where there is one, else the first not tried yet.
+    const loaded = (c: { readonly step: Committed<Shape> }): boolean => cars(c.step.before, c.step.before).some((art) => art !== ART.flat);
+    const setsOut = (c: { readonly step: Committed<Shape> }): boolean => c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter";
+    const goesOn = (from: LtState, left: number): { readonly step: Committed<Shape>; readonly state: LtState } | null => {
+      const ways = engine.observe(from).legal.map((l) => take(from, l.key as ActionKey));
+      const way = ways.find((w) => setsOut(w) && loaded(w));
+      if (way !== undefined || left === 0) return way ?? null;
+      for (const w of ways) {
+        const found = w.step.after.inner.screen.view === "encounter" || w.step.after.inner.screen.view === w.step.before.inner.screen.view ? null : goesOn(w.state, left - 1);
+        if (found !== null) return found;
+      }
+      return null;
+    };
+    const c = goesOn(won.state, 5)!;
+    expect(c, "a way to the next fight with a loaded train").not.toBeNull();
+    const { before, after } = c.step;
+    expect(cars(after, before)).toEqual(cars(before, before).map(() => ART.flat));
   });
 });
 
@@ -274,6 +296,28 @@ describe("the page that goes", () => {
     const goes = named.filter((rule) => !rule.startsWith(stays));
     expect(goes).toHaveLength(6);
     for (const rule of goes) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from\b/);
+  });
+});
+
+// Regression (a film of a first run, 2026-12-24): the car a fight's pay lies on, its cards and KEEP ROLLING were gone in one
+// picture, for the shell had put the land and the page in one box, and the page left was laid under both.
+describe("the page that rolls away", () => {
+  type Box = { readonly name: string; parentElement: Box | null; contains(x: Box | null): boolean };
+  const box = (name: string, ...children: Box[]): Box => {
+    const b: Box = { name, parentElement: null, contains: (x) => x === b || children.some((c) => c.contains(x)) };
+    for (const c of children) c.parentElement = b;
+    return b;
+  };
+  it("lies over the land and under the page that comes, in whatever boxes the shell has them", () => {
+    for (const framed of [true, false]) {
+      const [land, bar] = [box("land"), box("bar")];
+      const parts = [box("stage", land), box("page", box("inner", bar))];
+      const app = box("app", ...(framed ? [box("under", ...parts)] : parts), box("corner"));
+      expect(layerOf(bar, app, land)?.name, `framed: ${framed}`).toBe("page");
+    }
+    const [bar, page] = [box("bar"), "page"];
+    const app = box("app", box(page, bar));
+    expect(layerOf(bar, app, null)?.name).toBe(page);
   });
 });
 

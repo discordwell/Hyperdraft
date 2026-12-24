@@ -13,12 +13,14 @@
 import type { CSSProperties } from "react";
 import type { EncounterView } from "@yard/core";
 import { words } from "../shared/theme/symbols.ts";
+import { cardName } from "../shared/ui/card/words.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { HeartTag, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { useSnap } from "../shared/app/context.tsx";
 import { blockTip } from "./chips.ts";
 import type { Heart } from "./plan.ts";
+import { and } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import { at, plateAt } from "./place.ts";
 import { BlockShield, HpBar, RowChip, StatusRow, bare } from "./PlateParts.tsx";
@@ -27,19 +29,28 @@ import type { PlayAfter } from "./targeting.ts";
 /** Basis points as the chip prints them: "40%". */
 const pct = (bps: number): string => `${bps / 100}%`;
 
+/** What the next hand's chances are, in a sentence. */
+const nextHand = (c: { readonly miss: number; readonly dead: number }): string => `As your next turn starts, ${[...(c.miss > 0 ? [`each Attack you draw misses on ${pct(c.miss)}`] : []), ...(c.dead > 0 ? [`each card loses its symbols on ${pct(c.dead)}`] : [])].join(" and ")}.`;
+
 /**
  * The Drunk chip's glyph, rim, chances and words (rules 81, 165, 172; BRIEF 5.3: "a debuff that says both numbers"):
  * the chances the next turn will roll as it starts if you end now (`drinking.next`, after end-of-turn effects and the
  * Drunk the shown intents add), or none while both are 0; at the cap of 10 the refused glass.
  */
-export function drunkChip(drinking: EncounterView["drinking"], drunk: number): { readonly sym: "drunk" | "refused"; readonly hurt: boolean; readonly chances: { readonly miss: number; readonly dead: number } | null; readonly mayRise: boolean; readonly tip: TipWords } {
+export function drunkChip(drinking: EncounterView["drinking"], drunk: number, hand: readonly Pick<EncounterView["hand"][number], "name" | "tierMark" | "miss" | "deadSymbols">[]): { readonly sym: "drunk" | "refused"; readonly hurt: boolean; readonly chances: { readonly miss: number; readonly dead: number } | null; readonly mayRise: boolean; readonly tip: TipWords } {
   const next = drinking.next;
   const chances = next !== null && (next.miss > 0 || next.dead > 0) ? { miss: next.miss, dead: next.dead } : null;
   const reads = next === null ? "" : next.drunk === drunk ? "" : ` ${next.drunk > drunk ? "An enemy will pour you another drink first" : "Something at the end of your turn lowers it"}, so next turn it will be ${next.drunk}.`;
-  const line =
+  // The numbers are the next hand's. What this one got stands on its cards, and is told here first: regression (a player on
+  // Hard, 2026-12-24), who read "80% miss" over five Jabs that could not and counted on one of them.
+  const named = (which: (h: (typeof hand)[number]) => boolean) => [...new Set(hand.filter(which).map(cardName))];
+  const [misses, lost] = [named((h) => h.miss === "misses"), named((h) => h.deadSymbols.length > 0)];
+  const now = [...(misses.length > 0 ? [`${and(misses)} ${misses.length === 1 ? "misses" : "miss"} this turn.`] : []), ...(lost.length > 0 ? [`${and(lost)} ${lost.length === 1 ? "has" : "have"} no symbols this turn.`] : [])].join(" ") || (chances === null ? "" : "Nothing in this hand misses.");
+  const later =
     next === null || chances === null
       ? `From ${drinking.free + 1}, the Attacks you draw as your turn starts may miss. It drops by 1 a turn.`
-      : `As your next turn starts, ${[...(chances.miss > 0 ? [`each Attack you draw misses on ${pct(chances.miss)}`] : []), ...(chances.dead > 0 ? [`each card loses its symbols on ${pct(chances.dead)}`] : [])].join(" and ")}. Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
+      : `${nextHand(chances)} Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
+  const line = now === "" ? later : `${now} ${later}`;
   // Ruling 26 (2026-12-04): "Cards drawn during a turn come clean, and the screen says so".
   const math = drinking.refuses ? words("refused").line : chances === null ? undefined : `Cards you draw later in the turn come clean. At ${drinking.cap} you can't play a Drink card.`;
   return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { page: "t:drunk", title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, ...(math === undefined ? {} : { math }) } };
@@ -80,7 +91,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
   const drinking = enc.drinking;
   const drink = after !== null && after.drunk !== pv.drunk ? after : null;
   const guard = after !== null && after.block !== pv.block ? after.block : null;
-  const d = drunkChip(drinking, pv.drunk);
+  const d = drunkChip(drinking, pv.drunk, enc.hand);
   const extra = (
     <>
       {guard !== null && <RowChip sym="shield" n={guard} kind="help" ghost u={u} reduced={props.reduced} tip={{ ...blockTip(guard), title: `Block ${guard} after this card` }} attrs={{ "data-block-preview": guard, "data-preview": "true" }} />}
@@ -90,7 +101,8 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
         <RowChip sym={d.sym} n={pv.drunk} kind={d.hurt ? "hurt" : "board"} u={u} reduced={props.reduced} tip={d.tip} attrs={{ "data-region": "drunk", "data-drunk": pv.drunk, "data-next-drunk": drinking.next?.drunk, "data-drunk-miss": d.chances?.miss, "data-drunk-dead": d.chances?.dead }}>
           {d.chances !== null && (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 1 * u, marginLeft: 3 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 16 * u), lineHeight: 1 }}>
-              {/* A thing that cannot happen yet is not said. */}
+              {/* The next hand's, said by the sign of what waits for the next turn. A thing that cannot happen yet is not said. */}
+              <Sym name="next" size={Math.max(11, 13 * u)} />
               {d.chances.miss > 0 && <><Sym name="miss" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)" }} />{pct(d.chances.miss)}</>}
               {d.chances.dead > 0 && <><Sym name="dead" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)", marginLeft: 2 * u }} />{pct(d.chances.dead)}</>}
               {d.mayRise && <Sym name="hidden" size={Math.max(12, 13 * u)} />}
@@ -106,7 +118,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
           ghost
           u={u}
           reduced={props.reduced}
-          tip={{ page: "t:drunk", title: `Drunk ${drink.drunk} after this card`, line: drink.next === "unknown" ? "Cards you haven't seen yet can change this." : drink.next === null ? `At ${drinking.free} or under it does nothing.` : `${drink.next.text}.` }}
+          tip={{ page: "t:drunk", title: `Drunk ${drink.drunk} after this card`, line: drink.next === "unknown" ? "Cards you haven't seen yet can change this." : drink.next === null || (drink.next.miss === 0 && drink.next.dead === 0) ? `At ${drinking.free} or under it does nothing.` : nextHand(drink.next) }}
           attrs={{ "data-drink-preview": drink.drunk, "data-preview": "true" }}
         />
       )}

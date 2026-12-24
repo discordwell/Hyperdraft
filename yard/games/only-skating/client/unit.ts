@@ -12,3 +12,5 @@ export const unitOf = (box: Pick<DesignBox, "form" | "size">): number => (box.fo
 export const unit = (k: number): CSSProperties => ({ ["--u" as string]: `${k}px` });
 /** So many of them. */
 export const u = (n: number): string => `calc(var(--u, 1px) * ${n})`;
+/** The same for letters `n` high: as much larger as the player has the page's words (TEXT in Settings), under the shell's one rule for that (theme/text.ts `asText`). */
+export const letters = (n: number): string => `calc(var(--u, 1px) * (${n} + ${Math.min(n, 16)} * var(--text-more, 0)))`;

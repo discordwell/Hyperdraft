@@ -20,6 +20,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
@@ -39,7 +41,7 @@ import { DeckDrawer, DiscardDrawer, DrawDrawer } from "./card-drawers.tsx";
 import { CardList, LISTED, Large } from "./card-list.tsx";
 import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen } from "./grid.tsx";
-import { GODS_SLIP, OFFER_HIGH, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
+import { GODS_SLIP, offerHigh, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
 import { DROP, TERM, ZONE, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, ShopRead, Size } from "./shop.tsx";
@@ -89,7 +91,10 @@ function Body(props: { readonly region: string; readonly rect: Rect; readonly ch
 }
 
 /** What the gods' offer takes at a page's foot while it stands, in design px. */
-const bandOf = (o: SkateObs | null, box: Props["box"]): number | undefined => (offerOf(o).length > 0 ? OFFER_HIGH * unitOf(box) : undefined);
+function useBand(o: SkateObs | null, box: Props["box"]): number | undefined {
+  const text = useTextFactor();
+  return offerOf(o).length > 0 ? offerHigh(text) * unitOf(box) : undefined;
+}
 
 /** The gods' offer at the left end of the page's foot, over the kerb, with the way past it on the tail; nothing with none. */
 function OfferAtFoot(props: Props & { readonly o: SkateObs | null }) {
@@ -162,7 +167,7 @@ function Run(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const map = layerOf(m).map;
-  const band = bandOf(o, props.box);
+  const band = useBand(o, props.box);
   const whole = mapRoom(props.box), r = { w: whole.w, h: whole.h - (band === undefined ? 0 : band + PAD) };
   return (
     <>
@@ -195,7 +200,7 @@ function MapDrawer(props: Props) {
 function RestStop(props: Props) {
   const m = props.model;
   const o = pageObs(m);
-  const band = o === null ? undefined : bandOf(o, props.box), under = useKept(band === undefined ? 0 : band + PAD);
+  const band = useBand(o, props.box), under = useKept(band === undefined ? 0 : band + PAD);
   if (o === null) return null;
   const { w, h } = props.box.size;
   return (
@@ -309,7 +314,7 @@ function Reward(props: Props) {
         {boss && <div className="col" style={{ position: "absolute", left: body.x, width: body.w, top: body.y, alignItems: "center" }}>{won()}</div>}
         <Hung deck={run.deck as unknown as readonly Owned[]} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={boss ? body.y : null} />
         {paid}
-        {own !== null && <span data-own-cards="" className="display" style={{ position: "absolute", left: body.x, width: body.w, top: HANGS.feet * k + lower, height: (HANGS.board.top - HANGS.feet) * k, display: "grid", placeItems: "center", fontSize: 30 * k, lineHeight: 1, color: "var(--game-brass)" }}>{own}</span>}
+        {own !== null && <span data-own-cards="" className="display" style={{ position: "absolute", left: body.x, width: body.w, top: HANGS.feet * k + lower, height: (HANGS.board.top - HANGS.feet) * k, display: "grid", placeItems: "center", fontSize: asText(30 * k), lineHeight: 1, color: "var(--game-brass)" }}>{own}</span>}
         <div style={{ position: "absolute", right: 0, bottom: tailH(props.box) - kerbH(props.box) + APART / 2, width: tailW(props.box), display: "flex", flexDirection: "column", alignItems: "center", gap: APART / 2 }}><OfferSigns run={run} choice={choice} /></div>
         <div style={{ position: "absolute", left, top: boss ? low : boardTop, filter: `drop-shadow(0 ${10 * k}px ${12 * k}px #000a)` }}>
           <WallBoard deck={run.deck as unknown as readonly Owned[]} wide={wide} next laid={up < 0 ? null : choice.options[up]!} />
@@ -362,7 +367,7 @@ function Hung(props: { readonly cards: readonly OfferedCard[]; readonly deck: re
   );
 }
 
-/** Her board under what is offered. While a sticker over it is pointed at, the dashed place on its tail has that sticker's cut, and the one she has chosen lies there (`laid`). A card dragged to it is taken there, and as long as one is in the air the place is marked. */
+/** Her board under what is offered. While a sticker over it is pointed at, the dashed place on its tail has that sticker's cut, and the one she has chosen lies there (`laid`). A card dragged onto the board, over any part of it, is taken and lies there, and as long as one is in the air that place is marked. */
 export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wide: number; readonly next: boolean; readonly laid?: CardFaceView | null }) {
   const air = useOfferedInAir(), phone = useForm() === "phone";
   const [cut, setCut] = useState<readonly Kind[]>([]), here = useRef<HTMLDivElement>(null);
@@ -380,7 +385,7 @@ export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wid
   return (
     <div ref={here} style={{ position: "relative", flex: "none" }}>
       <HerBoard deck={props.deck} wide={props.wide} next={props.next ? (props.laid == null ? cut : { ...props.laid, uid: 0 }) : null} says />
-      {props.next && <div data-drop={DROP.board} aria-hidden="true" style={{ ...freePlace(props.wide), pointerEvents: "none" }} />}
+      {props.next && <div data-drop={DROP.board} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />}
       {props.next && air !== null && <TakesSlot place={DROP.board} takes={{ over: air.over, strong: false }} phone={phone} style={freePlace(props.wide)} />}
     </div>
   );
@@ -445,7 +450,7 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
       </h2>
     );
   return (
-    <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, justifyContent: "center", ...(paid === null ? { rotate: "-5deg" } : { flexDirection: "column", gap: 14 }), ...props.at } : {}) }}>
+    <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : asText(44), ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, justifyContent: "center", ...(paid === null ? { rotate: "-5deg" } : { flexDirection: "column", gap: 14 }), ...props.at } : {}) }}>
       {boss !== null && <Felled enemy={boss.enemy} phone={props.phone === true} />}
       {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} ${boss.both === true ? "are" : "is"} down`}
       {props.coin > 0 && (
