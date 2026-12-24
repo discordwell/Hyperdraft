@@ -23,6 +23,7 @@ import { gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { GOLD, HOUSE, KING } from "../content/act3/index.ts";
+import { actorIn } from "../../../packages/shell/src/stage/whose-act.ts";
 import { STRIDE } from "../../../packages/shell/src/stage/director.ts";
 import { windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
@@ -309,13 +310,10 @@ function movedBeside(cue: EventCue, at: At): Laid | null {
   return goes[k] ?? null;
 }
 
-/** The k-th act of an enemy turn is the k-th foe of the row as the turn stands: the chassis runs them left to right. */
+/** Who acts in an `enemyAct` block: the foe whose act it is, whoever was called or felled since Work was pressed (packages/shell/src/stage/whose-act.ts). */
 function actorOf(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], at: At): number | null {
-  const turn = within.at(-1);
-  const acts = turn?.children.filter((c): c is Block<DelveEvent> => isBlock(c) && c.block === "enemyAct") ?? [];
-  const row = at.view.inner.encounter?.enemies ?? [];
-  const e = row[Math.max(0, acts.indexOf(act))] ?? row.at(-1);
-  return e === undefined ? null : e.uid;
+  const was = at.before?.inner.screen;
+  return actorIn(act, within.at(-1), { first: was?.view === "encounter" ? was.enemies : [], now: (at.view.inner.encounter?.enemies ?? []).map((e) => e.uid), log: at.log });
 }
 
 const HEAVIER: readonly Weight[] = ["small", "medium", "heavy", "boss"];
