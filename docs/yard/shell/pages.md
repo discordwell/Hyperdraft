@@ -430,7 +430,12 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 - Music that is files comes after what is seen (`src/audio/player.ts`). The track of the page he is on is asked for once the page
   has its pictures. One nobody has heard yet is let go as its page is left, or as the page waits for a picture again. What
   `GameAudio.fetches` and `soon` name comes one at a time, after all of `nextPictures`. A game writes nothing for this.
-- Until a picture is here its frame shows the drawing in code that stands in for it (`ArtTable.standIn`).
+- Until a picture is here its own very small copy stands in its place, soft and in its colours (`src/art/small.ts`). The
+  build makes one of every picture of the page over 6 KB, a game's together under 60 KB, and says what they weigh. A game
+  writes nothing for this. Until the copies are here, 1 to 2 seconds behind the title, and for a picture without one, the
+  frame shows the drawing in code that stands in for it (`ArtTable.standIn`).
+- A game that would rather choose its copies has a `client/small.ts` and gives its `?sheets` as `ArtTable.small`: which
+  pictures, how large, which first. No drawing in code stands in for those: a place whose copy is not here yet is empty.
 - What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`. A stage that stands on the title
   has its canvas behind the title's own pictures.
 - The end of a build says what the title is drawn with, in KB as the site sends them, and names its largest pictures where that
