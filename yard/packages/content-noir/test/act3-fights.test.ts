@@ -352,6 +352,16 @@ describe("Act 3's elites", () => {
     expect(seen(s).energy).toBe(usual + 2);
   });
 
+  it("the Croupier: what red costs you is said until the wheel is looked into, and no longer", () => {
+    const LOOK = { ...NOTHING, id: cardId("test_look"), symbols: ["lens"] } as unknown as CardDef;
+    (game.content.cards as unknown as Record<string, CardDef>)[LOOK.id] = LOOK;
+    const says = (s: GameState) => (seen(s).mech!["case"] as { says: { short: string; sign: { off?: true } } }).says;
+    let s = start("the_croupier", LOOK);
+    expect(says(s).short).not.toBe("");
+    for (let t = 0; t < 4 && !seen(s).beats[0]!.steps[0]!.filled; t++) s = pitch(s, 2);
+    expect([seen(s).beats[0]!.steps[0]!.filled, says(s).short, says(s).sign.off]).toEqual([true, "", true]);
+  });
+
   it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {
     // On turns 2 and 3 he signs your name, which is two cards; the turn after he plays all three.
     const long = (deck: CardDef) => end(end(end(start("the_other_mr_sloane", deck, [], 900, [], "regular", 30))));
@@ -401,6 +411,17 @@ describe("Act 3's elites", () => {
     expect(s.screen.screen).not.toBe("encounter");
     expect(s.run.relics).toEqual(relics.filter((r) => r !== relics[1]));
     expect(s.run.gold).toBe(0);
+  });
+});
+
+describe("the Bailiff's writ", () => {
+  it("read on turn 1 leaves him nothing in writing: no tag goes on that turn or later", () => {
+    const relics = Object.keys(noir.content.relics).slice(0, 3) as RelicId[];
+    const BOOKS = { ...PUNCH, id: cardId("test_books"), symbols: ["book", "book"] } as unknown as CardDef;
+    (game.content.cards as unknown as Record<string, CardDef>)[BOOKS.id] = BOOKS;
+    let s = pitch(start("the_bailiff_calls", BOOKS, [], 900, relics), 2);
+    expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
+    for (let t = 0; t < 3; t++, s = act(s, "endTurn:")) expect(observe(game, s).run.relics.filter((r) => r.off === true)).toEqual([]);
   });
 });
 
