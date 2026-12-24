@@ -1,6 +1,6 @@
 // How far whole runs come: the floor each ends on, how many come past the lift, who stops them, and which keys stand in the decks that won.
-// `node games/put-it-down/players/floors.ts [runs] [looks|near|knows] [hard|regular] [first seed]`. Strangers on their first run on Hard ended on
-// floors 10 to 13 (12-23), so there `looks` is held to a middle run of 9 to 12; where he falls out of that, nothing may be set by him.
+// `node games/put-it-down/players/floors.ts [runs] [looks|near|knows] [hard|regular] [first seed]`. Nobody new has been counted in this fight yet: till then
+// `looks` says which floors stop whoever goes by what he sees, and not how far people come.
 
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import type { Difficulty } from "../../../packages/run/src/index.ts";

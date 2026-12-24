@@ -1,5 +1,5 @@
-// What one key more does to the first ten on a hard floor and the lift, and what tuning one of them does, in rungs: the last lines of keys.ts,
-// 10 deals each (12-23, after the floors were set anew). One and a half either way is luck. Most are under nothing: a key alone takes the place of one of the ten, and pays
-// where others of its kind are in the deck.
-export const WORTH: Readonly<Record<string, number>> = { andup: -1, overto: -1.6, shoulder: -3, geton: -1.8, toolbox: -0.5, upstairs: -2, aside: -0.5, middle: -2.3, play: -2.1, quiet: -1.8, three: -2, drop: -0.9, ease: -0.8, lend: -1.8, seesaw: -1.2, wax: -1.8, again: -1.8, shake: -2.5, counter: -2.9, through: -1.3, prop: -2.5, gotit: -0.6, aswere: -2.2, allgot: -0.5, myback: -2.2, straps: -0.5, tune: -2.9, rock: -1.4, round: -2.2, longway: -2.6, near: -2.3, second: -2, worn: -1.7 };
-export const TUNED: Readonly<Record<string, number>> = { heave: 0.2, brace: 0.8, grip: 0.1, shove: 0.2, hoist: -0.1, startle: -0.1, foot: 0.2 };
+// What one key more does to the first ten, and what tuning one of them does, in rungs: the last line of `keys.ts 30`, on two hard floors and the lift, on Hard.
+// The first ten win all of these and pay 4.3 rungs, so there is little to be better by, and half a rung either way is luck. Most keys are under that: one alone
+// takes the place of one of the ten, and pays where others of its kind are in the deck.
+export const WORTH: Readonly<Record<string, number>> = { andup: 1.1, overto: 0.4, again: 0.4, rock: -0.1, seesaw: 0.4, aswere: 0.4, upstairs: -0.2, through: -0.2, prop: 0.8, counter: 0.4, longway: -0.2, round: 0, three: 0.2, play: -0.2, quiet: 0.1, tune: -1, near: -0.1, heave: 1.6, hoist: 0.7, drop: 1, foot: 0.9, shoulder: 0.3, startle: -0.2, aside: 0.1, shake: -0.2, gotit: 1.8, lend: -0.1, straps: 0.6, ease: 1.3, myback: -0.2, allgot: 0.3, worn: 0, second: 0.8 };
+export const TUNED: Readonly<Record<string, number>> = { brace: 0.6, shove: 0.1, toolbox: 0, grip: 0.7, wax: 0, middle: 0.1, geton: 0.2 };

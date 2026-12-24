@@ -1,9 +1,9 @@
-// How single fights go: every group against a deck, by players that need no eyes. `node games/put-it-down/players/fights.ts [deals] [deck|all] [players] [groups] [things]`,
-// the last four with commas: `12 plain,rock near party,lift oil,cage`. What one key more does is in keys.ts.
+// How single fights go: every group against a deck, by players that need no eyes. `node games/put-it-down/players/fights.ts [deals] [decks|all] [players|all] [groups|all]
+// [floor] [things]`, lists with commas: `12 plain,rock near party,lift 7 oil,cage`. The higher the floor, the more everybody wants it put down. What one key more does is in keys.ts.
 // `ahead` weighs whole turns by the door's value, and the best few of them a turn further with cards dealt again. The lazy ones have a plan.
 
-import { type End, type Fight, ENDS, broken, clone, lit, over, people, slope } from "../fight/beam.ts";
-import { door, readKey } from "../fight/door.ts";
+import { type Fight, broken, clone, over, people, signOf } from "../fight/beam.ts";
+import { door } from "../fight/door.ts";
 import { GROUPS } from "../fight/foes.ts";
 import { book } from "../content/index.ts";
 import type { CardInDeck, FightAct } from "../../../packages/run/src/index.ts";
@@ -52,49 +52,29 @@ export const ahead = (wide = 6, tops = 5): Player => (f, seed) => {
   }
   return top.keys;
 };
-/** Lazy: whatever keeps the two ends level and holds most; and whatever slopes it most, whoever is hurt. */
-const level: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : 10 * (g.reach[0] + g.reach[1]) - 8 * Math.abs(slope(g)) + g.h[0] + g.h[1]))[0]!.keys;
+/** Lazy: he spends no rung that he can keep; and he throws them as far as they go, whatever it costs. */
+const careful: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : g.reach[0] + g.reach[1]))[0]!.keys;
 const wild: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : -g.who.reduce((n, w) => n + w.want, 0)))[0]!.keys;
-/** Lazy: always the same end low. */
-const oneway: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : door.value(g) - (slope(g) < 2 ? 40 : 0)))[0]!.keys;
-/** Only ever moves the ends: what a fight is without a hand of cards. */
+/** Only ever pulls: what a fight is without a hand of cards. */
 const bare: Player = (f) => turns({ ...f, hand: [] }, 6)[0]!.keys;
-/**
- * What five strangers did on every floor: the end opposite to where they stand goes down first, and the rest as well as may be. Where this
- * one comes out as well as `near`, a group asks nothing that the floor before it has not asked.
- */
-const low = (f: Fight): End => (people(f).reduce((n, w) => n + (w.place < 0 ? (w.side === 1 ? 4 : -4) : w.place - 4), 0) >= 0 ? 0 : 1);
-const opens = (f: Fight, l: Line): boolean => {
-  const first = l.keys.map((k) => readKey(k.key)).find((m) => m !== null && "end" in m);
-  return first !== undefined && first !== null && "end" in first && first.end === low(f) && first.to < f.h[first.end];
-};
-const recipe: Player = (f) => {
-  const all = turns(f, 6);
-  return (all.find((l) => opens(f, l)) ?? all[0]!).keys;
-};
 
 /**
- * A stranger in his first run, as the real ones played it (12-23). Tried by hand till a middle run of his on Hard ended where theirs did, on floors 10 to 13
- * (floors.ts), and not to be moved for a floor's sake. What a rung that goes red is worth to him against the numbers over their heads; one who gets on,
- * for only who is on it can be slid; how he minds an end that hangs low, and a rung more; how far out he is; how fond he is of his opening; how many ways he has in his head at once;
- * and at the lift a square that is lit, and that it goes down.
+ * A newcomer. He tries an act, looks at what the page then says, and tries the next on top of it: the number over each head, which says what will be left of
+ * it, and the number on END TURN, which says what will be left of the rungs. What a later turn brings he never asks. So he pulls till somebody is thrown,
+ * weighs how far by those two numbers, and plays a key where it moves one of them. At the lift he has read its sign too: so much weight at once.
+ * `rung`: a rung, a square of that sign, and a sixteenth of what the first people want together count alike to him, for nothing on the page says that one
+ * matters more; nobody new has been watched at this fight yet, and between 4 and 28 he wins the same floors. `body`: that one of them is gone; `trip`: that the
+ * lift goes down; `off`: how far out he is; `wide`: how many ways he has in his head at once.
  */
-const HE = { rung: 28, on: 28, low: 7, high: 2, off: 10, fond: 10, wide: 3, square: 10, trip: 400 };
+const HE = { rung: 14, body: 8, trip: 400, off: 10, wide: 3 };
 /** What the page shows him at a glance. */
 function glance(f: Fight): number {
   if (over(f) === "won") return 1000;
   if (f.down !== null) return -1000;
-  const lies = Math.min(f.h[0], f.h[1]);
-  return -people(f).reduce((n, w) => n + 8 + w.want - (w.place >= 0 ? HE.on : 0), 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) - HE.low * Math.max(0, 4 - lies) ** 2 + HE.high * (f.h[0] + f.h[1]) + HE.square * lit(f) + HE.trip * (f.lift?.gone ?? 0);
+  return -people(f).reduce((n, w) => n + HE.body + w.want, 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) + (f.lift === null ? 0 : HE.rung * Math.min(signOf(f), f.who.reduce((n, w) => n + w.weight, 0)) + HE.trip * f.lift.gone);
 }
-/**
- * He tries an act, looks at the pale board of END TURN after it, and tries the next on top of it; what a later turn brings he never asks. The opening
- * every one of them had found by the second fight he takes wherever it looks nearly as good as the best he sees. `d`: a roll of his own, 0 to 1.
- */
-export const newcomer = (d: () => number): ((f: Fight) => readonly FightAct[]) => (f) => {
-  const all = turns(f, HE.wide, 8, (g) => glance(g) + (d() - 0.5) * HE.off), his = all.find((l) => opens(f, l)), best = all[0]!;
-  return (his !== undefined && his.worth + HE.fond >= best.worth ? his : best).keys;
-};
+/** `d`: a roll of his own, 0 to 1. */
+export const newcomer = (d: () => number): ((f: Fight) => readonly FightAct[]) => (f) => turns(f, HE.wide, 8, (g) => glance(g) + (d() - 0.5) * HE.off)[0]!.keys;
 /** A roll of one's own, 0 to 1. */
 export function dice(seed: number): () => number {
   let a = (seed * 7919) >>> 0;
@@ -105,8 +85,10 @@ export function dice(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-export const PLAYERS: Readonly<Record<string, Player>> = { level, wild, oneway, bare, recipe, looks: (f, seed) => newcomer(dice(seed))(f), near: near(), ahead: ahead() };
+export const PLAYERS: Readonly<Record<string, Player>> = { careful, wild, bare, looks: (f, seed) => newcomer(dice(seed))(f), near: near(), ahead: ahead() };
 
+/** What a fight that was lost counts, in rungs. */
+export const LOST = 24;
 /** The first ten, and with six keys of each way to win. */
 export const DECKS: Readonly<Record<string, readonly string[]>> = {
   plain: book.starter,
@@ -116,10 +98,10 @@ export const DECKS: Readonly<Record<string, readonly string[]>> = {
   one: [...book.starter, "heave", "drop", "foot", "hoist", "startle", "straps"],
   low: [...book.starter, "myback", "ease", "worn", "allgot", "second", "myback"],
 };
-/** `deck`: the keys by id, a `+` behind one that is tuned. */
-export function fight(group: string, deck: readonly string[], who: Player, seed: number, health = book.numbers.health, hard = 1, things: readonly string[] = []): { readonly won: boolean; readonly left: number; readonly turns: number; readonly trail: readonly string[] } {
+/** `deck`: the keys by id, a `+` behind one that is tuned. `floor`: 1 to 13. */
+export function fight(group: string, deck: readonly string[], who: Player, seed: number, floor = 1, things: readonly string[] = []): { readonly won: boolean; readonly left: number; readonly turns: number; readonly trail: readonly string[] } {
   const cards: CardInDeck[] = deck.map((id, i) => ({ uid: `c${i}`, id: id.replace("+", ""), level: id.endsWith("+") ? 1 : 0 }));
-  let f = door.start({ seed, act: 1, rank: GROUPS[group]!.rank, group, foes: GROUPS[group]!.foes, deck: cards, artifacts: things.map((id) => ({ id, counts: {} })), health, healthMax: book.numbers.health, rules: book.tongue.rules({ offer: 0, mends: 0, price: 1, rest: 1, ...book.numbers.rules, foeHits: hard }, things) });
+  let f = door.start({ seed, act: 1, rank: GROUPS[group]!.rank, group, foes: GROUPS[group]!.foes, deck: cards, artifacts: things.map((id) => ({ id, counts: {} })), health: book.numbers.health, healthMax: book.numbers.health, own: { late: false, floor: floor - 1 }, rules: book.tongue.rules({ offer: 0, mends: 0, price: 1, rest: 1, ...book.numbers.rules, foeHits: book.numbers.foeHits.hard }, things) });
   const trail: string[] = [];
   for (let n = 0; over(f) === null && n < 40; n++) {
     for (const a of [...who(clone(f), seed * 31 + n), END]) {
@@ -132,18 +114,16 @@ export function fight(group: string, deck: readonly string[], who: Player, seed:
 }
 
 if (process.argv[1]?.endsWith("fights.ts")) {
-  const deals = Number(process.argv[2] ?? 10);
+  const deals = Number(process.argv[2] ?? 10), floor = Number(process.argv[6] ?? 1);
   const named = (at: number, all: readonly string[]): readonly string[] => ((said) => (said === undefined || said === "all" ? all : said.split(",")))(process.argv[at]);
-  const decks = named(3, Object.keys(DECKS)), players = named(4, Object.keys(PLAYERS)), groups = named(5, Object.keys(GROUPS)), things = named(6, []);
+  const decks = named(3, Object.keys(DECKS)), players = named(4, Object.keys(PLAYERS)), groups = named(5, Object.keys(GROUPS)), things = named(7, []);
   for (const deck of decks) {
-    console.log(`\n${deck}`);
+    console.log(`\n${deck}, on Hard, on floor ${floor}, ${deals} deals: won, rungs of ${book.numbers.health} (one that was lost counts ${LOST}), turns`);
     for (const group of groups) {
       const cells = players.map((name) => {
-        const who = PLAYERS[name]!;
-        const all = Array.from({ length: name === "ahead" ? Math.ceil(deals / 2) : deals }, (_, i) => fight(group, DECKS[deck]!, who, i + 1, undefined, 1, things));
-        const won = all.filter((x) => x.won);
-        const mean = (g: (x: (typeof all)[number]) => number): string => (won.length === 0 ? "-" : (won.reduce((n, x) => n + g(x), 0) / won.length).toFixed(1));
-        return `${name} ${Math.round((100 * won.length) / all.length)}% ${mean((x) => 16 - x.left)}hp ${mean((x) => x.turns)}t`.padEnd(26);
+        const all = Array.from({ length: name === "ahead" ? Math.ceil(deals / 2) : deals }, (_, i) => fight(group, DECKS[deck]!, PLAYERS[name]!, i + 1, floor, things));
+        const mean = (g: (x: (typeof all)[number]) => number): string => (all.reduce((n, x) => n + g(x), 0) / all.length).toFixed(1);
+        return `${name} ${Math.round((100 * all.filter((x) => x.won).length) / all.length)}% ${mean((x) => (x.won ? book.numbers.health - x.left : LOST))} ${mean((x) => x.turns)}t`.padEnd(24);
       });
       console.log(group.padEnd(9), cells.join(" "));
     }

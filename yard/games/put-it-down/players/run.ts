@@ -1,5 +1,5 @@
-// The two players of a whole run (loops/heads.ts). `looks` is a stranger in his first run, and is held against real ones (floors.ts). `knows` plays whole
-// turns, and between the floors he weighs keys, rungs and minutes against each other in one coin, rungs. A person lies between the two.
+// The two players of a whole run (loops/heads.ts). `looks` is a newcomer: he goes by what the page shows. `knows` plays whole turns, and
+// between the floors he weighs keys, rungs and minutes against each other in one coin, rungs. A person lies between the two.
 // `pnpm yard heads --game put-it-down`, or `node packages/run/bin/runs.ts --game put-it-down` for who stopped them.
 
 import type { Act, CardInDeck, RunState } from "../../../packages/run/src/index.ts";
@@ -55,10 +55,10 @@ function looksRoad(s: S, acts: readonly Act<Mine>[], d: () => number): string {
 
 /** Twenty minutes at a floor where nobody is home are three rungs. */
 const MINUTE = 3 / 20;
-/** A key is measured on one hard floor and the lift, and serves on every floor after this one. */
+/** A key is measured on two hard floors and the lift, and serves on every floor after this one. */
 const often = (left: number): number => 0.35 * left + 0.65;
 const floorsLeft = (s: S): number => 13 - s.path.length;
-/** What keys that belong together are worth beyond themselves: six of a kind win what the first ten lose. The first of them is taken on the hope of more. */
+/** What keys that belong together are worth beyond themselves: with six of a kind a run is won three times as often as with the first ten. The first of them is taken on the hope of more. */
 const kin = (id: string, s: S): number => {
   if (CARDS[id]!.build === "starter") return 0;
   const n = s.deck.filter((c) => CARDS[c.id]!.build === CARDS[id]!.build).length;
@@ -72,7 +72,8 @@ function keyWorth(s: S, id: string, level = 0): number {
   // Half of what was measured is luck, and in a deck that has grown already one more takes less from the rest.
   return (0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0) + kin(id, s)) * again - 0.05 * Math.max(0, s.deck.length - 14);
 }
-const THINGS: Readonly<Record<string, number>> = { oil: 5, cage: 4, rice: 5, webbing: 6, skate: 5, bowl: 6, cake: 3, gloves: 7, watch: 2.5 };
+/** What one saves on a hard floor with the first ten (`fights.ts 24 plain near party,night,lift 10 oil`, where half a rung is luck), over the four floors or so it serves. Rice and the watch do nothing in a fight: these two are reckoned. */
+const THINGS: Readonly<Record<string, number>> = { oil: 6.4, webbing: 5.6, skate: 5.2, gloves: 3.2, bowl: 1.6, cage: 0.8, thermos: 0, cake: 0, rice: 5, watch: 2.5 };
 const thingWorth = (id: string): number => THINGS[id] ?? 0;
 
 /** The minutes the floors still ahead will take, and a rung is worth the more the fewer there are. */
