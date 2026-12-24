@@ -167,6 +167,23 @@ export function useHandOn() {
     if (had?.uid !== uid) setLook({ uid });
   };
 
+  const left = (): void => {
+    [rests.current, laid.current] = [null, null];
+    setLook({ uid: null });
+  };
+  /**
+   * What the mouse was on may be taken from the page as a card comes up, and then nothing tells the hand that the mouse has left.
+   * Regression (2026-12-24, a machine that fidgets): a card was lifted and put back, the mouse went off as it came home, and it
+   * stood up from then on, the foe's bar and the line saying what it would do.
+   */
+  useEffect(() => {
+    const goes = (e: globalThis.PointerEvent): void => {
+      if (e.pointerType === "mouse" && rests.current?.finger === false && zone.current?.contains(e.target as Node | null) === false) left();
+    };
+    window.addEventListener("pointermove", goes, { passive: true });
+    return () => window.removeEventListener("pointermove", goes);
+  }, []);
+
   return {
     looked: look.uid,
     lay,
@@ -177,9 +194,7 @@ export function useHandOn() {
       onPointerEnter: moved,
       onPointerMove: moved,
       onPointerLeave: (e: PointerEvent): void => {
-        if (e.pointerType === "touch") return;
-        [rests.current, laid.current] = [null, null];
-        setLook({ uid: null });
+        if (e.pointerType !== "touch") left();
       },
     },
     /** A finger presses the hand: the card it is on stays under it, however the row lies then. Tells which. */

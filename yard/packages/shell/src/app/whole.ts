@@ -11,6 +11,7 @@
 import { hasCome, laidInPage, toCome } from "../art/coming.ts";
 import { preloadArt } from "../art/resolve.ts";
 import type { Needs } from "../game.ts";
+import { notBegun } from "../ui/seen-first.ts";
 import { PICTURES_MS, takes } from "./early.ts";
 
 /** The longest a page is waited for, ms, from when it was to come. */
@@ -25,6 +26,9 @@ const PICTURE_KB = 100;
 const CALM = 2;
 /** How often what the page's sheets lay in it is read, ms: a part of the script that comes meanwhile brings more of it. */
 const READS_MS = 500;
+
+/** Among what a page lacks: all of it. It says so (`[data-loading-page="bare"]`) where its part of the script is not here and it has nothing to stand there with meanwhile: it is waited for beyond its time. */
+export const BARE = "the page";
 
 /** What a page that is drawn still lacks: the files it shows that are on their way, by name, and whether this machine is still making something for it. */
 export type Lacks = { readonly files: readonly string[]; readonly made: boolean };
@@ -44,6 +48,8 @@ export type Looks = {
   readonly makes: () => number;
   /** Reads what the page drawn now lacks, for one page that comes. */
   readonly lacks: (store: Staged, slow: boolean) => () => Lacks;
+  /** What on the page has been asked to move and has not begun. */
+  readonly moves: () => readonly Animation[];
 };
 
 export const LOOKS: Looks = {
@@ -52,6 +58,7 @@ export const LOOKS: Looks = {
   slow: () => takes(PICTURE_KB) > PICTURES_MS,
   makes: () => MADE_MS + takes(UNTOLD_KB),
   lacks: lacking,
+  moves: notBegun,
 };
 
 /** The name of a file has an ending; what a game says it is making has none ("the stage", "act/push"). */
@@ -81,13 +88,13 @@ export function lacking(store: Staged, slow: boolean): () => Lacks {
       read = performance.now();
     }
     const names = toCome(), files = names.filter(isFile);
-    const loading = typeof document !== "undefined" && document.querySelector("[data-loading-page]") !== null;
-    return { files: loading ? [...files, "the script"] : files, made: slow && (stage() || files.length < names.length) };
+    const loading = typeof document === "undefined" ? undefined : document.querySelector<HTMLElement>('[data-region="app"] [data-loading-page]')?.dataset["loadingPage"];
+    return { files: loading === undefined ? files : [...files, loading === "bare" ? BARE : "the script"], made: slow && (stage() || files.length < names.length) };
   };
 }
 
 /**
- * Resolves once the page just drawn is whole, at `until` at the latest; null where it is whole already. `told` hears at every
+ * Resolves once the page just drawn is whole, at `until` at the latest, but for one that has nothing to show yet (`BARE`); null where it is whole already. `told` hears at every
  * look what is missing. What this machine makes has `makes` after the last file: the files are what the line is slow at.
  */
 export function untilWhole(lacks: () => Lacks, at: { readonly until: () => number; readonly told?: (l: Lacks) => void } & Pick<Looks, "now" | "next" | "makes">): Promise<void> | null {
@@ -101,7 +108,7 @@ export function untilWhole(lacks: () => Lacks, at: { readonly until: () => numbe
       if (names !== files) [files, since] = [names, now];
       calm = l.files.length === 0 && (!l.made || now - since >= makes) ? calm + 1 : 0;
       at.told?.(l);
-      if (calm >= CALM || now >= at.until()) return whole();
+      if (calm >= CALM || (now >= at.until() && !l.files.includes(BARE))) return whole();
       at.next(() => look(lacks()));
     };
     look(first);

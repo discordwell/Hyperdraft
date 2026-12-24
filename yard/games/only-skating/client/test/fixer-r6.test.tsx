@@ -100,6 +100,10 @@ describe("a mend on their turn (looker-rules 3)", () => {
     expect(says({ uid: 1, hp: 0, falls: false, healed: 6 })).toBe("Their turn heals Wright 1 back up by 6. You take nothing.");
     expect(says({ uid: 1, hp: 2, falls: false, healed: 4 })).toBe("Wright 1 takes 6, and their turn heals 4 of it. You take nothing.");
     expect(says({ uid: 1, hp: 6, falls: false })).toBe("Wright 1 takes 6. You take nothing.");
+    // Two of them, by as much, in one.
+    const both = (a: number, b: number): string => rideLine({ took: [{ uid: 1, hp: 0, falls: false, healed: a }, { uid: 2, hp: 0, falls: false, healed: b }], after: { takes: 0, blocked: 0, coin: 0, grip: 0, wipeOut: false, held: 0 }, bill: { blows: [], parts: [] } }, (uid) => `Wright ${uid}`, 60);
+    expect(both(3, 3)).toBe("Their turn heals Wright 1 and Wright 2 back up by 3. You take nothing.");
+    expect(both(3, 4)).toBe("Their turn heals Wright 1 back up by 3 and their turn heals Wright 2 back up by 4. You take nothing.");
   });
 });
 

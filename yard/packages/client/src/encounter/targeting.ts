@@ -6,6 +6,7 @@ import type { CardUid, DrinkingView, EndTurnPlan, EnemyId, IfClearedView, Status
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import { answerKey, answersHim, stopsOf } from "./answer.ts";
+import type { ComingRewrite } from "./band.ts";
 import type { Held } from "./places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 
@@ -143,6 +144,27 @@ export function putOn(session: Session | null, options: readonly PlayOption[]): 
   });
   const [one, ...rest] = each;
   return one !== undefined && rest.every((x) => x.size === one.size && [...one].every(([k, n]) => x.get(k) === n)) ? one : new Map();
+}
+
+/**
+ * Whether the next press closes the case with its optional step not filled: the play of the card held out, on whomever it is
+ * let go, or else the end of the turn. Regression (a player on Hard, 2026-12-24): the case shut on a cake at 2 of 3 without a word.
+ */
+export function leftBehind(session: Session | null, options: readonly PlayOption[], ends: Pick<EndTurnPlan, "closes" | "landing"> | null, optional: { readonly key: StepKey; readonly size: number | null; readonly filled: boolean } | null): boolean {
+  if (session === null || optional === null || optional.filled) return false;
+  const closes = (o: PlayOption): boolean => {
+    const p = session.previewPlay(o.key);
+    return (p?.cleared?.then === "cracked" || p?.cleared?.then === "passed") && ![...eventsOf(p.events)].some(({ e }) => e.e === "placed" && e.step === optional.key && e.after >= (optional.size ?? 0));
+  };
+  return (options.length > 0 && options.every(closes)) || (ends?.closes === true && !ends.landing.filled.some((f) => f.optional));
+}
+
+/** The steps the one play held out asks something else of (Judge Birdsall): the pencil on them says so before it is played. */
+export function rewrittenBy(session: Session | null, options: readonly PlayOption[]): Map<StepKey, ComingRewrite> {
+  const only = options.length === 1 ? options[0]! : null;
+  const out = new Map<StepKey, ComingRewrite>();
+  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "rewritten") out.set(e.step, { n: null, later: false, stop: null, against: false, says: null });
+  return out;
 }
 
 /** What each man a card can be pinned on would then be worth to the case (Pin It on Him), with what is on him already. */

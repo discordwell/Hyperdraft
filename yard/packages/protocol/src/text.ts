@@ -166,14 +166,14 @@ function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"
   return [...new Set(i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : [])))];
 }
 
-/** What stops his move, after it: " (a boot stops it)"; "" when nothing does. `now`: what of it can be given now. Said for a hidden intent too, as the slot shows on the page. */
+/** What stops his move, after it: " (a boot given to him stops it)", for one put on the case does not; "" when nothing does. `now`: what of it can be given now. Said for a hidden intent too, as the slot shows on the page. */
 function stoppedBy(stop: StopView | undefined, now: AnswerView | undefined, w: Words): string {
   const a = now ?? stop;
   if (a === undefined) return "";
   const thing = answerThing(a, w), cannot = now === undefined || now.open ? "" : ", and you cannot now";
   if (a.symbol !== null && a.does !== undefined) return ` (${thing}: ${a.does.name.toLowerCase()}${cannot})`;
   const orCard = now !== undefined && now.symbol === null && now.cards.length > 0 ? `${now.afford ? "" : ", which you have not got"}; so does the dearest card in your hand, for him to keep` : null;
-  return ` (${thing} ${a.symbol === "lips" ? "stop" : "stops"} it${orCard ?? cannot})`;
+  return ` (${thing}${a.symbol === null ? "" : " given to him"} ${a.symbol === "lips" ? "stop" : "stops"} it${orCard ?? cannot})`;
 }
 
 /**
@@ -331,8 +331,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const plainEnd = ends > 1 && w.plainEnd !== undefined ? w.plainEnd : null;
   const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
   // Rule 13: the energy you have over the energy each turn starts with, as the screen's "3/3" shows it.
-  // Rules 81, 165, 172: the drinks in you, the debuff while either chance is above 0, and the refusal at the cap.
-  const drunk = v.drinking.debuff ?? `Drunk ${v.drunk}`;
+  // Rules 81, 172: the drinks in you and the refusal at the cap. Its chances are the next hand's, and the line for the next
+  // turn has them: beside the drinks they were read as this hand's (a player on Hard, 2026-12-24, over five Attacks that could not miss).
+  const drunk = `Drunk ${v.drunk}`;
   // X4b: a part of the chassis's that the game does not use is not shown (core chassis.ts unusedParts).
   const uses = (p: ChassisPart) => !(v.unused ?? []).includes(p);
   const you = [
@@ -411,7 +412,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
   // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
-  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}`);
+  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}${v.lastSwings === undefined || v.incoming.total === 0 ? "" : v.lastSwings === "land" ? "; closing the case does not stop a swing that is coming" : "; closing the case stops every swing"}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);
@@ -434,7 +435,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.rack !== undefined) lines.push("Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...v.rack.map(({ card: f }) => `  ${f.name} [${f.symbols.join(" ")}]: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
-  if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
+  if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, (h) => `${card(h)}${v.habits.some((x) => x.uid === h.uid && x.twice === true) ? " [happens twice]" : ""}`));
   // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart, by the game's
   // word for it (Words.standingPile; ask last-train T5-standing-word).
   const standing = v.standing?.length ?? 0;
@@ -443,6 +444,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). ${w.discardPile ?? "Discard"}: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` ${w.standingPile ?? "Standing"}: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
+  if (v.hand.some((h) => h.twice === "next")) lines.push("The next card you play this turn happens twice.");
   if (v.sleepsOn !== undefined) lines.push(`Use none of your spend limit this turn, and next turn ${twiceSaid(v.sleepsOn === "all")}.`);
   if (v.twice !== undefined) lines.push(`This turn ${twiceSaid(v.twice === "all")}.`);
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
@@ -455,6 +457,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const fate = later ? "held for a later step that needs them, the rest lost" : "lost";
     lines.push(`No open step takes symbols: symbols spent now are ${fate}${optional ? " unless the optional step takes them" : ""}${ruleCited(w, "rule 28")}.`);
   }
+  for (const g of v.given ?? []) lines.push(`${g.n} ${g.n === 1 ? "symbol" : "symbols"} from ${g.name} on the way: on the case with the first card you play, or as this turn ends.`);
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
   // Rule 172: what the next turn reads if you end your turn now.
   if (v.drinking.next !== null) lines.push(`${v.drinking.next.text}${ruleCited(w, "rule 172")}.`);

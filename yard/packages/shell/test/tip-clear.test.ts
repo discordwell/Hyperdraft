@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeAt, placeLevel, placeOff, placeOffered, placeOn, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeAmong, placeAt, placeLevel, placeOff, placeOffered, placeOn, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -370,5 +370,36 @@ describe("the words of one of several things offered", () => {
       expect(three.filter((c) => covers(at, tip, c))).toEqual([]);
       expect(at.x >= 8 && at.y >= 8 && at.x + tip.w <= low.w - 8 && at.y + tip.h <= low.h - 8).toBe(true);
     }
+  });
+});
+
+// Regression (played by thumb at 844 by 390, 2026-12-24): the words of a Rest lay over the way to fix a card, and the tap
+// that was meant for that one fell on the WIKI in them.
+describe("what a finger holds open on a page of choices", () => {
+  const room = { w: 844, h: 390 }, tip = { w: 284, h: 118 };
+  const [rest, fix, on] = [{ x: 8, y: 30, w: 262, h: 236 }, { x: 304, y: 30, w: 196, h: 236 }, { x: 724, y: 252, w: 122, h: 138 }];
+  const covers = (at: At, c: At & Size): boolean => hidden(at, tip, [c]) > 0;
+
+  it("stands where it would while that is on none of the others", () => {
+    const at = { x: 520, y: 40 };
+    expect(placeAmong(fix, tip, room, [], [rest, on], at)).toEqual(at);
+  });
+
+  it("stands on what is held, or beside it, and on none of the others, wherever it would have stood", () => {
+    for (const [held, others] of [[rest, [fix, on]], [fix, [rest, on]], [on, [rest, fix]]] as const)
+      for (const would of [placeTip(held, tip, room), { x: 280, y: 60 }, { x: 8, y: 8 }]) {
+        const at = placeAmong(held, tip, room, [], others, would), says = `held at ${held.x}, it would at ${would.x}, ${would.y}`;
+        expect(others.filter((c) => covers(at, c)), says).toEqual([]);
+        expect(at.x >= 8 && at.y >= 8 && at.x + tip.w <= room.w - 8 && at.y + tip.h <= room.h - 8, says).toBe(true);
+        expect(gapTo(at, tip, held), says).toBeLessThanOrEqual(8);
+      }
+  });
+
+  it("lies on none of a card's own words where another place is clear, and hides the least of the others where none is", () => {
+    const cards = [120, 330, 540].map((x) => ({ x, y: 60, w: 130, h: 200 })), small = { w: 190, h: 100 };
+    const by = placeAmong(cards[2]!, small, room, [], cards.slice(0, 2), { x: 440, y: 60 }, false);
+    expect(hidden(by, small, cards)).toBe(0);
+    const full = [0, 211, 422, 633].map((x) => ({ x, y: 0, w: 211, h: 390 })), would = { x: 158, y: 40 };
+    expect(hidden(placeAmong(full[0]!, tip, room, [], full.slice(1), would), tip, full.slice(1))).toBeLessThan(hidden(would, tip, full.slice(1)));
   });
 });

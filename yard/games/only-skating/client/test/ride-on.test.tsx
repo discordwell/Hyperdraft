@@ -454,7 +454,10 @@ describe("a ride past Crumple Zone and One of These Days", () => {
     }
     const s = up(["nine_hundred", "crumple_zone"]);
     expect(rideOf(s)!.after!.takes).toBe(0);
-    expect(rideLine(rideOf(s)!, () => "him", s.run.hp)).toMatch(/(^| )Their hits take \d+ points off your line\. You take nothing\.$/);
+    expect(rideLine(rideOf(s)!, () => "him", s.run.hp)).toMatch(/(^| )Their hits take \d+ points off your line\. You take nothing(, and Decay takes [^.]+)?\.$/);
+    // Each blow stands over whoever makes it, though the line takes the whole of them all.
+    const blows = flat(endTurnIn(gameOf(s), s).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" && e.attack ? [e.amount] : []));
+    expect([rideOf(s)!.bill.blows.map((b) => b.n), blows.length > 0]).toEqual([blows, true]);
   });
 
   it("strikes the points that would go off each trick of the line, down to what the ride leaves it", () => {
@@ -483,4 +486,15 @@ it("lights the tricks that From the Top would bring back while it is held, and t
   const three = put(two, "from_the_top"), on = engine.observe(three), land = on.turn!.ends.find((e) => e.kind === "land")!.key;
   expect([...litTricks(on, null, land)].sort()).toEqual([uids(three)[0], uids(three)[2]].sort());
   expect(laidChips(mechOf(on)!.line, on, [], null, false, litTricks(on, null, land)).map((c) => c.lit === true)).toEqual([true, false, true]);
+});
+
+it("whoever a landing fells and is up again is told of with the health he is left, once all it sets off is over", () => {
+  // Under Encore all of them get up, and Dominoes then takes the health of each off the others: the small ones are down for good, the big one has a little less, and loses nothing for his own.
+  const tuning = "deal-encore", dealt = plantHand(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, "dominoes", "nine_hundred"])), ["dominoes", "nine_hundred"], 9);
+  const line = (["dominoes", "nine_hundred"] as const).reduce((s, k) => play(game, s, inHand(game, s, k)[0]!).state, dealt);
+  const s = edit(game, { ...line, run: { ...line.run, tuning } }, (es) => es.enc.enemies.forEach((e, i) => Object.assign(e, { hp: 5, maxHp: i < 2 ? 20 : 2000 })));
+  const foe = read(gameOf(s), s).enc.enemies[0]!.uid as number, end = turnOf(s)!.ends.find((e) => e.key === `endTurn:land:${foe}`)!;
+  const left = read(gameOf(s), endTurnIn(gameOf(s), s, `land:${foe}`).state).enc.enemies.map((e) => [e.uid as number, e.hp]);
+  expect(end.took.flatMap((t) => (t.twice === true ? [] : [[t.uid, t.up]]))).toEqual(left);
+  expect(left).toEqual([[end.took.at(-1)!.uid, 420]]);
 });

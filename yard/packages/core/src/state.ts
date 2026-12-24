@@ -435,7 +435,15 @@ export type CaseProgress = {
   held: HeldSymbols;
   /** The step you marked: whatever comes goes there before anywhere else, for as long as it takes it (query.ts `firstStep`). */
   first?: StepKey;
+  /**
+   * What relics of yours filled as the encounter started, where more than one step could take it: which one is yours to
+   * say, so it goes down with the first card you play or as that turn ends (mechanics case/given.ts).
+   */
+  given?: readonly Given[];
 };
+
+/** So many wilds of a relic's. */
+export type Given = { readonly relic: RelicId; readonly n: number };
 
 /** Held symbols (rule 28): the real symbols in rule 1's order, and wilds. */
 export type HeldSymbols = { symbols: Sym[]; wilds: number };
@@ -739,6 +747,8 @@ export type EncounterState = {
   unpaid?: true;
   /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */
   tagged?: RelicId[];
+  /** Habits in play that happen twice (the `twice` operation), as if you had played two of each. Absent: none. */
+  habitsTwice?: readonly CardUid[];
   /** Cards of yours that somebody holds, in the order taken (engine/taken.ts): in no pile until they come back. Absent until one is. */
   taken?: { readonly card: CardUid; readonly by: EnemyUid; /** He took it to keep: it leaves the deck as the case closes. */ readonly keeps?: true }[];
   /** Cuffs closed on you (ops.ts CuffOp); the second ends the fight. Absent: none. */

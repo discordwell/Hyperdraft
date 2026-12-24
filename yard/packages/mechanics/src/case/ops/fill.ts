@@ -1,22 +1,19 @@
 // The `fill` operation (bible part 1 section 8; V15). Unit: case track (U3).
-// Execute: Rule 38: spend.fillWilds with the evaluated amount, on the case or the optional step.
+// Execute: Rule 38: spend.fillWilds with the evaluated amount, on the case or the optional step; a relic's as the case starts by ../given.ts.
 // Text, for example: fill 1; fill 2 on the optional step; fill 1 for each different symbol among the other cards in your hand;
 // in combat, no optional step to fill when none is open, and in hand only as much as goes anywhere
 
 import type { OpModule } from "@yard/core";
-import { eachPhrase, evalAmount, progressSteps, shownAmount } from "@yard/core";
+import { eachPhrase, evalAmount, shownAmount } from "@yard/core";
+import { give } from "../given.ts";
 import { fillWilds, fillsNow, openRoom, optionalRoom, twiceOver } from "../spend.ts";
 
 export const fill: OpModule<"fill"> = {
   execute(op, ctx, es) {
     const n = evalAmount(es, op.n, ctx);
     const { source } = ctx;
-    if (es.enc.turn > 0 || source.src !== "relic") return fillWilds(es, n, op.on ?? "case");
-    // A step that a relic of yours begins before the first turn says so, as one that a flag or a piece began does
-    // (a player, 2026-12-23: "began at 4 of 5, and nobody says why").
-    const before = new Map(progressSteps(es.enc.progress).map((s) => [s.key, s.placed]));
+    if (es.enc.turn === 0 && source.src === "relic" && (op.on ?? "case") === "case") return give(es, { relic: source.relic, n });
     fillWilds(es, n, op.on ?? "case");
-    for (const s of progressSteps(es.enc.progress)) if (s.placed > before.get(s.key)! && s.startedBy?.some((x) => "relic" in x && x.relic === source.relic) !== true) s.startedBy = [...(s.startedBy ?? []), { relic: source.relic }];
   },
   text(op, tc) {
     const where = op.on === "optional" ? " on the optional step" : op.on === "open" ? " on the open step" : "";
@@ -35,5 +32,12 @@ export const fill: OpModule<"fill"> = {
     const { base, per, of } = op.n;
     const each = `${per} for each ${eachPhrase(tc, of)}`;
     return base === 0 ? `fill ${each}${where}` : `fill ${base}${where}, plus ${each}`;
+  },
+  // Regression (a player on Hard, 2026-12-24): "Fill 2" on a card that counts the cards played, after ten of them.
+  less(op, tc) {
+    const [es, n] = [tc.combat?.es ?? null, shownAmount(tc, op.n)];
+    if (es === null || n === null || tc.inHand !== true || (op.on ?? "case") !== "case") return null;
+    const [fills, now] = [twiceOver(es, n), fillsNow(es, twiceOver(es, n))];
+    return now >= fills ? null : now === 0 ? "The case has no room for more now." : `The case has room for only ${now} now.`;
   },
 };

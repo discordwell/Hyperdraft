@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import type { CardProps } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "../card.tsx";
 
 export function SmallCard(card: CardProps) {
   const id = `${card.face.title}|${card.face.text}|${card.w}|${card.h}`;

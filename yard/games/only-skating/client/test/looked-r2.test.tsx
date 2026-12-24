@@ -37,7 +37,8 @@ import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lay as layIn } from "./pack.tsx";
-import { CUT_OUTS, cutOut, headOf, sceneMiddle } from "../art.tsx";
+import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
+import { CUT_OUTS, art, cutOut, headOf, sceneMiddle } from "../art.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { Fight, lineChips } from "../fight.tsx";
@@ -49,6 +50,7 @@ import { offSign } from "../line.tsx";
 import { NEXT_FOOT, NextIn, nextAt, nextShown, nextWide } from "../next-in.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
+import { overNeeds } from "../over.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
 import { stands } from "../spot-board.tsx";
 import { saidOn, signEnd, signFoot } from "../spot-sign.tsx";
@@ -132,6 +134,9 @@ describe("the seams between acts", () => {
     };
     expect(over()).toMatchObject({ name: "scene:1" });
     expect(over()!.words).toContain(first);
+    // What the page waits for: the painting of the one that comes, and none of the others'.
+    expect(overNeeds("over:scene:2", store.getSnapshot().model)).toEqual(filesOf(art, seam[1]!.picture!));
+    expect(overNeeds("over:rested", store.getSnapshot().model)).toEqual([]);
     for (let k = 0; k < seam.length; k++) store.send({ kind: "local", msg: { t: "scene" } });
     expect(store.getSnapshot().model.seam).toBeNull();
     expect(over()?.words ?? "").not.toContain(first);
