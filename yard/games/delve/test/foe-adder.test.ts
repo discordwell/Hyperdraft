@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
+import { observe } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { BITE } from "../content/act1/foes.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RISE } from "../content/statuses.ts";
@@ -97,5 +99,9 @@ describe("The Adder", () => {
     const t = turnOf(lies([20, 20, 20, 20], [{ stands: "buttress" }, { stands: "wall" }]));
     expect(t.struck.length).toBeGreaterThan(0);
     expect(new Set(t.struck.map(([b]) => b))).toEqual(new Set([0]));
+  });
+
+  it("says in the text game what is left of each piece", () => {
+    expect(renderObservation(observe(game, lies([5, 0, 20, 20], []).s), {})).toContain("The Adder (front, lit, night thing, its pieces from block 1 on: 5 health, fallen, 20 health, 20 health)");
   });
 });
