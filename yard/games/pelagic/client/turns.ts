@@ -123,6 +123,10 @@ const SHEET = [
   // She slept: night falls on the bed where it stands (rest.tsx `Slept`), and the slope behind it waits.
   each("out", `:has([data-region="slept"])${OLD}`, "animation:pelagic-goes 380ms ease-in-out both"),
   each("out", ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
+  // The picture she has just chosen in answers her (answers.ts): only the words before it go, and the slope waits behind it.
+  each("out", `:has([data-region="deed"])${OLD}`, "animation:pelagic-goes 140ms linear both"),
+  each("out", ':has([data-region="deed"]) [data-region="run"]', "animation:none"),
+  each("yard", `:has([data-after="waits"])${OLD}`, "animation:pelagic-goes 140ms linear both"),
   "@keyframes pelagic-out-of-dark{0%,42%{opacity:0}}",
   "@keyframes pelagic-to-dark{58%,to{opacity:0}}",
   each("fades", " body", `background:${DARK_WATER}`),
