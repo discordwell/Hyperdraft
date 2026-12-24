@@ -45,10 +45,10 @@ describe("the open cage's bars", () => {
     const beside = new Set(paths(at(12, 6)));
     expect(paths(drawn(6)).filter((p) => !beside.has(p))).toEqual([]);
     expect([rodsOf(null), rodsOf({ bars: 12, things: [] }), rodsOf({ bars: 12, things: [], counted: { bars: 6, by: "it", inside: false } }), rodsOf({ bars: 12, things: [], counted: { bars: 6, by: "it", inside: true } })]).toEqual([
-      { up: 0, old: Infinity, wall: 0 },
-      { up: 12, old: Infinity, wall: 0 },
-      { up: 12, old: 6, wall: 0 },
-      { up: 12, old: 6, wall: 0 },
+      { up: 0, old: Infinity, wall: 0, locked: false },
+      { up: 12, old: Infinity, wall: 0, locked: false },
+      { up: 12, old: 6, wall: 0, locked: false },
+      { up: 12, old: 6, wall: 0, locked: false },
     ]);
   });
 

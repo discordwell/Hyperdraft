@@ -130,7 +130,9 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
   if (sign?.kind === "comesUp" && "card" in sign.on) return { ...was, behind: sign.on.card };
-  if (sign?.kind === "leans" || sign?.kind === "breaksIn") return { ...was, heaves: { does: sign.kind === "leans" ? "pushes" : "hits", at: d.at ?? 0 } };
+  // The bars it breaks go as it pushes: this sign is all that tells of them, where one that comes through has `breaks` told.
+  if (sign?.kind === "leans") return { ...was, heaves: { does: "pushes", at: d.at ?? 0 }, bars: (was.bars ?? 0) - (sign.n ?? 0) };
+  if (sign?.kind === "breaksIn") return { ...was, heaves: { does: "hits", at: d.at ?? 0 } };
   if (sign?.kind === "chainOff") {
     const { heaves: _, ...rest } = was;
     return { ...rest, loosened: (was.loosened ?? 0) + 1 };
