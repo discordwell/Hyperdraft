@@ -13,13 +13,14 @@ import { flat } from "../../../../packages/sim/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { game } from "../../content/index.ts";
 import { card, fight } from "../../content/keys.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
-import { shownAhead } from "../ahead.tsx";
+import { chipsAt, meantOnPhone, shownAhead } from "../ahead.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { FALLS, valueAt } from "../rail/falls.ts";
@@ -69,6 +70,7 @@ const drawn = (s: LtState) => {
   return elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: DESK, model: store.getSnapshot().model as Model, send: sendOf(store) }))));
 };
 const copiesOn = (s: LtState): string[] => drawn(s).flatMap((e) => e.attrs["data-copy-of"] ?? []);
+const emptyOn = (s: LtState): string[] => drawn(s).flatMap((e) => e.attrs["data-no-copy"] ?? []);
 const sharesOn = (s: LtState): number[] => drawn(s).flatMap((e) => (e.attrs["data-copy-gives"] === undefined ? [] : [Number(e.attrs["data-copy-gives"])]));
 
 const TRAIN = ["slag_shot", "headbutt", "brace"] as const;
@@ -132,6 +134,16 @@ describe("the Copy Works' signs", () => {
     expect(modelOf(works(TRAIN)).obs!.fight!.train.flatcars.every((x) => x.copied === undefined)).toBe(true);
   });
 
+  // Regression (a stranger's look, 2026-12-24): the empty iron flatcars said nothing when pointed at.
+  it("say of each flatcar of its own what stands there: a copy, or none yet", () => {
+    const first = works(TRAIN), all = modelOf(first).obs!.fight!.train.flatcars.map((_, i) => String(i + 1));
+    expect(all.length).toBeGreaterThan(TRAIN.length);
+    expect(emptyOn(first)).toEqual(all);
+    const second = step(first, "endTurn:").state;
+    expect([...copiesOn(second), ...emptyOn(second)]).toEqual(all);
+    expect(emptyOn(second)).toEqual(all.slice(TRAIN.length));
+  });
+
   it("show no copy once the carriages have burned up", () => {
     expect(copiesOn(alight())).toEqual(["1", "2", "3"]);
     expect(copiesOn(step(alight(), "endTurn:").state)).toEqual([]);
@@ -155,6 +167,22 @@ describe("where its train stands", () => {
         expect(r.x, `${name}: ${c.id}'s copy stands under it`).toBe(c.box.x);
         expect(r.y + r.h, `${name}: ${c.id}'s copy stands on the Works' own line`).toBeCloseTo(f.feet.y, 6);
         expect(r.y, `${name}: ${c.id}'s copy is clear of her rail`).toBeGreaterThan(l.rail);
+      }
+    }
+  });
+});
+
+describe("its signs", () => {
+  // Regression (a stranger's look, 2026-12-24): on a phone the first of its four lay on the health Daisy would have left.
+  it("stand clear of Daisy's plate on a phone, all four of them, and whole on the page", () => {
+    for (const [size, flatcars] of PHONES.flatMap((s) => [4, 6, 8, FLATCARS_MOST].map((n) => [s, n] as const))) {
+      const l = phoneTrainLayout(boxAt(size, "phone"), { flatcars, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] }, aspectOf);
+      for (const n of [3, 4]) {
+        const name = `${size.w} by ${size.h}, ${flatcars} flatcars, ${n} signs`;
+        const row = chipsAt(meantOnPhone(l.foes[0]!.intent, n, [l.hero.plate], l.stage.w), n, PHONE.tap);
+        const p = l.hero.plate;
+        expect(row.x < p.x + p.w && p.x < row.x + row.w && row.y < p.y + p.h && p.y < row.y + row.h, name).toBe(false);
+        expect([row.x >= 0, row.x + row.w <= l.stage.w], name).toEqual([true, true]);
       }
     }
   });

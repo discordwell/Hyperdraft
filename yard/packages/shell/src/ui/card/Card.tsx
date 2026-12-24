@@ -900,7 +900,7 @@ export const padOf = (w: number): number => (w < NARROW_UNDER ? 5 : 7);
 export const windowWhole = (w: number, h: number): number => windowHeight(w - 2 * padOf(w), h, padOf(w), 0);
 
 /** A card's sentence as a popout says it: each glyph by its name. */
-const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
+export const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
 
 /** The rarity a face's hold says, under its sentence: the corner's own words (rarity.tsx). */
 function RaritySaid(props: { readonly m: Marked }) {

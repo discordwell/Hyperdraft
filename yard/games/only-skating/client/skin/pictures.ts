@@ -1,6 +1,9 @@
 import { talon, godShape } from './gods.ts';
 import * as T from 'three';
 import { chain } from './monuments.ts';
+import { DRAWN_SHARE } from '../shape.tsx';
+import { play } from '../spot-play.ts';
+import { plankOver } from './brothers.ts';
 import { P, random } from './palette.ts';
 import { weather, canvas, mesh, group, egg, rod, ring, cord, crack, box, type Pt } from './materials.ts';
 import { makeWorld, rail, payWagon, patina } from './world.ts';
@@ -305,14 +308,14 @@ export const heights: Record<string, number> = {
   crawler:.47, swarm_mother:1.1, bought:.92, privateer:1, huntsman:1.15, mummer:.96, critic:1.24, seer:1.12,
   knight:1.72, knight_captain:1.72, oathless:1.72,
   attendant:1.35, deep_attendant:1.35, framer:1.12, crater_attendant:1.35, lord:1.38,
-  brute:1.64, cook:1.64, bailiff:1.47, receiver:1.95, holder:1.95, velvet:1.14, villain:1.14, mentor:.96, pay_wagon:1.92, town_clock:2.1, prizefighter:2.05,
+  brute:1.64, cook:1.64, bailiff:1.47, receiver:1.95, holder:1.95, velvet:1.14, villain:1.14, mentor:.96, pay_wagon:1.92, town_clock:2.1, prizefighter:2.05, brother:1.5,
   many:1.42, handful:.5, bedtime:1.66, quiet:1.5, inspector:1.36, lost:1.1, old_no:2.05, no_spin:1.24, no_grind:1.24, no_hands:1.24, no_flip:1.24
 };
 export function lineup(s:Stage) {
   ground(s,'art/holy-ground');
   const rows=[
     ['mentor','player','villain','trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless'],
-    ['pay_wagon','town_clock','brute','cook','prizefighter','bailiff','attendant','crater_attendant','deep_attendant','lord','receiver']
+    ['pay_wagon','town_clock','brute','cook','prizefighter','brother','bailiff','attendant','crater_attendant','deep_attendant','lord','receiver']
   ].map(keys=>keys.map(key=>{
     const height=heights[key]!,actor=s.place(key,0,0,height);
     const b=new T.Box3().setFromObject(actor,true);
@@ -335,6 +338,15 @@ export function lineup(s:Stage) {
       cursor+=width+spacing;
     }
   });
+}
+
+/** The Two Brothers on their plank, the left one on the ground: their one picture. */
+export function brothers(s: Stage) {
+  const tall = 2.9, lies = .06, drum = new T.Group(), board = new T.Group(), half = 1.98, foot = -2.2;
+  play('plank', lies);
+  for (const [key, side] of [['brother', -1], ['brother_right', 1]] as const) s.place(key, side*half, foot, tall, 'idle');
+  for (const g of [drum, board]) { g.position.set(0, foot, 0); s.actors.add(g); }
+  plankOver(drum, board)(lies, tall*DRAWN_SHARE, half); board.position.y += foot;
 }
 
 const byKind = ['spin','grind','flip','hands'] as const;

@@ -40,7 +40,7 @@ it("says on both sides whose Block changes hands, and what a drink takes from Pi
   Object.assign(enc(s).enemies[2]!, { block: 5 });
   enc(s).player.statuses.grit = 6;
   const eaten = outcomeOf(obsOf(s), "play:1")!, drunk = outcomeOf(obsOf(s), "play:2")!;
-  expect([eaten.gets, eaten.foes[1]!.gets, eaten.foes[2], eaten.foes[3]!.gets]).toEqual([[{ glyph: "guard", n: 13 }], [{ glyph: "guard", n: -8 }], undefined, [{ glyph: "guard", n: -5 }]]);
+  expect([eaten.gets, eaten.foes[1]!.gets, eaten.foes[2]!.gets, eaten.foes[3]!.gets]).toEqual([[{ glyph: "guard", n: 13 }], [{ glyph: "guard", n: -8 }], [{ glyph: "exposed", n: 1 }], [{ glyph: "guard", n: -5 }]]);
   expect(drunk.gets).toEqual([{ glyph: "grit", n: 6 - 8 }]);
 });
 

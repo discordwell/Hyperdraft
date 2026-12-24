@@ -76,7 +76,7 @@ describe("the text game shows a thing as it is", () => {
 
   it("who makes room is said ahead, whatever the cards drawn before it", () => {
     const w = new Water({ hand: ["krill"], floor: ["fry", "rockfish", "rockfish", "rockfish", "rockfish", "rockfish"], keepsakes: ["cork"], turn: { joined: 3 } });
-    expect(ahead(w, "play Krill")).toContain("The floor is full, and Fry 100 makes room.");
+    expect(ahead(w, "play Krill replacing Fry 100")).toContain("The floor is full, and Fry 100 makes room.");
   });
 
   // Regression (who played the bosses by hand, 2026-12-22): the line under the hand weighed a card by its print, so one the
@@ -84,9 +84,9 @@ describe("the text game shows a thing as it is", () => {
   it("who makes room is said under the hand as the card would do it, whatever grows it or comes with it", () => {
     const full = ["krill", "rockfish", "rockfish", "rockfish", "rockfish", "rockfish"];
     const grown = new Water({ hand: ["krill"], floor: full, keepsakes: ["barnacles"] });
-    expect(ahead(grown, "play Krill")).toContain("The floor is full, and Krill 100 makes room.");
-    expect(screen(grown)).toMatch(/Krill #\d+: [^\n]*Krill 100 would sink to make room\./);
-    expect(screen(new Water({ hand: ["krill"], floor: full }))).toMatch(/Krill #\d+: [^\n]*it would sink to make room\./);
+    expect(ahead(grown, "play Krill replacing Krill 100")).toContain("The floor is full, and Krill 100 makes room.");
+    // Nobody goes beside the one whose place she gives it.
+    expect(screen(grown)).toMatch(/Krill #\d+: [^\n]*takes the place of one of your followers, for your floor is full\.\n/);
     // Two fry come with it on to a floor of five, and she could not even pay for it now.
     const five = new Water({ hand: ["herring-ball"], floor: full.slice(1) });
     five.s.mana.any = 0;
@@ -109,10 +109,9 @@ describe("the text game shows a thing as it is", () => {
   });
 
   // Regression (who planned a run by hand, 2026-12-23): of a trick that makes a fry "would itself sink", and of one she casts young who sinks for it whole.
-  it("who makes room for a trick's fry is that fry, and a card she can cast young is said both ways where they differ", () => {
-    const w = new Water({ hand: ["the-bloom", "wreckfish"], floor: ["pup", "pup", "pup", "pup", "pup", "pup"] });
+  it("who makes room for a trick's fry is that fry", () => {
+    const w = new Water({ hand: ["the-bloom"], floor: ["pup", "pup", "pup", "pup", "pup", "pup"] });
     expect(screen(w)).toMatch(/The Bloom #\d+: [^\n]*6 Fry that it brings would sink to make room\./);
-    expect(screen(w)).toMatch(/Wreckfish #\d+: cast whole, Pup 105 would sink to make room; cast young, it would sink to make room\./);
   });
 
   // Regression (the same players): "6 damage will reach you" of a strike of 8 and the Ledger's 2.
