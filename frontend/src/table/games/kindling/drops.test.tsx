@@ -69,7 +69,7 @@ function under(id: string, where: Where): Element {
   return part && Number(mouth!.style.getPropertyValue('--up')) > y ? part : being;
 }
 
-const pointer = (on: Element, type: string, [clientX, clientY]: readonly [number, number]) => fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'mouse', pointerId: 1, isPrimary: true }));
+const pointer = (on: Element, type: string, [clientX, clientY]: readonly [number, number], pointerType = 'mouse') => fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType, pointerId: 1, isPrimary: true }));
 const SOON = { interval: 2 };
 const HAND = [300, 760] as const, THERE = [620, 420] as const;
 
@@ -219,4 +219,24 @@ it('pressing the finger over a creature with a power takes it up, and the cards 
   pointer(lies!, 'pointermove', [560, 300]);
   await waitFor(() => expect(document.querySelector('.t-play')).toHaveAttribute('data-holding'), SOON);
   expect([...document.querySelectorAll('.t-hand-card[data-can=spot]')].map((e) => (e as HTMLElement).dataset.thing)).toEqual(['bellows', 'temper']);
+});
+
+/** "Play" stood on a card one had tapped, and a touch on that word put the card back and opened the pile behind it (2026-12-24). */
+it.each([
+  ['bellows', null, 'play:bellows'], ['bellows', '.kin-spot:has([data-thing=y00]) .kin-mouth .kin-part', 'feed:bellows:y00'], ['twiglet', '.kin-over-bench', 'lay:twiglet'], ['firecracker', null, null],
+])('a finger on %s that was tapped, with %s aimed at, does what the word on it says: %s', async (card, aim, made) => {
+  await sit('some, not fed', [card]);
+  const on = document.querySelector<HTMLElement>(`.t-hand-card[data-thing=${card}]`)!, word = () => document.querySelector<HTMLElement>('.kin')!.dataset.lets;
+  const touch = async (what: Element, at: readonly [number, number]) => {
+    lies = what;
+    pointer(what, 'pointerdown', at, 'touch');
+    pointer(what, 'pointerup', at, 'touch');
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 380)); }); // no second one of two quick ones
+  };
+  await touch(on, HAND);
+  if (aim) await touch(document.querySelector(aim)!, THERE);
+  expect(sent).toEqual([]);
+  expect(word()).toBe(made?.split(':')[0]);
+  await touch(on, HAND);
+  expect(sent).toEqual(made ? [made] : []);
 });

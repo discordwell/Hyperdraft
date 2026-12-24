@@ -12,12 +12,12 @@ export interface Played<B extends Board = Board> {
   board: B;
 }
 
-export function played<B extends Board>(step: Step<B> | undefined, before: B | undefined, read: GameModule<B>['beat']): Played<B>[] {
+export function played<B extends Board>(step: Step<B> | undefined, before: B | undefined, read: GameModule<B>['beat'], met?: number): Played<B>[] {
   if (!step || !before || step.undoes !== null) return [];
   const out: Played<B>[] = [];
   let board = before;
   for (const raw of step.beats) {
-    const beat = read ? read(raw, board, step) : raw.targets?.length || raw.words || raw.set || raw.sound || cardIn(raw) !== null ? raw : null;
+    const beat = read ? read(raw, board, step, met) : raw.targets?.length || raw.words || raw.set || raw.sound || cardIn(raw) !== null ? raw : null;
     if (!beat) continue;
     board = patched(board, beat.set);
     out.push({ beat, board });

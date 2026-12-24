@@ -12,6 +12,7 @@ import { Field, useFight } from './Field';
 import { Fight } from './Fight';
 import { Guessed } from './Guessed';
 import { fetchPaintings } from './paintings';
+import { Burns } from './Burns';
 import { Passing } from './Passing';
 import { courtOf, type Court } from './layout';
 import { Rest } from './Rest';
@@ -58,7 +59,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Theirs />
       <Piles side="foe" /><Piles side="you" />
       <Field risen={answers} />
-      <Blow />
+      <Blow /><Burns />
       <Sky />
       <Fight />
       {turned && table.shows && <div className="yg-rays" data-by={turned} />}

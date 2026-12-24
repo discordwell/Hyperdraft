@@ -1859,6 +1859,19 @@ describe('a match in the page', () => {
       expect(moves()).toEqual([]);
     });
 
+    // A card that goes back into the hand leaves what lay under it: the browser gave its click to the pile there, and that opened (2026-12-24).
+    it('the click of a finger that touched a card is none on the button that lies there by then', async () => {
+      await sit();
+      const end = () => screen.getByRole('button', { name: 'End turn' }), click = () => fireEvent(end(), new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 320)); }); // the button is not new any more
+      press(screen.getByLabelText('Imp'), 'touch', 30, 40);
+      click();
+      expect(moves()).toEqual([]);
+      press(end(), 'touch', 300, 300);
+      click();
+      await waitFor(() => expect(moves()).toEqual(['end']));
+    });
+
     // A blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again (2026-12-22).
     it('a second touch in the same place gives it to what the first aimed at, though that has slid away', async () => {
       first = page([step(0, board({ foe: { life: 9, units: ['imp', 'cub'] }, cards }))], { moves: [MOVES[0], move('bolt-cub', { source: 'bolt', targets: ['cub'] })] });
@@ -2523,6 +2536,24 @@ describe('a match in the page', () => {
     await act(() => new Promise<void>((then) => { setTimeout(then, 700); }));
     seen.disconnect();
     expect(calls).toEqual(['Now you']);
+  });
+
+  // "Your turn" stood a whole second over the middle of the table in every turn of a match (critic-14, 2026-12-24); and where nothing moved any more
+  // it was sometimes not called out at all, because the same words came again before the page had seen them go.
+  it('calls out your turn in full twice, and from the third on in a breath', async () => {
+    const turns = [1, 2, 3].map((turn, n) => step(n, { ...board(), turn }));
+    first = page([turns[0]]);
+    await sit();
+    const stood: string[] = [];
+    for (const next of [turns[1], turns[2], null]) {
+      const plate = (await screen.findByText('Your turn', { selector: '.t-banner span' }, { timeout: 4000 })).parentElement!;
+      stood.push(plate.dataset.brief === undefined ? 'in full' : 'a breath');
+      await waitFor(() => expect(plate).not.toBeInTheDocument(), { timeout: 3000 });
+      if (!next) break;
+      moved = page([next]);
+      fireEvent.click(screen.getByText('End turn'));
+    }
+    expect(stood).toEqual(['in full', 'in full', 'a breath']);
   });
 
   // Won by 11 to the face, and the last page told of the creature that was blocked beside it (2026-12-22).

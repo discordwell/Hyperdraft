@@ -315,9 +315,9 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
 
 /**
  * The box of an Ability that goes nowhere (or cannot be used now), on the Active's card. A press points it out: what it would do
- * shows, and the big button uses it, or a second press here. It is never used by a pull: that pulls the Pokémon.
+ * shows, and the big button uses it, or a second press here. One that only `finds` something is used by the first click: a mouse has read it. It is never used by a pull: that pulls the Pokémon.
  */
-function AbilityPlate({ move, by, label, says, children, ...state }: { move: Move; by: string; label: string; says: string; children: ReactNode; className: string }) {
+function AbilityPlate({ move, by, label, says, finds, children, ...state }: { move: Move; by: string; label: string; says: string; finds?: boolean; children: ReactNode; className: string }) {
   const { rest, make, bind, el, note, table: { moves } } = usePlay<PokemonBoard>(), { chosen, at: since, choose } = useChosen();
   const own = useRef<HTMLDivElement | null>(null);
   const from = useRef<Press | null>(null);
@@ -355,8 +355,8 @@ function AbilityPlate({ move, by, label, says, children, ...state }: { move: Mov
         if (off) {
           if (f.touch && moves.some((m) => m.source === by && m.why_not === null)) onPokemon(el(`thing:${by}`), f, e, 'tap');
           refuse();
-        } else if (!pointed) point();
-        else if (performance.now() - since > AGAIN_MS) make(move);
+        } else if (!pointed && (f.touch || !finds)) point();
+        else if (!pointed || performance.now() - since > AGAIN_MS) make(move);
       }}
       onPointerCancel={() => { from.current = null; }}
       onKeyDown={(e) => {
@@ -404,7 +404,7 @@ function AbilityAims({ id, by, label, says, children, ...state }: { id: string; 
 
 /** Its Ability under the red tag its card has: the Active's in its place on the card, a Benched Pokémon's when there is something to say. */
 function AbilityTag({ id, card, active }: { id: string; card: Card; active: boolean }) {
-  const { table, hold, bind, again } = usePlay<PokemonBoard>(), told = useTold(id);
+  const { table, hold, bind, again, make } = usePlay<PokemonBoard>(), told = useTold(id), bare = useRef(false); // nothing was held as it was pressed
   const source = active ? `${id}:ability` : id;
   const own = table.moves.filter((m) => m.kind === 'ability' && m.source === source);
   const move = own.find((m) => !m.why_not) ?? own[0];
@@ -418,11 +418,12 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   };
   if (active && move && (!hold || hold.source === source || hold.source === id)) {
     return move.targets.length && !move.why_not ? <AbilityAims id={source} by={id} label={label} says={says} {...state}>{name}</AbilityAims>
-      : <AbilityPlate move={move} by={id} label={label} says={says} {...state}>{name}</AbilityPlate>;
+      : <AbilityPlate move={move} by={id} label={label} says={says} finds={card.ability_finds} {...state}>{name}</AbilityPlate>;
   }
   return (
     <>
-      <span ref={active ? bind(`thing:${source}`) : undefined} {...state} data-can={move && !move.why_not ? 'use' : undefined} {...(active ? told(label, says) : undefined)}>{name}</span>
+      <span ref={active ? bind(`thing:${source}`) : undefined} {...state} data-can={move && !move.why_not ? 'use' : undefined}
+        onPointerDown={() => { bare.current = !hold; }} onClick={(e) => bare.current && card.ability_finds && move && !move.why_not && (e.nativeEvent as PointerEvent).pointerType === 'mouse' && make(move)} {...(active ? told(label, says) : undefined)}>{name}</span>
       {active && doing && <p className="pk-words">{card.ability.text}</p> /* what they use now stands over its plate until it has done what it does */}
     </>
   );
