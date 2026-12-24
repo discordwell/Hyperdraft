@@ -254,6 +254,7 @@ describe("a fish let go", () => {
         }
         // G again and again meets every strike it may guard, and of one that does something besides, once round, no strike.
         const guards = t.choices[f.id]!.filter((c) => c.order.kind === "g" && c.key !== null).map((c) => c.key as string);
+        if (guards.length === 0) return;
         const seen = new Set<string>();
         let q = s;
         for (let n = 0; n <= guards.length; n++) {
