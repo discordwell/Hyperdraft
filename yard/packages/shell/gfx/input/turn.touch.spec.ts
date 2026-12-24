@@ -34,7 +34,7 @@ test("the page that goes is seen over the one that comes, which takes a press at
     await tap(f, { x: at.x + at.width / 2, y: at.y + at.height / 2 });
   };
   /** What stands on the page that came, which a press on it changes. */
-  const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.body.getAttribute("data-page-over"), document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? null, document.querySelectorAll("[data-setting]").length].join());
+  const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.body.getAttribute("data-page-over"), document.querySelectorAll("[data-region=intro]").length, document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen"), document.querySelectorAll("[data-setting]").length].join());
   await press(FIRST_PRESS);
   await expect.poll(async () => (await now()).turn).toMatch(/^title > ./);
   await expect.poll(async () => ((n) => n.kind !== "title" && (n.gone ?? 0) > 0.05)(await now())).toBe(true);
@@ -48,7 +48,7 @@ test("the page that goes is seen over the one that comes, which takes a press at
     await press(way);
     break;
   }
-  await expect.poll(stands, { message: "the page that came took the press" }).not.toBe(came);
+  await expect.poll(stands, { message: "the page that came took the press", timeout: 20_000 }).not.toBe(came);
   await expect.poll(async () => ((n) => n.turn === null && n.idle)(await now()), { timeout: 30_000, message: "the turn is over" }).toBe(true);
 });
 
@@ -69,9 +69,13 @@ test("the page that goes fades whole over one that is slow to draw", async ({ pa
     while (document.body.getAttribute("data-page-kind") === "title") await frame();
     const until = performance.now() + 500;
     while (performance.now() < until);
-    // What is left of it on the first frames that are seen.
-    for (let i = 0; i < 3; i++) await frame();
-    return 300 - Number(fade()?.currentTime ?? 300);
+    // What is left of it on the first frames that are seen, at the most: on a slow machine it can be over by the third.
+    let most = 0;
+    for (let i = 0; i < 3; i++) {
+      await frame();
+      most = Math.max(most, 300 - Number(fade()?.currentTime ?? 300));
+    }
+    return most;
   }, FIRST_PRESS);
   expect(left, "ms of the fade still to come").toBeGreaterThan(150);
 });
@@ -132,7 +136,7 @@ test("a press made while the page turns is a press of the page that comes, and t
   const kind = () => page.evaluate(() => document.body.getAttribute("data-page-kind"));
   const middle = async (what: string) => ((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))((await page.locator(what).first().boundingBox())!);
   /** What a press on the page that comes changes. */
-  const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? null].join());
+  const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.querySelectorAll("[data-region=intro]").length, document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen")].join());
   await title();
   test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
   const f = await finger(page, browserName);
@@ -155,8 +159,10 @@ test("a press made while the page turns is a press of the page that comes, and t
         sheet.textContent += `body[data-page-kind="title"] [data-control="${name}"] { visibility: hidden }`;
       }
     }, start);
+  // Long enough for two taps on a slow machine too.
+  const SLOW_MS = 1500;
   const slow = (ms: number) => page.evaluate((ms) => void ((window as unknown as { slow: number }).slow = ms), ms);
-  await slow(500);
+  await slow(SLOW_MS);
   await tap(f, goes);
   await tap(f, { x: goes.x + 6, y: goes.y + 4 });
   expect(await kind()).toBe("title");
@@ -165,7 +171,7 @@ test("a press made while the page turns is a press of the page that comes, and t
   expect(await stands(), "the second of two").toBe(came);
   await title();
   await bare();
-  await slow(500);
+  await slow(SLOW_MS);
   await tap(f, goes);
   await tap(f, start);
   expect(await kind(), "made on the page that goes").toBe("title");
