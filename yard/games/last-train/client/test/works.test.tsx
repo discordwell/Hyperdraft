@@ -28,13 +28,16 @@ const boxes = (["desk", "phone"] as const).map((form) => {
   return { form, box: r.box };
 });
 
-/** The numbers over the carriages of the page with its details shown, by carriage: "hit 2", and "hit 2 then 3" with a hollow one behind. */
-function over(s: LtState, box = boxes[0]!.box): Record<string, string[]> {
+/** The fight's page with its details shown. */
+function drawn(s: LtState, box = boxes[0]!.box): string {
   const store = new Store<Shape>({ game: client, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
   store.loadFixture(s);
   void store.send({ kind: "local", msg: { t: "details", on: true } } as never);
-  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) } as never)));
-  const works = [...html.matchAll(/data-work="(\d+)"(.*?)(?=data-work="|$)/gs)];
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) } as never)));
+}
+/** The numbers over the carriages, by carriage: "hit 2", and "hit 2 then 3" with a hollow one behind. */
+function over(s: LtState, box = boxes[0]!.box): Record<string, string[]> {
+  const works = [...drawn(s, box).matchAll(/data-work="(\d+)"(.*?)(?=data-work="|$)/gs)];
   return Object.fromEntries(works.map(([, at, rest]) => {
     const chips = [...rest!.matchAll(/data-work-kind="(\w+)"(.*?)(?=data-work-kind="|$)/gs)].map(([, kind, chip]) => {
       const now = /data-now="[^"]*"[^>]*>([^<]*)/.exec(chip!)?.[1];
@@ -93,5 +96,23 @@ describe("the number over a carriage on the page", () => {
     const r = client.engine.step(inHand, `mech:train:${layPayload(lay)}` as never);
     if (!r.ok) throw new Error(r.reason);
     expect(over(r.state)).toEqual({ "1": ["hit 2"], "2": ["hit 2 then 3"] });
+  });
+
+  // Regression (a look at a phone, 2026-12-24): the foe who goes for the largest number had the sign of its blow under that
+  // very number, for both stand at the carriage's foot there.
+  it("stands beside the sign of the blow that comes at the carriage, on a phone, and never on it", () => {
+    const s = coupled(started("a1_heelers", ["headbutt", "brace", "headbutt", "brace", "headbutt", "brace", "brace", "brace"]), ["brace", "headbutt"]);
+    const nips = edit(s.inner, (es) => {
+      const e = es.enc.enemies[1]!;
+      e.intent = { action: game.content.enemies[e.enemy]!.pattern.actions.find((x) => x.name === "Nip the Heels")!.id, hesitate: false };
+    }, game);
+    const html = drawn({ ...s, inner: nips }, boxes[1]!.box);
+    const placed = (name: string): { readonly left: number; readonly by: string } => {
+      const style = new RegExp(`${name}="2"[^>]*style="([^"]*)"`).exec(html)![1]!;
+      return { left: Number(/left:([\d.]+)px/.exec(style)![1]), by: /translate\((-?\d+)(?:%|,)/.exec(style)![1]! };
+    };
+    const [work, blow] = [placed("data-work"), placed("data-struck")];
+    expect([work.by, blow.by]).toEqual(["-100", "0"]);
+    expect(blow.left - work.left).toBeGreaterThanOrEqual(3);
   });
 });

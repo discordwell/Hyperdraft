@@ -1310,11 +1310,20 @@ export function Fight(props: Props) {
         const raised = f.coupled !== null && (f.marked !== null || lies !== null) ? { ...spot.chip, y: Math.max(l.bar.h + 2, spot.chip.y - spot.chip.h - NUMBER.over - 4) } : spot.chip;
         const hatAt = claim === undefined ? null : hatRect(claim, raised, l.bar.h, (f.coupled?.cows ?? 0) > 0 ? 12 : 0);
         const hat = hatAt === null ? null : <ClaimedBy flatcar={f.flatcar} claim={claim!} laid={f.marked !== null} rect={{ ...hatAt, x: hatAt.x - raised.x, y: hatAt.y - raised.y }} />;
-        /** What the carriage does stands over its small card, and over a hat on that. */
-        const workGap = phone !== null || hatAt === null ? 10 : Math.max(10, raised.y - hatAt.y + 4);
-        const stays = top === null ? undefined : fight?.stays?.find((x) => x.card === top.uid);
         /** What the card held would upgrade stands upgraded, and what it does then stands over it. */
         const better = about.better.includes(f.flatcar);
+        /** What the carriage does stands over its small card, and over a hat on that. */
+        const workGap = phone !== null || hatAt === null ? 10 : Math.max(10, raised.y - hatAt.y + 4);
+        const shown = laidHeld?.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar ? { card: laidHeld.card as number, held: true }
+          : heldAt === f.flatcar ? { card: heldUid!, held: true }
+          : top !== null && laidHeld?.card !== top.uid && (details || better || (rest?.on === "carriage" && rest.flatcar === f.flatcar)) ? { card: top.uid, held: false }
+          : null;
+        const work = turn === null || shown === null ? null : { chips: workOf(turn, shown.card), held: shown.held };
+        const signsHere = struckAt.filter((x) => x.flatcar === f.flatcar);
+        const hung = phone !== null && spot.chip.y > l.rail ? spot.chip : null;
+        // On a phone both stand at the carriage's foot: its own number on the left half, what comes at it on the right.
+        const halves = phone !== null && hung === null && work !== null && work.chips.length > 0 && signsHere.length > 0;
+        const stays = top === null ? undefined : fight?.stays?.find((x) => x.card === top.uid);
         /** By its card, or, of a carriage held to be moved, by the place it will have. */
         const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : (x.by ?? x.card) === card));
         const lineMarks = (card: number | undefined): ReactNode => lineOf(card).map((x, i) => <LineMark key={`${x.when}:${x.card}`} line={x} face={faceByUid(x.card)} chip={raised} most={spot.drop.w - 4} under={i + (gone === null ? 0 : 1)} />);
@@ -1349,10 +1358,8 @@ export function Fight(props: Props) {
             {changesWith?.coupled != null && laidHeld?.card === f.coupled?.uid && <span data-changes={changesWith.flatcar} aria-hidden="true" style={{ ...at(spot.chip), pointerEvents: "none", zIndex: "var(--z-live)" }}><ChipFace card={changesWith.coupled} flatcar={f.flatcar} zone={null} rect={spot.chip} marked={false} /></span>}
             {laidHeld !== null && takesHeld(f) && <span data-laid-mark="" style={{ position: "relative", zIndex: "calc(var(--z-live) + 1)" }}>{markFor(DROP.flatcar(f.flatcar), laidHeld.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar, laidHeld.to.to !== "back")}</span>}
             {alight && <PlainFire car={spot.box} />}
-            <StruckSigns signs={struckAt.filter((s) => s.flatcar === f.flatcar)} car={spot.box} card={phone !== null && spot.chip.y > l.rail ? spot.chip : null} u={phone === null ? 1 : PHONE.u} />
-            {turn !== null && top !== null && laidHeld?.card !== top.uid && (details || better || heldAt === f.flatcar || (rest?.on === "carriage" && rest.flatcar === f.flatcar)) && <CarriageWork flatcar={f.flatcar} chips={workOf(turn, heldAt === f.flatcar ? heldUid! : top.uid)} over={raised} gap={workGap} under={phone !== null} held={heldAt === f.flatcar} />}
-            {turn !== null && top === null && heldAt === f.flatcar && <CarriageWork flatcar={f.flatcar} chips={workOf(turn, heldUid!)} over={raised} gap={workGap} under={phone !== null} held />}
-            {turn !== null && laidHeld?.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar && <CarriageWork flatcar={f.flatcar} chips={workOf(turn, laidHeld.card)} over={raised} gap={workGap} under={phone !== null} held />}
+            <StruckSigns signs={signsHere} car={spot.box} card={hung} u={phone === null ? 1 : PHONE.u} beside={halves} />
+            {work !== null && work.chips.length > 0 && <CarriageWork flatcar={f.flatcar} chips={work.chips} over={raised} gap={workGap} under={phone !== null} held={work.held} beside={halves} />}
           </div>
         );
       })}
