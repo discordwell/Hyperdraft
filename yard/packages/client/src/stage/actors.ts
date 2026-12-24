@@ -382,8 +382,8 @@ export class ActorView {
     this.idle = null;
     this.begun = { pose: "", joints: false };
     // Whoever fights in a body with a painting of his rest alone does the rest by his joints: nothing else is fetched for him.
-    this.solid = needs === "measures" && poseShape(id, "idle", act) !== null && isMade(paintingFile(id, role, "idle"));
-    const poses = needs === "one" ? ["idle"] : posesOf(id, role).filter((pose) => !this.solid || !canAct(pose) || poseShape(id, pose, act) !== null);
+    this.solid = needs === "measures" && poseShape(id, "idle", act, kind) !== null && isMade(paintingFile(id, role, "idle"));
+    const poses = needs === "one" ? ["idle"] : posesOf(id, role).filter((pose) => !this.solid || !canAct(pose) || poseShape(id, pose, act, kind) !== null);
     return poses.filter((pose) => {
       const art = needs === "measures" ? poseShape(id, pose, act, kind) : null;
       if (art === null) return true;
