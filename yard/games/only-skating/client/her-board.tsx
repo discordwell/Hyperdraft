@@ -74,7 +74,7 @@ function Stuck(props: { readonly card: Owned; readonly kinds: readonly Kind[]; r
     <span data-stuck={props.card.card} {...props.attrs} style={{ ...props.style, containerType: "inline-size" }}>
       <span style={{ ...layer("0", "var(--game-ink)"), translate: `0 ${edge * 1.4}px`, opacity: 0.55 }} />
       <span style={layer("0", face.rarity === "uncommon" || face.rarity === "rare" ? `var(--rarity-${face.rarity})` : "var(--game-bone)")} />
-      <span style={layer(`${edge}px`, "var(--game-ink)")}>{face.art !== null && <Art artKey={face.art} w={Math.round(w)} h={Math.round(h)} fit="cover" style={{ width: "100%", height: "100%", objectPosition: "50% 40%" }} />}</span>
+      <span style={layer(`${edge}px`, "var(--game-ink)")}>{face.art !== null && <Art artKey={face.art} w={Math.round(w)} h={Math.round(h)} fit="cover" style={{ width: "100%", height: "100%" }} />}</span>
       {face.upgraded && <PicturePlus h={h} style={{ top: kinds.length === 0 ? 0 : cutCorner(kinds) * w }} />}
     </span>
   );
