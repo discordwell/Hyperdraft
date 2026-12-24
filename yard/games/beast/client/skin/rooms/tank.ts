@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { drip, light as shines, shown, spell, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
@@ -123,21 +123,13 @@ export const tank_yard: Room = {
     color += acid * (.85*pool + .16*exp(-far*.75) + .5*seam*exp(-far*1.1));
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const drop = picture(24, 48, (pen) => { pen.fillStyle = signal; pen.beginPath(); pen.moveTo(12, 0); pen.bezierCurveTo(14, 20, 22, 26, 21, 36); pen.arc(12, 36, 9, 0, Math.PI); pen.bezierCurveTo(2, 26, 10, 20, 12, 0); pen.fill(); pen.fillStyle = "#f8ffdc"; pen.fillRect(8, 30, 4, 8); });
-    const drops = ([[-26, 464], [-6, 560], [40, 466]] as const).map(([dx, y], k) => ({ y, k, mesh: patch({ x: TANK.x + dx - 9, y, w: 18, h: 36 }, 2 + k * 0.1, new THREE.MeshBasicMaterial({ map: drop, transparent: true, depthWrite: false })) }));
-    const glow = patch({ x: TANK.x - 330, y: -60, w: 660, h: 560 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const steam = [0, 1].map((k) => ({ k, mesh: patch({ x: TANK.x - 90, y: FLOOR - 150, w: 180, h: 170 }, 3 + k * 0.1, new THREE.MeshBasicMaterial({ map: soft, color: "#b8d890", transparent: true, depthWrite: false })) }));
-    return (time) => {
-      for (const { y, k, mesh } of drops) {
-        // It gathers, and then falls.
-        const t = (time * 0.5 + k * 0.37) % 1, fall = Math.max(0, (t - 0.6) / 0.4), at = Math.min(FLOOR - 20, y + (FLOOR - y) * fall * fall * 1.15);
-        const size = Math.min(1, 0.4 + t); mesh.scale.set(0.18 * size, 0.36 * size, 1);
-        mesh.position.y = (540 - at) / 100;
-        mesh.material.opacity = at >= FLOOR - 20 ? 0 : 1;
-      }
-      glow.material.opacity = 0.13 + 0.04 * Math.sin(time * 1.1) + 0.015 * Math.sin(time * 3.7);
-      for (const { k, mesh } of steam) { const t = (time * 0.16 + k * 0.5) % 1; mesh.position.y = (540 - (FLOOR - 40 - 150 * t)) / 100; mesh.position.x = (TANK.x + 18 * Math.sin(time * 0.6 + k * 2)) / 100; mesh.scale.set(1.3 + 1.1 * t, 1.2 + t, 1); mesh.material.opacity = 0.16 * Math.sin(t * Math.PI); }
-    };
-  },
+  moves: [
+    { w: 660, h: 560, at: [TANK.x, 220], color: signal, lit: true, does: shines({ seen: 0.13, by: 0.04, every: 5.7 }) },
+    // It gathers at the lips of the split, and falls; then what lies there steams.
+    ...([[-26, 464], [-6, 560], [40, 466]] as const).map(([dx, y], k): Part => ({
+      w: 18, h: 36, at: [TANK.x + dx, y], hold: [9, 0], does: spell({ every: 15, from: 0.2 + k, to: 4.8 + k }, drip({ falls: FLOOR - 20 - y, every: 4.6 })),
+      paint(pen) { pen.scale(0.75, 0.75); pen.fillStyle = signal; pen.beginPath(); pen.moveTo(12, 0); pen.bezierCurveTo(14, 20, 22, 26, 21, 36); pen.arc(12, 36, 9, 0, Math.PI); pen.bezierCurveTo(2, 26, 10, 20, 12, 0); pen.fill(); pen.fillStyle = "#f8ffdc"; pen.fillRect(8, 30, 4, 8); },
+    })),
+    ...[0, 0.5].map((late): Part => ({ w: 130, h: 120, at: [TANK.x, FLOOR - 40], color: "#b8d890", does: shown({ every: 15, from: 6.6, to: 15 }, steam({ up: 150, sways: 18, every: 6, late, seen: 0.17, grows: 0.85 })) })),
+  ],
 };

@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
+import { light as shines, shown, spell, steam, turn, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, ball, disc } from "./strokes.ts";
 
@@ -189,21 +189,11 @@ export const laundry: Room = {
     color += lamp * .16 * exp(-over * over * .12);
     return color * (.93 + .14 * grit) * (1. - .55 * smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const r = DOOR - 27, box = { x: ON.x - r, y: ON.y - r, w: 2 * r, h: 2 * r };
-    const turning = patch(box, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(256, 256, (pen) => { pen.translate(128, 128); drum(pen, 126); }) }));
-    patch(box, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(256, 256, (pen) => { pen.translate(128, 128); glass(pen, 0, 0, 126); }) }));
-    const warm = patch({ x: ON.x - 430, y: ON.y - 330, w: 860, h: 660 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const steam = [[-760, 0], [-60, 0.37], [250, 0.7]].map(([x, late]) => ({ x: x!, late: late!, mesh: patch({ x: x! - 190, y: 60, w: 380, h: 260 }, 4, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false })) }));
-    return (time) => {
-      turning.rotation.z = -time * 0.9;
-      warm.material.opacity = 0.16 + 0.05 * Math.sin(time * 2.1);
-      for (const { x, late, mesh } of steam) {
-        const u = (time / 11 + late + 0.3) % 1;
-        mesh.position.set((x + 60 * Math.sin(u * 5 + late * 9)) / 100, (540 - 330 + 260 * u) / 100, mesh.position.z);
-        mesh.scale.set(2.2 + 2.6 * u, 1.5 + 1.5 * u, 1);
-        mesh.material.opacity = 0.2 * Math.sin(Math.PI * u);
-      }
-    };
-  },
+  moves: [
+    { w: 222, h: 222, at: [ON.x, ON.y], fine: 1.16, does: spell({ every: 26, from: 0, to: 16 }, turn({ every: 8 })), paint(pen) { pen.translate(111, 111); pen.scale(111 / 128, 111 / 128); drum(pen, 126); } },
+    { w: 222, h: 222, at: [ON.x, ON.y], fine: 1.16, paint(pen) { pen.translate(111, 111); pen.scale(111 / 128, 111 / 128); glass(pen, 0, 0, 126); } },
+    { w: 860, h: 660, at: [ON.x, ON.y], color: signal, lit: true, does: shines({ seen: 0.16, by: 0.045, every: 4 }) },
+    // When it stops to turn no more for a while, the room steams.
+    ...[[-760, 0], [-60, 0.37], [250, 0.7]].map(([x, late]): Part => ({ w: 240, h: 160, at: [x!, 330], color: light, does: shown({ every: 26, from: 15.6, to: 26 }, steam({ up: 260, sways: 60, every: 9, late: late!, seen: 0.22, grows: 1.1 })) })),
+  ],
 };

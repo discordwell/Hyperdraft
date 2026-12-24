@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, orbit, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk, placed, small } from "./strokes.ts";
 import { sky } from "./yard.ts";
@@ -75,12 +75,8 @@ export const lamp_post: Room = {
     color *= 1. - .6*pad;
     return color * (.86+.24*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
-    const flies = Array.from({ length: 6 }, (_, k) => ({ k, mesh: patch({ x: LAMP.x, y: LAMP.y + 60, w: 11, h: 11 }, 2 + k * 0.05, new THREE.MeshBasicMaterial({ map: soft, color: "#fffbe0", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })) }));
-    const glow = patch({ x: LAMP.x - 330, y: LAMP.y - 130, w: 660, h: 420 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      for (const { k, mesh } of flies) { mesh.position.x = (LAMP.x + (70 + k * 17) * Math.sin(time * (1.3 + k * 0.21) + k * 2)) / 100; mesh.position.y = (540 - (LAMP.y + 70 + 34 * Math.sin(time * (2.1 + k * 0.3) + k))) / 100; }
-      glow.material.opacity = Math.sin(time * 13) * Math.sin(time * 1.9) > 0.93 ? 0.07 : 0.15;
-    };
-  },
+  moves: [
+    ...[0, 1, 2, 3, 4, 5].map((k): Part => ({ w: 11, h: 11, at: [LAMP.x, LAMP.y + 70], color: "#fffbe0", lit: true, does: orbit({ across: 70 + k * 17, deep: 34, every: (k % 2 === 0 ? 1 : -1) * (6 + k * 0.9), late: k * 0.17, strays: 13 }) })),
+    { w: 660, h: 420, at: [LAMP.x, LAMP.y + 80], color: signal, lit: true, does: shines({ seen: 0.15, by: 0.01, every: 4.4, dips: 13 }) },
+  ],
 };
