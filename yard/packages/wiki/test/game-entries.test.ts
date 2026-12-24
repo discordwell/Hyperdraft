@@ -12,10 +12,13 @@ import { allEntries, entryFaults, linksOf } from "../src/entries.ts";
 import { straysOf } from "../src/made/strays.ts";
 import { playFight } from "../src/made/turns.ts";
 
-/** Each game, with the cards, relics and foes its wiki leaves out for good. */
+/** Each game, with the cards, relics, foes and pages its wiki leaves out for good. */
 const GAMES: Readonly<Record<string, readonly Address[]>> = {
   // An empty boxcar is no card of a deck: it stands on the train at the start of some fights.
   "last-train": ["c:boxcar"],
+  beast: [],
+  // What a stop of the map says is said there.
+  delve: ["u:run.rest", "u:run.trader", "u:run.hard-fight", "u:run.fight", "u:run.event", "u:run.boss"],
 };
 
 /** The page fetches the file as the wiki is opened. */
