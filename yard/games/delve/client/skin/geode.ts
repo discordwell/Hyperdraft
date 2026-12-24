@@ -69,6 +69,15 @@ export function itsBowl(m: Model, about: Turn, tilt: number) {
   });
 }
 
+/** Where its lid comes to rest, on its back: so many cells to its right, and its middle so high. */
+export const BESIDE = { x: 50, up: 10 } as const;
+/** Felled: its lid is off it and lies beside it, both hollow side up and bare. It lies half as far back as to the right, which puts it as high on the page as the bowl. */
+export function halves(m: Model, about: Turn) {
+  const x = BESIDE.x/1.3125;
+  m.joint(x,BESIDE.up,x/2, () => about(m, 0,0, 180, () => itsLid(m)));
+  itsBowl(m, about, 0);
+}
+
 /** What it holds as its art says it (../foe-looks.ts): `points` of ore, of which so many stay with the row as laid. */
 const heldOf = (doing: string): { readonly points: number; readonly stay: number; readonly open: boolean } => {
   const said = /^ore-(\d+)-(\d+)$/.exec(doing);

@@ -8,7 +8,7 @@ import { INK as I } from "../skin.tsx";
 import { Boss, burst, corner, fall, flights, out, part, put, sprite, turned, type Doing, type Stands, type Thrown } from "./boss.ts";
 import { plain, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
-import { itsBowl, itsLid, onePoint } from "./geode.ts";
+import { BESIDE, itsBowl, itsLid, onePoint } from "./geode.ts";
 import { chance, chip, type View } from "./pieces.ts";
 import { about } from "./walker.ts";
 import { Model, cached } from "./voxels.ts";
@@ -19,8 +19,6 @@ const OUT = .62, AGAIN = .15;
 const TOSSED = 240, CHIPS = 260, GROWS = 55;
 /** Its fall from its start (ms): its lid is off, lies on its back beside it, and has done rocking. */
 const FALL = { off: 260, lies: 760, still: 1150, all: 1400 } as const;
-/** Where its lid comes to rest: so many of its cells behind it. */
-const BESIDE = 41;
 const ORE = [I.lakeIron, I.cloud, I.mist] as const, SHARDS = [I.granite, I.stone, I.mist] as const;
 
 const EVERY = 15, round = (degrees: number) => ((Math.round(degrees/EVERY)*EVERY)%360+360)%360;
@@ -79,7 +77,7 @@ export class Geode extends Boss {
   override before(v: View, home: number, y: number, height: number) {
     const k = this.cell(height, v.unit), mouth = y-height*.62;
     for (const [i, f] of this.flies.entries()) {
-      const u = part(v.t, f.t0, f.t1), at = (s: number) => ({ x: home-height*.1+(f.to-home+height*.1)*s, y: mouth+(y-height*.38-mouth)*s-height*(.62+.12*chance(3, i))*4*s*(1-s) });
+      const u = part(v.t, f.t0, f.t1), at = (s: number) => ({ x: home-height*.1+(f.to-home+height*.1)*s, y: mouth+(y-height*.38-mouth)*s-height*(.34+.1*chance(3, i))*4*s*(1-s) });
       if (u > 0 && u < 1) {
         const a = at(u), b = at(Math.min(1, u+.03));
         // Its point goes first.
@@ -115,10 +113,10 @@ export class Geode extends Boss {
     const base = px(0, 0);
     put(v, bowl(`${Math.round(tips/3)*3}:${k}`), base.x, base.y);
     // Over the way its hinge had it, till it lies hollow side up; and it rocks on its back.
-    const degrees = flies < 1 ? -66-114*flies : -180+Math.sin(rocks*Math.PI*3)*14*(1-rocks), at = px(18+(BESIDE-18)*out(flies), 36+34*4*flies*(1-flies)*.7-26*fall(flies));
+    const degrees = flies < 1 ? -66-114*flies : -180+Math.sin(rocks*Math.PI*3)*14*(1-rocks), at = px(18+(BESIDE.x-18)*out(flies), 36+34*4*flies*(1-flies)*.45-(36-BESIDE.up)*fall(flies));
     put(v, lid(`${flies < 1 ? round(degrees) : ((Math.round(degrees/5)*5)%360+360)%360}:${k}`), at.x, at.y);
     burst(v, part(e, FALL.off-40, FALL.off+300), 80, 22, px(-10, 0).x, f.y-h*.5, h*.7, h*.36, [...ORE, ...SHARDS]);
-    burst(v, part(e, FALL.lies, FALL.lies+320), 81, 16, px(BESIDE, 0).x, f.y, h*.5, h*.14, SHARDS);
+    burst(v, part(e, FALL.lies, FALL.lies+320), 81, 16, px(BESIDE.x, 0).x, f.y, h*.5, h*.14, SHARDS);
     // The bare stone of it glints once, where its ore was.
     for (let i = 0; i < 7; i++) {
       const s = part(e, FALL.lies+60*i, FALL.lies+60*i+260);

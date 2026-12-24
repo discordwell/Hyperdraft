@@ -9,7 +9,7 @@ import { gilded } from "./gilded.ts";
 import { ROSE } from "./places/rose.ts";
 import { tool, type Tool } from "./tools.ts";
 import { asleep, badger } from "./badger.ts";
-import { geode } from "./geode.ts";
+import { geode, halves } from "./geode.ts";
 import { HOUSE_POSES, ruin, walker } from "./walker.ts";
 import { HANGS, NAPE, braid, face } from "./wren.ts";
 
@@ -793,6 +793,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   if (s.doing === "under") return heap(m, id === "delver2");
   if (s.doing === SLEEPS) return asleep(m, about);
+  if (id === "geode" && (pose === "defeat" || pose === "felled")) return halves(m, about);
   // On the stage it walks by itself (king-house.ts); these are its pictures anywhere else, where there is no WebGL too.
   if (p.family === "house") return pose === "defeat" ? ruin(m) : walker(m, HOUSE_POSES[pose]);
   if (id === "kinggold") {
