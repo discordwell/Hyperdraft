@@ -54,7 +54,7 @@ import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt,
 import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf } from "./blows.ts";
-import { topOf, whoseBody } from "./bodies.ts";
+import { hangsInAir, topOf, whoseBody } from "./bodies.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import { notThingGlyph, thingGlyph } from "./place-marks.ts";
 import type { Span } from "./spans.ts";
@@ -412,7 +412,8 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const heroAt = on(set.hero);
   const floorY = stage.y + set.floor * stage.h;
   const perchesX = set.perches.map((p) => on(p).x);
-  const perchY = set.perches.map((p) => on(p).y);
+  /** How high the feet of the foe `i` are on a perch: one who hangs in the air has a height of her own over some. */
+  const perchY = (p: number, i: number): number => on({ ...set.perches[p]!, y: (hangsInAir(foes[i]!.enemy) ? set.perches[p]!.air : undefined) ?? set.perches[p]!.y }).y;
   const unit = SCUFF_SHARE * stage.h;
   const from = Math.round(W * Math.min(FOES_FROM, ...set.perches.map((p) => p.x - PERCH_REACH)));
   const to = W - marginOf(W, false);
@@ -448,7 +449,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   };
   const standsAt = (i: number): number => {
     const p = perchOf[i];
-    return p === undefined || p === null ? floorY : perchY[p]!;
+    return p === undefined || p === null ? floorY : perchY(p, i);
   };
   const roomOver = (i: number): number => (low[i] === true ? roomUnder(W, foes[i]!.asks === true, u) : INTENT_ROOM + (foes[i]!.asks === true ? ROW.asks : 0));
   const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - roomOver(i)) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
@@ -461,7 +462,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const reach = heights.map((h, i) => h * spans[i]!.left);
   const lefts0 = arrange(widths, from, to, []) ?? widths.map(() => from);
   // On a perch he is drawn as much smaller as his row needs: it is enough that it nearly fits.
-  const headroom = drawn.map((d, i) => (p: number) => perchY[p]! - d * crests[i]! >= stage.y + ROW.high);
+  const headroom = drawn.map((d, i) => (p: number) => perchY(p, i) - d * crests[i]! >= stage.y + ROW.high);
   return { u, stage, bandTop, kerb, heroAt, floorY, perchesX, perchY, unit, k, least, drawn, heights, widths, reach, lefts0, from, to, headroom };
 }
 
@@ -531,7 +532,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
   const rowX = lefts.map((l, i) => l + reach[i]!);
   const contactY = foes.map((_, i) => {
     const p = placed.pins.find((x) => x.i === i);
-    return p === undefined ? floorY : perchY[p.perch]!;
+    return p === undefined ? floorY : perchY(p.perch, i);
   });
   // A foe's health stands on the stone under its feet, inside its own part between its neighbours'. Where a crowd's feet
   // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it, and each

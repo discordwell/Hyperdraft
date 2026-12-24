@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Address, AnyEntry, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs } from "../../../../wiki/src/entries.ts";
+import { tokens } from "../../../../wiki/src/find.ts";
 import { ROOM } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
 import { addressOf, cap, entry, everywhere, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
@@ -517,6 +518,19 @@ export function lineOf(x: AnyEntry): string {
   }
 }
 
+/** A text's sentences, each whole. */
+const sentencesOf = (text: string): readonly string[] => text.match(/\S.*?(?:[.!?…]["”’)]*(?=\s|$)|$)/gs) ?? [];
+
+/** From this share of a sentence's words on, a line that has them says the same. */
+const SAME_SAID = 0.8;
+/** What of a text none of the lines says already, by whole sentences; null where they say all of it. */
+export function unsaid(text: string, lines: readonly string[]): string | null {
+  const words = (s: string): readonly string[] => tokens(bare(s)).filter((w) => w.length > 2 || /\d/.test(w));
+  const said = lines.map((l) => new Set(words(l)));
+  const left = sentencesOf(text).filter((s) => ((ws) => !said.some((l) => ws.filter((w) => l.has(w)).length >= SAME_SAID * ws.length))(words(s)));
+  return left.length === 0 ? null : left.join(" ");
+}
+
 /** About so many letters a row says of a thing. */
 const ROW_SAYS = 110;
 /**
@@ -524,7 +538,7 @@ const ROW_SAYS = 110;
  * lead, 2026-12-24): words stand there whole or not at all, so a row ends at a sentence and never in three dots.
  */
 export function few(text: string, most = ROW_SAYS): string {
-  const all = text.match(/\S.*?(?:[.!?…]["”’)]*(?=\s|$)|$)/gs) ?? [];
+  const all = sentencesOf(text);
   let said = all[0] ?? "";
   for (const s of all.slice(1)) {
     if (said.length + 1 + s.length > most) break;

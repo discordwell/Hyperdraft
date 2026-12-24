@@ -29,7 +29,7 @@ import client from "../index.tsx";
 import { edit } from "../../test/helpers/fight.ts";
 import { spotFight } from "../../test/helpers/spots.ts";
 import { thingAt } from "../spot-board.tsx";
-import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
+import { PhoneFight, overAt, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { ON_PHONE, beforeHisDome, layerOf, zineGeometry } from "../grid.tsx";
 import { OVER_HEAD, PILES, besideHer, intentRoom, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
@@ -395,6 +395,21 @@ describe("every page of a run on a phone", () => {
     for (const c of hand) expect(drawn(html, { "data-card-uid": String(c.uid), "data-card-zone": "hand" }), String(c.uid)).toBe(true);
     // A phone's hand card is too small for its words at 12 px: each shows its picture, its name and what it gives as icons.
     expect([...html.matchAll(/data-card-marks=""/g)].length).toBe(hand.length);
+  });
+});
+
+// Regression (2026-12-24): Velvet at 1 health has three signs, beginning beside her face, and the last ran past the page's right edge.
+describe("what stands over a head on a phone", () => {
+  it("ends inside the page however much of it there is, where it begins beside a face", () => {
+    for (const [w, h] of [[750, 340], [844, 390], [932, 430]] as const) {
+      const box = phoneBox(w, h), l = phoneLayoutOf(box, ["velvet", String(FOES.rails_bailiff), String(FOES.rails_bailiff)].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park"), her = l.foes[0]!;
+      expect(her.intent.starts, `${w}x${h}`).toBe(true);
+      const to = box.size.w - PHONE.gap;
+      for (const wide of [60, 120, 180, 220]) {
+        const at = overAt(her, (of) => wide * of, l.u, to);
+        expect(at.x + at.wide / 2, `${wide} at ${w}x${h}`).toBeLessThanOrEqual(to + 0.01);
+      }
+    }
   });
 });
 

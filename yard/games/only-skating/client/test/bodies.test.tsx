@@ -26,7 +26,7 @@ import { PATCHES } from "../../audio/patches.ts";
 import { BAILIFF_OF } from "../../content/gods.ts";
 import { game } from "../../content/index.ts";
 import type { Body, BodyId } from "../bodies.ts";
-import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, bodiesOf, hasLegs, standsIn, whoseBody } from "../bodies.ts";
+import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, bodiesOf, hangsInAir, hasLegs, standsIn, whoseBody } from "../bodies.ts";
 import { LESSON_FOES, fightIn, lesson, steps } from "../lesson.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
 import { FOES, reachOf } from "../../art/spans/reach.ts";
@@ -741,7 +741,9 @@ describe("the bodies out of files", () => {
       const place = placeIn({ case: { id } } as unknown as Parameters<typeof placeIn>[0]), laid = of(box, enemies.map((e, uid) => ({ uid, enemy: e.enemy })), place), { floor, raised } = groundOf(laid, place);
       for (const [i, f] of laid.foes.entries()) {
         const x = f.feet.x - laid.stage.x, y = f.feet.y - laid.stage.y, tops = [floor, ...raised.filter((r) => x > r.from && x < r.to).map((r) => r.top)];
-        expect(Math.min(...tops.map((top) => Math.abs(top - y))) / laid.stage.h, `${enemies[i]!.enemy} in ${id}, ${box.form}`).toBeLessThan(0.05);
+        // One who hangs in the air has it under her, further down.
+        const far = Math.min(...tops.map((top) => (hangsInAir(enemies[i]!.enemy) && top > y ? 0 : Math.abs(top - y))));
+        expect(far / laid.stage.h, `${enemies[i]!.enemy} in ${id}, ${box.form}`).toBeLessThan(0.05);
       }
     }
   });
