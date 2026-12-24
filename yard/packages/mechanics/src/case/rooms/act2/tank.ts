@@ -5,7 +5,7 @@
 // is not that much left he is hauled up with what he has.
 
 import type { EncSim, StepKey } from "@yard/core";
-import { caseDef, changeEnergy, paysGold, progressSteps } from "@yard/core";
+import { caseDef, changeEnergy, paysGold, progressSteps, trial } from "@yard/core";
 import { closeNow } from "../../steps.ts";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
@@ -23,6 +23,7 @@ const takes = (es: EncSim, turn: number): number => Math.max(0, turn - dataOf(es
 /** Whether there is not that much left. Where cards are paid for in gold the tank is no purse of his: it lasts as long as a full one would. */
 function runsOut(es: EncSim, turn: number): boolean {
   const n = takes(es, turn);
+  if (trial("air") && turn > 1 && es.enc.player.energy <= 0) return true;
   return n > 0 && (paysGold(es.game) ? (n * (n + 1)) / 2 > dataOf(es).energy : n > es.enc.player.energy);
 }
 
@@ -45,6 +46,8 @@ export const tankRule: RoomRule<Up | null> = {
   holds: () => true,
   hears: { goes_up: { apply: (es) => keep(es, { up: true }), text: () => "you go up with what you have" } },
   hooks: {
+    // Trial "air": a card laid down takes a breath too. With nothing left in the tank he is hauled up with what he has.
+    turnEnd: (es) => { if (trial("air")) changeEnergy(es, -Math.min(es.enc.player.energy, (es as { laid?: number }).laid ?? 0)); },
     turnStart: (es, s) => {
       const { turn } = es.enc;
       if (s !== null) return closeNow(es);

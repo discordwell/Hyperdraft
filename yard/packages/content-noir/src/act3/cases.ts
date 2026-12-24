@@ -3,6 +3,7 @@
 // 191), which is what makes it the risk a strong player chooses in Act 3 (BRIEF 5.2). The calendar's people (rule 185:
 // league_knows from day 5, tenants_out from day 9) are given per case.
 
+import { trial } from "@yard/core";
 import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { FIRE_UNANSWERED, JOE_NAMED } from "../act1/flags.ts";
@@ -135,6 +136,7 @@ const studyLit: Place = { plate: "bg/case/ashworths_mirrors", mirror: false, way
 /** Breaking the thing the enemies come out of, as the last beat: until the mirror is broken its Tenants come back each time the room is cleared. */
 export const ashworthsMirrors: CaseDef = {
   id: ASHWORTHS_MIRRORS, name: "Ashworth's Mirrors", act: 3, tier: "elite", street: false,
+  ...(trial("mirrors") ? { mech: says("Whoever you put down steps out of the mirror again, without his face. Break it, and they're gone.", "Whoever goes down steps out of the mirror", { pic: "mirror" }, { rule: { id: "in_the_glass", guest: GUEST_FROM_BELOW, master: GRAVES, breaks: "break_it", from: { x: 0.5, lift: 0.45 } } }) } : {}),
   place: ashworthsGate,
   // Story v2 C9: Graves answers the door, waiting in the hall until his wave comes in (rule 184).
   opening: null,

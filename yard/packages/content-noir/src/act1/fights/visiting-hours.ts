@@ -2,7 +2,7 @@
 // Cards played are noise, and noise is what keeps them off you.
 
 import type { Condition } from "@yard/core";
-import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
+import { caseId, enemyId, leadId, personId, stepKey, trial } from "@yard/core";
 import { action, apply, attack, cycle, deed, gainBlock, says, self, step, symbols, together, wave } from "../../dsl.ts";
 import type { Fight } from "./fight.ts";
 import { GROWS, slot } from "./fight.ts";
@@ -26,14 +26,14 @@ export const visitingHours: Fight = {
   case: {
     id: CASE, name: "Visiting Hours", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("Play more cards in a turn than there are of them, and they stand still.", "Make a noise", { pic: "hesitate" }, { rule: { id: "ward" } }),
+    mech: says(trial("ward") ? "Every card you play is 1 on the row. Play more in a turn than there are of them, and they stand still." : "Play more cards in a turn than there are of them, and they stand still.", "Make a noise", { pic: "hesitate" }, { rule: { id: "ward" } }),
     place: { plate: "bg/case/visiting_hours", mirror: false, ways: [] },
     opening: null,
     people: [{ who: FRANKIE, at: { x: 0.1, lift: 0.05 } }],
     enemies: [slot(VISITOR), slot(VISITOR)],
     waves: [wave([slot(VISITOR)], 3)],
     scene: { name: "Ward C", pattern: null },
-    beats: [together(step("wake_the_ward", "Wake the ward", [symbols(8, "lips", "boot"), deed(`${TURNS} noisy turns`, "noise", { did: "rule" }, TURNS, { pic: "hesitate" })], { at: 0.3, pose: "lips" }))],
+    beats: [together(step("wake_the_ward", "Wake the ward", trial("ward") ? [symbols(12, "lips", "boot")] : [symbols(8, "lips", "boot"), deed(`${TURNS} noisy turns`, "noise", { did: "rule" }, TURNS, { pic: "hesitate" })], { at: 0.3, pose: "lips" }))],
     optional: { key: stepKey("what_frankie_saw"), name: "What Frankie saw", goal: symbols(3, "lens", "book"), reward: [{ op: "tip" }] },
     rival: null, onClose: [], followUps: [],
   },

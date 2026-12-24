@@ -11,7 +11,7 @@
 // Scene brought it on). Each case notes how it differs from the story.
 
 import type { CaseDef, EnemyId, EnemySlot, Growth, Mark, Op, Place } from "@yard/core";
-import { caseId, leadId, stepKey, wayId } from "@yard/core";
+import { caseId, leadId, stepKey, trial, wayId } from "@yard/core";
 import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "./people.ts";
 import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, defeatOrLay, fleeAll, fleeCast, later, player, rewrite, rewritten, says, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
 import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS, WORD_OUT } from "./flags.ts";
@@ -598,7 +598,7 @@ const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: fal
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
   grows: GETS_READY,
-  mech: says("The Professor takes half of every hit while one of his boys is standing.", "His boys first: he takes half", { pic: "behind_his_boys" }, { rule: { id: "behind_his_boys", who: PROFESSOR, boys: PICKPOCKET } }),
+  mech: trial("school") ? says("The Professor takes half of every hit while a boy is standing. Put one down and he gets up again, until you talk Stanley out.", "His boys first: he takes half", { pic: "behind_his_boys" }, { rule: { id: "behind_his_boys", who: PROFESSOR, boys: PICKPOCKET, talk: stepKey("talk_stanley_out") } }) : says("The Professor takes half of every hit while one of his boys is standing.", "His boys first: he takes half", { pic: "behind_his_boys" }, { rule: { id: "behind_his_boys", who: PROFESSOR, boys: PICKPOCKET } }),
   place: cableStreet,
   // BUILD-WORDS W2 (2026-12-09): Stanley says it at the cellar door, never Augie.
   opening: null,
@@ -617,7 +617,7 @@ export const cableStreetSchool: CaseDef = {
     // over too.
     {
       steps: [
-        step("talk_stanley_out", "Talk Stanley out", [defeat({ cast: STANLEY }), symbols(2, "lips")], { at: 0.3, pose: "lips", names: { cast: STANLEY }, onFill: [fleeCast(E.pickpocket, STANLEY)] }),
+        step("talk_stanley_out", "Talk Stanley out", trial("school") ? [symbols(3, "lips")] : [defeat({ cast: STANLEY }), symbols(2, "lips")], { at: 0.3, pose: "lips", names: { cast: STANLEY }, onFill: trial("school") ? [fleeAll(E.pickpocket)] : [fleeCast(E.pickpocket, STANLEY)] }),
         step("defeat_the_professor", "Defeat the Professor", [defeatOrLay(E.professor)], { at: 0.36, pose: "boot" }),
       ],
       place: school,

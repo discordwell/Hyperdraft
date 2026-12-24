@@ -251,6 +251,7 @@ export const caseModule: Mechanic = {
     turnEnd: (es, s, end) => {
       const p = spendOf(end.payload);
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
+      (es as { laid?: number }).laid = p.spend.length; // trial "air"
       const symbols = endTurnSpend(es, p.spend, p.optionalFirst, p.sent, p.put);
       if (es.enc.outcome !== null) return;
       // What the spend itself changed of the rule's is in what each is given.

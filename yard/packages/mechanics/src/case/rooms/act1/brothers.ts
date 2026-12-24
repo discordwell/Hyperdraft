@@ -2,7 +2,8 @@
 // then, so his swing grows as you look at it. Hit him as well before the turn is out, and he calms down again.
 
 import type { EncSim, EnemyUid } from "@yard/core";
-import { changeStacks } from "@yard/core";
+import { changeStacks, trial } from "@yard/core";
+import { runAtOnce } from "../../steps.ts";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -26,6 +27,14 @@ function struck(es: EncSim, w: Row, foe: EnemyUid): void {
 
 export const brothers: RoomRule = {
   id: "brothers",
+  // Trial "dolans": the one who has just been told swings at his brother there and then, as hard as he is mad.
+  stepFilled: (es, _s, step) => {
+    if (!trial("dolans")) return;
+    const { told, swing } = roomOf(es).rule as unknown as { told: Readonly<Record<string, readonly [string, string]>>; swing: number };
+    const pair = told[step], him = es.enc.enemies.find((e) => e.enemy === pair?.[0]), brother = es.enc.enemies.find((e) => e.enemy === pair?.[1]);
+    if (him === undefined || brother === undefined) return;
+    runAtOnce(es, [{ op: "damage", amount: swing + (him.statuses.grit ?? 0), times: 1, target: { sel: "chosen" } }], { source: { src: "case" }, target: brother.uid, subject: null, paired: false });
+  },
   hooks: { turnStart: (es) => keep(es, { hit: [], mad: null }) },
   foes: { hurt: (es, s, foe) => struck(es, row(s), foe), gone: (es, s, foe) => struck(es, row(s), foe) },
 };

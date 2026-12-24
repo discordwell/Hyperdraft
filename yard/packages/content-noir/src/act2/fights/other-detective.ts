@@ -2,7 +2,7 @@
 // quicker. She cannot be hit; she can be paid to sit a turn out. Her last box filled, the case is hers and pays nothing.
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
-import { caseId, enemyId, leadId } from "@yard/core";
+import { actionId, caseId, enemyId, leadId, trial } from "@yard/core";
 import { action, advance, cycle, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
 import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
@@ -11,7 +11,7 @@ const OTHER_DETECTIVE = caseId("the_other_detective");
 const VERA = enemyId("miss_vera_toole");
 
 /** Her boxes: two a turn from turn 2, so the case is hers as turn 3 ends if nobody pays her. */
-const BOXES = 4;
+const BOXES = trial("toole") ? 6 : 4;
 /** What she takes to sit a turn out, and how much dearer each time makes the next. */
 const PRICE = { gold: 10, more: 5 } as const;
 
@@ -28,11 +28,11 @@ const people: readonly EnemyDef[] = [
 export const otherDetective: Fight = {
   kase: {
     id: OTHER_DETECTIVE, name: "The Other Detective", act: 2, tier: "normal", street: false,
-    mech: says(`Four boxes, and the case is hers. $${PRICE.gold} and she sits a turn out, $${PRICE.more} more each time.`, "Four boxes, and it is hers", { pic: "meter" }),
+    mech: says(trial("toole") ? `Six boxes, and the case is hers. $${PRICE.gold} and she sits a turn out, $${PRICE.more} more each time.` : `Four boxes, and the case is hers. $${PRICE.gold} and she sits a turn out, $${PRICE.more} more each time.`, "Four boxes, and it is hers", { pic: "meter" }),
     place: { plate: "bg/case/the_other_detective", mirror: false, ways: [] },
     opening: null,
     people: [],
-    enemies: [slot(VERA), slot(TORPEDO)],
+    enemies: [trial("toole") ? { ...slot(VERA), hardAtIt: actionId("gets_an_answer") } : slot(VERA), slot(TORPEDO)],
     waves: [wave([slot(TORPEDO)], 3)],
     scene: { name: "Room 512", pattern: null },
     beats: [

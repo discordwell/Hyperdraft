@@ -2,7 +2,8 @@
 // that turn (their own move asks the same, as the condition `busy`), and enough such turns wake it.
 
 import type { EncSim, EnemyUid } from "@yard/core";
-import { enemyDef, hesitate, resume } from "@yard/core";
+import { enemyDef, hesitate, resume, trial } from "@yard/core";
+import { runAtOnce } from "../../steps.ts";
 import { didDeed } from "../../deeds.ts";
 import { keep } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
@@ -29,10 +30,14 @@ function hush(es: EncSim, was: Hushed | null): void {
 export const ward: RoomRule<Hushed | null> = {
   id: "ward",
   hooks: {
-    cardDone: hush,
+    cardDone: (es, s) => {
+      hush(es, s);
+      // Trial "ward": a card played is a noise, and a noise is 1 on the row.
+      if (trial("ward")) runAtOnce(es, [{ op: "fill", n: 1 }], { source: { src: "case" }, target: null, subject: null, paired: false });
+    },
     turnEnd: (es, s) => {
       hush(es, s);
-      if (noisy(es)) didDeed(es, es.enc.turnState.played);
+      if (!trial("ward") && noisy(es)) didDeed(es, es.enc.turnState.played);
     },
   },
   foes: { gone: (es, s) => hush(es, s) },

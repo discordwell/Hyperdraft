@@ -3,7 +3,7 @@
 // stops him from nothing he was about to do. Once you have hit her she comes at you, glass or no glass. With both men down she has nobody left to go for, and goes home.
 
 import type { ActionId, EnemyId, EnemyUid, EncSim } from "@yard/core";
-import { defeatEnemy, emitMech, enemyDef, resume, showMove } from "@yard/core";
+import { defeatEnemy, emitMech, enemyDef, hesitate, resume, showMove, trial } from "@yard/core";
 import { runAtOnce } from "../../steps.ts";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
@@ -18,6 +18,9 @@ const glass = (s: Glass | null): Glass => s ?? { holder: null, hits: 0 };
 
 /** What the count is called where a condition reads it. */
 export const HITS_ON_HER = "Your hits on Mrs. Abernathy";
+
+/** What her hatchet does (the fight's own number, for the trial). */
+const HATCHET = 14;
 
 /** What somebody who owes you one is worth, in health, as the sim has it. */
 const OWED = 12;
@@ -42,6 +45,9 @@ export const glassRule: RoomRule<Glass | null> = {
   hooks: {
     turnStart: (es, was) => {
       const s = glass(was);
+      // Trial "glass": as you walk in, the first of the men has it.
+      const first = es.enc.enemies.find((e) => e.enemy !== dataOf(es).she && e.enemy !== dataOf(es).fills);
+      if (trial("glass") && was === null && first !== undefined) return hand(es, s, first.uid);
       if (was === null || (s.holder !== null && one(es, dataOf(es).fills) !== undefined)) hand(es, s, null);
     },
   },
@@ -52,6 +58,16 @@ export const glassRule: RoomRule<Glass | null> = {
     },
     text: (n) => `${n} to whoever holds the glass`,
   } },
+  // Trial "glass": her hatchet falls there and then for each step you fill, on whoever holds the glass, and then not again this turn.
+  stepFilled: (es, was, step) => {
+    const s = glass(was), her = one(es, dataOf(es).she);
+    if (!trial("glass") || her === undefined || es.enc.progress.optional?.def.key === step || step === "past_the_doorman") return;
+    const at = s.hits > 0 ? null : s.holder;
+    if (at === null) runAtOnce(es, [{ op: "damage", amount: HATCHET, times: 1, target: { sel: "player" } }], { source: { src: "case" }, target: null, subject: null, paired: false });
+    else runAtOnce(es, [{ op: "damage", amount: HATCHET, times: 1, target: { sel: "chosen" } }], { source: { src: "case" }, target: at, subject: null, paired: false });
+    const still = one(es, dataOf(es).she);
+    if (still !== undefined) hesitate(es, still.uid);
+  },
   counter: (_es, s) => glass(s).hits,
   foes: {
     // Asked as a turn ends, for the turn to come: the doorman hands the glass back to you as it starts.

@@ -1,6 +1,7 @@
 // Act 1's room rules (../rule.ts), one file each.
 
 import type { RoomRule } from "../rule.ts";
+import { hungryRule } from "./hungry.ts";
 import { behindHisBoys } from "./behind-his-boys.ts";
 import { blockStays } from "./block-stays.ts";
 import { bottlesRule } from "./bottles.ts";
@@ -32,4 +33,4 @@ import { walletRule } from "./wallet.ts";
 import { ward } from "./ward.ts";
 import { wheelRule } from "./wheel.ts";
 
-export const act1Rooms: readonly RoomRule[] = [blockStays, bottlesRule as RoomRule, brothers, burnsRule, coffeeRule as RoomRule, cuffedRule, glassRule as RoomRule, hisNumber as RoomRule, horses as RoomRule, lightFingers, moversRule as RoomRule, onceGone, packRule, potRule as RoomRule, signed, smokeRule, songRule, stairsRule as RoomRule, swayRule as RoomRule, theTune, ward as RoomRule, wheelRule as RoomRule, behindHisBoys, candleRule as RoomRule, drawsBlood as RoomRule, underHisEye, sacksRule, takeRule, tideRule as RoomRule, walletRule];
+export const act1Rooms: readonly RoomRule[] = [hungryRule, blockStays, bottlesRule as RoomRule, brothers, burnsRule, coffeeRule as RoomRule, cuffedRule, glassRule as RoomRule, hisNumber as RoomRule, horses as RoomRule, lightFingers, moversRule as RoomRule, onceGone, packRule, potRule as RoomRule, signed, smokeRule, songRule, stairsRule as RoomRule, swayRule as RoomRule, theTune, ward as RoomRule, wheelRule as RoomRule, behindHisBoys, candleRule as RoomRule, drawsBlood as RoomRule, underHisEye, sacksRule, takeRule, tideRule as RoomRule, walletRule];

@@ -3,6 +3,7 @@
 // C10, Her Mark 4c: house.ts), with the ending as data. run-whole.md section 9 (Act 2 item 1, 2026-12-06): one cold open
 // for the later acts.
 
+import { trial } from "@yard/core";
 import type { CaseDef, EndingSlot, EnemySlot, FlagId, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
@@ -60,7 +61,7 @@ const hisPortrait = { who: HALE_CREPE, at: { x: 0.52, lift: 0.08 } } as const;
  */
 export const theCivicImprovementBall: CaseDef = {
   id: THE_CIVIC_IMPROVEMENT_BALL, name: "The Civic Improvement Ball", act: 3, tier: "normal", street: false,
-  mech: says("The mirror is a turn late. The first card you play each turn, it plays at you as the next one ends.", "The mirror is a turn late", { pic: "mirror" }, { rule: { id: "mirror", away: OUT_THE_SIDE_DOOR } }),
+  mech: says(trial("ball") ? "The mirror is a turn late. The first card you play each turn, it plays at you as the next one ends. Back away from it, and you take that card home: a second one." : "The mirror is a turn late. The first card you play each turn, it plays at you as the next one ends.", "The mirror is a turn late", { pic: "mirror" }, { rule: { id: "mirror", away: OUT_THE_SIDE_DOOR } }),
   place: ballroom,
   // BUILD-WORDS W2 (2026-12-09): Ashworth's eulogy at the lectern (act3.read.md screen 3), and his words on being served;
   // neither is Augie's or the late mayor's. Story v2 C8: he says both as the person at the lectern (the split's ruling 7).
@@ -91,6 +92,10 @@ export const theCivicImprovementBall: CaseDef = {
     { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(2, "boot", "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
+  ...(trial("ball") ? { pays: [
+    { when: [{ cond: "compare" as const, of: { count: "mech" as const, id: "case", of: "second one" }, atLeast: 1 }], says: "A second one of the card in the mirror", gold: { min: 16, max: 28 }, card: false },
+    { when: [], says: "The glass empty", gold: { min: 16, max: 28 }, card: true },
+  ] as const } : {}),
 };
 
 // ---------------------------------------------------------------------------

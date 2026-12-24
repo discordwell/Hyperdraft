@@ -2,7 +2,8 @@
 // they mend; hit anybody then and they all get up angrier. Ask Ma about the girl upstairs, or put Little Pat on the
 // floor, and the two younger ones go to bed.
 
-import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
+import { actionId, caseId, enemyId, leadId, personId, stepKey, trial } from "@yard/core";
+import type { EnemyId } from "@yard/core";
 import { action, also, apply, attack, cycle, defeat, fleeAll, player, says, self, step, symbols, together, until } from "../../dsl.ts";
 import { GETS_READY, eliteTake } from "../cases.ts";
 import type { Fight } from "./fight.ts";
@@ -21,6 +22,8 @@ const supper = until("anyHit", getsUp, action("supper", "Supper", [{ op: "mend",
 /** A blow, then supper, and round again. */
 const boy = (blow: ReturnType<typeof action>) => also(cycle([], [blow, supper]), getsUp);
 
+const atSupper = (e: EnemyId) => ({ ...slot(e), hardAtIt: actionId("supper") });
+
 export const maMulcahy: Fight = {
   enemies: [
     { id: BIG_PAT, name: "Big Pat", named: true, acts: [1], role: "elite", hp: 52, triggers: [], pattern: boy(action("big_pats_fist", "Elbows Off the Table", [attack(10)], "fist")) },
@@ -32,11 +35,11 @@ export const maMulcahy: Fight = {
     id: CASE, name: "Ma Mulcahy's Table", act: 1, tier: "elite", street: false,
     grows: GETS_READY,
     goesOn: "Big Pat's fall ends nothing here: he has two brothers, and Ma is still at the head of the table.",
-    mech: says(`Every other turn is supper: they sit, and mend ${SUPPER}. Hit one then, and all three get up with ${SPOILED} Grit.`, "Hit nobody at supper", { pic: "heal", n: SUPPER }),
+    mech: says(trial("ma") ? `They're at supper, and again every other turn: they sit, and mend ${SUPPER}. Hit one then, and all three get up with ${SPOILED} Grit.` : `Every other turn is supper: they sit, and mend ${SUPPER}. Hit one then, and all three get up with ${SPOILED} Grit.`, "Hit nobody at supper", { pic: "heal", n: SUPPER }, trial("ma") ? { rule: { id: "hungry", short: SUPPER } } : undefined),
     place: { plate: "bg/case/ma_mulcahys_table", mirror: false, ways: [] },
     opening: null,
     people: [{ who: MA, at: 0.07 }],
-    enemies: [slot(FRANCIS), slot(LITTLE_PAT), slot(BIG_PAT)],
+    enemies: trial("ma") ? [atSupper(FRANCIS), atSupper(LITTLE_PAT), atSupper(BIG_PAT)] : [slot(FRANCIS), slot(LITTLE_PAT), slot(BIG_PAT)],
     waves: [],
     scene: { name: "Ma Mulcahy's Boarding House", pattern: null },
     beats: [

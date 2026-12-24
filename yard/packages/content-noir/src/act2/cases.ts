@@ -5,7 +5,7 @@
 // case.
 
 import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
-import { caseId, leadId, stepKey, wayId } from "@yard/core";
+import { caseId, leadId, stepKey, trial, wayId } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { SHOT_OF_RYE } from "../cards/starter.ts";
 import { LAST_WAVE_TURN, action, call, cycle, defeat, fleeAll, inOrder, later, rewrite, rewritten, says, saysOnHard, setFlag, step, symbols, together, wave } from "../dsl.ts";
@@ -42,7 +42,7 @@ const A_CRATE = 12;
 
 export const mollyB: CaseDef = {
   id: MOLLY_B, name: "Crates Off the Molly B.", act: 2, tier: "normal", street: false,
-  mech: says(`Every turn a crate falls on whoever the hook is over: ${A_CRATE}. It goes along them, then to you. A step filled sends it on one.`, "The hook goes round", { pic: "under_the_hook", n: A_CRATE }, { rule: { id: "crane", hits: A_CRATE } }),
+  mech: trial("crane") ? says(`Each step you fill drops a crate on whoever the hook is over: ${A_CRATE}. Fill none in a turn, and one falls anyway. It goes along them, then to you.`, "The hook goes round", { pic: "under_the_hook", n: A_CRATE }, { rule: { id: "crane", hits: A_CRATE } }) : says(`Every turn a crate falls on whoever the hook is over: ${A_CRATE}. It goes along them, then to you. A step filled sends it on one.`, "The hook goes round", { pic: "under_the_hook", n: A_CRATE }, { rule: { id: "crane", hits: A_CRATE } }),
   place: narrows,
   opening: null,
   people: [],

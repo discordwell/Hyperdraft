@@ -2,7 +2,7 @@
 // card is worth two there, and every different thing you say makes him shout louder.
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
-import { caseId, enemyId, leadId } from "@yard/core";
+import { actionId, caseId, enemyId, leadId, trial } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import { action, always, attack, cycle, defeat, inOrder, onHard, says, saysOnHard, step, symbols, wave } from "../../dsl.ts";
@@ -15,7 +15,7 @@ const DEPUTY = enemyId("court_deputy");
 /** What he hits for, and what each different symbol you spend puts on it. */
 const EACH = 6;
 const EACH_ON_HARD = 8;
-const rule = (each: number): CaseRules => ({ says: { line: `A card with one symbol counts twice. Rooke hits for ${each}, and ${each} more for each different symbol you spend.`, short: "One symbol counts twice", sign: { pic: "fist", n: `+${each}` } }, rule: { id: "yes_or_no", enemy: ROOKE, each } });
+const rule = (each: number): CaseRules => ({ says: { line: trial("rooke") ? `A card with one symbol counts twice. Rooke hits for ${each} for each different symbol you spend, the first turn too, and before the case closes.` : `A card with one symbol counts twice. Rooke hits for ${each}, and ${each} more for each different symbol you spend.`, short: "One symbol counts twice", sign: { pic: "fist", n: `+${each}` } }, rule: { id: "yes_or_no", enemy: ROOKE, each } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
@@ -31,7 +31,7 @@ export const yesOrNo: Fight = {
     place: { plate: "bg/case/yes_or_no", mirror: false, ways: [] },
     opening: null,
     people: [],
-    enemies: [slot(ROOKE)],
+    enemies: [trial("rooke") ? { ...slot(ROOKE), hardAtIt: actionId("the_question") } : slot(ROOKE)],
     waves: [wave([slot(DEPUTY)], 3), wave([slot(DEPUTY)], 5)],
     scene: { name: "The Inquest", pattern: null },
     beats: inOrder(

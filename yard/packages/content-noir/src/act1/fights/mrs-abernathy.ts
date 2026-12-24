@@ -2,7 +2,7 @@
 // doorman keeps handing it to you, and any card you give a man puts it in his hand.
 
 import type { Condition } from "@yard/core";
-import { caseId, enemyId, leadId } from "@yard/core";
+import { caseId, enemyId, leadId, trial } from "@yard/core";
 import { action, attack, defeat, says, step, stoppedBy, symbols, together } from "../../dsl.ts";
 import { MRS_ABERNATHY } from "../../favors.ts";
 import type { Fight } from "./fight.ts";
@@ -48,7 +48,7 @@ export const mrsAbernathy: Fight = {
   case: {
     id: CASE, name: "Mrs. Abernathy Goes In", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`The hatchet: ${HATCHET}, to whoever holds the glass. Give a man any card, and it's his.`, "You hold the glass", { pic: "hatchet", n: HATCHET }, {
+    mech: says(trial("glass") ? `Her hatchet falls for each step you fill, or once as they act: ${HATCHET}, on whoever holds the glass. Give a man any card, and it's his.` : `The hatchet: ${HATCHET}, to whoever holds the glass. Give a man any card, and it's his.`, "You hold the glass", { pic: "hatchet", n: HATCHET }, {
       rule: { id: "the_glass", she: SHE, fills: DOORMAN, you: atYou.id, him: atHim.id, holding: { [DOORMAN]: stares.id, [REGAN]: swingsStill.id } },
     }),
     place: { plate: "bg/case/mrs_abernathy_goes_in", mirror: false, ways: [] },

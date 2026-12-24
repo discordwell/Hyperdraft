@@ -2,6 +2,7 @@
 // for every different symbol you pitched.
 
 import type { EncSim, EnemyId } from "@yard/core";
+import { trial } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -14,13 +15,14 @@ type Said = { readonly kinds: number };
 
 export const yesOrNoRule: RoomRule<Said | null> = {
   id: "yes_or_no",
+  ...(trial("rooke") ? { hooks: { turnStart: (es: EncSim) => keep(es, null) } } : {}),
   pitched: (es, _s, symbols) => keep(es, { kinds: new Set(symbols.filter((x) => x !== "wild")).size }),
   symbolsOf: (_es, _s, _card, shows) => (shows.length === 1 ? [shows[0]!, shows[0]!] : shows),
   foes: {
     attack: (es, s, foe, as) => {
       const { enemy, each } = dataOf(es);
       const he = es.enc.enemies.some((e) => e.uid === foe && e.enemy === enemy);
-      return he ? { amount: as.amount + each * (s?.kinds ?? 0), times: as.times } : null;
+      return he ? { amount: as.amount + each * ((s?.kinds ?? 0) - (trial("rooke") ? 1 : 0)), times: as.times } : null;
     },
     traits: (es, _s, foe) => {
       const { enemy, each } = dataOf(es);

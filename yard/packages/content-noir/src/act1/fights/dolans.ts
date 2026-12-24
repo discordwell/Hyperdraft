@@ -2,7 +2,7 @@
 // one what his brother said, and he swings at his brother, as hard as you have made him.
 
 import type { ActionDef, Condition, EnemyId, Sym } from "@yard/core";
-import { caseId, enemyId, leadId } from "@yard/core";
+import { caseId, enemyId, leadId, trial } from "@yard/core";
 import { action, also, attack, cycle, damage, defeat, says, step, symbols, together } from "../../dsl.ts";
 import { GETS_READY, eliteTake } from "../cases.ts";
 import type { Fight } from "./fight.ts";
@@ -39,7 +39,7 @@ export const dolans: Fight = {
   case: {
     id: CASE, name: "The Dolan Brothers", act: 1, tier: "elite", street: false,
     grows: GETS_READY,
-    mech: says(`Hit one and not the other, and the other gets mad: ${MAD} Grit. The last one standing swings twice.`, "Hit both, or one gets mad", { pic: "grit", n: `+${MAD}` }, { rule: { id: "brothers", grit: MAD } }),
+    mech: says(trial("dolans") ? `Hit one and not the other, and the other gets mad: ${MAD} Grit. Tell one what his brother said, and he swings at him there and then.` : `Hit one and not the other, and the other gets mad: ${MAD} Grit. The last one standing swings twice.`, "Hit both, or one gets mad", { pic: "grit", n: `+${MAD}` }, { rule: { id: "brothers", grit: MAD, swing: SWING, told: { tell_ray: [RAY, ROY], tell_roy: [ROY, RAY] } } }),
     place: { plate: "bg/case/the_dolan_brothers", mirror: false, ways: [] },
     opening: null,
     people: [],

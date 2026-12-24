@@ -113,3 +113,4 @@ export * from "./examples/types.ts";
 export * from "./examples/run.ts";
 export * from "./examples/rules-file.ts";
 export * from "./manifest.ts";
+export { trial } from "./trial.ts";
