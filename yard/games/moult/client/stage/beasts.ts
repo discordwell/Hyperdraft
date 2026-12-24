@@ -120,7 +120,6 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   slater: {
     ...PLAIN, breath: [4600, 0.008], heavy: 0.35, hurt: { sy: 0.93, sx: 0.97 }, falls: { ...crumple, ms: 900, to: { bend: 0.3, sy: 0.92, rot: -0.12 }, lands: 0.6 }, sheds: "chips",
     moves: {
-      grows: quiet({ wind: 520, draw: { sy: 0.92 }, hit: { sy: 1.05 }, poses: ["rest", "rest"] }),
       leans: rush({ wind: 260, wait: 0, go: 420, stop: 160, stay: 200, back: 520, step: 1.25, draw: { rear: 0.04 }, hit: { rear: 0.1, x: 0.05 }, poses: ["rest", "lean"], mark: "press", at: 0.4, force: 0.75 }),
       back: rush({ wind: 300, wait: 60, go: 360, stop: 120, step: 1.2, draw: { bend: -0.1, shake: 0.02 }, hit: { rear: 0.08 }, poses: ["rest", "lean"], mark: "press", force: 0.6 }),
       front: rush({ wind: 300, wait: 60, go: 360, stop: 120, step: 1.2, draw: { bend: 0.1, shake: 0.02 }, hit: { rear: 0.08 }, poses: ["rest", "lean"], mark: "press", force: 0.6 }),
