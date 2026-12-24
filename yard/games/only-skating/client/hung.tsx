@@ -11,9 +11,11 @@ import type { Bar, Kind, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { FLOOR, PIECES, STANDS_TALL, TALL } from "./hung-at.ts";
 import { BOSS_COMES } from "./beats.tsx";
+import { Deed } from "./cost.tsx";
 import type { Stamp } from "./line.tsx";
 import { KIND_NAME } from "./line.tsx";
-import { UNSURE, WORSE_INK, wouldCome } from "./num.tsx";
+import { UNSURE, wouldCome } from "./num.tsx";
+import { COSTS } from "./skin/palette.ts";
 import { KIND_INK } from "./skin.tsx";
 import { spotOfFight } from "./spots.ts";
 import type { Numbers } from "./would.ts";
@@ -57,12 +59,14 @@ function Label(props: { readonly kind: Kind; readonly n: number; readonly now: n
   const to = now === UP ? { x: at.hangs.x, y: at.hangs.y + TALL } : now === DOWN ? { x: at.stands, y: FLOOR - STANDS_TALL } : { x: at.over.x, y: at.over.y + TALL };
   const words = now === UP ? `Your first ${KIND_NAME[kind].one} brings it down on you as your turn ends: ${n}. From then on ${many} count double.` : now === DOWN ? `${KIND_NAME[kind].title}s count double.` : `It comes down on you as your turn ends: ${n}. From then on ${many} count double.`;
   const tip = useTip({ title: `The ${PIECE[kind]}`, line: words }, { focusable: false });
-  const size = p ? 13 : 24, red = (now !== UP && now !== DOWN) || comes;
-  const dress = now === DOWN ? { background: "var(--game-brass)", color: "var(--ink)", borderColor: "var(--ink)" } : red ? { background: WORSE_INK, color: "var(--ink)", borderColor: "var(--ink)" } : { background: "var(--ink)", color: "var(--paper)", borderColor: "var(--game-brass)" };
+  // His splash has the piece's hit in it already (cost.tsx): red on the piece says that it is one of those it is made of.
+  const red = (now !== UP && now !== DOWN) || comes, down = now === DOWN;
   return (
-    <span {...tip} data-hung={kind} data-hung-is={now === UP ? "up" : now === DOWN ? "down" : "loose"} className="display" style={{ position: "absolute", left: Math.round(stage.x + to.x * stage.w), top: Math.round(stage.y + to.y * stage.h), transform: `translate(-50%, ${now === DOWN ? "-100%" : "0"})`, display: "inline-flex", alignItems: "center", gap: p ? 3 : 6, padding: p ? "1px 4px" : "2px 8px", borderRadius: 3, border: `${p ? 1 : 2}px solid`, fontSize: size, lineHeight: 1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...dress, animation: comes ? wouldCome().animation : now !== UP ? ARRIVES : props.named ? NAMED : undefined }}>
-      <span style={{ color: red || now === DOWN ? undefined : KIND_INK[kind], display: "inline-flex" }}><Glyph name={kind} size={size} /></span>
-      {now === DOWN ? `×${COLLECTION.counts}` : n}
+    <span {...tip} data-hung={kind} data-hung-is={now === UP ? "up" : down ? "down" : "loose"} style={{ position: "absolute", left: Math.round(stage.x + to.x * stage.w), top: Math.round(stage.y + to.y * stage.h), transform: `translate(-50%, ${down ? "-100%" : "0"})`, display: "inline-flex", zIndex: "var(--z-live)", animation: comes ? wouldCome().animation : now !== UP ? ARRIVES : props.named ? NAMED : undefined }}>
+      <Deed h={p ? 18 : 36} {...(red ? { on: COSTS.theirs } : down ? { rim: COSTS.times } : {})}>
+        <Glyph name={kind} style={{ width: "1em", height: "1em", color: red ? undefined : KIND_INK[kind] }} />
+        {down ? `×${COLLECTION.counts}` : n}
+      </Deed>
     </span>
   );
 }

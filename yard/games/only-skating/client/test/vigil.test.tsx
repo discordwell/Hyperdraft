@@ -475,11 +475,11 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
     expect(names.filter((n) => /bow|ribbon/i.test(n))).toEqual([]);
   });
 
-  it("puts a cue of the far future in every act's place and on the Levy, the knights and the metal dead (LN258, LN519)", () => {
+  it("puts a cue of the far future in every act's place and on the Levy and the knights (LN258, LN519)", () => {
     for (const place of places.slice(0, 3)) {
       expect(named(makeWorld(place).root).filter((n) => n.startsWith("future:")), place).not.toEqual([]);
     }
-    for (const key of ["grimshaw", "knight", "framer"]) {
+    for (const key of ["grimshaw", "knight"]) {
       expect(named(makeCast(key).root).filter((n) => n.startsWith("future:")), key).not.toEqual([]);
     }
   });

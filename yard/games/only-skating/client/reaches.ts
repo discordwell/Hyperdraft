@@ -20,6 +20,7 @@ export const REACHES: Readonly<Partial<Record<string, Span>>> = {
   deep_attendant: { left: 0.19, right: 0.11 },
   mummer: { left: 0.35, right: 0.34 },
   oathless: { left: 0.39, right: 0.37 },
+  framer: { left: 0.44, right: 0.48 },
   crawler: { left: 1.19, right: 0.71 },
   swarm_mother: { left: 0.83, right: 0.62 },
 };
