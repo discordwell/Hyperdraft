@@ -59,9 +59,13 @@ test("a ship that was on its way is heard to arrive when it comes, once; one tha
 });
 test("a container is put away with another sound than a wreck, once, as it stands: a hand that only begins to carry it in is not heard", () => {
   const names = (...all: readonly Ev[]): unknown[] => { const v = voice(); v.knows(fight([])); heard.length = 0; all.forEach(v.say); return heard.filter(([name]) => name === "stows").map(([, what]) => what); };
-  expect(names({ t: "stow", id: "c1", rib: 2, arm: "a1" })).toEqual([]);
-  expect(names({ t: "stow", id: "c1", rib: 2, arm: "a1" }, { t: "stowed", id: "c1", rib: 2, arm: "a1" })).toEqual(["box"]);
-  expect(names({ t: "stow", id: "k4", rib: 2, arm: "a1" }, { t: "stowed", id: "k4", rib: 2, arm: "a1" })).toEqual(["wreck"]);
+  const carried = (id: string, brief: boolean) => beats([{ t: "stow", id, rib: 2, arm: "a1" }], null, brief).list.toSorted((a, b) => a.at - b.at);
+  for (const brief of [false, true]) {
+    expect([names(...carried("c1", brief).map((b) => b.e)), names(...carried("k4", brief).map((b) => b.e))]).toEqual([["box"], ["wreck"]]);
+    // Said as the hand sets out, and it stands when the hand has it there, however fast the turn is.
+    const said = carried("c1", brief).find((b) => b.e.t === "down")!, stands = carried("c1", brief).find((b) => b.e.t === "stowed")!;
+    expect([names({ t: "stow", id: "c1", rib: 2, arm: "a1" }), said.at + Number(said.e.in)]).toEqual([[], stands.at]);
+  }
   // What a rule puts there is there at once; what her hands hold as the fight is won stays in them.
   expect([names({ t: "stow", id: "k4", rib: 2 }), names({ t: "stow", id: "k4" })]).toEqual([["wreck"], []]);
 });
@@ -69,15 +73,15 @@ test("a missile taken out of its flight is the one's who sent it, and is taken o
   const v = voice(), there = [foe("f1", "picket"), foe("f3", "turretA")];
   const all = (...es: readonly Ev[]): unknown[][] => { heard.length = 0; es.forEach(v.say); return [...heard]; };
   v.knows(fight(there));
-  expect(all({ t: "snatch", arm: "a1", from: "f3", id: "s7", n: 4 }, { t: "grab", arm: "a1", to: "s7" })).toEqual([["grip", { whose: "court", after: 0 }]]);
+  expect(all({ t: "snatch", arm: "a1", from: "f3", id: "s7", n: 4 }, { t: "grab", arm: "a1", to: "s7" })).toEqual([["grip", { whose: "court" }]]);
   all({ t: "lob", by: "f3", id: "s8", rib: 2, n: 4 });
-  expect(all({ t: "grab", arm: "a2", to: "s8" })).toEqual([["grip", { whose: "court", after: 0 }]]);
+  expect(all({ t: "grab", arm: "a2", to: "s8" })).toEqual([["grip", { whose: "court" }]]);
   // A page that is opened in the middle of a fight has seen none of that.
   const later = voice(), flying: Fight["things"][number] & { by: string } = { id: "s9", kind: "shell", n: 4, of: null, by: "f3", rib: null, home: null, left: null, land: 2 };
   later.knows({ ...fight(there), things: [flying] });
   heard.length = 0;
   later.say({ t: "grab", arm: "a1", to: "s9" });
-  expect(heard).toEqual([["grip", { whose: "court", after: 0 }]]);
+  expect(heard).toEqual([["grip", { whose: "court" }]]);
 });
 test("a fruit is heard once it is ripe, by what is in it; whoever gets it has the same note; and what a hand of hers has picked, or falls to her as the ship breaks, is a container like any other", () => {
   const hangs = (id: string, of: string) => ({ id, kind: "fruit", of, by: "f1", n: 4, rib: null, home: null, left: null }), v = voice();
@@ -87,7 +91,7 @@ test("a fruit is heard once it is ripe, by what is in it; whoever gets it has th
   expect(all({ t: "grow", id: "b1", n: 2, now: 7 }, { t: "grow", id: "b2", n: 1, now: 2 })).toEqual([["ripens", "box", 0]]);
   expect(all({ t: "grab", arm: "a1", to: "b1" }, { t: "change", id: "b1", kind: "crate", n: 7 })).toEqual([["picks", "box"]]);
   // In a hand it is a container: thrown it bursts, put away it stands there as one does.
-  expect(all({ t: "stowed", id: "b1", rib: 2, arm: "a1" })[0]).toEqual(["stows", "box"]);
+  expect(all({ t: "down", id: "b1", in: 340 })[0]).toEqual(["stows", "box"]);
   expect(all({ t: "gone", id: "b1" }).map((x) => (x as unknown[])[0])).toEqual(["burst"]);
   expect(all({ t: "act", by: "f1", act: "drinks" }, { t: "gone", id: "b2" })).toEqual([["eaten", "fist", 0]]);
   expect(all({ t: "break", id: "f1", why: "boss" }, { t: "change", id: "b3", kind: "crate", n: 7 }, { t: "stow", id: "b3", rib: 1 }).filter((x) => ["falls", "stows"].includes((x as string[])[0]!))).toEqual([["falls", "drop", 0], ["stows", "box"]]);

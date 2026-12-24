@@ -4,7 +4,7 @@
 // stays is the board's to say (client/fight/blows.ts, `ram`: 0.55 s, then it goes home), and the times below follow it.
 
 import type { Drawn } from "./flesh.ts";
-import { GIVES, grains, gust, hit, stretch, strike, thud, wet } from "./flesh.ts";
+import { grains, gust, hit, stretch, strike, thud, wet } from "./flesh.ts";
 import type { Bench, Points } from "./kit.ts";
 import { BAR, PLATE, line, mix } from "./kit.ts";
 import { grind, near } from "./them.ts";
@@ -241,34 +241,6 @@ export const BITES = {
   },
 
   // Her hands.
-  /** Her bare hand closes: the palm lies down, four fingers and a thumb come round, skin draws over what it holds, and then she has the weight of it. */
-  "grip.look": {
-    bus: "effects", takes: 3, ms: 1450, level: -1,
-    draw: (b, take, out) => {
-      const g = near(b, 0.22, out);
-      thud(b, 0.01, 108 - take * 5, 58, 0.2, 0.7, g);
-      gust(b, [[0, 0], [0.012, 0.8], [0.13, 0]], "lowpass", 520, 0.7, g);
-      for (let i = 0; i < 5; i++) finger(b, 0.17 + i * 0.075 + b.between(-0.012, 0.012), 150 - i * 7, 0.6, g);
-      rubs(b, [[0.12, 0], [0.4, 0.5], [0.78, 0.75], [0.96, 0]], [[0.12, 300], [0.96, 520 + take * 30]], g);
-      trembles(b, [[0.45, 0], [0.92, 0.75], [1.2, 0]], 58 + take * 2, g);
-      thud(b, 0.62 + take * 0.014, 98, 52, 0.2, 0.4, g);
-      // It is held. It weighs what a ship weighs.
-      thud(b, 0.96 + take * 0.012, 84, 37, 0.38, 1.1, g);
-    },
-  },
-  /** And presses: all of the hand draws tight, shakes with it, and what is in it gives way under the skin. */
-  "squeeze.look": {
-    bus: "effects", takes: 3, ms: 900, level: 0,
-    draw: (b, take, out) => {
-      const g = near(b, 0.2, out);
-      thud(b, 0.008, 96, 56, 0.12, 0.4, g);
-      rubs(b, [[0, 0], [0.05, 0.6], [GIVES, 1], [0.27, 0.25], [0.5, 0]], [[0, 360], [GIVES, 760 + take * 40], [0.5, 280]], g, 34);
-      trembles(b, [[0, 0], [GIVES, 1], [0.24, 0.2], [0.5, 0]], 66 + take * 3, g);
-      thud(b, GIVES, 104 - take * 5, 38, 0.34, 1.2, g);
-      gust(b, [[GIVES, 0], [GIVES + 0.01, 0.7], [GIVES + 0.16, 0]], "lowpass", 480, 0.7, g);
-      wet(b, GIVES + 0.01, 0.46, 170, 480, 0.4, g);
-    },
-  },
   /** And lets go: the skin comes away a finger at a time, the weight is off it, and the arm rises. */
   "letGo.look": {
     bus: "effects", takes: 3, ms: 1100, level: -5,
@@ -339,7 +311,7 @@ export const BITES = {
     },
   },
 } as const satisfies Record<string, Drawn>;
-export type Bite = Exclude<keyof typeof BITES, "grip.look" | "squeeze.look" | "letGo.look">;
+export type Bite = Exclude<keyof typeof BITES, "letGo.look">;
 
 /** With which sound each strikes there, or takes something: by their ids in the rules. Whoever has no picture of its own stands as a Raider, and bites as one. */
 const SOUNDS: Readonly<Record<string, Bite>> = {

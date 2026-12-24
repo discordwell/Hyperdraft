@@ -6,7 +6,7 @@
 // While an ask waits, it is the page; when none does, the place is.
 
 import type { Book } from "./book.ts";
-import { drawChart, journeys, stopOf } from "./chart.ts";
+import { drawChart, journeys, lastOf, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
@@ -156,7 +156,7 @@ export function runOf(book: Book): Run {
       const { start } = numbers;
       const deck = [...book.starter, ...(other === null ? [] : (book.starts[other]?.parts ?? []))].map((id, i): CardInDeck => ({ uid: `c${i + 1}`, id, level: 0, way: null, from: "start" }));
       const w = new Work(book, {
-        difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
+        difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), last: lastOf(seed, book), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
         blood: start.blood, bloodMax: start.blood, racks: start.racks, containers: start.containers,
         deck, people: [], arms: Array.from({ length: start.arms }, () => "plain"),
         begins: [], carry: {}, cost: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], returns: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: deck.length + 1, tally: newTally(),
@@ -346,7 +346,7 @@ class Work {
   beginAct(act: number): void {
     const { s, book } = this;
     s.act = act;
-    s.chart = drawChart(die(s.dice, "chart"), book, act);
+    s.chart = drawChart(die(s.dice, "chart"), book, act, act === book.numbers.acts ? s.last : undefined);
     s.at = (s.chart.stops[0] as { id: string }).id;
     s.been = [s.at];
     s.shown.groups = s.chart.stops.flatMap((x) => (x.group === null ? [] : [x.group]));

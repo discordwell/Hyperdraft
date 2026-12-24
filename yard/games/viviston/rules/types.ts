@@ -367,6 +367,8 @@ export type RunState = {
   /** The other way of setting out that it was begun with (content/starts.ts); none: the usual one. */
   readonly start?: string;
   readonly dice: Dice;
+  /** The group that lies before the city at the end of the last act, known from the first day (asked for so, 2026-12-24). A run saved before that has none, and its last act draws one as it begins. */
+  readonly last?: string;
   /** From 1. */
   act: number;
   /** From 1: the day it is. */

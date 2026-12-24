@@ -1,12 +1,16 @@
 // What is left of a ship she has broken, from the moment its hull gives until it lies on her (asked for so, 2026-12-24): it hangs bent in the
 // hands that broke it, tears, and the hand that has it hauls it down. Only the times and the ways; hull.ts and parting.ts draw it, stage.ts moves it.
 // Whoever makes a sound of it goes by TEARS and LANDS: seconds after the `break`.
-import { clamp } from './art.ts';
+
+/** Of its own, and not art.ts's: whoever only wants the times gets no pictures with them. */
+const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 
 /** Seconds the hull hangs there bent before it tears in two: in hands, and with none on it. */
 export const TEARS = { held: 0.3, loose: 0.1 } as const;
 /** Seconds the hand takes to bring it down, and when it is there. */
 export const HAULS = 0.6, LANDS = TEARS.held + HAULS, /** So long before that the stage says `down`, and in how many ms it will be. */ SAID = 0.15;
+/** How steep it stands in her cubicle, in radians: its bow down, its torn end up to the right. */
+export const STANDS = 1.08;
 /** How far bow and stern hang down by then, in radians: over a hand, and where nothing holds it. */
 const FOLDS = { held: 0.5, loose: 0.2 } as const;
 

@@ -14,7 +14,7 @@ import { Box, Face, Figure, Mark } from "../marks.tsx";
 import { drawn, ease, land, middle, mixed, move, way } from "./flights.ts";
 import type { Counted, Steps } from "./numbers.ts";
 import { numbers } from "./numbers.ts";
-import { FLIGHT, lands, leaves, opening, sails } from "./pace.ts";
+import { FLIGHT, lands, leaves, opening, strokes } from "./pace.ts";
 import type { Lay, Pressed, Spot } from "./press.ts";
 import { onPress, pressed } from "./press.ts";
 
@@ -158,16 +158,16 @@ function goes(before: Observation, obs: Observation, was: Purse, purse: Purse, p
 
 /** The days of a journey go by one after another. */
 function journey(was: Purse, purse: Purse, k: number): Partial<Record<Counted, Steps>> {
-  const n = purse.day - was.day, all = sails(n) * k;
-  return { day: { first: all / n, apart: all / n } };
+  const at = strokes(purse.day - was.day), first = at[0] ?? 0, last = at.at(-1) ?? 0;
+  return { day: { first: first * k, apart: ((last - first) * k) / Math.max(1, at.length - 1) } };
 }
-/** The lights of the city go out, or come on, where they are seen (`look/city/burns.ts`): after a journey as she lies still, else at once. Nothing is seen to change where a step is taken back, or where this is another run. */
+/** The lights of the city go out, or come on, where they are seen (`look/city/burns.ts`): on a journey as she passes the stroke of each day, else at once. Nothing is seen to change where a step is taken back, or where this is another run. */
 function kindles(before: Observation | null, obs: Observation, was: Purse | null, purse: Purse, undo: boolean): void {
   const days = Math.max(0, purse.day - (was?.day ?? 0)), sailed = before === obs && days > 0;
   if (before === null || was === null || opening() === 0 || undo || before.city !== obs.city || obs.day < before.day) return burns.set(purse.lights);
   if (purse.lights === burns.goal()) return;
   const { out, on } = between(burns.goal(), purse.lights, sailed ? days : 0);
-  burns.go(out, on, sailed ? sailing(burns.goal(), purse.lights, days).wait : 0);
+  burns.go(out, on, sailed ? sailing(burns.goal(), purse.lights, days) : undefined);
 }
 /** The numbers as the bar shows them now. While she fights they are what the board says. */
 export function useNumbers(obs: Observation, purse: Purse): Purse {

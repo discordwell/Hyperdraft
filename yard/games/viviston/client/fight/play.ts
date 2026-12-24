@@ -170,10 +170,12 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
     if (far !== undefined) thrown.set(e, { at, pace });
     const tears_ = flings.get(e); if (tears_?.first === true) more.push({ at, e: { t: "tears", id: e.from ?? "", n: longer(e.from ?? "", "tears") }, takes: 0 });
     const hands = row.get(e), answers = hands === undefined ? undefined : along.get(e), opens = answers === undefined ? undefined : thrown.get(answers.of), from = answers !== undefined && opens !== undefined ? opens.at + answers.after * opens.pace : at - (hands?.soon ?? 0) * pace + (tears_?.after ?? 0);
-    if (e.t === "stow" && e.arm !== undefined) more.push({ at: at + own(e) * pace, e: { ...e, t: "stowed" }, takes: 0 });
-    for (const { arm, n, more: again, step, after: then, stays } of hands?.parts ?? []) {
+    if (e.t === "stow" && e.arm !== undefined) more.push({ at: at + Math.max(0, own(e) * pace - AHEAD), e: { t: "down", id: e.id ?? "", in: Math.min(AHEAD, own(e) * pace) }, takes: 0 }, { at: at + own(e) * pace, e: { ...e, t: "stowed" }, takes: 0 });
+    for (const [nth, { arm, n, more: again, step, after: then, stays }] of (hands?.parts ?? []).entries()) {
       const one = { ...(e.id === undefined ? {} : { id: e.id }), ...(arm === null ? {} : { arm }), n, ...(again ? { why: "more" } : {}) };
-      more.push({ at: from + then * pace, e: { ...one, t: "grips", ...(step === null ? {} : { at: step }) }, takes: CLENCH * pace });
+      // What the hull has left once this hand has pressed: what it has after all of them, and what those still to come take.
+      const least = events[i + 1]?.left, left = least == null ? {} : { left: least + (hands?.parts ?? []).slice(nth + 1).reduce((sum, q) => sum + q.n, 0) };
+      more.push({ at: from + then * pace, e: { ...one, t: "grips", in: CLENCH * pace, ...left, ...(step === null ? {} : { at: step }) }, takes: CLENCH * pace });
       if (stays > 0) more.push({ at: from + (then + CLENCH) * pace, e: { ...one, t: "gives" }, takes: stays * pace });
     }
     const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at: from, e, takes: (far ?? hands?.takes ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(broken.has(e) ? { shatters: true as const } : {}), ...(e === last && leaves !== null ? { last: leaves } : {}) };
@@ -222,6 +224,8 @@ function sinks(told: readonly Beat[]): ReadonlyMap<Ev, number> {
   return out;
 }
 /** What is only a moment to wait: a turn that is cut short has none of it. */
+/** So many ms before a hand has it there the page says `down`: a sound has a beginning, also in a turn that plays twice as fast; and a press before that puts it there at once, and the sound with it (asked for so, 2026-12-24). */
+const AHEAD = 240;
 const WAITS: ReadonlySet<string> = new Set(["lull", "heart", "grips", "gives", "looms", "tears"]);
 export type Playing = { readonly ms: number; readonly last: boolean; begun: boolean; /** Whether anything happened. */ to(t: number, stage: Stage, view: Fight): boolean; /** Whatever is left, at once. */ rest(stage: Stage, view: Fight): void };
 /** `leaves`: with these events the last ship is gone, and whose it was. */
@@ -289,7 +293,7 @@ const aThing = (id: string, kind: string, n: number, more: Partial<Thing>): Thin
 
 /** `room`: milliseconds until she is struck again; null: the turn was cut short, and nothing of it moves her any more. */
 function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: Fight, later: readonly Beat[], { quick, blunt: dents, events }: Gathered, room: number | null): void {
-  const told = broken === true ? { ...e, left: 0 } : last === undefined ? e : { ...e, why: last }; if (e.t !== "break") s.voice(told);
+  const told = broken === true ? { ...e, left: 0 } : last === undefined ? e : { ...e, why: last }; if (e.t !== "break") s.voice(/* cut short, it stands there at once */ e.t === "down" && room === null ? { ...told, in: 0 } : told);
   const now = s.now, z = s.unit, at = s.at(), id = e.id ?? "", n = e.n ?? 0, foe = foeOf(v, id), thing = thingOf(v, id), next = s.next;
   const say = (p: Spot, text: string, color: string, up = 52): void => s.add({ k: "say", x: p.x, y: p.y - up * z, text, color, from: now, life: 1 });
   const bits = (p: Spot, color: string, many: number): void => s.add({ k: "bits", x: p.x, y: p.y, n: many, color, from: now, life: 0.75, seed: now * 7 + p.x });
