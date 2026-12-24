@@ -546,9 +546,9 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
-  "freeze", "turn", "rob", "halve", "tip", "cut", "kick",
+  "freeze", "turn", "rob", "halve", "ash", "tip", "cut", "kick",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "mends", "mad", "then",
+  "air", "pricks", "twice", "mends", "mad", "then", "bursts",
   // the turn as it is laid out (ahead.tsx)
   "falls", "then-falls", "later", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id

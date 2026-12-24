@@ -35,6 +35,7 @@ import { FLING_TYPED, fling, flingMenu, flingPayload, flingProblem, flungAt } fr
 import { lay, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem } from "./lays.ts";
 import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor } from "./family/play.ts";
+import { burst } from "./foe-words/bursts.ts";
 import { foesCar } from "./foe-words/cars.ts";
 import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
@@ -198,7 +199,10 @@ const typed: Mechanic<TrainState, TrainRun> = {
     text: enemyOpText,
     hit: (es, s, ev, n, by) => enemyOpHit(ctxOf(es, s), ev, n, by),
   },
-  foes: { again: (es, s, foe) => movesAgain(ctxOf(es, s), foe) },
+  foes: {
+    again: (es, s, foe) => movesAgain(ctxOf(es, s), foe),
+    acts: (es, s, foe) => burst(ctxOf(es, s), foe),
+  },
   hitWords: (_game, flag, at) => {
     const s = at?.es.enc.mech?.[TRAIN] as unknown as TrainState | undefined;
     return hitWords(flag, at === undefined || s === undefined ? undefined : foesCar(ctxOf(at.es, s), "mine", at.enemy));

@@ -149,6 +149,7 @@ function signPages(): Readonly<Record<string, string>> {
     turn: "t:back-carriage",
     rob: "t:money",
     halve: "t:heat",
+    ash: "t:ash-pan",
     arrive: "t:intent",
   };
   return Object.fromEntries(Object.entries(pages).map(([sign, page]) => [SIGN_SAYS[sign as SignName].title, page]));

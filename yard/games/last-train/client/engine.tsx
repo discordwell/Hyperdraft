@@ -56,6 +56,7 @@ import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { flungAt } from "../mechanics/train/fling.ts";
+import { asNow } from "../mechanics/train/foe-words/bursts.ts";
 import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import { aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
@@ -225,7 +226,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     makes: { passes: 1 + holding(then, "morePasses", 0), alight: holding(then, "alightTimes", 2), turns: 1 + holding(then, "burnLate", 0) },
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
-    foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), ctx.foe(String(e.enemy))])),
+    foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), asNow(ctx, String(e.enemy), e.uid as number)])),
     ...(decoy === null ? {} : { decoy }),
     ...(third === null || third === 3 ? {} : { third }),
     ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
@@ -496,6 +497,8 @@ function swapped(r: Readonly<Record<string, number>>, a: string, b: string): Rec
 const turnedRound = (r: Readonly<Record<string, number>>, last: number): Record<string, number> => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(last + 1 - Number(k)), v]));
 
 function foldPan(pan: number, e: GameEvent): number {
+  // A furnace that bursts takes them all, and they are seen to go to it before `gone` says so (beats.tsx `BURST_MS`).
+  if (e.e === "mech" && (e.ev === "bursts" || e.ev === "gone")) return 0;
   if (e.e === "mech" && e.by === ASH) return e.ev === "dropped" ? pan + e.n : e.ev === "tipped" || e.ev === "out" ? pan - e.n : pan;
   return clearsLays(e) && e.e !== "turnStarted" ? 0 : pan;
 }
