@@ -18,8 +18,9 @@ import { plusOf } from "../../rules/plus.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
 import { OWED } from "./ink.ts";
-import type { Act, Ev, Fight, Foe, Hand, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
-import { foeOf, handOf, isWound, outFor, stowedIn, thingOf } from "./seam.ts";
+import type { Act, Ev, Fight, Foe, Hand, Move, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
+import { foeOf, handOf, isWound, moveOf, outFor, stowedIn, thingOf } from "./seam.ts";
+import { nextTurn } from "./laid.ts";
 import { lateSlot } from "./late.ts";
 
 const door = book.door as Door;
@@ -204,8 +205,9 @@ function begins(f: Fight): Next | null {
   if (sure(({ at }) => at.over) !== null) return null;
   const free = f.foes.flatMap((x) => (rules.caught(f, x) && sure(({ at, ask: q }) => foeOf(at, x.id) !== undefined && !q.caught(x.id)) === true ? [[x.id, { grip: sure(({ ask: q }) => q.gripOn(x.id)), pull: sure(({ ask: q }) => (q.pull(x.id) >= 90 ? null : q.pull(x.id))) }] as const] : []));
   const grips = f.arms.flatMap((a) => { const g = a.on === null ? null : sure(({ at, ask: q }) => (handOf(at, a.id)?.on == null ? null : q.power(a.id))); return g === null ? [] : [[a.id, g] as const]; });
-  const came = all.map((q) => q.came);
-  return { hands: [Math.min(...came), Math.max(...came)], full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips) };
+  const came = all.map((q) => q.came), to = new Set(f.arms.flatMap((a) => (a.waits == null ? [] : (foeOf(f, moveOf(a.waits)?.to)?.id ?? []))));
+  const late = [...to].flatMap((id) => (sure(({ at }) => foeOf(at, id) !== undefined) !== true ? [] : [[id, { grip: sure(({ ask: q }) => q.gripOn(id)), pull: sure(({ ask: q }) => (q.pull(id) >= 90 ? null : q.pull(id))), hull: sure(({ at }) => foeOf(rules.ends(at).state, id)?.hull ?? 0) }] as const]));
+  return { hands: [Math.min(...came), Math.max(...came)], full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips), late: new Map(late) };
 }
 /** What somebody aboard takes off a ship as the turn ends: 9 went from every ship at the end of a third turn, and only that person's own card said why (2026-12-22). */
 function aboard(f: Fight, x: Foe): { readonly name: string; readonly n: number }[] {
@@ -359,7 +361,7 @@ export const rules: Rules = {
       const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id), pull = foe === undefined ? null : rules.pull(f, foe);
       if (isWound(id)) return { title: it.title, words: "", now: will };
       if (foe !== undefined) return { title: it.title, words: [it.words, pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: [rules.reach(f, foe)?.why ?? "", will, id === foe.id && waits(f, foe) ? "It can be thrown from the next turn on." : ""].filter((q) => q !== "").join(" "), ...(it.next === undefined ? {} : { next: `Next turn: ${it.next}` }) };
-      if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: [it.words, sits === null ? "" : `In ${sits.name}: ${sits.text}`].filter((q) => q !== "").join(" "), now: [it.now ?? "", hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has it fast.` : hand.limp ? "Limp until the turn ends." : (hand.out ?? 0) > 0 ? `It is ${outFor(hand)}.` : hand.acted && hand.on === null ? (stowedIn(hand) === null ? "It has had its act." : "It has had its act, and stays through the next turn.") : "", will, adds(f, hand) > 0 ? `It adds ${adds(f, hand)} to what all hands on it do together, once.` : ""].filter((q) => q !== "").join(" ") };
+      if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: [it.words, sits === null ? "" : `In ${sits.name}: ${sits.text}`].filter((q) => q !== "").join(" "), now: [it.now ?? "", hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has it fast.` : hand.limp ? "Limp until the turn ends." : (hand.out ?? 0) > 0 ? `It is ${outFor(hand)}.` : hand.waits != null ? `${nextTurn(moveOf(hand.waits) as Move)}.` : hand.acted && hand.on === null ? (stowedIn(hand) === null ? "It has had its act." : "It has had its act, and stays through the next turn.") : "", will, adds(f, hand) > 0 ? `It adds ${adds(f, hand)} to what all hands on it do together, once.` : ""].filter((q) => q !== "").join(" ") };
       const full = thing !== undefined && thing.home === null && new Engine(door.known, state(f)).stower(id) !== undefined && !may(f).some((key) => key.startsWith(`stow:${id}:`)) ? "No cubicle is free." : "";
       return thing === undefined ? it : { title: it.title, words: it.words, now: [it.now ?? "", will, full].filter((q) => q !== "").join(" ") };
     }

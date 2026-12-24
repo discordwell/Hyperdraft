@@ -2,24 +2,37 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("../client/her-layer.tsx", () => ({ under: () => ({ hold: { append: () => undefined } }) }));
+vi.mock("../look/jib.ts", async (original) => ({ ...(await original<object>()), jib: (g: unknown, _d: number, arm: { readonly line: readonly { readonly y: number }[] }, from: number, to: number) => { laid.push({ g, from: arm.line[from]!.y, to: arm.line[to]!.y }); } }));
 vi.mock("../look/art.ts", async (original) => ({ ...(await original<object>()), picture: async (name: string) => painted(name) }));
 const all = new Map<string, object>(), painted = (name: string): object => { const had = all.get(name) ?? { width: 40, height: 60, naturalWidth: 40, naturalHeight: 60 }; all.set(name, had); return had; };
+/** Every piece of an arm that was drawn: on which sheet, and how high it begins and ends. */
+const laid: { readonly g: unknown; readonly from: number; readonly to: number }[] = [];
+const canvas = (): object => {
+  const it = { width: 40, height: 60, cloneNode: () => ({ ...it }), getContext: () => g };
+  const g: unknown = new Proxy({}, { get: (_, k) => (k === "getImageData" ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h).fill(255) }) : () => ({ addColorStop: () => undefined })), set: () => true });
+  return it;
+};
 
 afterEach(() => vi.unstubAllGlobals());
 
 // Regression (2026-12-24): each hand she grew herself was cut anew for every fight, and what was made of it was kept for good: two pictures more for each of them with every fight on one page.
 it("a second fight paints none of her hands again", async () => {
   let made = 0;
-  const canvas = (): object => {
-    const it = { width: 40, height: 60, cloneNode: () => ({ ...it }), getContext: () => g };
-    const g: unknown = new Proxy({}, { get: (_, k) => (k === "getImageData" ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h).fill(255) }) : () => ({ addColorStop: () => undefined })), set: () => true });
-    return it;
-  };
   vi.stubGlobal("document", { createElement: () => { made++; return canvas(); } });
   const { armsOn } = await import("../look/high-arms.ts"), { inHands } = await import("../look/parts.ts"), behind = canvas() as HTMLCanvasElement, front = canvas() as HTMLCanvasElement;
   const fight = async (): Promise<number> => { const before = made, arms = await armsOn(behind, front); for (const part of inHands()) arms.spans!(part, 30, 40, 200); await new Promise((r) => setTimeout(r, 0)); return made - before; };
   expect(await fight(), "each is painted once").toBeGreaterThan(inHands().length);
   expect(await fight()).toBe(0);
+});
+
+// Regression (2026-12-24): on the high wall of the Glasshouse only her wrist lay before the panes, and ended there in a straight cut.
+it("a hand on a high wall has all of its arm before that, and on any other hull only its wrist", async () => {
+  vi.stubGlobal("document", { createElement: canvas }); const { armsOn } = await import("../look/high-arms.ts"), front = canvas() as HTMLCanvasElement, arms = await armsOn(canvas() as HTMLCanvasElement, front); arms.size(1440, 800, 1);
+  const before = (tall: boolean): { readonly from: number; readonly to: number } => {
+    arms.draw([], 0, true); laid.length = 0; arms.draw([{ id: "a0", looks: "plain", metal: false, root: { x: 400, y: 500 }, out: { x: 0, y: -1 }, palm: { x: 420, y: 200 }, on: { x: 420, y: 180, r: 30, is: "ship", hull: "over", tall }, size: 16, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0 }], tall ? 2 : 1, true);
+    const all = laid.filter((q) => q.g === front.getContext("2d")); expect(all).toHaveLength(1); return all[0]!;
+  };
+  const wrist = before(false), arm = before(true); expect(arm.to).toBeCloseTo(wrist.to); expect(wrist.from - wrist.to).toBeLessThan(60); expect(arm.from, "from the line of her back").toBeGreaterThan(470);
 });
 
 /** The plain hand. */

@@ -145,7 +145,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "cover-dark": {
-    says: "no", shows: "wins with 2 energy after Cover the Lamp, dark and lit, and upgraded",
+    says: "no", shows: "wins with 2 energy after Shelter the Lamp, dark and lit, and upgraded",
     run: () => {
       const after = (first: string, lit: number) => won(2, { first, lit }).lit;
       expect([after("cover", 0), after("cover", 2), after("cover+", 0), after("cover+", 2)]).toEqual([0, 2, 1, 3]);

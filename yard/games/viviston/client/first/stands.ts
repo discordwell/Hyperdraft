@@ -14,8 +14,11 @@ export function belongs(what: string): () => void {
   lacks.add(what);
   return () => { if (lacks.delete(what) && lacks.size === 0) pictureGoes(); };
 }
-/** Her hands and what they do belong to the title: on the page after it they are not in her picture any more. */
-export const workEnds = (): void => document.querySelector('.hf-first[data-of="work"]')?.remove();
+/** Her hands and what they do belong to the title: on the page after it her containers stand in their own places in her picture. */
+export function workEnds(): void {
+  document.querySelector('.hf-first[data-of="work"]')?.remove();
+  document.querySelector('.hf-first[data-of="load"]')?.removeAttribute("hidden");
+}
 /** She takes its place. */
 export function pictureGoes(): void {
   const at = root();

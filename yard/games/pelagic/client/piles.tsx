@@ -11,16 +11,16 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { faceOf } from "./cards.tsx";
 import { Sources, inOrder } from "./deck.tsx";
 import type { Side } from "./gathered.tsx";
-import { Gathered, called, gatheredLay, kindsIn } from "./gathered.tsx";
-import { useCardTip } from "./meant.ts";
+import { Gathered, gatheredLay, kindsIn } from "./gathered.tsx";
+import { called, useCardTip } from "./meant.ts";
 import { paceOf } from "./pace.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { pageObs, placeOf } from "./shape.tsx";
 
 type Kind = "draw" | "spent";
 export const PILE_WORDS: Readonly<Record<Kind, { readonly head: string }>> = { draw: { head: "Still to draw" }, spent: { head: "Spent" } };
-/** By an empty deck's 0. */
-const EMPTY = { title: "Shuffles next", line: "Your deck is empty: the spent pile is shuffled back into it." } as const;
+/** By an empty deck's 0. Regression (a stranger, 2026-12-24: "Whisk came in and showed me no cards, though two lie in the spent pile"). */
+const EMPTY = { title: "Shuffles next", line: "Your deck is empty: the spent pile is shuffled back into it. What you played this turn stays spent until your next turn." } as const;
 function Empty() {
   return <span {...useTip(EMPTY)} className="gathered-word" data-words="empty">{EMPTY.title}</span>;
 }

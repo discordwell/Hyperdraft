@@ -17,8 +17,8 @@ const BESIDE: Readonly<Record<string, number>> = { fee: 1, stone: 1, reading: 2,
  * never lit costs runs since foes feed on the dark: 11 of 43 won with it, 22 of 47 with another (test player, 2026-12-22).
  */
 const BY_HAND: Readonly<Record<string, number>> = {
-  dark: 3, star: 6.1, shell: 5.8, chart: 5.8, flint: 5.7, chime: 3.9, warmnest: 3.8, fireflyjar: 3.7, candle: 1.5, owl: 2.9, spyglass: 2.6, tide: 2.6,
-  trimmer: 2.5, kite: 2.4, wick: 2.4, whale: 2.3, vane: 2.3, storm: 2.1, honey: 2, rope: 2, bell: 1.9, coat: 1.8, hook: 1.8, paper: 1.6, flame: 1.5, ashpan: 1.4,
+  dark: 3, star: 6.1, shell: 5.8, chart: 5.8, flint: 5.7, port: 5, turning: 4.5, chime: 3.9, warmnest: 3.8, fireflyjar: 3.7, candle: 1.5, owl: 2.9, spyglass: 2.6, tide: 2.6,
+  trimmer: 2.5, kite: 2.4, wick: 2.4, whale: 2.3, vane: 2.3, storm: 2.1, honey: 2, rope: 2, bell: 1.9, coat: 1.8, hook: 1.8, paper: 1.6, flame: 1.5, ashpan: 1.4, bullseye: 3,
   dial: 1.3, clock: 1.2, coal: 1, jar: 1, crown: 3, porch: 0.8, lens: 0.8, table: 0.8, lamp: 0.5,
 };
 

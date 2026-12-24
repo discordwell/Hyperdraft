@@ -24,7 +24,7 @@ export function later(tc: TextCtx, effect: Effect): TextCtx {
   const { misses: _, ...ctx } = tc.combat.ctx;
   const combat = { ...tc.combat, ctx, countsUnknown: true };
   if (!effect.some((op) => op.op === "damage")) return { ...tc, combat };
-  const es = encSim({ game: tc.game, state: cloneState(combat.es.state), log: quiet });
+  const es = encSim({ game: tc.game, state: cloneState(combat.es.state, tc.game), log: quiet });
   decayStatuses(es, "player");
   decayStatuses(es, "enemies");
   return { ...tc, combat: { ...combat, es } };
