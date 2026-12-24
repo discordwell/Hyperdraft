@@ -6,9 +6,10 @@
 import type { Browser } from "./whole.ts";
 
 /**
- * Whether this browser draws WebGL on the processor, or not at all, told by how long one drawing takes: a card's name says
- * nothing sure, for a Chrome that named an Intel card drew on the processor all the same (2026-12-23). One square of 512 px
- * with 256 steps for each point takes a processor of eight cores 70 to 150 ms and a laptop's card a few.
+ * Whether this browser draws WebGL on the processor, or not at all. One that names a renderer in software does. A card's
+ * name says nothing sure, for a Chrome that named an Intel card drew on the processor all the same, and there the time of
+ * one drawing tells: a square of 512 px with 256 steps for each point takes a processor of eight cores 20 to 150 ms and a
+ * laptop's card a few (2026-12-23).
  */
 export async function drawsSlowly(browser: Browser): Promise<boolean> {
   const page = await browser.newPage();
@@ -17,6 +18,8 @@ export async function drawsSlowly(browser: Browser): Promise<boolean> {
       const canvas = Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
       const gl = canvas.getContext("webgl");
       if (gl === null) return Infinity;
+      const named = gl.getExtension("WEBGL_debug_renderer_info");
+      if (named !== null && /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL)))) return Infinity;
       const program = gl.createProgram();
       for (const [kind, source] of [
         [gl.VERTEX_SHADER, "attribute vec2 p; void main() { gl_Position = vec4(p, 0, 1); }"],

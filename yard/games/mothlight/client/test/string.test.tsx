@@ -18,6 +18,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { fight } from "../../test/table.ts";
 import type { Shape } from "../engine.tsx";
+import { cornerKey } from "../corner.ts";
 import client from "../index.tsx";
 import { LAMP_H, hooksOf, lineOf } from "../line.ts";
 import { HERO, topOf } from "../table.tsx";
@@ -76,10 +77,11 @@ describe("the line", () => {
 
 describe("what stood on the bar", () => {
   it.each(Object.entries(BOXES))("is found by the same names on every page of a run on %s", (_, box) => {
-    for (const name of ["run-map-1-2", "cove", "fence", "reward", "relic-taken"]) {
+    for (const name of ["run-map-1-2", "cove", "fence", "reward", "relic-taken", "fight-deal"]) {
       const html = table(frame(name)).draw(box);
       for (const region of ["run-bar", "boat"]) expect.soft(html, name).toContain(`data-region="${region}"`);
-      for (const control of ["rules", "settings", "deck", "map"]) expect.soft(html.split(`data-control="${control}"`), `${name}: ${control}`).toHaveLength(2);
+      // The same four things in the same order on every page (the owner's, 2026-12-24).
+      expect.soft([...html.matchAll(/data-control="(deck|map|rules|settings)"/g)].map((m) => m[1]), name).toEqual(["deck", "map", "rules", "settings"]);
       for (const value of ["gold", "deck", "lantern", valueField.hp(HERO)]) expect.soft(html, `${name}: ${value}`).toContain(`data-value-of="${value}"`);
     }
     const state = fight(["fold", "fold", "beam", "beam", "wake", "red", "red", "red"], { relics: ["flint", "coat"], lit: 2 }), html = table(state).draw(box), told = client.facts.truth(client.engine.observe(state));
@@ -172,5 +174,49 @@ describe("what a fight tells the line", () => {
   it("a heavy blow, and not a light one", () => {
     expect(after(fight(["beam", "fold", "fold", "fold", "fold"], { foes: [400] }), "play:1:e1").gust).toBeNull();
     expect(after(fight(["fold", "fold", "fold", "fold", "fold"], { hp: 12, foes: [400] }), "endTurn:").gust?.n ?? 0).toBeGreaterThan(0);
+  });
+});
+
+describe("the map and the deck by their keys", () => {
+  const at = (name: string) => {
+    const { store } = table(frame(name)), model = () => store.getSnapshot().model;
+    const press = (key: string): boolean => client.views.keys({ key } as KeyboardEvent, model(), (input) => void store.send(input));
+    /** As what lies over the page hears a key: the shell gives the page none then. */
+    const over = (key: string): boolean => cornerKey(key, model(), (input) => void store.send(input), true);
+    const lies = () => ({ map: client.views.over?.(model())?.name === "chart", drawer: model().shell.drawer });
+    return { store, press, over, lies };
+  };
+  it.each(["reward", "cove", "fence", "fight-deal"])("M lays the map over %s and puts it away, and so does Escape", (name) => {
+    const { store, press, over, lies } = at(name), was = store.getSnapshot().model.legal.map((l) => l.key);
+    expect(press("m")).toBe(true);
+    expect(lies()).toEqual({ map: true, drawer: null });
+    expect(over("M")).toBe(true);
+    expect(lies()).toEqual({ map: false, drawer: null });
+    press("m");
+    store.cancel();
+    expect(lies()).toEqual({ map: false, drawer: null });
+    expect(store.getSnapshot().model.legal.map((l) => l.key)).toEqual(was);
+  });
+  it("D shows the deck and puts it away, over the map too, and M goes from the deck to the map", () => {
+    const { press, over, lies } = at("reward");
+    press("d");
+    expect(lies()).toEqual({ map: false, drawer: "deck" });
+    over("d");
+    expect(lies()).toEqual({ map: false, drawer: null });
+    press("d");
+    over("m");
+    expect(lies()).toEqual({ map: true, drawer: null });
+    over("d");
+    expect(lies()).toEqual({ map: true, drawer: "deck" });
+    over("m");
+    expect(lies()).toEqual({ map: true, drawer: null });
+  });
+  it("lays no second map over the map, and the button on it stands pressed", () => {
+    const { press, lies } = at("run-map-1-2");
+    expect(press("m")).toBe(false);
+    expect(lies()).toEqual({ map: false, drawer: null });
+    const button = (name: string) => /<button[^>]*data-control="map"[^>]*>/.exec(table(frame(name)).draw(BOXES["a desk"]))![0];
+    expect(button("run-map-1-2")).toContain('aria-pressed="true"');
+    expect(button("reward")).toContain('aria-pressed="false"');
   });
 });

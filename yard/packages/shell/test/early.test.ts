@@ -33,6 +33,8 @@ describe("the title before the script", () => {
   it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", async (id) => {
     const m = readManifest(id);
     const { client, other, sheets } = await clientForEarly(m);
+    // Regression (2026-12-24): a title carried every picture its client fetches behind it, and stood after ten seconds in place of two.
+    expect(client.art?.part?.now().it ?? null).toBeNull();
     const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
     const shown = other.shownOn([other.titleOf(client, NEW), other.newRunOf(client, FIRST_RUN)], seen.flatMap(([w, h]) => {
@@ -229,12 +231,15 @@ describe("the app's script", () => {
   afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
   /** A page with a title or without, seen or not; what it has started so far, and its first picture. */
-  function page(o: { title: boolean; hidden?: boolean; knows?: boolean }) {
+  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean }) {
     vi.useFakeTimers();
     const started: string[] = [];
     let painted = (_name: string) => {};
     const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true } };
-    vi.stubGlobal("document", { hidden: o.hidden ?? false, querySelector: () => link, createElement: () => ({}), head: { append: (s: { src: string }) => started.push(s.src) } });
+    let read = () => {};
+    let come = !(o.reading ?? false);
+    vi.stubGlobal("addEventListener", (_name: string, then: () => void) => (read = () => ((come = true), vi.stubGlobal("document", { ...document, readyState: "interactive" }), then())));
+    vi.stubGlobal("document", { hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? link : null), createElement: () => ({}), head: { append: (s: { src: string }) => started.push(s.src) } });
     vi.stubGlobal("PerformanceObserver", class {
       constructor(on: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
         painted = (name) => on({ getEntriesByName: (n) => (n === name ? [n] : []) });
@@ -242,8 +247,16 @@ describe("the app's script", () => {
       observe() {}
     });
     startScript({ hasAttribute: () => o.title } as unknown as HTMLElement);
-    return { started, painted: (name: string) => painted(name) };
+    return { started, painted: (name: string) => painted(name), read: () => read() };
   }
+
+  it("waits for the page's last line, where its link stands", () => {
+    const { started, painted, read } = page({ title: true, reading: true });
+    expect(started).toEqual([]);
+    read();
+    painted("first-contentful-paint");
+    expect(started).toEqual(["a.js"]);
+  });
 
   it("starts once the title is seen, and once only", () => {
     const { started, painted } = page({ title: true });
@@ -289,8 +302,10 @@ describe("the page it is written into", () => {
   });
 
   it("starts the app's script itself, fetched meanwhile", async () => {
-    const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), t, () => null);
-    expect(page).toContain('<link rel="modulepreload" crossorigin data-early-script href="./assets/index-1.js">');
+    const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script>\n<link rel="modulepreload" crossorigin href="./assets/engine-1.js"></head>'), t, () => null);
+    // After the title: nothing is asked for that would take the line from it.
+    expect(page).toMatch(/<script>stand\(\)<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js">\s*<\/body><\/html>$/);
+    expect(page.slice(0, page.indexOf("</head>"))).not.toContain("assets/");
     expect(page).not.toContain('<script type="module"');
   });
 

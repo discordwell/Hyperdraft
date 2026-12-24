@@ -658,6 +658,8 @@ const ONE: { readonly [K in One]: Patch } = {
 const HAND: { readonly [K in Hand]: Patch } = {
   // The smallest bubble there is, under a pointer passing: over the music's own notes, which would hide it lower down.
   "ui.over": fx(46, -12.5, (s) => { s.drop(0, s.vary(1330, 0.08), 0.034, 1, s.between(1.12, 1.32)); s.burst({ at: 0, dur: 0.018, type: "bandpass", freq: 2300, q: 1.1, attack: 0.004, peak: 0.22 }); }, 3, 0),
+  // A card of her hand comes up out of the sand (client/raised.tsx), and some of it runs off: as short as that, for the pointer goes along the row.
+  "ui.sand": fx(48, -15, (s) => { s.grains({ at: 0, span: 0.034, count: 18, dur: [0.002, 0.007], freq: [1300, 4200], q: 1.6, db: [-15, -5], accel: 0.6 }); s.burst({ at: 0, dur: 0.022, type: "bandpass", freq: s.vary(620, 0.1), q: 0.8, attack: 0.005, peak: 0.3 }); }, 3, 0),
   // One sucker on a shell.
   "ui.press": fx(150, -2, (s) => { s.drop(0, s.vary(590, 0.05), 0.055, 1, 1.32); s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: 1700, q: 0.9, attack: 0.0015, peak: 0.45 }); }, 3, 0.35, 0.12),
   // The same with an arm behind it: it goes on from here.

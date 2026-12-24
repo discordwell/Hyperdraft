@@ -30,6 +30,7 @@ import { TABLE, cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
 import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
+import type { WayView } from "../mechanics/fall/gang.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
 import { FALL, FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
@@ -281,6 +282,8 @@ export type Now = {
   readonly foes: Readonly<Record<number, FoeNow>>;
   /** Cards that come to her hand or leave it, those it draws left out: a follower that rises, a card out of the spent pile; the card played itself is not named. */
   readonly hand: { readonly in: readonly number[]; readonly out: readonly number[] };
+  /** The cards in her hand then that she could play: what is left to pay with, and to play. */
+  readonly plays: readonly number[];
   /** Cards it draws or looks at, and the first of `told` that may come out otherwise for it. */
   readonly unknown: { readonly draws: number; readonly from: number | null };
   readonly won: boolean;
@@ -334,8 +337,8 @@ export type PgObs = Observation & {
   readonly gang: GangView | null;
   /** Her cards, who goes down and who stays home (mechanics/fall/home.ts `deckView`), on every page of a run; null for an observation read with no run beside it. */
   readonly deck: DeckView | null;
-  /** The cards each way of the Unknown she stands at gives one of, by the way's offer (mechanics/fall/gang.ts `wayCards`); none anywhere else. */
-  readonly ways: Readonly<Record<string, readonly string[]>>;
+  /** What each way of the Unknown she stands at costs and gives, by the way's offer (mechanics/fall/gang.ts `waysHere`); none anywhere else. */
+  readonly ways: Readonly<Record<string, WayView>>;
   /** The Unknown she stands at, by its piece in the story, from its ways to the last card it asks; null anywhere else. */
   readonly unknown: string | null;
   /** The hunt the run last won, by its key (content/keys.ts `FIGHTS`), or null: the map names no act's last fight. */
@@ -394,6 +397,9 @@ export type Local = {
   readonly asked: readonly string[];
   readonly asks: string | null;
   readonly stirs: Stir | null;
+  /** The hunters whose rule this device has said in words, once each; and the one whose first turn is over in the step that is told. */
+  readonly met?: readonly string[];
+  readonly greeted?: string | null;
 };
 
 /** The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. */
@@ -526,6 +532,8 @@ export const ART = {
   },
   /** A hunter's figure, by its id in the content: `enemy/<enemy id>`. */
   foe: (enemy: string) => `enemy/${enemy}`,
+  /** The same small in a row of marks and numbers, in the middle of its box where the others stand at its foot: `among/<enemy id>`. */
+  among: (enemy: string) => `among/${enemy}`,
   /** A follower's figure, by its card: `crew/<card id>`. */
   crew: (card: string) => `crew/${card}`,
   /** A keepsake's picture: `relic/<relic id>`. */
@@ -682,7 +690,9 @@ export const GLYPHS = [
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
-  "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes", "sword", "lamp", "clasp",
+  "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "dark", "circles", "hunts", "frenzies", "wakes", "sword", "lamp", "clasp",
+  // what else a hunter's own rule is made of (board/signs.ts)
+  "crowd", "biggest", "smallest", "away", "life", "ring", "dive",
   // how a creature stands, and her stones
   "new", "tapped", "grown", "stung", "dazzled", "stones",
   // the map's stops, and a Rest's practice

@@ -19,7 +19,7 @@ export type Trick = {
   readonly grind: Grind | null;
   /** How high she goes, in her own heights. */
   readonly air: number;
-  readonly act: 'trick' | 'plant' | 'brace' | 'look' | 'nod' | 'slide' | 'raise' | 'bail' | 'slam' | 'over' | 'falls' | 'push' | Five;
+  readonly act: 'trick' | 'plant' | 'brace' | 'look' | 'nod' | 'slide' | 'raise' | 'bail' | 'slam' | 'over' | 'falls' | 'push' | 'guard' | Five;
   /** Done as one of a landing's line: only the heart of it, on the spot. */
   readonly inLine?: boolean;
   /** How long it takes, in ms, the way back to her place and all. */
@@ -213,6 +213,7 @@ export function stanceOf(t: Trick, at: number): Stance {
   if (t.act === 'slam') return stomp(t, clamp(at));
   if (t.act === 'over') return ROLL;
   if (t.act === 'falls') return falls(clamp(at));
+  if (t.act === 'guard') return guards(clamp(at)*t.ms, t.ms);
   if (t.act === 'high_five' || t.act === 'fist_bump') return meets(t.act, clamp(at));
   if (t.inLine) {
     const held = t.act === 'trick' || t.act === 'plant', s = body(t, held ? mix(.13, .8, clamp(at)) : mix(.12, .7, clamp(at)));
@@ -227,6 +228,7 @@ function body(t: Trick, u: number): Stance {
     case 'plant': return onOneHand(t, u);
     case 'bail': return offTheBoard(u);
     case 'falls': return falls(u);
+    case 'guard': return guards(u*t.ms, t.ms);
     case 'push': return pushes(u);
     case 'slam': return stomp(t, u);
     case 'high_five': case 'fist_bump': return meets(t.act, u);
@@ -311,6 +313,18 @@ function standing(act: 'brace' | 'look' | 'nod' | 'slide' | 'raise', u: number):
 function pushes(u: number): Stance {
   const ride = copy(through([[0, 'roll'], [.12, 'crouch'], [.3, 'crouch'], [.5, 'land'], [1, 'roll']], u));
   return { ...REST, ride, at: [.34*TALL*past(u, .1, .4)*(1-past(u, .5, 1)), 0], swoosh: 0, sparks: 0 };
+}
+
+/** Her Block, as she holds it: the board is up this long after it began, and goes down again in the last of its time, ms. */
+const GUARD = { up: 240, down: 160 } as const;
+export const guardOf = (ms: number): Trick => ({ ...PLAIN, act: 'guard', ms });
+
+/** She steps off behind her board and holds it up on its tail before her, both hands and a shoulder to it, for as long as they strike. */
+function guards(at: number, ms: number): Stance {
+  const up = past(at, 20, GUARD.up)*(1-past(at, ms-GUARD.down, ms)), ride = copy(forms.roll);
+  ride[0] = blend(ride[0], [-9, 36, 0], up); ride[1] = mix(ride[1], -.3, up); ride[2] = mix(ride[2], .28, up);
+  ride[3] = blend(ride[3], [27, 48, 6], up); ride[4] = mix(ride[4], 1.44, up);
+  return { ...REST, ride, loose: up, feet: 4.5, left: { on: [-12, 4, 2], w: up }, right: { on: [15, 4, 2], w: up } };
 }
 
 /** A landing's blow comes down this far through it. */

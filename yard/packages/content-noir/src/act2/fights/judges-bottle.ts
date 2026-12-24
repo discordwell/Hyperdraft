@@ -36,7 +36,7 @@ const nephew = (id: EnemyId, name: string, act: string, called: string, how: How
 export const judgesBottle: Fight = {
   kase: {
     id: BOTTLE, name: "The Judge's Private Bottle", act: 2, tier: "normal", street: false,
-    mech: says(`He asks ${ASKS}, less 1 for each Drunk you are. When the bottle's empty, he goes home.`, "Each Drunk is 1 less to ask", { rule: { id: "by_the_drunk", step: SIGN, asks: ASKS } }),
+    mech: says(`He asks ${ASKS}, less 1 for each Drunk you are. When the bottle's empty, he goes home.`, "Each Drunk is 1 less to ask", { pic: "drunk", n: "−1" }, { rule: { id: "by_the_drunk", step: SIGN, asks: ASKS } }),
     place: { plate: "bg/case/the_judges_private_bottle", mirror: false, ways: [] },
     opening: null,
     people: [],

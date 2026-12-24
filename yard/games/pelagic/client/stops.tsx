@@ -20,6 +20,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -29,6 +30,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
+import type { WayView } from "../mechanics/fall/gang.ts";
 import { terms } from "../wiki/terms.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
 import { Won } from "./later.tsx";
@@ -46,7 +48,7 @@ import { Place } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 import { backSays } from "./shelf.ts";
-import { footTaken } from "./stays.tsx";
+import { Figure, footTaken } from "./stays.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -75,15 +77,24 @@ export const STOP_WORDS = {
   restTip: (n: number) => (n > 0 ? { title: `Rest: heal ${n}`, line: `Sleep in the den and get ${n} health back.` } : { title: "Rest", line: "You are at full health: a rest heals nothing." }),
   practiseLine: "Improve a card",
   practiseTip: { title: "Practise", line: "Improve one card of the gang. Each is shown beside what it becomes." },
-  /** That a press does it, and to one card alone, was not seen from the page (a stranger's look, 2026-12-23). */
-  practiseLeft: (n: number) => `Look at each, then press one to practise it.${n === 1 ? "" : ` ${n} to go.`}`,
+  /** The page's title says that it is one card alone, and pointing at it how (a stranger's look, 2026-12-23: neither was seen). */
+  practiseNow: (n: number) => ({ title: `Practise ${n === 1 ? "one" : n}`, line: "Look at each, then press one to practise it." }),
   takeKeepsake: (name: string) => ({ title: `Take ${name}`, line: "A keepsake works for the rest of the run." }),
   skipTip: { title: "Skip", line: "Take no card, and go on." },
   leaveKeepsakes: { title: "Leave them", line: "Take no keepsake, and go on." },
   doneTip: { title: "Done", line: "Go on from the den." },
   backTip: { title: "Back", line: "Back to rest or practise: nothing is improved." },
   /** An Unknown's step after a way that asks a card, by the step (mechanics/fall/gang.ts `pendingOffers`). */
-  step: { give: "Pick one to give up.", practise: "Look at each, then press one to practise it.", out: "Pick a card to leave out.", take: "Pick a card to take." } as Readonly<Record<string, string>>,
+  step: {
+    give: { title: "Give one up", line: "Press the one that leaves your gang. Then you take one of three." },
+    practise: { title: "Practise one", line: "Look at each, then press one to practise it." },
+    out: { title: "Leave one out", line: "Press the card that leaves your gang." },
+    take: { title: "Take one", line: "Press the card that joins your gang." },
+  } as Readonly<Record<string, { readonly title: string; readonly line: string }>>,
+  /** Where a friend of a way comes. */
+  atTheLast: "at the whale",
+  /** One of hers as a way's price. */
+  oneLess: { follower: "−1 follower", trick: "−1 trick" },
   // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
   // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
   // to the whale.").
@@ -263,7 +274,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
  * words (`thing`, a term's page) carries the term's own line as its explanation and its way to the wiki (LN496, LN2094;
  * T7 r2's looker-screen: the shop's heading showed nothing on a hover or a right click).
  */
-export function Title(props: { readonly glyph?: GlyphName; readonly word: string; readonly thing?: string | undefined; readonly box: DesignBox; readonly children?: ReactNode }) {
+export function Title(props: { readonly glyph?: GlyphName; readonly word: string; readonly thing?: string | undefined; /** What pointing at it says, where that is not its word's own line. */ readonly line?: string; readonly box: DesignBox; readonly children?: ReactNode }) {
   const phone = props.box.form === "phone";
   const look: CSSProperties = { margin: 0, display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", minHeight: phone ? 28 - 4 : 36 - 4 };
   const face = (
@@ -282,7 +293,7 @@ export function Title(props: { readonly glyph?: GlyphName; readonly word: string
         // On a phone the heading is an anchor a finger opens, so its box is a tap's high (LN4011), standing where it stood,
         // over the line under it, which stood over 8 px of its room (the gate's screen.phone-press-size, T7 r2: the shop's
         // heading gave a finger 39 px).
-        <TitleOf page={props.thing} word={props.word} style={phone ? { ...look, ...pressRoom({ w: PHONE.tap, h: 28 - 4 }), position: "relative", zIndex: 1 } : look}>
+        <TitleOf page={props.thing} word={props.word} line={props.line} style={phone ? { ...look, ...pressRoom({ w: PHONE.tap, h: 28 - 4 }), position: "relative", zIndex: 1 } : look}>
           {face}
         </TitleOf>
       )}
@@ -292,9 +303,9 @@ export function Title(props: { readonly glyph?: GlyphName; readonly word: string
 }
 
 /** A title that is a thing with a page: the heading carries the term's line and its page. */
-function TitleOf(props: { readonly page: string; readonly word: string; readonly style: CSSProperties; readonly children: ReactNode }) {
+function TitleOf(props: { readonly page: string; readonly word: string; readonly line: string | undefined; readonly style: CSSProperties; readonly children: ReactNode }) {
   const term = props.page.startsWith("t:") ? termShortOr(props.page.slice(2)) : null;
-  const tip = useTip({ title: props.word, line: term ?? "" }, { page: props.page });
+  const tip = useTip({ title: props.word, line: props.line ?? term ?? "" }, { page: props.page });
   return (
     <h2 {...tip} className="display" style={props.style}>
       {props.children}
@@ -496,7 +507,7 @@ export function Treasure(props: Props) {
 // ---- an Unknown ---------------------------------------------------------------------------------------------------------------
 
 /** One of an Unknown's ways: its key, its name, what it costs and what it gives, in the module's words. */
-export type Way = { readonly key: ActionKey; readonly name: string; readonly price: string; readonly gives: string | undefined; /** The cards it gives one of. */ readonly cards: readonly CardFaceView[] };
+export type Way = { readonly key: ActionKey; readonly name: string; readonly price: string; readonly gives: string | undefined; /** The same as things and their numbers, as its button draws them; null for the way past. */ readonly sign: WayView | null; /** The cards it gives one of. */ readonly cards: readonly CardFaceView[] };
 /** A step after a way that asks a card: the card's face, and the key that picks it. */
 export type StepCard = { readonly key: ActionKey; readonly face: CardFaceView; readonly uid: number; readonly name: string };
 
@@ -527,9 +538,10 @@ export function unknownNow(o: PgObs): UnknownNow | null {
     const key = h.key as string as ActionKey;
     const [verb, a, b] = p.split(":");
     if (verb === "way" && a !== undefined && b !== undefined) {
-      // The three of a "one of three" are named on the button, and their faces are in its words (`WayButton`).
-      const faces = (o.ways[p] ?? []).flatMap((c) => printedView(c) ?? []);
-      ways.push({ key, name: h.name, price: h.price, gives: faces.length === 0 ? h.gives : STOP_WORDS.oneOf(faces.map((f) => f.name)), cards: faces });
+      // The three of a "one of three" are drawn on the button, and their faces are in its words (`WayButton`).
+      const sign = o.ways[p] ?? null;
+      const faces = sign?.gives.what === "cards" ? sign.gives.cards.flatMap((c) => printedView(c) ?? []) : [];
+      ways.push({ key, name: h.name, price: h.price, gives: faces.length === 0 ? h.gives : STOP_WORDS.oneOf(faces.map((f) => f.name)), sign, cards: faces });
     } else if ((verb === "give" || verb === "practise" || verb === "out") && a !== undefined) {
       const c = o.run.deck.find((x) => x.uid === Number(a));
       if (c === undefined) continue;
@@ -595,7 +607,7 @@ export function Unknown(props: Props) {
   const head = (
     <div className="plate col" style={{ alignItems: "center", gap: 0, padding: phone ? "2px 16px" : "4px 24px 8px" }}>
       {title}
-      {now !== null && now.step !== null && <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>{STOP_WORDS.step[now.step] ?? ""}</p>}
+      {now !== null && now.step !== null && STOP_WORDS.step[now.step] !== undefined && <Asks {...STOP_WORDS.step[now.step]!} />}
     </div>
   );
   const met = piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } };
@@ -609,26 +621,49 @@ export function Unknown(props: Props) {
   );
 }
 
-/** A way's button: its name, then what it costs and what it gives, said on it (LN2045), all of it seen without a pointer. */
+/** What a step asks, in two or three words, and under the pointer how. */
+function Asks(props: { readonly title: string; readonly line: string }) {
+  const tip = useTip(props);
+  return <p {...tip} data-words="step" className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.25 }}>{props.title}</p>;
+}
+
+/** What a way costs and what it gives, each a thing with its number. A way that costs nothing shows no price. */
+function WaySign(props: { readonly sign: WayView; readonly phone: boolean }) {
+  const { pays, gives } = props.sign;
+  const size = props.phone ? 17 : 24, high = props.phone ? 30 : 48;
+  const cell: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, minHeight: size + 6 };
+  const some = (what: "health" | "catch", n: string) => <><Glyph name={what} size={size} /><span>{n}</span></>;
+  const given = (): ReactNode => {
+    switch (gives.what) {
+      case "nothing": return null;
+      case "health":
+      case "catch": return some(gives.what, `+${gives.n}`);
+      case "practise": return <Glyph name="practise" size={size} />;
+      case "keepsake": return <Art artKey={ART.relic(gives.relic)} w={high} h={high} fit="contain" />;
+      case "friend": return <><Art artKey={ART.crew(gives.card)} w={high * 1.5} h={high} fit="contain" /><span>{gives.power}/{gives.toughness}</span><span style={{ fontSize: "0.8em", whiteSpace: "nowrap" }}>{STOP_WORDS.atTheLast}</span></>;
+      case "cards": return gives.cards.map((c) => <Figure key={c} card={c} w={high * 1.35} h={high} />);
+    }
+  };
+  return (
+    <span aria-hidden="true" className="display" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: props.phone ? "2px 16px" : "4px 26px", fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)", fontWeight: 700, lineHeight: 1 }}>
+      {pays.what !== "nothing" && <span data-way="price" style={cell}>{"n" in pays ? some(pays.what, `−${pays.n}`) : STOP_WORDS.oneLess[pays.what]}</span>}
+      {gives.what !== "nothing" && <span data-way="gives" style={cell}>{given()}</span>}
+    </span>
+  );
+}
+
+/** A way's button: its name, then what it costs and what it gives, seen on it without a pointer (LN2045), and told whole under one. */
 function WayButton(props: { readonly w: Way; readonly tap: number; readonly phone: boolean; /** It is the one she took, on a page that goes. */ readonly taken: boolean }) {
   const w = props.w;
   const faces = w.cards.length === 0 ? undefined : { key: w.cards.map((c) => c.card).join(), wide: 3 * SMALL_TIP.w + 40, node: <WayFaces cards={w.cards} /> };
-  const tip = useTip({ ...STOP_WORDS.wayTip(w.name, w.price, w.gives), extra: faces });
+  const told = STOP_WORDS.wayTip(w.name, w.price, w.gives);
+  const tip = useTip({ ...told, extra: faces });
   return (
-    <ActionButton actionKey={w.key} tip={tip} control="way" {...(props.taken ? { attrs: { "data-taken": "" } } : {})} style={{ width: "100%", minHeight: props.tap, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: props.phone ? "6px 12px" : "8px 14px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+    <ActionButton actionKey={w.key} tip={tip} label={`${w.name}. ${told.line}`} control="way" {...(props.taken ? { attrs: { "data-taken": "" } } : {})} style={{ width: "100%", minHeight: props.tap, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: props.phone ? "6px 12px" : "8px 14px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
         {w.name}
       </span>
-      {/* A space, drawn as nothing in the flex box, so the way's name and its price read apart ("Lead them a while50 catch"). */}{" "}
-      <span style={{ fontSize: props.phone ? "var(--fs-sm)" : "var(--fs-md)" }}>
-        <span data-way="price">{w.price}</span>
-        {w.gives !== undefined && w.gives !== "" && (
-          <>
-            {" → "}
-            <span data-way="gives">{w.gives}</span>
-          </>
-        )}
-      </span>
+      {w.sign !== null && <WaySign sign={w.sign} phone={props.phone} />}
     </ActionButton>
   );
 }

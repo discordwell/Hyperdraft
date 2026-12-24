@@ -3,28 +3,18 @@
 
 import type { ChipFamily, HitGlyph, MechChips } from "../../../packages/wiki/src/intents.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
-import type { PartyId } from "../bible/story.ts";
-import { parties } from "../bible/story.ts";
-import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "../client/foe-signs.ts";
+import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf } from "../client/foe-signs.ts";
 
-export const hitGlyph: HitGlyph = (flags, foe) => hitGlyphOf(flags, foe === undefined ? null : partyOf(foe));
+export const hitGlyph: HitGlyph = (flags) => hitGlyphOf(flags);
 
 export const mechChips: MechChips = (op) => [{ glyph: MECH_GLYPH[op.ev] ?? "unknown", n: MECH_NUMBERED.has(op.ev) && typeof op.n === "number" ? String(op.n) : "", family: "harm" }];
 
-export const partGlyphs: NonNullable<PackWikiData["partGlyphs"]> = { hit: "burst", block: "armour", heal: "mend", arrives: "arrive", call: "arrive", flees: "flee", junk: "junk", card: "sign", grows: "grows" };
+export const partGlyphs: NonNullable<PackWikiData["partGlyphs"]> = { hit: "hit", block: "armour", heal: "mend", arrives: "arrive", call: "arrive", flees: "flee", junk: "junk", card: "sign", grows: "grows" };
 
 const HIT = "Damage to you, less your Block.";
-const hits: NonNullable<PackWikiData["glyphs"]> = Object.fromEntries(
-  (Object.keys(parties) as PartyId[]).flatMap((p) => {
-    const g = hitGlyphOf([], p);
-    return g === "burst" ? [] : [[g, { title: `Hit: ${parties[p].name}`, line: HIT }] as const];
-  }),
-);
-
 export const glyphs: NonNullable<PackWikiData["glyphs"]> = {
-  ...hits,
-  burst: { line: HIT },
-  bayonet_coin: { line: "Damage to you. What gets past your Block is taken from your coin too." },
+  hit: { line: HIT },
+  hit_coin: { line: "Damage to you. What gets past your Block is taken from your coin too." },
   cue: { line: "Damage to you, doubled if you ride." },
   armour: { line: "Block for itself, or for the foe beside it." },
   mend: { line: "Health back." },
@@ -32,9 +22,8 @@ export const glyphs: NonNullable<PackWikiData["glyphs"]> = {
   flee: { line: "It leaves the fight." },
   grows: { line: "How much more the hit beside it is each round." },
   whistle: { line: "You can't ride next turn." },
-  bell: { line: "Damage for each trick you played this turn." },
-  wheel: { line: "It takes the top trick of your discard pile. Beat it to get the trick back." },
-  broom: { line: "If you ride, it takes your last trick." },
+  penance: { line: "Damage for each trick you played this turn." },
+  seized: { line: "It takes a trick of yours. Its move says which, and whether you get it back." },
   roped: { line: "You can't play grinds next turn." },
   grabbed: { line: "It holds you: you can land on nobody else, and riding on costs you to tear loose." },
   marked: { line: "Your next landing is a fifth smaller." },
@@ -48,5 +37,4 @@ export const glyphs: NonNullable<PackWikiData["glyphs"]> = {
   sign: { line: "It puts a card in your hand." },
   sand: { line: "Your next landing deals this much less." },
   collect: { line: "It takes the Block you have left, and wears it." },
-  hook: { line: "If you ride, it takes one of your tricks." },
 };

@@ -80,15 +80,15 @@ describe("1. Lights", () => {
       enc(played).player.energy = energy;
       const said = wickOf(page(played))!, over = play(played, "play:2:e1"), back = over.run.hp - played.run.hp, healed = said.won?.heals ?? 0;
       expect(back).toBe(Math.min(healed + AFTER, over.run.maxHp - played.run.hp));
-      return { healed, warms: said.warms };
+      return healed;
     };
-    expect(after(2, 30)).toEqual({ healed: 12, warms: 12 });
-    expect(after(1, 30)).toEqual({ healed: 0, warms: 12 });
-    expect(after(2, 30, { lit: 0 })).toEqual({ healed: 0, warms: 0 });
+    expect(after(2, 30)).toBe(12);
+    expect(after(1, 30)).toBe(0);
+    expect(after(2, 30, { lit: 0 })).toBe(0);
     // A lantern that stays lit has no light to give.
-    expect(after(2, 30, { first: "cover" })).toEqual({ healed: 0, warms: 0 });
+    expect(after(2, 30, { first: "cover" })).toBe(0);
     const most = fight(FILL).run.maxHp;
-    expect(after(2, most - 5)).toEqual({ healed: 5, warms: 5 });
+    expect(after(2, most - 5)).toBe(5);
   });
 
   it("pays the Lamplighter a button only when the light would go out and the button is there", () => {
@@ -692,6 +692,8 @@ describe("11. New counts", () => {
     const drew = play(up, "play:1");
     expect([page(drew).hand.length, flame(drew)]).toEqual([6, 2]);
     expect(page(fight(FILL, { relics: ["plimsoll"] })).energy).toBe(4);
+    // It paid under 18 cards, which most runs hold till Act 2 without a thought (a count of the rules, 2026-12-24); 14 is three more than a run begins with.
+    expect([14, 15].map((n) => page(fight(Array.from({ length: n }, () => "fold"), { relics: ["plimsoll"] })).energy)).toEqual([4, 3]);
     expect(page(fight([...FILL, ...FILL, ...FILL, ...FILL, ...FILL, "fold"], { relics: ["plimsoll"] })).hand).toHaveLength(7);
   });
 

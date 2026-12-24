@@ -72,6 +72,10 @@ describe("what loads before the title", () => {
     expect(lateIn(client, LATE)).toEqual([]);
   });
 
+  it("nor does Only Skating's take its pages between two fights or what only a phone draws (client/between.ts brings them)", () => {
+    expect(lateIn(join(YARD, "games/only-skating/client/index.tsx"), /^games\/only-skating\/client\/(?:between|views|shop|sellers|rest|stash|phone\/(?:pages|fight|line))\.tsx?$/)).toEqual([]);
+  });
+
   // Regression (2026-12-22): a name read from Pelagic's figures in the beats, and one in the pages between fights, put
   // every figure (100 KB packed) back before the title, two hours after they had been put behind it.
   it("nor does Pelagic's take its figures, pictures, the pages between its fights or the fight's stage (client/later.tsx brings them)", () => {

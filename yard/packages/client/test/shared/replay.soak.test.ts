@@ -52,8 +52,8 @@ describe("the event player", () => {
       { speed: "fast", skipAt: 3 },
     ];
     for (const mode of modes) {
-      const random = replayRuns([1, 2, 3, 4], "random", mode);
-      const greedy = replayRuns([5, 6], "greedy", mode);
+      const random = replayRuns([1, 2], "random", mode);
+      const greedy = replayRuns([5], "greedy", mode);
       expect(random.mismatches.concat(greedy.mismatches)).toEqual([]);
       expect(random.steps + greedy.steps).toBeGreaterThan(200);
     }

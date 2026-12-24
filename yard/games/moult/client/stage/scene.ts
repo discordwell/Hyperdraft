@@ -37,6 +37,8 @@ export function groundOf(enc: Pick<EncounterView, "enemies"> & Partial<Pick<Enco
 /** The state of a beast that has a picture of its own, by the trait that says it is in it. */
 const STATES: Readonly<Record<string, readonly [trait: string, pose: string]>> = { squire: ["cast", "dressed"], ked: ["on", "on"], chinch: ["full", "full"], blackbeetle: ["headless", "headless"], doorhead: ["openDoor", "open"] };
 
+/** So many pairs and Forty-legs is drawn with few. */
+const FEW = 5;
 /** The picture a beast waits in: by the move it shows, and by what is left of it. */
 export function waits(e: EnemyView): string {
   const live = (id: string): number | undefined => (e.traits ?? []).find((t) => t.id === id)?.n;
@@ -47,8 +49,10 @@ export function waits(e: EnemyView): string {
   }
   // It sheds as she does: the back half, and then the front.
   if (e.enemy === "slater") return e.block === 0 ? "bare" : e.intent?.action === "front" ? "" : (e.intent?.action as string | undefined) === "lunge" ? SAME : "whole";
-  // Its legs are counted, and each that is off is off in its picture.
-  if (e.enemy === "forty_legs" || e.enemy === "loy_forty_legs") return ((n) => (n === undefined ? "" : String(n)))(live("pairsLeft"));
+  // Most of its legs are off.
+  if (e.enemy === "forty_legs") return (live("pairsLeft") ?? FEW + 1) <= FEW ? "few" : "";
+  // Its legs are counted, and each that is off is off in its outline.
+  if (e.enemy === "loy_forty_legs") return ((n) => (n === undefined ? "" : String(n)))(live("pairsLeft"));
   // Once they have hatched they are no longer under it.
   if (e.enemy === "earwig" && live("eggs") === undefined) return "bare";
   const state = STATES[e.enemy as string];
