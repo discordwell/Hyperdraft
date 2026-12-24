@@ -51,7 +51,7 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   // A card that comes to the hand undrawn: not from the draw pile, and no drawn card to what counts them.
   { find: /put (a|\d+) cop(?:y|ies) of/i, glyph: "hand", text: (m) => one(m[1]) },
   { find: /get back the last (\d+) cards/i, glyph: "hand" },
-  { find: /comes back (?:to your hand|\d+ cheaper|upgraded)/, glyph: "hand", text: () => "1" },
+  { find: /comes back(?: to your hand| \d+ cheaper| upgraded|, free)/, glyph: "hand", text: () => "1" },
   { find: /uncouple [\w ]+ to your hand/i, glyph: "hand", text: () => "1" },
   { find: /(?:gain|gives? you) (\d+) energy/i, glyph: "energy" },
   { find: /activate/i, glyph: "fire" },
@@ -65,7 +65,7 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /you can move your carriages/i, glyph: "move", text: () => "" },
   { find: /(?:next|first) (?:(two|three) cards|card) you couple(?![\w ]* Play line)/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
   { find: /works? as if upgraded/, glyph: "upgrade", text: () => "" },
-  { find: /upgrade your (?:(two|three) )?(?:front|back) carriages?/i, glyph: "upgrade", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
+  { find: /upgrade your (?:(two|three) )?(?:front|back) carriages?(?: for this fight)?/i, glyph: "upgrade", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
   { find: /set (it|them) alight/, glyph: "light", text: (m) => (m[1] === "it" ? "1" : "") },
   { find: /your hand and your train change places/i, glyph: "change", text: () => "" },
   { find: /(?:starts? the next fight coupled|stays? coupled for the next fight)/, glyph: "label", text: () => "" },

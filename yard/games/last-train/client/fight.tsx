@@ -1266,7 +1266,7 @@ export function Fight(props: Props) {
             {moveKey === null && lineMarks(top?.uid)}
             {gone !== null && <GoneMark gone={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
             {hat}
-            {stays !== undefined && <StaysMark stands={stays.stands} chip={spot.chip} />}
+            {stays !== undefined && <StaysMark stands={stays.stands} />}
             <CowsMark n={f.coupled?.cows ?? 0} herd={f.coupled?.herd ?? 0} />
           </>
         );

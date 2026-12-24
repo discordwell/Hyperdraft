@@ -208,7 +208,7 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
       says: (a) => {
         if (a.less === undefined) return alone("you may couple a card on a loaded carriage, once a turn on each", "the old card comes back to your hand");
         // Said short: All Change!, better, says two such rules, and a card holds 40 words.
-        return alone("you may couple on a loaded carriage", `the old card comes back to your hand${a.less === "all" ? ", free" : ` and costs ${a.less} less`} to play this turn`);
+        return alone("you may couple on a loaded carriage", `the old card comes back${a.less === "all" ? ", free" : ` to your hand and costs ${a.less} less`} to play this turn`);
       },
       // The old card played once more, a turn in two.
       worth: (a) => 1 + (a.less === undefined ? 0 : (LINE + Math.min(1, a.less === "all" ? 1.5 : a.less) * PRICE.energy) / 2),

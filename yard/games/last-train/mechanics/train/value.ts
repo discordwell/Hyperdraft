@@ -45,9 +45,9 @@
 //   what asks after it then (`blockLeft`, `blockToHeat`).
 // - The health the turns cost: Runaway Boiler's clause on the Heat left as a turn ends, and the Cinders the next hand
 //   holds, burned as it ends unless a car burns them first; never more than Daisy has.
-// - What the fight carries into the run is nothing under the built arms (promise 17: lingering earns nothing), so
-//   `runWorth` multiplies only the hooked cards' worth to the deck under fork F6's arms `run` and `flatcar` (`hooked`),
-//   and nothing else.
+// - What the fight carries into the run (promise 17: lingering earns nothing): each carriage that starts the next fight
+//   coupled (carry.ts) at `RIDES`, and under fork F6's arms `run` and `flatcar` the hooked cards' worth to the deck
+//   (`hooked`). `runWorth` multiplies both, and nothing else.
 //
 // Its size is checked by behaviour (test/value.test.ts): with it the reference player lays Coal Shovel ahead of Steam
 // Hammer on turn 1 of section 9's fight and a car behind the Hammer to take the Drag on turn 2 (a player without it finds
@@ -61,6 +61,7 @@ import type { Act, ActOf, CardData, Count, FoeView, HandCard, Lay, TrainCtx, Tra
 import { TRAIN, at } from "../types.ts";
 import { nextDraw } from "../ash/pan.ts";
 import { boltedHolds } from "./bolted.ts";
+import { ridesOn } from "./carry.ts";
 import { enemyOpApply, settleFoes } from "./foes.ts";
 import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
@@ -90,6 +91,8 @@ const CHASSIS_COMMON = 50;
 /** The Cinder's kind in a `HandCard` and in the port's `card` (port.ts), and the card one taken out of the copy's ash pan is: below every one of the copy's hand. */
 const CINDER_KEY = "cinder";
 const PAN_CINDER = -1_000_000;
+/** A carriage that starts the next fight coupled: the energy it won't cost there, and the pass it does before another would. */
+const RIDES = 3;
 
 /**
  * The hand's play a turn, read from the fight's cards that are not on the train (and not junk): a play's damage and Block
@@ -702,7 +705,7 @@ export function herds(foes: readonly FoeView[], foeBlock: (uid: number) => numbe
 /** The train's fight state's worth to the player at a leaf, in health. Reads the fight and writes nothing. */
 export function trainValue(es: EncSim, s: TrainState, runWorth = 1): number {
   const ctx = ctxOf(es, s);
-  const carried = runWorth * hooked(es, s, ctx.t);
+  const carried = runWorth * (hooked(es, s, ctx.t) + RIDES * ridesOn(es, s).length);
   if (es.enc.outcome !== null) return carried;
   const block = (uid: number): number => es.enc.enemies.find((e) => e.uid === uid)?.block ?? 0;
   return carried + runsWorth(ctx, leafOf(es, ctx.port, ctx.data)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block);

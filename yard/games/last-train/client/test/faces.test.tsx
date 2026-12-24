@@ -140,11 +140,11 @@ describe("a card's ticket, at every size the client draws one", () => {
     const free = FACES.map((f) => f.text.replace(/\bPlay or couple: /, "Play for 1, or couple for 0: ").replace(/\bCouple: /, "Couple for 0: ")).map((text, i) => ({ ...FACES[i]!, text, marks: marksOf(text) }));
     const s = handFace(5, boxOf(w, h));
     expect(free.filter((f) => sizeOn(f, s.w, s.h, FOOT) === null).map((f) => f.title)).toEqual([]);
-    if (w === 1728) expect(free.filter((f) => sizeOn(f, s.w, s.h, FOOT)! < WORDS_READ.desk).map((f) => f.title)).toEqual([]);
+    if (w === 1728) expect(free.filter((f) => sizeOn(f, s.w, s.h, FOOT)! < WORDS_READ.desk && !LONGER.has(f.card)).map((f) => f.title)).toEqual([]);
   });
 
-  // Two cards whose upgraded words are decided and longer than that (24 December 2026): they stand whole, a size smaller where the ticket is narrow.
-  const LONGER: ReadonlySet<string> = new Set(["moove_over", "holy_cow"]);
+  // Cards whose words are decided and longer than that (24 December 2026): they stand whole, a size smaller where the ticket is narrow.
+  const LONGER: ReadonlySet<string> = new Set(["moove_over", "holy_cow", "twice_cooked", "all_change", "carry_on"]);
   // A card that needs more has too many words: fewer say it better than smaller ones.
   it.each([{ words: 206, lines: 6 }, { words: 167, lines: 7 }])("has no card with more words than $lines lines, $words wide", ({ words, lines }) => {
     const taken = (f: FaceWords): number => linesOf(f.text, high(f, words, WORDS_READ.desk), WORDS_READ.desk);

@@ -74,7 +74,7 @@ export const STARTS: Readonly<Record<StartId, Start>> = {
   cook: {
     fight: "a2_slag",
     flatcars: 6,
-    coupled: ["dead_mans_switch", "buckshot", "headbutt", "twice_cooked"],
+    coupled: ["dead_mans_switch", "buckshot", "twice_cooked", "headbutt"],
     hand: ["all_change", "carry_on", "twice_cooked", "trip_hammer", "headbutt"],
     rest: ["all_change", "carry_on", "cowhand", "cowcatcher", "kerosene", "mail_car", "coal_shovel", "headbutt", "brace", "brace", "brace"],
   },

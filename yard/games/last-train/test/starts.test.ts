@@ -82,12 +82,12 @@ describe("the Slag Run, opened by itself", () => {
 describe("Twice Cooked, All Change! and Carry On, opened by themselves", () => {
   const cook = (): GameState => startState(game, "cook", 7);
 
-  it("opens on turn 1 with all three in the hand, and Twice Cooked at the back", () => {
+  it("opens on turn 1 with all three in the hand, and Twice Cooked coupled, where neither the foes' fire nor its own Play line reaches it", () => {
     const s = cook();
     expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_slag"), 1]);
     expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.cook.hand);
     expect(STARTS.cook.hand).toEqual(expect.arrayContaining(["twice_cooked", "all_change", "carry_on"]));
-    expect(STARTS.cook.coupled.at(-1)).toBe("twice_cooked");
+    expect(STARTS.cook.coupled.slice(2, -1)).toEqual(["twice_cooked"]);
   });
 
   it("has the carriages the Ladles set alight back in the hand of turn 3, upgraded", () => {

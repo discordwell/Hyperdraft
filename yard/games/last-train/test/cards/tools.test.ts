@@ -81,7 +81,7 @@ describe("the tools", () => {
     },
     all_change: {
       says: "Play: Your hand and your train change places. Couple: You may couple on a loaded carriage. The old card comes back to your hand and costs # less to play this turn.",
-      plus: "Play: Your hand and your train change places. The cards you get cost # less to play this turn. Couple: You may couple on a loaded carriage. The old card comes back to your hand, free to play this turn.",
+      plus: "Play: Your hand and your train change places. The cards you get cost # less to play this turn. Couple: You may couple on a loaded carriage. The old card comes back, free to play this turn.",
     },
     carry_on: {
       says: "Play: Your front carriage activates, and starts the next fight coupled. Couple: When you win, this carriage and the one ahead stay coupled for the next fight.",

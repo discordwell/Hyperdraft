@@ -42,8 +42,8 @@ describe("the Wreckers' cards", () => {
     wrecking_crane: { says: "Play: Deal # damage. Destroy your back carriage to deal # more. Couple: Destroy the carriage ahead. If you do, deal # damage." },
     kindling: { says: "Play: Deal # damage. Each carriage destroyed since last turn generates # Heat. Couple: Deal # damage. Each carriage destroyed generates # Heat.", grows: [SCALE_COUNTS.lost] },
     twice_cooked: {
-      says: "Play: Upgrade your back carriage for this fight and set it alight. Couple: When another carriage burns up, its card comes back upgraded for this fight and costs nothing to couple that turn.",
-      plus: "Play: Upgrade your two back carriages for this fight and set them alight. Couple: When another carriage burns up, its card comes back upgraded for this fight and costs nothing to couple or play that turn.",
+      says: "Play: Upgrade your back carriage for this fight and set it alight. Couple: When another carriage burns up, its card comes back upgraded for this fight, free to couple that turn.",
+      plus: "Play: Upgrade your two back carriages for this fight and set them alight. Couple: When another carriage burns up, its card comes back upgraded for this fight, free to couple or play that turn.",
       grows: [SCALE_COUNTS.lost],
     },
     spare_parts: {
