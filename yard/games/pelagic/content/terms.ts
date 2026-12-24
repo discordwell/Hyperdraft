@@ -261,7 +261,7 @@ export function termsOf(g: Game): GameTerms {
       `A hunter's light Strike goes on past a guard, and a heavy Strike mostly stops at the first${frenzyIsThrough(g) ? " until the hunter frenzies" : ""}.`,
       "Its Strike tires a kin, so it cannot block in your next turn.",
     ], "guard through stages tapped"),
-    row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless a small one blocks it. That tires it.", [
+    row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless something small blocks it. That tires it.", [
       "Strikers strike in the order you sent them, after your followers have eaten.",
       "A striker a kin blocks deals its power to that kin, and the kin deals its power back.",
       "A follower that strikes twice strikes again on the same kin while that kin stands, and the hunter after that.",
@@ -343,7 +343,7 @@ export function termsOf(g: Game): GameTerms {
       "Two cards of one colour in an ink do twice what that colour does.",
       "The cards you ink with go to your spent pile.",
       "A card of no colour does in the ink what the colour you pick does.",
-    ], "ink ink-colours"),
+    ], "ink ink-colours dazzled"),
     row(TERM.spent, "Spent pile", "term", ["spent pile", "spent(?= cards?| followers?|\\.)", "spend(?= the rest| any cards)"], "Where played tricks, followers that sank and cards you gave up lie. An empty deck takes it back, shuffled.", ["What you played this turn stays in the spent pile until your next turn.", "The spent pile is open: you can look through it at any time."], "spent"),
     row(TERM.draw, "The draw", "term", ["the draw", "draws?", "drawn", "drew"], `You draw ${numberWord(t.draw.perTurn)} cards each turn. You never start one without a source, or without a card to play, while your deck has one.`, [
       `You draw ${numberWord(t.hand.opening)} cards as a fight opens, two or three of them sources.`,

@@ -437,6 +437,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     }),
     enters: end?.enters ?? [],
     meals: end?.meals ?? [],
+    steals: end?.steals ?? null,
     pack: end?.pack ?? [],
     arrivals: end?.arrivals ?? [],
     eats: end?.eats ?? [],
