@@ -17,11 +17,11 @@ function loosen(x: FoeCtx): void {
 }
 
 export const scp2317: Foe = {
-  says: () => `It sits in your cage on seven chains. Each turn one comes off, and it pushes ${CHAINS.each} harder. No door shuts it in.`,
+  says: () => `It sits in your cage on seven chains: each turn one comes off, and it pushes ${CHAINS.each} harder.`,
   more: [
     "When your turn ends with enough bars up, it breaks as many of them as it pushes. The rest stay up.",
     "With too few up you can hold the door for the usual price. If you don't, it breaks the bars, hits you for what is left of its push, and tears off one more chain.",
-    "Your cards can't frighten it or calm it, and your noise adds nothing to its push. A card that counts what is in the cage counts it.",
+    "No door shuts it in, your cards can't frighten or calm it, and your noise adds nothing to its push. A card that counts what is in the cage counts it.",
     "Break the Doorman, and the door has to hold them both once. Then it is over.",
   ],
   stays: true,
