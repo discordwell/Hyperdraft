@@ -31,7 +31,7 @@ import { Travel } from "../rail/travel.ts";
 import { openingStands } from "../said.ts";
 import { reachOf } from "../reach.ts";
 import type { Shape } from "../shape.tsx";
-import { ART } from "../shape.tsx";
+import { ART, FIG } from "../shape.tsx";
 import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { SIZES } from "../sizes.tsx";
@@ -467,25 +467,33 @@ describe("a boss on his way", () => {
     expect(a.carry(STANDS, 1700).dx).toBe(0);
   });
 
-  // Regression (a stranger's film, 2026-12-24): where a frame takes longer than the 100 ms the ride's clock goes on by at
-  // most, he came by that clock and his signs, his health and his line by the stage's: they stood there a second before him.
-  it("stands there as his signs come, however long a frame takes", () => {
+  /** The scenery of a fight whose foe `kind` is on his way, and how far off his place he is drawn; `flatcars` of hers, bare. */
+  function brought(kind: string, how: string, flatcars: number) {
     vi.stubGlobal("HTMLCanvasElement", FakeCanvas);
     vi.stubGlobal("document", { createElement: () => new FakeCanvas() });
     vi.stubGlobal("Path2D", FakePath);
     vi.stubGlobal("Image", class {});
     const scenery = makeScenery({ art: NO_PICTURES, tokens: {} } as unknown as SceneryDeps);
-    const figures = [{ ...figure("engine", 200), comes: undefined } as unknown as StageFigure, figure("e1", 900)];
-    const scene = { figures, scenery: { page: "fight", act: 1, rail: 351, engine: 700, flatcars: 0, heat: 0, fight: 1, comes: "train" } } as unknown as StageScene;
+    const hers = [["engine", ART.engine] as const, ...Array.from({ length: flatcars }, (_, i) => [FIG.car(i + 1), ART.empty] as const)];
+    const figures = [...hers.map(([id, art], i) => ({ ...figure(id, 200 + 150 * i), art, comes: undefined }) as unknown as StageFigure), { ...figure("e1", 900), art: ART.foe(kind) } as StageFigure];
+    const scene = { figures, scenery: { page: "fight", act: 1, rail: 351, engine: 700, flatcars, heat: 0, fight: 1, comes: how, ...(how === "casts" ? { copies: JSON.stringify({ who: "e1", cards: {} }) } : {}) } } as unknown as StageScene;
     const where = (id: FigureId) => {
       const f = figures.find((x) => x.id === id);
       return f === undefined ? null : { x: f.feet.x, y: f.feet.y, height: f.height };
     };
-    const frame = (t: number, dt: number): void => scenery.frame({ now: t, t, dt, level: "full", moving: true, where } as unknown as SceneryFrame);
-    const off = (): number => scenery.carry("e1" as FigureId)!.dx;
-    scenery.place(scene, VIEW);
-    frame(16, 16);
-    scenery.place(scene, VIEW);
+    return {
+      scenery,
+      place: (t: number, s: StageScene = scene): void => void scenery.place(s, VIEW, { t, moving: true }),
+      frame: (t: number, dt = 16): void => scenery.frame({ now: t, t, dt, level: "full", moving: true, where } as unknown as SceneryFrame),
+      off: (): number => scenery.carry("e1" as FigureId)!.dx,
+    };
+  }
+
+  // Regression (a stranger's film, 2026-12-24): where a frame takes longer than the 100 ms the ride's clock goes on by at
+  // most, he came by that clock and his signs, his health and his line by the stage's: they stood there a second before him.
+  it("stands there as his signs come, however long a frame takes", () => {
+    const { place, frame, off } = brought("hangman", "train", 0);
+    place(0);
     const seen: number[] = [];
     for (let t = 716; t <= 4216; t += 700) {
       frame(t, 100);
@@ -493,6 +501,35 @@ describe("a boss on his way", () => {
     }
     expect(seen[0]).toBeGreaterThan(1000);
     expect(seen.at(-1)).toBeLessThan(5);
+  });
+
+  // Regression (a stranger's films, 2026-12-24): the scenery knew that the stage moves, and what time it was there, only
+  // from a frame. A fight that was its first scene (a phone hides the train over the map; a slow page has none yet) had
+  // the boss stand there, gone again at the page's next render and rolling in late, with all his wagons cast already;
+  // and one that came after the map had hidden the stage took the time of the last frame before that, and had him there
+  // with no coming at all.
+  it("is on his way in the first picture of the fight, whatever was drawn before it", () => {
+    for (const before of ["nothing", "a page the map hid since"] as const) {
+      const b = brought("copy_works", "casts", 3);
+      if (before !== "nothing") {
+        b.place(0, { figures: [], scenery: { page: "title", act: 1, rail: 351, engine: 700, flatcars: 0, heat: 0, fight: 0 } } as unknown as StageScene);
+        b.frame(16);
+      }
+      b.place(30_000);
+      b.frame(30_016);
+      expect(b.off(), before).toBeGreaterThan(500);
+      // The page draws its scene again as he comes.
+      b.place(30_400);
+      let poured = 0;
+      for (let t = 30_032; t < 34_000; t += 16) {
+        b.frame(t);
+        // Its arm is out behind it as long as one of its wagons is still to be cast.
+        if (b.off() > 5 && b.scenery.carry("e1" as FigureId)!.pose === "cast") poured += 16;
+      }
+      // He sways about his place, no more.
+      expect(Math.abs(b.off()), before).toBeLessThan(10);
+      expect(poured, before).toBeGreaterThan(1000);
+    }
   });
 });
 

@@ -459,16 +459,20 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   return {
     back,
     front,
-    place(s, v) {
+    place(s, v, at) {
       const was = running;
       const stood = scene;
       const first = scene === null;
+      moving = at.moving;
       const now = first || !moving || snapped;
       const still = snapped;
       snapped = false;
       scene = s;
       view = v;
       running = s.scenery as unknown as Running;
+      // Whoever comes into a fight sets out as its page comes, however long ago the last frame was drawn, or none yet.
+      const opens = running.page === "fight" && (was.page !== "fight" || was.fight !== running.fight);
+      if (opens) stage = at.t;
       travel.load(running.flatcars + 1);
       stageDrew();
       const seen = running.field === undefined ? null : (JSON.parse(running.field) as FieldSeen);
@@ -526,11 +530,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       falls.place(running.page === "fight" ? s.figures.map((f) => f.art) : []);
       const boat = running.page === "fight" ? s.figures.find((f) => f.rides === undefined && f.kind !== "down" && afloat(f.art)) : undefined;
-      const sails = moving && !still ? boat?.comes : undefined;
-      river.place(boat === undefined ? null : { x: boat.feet.x, y: boat.feet.y, w: widthOf(boat), h: boat.height }, sails ?? null, stage);
-      const chips = pot.place(running.pot === undefined ? {} : (JSON.parse(running.pot) as Pots), !moving || still, stage + (sails ?? 0));
       // What was gone on from is what came before the fight: he comes into it all the same.
-      arrival.place((running.comes ?? null) as Comer | null, s.figures, v, stage, moving && (!still || was.page !== "fight" || was.fight !== running.fight));
+      const comes = moving && (!still || opens);
+      const sails = comes ? boat?.comes : undefined;
+      river.place(boat === undefined ? null : { x: boat.feet.x, y: boat.feet.y, w: widthOf(boat), h: boat.height }, sails ?? null, stage);
+      const chips = pot.place(running.pot === undefined ? {} : (JSON.parse(running.pot) as Pots), (!moving || still) && sails === undefined, stage + (sails ?? 0));
+      arrival.place((running.comes ?? null) as Comer | null, s.figures, v, stage, comes);
       plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, ourEngine);
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
       const stands = now || was.page !== "fight" || was.fight !== running.fight;
