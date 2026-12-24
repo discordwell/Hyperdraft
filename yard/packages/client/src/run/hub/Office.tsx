@@ -248,6 +248,8 @@ function Bare(props: { readonly pic: Rect; readonly act: ActNo }) {
         <span style={{ position: "absolute", left: 0, top: 0, width: of.w, height: of.h, transformOrigin: "0 0", transform: `scale(${w / of.w}, ${h / of.h})` }}>
           <Cut pic={pic} of={of} act={act} />
         </span>
+        {/* It lies in the light as the thing does, and in the room's shade past it (Shade). */}
+        <span style={{ position: "absolute", inset: 0, boxShadow: `inset 0 0 ${2 * LIT.soft * pic.w}px ${m - LIT.reach * pic.w}px color-mix(in srgb, var(--ink) ${100 * LIT.shade}%, transparent)` }} />
       </span>
     );
   });
@@ -292,8 +294,8 @@ function Telephone(props: { readonly at: Rect }) {
   return <span {...tip} role="img" aria-label="Telephone" style={{ ...pos(props.at), position: "absolute" }} />;
 }
 
-/** How far the light on a thing reaches past it, and how soft its edge is, in shares of the picture's width. */
-const LIT = { reach: 0.006, soft: 0.011 } as const;
+/** How far the light on a thing reaches past it, and how soft its edge is, in shares of the picture's width; `shade`: how dark the room is past it. */
+const LIT = { reach: 0.006, soft: 0.011, shade: 0.46 } as const;
 
 /**
  * The room in shade but for what takes a press today: what can be pressed stands in the light, before the pointer finds
@@ -303,7 +305,7 @@ function Shade(props: { readonly pic: Rect; readonly lit: readonly Rect[] }) {
   const { w, h } = props.pic;
   const reach = LIT.reach * w;
   return (
-    <svg className="office-shade" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+    <svg className="office-shade" viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ opacity: LIT.shade }}>
       <filter id="office-soft" filterUnits="userSpaceOnUse" x={0} y={0} width={w} height={h}>
         <feGaussianBlur stdDeviation={LIT.soft * w} />
       </filter>
@@ -727,7 +729,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
   const turned = card === null ? null : (board.leads.find((l) => l.lead === card.lead) ?? null);
   return (
-    <div data-region="office" data-hub="office" data-act={act} data-way-on-day={way?.to} data-on-the-way={props.bare === true ? "true" : undefined} className="hub">
+    <div data-region="office" data-hub="office" data-act={act} data-way-on-day={way?.to} data-on-the-way={props.under === true || props.bare === true ? "true" : undefined} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.office.picture} act={act} />}
       <HisThings home={!props.file} />
       <Picture
