@@ -36,6 +36,8 @@ import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight
 import { FIRST_NAMES } from './names.ts';
 import { bodyNow, hasBody, onBody, type Heeds, type Man } from './body/man.ts';
 import { makeStill } from './body/still.ts';
+import { toner } from './body/toner.ts';
+import { aping, type Aping } from './aped.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -140,9 +142,14 @@ const stays = (so: Won | typeof SITS): string => (so === SITS ? SITS_THERE : WON
 
 /** Whether the last of him that was built was his picture: whoever comes after it begins as it stands. */
 let stoodStill = false;
+/** Whether his body is here where `here` stood, or a finer one, and what that waits for. */
+const waitsFor = (here: ReturnType<typeof bodyNow>): Pick<Figure, 'stale' | 'comes'> => ({
+  stale: () => bodyNow() !== here,
+  ...(here === null ? { comes: new Promise(done => { const stop = onBody(() => { stop(); done(null); }); }) } : {}),
+});
 
-/** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. `once`: he is stood for pictures that are drawn once. */
-export function makeCast(key: string, close = false, once = false): Figure {
+/** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. `once`: he is stood for pictures that are drawn once. `prints`: he is SCP-914's Wrong Copy of himself, and what he holds is (aped.ts). */
+export function makeCast(key: string, close = false, once = false, prints = false): Figure {
   const kind = castKind(key) ?? 'stand_in';
   if (kind === HUGE) return makeGiant(key, null);
   const root = new THREE.Group(), rig = new THREE.Group();
@@ -174,6 +181,7 @@ export function makeCast(key: string, close = false, once = false): Figure {
   // Where the rig stands in the root, set once it is built and measured.
   const middle = new THREE.Vector3();
   const { material, flinch: pallor, charge, gone } = gloss();
+  if (prints) toner(material, false);
   function joint(parent: THREE.Group, left = 0, up = 0, depth = 0) {
     const part = new Piece();
     parent.add(part);
@@ -184,7 +192,7 @@ export function makeCast(key: string, close = false, once = false): Figure {
   const body = joint(rig);
   const facing = kind === 'hero' ? 1 : -1;
   let turn = .4;
-  let hero: Hero | null = null, man: Man | null = null;
+  let hero: Hero | null = null, man: Man | null = null, ape: Aping | null = null;
   let ended: Act | null = null, won: Won | typeof SITS | null = null;
   let goes: Goes | null = null;
   // How far to its side of the middle its blow ends, in the rig's units, where it has said so.
@@ -422,7 +430,8 @@ export function makeCast(key: string, close = false, once = false): Figure {
     const flinch = hero !== null || struck === null ? null : flinchOf(its, struck.ms, struck.hard);
     const thrown = flinch === null || struck === null || own !== null ? stood : both(stood ?? { attack }, flinch, struck.toward);
     const way = walked === null || walked.ms >= walked.of + SETTLES ? null : act?.name === FLEES ? BODIES[its].runs : act?.name === BURSTS ? BODIES[its].bursts : null;
-    const pose = way === null || walked === null ? thrown : both(thrown ?? { attack }, way(walked.ms, walked.of), 1);
+    const moved = way === null || walked === null ? thrown : both(thrown ?? { attack }, way(walked.ms, walked.of), 1);
+    const pose = ape?.does(act) === true ? { across: moved?.across ?? 0 } : moved;
     const hit = struck === null || hero !== null ? power : flinch?.hit ?? 0;
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
@@ -446,7 +455,8 @@ export function makeCast(key: string, close = false, once = false): Figure {
     const starts = found === null ? 0 : startOf((time - found) * 1000);
     body.rotation.set(.1 * leant - STARTS.body * starts, facing * (1 - lens) * (turn + .04 * sin(idle * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const { head, own } of faces) head.quaternion.copy(own);
-    for (const motion of motions) motion(idle, leant, hit);
+    if (ape !== null) ape.stands(idle, leant, hit, act, ways.get('sleeps')?.on === true);
+    else for (const motion of motions) motion(idle, leant, hit);
     for (const { head, own, to } of faces) {
       own.copy(head.quaternion);
       if (lens > 0) head.quaternion.slerp(head.parent!.getWorldQuaternion(TURN).invert().multiply(to), lens).multiply(TURN.setFromAxisAngle(ACROSS, -STARTS.head * starts));
@@ -493,13 +503,22 @@ export function makeCast(key: string, close = false, once = false): Figure {
   let waits: Pick<Figure, 'stale' | 'comes'> = {};
   if (hero !== null && hasBody()) {
     const here = bodyNow();
-    man = here === null ? makeStill() : here.makes(here.file, stoodStill, once);
-    stoodStill = here === null;
+    man = here === null ? makeStill() : here.makes(here.file, stoodStill && !prints, once, prints);
+    if (!prints) stoodStill = here === null;
     root.add(man.root);
     root.updateMatrixWorld(true);
     hero.dress(man, { unit: rig.scale.x, across: rig.position.x });
-    waits = { stale: () => bodyNow() !== here };
-    if (here === null) waits = { ...waits, comes: new Promise(done => { const stop = onBody(() => { stop(); done(null); }); }) };
+    waits = waitsFor(here);
+  }
+  // Its measures are the drawn one's, whichever stands there.
+  if (kind === 'a2_copy' && hasBody()) {
+    const here = bodyNow();
+    waits = waitsFor(here);
+    if (here !== null) {
+      ape = aping(makeCast('hero', true, once, true), root);
+      body.traverse(node => { if (node instanceof THREE.Mesh) node.visible = false; });
+      animate(0, 0, 0);
+    }
   }
   const becomes = (next: string): boolean => {
     const [figure, stances] = unstanced(next);
@@ -514,7 +533,7 @@ export function makeCast(key: string, close = false, once = false): Figure {
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
   if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, heeds: (what) => { heeds = what; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { face: man.face, shades: man.shades, ...(man.makes === undefined ? {} : { makes: man.makes }) }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
-  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }) };
+  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }), ...waits };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

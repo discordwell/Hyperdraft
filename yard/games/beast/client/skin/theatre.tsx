@@ -28,6 +28,7 @@ import { bodyNow, hasBody, onBody, type Heeds } from "./body/man.ts";
 import { aimed, startled, startles, winks, type Place as Spotted } from "./body/aims.ts";
 import { looksRound, type Seen } from "./body/heeds.ts";
 import { LANDS_HARD, hopAt, thuds } from "./thud.ts";
+import { hasActed } from "./aped.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
 export { shots } from "./stills.ts";
@@ -97,6 +98,7 @@ export function inFight(key: string) {
       wins?.(won);
       watches?.(gaze);
       heeds?.(time === 0 ? NOBODY : told_(stands, mine, size));
+      if (act !== null) hasActed(act.name);
       const hard = act === null ? undefined : LANDS_HARD[actNamed(act.name)?.motion ?? "wave"];
       if (hard !== undefined && time !== 0 && act!.at >= (hard.at ?? 0.5) && landed !== act!.began) {
         landed = act!.began;

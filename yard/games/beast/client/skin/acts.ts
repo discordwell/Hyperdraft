@@ -281,7 +281,12 @@ export const goesTo = (row: CardAct): boolean => { const stand = row.stand ?? MO
 /** Whether a card has a row of its own. */
 export const hasAct = (card: string): boolean => ACTS[keyOf(card)] !== undefined;
 
+/** What SCP-914's Wrong Copy does after him (aped.ts): his act for that card with what he held, from where it stands, and nothing flies. */
+const APED = "aped:";
+export const apedAct = (card: string): string => APED + card.replace(STAYS, "");
+
 /** The act a pose beat's name means: a card's, one of his own, or null for a pose that is none (`attack`, `play`). */
 export function actNamed(name: string, group?: string): CardAct | null {
+  if (name.startsWith(APED)) { const his = actNamed(name.slice(APED.length), group); return his === null ? null : { ...his, stand: "home", fly: "none" }; }
   return ACTS[keyOf(name)] ?? OWN[name] ?? (name.startsWith("beast_") ? (FAMILY[group ?? ""] ?? FAMILY["plain"]!) : null);
 }

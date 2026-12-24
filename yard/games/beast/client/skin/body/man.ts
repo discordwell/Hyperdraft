@@ -59,8 +59,8 @@ export const GROUND = -0.5;
 /** How tall he is with his horns, in the heights the drawn one has; and how far his file has to be turned to stand with its front to us, degrees. */
 export const HIM = { tall: 1.12, front: 0 } as const;
 
-/** `after`: his picture stood there before, so he begins as that has him and goes on from it. `once`: he is stood for pictures that are drawn once, and has the finest fur there is. */
-export type Makes = (file: Figure, after: boolean, once: boolean) => Man;
+/** `after`: his picture stood there before, so he begins as that has him and goes on from it. `once`: he is stood for pictures that are drawn once, and has the finest fur there is. `prints`: it is SCP-914's Wrong Copy of him (../wrong_copy.ts). */
+export type Makes = (file: Figure, after: boolean, once: boolean, prints?: boolean) => Man;
 type Here = { readonly file: Figure; readonly makes: Makes };
 
 /** Where his picture is, told by files.ts (still.ts asks for it). */

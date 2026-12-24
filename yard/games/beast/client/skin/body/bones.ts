@@ -306,6 +306,8 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
 type Places = { readonly nose: THREE.Vector3; readonly trunk: Measure["trunk"]; readonly head: Measure["head"] };
 /** What was read off a file's shape, for every time he is stood up again: a tenth of a second's work, and a fight begins with it. */
 const known = new WeakMap<Figure, { readonly asked: string; readonly places: Places }>();
+/** The same for a file made of another, whose build it has (print.ts). */
+export function sameBuild(of: Figure, as: Figure): void { const had = known.get(of); if (had !== undefined) known.set(as, had); }
 
 /** The share `k` of the way through a row of numbers, from the least to the greatest. */
 const ranked = (all: number[], k: number): number => (all.length === 0 ? 0 : all.sort((a, b) => a - b)[Math.floor(k * (all.length - 1))]!);

@@ -6,11 +6,13 @@ import { embodied, type Body } from "./bones.ts";
 import { faceClock, talksIn, winking, type Face } from "./faces.ts";
 import { GROUND, HIM, type Man, type Told } from "./man.ts";
 import { copied, posed, poseOf, toward, type Built, type Drawn, type Pose } from "./pose.ts";
+import { printOf } from "./print.ts";
 import { surfaceOf } from "./surface.ts";
+import { toner } from "./toner.ts";
 import { LANDS_HARD } from "../thud.ts";
 import { furred } from "./fur.ts";
 import type { MotionName } from "../motions.ts";
-import type { Figure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
+import { meshesOf, type Figure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 
 export { readFigure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 export { comb } from "./fur.ts";
@@ -43,13 +45,16 @@ const BLASTS: Partial<Record<MotionName, number>> = { slam: 2.4, stomp: 2, bang:
 /** `at` of a motion is this on that frame. */
 const landsAt = (motion: MotionName): number => LANDS_HARD[motion]?.at ?? 0.5;
 
-export function makeOne(file: Figure, after = false, once = false): One {
+/** `prints`: he is SCP-914's Wrong Copy of himself (print.ts). */
+export function makeOne(his: Figure, after = false, once = false, prints = false): One {
+  const file = prints ? printOf(his) : his;
   const root = new THREE.Group(), place = new THREE.Group(), pose = poseOf(), turns = faceClock(), surface = surfaceOf();
   root.name = "him";
   root.add(place);
   const body = embodied(file, place, { tall: HIM.tall, front: HIM.front }), { measure } = body;
   const fur = furred(body.model, file, once);
   surface.takes(body.model);
+  if (prints) for (const material of new Set(meshesOf(body.model).flatMap((mesh) => [mesh.material].flat()))) toner(material, true);
   const hat = new THREE.Group(), face = new THREE.Group(), middle = 0.5 * HIM.tall;
   place.add(hat, face);
   hat.scale.setScalar(measure.head.wide / DRAWN_HEAD);
