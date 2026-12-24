@@ -16,7 +16,7 @@ import { FacesAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { game } from "../content/index.ts";
 import { LESSON_CARDS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { darkOf, deskBunk, nightsAt, roomsOn } from "./bunk.tsx";
-import { Card, usePixels } from "./card.tsx";
+import { Card, pixelsOf, usePixels } from "./card.tsx";
 import { engine, mapsNext, onMap, pagesNext, placesNext, turnsNext, whatIf } from "./engine.tsx";
 import { facesOn, laidOn, raisedOn } from "./faces.ts";
 import { besideHer } from "./frame/herself.tsx";
@@ -26,7 +26,7 @@ import { raisesAhead } from "./hand-lifts.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { mapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
-import { paintRockAhead } from "./hillmap.tsx";
+import { paintRockAhead, rockDrawn } from "./hillmap.tsx";
 import { stripPic } from "./listed.tsx";
 import { deskPair } from "./pair.tsx";
 import { phoneBunk, phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
@@ -97,6 +97,16 @@ export function useFirstPictures(size: Size): void {
 /** What the rock of the map `m` stands on is drawn from, in either form; null without a map. */
 export const rockOf = (m: Model, box: Box): Rock | null => (box.form === "phone" ? phoneRock(m, box.size) : deskRock(m, box.size));
 
+/** What the page on the glass is laid out by: the shell does not say it as it asks what the next one needs. */
+let stands: { readonly m: Model; readonly box: DesignBox } | null = null;
+export const standsBy = (m: Model, box: DesignBox): void => void (stands = { m, box });
+
+/** Comes once the rock is drawn that the map of `o` stands on, for its page to come with (index.tsx `needs`); null where it is. */
+export function rockComes(o: DelveObs): Promise<void> | null {
+  const rock = stands === null ? null : rockOf({ ...stands.m, obs: o, shown: o }, stands.box);
+  return rock === null ? null : rockDrawn(rock, pixelsOf(stands!.box));
+}
+
 /** What stands behind the page of `o` as it opens (skin/grounds.ts): a fight's place and the ground under it, the stall, the bunk, an event's place; nothing for any other page. */
 export function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string[] {
   const phone = box.form === "phone", place = placeOfAct(o.inner.run.act), page = overBelt(box.size, phone ? "phone" : "desk");
@@ -135,6 +145,7 @@ export function* firstAhead(m: Model, box: DesignBox): Generator<First | null, v
 /** Has them drawn while the title or the new run's page stands. */
 export function DrawnFirst({ model: m, box }: { readonly model: Model; readonly box: DesignBox }) {
   const { w, h } = box.size, [faces, setFaces] = useState<readonly FaceAhead[]>([]);
+  useEffect(() => standsBy(m, box));
   useEffect(() => {
     if (typeof requestIdleCallback !== "function") return;
     setFaces([]);
@@ -208,6 +219,7 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
 export function DrawnAhead({ model: m, box }: { readonly model: Model; readonly box: DesignBox }) {
   const px = usePixels(), { obs, shown } = m, { w, h } = box.size, { form } = box;
   const [faces, setFaces] = useState<{ readonly of: number; readonly all: readonly FaceAhead[] }>({ of: 0, all: [] });
+  useEffect(() => standsBy(m, box));
   useEffect(() => {
     setFaces(({ of }) => ({ of: of + 1, all: [] }));
     for (const card of Object.keys(game.content.cards)) if (!askedStill(card)) askStill(stillAt(card, CARD.w, px), "later");

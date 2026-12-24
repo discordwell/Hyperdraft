@@ -25,7 +25,7 @@ import type { DigMeasure } from "./lastdig.tsx";
 import { pictured } from "./lastdig.tsx";
 import { useLively } from "./lively.ts";
 import type { Picture } from "./painted.tsx";
-import { Cells, Painted, isPainted, isWhole, paintAhead } from "./painted.tsx";
+import { Cells, Painted, comes, isPainted, paintAhead } from "./painted.tsx";
 import type { Shape } from "./shape.tsx";
 import type { Shaft } from "./skin/climb.ts";
 import { climbUp, shaftOf } from "./skin/climb.ts";
@@ -63,8 +63,11 @@ export function useEndingAhead(measure: DigMeasure | null, dug: Dug | null, form
     for (const p of [dig, ...ahead.slice(1)]) paintAhead(p);
   });
 }
-/** Whether the page has all it climbs by, to begin in the fight's last picture and not in bare ground (views.tsx `whole`); each is drawn from the first ask on. */
-export const isClimbWhole = (): boolean => ahead.map(isWhole).every(Boolean);
+/** Comes once the page has all it climbs by, to begin in the fight's last picture and not in bare ground (index.tsx `needs`); null where it has. */
+export function climbComes(): Promise<unknown> | null {
+  const on = ahead.map(comes).filter((x) => x !== null);
+  return on.length === 0 ? null : Promise.all(on);
+}
 
 /** `heard`: her steps and the wind, each `at` so many ms of the climb. */
 type Way = { readonly ms: number; readonly css: string; readonly shaft: Shaft; readonly picture: Picture; readonly grass: number; readonly heard: readonly { readonly at: number; readonly ask: Parameters<typeof stirs>[0] }[] };

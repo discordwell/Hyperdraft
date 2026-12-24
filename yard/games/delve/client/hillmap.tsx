@@ -15,7 +15,7 @@ import { usePixels } from "./card.tsx";
 import type { DelveObs, MapHeads } from "./shape.tsx";
 import { artOf, stopOf } from "./lastdig.tsx";
 import type { Picture } from "./painted.tsx";
-import { Cells, Painted, cellOf, isWhole, paintAhead } from "./painted.tsx";
+import { Cells, Painted, cellOf, comes, paintAhead } from "./painted.tsx";
 import { HALL_MORE } from "./phone/pages.tsx";
 import { GROUND, INK, RUN } from "./skin.tsx";
 import { PLACE } from "./skin/cut.ts";
@@ -197,8 +197,8 @@ function rockPicture(rock: Rock, px: number): Picture & { readonly hill: Hill; r
 }
 /** Paints an act's rock before its page comes: while what she comes from still stands (offered.tsx). */
 export const paintRockAhead = (rock: Rock, px: number): void => paintAhead(rockPicture(rock, px));
-/** Whether an act's rock is there for its page to come with. */
-export const isRockWhole = (rock: Rock, px: number): boolean => isWhole(rockPicture(rock, px));
+/** Comes once an act's rock is there for its page to come with; null where it is. */
+export const rockDrawn = (rock: Rock, px: number): Promise<void> | null => comes(rockPicture(rock, px));
 
 /** The act's rock on its page, and her lamp in it; `walk` where she goes to a stop now. */
 export function HillPicture(props: Rock & { readonly walk?: Walk | null }) {

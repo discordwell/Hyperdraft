@@ -1,6 +1,6 @@
 // The act's map comes with its rock (2026-12-23, as asked: "No longer wait for the player, nothing flat in between"): it is
 // painted while the page before it still stands (offered.tsx `DrawnAhead`), and a map come to before that has that page
-// stay a little for it (views.tsx `whole`, the shell's app/turn.ts), once what the press set off there is over.
+// stay for it (index.tsx `needs`, the shell's app/turn.ts), once what the press set off there is over.
 
 import type { ReactElement } from "react";
 import { createElement } from "react";
@@ -17,7 +17,7 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { HillPicture, paintRockAhead } from "../hillmap.tsx";
 import client from "../index.tsx";
-import { aheadOf } from "../offered.tsx";
+import { aheadOf, standsBy } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { route } from "../views.tsx";
@@ -88,26 +88,39 @@ describe("the act's map", () => {
   });
 
   // Regression (a card taken after a fight, filmed 2026-12-23): it came as flat green under a flat sky, its signs already on it.
-  it("holds the page before it until its rock is drawn, and no other page", () => {
+  it("holds the page before it until its rock is drawn, and no other page", async () => {
     for (const b of BOXES) {
-      const { model } = opened(save(FRAME.bossWay)).getSnapshot();
-      expect(client.views.whole!(model, b), b.form).toBe(false);
+      const obs = opened(save(FRAME.bossWay)).obs();
+      standsBy(opened(save(FRAME.rewardPaid)).getSnapshot().model, b);
+      const comes = client.needs!("run", obs);
+      expect(comes, b.form).toBeInstanceOf(Promise);
       while (idle.length > 0) idle.shift()!();
-      expect(client.views.whole!(model, b), b.form).toBe(true);
-      for (const id of [FRAME.rewardPaid, FRAME.trader, FRAME.bench]) expect(client.views.whole!(opened(save(id)).getSnapshot().model, b), id).toBe(true);
+      await comes;
+      expect(client.needs!("run", obs), b.form).toBeNull();
+      for (const [page, id] of [["reward:card", FRAME.rewardPaid], ["service:fence", FRAME.trader], ["service:event", FRAME.bench]] as const) expect(client.needs!(page, opened(save(id)).obs()), id).toBeNull();
     }
   });
 
+  it("waits no longer for a rock that gave way to another's", async () => {
+    const [b] = BOXES;
+    standsBy(opened(save(FRAME.rewardPaid)).getSnapshot().model, b!);
+    const comes = client.needs!("run", opened(save(FRAME.bossWay)).obs());
+    expect(client.needs!("run", opened(save(FRAME.runElite)).obs())).toBeInstanceOf(Promise);
+    await comes;
+    expect(idle.length).toBeGreaterThan(0);
+  });
+
   // 2026-12-23, as asked: "a press must be answered at once"; "only the picture's change waits".
-  it("lets a card taken fly at once, and only then keeps the page it was taken on", () => {
+  it("lets a card taken fly at once, and only then keeps the page it was taken on", async () => {
     const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
     store.setSettings({ speed: "normal", motion: "full" });
     store.loadFixture(save(FRAME.rewardPaid));
     store.settleNow();
     store.box = BOXES[0]!;
+    standsBy(store.getSnapshot().model, BOXES[0]!);
     let begun = 0;
-    const later: (() => void)[] = [], never = new Promise<void>(() => {});
-    installTurns(store, { frozen: () => false, stand: () => () => {} }, { begin: () => (begun++, { changed: never, drawn: never, gone: never, end: () => {} }), hidden: () => false, draw: (change) => change(), after: (_ms, then) => (later.push(then), () => {}), dress: () => {} });
+    const never = new Promise<void>(() => {});
+    installTurns(store, { frozen: () => false, stand: () => () => {} }, { begin: () => (begun++, { changed: never, drawn: never, gone: never, end: () => {} }), hidden: () => false, draw: (change) => change(), after: () => () => {}, dress: () => {} });
     store.page.subscribe(() => {});
     expect(store.press(store.obs()!.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
     // The page has it at once: the card on its way, the fight's room still the page's.
@@ -115,7 +128,7 @@ describe("the act's map", () => {
     for (let ms = 0; ms < 2000 && store.turning === null; ms += 20) clock.advance(20);
     expect([store.turning, begun, store.page.getSnapshot().model.shown?.inner.screen.view]).toEqual(["goes", 0, "reward"]);
     while (idle.length > 0) idle.shift()!();
-    later.at(-1)!();
+    await new Promise((on) => setTimeout(on));
     expect(begun).toBe(1);
   });
 

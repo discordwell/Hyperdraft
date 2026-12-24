@@ -18,12 +18,14 @@ import { digNeeds } from "../mechanics/course/words.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
+import { climbComes } from "./climb.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { mapGlyphs } from "./grid.tsx";
+import { rockComes } from "./offered.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { voxel } from "./skin.tsx";
@@ -176,6 +178,9 @@ export default defineGame<Shape>({
   numbers,
   // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
   turn,
+  // What a page comes with and does not show the shell, for it is painted into a canvas: the act's map its rock, the run's
+  // last page the shaft she climbs. Nothing of this game's is a file (`nextPictures`), so none is named.
+  needs: (page, o) => (page === "run" && o !== null ? rockComes(o) : page === "ending" ? climbComes() : null),
   runSaid,
   goesOn,
   stood,

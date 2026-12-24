@@ -14,8 +14,8 @@ const LATE = { asked: 16, ahead: 32 } as const, PART = 8, NOW = 120;
 
 /** The last picture made of each region, for its page come back to. */
 const made = new Map<string, { readonly of: string; readonly raster: Raster }>();
-/** The picture on its way in each region, a part at a time, and who waits for it; `on` goes on with it now, for so many ms. */
-const making = new Map<string, { readonly of: string; late: number; stop: () => void; readonly on: (ms: number) => void; readonly waits: Set<(r: Raster) => void> }>();
+/** The picture on its way in each region, a part at a time, who waits for it, and who is told that it was given up; `on` goes on with it now, for so many ms. */
+const making = new Map<string, { readonly of: string; late: number; stop: () => void; readonly on: (ms: number) => void; readonly waits: Set<(r: Raster) => void>; readonly gone: Set<() => void> }>();
 
 export type Picture = { readonly region: string; readonly of: string; readonly parts: () => Generator<void, Raster> };
 
@@ -41,7 +41,8 @@ function draw({ region, of, parts }: Picture, late: number) {
     return had;
   }
   had?.stop();
-  const now = { of, late, stop: () => {}, on: (ms: number) => (now.stop(), parted(performance.now() + ms)), waits: new Set<(r: Raster) => void>() }, steps = whole(parts());
+  had?.gone.forEach((tell) => tell());
+  const now = { of, late, stop: () => {}, on: (ms: number) => (now.stop(), parted(performance.now() + ms)), waits: new Set<(r: Raster) => void>(), gone: new Set<() => void>() }, steps = whole(parts());
   const next = () => {
     if (typeof requestIdleCallback === "function") {
       const id = requestIdleCallback(work, { timeout: now.late });
@@ -96,10 +97,14 @@ export function paintAhead(p: Picture): void {
 /** Whether a page's picture is there to be shown in its first frame. */
 export const isPainted = ({ region, of }: Pick<Picture, "region" | "of">): boolean => made.get(region)?.of === of;
 
-/** Whether a page's picture is there, for the page to come with (views.tsx `whole`): it is drawn from the first ask on. */
-export function isWhole(p: Picture): boolean {
-  if (made.get(p.region)?.of !== p.of) draw(p, LATE.asked);
-  return made.get(p.region)?.of === p.of;
+/** Comes once a page's picture is there, for the page to come with (index.tsx `needs`), or once another is drawn in its place; null where it is there. It is drawn from the first ask on. */
+export function comes(p: Picture): Promise<void> | null {
+  if (isPainted(p)) return null;
+  const on = draw(p, LATE.asked);
+  return new Promise((here) => {
+    on.waits.add(() => here());
+    on.gone.add(here);
+  });
 }
 
 /** A picture's rows of cells, about: one cell is a whole number of the screen's own pixels. A cell, in design px. */
@@ -109,7 +114,7 @@ export const cellOf = (h: number, px: number, rows: number): number => Math.max(
  * The picture `parts` draw, `w` by `h` cells of `cell` design px, over the whole of what holds it, its foot on that one's
  * foot. `of`: what it is a picture of; it is drawn again as that changes, and the one before stands until it is. `bare`: the
  * ground until it is there. It comes in from its top down, and one made before its page stands there from the first frame;
- * or with its page, which waits a little for it (`isWhole`), and what stands on it too.
+ * or with its page, which waits for it (`comes`), and what stands on it too.
  *
  * Regression (a card taken after a fight, filmed 2026-12-23): the act's map came as its bare ground, flat green under a flat
  * sky with the signs already on it, and its rock 250 ms later on a slow machine.
