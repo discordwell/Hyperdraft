@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { CARDS, cell, gripped, W } from '../shadow/core.mjs'
 import { shipIn } from '../shadow/ships.mjs'
 import { opens } from './refresher.js'
+import { GONE } from './signs.js'
 
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
@@ -670,6 +671,30 @@ const CASES = {
     const undo = page.locator('[data-do=undo]'); if (await undo.isDisabled()) return 'nothing can be taken back'; await undo.click(); await quiet(); if (await page.evaluate(() => window.table.seen.hand.length) !== before) return 'the card is not back in the hand'
     const last = await page.evaluate(async () => { const t = window.table, w = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 40 && t.keys().length; i++) { const e = t.press('end', true); t.skip(); await e; while (t.busy) await w(10) } return t.state.turn }); await page.waitForTimeout(1500); await again()
     const back = page.locator('[data-do=review]'); await back.waitFor({ timeout: 20000 }); await back.click(); const turns = await page.locator('.turns button').count(); return turns >= last - 1 && last > 2 || `${turns} turns to look back over, and it is turn ${last}`
+  },
+  'his ship pointed at: what stands at each of hers is what the fight does when that one is sent, and who can do nothing there has no sign': async (page) => { // so that three ships are not three tries
+    await page.setViewportSize({ width: 1728, height: 934 }); const bad = [], met = { signs: 0, hull: 0, breaks: 0, torn: 0, him: 0 }, sides = { port: ['0', '1', '2'], starboard: ['3', '4', '5'], bow: ['bow'], stern: ['stern'] }
+    for (const [i, s] of [...full, ...played].entries()) {
+      await page.evaluate((s) => window.table.begin(s), s); await stands(page); await page.mouse.move(864, 5); const v = duel.see(s), legal = new Set(duel.legal(s).map((k) => k.key)), now = duel.step(s, 'end').events, gone = (events, id) => events.find((e) => e.t === 'gone' && e.id === id)?.why
+      for (const [id, side] of [...v.foes.map((f) => [f.id]), ...v.ships.filter((q) => q.mine === false).map((q) => [q.id]), ...(v.him ? Object.keys(sides).map((side) => ['him', side]) : [])]) {
+        const at = await page.evaluate(([id, side]) => { const { scene: sc, seen: V } = window.table; if (id !== 'him') return sc.px(sc.flat(V.foes.find((f) => f.id === id)?.at ?? V.ships.find((q) => q.id === id).cell)); const [a, b] = V.him.facing, [u, o] = { bow: [3.2, 0], stern: [-3.2, 0], port: [0.5, -1.3], starboard: [0.5, 1.3] }[side]; return sc.px(sc.flat([V.him.at[0] + a * u - b * o, V.him.at[1] + b * u + a * o]), 0) }, [id, side])
+        await page.mouse.move(...at); const is = await page.evaluate(() => ({ on: [window.table.focus, window.table.flank], signs: [...document.querySelectorAll('.tag.adds:not(.gun)')].map((e) => ({ cell: String(e.cells[0]), ...Object.fromEntries([...e.querySelectorAll('.ic')].map((c) => [c.dataset.on, c.innerText.trim()])) })) })); if (is.on[0] !== id || side && is.on[1] !== side) continue // something else lies over it there
+        for (const q of v.ships.filter((q) => q.mine !== false)) {
+          const sign = is.signs.find((e) => e.cell === String(q.cell)), what = `${i}: ${q.card} ${q.id} at ${side ?? id}`, ways = (side ? sides[side].map((to) => `send:${q.id}:him:${to}`) : [`send:${q.id}:${id}`]).filter((k) => legal.has(k)); if (sign) met.signs++
+          if (q.sent && sign) bad.push(`${what} has had its order`); if (q.sent || !side && q.work.some((w) => w.to === id)) continue
+          const ends = ways.map((k) => { const { events } = duel.step(duel.step(s, k).state, 'end'); return { n: events.filter((e) => e.t === 'hit' && e.by === q.id && e.to === id && (!side || e.side === side)).reduce((n, e) => n + (e.side || e.took !== undefined ? e.n : e.dmg), 0), breaks: gone(events, id) === 'destroyed' && gone(now, id) !== 'destroyed', torn: GONE.has(gone(events, q.id)) } }).sort((a, b) => b.n - a.n || a.torn - b.torn)[0]
+          if (!sign) { if (ends && (ends.n || ends.breaks) && !(side && v.him.armor[side].by.some((b) => b.id === q.id))) bad.push(`${what} does ${ends.n} and says nothing`); continue }
+          if (!ends) { if (sign.stops === undefined) bad.push(`${what} cannot get there and says ${JSON.stringify(sign)}`); continue }
+          if (Number(sign.hull ?? 0) !== ends.n || ('breaks' in sign) !== ends.breaks || ('torn' in sign) !== ends.torn) bad.push(`${what} says ${JSON.stringify(sign)} and it is ${JSON.stringify(ends)}`)
+          met.hull += ends.n > 0; met.breaks += ends.breaks; met.torn += ends.torn; met.him += !!side
+        } } }
+    return bad.length ? `${bad.length}: ${bad.slice(0, 5).join('; ')}` : Object.values(met).every((n) => n > 1) || `too few met: ${JSON.stringify(met)}`
+  },
+  'a finger on his ship points at him, and the ×2 beside it gives no order': async (page) => { // (by hand on a phone, 2026-12-24: the browser gave the press to the button, and it cost an order)
+    await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state); let asked = 0
+    for (const s of full) { await page.evaluate((s) => window.table.begin(s), s); await stands(page); const lie = await page.evaluate(() => { const t = window.table, sc = t.scene, near = (b, [x, y]) => { const r = b.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - x) < 24 && Math.abs(r.y + r.height / 2 - y) < 24 }; return t.seen.foes.map((f) => [f.id, sc.px(sc.flat(f.at))]).filter(([id, at]) => document.elementFromPoint(...at)?.tagName === 'CANVAS' && [...document.querySelectorAll('.tag.work button')].some((b) => near(b, at)) && t.whoAt(...at) === id) })
+      for (const [id, at] of lie) { asked++; await page.touchscreen.tap(...at); const is = await page.evaluate(() => [window.table.focus, JSON.stringify(window.table.state.orders), window.table.state.ships.map((p) => p.twice ?? 0).join()]); if (is[0] !== id || is[1] !== JSON.stringify(s.orders)) return `a finger on ${id} pointed at ${is[0]}, orders ${s.orders} and then ${is[1]}`; await page.evaluate((s) => window.table.begin(s), s); await stands(page) } }
+    return asked > 0 || 'no ×2 lies near one of his'
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
