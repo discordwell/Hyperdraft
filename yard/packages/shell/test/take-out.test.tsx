@@ -9,7 +9,7 @@ import { BoxContext } from "../src/app/box.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { WAY_BACK } from "../src/page.ts";
 import type { ListSizes } from "../src/ui/CardList.tsx";
-import { listLay } from "../src/ui/CardList.tsx";
+import { listLay, rowsOf } from "../src/ui/CardList.tsx";
 import type { TakeOutCard, TakeOutList } from "../src/ui/TakeOut.tsx";
 import { TAKE_OUT, TakeOut } from "../src/ui/TakeOut.tsx";
 import { TAP_WHOLE } from "../src/ui/Tip.tsx";
@@ -112,6 +112,26 @@ describe("the deck as a game lists it", () => {
     expect(large(2)).toContain('data-take-out-large=""');
     expect(large(2)).toContain(">It&#x27;s your last guard.<");
     expect(tagsWith(large(2), { "data-control": TAKE_OUT.take })[0]).toContain("disabled");
+  });
+
+  // Regression (a game whose cards are one, two or three places wide, 2026-12-24): all stood as narrow as one here.
+  it("draws a card that takes more places of its row as wide as those, and no wider than the row", () => {
+    const wide = (box: DesignBox, spans?: number): number => {
+      let w = 0;
+      drawn(box, { cards: [{ ...deck[0]!, ...(spans === undefined ? {} : { spans }) }, ...[7, 8, 9, 10].map((uid): TakeOutCard => ({ ...deck[0]!, uid, copy: `${uid}` }))], list, draw: (c, at) => (c.uid === 1 && (w = at.w), null) });
+      return w;
+    };
+    const box = at(1440, 900), one = wide(box);
+    expect(wide(box, 2)).toBe(2 * one + SIZES.apart.x);
+    expect(wide(box, 40)).toBe(wide(box, 41));
+  });
+
+  it("counts the rows by the places its cards take", () => {
+    expect(rowsOf([1, 1, 1, 1], 4)).toBe(1);
+    expect(rowsOf([1, 3, 2, 1], 4)).toBe(2);
+    expect(rowsOf([3, 3, 1], 3)).toBe(3);
+    expect(rowsOf([5, 1], 3)).toBe(2);
+    expect(rowsOf([], 3)).toBe(0);
   });
 
   it("lies in a window with its cards no smaller for how many there are, and room beside them for the large one", () => {
