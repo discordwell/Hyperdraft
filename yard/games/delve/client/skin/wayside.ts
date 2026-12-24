@@ -39,10 +39,12 @@ const unit = (h: number, { pitch, foot }: Rooms): number => Math.max(1,Math.floo
 /** From the page's foot to the top of what stands there, in texels, on a page `h` high. */
 export const topOf = (h: number, rooms: Rooms): number => rooms.foot+HIGH*unit(h,rooms);
 
+/** How far left of its spot's corner each of a place's things begins, in units, so that it stands in the middle of its share of the page, over its signs: what stands deep in the picture reaches right of where it begins. */
+const BEGINS: Readonly<Record<Stop, readonly [number, number, number]>> = { cottage: [10,12,0], bench: [6,1,0], tinker: [3,4,0], camp: [5.5,3.5,0], cups: [4.5,6,0], melt: [3,7,0] };
 /** Where the spots stand on the ground, each in the middle of its share of the page and a step back from the one before it, so all are at one height. */
-const stands = (w: number, h: number, rooms: Rooms) => {
+const stands = (stop: Stop, w: number, h: number, rooms: Rooms) => {
   const { left, pitch, foot } = rooms, u = unit(h,rooms);
-  return [0,1,2].map((i) => groundAt({ w },left+i*pitch+(pitch*.95-LONG*u)/2,foot+LONG*u/4,1));
+  return BEGINS[stop].map((back, i) => groundAt({ w },left+i*pitch+(pitch*.95-LONG*u)/2-back*u,foot+LONG*u/4,1));
 };
 
 /** What reaches out before its spot is set so far back, that the signs under it cover none of it. */
@@ -134,7 +136,7 @@ function bench(puts: readonly [Put, Put], glow: Glows, sold: number | null) {
 /** Where what one pays for the choice of the spot `took` goes at a stop, on a page `w` by `h`: its middle in texels from the page's left and top, and how wide it is. */
 export function paidAt(stop: Stop, took: number | null, w: number, h: number, rooms: Rooms) {
   const [spot, a, b, c] = stop === "melt" ? (took === 0 ? [0,11,13,1] as const : [1,12,16,3+SET_BACK] as const) : stop === "cups" ? [1,5.5,3.5,-2.5] as const : stop === "tinker" ? [1,-3.5,3.5,-5] as const : [1,-3,10.75,-5.25] as const;
-  const u = unit(h,rooms), at = stands(w,h,rooms)[spot]!, along = at.x+a*u, deep = at.z+c*u;
+  const u = unit(h,rooms), at = stands(stop,w,h,rooms)[spot]!, along = at.x+a*u, deep = at.z+c*u;
   return { x: Math.floor(w/2)+along+deep*5/8, y: h-(b*u-along/4+deep/2), w: 3*u };
 }
 /** How high a trestle's top stands over the page's foot, in texels: where what she bought is seen first. */
@@ -195,7 +197,7 @@ const BACK = 12, SHUT = [9,3.5,0] as const, OPEN = [9,0,-5] as const;
 
 /** Where things are dug there, on a page `w` by `h`, in texels from its left and its top: the stones before the anvil, the tin's foot in the heap and where it is set down, and her feet before the heap `i` as she stands at `x`. */
 export function digSpots(w: number, h: number, rooms: Rooms) {
-  const u = unit(h,rooms), at = stands(w,h,rooms);
+  const u = unit(h,rooms), at = stands("cottage",w,h,rooms);
   const seen = (i: number, a: number, b: number, c: number) => {
     const along = at[i]!.x+a*u, deep = at[i]!.z+c*u;
     return { x: Math.floor(w/2)+along+deep*5/8, y: h-(b*u-along/4+deep/2) };
@@ -521,7 +523,7 @@ function signpost(put: Put, glow: Glow) {
 
 /** `took`: the choice already taken, by its spot, and `how` it went. */
 export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: Rooms, glow: Glows = ["lit","lit","lit"], took: number | null = null, how: How = "well"): Raster {
-  const u = unit(h,rooms), at = stands(w,h,rooms), deep = Math.max(11,Math.ceil((rooms.foot+18*u)/6));
+  const u = unit(h,rooms), at = stands(stop,w,h,rooms), deep = Math.max(11,Math.ceil((rooms.foot+18*u)/6));
   const lights: NonNullable<Lamps["also"]> = at.flatMap(({ x, z }, i) => glow[i] === "out" ? [] : [[x+(i === 2 ? 7 : 5)*u,20*u,z+(i === 2 ? 0 : 6)*u,(glow[i] === "up" ? 32 : 22)*u] as const]);
   const r = place === "fell" ? land(w,h) : room(place,w,h,false,{ burning: 0, none: true, also: lights },deep);
   const foot = groundAt(r,rooms.left+rooms.pitch*.86-46,rooms.foot+4,1);

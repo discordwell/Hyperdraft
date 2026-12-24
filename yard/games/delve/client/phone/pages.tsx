@@ -10,7 +10,7 @@
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { CORNER, CORNER_CONTROL } from "../../../../packages/shell/src/app/corner.ts";
 import { BELT, LIP, NARROW, PAST, PILES, STONE, cornerFoot, phoneRoom } from "../frame/room.ts";
-import { FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
+import { FOOT, SIDE, TAP, lineH, part, textW } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
 import { STRIP } from "../listed.tsx";

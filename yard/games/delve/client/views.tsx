@@ -42,7 +42,6 @@ import { offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
-import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -51,12 +50,11 @@ import type { WonPlaces } from "./slabs.tsx";
 import { HerPlate, ON_PLATE, Slab, WayOn, WonPlace, fellOn, wonPlaces, wonStone, wonWay } from "./slabs.tsx";
 import { NO_SLAB } from "./shelves.ts";
 import { OPENED } from "./turns.ts";
-import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
+import { Named, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { HARD_SAYS } from "../content/second.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import { look } from "./art.tsx";
 import { BELT, LIP, WALL, overBelt } from "./frame/room.ts";
 import { Herself, besideHer, hersIn, inCorner, narrowIn } from "./frame/herself.tsx";
 import { kitDoes, metalInk, metalName } from "./bar.tsx";
@@ -75,8 +73,6 @@ import { HillPicture, deskPlaces, isRockWhole, useHillCell } from "./hillmap.tsx
 import { Plank } from "./plank.tsx";
 import { DrawnAhead, DrawnFirst, rockOf, useFirstPictures } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
-import { changes } from "./found.tsx";
-import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { EventPlace, keysOn } from "./places.tsx";
 import { BossPacks } from "./boss-page.tsx";
@@ -106,7 +102,6 @@ import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { raiseName } from "../mechanics/course/words.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
-import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
 import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useListed } from "./listed.tsx";
@@ -584,12 +579,6 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
       <Frame model={props.model} send={props.send} size={box.size} />
     </>
   );
-}
-
-/** The sides of a page whose one board, `wide`, stands in its middle: past her where the middle has no room beside her for it. */
-function pastHer(box: Box, wide: number): CSSProperties {
-  const { from, to } = besideHer(box);
-  return (box.size.w - wide) / 2 >= from ? {} : { paddingLeft: from, paddingRight: box.size.w - to };
 }
 
 type Box = Pick<DesignBox, "size" | "form">;

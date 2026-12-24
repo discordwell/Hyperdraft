@@ -9,7 +9,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState } from "react";
 import type { ActionKey, Legal, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { byPointer, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import type { EventChoiceView, EventPage } from "./event.ts";
 import { dearAttrs } from "./no.ts";
 import { changes } from "./found.tsx";
@@ -30,12 +31,12 @@ import { Wayside, inTexels, texelsAcross, useStopAhead } from "./skin/theatre.ts
 import { digsAt } from "./skin/place-scene.ts";
 import { digSpots, paidAt, shelfOf, topOf, type How, type Stop } from "./skin/wayside.ts";
 import { HandedOver } from "./stall-moves.tsx";
-import { CARD, CARD_BUTTON, ON_SLAB, PAD, choiceLine } from "./views.tsx";
+import { CARD, CARD_BUTTON, ON_SLAB, choiceLine } from "./views.tsx";
 
-/** The size of a place's name and how high its plank is, the room under the spots and between two, and the widest one is, on the desk and on a phone, in px. */
+/** The size of a place's name and how high its plank is, the room under the spots and between two, and the widest one is; how far from the page's foot what a choice gave begins, and half the road's sign with the room beside it: on the desk and on a phone, in px. */
 const LOOK = {
-  desk: { name: 28, plank: 42, over: PAD, under: 28, gap: 24, w: 420, pad: 12 },
-  phone: { name: 16, plank: 26, over: 4, under: 10, gap: 8, w: 320, pad: 7 },
+  desk: { name: 28, plank: 42, over: 16, under: 28, gap: 24, w: 420, pad: 12, low: 4, road: 50 },
+  phone: { name: 16, plank: 26, over: 4, under: 10, gap: 8, w: 320, pad: 7, low: 2, road: 34 },
 } as const;
 type Form = keyof typeof LOOK;
 
@@ -72,9 +73,11 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
   const had = useRef(o.inner.run.hp), lost = ev.chose === null ? 0 : had.current - o.inner.run.hp;
   if (ev.chose === null) had.current = o.inner.run.hp;
   const f = LOOK[form], at = spotsOn(page, props.free, form);
-  const [up, setUp] = useState<number | null>(null);
   const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const chosen = ev.chose;
+  // What is pointed at is so on this page alone: one that a press or UNDO took from under the pointer tells of no leaving.
+  const [rests, setRests] = useState<{ readonly on: number; readonly chosen: number | null } | null>(null);
+  const up = rests?.chosen === chosen ? rests.on : null, setUp = (on: number | null): void => setRests(on === null ? null : { on, chosen });
   const out = chosen === null ? shutOf(ev, keyOf) : [];
   const spot = (i: number): CSSProperties => ({ position: "absolute", left: at.x + i * at.pitch, top: at.y, width: at.w, height: at.h });
   // Only what rests on a spot lights it, a mouse or the keys, as at the bunk.
@@ -97,9 +100,6 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
       {lost > 0 && chosen !== null && <Wound n={lost} at={woundAt(page, rooms, props.dug, { x: at.x + chosen * at.pitch + at.w / 2, y: at.y + (at.h - at.signs) / 2 })} after={props.dug === null ? 0 : COSTS[props.dug]} />}
       {PAYS.has(stop) && <Slot stop={stop} took={chosen} page={page} rooms={rooms} />}
       <HandedOver paid={props.paid} o={o} />
-      <h2 {...name} className="display" style={{ ...onPlank(cell, f.plank), position: "absolute", left: "50%", top: f.over, transform: "translateX(-50%)", zIndex: 1, margin: 0, display: "flex", alignItems: "center", whiteSpace: "nowrap", fontSize: f.name, lineHeight: 1 }}>
-        {ev.name}
-      </h2>
       {chosen === null ? (
         <div data-region="choices" style={{ ...edgeOf(place), transition: "opacity 160ms ease-out", ...(digs ? { opacity: 0, pointerEvents: "none" } : {}) }}>
           {ev.choices.map((c, i) => (
@@ -110,8 +110,8 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
         </div>
       ) : (
         <>
-          <div className="col" style={{ ...spot(chosen), pointerEvents: "none", alignItems: "center", justifyContent: "flex-end" }}>
-            {/* A card stands on the trestle its stone stood on. */}
+          {/* A card stands on the trestle its stone stood on; the rest where the signs stood, over none of the thing. */}
+          <div style={{ ...(card ? { ...spot(chosen), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end" } : givenAt(at, chosen, form)), pointerEvents: "none" }}>
             <div className="col" style={{ ...(card ? { marginBottom: Math.min(at.h - CARD.h, (shelfOf(ROWS, inTexels(rooms, texelsAcross(page.w, page.h), ROWS)) * page.h) / ROWS - f.under) } : { ...ON_SLAB, padding: f.pad }), pointerEvents: "auto", alignItems: "center", gap: 10, maxWidth: "100%", boxSizing: "border-box" }}>
               {ev.said !== null && (
                 <p data-event-said="" data-words="story" className="display" style={{ margin: 0, textAlign: "center", fontSize: form === "desk" ? "var(--fs-lg)" : 14, textWrap: "balance" }}>
@@ -128,6 +128,10 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
           </div>
         </>
       )}
+      {/* After what is pressed, so that the keys come to that first. */}
+      <h2 {...name} className="display" style={{ ...onPlank(cell, f.plank), position: "absolute", left: "50%", top: f.over, transform: "translateX(-50%)", zIndex: 1, margin: 0, display: "flex", alignItems: "center", whiteSpace: "nowrap", fontSize: f.name, lineHeight: 1 }}>
+        {ev.name}
+      </h2>
       {props.children}
     </>
   );
@@ -157,6 +161,12 @@ function woundAt(page: Size, rooms: Rooms, dug: Dug | null, thing: { readonly x:
   return { x: she.x * cell, y: (she.y - 1.2 * she.tall) * cell };
 }
 
+/** The room of what the choice of the spot `took` gave, before its thing: as wide as goes before the road's sign, and in the middle of the spot, or from its left where the first one's is wider. */
+function givenAt(at: Spots, took: number, form: Form): CSSProperties {
+  const f = LOOK[form], w = 2 * (at.pitch - f.road), left = at.x + took * at.pitch;
+  return { position: "absolute", left: took === 0 ? left : left + (at.w - w) / 2, width: w, bottom: f.low, minHeight: f.under + at.signs - f.low, display: "grid", gridTemplateColumns: took === 0 ? `minmax(${at.w}px, max-content)` : "100%", justifyItems: "center", alignContent: "center" };
+}
+
 /** A spot's button is the whole of it, the thing and its signs. */
 const pressed = (at: Spots): CSSProperties => ({ ...CARD_BUTTON, width: at.w, height: at.h, minHeight: at.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", opacity: 1 });
 /** The road's sign, before a choice and after it. */
@@ -164,9 +174,11 @@ const ROAD = { walk: true, bet: false, pays: [], ways: [] } as const;
 
 /** One choice: its thing, and before it the signs of what it takes and gives. */
 function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly at: Spots; readonly form: Form; readonly held: readonly string[] }) {
-  const { c, at, form, held } = props, line = saysOf(c), tip = useTip({ title: c.label, line, ...namedIn(line, held) });
+  const { c, at, form, held } = props, line = saysOf(c), words = { title: c.label, line, ...namedIn(line, held) };
+  // A finger on one that can't be had reads the same, and may ask why, as on every refused control.
+  const tip = useTip(words), why = useTip({ ...words, more: { label: "Why?", go: () => openWhy(line, c.label) } });
   return (
-    <ActionButton actionKey={props.k} label={`${c.label}. ${line}`} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-place-spot": "", "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }} style={pressed(at)}>
+    <ActionButton actionKey={props.k} label={`${c.label}. ${line}`} short={c.lacks} tip={c.short === null ? tip : byPointer(tip, why)} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-place-spot": "", "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }} style={pressed(at)}>
       <ChoiceSigns c={c} w={at.w} under={LOOK[form].under} form={form} held={held} pale={props.k === null} />
     </ActionButton>
   );

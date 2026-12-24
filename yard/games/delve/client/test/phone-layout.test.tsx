@@ -470,21 +470,22 @@ describe("the pages on a phone", () => {
 
 // As asked, 2026-12-24: a choice's signs stand in one line before its thing, and a card's name is "16 px and whole" on it.
 describe("an event's signs (choice-signs.tsx)", () => {
-  it("fit between two things of a place, each number large and each card's name whole over its picture, at every size", () => {
+  it("fit between two things of a place, each number large and each card's name whole over its picture, 16 px at the least, at every size", () => {
     const boxes = [...SIZES.map((s) => boxFor(s, "phone")), ...[NARROW, WIDE, { w: WIDEST, h: NARROW.h }].map((s) => boxFor(s))].flatMap((b) => (b.ok ? [b.box] : []));
     expect(boxes.length).toBe(SIZES.length + 3);
     const events = EVENTS.filter((e) => e.dig === undefined).flatMap((e) => e.acts.map((act) => ({ id: e.id, act, choices: engine.observe(eventAt(e.id, { act, gold: 300 })).event!.choices })));
     for (const box of boxes) {
-      const { form } = box, { w } = spotsOn(box.size, besideHer(box), form), least = form === "phone" ? { px: 14, pic: 22 } : { px: 24, pic: 40 };
+      const form = box.form ?? "desk", { w } = spotsOn(box.size, besideHer(box), form), least = form === "phone" ? { px: 14, pic: 22 } : { px: 24, pic: 40 };
       for (const { id, act, choices } of events) for (const c of choices.filter((x) => !x.walk)) {
         const where = `${id}, ${c.label}, act ${act} at ${at(box.size)}`, laid = laidIn(c, w, form), its = [...c.pays, ...c.ways.flatMap((x) => x.gets)];
         expect(laid.px, where).toBeGreaterThanOrEqual(least.px);
-        if (!c.bet) expect(laid.card, where).toBeGreaterThanOrEqual(0);
+        expect(laid.left, where).toBeGreaterThanOrEqual(c.bet ? c.ways.reduce((n, x) => n + x.chances, 0) * (laid.cell + 3) - 3 : 0);
         // The card she gives may be any she took.
         const names = its.flatMap((x) => (x.k === "goes" ? CARDS.map((k) => cardFaceAt(k.id, 4)!) : x.k === "card" ? [cardFaceAt(x.card, x.tier)!] : [])).map(titleOf);
         for (const name of names) {
-          const small = smallCard(name, laid.card, cardHigh(form), form);
+          const small = smallCard(name, laid.left, cardHigh(form), form);
           expect(small.whole, `${where}: ${name}`).toBe(true);
+          expect(small.px, `${where}: ${name}`).toBeGreaterThanOrEqual(16);
           expect(small.pic, `${where}: ${name}`).toBeGreaterThanOrEqual(least.pic);
         }
       }
