@@ -449,8 +449,8 @@ export function startDrag(opts: {
   readonly onDrop: (uid: number, target: string | null, held: DragState) => DropResult;
   /** A drop on no target asks `onDrop` too, with null: a card lifted off a board goes back to the hand. */
   readonly away?: boolean;
-  /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
-  readonly over?: (x: number, y: number) => string | null;
+  /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. `middle`: where the middle of what is held stands, for a table on which that says where it is. */
+  readonly over?: (x: number, y: number, middle: { readonly x: number; readonly y: number }) => string | null;
   /** A point on no target and not over the hand (`hand`, where it stands): the place near enough to take the card all the same, among the page's targets, or null. */
   readonly near?: (targets: readonly DropTarget[], point: { readonly x: number; readonly y: number }, hand: Rect | null) => DropTarget | null;
   /** Where a place that `over` names stands: a finger's arrow stays on it (`aims`). */
@@ -480,7 +480,12 @@ export function startDrag(opts: {
   const { measure, inHand, over: landsOn } = landing(opts.from, opts.away, opts.near);
   /** Whether a card of the hand is still where it was (`CLICK`). */
   const near = (p: { x: number; y: number }): boolean => opts.from === "hand" && Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
-  const at = (p: { x: number; y: number }): Lands => (opts.over === undefined ? landsOn(p) : { over: opts.over(p.x, p.y), on: null });
+  /** Where the middle of what is held stands with the pointer at `p`, at the size it is drawn at now. */
+  const middle = (p: { x: number; y: number }): { x: number; y: number } => {
+    const d = store.get(), s = d !== null && d.uid === opts.uid ? d : { grab, w: card.w, h: card.h };
+    return { x: p.x - s.grab.x + s.w / 2, y: p.y - s.grab.y + s.h / 2 };
+  };
+  const at = (p: { x: number; y: number }): Lands => (opts.over === undefined ? landsOn(p) : { over: opts.over(p.x, p.y, middle(p)), on: null });
   /** The head of the arrow a finger aims by stands over it. */
   const up = opts.aims === true && e.pointerType === "touch" ? FINGER_UP : 0;
   /**

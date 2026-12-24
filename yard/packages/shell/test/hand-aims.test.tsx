@@ -18,6 +18,7 @@ import { FINGER_UP, drags } from "../src/ui/drag.ts";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
 import type { HandCard } from "../src/ui/hand/plays.ts";
+import { TABLE } from "../src/ui/hand/plays.ts";
 import { mounted } from "./mounted.ts";
 
 const snap = { shell: { settings: { labels: false }, replayKind: "none" }, legal: [], offered: [] };
@@ -37,12 +38,12 @@ const PRESSED = { x: 350, y: 700 };
 beforeEach(() => void store.send.mockClear());
 
 /** A hand of three on a page with these foes, its second card taken up by a pointer that has gone to `at` by some steps. */
-async function takenUp(how: { readonly aims?: boolean; readonly foes?: readonly (typeof FOES)[number][]; readonly by?: "mouse" | "touch" } = {}) {
-  const { aims = true, foes = FOES, by = "mouse" } = how;
+async function takenUp(how: { readonly aims?: boolean; readonly foes?: readonly (typeof FOES)[number][]; readonly by?: "mouse" | "touch"; readonly at?: { readonly x: number; readonly y: number }; readonly ghost?: { readonly w: number; readonly h: number } } = {}) {
+  const { aims = true, foes = FOES, by = "mouse", at: pressed = PRESSED } = how;
   const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), aims, ways: foes.map((f) => ({ key: `play:${uid}:${f.name}` as ActionKey, at: f.name })) }));
-  const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: null, onUp: () => {}, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, places: foes.map((f) => ({ ...f, says: f.name })) } as never)));
+  const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: null, onUp: () => {}, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, ...(how.ghost === undefined ? {} : { ghost: how.ghost }), places: foes.map((f) => ({ ...f, says: f.name })) } as never)));
   const pointer = (x: number, y: number, more: object = {}) => ({ pointerId: 1, isPrimary: true, pointerType: by, button: 0, buttons: 1, clientX: x, clientY: y, timeStamp: 100, ...more });
-  await page.press("data-hand-card", "2", pointer(PRESSED.x, PRESSED.y, { timeStamp: 0 }));
+  await page.press("data-hand-card", "2", pointer(pressed.x, pressed.y, { timeStamp: 0 }));
   /** Everything of the card that is seen: in its place, raised, and under the pointer. */
   const seen = () => JSON.stringify([page.styles("data-hand-card")[1], page.styles("data-raised"), page.styles("data-drag-ghost")].map((s) => JSON.stringify(s, (k, v) => (k === "" || /^\d+$/.test(k) || ["left", "top", "width", "height", "translate", "transform", "opacity"].includes(k) ? v : undefined))));
   return {
@@ -189,4 +190,37 @@ it("says what to do next with a card that is up beside the places of the table, 
   const behind = [{ name: "behind", rect: plate(0, 700) }];
   expect(hint(behind)).toBeNull();
   expect(meets(hint(behind, false)!, behind[0]!.rect)).toBe(true);
+});
+
+// The owner, 2026-12-24, of whatever is picked up: "The thing's own middle decides the place, never the spot at which it was
+// taken." Until then the pointer did, so a card taken by its foot had to be pushed past the place it covered.
+it("goes, where it is carried, to what its own middle is over, wherever on it it was taken", async () => {
+  const foe = FOES[0]!.rect;
+  const on = { x: foe.x + foe.w / 2, y: foe.y + 10 };
+  for (const by of [-60, 0, 60]) {
+    const card = await takenUp({ aims: false, at: { x: PRESSED.x, y: PRESSED.y + by } });
+    await card.to(PRESSED.x, 450);
+    const held = drags.get()!;
+    /** The pointer that brings the card's middle there. */
+    const brings = (x: number, y: number) => [x + held.grab.x - held.w / 2, y + held.grab.y - held.h / 2] as const;
+    expect((await card.to(...brings(on.x, on.y))).over, `taken ${by} px along, its middle on the foe`).toBe("left");
+    expect((await card.to(...brings(on.x, on.y - 60))).over, `taken ${by} px along, its middle over the foe's head`).toBe(TABLE);
+    await card.letGo(PRESSED.x, PRESSED.y);
+  }
+});
+
+// A row of names on a phone: the card a finger takes from it hung beside the finger when the name was pressed near its end.
+it("stands straight over the finger that took it by its name, and goes to what it covers", async () => {
+  const foe = FOES[0]!.rect;
+  for (const by of [-60, 0, 60]) {
+    const card = await takenUp({ aims: false, by: "touch", ghost: { w: 88, h: 128 }, at: { x: PRESSED.x + by, y: PRESSED.y } });
+    await card.to(foe.x + 80, 420);
+    const held = drags.get()!;
+    expect(held.x - held.grab.x + held.w / 2, `pressed ${by} px from the name's middle`).toBe(held.x);
+    expect(held.y - held.grab.y + held.h, "its foot").toBeLessThan(held.y);
+    expect(held.over, "the finger under the foe, the card on it").toBe("left");
+    // Nothing is spent while the finger is still on the row, though the card over it is on the table by then.
+    expect((await card.to(foe.x + 80, 620)).over).toBeNull();
+    await card.letGo(foe.x + 80, 620);
+  }
 });
