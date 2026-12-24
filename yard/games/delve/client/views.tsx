@@ -26,17 +26,18 @@ import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, GameClient, GameShape, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { stoodAt } from "../../../packages/shell/src/session/stood.ts";
-import { Descent, Garden, mineStyle, nameStyle, wagersStyle } from "./skin/theatre.tsx";
+import { Descent, Garden, isGoneFromGate, mineStyle, nameStyle, wagersStyle } from "./skin/theatre.tsx";
 import { titleSheet } from "./skin/title-page.ts";
 import { TitlePage, WagersPage } from "./title.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { TEXT_MORE } from "../../../packages/shell/src/theme/text.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import { useLostFight } from "../../../packages/shell/src/lookback/asking.ts";
-import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealInBar, DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -53,7 +54,7 @@ import { howFar } from "../../../packages/protocol/src/index.ts";
 import type { WonPlaces } from "./slabs.tsx";
 import { HerPlate, ON_PLATE, Slab, WayOn, WonPlace, fellOn, wonPlaces, wonStone, wonWay } from "./slabs.tsx";
 import { NO_SLAB } from "./shelves.ts";
-import { OPENED } from "./turns.ts";
+import { MORNING, OPENED } from "./turns.ts";
 import { Named, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
@@ -85,7 +86,7 @@ import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } f
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import type { Reads } from "./skin.tsx";
-import { BOARD, stoneOn } from "./blocks.ts";
+import { BOARD, QUIET_STONE, stoneOn } from "./blocks.ts";
 import { ACTS } from "./skin/lastdig.ts";
 import { stopOf } from "./skin/wayside.ts";
 import type { DelveObs, Fell, ForgePlace, GlyphName, Model, Next, Shape } from "./shape.tsx";
@@ -94,6 +95,7 @@ import { Deck, DiscardPile, DrawPile } from "./deck.tsx";
 import { LIGHT_OVER, Trader } from "./stall.tsx";
 import { useLively, usePace } from "./lively.ts";
 import { BLOW, raisingIn, useStone } from "./raise.tsx";
+import { FirstNightfall, ON_HER_WAY } from "./first-nightfall.tsx";
 import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
 import { comesUp } from "./stall-moves.tsx";
@@ -113,6 +115,8 @@ import { useListed } from "./listed.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SettingsBench } from "./bench.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader } from "./phone/views.tsx";
+import { laidAs } from "./wide.ts";
+import { widthOf } from "./plays.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -120,9 +124,9 @@ export const PAD = 16;
 export const CARD = { w: 152, h: 212 } as const;
 /** A card offered after a fight, or on the first morning, on a desk: where one meets it for the first time, so it stands larger than any other and its words with it (as asked, 2026-12-23). `most`: across, with `least`'s shape. */
 export const OFFERED = { least: { w: 176, h: 220 }, most: 244, laid: 188 } as const;
-/** What a card offered `r` large is laid out at before it is drawn at its size: with the room for it, its words stand a quarter larger than a hand card's. */
+/** What a card offered `r` large, of one block or more, is laid out at before it is drawn at its size: with the room for it, its words stand a quarter larger than a hand card's. */
 export function offeredAt(r: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
-  return { w: OFFERED.laid, h: Math.round((OFFERED.laid * r.h) / r.w) };
+  return laidAs(r, { w: OFFERED.laid, h: Math.round((OFFERED.laid * OFFERED.least.h) / OFFERED.least.w) });
 }
 
 /** How large a card of the run's first choice is drawn, on a desk `h` tall. */
@@ -753,14 +757,14 @@ function OfferedKeepsake(props: { readonly relic: string; readonly name: string;
   );
 }
 
-/** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 9. */
-const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number): number => 186 + 24 * Math.ceil((name.length * 13) / (w - 32)) + 20 * Math.ceil((text.length * 9) / (w - 32));
+/** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 9, all of them larger by `more` where the player has them so. */
+const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number, more: number): number => 186 + (1 + more) * (24 * Math.ceil((name.length * 13 * (1 + more)) / (w - 32)) + 20 * Math.ceil((text.length * 9 * (1 + more)) / (w - 32)));
 
-/** Where the parts of a won fight's end stand on a desk (slabs.tsx `wonPlaces`). `digs`: whether there is a face to dig on in. */
-export function placesWon(size: Size, fell: Fell | null, { cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, digs: boolean): WonPlaces {
-  const pairs = cards.some((c) => c.partner !== null), pair = deskPair(size.w).size, wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pair.w : OFFERED.most;
+/** Where the parts of a won fight's end stand on a desk (slabs.tsx `wonPlaces`). `digs`: whether there is a face to dig on in; `more`: how much larger the player has the words (theme/text.ts `TEXT_MORE`). */
+export function placesWon(size: Size, fell: Fell | null, { cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, digs: boolean, more: number): WonPlaces {
+  const pairs = cards.some((c) => c.partner !== null), pair = deskPair(size.w, more).size, wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pair.w : OFFERED.most;
   // Every keepsake's slab is as tall as the wordiest needs.
-  return wonPlaces(size, fell, { n: cards.length || relics.length, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pair : OFFERED.least, most: wide, dig: digs, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw))) });
+  return wonPlaces(size, fell, { n: cards.length || relics.length, ...(pairs || cards.length === 0 ? {} : { takes: cards.map((c) => widthOf(c.face.card)) }), least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pair : OFFERED.least, most: wide, dig: digs, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw, more))) });
 }
 
 /**
@@ -771,8 +775,8 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   const { model: m, o } = props, { size } = props.box, { w, h } = size, room = overBelt(size, "desk");
   const { cards, relics, skip, leave, dig, tiles, rest } = rewardParts(m);
   const skips = skipWords(o, relics.length), skipTip = useTip(skips.card), leaveTip = useTip(skips.relics);
-  const pairBox = deskPair(w), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
-  const places = useMemo(() => placesWon({ w, h }, fell, { cards, relics }, o.face !== undefined), [w, h, fell?.enemy, fell?.i, fell?.of, cards.length, relics.map((r) => r.relic).join(), pairs, o.face === undefined]);
+  const more = TEXT_MORE[m.shell.settings.text], pairBox = deskPair(w, more), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
+  const places = useMemo(() => placesWon({ w, h }, fell, { cards, relics }, o.face !== undefined, more), [more, w, h, fell?.enemy, fell?.i, fell?.of, cards.length, relics.map((r) => r.relic).join(), pairs, o.face === undefined]);
   const raising = raisingIn(m), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(true);
   useWayOut(wonWay(places, room));
@@ -868,7 +872,7 @@ function OpeningReward(props: Props) {
   useWayOut(null);
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
-  const pairBox = deskPair(w), first = firstOffer(h);
+  const pairBox = deskPair(w, TEXT_MORE[props.model.shell.settings.text]), first = firstOffer(h);
   const { from, to } = besideHer(props.box), { offered, beside } = openingRow({ cards, relics }, props.box), sides = { from: beside ? from : PAD, to };
   const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : first.h;
   const next = o.next ?? null;
@@ -879,12 +883,13 @@ function OpeningReward(props: Props) {
   const over = [WON_H, ...(next === null ? [] : [NEXT_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
   const lay = { ...onLedge(o, tiles, props.model.raised, sides.to - sides.from), maxH: h - BELT.desk - PAD - FORGE_HEAD - (PAD + over) };
   return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD, paddingLeft: sides.from, paddingRight: w - sides.to, justifyContent: "flex-start" }} her={beside ? {} : inCorner(hersIn(props.box), PAD)}>
+    <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD, paddingLeft: sides.from, paddingRight: w - sides.to, justifyContent: "flex-start" }} her={beside ? { figure: ON_HER_WAY } : inCorner(hersIn(props.box), PAD)}>
       {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
       <Garden />
+      <FirstNightfall model={props.model} box={props.box} sits={beside} />
       <Taken model={props.model} />
       {/* On a slab: the morning sky behind them is too light to read them on. */}
-      <div className="col" style={{ ...ON_SLAB, alignItems: "center", gap: 8, padding: "10px 28px 14px" }}>
+      <div data-over-offers="" className="col" style={{ ...ON_SLAB, alignItems: "center", gap: 8, padding: "10px 28px 14px" }}>
         <span className="row" data-tip-clear="" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H }}>
           <h2 data-reward-of="opening" className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
             {rewardHeading(o.inner)}
@@ -1095,8 +1100,7 @@ function Ending(props: Props) {
   const why = useLostFight()?.answer, asked = why !== undefined && (why.thinking !== null || why.told !== null || why.failed);
   const { lit, send } = useLights(props.send);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
-  // Closed rock under each of the quieter ways, so its words stand clear of the picture.
-  const quiet: CSSProperties = { ...QUIET, background: RUN.shut[2], color: "var(--paper)", ...(phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {}) };
+  const quiet: CSSProperties = { ...QUIET_STONE, ...(phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {}) };
   // The way on after a loss says its wager's whole name, in smaller letters where a phone's row would be too narrow for it.
   const again: CSSProperties = !phone ? {} : { fontSize: offer || store.deal() !== null ? 12 : 14, padding: "0 12px", letterSpacing: 0 };
   const ways = (credits: boolean) => (
@@ -1252,7 +1256,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
   const phone = useForm() === "phone";
   // A phone's trader lays her cards out at the room's read face (phone/views.tsx), its words at their own sizes; the
   // desk's shelves draw a card's layout at their size.
-  const layout = phone ? size : CARD;
+  const layout = phone ? size : laidAs(size, CARD);
   const on = props.k === null ? null : [props.k as string];
   const costs = on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.price, on });
   return (
@@ -1488,7 +1492,8 @@ export function route(m: Model): Route {
     case "reward": {
       // Its card, its keepsake and its way on are three pages to whoever turns them (turns.ts).
       const screen = pageObs(m)?.inner.screen, part = screen?.view === "reward" ? screen.choice?.choice : undefined;
-      return { view: "reward", ...(part === undefined ? {} : { part }) };
+      // The first morning's gives way to the night, and no other's does.
+      return { view: "reward", ...(part === undefined ? {} : { part: rewardKind(pageObs(m)!.inner) === "opening" ? `${MORNING}${part}` : part }) };
     }
     case "fence":
       // The deck opened over a page to take a card out of it is a page of its own to whoever turns them, as its drawers are.
@@ -1554,6 +1559,7 @@ export const views: Views<Shape> = {
   route,
   over: () => null,
   whole: (m, box) => {
+    if (!isGoneFromGate()) return false;
     const { view } = route(m), rock = view === "run" ? rockOf(m, box) : null;
     return view === "ending" ? isClimbWhole() : rock === null || isRockWhole(rock, pixelsOf(box));
   },

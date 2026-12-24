@@ -164,7 +164,7 @@ const stops: readonly StopEntry[] = [
 const SIGN_LINES: Readonly<Record<string, string>> = {
   leg: "The King's leg comes down here: on whoever strikes the hardest blow this turn.",
   order: "What nobody may do this turn. Do it, and you break the order.",
-  orderNext: "What nobody may do next turn.",
+  orderStill: "What nobody has been allowed to do since last turn. It is over when this turn ends.",
   again: "It strikes once more on the turn it says, if the Sac lives.",
 };
 /** Whose a sign is: the relic's that has its name, else the foe's whose rule it is, where few have that rule. */

@@ -14,6 +14,7 @@ import { routeKey } from "../src/app/keys.ts";
 import type { Store } from "../src/app/store.ts";
 import { SETTINGS_DRAWER } from "../src/app/store.ts";
 import type { DesignBox, GameShape, Views } from "../src/game.ts";
+import { keptDrawer } from "../src/kept/shelf.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
 import { skinCss } from "../src/theme/css.ts";
@@ -100,6 +101,9 @@ describe("the corner", () => {
     const own = inRun(withCorner(undefined, { settings: () => null }));
     own.openDrawer(SETTINGS_DRAWER);
     expect(tagsWith(render(own, layer(own)), { "data-region": "corner" })[0]).toContain("inert");
+    // So has the page of a run he kept, which an ending opens (2026-12-24: on a phone the four signs lay over its CLOSE and DELETE).
+    store.openDrawer(keptDrawer("r-1"));
+    expect(live()).toBe(false);
   });
 
   it("opens a drawer of the game's own name, and shuts it by the same press", async () => {
@@ -111,6 +115,19 @@ describe("the corner", () => {
     expect([drawer(store), open()]).toEqual(["gang", [["deck", "true"], ["map", "false"]]]);
     await page.click();
     expect([drawer(store), open()]).toEqual([null, [["deck", "false"], ["map", "false"]]]);
+  });
+
+  // Regression (a game's lead, 2026-12-24): the settings' sign alone did not show, nor say, that what it opens was open.
+  it("has the settings' sign lit while they are open, as the others are, and shut them by the same press", async () => {
+    const store = inRun(withCorner());
+    const page = await mounted(layer(store)), menu = () => page.of("button").find((b) => b["data-control"] === "settings")!["aria-expanded"];
+    const lit = () => tagsWith(render(store, layer(store)), { "data-control": "settings" })[0]!.includes("inset 0 0 0 2px");
+    expect([menu(), lit()]).toEqual(["false", false]);
+    await page.point("data-control", "settings");
+    await page.click();
+    expect([drawer(store), menu(), lit()]).toEqual([SETTINGS_DRAWER, "true", true]);
+    await page.click();
+    expect([drawer(store), menu(), lit()]).toEqual([null, "false", false]);
   });
 
   // Regression (a player's report, 2026-12-24): the deck open over the map's own page, a press on the map's sign to get back did nothing.

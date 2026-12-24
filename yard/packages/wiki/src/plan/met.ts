@@ -18,6 +18,8 @@ export const metBy = (route: Route, each: readonly (readonly Pick<Point, "free" 
 
 /** The two ways a chance is counted, by the words of the press that sets it (`Point`). */
 export const COUNTED = { free: "Yours to take", seen: "Seen" } as const;
+/** Where a thing stands in a list that is likeliest first: by its chance; then what no stop offers, from the rarest to the starting deck. */
+export const orderOf = (odds: number | undefined, rank: number): number => (odds === undefined ? 2 - rank / 100 : -odds);
 /** What stands before the count. */
 export const metSays = (by: "free" | "seen"): string => `${COUNTED[by]}, on average`;
 /** A mean count as a narrow column gives it: "2.1", and from ten on "12". */

@@ -11,10 +11,12 @@ import { beginLeft, harrowNewest, looksAhead } from "./shared/app/newest.ts";
 import { PICTURES, WIKI } from "./shared/app/parts.ts";
 import { holding } from "./shared/app/spare.ts";
 import { Store } from "./shared/app/store.ts";
+import { ahead } from "./shared/assets/ahead.ts";
 import { initAssets } from "./shared/assets/resolve.ts";
 import { recordsRuns, runlogAt } from "./shared/session/records.ts";
 import { browserStore, readSettings } from "./shared/session/save.ts";
 import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
+import { tellOfManifest } from "../../shell/src/app/home-screen.ts";
 import { followAddress } from "../../shell/src/wiki/address.ts";
 import { followActs } from "./shared/wiki/reached.ts";
 import { wiki } from "./shared/wiki/store.ts";
@@ -126,5 +128,6 @@ export async function start(root: Root, script: string, pressed: () => Press | n
   // The page stands, and nothing on it moves yet.
   holding(sound.wait());
   installFetchAhead(store);
+  void ahead.settled().then(() => tellOfManifest());
   if (newest !== null) looksAhead(store, newest, window, document);
 }
