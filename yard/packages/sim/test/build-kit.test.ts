@@ -224,8 +224,8 @@ describe("the mend of a build's search", () => {
     writeFileSync(join(src, "bots.ts"), cheapDeath.bots);
     expect(mendBuild(yard)).toEqual({ clock: true });
     expect(mendBuild(yard)).toEqual({ clock: true });
-    expect(readdirSync(src).sort()).toEqual(["bots.ts", "clock.ts", "deck-change.ts", "eval.ts", "fingerprint.ts", "honest-sample.ts", "lasting.ts", "loss.ts", "model.ts", "moves.ts", "own-table.ts", "rest-key.ts", "trials.ts", "turn-search.ts"]);
-    for (const f of ["rest-key.ts", "deck-change.ts", "fingerprint.ts", "lasting.ts", "clock.ts", "loss.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
+    expect(readdirSync(src).sort()).toEqual(["bots.ts", "clock.ts", "deck-change.ts", "eval.ts", "fingerprint.ts", "health-left.ts", "honest-sample.ts", "lasting.ts", "loss.ts", "model.ts", "moves.ts", "own-table.ts", "rest-key.ts", "trials.ts", "turn-search.ts"]);
+    for (const f of ["rest-key.ts", "deck-change.ts", "fingerprint.ts", "health-left.ts", "lasting.ts", "clock.ts", "loss.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
     expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
     expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("aboveTheLoss(v + lastingValue(es) - timeCost(ctx.clock, es), w.loss)");

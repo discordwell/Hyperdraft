@@ -149,12 +149,17 @@ export const THINGS = {
     glass(s, 0.05, hz("A4"), 0.6, 0.5);
     glass(s, 0.13, hz("E5"), 0.65, 0.45);
   }),
-  "card.better": fx("effects", 1500, -7, 1, (s) =>
+  "card.better": fx("effects", 2100, -7, 1, (s) =>
     room(s, 1.2, 2600, -9, (d) => {
       flame(d, 0.05, 0.5, 120, 0.4);
       // The thread is pulled through before each note (sewn.ts `NOTES`).
-      for (const at of [0.09, 0.23, 0.37]) d.burst({ at, dur: 0.07, type: "bandpass", freq: 2300, to: 4300, q: 2.2, attack: 0.03, peak: 0.34 });
-      [["D5", 0.13], ["E5", 0.27], ["A5", 0.41]].forEach(([n, at], i) => glass(d, at as number, hz(n as string), 0.9, 0.5 - i * 0.07));
+      for (const at of [0.14, 0.34, 0.54]) d.burst({ at, dur: 0.09, type: "bandpass", freq: 2300, to: 4300, q: 2.2, attack: 0.03, peak: 0.34 });
+      [["D5", 0.2], ["E5", 0.4], ["A5", 0.6]].forEach(([n, at], i) => glass(d, at as number, hz(n as string), 0.9, 0.46 - i * 0.05));
+      // Pulled tight, and the plus struck in (sewn.ts `TIGHT`): the thread's twang, the blow on the board, and the chord's top.
+      d.burst({ at: 0.76, dur: 0.07, type: "bandpass", freq: 1500, to: 5200, q: 1.6, attack: 0.05, peak: 0.4 });
+      d.modal(0.83, [{ f: 196, decay: 0.09, amp: 0.7 }, { f: 311, decay: 0.05, amp: 0.4 }]);
+      glass(d, 0.83, hz("D6"), 1.2, 0.5);
+      glass(d, 0.85, hz("A5"), 1.1, 0.28);
     }),
   ),
   "card.gone": fx("effects", 1300, -7, 1, (s) => {
