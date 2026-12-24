@@ -296,12 +296,16 @@ export type Local = {
   readonly crew?: { readonly by: string; readonly text: string };
   /** The working of the turn is shown on the board (ahead.tsx); this device keeps it across runs. Absent: the summary alone. */
   readonly details?: true;
-  /** The first fight's lesson, kept by this device across runs (lesson.ts). Absent: no fight has begun it. */
+  /** The tutorial's lesson (lesson.ts). Absent: he is not in it. */
   readonly lesson?: Lesson;
   /** The step of it that stands on the page now (absent: none). */
   readonly step?: Step;
-  /** How hard the new-run page stands picked, which the stage shows (absent on every other page). */
-  readonly asks?: Difficulty;
+  /** The title's HARD is pointed at, and the stage shows what that is (absent: it is not). */
+  readonly asks?: "hard";
+  /** The tutorial has been played on this device, so the title lights a run and not it (absent: not yet). */
+  readonly tutored?: true;
+  /** How he comes to the title from the tutorial: it says he is ready, or offers it once more (absent: by any other way). */
+  readonly ready?: Ready;
 };
 
 /** Which end of the turn is played out: where the lever was pulled to. */
@@ -384,10 +388,13 @@ export type Msg =
   | { readonly t: "covered" }
   /** The page left has stood still long enough, and goes off the chart. */
   | { readonly t: "goes" }
-  /** The lesson ended for good, or asked for again from its first step. */
-  | { readonly t: "lesson"; readonly to: "skip" | "again" }
-  /** The new-run page stands on a difficulty, or is gone. */
-  | { readonly t: "asks"; readonly how: Difficulty | null };
+  /** The title's HARD is pointed at, or let go. */
+  | { readonly t: "asks"; readonly how: "hard" | null }
+  /** The tutorial is over, and the title says so. */
+  | { readonly t: "ready"; readonly how: Ready };
+
+/** How the tutorial ended: its fight won, or all it has to teach taught; or its fight lost. */
+export type Ready = "won" | "lost";
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -414,9 +421,11 @@ export type Model = {
   readonly near?: true;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
-  /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */
+  /** The lesson, in the tutorial's fight alone. */
   readonly lesson?: Omit<Lesson, "missed"> & { readonly step: Step | null; /** What the turn just ended was ended without: AGAIN brings it back. Absent: nothing, or it cannot come back. */ readonly missed?: Miss };
-  readonly asks?: Difficulty;
+  readonly asks?: "hard";
+  readonly tutored?: true;
+  readonly ready?: Ready;
   readonly shell: ShellState;
 };
 
@@ -450,12 +459,16 @@ export const FIG = {
   hero: "hero",
   engine: "engine",
   caboose: "caboose",
-  menu: "menu",
-  /** The Devil after her train, on the new-run page. */
+  /** The title's goods cars, by what each is lettered with (front.ts `BoardId`). */
+  board: (id: string): FigureId => `board:${id}`,
+  /** The Devil beside her train, while the title's HARD is pointed at. */
   devil: "devil",
   car: (flatcar: number): FigureId => `car:${flatcar}`,
   foe: (uid: number): FigureId => `e${uid}`,
 } as const;
+
+/** Whether a figure is one of the title's goods cars. */
+export const isBoard = (id: FigureId): boolean => id.startsWith("board:");
 
 /** The flatcar a figure id names, or null. */
 export const flatcarOfFigure = (id: FigureId): number | null => (/^car:([1-9][0-9]*)$/.exec(id) === null ? null : Number(id.slice(4)));
@@ -471,8 +484,10 @@ export const ART = {
   empty: "car_empty",
   /** A bare flatcar as the desk's train draws it: short and low, room for a card (layout.tsx `BARE`). */
   flat: "car_flat",
-  /** The car behind the engine on the title, which the menu is lettered on (front.ts). */
+  /** The goods car the title's words are lettered on (front.ts), and the same in HARD's paint and the tutorial's. */
   menu: "car_menu",
+  menuHard: "car_menu_hard",
+  menuSmall: "car_menu_small",
   car: (kind: string): string => `car_${kind}`,
   foe: (kind: string): string => `enemy/${drawnAs(kind)}`,
 } as const;
@@ -512,7 +527,7 @@ export const FALLS_HOME_MS = 300;
 export const COMES = { after: 420, ms: 320, goes: 460 } as const;
 
 /** Named controls (`data-control`); the shop's card removal has the shell's own (ui/TakeOut.tsx `TAKE_OUT`). */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", map: "map", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
+export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", map: "map", toTitle: "to-title", regular: "start-regular", hard: "start-hard", tutorial: "start-tutorial", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {

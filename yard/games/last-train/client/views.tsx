@@ -24,7 +24,7 @@ import { Station } from "./station.tsx";
 import { Shop } from "./shop.tsx";
 import { StartPage, startPage } from "./start.tsx";
 import { encounterOf, foesOf } from "./table.tsx";
-import { NewRunPage, Title } from "./title.tsx";
+import { Title, TutorialPage } from "./title.tsx";
 import { Ending } from "./ended.tsx";
 import { PhoneRest } from "./phone/views.tsx";
 import { wayKeys } from "./way.tsx";
@@ -39,11 +39,11 @@ function byForm(desk: View<Shape>, phone: View<Shape>): View<Shape> {
   return View;
 }
 
-/** A page of a run, or a start's own in its place where the page is one (start.tsx). */
+/** A page of a run, or a start's own in its place where the page is one (start.tsx; the tutorial's, title.tsx). */
 function onStart(run: View<Shape>): View<Shape> {
   const View = (p: ViewProps<Shape>) => {
     const start = startPage(p.model);
-    return start === null ? createElement(run, p) : createElement(StartPage, { ...p, start });
+    return start === null ? createElement(run, p) : createElement(start.id === "tutorial" ? TutorialPage : StartPage, { ...p, start });
   };
   View.displayName = run.displayName ?? run.name;
   return View;
@@ -83,7 +83,8 @@ function figuresAhead(m: Model): readonly string[] {
 
 export const views: Views<Shape> = {
   title: Title,
-  newRun: NewRunPage,
+  // There is no page between the title and a run (starting.tsx): the shell's own ways to one come to the title.
+  newRun: Title,
   run: behindIris(onStart(RunPage)),
   layer: layerOf,
   fight: Fight,

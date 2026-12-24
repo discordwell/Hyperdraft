@@ -90,7 +90,7 @@ export const fellsLine = (fells: readonly string[]): string =>
     })
     .join("");
 
-// ---- the first fight's lesson --------------------------------------------------------------------------------------------
+// ---- the tutorial's lesson --------------------------------------------------------------------------------------------
 
 /** What each step of the lesson says beside its thing: one thing, in ten words at most. `rides`: a carriage activates as the turn ends. */
 export function lessonLine(step: Step, kind: InputKind, rides: boolean): string {
@@ -114,9 +114,7 @@ export function lessonLine(step: Step, kind: InputKind, rides: boolean): string 
 /** What the turn just ended was ended without, beside AGAIN. */
 export const MISSED: Readonly<Record<Miss, string>> = { lay: "Nothing on the train: nothing activated.", foe: "Energy left over: no card played on a foe." };
 export const TURN_AGAIN = { word: "AGAIN", tip: { title: "Play that turn again", line: "The same hand, the same foes." } } as const;
-export const SKIP_LESSON = { word: "SKIP", tip: { title: "Skip the lesson", line: "It can be shown again from the rules." } } as const;
-/** The line in the rules that has the lesson again. */
-export const LESSON_AGAIN = { title: "Show the first steps again", says: "Six of them, in the fight itself." } as const;
+export const SKIP_LESSON = { word: "SKIP", tip: { title: "Skip the tutorial", line: "Back to the title. You can play it there any time." } } as const;
 
 /** Said the first time there are two foes to set the sight on. */
 export const SIGHT_LESSON = { mouse: "Press a foe to aim your carriages at it.", touch: "Tap a foe to aim your carriages at it." } as const;
