@@ -40,9 +40,9 @@ if (typeof window !== "undefined") {
     for (const h of hears) h();
     remember(on);
   }, true);
-  // Undo by its key has no place, and nothing comes out of it.
+  // Undo by its key, and the way forward again, have no place, and nothing comes out of them.
   window.addEventListener("keydown", (e) => {
-    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+    if (!(e.ctrlKey || e.metaKey) || !/^[yz]$/i.test(e.key)) return;
     for (const h of hears) h();
     last = { when: performance.now(), undo: true, page: null, source: new DOMRect(), thing: null, cards: new Map() };
   }, true);
