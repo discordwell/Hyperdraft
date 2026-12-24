@@ -37,7 +37,10 @@ def _listed(one: Any) -> list[str]:
 def _at(board: dict[str, Any], path: str) -> Any:
     here: Any = board
     for key in path.split("."):
-        here = here.get(key) if isinstance(here, dict) else len(here) if key == "length" and isinstance(here, (list, tuple)) else None
+        if isinstance(here, (list, tuple)):
+            here = len(here) if key == "length" else here[int(key)] if key.isdigit() and int(key) < len(here) else None
+        else:
+            here = here.get(key) if isinstance(here, dict) else None
     return here
 
 
@@ -80,7 +83,7 @@ def sit(game: str, level: str, seed: Optional[int] = None) -> Match:
     """The match a lesson is given in, dealt as the server deals it, with what is done before it begins."""
     rules, lesson = table_game(game), lesson_of(game)
     seed = lesson["seed"] if seed is None else seed
-    you, foe = rules.first_match()
+    you, foe = (lesson["decks"]["you"], lesson["decks"]["foe"]) if "decks" in lesson else rules.first_match()
     mine, theirs = rules.seat_for(you), rules.seat_for(foe)
     at = mine if mine is not None else 1 - theirs if theirs is not None else seed % 2
     match = Match(f"lesson-{game}-{level}", Setup(game, (you, foe) if at == 0 else (foe, you), at, level, seed))
@@ -105,7 +108,8 @@ def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: lis
     """What the lesson says at step ``at`` on this board, and the moves it means by it: none when it says ``later``."""
     want = lesson["steps"][at]
     return next(((one["say"], fits) for one in (want, *want.get("else", []), *lesson.get("else", []))
-                 if true(one, board) and (fits := [m for m in open_moves if meets(one["do"], m, [board])])), (lesson["later"], []))
+                 if true(one, board) and ("beside" not in one or any(meets(one["beside"], m, [board]) for m in open_moves))
+                 and (fits := [m for m in open_moves if meets(one["do"], m, [board])])), (lesson["later"], []))
 
 
 def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None, choose=lambda fits: fits[0]) -> Optional[str]:
@@ -121,7 +125,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None,
             if any(meets(act, step, [match.steps[seen - 1].board, step.board], step.by) for act in (want["do"], *want.get("or", []))):
                 at += 1
                 turns.clear()
-            elif step.by == "you" and not tried(want, step, [match.steps[seen - 1].board, step.board]):
+            elif step.by == "you" and match.steps[seen - 1].board.get("active") != "foe" and not tried(want, step, [match.steps[seen - 1].board, step.board]):
                 turns.add(match.steps[seen - 1].board["turn"])
             seen += 1
         if at == len(lesson["steps"]):

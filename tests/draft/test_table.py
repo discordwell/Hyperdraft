@@ -1,13 +1,16 @@
 """The draft's match at the table: what a move leads to, and what the board says a fight will come to."""
 from __future__ import annotations
 
+import random
 from typing import Any
 
 import pytest
 
-from src.ai.draft.port import HAND, PORT, SEATS, DraftGame
+from src.ai.draft import quick, registry
+from src.ai.draft.port import HAND, PORT, SEATS, DraftGame, write
 from src.ai.core.fork import fork
 from src.cards.cube import BENCH, CUBE
+from src.cards.cube.decks import DECKS
 from src.engine import draft_core as D
 from src.table.games import _draft_board as view
 from src.table.games._as_cast import as_cast
@@ -147,6 +150,7 @@ def test_who_dies_in_a_fight_falls_with_the_blow_and_does_not_come_home():
     assert [to for b in last.beats for to in b["falls"]] == [knight]
     assert t.game.g.over is not None and last.board["you"]["life"] == 0     # in a match that ends with these blows, too
     assert knight in last.board["you"]["graveyard"] and knight not in last.board["you"]["creatures"]
+    assert knight in t.board["you"]["graveyard"]        # and on the last page, where he stood whole again (2026-12-24)
 
 
 def test_once_it_is_enough_the_rest_of_an_attack_comes_as_one_blow():
@@ -442,6 +446,41 @@ def test_what_is_shown_of_a_fight_is_what_comes():
             fights += 1
             wrong += [(seed, shown.view, said)] if (said := shown.against(*came)) else []
     assert fights > 500 and [w for w in wrong if "killed" in w[2]] == [] and len(wrong) <= fights // 200, wrong
+
+
+def test_a_ninja_held_over_the_one_he_comes_in_for_shows_the_end_of_his_fight():
+    """Critic 9c, 2026-12-24: the look ahead showed the life Soul Warden gave and not the blow, and the arrow of the one he
+    comes in for. Over matches of the Ninjas: his lane, both lives and who dies, against what then happens."""
+    looked, wrong = 0, []
+    for seed in range(1, 25):
+        dice = random.Random(seed)
+        g = D.new_game((registry.deck_list("UB"), registry.deck_list(dice.choice(sorted(DECKS)))), seed)
+        g.log = None
+        while g.over is None and g.turn < 24:
+            a = g.ask
+            swaps = [m for m in D.moves(g) if m[0] == "act" and g.obj[m[1]].card.acts[m[2]].swap] if a.window == "blocks" and a.seat == g.active == 0 else []
+            for swap in swaps:
+                now = DraftGame(D.clone(g), (0,))
+                act = next(x for x in HAND.legal(now, HAND.decision(now)) if x.id == write(swap))
+                then = fork(now)
+                HAND.redeal(then, SEATS[0], random.Random(1))
+                GAME.foresee(then, act, SEATS[0])
+                shown = GAME.board(then, SEATS[0])["combat"]
+                came, blows = D.clone(g), []
+                came.quiet = 0      # they do not answer
+                came.witness = lambda kind, _, facts, blows=blows: blows.extend(facts["strikes"]) if kind == "damage" else None
+                D.apply(came, swap)
+                while came.over is None and came.turn == g.turn and came.ask.kind != "main":
+                    D.apply(came, D.PASS if came.ask.kind == "respond" else quick.move(came, dice))
+                lane = next(lane for lane in shown["lanes"] if lane["attacker"] == swap[1])
+                hits = sum(n for by, to, n in blows if by == swap[1] and to == SEATS[1])
+                dead = {i for i in g.bf if view.died(g, came, i)}
+                least, most = shown["result"].get("between", {}).get("foe", [shown["result"]["foe"]] * 2)
+                looked += 1
+                if lane["through"] != hits or not least <= came.life[1] <= most or not set(shown["result"]["dies"]) <= dead:
+                    wrong.append((seed, g.turn, g.obj[swap[1]].card.name, lane["through"], hits, shown["result"], came.life))
+            D.apply(g, quick.move(g, dice))
+    assert looked > 60 and not wrong, (looked, wrong)
 
 
 def test_a_vehicle_that_came_this_turn_says_so_and_a_tapped_one_asks_for_no_crew():

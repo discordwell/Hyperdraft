@@ -59,6 +59,7 @@ export default defineGame<Scp>({
   leads,
   elsewhere,
   asksFor,
+  atOnce: (move, _board, touch) => !touch && move.kind === 'heat', // more than twenty times a match: the +1 has stood there since the mouse came, and Undo takes it back
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards lay cards behind the curtains of their cells. Some are monsters, which the thieves want to steal. The others are lies: a thief who opens one loses cards from the hand.', picture: <HouseScreen /> },
     { title: 'Lock it up, or steal it', text: 'The guards put heat on a monster until they can lock it up. The thieves break in before that. At each door the guards may pay to close it, and the thieves pay to break it or turn back.', picture: <BreakScreen /> },
@@ -72,7 +73,7 @@ export default defineGame<Scp>({
   cause,
   ends: () => 1900, // until the crew is off with the box, or every ladder is shut and the water has closed over them (`data-won`, `Fallen`)
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
-  banner: () => 'Your turn',
+  banner: (board) => (board.run || board.active === 'foe' ? null : 'Your turn'), // in the corridor the door asks, and the words lay over what stands in it (2026-12-24)
   pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? (moves.some((m) => m.placement !== null) ? undefined : moves.find((m) => m.kind === 'pick' && !m.targets.length)), // "Take nothing more"
   modeName: (m, board) => { // the last card left to take is a card too, not a line of words; and so is a monster fetched back into a cell, beside the order laid there as a lie

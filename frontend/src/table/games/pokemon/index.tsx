@@ -6,7 +6,7 @@ import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import { introSeen, markIntro } from '../../memory';
 import type { Move, Step, Who } from '../../types';
-import { Asked, lone, modeName, pickWord, wordOf } from './Asked';
+import { Asked, modeName, pickWord, wordOf } from './Asked';
 import { beat } from './beat';
 import { Choice, useChosen } from './chosen';
 import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, energyCame, growsFor } from './arrive';
@@ -182,12 +182,12 @@ function Once({ side }: { side: Side }) {
 
 /** The signs of the turn, and the buttons by the hand. While an attack or an Ability is chosen, the big one uses it. */
 function Foot({ side }: { side: Side }) {
-  const { make } = usePlay<PokemonBoard>(), { chosen } = useChosen(), used = useRef(-Infinity);
+  const { make, again } = usePlay<PokemonBoard>(), { chosen } = useChosen(), used = useRef(-Infinity), use = chosen ?? again;
   return (
     <div className="pk-end" onClickCapture={(e) => performance.now() - used.current < AGAIN_MS && e.stopPropagation() /* the second press of a double click, on what has come up in its place */}>
       <Once side={side} />
       <Controls>
-        {chosen && <button type="button" className="t-button t-end pk-use" data-move={chosen.id} onClick={() => { used.current = performance.now(); make(chosen); }}>{wordOf(chosen)}</button>}
+        {use && <button type="button" className="t-button t-end pk-use" data-move={use.id} onClick={() => { used.current = performance.now(); make(use); }}>{wordOf(use)}</button>}
       </Controls>
     </div>
   );
@@ -278,7 +278,8 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     return `puts ${all} damage counter${all > 1 ? 's' : ''}: ${Object.entries(put).map(([id, n]) => `${n} on ${was(id)?.name}`).join(', ')}${andFalls}`;
   }
   const nothing = beats.some((b) => b.kind === 'nothing') ? ', which finds nothing' : '';
-  const tail = `${moved ? `: ${moved}` : hits.length ? `: ${hits.join(', ')}` : ''}${moved || hits.length ? andFalls : falls && `: ${falls}`}`;
+  const held = beats.find((b) => b.held), off = held ? `: ${was(held.held)?.name} lets no damage through` : '';
+  const tail = `${moved ? `: ${moved}` : hits.length ? `: ${hits.join(', ')}` : off}${moved || hits.length ? andFalls : falls && `: ${falls}`}`;
   switch (step.kind) {
     case 'energy': return `attaches ${name} to ${at}`;
     case 'bench': return `puts ${name} on the Bench`;
@@ -291,7 +292,8 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     case 'stadium': return `uses ${name}${nothing}`;
     case 'ability': return `uses ${card(step.source?.split(':')[0])?.ability?.name ?? was(step.source?.split(':')[0])?.ability?.name ?? 'an Ability'}${at && !moved ? ` on ${at}` : ''}${tail}${nothing}`;
     case 'attack': return `attacks with ${step.label.split(':')[0]}${tail}${nothing}`;
-    case 'pick': case 'part': case 'promote': {
+    case 'pick': case 'part': case 'promote': case 'alone': {
+      if (step.label === 'Ready') return 'is ready';
       const cards = beats.find((b) => b.kind === 'find' || b.kind === 'recover' || b.kind === 'discard');
       if (cards?.names?.length) return `${cards.kind === 'discard' ? 'discards' : 'takes'} ${counted(cards.names)}${cards.asked_by ? ` ${cards.kind === 'discard' ? 'for' : 'with'} ${cards.asked_by}` : ''}${nothing && `${nothing} more`}`;
       if (moved) return `moves ${moved}${andFalls}`;
@@ -356,7 +358,6 @@ export default defineGame<PokemonBoard>({
   }),
   heavy: (card) => (card?.hp ? Math.min(1, card.hp / 330) : 0.15), // a grown Pokémon goes down harder than a small one, and a card of paper hardly
   lesson,
-  greets: true, // what is won stands under the Prize cards the first time, and the rest is said over the big button
   intro: [
     {
       title: 'Give your Pokémon Energy',
@@ -377,7 +378,7 @@ export default defineGame<PokemonBoard>({
   beat,
   saysGone: (step) => step.beats.some((b) => b.kind === 'ko'), // its line says who is Knocked Out
   // Their Energy is a bead that flies to its Pokémon: it says itself what it is, no card is held up for it.
-  reads: (step) => (step.kind === 'energy' ? null : true),
+  reads: (step) => (step.kind === 'energy' || step.kind === 'alone' ? null : true),
   // What their card or Ability asks them is one deed with it. Your blow has its time all the same.
   goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && /^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind) ? true : undefined),
   // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
@@ -388,7 +389,10 @@ export default defineGame<PokemonBoard>({
   endMove: (moves: Move[]) => moves.find((m) => m.kind === 'end') ?? moves.find((m) => m.kind === 'stop'),
   endWord: (move) => (move.kind === 'stop' ? move.label : 'End turn'),
   modeName: (move, board) => modeName(move, board),
-  lone,
+  // What a Benched Pokémon or the Stadium does stands on it, and is read under the pointer.
+  again: (id, board) => board.you.bench.includes(id) || id === board.stadium,
+  // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it.
+  atOnce: (move, { ask }, touch) => !touch && ask?.final?.includes(move.id.split('|')[1]) === false,
   lays,
   pickWord,
   cause: (over) => {

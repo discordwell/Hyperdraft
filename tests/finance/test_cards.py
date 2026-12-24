@@ -491,6 +491,15 @@ def test_chapter_eleven():
     assert (p.debt, p.damage, p.new) == (0, 0, True) and capital(f)[0] == 30 and hand(f) == ["Hare"]
 
 
+def test_a_trader_that_chapter_eleven_sends_away_is_no_longer_lined_up():
+    """It had only just come back and still attacked, because it had been lined up before (2026-12-24)."""
+    f = table(["Fox", "Hare"], hand=["Chapter Eleven"])
+    do(f, "send", "Fox")
+    do(f, "send", "Hare")
+    do(f, "play", "Chapter Eleven", "Fox")
+    assert f.sent == [at(f, "Hare").id]
+
+
 # ---------------------------------------------------------------- Quick Money
 
 def test_hare():
@@ -676,6 +685,43 @@ def test_poison_pill():
     attack(f, "Fox", "Hare")
     assert at(f, "Fox").debt == 3 and at(f, "Hare").debt == 3
     assert capital(f)[1] == 30 - CARDS["Fox"].attack - CARDS["Hare"].attack
+
+
+@pytest.mark.parametrize("name, what, mine, theirs, moves", [
+    ("Loan Shark", "capital", ["Loan Shark"], [("Fox", 0)], [("play", "Toxic Loan", "Fox")]),
+    ("Grizzly", "capital", ["Grizzly"], [("Fox", 3)], [("play", "Foreclose", "Fox")]),
+    ("Hyena", "capital", ["Hyena", "Lemming"], [], [("play", "Default", "Lemming")]),
+    ("Zombie Company", "capital", [("Zombie Company", 3)], [], [("play", "Foreclose", "Zombie Company")]),
+    ("Monopoly", "capital", ["Fox"], ["Monopoly"], [("send", "Fox"), ("fight",)]),
+    ("Fat Cat", "capital", ["Fat Cat"], [], [("end",)]),
+    ("Landlord", "capital", [("Fox", 1)], ["Landlord"], [("end",)]),
+    ("Compound Interest", "debt", ["Fox"], ["Compound Interest"], [("end",)]),
+    ("Jellyfish", "debt", ["Fox"], ["Jellyfish"], [("send", "Fox"), ("fight",), ("block", "Jellyfish", "Fox"), ("done",)]),
+    ("Pilot Fish", "cash", [], ["Pilot Fish"], [("end",)]),
+    ("Cash Cow", "cash", [], ["Cash Cow"], [("end",)]),
+    ("Hummingbird", "cash", ["Hummingbird"], [], [("send", "Hummingbird"), ("fight",)]),
+    ("Charging Bull", "now", ["Charging Bull", ("Fox", 1)], [], [("send", "Charging Bull"), ("send", "Fox"), ("fight",)]),
+    ("Fox", "now", ["Fox"], [], [("play", "Rate Hike")]),
+    ("Lone Wolf", "now", ["Lone Wolf"], [], [("send", "Lone Wolf"), ("fight",)]),
+    ("Squirrel", "grow", [], ["Squirrel"], [("end",)]),
+    ("Vulture", "grow", ["Vulture", "Lemming"], [], [("play", "Default", "Lemming")]),
+    ("Hedgehog", "hurt", ["Fox"], ["Hedgehog"], [("send", "Fox"), ("fight",), ("block", "Hedgehog", "Fox"), ("done",)]),
+    ("Bloodhound", "hurt", [], ["Fox"], [("play", "Bloodhound", "Fox")]),
+    ("Golden Calf", "lends", [("Fox", 1)], [], [("play", "Golden Calf")]),
+    ("Trust Fund", "lends", ["Fox"], [], [("play", "Trust Fund")]),
+    ("Bear Market", "lends", [], ["Fox"], [("play", "Bear Market")]),
+])
+def test_what_a_card_does_by_its_text_is_told_with_its_name(name, what, mine, theirs, moves):
+    """The page draws it as coming from that card (``by``): Grizzly's 3 Capital came out of the dead, like their Debt."""
+    f = table(mine, theirs, hand=[m[1] for m in moves if m[0] == "play"])
+    for move in moves:
+        do(f, *move)
+    assert name in {_name_of(f, e["by"]) for e in f.log if e["what"] == what and e.get("by")}
+
+
+def _name_of(f, cid):
+    everywhere = [(p.id, p.card) for s in f.seats for p in s.floor + s.fixtures] + [c for s in f.seats for c in s.discard + s.hand]
+    return dict(everywhere)[cid].name
 
 
 PLAIN = {"Day Trader", "Unicorn"}  # numbers alone

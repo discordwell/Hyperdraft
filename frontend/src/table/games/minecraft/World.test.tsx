@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { played } from '../../beats';
 import { insideOf } from '../../Log';
 import MatchPage from '../../Match';
+import { fatesOf, zonesOf } from '../../kit/compare';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
 import { tellingOf } from '../../pace';
@@ -12,6 +13,7 @@ import type { Move, Page, Step } from '../../types';
 import { SIGNS } from './art';
 import { TOLD, usesOf, withSigns } from './signs';
 import type { Ground, McBoard, Side } from './board';
+import { meets, soonOf } from './beats';
 import minecraft from './index';
 import { placesOf } from './scene/places';
 import { bedPieces } from './scene/stage';
@@ -26,7 +28,7 @@ const ground = (): Ground => ({ depth: 1, gives: { wood: 2 }, gives_deeper: { wo
 const side = (id: string, bed: string): Side => ({
   id, health: 20, max_health: 20, oil: 0, oil_limit: 8, materials: { wood: 5, stone: 5, iron: 5, redstone: 0, diamond: 0 }, hand: [], hand_size: 0, library: 9,
   graveyard: [], gear: { weapon: null, armor: null, tool: null }, strike: 1, armor: 0, acted: false, stands: 'home', bed,
-  meets: { walks: Array(3).fill(id === 'p1' ? 'p2' : 'p1'), climbs: Array(3).fill(id === 'p1' ? 'p2' : 'p1') },
+  meets: { walks: Array(3).fill(null), climbs: Array(3).fill(null) },
   base: Array.from({ length: 9 }, (_, q) => ({ piece: q === 7 ? bed : null, lit: true })), crafts: { torch: { wood: 1 }, wall: { stone: 2 }, sword: { wood: 1, iron: 2 } },
 });
 const rest = { name: 'Bed', kind: 'building' as const, health: 6, max_health: 6, lit: true, square: 7, keywords: ['Bed'], says: '', text: '' };
@@ -206,6 +208,54 @@ it('a Bed that breaks is gone up to as the blow begins, and the world stands sti
   }
 });
 
+it('whoever falls for good is gone up to as the blow begins, falls when the world has stood still, and is heard to fall then; who wakes in a Bed has none of it', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, lane: 'hills', keywords: [], says: '', text: '' };
+  for (const by of ['foe', 'you'] as const) for (const wakes of [false, true]) {
+    const who = by === 'foe' ? 'you' as const : 'foe' as const;
+    const before: McBoard = {
+      ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, [by]: { ...l[by], mobs: ['g'] } } : l)), cards: { ...world.cards, g: { ...golem, side: by } },
+      [who]: { ...world[who], health: 2, bed: wakes ? world[who].bed : null },
+    };
+    const after: McBoard = { ...before, [who]: { ...before[who], health: wakes ? 10 : 0, bed: null } };
+    const beats = [{ is: 'strike', id: 'g', target: 'base', n: 5 }, { is: 'player', side: who, n: 5, left: 0 }, ...(wakes ? [{ is: 'wake', side: who, now: 10 }] : [])];
+    const step = { ...page.steps[0], n: 1, by, kind: 'strike', source: 'g', board: after, beats };
+    const told = tellingOf([{ ...page.steps[0], board: before }, step] as unknown as Step[], 1, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+    const [strikes, met] = told.inside.map(({ beat }) => beat);
+    expect([strikes.ends, met.ends, !!met.last]).toEqual(wakes ? [undefined, undefined, false] : [who, who, true]);
+    if (wakes) continue;
+    const heard = sound.hears({ is: 'beat', step: step as never, beat: met, before, after, theirs: by === 'foe', usual: [] })!;
+    expect(heard.map((c) => c.voice)).toEqual([by === 'foe' ? 'hurt' : 'slam', 'last']);
+    const still = (heard[1].after ?? 0) * 1000, lasts = told.beats[1] * 1300;
+    expect(still).toBeGreaterThan(400);
+    expect(lasts - still).toBeGreaterThan(800); // time to fall and lie there
+    expect(lasts).toBeLessThan(1500);
+  }
+});
+
+it('whom a Skinwalker becomes takes one press of the mouse, and a finger sees first what comes of it', async () => {
+  const mob = (name: string, side: 'you' | 'foe') => ({ name, kind: 'monster' as const, side, attack: 2, health: 3, max_health: 3, lane: 'hills', keywords: [], says: '', text: '' });
+  const board: McBoard = {
+    ...world, asked: { seat: 'you', by: 'Skinwalker', options: ['z', 's'] }, cards: { ...world.cards, s: mob('Skinwalker', 'you'), z: mob('Zombie', 'foe') },
+    lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs: ['s'] }, foe: { ...l.foe, mobs: ['z'] } } : l)),
+  };
+  for (const [pointerType, presses] of [['mouse', 1], ['touch', 0]] as const) {
+    show({ ...page, ask: 'choose', steps: [{ ...page.steps[0], board }], moves: [move('choose:z', { kind: 'choose', targets: ['z'] }), move('choose:s', { kind: 'choose' })] });
+    const sent: string[] = [], served = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/move')) sent.push(String(init!.body));
+      return url.endsWith('/preview') ? new Response(JSON.stringify({ ok: true, sure: true, board })) : served(url, init);
+    });
+    await waitFor(() => expect(document.querySelector('[data-thing="z"]')).not.toBeNull());
+    const zombie = document.querySelector('[data-thing="z"]')!;
+    document.elementFromPoint = () => zombie;
+    await new Promise((r) => setTimeout(r, 700)); // the question has been seen
+    for (const type of ['pointerdown', 'pointerup']) fireEvent(zombie, new PointerEvent(type, { bubbles: true, button: 0, pointerType, pointerId: 1 }));
+    await new Promise((r) => setTimeout(r, 200));
+    expect(sent.filter((body) => body.includes('choose:z'))).toHaveLength(presses);
+    cleanup();
+  }
+});
+
 it('they put up torches in one row, a quarter of a second apart, and it is seen who throws them', () => {
   const torch = { name: 'Torch', kind: 'building' as const, health: 1, max_health: 1, side: 'foe' as const, lit: true, keywords: [], says: '', text: '' };
   const steps = [0, 2, 3, 5].reduce<Step<McBoard>[]>((all, q, i) => {
@@ -276,7 +326,7 @@ it('the heart and the red corners go by the rules, and not by what happens to st
   const golem = { ...zombie, name: 'Iron Golem', side: 'you' as const, inside: false, square: undefined, lane: 'forest', guards: true };
   const board: McBoard = {
     ...world, cards: { ...world.cards, s: zombie, g: golem }, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g'] } })),
-    you: { ...world.you, stands: 'cave', open: false, kept_awake_by: 's', base: world.you.base.map((q, n) => (n === 5 ? { ...q, piece: 's' } : q)) },
+    you: { ...world.you, stands: 'cave', open: false, kept_awake_by: 5, base: world.you.base.map((q, n) => (n === 5 ? { ...q, piece: 's' } : q)) },
     foe: { ...world.foe, stands: 'hills', open: true },
   };
   await open({ ...page, steps: [{ ...page.steps[0], board }] });
@@ -363,6 +413,34 @@ function click(el: Element, x: number, y: number) {
 }
 
 /** The first ten minutes of a new player, 2026-12-24: red corners lay under a player out of reach, and a click there moved the mob to another lane. */
+it('what falls in a base has a skull, and what stands behind it has no sign, though both are met by a strike', () => {
+  const wall = { name: 'Wall', kind: 'block' as const, side: 'foe' as const, health: 4, max_health: 4, square: 1, keywords: [], says: '', text: '' };
+  for (const { board } of positions as unknown as { board: McBoard }[]) for (const who of ['you', 'foe'] as const) {
+    const zones = zonesOf(board);
+    for (const { piece } of board[who].base) if (piece && piece !== board[who].bed) expect(zones.get(piece)).toMatch(new RegExp(`^${who}\\.base`));
+  }
+  const before: McBoard = {
+    ...world, you: { ...world.you, meets: { walks: [null, 1, null], climbs: [null, 7, null] } }, cards: { ...world.cards, w: wall },
+    foe: { ...world.foe, base: world.foe.base.map((s, q) => (q === 1 ? { ...s, piece: 'w' } : s)) },
+  };
+  const after: McBoard = { ...world, you: { ...world.you, meets: { walks: [null, 7, null], climbs: [null, 7, null] } } };
+  expect([...fatesOf(before, after, minecraft.dies)].map(([id, fate]) => [id, fate.kind])).toEqual([['w', 'dies']]);
+});
+
+it('an event of theirs says over whom it is aimed at what it does, while it is held up', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, side: 'you' as const, attack: 5, health: 7, max_health: 7, lane: 'hills', keywords: [], says: '', text: '' };
+  const event = (name: string) => ({ name, kind: 'event' as const, keywords: [], says: '', text: '' });
+  const before: McBoard = { ...world, cards: { ...world.cards, g: golem }, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs: ['g'] } } : l)) };
+  const step = (name: string, after: McBoard, targets = ['g']) => ({ ...page.steps[0], n: 1, by: 'foe', kind: 'play', source: 'e', targets, board: { ...after, cards: { ...after.cards, e: event(name) }, foe: { ...after.foe, graveyard: ['e'] } } }) as unknown as Step<McBoard>;
+  const weak = { ...before, cards: { ...before.cards, g: { ...golem, attack: 3, health: 5 } } };
+  const hurt = soonOf(before, step('Disfigure', weak))!;
+  expect([hurt.fate('g'), hurt.change('g.attack')?.to, hurt.change('g.health')?.to]).toEqual([null, 3, 5]);
+  const { g: _, ...rest } = before.cards, gone = { ...before, cards: rest, lanes: world.lanes };
+  const dead = soonOf(before, step('Putrefy', gone as McBoard))!;
+  expect([dead.fate('g')?.kind, dead.change('g.health')]).toEqual(['dies', null]);
+  expect(soonOf(before, step('Goatman’s Hex', weak, []))).toBeNull(); // aimed at nobody
+});
+
 it.each(positions.map((p, n) => [n, p] as const))('position %i: whatever has corners is struck by a click on it, and whatever a click strikes has corners', async (_, { board, moves }) => {
   const now = { ...page, steps: [{ ...page.steps[0], board }], moves: moves.map((m) => move(m.id, m as Partial<Move>)) } as unknown as Page;
   const at = board as unknown as McBoard, foe = at.foe.id;
@@ -393,7 +471,7 @@ it.each(positions.map((p, n) => [n, p] as const))('position %i: whatever has cor
       const said = `${source} on ${name}: ${made?.id}`;
       if (made) {
         expect(made.kind, said).toMatch(/strike|hit/);
-        const n = Number(made.placement?.slice(-1)), first = at.you.meets![at.cards[source]?.keywords.includes('Climbs') ? 'climbs' : 'walks'][n];
+        const n = Number(made.placement?.slice(-1)), first = meets(at, 'you', n, at.cards[source]);
         const struck = made.targets[0] ?? (made.placement!.startsWith('torch') ? made.placement! : first === foe ? `foe${n}` : first);
         expect([...marked], said).toContain(struck);
         if (marked.has(name) && !(name === foe && struck.startsWith('foe'))) expect(struck, said).toBe(name);

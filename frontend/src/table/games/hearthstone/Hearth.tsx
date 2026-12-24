@@ -21,8 +21,8 @@ export function shining(side: Side, now: boolean): number {
   return Math.max(0, Math.min(side.stones - side.dim_now, side.mana - 1));
 }
 
-/** What a stone of theirs that lies face down may be, and what each would do to you. */
-export const maybe = (side: Side): string => ['It may be:', ...side.traps_unseen.map((t) => `${t.name}${t.left > 1 ? ` (${t.left} left)` : ''}: ${toReader(t)}`)].join('\n');
+/** What this stone of theirs, that lies face down, may be still, and what each would do to you. */
+export const maybe = (side: Side, id: string): string => ['It may be:', ...side.traps_unseen.filter((t) => t.may.includes(id)).map((t) => `${t.name}${t.left > 1 ? ` (${t.left} left)` : ''}: ${toReader(t)}`)].join('\n');
 
 export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; layout: Layout }) {
   const trough = layout.trough[who];
@@ -53,7 +53,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
             key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" data-own={s.id} style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
             data-own-way={born === s.id ? '' : undefined} data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined} data-pays={i < lit && i >= pays ? '' : undefined}
             data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
-            data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'} data-say={card ? undefined : maybe(side)}
+            data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'} data-say={card ? undefined : maybe(side, s.id)}
           >
             {card ? <Pane art={card.art} shape="stone" edge={who === 'you' ? 'warm' : 'cool'} size={trough.bed} />
               : <Lit job={{ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(bw * k), h: Math.round(bh * k) }} />}

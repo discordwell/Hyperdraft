@@ -3,6 +3,7 @@
  * no turn ends by the press that was meant for it. A mouse that only passes an attack sees what it would do, and chooses nothing.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { isAside } from '../../aside';
 import { usePlay } from '../../kit';
 import type { Move } from '../../types';
 import type { PokemonBoard } from './types';
@@ -28,7 +29,7 @@ export function Choice({ children }: { children: ReactNode }) {
   useEffect(() => { // let be with a press anywhere but on what uses it, and with Escape
     if (!chosen || sent) return;
     const uses = [`[data-move=${JSON.stringify(chosen.id)}]`, ...chosen.targets.map((id) => `[data-thing=${JSON.stringify(id)}]`)].join();
-    const away = (e: Event) => (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element).closest?.(uses)) && rest(null, chosen);
+    const away = (e: Event) => (e instanceof KeyboardEvent ? e.key === 'Escape' && !isAside() : !(e.target as Element).closest?.(uses)) && rest(null, chosen);
     window.addEventListener('pointerdown', away, true);
     window.addEventListener('keydown', away, true);
     return () => {

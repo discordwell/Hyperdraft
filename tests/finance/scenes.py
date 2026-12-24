@@ -46,12 +46,17 @@ def ends() -> dict[str, Any]:
     fight = table(["Hare", ("Stag", 1)], capital=(9, 5))
     do(fight, "send", "Hare")
     do(fight, "send", "Stag")
+    mourned = table(["Grizzly"], [("Fox", 1)], capital=(9, 4), hand=["Short Sale"])
+    blocked = table(["Stag", "Hare"], [("Unicorn", 6)], capital=(9, 9))
+    blocked.seats[1].floor[0].damage = blocked.seats[1].floor[0].card.health - 1
+    for step in (("send", "Stag"), ("send", "Hare"), ("fight",), ("block", "Unicorn", "Hare")):
+        do(blocked, *step)
     vultures = table(["Magpie", "Hyena", "Hyena", "Cockroach"], capital=(9, 3))
     found = {
         "Hyena": (vultures, 1, ("use", "Magpie", "Cockroach")), "won by Hyena": (vultures, 0, ("use", "Magpie", "Cockroach")),
         "Stag": (fight, 1, ("fight",)), "bill": (table([("Unicorn", 5)], tape=[3], capital=(4, 9)), 0, ("end",)),
         "debt": (crash, 0, ("play", "Crash")), "Default": (table([("Fox", 2)], hand=["Default"], capital=(9, 4)), 1, ("play", "Default", "Fox")),
-        "dry": (dry, 1, ("end",)),
+        "dry": (dry, 1, ("end",)), "Grizzly and Debt": (mourned, 1, ("play", "Short Sale", "Fox")), "attack and Debt": (blocked, 1, ("done",)),
     }
     out = {}
     for name, (f, you, move) in found.items():

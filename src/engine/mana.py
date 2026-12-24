@@ -11,7 +11,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from itertools import combinations_with_replacement, islice, product
-from typing import Any, Callable, NamedTuple, Optional
+from typing import Any, Callable, Iterable, NamedTuple, Optional
 from enum import Enum
 
 from .rooms import cost_of
@@ -1392,9 +1392,11 @@ class ManaSystem:
         *,
         for_card: Any = None,
         taps: Optional[str] = None,
+        beside: Iterable[ManaType] = (),
     ) -> bool:
         """
-        Check if a player can pay a mana cost from the pool and untapped sources.
+        Check if a player can pay a mana cost from the pool and untapped sources,
+        and from what were there ``beside`` it.
 
         ``for_card`` is the card being cast (or its CardDefinition); restricted
         mana, in the pool or from a source, only counts when its predicate
@@ -1402,6 +1404,9 @@ class ManaSystem:
         cost taps ("{2}, {T}: ..."): it makes none of the mana.
         """
         pool = self.get_pool(player_id)
+        if beside:
+            has, pool = pool, ManaPool()
+            pool.mana = [*has.mana, *map(ManaUnit, beside)]
         if pool.can_pay(cost, x_value, for_card=for_card):
             return True
         return self._plan(player_id, pool, cost, x_value, for_card, taps) is not None

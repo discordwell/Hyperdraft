@@ -32,7 +32,7 @@ const askerOf = (steps: readonly Step[], now: number, moves: readonly Move[]) =>
 };
 
 export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
-  const { game, board, card, el, hold, landed, table } = usePlay();
+  const { game, board, card, el, landed, table } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
@@ -71,11 +71,10 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     const shared = (!faces && !children && game.modeGroup?.(m, board)) || '';
     rows.set(shared, [...(rows.get(shared) ?? []), m]);
   }
-  const lone = hold && moves.length === 1 && moves[0].why_not === null ? game.lone?.(moves[0], board) : undefined;
   const row = ([shared, some]: [string, Move[]]) => (
     <div key={shared} className="t-choice-row" role={shared ? 'group' : undefined} aria-label={shared || undefined}>
       {shared && <div className="t-choice-shared">{shared}</div>}
-      {some.map((m) => <MoveButton key={m.id} move={m} twice={lone !== undefined ? false : faces ? 'card' : true} autoFocus={m === moves[0]} className="t-choice-one">{lone ?? (children ?? face)(m)}</MoveButton>)}
+      {some.map((m) => <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : true} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
     </div>
   );
   const since = useRef(performance.now()), touched = useRef(false);

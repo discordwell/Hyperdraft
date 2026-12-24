@@ -134,6 +134,19 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0, dur: 0.12, type: 'bandpass', freq: s.vary(950, 0.08), to: 380, q: 0.6, attack: 0.0007, peak: 1.7 });
     threads(s, 0.02, 0.28, 18, 800, 3600, 0.75, 1.5);
   }), 2),
+  brink: v(900, -9, (s) => s.hall(0.9, 900, -12, () => { // before the last blow the whole cloth is drawn tight on its beams, one string over another
+    creak(s, 0, 0.8, 92, 0.9);
+    s.burst({ at: 0, dur: 0.82, type: 'bandpass', freq: 220, to: 900, q: 1.1, attack: 0.76, peak: 1 });
+    drone(s, 0, note('D2'), 0.88, 1.3, 420);
+    for (let i = 0; i < 7; i++) gut(s, 0.12 + 0.66 * (i / 7) ** 0.75, note('D3') * 2 ** (i / 12), 0.12, 0.1 + i * 0.05);
+  }), 1),
+  breaks: v(1000, -3, (s) => s.hall(0.8, 1700, -12, () => { // the pole snaps, and the banner is torn from it and falls
+    wood(s, 0, 420, 1, 0.09);
+    knock(s, 0.002, 2100, 1, 0.012);
+    wood(s, 0.05, 260, 0.7, 0.13);
+    threads(s, 0.06, 0.3, 30, 800, 3800, 0.9, 0.85);
+    cloth(s, 0.5, 0.22, 900, 220, 0.8);
+  }), 2),
   hurt: v(820, -1, (s) => s.hall(0.8, 1000, -11, () => { // it goes through the whole cloth, and the person stands behind it
     thud(s, 0, 98, 0.32, 1.1);
     s.burst({ at: 0, dur: 0.2, type: 'bandpass', freq: 560, to: 300, q: 0.6, attack: 0.001, peak: 1.9 });
