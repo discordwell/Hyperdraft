@@ -83,7 +83,7 @@ export function CarriedSays(props: { readonly now: Numbers; readonly then: Numbe
       {says.map(({ sign, n }) => {
         const text = n === UNSURE ? "?" : figure(n);
         return (
-          <span key={sign} data-says={`${sign}:${text}`} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4 }}>
+          <span key={sign} data-comes-to={`${sign}:${text}`} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4 }}>
             {sign === "block" ? <Shield h={phone ? 20 : 32} says={text} /> : <><Glyph name={sign} size={phone ? 14 : 24} />{text}</>}
           </span>
         );

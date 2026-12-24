@@ -809,6 +809,8 @@ export function Fight(props: Props) {
       {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={onHer !== null} hero={l.hero} />
+      {/* A card that goes neither into her line nor among her Styles is for herself. */}
+      {onHer !== null && gets === null && styleHeld === null && <TakesRing place={DROP.stage} at={l.hero.feet} wide={AIM_RING * l.u} takes={onHer} />}
       <FigureAnchor name={game.words?.hero ?? "You"} line={herPlate.tip ?? ""} page={herPlate.page} rect={figureRect(l.hero.feet, l.hero.height, l.kerb.y)} figure={herPlate.figure} />
       <FightKerb {...props} o={o} l={l} plate={herPlate} then={would?.then ?? null} hand={held.hand} name={game.words?.hero ?? "You"} signs={mech !== null && dealt && (
         <>
@@ -869,7 +871,7 @@ export function Fight(props: Props) {
       {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} />}
       {mech !== null && dealt && <NextIn line={mech.line} room={nextIn.room} style={{ right: nextIn.right, top: TOP_LINE }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
-      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
+      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
       </div>
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={96} />

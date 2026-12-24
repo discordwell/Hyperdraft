@@ -394,7 +394,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const place = (i: number, by: number): CSSProperties => ({ position: "absolute", left: 0, bottom: u(below), width: u(CARD.w * g.k), height: u(CARD.h * g.k), transform: `translateX(${u(i * by)})`, transition: "transform var(--short) var(--ride-ease)" });
   const drawn: CSSProperties = { position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transform: `scale(${g.k * k})`, transformOrigin: "0 0", borderRadius: 3, boxShadow: LIES };
   /** The place the next one flies to: past the last, or where it lies already as she looks at it. */
-  const end = [cards.some((c) => c.uid === gets?.uid && c.comes === true) ? n - 1 : n, waits ? step : next.step] as const;
+  const there = cards.some((c) => c.uid === gets?.uid && c.comes === true), end = [there ? n - 1 : n, there || waits ? step : next.step] as const;
   const last = n - 1, empty = then === null ? v.cards.length === 0 && tally.total === 0 : then.cards !== UNSURE && then.cards.length === 0 && then.total === 0;
   return (
     <div
