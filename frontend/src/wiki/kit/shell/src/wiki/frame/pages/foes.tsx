@@ -95,6 +95,9 @@ const linesOf = (rows: readonly FightRow[], hard: boolean): readonly Line[] =>
 /** What each of a row's turns is, by the fight's own count: nothing before the turn it comes in. */
 const turnAt = (l: Line, turn: number): Turn | null => l.course.turns[turn - (l.row.from ?? 1)] ?? null;
 
+/** Whether it stands there by a turn's own count: what another thing brings may never come, and what only Hard has does not on Regular. */
+const comes = (l: Line, hard: boolean): boolean => l.row.when === undefined || (hard && l.row.from !== undefined);
+
 /** The most turns a table shows. */
 const MOST_TURNS = 8;
 /** So many turns wide at the least is the place in its own row for the moves one of which it makes, as the luck falls. */
@@ -109,7 +112,9 @@ const takesOn = (l: Line, t: number): readonly [number, number] => {
 };
 /** What a fight takes on each of its first `n` turns if nothing of it is stopped: from yourself the least and the most, and from what else is yours. */
 export const unstopped = (rows: readonly FightRow[], hard: boolean, n: number): readonly { readonly takes: number; readonly most: number; readonly other: number }[] => {
-  const lines = linesOf(rows, hard), all = (of: (l: Line) => number): number => lines.reduce((s, l) => s + of(l), 0);
+  // Regression (Fieldstone's page, 2026-12-24): 18 stood under turn 1, where the two who stand there hit for 9: the third comes in
+  // once nobody else is standing.
+  const lines = linesOf(rows, hard).filter((l) => comes(l, hard)), all = (of: (l: Line) => number): number => lines.reduce((s, l) => s + of(l), 0);
   return Array.from({ length: n }, (_, i) => ({ takes: all((l) => takesOn(l, i + 1)[0]), most: all((l) => takesOn(l, i + 1)[1]), other: all((l) => turnAt(l, i + 1)?.takesOther ?? 0) }));
 };
 
@@ -123,7 +128,8 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
   const sum = unstopped(props.rows, hard, n);
   const told = lines.some((l) => l.course.turns.some((t) => t.takes !== undefined || t.takesOther !== undefined));
   const inRow = (l: Line): boolean => l.course.then !== undefined && n - lastTold(l) >= LUCK_ROOM;
-  const picked = lines.filter((l) => l.course.then !== undefined && !inRow(l));
+  const said = (l: Line): string => JSON.stringify([l.row.foe, l.course.then]);
+  const picked = lines.filter((l, i) => l.course.then !== undefined && !inRow(l) && lines.findIndex((x) => !inRow(x) && said(x) === said(l)) === i);
   return (
     <>
       {n > 0 && (
@@ -156,7 +162,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
                   );
                 })}
                 {inRow(l) && (
-                  <div className="wk-tc wk-any" style={{ gridColumn: `span ${n - lastTold(l)}` }}>
+                  <div className="wk-tc wk-any" style={{ "--w-any": n - lastTold(l) } as CSSProperties}>
                     <p>{l.course.then!.line}</p>
                     {l.course.then!.moves.map((m, j) => (
                       <span key={j}>

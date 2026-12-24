@@ -1148,9 +1148,9 @@ def battle(d: Duel) -> None:
         fire(d, foe, t, "hurt", False)
     later(d, "after_battle", a, t, c.attacker_falls, c.target_falls, flipped)
     if target is not None:
-        for me, mine, theirs in ((seat, a, t), (foe, t, a)):
+        for me, mine, theirs, won in ((seat, a, t, c.target_falls and not c.attacker_falls), (foe, t, a, c.attacker_falls and not c.target_falls)):
             if "fought" in CARDS[d.name[mine]].on:
-                later(d, "trigger", me, mine, "fought", (theirs,))
+                later(d, "trigger", me, mine, "fought", (theirs, won))
 
 
 @step

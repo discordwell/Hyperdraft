@@ -2,7 +2,8 @@ import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { beatOf } from './beats';
 import { Board } from './Board';
-import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture, doorAhead } from './Door';
+import { CatPicture, HousePicture, TrickPicture, doorAhead } from './Door';
+import { DoorPicture } from './door/Home';
 import { Ending } from './Ending';
 import { Face } from './Face';
 import lesson from './lesson.json';
@@ -71,6 +72,7 @@ export default defineGame<CatsBoard>({
   },
   signs: withSigns,
   wiki: true,
+  heads: (zone, { trick }) => (zone === 'gone' ? 'Ran off' : !trick || !/^trick\.(lead|answer)$/.test(zone) ? undefined : (trick.by === 'you') === (zone === 'trick.lead') ? 'Yours' : 'Theirs'),
   terms: rules.words,
   plain: Object.keys(rules.words), // they are in most sentences: one that is held open says them, one after another
   calmDeck: true,
@@ -81,7 +83,7 @@ export default defineGame<CatsBoard>({
   lesson,
   Picture: DoorPicture,
   paints: doorAhead,
-  DeckFace,
+  DeckFace: () => null, // they stand in the room itself (door/Home.tsx)
   Art: CatPicture,
   tell,
   beat: beatOf as never,

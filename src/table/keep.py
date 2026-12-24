@@ -43,7 +43,7 @@ class Unfit(Exception):
 
 # ── what a class holds ───────────────────────────────────────────────────────
 @functools.lru_cache(maxsize=None)
-def _names(kind: type) -> tuple[str, ...]:
+def names_of(kind: type) -> tuple[str, ...]:
     """The fields every object of this class has a place for."""
     if hasattr(kind, "_fields"):
         return tuple(kind._fields)
@@ -59,7 +59,7 @@ def _names(kind: type) -> tuple[str, ...]:
 @functools.lru_cache(maxsize=None)
 def _slots(kind: type) -> tuple[str, ...]:
     """Those of them that are no plain attribute in an object's ``__dict__``."""
-    return tuple(n for n in _names(kind) if hasattr(getattr(kind, n, None), "__set__"))
+    return tuple(n for n in names_of(kind) if hasattr(getattr(kind, n, None), "__set__"))
 
 
 def _held(thing: Any) -> tuple[str, ...]:
@@ -68,7 +68,7 @@ def _held(thing: Any) -> tuple[str, ...]:
     (``types.sparse``) is none, whether somebody has asked or not."""
     kind, own = type(thing), getattr(thing, "__dict__", None)
     if own is None:
-        return tuple(sorted(_names(kind)))
+        return tuple(sorted(names_of(kind)))
     if hasattr(kind, "__getattr__"):
         return tuple(sorted({*_slots(kind), *(n for n, v in own.items() if v or type(v) not in (list, dict, set))}))
     return tuple(sorted({*_slots(kind), *own}))
@@ -307,7 +307,7 @@ class _Reader:
         kind = _find(module, name)
         if not isinstance(kind, type):
             raise Unfit(f"there is no {module}.{name} any more")
-        gained = () if issubclass(kind, enum.Enum) or hasattr(kind, "__getattr__") else _names(kind)  # it knows itself how one begins
+        gained = () if issubclass(kind, enum.Enum) or hasattr(kind, "__getattr__") else names_of(kind)  # it knows itself how one begins
         return kind, list(names), [n for n in gained if n not in names]
 
     def number(self, thing: Any) -> Any:
@@ -447,7 +447,7 @@ class _Reader:
     def filled(self, made: Any, fields: Iterable[tuple[str, Any]], gained: list[str]) -> Any:
         kind, held = type(made), {}
         for name, value in fields:
-            if name in _names(kind) or hasattr(made, "__dict__"):
+            if name in names_of(kind) or hasattr(made, "__dict__"):
                 held[name] = value
                 try:
                     object.__setattr__(made, name, value)

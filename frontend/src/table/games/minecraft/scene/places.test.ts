@@ -27,6 +27,7 @@ describe('seen from behind on a phone', () => {
         expect(meet(me, faceOf(mob)), at).toBe(false);
         const wide = plate(p, n), numbers = { left: middle(mob) - wide / 2, top: mob.top + mob.height - 8, width: wide, height: 18 };
         expect(meet(faceOf(me), numbers), `${at}, its numbers`).toBe(false);
+        if (n < 3) expect(me.top - numbers.top - numbers.height, `${at}, what a finger takes`).toBeGreaterThanOrEqual(14); // one took the Helper and meant oneself (2026-12-24)
       }
     }
   });

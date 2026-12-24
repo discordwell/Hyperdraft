@@ -39,6 +39,10 @@ const HEAD: Record<Shown['outcome'], { word: string; sign: SignName; not?: true;
   seen: { word: 'Not a monster', sign: 'monster', not: true, good: null },
 };
 const SEAM = ['12 3', '30 -8', '52 6', '71 -4', '88 7'];
+/** What holds the two halves together, a moment longer than the cloth. */
+export const Threads = () => (
+  <svg className="scp-threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>{SEAM.map((at, i) => { const [y, d] = at.split(' ').map(Number); return <path key={at} d={`M${49 - Math.abs(d) / 3} ${y}L${51 + Math.abs(d) / 3} ${y + d / 3}`} style={{ '--i': i } as CSSProperties} />; })}</svg>
+);
 
 export function greatPower(heat: number): number {
   return Math.max(0.5, POWER[Math.min(5, heat)]);
@@ -106,7 +110,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
       <div className="scp-reveal-shade" />
       <div className="scp-reveal-flash" />
       {(['l', 'r'] as const).map((side) => <div key={side} className={`scp-tear scp-tear-${side}`}><Cloth power={greatPower(heat)} folds={GREAT.folds} seed={place + 1} small={GREAT.small} /></div>)}
-      <svg className="scp-threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>{SEAM.map((at, i) => { const [y, d] = at.split(' ').map(Number); return <path key={at} d={`M${49 - Math.abs(d) / 3} ${y}L${51 + Math.abs(d) / 3} ${y + d / 3}`} style={{ '--i': i } as CSSProperties} />; })}</svg>
+      <Threads />
       {shown.outcome === 'locked' && <><div className="scp-bar scp-bar-t" /><div className="scp-bar scp-bar-b" /></>}
       {shown.pays > 0 && <Pouch had={shown.had} pays={shown.pays} spills={CURTAIN.spills * k} k={k} s={s} />}
       <div className="scp-reveal-words">
@@ -150,7 +154,7 @@ export const Fire = () => <i className="scp-fire" aria-hidden>{EMBERS.map(([x, d
 export function Spread({ cards, burning }: { cards: string[]; burning: boolean }) {
   const { board, table } = usePlay<Scp>(), after = (table.coming?.board ?? board) as Scp, ms = useRef(table.beatMs).current;
   return (
-    <div className="scp-spread" data-burning={burning ? '' : undefined} style={{ '--long': `${ms}ms` } as CSSProperties}>
+    <div className="scp-spread" data-burning={burning ? '' : undefined} style={{ '--long': `${ms}ms`, '--row': cards.length > 6 ? 4 : 3 } as CSSProperties}>
       {cards.map((id, i) => <span key={id} style={{ '--i': i } as CSSProperties}><Face id={id} card={after.cards[id] ?? board.cards[id]} size="unit" />{burning && <Fire />}</span>)}
     </div>
   );

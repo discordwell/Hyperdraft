@@ -37,3 +37,5 @@
 .wk-root .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 212px !important; }
 .wk-root[data-form=phone] .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 130px !important; }
 .wk-root[data-form=tall] .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 146px !important; }
+/* The frame knows only "Turn 4": what a game calls a Day or a Round is not said wrong. */
+.t-wiki:not([data-turn]) .wk-nowpage > .wk-head p { display: none; }

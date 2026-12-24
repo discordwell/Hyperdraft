@@ -6,6 +6,7 @@ import { spotsOf } from './kit/acting';
 import { follow, THEIRS, type Lesson, type Now } from './lesson-steps';
 import type { Move } from './types';
 
+const SMALLEST = 12.5; // px, of its letters
 const LAST_MS = 2600; // the last step has been seen to happen, and its sentence is still there
 
 /** Where it stands. Looking back at an earlier step does not turn it back. */
@@ -37,17 +38,19 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
   return <Slip done={now ? now.done : null} of={all} say={say} ticked={ticked} onOver={onOver}>{now && <Breath moves={now.moves} />}</Slip>;
 }
 
-/** On a phone the slip is as high as two lines are: a sentence with a long name in it is written smaller, and does not run over the dots (Cats, 2026-12-24). */
-const fits = (p: HTMLParagraphElement | null) => { if (p && p.scrollHeight > p.clientHeight) p.dataset.long = ''; };
+/** The slip is as high as it is: a sentence with a long name in it is written smaller, and does not hang over the board (on a phone; Yu-Gi-Oh!, Cats, 2026-12-24). */
+const fits = (p: HTMLParagraphElement | null) => {
+  if (!p) return;
+  const room = p.parentElement!.clientHeight;
+  for (let size = parseFloat(getComputedStyle(p).fontSize); size > SMALLEST && p.offsetTop + p.offsetHeight > room; size -= 0.5) p.style.fontSize = `${size - 0.5}px`;
+};
 
 /** The slip itself: how far it has come, the sentence, and the way out of it. */
-export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, children }: {
+export function Slip({ done, of, say, ticked, onOver, children }: {
   /** Of the steps, those that are done. Null: nobody knows. `of` 0: it is one sentence by itself. */
   done: number | null; of: number; say: string;
   /** What it says has been done. */
-  ticked: boolean; word?: string;
-  /** The button is the answer to the sentence, and not the way out of it. */
-  main?: boolean; onOver: () => void; children?: ReactNode;
+  ticked: boolean; onOver: () => void; children?: ReactNode;
 }) {
   const heard = useRef({ done, off: () => {} });
   useEffect(() => {
@@ -65,7 +68,7 @@ export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, child
         </span>
       )}
       <p key={say} ref={fits} aria-live="polite">{say}</p>
-      <button type="button" className={`t-button${main ? ' t-main' : ''}`} onClick={onOver}>{word}</button>
+      <button type="button" className="t-button" onClick={onOver}>Skip</button>
       {children}
     </aside>
   );

@@ -39,7 +39,7 @@
   "[repairs]": ["It is repaired: some damage is taken off.", "the wrench", "the spanner", "the wrench icon"],
   "[cuts]": ["The outermost part of the other robot comes off.", "the scissors"],
   "[sheds]": ["One of its own parts comes off.", "the hexagon with an arrow down"],
-  "[takes]": ["What it knocks off is yours.", "the magnet"],
+  "[takes]": ["What it knocks off is yours.", "the magnet", "what is the magnet"],
   "[returns]": ["What comes off it goes back to your hand.", "the arrow into a tray"],
   "[moves]": ["Parts go to another robot.", "the two yellow arrows"],
   "[heap 0]": ["Parts out of the yard cost nothing.", "the heap with a zero", "the yellow blocks with a zero"],

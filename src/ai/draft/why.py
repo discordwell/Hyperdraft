@@ -25,6 +25,17 @@ def refused(g: D.Game, seat: int, moves: Iterable[Action]) -> list[Action]:
     return out
 
 
+def kept_home(g: D.Game, seat: int) -> list[Action]:
+    """The creatures of ``seat`` that cannot attack now, where it could be said who does: each with the reason that stays the longest."""
+    able, seen, out = set(D.can_attack(g, seat)), D.view(g), []
+    for o in D.mine(g, seat):
+        if o.id not in seen or o.id in able:
+            continue
+        why = N.DEFENDS if "defender" in seen[o.id].kw else N.TAPPED if o.tapped else N.CAME
+        out.append(Action(f"send:{o.id}", f"Attack with {o.card.name}", "send", source=o.id, placement="front", disabled_reason=why))
+    return out
+
+
 def _when(g: D.Game, seat: int, slow: bool) -> Optional[str]:
     """Why nothing of this speed can be played at this moment."""
     if slow and g.active != seat:

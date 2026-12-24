@@ -1,4 +1,5 @@
 /** A Magic board as the server gives it: the shape is written down at the top of `src/table/games/mtg.py`. */
+import type { Lay } from './lay';
 import { isUnsure, type Board, type Who } from '../types';
 
 export type Colour = 'W' | 'U' | 'B' | 'R' | 'G';
@@ -122,7 +123,7 @@ export interface MagicBoard extends Board {
   foe: Side;
   stack: Item[];
   combat: Combat | null;
-  ask: { kind: string; prompt: string; source: string | null; about?: string; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number } | null;
+  ask: { kind: string; prompt: string; source: string | null; about?: string; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number; lay?: Lay } | null;
   stops: { hold: boolean; you: string[]; foe: string[] } | null;
   cards: Record<string, Card>;
 }

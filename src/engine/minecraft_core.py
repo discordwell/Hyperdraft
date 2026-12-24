@@ -580,8 +580,10 @@ def draw(w: World, seat: int, n: int = 1) -> None:
             tell(w, "drew", seat=seat)
 
 
-def heal(w: World, seat: int, n: int) -> None:
+def heal(w: World, seat: int, n: int, by: Optional[Piece] = None) -> None:
     s = w.seats[seat]
+    if by and s.hp < HEALTH:
+        note(w, "reaches", id=by.id, seat=seat, good=True)
     s.hp = min(HEALTH, s.hp + n)
     note(w, "heal", seat=seat, n=n)
 
@@ -767,21 +769,26 @@ def weaken(w: World, target: str, n: int) -> None:
         m.atk = max(0, m.atk - n)
 
 
-def rob(w: World, seat: int, n: int) -> None:
-    """Take up to ``n`` of what the other player has most of (the dearer kind on a tie)."""
-    theirs = w.seats[1 - seat].mats
+def rob(w: World, thief: Piece, n: int) -> None:
+    """``thief`` takes up to ``n`` of what the other player has most of (the dearer kind on a tie) to its own side."""
+    theirs = w.seats[1 - thief.owner].mats
     kind = max(range(5), key=lambda i: (theirs[i], i))
     got = min(n, theirs[kind])
+    if not got:
+        return
     theirs[kind] -= got
-    gain(w, seat, tuple(got if i == kind else 0 for i in range(5)))
+    mats = tuple(got if i == kind else 0 for i in range(5))
+    note(w, "rob", by=thief.id, seat=1 - thief.owner, mats=list(mats))
+    gain(w, thief.owner, mats)
 
 
-def discard(w: World, seat: int, cid: str) -> None:
+def discard(w: World, seat: int, cid: str, thief: Piece) -> None:
+    """``thief`` tears a card of the hand of ``seat``."""
     s = w.seats[seat]
     if cid in s.hand:
         s.hand.remove(cid)
         s.grave.append(cid)
-        note(w, "discard", id=cid, name=w.names[cid], seat=seat)
+        note(w, "discard", id=cid, name=w.names[cid], seat=seat, by=thief.id)
 
 
 def nightfall(w: World) -> None:
@@ -801,12 +808,14 @@ def fog(w: World) -> None:
     note(w, "fog")
 
 
-def snuff(w: World) -> None:
+def snuff(w: World, by: Piece) -> None:
     """Every torch goes out, in the lanes and in both bases, and whatever else glows breaks."""
+    glows = [p for p in w.pieces.values() if "glows" in p.card.keys]
+    if any(w.torch) or glows:
+        note(w, "gust", id=by.id)
     w.torch = [False] * 3
-    for p in list(w.pieces.values()):
-        if "glows" in p.card.keys:
-            destroy(w, p)
+    for p in glows:
+        destroy(w, p)
     note(w, "snuff")
 
 
@@ -876,13 +885,15 @@ def _leave(w: World, p: Piece) -> None:
         w.grid[1 - p.owner if p.card.mob else p.owner][p.sq] = None
 
 
-def hurt(w: World, seat: int, n: int, *, straight: bool = False) -> None:
-    """Damage to the player. Armor takes its share unless it is ``straight``."""
-    if not straight:
+def hurt(w: World, seat: int, n: int, by: Optional[Piece] = None) -> None:
+    """Damage to the player. Armor takes its share of a blow, and none of what somebody (``by``) does to them from where it stands."""
+    if by is None:
         n -= armor(w, seat)
     if n <= 0 or w.over is not None:
         return
     s = w.seats[seat]
+    if by:
+        note(w, "reaches", id=by.id, seat=seat)
     s.hp -= n
     note(w, "player", seat=seat, n=n, left=max(0, s.hp))
     count(w, "damage", n)

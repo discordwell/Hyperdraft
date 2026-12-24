@@ -63,6 +63,7 @@ class Ability:
     shared: bool = False  # once a turn for the seat, however many have it
     entry: Optional[Callable] = None  # (g, me, mon id): when it comes from the hand to evolve
     chance: bool = False
+    takes: Optional[Callable] = None  # (g, me) -> the card of the hand that it attaches
 
 
 @dataclass(frozen=True, eq=False)
@@ -182,6 +183,7 @@ class Ask:
     idle: bool = False  # ``stop`` is allowed and never better than an option
     source: str = ""  # the card, attack or Ability that asks
     secret: bool = False  # the other seat is not told what is chosen
+    comes_to: Optional[tuple[int, int]] = None  # damage the attack that asks would do now, and at the most
 
 
 class Game:
@@ -777,6 +779,7 @@ def _deal(g: Game, seat: int, pick: Optional[str]) -> None:
             g.replace(s.hand)
             s.deck.extend(s.hand)
             g.shuffle(s.deck)
+    for i, s in enumerate(g.seats):  # both hands are dealt once every hand without a Basic has been shown
         g.beat("draw", seat=i, n=HAND, private=list(s.hand))
     for i in (0, 1):  # a card for each hand of the other seat's that had no Basic, past one's own
         more = again[1 - i] - again[i]

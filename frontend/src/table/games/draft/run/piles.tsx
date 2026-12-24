@@ -1,8 +1,8 @@
 /** Cards in stacks by what they cost, as people lay out a deck on a table: the names showing, the curve to be seen. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Painting, unpack, unpacked } from '../../../kit';
-import { COLOURS, Cost, MagicFace, drawn, frameOf } from '../../../magic';
-import type { PackCard } from './api';
+import { COLOURS, Cost, MagicFace, drawn, frameOf, type Colour } from '../../../magic';
+import type { Lists, PackCard } from './api';
 import { SLICE } from './feel';
 import type { Does } from './reading';
 import { costSays } from './signs';
@@ -51,6 +51,10 @@ export function Stacks({ names, cards, fresh = [], ghost, width, height }: {
     </div>
   );
 }
+
+/** Whether these lands pay for it. Of two colours in one sign either will do, and life pays for a Phyrexian one. */
+export const pays = (card: PackCard | undefined, lands: Lists['lands']): boolean =>
+  [...(card?.cost ?? '').matchAll(/\{([^}]+)\}/g)].every(([, sign]) => sign.split('/').some((of) => lands[of as Colour] || !COLOURS.includes(of as Colour)));
 
 /** What cards cost, in order, and of one cost by sight. */
 export const byCost = (cards: Record<string, PackCard>) => (a: string, b: string): number => costColumn(cards[a]) - costColumn(cards[b]) || bySight(cards)(a, b);

@@ -100,6 +100,25 @@ def test_a_line_waits_when_they_answered_and_then_let_it_happen():
     assert len(played) == 1 and more == [] and "they answered" in (stopped or "")
 
 
+@pytest.mark.parametrize("scene, verb, rest", [
+    (dict(theirs=["Sangan", "Luster Dragon"], hand=["Lava Golem", "Trade-In"]), "call", 1),
+    (dict(mine=["Sangan"], hand=["Mobius the Frost Monarch", "Trade-In"], backs=["Mirror Force"], their_backs=["Pot of Greed"], their_deck=["Trade-In"]), "summon", 2),
+])
+def test_a_line_leaves_out_what_the_table_answers_by_itself(scene, verb, rest):
+    """2026-12-24: which two of two Lava Golem takes is asked of nobody, and a line that said it stopped there."""
+    match, chair = at_the_table(Scene(**scene))
+    lines = [line for line in GAME.lines(match.game, chair.seat, "", 60.0, 1) if line[0].kind == verb and len(line) > rest]
+    assert lines
+    for line in lines[:3]:
+        assert 0 < GAME.try_line(match.game, chair.seat, line, 3) < 1
+        fresh, again = at_the_table(Scene(**scene))
+        played, stopped = again.make([a.id for a in line])
+        while fresh.mover not in (again.seat, None) and again.rest and fresh.foe_step():
+            more, stopped = again.answered()
+            played += more
+        assert len(played) == len(line) and stopped is None, (stopped, [a.id for a in line])
+
+
 def test_a_sure_win_is_told_first():
     s = Scene(mine=["Luster Dragon"], hand=["Smashing Ground"], theirs=["Spirit Reaper"], their_backs=["Trade-In"], their_deck=["Trade-In"], life=(8000, 1900))
     match, chair = at_the_table(s)

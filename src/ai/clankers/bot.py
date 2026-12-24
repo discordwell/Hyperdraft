@@ -15,7 +15,7 @@ import itertools
 import math
 import random
 from dataclasses import dataclass, replace
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Sequence
 
 from src.ai.clankers.port import SEATS, deal_hidden, parse, position
 from src.ai.clankers.judge import SCALE, WON, Judge, learned
@@ -50,8 +50,8 @@ QUICKEST = Level(beam=1, depth=6, ends=1, attacks=1, after=1, reply=False)
 QUICKER = Level(beam=2, depth=6, ends=3, attacks=2, after=1, reply=True)
 REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False, seconds=1.0)
 QUICK = Level(beam=6, depth=7, ends=8, attacks=2, after=2, reply=True)
-HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True, tries=60, seconds=2.5, sure=4500)
-GUIDE = replace(HARD, foe=True)  # what a guest is advised by
+HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True, tries=60, seconds=2.5, sure=4500, foe=True)
+GUIDE = HARD  # what a guest is advised by
 
 JUDGE = learned()
 BEGINS = 30.0  # what a robot to begin with is worth, in points of 100: without one 15 of 100 are won, with one 43
@@ -64,10 +64,17 @@ def _like(r: C.Robot) -> tuple:
             tuple((p.card.name, p.dmg, p.plus, p.extra) for p in r.parts))
 
 
+def _brings(s: C.State, i: int) -> tuple[int, int, int]:
+    """What an attack of side ``i`` may better besides the other workshop: how many of theirs, parts too, stand no longer or are held
+    fast, and what it has in hand and in compute."""
+    me, foe = s.seats[i], s.seats[1 - i]
+    return (-sum([1 + len(r.parts) - r.stuck for r in foe.floor]), len(me.hand), me.compute + me.bonus)
+
+
 class Lanes:
     """Every attacker of the active seat against every blocker, fought out alone. ``cost[a][b]`` is what the pair
-    does to the attacker's side beside the workshops; ``left[a][b]`` what gets through. ``out``: the attackers are on their
-    way already, and what hits them there has."""
+    does to the attacker's side beside the workshops; ``left[a][b]`` what gets through; ``brings[a, b]`` whether it
+    betters anything else. ``out``: the attackers are on their way already, and what hits them there has."""
 
     def __init__(self, s: C.State, judge: Judge, attackers: list[str], out: bool = False):
         self.s, self.judge = s, judge
@@ -79,9 +86,11 @@ class Lanes:
         #: what an attack takes from a machine that holds only so many
         self.worn = 0.0 if out else float(sum([judge.machine_worth(s, d, m) / C.water(m) for m in s.seats[d].machines if "water" in m.card.on]))
         self.table: dict[str, dict[Optional[str], tuple[float, int]]] = {}
+        self.brings: dict[tuple[str, Optional[str]], bool] = {}
+        had = _brings(s, a)
         base = self._robots(s)
         self.like = {r.id: _like(r) for _, r in C.robots(s)}
-        known: dict[tuple, tuple[float, int]] = {}  # a crowd of Tinkerlings is fought once
+        known: dict[tuple, tuple[float, int, bool]] = {}  # a crowd of Tinkerlings is fought once
         for x in attackers:
             row: dict[Optional[str], tuple[float, int]] = {}
             at = C.find(s, x)[1]
@@ -89,19 +98,19 @@ class Lanes:
                 if b is not None and not C.can_block(s, d, C.find(s, b)[1], at):
                     continue
                 pair = (self.like[x], self.like.get(b))
-                if pair in known:
-                    row[b] = known[pair]
-                    continue
-                t = C.clone(s)
-                t.sent, t.blocks, t.phase = [x], {}, "block" if out else "main"
-                if not out:
-                    C.fight(t)
-                if t.phase == "block":
-                    if b is not None:
-                        t.blocks = {x: b}
-                    C.hold(t)
-                known[pair] = row[b] = (0.0, 999) if t.phase == "over" else (
-                    self._robots(t) - base, s.seats[d].life - t.seats[d].life)
+                if pair not in known:
+                    t = C.clone(s)
+                    t.sent, t.blocks, t.phase = [x], {}, "block" if out else "main"
+                    if not out:
+                        C.fight(t)
+                    if t.phase == "block":
+                        if b is not None:
+                            t.blocks = {x: b}
+                        C.hold(t)
+                    known[pair] = (0.0, 999, True) if t.phase == "over" else (
+                        self._robots(t) - base, s.seats[d].life - t.seats[d].life, any([y > x for x, y in zip(had, _brings(t, a))]))
+                n, through, brings = known[pair]
+                row[b], self.brings[x, b] = (n, through), brings
             self.table[x] = row
 
     def _robots(self, s: C.State) -> float:
@@ -112,6 +121,10 @@ class Lanes:
         for lying in s.yard:
             n += judge.lying * judge.laid[lying.card.name]  # the attacker picks first
         return n
+
+    def idle(self, sent: list[str], blocks: dict[str, str]) -> bool:
+        """Whether these attackers against these blocks bring nothing at all: they may only scratch what stands in their way."""
+        return not any([self.table[x][blocks.get(x)][1] > 0 or self.brings[x, blocks.get(x)] for x in sent])
 
     def answer(self, sent: list[str]) -> tuple[float, dict[str, str], int]:
         """The defender's best blocks against ``sent``: the attacker's worth then, the blocks, the damage."""
@@ -181,8 +194,9 @@ class Lanes:
 
 
 def attacks(s: C.State, judge: Judge, most: int, guard: float) -> list[tuple[float, list[str], dict[str, str]]]:
-    """The best attacks from here with the blocks they meet, best first; staying home is one of them. ``guard``: how
-    much a robot that attacks is missed at home."""
+    """The best attacks from here with the blocks they meet, best first; staying home is one of them. One that brings nothing and
+    costs something is none, whoever is short of time (a stripped robot went alone at three blockers, 2026-12-24).
+    ``guard``: how much a robot that attacks is missed at home."""
     i = s.active
     can = [r.id for r in s.seats[i].floor if C.why_no_attack(s, r) is None]
     if s.fought or not can:
@@ -203,7 +217,8 @@ def attacks(s: C.State, judge: Judge, most: int, guard: float) -> list[tuple[flo
                 seen[key] = (0.0, [], {})
             else:
                 n, blocks, _ = lanes.answer(sent)
-                seen[key] = (n - sum(missed[x] for x in sent), list(sent), blocks)
+                n -= sum(missed[x] for x in sent)
+                seen[key] = (n - WON if n < 0 and lanes.idle(sent, blocks) else n, list(sent), blocks)
         return seen[key][0]
 
     for start in ([], can):
@@ -222,7 +237,7 @@ def attacks(s: C.State, judge: Judge, most: int, guard: float) -> list[tuple[flo
             if step is None:
                 break
             now = step
-    top = sorted(seen.values(), key=lambda t: -t[0])[:most]
+    top = sorted([x for x in seen.values() if x[0] > -WON / 2], key=lambda t: -t[0])[:most]
     return top if most == 1 or any(not sent for _, sent, _ in top) else [*top, seen[frozenset()]]
 
 
@@ -497,14 +512,15 @@ class Bot:
         return self.clock is not None and self.clock() >= self._until
 
     def _beam(self, root: C.State, width: int, depth: int) -> list[Line]:
-        """Lines of building from here, the root among them, each position once."""
+        """Lines of building from here, the root among them, each position once. When the time is up the best of them is still
+        followed to its end, a move at a time: a turn planned halfway is no plan."""
         me = self.me
         first = Line(root, (), self._look(root))
         seen = {position(root)} if width > 1 else set()
         out, front = [first], [first]
         for _ in range(depth):
             if self._late():
-                break
+                front, width = front[:1], 1
             nxt = []
             for line in front:
                 twins = _twins(line.s, me)
@@ -574,20 +590,45 @@ class Bot:
             if s.phase == "over":
                 found.append((self.judge.worth(s, me), list(line.moves)))
                 continue
-            if s.asks:
-                continue
-            for _, sent, blocks in attacks(s, self.judge, lv.attacks, 0.0 if lv.reply else self.judge.home) if not s.fought else [
-                    (0.0, [], {})]:
-                t = C.clone(s)
-                if sent:
-                    _attack(t, sent, blocks)
-                else:
-                    t.sent = []
-                n, rest = self._finish(t)
-                moves = list(line.moves) + self._orders(s.sent, sent) + rest + ["end"]
-                found.append((n - 0.01 * len(moves), moves))
+            if not s.asks:
+                found += self._fought(s, line.moves)
+        found.sort(key=lambda x: -x[0])
+        if lv.tries and not root.asks and not root.sent:
+            for n, (_, moves) in enumerate(found[:lv.after]):
+                if n and self._late():
+                    break
+                found += self._programs_first(root, moves)
+            found.sort(key=lambda x: -x[0])
         self._until = parts[2]
-        return sorted(found, key=lambda x: -x[0])
+        return found
+
+    def _fought(self, s: C.State, line: Sequence[str]) -> list[tuple[float, list[str]]]:
+        """The turns that go on from a position of mine, reached by these moves, with each of its best attacks."""
+        lv, found = self.level, []
+        for _, sent, blocks in attacks(s, self.judge, lv.attacks, 0.0 if lv.reply else self.judge.home) if not s.fought else [(0.0, [], {})]:
+            t = C.clone(s)
+            if sent:
+                _attack(t, sent, blocks)
+            else:
+                t.sent = []
+            n, rest = self._finish(t)
+            moves = [*line, *self._orders(s.sent, sent), *rest, "end"]
+            found.append((n - 0.01 * len(moves), moves))
+        return found
+
+    def _programs_first(self, root: C.State, moves: list[str]) -> list[tuple[float, list[str]]]:
+        """A plan whose programs come after its attack, with those that can be run at once before it, and who attacks thought of
+        anew: they may open the way (a robot went alone at three blockers, and then two Cascades hit them, 2026-12-24)."""
+        if "fight" not in moves:
+            return []
+        fight = moves.index("fight")
+        s, line, moved = C.clone(root), [], False
+        for x in [m for m in moves[:fight] if not m.startswith(("send ", "back "))] + [m for m in moves[fight:] if m.startswith(("run ", "act "))]:
+            if s.phase == "main" and not s.asks and parse(x) in C.moves(s):
+                C.do(s, parse(x))
+                line.append(x)
+                moved = moved or x not in moves[:fight]
+        return self._fought(s, line) if moved and s.phase == "main" and not s.asks else []
 
     def _finish(self, s: C.State) -> tuple[float, list[str]]:
         """What is left to build after the attack, then the other side's turn as far as it can be seen."""

@@ -47,6 +47,7 @@ export declare const ATTR: {
     readonly blowsOn: "data-blows-on";
     readonly intentOf: "data-intent-of";
     readonly goesWith: "data-goes-with";
+    readonly stepsWith: "data-steps-with";
     readonly chipGlyph: "data-chip-glyph";
     readonly chipN: "data-chip-n";
     readonly chipTimes: "data-chip-times";

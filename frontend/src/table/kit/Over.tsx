@@ -160,9 +160,10 @@ function Line({ from, to, under, follow = false, sure = false, good = false, qui
     const draw = () => {
       const lies = ends.current.from(), a0 = lies?.width ? lies : null; // a card on its way out of the page has no place: the line came from the page's corner
       const b0 = ends.current.to();
-      const p = pointer.current;
-      if (own.current) own.current.style.visibility = a0 && (b0 || follow) ? '' : 'hidden';
-      if (a0 && (b0 || (follow && p))) {
+      const at = follow ? pointer.current : null, strip = at && own.current?.closest('.t-table')?.querySelector('.t-strip')?.getBoundingClientRect();
+      const p = strip && at.y >= strip.top && at.y < strip.bottom ? null : at; // up in the bar, on the wiki's button, it points at nothing
+      if (own.current) own.current.style.visibility = a0 && (b0 || p) ? '' : 'hidden';
+      if (a0 && (b0 || p)) {
         const parts = (b0 && ends.current.under?.()) || [];
         own.current?.toggleAttribute('data-under', parts.length > 0);
         const a = b0 && parts.length ? leavesAt(parts, middle(b0)) : middle(a0);
@@ -220,9 +221,9 @@ export function roomFor(box: HTMLElement, height: number): Box {
   return { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(height, foot - strip - 14) };
 }
 
-/** Where something will stand, measured while it is still on its way there. */
-function atRest<T>(it: HTMLElement, measure: () => T): T {
-  const comes = (it.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime }));
+/** Where something will stand, measured while it is still on its way there. `flies`: only what the frame sends it on is over, not what its style does. */
+export function atRest<T>(it: HTMLElement, measure: () => T, flies = false): T {
+  const comes = (it.getAnimations?.() ?? []).filter((a) => !flies || a.constructor === Animation).map((a) => ({ a, at: a.currentTime }));
   for (const { a } of comes) a.currentTime = 1e5;
   const is = measure();
   for (const { a, at } of comes) a.currentTime = at;
@@ -390,8 +391,8 @@ function Said({ words, good, at }: { words: string; good?: boolean; at: string[]
   const [spots, setSpots] = useState<{ x: number; y: number }[]>([]);
   useLayoutEffect(() => {
     const rects = at.map((key) => el(key)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r?.width);
-    // Under the numbers that float up there in the same moment, not on them.
-    const numbers = [...document.querySelectorAll('.t-moving .t-float')].map((f) => f as HTMLElement).map((f) => ({ x: parseFloat(f.style.left), y: parseFloat(f.style.top) }));
+    // Under the numbers that float up there in the same moment, not on them, whoever draws them: a game may do it itself (Minecraft, 2026-12-24).
+    const numbers = [...document.querySelectorAll('.t-float')].map((f) => f as HTMLElement).map((f) => ({ x: parseFloat(f.style.left), y: parseFloat(f.style.top) }));
     const clear = (p: { x: number; y: number }) => numbers.reduce((q, n) => (Math.abs(n.x - q.x) < 160 && Math.abs(n.y - q.y) < 46 ? { x: q.x, y: n.y + 46 } : q), p);
     setSpots((rects.length ? rects.map(middle) : [{ x: window.innerWidth / 2, y: window.innerHeight * 0.42 }]).map(clear));
     // eslint-disable-next-line react-hooks/exhaustive-deps

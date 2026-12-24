@@ -167,10 +167,10 @@ def test_a_win_that_hangs_on_a_coin_or_on_a_hidden_card_is_not_sure():
 
 # What a critic saw Hard overlook in two matches (2026-12-24).
 
-def real(mine, theirs, shuffle, **more) -> C.Game:
-    """A position late in a match of Charizard against Dragapult, with the decks as they are played."""
-    decks = [random.Random(shuffle).sample(deck_list(name), 25) for name in ("Charizard", "Dragapult")]
-    return position(mine, theirs, deck=decks[0], foe_deck=decks[1], foe_hand=("Nest Ball", "Iono"), **more)
+def real(mine, theirs, shuffle, names=("Charizard", "Dragapult"), **more) -> C.Game:
+    """A position late in a match, by default of Charizard against Dragapult, with the decks as they are played."""
+    decks = [random.Random(shuffle).sample(deck_list(name), 25) for name in names]
+    return position(mine, theirs, deck=decks[0], foe_deck=decks[1], **{"foe_hand": ("Nest Ball", "Iono"), **more})
 
 
 def test_a_hurt_one_that_would_fall_goes_back_for_a_fresh_one_that_strikes():
@@ -202,3 +202,92 @@ def test_it_looks_for_no_second_ability_that_adds_nothing():
                  deck=("Baxcalibur", "Superior Energy Retrieval", "Water Energy"))
     C.make(g, next(m for m in C.moves(g) if m[0] == "play"))
     assert think.options(g) == [("stop",)]
+
+
+GARDEVOIR = [("Gardevoir ex", "PPP", 140), ("Munkidori", "D", 0, "Bravery Charm"), ("Mimikyu", "P"), "Kirlia", "Munkidori", "Ralts"]
+
+
+def thorns(shuffle: int, *hand: str, bench: tuple = ()) -> C.Game:
+    """Iron Thorns ex with 10 HP left in front, which falls whatever is done, the Energy of the turn laid, four Prize
+    cards for them to take."""
+    g = real([("Iron Thorns ex", "LLL", 220), "Iron Hands ex", ("Miraidon ex", "L", 0, "Bravery Charm"),
+              ("Raikou", "LL", 0, "Bravery Charm"), "Iron Hands ex", *bench], GARDEVOIR, shuffle, ("Miraidon", "Gardevoir"), prizes=(4, 4), turn=9, stadium="Artazon",
+             hand=(*hand, "Energy Switch", "Professor's Research", "Arven", "Lightning Energy"),
+             foe_hand=("Boss's Orders", "Artazon", "Gardevoir ex", "Manaphy", "Arven", "Kirlia", "Gardevoir ex"))
+    g.seats[0].attached = g.seats[0].stadium_used = True
+    return g
+
+
+def test_it_lays_no_two_prize_cards_on_the_bench_without_a_use_for_them():
+    """Hard laid Fezandipiti ex, 210 HP, there, with Iron Thorns ex the last four Prize cards (24 December 2026)."""
+    laid = []
+    for shuffle in range(6):
+        g = thorns(shuffle, "Fezandipiti ex", "Boss's Orders")
+        laid.append(("bench", g.seats[0].hand[0]) in turn(g, seed=shuffle))
+    assert sum(laid) <= 1, laid
+
+
+def test_it_pulls_up_the_one_that_falls():
+    """Boss's Orders on Munkidori, 160 HP with its Charm, for 140, with Kirlia beside it that 140 takes (the same turn)."""
+    fell = []
+    for shuffle in range(6):
+        g = thorns(shuffle, "Boss's Orders", bench=("Fezandipiti ex",))
+        orders, theirs = g.seats[0].hand[0], [m.id for m in g.seats[1].mons()]
+        made = turn(g, seed=shuffle)
+        fell.append(any(m[:2] == ("play", orders) for m in made) and any(g.mon(mid) is None for mid in theirs))
+    assert sum(fell) >= 5, fell
+
+
+@pytest.mark.parametrize("front, bench, hand", [
+    (("Charizard ex", "RRR"), ("Charizard ex", "", 250), ("Dragapult ex", "Boss's Orders")),  # it pulls the hurt one up
+    (("Charizard ex", "", 250), ("Charizard ex", "RRR"), ("Dragapult ex", "Ultra Ball")),  # and leaves it there, turn after turn
+])
+def test_it_leaves_a_knock_out_that_would_lose_it_the_match(front, bench, hand):
+    """The best a critic saw Hard do (24 December 2026), and it stays: a hurt Charizard ex before it that can neither strike nor go back,
+    behind it a fresh one that takes the last two Prize cards once it stands in front. For three turns Hard let the hurt one be."""
+    for shuffle in range(3):
+        g = real([("Bloodmoon Ursaluna ex", "PR", 180), "Dreepy"], [front, ("Chi-Yu", "R"), bench, "Duskull"], shuffle,
+                 ("Dragapult", "Charizard"), hand=hand, prizes=(6, 2), turn=13,
+                 foe_hand=("Iono", "Pidgeot ex", "Chi-Yu", "Chi-Yu", "Buddy-Buddy Poffin", "Charmander", "Fezandipiti ex"))
+        made, stands = turn(g, seed=shuffle), g.seats[1].active
+        assert (made[-1], g.face(stands).name, stands.damage) == (("end",), "Charizard ex", 250), (shuffle, made)
+        assert not left_open(g)
+
+
+def test_an_energy_goes_to_whoever_it_does_something_for():
+    """Hard, who could win no more, laid Crispin's Energy and the one of its turn on Bloodmoon Ursaluna ex, whose Blood Moon had come down to
+    one with four Prize cards taken. Drakloak with the Sparkling Crystal, the way out, got neither (24 December 2026)."""
+    dry = []
+    for shuffle in range(6):
+        g = real([("Bloodmoon Ursaluna ex", "PR", 180), ("Drakloak", "", 0, "Sparkling Crystal")],
+                 [("Charizard ex", "", 250), ("Chi-Yu", "R"), ("Charizard ex", "RRR"), "Duskull", "Charmeleon", "Charmander"], shuffle,
+                 ("Dragapult", "Charizard"), hand=("Crispin", "Boss's Orders", "Earthen Vessel"), prizes=(6, 2), turn=19, stadium="Artazon",
+                 discard=("Dreepy", "Drakloak", "Dragapult ex", "Dragapult ex", "Manaphy", "Fire Energy", "Psychic Energy", "Psychic Energy",
+                          "Buddy-Buddy Poffin", "Ultra Ball", "Nest Ball", "Super Rod", "Crispin", "Boss's Orders", "Arven"),
+                 foe_hand=("Iono", "Buddy-Buddy Poffin", "Technical Machine: Evolution", "Charizard ex", "Chi-Yu", "Arven"))
+        front, behind = [m.id for m in g.seats[0].mons()]
+        turn(g, seed=shuffle)
+        if len(g.mon(front).energy) > 2 and not g.mon(behind).energy:
+            dry.append(shuffle)
+    assert not dry
+
+
+@pytest.mark.parametrize("taken, mine, fits", [
+    (0, ("Bloodmoon Ursaluna ex", "RP"), True),  # Blood Moon costs five
+    (3, ("Bloodmoon Ursaluna ex", "RP"), False),  # and two by now
+    (0, ("Dragapult ex", "P"), True),
+    (0, ("Dragapult ex", "P", 0, "Sparkling Crystal"), False),  # one less with the Crystal
+    (0, ("Drakloak", "", 0, "Sparkling Crystal"), True),
+    (0, ("Drakloak", "P", 0, "Sparkling Crystal"), False),  # for what it becomes, too
+    (0, ("Manaphy", "P"), False),
+])
+def test_what_an_energy_does_goes_by_what_the_attacks_cost_now(taken, mine, fits):
+    """A Fire Energy, the one of the turn as well as the one that Crispin lays down."""
+    g = position(["Pidgey", mine, "Charmander"], ["Pidgey"], hand=("Fire Energy", "Crispin"), prizes=(6, 6 - taken), deck=("Psychic Energy", "Fire Energy") * 5)
+    m = g.seats[0].bench[0]
+    assert (("energy", g.seats[0].hand[0], m.id) in think.options(g)) == fits
+    C.make(g, ("play", g.seats[0].hand[1]))
+    while g.asked is not None and g.asked.kind != "attach":
+        moves = C.moves(g)
+        C.make(g, next((x for x in moves if g.cards[x[1]].type == ("P" if "hand" in g.asked.prompt else "R")), moves[0]))
+    assert (("pick", m.id) in think.options(g)) == fits

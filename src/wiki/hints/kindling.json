@@ -83,7 +83,8 @@
     "which card should i burn",
     "what should i feed",
     "which card do i give up",
-    "what do i burn"
+    "what do i burn",
+    "what do i do with extra creatures"
    ]
   },
   {
@@ -96,7 +97,8 @@
     "their creature is too strong",
     "it is too big to kill",
     "how do i win against the wyrm",
-    "against a big creature"
+    "against a big creature",
+    "what do i do when he has a vast one"
    ]
   },
   {
@@ -117,7 +119,8 @@
     "who should go in front first",
     "which creature do i put in front",
     "who do i start with in front",
-    "who do i put in front at the start"
+    "who do i put in front at the start",
+    "best first creature"
    ]
   },
   {
@@ -125,7 +128,8 @@
    "answer": "Grow first. The attack ends your turn, and the larger form can attack at once if it holds the lights for it.",
    "also": [
     "attack before growing",
-    "should i grow or attack"
+    "should i grow or attack",
+    "should i attack with a small one"
    ]
   },
   {
@@ -175,7 +179,8 @@
     "he has 2 health left pull him back or keep hitting",
     "my creature is nearly dead what now",
     "should i step back or attack",
-    "save a hurt creature"
+    "save a hurt creature",
+    "when should i step back"
    ]
   }
  ]

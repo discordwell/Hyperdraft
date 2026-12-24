@@ -63,8 +63,8 @@ const PATHS = {
   others: <path fill="currentColor" d="M2.4 3H9.2V10H11.2V21.6H.4V10H2.4ZM14.8 3H21.6V10H23.6V21.6H12.8V10H14.8Z" />,
   /** So many robots more. */
   builds: <path fill="currentColor" fillRule="evenodd" d="M6.4 1H17.6V10.4H21.4V23H2.6V10.4H6.4ZM8.8 4V7.4H11V4ZM13 4V7.4H15.2V4Z" />,
-  /** It may stand in the way even when it is exhausted. */
-  guards: <><path fill="currentColor" d="M2 1.6H22C23 13 18.6 20 12 24 5.4 20 1 13 2 1.6Z" /><path fill="none" stroke="#2a3338" strokeWidth="3.6" d="M6.4 10.4 10.8 15 17.8 6.4" /></>,
+  /** It may stand in the way even when it is exhausted: an eye that never shuts. A shield is who stands in the way now (critic-12b, 2026-12-24). */
+  guards: <><path {...line} strokeWidth="3" d="M.6 12C6 3.6 18 3.6 23.4 12 18 20.4 6 20.4 .6 12Z" /><circle cx="12" cy="12" r="4" fill="currentColor" /></>,
   /** It cannot attack: the blade, crossed out. */
   rooted: <><path fill="currentColor" fillRule="evenodd" d={BLADE} /><path stroke="#2a3338" strokeWidth="7" d="M23 1 2 23" /><path stroke="#ff9a7a" strokeWidth="3.4" d="M22.4 1.6 2.6 22.4" /></>,
   /** It attacks in the turn in which it is built. */
@@ -103,12 +103,14 @@ export function doingOf({ name, water }: { name: string; water?: number }): { si
 }
 
 const GLYPH = 2.3, HIGH = 1.28, plateWide = (n?: string) => GLYPH + (n ? wideOf(n) * (HIGH / 10) + 0.24 : 0);
+/** What a workshop comes to; of one that is lost, by how much. */
+const leftOf = (n: unknown): string => (typeof n !== 'number' || n > 0 ? `is down to ${n}` : n < 0 ? `comes down, to ${-n} below 0` : 'comes down');
 /** What the number beside a workshop hangs on, as its sign, and in words for who points at it. */
 export type Ahead = 'open' | 'back' | 'end';
-export const aheadOf = (sign: Ahead, n: unknown): string => `[${sign}] ${SAID.ahead[sign].replace('{left}', n === 0 ? 'comes down' : `is down to ${n}`)}`;
+export const aheadOf = (sign: Ahead, n: unknown): string => `[${sign}] ${SAID.ahead[sign].replace('{left}', leftOf(n))}`;
 /** The number in a ring while an attack stands, in words: of the workshop, or of one that fights. */
 export const standsOf = (what: 'workshop' | 'robot', left?: unknown, hits?: unknown): string => SAID.ahead.stands.replace('{what}', [`this ${what}`, [
-  hits !== undefined && `hits for ${hits}`, left !== undefined && (left !== 0 ? `is down to ${left}` : what === 'robot' ? 'breaks' : 'comes down'),
+  hits !== undefined && `hits for ${hits}`, left !== undefined && (what === 'robot' && left === 0 ? 'breaks' : leftOf(left)),
 ].filter(Boolean).join(' and ')].join(' '));
 export const Hangs = ({ on, n }: { on: Ahead; n: unknown }): ReactNode => <span className="clk-if" role="img" aria-label={aheadOf(on, n).replace(/^\S+ /, '')}><Plate sign={on} /></span>;
 

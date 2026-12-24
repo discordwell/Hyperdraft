@@ -38,6 +38,8 @@ class Effort(NamedTuple):
     rolls: int = 0  # turns looked at beside those of the beam, which begin with a few shots as they come
     wins: int = 0   # positions looked into for a win this turn that nothing can stop, before all else
     sight: int = 0  # the same to see whether a line leaves the other side such a win next turn
+    bared: float = 0.0  # what a line must be good for that brings the Flagship up into sight for next to nothing: in chance to win, and four
+                        # times that in the logarithm of its odds
 
 
 def value(sea: Sea, me: int) -> float:
@@ -213,7 +215,7 @@ class Thinker:
             met.add(tuple(line))
             worths = [self._played_on(after.copy())]
             worths += [self._played_on(self._replayed(world, line)) for world in others]
-            judged.append((sum(worths) / len(worths) - FUSS * len(line), line))
+            judged.append((sum(worths) / len(worths) - FUSS * len(line) - 4 * self._bared(root if nth < len(ends) else at, line, after), line))
         judged.sort(key=lambda j: -j[0])
         found = [line for _, line in judged]
         if self.effort.lines > 1 and len(found) > 1:
@@ -245,9 +247,10 @@ class Thinker:
                 world = self.world(sea)
                 for i in alive:
                     after = self._replayed(world, found[i])
+                    bared = self._bared(world, found[i], after)
                     if after.winner is None and sea.shot is None:
                         do(after, END)
-                    sums[i] += carry_on(after, self.seat, self.effort.ahead) * (1 - TIRED * len(found[i]))
+                    sums[i] += carry_on(after, self.seat, self.effort.ahead) * (1 - TIRED * len(found[i])) - bared
                 deals += 1
             alive.sort(key=lambda i: -sums[i])
             half = (len(alive) + 1) // 2
@@ -263,6 +266,17 @@ class Thinker:
             sea = shots_back(sea)
         after = value(sea, self.seat)
         return after if after > -WIN else 0.1 * before - WIN
+
+    def _bared(self, before: Sea, line: list[Move], after: Sea) -> float:
+        """What a line has against it that brings the Flagship up into sight, where no dive can hide it any more this turn, for a shot that did
+        no more than 1 and sank nothing that was paid for. A few tries cannot tell such a shot from none, and there it lies to be shot at.
+        Up for 2 it goes as it always has: a Hard that was kept from that won 82 matches of 192 against one that was not (2026-12-24)."""
+        was, flag = before.flagship(self.seat), after.flagship(self.seat)
+        if not self.effort.bared or after.winner is not None or not flag.moved or not after.seen(flag) or flag.depth >= was.depth and before.seen(was):
+            return 0.0
+        hit = next((before.boats.get(m.targets[0]) for m in line if m.kind == "fire" and m.source == flag.id), None)
+        little = hit is None or min(after.reach(flag, hit.depth), hit.left) <= 1 and (hit.id in after.boats or not hit.card.torpedoes)
+        return self.effort.bared if little else 0.0
 
     def _replayed(self, world: Sea, line: list[Move]) -> Sea:
         sea = world.copy()
@@ -292,7 +306,7 @@ class Thinker:
                     key = place(after)
                     if key not in met:
                         met.add(key)
-                        grown.append((value(after, me) - FUSS * (len(line) + 1), line + [move], after))
+                        grown.append((value(after, me) - FUSS * (len(line) + 1) - 4 * self._bared(root, line + [move], after), line + [move], after))
             if not grown:
                 break
             grown.sort(key=lambda g: -g[0])

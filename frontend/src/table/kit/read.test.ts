@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amongOf, besideOf, makesWay, roomsBeside } from './read';
+import { amongOf, besideOf, goesTo, makesWay, roomsBeside } from './read';
 import { covered, type Box } from './clear';
 
 /** How much of each card of a hand is still seen beside the one that has come up: each lies over the one to its left. */
@@ -25,6 +25,24 @@ describe('a hand makes way for the card that is read', () => {
       }
     });
   }
+});
+
+describe('the mouse goes along a hand while one card of it is up', () => {
+  const lies = [-300, -200, -100, 0, 100, 200, 300], card = 160, to = (up: number, from: number, x: number) => goesTo({ lies, card, up, x, from });
+  it('each card comes up at its own place in the row, as far from the one before in both directions', () => {
+    const over = (from: number, by: number) => { // where along the way the next one comes
+      let up = by < 0 ? 6 : 0, since = from; const came: number[] = [];
+      for (let x = from; Math.abs(x) <= 360; x += by) { const next = to(up, since, x); if (next !== up) { up = next; since = x; came.push(x); } }
+      return came;
+    };
+    const left = over(360, -4), right = over(-360, 4);
+    expect([left.length, right.length]).toEqual([6, 6]);
+    for (const all of [left, right]) all.slice(1).forEach((x, i) => expect(Math.abs(x - all[i])).toBe(100));
+  });
+  it('one that was pointed at beside its place stays up until the mouse has gone on', () => {
+    expect([to(3, -190, -200), to(3, -190, -230), to(3, -190, -245)]).toEqual([3, 3, 1]); // it lay where 1 lies while nothing is up
+    expect(to(3, -190, -120)).toBe(3); // back towards its own place
+  });
 });
 
 const room: Box = { left: 8, top: 48, width: 1424, height: 844 }, own = { width: 300, height: 180 };

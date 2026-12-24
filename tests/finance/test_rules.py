@@ -1,7 +1,9 @@
 """The rules of Finance, each played on a set floor."""
 from __future__ import annotations
 
+import json
 import random
+from collections import Counter
 
 import pytest
 
@@ -12,7 +14,7 @@ from src.engine.finance_core import CARDS
 from src.table import store
 from src.table.game import Setup, table_game
 from src.table.match import Match
-from tests.finance.table import at, attack, capital, do, hand, size, table
+from tests.finance.table import at, attack, capital, do, evenings, hand, size, table
 
 
 def moves(f, kind):
@@ -79,6 +81,55 @@ def test_every_preview_of_capital_and_bill_is_what_comes(name):
             made = [a for a in listed if a.kind not in ("end", "back", "unblock")]
             assert PORT.apply(f, rng.choice(made if made and rng.random() < .8 else listed)).ok
     assert seen > 100
+
+
+def test_every_number_that_names_a_price_is_what_the_rules_then_take():
+    """The flag of today said 0 and 1 was paid, and the slips of the days after left out the Debt that Compound Interest lays on
+    somebody until then (2026-12-24). So, over matches of random moves: the Rate and the bill of each day shown, the Cash a card
+    costs, what borrowing gives, what falls due with a Trader, and what a draw from an empty library takes."""
+    game, seen = table_game("finance"), Counter()
+    for seed, (name, other) in enumerate(zip([*DECKS, "Bear Raid", "Bear Raid"], ["Bear Raid", "Old Money", "Bear Raid", "Bull Run", "Bear Raid", "Vulture Fund", "Bull Run", "Bear Raid"])):
+        f, rng = C.new_floor(seed, (deck(name), deck(other))), random.Random(seed)
+        while f.winner is None and f.turn < 40:
+            me = C.to_move(f)
+            listed = [a for a in PORT.legal(f, PORT.decision(f)) if not a.disabled_reason]
+            if f.phase == "main" and f.ask is None and not f.sent and f.turn > 3 and rng.random() < .4:
+                board, comes = game.board(f, SEATS[me]), evenings(f)
+                assert board["tape"][0]["your_rate"] is not None         # whose turn it is has yet to pay: today's flag is theirs
+                for i, day in enumerate(board["tape"]):
+                    for who, seat in (("your", me), ("their", 1 - me)):
+                        if (seat, f.day + i) in comes:
+                            rate, bill, out = comes[seat, f.day + i]
+                            assert (day[f"{who}_bill"], day["you_out" if seat == me else "they_out"]) == (bill, out), (seed, f.turn, i, who)
+                            assert rate in (None, day[f"{who}_rate"]), (seed, f.turn, i, who)
+                            seen["bills"] += bill > 0
+                            seen["a Rate of their own"] += rate not in (None, day["rate"])
+                for p in f.traders():
+                    dies = f.copied()
+                    dies.log = []
+                    dies.kill(dies.find(p.id))
+                    dies.settle()
+                    if len(dies.traders()) == len(f.traders()) - 1:      # and nobody with it
+                        assert board["cards"][p.id]["due_if_it_dies"] == C.takes(dies.log, p.seat).get("due", 0), p.card.name
+                        seen["due"] += p.debt > 0
+                for a in rng.sample(listed, min(5, len(listed))):
+                    kind, *more = json.loads(a.id)
+                    after = f.copied()
+                    after.log, after.quiet = [], True
+                    game.foresee(after, a, SEATS[me])
+                    got = sum(e["n"] for e in after.log or () if e["what"] == "cash" and e["seat"] == me and e["n"] > 0)
+                    if kind == "play":
+                        assert f.seats[me].cash - after.seats[me].cash + got == board["cards"][more[0]]["cost"], a.label
+                    elif kind == "borrow":
+                        assert got >= more[1] <= board["cards"][more[0]]["can_borrow"], a.label
+                    seen[kind] += 1
+                dry = f.copied()
+                dry.seats[me].library = []
+                dry.draw(me)
+                assert f.seats[me].capital - dry.seats[me].capital == board["you"]["empty_draw_costs"]
+            made = [a for a in listed if a.kind not in ("end", "back", "unblock")]
+            assert PORT.apply(f, rng.choice(made if made and rng.random() < .8 else listed)).ok
+    assert min(seen[k] for k in ("bills", "a Rate of their own", "due", "play", "borrow")) > 20, seen
 
 
 def _all(parts) -> int:
@@ -263,6 +314,16 @@ def test_what_tramples_goes_through():
     assert capital(f)[1] == 30 - (CARDS["Bull Calf"].attack + 2 - CARDS["Hare"].health)
 
 
+def test_a_hurt_bull_calf_dies_when_the_debt_it_lived_on_is_paid_back():
+    """It stood there with no Health left until the next card was played (2026-12-24)."""
+    f = table([("Bull Calf", 2)], ["Lone Wolf"], cash=2)
+    attack(f, "Bull Calf", blocks={"Bull Calf": "Lone Wolf"})
+    assert f.health(at(f, "Bull Calf")) == 1
+    before = capital(f)[0]
+    do(f, "repay", "Bull Calf", 1)
+    assert at(f, "Bull Calf") is None and capital(f)[0] == before - 1, "it dies, and the Debt it still had falls due"
+
+
 def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
     f = table(["Fox"], hand=["Riptide"])
     do(f, "play", "Riptide")
@@ -271,6 +332,27 @@ def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
     assert len(f.seats[0].hidden) == 1
     board = table_game("finance").board(f, "p1")
     assert "Riptide" not in repr(board) and "Riptide" not in table_game("finance").tell(board)
+
+
+def test_a_face_down_order_that_never_sprang_is_seen_when_the_match_is_over():
+    f, game = table(["Fox"], hidden=["Riptide", "Tripwire"]), table_game("finance")
+    lie = [h.id for h in f.seats[1].hidden]
+    names = lambda board: [board["cards"][c]["name"] for c in board["foe"]["face_down"]]
+    before, end = game.board(f, SEATS[0]), game.at_end(f, SEATS[0])
+    assert names(before) == ["A face-down order"] * 2 and names(end) == ["Riptide", "Tripwire"]
+    assert end["foe"] == before["foe"] and [end["cards"][c]["called"] for c in lie] == ["their Riptide", "their Tripwire"]
+    assert "Face down: their Riptide; their Tripwire" in game.tell(end) and "Riptide" not in repr(game.board(f, SEATS[0]))
+
+
+def test_the_cash_told_for_the_next_turn_counts_what_the_cards_give():
+    """1 or 2 too low in 363 of 3086 turns: it left out Cash Cow and Pilot Fish (found by nine-15, 2026-12-24)."""
+    for mine, theirs in ((["Cash Cow", "Pilot Fish", "Fox"], ["Cash Cow"]), (["Pilot Fish"], ["Pilot Fish", "Hare"]), (["Fox"], [])):
+        f = table(mine, theirs, cash=3)
+        told = {who: table_game("finance").board(f, SEATS[0])[who]["cash_next_turn"] for who in ("you", "foe")}
+        do(f, "end")
+        assert f.seats[1].cash == told["foe"]
+        do(f, "end")
+        assert f.seats[0].cash == told["you"] == 4 + mine.count("Cash Cow") + (len(mine) > len(theirs)) * mine.count("Pilot Fish")
 
 
 def test_two_face_down_orders_on_one_attacker():

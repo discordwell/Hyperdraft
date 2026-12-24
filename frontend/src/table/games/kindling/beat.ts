@@ -214,7 +214,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       const grown = later?.kind === 'creature' && later.form === b.form ? later : { ...c, ...form, kind: 'creature' as const, form: b.form! };
       set[`cards.${id}`] = { ...grown, lights: c.lights };
       const side = sideOf(board, id), benched = !!side && board[side].front !== id;
-      return { ...raw, kind: b.kind, from: c.form, benched, set };
+      return { ...raw, kind: b.kind, from: c.form, benched, vast: (b.kind === 'grow' ? grown : c).size === 'vast', set };
     }
     case 'attack': {
       const until = all.findIndex((x, i) => i > at && (x.kind === 'attack' || x.kind === 'turn'));

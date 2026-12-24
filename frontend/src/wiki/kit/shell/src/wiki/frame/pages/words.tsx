@@ -1,8 +1,9 @@
 // The game's words: the ones that are needed first in plain sentences, the signs over a foe, and all of them by what they
 // are about, each sign beside its word; and one of them, with the cards that speak of it.
 
+import { useEffect, useRef } from "react";
 import type { WordEntry } from "../../../../../wiki/src/entries.ts";
-import { bare } from "../../../../../wiki/src/entries.ts";
+import { bare, signAt } from "../../../../../wiki/src/entries.ts";
 import { Cards, Copy, Exact, Gl, Head, Plain, SmallAsks, Things, To, cls, unsaid } from "../bits.tsx";
 import { cap, entry, headOf, once, untold } from "../made.ts";
 import { useFrame } from "../state.ts";
@@ -11,12 +12,17 @@ const plainly = (x: WordEntry): string => x.plain ?? bare(x.short);
 /** Where a game's signs stand, where it says nothing else of one (entries.ts `SignEntry.under`) and has no word of its own for it (`Say.over`). */
 const OVER_A_FOE = "Over a foe";
 
-export function WordsPage() {
+/** `asked`: the place of the sign that led here, which stands lit and in sight with what it means. */
+export function WordsPage(props: { readonly asked?: string | null }) {
   const { w, form, reached } = useFrame();
   const { signs, wordGroups } = w.e, over = w.e.say.over ?? OVER_A_FOE;
   const words = w.e.words.filter((x) => !untold(w.at.get(`t:${x.id}`), reached));
   const first = words.filter((x) => x.first !== undefined).sort((a, b) => a.first! - b.first!);
   const groups = [...wordGroups.map((g) => ({ ...g, words: words.filter((x) => x.group === g.id) })), { id: "", name: wordGroups.length === 0 ? "" : "Others", words: words.filter((x) => !wordGroups.some((g) => g.id === x.group)) }].filter((g) => g.words.length > 0);
+  const lit = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    lit.current?.scrollIntoView({ block: "center" });
+  }, [props.asked]);
   const large = form !== "desk" ? 38 : 50, small = form !== "desk" ? 26 : 34;
   return (
     <div className="wk-words">
@@ -40,12 +46,22 @@ export function WordsPage() {
         <section key={head}>
           <h2>{head}</h2>
           <div className="wk-signs2">
-            {signs.filter((s) => (s.under ?? OVER_A_FOE) === head).map((s) => (
-              <div key={`${s.sign} ${s.name}`} className="wk-sign" data-wk-say={s.line} tabIndex={0}>
-                <Gl name={s.sign} size={small} />
-                <b>{s.to === undefined ? s.name : <To to={s.to}>{s.name}</To>}</b>
-              </div>
-            ))}
+            {signs.filter((s) => (s.under ?? over) === head).map((s) => {
+              const on = signAt(s) === props.asked;
+              return (
+                <div key={`${s.sign} ${s.name}`} ref={on ? lit : undefined} className={cls("wk-sign", on && "wk-asked-for")} data-wk-say={s.line} tabIndex={0}>
+                  <Gl name={s.sign} size={small} />
+                  <b>
+                    {s.to === undefined ? s.name : <To to={s.to}>{s.name}</To>}
+                    {on && (
+                      <i>
+                        <Plain text={s.line} />
+                      </i>
+                    )}
+                  </b>
+                </div>
+              );
+            })}
           </div>
         </section>
       ))}

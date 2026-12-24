@@ -60,7 +60,9 @@ SPECIAL = {
     "Zombie Child": -0.94,
 }
 
-HELD = {"Lost Soul": 0.7}  # what a card is worth in hand for the turn it is needed, beside its price
+#: What a card is worth in hand for the turn it is needed, beside its price. One that destroys whatever it is aimed at is worth the best
+#: thing they bring in a match, and not the first: Hard spent a Putrefy on a Bed for 2 of its 6 in the first turn (2026-12-24).
+HELD = {"Lost Soul": 0.7, "Putrefy": 3.0, "Drag to the Dark": 3.0}
 
 
 @lru_cache(None)

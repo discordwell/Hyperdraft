@@ -20,10 +20,10 @@ export type Results = {
     readonly order: readonly Result[];
     readonly wide: boolean;
 };
-export declare function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySet<string>): Results | null;
+export declare function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySet<string>, reasons?: LitPage["reasons"]): Results | null;
 export declare const leadsTo: (r: Result) => string;
 export declare const askedAt: (a: Ask) => string;
-export declare function useResults(line: string, frame: Frame): Results | null;
+export declare function useResults(line: string, frame: Frame, reasons: LitPage["reasons"]): Results | null;
 export declare function Found(props: {
     readonly found: Results | null;
     readonly chosen: number;

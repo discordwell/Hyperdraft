@@ -35,7 +35,7 @@ async function sit(name: keyof typeof recorded) {
     return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board } : page));
   });
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
-  await waitFor(() => expect(document.querySelector('.yg [data-can=use]')).toBeTruthy(), { timeout: 5000 });
+  await waitFor(() => expect(document.querySelector('.yg [data-can]')).toBeTruthy(), { timeout: 5000 });
 }
 const thing = (id: string) => document.querySelector<HTMLElement>(`.t-board [data-thing="${id}"]:not([data-ghost])`)!;
 const place = (name: string) => document.querySelector<HTMLElement>(`.t-board .t-place[data-place="${name}"]`)!;
@@ -92,12 +92,9 @@ describe.each(['mouse', 'touch'])('with a %s', (by) => {
     await waitFor(() => expect(sent).toEqual(['attack:Elemental HERO Stratos:their Spirit Reaper']));
   });
 
-  it('one that would give itself up instead of striking is asked first', async () => {
+  it('one that cannot strike any more, and could give itself up instead, does that and does not ask which', async () => {
     await sit('over');
     draw(thing('Exiled Force'), THEIRS['a monster of theirs'], by);
-    expect(await screen.findByText('Attack with Exiled Force')).toBeTruthy();
-    expect(sent).toEqual([]);
-    fireEvent.click(screen.getByText('Use Exiled Force on Spirit Reaper'));
     await waitFor(() => expect(sent).toEqual(['use:Exiled Force:their Spirit Reaper']));
   });
 
@@ -171,5 +168,58 @@ describe('a king', () => {
     await later(600);
     expect(sent).toEqual([]);
     expect([...document.querySelectorAll('.t-board [data-thing][data-can=spot]')].map((e) => e.getAttribute('data-thing')).sort()).toEqual(['Sangan', 'Stealth Bird']);
+  });
+});
+
+/** 2026-12-24: Mobius takes two, and after the first nothing on the table told which one that had been. */
+it('the first of two that a card destroys is cracked while the second is asked for', async () => {
+  await sit('ice');
+  expect(thing('their Trade-In').querySelector('.yg-crack')).toBeTruthy();
+  expect(thing('their Pot of Greed').querySelector('.yg-crack')).toBeNull();
+});
+
+/** 2026-12-24: a finger on the bare floor opened a sheet with two words, "Your monsters". */
+it('the bare floor says nothing while no card is held', async () => {
+  await sit('turns');
+  expect(place('atk').getAttribute('aria-label')).toBeNull();
+  carry(thing('Sangan'), () => null, 'mouse');
+  await waitFor(() => expect(place('atk').getAttribute('aria-label')).toBe('Your monsters'));
+});
+
+/** 2026-12-24: the large picture of the card they played lay over the face-down card beside it, and a Typhoon could not be aimed at it there. */
+describe('the card of theirs that you answer', () => {
+  const large = () => document.querySelector('.yg-chain [data-look="their Premature Burial"]'), lying = () => thing('their Premature Burial').getAttribute('data-away') === null;
+  it('is held up, and lies on its place while you point one of them out', async () => {
+    await sit('burial');
+    expect([!!large(), lying()]).toEqual([true, false]);
+    carry(thing('Mystical Space Typhoon'), () => thing('their Sakuretsu Armor'), 'mouse');
+    await waitFor(() => expect([!!large(), lying()]).toEqual([false, true]));
+    point('pointerup', window, 700, 200, 'mouse');
+    await waitFor(() => expect(sent).toEqual(['answer:Mystical Space Typhoon:their Sakuretsu Armor']));
+    expect(!!large()).toBe(true);
+  });
+});
+
+/** 2026-12-24: a monster that could only be turned up took two presses, and Undo lays it down again. */
+describe('a face-down monster that can only be turned up', () => {
+  const press = (by: string) => {
+    lies = thing('Sangan');
+    point('pointerdown', lies, 800, 600, by);
+    point('pointerup', window, 800, 600, by);
+  };
+  it('is turned up by one click of a mouse', async () => {
+    await sit('turns');
+    press('mouse');
+    await waitFor(() => expect(sent).toEqual(['flip:Sangan:']));
+  });
+  it('is shown to a finger first, and turned up by the button that comes on it', async () => {
+    await sit('turns');
+    press('touch');
+    await waitFor(() => expect(place('atk').parentElement!.parentElement!.querySelector('.yg-turns button')).toBeTruthy());
+    await later(500);
+    expect(sent).toEqual([]);
+    expect(document.querySelector('.t-choice')).toBeNull(); // no panel with the one line
+    fireEvent.click(document.querySelector('.yg-turns button')!);
+    await waitFor(() => expect(sent).toEqual(['flip:Sangan:']));
   });
 });

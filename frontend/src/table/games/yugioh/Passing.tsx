@@ -31,11 +31,13 @@ function swallowed(was: DuelBoard, now: DuelBoard): { id: string; by: string } |
   return SIDES.flatMap((s) => now[s].backs).flatMap((id) => (id && !had.includes(id) && now.cards[id]?.kind === 'monster' && now.cards[id].holds ? [{ id, by: now.cards[id].holds! }] : []))[0];
 }
 
-/** Whoever stands on a side now and did not before: with the pile it comes out of, null where a card has made it; or from the other side. */
+/** Whoever stands on a side now and did not before: with the pile it comes out of, null where a card has made it; or from the other side. One
+ *  that is just summoned out of a hand is the frame's to move, unless it is a great one (towers.ts). */
 export function arrived(was: DuelBoard, now: DuelBoard, told: readonly Record<string, unknown>[]): { id: string; side: Side; from: string | null }[] {
   return SIDES.flatMap((side) => now[side].monsters.flatMap((id) => {
     if (id === null || was[side].monsters.includes(id)) return [];
-    const from = was[other(side)].monsters.includes(id) ? 'over' : told.find((b) => b.what === 'comes' && b.card === id)?.from as string | null | undefined;
+    const ofIt = (what: string) => told.find((b) => b.what === what && b.card === id), called = ofIt('comes');
+    const from = was[other(side)].monsters.includes(id) ? 'over' : called ? called.from as string | null : great(now.cards[id]) && ofIt('land') ? 'hand' : undefined;
     return from === undefined ? [] : [{ id, side, from }];
   }));
 }
@@ -102,9 +104,10 @@ export class Passing extends Component<Own> {
   componentDidUpdate(_props: unknown, _state: unknown, { leaves, up, from, here }: Seen = NONE) {
     if (from?.width) return this.strikes(from);
     if (here) return this.strikes(null);
-    const link = up && faceOf(up.id, '.yg-link')?.closest<HTMLElement>('.yg-link'), own = link && new DOMMatrix(getComputedStyle(link).transform), way = link && thrown(up.rect, faceOf(up.id, '.yg-link')!.getBoundingClientRect(), { x: own!.m41, y: own!.m42 });
-    if (link && way && typeof link.animate === 'function') { // the frame lets go of it and the chain has it: the same card
-      link.style.animation = 'none';
+    const link = up && faceOf(up.id, '.yg-link')?.closest<HTMLElement>('.yg-link');
+    if (link) link.style.animation = 'none'; // the frame lets go of it and the chain has it: the same card, from where it was
+    const own = link && new DOMMatrix(getComputedStyle(link).transform), way = link && thrown(up.rect, faceOf(up.id, '.yg-link')!.getBoundingClientRect(), { x: own!.m41, y: own!.m42 });
+    if (link && way && typeof link.animate === 'function') {
       link.animate([{ translate: `${way.x}px ${way.y}px` }, { translate: '0 0' }], { duration: 180, easing: 'ease-out' });
       link.animate([{ scale: String(way.k) }, { scale: '1' }], { duration: 180, easing: 'ease-out' });
     }

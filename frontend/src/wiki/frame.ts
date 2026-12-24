@@ -6,5 +6,6 @@
 export { WikiRoot, type Nav } from '@kit/shell/src/wiki/frame/Root';
 export type { Draw } from '@kit/shell/src/wiki/frame/draw';
 export { reading, type LitPage } from '@kit/shell/src/wiki/frame/state';
-export type { LitThing, Part } from '@kit/shell/src/wiki/lit-thing';
+export type { LitThing, Part, Reason } from '@kit/shell/src/wiki/lit-thing';
+export type { Ask } from '@kit/wiki/src/entries';
 export { addressOf, madeOf, type Wiki } from '@kit/shell/src/wiki/frame/made';

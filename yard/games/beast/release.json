@@ -1,14 +1,14 @@
 {
- "commit": "1be741fbcc9946dfbf50d58d27101beac741d06b",
+ "commit": "72ffd5600266d64e9e756354de8bcd16a4efd083",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T12:01:54Z",
+ "moved": "2026-12-24T17:59:42Z",
  "news": {
-  "said": "It tells you why you lost",
-  "at": "2026-12-24T12:01:54Z"
+  "said": "Three cards let you pick a card",
+  "at": "2026-12-24T17:59:42Z"
  }
 }

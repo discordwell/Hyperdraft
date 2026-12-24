@@ -1,7 +1,7 @@
 /** What has happened, a line a step; pressing one puts its board on the screen. */
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { cardIn, played, springs, type Played } from './beats';
-import type { GameModule } from './module';
+import { turnIn, type GameModule } from './module';
 import type { Board, Page, Step, Who } from './types';
 import { LIFE } from './heard';
 import { UNSEEN, changeAt, diesByDefault, fatesOf, type Change } from './kit/compare';
@@ -178,7 +178,7 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
     <Sheet title="What happened" onClose={onClose} side className="t-log" opened="log">
       <ol ref={list}>
         {told.map(({ s, at, said }) => {
-          const of = s.kind === 'turn' ? s.board : at, name = of && (game.turnName?.(of) ?? `Turn ${of.turn}`);
+          const of = s.kind === 'turn' ? s.board : at, name = of && turnIn(game, of);
           const head = name && name !== turn ? (turn = name) : null;
           return (
             <li key={s.n}>

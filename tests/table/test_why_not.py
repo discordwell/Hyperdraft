@@ -272,3 +272,40 @@ def test_a_visiting_ai_reads_the_same_reason(rules):
     no = next(a for a in match.legal(seat.seat) if a.disabled_reason and a.kind == "cast")
     assert no.disabled_reason not in seat.report(), "what it cannot do is not in the list of what it can"
     assert f"{no.label}: {no.disabled_reason}" in seat.make([no.label])[1]
+
+
+def kept_home(match: Match) -> dict[str, Optional[str]]:
+    """Why each creature of yours cannot attack, by its name; None for one that can."""
+    cards = match.board()["cards"]
+    return {cards[a.source]["name"]: a.disabled_reason for a in match.legal() if a.kind == "send"}
+
+
+def test_a_creature_that_cannot_attack_says_why():
+    """Magic and the draft offered no move for it and gave no reason, so nobody could be told why it stays at home."""
+    match = table({"hand": ["Llanowar Elves"], "board": ["Forest", "Hired Claw", ("Icetill Explorer", {"tapped": True}), "Demon Wall"]}, {})
+    do(match, "Cast Llanowar Elves")
+    assert kept_home(match) == {"Hired Claw": None, "Icetill Explorer": N.TAPPED, "Demon Wall": N.DEFENDS, "Llanowar Elves": N.CAME}
+
+    scene = Scene(mine=("Vorstclaw", "Vorstclaw", "Wall of Omens"), colours="G")
+    scene.g.obj[scene.id("Vorstclaw#2")].tapped = True
+    said = [(a.disabled_reason, a.source) for a in Table(scene).moves().values() if a.kind == "send"]
+    assert said == [(None, scene.id("Vorstclaw")), (N.TAPPED, scene.id("Vorstclaw#2")), (N.DEFENDS, scene.id("Wall of Omens"))]
+
+
+@pytest.mark.parametrize("kind", [Magic, Drafted])
+def test_what_is_said_of_a_creature_that_stays_at_home_is_so(kind):
+    """Over played matches: whoever is asked who attacks is told of each creature of theirs either that it can or why not, and as its card shows it."""
+    seen = set()
+    for seed in range(6):
+        for game in played(kind, seed, 90):
+            d = kind.rules.hand.decision(game)
+            sends = {a.source: a.disabled_reason for a in kind.rules.hand.legal(game, d) if a.kind in ("send", "home")}
+            board = kind.rules.board(game, d.seat) if any(sends.values()) else None
+            for oid, why in sends.items():
+                if why in (None, "has to attack") or why.endswith("has to attack"):
+                    continue
+                card = board["cards"][oid]
+                assert oid in board["you"]["creatures"] and why in (N.DEFENDS, N.TAPPED, N.CAME)
+                assert card.get("tapped") if why == N.TAPPED else card.get("sick") if why == N.CAME else "defender" in card["keywords"], (card["name"], why)
+                seen.add(why)
+    assert {N.TAPPED, N.CAME} <= seen

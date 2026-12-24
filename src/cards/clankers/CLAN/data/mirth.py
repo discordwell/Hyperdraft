@@ -72,7 +72,7 @@ def _wake(s, i, r, p, new):
 
 
 def _party(s, i, r, p, gone):
-    C.hurt(s, 1 - i, 1, "Joyful Walker")
+    C.hurt(s, 1 - i, 1, "Joyful Walker", fires=r.id)
 
 
 def _cheer(s, i, r, p, new):

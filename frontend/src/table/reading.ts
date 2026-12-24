@@ -5,6 +5,7 @@
 import { useEffect, type MutableRefObject } from 'react';
 import type { Grip, Look } from './here';
 import { TABLE, type Spot } from './kit/acting';
+import { goesTo } from './kit/read';
 import { toldAt, boxOf, hushed, signOn, within, type Asked } from './kit/signs';
 
 const REST_MS = 24; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
@@ -19,6 +20,13 @@ const readable = (el: Element | null): { id: string; at: HTMLElement } | null =>
   const at = el?.closest<HTMLElement>('[data-thing], [data-look]');
   const id = at?.dataset.thing ?? at?.dataset.look;
   return at && id ? { id, at } : null;
+};
+/** The hand's cards as they lie while none is up. Null before the page has measured them, and where a game lays them otherwise (Magic's first hand stands in two rows on a phone). */
+export const rowOf = (hand: Element | null) => {
+  const cards = [...hand?.querySelectorAll<HTMLElement>('.t-hand-card[data-lies]:not([data-ghost])') ?? []], lies = cards.map((c) => Number(c.dataset.lies)), r = hand?.getBoundingClientRect();
+  if (!r || lies.length < 2 || lies[1] <= lies[0]) return null;
+  const card = cards[0].offsetWidth, middle = r.left + r.width / 2, there = ({ left, width }: DOMRect, i: number) => Math.abs(left + width / 2 - middle - lies[i]) < card;
+  return cards.map((c) => c.getBoundingClientRect()).every(there) ? { cards, lies, card, middle } : null;
 };
 /** What takes its own touch; the rest of a thing is `play.tsx`'s. */
 const OWN = 'button, a, input, select, [data-own-touch]';
@@ -76,6 +84,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     let press: ReturnType<typeof setTimeout> | undefined;
     let pressed = false; // the click that ends a long press is not one
     let next: string | null = null; // the card a hover is about to open
+    let from = 0; // where the mouse was when the one that is open came up
     let waits = 0;
     const stop = () => {
       clearTimeout(hover);
@@ -100,6 +109,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
         const it = card.at.matches('.t-hand-card') ? null : asked(at.x, at.y, false);
         if (it && ('sign' in it || it.id !== card.id)) return show(it); // that lies over it
         on = null;
+        from = at.x;
         setLooking({ ...card, pinned: false });
       };
       if (card && !s.hold && s.looking?.id === card.id) return stop();
@@ -114,6 +124,11 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
         })), REST_MS);
       };
       rests(at.x, at.y);
+    };
+    /** The mouse goes on along the hand, over the card that has come up out of it: whose place it is over by now. */
+    const along = (up: HTMLElement) => {
+      const row = rowOf(up.closest('[data-hand]'));
+      if (row?.cards.includes(up)) soon(readable(row.cards[goesTo({ ...row, up: row.cards.indexOf(up), x: at.x - row.middle, from: from - row.middle })]));
     };
     // A board that changes under a mouse lying still is not a mouse that points at something.
     const at = { x: NaN, y: NaN };
@@ -134,6 +149,8 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
         const card = cardAt(e.target);
         if (card?.at.matches('.t-hand-card')) soon(card);
       }
+      const raised = s.looking?.at;
+      if (e.pointerType === 'mouse' && e.target instanceof Element && !e.buttons && !s.hold && !s.looking?.pinned && raised?.matches('.t-hand-card') && raised.contains(e.target)) along(raised);
     };
     const changed = () => {
       clearTimeout(asks);
@@ -199,7 +216,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       if (e.pointerType === 'mouse') return;
       const target = besideRead(e) ?? (e.target as Element), card = cardAt(target), { clientX: x, clientY: y, pointerId, pointerType } = e;
       if (!target.closest(FIELD)) rests = { pointer: pointerId, x, y, at: e.timeStamp };
-      if (card?.at.dataset.thing !== undefined && !target.closest(OWN)) return;
+      if (target.closest<HTMLElement>('[data-thing], [data-look]')?.dataset.thing !== undefined && (card || mount?.contains(target)) && !target.closest(OWN)) return; // `play.tsx`: it may yet be pulled
       press = setTimeout(() => {
         press = undefined;
         const it = asked(x, y, true);

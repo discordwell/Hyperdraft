@@ -1,5 +1,6 @@
 /** What is seen for each thing that happens: a card burns at a mouth, light flies into its cups, a blow lands, the fallen burn and go up in smoke. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Painting, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { leapMs, still } from '../../kit/motion';
@@ -54,6 +55,7 @@ export function Fx() {
     const rect = (key: string): Point | null => place(el(key), base);
     show(beat, {
       rect, unit, board, theirs: coming?.by === 'foe', ms: beatMs, lands: landing(beatMs), wide: base.width, quick: quickness(beat, beatMs),
+      hangs: (form, who) => hangs(el, form, who, base),
       casts: (form, who) => {
         const { edge, faces, shadows: [[x, height]] } = plan.half[who], { wide, tall } = shade(form, height, plan.widest.shadows), h = tall * px1;
         return whoCasts(form, { x: (x / plan.w) * base.width, y: (edge / plan.h) * base.height - h / 2, w: wide * px1, h }, turned(form, faces));
@@ -92,8 +94,8 @@ export function Fx() {
       }
       for (const id of [board[w].front, ...board[w].bench]) {
         for (const { form } of (id && board.cards[id]?.can_become) || []) {
-          const wall = place(el(`${w === 'you' ? 'place' : 'theirs'}:form_${form}`), base);
-          if (wall) stood.current.set(`${w}:form_${form}`, whoCasts(form, wall, turned(form, w === 'you' ? 1 : -1)));
+          const hung = hangs(el, form, w, base);
+          if (hung) stood.current.set(`${w}:form_${form}`, hung.at);
         }
       }
     }
@@ -123,6 +125,12 @@ function whoCasts(form: string, wall: Point, mirror: boolean): Point {
   const h = wall.h * drawn, w = h * m.r;
   const left = (cast.x - (m.pad * drawn) / cast.r) * wall.w;
   return { x: wall.x + (mirror ? -1 : 1) * (left + w / 2 - wall.w / 2), y: wall.y - wall.h / 2 + (cast.y - m.pad * drawn) * wall.h + h / 2, w, h };
+}
+
+/** The shadow of a form that hangs on a side's wall now, and where whoever casts it would stand there. */
+function hangs(el: (key: string) => HTMLElement | null, form: string, who: Who, base: DOMRect): { el: HTMLElement; at: Point } | null {
+  const own = el(`${who === 'you' ? 'place' : 'theirs'}:form_${form}`), wall = place(own, base);
+  return own && wall && { el: own, at: whoCasts(form, wall, turned(form, who === 'you' ? 1 : -1)) };
 }
 
 /** A creature by its feet and its own size, which no movement changes; anything else as it is seen. */
@@ -162,6 +170,7 @@ interface Stage {
   board: KinBoard;
   /** How wide the table is. */
   wide: number;
+  hangs: (form: string, who: Who) => { el: HTMLElement; at: Point } | null;
   /** Where a form stands on a side's wall when it is large there, as whoever casts the shadow. */
   casts: (form: string, who: Who) => Point;
   landed: ({ id: string } & Point) | null;
@@ -210,7 +219,7 @@ function Behind({ at, children }: { at: Stood; children: ReactNode }) {
   return at.behind ? <span className="kin-behind" style={{ height: px(footOf(at)) }}>{children}</span> : <>{children}</>;
 }
 
-/** What has fallen, burning from its feet up. `burns` null: not seen yet, only made ready, or the browser would leave a hole where it stood. */
+/** What has fallen, burning from its feet up. `burns` null: not seen yet, only made ready, or the browser would leave a hole where it stood. Its `form` is its key: who was made smaller by the last blow burns as what it became. */
 function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Stood; form: string; mirror: boolean; burns: number | null; lies?: string }) {
   const own = `url(${paper(form)})`;
   return (
@@ -311,7 +320,7 @@ function lastFlames(s: Stage, who: Who, n: number) {
 
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean; ends?: boolean; empty?: boolean };
+  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean; vast?: boolean; ends?: boolean; empty?: boolean };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -427,7 +436,7 @@ function show(beat: Beat, s: Stage) {
         const { x, y } = beside(at, own.form, turned(own.form, towards(who) as 1 | -1), b.struck ? -d : 0, at.y + (0.06 + jitter(k, 32) * 0.16) * h, size);
         s.add(<Rides at={at} frames={moved.frames} ms={moved.ms}><Wound n={b.took} x={x} y={y} size={size} ms={ms} /></Rides>, ms);
       }
-      if (b.last && at.body && own?.form) s.add(<Ash of={at.body} at={at} form={own.form} mirror={turned(own.form, towards(who) as 1 | -1)} burns={null} />, 1600, undefined, `ash:${b.id}`);
+      if (b.last && at.body && own?.form) s.add(<Ash key={own.form} of={at.body} at={at} form={own.form} mirror={turned(own.form, towards(who) as 1 | -1)} burns={null} />, 1600, undefined, `ash:${b.id}`);
       if (b.struck && f > 0.25) {
         shakes(s, d, f);
         blows(s, who, d, f * 0.6, 30);
@@ -488,17 +497,34 @@ function show(beat: Beat, s: Stage) {
       if (at) s.add(<><span className="kin-belly" style={{ left: px(at.x), top: px(at.y), '--s': px(at.h), '--l': '#ffe9a0' } as CSSProperties} /><Sparks x={at.x} y={at.y + at.h * 0.4} w={at.w * 0.8} h={at.h * 0.8} n={8} size={11 * unit} colours={['#fff3b0', '#a8d98a', '#ffd97a']} /></>, 1200);
       return;
     }
-    case 'grow':
-    case 'shrink': {
+    case 'shrink': { // growing backwards, in half its time: it goes dark, its shadow draws back into the wall, and the smaller one is left standing there
+      const at = s.thing(b.id), old = s.was(b.id);
+      if (!at || !old || !b.id || !b.from) return;
+      s.ends('feed');
+      const side = sideOf(b.id), mirror = turned(b.from, towards(side) as 1 | -1);
+      const goes = (b.vast ? 330 : 270) * quick, dark = goes * 0.22, stands = goes * 0.75; // (kin-walks, from its end: all dark after 22 of 100)
+      const hung = s.hangs(b.from, side), full = s.casts(b.from, side), wall = hung?.at ?? { ...full, x: between(full.w / 2, full.x, Math.max(full.w / 2, s.wide - full.w / 2)) };
+      const walls = s.all('.kin-walls')[0]; // behind all that stands on the table: the smaller one steps out in front of it
+      if (walls) s.add(createPortal(<Behind at={old}>
+        <img className="kin-darkens" src={paper(b.from)} alt="" decoding="sync" data-turned={mirror ? '' : undefined} style={{ left: px(old.x - old.w / 2), top: px(old.y - old.h / 2), width: px(old.w), height: px(old.h), animationDuration: `${dark}ms` }} />
+        <span className="kin-walks" data-back="" style={{ left: px(wall.x - wall.w / 2), top: px(wall.y - wall.h / 2), width: px(wall.w), height: px(wall.h), '--dx': px(old.x - wall.x), '--dy': px(old.y + old.h / 2 - (wall.y + wall.h / 2)), '--k': (old.h / wall.h).toFixed(3), '--goes': `${goes}ms` } as CSSProperties}>
+          <Dark form={b.from} mirror={mirror} />
+        </span>
+      </Behind>, walls), goes + 200);
+      run(hung?.el, [{ opacity: 0 }, { opacity: 0, offset: (goes * 0.7) / 500 }, { opacity: 1 }], { duration: 500 }); // the shadow that hangs there from now on is the one that went there
+      run(bodyOf(el), [
+        { filter: 'brightness(.08)', opacity: 0, transform: 'none' }, { filter: 'brightness(.08)', opacity: 0, transform: 'none', offset: 0.2 }, { filter: 'brightness(.08)', opacity: 1, transform: 'scale(1.04, .97)', offset: 0.24 },
+        { filter: 'brightness(.12)', opacity: 1, transform: 'scale(.97, 1.04)', offset: 0.45 }, { filter: 'brightness(1.5)', opacity: 1, transform: 'scale(1.07, .92)', offset: 0.62 }, { filter: 'brightness(1)', opacity: 1, transform: 'none' },
+      ], { duration: stands / 0.62, easing: 'linear' });
+      numbersCome(el, stands + 40);
+      thud(s, stands, b.id, b.vast ? 0.4 : 0.2);
+      s.add(<Dust x={at.x} y={footOf(at)} w={at.w * 1.5} delay={stands} />, stands + 800);
+      return;
+    }
+    case 'grow': {
       const at = s.thing(b.id);
       if (!at || !b.id) return;
       s.ends('feed');
-      if (b.kind === 'shrink') {
-        run(bodyOf(el), [{ filter: 'brightness(1.8)', transform: 'scale(1.35)' }, { filter: 'brightness(1)', transform: 'scale(.92, 1.06)', offset: 0.6 }, { filter: 'brightness(1)', transform: 'none' }], { duration: 520, easing: 'ease-out' });
-        numbersCome(el, 260);
-        s.add(<Dust x={at.x} y={at.y + at.h / 2} w={at.w * 1.6} delay={60} />, 800);
-        return;
-      }
       const faces = towards(sideOf(b.id)) as 1 | -1;
       const vast = cardOf(b.id)?.size === 'vast';
       const comes = (vast ? 470 : 380) * quick; // it stands on the table, still dark; and then the light falls on it
@@ -552,7 +578,7 @@ function show(beat: Beat, s: Stage) {
       const burns = 520 * quick;
       if (to.body && b.form) {
         const lies = b.force ? thrown(b.struck ? d : 0, Math.min(to.h, 360 * unit), b.struck ? force(b.force) : 0.2, to.behind) : undefined; // as the last blow left it
-        s.add(<Ash of={to.body} at={to} form={b.form} mirror={turned(b.form, towards(side) as 1 | -1)} burns={burns} lies={lies} />, burns + 80, undefined, `ash:${b.id}`);
+        s.add(<Ash key={b.form} of={to.body} at={to} form={b.form} mirror={turned(b.form, towards(side) as 1 | -1)} burns={burns} lies={lies} />, burns + 80, undefined, `ash:${b.id}`);
       }
       s.add(<Sparks x={to.x} y={to.y + to.h * 0.3} w={to.w * 0.9} h={to.h * 0.9} n={Math.round(10 + to.h / (30 * unit))} size={12 * unit} colours={SPARK} delay={40} over={burns} />, burns + 900);
       if (card?.size === 'vast') {
@@ -634,7 +660,7 @@ function show(beat: Beat, s: Stage) {
       return;
     }
     case 'place': {
-      const at = s.rect('place:place');
+      const at = s.rect('kin:place');
       const card = cardOf(b.id);
       if (!at || !card) return;
       // Carried over in its frame, and hung on the nail: at 0.4 s, as it is heard.

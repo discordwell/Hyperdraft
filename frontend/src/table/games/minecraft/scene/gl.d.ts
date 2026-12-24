@@ -4,7 +4,7 @@ export type P3 = [number, number, number];
 export interface Camera { VP: number[]; eye: P3; target: P3; w: number; h: number; ray(x: number, y: number): P3; project(q: P3): [number, number]; scaleAt(q: P3): number }
 export function camera(o: { target: P3; yaw?: number; pitch: number; dist: number; px: number; cx: number; cy: number; w: number; h: number }): Camera;
 export interface Mesh { vao: unknown; vbo: unknown; n: number }
-export interface Item { vox?: Vox; mesh?: Mesh; M: number[]; tint?: number[]; /** A colour laid over it, and how much of it. */ flash?: number[]; fade?: number; /** Near the eye and not over the land: the sun does not know it. */ lifted?: boolean; /** Its edge catches the group's `rim`. */ rim?: boolean }
+export interface Item { vox?: Vox; mesh?: Mesh; M: number[]; tint?: number[]; /** A colour laid over it, and how much of it. */ flash?: number[]; fade?: number; /** Near the eye and not over the land: the sun does not know it. */ lifted?: boolean; /** Its edge catches the group's `rim`. */ rim?: boolean; /** A line all round it, and it stands before the others: the line's colour, and how many pixels wide. */ edge?: { col: number[]; px: number } }
 /** Something flat on the ground. 2: four corners, 3: an arrow head, 4: a square with light on it. */
 export interface Mark { kind: 2 | 3 | 4 | 5; at: P3; ux: P3; uy: P3; col: P3 | number[]; a: number }
 export interface Glow { at: P3; r: number; col: number[]; a: number; near?: number }

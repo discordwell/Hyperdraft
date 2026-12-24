@@ -80,13 +80,15 @@ const APART_MOST = 115;
 export const leavesDeck = (nth: number, of: number): number => nth * Math.min(APART_MOST, (DEALT_MS - DRAWN_MS) / Math.max(1, of - 1));
 
 const PARTS = 12;
-/** Drawn: out of the deck in a bow, its back first, and halfway it turns over. `back` is seen for the first half of the time, `face` after it. */
-export function drawn(x: number, y: number, grown: number): { face: Keyframe[]; back: Keyframe[]; ms: number } {
+/** Drawn: out of the deck in a bow, its back first, and halfway it turns over. `back` is seen for the first half of the time, `face` after it.
+ * `open`: it lay there face up already, and there is nothing to turn over. */
+export function drawn(x: number, y: number, grown: number, open = false): { face: Keyframe[]; back: Keyframe[]; ms: number } {
   const bow = 70 * Math.min(1, Math.hypot(x, y) / 500);
   const at = (i: number, turn: number, offset: number): Keyframe => {
     const t = i / PARTS, left = (1 - t) ** 2.2;
     return { translate: `${x * left}px ${y * left - bow * Math.sin(Math.PI * t)}px`, scale: String(1 + (grown - 1) * left), rotate: `0 1 0 ${turn}deg`, offset, zIndex: 40 };
   };
+  if (open) return { ms: DRAWN_MS, back: [], face: Array.from({ length: PARTS + 1 }, (_, i) => at(i, 0, i / PARTS)) };
   const half = PARTS / 2, steps = Array.from({ length: half + 1 }, (_, i) => i);
   return {
     ms: DRAWN_MS,

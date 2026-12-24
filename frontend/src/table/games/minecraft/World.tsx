@@ -15,9 +15,11 @@ import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
 import { paintFog } from './scene/sky.js';
+import { Face } from './Face';
 import { useFront } from './front';
-import { BREAKS, Stage, fallsFor, inPurse } from './scene/stage';
+import { BREAKS, LAND_MS, Stage, fallsFor, inPurse, shot, type Sent } from './scene/stage';
 import { useCovered } from '../../../turning';
+import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
 import { blowOf, figOf, rowOf, viewOf, wornBy, type View } from './scene/view';
@@ -125,7 +127,7 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
     );
   }
   return (
-    <span className="mc-plate" data-quiet={!mob ? '' : undefined}>
+    <span className="mc-plate" data-asks="" data-quiet={!mob ? '' : undefined}>{/* a slip that explains somebody keeps off it (`data-asks`) */}
       {mob && <Stat of={`${id}.attack`} className="mc-num mc-attack" floats={false} label="Attack">{blade}</Stat>}
       <span className="mc-hp" data-hurt={hurt}><Stat of={`${id}.health`} className="mc-num mc-health" label="Health"><Sign of="heart" /></Stat></span>
     </span>
@@ -174,7 +176,7 @@ function standsSo(who: Who, side: Side): string {
 }
 
 function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: Places; at: P3 }) {
-  const { table } = usePlay<McBoard>();
+  const { table, hold, preview } = usePlay<McBoard>();
   const { met, meant } = useAims();
   const side = board[who];
   const { high } = extentOf(hero(table.page?.decks[who]?.id, wornBy(board, who), who === 'foe'));
@@ -185,10 +187,13 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const under = line !== null ? line + 4 - box.top - box.height : side.stands !== 'home' && board.lanes[out][who].mobs.length ? -14 : 0;
   const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
   const says = standsSo(who, side);
+  // what your own blow costs you is said at you too, not only at the heart: also when the armor takes all of it
+  const costs = who === 'you' && hold?.source === side.id && !!preview && isBoard(preview.board) && (preview.board.you.health < side.health || armored(board, preview.move, preview.board).you);
   return (
     <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} data-met={met(side.id) ? '' : undefined} data-meant={meant(side.id, who) ? '' : undefined} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
       <i className="mc-hit" />
-      <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat></span>
+      <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat>
+        {costs && <Stat of="you.health" className="mc-num mc-health" floats={false}><Sign of="heart" />{(preview!.board as McBoard).you.health === side.health && <span className="t-then">{side.health}</span>}</Stat>}</span>
     </Thing>
   );
 }
@@ -407,8 +412,14 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
     const step = -least / Math.max(1, cards - SEEN);
     x.current = Math.max(least, Math.min(0, rests && step ? Math.round(to / step) * step : to));
     el.style.setProperty('--slide', `${x.current}px`);
-    el.toggleAttribute('data-before', x.current < -1);
-    el.toggleAttribute('data-after', x.current > least + 1);
+    const before = step ? Math.round(-x.current / step) : 0;
+    for (const [side, n] of [['before', before], ['after', Math.max(0, cards - SEEN) - before]] as const) {
+      const more = el.querySelector<HTMLButtonElement>(`.mc-more[data-side=${side}]`);
+      if (!more) continue;
+      more.hidden = !n;
+      more.querySelector('b')!.textContent = String(n);
+      more.setAttribute('aria-label', `${n} more ${n === 1 ? 'card' : 'cards'}`);
+    }
   };
   useLayoutEffect(() => {
     put(on ? (cards > had.current ? -1e4 : x.current) : 0); // a card just drawn is brought into sight
@@ -453,7 +464,16 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
     window.addEventListener('pointerup', up);
     return () => { el.removeEventListener('focusin', show); el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
   }, [on, cards]);
-  return <div ref={box} className="mc-slide" style={{ '--cards': cards, '--seen': SEEN } as CSSProperties}>{children}</div>;
+  return (
+    <div ref={box} className="mc-slide" style={{ '--cards': cards, '--seen': SEEN } as CSSProperties}>
+      {children}
+      {on && (['before', 'after'] as const).map((side) => ( // so many lie further on there: a hand of eight looked like one of four (2026-12-24)
+        <button key={side} type="button" className="mc-more" data-side={side} hidden onClick={() => put(side === 'before' ? 0 : -1e4)}>
+          <svg viewBox="0 0 3 5" aria-hidden shapeRendering="crispEdges"><path d="M2 0h1v5h-1zM1 1h1v3h-1zM0 2h1v1h-1z" fill="currentColor" /></svg><b />
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function Crafts({ side }: { side: Side }) {
@@ -636,11 +656,15 @@ const wanted = (board: McBoard) => {
   return !card ? 'a square' : card.kind === 'block' ? 'a block' : 'a mob';
 };
 
-/** What rises from whom an event is played on. */
-const SPELLS: Record<string, number[]> = {
-  Disfigure: [0x6a3a8a, 0x2a1838, 0xb06ad0], Putrefy: [0x9dbf3a, 0x5a7a2a, 0x2e3a1a], 'Glistening Oil': [0x1f1c30, 0x58e0b0, 0x2f2a48],
-  'Goatman\'s Hex': [0xb04aff, 0xff5a7a, 0x6a2ad0], 'Drag to the Dark': [0x0c0a18, 0x241a3a, 0x3a2a5a],
+/** What passes from an event to whom it is played on: the slime of its picture, its oil, its hex, or the thing itself. What drags them down comes along the ground. */
+const SPELLS: Record<string, Sent> = {
+  Disfigure: { colours: [0xb06ad0, 0x6a3a8a, 0x2a1838], arc: 0.6 }, Putrefy: { colours: [0xb8e04a, 0x9dbf3a, 0x5a7a2a], arc: 0.9 }, 'Glistening Oil': { colours: [0x58e0b0, 0x1f1c30, 0x2f2a48], arc: 0.5 },
+  'Goatman\'s Hex': { colours: [0xb04aff, 0xff5a7a, 0x6a2ad0], arc: 0.4 }, 'Drag to the Dark': { colours: [0x7450b0, 0x0c0a18, 0x3a2a5a], arc: 0 },
+  'TNT Blast': { colours: [0xd8402c], arc: 1.1, fig: shot('tnt') },
 };
+const SPELL: Sent = { colours: [0xffffff, 0xffe08a], arc: 0.6 };
+/** What passes from a mob to a player it hurts or heals from where it stands. */
+const SAPS: Sent = { colours: [0x58e0b0, 0x1f1c30, 0xb3162f], arc: 0.35 }, MENDS: Sent = { colours: [0xff8a90, 0xffd45a, 0xffffff], arc: 0.6 };
 
 /** Who breaks a Bed still stands over it while the world stands still. */
 const ONTO_BED = BED_MS.met + BED_MS.flies + 60;
@@ -652,7 +676,7 @@ const ONTO_LAST = LAST_MS.flies + 60;
 
 /** Tells the scene what happens: the opponent's moves come as beats, your own as steps. */
 function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLDivElement>) {
-  const { table } = usePlay<McBoard>();
+  const { table, el } = usePlay<McBoard>();
   const { beat, beatMs, coming, step, board } = table;
   useEffect(() => {
     if (!stage || !beat) return;
@@ -662,7 +686,6 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     const bed = beat.bed as BedAt | undefined;
     const bedAt = bed && bed.q >= 0 ? places.square(bed.who, bed.q) : undefined;
     const ends = beat.ends && !bed ? board?.[beat.ends as Who].id : undefined, spot = typeof beat.into === 'number' && ends ? places.square(beat.ends as Who, beat.into) : undefined;
-    const cast = coming?.kind === 'play' && coming.source ? (board?.cards[coming.source] ?? coming.board.cards[coming.source])?.name : undefined;
     if (typeof beat.tnt === 'string') stage.blast(beat.tnt);
     else if (beat.kind === 'hurt' && coming?.kind === 'play' && coming.source && coming.source in (board?.cards ?? {}) && Object.keys(beat.beside ?? {}).length) stage.wave(coming.source);
     for (const [id, much] of Object.entries((beat.beside ?? {}) as Record<string, number>)) stage.took(id, much);
@@ -672,11 +695,17 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
       else if (ends) stage.nears(ends, beatMs, spot);
     }
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source), beatMs);
+    else if (beat.kind === 'cast' && beat.source && own.current) { // from the card, which is held up over the land or lies in your hand
+      const card = document.querySelector(`.t-announce-card[data-card="${CSS.escape(beat.source)}"] .t-announce-face`) ?? el(`thing:${beat.source}`);
+      stage.sends(middle(own.current, card) ?? board![coming?.by ?? 'you'].id, beat.targets!, SPELLS[beat.spell as string] ?? SPELL, beatMs);
+      if (beat.spell === 'Drag to the Dark') stage.leaves(at!, 'down');
+    }
+    else if (beat.kind === 'reaches' && beat.source) stage.sends(beat.source, beat.targets!, beat.good ? MENDS : SAPS, beatMs);
+    else if (beat.kind === 'gust' && beat.source) stage.gust(beat.source, beat.blows as string[], beatMs);
     else if (beat.kind === 'hurt' && at) {
       stage.took(at, n);
       if (typeof beat.back === 'number') stage.took(beat.targets![1], beat.back);
       if (beat.falls) stage.drop(at);
-      if (cast && SPELLS[cast]) stage.rise(at, SPELLS[cast]);
     }
     else if (beat.kind === 'burn') for (const id of beat.targets ?? []) stage.rise(id, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
@@ -698,22 +727,13 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     // once for each beat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, beat]);
+  useStolen(stage, own);
   const breaking = !!((beat?.bed && beat.kind !== 'wake') || beat?.ends);
   useEffect(() => { // whatever comes next, or if one does not wait for it: time goes on, and the world goes back
     if (!stage || !breaking) return;
     return () => { stage.goesOn(); stage.onFar?.(); };
   }, [stage, breaking, coming?.n]);
   useEffect(() => { if (table.lookingBack) stage?.stand(); }, [stage, table.lookingBack]);
-  useEffect(() => {
-    const name = coming?.kind === 'play' && coming.source ? (board?.cards[coming.source] ?? coming.board.cards[coming.source])?.name : undefined;
-    if (!stage || !coming || !name || !SPELLS[name]) return;
-    for (const id of coming.targets) {
-      stage.rise(id, SPELLS[name]);
-      if (name === 'Drag to the Dark') stage.leaves(id, 'down');
-    }
-    // once for each step
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, coming?.n]);
   const dug = (beat?.kind === 'gain' ? coming : step?.by === 'you' ? step : null) ?? null; // theirs is told in a beat, yours is there at once
   useEffect(() => {
     if (!stage || !dug || (dug.kind !== 'mine' && dug.kind !== 'work')) return;
@@ -736,6 +756,75 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
   }, [stage, dug?.n]);
 }
 
+const nicheOf = (own: HTMLElement, who: Who, stuff: string) => own.querySelector<HTMLElement>(`.mc-purse[data-who=${who}] .mc-niche[data-of=${stuff}]`);
+/** The middle of an element, as the board counts. */
+function middle(own: HTMLElement, el: Element | null | undefined): [number, number] | null {
+  const home = own.getBoundingClientRect(), at = el?.getBoundingClientRect();
+  return at?.width ? [at.left + at.width / 2 - home.left, at.top + at.height / 2 - home.top] : null;
+}
+/** What a thief takes leaves its place on the page, is in the thief's hands, and goes from there to its place on the other side. */
+function useStolen(stage: Stage | null, own: RefObject<HTMLDivElement>) {
+  const { beat, beatMs, coming, step, board } = usePlay<McBoard>().table;
+  /** Where theirs lay: what they have none of any more has no place. */
+  const lay = useRef(new Map<string, [number, number]>());
+  useLayoutEffect(() => {
+    lay.current.clear();
+    if (coming?.beats.some((b) => b.is === 'rob')) for (const who of SIDES) for (const stuff of STUFFS) {
+      const at = middle(own.current!, nicheOf(own.current!, who, stuff)?.querySelector('.mc-bit'));
+      if (at) lay.current.set(`${who} ${stuff}`, at);
+    }
+    // once for each step
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coming?.n]);
+  useEffect(() => {
+    const takes = beat?.kind === 'rob';
+    if (!stage || !board || !beat?.source || !(takes || beat.stolen)) return;
+    const { source, mats } = beat, thief = board.cards[source]?.side ?? 'foe', who = takes ? other(thief) : thief;
+    for (const [stuff, n] of Object.entries((mats ?? {}) as Mats)) if (n) {
+      const niche = nicheOf(own.current!, who, stuff), at = middle(own.current!, niche?.querySelector('.mc-bit')) ?? lay.current.get(`${who} ${stuff}`) ?? middle(own.current!, own.current!.querySelector(who === 'foe' ? '.mc-foe' : '.mc-foot'));
+      if (at) stage.steal(source, Array.from({ length: n }, () => stuff), at, takes ? 'takes' : 'brings', beatMs);
+      if (still()) continue;
+      if (takes) niche?.animate?.([0, -7, 6, -5, 3, 0].map((x) => ({ transform: `translate(${x}px, ${x ? -3 : 0}px)` })), { duration: 300, easing: 'steps(6)' });
+      else if (step?.board[who].materials[stuff as Stuff] === 0) niche?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 40, delay: Math.max(0, beatMs - 40), fill: 'backwards' }); // it has no place there before it is there
+      else niche?.animate?.([{ scale: '1' }, { scale: '1.3', offset: 0.3 }, { scale: '1' }], { duration: 220, delay: Math.max(0, beatMs - 40), easing: 'ease-out' });
+    }
+    // once for each beat
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, beat]);
+}
+
+/** A card that is torn out of a hand: it goes up to whoever does it, is held there for a moment, and falls in two. Out of yours it leaves a gap,
+ * which closes when the step is over. */
+const TORN = 0.58; // of the beat: until it gives (minecraft.css)
+function Torn({ stage, own }: { stage: Stage | null; own: RefObject<HTMLDivElement> }) {
+  const { table: { beat, beatMs, coming, board }, el } = usePlay<McBoard>();
+  const [torn, setTorn] = useState<{ id: string; card: McCard; box: CSSProperties; ms: number } | null>(null);
+  useLayoutEffect(() => {
+    if (beat?.kind === 'discard') sound('tear', { after: still() ? 0 : (beatMs * TORN) / 1000, pan: beat.targets?.[0] === board?.you.id ? 0.35 : -0.35 });
+    if (beat?.kind === 'carry') sound('set', { after: still() ? 0 : beatMs / 1000, touch: beat.lands as string, pan: beat.targets?.[0] && board?.cards[beat.source ?? '']?.side === 'foe' ? 0.35 : -0.35 });
+    const id = beat?.kind === 'discard' ? beat.card as string : null, face = id && coming?.board.cards[id];
+    if (!id || !beat?.source || !known(face || undefined) || still()) return;
+    const mine = el(`thing:${id}`), from = (mine ?? own.current?.querySelector('[data-their-hand]'))?.getBoundingClientRect(), to = el(`thing:${beat.source}`)?.getBoundingClientRect(), home = own.current!.getBoundingClientRect();
+    if (!from?.width || !to?.width) return;
+    const wide = mine ? mine.offsetWidth : Math.min(150, home.width * 0.26), high = wide * (mine ? mine.offsetHeight / mine.offsetWidth : 1.4), x = to.left + to.width / 2, y = to.top + to.height * 0.36;
+    if (mine) mine.style.visibility = 'hidden';
+    stage?.uses(beat.source, beatMs * TORN);
+    setTorn({ id, card: face as McCard, ms: beatMs, box: {
+      left: x - home.left - wide / 2, top: y - home.top - high / 2, width: wide, height: high,
+      '--x': `${from.left + from.width / 2 - x}px`, '--y': `${from.top + from.height / 2 - y}px`, '--was': mine ? 1 : 0.24, '--ms': `${beatMs}ms`,
+    } as CSSProperties });
+    // once for each beat
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat]);
+  useEffect(() => {
+    if (!torn) return;
+    const over = setTimeout(() => setTorn(null), torn.ms * TORN + 520);
+    return () => clearTimeout(over);
+  }, [torn]);
+  if (!torn) return null;
+  return <div key={torn.id} className="mc-torn" style={torn.box} aria-hidden>{(['left', 'right'] as const).map((half) => <span key={half} data-half={half}><Face id={torn.id} card={torn.card} size="hand" /></span>)}</div>;
+}
+
 /** Where the upper left corner of something on the board lies, however close the world is just now. */
 function laid(own: HTMLElement): [number, number] {
   let [x, y] = [0, 0];
@@ -753,13 +842,18 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
   // Read while the next picture is made, before the frame takes the card away: from here the figure goes on, wherever the card was on its way.
   const up = document.querySelector<HTMLElement>('.t-announce-card'), face = up?.querySelector('.t-announce-face')?.getBoundingClientRect(), home = face?.width ? document.querySelector('.mc')?.getBoundingClientRect() : undefined;
   if (face && home) card.current = { id: up!.dataset.card!, x: face.left + face.width / 2 - home.left, y: face.top + face.height / 2 - home.top };
-  useEffect(() => { // the skull over a figure goes with it
-    if (stage) stage.onAway = (id, x, y) => el(`thing:${id}`)?.querySelector<HTMLElement>('.t-fate')?.style.setProperty('translate', `${x.toFixed(1)}px ${y.toFixed(1)}px`);
+  useEffect(() => { // the skull over a figure goes with it, and what the blow costs whoever is held (minecraft.css)
+    if (stage) stage.onAway = (id, dx, dy, x) => {
+      const own = el(`thing:${id}`);
+      own?.style.setProperty('--away', `${dx.toFixed(1)}px ${dy.toFixed(1)}px`);
+      own?.style.setProperty('--beside', x < 120 ? '70px' : '-56px'); // under a finger they hang beside it, where there is room
+    };
   }, [stage, el]);
   useLayoutEffect(() => {
     if (stage) stage.pace = table.pace;
     if (beat?.kind === 'home') stage?.leaves(beat.targets![0], 'up');
-    const goes = stage?.show(view, card.current, beat?.kind === 'come' ? table.beatMs : undefined, /^(come|light)$/.test(beat?.kind ?? '') ? beat!.source ?? undefined : undefined);
+    const goes = stage?.show(view, card.current, beat?.kind === 'come' ? table.beatMs : undefined, /^(come|light)$/.test(beat?.kind ?? '') ? beat!.source ?? undefined : undefined,
+      beat?.kind === 'carry' ? { was: beat.block as string, now: beat.lands as string, by: beat.source! } : undefined);
     const was = stood.current?.places === places ? stood.current.at : null;
     const at = new Map<string, { x: number; y: number }>();
     stood.current = { places, at };
@@ -831,6 +925,25 @@ function useClose(stage: Stage | null, own: RefObject<HTMLDivElement>, places: P
   useEffect(() => { if (busy) for (const run of runs.current) if (run.playState === 'running') { run.currentTime = Math.max(Number(run.currentTime ?? 0), Number(run.effect?.getTiming().duration ?? 0) - 240); } }, [busy]);
 }
 
+/** Whoever the pointer or a finger is on, by the figure or by its numbers: both light up. In a full lane one could not tell whose numbers were whose (2026-12-24). */
+function usePointed(stage: Stage | null, own: RefObject<HTMLDivElement>, busy: boolean) {
+  const { el, board } = usePlay<McBoard>(), [id, point] = useState<string | null>(null);
+  useEffect(() => {
+    const root = own.current!, bodyOf = (e: Event) => (e.target as Element).closest?.<HTMLElement>('.mc-body:not([data-ghost])');
+    const over = (e: Event) => point(bodyOf(e)?.dataset.thing ?? null), out = () => point(null);
+    root.addEventListener('pointerover', over);
+    root.addEventListener('pointerleave', out);
+    return () => { root.removeEventListener('pointerover', over); root.removeEventListener('pointerleave', out); };
+  }, [own]);
+  const lit = busy ? null : id;
+  useLayoutEffect(() => {
+    stage?.point(lit);
+    const body = lit ? el(`thing:${lit}`) : null;
+    body?.setAttribute('data-lit', '');
+    return () => body?.removeAttribute('data-lit');
+  }, [stage, el, lit, board]);
+}
+
 /** What reaches a player is felt: the number flies up where it falls, on them or on their open base, their heart jolts by the size
  * of it, and on your side the edges of the world redden. */
 function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
@@ -848,12 +961,7 @@ function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
       const home = own.current.getBoundingClientRect(), figure = el(`thing:${board[who].id}`), stands = figure && laid(figure);
       const now = beat.last ? figure?.getBoundingClientRect() : undefined; // the world is close to them
       const [x, y] = now?.width ? [now.left - home.left + now.width / 2, now.top - home.top + now.height * 0.3] : typeof beat.into === 'number' ? places.cam.project(places.square(who, beat.into)) : stands ? [stands[0] + figure.offsetWidth / 2, stands[1] + figure.offsetHeight * 0.3] : [0, 0];
-      const says = document.createElement('span');
-      Object.assign(says, { className: 't-float', textContent: `${by > 0 ? '+' : '−'}${Math.abs(by)}`, onanimationend: () => says.remove() });
-      says.dataset.way = by > 0 ? 'good' : 'bad';
-      Object.assign(says.style, { left: `${home.left + x}px`, top: `${home.top + y}px` });
-      says.style.setProperty('--much', Math.min(1, Math.abs(by) / 6).toFixed(2));
-      own.current.append(says);
+      flies(own.current, { of: `${who} life`, by, much: Math.min(1, Math.abs(by) / 6) }, home.top + y, () => home.left + x); // the next blow pushes it up: of two that struck one after another the second lay on the first (2026-12-24)
     }
     // once for each beat
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -900,16 +1008,21 @@ export function World({ board }: BoardProps<McBoard>) {
   const begins = useRef(false);
   const covered = useCovered();
   useEffect(() => {
-    if (!stage || !standing || covered || !begins.current) return;
+    if (!stage || !ready || covered || !begins.current) return;
     begins.current = false;
     stage.enter([board.you.id, board.foe.id], false);
-    // once, when the page can be seen
+    if (still()) return;
+    LAND_MS.forEach((ms, i) => sound('land', { after: ms / 1000, gain: -1, pan: i ? 0.35 : -0.35 }));
+    const go = () => stage.met(), presses = ['pointerdown', 'keydown'] as const;
+    for (const press of presses) window.addEventListener(press, go, { capture: true, once: true });
+    return () => { for (const press of presses) window.removeEventListener(press, go, true); };
+    // once, when the page can be seen and the land lies there (`GameModule.opening` counts from the same moment)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, standing, covered]);
+  }, [stage, ready, covered]);
   useEffect(() => {
     const made = new Stage([skies[0].current!, skies[1].current!], canvas.current!);
     made.onStanding = () => {
-      begins.current = table.step?.n === 0 && !table.coming;
+      begins.current = table.step?.n === 0 && !table.beat; // what they do first may be there already; it waits for the hand
       if (begins.current) made.enter([board.you.id, board.foe.id], true);
       setStanding(true);
     };
@@ -942,6 +1055,7 @@ export function World({ board }: BoardProps<McBoard>) {
   useHappenings(stage, places, own);
   const felt = useFelt(own, places);
   useClose(stage, own, places, !!hold);
+  usePointed(stage, own, !!hold);
 
   // you, or a mob of yours, taken up
   const id = hold?.source ?? null;
@@ -976,7 +1090,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const near = last.current && places.cam.project(last.current);
   const question = wanted(board), soon = useSoon();
   return (
-    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={standing ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={ready || (stage && !stage.works) ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" {...drawn(landOf(places.phone))} style={places.painted} alt="" draggable={false} />
@@ -1009,6 +1123,7 @@ export function World({ board }: BoardProps<McBoard>) {
       </div>
       {question && <div className="mc-asked">{board.asked!.by}: choose {question}</div>}
       <Says />
+      <Torn stage={stage} own={own} />
       <i ref={felt} className="mc-felt" aria-hidden />
       {stage && !stage.works && <div className="mc-asked">This world is drawn with WebGL 2, which this browser has switched off.</div>}
     </div>

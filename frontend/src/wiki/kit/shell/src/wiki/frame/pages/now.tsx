@@ -1,5 +1,5 @@
 // What stands on the page the player was on, gathered to be read: each foe with what it is about to do, the hand, what is
-// laid, and each sign that is there with its line. One press from the lit page, for whoever would rather read than point.
+// laid, what lies in the piles, and each sign that is there with its line. One press from the lit page, for whoever would rather read than point.
 //
 // It is made of what is lit there and of the entries, and a game writes nothing for it. A thing says of itself what the page
 // says of it now; where it says nothing, its entry does.
@@ -17,7 +17,7 @@ import { useFrame } from "../state.ts";
 import { readingOrder } from "../Table.tsx";
 
 /** One entry on the page, and all that leads to it there. */
-export type Row = { readonly to: string; readonly things: readonly LitThing[] };
+export type Row = { readonly to: string; readonly things: readonly LitThing[]; /** So many cards of one kind and one level lie there. */ readonly n?: number; readonly tier?: number };
 export type FoeRow = Row & {
   /** What one reads beside it: its health, as the page has it. */
   readonly worn: string | null;
@@ -29,7 +29,7 @@ export type FoeRow = Row & {
   readonly n: number;
 };
 export type CardRow = { readonly id: string; readonly tier: number; readonly n: number };
-export type Gathered = { readonly foes: readonly FoeRow[]; /** Those one can play, or in no fight all there are. */ readonly cards: readonly CardRow[]; readonly laid: readonly Row[]; readonly rest: readonly Row[] };
+export type Gathered = { readonly foes: readonly FoeRow[]; /** Those one can play, or in no fight all there are. */ readonly cards: readonly CardRow[]; readonly laid: readonly Row[]; /** What stands under a head of the page's own, and what lies in its piles. */ readonly heads: readonly { readonly name: string; readonly rows: readonly Row[] }[]; readonly rest: readonly Row[] };
 
 /** The pair of numbers it wears, of how much or down to what: a foe's health as its plate has it. Others may stand before it, of what the foe means to do or of a Block. */
 const healthBy = (t: Pick<LitThing, "wears">): string | null => /[+−-]?\d+\s*[/→]\s*[+−-]?\d+/.exec(t.wears)?.[0].replace(/\s*([/→])\s*/, " $1 ") ?? null;
@@ -45,9 +45,24 @@ export function wornBy(t: Pick<LitThing, "wears">, name: string): string | null 
 /** As many rows as there are entries among them, in the order they are lit. */
 const rowsOf = (things: readonly LitThing[]): readonly Row[] => once(things.map((t) => t.to)).map((to) => ({ to, things: things.filter((t) => t.to === to) }));
 
+/** The heads the page has of its own, in the order they come, each with what is lit under it and then what lies there undrawn. */
+function headsOf(w: Wiki, headed: readonly LitThing[], piles: LitPage["piles"] = []): Gathered["heads"] {
+  const heads = new Map<string, Map<string, Row>>();
+  const put = (name: string, to: string, tier: number, thing?: LitThing): void => {
+    const rows = heads.get(name) ?? new Map<string, Row>(), key = `${to} ${tier}`, was = rows.get(key);
+    heads.set(name, rows.set(key, { to, tier, things: [...(was?.things ?? []), ...(thing === undefined ? [] : [thing])], n: (was?.n ?? 0) + 1 }));
+  };
+  for (const t of headed) put(t.under!, t.to, tierOf(t), t);
+  for (const p of piles) for (const x of p.things) if (w.at.has(x.to)) put(p.name, x.to, x.tier ?? 0);
+  return [...heads].map(([name, rows]) => ({ name, rows: [...rows.values()] }));
+}
+
+const tierOf = (t: LitThing): number => t.face?.tier ?? (t.face?.upgraded === true ? 1 : 0);
+
 export function gathered(w: Wiki, lit: LitPage, hard: boolean): Gathered {
-  const foes = lit.things.filter((t) => t.to.startsWith("e:")), cards = lit.things.filter((t) => t.to.startsWith("c:"));
-  const whose = new Set(foes.flatMap((t) => t.who ?? []));
+  const foes = lit.things.filter((t) => t.to.startsWith("e:")), whose = new Set(foes.flatMap((t) => t.who ?? []));
+  const headed = lit.things.filter((t) => t.under !== undefined && !foes.includes(t) && !(t.who !== undefined && whose.has(t.who)));
+  const cards = lit.things.filter((t) => t.to.startsWith("c:") && !headed.includes(t));
   // A figure and a plate that stands apart from it are one foe.
   const each = once(foes.map((t, i) => t.who ?? `#${i}`)).map((who): FoeRow => {
     const its = foes.filter((t, i) => (t.who ?? `#${i}`) === who), { to } = its[0]!, x = w.at.get(to);
@@ -65,7 +80,6 @@ export function gathered(w: Wiki, lit: LitPage, hard: boolean): Gathered {
     alike.set(key, was === undefined ? f : { ...was, n: was.n + 1 });
   }
   const held = lit.fight === null ? cards : cards.filter((t) => t.zone === "hand");
-  const tierOf = (t: LitThing): number => t.face?.tier ?? (t.face?.upgraded === true ? 1 : 0);
   const hand = new Map<string, CardRow>();
   for (const t of held) {
     const key = `${t.to} ${tierOf(t)}`;
@@ -75,25 +89,29 @@ export function gathered(w: Wiki, lit: LitPage, hard: boolean): Gathered {
     foes: [...alike.values()],
     cards: [...hand.values()],
     laid: rowsOf(cards.filter((t) => !held.includes(t))),
-    rest: rowsOf(lit.things.filter((t) => !/^[ec]:/.test(t.to) && t.meant !== true && (t.who === undefined || !whose.has(t.who)))),
+    heads: headsOf(w, headed, lit.piles),
+    rest: rowsOf(lit.things.filter((t) => !/^[ec]:/.test(t.to) && !headed.includes(t) && t.meant !== true && (t.who === undefined || !whose.has(t.who)))),
   };
 }
 
 const WHEN = ["Now", "Next"] as const;
 
+/** A card as it is called on that level. */
+const nameAt = (x: AnyEntry, tier: number): string => (x.kind !== "c" || tier === 0 ? x.it.name : (x.it.tiers[tier]?.name ?? `${x.it.name}+`));
+
 /** What a row says: what the page says of the thing now, where all that leads to its entry there says the same. */
-function saidOf(x: AnyEntry, things: readonly LitThing[]): { readonly name: string; readonly worn: string | null; readonly line: string } {
-  const [one] = things, name = cap(x.it.name);
-  if (one === undefined || things.some((t) => t.title !== one.title || t.says !== one.says)) return { name, worn: null, line: lineOf(x) };
+function saidOf(x: AnyEntry, { things, tier = 0 }: Row): { readonly name: string; readonly worn: string | null; readonly line: string } {
+  const [one] = things, name = cap(nameAt(x, tier));
+  if (one === undefined || things.some((t) => t.title !== one.title || t.says !== one.says)) return { name, worn: null, line: lineOf(x, tier) };
   const title = one.title || name;
   return { name: title, worn: /\d/.test(title) ? null : wornBy(one, title), line: nowSaid(one, title)?.split("\n")[0] ?? lineOf(x) };
 }
 
 function RowOf(props: { readonly row: Row; readonly small?: boolean }) {
   const { w, form } = useFrame(), shut = useShut();
-  const { to, things } = props.row, x = w.at.get(to);
+  const { to, n = 1 } = props.row, x = w.at.get(to);
   if (x === undefined) return null;
-  const hidden = shut(x) !== null, { name, worn, line } = saidOf(x, things), size = props.small === true ? 26 : form === "desk" ? 48 : 40, pic = picOf(w, to);
+  const hidden = shut(x) !== null, { name, worn, line } = saidOf(x, props.row), size = props.small === true ? 26 : form === "desk" ? 48 : 40, pic = picOf(w, to);
   return (
     <div className={props.small === true ? "wk-relic wk-hangs" : "wk-relic"} data-wk-to={to} role="link" tabIndex={0} {...(hidden ? { "data-wk-opens": "" } : {})}>
       {pic === null ? <Gl name={undefined} size={size} /> : <Pic pic={pic} w={size} h={size} />}
@@ -101,6 +119,7 @@ function RowOf(props: { readonly row: Row; readonly small?: boolean }) {
         <b>
           {name}
           {worn !== null && <i>{worn}</i>}
+          {n > 1 && <i>×{n}</i>}
         </b>
         {!hidden && (
           <p>
@@ -124,21 +143,36 @@ const Part = (props: { readonly name: string | null; readonly n?: number; readon
   </section>
 );
 
+type HeadOf = Gathered["heads"][number];
+
+/** Something under that head is drawn on the page: what one sees there is read before what only lies in a pile. */
+const drawnThere = (h: HeadOf): boolean => h.rows.some((r) => r.things.length > 0);
+
+const partOf = (h: HeadOf) => (
+  <Part key={h.name} name={h.name} n={h.rows.reduce((n, r) => n + r.n!, 0)}>
+    <div className="wk-rg">
+      {h.rows.map((r) => (
+        <RowOf key={`${r.to} ${r.tier}`} row={r} />
+      ))}
+    </div>
+  </Part>
+);
+
 export function NowPage(props: { readonly lit: LitPage }) {
   const { w, hard, form } = useFrame(), shut = useShut();
   const { lit } = props, wide = useListWide();
-  const { foes, cards, laid, rest } = useMemo(() => {
+  const { foes, cards, laid, heads, rest } = useMemo(() => {
     // In the order one reads them there.
     const order = readingOrder(lit.stands()), gone = lit.things.flatMap((_, i) => (order.includes(i) ? [] : [i]));
     return gathered(w, { ...lit, things: [...order, ...gone].map((i) => lit.things[i]!) }, hard);
   }, [w, lit, hard]);
   const fight = lit.fight === null ? null : (w.fights.get(lit.fight.id) ?? null);
   const pic = form === "desk" ? 132 : form === "tall" ? 92 : 76;
-  const alone = foes.length + cards.length + laid.length === 0;
+  const alone = foes.length + cards.length + laid.length + heads.length === 0;
   return (
     <div className="wk-nowpage">
       <Head name={fight?.name ?? "On the page"}>{lit.fight !== null && <p>Turn {lit.fight.turn}</p>}</Head>
-      {lit.things.length === 0 && <p className="wk-big">Nothing here has a page of its own.</p>}
+      {alone && rest.length === 0 && <p className="wk-big">Nothing here has a page of its own.</p>}
       {foes.length > 0 && (
         <div className="wk-nfs">
           {foes.map((f, i) => {
@@ -205,8 +239,9 @@ export function NowPage(props: { readonly lit: LitPage }) {
           </div>
         </Part>
       )}
+      {heads.filter(drawnThere).map(partOf)}
       {rest.length > 0 && (
-        <Part name={alone ? null : "Everything else here"}>
+        <Part name={alone ? null : "Also here"}>
           <div className="wk-rg">
             {rest.map((r) => (
               <RowOf key={r.to} row={r} />
@@ -214,6 +249,7 @@ export function NowPage(props: { readonly lit: LitPage }) {
           </div>
         </Part>
       )}
+      {heads.filter((h) => !drawnThere(h)).map(partOf)}
     </div>
   );
 }

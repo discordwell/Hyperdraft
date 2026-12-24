@@ -30,6 +30,7 @@ export type Index = {
     readonly docs: readonly Doc[];
     readonly asks: readonly AskDoc[];
     readonly stands: ReadonlyMap<string, number>;
+    readonly many: number;
     readonly called: ReadonlyMap<string, readonly string[]>;
     readonly same: ReadonlyMap<string, string>;
 };

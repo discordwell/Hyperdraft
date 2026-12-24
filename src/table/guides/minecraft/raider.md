@@ -16,7 +16,7 @@ Skeleton Archer may shoot past a guard at any mob in its lane: take the tired wo
 
 Creeper Ambush puts a 6 damage charge on any empty square, lit or not: beside the Bed it is the whole Bed, or it is 6 to the face.
 
-Ravager grows with everything of theirs that is destroyed, a torch as well as a golem: let the others strike first.
+Ravager grows with everything of theirs that is destroyed, a torch in their base as well as a golem. A torch in a lane that is put out does not count, and neither does a mob that goes back to a hand. Let the others strike first.
 
 Pillager Patrol takes one material when your turn ends for every mob you have in their base. It takes what they have most of, so it hurts the one who saves up.
 

@@ -4,6 +4,10 @@ import type { Size } from "../../layout/screens.ts";
 import type { LitThing } from "../lit-thing.ts";
 import type { Wiki } from "./made.ts";
 import type { LitPage } from "./state.ts";
+type At = {
+    readonly x: number;
+    readonly y: number;
+};
 export type Near = {
     readonly x: number;
     readonly y: number;
@@ -15,10 +19,7 @@ export type PeekOf = {
     readonly near: Near;
     readonly thing: LitThing | null;
 };
-export declare function besides(near: Near, size: Size, room: Size): {
-    readonly x: number;
-    readonly y: number;
-};
+export declare function besides(near: Near, size: Size, room: Size, corner?: Size): At;
 export declare function sheetAt(near: Near, high: number, room: Size): {
     readonly y: number;
     readonly most: number;
@@ -37,6 +38,7 @@ export declare function Peek(props: {
 export declare function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null): {
     readonly turns: readonly Turn[];
     readonly now: boolean;
+    readonly any: readonly Turn[];
 };
 export declare function nowSaid(thing: LitThing | null, own: string): string | null;
 export declare function Short(props: {
@@ -45,3 +47,4 @@ export declare function Short(props: {
     readonly lit: LitPage;
     readonly go?: boolean;
 }): ReactNode;
+export {};

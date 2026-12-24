@@ -15,15 +15,32 @@ import { useWalk } from './trail';
 
 /** Something on the page under the wiki that has an entry of its own. */
 export interface Pointed {
-  el: HTMLElement;
+  /** Null: it lies there and is not drawn, one of two alike in the hand. */
+  el: HTMLElement | null;
   /** Which card it is: one that is drawn twice is one. */
   id: string;
   /** Its place in the wiki, as a card says it (`About.wiki`). */
   wiki: string;
   name: string;
-  /** Held in the hand: a card that is read by itself. What lies on the table has its name written under it. */
+  /** A card is read by itself. What lies on the table has its name written under it. */
+  kind: 'card' | 'thing';
+  /** Whether you hold it. */
   hand: boolean;
+  /** The words it stands under where the page is read as a list: "Yours", "Their graveyard". Null: it is nobody's. */
+  under: string | null;
 }
+
+/** What the page under the wiki tells it. */
+export interface OnPage {
+  /** What the turn it stands at is called: "Turn 4", "Day 3". */
+  turn: string;
+  things: Pointed[];
+  /** What lies there and is not drawn, under the words of its place: the cards of a pile, each by its place in the wiki. */
+  heaps: { name: string; cards: string[] }[];
+  /** Why something cannot be done there now, by the question of every game that it answers (`questions.json`). `of`: the one card it is so of; null: whatever is meant. */
+  whys: { asks: 'cannot' | 'pay'; of: { name: string; wiki: string | undefined } | null; says: string }[];
+}
+const NOTHING: OnPage = { turn: '', things: [], heaps: [], whys: [] };
 
 export interface WikiHere {
   /** Whether the wiki lies over this page now. */
@@ -33,10 +50,10 @@ export interface WikiHere {
   /** Fetched before it is asked for. */
   ready: () => void;
   /** The page says what on it has an entry. */
-  points: { current: () => Pointed[] };
+  page: { current: () => OnPage };
 }
 
-const nowhere: WikiHere = { over: false, open: () => {}, ready: () => {}, points: { current: () => [] } };
+const nowhere: WikiHere = { over: false, open: () => {}, ready: () => {}, page: { current: () => NOTHING } };
 const Here = createContext<WikiHere>(nowhere);
 export const useWikiHere = (): WikiHere => useContext(Here);
 
@@ -44,26 +61,26 @@ const fetchOver = () => import('./Over');
 const Over = lazy(late(fetchOver));
 
 /** The page of a game (`.t-table`, in its theme), and over it its wiki when that is open. */
-export function WithWiki({ game, page, children }: { game: GameModule; page: string; children: ReactNode }) {
+export function WithWiki({ game, page: name, children }: { game: GameModule; page: string; children: ReactNode }) {
   const { trail, on, back, out } = useWalk();
-  const points = useRef<() => Pointed[]>(() => []), table = useRef<HTMLDivElement>(null);
+  const page = useRef<() => OnPage>(() => NOTHING), table = useRef<HTMLDivElement>(null);
   const dress = game.theme as CSSProperties;
   const over = !!game.wiki && trail !== null;
   const here = useMemo((): WikiHere => ({
     over,
-    open: (wiki) => on(wiki ? `#${wiki}` : points.current().length ? null : '/how'),
+    open: (wiki) => on(wiki ? `#${wiki}` : page.current().things.length ? null : '/how'),
     ready: () => void Promise.all([fetchOver(), loadEntries(game.id)]).catch(() => undefined),
-    points,
+    page,
   }), [over, on, game.id]);
   useStepBack(table, !over ? 'home' : trail.at(-1) === null ? 'table' : 'rail');
   const walk = useMemo(() => ({ on, back, out }), [on, back, out]);
   return (
     <Here.Provider value={here}>
       {over && <div className="t-wiki-ground" style={dress} />}
-      <div ref={table} className="t-table" data-game={game.id} data-page={page} style={dress}>{children}</div>
+      <div ref={table} className="t-table" data-game={game.id} data-page={name} style={dress}>{children}</div>
       {over && (
         <Shut onFail={out}>
-          <Suspense fallback={null}><Over game={game} trail={trail} walk={walk} table={table} points={points} /></Suspense>
+          <Suspense fallback={null}><Over game={game} trail={trail} walk={walk} table={table} page={page} /></Suspense>
         </Shut>
       )}
     </Here.Provider>

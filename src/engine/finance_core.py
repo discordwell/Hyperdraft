@@ -522,9 +522,9 @@ class Floor:
                 owner.hand.append((p.id, p.card))
             elif to != "nowhere":
                 owner.discard.append((p.id, p.card))
-        for cid, card, owner in p.gear:
+        for cid, card, whose in p.gear:
             if not cid.startswith("t"):
-                self.seats[owner].discard.append((cid, card))
+                self.seats[whose].discard.append((cid, card))
         p.gear = ()
         if p.debt and to != "excused" and not self.bailed(p.seat, s.debt + p.debt):
             self.lose(p.seat, p.debt, "due", p.id)
@@ -667,7 +667,8 @@ def _begin(f: Floor) -> None:
     f.settle()
 
 
-def _finish(f: Floor) -> None:
+def _dusk(f: Floor) -> None:
+    """The end of a turn as far as its bill: what the cards do then, and who dies with the day."""
     s = f.seats[f.active]
     for fn, p in f.hooks("turn_end", s.floor + s.fixtures):
         if f.here(p):
@@ -676,8 +677,17 @@ def _finish(f: Floor) -> None:
         if ONE_DAY in p.words:
             f.kill(p)
     f.settle()
-    if f.over():
-        return
+
+
+def _finish(f: Floor) -> None:
+    _dusk(f)
+    if not f.over():
+        _pay(f)
+
+
+def _pay(f: Floor) -> None:
+    """The bill of the turn that ends, and the next turn."""
+    s = f.seats[f.active]
     n = f.rate(f.active) * s.debt
     if n:
         f.tell("bill", seat=f.active, rate=f.rate(f.active))
@@ -807,22 +817,69 @@ def takes(log: Optional[list[dict[str, Any]]], seat: int) -> dict[str, int]:
     return {why: n for why, n in lost.items() if n}
 
 
-def reckon(f: Floor, seat: int) -> tuple[int, int, dict[str, int]]:
+def reckon(f: Floor, seat: int) -> tuple[int, int, dict[str, int], int]:
     """What the Rate takes from ``seat`` when its turn ends (the one running, or its next), the Capital it has then, if
-    nobody does anything more, and what takes it (``takes``). By the same code that ends a turn; an attack that is lined up
-    is left out (``forecast``)."""
+    nobody does anything more, what takes it (``takes``), and the Rate of that evening. By the same code that ends a turn; an
+    attack that is lined up is left out (``forecast``)."""
+    rate = f.rate(seat, f.bill_day(seat))
     if f.winner is not None or f.phase == "deal":
-        return 0, f.seats[seat].capital, {}
-    g = f.copy()
-    g.log = []
-    g.quiet, g.ask, g.phase, g.sent, g.blocks = True, None, "main", [], {}
+        return 0, f.seats[seat].capital, {}, rate
+    g = _left_alone(f)
     s = g.seats[seat]
     while g.winner is None:
         last, paid = g.active == seat, s.paid
-        _finish(g)
+        _dusk(g)
         if last:
-            return s.paid - paid, s.capital, takes(g.log, seat)
-    return 0, s.capital, takes(g.log, seat)
+            rate = g.rate(seat)
+        if not g.over():
+            _pay(g)
+        if last:
+            return s.paid - paid, s.capital, takes(g.log, seat), rate
+    return 0, s.capital, takes(g.log, seat), rate
+
+
+def evenings(f: Floor, days: int) -> tuple[list[Optional[tuple[int, int, bool]]], list[Optional[tuple[int, int, bool]]]]:
+    """For each seat what the Rate is when its turn ends today and on the days after, what it takes then, and whether it has
+    nothing left by then, if nobody does anything more; None: it has paid that day already. By the same code that ends a turn, so
+    what the cards do until then is in it (Compound Interest's Debt was not, 2026-12-24); an attack that is lined up is left out."""
+    if f.winner is not None or f.phase == "deal":
+        still = [[(f.rate(seat, day), 0, False) if day >= f.bill_day(seat) else None for day in range(f.day, f.day + days)] for seat in (0, 1)]
+        return still[0], still[1]
+    g, found = _left_alone(f), ([None] * days, [None] * days)
+    while g.winner is None and g.day < f.day + days:
+        seat, day = g.active, g.day
+        s, paid = g.seats[seat], g.seats[seat].paid
+        _dusk(g)
+        rate = g.rate(seat)
+        if not g.over():
+            _pay(g)
+        found[seat][day - f.day] = (rate, s.paid - paid, s.capital <= 0)
+    for seat in (0, 1):                                # somebody is out by then: what the others would still owe
+        for i in range(days):
+            if found[seat][i] is None and f.day + i >= f.bill_day(seat):
+                rate = g.rate(seat, f.day + i)
+                found[seat][i] = (rate, rate * g.seats[seat].debt, g.seats[seat].capital <= 0)
+    return found
+
+
+def next_cash(f: Floor, seat: int) -> int:
+    """The Cash ``seat`` has as its next turn begins, if nobody does anything more: with what its cards give it then."""
+    if f.winner is None and f.phase != "deal":
+        g = _left_alone(f)
+        _finish(g)
+        if g.winner is None and g.active != seat:
+            _finish(g)
+        if g.winner is None:
+            return g.seats[seat].cash
+    return min(CASH_MOST, f.seats[seat].cash_most + 1)
+
+
+def _left_alone(f: Floor) -> Floor:
+    """A copy on which nothing is asked, lined up or sprung any more: its turns can be ended one after the other."""
+    g = f.copy()
+    g.log = []
+    g.quiet, g.ask, g.phase, g.sent, g.blocks = True, None, "main", [], {}
+    return g
 
 
 def ready_again(f: Floor, p: Piece) -> None:
@@ -1024,6 +1081,7 @@ def apply(f: Floor, move: Move) -> Optional[str]:
             return "You cannot repay that much"
         f.cash(me, -move[2])
         f.clear(p, move[2])
+        f.settle()      # a hurt Bull Calf may have lived on the Health of its Debt
         return None
     if kind == "use":
         p = f.find(move[1])
@@ -1171,7 +1229,7 @@ def turns_up(f: Floor, move: Move) -> bool:
     kind = move[0]
     if kind in ("end", "keep"):
         return True
-    if kind in ("swap", "pick", "repay", "send", "back", "block", "unblock"):
+    if kind in ("swap", "pick", "send", "back", "block", "unblock"):
         return False
     if not f.quiet and may_spring(f, move):
         return True
