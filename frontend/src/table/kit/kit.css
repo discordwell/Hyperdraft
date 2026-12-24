@@ -158,6 +158,7 @@
 .t-turns > b { top: 0; height: 46%; opacity: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--lights) 42%, transparent) 50%, transparent); }
 .t-turns > b[data-to=foe] { --lights: var(--t-turn-foe, var(--t-bad)); }
 .t-banner { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none !important; animation: t-banner .95s both; }
+.t-banner[data-brief] { animation-duration: .4s !important; } /* from the third turn on; the same time stands in `Banner` */
 .t-banner span { box-shadow: 0 0 46px color-mix(in srgb, var(--t-turn, var(--t-can)) 70%, transparent); padding: 10px 44px 12px; border-radius: 99px; background: var(--t-ink); color: var(--t-ground); font: 700 40px/1.1 var(--t-display); }
 
 /* ---- the card under the pointer (kit/Inspect.tsx). How it stands is here; what it is made of is the game's, `games/<id>/read.css`. */
@@ -167,7 +168,7 @@
 .t-read:not([data-up]) { width: max-content; max-width: min(var(--t-read-words, 320px), calc(100vw - 16px)); animation: t-tells .1s ease-out; }
 .t-read[data-way=table][data-up] { width: var(--t-read-small, 220px); animation: t-tells .1s ease-out; }
 .t-read[data-pinned] { pointer-events: auto !important; }
-.t-read-shade { z-index: 69; }
+.t-read-shade { z-index: 69; touch-action: none; } /* a card is pulled out from under it: the browser took the finger for scrolling and put an end to it */
 .t-table[data-asked] .t-board :is([data-say], [title], [data-titled], [role=img], .t-stat):not([data-thing], [data-look], .t-place) { pointer-events: auto !important; } /* for the one question of what is drawn at a point (kit/signs.ts) */
 .t-read-face { flex: none; align-self: center; width: calc(100% * var(--fit, 1)); }
 .t-read-words { position: relative; display: grid; align-content: start; gap: 6px; padding: 10px 14px 12px; background: var(--t-panel); color: var(--t-panel-ink); font: 500 16px/1.32 var(--t-font); text-wrap: pretty; }

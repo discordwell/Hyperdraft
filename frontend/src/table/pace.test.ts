@@ -146,6 +146,15 @@ describe('the length of the other side\'s turn', () => {
     expect(told[2].stands * PACE_MS).toBeLessThanOrEqual(400);
   });
 
+  it('and one they play for the third time in a match is up about half as long as for the second', () => {
+    const side = { life: 20, hand: [], graveyard: [] }, ids = ['a', 'b', 'c', 'd'], theirs = (source: string) => ({ by: 'foe' as const, kind: 'cast', source, board });
+    const board = { cards: Object.fromEntries(ids.map((id) => [id, { name: 'Secret Box', text: 'Look into it.' }])), you: side, foe: side } as unknown as Board;
+    const told = inTurn(stepsOf([{ board }, ...ids.flatMap((id) => [theirs(id), { by: 'you' as const, kind: 'wait', board }])]), { about: (card) => ({ text: String(card.text) }) }, { read: () => false });
+    const [, second, third, fourth] = [1, 3, 5, 7].map((n) => told[n].stands);
+    expect(third).toBeLessThan(second * 0.65);
+    expect(fourth).toBeCloseTo(third);
+  });
+
   describe('small steps that belong together are one movement', () => {
     const side = { life: 20, hand: ['h1', 'h2', 'h3'], graveyard: [] as string[], bench: ['k'] }, cards = { k: { name: 'Kirlia' }, v: { name: 'Vessel' }, mine: { name: 'Mine' } };
     const board = (hand: string[], life = 20) => ({ cards, you: { ...side, bench: ['mine'], life }, foe: { ...side, hand, graveyard: ['h1', 'h2', 'h3'].filter((id) => !hand.includes(id)) } } as unknown as Board);

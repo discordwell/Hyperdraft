@@ -31,6 +31,8 @@ export interface Card {
   new?: boolean;
   /** What a card that counts something, or asks whether something is so, comes to if it is played now. */
   now?: number | string;
+  /** Of a card that is aimed at a stone: what it does with each it can be aimed at now. */
+  does?: Record<string, Does>;
   /** Why its cost, Attack or Health is not what is printed on it. */
   why?: string;
   frozen?: boolean;
@@ -40,6 +42,10 @@ export interface Card {
   ways?: Way[];
   [key: string]: unknown;
 }
+
+/** What choosing a stone or a card does, by the rules: the damage it deals, what your own hero loses, the Armor or Attack it brings; what it costs in the
+ * hand or hearth that it then lies in; who stands there; or how often its Ember happens. */
+export type Does = { as: 'damage' | 'hurts' | 'armor' | 'attack' | 'cost' | 'ember'; n: number } | { as: 'body'; attack: number; health: number };
 
 /** One of the two of "Choose one": a minion as it will stand, or a spell that does this. */
 export type Way = Pick<Card, 'name' | 'kind' | 'art' | 'text' | 'attack' | 'health' | 'printed_attack' | 'printed_health' | 'keywords'>;
@@ -102,7 +108,7 @@ export interface Answer {
 export interface Hearthstone extends Board {
   active: 'you' | 'foe';
   phase: 'mulligan' | 'main' | 'over';
-  ask: { by: 'you' | 'foe'; from: string; what?: string; into?: 'hearth' | 'hand' | 'table' | null; at?: string[]; cards?: string[] } | null;
+  ask: { by: 'you' | 'foe'; from: string; what?: string; into?: 'hearth' | 'hand' | 'table' | null; at?: string[]; cards?: string[]; does?: Record<string, Does> } | null;
   /** In a preview, which shows the move as it goes if none of these springs. */
   answers?: Answer[];
   put_back: string[];
@@ -113,6 +119,10 @@ export interface Hearthstone extends Board {
 
 /** Whether this card can be known: a preview that turns something up may only say that it is there. */
 export const known = (card: Card | undefined): card is Card => typeof card?.name === 'string';
+
+/** What choosing this stone or card does, while one is to be chosen: a card asks for it, or the one you hold (`held`) is aimed at it. */
+export const doesOf = (board: Hearthstone | undefined, held: string | null | undefined, id: string): Does | undefined => (
+  board?.ask?.by === 'you' ? board.ask.does?.[id] : held ? board?.cards[held]?.does?.[id] : undefined);
 
 /** One of yours that came this turn and can do nothing yet: it keeps most of its light until you end the turn, for it is what you have
  * just done and not one that is spent. Those that can attack have all of it. */
