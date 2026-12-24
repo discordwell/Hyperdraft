@@ -78,11 +78,12 @@ export const pigeon = foe({
 });
 
 /**
- * What do you have that is large enough? A plain hand is 3 and a container 7: what has grown, or is thrown harder, is what it asks for. Its first turn only shows the plate:
- * whoever has the answer is through in two or three, and pays for it once or twice (asked for so, 2026-12-24).
+ * What do you have that is large enough? A plain hand is 3, a container and the strongest of the first hands are 7: what has grown a little, or strikes harder than it holds, is what it asks for.
+ * With 7 it asked for nothing, however much hull it had, for every container is that large; with 12 few parts reached it in one blow. Its first turn only shows the plate:
+ * whoever has the answer is through in three or four, and pays for it two or three times (asked for so, 2026-12-24).
  */
 export const bouncer = foe({
-  act: 2, blunt: true, hull: 31, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3, least: 12, scratch: 1 }, asks: { icon: "thick", n: 12 },
+  act: 2, blunt: true, hull: 38, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3, least: 9, scratch: 1 }, asks: { icon: "thick", n: 9 },
   text: "Caught or not, it strikes {bays:word} bays side by side from the second turn on, and what hurts it for less than {least} takes only {scratch} off its hull. Each hand by itself.",
   plan: (_f, turn, roll, n) => [...(turn === 1 ? [] : row(roll, n.bays, n.hit).map((a) => ({ ...a, always: true }))), { t: "thick", n: n.least, always: true }],
   does: { thick: { text: "What hurts it for less than {n} takes only 1 off its hull. Each hand by itself.", run: () => {} } },
