@@ -13,6 +13,7 @@ import { stage as table } from "../art.tsx";
 import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
+import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS } from "../house-moves.ts";
 import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
@@ -564,5 +565,42 @@ describe("Wren with little health left", () => {
     expect(new Set(when("hero.lamp").flatMap((n) => [n, n + 1]))).toEqual(new Set(flickers));
     expect(when("hero.lamp", false)).toEqual([]);
     expect(when("hero.breath.in", false)).toEqual(lowest);
+  });
+});
+
+describe("the King's walking house in the replay", () => {
+  const PLAIN = { lit: true, len: 5 } as const;
+  const steps = (row: Row, { past = 0, ...more }: { readonly past?: number; readonly hp?: number } = {}) =>
+    foeFight([{ key: "kinghouse", move: "Step" }], row, { ...PLAIN, before: (es, c) => { es.run.hp = es.run.maxHp = 300; Object.assign(Object.values(c.foes!)[0]!, { at: 0, next: 2, own: { past, stepped: 0 } }); Object.assign(es.enc.enemies[0]!, more); } });
+  const own = (seen: ReturnType<typeof played>["seen"]) => seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("house-") ? [[b.move, b.n ?? null]] : [])));
+
+  it("comes nearer on turn one, lifts a foot as her turn starts, and comes down with one and then the other, each blow landing with its foot", () => {
+    const f = foeFight([{ key: "kinghouse" }], [], PLAIN), page = standing(lay(f));
+    const s = page.works(lay(f), () => {});
+    page.rests();
+    expect(own(page.seen)).toEqual([[HOUSE_NEARS, null], [HOUSE_LIFTS, null]]);
+    expect(page.seen.flatMap((c) => c.beats).some((b) => b.beat === "attack" && b.who === foeFigure(f.foes[0]!))).toBe(false);
+    const from = page.seen.length;
+    page.works({ ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: 300, maxHp: 300 } }, row: [] }, () => {});
+    const turn = page.seen.slice(from);
+    expect(own(turn)).toEqual([[HOUSE_STEPS, 0], [HOUSE_STEPS, 2], [HOUSE_LIFTS, null]]);
+    const down = turn.filter((c) => c.beats.some((b) => b.beat === "own" && b.move === HOUSE_STEPS)).map((c) => c.t), struck = hits(turn, (who) => who === HERO);
+    expect(struck).toHaveLength(2);
+    expect(struck[0]! - down[0]!).toBeGreaterThanOrEqual(HOUSE_MS.steps);
+    expect(struck[1]! - down[1]!).toBeGreaterThanOrEqual(HOUSE_MS.then);
+    expect(down[1]!).toBeGreaterThanOrEqual(struck[0]!);
+  });
+
+  it("falls over where a wall holds a foot, and then gets up", () => {
+    const f = steps([null, null, { stands: { kind: "wall", health: 60 } }]), from = { inner: f.s, row: [] }, page = standing(from), s = page.works(from, () => {});
+    expect(own(page.seen)).toEqual([[HOUSE_STEPS, 0], [HOUSE_HELD, 2]]);
+    page.rests();
+    page.works({ ...s, row: [] }, () => {});
+    expect(own(page.seen).slice(2)).toEqual([[HOUSE_RISES, null], [HOUSE_LIFTS, null]]);
+  });
+
+  it("loses a piece onto her blocks at each notch her Work takes it past, before its feet come down", () => {
+    const f = steps(["pick"], { past: 1, hp: 501 }), { seen } = played(lay(f), () => {});
+    expect(own(seen)).toEqual([[HOUSE_LOSES, 2], [HOUSE_STEPS, 0], [HOUSE_HELD, 2]]);
   });
 });
