@@ -112,13 +112,14 @@ import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, blowOn, withSteps } from "./from-far.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, offFilm, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W } from "./table.tsx";
 import { ChipNumber } from "./phone/marks.tsx";
 import { pointedAt } from "./engine.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
 import { comesInDark } from "./all-along.ts";
 import { HisLights } from "./his-lights.tsx";
+import { Films } from "./filming.tsx";
 import { Lamps } from "./lamps.tsx";
 import { Palm } from "./palm.tsx";
 import { TheFurnace } from "./furnace.tsx";
@@ -2190,6 +2191,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         act={chapterAct(m)}
         size={l.size}
         live={hp > 0}
+        off={offFilm(m)}
         plate={{ ...heroModel, statuses: [] }}
         money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
         deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
@@ -2339,6 +2341,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <GateSays m={m} l={l} px={20} w={420} />
       <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
+      <Films m={m} />
       <Palm m={m} l={l} />
       <Tape m={m} kase={enc.case.id as string} />
       </div>
