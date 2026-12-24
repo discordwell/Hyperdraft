@@ -7,7 +7,7 @@ import { StoreContext, useSnap, useStore } from "../../../../packages/shell/src/
 import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { sendOf } from "../../../../packages/shell/src/app/store.ts";
-import { fightBrings } from "../../look/needs.ts";
+import { fightBrings } from "../../look/needs-behind.ts";
 import { ahead } from "../../ship-painted/ahead.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { Model, Shape } from "../engine.ts";
@@ -55,7 +55,7 @@ export function LessonPage({ box }: Props) {
     const six = steps(), mine = fightOf(own.obs() as Observation | null), all = [...six.map((l) => l.state), ...(mine === null ? [] : [mine])] as unknown as readonly Fight[];
     void ahead({ hands: all.flatMap((f) => f.arms.map((a) => rules.looks(a).looks)), foes: all.flatMap((f) => f.foes.map((x) => x.kind)) });
     // The first waits in the dark for its own; those of the others come one step after the other while it is played, for nothing covers them (2026-12-24).
-    void all.reduce((before, f) => before.then(() => fightBrings(f)), Promise.resolve());
+    void all.reduce((before, f) => before.then(() => fightBrings(f)), Promise.resolve() as Promise<unknown>);
     let n = 0;
     const after = (then: () => void): void => { const turn = ++n; void putAway().then(() => { if (turn === n) then(); }); };
     const board = table(own, (store) => { after(() => lay({ store, n })); begins(n); });

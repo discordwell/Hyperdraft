@@ -2,37 +2,26 @@
 // (asked for so, 2026-12-23: at the first dock of a run two collars stood empty over "4 Overdrive" and "3 Lure Magnet").
 import type { RefObject } from 'react';
 import { useEffect, useState } from 'react';
+import { fetched, isHere } from './fetched.ts';
 import type { InHand } from './hands.tsx';
 import { holds, PLAIN } from './holds.ts';
 import { type InPicture, slimOf, slims } from './slim.ts';
 
-/** Held, so that the browser does not let go of them. */
-const kept = new Map<string, HTMLImageElement>(), here = new Set<string>(), coming = new Map<string, Promise<void>>();
-/** After so many ms it is asked for again, and after the last nobody waits for it any more. */
-const AGAIN = [700, 2500, 6000] as const;
-async function comes(src: string, low: boolean): Promise<void> {
-  for (const wait of [...AGAIN, null]) {
-    const im = Object.assign(new Image(), { fetchPriority: low ? 'low' : 'auto', src }); kept.set(src, im);
-    if (await im.decode().then(() => true, () => false)) break; if (wait !== null) await new Promise((done) => setTimeout(done, wait));
-  }
-  here.add(src);
-}
-/** Sends for a picture once. `low`: behind all that a page is waiting for. */
-export function sentFor(src: string, low = false): Promise<void> { let it = coming.get(src); if (it === undefined) coming.set(src, (it = comes(src, low))); return it; }
-
-/** The picture itself, once it was sent for. */
-export const imageOf = (src: string): HTMLImageElement | null => (here.has(src) ? (kept.get(src) ?? null) : null);
+/** Those that did not come, however often they were asked for: nobody waits for them any more. */
+const lost = new Set<string>();
+/** Settles when a picture is here, or will not come. */
+export const sentFor = (src: string): Promise<void> => fetched(src).then(() => void lost.delete(src), () => void lost.add(src));
 
 /** A picture, or one of a hand of hers: that is there only when its forearm is slender (asked for so, 2026-12-23). */
 export type Picture = string | InPicture;
-const srcOf = (p: Picture): string => (typeof p === 'string' ? p : p.src), isHere = (p: Picture): boolean => (typeof p === 'string' ? here.has(p) : slimOf(p) !== null);
-export const brings = async (p: Picture): Promise<void> => { await sentFor(srcOf(p)); if (typeof p !== 'string') await slims(p, imageOf(p.src)!); };
+const srcOf = (p: Picture): string => (typeof p === 'string' ? p : p.src), isThere = (p: Picture): boolean => (typeof p === 'string' ? isHere(p) !== null || lost.has(p) : slimOf(p) !== null);
+export const brings = async (p: Picture): Promise<void> => { await sentFor(srcOf(p)); if (typeof p !== 'string') await slims(p, /* one that did not come is not slender either, and keeps nobody waiting */ isHere(p.src) ?? new Image()); };
 
 /** Says of some of these pictures whether all of them are there, and draws the page again when one more is. */
 export function useThere(all: readonly Picture[]): (some: readonly Picture[]) => boolean {
   const [, again] = useState(0), key = all.map(srcOf).join('|');
-  useEffect(() => { let on = true; for (const p of new Map(all.map((q) => [srcOf(q), q])).values()) if (!isHere(p)) void brings(p).then(() => { if (on) again((n) => n + 1); }); return () => { on = false; }; }, [key]);
-  return (some) => some.every(isHere);
+  useEffect(() => { let on = true; for (const p of new Map(all.map((q) => [srcOf(q), q])).values()) if (!isThere(p)) void brings(p).then(() => { if (on) again((n) => n + 1); }); return () => { on = false; }; }, [key]);
+  return (some) => some.every(isThere);
 }
 /** So long the words of a page wait for its hands, and no longer, in ms (asked for so, 2026-12-23). */
 const TOGETHER = 500;

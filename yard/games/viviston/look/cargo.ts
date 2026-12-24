@@ -1,5 +1,6 @@
 // Her cargo is moved by her arms, wherever one of her containers goes or comes (asked for so, 2026-12-23). Whoever wants it asks `haul` of her (`client/ship.ts`), says which container or which part, from where and to where, and hides it on her as long as it is on its way.
 // The way of it is `lift.ts`, its picture `loads.ts`. It is a picture only: nothing waits for it, and `hurry` brings it home at once.
+import { fetched } from './fetched.ts';
 import type { Haul, Hauling } from '../client/ship.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Room } from './bays.ts';
@@ -30,9 +31,6 @@ type Asks = {
 };
 export type Cargo = { readonly sheets: readonly HTMLCanvasElement[]; haul(what: Haul): Promise<Hauling | null>; /** All that is on its way is there at once, and its hands are home. */ ends(): void };
 
-const come = new Map<string, Promise<HTMLImageElement>>();
-const pictureAt = (src: string): Promise<HTMLImageElement> => { let it = come.get(src); if (it === undefined) { const im = new Image(); im.src = src; come.set(src, (it = im.decode().then(() => im))); } return it; };
-
 export async function cargoOn(host: HTMLElement, before: Element, asks: Asks): Promise<Cargo> {
   type Going = { load: Load; readonly stands: () => void; readonly done: () => void; readonly sinks: ((how: number | null) => void) | null; };
   const loads = await loadsOn(host, before), all = new Map<string, Going & { readonly end: () => void }>(); let frame = 0, count = 0;
@@ -45,7 +43,7 @@ export async function cargoOn(host: HTMLElement, before: Element, asks: Asks): P
     sheets: loads.sheets,
     ends() { for (const { end } of [...all.values()]) end(); },
     async haul({ what, from, to: goal, large, small, size, arm, rests, palm, held = false, pace = PACE }) {
-      const got = what === null ? null : asks.look(what), box = got !== null && 'paint' in got ? got : null, [other, piece] = await Promise.all([large?.src ?? null, got !== null && 'piece' in got ? got.piece : small?.src ?? null].map((src) => (src === null ? null : pictureAt(src))));
+      const got = what === null ? null : asks.look(what), box = got !== null && 'paint' in got ? got : null, [other, piece] = await Promise.all([large?.src ?? null, got !== null && 'piece' in got ? got.piece : small?.src ?? null].map((src) => (src === null ? null : fetched(src))));
       const own = asks.arm(arm), stood = what === null ? null : asks.place(what), /* the place of another one in her */ there = typeof goal === 'string' ? asks.place(goal) : null, to = typeof goal === 'string' ? there : goal; if (typeof goal === 'string' && there === null) return null; if (own === null || (from ?? stood) === null || (to ?? stood) === null) return null;
       // In her, or where it goes into her, it is as large as `inner`, and away from her as `outer`.
       const long = large !== undefined && 'long' in large && other != null ? large.long / Math.max(other.width, other.height) : 0, turn = large !== undefined && 'turn' in large ? large.turn : 0, tall = long * (other?.height ?? 0), far = large === undefined ? 0 : 'high' in large ? large.high : Math.abs(tall * Math.cos(turn)) + Math.abs(long * (other?.width ?? 0) * Math.sin(turn));

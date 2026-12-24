@@ -1,4 +1,5 @@
 // What a part leaves of itself on her strip, its foot in her hide like a tooth in a gum, and what a bay becomes when three of them stand beside it (asked for so, 2026-12-23). In dots of her picture.
+import { BAYS, cubiclesOf, IN_BAY, isMachine } from '../rules/cubicles.ts';
 import { has, hash, url } from './art.ts';
 import type { Room } from './bays.ts';
 import { looseOf } from './parts.ts';
@@ -56,7 +57,9 @@ export type Piece = { readonly at: Room; readonly picture: HTMLImageElement; rea
 export type Lying = { readonly picture: HTMLImageElement | HTMLCanvasElement; readonly lies: (typeof LIES)[number] };
 export const lying = (im: HTMLImageElement, { nth, seat }: Twin): Lying => ({ picture: nth > 0 ? wornOf(im, seat, nth) : im, lies: LIES[nth % LIES.length]! });
 /** The piece that a part leaves on her strip, as a picture. One that has none yet stands there as it lies without a hand, or is a knot. */
-export const pieceOf = (find: string): string => (has(`seat-${find}`) ? url(`seat-${find}`) : looseOf(find) ?? knot());
+export const pieceOf = (find: string): string => pieceFile(find) ?? knot();
+/** The file of it, for whoever sends for it; null: it is a knot. */
+export const pieceFile = (find: string): string | null => (has(`seat-${find}`) ? url(`seat-${find}`) : looseOf(find));
 /** The lowest part of a piece is its foot: it goes into her hide. */
 export const FOOT = 0.2;
 export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, picture: im, hide, lit, faint, in: set, shut, twin }: Piece): void {
@@ -78,6 +81,16 @@ export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, p
 export type Machine = { readonly above: string; readonly below: string; readonly mirrored: boolean };
 /** Each people has two. The first bay of theirs from her tail on has the first and the next the second; a third one has the first again, mirrored (asked for so, 2026-12-23). `nth`: how many bays of theirs come before it. */
 export const machineIn = (whose: People, nth: number): Machine => { const name = `machine-${whose}-${(nth % 2) + 1}`; return { above: `${name}-above`, below: `${name}-below`, mirrored: nth % 4 > 1 }; };
+/** A half of a bay that is a machine: which parts woke it, by their place among all that have a seat, whose it is, and its picture. */
+export type Woken = { readonly bay: number; readonly low: boolean; readonly parts: readonly number[]; readonly whose: People; readonly picture: string; readonly mirrored: boolean };
+/** All of them, from her tail to her bow, the upper half of each bay first. `finds`: what her parts are, by their seats. */
+export function machinesOn(racks: number, finds: readonly string[]): readonly Woken[] {
+  const all = cubiclesOf(racks, finds.length), had = new Map<string, number>();
+  return Array.from({ length: BAYS }, (_, i) => BAYS - 1 - i).flatMap((bay) => [false, true].flatMap((low): Woken[] => {
+    if (!isMachine(all, bay, low)) return []; const parts = [0, 1].flatMap((i) => { const c = all[bay * IN_BAY + (low ? 2 : 0) + i]!; return c.is === 'part' && c.part < finds.length ? [c.part] : []; });
+    const whose = machineOf(parts.map((n) => finds[n]!)), nth = had.get(`${whose} ${low}`) ?? 0, { above, below, mirrored } = machineIn(whose, nth); had.set(`${whose} ${low}`, nth + 1); return [{ bay, low, parts, whose, picture: low ? below : above, mirrored }];
+  }));
+}
 /** It goes on so many dots behind her walls, and is no more than so much higher for its width than it is painted. */
 const ROUND = 3, TALL = 1.12;
 /** In one half of a bay: over her strip it stands on the floor, and under that it is fast to the ceiling. */

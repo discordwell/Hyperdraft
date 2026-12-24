@@ -1,7 +1,8 @@
 // Viviston, painted, by night: the picture is laid down dark, and each of its forty lights has windows of its own in it, one great one and those round it. Where one is lit the wall beside it can be seen (asked for so, 2026-12-24).
 import type { Nearness } from "../../client/berths.ts";
 import { dealt } from "../../client/shapes.ts";
-import { picture } from "../art.ts";
+import { picture, url } from "../art.ts";
+import { isHere } from "../fetched.ts";
 import { GREAT, HARBOUR } from "./order.ts";
 import { BOXES, SPARKS, WINDOWS } from "./windows.ts";
 
@@ -34,15 +35,15 @@ export function sheetOf(near: Nearness, q: number): Sheet {
   return { x, y, w: Math.max(...of.map((l) => l.x + wide(l))) - x, h: Math.max(...of.map((l) => l.y + wide(l))) - y };
 }
 
-const there = new Map<Nearness, HTMLImageElement>();
+const there = (near: Nearness): HTMLImageElement | null => isHere(url(`city-${near}`));
 /** Whether its picture is here, and the way to wait for it. */
-export const has = (near: Nearness): boolean => there.has(near);
-export const comes = (near: Nearness): Promise<void> => picture(`city-${near}`).then((im) => void there.set(near, im));
+export const has = (near: Nearness): boolean => there(near) !== null;
+export const comes = (near: Nearness): Promise<unknown> => picture(`city-${near}`);
 
 const canvas = (w: number, h: number): HTMLCanvasElement => Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.ceil(w)), height: Math.max(1, Math.ceil(h)) });
 /** The picture in one ink. */
 function inked(c: G, near: Nearness, ink: string): void {
-  const im = there.get(near); if (im === undefined) return;
+  const im = there(near); if (im === null) return;
   const [x, y, w, h] = BOXES[near], put = (): void => c.drawImage(im, x, y, w, h, 0, down(near), 1000, tall(near));
   c.save(); c.imageSmoothingQuality = "high"; put(); c.globalCompositeOperation = "multiply"; c.fillStyle = ink; c.fillRect(0, 0, 1000, CITY * 1000); c.globalCompositeOperation = "destination-in"; put(); c.restore();
 }

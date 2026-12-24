@@ -71,10 +71,12 @@ function cutOnce<T>(cut: (part: string) => Promise<T>): (part: string) => Promis
   const all = new Map<string, Promise<T>>();
   return (part) => { let it = all.get(part); if (it === undefined) { all.set(part, (it = cut(part))); it.catch(() => all.delete(part)); } return it; };
 }
+/** The name of the picture that such a hand is cut from; null: she has none for this part, and it hangs in a plain one. */
+export function gripPicture(part: string): string | null { const tool = held(part); if (tool === null && grownOf(part) === null) return null; const name = (tool === null ? partOf(part) : inFight(part))!; return OWN[name] !== undefined ? `grip-${name}` : name.startsWith('arm-') ? name : `part-${name}`; }
 /** The picture of that hand, or of the hand she has grown, its forearm cut close behind its wrist, and where its forearm is in it. */
 export const gripIn = cutOnce(async (part): Promise<Gripped> => {
-  const tool = held(part), name = (tool === null ? partOf(part) : inFight(part))!, it = (tool ?? grownOf(part))!; if (OWN[name] !== undefined) return { picture: await picture(`grip-${name}`), held: it };
-  const flat = laidFlat(await picture(name.startsWith('arm-') ? name : `part-${name}`), it); return name === 'net' ? { ...flat, held: { ...flat.held, heel: it.heel } } : flat;
+  const tool = held(part), name = (tool === null ? partOf(part) : inFight(part))!, it = (tool ?? grownOf(part))!, im = await picture(gripPicture(part)!); if (OWN[name] !== undefined) return { picture: im, held: it };
+  const flat = laidFlat(im, it); return name === 'net' ? { ...flat, held: { ...flat.held, heel: it.heel } } : flat;
 });
 /** The hands she grows herself, each with an outline of its own, so that one tells them apart in a fight at a glance (asked for so, 2026-12-24). In a fight a hand is empty: `fight-` is that picture, on the very dots of the one it is shown by at a dock, `arm-`; these have nothing in them there either and are taken as they are. One that has neither is a plain hand. */
 const BARE = new Set(['shared-tendon', 'relay-muscle', 'clot', 'callus', 'bleeding-bud', 'late-bud', 'shed-limb', 'bone-plate', 'feeder-artery', 'pain-reflex', 'storing-tendon', 'lash', 'mimic-bud', 'new-hand', 'scar-bud', 'startle-reflex', 'settling-copy']);

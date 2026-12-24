@@ -1,7 +1,7 @@
 // Before a run: the name, the one line, her in the dark, and the ways on.
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import { stateHash } from "../../../packages/protocol/src/runlog/hash.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -20,22 +20,23 @@ import { USUAL, engine, nameOf } from "./engine.ts";
 import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { First } from "./first/first.tsx";
+import { pictured } from "./first/stands.ts";
 import { AtWork, Stars, useLeaves } from "./at-work.tsx";
 import { useRest, withRest } from "./behind.ts";
 import type { DesignBox, Envelope } from "../../../packages/shell/src/game.ts";
 import type { Stand } from "./her-layer.tsx";
-import { Her, afterHer, within } from "./her-layer.tsx";
+import { Her, within } from "./her-layer.tsx";
 import { lastLook } from "./last.ts";
 import { begin, taught } from "./lesson/when.ts";
 import { Mark } from "./marks.tsx";
-import { picture } from "../look/art.ts";
 import { HER } from "../look/cranes.ts";
 import { FLANK } from "../look/flank.ts";
 import { wanted } from "../look/wanted.ts";
 import { inPainting } from "../look/work.ts";
-import { STOP_PICTURES } from "./node.tsx";
+import { awaits, lessonComes, willGoOn } from "./needs.ts";
 import { leaving } from "./move/leave.ts";
 import type { Props } from "./parts.tsx";
+import { take, useTaken } from "./taken.ts";
 import { Water } from "./water.tsx";
 import { Opener, SoundSwitch, bodyOf, isPhone } from "./parts.tsx";
 import { dealt } from "./shapes.ts";
@@ -70,8 +71,6 @@ function leadsBack({ state, undo }: Envelope<Shape>): boolean {
 }
 
 export function Title({ box, model, send }: Props) {
-  // The chart comes next: the stops on it are there with it.
-  useEffect(() => afterHer(() => { for (const name of STOP_PICTURES) void picture(name); }), []);
   const store = useStore(), from = useRest();
   const { save } = model.shell;
   const { sure } = model.local;
@@ -96,12 +95,20 @@ export function Title({ box, model, send }: Props) {
   // The page may stand at the address of another way to set out (content/starts.ts).
   const way = store.pageVariantName() ?? USUAL, other = book.starts[way]?.parts;
   const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
+  useLayoutEffect(() => willGoOn(waits), [waits]);
   // No run goes on: the ship of the last one lies far off.
   const none = runs === null, last = useMemo(() => (none ? lastLook() : null), [none]);
   const shown = wanted && FLANK.bays !== undefined ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
   // The first press puts her cranes away and shuts her doors, and then the run is there.
   const { leaves, go } = useLeaves(shown !== null);
-  const start = (difficulty: Difficulty, by: HTMLElement): void => go(by, () => send({ kind: "newRun", difficulty, variant: way }));
+  // The button that was pressed is lit from the press until the page is gone, and she goes on working for as long as something of the next page is on its way (asked for so, 2026-12-24).
+  const taken = useTaken();
+  const goes = (control: string, by: HTMLElement, comes: () => Promise<unknown> | null, what: () => void): void => {
+    if (taken !== null) return; take(control);
+    // Before she is there the press goes through at once: the page waits by itself (`needs.ts`), and she has nothing to put away yet.
+    const waits = pictured() ? null : comes(); if (waits === null) go(by, what); else void waits.then(() => go(by, what));
+  };
+  const start = (difficulty: Difficulty, by: HTMLElement): void => goes(`new-${difficulty}`, by, () => awaits(null), () => send({ kind: "newRun", difficulty, variant: way }));
   // Three ways to start, and one press is the run. Only where one goes on already the button asks for a second, in its own place (asked for so, 2026-12-24).
   const goesOn = saved || runs !== null, asks = (difficulty: Difficulty | null): void => send({ kind: "local", msg: { m: "sure", difficulty } });
   const press = (difficulty: Difficulty, e: MouseEvent<HTMLElement>): void => {
@@ -118,7 +125,7 @@ export function Title({ box, model, send }: Props) {
   }, [sure]);
   // One of them is lit: the run that goes on; for whoever never played it the tutorial; else what was begun last (asked for so, 2026-12-24).
   // The build knows nothing of that: until the script has come none is lit, or for somebody who has played the light would jump (2026-12-24).
-  const lit = saved ? "continue" : import.meta.env.SSR ? null : !goesOn && !taught() ? "tutorial" : store.lastDifficulty;
+  const lit = taken ?? (saved ? "continue" : import.meta.env.SSR ? null : !goesOn && !taught() ? "tutorial" : `new-${store.lastDifficulty}`);
   // Each stands under her as one of the containers she carries, its word painted on its side (asked for so, 2026-12-24).
   const steel = (of: Steel): Steel | undefined => (shown === null ? undefined : of);
   return (
@@ -129,12 +136,12 @@ export function Title({ box, model, send }: Props) {
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
         <div className="hf-ways">
-          {saved && <Way words={TITLE_WORDS.go} control="continue" steel={steel("rust")} lit {...(waits === null ? {} : { small: <small data-region="goes-on">{which}</small> })} onClick={(e) => go(e.currentTarget, () => send({ kind: "continue" }))} />}
+          {saved && <Way words={TITLE_WORDS.go} control="continue" steel={steel("rust")} lit={lit === "continue"} taken={taken === "continue"} {...(waits === null ? {} : { small: <small data-region="goes-on">{which}</small> })} onClick={(e) => goes("continue", e.currentTarget, () => awaits(waits), () => send({ kind: "continue" }))} />}
           {(["regular", "hard"] as const).map((d) => {
             const { title, gives, line } = TITLE_WORDS.sure, asked = goesOn && sure === d;
-            return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} steel={steel(d === "hard" ? "red" : "blue")} lit={lit === d} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
+            return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} steel={steel(d === "hard" ? "red" : "blue")} lit={lit === `new-${d}`} taken={taken === `new-${d}`} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
           })}
-          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} onClick={(e) => go(e.currentTarget, () => withRest(begin))} />
+          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} taken={taken === "tutorial"} onClick={(e) => goes("tutorial", e.currentTarget, lessonComes, () => withRest(begin))} />
           {lost !== null && <Lost act={lost.act} day={lost.day} onClick={(e) => go(e.currentTarget, () => { send({ kind: "continue" }); send({ kind: "undo" }); })} />}
         </div>
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}
@@ -163,6 +170,8 @@ type WayOn = {
   readonly steel?: Steel | undefined;
   /** The bright one. */
   readonly lit?: boolean;
+  /** It was pressed, and what it brings is on its way. */
+  readonly taken?: boolean;
   /** It asks for its second press. */
   readonly sure?: boolean;
   /** Runs won one after another there. */
@@ -172,10 +181,10 @@ type WayOn = {
   readonly onClick: (e: MouseEvent<HTMLElement>) => void;
 };
 /** With an explanation open a tap on one of them is that press, and not only the end of the explanation (`data-tip-through`; asked for so, 2026-12-23). A key that is held down presses once. */
-function Way({ words, control, steel, lit = false, sure = false, row = 0, small, onClick }: WayOn) {
+function Way({ words, control, steel, lit = false, taken = false, sure = false, row = 0, small, onClick }: WayOn) {
   const tip = useTip(words);
   return (
-    <button type="button" className={`${lit ? "hf-go" : "hf-plain"} hf-start`} {...tip} data-control={control} data-tip-through="" {...(sure ? { "data-sure": "" } : {})} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={onClick}>
+    <button type="button" className={`${lit ? "hf-go" : "hf-plain"} hf-start`} {...tip} data-control={control} data-tip-through="" {...(sure ? { "data-sure": "" } : {})} {...(taken ? { "data-taken": "" } : {})} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={onClick}>
       {steel !== undefined && <i className="hf-steel" data-steel={steel} />}{small === undefined ? words.title : <span className="hf-which">{words.title}{small}</span>}{row > 0 && <small>{row}</small>}{steel === undefined && (lit || sure) && <Mark name="go" size={18} />}
     </button>
   );
