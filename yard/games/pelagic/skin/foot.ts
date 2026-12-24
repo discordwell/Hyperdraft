@@ -127,10 +127,10 @@ const feasts: Who = (act, at) => {
   // The whale's tail, torn off, its flukes to the left and the raw end at his mouth; it hangs as he does, so it stays in his arms.
   const tail = 'C-92 -38 -128 -30 -154 -26C-172 -62 -212 -112 -290 -132C-284 -88 -280 -34 -240 2C-282 36 -288 92 -296 138C-216 118 -174 66 -154 30C-128 32 -92 42 -48 50'
   const raw = 'C-36 46 -34 32 -18 34C2 32 -10 16 6 12C18 4 0 -6 6 -16C6 -30 -14 -20 -20 -34C-30 -46 -38 -36 -48 -44Z'
-  const drawn = path(`M-48 -44${tail}${raw}`,'#7d90a0',p.ink,8) + path('M-48 50C-92 42 -128 32 -154 30C-174 66 -216 118 -296 138C-232 104 -204 48 -160 10C-122 12 -84 18 -50 22Z','#55677a') +
-    path('M-226 1Q-196 0 -166 2M-268 -104Q-238 -58 -196 -26','none','#c9d3cb',6) +
+  const drawn = path(`M-48 -44${tail}${raw}`,'#a9bcc6',p.ink,9) + path('M-48 50C-92 42 -128 32 -154 30C-174 66 -216 118 -296 138C-232 104 -204 48 -160 10C-122 12 -84 18 -50 22Z','#7a8fa0') +
+    path('M-226 1Q-196 0 -166 2M-268 -104Q-238 -58 -196 -26','none','#e4eadb',7) +
     path(`M-74 -43C-64 -24 -84 -8 -72 4C-64 20 -82 32 -72 47L-48 50${raw.replace('Z','')}Z`,'#f4e4d6') + path('M-50 -40C-44 -24 -60 -8 -50 4C-44 18 -58 30 -48 46C-36 42 -34 30 -18 32C0 30 -12 15 4 11C16 4 -2 -6 4 -15C4 -28 -15 -18 -21 -32C-30 -43 -38 -33 -50 -40Z','#c4495f') + oval(-24,3,15,14,'#f4e4d6') + oval(-24,3,7,6,'#8c3450')
-  return [moves(`<g transform="translate(${x-26*k} ${y+20*k}) rotate(-5) scale(${k})">${drawn}</g>`,[x-345*k,y-140*k,370*k,320*k],hangs(9*k,5*k,3400,0,1.2,[x,y])),...carmine(act,at)]
+  return [moves(`<g transform="translate(${x-34*k} ${y-2*k}) rotate(4) scale(${.86*k} ${.84*k})">${drawn}</g>`,[x-345*k,y-140*k,370*k,320*k],hangs(9*k,5*k,3400,0,1.2,[x,y-18*k])),...carmine(act,{ x, y: y-18*k, k })]
 }
 const blackens: Who = (act, at) => {
   const { x, y, k } = at
@@ -144,7 +144,7 @@ const blackens: Who = (act, at) => {
     const X = x+u*k, Y = y+v*k
     return moves(`<g transform="translate(${X} ${Y}) rotate(${turn}) scale(${1.7*k})">${path('M-24 -34H24V34H-24Z',p.foam,p.ink,6)}${path('M-14 -8Q0 -24 14 -10L20 -17V0L14 -6Q0 7 -14 -8Z',p.ink)}</g>`,[X-80*k,Y-80*k,160*k,160*k],hangs(6*k,4*k,3000+400*i,600*i,5,[X,Y]))
   }
-  return [puff(60,-88,60,0),puff(-46,-100,72,1),puff(-150,-72,78,2),...carmine(act,{ ...at, x: at.x+30*k }),card(-206,-26,-16,0),card(-128,20,10,1),puff(-246,34,72,4),puff(-170,92,74,5),puff(-72,104,52,6)]
+  return [puff(60,-88,60,0),puff(-46,-100,72,1),puff(-150,-72,78,2),...carmine(act,{ ...at, x: at.x+30*k }),card(-206,-34,-16,0),card(-126,30,10,1),puff(-246,34,72,4),puff(-170,92,74,5),puff(-72,104,52,6)]
 }
 
 const waiting: Readonly<Record<string,Who>> = {
