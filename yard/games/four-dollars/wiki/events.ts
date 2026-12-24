@@ -5,8 +5,8 @@
 //
 // Somebody who only comes back about an answer you gave him has no entry of his own: that answer says what he brings.
 
-import type { CallerDef, CallerGift, CallerPrice, CallerWay, DoorDef } from "../../../packages/core/src/index.ts";
-import { giftWords, mulBps, sumSaid, wayWords, wordsOf } from "../../../packages/core/src/index.ts";
+import type { CallerDef, CallerGift, CallerPrice, CallerWay, DoorDef, PieceKind } from "../../../packages/core/src/index.ts";
+import { REFUSED_FIND_GOLD, giftWords, mulBps, rackOf, sumSaid, wayWords, wordsOf } from "../../../packages/core/src/index.ts";
 import { nameOf, noir } from "../../../packages/content-noir/src/index.ts";
 import type { Address, EventEntry, EventKind, Way } from "../../../packages/wiki/src/entries.ts";
 import { eco } from "./numbers.ts";
@@ -29,19 +29,37 @@ function about(x: CallerGift | CallerPrice): readonly Address[] {
   return [];
 }
 
-/** Who comes back because of an answer. */
-const back = (c: CallerDef, w: CallerWay): readonly CallerDef[] => list.filter((x) => x.on?.answered?.caller === c.id && x.on.answered.way === w.id);
+/** What comes back because of an answer and has a page of its own, as far as the answer says its name: the rest is his surprise. */
+function backBy(c: CallerDef, w: CallerWay): readonly Address[] {
+  const all = { ...content.cards, ...content.relics, ...content.enemies } as Readonly<Record<string, { readonly name: string }>>;
+  return list.filter((x) => x.on?.answered?.caller === c.id && x.on.answered.way === w.id)
+    .flatMap((x) => x.ways).flatMap((x) => [...(x.pays ?? []), ...x.gets]).flatMap(about)
+    .filter((to) => (w.later ?? "").includes(all[to.slice(2)]?.name ?? to));
+}
+
+/** The relic a caller takes: core's words for it do not say that what a caller gave is safe from the next one (run/callers.ts `wanted`). */
+const LAST_RELIC = ["the relic you got last", "the last relic you got that no caller gave you"] as const;
 
 function wayOf(c: CallerDef, w: CallerWay): Way {
   const { pays, gets } = wayWords(noir, null, w);
-  const leads = [...new Set([w, ...back(c, w).flatMap((x) => x.ways)].flatMap((x) => [...(x.pays ?? []), ...x.gets]).flatMap(about))];
-  return { name: w.label, ...(pays === "" ? {} : { asks: cap(pays) }), gives: [sentence(gets), w.later ?? ""].filter((s) => s !== "").join(" ") || "Nothing.", ...(leads.length === 0 ? {} : { leads }) };
+  const leads = [...new Set([...[...(w.pays ?? []), ...w.gets].flatMap(about), ...backBy(c, w)])];
+  return { name: w.label, ...(pays === "" ? {} : { asks: cap(pays.replace(...LAST_RELIC)) }), gives: [sentence(gets), w.later ?? ""].filter((s) => s !== "").join(" ") || "Nothing.", ...(leads.length === 0 ? {} : { leads }) };
 }
 
+/** A piece of the kit by its kind, as one says that there is one. */
+const PIECE: Readonly<Partial<Record<PieceKind, string>>> = { chalk: "chalk", bell: "a bell", candle: "a candle", chant: "a chant" };
+/** What he gives in place of a piece your kit has one like. */
+const instead = (c: CallerDef): readonly string[] => c.ways.flatMap((w) => w.gets).flatMap((g) => {
+  if (!("piece" in g) || g.piece[1] === undefined) return [];
+  const [first, second] = g.piece;
+  return [`If your kit has ${PIECE[first.kind] ?? first.name} already, you get ${second.name.replace(/^(A|The|What) /, (x) => x.toLowerCase())} instead. If it has ${PIECE[second.kind] ?? second.name} too, you get ${dollars(REFUSED_FIND_GOLD)}.`];
+});
+
 /** When somebody comes, where it is not on any of the mornings callers have, and who does not come to everybody. */
-function when({ on, needs }: CallerDef): string | undefined {
-  const only = needs === undefined ? [] : "relic" in needs ? ["Only if you have a relic."] : "hurt" in needs ? ["Only if you have less than half of your health."] : "card" in needs ? [`Only if you have the card ${content.cards[needs.card]!.name}.`] : [`Not once you have closed “${content.cases[needs.open]!.name}”.`];
-  const said = [...(on === undefined ? [] : [on.day === 1 ? `On the first morning of Act ${on.act}.` : `On day ${on.day} of Act ${on.act}.`]), ...only];
+function when(c: CallerDef): string | undefined {
+  const { on, needs } = c;
+  const only = needs === undefined ? [] : "relic" in needs ? ["Only if you have a relic that no caller gave you."] : "hurt" in needs ? ["Only if you have less than half of your health."] : "card" in needs ? [`Only if you have the card ${content.cards[needs.card]!.name}.`] : [`Not once you have closed “${content.cases[needs.open]!.name}”.`];
+  const said = [...(on === undefined ? [] : [on.day === 1 ? `On the first morning of Act ${on.act}.` : `On day ${on.day} of Act ${on.act}.`]), ...only, ...instead(c)];
   return said.length === 0 ? undefined : said.join(" ");
 }
 
@@ -59,20 +77,31 @@ function callerEntry(c: CallerDef): EventEntry {
 function priceOf(d: DoorDef): string {
   if (d.price !== "shop") return dollars(d.price);
   const his = (shop: number): number => mulBps(shop, d.asks ?? door.asks), ofRarity = (p: { readonly common: number; readonly uncommon: number; readonly rare: number }): string => range([p.common, p.uncommon, p.rare].map(his));
-  return !("suits" in d.sells) ? `${dollars(his(eco.removal.base))} the first time. It costs more each time a card is taken out of your deck` : ofRarity(d.sells.suits === "card" ? eco.cardPrice : eco.relicPrice);
+  return !("suits" in d.sells) ? `${dollars(his(eco.removal.base))} the first time. It costs more each time the shop has taken a card out of your deck` : ofRarity(d.sells.suits === "card" ? eco.cardPrice : eco.relicPrice);
+}
+
+/** Who does not come to everybody: nobody stands there with something that is of no use this morning (core run/door.ts `useful`). */
+function onlyWhen({ sells }: DoorDef): readonly string[] {
+  if ("heal" in sells) return ["Only when you have 60% of your health or less."];
+  if ("betters" in sells) return [`Only while you have a ${sells.betters.map((c) => content.cards[c]!.name).join(" or a ")} that isn't upgraded.`];
+  if ("favors" in sells) return [`Not if they owe you one already, or ${rackOf(noir)} people do.`];
+  return "waits" in sells ? ["Only when one of your leads can wait a day longer."] : [];
 }
 
 function doorEntry(d: DoorDef): EventEntry {
   const { sells } = d, leads = "suits" in sells ? [] : about(sells);
   const gives = !("suits" in sells) ? sentence(giftWords(noir, null, sells)) : sells.suits === "card" ? "A card you don't have yet, upgraded. It suits the kind of deck you have." : "A relic.";
-  const acts = d.acts === undefined ? [] : [`In Act ${d.acts.join(" or Act ")}.`], hurt = "heal" in sells ? ["Only when you are hurt."] : [];
-  const note = [...acts, ...hurt].join(" ");
+  const acts = d.acts === undefined ? [] : [`In Act ${d.acts.join(" or Act ")}.`];
+  const note = [...acts, ...onlyWhen(d)].join(" ");
   return { id: `door_${d.id}`, name: d.name, kind: "door", pic: d.by, ...said(d.by, d.says), ways: [{ name: "Buy it", asks: priceOf(d), gives, ...(leads.length === 0 ? {} : { leads }) }], ...(note === "" ? {} : { note }) };
 }
 
+/** The acts somebody comes to on their first morning. */
+const mornings = [...new Set(list.flatMap((c) => (c.on?.day === 1 && c.on.answered === undefined ? [c.on.act] : [])))];
+
 export const eventKinds: readonly EventKind[] = [
-  { id: "caller", name: "Somebody with a choice for you", line: `They come on day ${days.join(" and day ")} of an act, before you pick a lead. You have to answer, and it costs you no day unless it says so. Some come back in a later act about what you answered.`, pic: "dayoff/doorstep" },
-  { id: "door", name: "At the office door", line: "On the other mornings, from day 2 on, somebody stands there with one thing to sell. You can buy it or leave it, and pick your lead after that. Each comes once an act at most.", pic: "bust/stevedore" },
+  { id: "caller", name: "Somebody with a choice for you", line: `They come on day ${days.join(" and day ")} of an act, and on the first morning of Act ${mornings.join(" and Act ")}, before you pick a lead. You have to answer, and it costs you no day unless it says so. Some come back about your answer, on another day.`, pic: "dayoff/doorstep" },
+  { id: "door", name: "At the office door", line: "From day 2 on, on a morning when nobody comes with a choice or about an answer, somebody stands there with one thing to sell. You can buy it or leave it, and pick your lead after that. Each comes once an act at most.", pic: "bust/stevedore" },
 ];
 
 export const events: readonly EventEntry[] = [...list.filter((c) => c.on?.answered === undefined).map(callerEntry), ...door.list.map(doorEntry)];
