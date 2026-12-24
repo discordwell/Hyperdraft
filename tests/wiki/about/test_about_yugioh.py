@@ -6,6 +6,8 @@ from played import plays, unplayed
 
 from src.cards.yugioh.core_decks import CARDS, DECKS
 from src.engine import yugioh_core as Y
+from src.wiki import about
+from src.wiki.about import yugioh
 from src.wiki.about.yugioh import _bound, _waiting
 from tests.yugioh_scene import Scene
 
@@ -24,6 +26,49 @@ def calm(s: Scene) -> Scene:
         verb, card, picks = next((m for m in s.moves() if m[0] == "pass"), s.moves()[0])
         s.do(verb, card, *picks)
     return s
+
+
+# ------------------------------------------------------------------------------------------------ what beats each one
+
+@plays("yugioh", *(f"How do I beat {name}?" for name in yugioh.beaten()))
+def test_what_beats_each_monster():
+    said = {a.card: a.answer for a in about.read("yugioh") if a.ask.startswith("How do I beat ")}
+    three = "Blue-Eyes White Dragon"
+
+    def falls(by: str, name: str, stands: str = "") -> bool:
+        s = Scene(mine=[by], theirs=[name + stands], their_hand=["Luster Dragon"] * 3)
+        assert s.atk(by) == CARDS[by].atk
+        calm(s.do("attack", by, f"their {name}"))
+        return s.at(f"their {name}") != "their field"
+
+    for name in yugioh.beaten():
+        card = CARDS[name]
+        assert str(card.atk) in said[name] and str(card.df) in said[name], name
+        for by in yugioh.stronger(name)[:3]:
+            assert falls(by, name) and (card.atk < 1600 or card.sub == "flip" or by in said[name]), (by, name)
+        assert falls(three, name, "/def")
+        if card.atk < CARDS[three].atk:
+            assert falls(three, name)
+        weaker = next(n for n in ("Luster Dragon", "Vorse Raider", "Masked Dragon", "Gravekeeper's Guard", "Giant Germ", "Decoy Dragon", "Treeborn Frog") if CARDS[n].atk < card.atk or card.atk == 100)
+        assert card.atk == 100 or not falls(weaker, name) or name in ("D.D. Warrior Lady",), (weaker, name)
+        if "Sakuretsu Armor" in said[name]:
+            for trap in ("Sakuretsu Armor", "Mirror Force"):
+                s = theirs(mine=["Sangan"], theirs=[name], backs=[trap]).do("attack", f"their {name}", "Sangan").do("answer", trap)
+                assert calm(s).at(f"their {name}") == "grave", (trap, name)
+            assert Scene(theirs=[name], hand=["Smashing Ground"]).do("play", "Smashing Ground", f"their {name}").at(f"their {name}") == "grave"
+        if card.sub == "flip":
+            s = Scene(hand=["Nobleman of Crossout"], theirs=[f"{name}/set"]).do("play", "Nobleman of Crossout", f"their {name}")
+            assert "Nobleman" in said[name] and s.at(f"their {name}") == "banished" and s.asked == (0, "main") and s.life == (8000, 8000), name
+
+
+@plays("yugioh", "How do I beat a monster in defence?")
+def test_a_monster_in_defence():
+    name = "Gravekeeper's Spy"
+    for by, dead, lost in (("Blue-Eyes White Dragon", True, (0, 0)), ("Luster Dragon", False, (100, 0))):
+        s = calm(Scene(mine=[by], theirs=[f"{name}/def"]).do("attack", by, f"their {name}"))
+        assert (s.at(f"their {name}") == "grave") == dead and s.life == (8000 - lost[0], 8000 - lost[1]) and s.at(by) == "field"
+    s = calm(Scene(mine=["Spear Dragon"], theirs=["Masked Dragon/def"]).do("attack", "Spear Dragon", "their Masked Dragon"))
+    assert s.life == (8000, 8000 - 800)
 
 
 # ------------------------------------------------------------------------------------------------ what waits face-down
@@ -729,8 +774,6 @@ def test_stamping_destruction():
 
 
 def test_every_card_with_an_effect_has_its_question_and_all_are_played():
-    from src.wiki import about
-
     assert unplayed("yugioh") == ([], [])
     served = {n for d in DECKS.values() for n in d.main + d.extra}
     assert {n for n in served if CARDS[n].text} <= {a.card for a in about.read("yugioh")}

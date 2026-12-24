@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+from collections import Counter
 from collections.abc import Iterable
 
 from src.wiki.schema import About
@@ -22,6 +23,22 @@ def read(game: str) -> list[About]:
     name = f"{__name__}.{game}"
     rows: Iterable[Row] = importlib.import_module(name).about() if importlib.util.find_spec(name) else ()
     return [About(card=card, ask=ask, answer=answer, also=also) for card, ask, answer, *also in rows]
+
+
+_MANY = 5  # a question asked of so many cards in the same words was made out of their data
+
+
+def in_general(rows: list[Row]) -> list[Row]:
+    """The same rows, where the first one written for a card alone is found by "is X good" and "how do I use X" too: they mean
+    what is said of that card, and not one of the rows that are there for all cards alike."""
+    same = Counter(ask.replace(card, "") for card, ask, *_ in rows)
+    said, out = set(), []
+    for card, ask, *rest in rows:
+        if not card.startswith("#") and card not in said and same[ask.replace(card, "")] < _MANY:
+            said.add(card)
+            rest += [f"how do i use {card}", f"when should i play {card}", f"what is {card} good for", f"is {card} good"]
+        out.append((card, ask, *rest))
+    return out
 
 
 def listed(names: Iterable[str], last: str = "and") -> str:
