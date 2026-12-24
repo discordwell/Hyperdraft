@@ -36,7 +36,7 @@ export const endWide = (phone: boolean): number => (phone ? 108 : 192);
 /** Whether its own ships say what it is: a fight she can take now. */
 export const isLight = (kind: SeenStop["kind"], ships: number): boolean => kind === "fight" && ships > 0;
 /** How wide and high its mark is, where so many ships of its own lie round it. */
-export const markOf = (kind: SeenStop["kind"], ships: number, phone: boolean): readonly [w: number, h: number] => { const size = badgeSize(kind, phone); return isLight(kind, ships) ? [size * 0.6, size * 0.6] : kind === "boss" ? [endWide(phone) * 0.94, endWide(phone) * 0.4] : reach(kind, size); };
+export const markOf = (kind: SeenStop["kind"], ships: number, phone: boolean): readonly [w: number, h: number] => { const size = badgeSize(kind, phone); return isLight(kind, ships) ? [size * 0.6, size * 0.6] : kind === "boss" ? [endWide(phone) * 0.94, endWide(phone) * 0.5] : reach(kind, size); };
 /** How far it reaches from its middle, its rim with it; round a mere light there is as much room as round a badge. */
 const badgeEdge = (kind: SeenStop["kind"], ships: number, phone: boolean): number => Math.max(badgeSize(kind, phone), markOf(kind, ships, phone)[0]) / 2 + (kind === "boss" || kind === "hard" ? 4 : 2);
 /** The fight the trial of the new look opens before (asked for so, 2026-12-23): its stop calls, and until it is fought its ships alone lie on the chart. */
