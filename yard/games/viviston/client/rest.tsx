@@ -1,5 +1,6 @@
 // All that comes behind the title in one file (`behind.ts`). Nothing that the title or the chart is drawn with may ask for it by name.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ahead, sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
 import { AskedPage } from "../look/aboard.tsx";
 import { DockPage } from "../look/dock.tsx";
@@ -12,8 +13,8 @@ import { HeldPage } from "../look/hold.tsx";
 import { NewArmPage } from "../look/new-arm.tsx";
 import { CrossingPage } from "../look/seam.tsx";
 import { CallPage } from "../look/signal.tsx";
-import { useDocksAhead } from "../look/ahead.ts";
-import { useNeeds } from "../look/needs.ts";
+import { useAhead } from "../look/ahead.ts";
+import { comesNext } from "../look/needs-behind.ts";
 import { wanted } from "../look/wanted.ts";
 import { ChartPage } from "./chart.tsx";
 import { PortPage } from "./dock-page.tsx";
@@ -24,6 +25,7 @@ import { HerPage } from "./her-page.tsx";
 import { HandsPage } from "./hold.tsx";
 import { Opened } from "./opened.tsx";
 import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
+import { goesOnWith } from "./needs.ts";
 import type { Props } from "./parts.tsx";
 import { isPhone } from "./parts.tsx";
 import { bits } from "./steps/explain.ts";
@@ -39,7 +41,8 @@ export { Greets } from "./greets.tsx";
 export { Open as Wiki } from "./handbook/open.tsx";
 export { Over } from "./her-page.tsx";
 export { LessonPage } from "./lesson/page.tsx";
-export { lookAhead } from "../look/ahead.ts";
+export { comesNext, needsAt } from "../look/needs-behind.ts";
+export { lessonNeeds } from "./lesson/needs.ts";
 export { readAhead } from "../wiki/pages.ts";
 
 // The words on every card open from here on. (The build loads this too, for the title it draws, and has no page to listen on.)
@@ -47,7 +50,12 @@ wordsAre(bits);
 if (typeof addEventListener === "function") listen();
 
 /** What is fetched and drawn ahead for as long as a page stands. */
-export function Soon({ model }: Props) { useDocksAhead(wanted ? model.obs : null); useNeeds(wanted ? model.newest : null); return null; }
+export function Soon({ model: { obs, newest } }: Props) {
+  useAhead(wanted ? obs : null, wanted ? newest : null, wanted ? goesOnWith() : null);
+  // The shell looks for no more once a list is at its end, and until this file is here ours is short.
+  useEffect(() => { if (wanted && !sparing()) ahead.next(() => comesNext(newest ?? goesOnWith())); }, [newest]);
+  return null;
+}
 
 export const Ending = wanted ? LastPage : EndPage;
 export const SERVICES = wanted

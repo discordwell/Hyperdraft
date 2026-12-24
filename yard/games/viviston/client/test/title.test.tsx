@@ -31,7 +31,11 @@ vi.mock("../water.tsx", () => ({ Water: () => null }));
 vi.mock("../greets.tsx", () => ({ Greets: () => null }));
 vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLeaves: () => ({ leaves: null, go: (_: unknown, what: () => void) => what() }) }));
 
-const { Title } = await import("../title.tsx");
+/** Whether the pictures of the next page are here; and what lets those come that are on their way. */
+const line = { fast: true, comes: () => {} };
+vi.mock("../../look/fetched.ts", () => ({ isHere: () => (line.fast ? {} : null), fetched: () => (line.fast ? Promise.resolve({}) : new Promise((done) => { const before = line.comes; line.comes = () => { before(); done({}); }; })) }));
+
+const { Title } = await import("../title.tsx"), { take } = await import("../taken.ts");
 let when: typeof When;
 const game = {
   id: "viviston", ns: namespaceOf("viviston"), engine, skin: skins, words: {}, forms: ["desk", "phone"], hooks: null,
@@ -42,6 +46,7 @@ const game = {
 
 /** The title as this browser opens it. `kept`: what it keeps. */
 function opened(kept = memoryStore()) {
+  take(null);
   const clock = new ManualClock(), store = new Store<Shape>({ game, clock, storage: kept, strict: true, randomSeed: () => 7, replayer: fakeReplayer }), box = boxFor({ w: 1728, h: 934 }, "desk", true);
   if (!box.ok) throw new Error("no desk");
   store.setSettings({ speed: "instant" });
@@ -74,7 +79,7 @@ function under() {
 }
 
 // The page as the script draws it, and not the build.
-beforeEach(async () => { vi.stubEnv("SSR", false); when = await import("../lesson/when.ts"); });
+beforeEach(async () => { vi.stubEnv("SSR", false); take(null); when = await import("../lesson/when.ts"); });
 
 /** The title as the build writes it into the page, before any script has come. */
 function early(): string {
@@ -119,6 +124,15 @@ describe("with no run under way", () => {
     }
   });
 
+  it("keeps the light on the one that was pressed until its run is there, and takes no second press", async () => {
+    line.fast = false; const t = opened();
+    expect(t.lit()).toEqual(["tutorial"]);
+    t.press("new-regular"); t.press("new-hard");
+    expect([t.lit(), t.run()]).toEqual([["new-regular"], null]);
+    line.fast = true; line.comes();
+    await vi.waitFor(() => expect(t.run()?.difficulty).toBe("regular"));
+  });
+
   it("lights the tutorial for whoever never opened it, and after that what was begun last", () => {
     expect(opened().lit()).toEqual(["tutorial"]);
     when.begin(); expect(when.lies()).toBe(true); when.leave("skipped"); expect(when.lies()).toBe(false);
@@ -130,12 +144,12 @@ describe("with no run under way", () => {
 });
 
 describe("with a run under way", () => {
-  it("has Continue first and lit, and it goes on with that run", () => {
+  it("has Continue first and lit, and it goes on with that run", async () => {
     const { kept, obs } = under(), t = opened(kept);
     expect(t.ways().map((w) => w.control)).toEqual(["continue", "new-regular", "new-hard", "tutorial"]);
     expect(t.lit()).toEqual(["continue"]);
     t.press("continue");
-    expect(t.run()).toEqual(obs);
+    await vi.waitFor(() => expect(t.run()).toEqual(obs), { timeout: 120_000 });
   });
 
   it("says on the button itself what is given up, and gives it up at the second press only", () => {
@@ -160,11 +174,11 @@ describe("with a run under way", () => {
 
   it("opens the tutorial at one press, also before the rest of the script is here, and the run stays as it is", async () => {
     const { kept, obs } = under(), t = opened(kept), before = all(kept);
-    t.press("tutorial"); await (await import("../behind.ts")).restComes();
-    expect([when.lies(), t.run()]).toEqual([true, null]);
-    when.leave("skipped");
+    t.press("tutorial"); await vi.waitFor(() => expect(when.lies()).toBe(true), { timeout: 120_000 });
+    expect(t.run()).toBeNull();
+    when.leave("skipped"); take(null);
     expect([when.lies(), all(kept)]).toEqual([false, before]);
     t.press("continue");
-    expect(t.run()).toEqual(obs);
+    await vi.waitFor(() => expect(t.run()).toEqual(obs), { timeout: 120_000 });
   });
 });

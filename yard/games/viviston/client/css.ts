@@ -91,7 +91,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-aboard > b { position: absolute; right: -2px; bottom: -4px; font-size: max(var(--least), 13px); padding: 0 4px; border-radius: 8px; background: var(--game-bone); color: var(--game-ink); }
 .hf-open { display: inline-flex !important; align-items: center; gap: 7px; height: 38px; min-width: 38px !important; justify-content: center; opacity: .86; }
 .hf-open b { font-size: 18px; }
-.hf-open:hover, .hf-open[data-selected="true"] { opacity: 1; color: var(--game-lamp); }
+.hf-open:hover, .hf-open[data-selected="true"], :root[data-opens] .hf-open.hf-open:is([data-control="wiki"], [data-control="rules"]) { opacity: 1; color: var(--game-lamp); }
 /* The corner, on every page of a run at the same place, and in the bar as much room as it takes. Each of the four is as large as a finger needs (asked for so by the owner, 2026-12-24). */
 .hf-signs { display: flex; flex: none; box-sizing: border-box; width: 188px; height: 54px; padding-right: 12px; color: #fbefe3; } .hf-signs[data-form="phone"] { width: 180px; height: 44px; padding-right: 4px; }
 .hf-bar > .hf-signs { margin: 0 -18px 0 0; } .hf[data-form="phone"] .hf-bar > .hf-signs { margin: 0 -8px 0 0; align-self: flex-start; }

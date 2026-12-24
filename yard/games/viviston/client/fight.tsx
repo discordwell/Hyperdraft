@@ -12,7 +12,7 @@ import { fighting } from "./bar.ts";
 import type { Living } from "./fight/board.tsx";
 import { Board, ms, useLifted } from "./fight/board.tsx";
 import { useSetDown } from "../look/brings.ts";
-import { brings, hasCome } from "../look/needs.ts";
+import { brings, hasCome } from "../look/needs-behind.ts";
 import { wanted } from "../look/wanted.ts";
 import { drowns } from "./fight/entry.ts";
 import { Onward, STANDS } from "./fight/onward.ts";
@@ -50,7 +50,7 @@ export type BoardProps = {
 };
 /** She, her hands and the ships come out of the dark together, once all of them are there: over the empty page it lay black for a second (asked for so, 2026-12-23). What speaks of them comes with them, and the note last: "End the turn" and a note stood on the black page for seconds (asked for so, 2026-12-23). Never longer than this, ms. */
 const LONGEST = 8000;
-/** `of`: the run as it is; what its fight cannot be seen without has been asked for before (`look/needs.ts`). */
+/** `of`: the run as it is; what its fight cannot be seen without has been asked for before (`needs.ts`). */
 function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly up: boolean; readonly lift: (up: boolean) => void }) {
   useEffect(() => {
     let frame = 0, there = false;
