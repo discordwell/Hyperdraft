@@ -118,7 +118,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
   },
   {
     // a card for its symbol
-    asks: `Calming her takes {lips}. Drag ${name(SWEET_TALK)} into a slot and end your turn.`,
+    asks: `Calming her takes {lips}. Drag ${name(SWEET_TALK)} into a slot, which is free, and end your turn.`,
     answer: "A card gives you what it does or its symbol. Never both.",
     wrong: "Her step got no {lips}. The card has to lie in a slot when you end your turn.",
     start: () => spot(game, { steps: inOrder(calmHer, theDoor(2)), foes: [rat], justIn: true, hand: [DUCK, SWEET_TALK] }),

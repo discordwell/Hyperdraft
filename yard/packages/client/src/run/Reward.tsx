@@ -147,6 +147,15 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
         {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
         {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
       </div>
+      {/* The card it was closed with, as it is now, what changed on it marked; the stamp falls on it as the slip comes. */}
+      {r.bettered !== undefined && (
+        <div className="receipt-better" data-bettered={r.bettered.now.uid}>
+          <ScaledCard face={r.bettered.now} was={r.bettered.was} act={props.act} />
+          <span className="plus-stamp" aria-hidden="true">
+            <Sym name="upgrade" size={34} />
+          </span>
+        </div>
+      )}
       {/* The case's find on a line of its own (beside the heal, the gold and an optional step's pay it ran past the
           receipt's edge, Her Mark 4c's look). */}
       {r.find !== undefined && (

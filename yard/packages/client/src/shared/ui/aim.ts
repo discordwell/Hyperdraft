@@ -38,7 +38,7 @@ const WATCH_MS = 1000;
 export type Point = { readonly x: number; readonly y: number };
 type Hand = Point & { readonly finger: boolean };
 
-const CONTROLS = "[data-action-key], [data-look-key], [data-move-on], [data-ask-off]";
+const CONTROLS = "[data-action-key], [data-look-key], [data-move-on], [data-ask-off], [data-beside]";
 /** The controls that cannot be taken back: an action, or another run begun. */
 const SPENDS = '[data-action-key], [data-look-key], [data-control="again"], [data-control="witness"]';
 /** The pictures: each is a page, and a press anywhere on it goes on. */
@@ -87,6 +87,8 @@ export class Aim {
   private rests: Hand | null = null;
   /** When he last pressed where nothing took it yet. */
   private vain = -Infinity;
+  /** All of the page, as it last came. */
+  private page: Element | null = null;
   /** What took the last press: its click goes there and nowhere else. */
   private taken: Element | null = null;
   private showed = "";
@@ -102,6 +104,7 @@ export class Aim {
   /** A page has come in place of another: `root`, all of it. */
   turned(root: Element): void {
     this.rests = this.here;
+    this.page = root;
     this.arrives(root);
   }
 
@@ -141,6 +144,11 @@ export class Aim {
     return this.stands(el, at) && (!still || this.rested(el, at));
   }
 
+  /** Whether a press at `p` is the second of a double click, the first of which has just brought this page. */
+  private again(at: number, p: Point): boolean {
+    return this.page !== null && this.last !== null && !this.left && near(this.last, p) && !this.quick.settled(this.page, at);
+  }
+
   /** Whether what stands at `box` came up under his hand, which has not moved since (`p`: where he presses it). */
   private under(box: DOMRect, p: Point | null): boolean {
     return this.rests !== null && (p === null ? holds(box, this.rests) : near(this.rests, p));
@@ -166,6 +174,7 @@ export class Aim {
   /** A press at `at` on `target`: whether it goes there. */
   press(target: EventTarget | null, at: number, p: Point, finger = false): boolean {
     const el = pressedOf(target);
+    if (el === null && this.again(at, p)) return false;
     const goes = el === null || this.ready(el, at, p);
     this.taken = goes ? el : null;
     this.showed = shows(this.taken);

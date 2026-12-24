@@ -154,10 +154,11 @@ def light(im, reading):
 def stood(jobs, weights):
     import onnxruntime as ort
 
-    net = ort.InferenceSession(weights, providers=["CPUExecutionProvider"])
+    net = None
     said = []
     for j in jobs:
         im = Image.open(j["painting"]).convert("RGBA")
+        net = net or ort.InferenceSession(weights, providers=["CPUExecutionProvider"])
         _, face, _ = look(net, im) if j["face"] else (None, None, None)
         head = None if face is None else [round(face[3] / im.width, 4), round(face[1] / im.height, 4), round(1.1 * FACE_TALL * face[2] / im.height, 4)]
         said.append({"key": j["key"], "light": light(np.asarray(im).astype(np.float32) / 255, j["reading"]), "head": head})

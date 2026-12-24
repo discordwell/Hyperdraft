@@ -123,7 +123,10 @@ describe("a press on a page that has just followed another", () => {
   let aim: Aim;
   let office: El;
   let middle: El;
-  beforeAll(() => void vi.stubGlobal("Element", El));
+  beforeAll(() => {
+    vi.stubGlobal("Element", El);
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+  });
   afterAll(() => void vi.unstubAllGlobals());
   beforeEach(() => {
     aim = new Aim();
@@ -201,5 +204,31 @@ describe("a press on a page that has just followed another", () => {
     expect(aim.press(at(man), 5050, HERE)).toBe(true);
     const end = new El({ "data-action-key": "end", "data-move-on": "end-turn" }, fight);
     expect(aim.press(at(end), 5100, HERE), "but END TURN, come up where he pressed, waits a moment").toBe(false);
+  });
+
+  it("takes no second press of a double click on the page the first one opened, and lets his hand go on from elsewhere", () => {
+    const app = new El({ "data-region": "app" });
+    const card = new El({ "data-select": "1" }, new El({ "data-region": "encounter" }, app));
+    aim = new Aim();
+    const opens = () => {
+      expect(aim.press(at(new El({ "data-control": "tutorial" }, app)), 1000, HERE)).toBe(true);
+      aim.turned(at(app) as unknown as Element);
+      aim.came(app, 1040, 1010);
+    };
+    opens();
+    expect(aim.press(at(card), 1180, { x: HERE.x + 2, y: HERE.y })).toBe(false);
+    expect(aim.press(at(card), 1200, { x: HERE.x + 300, y: HERE.y }), "a card he goes to").toBe(true);
+    aim = new Aim();
+    opens();
+    expect(aim.press(at(card), 1040 + SETTLE_MS, HERE)).toBe(true);
+  });
+
+  it("nor shuts with it the sheet that the first one opened", () => {
+    const outside = new El({ "data-beside": "" });
+    aim = new Aim();
+    aim.press(at(new El({ "data-control": "settings" })), 1000, HERE);
+    aim.came(outside, 1040, 1010);
+    expect(aim.press(at(outside), 1180, HERE)).toBe(false);
+    expect(aim.press(at(outside), 1040 + SETTLE_MS, HERE)).toBe(true);
   });
 });
