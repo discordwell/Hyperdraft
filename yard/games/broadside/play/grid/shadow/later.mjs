@@ -36,9 +36,10 @@ function goes(s, { by, go, needs = [] }) {
 function plays(from) {
   const s = clone(from), events = [], by = new Map(), sent = new Map(); s.waits = 0; for (const p of s.him.ships) p.back = null; onward(s); s.lights = 99; s.lightsMax = 199 // so that what is more than she has is counted too
   const was = listen(events); end(s, true); listen(was)
-  let n = 0, all = 0, sends = null
-  const add = (id, side, blow, hull) => { const k = `${id} ${side}`, q = by.get(k) ?? { id, side, n: 0, hull: 0 }; q.n += blow; q.hull += hull; by.set(k, q); n += hull; all += blow }
+  let n = 0, all = 0, sends = null, gun = null
+  const add = (id, side, blow, hull) => { const k = `${id} ${side}`, q = by.get(k) ?? { id, side, n: 0, hull: 0, ...(id === 'guns' && { bays: [] }) }; if (id === 'guns' && gun !== null && !q.bays.includes(gun)) q.bays.push(gun); q.n += blow; q.hull += hull; by.set(k, q); n += hull; all += blow }
   for (const e of events) {
+    if (e.t === 'gun') gun = e.id === 'him' ? e.bay : null
     if (e.t === 'work' && e.how === 'send') sends = e.id; else if (e.t === 'new' && sends && e.piece.kind === 'torpedo') { sent.set(e.piece.id, sends); sends = null } // the torpedo of a Destroyer is the Destroyer's
     if (e.t === 'ram') { const cost = e.to === 'him' ? e.cost : e.dmg; add('ram', e.to === 'him' || e.by === 'both' ? 'bow' : e.side, cost, cost) }
     else if (e.t === 'hit' && e.to === 'me') add(CARDS[e.by]?.gun ? 'guns' : sent.get(e.by) ?? e.by, e.side ?? null, e.n ?? e.dmg + e.stopped, e.dmg)
@@ -85,7 +86,7 @@ function* worst(s) {
   const does1 = (t, plan) => them(t, () => { for (const id of ids) if (plan.to[id]) sent(t, id, plan.to[id]); return sorted(plan.acts).every((a) => does(t, a)) })
   const play = (plan) => {
     const k = `${ids.map((id) => plan.to[id] ?? '')} ${sorted(plan.acts)}`; if (tried.has(k)) return tried.get(k)
-    const t = clone(s), r = does1(t, plan) ? { ...plan, ...plays(t) } : null; tried.set(k, r)
+    const t = clone(s), r = does1(t, plan) ? { ...plan, ...plays(t) } : null; tried.set(k, r); if (r) { const lies = new Map(t.him.ships.map((p) => [sid(p), [p.x, p.y]])); r.by = r.by.map((q) => (lies.has(q.id) ? { ...q, at: lies.get(q.id) } : q)) }
     if (r) { const kind = (r.freed ? 'freed' : 'top') + (plan.acts.some((a) => kindOf(a) === 'card') ? 'Cards' : ''), had = best[kind]; if (!had || r.n > had.n || (r.n === had.n && r.v > had.v)) best[kind] = r } return r
   }
   const done = (more = '') => best[`top${more}`]?.n >= enough && (!him.grip || best[`freed${more}`]?.n >= enough) // it is her end already, or all that her Bulkheads let through
@@ -117,7 +118,7 @@ function* worst(s) {
     const laid = them(s, () => [1, 0, 2].map((i) => q + i).filter((b) => fits(s, guns[0], b))).slice(0, k).map((b, i) => `card ${guns[i]} ${b}`); if (laid.length < k) continue
     for (const last of [[], ['fire']]) for (const kept of [from.acts.filter((a) => a !== 'fire'), []]) { for (const to of [from.to, ...(apart === bare ? [] : [{ ...from.to, ...cleared }])]) { const r = play({ to, acts: [...kept, ...laid, ...last] }); yield; if (r) sides.push(r) } }
   }
-  const [side] = sides.sort((a, b) => b.v - a.v); if (side) yield* hinder(side)
+  const [side] = sides.sort((a, b) => b.v - a.v); if (side) { const there = [...new Set(side.lanes.map(([x, y]) => key(x, y)))]; for (const id of ids) can.get(id).good.push(...able(id, there).filter((to) => !can.get(id).good.includes(to))); yield* hinder(side) }
   for (const r of new Set([from, ...ends, ...(side ? [side] : [])])) yield* climb(r, good, [...new Set(['fire', ...acts, ...cards])], 'Cards')
   return best
 }
