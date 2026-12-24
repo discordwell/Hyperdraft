@@ -70,7 +70,7 @@ import { momentOf } from "../steps/explain.ts";
 import { lastBy } from "../steps/by.ts";
 import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
-import { RIBS, benched, caughtIn, crates, foeOf, goesIn, handOf, handsOn, holds, isWound, meets, moveOf, stowedIn, thingOf, untouched, withAll } from "./seam.ts";
+import { RIBS, benched, caughtIn, crates, endsOf, foeOf, goesIn, handOf, handsOn, holds, isWound, meets, moveOf, stowedIn, thingOf, untouched, withAll } from "./seam.ts";
 import { does, idles, turnedOn } from "./foretell.ts";
 import { Entry, OUTSIDE } from "./entry.ts";
 import { ageOf, Fruits, isFruit, waits } from "./fruit.ts";
@@ -204,6 +204,8 @@ const RUNS = 0.13;
 const BEFORE = 0.36, HOLDS = 12;
 /** What is done in the middle of a place where several things can be done: the first of these. */
 const FIRST: readonly string[] = ["pass", "grab", "strike", "use", "sit", "drop", "put", "throw", "move", "stow"];
+/** What puts a hand on something. */
+const TAKES_HOLD: ReadonlySet<string> = new Set(["grab", "move"]);
 const ease = (k: number): number => (k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k));
 const signed = (n: number): string => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
 const clone = (f: Fight): Fight => structuredClone(f);
@@ -1422,7 +1424,12 @@ export class Stage {
   /** All that can be done by pulling at this. */
   private legalFor(id: string): readonly Move[] {
     const all = taken((this.shown as Shown).see, this.moves, id).moves, moves = this.felled.size === 0 ? all : all.filter((m) => m.to === null || !this.felled.has(m.to)), only = this.grab?.by === id ? this.grab.only : null;
-    return only === null ? [...moves, ...(this.backFor(id)?.moves ?? []).filter((m) => !this.felled.has(m.to ?? "") && !moves.some((q) => q.to === m.to))] : moves.filter((m) => m.verb === only);
+    return this.toHands(id, only === null ? [...moves, ...(this.backFor(id)?.moves ?? []).filter((m) => !this.felled.has(m.to ?? "") && !moves.some((q) => q.to === m.to))] : moves.filter((m) => m.verb === only));
+  }
+  /** A part whose gift is for a hand has no use for a ship while a hand there may have it: that hand is the goal, and the ship is none (asked for so, 2026-12-24). */
+  private toHands(id: string, all: readonly Move[]): readonly Move[] {
+    const v = this.view as Fight, up = handOf(v, id); if (!this.trial || up === undefined || !this.o.rules.forHand(up)) return all;
+    const ships = new Set(all.flatMap((m) => (TAKES_HOLD.has(m.verb) ? endsOf(v, m.to) : []))); return all.filter((m) => !TAKES_HOLD.has(m.verb) || foeOf(v, m.to) === undefined || !ships.has(m.to as string));
   }
   /** What the hand that is pulled at, or that alone holds this, did last and can still take back (`takeback.ts`; asked for so, 2026-12-24). */
   private backFor(id: string): Back | null {
@@ -1474,7 +1481,13 @@ export class Stage {
     return all.toSorted((a, b) => a.far - b.far || b.front - a.front)[0]?.f ?? null;
   }
   /** What the hand that is up does with this ship when it is brought to its middle. */
-  private takesHold(f: Foe): Move | undefined { return this.grab === null ? undefined : this.legalFor(this.grab.by).filter((m) => m.to === f.id && !this.flung(m)).sort((a, b) => FIRST.indexOf(a.verb) - FIRST.indexOf(b.verb))[0]; }
+  private takesHold(f: Foe): Move | undefined {
+    if (this.grab === null) return undefined; const all = this.legalFor(this.grab.by), own = all.filter((m) => m.to === f.id && !this.flung(m)).sort((a, b) => FIRST.indexOf(a.verb) - FIRST.indexOf(b.verb))[0], v = this.view as Fight, up = handOf(v, this.grab.by);
+    if (own !== undefined || !this.trial || up === undefined || !this.o.rules.forHand(up)) return own;
+    // Of the hands there it is the nearest, by its fingers or by its wrist (asked for so, 2026-12-24).
+    const far = (m: Move): number => { const a = handOf(v, m.to) as Hand; return Math.min(...[this.p(a.id), this.onWrist(a)].flatMap((p) => (p === null ? [] : [Math.hypot(p.x - this.mouse.x, p.y - this.mouse.y)]))); };
+    return all.filter((m) => TAKES_HOLD.has(m.verb) && endsOf(v, m.to).includes(f.id)).toSorted((a, b) => far(a) - far(b))[0];
+  }
   /** What lies under the hand that is up. Among the hands that hold a ship it is the ship, if that can take it, and one of those hands only on its very number: with six of them there was hardly a place left on the hull. */
   private brought(): string | null {
     const met = this.beneath(), a = met === null ? undefined : handOf(this.view as Fight, met), f = a === undefined || !this.trial ? undefined : this.grasped(a.on); if (a === undefined || f === undefined || this.takesHold(f) === undefined) return met;
