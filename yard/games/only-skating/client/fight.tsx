@@ -94,7 +94,7 @@ import type { HeldTo } from "./takes.tsx";
 import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver, styleLies, takesPlate } from "./takes.tsx";
 import { countingLess, pinnedOf, scoringNothing } from "./signs.tsx";
 import { godName } from "./gods.ts";
-import { Asks, Owes, debtOn } from "./asks.tsx";
+import { Asks, Owes, asksThen, debtOn } from "./asks.tsx";
 import { knowsPlaying } from "./played.ts";
 import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
 import { endsOnTheCook } from "./stop-figure.tsx";
@@ -919,7 +919,7 @@ export function Fight(props: Props) {
                 {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
                 <OverHim figure={plate.figure} uid={uid} intent={does.get(uid)!} over={costs.blows.get(uid)} stops={stops.has(uid)} h={BLOW_H} deed={deed} />
                 <PaysHere traits={e.traits} />
-                {debtOn(mech, uid) !== null && <Asks debt={debtOn(mech, uid)!} then={would?.then.debts[String(debtOn(mech, uid)!.id)] ?? null} px={20} style={OVER_HIM} />}
+                {debtOn(mech, uid) !== null && <Asks debt={debtOn(mech, uid)!} others={mech!.debt.owed.length > 1} then={asksThen(would?.then.debts, debtOn(mech, uid)!.id)} px={20} style={OVER_HIM} />}
               </span>
             )}
             <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} left={lefts.get(uid) ?? null} plate={aimed} name={whoHeIs(e, cooks)} rect={f.plate} k={l.u} aimed={k !== null} clear actionKey={k ?? presses?.key ?? null} style={taking !== null ? { ...OWN_LAYER, ...takesPlate(taking) } : OWN_LAYER} />

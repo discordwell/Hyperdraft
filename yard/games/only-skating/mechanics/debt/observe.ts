@@ -8,7 +8,7 @@ import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, Words
 import { gods } from "../../bible/story.ts";
 import { asked, askWords } from "../feats.ts";
 import { barCounted, withFirst } from "../line/bar.ts";
-import { bailiffsStanding, debtRunOf, featsInput, lineOf } from "../state.ts";
+import { bailiffsStanding, featsInput, lineOf } from "../state.ts";
 import type { DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
 import { sendOff, waitsFor } from "./bailiff.ts";
@@ -47,7 +47,7 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   }
   const standing = new Map(bailiffsStanding(es).map((b) => [b.debt, b.uid] as const));
   const line = lineOf(es);
-  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barCounted(es, line.bar)), first: line === null ? 0 : withFirst(es) }, debtRunOf(es.run)?.seen).map((a) => [a.debt, a] as const));
+  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barCounted(es, line.bar)), first: line === null ? 0 : withFirst(es) }).map((a) => [a.debt, a] as const));
   const view: DebtView = {
     places,
     owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: standing.get(d.id) ?? null, asks: askWords(d.god, now, s.seen), ways: ways.get(d.id)?.ways ?? [], shut: ways.get(d.id)?.shut ?? null })),
@@ -69,7 +69,7 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
   if (v.owed.length > 0) {
     lines.push(`You owe the gods ${v.owed.length === 1 ? "a debt" : `${v.owed.length} debts`}: ${list(v.owed.map((d) => godsOwn(d.god)))}.`);
     for (const d of v.owed) {
-      lines.push(`To pay ${gods[d.god].name}: ${d.asks}`);
+      lines.push(`To pay ${gods[d.god].name}: ${d.asks}${d.shut === null ? "" : ` ${d.shut}`}`);
       if (d.stands !== null) lines.push(`${God(d.god)}'s Bailiff is here for it.`);
     }
   }

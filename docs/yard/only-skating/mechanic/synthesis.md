@@ -190,8 +190,8 @@ Built first as the owner gave them (LN611, 2026-12-19):
 - **A debt asks the feat of the act she is in** when she pays, not the act she took it in.
 - **No fix is needed first** (LN499).
 - **The gods have seen it** (LN569; Act 1). Once an Ultimate of a kind, or the Hat Trick, has let a debt go, it lets
-  no other debt go in Act 1 this run. No line says so: where another debt still shows that feat it is struck as it is
-  spent, and from the next fight on it is not among those the debt or an offer shows. Feats of one landing are judged
+  no other debt go in Act 1 this run. Where another debt still shows that feat it is struck, there and
+  in every fight after it, and pointing at it says why; a new offer shows only what still pays. Feats of one landing are judged
   together, so a double in one line counts whole. A deck that lands 720s at will clears its first Act 1 debt with one
   and needs another kind's Ultimate or the Hat Trick for the second.
 - **Whose feat a god takes:** the god's own kind is in it. An Ultimate of it, a Hat Trick with it, a 4x4 led by it; the
@@ -201,7 +201,8 @@ Built first as the owner gave them (LN611, 2026-12-19):
   and a second debt owed, "Land 3 more to clear both debts". It names a kind only when no other kind would do: where
   a grind or a flip clears both, it says "Land 1 more" (7.1).
 - **What each debt asks stands on his Bailiff** as pictures of the tricks, each lit once the line has it for him. The
-  feat a landing would pay him with is a lit stamp before she lands it, so of two debts she sees which this one pays. A
+  feat a landing would pay him with is a lit stamp before she lands it, so of two debts she sees which this one pays; a card
+  that lands the line by itself rings the debt it pays while it is pointed at. A
   debt whose Bailiff is not on the stage has the same beside the counter, by its god's mark.
 - **One function** makes both the counter's words and the settlement at the landing (draft-codex). It takes the bar,
   the act, the debts in order and the feats seen, and returns the most debts disjoint feats

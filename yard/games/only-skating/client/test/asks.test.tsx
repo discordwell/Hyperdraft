@@ -10,17 +10,20 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
-import type { DebtRun } from "../../mechanics/types.ts";
+import type { DebtRun, Kind } from "../../mechanics/types.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
+import { asksThen } from "../asks.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
 import type { Shape } from "../shape.tsx";
-import { blessingOfGod, lay, owing } from "./pack.tsx";
+import { edit, inHand, lineIn } from "../../test/helpers/fight.ts";
+import { played } from "../would.ts";
+import { blessingOfGod, lay, owing, plantHand } from "./pack.tsx";
 
-/** What the pointer is told at the price of the one debt she owes, on a desk and on a phone, with a flip, a spin and a hand trick in the line, where `seen` has paid before. */
-function told(seen: DebtRun["seen"]): readonly string[] {
-  const state = lay(fightOf(game, fight("a1-first-boots"), STARTER, { act: 1, debt: (r) => ({ ...owing(r, [blessingOfGod("spin")]), seen: [...seen] }) }), ["ollie_flip", "ollie_180", "brace"], ["ollie_flip", "ollie_180", "brace"]);
+/** What the pointer is told at the price of the oldest debt she owes, on a desk and on a phone, with a flip, a spin and a hand trick in the line, where `seen` has paid before. */
+function told(seen: DebtRun["seen"], gods: readonly Kind[] = ["spin"]): readonly string[] {
+  const state = lay(fightOf(game, fight("a1-first-boots"), STARTER, { act: 1, debt: (r) => ({ ...owing(r, gods.map(blessingOfGod)), seen: [...seen] }) }), ["ollie_flip", "ollie_180", "brace"], ["ollie_flip", "ollie_180", "brace"]);
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state as Shape["state"]);
@@ -40,5 +43,16 @@ describe("the price of a debt, pointed at", () => {
   it("says why the short way no longer pays, and says nothing of it while it does", () => {
     for (const line of told([])) expect(line).toMatch(/Then the debt is gone/);
     for (const line of told(["hatTrick"])) expect(line).toMatch(/Three kinds in one line already paid a debt, and in Act 1 each way pays only once\.$/);
+  });
+
+  // Regression (2026-12-24, somebody's whole evening): two debts asked for four of every kind, Cannonball landed them, one
+  // Bailiff left, and nothing had said that a trick pays for one debt only, nor which.
+  it("with two owed says that a trick counts for one of them, and a card that lands by itself marks the one it pays", () => {
+    for (const line of told([], ["spin", "flip"])) expect(line).toMatch(/ Each trick in your line counts for one debt\.$/);
+    const two = plantHand(fightOf(game, fight("a3-first-night"), [...STARTER, "cannonball"], { act: 3, debt: (r) => owing(r, [blessingOfGod("spin"), blessingOfGod("flip")]) }), ["cannonball"]);
+    const ready = edit(game, two, () => undefined);
+    lineIn(game, ready).bar = { spin: 5, grind: 5, hands: 1, flip: 5 };
+    const then = played(ready, inHand(game, ready, "cannonball")[0]!)!.debts;
+    expect([asksThen(then, 1), Array.isArray(asksThen(then, 2)), asksThen(undefined, 1)]).toEqual(["paid", true, null]);
   });
 });
