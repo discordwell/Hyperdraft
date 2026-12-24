@@ -1227,8 +1227,8 @@ export class Fight implements C {
       if (hs[0]) for (const m of this.crew) say(m.d, hs[0]);
       return out;
     };
-    const way: { to: string; m: number; took: boolean }[] = [];
-    let left = n;
+    const way: { to: string; m: number; took: boolean }[] = [], pierces = hs.some((a) => this.defs(a).some((d) => d.on.pierces?.(this, a, d.n, id)));
+    let left = n, gathered = 0;
     let did = 0;
     let next: string | null = at;
     while (next !== null && way.length < 12) {
@@ -1238,11 +1238,11 @@ export class Fight implements C {
       const m = Math.max(0, Math.min(left, has));
       const took = f !== undefined && m >= has && m > 0 && hs.some((a) => this.defs(a).some((d) => d.on.gathers?.(this, a, d.n, id, f)));
       way.push({ to: here, m, took });
-      left -= m;
       did += m;
-      if (took) left += this.kind(f as Foe).wreck;
-      const on = left > 0 ? ask<string>("fliesOn", way.map((w) => w.to))[0]?.r : undefined;
+      const more = took ? this.kind(f as Foe).wreck : 0, rest = left - m + more, on = rest > 0 || pierces ? ask<string>("fliesOn", way.map((w) => w.to))[0]?.r : undefined;
       next = on !== undefined && this.foe(on) !== undefined ? on : null;
+      left = pierces && next !== null ? left + more : rest;
+      gathered += more;
     }
     let back: Arm | null = null;
     let whole = false;
@@ -1265,11 +1265,11 @@ export class Fight implements C {
     if (live) this.hurt(live, did, at);
     else if (x) {
       if (back || (there && left > 0)) {
-        if (!whole) x.n = Math.min(way.some((w) => w.took) ? left : x.n, left);
+        x.n = whole ? x.n + gathered : Math.min(way.some((w) => w.took) ? left : x.n, left);
       } else if (s.things.includes(x)) {
         this.fell(x);
         this.vanish(x);
-        spentAt = left === 0 ? at : null;
+        spentAt = left === 0 ? (way.at(-1)?.to ?? at) : null;
       }
     } else if (hand) {
       if (!back) this.away(hand, there ? "gone" : "out");
@@ -1596,7 +1596,7 @@ export class Fight implements C {
     }
     return ok;
   }
-  private canHit(f: Foe): boolean {
+  inReach(f: SeenFoe): boolean {
     for (const g of this.s.foes) {
       const k = this.kind(g);
       if (k.hooks.canHit?.(this, g, k.n, f) === false) return false;
@@ -1648,7 +1648,7 @@ export class Fight implements C {
   private canThrowAt(id: string, to: string): boolean {
     if (id === to || !this.there(to)) return false;
     const f = this.foe(to);
-    if (f) return this.canHit(f);
+    if (f) return this.inReach(f);
     return to.charCodeAt(0) === 119 && this.s.arms.some((a) => holds(a, id) && (this.defs(a).some((d) => d.on.aims?.(this, a, d.n, id, to)) || this.crew.some((m) => m.d.on.aims?.(this, a, m.d.n, id, to))));
   }
   private canDrop(a: Arm): boolean {
@@ -1702,7 +1702,7 @@ export class Fight implements C {
       }
       case "strike": {
         const f = this.foe(to);
-        return a !== undefined && f !== undefined && a.on === null && this.ready(a) && this.strikes(a) && this.canHit(f) && !this.forbidden({ verb, hand: who, on: to, at: null });
+        return a !== undefined && f !== undefined && a.on === null && this.ready(a) && this.strikes(a) && this.inReach(f) && !this.forbidden({ verb, hand: who, on: to, at: null });
       }
       case "drop": return a !== undefined && this.canDrop(a) && !this.forbidden({ verb, hand: who, on: a.on as string, at: null });
       // It is both, for whoever forbids either.
@@ -1756,7 +1756,7 @@ export class Fight implements C {
           to("d");
         }
         for (const b of s.arms) if (b !== a && b.on !== null) for (const id of heldBy(b)) if (this.passable(id) && b.stuck === null && b.waits === null && this.canDrop(b) && this.canHold(a, id)) add(`pass:${a.id}:${id}:${b.id}`);
-        if (a.on === null && this.strikes(a)) for (const f of s.foes) if (this.canHit(f)) add(`strike:${a.id}:${f.id}`);
+        if (a.on === null && this.strikes(a)) for (const f of s.foes) if (this.inReach(f)) add(`strike:${a.id}:${f.id}`);
       }
       for (const to of this.usesOf(a.id)) add(`use:${a.id}:${to}`);
       if (this.odd !== null && a.on === null) for (let p = 0; p < s.places.length; p++) if (this.canSit(a, p)) add(`sit:${a.id}:${p}`);
@@ -1778,7 +1778,7 @@ export class Fight implements C {
 
   private throwsOf(id: string, add: (key: string) => void): void {
     if (this.thrower(id) === undefined || !this.canFly(id)) return;
-    for (const f of this.s.foes) if (f.id !== id && this.canHit(f)) add(`throw:${id}:${f.id}`);
+    for (const f of this.s.foes) if (f.id !== id && this.inReach(f)) add(`throw:${id}:${f.id}`);
     for (let r = 0; r < RULES.ribs; r++) if ((this.s.wounds[r] as Wound).n > 0 && this.canThrowAt(id, `w${r}`)) add(`throw:${id}:w${r}`);
   }
 

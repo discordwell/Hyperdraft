@@ -40,7 +40,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   wrongWayUp: { own: ["If something stands at that bay already, it drifts."] },
   jackInTheBox: { as: ["Only a container that is down to 0. One that drifts off or is taken has not broken."], own: ["A container thrown until nothing is left was broken by the ship it was thrown at."] },
   bigLoudOne: { as: ["A ship is thrown flat, as by any hand, and not in the turn of the grab.", "It is thrown when it leaves the hand, not when it lands."] },
-  longNose: { as: ["If two hands are on what is thrown, it is enough that one of them is a Long Lance."], metal: ["If nothing is left when the ship breaks, its wreck still flies on."] },
+  longNose: { as: ["If two hands are on what is thrown, it is enough that one of them is a Long Lance."] },
   niceGun: { own: ["It need not hold anything itself, but it must not have let go this turn. A wreck in another Wreck Lance strikes only there."] },
   hatStand: { as: ["From the moment it holds. The free place is filled at the next draw."] },
   goodBoots: { as: ["An Iron Jaw squeezes twice and does not tire. Every other hand does, also when no hand tires."], own: ["What it holds when the last ship breaks is still held as the fight ends. An Iron Jaw comes down to 1 grip and holds on."], metal: ["Whatever ended its hold. After that this hand no longer holds it."] },

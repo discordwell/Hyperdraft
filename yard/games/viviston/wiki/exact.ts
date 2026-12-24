@@ -168,9 +168,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "If it lives.",
   },
   longNose: {
-    as: "The next one is the next to the right, and each ship is hit once, a thrown ship too. If something is left after the last one, it drifts, no larger than it was. A ship is not thrown in the turn of the grab, nor harder.",
-    own: "With what is left of it, no larger than it was. The hand has then not let go.",
-    metal: "Those wrecks are gone, and pay nothing.",
+    as: "Ships to the left of the first one are not hit, and one that nothing can reach is passed over. After the last ship it is gone, as after any throw. A ship is thrown as by any hand: at one ship, and not in the turn of the grab.",
+    own: "Also when every ship it hit has broken. What other parts add to the throw does not come back. The hand has not let go, and can throw it again next turn.",
+    metal: "The ships behind are hit for the larger number. Those wrecks are gone, and pay nothing.",
   },
   niceGun: {
     as: "This is what it does instead of a squeeze, so whatever makes it squeeze makes it strike. The wreck does not get smaller.",

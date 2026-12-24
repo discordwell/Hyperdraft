@@ -52,7 +52,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   lap: { as: "A person it holds helps us {x:times}", own: "Holds {two:word} people, who help {x:times}" },
   lastGasp: "At grip {last} it holds with {x}",
   letterbox: { as: "Once a fight it grabs a blow", own: "Grabs all of a ship's blows, once" },
-  longNose: "Throws at once, {more} harder",
+  longNose: "Throws at once, through all ships",
   looseOne: "Hits any ship others grab, for {x}",
   midwife: "A wound it closes becomes a hand",
   milkTeeth: "Slipping brings {fingers:word} Fingers",

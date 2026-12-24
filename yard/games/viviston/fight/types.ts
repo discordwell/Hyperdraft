@@ -292,6 +292,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   weightOther?(c: C, a: Hand, n: N, w: number, id: string, to: string): number;
   /** It takes the wreck of a foe its throw breaks along, and what it weighs grows by that. */
   gathers?(c: C, a: Hand, n: N, id: string, f: SeenFoe): boolean;
+  /** What it throws loses nothing by a ship while there is another behind it: each is hit for all it weighs, and the last as by any throw. */
+  pierces?(c: C, a: Hand, n: N, id: string): boolean;
   /** Where what is left of its throw flies next, `done` being those it has hit. */
   fliesOn?(c: C, a: Hand, n: N, id: string, done: readonly string[]): string | null;
   /**
@@ -606,6 +608,8 @@ export interface C {
   gripOn(id: string): number;
   pullOf(f: SeenFoe): number;
   caught(f: SeenFoe): boolean;
+  /** Whether a throw or a hit can reach it. */
+  inReach(f: SeenFoe): boolean;
   /** Caught, and at a turn's end caught since it began: a foe that this is said of does not act. */
   stayed(f: SeenFoe): boolean;
   /** What stands in front of a rib. */
