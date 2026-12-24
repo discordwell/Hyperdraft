@@ -573,6 +573,20 @@ export function GetsOut(props: { readonly things: readonly Signed[]; readonly pr
   );
 }
 
+/** Over each in the cage that a card held lets out of it, that it does (Force It Shut, Not You); of two that change places the way between them says so. */
+export function LetsOut(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; readonly stage: Rect; readonly u: number }) {
+  const { things, preview: pv, stage, u } = props;
+  return things.flatMap((t) => {
+    const then = pv?.things[String(t.x.uid)];
+    if (!t.x.inCage || then === undefined || then.inCage || pv?.swaps?.out === t.x.uid) return [];
+    return [
+      <Said key={t.x.uid} tip={{ title: "It gets out", line: `${t.x.name} gets out, ${Math.max(0, t.x.nerve - then.fright)} short of breaking.` }} attrs={{ "data-let-out": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+        <Tag faint u={u}>GETS OUT</Tag>
+      </Said>,
+    ];
+  });
+}
+
 /** The Night Guard at the cage's door, and over each thing that walks straight out of it with the card held, that it does. */
 export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The front loose Night Guard, by uid (table.tsx `atTheDoor`). */ readonly him: number | null; /** His pole says what it is (`HisDoor`). */ readonly tips?: boolean; readonly does: readonly FoeSign[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { things, does, cage, stage, u } = props;
@@ -1033,6 +1047,7 @@ export function Signs(props: SignsProps) {
       })}
       <WhoGoes things={props.things} preview={props.preview} stays={props.fates?.stays ?? []} cage={props.cage} stage={props.stage} u={u} />
       <GetsOut things={props.things} preview={props.preview} cage={props.cage} stage={props.stage} u={u} />
+      <LetsOut things={props.things} preview={props.preview} stage={props.stage} u={u} />
       {props.things.flatMap((t) => {
         const n = props.typed[String(t.x.uid)];
         if (n === undefined) return [];

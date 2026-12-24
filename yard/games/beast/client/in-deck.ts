@@ -29,7 +29,7 @@ const COUNTED = [
 type Counted = (typeof COUNTED)[number];
 
 /** Words that read bars for a rule of the door's and count none. */
-const NO_COUNT: ReadonlySet<string> = new Set(["scaffold", "holdNow"]);
+const NO_COUNT: ReadonlySet<string> = new Set(["scaffold"]);
 
 const wordsOf = (o: Run | null, c: OfCard) => cageOps(faceDef(o, c)?.effect ?? []).map((op) => op.ev);
 const SAYS: Readonly<Record<string, (typeof CARD_WORDS)[keyof typeof CARD_WORDS] | undefined>> = CARD_WORDS;

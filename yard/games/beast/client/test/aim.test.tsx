@@ -513,6 +513,42 @@ describe("a card picked up, before it is over anything", () => {
     expect(ringsOn(dragged(table(f.s), f.hand[0] as unknown as number, DROP.thing(f.things[1]!)), f)).toEqual(["solid", undefined, "solid"]);
   });
 
+  it.each(FORMS)("Trick or Treat rings who is loose and who is in the cage, and a press on either plays it there, on a %s", (form, w, h) => {
+    const f = foeFight(["monitor", caged("rats"), caged("eyes")], ["trick_or_treat", "duck"]);
+    const box = boxAt(w, h, form), card = f.hand[0] as unknown as number;
+    expect(ringsOn(dragged(table(f.s, box), card, null), f)).toEqual(["dashed", "dashed", "dashed"]);
+    expect(ringsOn(dragged(table(f.s, box), card, DROP.thing(f.things[1]!)), f)[1]).toBe("solid");
+    // Each of them has its place to drop on, and those in the cage only while a card of his hand can go to them.
+    const drops = (s: FoeFight["s"]) => f.things.map((uid) => table(s, box).draw().includes(`data-drop="${DROP.thing(uid)}"`));
+    expect([drops(f.s), drops(foeFight(["monitor", caged("rats"), caged("eyes")], ["duck"]).s)]).toEqual([[true, true, true], [true, false, false]]);
+    for (const uid of [f.things[0]!, f.things[1]!]) {
+      const t = table(f.s, box);
+      if (form === "desk") press(t.draw(), handCard(card), MOUSE);
+      else t.store.send({ kind: "local", msg: { t: "aim", card } } as never);
+      const l = fightLayout(DRESS, t.model(), box)!, enemy = encOf(f.s).enemies.find((e) => (e.uid as unknown as number) === uid)!.enemy;
+      const own = figureBox(l.stands.get(thingFigure(uid))!, enemy, game);
+      press(t.draw(), '[data-region="fight"]', MOUSE, { x: own.x + own.w / 2, y: own.y + own.h / 2 });
+      expect(t.acts()).toEqual([playOn(card, uid)]);
+    }
+  });
+
+  it.each(FORMS)("Force It Shut rings who its door shuts in and says over the rest that they get out, on a %s", (form, w, h) => {
+    const f = foeFight([caged("rats"), caged("monitor"), caged("eyes"), "moth"], ["final_round", "duck"], { bars: 6 });
+    const card = f.hand[0] as unknown as number;
+    const { shutsIn } = engine.observe(f.s as BeastState).turn!.previews[`play:${card}`]!;
+    expect(shutsIn.length).toBeGreaterThan(0);
+    expect(shutsIn.length).toBeLessThan(3);
+    const page = dragged(table(f.s, boxAt(w, h, form)), card, null, false);
+    expect(ringsOn(page, f).slice(0, 3)).toEqual(f.things.slice(0, 3).map((u) => (shutsIn.includes(u) ? "solid" : undefined)));
+    const out = [...page.matchAll(/data-let-out="(\d+)"/g)].map((x) => Number(x[1]));
+    expect(out.sort()).toEqual(f.things.slice(0, 3).filter((u) => !shutsIn.includes(u)).sort());
+    // Played, they are where it said.
+    const r = engine.step(f.s as BeastState, `play:${card}` as ActionKey);
+    if (!r.ok) throw new Error("Force It Shut is not played");
+    const left = encOf(r.state).enemies.map((e) => e.uid as unknown as number);
+    expect(left.sort()).toEqual([...out, f.things[3]!].sort());
+  });
+
   it.each(FORMS)("Hold It In lights whoever would hear it, the cage too, each with the Fright it would have, on a %s", (form, w, h) => {
     const f = foeFight(["monitor", "eyes", { key: "moth", in: true }], ["hold_it_in", "hello", "duck"]);
     const card = f.hand[0] as unknown as number;

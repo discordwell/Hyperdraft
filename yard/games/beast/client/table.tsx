@@ -1696,7 +1696,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   scareByLoose: { glyph: "scare", per: "loose" },
   scareByShut: { glyph: "scare", per: "cage" },
   cheapHold: { glyph: "hold" },
-  holdNow: { glyph: "hold", bare: true },
+  shutFit: { glyph: "shut", bare: true },
   blockToBars: { glyph: "bars", per: "block", as: "share" },
   brawl: { glyph: "push", bare: true },
   drawByCells: { glyph: "draw", per: "cell" },

@@ -218,7 +218,7 @@ function nothingWhy(face: CardFace): string {
   return REFUSED.nothing();
 }
 
-/** Why a pool word of this face is refused by its family now (Force It Shut on an empty cage, or at a price that would end the run), or null. */
+/** Why a pool word of this face is refused by its family now (Force It Shut where its bars hold nobody), or null. */
 function refusedByPool(es: EncSim, s: CageState, face: CardFace): string | null {
   const port = cagePort(es, null);
   const ctx = ruleCtx(es);

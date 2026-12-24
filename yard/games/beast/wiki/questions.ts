@@ -957,10 +957,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   [c("final_round")]: [
     {
-      id: "force-held",
-      q: `Does ${cardName("final_round")} count as holding the door?`,
-      a: `Yes, if your bars are too few. So ${trophy("late_checkout")} makes it cost ${trophySays("late_checkout", /costs (\d+) more/)} more and gives you all it cost as Block. ${cardName("brace")} makes it no cheaper, and ${cardName("brace")}+ does.`,
-      also: [`Does ${trophy("late_checkout")} work with ${cardName("final_round")}?`, `What does ${cardName("brace")} do for ${cardName("final_round")}?`, `Is ${cardName("final_round")} a held door?`],
+      id: "force-fits",
+      q: `Who does ${cardName("final_round")} shut in?`,
+      a: "The one that pushes hardest, if your bars hold it, then each of the others that still fits beside it. Whoever does not fit gets out, but that is no burst, so its hits get no harder. While you hold the card up, each that is shut in has a ring, and over the rest it says that they get out.",
+      also: [`Does ${cardName("final_round")} hold the door?`, `Does ${cardName("final_round")} cost me health?`, `Is what gets out with ${cardName("final_round")} a burst?`],
     },
   ],
 

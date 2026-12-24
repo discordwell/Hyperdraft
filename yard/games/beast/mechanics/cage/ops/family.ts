@@ -338,7 +338,7 @@ export type Family = {
   // are the integrator's.
   /**
    * Why a card carrying its word cannot be played now, or null where it can (index.ts `canPlay`, as A Hundred Days is
-   * refused on an empty cage): Force It Shut on an empty cage, or at a price that would end the run (synthesis 9.12).
+   * refused on an empty cage): Force It Shut where its bars hold nobody.
    */
   readonly refuse?: (ev: PoolCardEv, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number }) => string | null;
   /**

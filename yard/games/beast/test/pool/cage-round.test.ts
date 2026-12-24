@@ -306,27 +306,6 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     }
   });
 
-  describe("Force It Shut", () => {
-    // 11 of push on 3 bars: 8 short.
-    const short = (tier: Tier, health: number) => table("eyes", [["final_round", tier]], both(inside(0), (_es, c) => void (c.bars = 3)), health);
-    it("holds the door now: 1 health a bar short, or for every 2 with the better one", () => {
-      for (const [tier, price] of [[0, 8], [1, 4]] as const) {
-        const { s, uids: [u] } = short(tier, 70);
-        const after = play(s, u!).state;
-        expect([hp(after), cageIn(after).cells.length, read(after).enc.piles.hand.length]).toEqual([70 - price, 1, 0]);
-      }
-    });
-    it("cannot be played where holding would end the run", () => {
-      for (const [tier, dies] of [[0, 8], [1, 4]] as const) {
-        const at = (health: number) => {
-          const { s, uids: [u] } = short(tier, health);
-          return legalAction(fixture, s, `play:${u!}`) !== null;
-        };
-        expect([at(dies), at(dies + 1)]).toEqual([false, true]);
-      }
-    });
-  });
-
   // The round's first rule (2026-12-22): Double Up under Deluxe Cage made 108 bars of 30.
   it("Double Up only doubles, whatever Deluxe Cage's face", () => {
     for (const tier of [0, 1] as const) {

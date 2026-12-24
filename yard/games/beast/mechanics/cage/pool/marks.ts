@@ -4,8 +4,8 @@
 // amended them), every one a draft number. The probe's kinds keep their comments; cards.ts joins this file's kinds into
 // the pack's in the probe's order, then the pool's.
 //
-// Their words are the marks family's (ops/marks.ts) but these: Force It Shut's `holdNow` is the Build's (ops/build.ts,
-// P-build), Trick or Treat's `creepLoose` the Dread's (ops/dread.ts, P-dread), and There, There's and Cliffhanger's the
+// Their words are the marks family's (ops/marks.ts) but these: Force It Shut's `shutFit` is the Build's (ops/build.ts,
+// P-build), Trick or Treat's `eitherSide` the Dread's (ops/dread.ts, P-dread), and There, There's and Cliffhanger's the
 // clean break's (ops/clean.ts, P-clean). The statuses' notes name the answers here from their words (content/statuses.ts
 // `ANSWERS`), in the pack's order.
 
@@ -20,9 +20,8 @@ export const MARKS_KINDS = {
   // 2026-12-22: the better face throws the big hit back.
   prize: { name: "Prize Nobody Asked For", group: "cage", aimed: true, usedUp: true, rarity: "common", base: face(1, c("prize")), upgraded: face(1, c("prizeBack")) },
   house: { name: "You Won a House!", group: "cage", aimed: false, usedUp: true, rarity: "rare", base: face(4, c("prizeAll")), upgraded: face(4, c("prizeAllBack")) },
-  // A3 r2 (judge-sameness 1.1): Force It Shut's door contained it (the same door, held too, and quieter). It now shuts the
-  // door and frightens what is still loose, so the new cage can fill again in the same turn: a second door for Turnstile
-  // and an open dare, which neither Force It Shut nor Packed House gives.
+  // A3 r2 (judge-sameness 1.1): it shuts the door and frightens what is still loose, so the new cage can fill again in
+  // the same turn: a second door for Turnstile and an open dare, which neither Force It Shut nor Packed House gives.
   slam: { name: "Slam the Door", group: "cage", aimed: false, rarity: "uncommon", base: face(3, c("shutNow"), c("scareLoose", 4)), upgraded: face(3, c("shutNow"), c("scareLoose", 4), c("scareByShut", 2)) },
   // LN7: the owner's example card, kept as built (its days are the tuning's `hundred`, cage/tuning.ts). T5 r5 triage F4:
   // its better face was its base, so Ruth's page sold nothing. 2026-12-22: it takes the worst thing out of the cage and
@@ -61,9 +60,8 @@ export const MARKS_KINDS = {
   // 2026-12-22 (the cards round): it counts everyone he ever caught, small in Act 1 and a wall in Act 3. It read only the
   // cells A Hundred Days shut, one card's.
   tally_marks: { name: "Tally Marks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByCaught", 5)), upgraded: face(0, c("bars", 6), c("barsByCaughtAgain", 5)) },
-  // Draft-2 392 (synthesis 9.12): a held door in the middle of a turn; P-build builds `holdNow` and its refusal.
-  // 2026-12-24: it drew 2 cards at the door's own price; it is held at half of it, and its better face at a quarter.
-  final_round: { name: "Force It Shut", group: "cage", aimed: false, rarity: "rare", base: face(1, c("holdNow", 1)), upgraded: face(1, c("holdNow", 2)) },
+  // 2026-12-24: it held a short door at half the price; it shuts in what the bars hold, and he chooses who by who is in there.
+  final_round: { name: "Force It Shut", group: "cage", aimed: false, rarity: "rare", base: face(1, c("shutFit")), upgraded: face(1, c("shutFit", 3)) },
   // ---- variety (synthesis 5.11; L28: something pays for variety) ----
   // 2026-12-24: two cards in one, by where it goes; the one card aimed at a thing in the cage. It put Jumpy and 2 Chills on the room.
   trick_or_treat: { name: "Trick or Treat", group: "variety", aimed: true, rarity: "rare", base: face(0, c("eitherSide", 6)), upgraded: face(0, c("eitherSide", 6), c("draw", 1)) },

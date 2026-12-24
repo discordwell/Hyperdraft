@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
-import { barsPut, holdNowRefusal } from "../../mechanics/cage/ops/build.ts";
+import { barsPut } from "../../mechanics/cage/ops/build.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, canHold, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
@@ -171,36 +171,6 @@ describe("P-build: the Build's rules, played", () => {
     expect(r.s.bars - before).toBe(9);
   });
 
-  it("Force It Shut shuts the door now where the bars hold: a door in the middle of the turn, every bar taken", () => {
-    const r = fakeRoom([IN(4), BIG], { inside: [1], s: { bars: 6 } });
-    applyCardEv(r.s, r.port, "holdNow", 0, null, r.ctx);
-    expect([r.s.marks, r.caged, r.s.bars, r.hero.health]).toEqual([[{ kind: "door", heads: 1, held: false, mid: true, spare: 2 }], [[1]], 0, 70]);
-  });
-
-  it("Force It Shut holds a short door now at the door's price a bar short, Brace Yourself's where it is down", () => {
-    const r = fakeRoom([IN(10), BIG], { inside: [1], s: { bars: 4 } });
-    applyCardEv(r.s, r.port, "holdNow", 0, null, r.ctx);
-    expect([r.s.marks, r.caged, r.hero.health, r.said("held")]).toEqual([[{ kind: "door", heads: 1, held: true, mid: true }], [[1]], 70 - 6 * r.ctx.t.doorPrice, [{ ev: "held", n: 6 * r.ctx.t.doorPrice }]]);
-    const braced = fakeRoom([IN(10), BIG], { inside: [1], s: { bars: 4 } });
-    playKind(braced, "brace", null);
-    applyCardEv(braced.s, braced.port, "holdNow", 0, null, braced.ctx);
-    expect(braced.hero.health).toBe(70 - 6);
-  });
-
-  it("Force It Shut is refused on an empty cage and where the hold would end the run, and then shuts nothing", () => {
-    const empty = fakeRoom([BIG]);
-    expect(holdNowRefusal(empty.s, empty.port, empty.ctx)).not.toBeNull();
-    applyCardEv(empty.s, empty.port, "holdNow", 0, null, empty.ctx);
-    expect([empty.s.marks, empty.said("idle").length]).toEqual([[], 1]);
-    const poor = fakeRoom([IN(10), BIG], { inside: [1], s: { bars: 4 }, health: 12 });
-    expect(holdNowRefusal(poor.s, poor.port, poor.ctx)).toMatch(/last of your health/);
-    applyCardEv(poor.s, poor.port, "holdNow", 0, null, poor.ctx);
-    expect([poor.s.marks, poor.caged, poor.hero.health, poor.said("build:holdOff")]).toEqual([[], [], 12, [{ ev: "build:holdOff", n: 1 }]]);
-    const held = fakeRoom([IN(10), BIG], { inside: [1], s: { bars: 4 } });
-    const holds = fakeRoom([IN(4), BIG], { inside: [1], s: { bars: 6 } });
-    expect([holdNowRefusal(held.s, held.port, held.ctx), holdNowRefusal(holds.s, holds.port, holds.ctx)]).toEqual([null, null]);
-  });
-
   // A3 r1's integrator: the cage's `canPlay` asked no family, so Force It Shut was played on an empty cage for its Loud alone.
   it("Force It Shut cannot be played on an empty cage in a real fight, and can with a thing in it", () => {
     const deck = ["final_round", ...Array.from({ length: 9 }, () => "take_cover" as const)] as Entry[];
@@ -216,8 +186,8 @@ describe("P-build: the Build's rules, played", () => {
   });
 
   it("Force It Shut's door is the last thing's: the room is shut and the fight closes on it", () => {
-    const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 4 } });
-    applyCardEv(r.s, r.port, "holdNow", 0, null, r.ctx);
+    const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 20 } });
+    applyCardEv(r.s, r.port, "shutFit", 0, null, r.ctx);
     expect([r.board.length, r.s.cells.length]).toEqual([0, 1]);
   });
 
@@ -255,13 +225,8 @@ describe("P-build: the words", () => {
     });
   });
 
-  it("Force It Shut's word says the door shuts now and the hold's price", () => {
-    // A3 r2 (judge-true-text, minor): the hold's price a bar, as Brace Yourself and Doorstop print theirs.
-    expect([textOf("final_round", 0), textOf("final_round", 1)]).toEqual(["Shut the door. Each bar short costs 1 health. Loud 1.", "Shut the door. Every 2 bars short cost 1 health. Loud 1."]);
-  });
-
   it("each event the family tells has a line", () => {
-    const evs = ["build:spare", "build:cheap", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:holdOff", "build:half", "build:halfHold", "build:brawl", "build:noBrawl", "build:releasedNear"];
+    const evs = ["build:spare", "build:cheap", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:half", "build:halfHold", "build:brawl", "build:noBrawl", "build:releasedNear"];
     expect(evs.filter((ev) => cageLine(ev, 1, ["Hall Moth 2"]) === null)).toEqual([]);
     expect(cageLine("build:released", 1, ["Hall Moth 2"])).toBe("Hall Moth 2 goes back out of the cage, halfway to breaking.");
   });

@@ -11,9 +11,9 @@ import { cageOps } from "./data.ts";
  */
 const LIT = {
   cage: [
-    "bars", "barsByCalm", "scaffold", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "shutNow",
-    "lockOne", "stack", "barsByHeads", "barsOnRun", "barsByClean", "spareTurn", "spareHalf", "cheapHold", "halfHold",
-    "barsByOut", "blockToBars", "brawl", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow",
+    "bars", "barsByCalm", "scaffold", "barsByNoise", "double", "barsByPush", "barsByClasses", "shutNow",
+    "lockOne", "stack", "barsByHeads", "barsOnRun", "barsByClean", "spareTurn", "spareHalf", "cheapHold", "halfHold", "hypeHolds",
+    "barsByOut", "blockToBars", "brawl", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "shutFit",
     "barsByUsed", "barsByDrawn", "barsNext", "barsAfter", "barsByPlays",
   ],
   caged: ["calm", "mosh", "calmAfter", "soothe", "sootheRoom", "releaseOne", "releaseNear"],
@@ -56,6 +56,6 @@ export type Lights = { readonly cage: boolean; readonly caged: boolean; readonly
 
 export function lightsOf(face: Pick<CardFace, "effect">): Lights {
   const evs = cageOps(face.effect).map((o) => o.ev);
-  const lights = (at: Lit): boolean => evs.some((ev) => LIT_OF[ev] === at);
-  return { cage: lights("cage"), caged: lights("caged"), loose: lights("loose"), heard: lights("heard"), played: lights("played"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: evs.includes("swap") || evs.includes("swapNear"), pays: evs.includes("payIn") };
+  const lights = (at: Lit): boolean => evs.some((ev) => LIT_OF[ev]?.includes(at) === true);
+  return { cage: lights("cage"), caged: lights("caged"), loose: lights("loose"), heard: lights("heard"), played: lights("played"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: evs.includes("swap") || evs.includes("swapNear"), pays: evs.includes("payIn"), fits: evs.includes("shutFit") };
 }

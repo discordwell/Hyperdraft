@@ -4,9 +4,6 @@ import { describe, expect, it } from "vitest";
 import { HARD_PUSH } from "../../content/hard.ts";
 import { legalActions } from "../../../../packages/core/src/index.ts";
 import { cage as CAGE_MECHANIC } from "../../mechanics/cage/index.ts";
-import { ruleCtx } from "../../mechanics/cage/data.ts";
-import { holdNowRefusal } from "../../mechanics/cage/ops/build.ts";
-import { cagePort } from "../../mechanics/cage/port.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import { cageIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
@@ -40,11 +37,10 @@ describe("the Fence Walker", () => {
     expect(viewOf(beside).door.keepsNobody).toBeUndefined();
   });
 
-  it("a card that shuts the door is refused there for the same reason", () => {
-    const f = foeFight([walker, "monitor"], ["final_round"], { bars: 8 });
-    const es = read(f.s, f.game);
-    expect(holdNowRefusal(cageIn(f.s, f.game), cagePort(es, null), ruleCtx(es))).toMatch(/keep nobody in$/);
-    expect(() => playIn(f, 0)).toThrow(/not legal/);
+  it("Force It Shut is refused behind so low a wall, and with others in there it takes them and lets the Fence Walker out", () => {
+    expect(() => playIn(foeFight([walker, "monitor"], ["final_round"], { bars: 8 }), 0)).toThrow(/not legal/);
+    const f = playIn(foeFight([walker, { key: "crawler", in: true }, "monitor"], ["final_round"], { bars: 8 }), 0);
+    expect([cageIn(f.s, f.game).cells.map((c) => c.kinds), f.signs]).toEqual([[["beast_a3_crawler"]], []]);
   });
 
   it("beside a crawler on Hard, both are held by bars that fit their push, 14 and what Hard adds to each, with no more than 1 to spare", () => {

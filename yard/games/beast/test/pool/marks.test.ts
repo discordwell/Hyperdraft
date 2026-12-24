@@ -373,7 +373,7 @@ describe("words, worth and growth", () => {
     for (const w of POOL_WORDS.marks) expect(Number.isFinite(marks.worth(w, 3, fight)), w).toBe(true);
     for (const k of Object.keys(KINDS) as KindKey[]) {
       if (!["plain", "marks", "cage", "variety"].includes((KINDS[k] as Kind).group)) continue;
-      if (k === "take_cover" || k === "final_round") continue; // core's Block alone; P-build's `holdNow`
+      if (k === "take_cover") continue; // core's Block alone
       expect(cageCardWorth(game, kindId(k), false), k).toBeGreaterThan(0);
     }
   });

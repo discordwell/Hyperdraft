@@ -215,18 +215,18 @@ export type HoldRefused = "no-held-door" | "not-short" | "keeps-nobody" | "would
 /**
  * Why `hold` is not a payload now, or null where it is: the door is not held under the tuning, the cage is not short,
  * everything in it would get out as the held door shuts (cage/foes `slips`), or the price would end the run (2.6, promise
- * 6). `mid`: a card holds it, in the middle of his turn. Regression (a fresh player, 2026-12-22): HOLD DOOR stood there at
+ * 6). Regression (a fresh player, 2026-12-22): HOLD DOOR stood there at
  * 18 health over a Fence Walker that steps over so low a wall all the same, so it cost the health and kept nobody in.
  */
-export function holdRefused(s: CageState, port: CagePort, ctx: RuleCtx, mid = false): HoldRefused | null {
+export function holdRefused(s: CageState, port: CagePort, ctx: RuleCtx): HoldRefused | null {
   if (ctx.t.door !== "held") return "no-held-door";
   if (short(s, port, ctx) === 0) return "not-short";
-  if (slipping(s, port, ctx, { held: true, mid, own: null }).length >= s.inCage.length) return "keeps-nobody";
+  if (slipping(s, port, ctx, { held: true, mid: false, own: null }).length >= s.inCage.length) return "keeps-nobody";
   return holdPrice(s, port, ctx) < port.health() ? null : "would-end-run";
 }
 
 /** Whether `hold` is a payload now (`holdRefused`). */
-export const canHold = (s: CageState, port: CagePort, ctx: RuleCtx, mid = false): boolean => holdRefused(s, port, ctx, mid) === null;
+export const canHold = (s: CageState, port: CagePort, ctx: RuleCtx): boolean => holdRefused(s, port, ctx) === null;
 
 /**
  * The share, in percent, of the bars a door did not need that it leaves standing: all of them under `cellBars: "needed"`

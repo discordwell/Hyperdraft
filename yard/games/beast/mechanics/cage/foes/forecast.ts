@@ -29,8 +29,13 @@ export function signIn(e: GameEvent | MechEvent): FoeSign | null {
   return m.by === CAGE && m.ev === SIGN ? ((m.about?.own ?? null) as unknown as FoeSign | null) : null;
 }
 
-/** The thing an event says got out of the cage by a thing's own rule, or null. */
+/** What a card says as it lets a thing out of the cage: Not You and Force It Shut, and Fire Drill, which has each run back in. */
+const LETS_OUT: ReadonlySet<string> = new Set(["build:released", "build:releasedNear", "crowd:drill"]);
+
+/** The thing an event says got out of the cage, by a thing's own rule or a card's word, or null. */
 export function outIn(e: GameEvent | MechEvent): number | null {
+  const m = e as MechEvent;
+  if (m.by === CAGE && LETS_OUT.has(m.ev)) return (m.about?.foe as unknown as number | undefined) ?? null;
   const sign = signIn(e);
   return sign !== null && (OUT_KINDS as readonly string[]).includes(sign.kind) && "thing" in sign.on ? sign.on.thing : null;
 }

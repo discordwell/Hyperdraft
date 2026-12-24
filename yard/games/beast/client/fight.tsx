@@ -2214,6 +2214,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     on: lights.pays ? pays : lights.swaps ? swaps.map((x) => x.in) : goesTo,
     whole: lights.whole === "back" ? upPlays.flatMap((k) => (k.target !== null && k.pv?.back === true ? [k.target] : [])) : fates.runs,
     out: lights.swaps ? (preview?.swaps?.out ?? swaps[0]?.out ?? null) : null,
+    fits: lights.fits && lifted !== null ? (preview?.shutsIn ?? []) : [],
   };
   // A card a machine worked on is drawn as the step leaves it: what it has become, once it is out.
   const smallCard: SignsProps["small"] = (uid, booth) => {

@@ -244,13 +244,12 @@ export const PROOFS: Proofs = {
       { setup: MOTHS([card("Days", "hundred_days"), card("Hello1", "hello"), card("Hello2", "hello"), ...rest(3)], held("ring_light")), script: [...plays("Hello1", "Hello2", "Days"), now(events("locked:100/Days", "ringHype:2/Days"))] },
     ],
   },
-  "force-held": {
-    says: "yes",
-    shows: "A moth pushes 4 on no bars. Force It Shut shuts it in for 4 health, and for 4 after Brace Yourself too, but for 2 after Brace Yourself+. With Shoulder Pads it costs 2 more, and all 6 come back as Block.",
+  "force-fits": {
+    says: "fact",
+    shows: "Three moths are in the cage, one of them 2 past what it breaks at. It pushes 6 and the others 4 each. On 6 bars Force It Shut shuts that one in, and the other two get out at half of what they break at, with hits no harder than before. Pushing 8 it does not fit on 6 bars, and one of the others does.",
     plays: [
-      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(3)]), script: [...plays("Hello1", "Hello2"), now(seen("push", 4), bars(0)), ...plays("Force"), now(board("Eyes"), hp(HP - 4 / says("final_round", "holdNow")), block(0))] },
-      ...[false, true].map((up) => ({ setup: EYES([card("Brace", "brace", up), card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(2)]), script: [...plays("Brace", "Hello1", "Hello2", "Force"), now(board("Eyes"), hp(HP - (up ? 2 : 4)))] })),
-      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(3)], held("late_checkout")), script: [...plays("Hello1", "Hello2", "Force"), now(board("Eyes"), hp(HP - 6), block(6))] },
+      { setup: MOTHS([card("Surprise", "surprise"), card("Hello1", "hello"), card("Bars", "put_up_bars"), card("Force", "final_round"), ...rest(6)]), script: [...plays("Surprise>M1", "Hello1", "Bars"), now(...thing(0, { push: 6 }), ...thing(1, { push: 4 }), ...thing(2, { push: 4 }), bars(6)), ...plays("Force"), now(board("M2", "M3"), seen("cells", 1), hp(HP), ...thing(0, { fright: 4 + loud("final_round"), inCage: false }), status("M2", CORNERED, 0), status("M3", CORNERED, 0))] },
+      { setup: MOTHS([card("Surprise", "surprise"), card("Hello1", "hello"), card("Hello2", "hello"), card("Bars", "put_up_bars"), card("Force", "final_round")]), script: [...plays("Surprise>M1", "Hello1", "Hello2", "Bars"), now(...thing(0, { push: 8 }), ...thing(1, { push: 4 }), bars(6)), ...plays("Force"), now(board("M1", "M3"), seen("cells", 1), hp(HP))] },
     ],
   },
 

@@ -194,7 +194,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
   // Force It Shut shuts the door on the front thing first, then its Loud 1 runs the Jumpy thing in past its nerve: read
   // against the same play under Indoor Voice, where a card of Loud 1 makes no noise.
   "card:final_round": () => {
-    const played = (tr: readonly TrophyKey[]): Reading => readOf(play(edit(fight(["final_round", "surprise", "duck"], tr), opening(true)), "final_round"));
+    const played = (tr: readonly TrophyKey[]): Reading => readOf(play(edit(edit(fight(["final_round", "surprise", "duck"], tr), opening(true)), (_es, c) => void (c.bars = 40)), "final_round"));
     return [played(["indoor"]), played([])];
   },
   // Loud 1 on what is in the cage.
