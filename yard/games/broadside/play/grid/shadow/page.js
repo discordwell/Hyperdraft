@@ -659,7 +659,7 @@ const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 /** The ship of the run that waits behind Continue, for the first page: what is left of her, and her parts where they sit. (The list of 23 December, 10.) */
 const hers = (s) => (s && !s.end ? { deck: s.deck, parts: s.parts, sits: s.sits, lights: Math.max(1, s.fight ? rules.see(s.fight).me.hull : s.hull), of: s.of } : undefined)
-const untaught = () => (options.refresher && !seen() && !/fight|wall|look/.test(location.hash) ? options.refresher : null)
+const untaught = () => (options.refresher && !host?.trial?.() && !seen() && !/fight|wall|look/.test(location.hash) ? options.refresher : null)
 if (!host) untaught()?.(table, true)
 /** In the shell the first page comes first, whatever was pressed on it meanwhile: the picture that stood there until now is this one, and she goes from it into the run. */
 else setTimeout(() => table.front(rules.start(2, 'match.carrier', 'hard', hers(host.saved?.())) /* what one goes against: title.js puts him near */, () => { table.goesOn = () => { delete table.goesOn /* once */; table.goes(untaught()) }; host.stands(); if (!host.front()) table.goesOn() }))
