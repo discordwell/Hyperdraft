@@ -89,9 +89,10 @@ const set: SpotSet = {
     for (let i = 0; i<26; i++) { const u = .28+r()*.74, d = 2+r()*2, long = .03+r()*.07; flat(pool, FOAM, floor, [[u, d], [u+long*.5, d-.012], [u+long, d], [u+long*.5, d+.02]], -1); }
     const laps = (lift: number): XY[] => [[x(brow)-80, -150], ...Array.from({ length: 76 }, (_, i): XY => [x(brow)-80+i*24, lift+5*Math.sin(i*.83)+4*Math.sin(i*.37)]), [x(brow)-80+75*24, -150]];
     plate(lap, FOAM, [[-1400, -3], [1400, -3], [1400, 2], [-1400, 2]], 0, 2, 0); plate(face, BROWN, laps(0), -26, 2, 0); plate(face, FOAM, laps(6), -30, 2, 0);
+    // Its face comes up from under the floor: dry, no crest of it stands over what they stand on.
     const rises = follows(.8, (t) => {
       const h = full*t; pool.visible = lap.visible = face.visible = t>0;
-      pool.position.y = h/.005; lap.position.y = 500-1000*footAt(floor, .93)+h/(.001*(5-.93)); face.position.y = walk+h/DECK.unit;
+      pool.position.y = h/.005; lap.position.y = 500-1000*footAt(floor, .93)+h/(.001*(5-.93)); face.position.y = walk+h/DECK.unit-16*(1-t);
     });
 
     const at = { t: 0 };

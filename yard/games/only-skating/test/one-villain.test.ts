@@ -51,4 +51,12 @@ describe("one villain, and the bosses on the way to him", () => {
       expect([...stray, ...elsewhere.map((x) => JSON.stringify(x) ?? "").filter((x) => named.test(x)).map((x) => x.slice(0, 300))], `${kase} (${words.join(", ")})`).toEqual([]);
     }
   });
+
+  it("has Lord Alabaster seen and heard in the first minute, and where he keeps what he took", () => {
+    const said = (pack.intro?.screens ?? []).map((s) => s.lines.map((l) => (typeof l === "string" ? l : `${l.by}: ${l.text}`)).join(" "));
+    expect(said).toHaveLength(3);
+    expect(said[1]).toMatch(/^Lord Alabaster: /);
+    expect(said[2]).toContain("Lord Alabaster");
+    expect(said[2]).toContain("the Deep End");
+  });
 });

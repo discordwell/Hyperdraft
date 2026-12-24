@@ -145,16 +145,10 @@ function planks(p:T.Object3D,x:number,y:number,z:number,w:number) {
   weather(g,2,-32);
 }
 
-export function dinner(s:Stage,his=true) {
+export function crater(s:Stage) {
   ground(s,'bg.front.trench');
   const p=s.actors;
   load(p,-.94,1.53,-3.4,1.82);
-  if(his) {
-    cauldron(p,-2.49,.038,-2.04,.87);
-    const cook=player(s,'cook',-3.65,.068,-1.9,.655,'idle',.08,true);
-    joint(cook,'weapon').rotation.z=.93;
-  }
-  ledge(p,-3.12,.037,-2.25,2.92,.39);
   // An open hand held up, well off hers.
   const n=nibs(s,1.95,-2.28,.09,3.98), arms=limbs(n);
   arms.turn('chest',.08,0,.07);
