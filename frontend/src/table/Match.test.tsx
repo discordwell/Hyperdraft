@@ -1099,6 +1099,25 @@ describe('a match in the page', () => {
       const note = await screen.findByText('Needs 3 mana'), at = new DOMRect(parseFloat(note.style.left), parseFloat(note.style.top), 160, 40);
       expect([meets(at, END), meets(at, LIFE)]).toEqual([false, false]);
     });
+
+    // It stood in the window's upper left corner, over the game's name, whenever the mouse had lain on the card before (critic-9c, 2026-12-24).
+    it('why a card cannot be played stands at that card, also when the mouse has read it first', async () => {
+      vi.mocked(loadGame).mockResolvedValue({ ...small, refusal: (own) => own[0].why_not!, Board: () => <><Stat of="you.life" className="life" /><Small /></> });
+      await sit();
+      const rock = screen.getByLabelText('Rock'), field = screen.getByLabelText('Your field');
+      const note = () => document.querySelector<HTMLElement>('.t-note');
+      under(rock);
+      point('pointerover', rock, 40, 760);
+      point('pointermove', rock, 40, 760);
+      await act(() => new Promise((done) => { setTimeout(done, 330); }));
+      point('pointerdown', rock, 40, 760);
+      point('pointerup', window, 40, 760);
+      under(field);
+      point('pointermove', window, 200, 300);
+      point('pointerover', field, 200, 300);
+      await waitFor(() => expect(note()).toHaveTextContent('Needs 3 mana'));
+      expect(note()!.style.top).not.toBe('');
+    });
   });
 
   // On a slow phone the card's sheet opened under a drag, and the drag was lost (2026-12-22).

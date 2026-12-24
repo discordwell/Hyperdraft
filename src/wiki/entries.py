@@ -5,8 +5,7 @@ every game wiki." The form is `Entries` in `yard/packages/wiki/src/entries.ts`, 
 with a file: `scripts/table/entries.py` runs it over all twelve. Nothing is written here that the payload does not say; only
 the headings over the steps of how to play, and the cards that stand beside each, are `steps.json`'s.
 
-What that form has no place for goes along under names of its own, which a page that does not know them passes over: a card's
-`stats`, `art` and `flavor`. A sign in a text stays as it is written, `{coin}` or `[blade 3]`: the game draws it.
+A sign in a text stays as it is written, `{coin}` or `[blade 3]`, and a card's `art` is a key of our own: the client draws both.
 """
 from __future__ import annotations
 
@@ -174,4 +173,6 @@ def faults(e: dict) -> list[str]:
     lost = {a for a in re.findall(r"\[\[([a-z]:[^|\]]+)\|", json.dumps(e, ensure_ascii=False)) if a not in ids}
     lost |= {a for s in [s for part in e["how"].values() for s in part] for a in s.get("shows", []) if a not in ids}
     lost |= {f"c:{c['id']}" for d in e["decks"] for c in d["cards"] if f"c:{c['id']}" not in ids}
-    return [*(f"{a} stands there twice" for a, n in ids.items() if n > 1 or a.endswith(":")), *(f"nothing stands at {a}" for a in sorted(lost))]
+    return [*(f"{c['name']}: a number without a name, or a name without one" for c in e["cards"]
+              if any(not str(v).strip() for s in c.get("stats", []) for v in s.values())),
+            *(f"{a} stands there twice" for a, n in ids.items() if n > 1 or a.endswith(":")), *(f"nothing stands at {a}" for a in sorted(lost))]
