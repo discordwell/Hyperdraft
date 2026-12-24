@@ -35,7 +35,7 @@ import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../
 import type { Beat, Block, CueTable, FigureId, LogEntry, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import type { FoeKey } from "../content/keys.ts";
-import { CINDER } from "../content/keys.ts";
+import { CINDER, standsOf } from "../content/keys.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
@@ -679,7 +679,7 @@ function goesBy(e: Extract<GameEvent, { e: "defeated" }>, parent: Block<LtEvent>
   const flees = (x: LtEvent): boolean => x.e === "defeated" && (x as typeof e).how === "fled";
   const { before, after } = beside(e, parent);
   if (kind === "hook_car" && flees(e) && before.some((x) => x.e === "defeated")) return { pose: "hit", ms: LIES_MS - RUN_INTO_MS };
-  const ms = GOES_BY[kind ?? ""];
+  const ms = GOES_BY[kind ?? ""] ?? (standsOf(kind ?? "") === undefined ? undefined : LIES_MS);
   return ms === undefined ? null : { pose: "hit", ms: kind === "hangman" && after.some(flees) ? RUN_INTO_MS : ms };
 }
 /** With the motion off he lies there at once, and is looked at this long before the page goes on; a horse that ran off is not. */

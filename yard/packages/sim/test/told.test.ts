@@ -11,7 +11,7 @@ import { EVAL_WEIGHTS, evaluate, simOf } from "../src/index.ts";
 const drinks = action("drinks", "Have a Drink", [{ op: "addDrunk", n: 1 }]);
 const man = (id: string, does: typeof drinks): EnemyDef => ({ ...testEnemies[0]!, id: enemyId(id), pattern: { actions: [does], opener: [], then: { kind: "cycle", order: [does.id] }, swaps: [] } });
 const tells = man("verify_tells", onTheCase("boot", drinks)), springs = man("verify_springs", stoppedBy({ symbol: "boot" }, drinks));
-const room = caseOf("told_room", { enemies: [tells.id, tells.id, springs.id], steps: [{ key: "it", goals: [symbolsGoal(9, "eye")] }] });
+const room = caseOf("told_room", { enemies: [tells.id, tells.id, springs.id], steps: [{ key: "it", goals: [symbolsGoal(9, "lens")] }] });
 const game = gameWith({ cases: [room], enemies: [tells, springs] });
 
 const costs = (hesitate: readonly number[]): number => {

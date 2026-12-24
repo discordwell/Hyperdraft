@@ -45,6 +45,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   relic: { svg: `${line("M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5Z")}${ring(12, 12, 3.4)}`, title: "Fitting" },
   // Energy is the boiler's pressure (packet section 5): a gauge with its needle up.
   energy: { svg: `${ring(12, 13, 8.5)}${line("M12 13l4.5-5.5")}${dot(12, 13, 1.8)}${line("M7 4.5l-1.5-2M17 4.5l1.5-2", 1.8)}`, title: "Energy" },
+  /** A card that comes to the hand undrawn: a fan of three, as they are held. */
+  hand: { svg: `<path d="M.7 8L5.2 5.6L6.6 19.8ZM7.3 4.6L12.8 4L8.8 18ZM15 4L23 6.4L19.3 19.4L11.2 17Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>`, title: "Hand" },
   draw: { svg: line("M5 5h10v14H5zM19 9v10M17 17l2 2 2-2"), title: "Draw pile" },
   discard: { svg: line("M9 5h10v14H9zM5 9v10M3 11l2-2 2 2"), title: "Discard pile" },
 

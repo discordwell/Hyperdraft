@@ -24,7 +24,7 @@ export async function takesApart(id: string, p: Patch): Promise<number> {
 /** A sound drawn with its first `n` throws of the dice left out. */
 export const thrown = (p: Patch, n: number): Patch => (n === 0 ? p : { ...p, draw: (s) => (Array.from({ length: n }, () => s.rng()), p.draw(s)) });
 
-if (import.meta.filename === process.argv[1]) {
+if (import.meta.main) {
   const game = readManifest(gameArg(process.argv.slice(2)));
   const { DRAWN } = (await import(pathToFileURL(join(process.cwd(), "games", game.id, "audio", "patches.ts")).href)) as { readonly DRAWN: Readonly<Record<string, Patch>> };
   const throws: string[] = [];

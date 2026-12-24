@@ -9,8 +9,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, renameSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { parseEbur } from "../../../packages/client/tools/audio/measure.ts";
-import { limit } from "../../../packages/client/tools/audio/music.ts";
+import { parseEbur } from "../../../packages/client/tools/audio/ebur.ts";
+import { limit } from "../../../packages/client/tools/audio/limit.ts";
 import type { PinnedBed } from "../../../tools/audio/build.ts";
 import { buildBed } from "../../../tools/audio/build.ts";
 import { PRE, SCORES, SCORE_RATE, WON, secondsOf } from "./score-list.ts";

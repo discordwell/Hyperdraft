@@ -103,6 +103,12 @@ export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: 
   return { staging: { picture: backdropOf(act), low, focus: 0.5, stood: train.map((f): Stood => ({ ...f, goes: "in" })) }, rail };
 }
 
+/** Her train as it is now on an act's land, as wide as a window: what a scene with no picture of its own yet is told over. */
+export function trainOnLand(o: LtObs, act: number): Staging {
+  const at = { x: 0.06, w: 0.88, feet: ON_RAIL, h: 0.17 };
+  return { picture: backdropOf(act), low: STOP_LOW.desk, focus: 0.5, stood: trainWith(trainNow(o), at).map((f): Stood => ({ ...f, goes: "in" })) };
+}
+
 /** The stop's own picture for what one of its choices is told, by its scene's id (`<the stop>/<the choice>`); null for a scene that is no stop's. */
 export function stopPicture(o: LtObs, id: string): Staging | null {
   const picture = STOP_SCENES[id] === undefined ? null : paintedStop(o.inner.run.act, id.split("/")[0]!);
@@ -332,7 +338,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
   const low = STOP_LOW[phone ? "phone" : "desk"];
   const { rail } = stopStaging(lt, stop, area, low);
   // On a painted scene the post stands before the picture, its foot behind the choices.
-  const next = takesHealth(stop) && !stop.asking ? oneOn(o) : [];
+  const next = takesHealth(stop) && !stop.asking ? oneOn(o, lt.bosses) : [];
   const post = next.length === 0 ? null : postLay(next, stop.kind === "wreck" ? rail + (phone ? 6 : 14) : area.h, phone);
   const { staging } = stopStaging(lt, stop, area, low, post === null ? 0 : left + post.right);
   const place = (
@@ -368,7 +374,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
         <span data-region="stop-name" style={{ position: "absolute", left: phone ? 10 : 28, top: phone ? 6 : 16 }}>
           <CutTitle px={phone ? 24 : 58}>{nameOfStop(o)}</CutTitle>
         </span>
-        {post !== null && <Milepost next={next} act={o.run.act} at={post} phone={phone} />}
+        {post !== null && <Milepost next={next} act={o.run.act} bosses={lt.bosses} at={post} phone={phone} />}
         {/* Under the rail: what is said, over the choices. */}
         <div data-ways="" data-leaves={leaves ? "" : undefined} style={{ position: "absolute", left: L.pad, right: props.box.size.w - leverAt(props.box).r.x + L.gap, top: beside ? L.pad : rail + (phone ? 0 : 6), bottom: L.pad, display: "grid", gridTemplateColumns: columns, gridTemplateRows: `minmax(0, 1fr) auto${under ? " auto" : ""}`, columnGap: L.gap, rowGap: phone ? 4 : 12, containerType: "size" }}>
           {beside && <span style={{ gridColumn: 1, gridRow: "1 / -1", alignSelf: "end" }}>{billed}</span>}

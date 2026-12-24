@@ -20,7 +20,7 @@ import { RarityCorner } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import { SINKS } from "./cardwords.ts";
 import type { Gives, Sign } from "./gives.ts";
-import { givesOf } from "./gives.ts";
+import { givesOf, only } from "./gives.ts";
 import { Count } from "./kit.tsx";
 import { textW } from "./phone/rect.tsx";
 import { cardSides } from "./sides.ts";
@@ -73,7 +73,7 @@ const round = (r: number, x: number, y: number): string => `A${r} ${r} 0 0 0 ${x
 /**
  * The corners of a ticket folded over, how far each goes in (`px`) and how far down its point was: PLAY's, on its left, and
  * its carriage's; null for one that lies flat. A half whose words say more than its signs do has its corner folded, so that
- * its paper's back is seen, and one with nothing more to say lies flat. The owner, 2026-12-23, of what stood there for it:
+ * its paper's back is seen (gives.ts `more`), and one with nothing more to say, or whose dashes say so, lies flat. The owner, 2026-12-23, of what stood there for it:
  * "never three dots".
  */
 export type Folds = { readonly px: number; readonly play: number | null; readonly couple: number | null };
@@ -160,11 +160,12 @@ const ringLine = (px: number): number => Math.max(1.25, px * 0.08);
 const RING_PAD = 0.2;
 export const ringOf = (px: number): CSSProperties => ({ border: `${ringLine(px)}px dashed currentColor`, borderRadius: px * 0.42, marginBlock: -ringLine(px) });
 /** The room `signs` take side by side; an arrow is as wide as two figures. */
-const signsWide = (signs: readonly Sign[], px: number): number => signs.reduce((w, s) => w + (s.glyph === undefined ? 0 : px * 0.92) + textW(s.text?.replace("→", "··").length ?? 0, px, "digits") + (s.waits === true ? 2 * (ringLine(px) + px * RING_PAD) : 0), Math.max(0, signs.length - 1) * px * 0.36);
-/** What stands whole in `room` of what a half gives: its signs, the first of them, or none. What is left out is told by its fold. */
-export function standsIn(half: Gives, room: number, px: number): Gives {
-  const less = (n: number): Gives => (n >= half.signs.length ? half : { signs: half.signs.slice(0, n), more: true });
-  return [less(2), less(1)].find((g) => signsWide(g.signs, px) <= room) ?? less(0);
+const signsWide = (signs: readonly Sign[], px: number): number => signs.reduce((w, s) => w + (s.glyph === undefined ? 0 : px * 0.92) + (s.of === undefined ? 0 : px * 0.92) + textW(s.text?.replace("→", "··").length ?? 0, px, "digits") + (s.waits === true ? 2 * (ringLine(px) + px * RING_PAD) : 0), Math.max(0, signs.length - 1) * px * 0.36);
+/** The room the first sign of a half needs, at `px`. */
+export const firstWide = (half: Gives, px: number): number => signsWide(half.signs.slice(0, 1), px);
+/** What stands whole in `room` of what a half gives, `before` it what else stands on its line: its signs, the first of them, or none. What is left out is told by its fold. */
+export function standsIn(half: Gives, room: number, px: number, before: (half: Gives) => number = () => 0): Gives {
+  return [only(half, 2), only(half, 1)].find((g) => signsWide(g.signs, px) + before(g) <= room) ?? only(half, 0);
 }
 
 /** Signs for the sentences, in a hand too full for them: a sign and its number each, and in dashes one that waits for something. */
@@ -176,8 +177,19 @@ export function Signs(props: { readonly signs: readonly Sign[]; readonly px: num
         <span key={i} data-waits={s.waits} style={{ display: "inline-flex", alignItems: "center", gap: px * 0.12, ...(s.waits === true ? { ...ringOf(px), padding: `0 ${px * RING_PAD}px` } : {}) }}>
           {s.glyph !== undefined && <Glyph name={s.glyph} size={px * 0.8} />}
           {s.text}
+          {s.of !== undefined && <Glyph name={s.of} size={px * 0.8} />}
         </span>
       ))}
+    </span>
+  );
+}
+
+/** What coupling costs where the card's own cost is another ("Couple for 1"), on the half it buys: a small disc as the card's own, `px` across. */
+export function LayPrice(props: { readonly n: string; readonly px: number; readonly price: ReturnType<typeof priceOf> | undefined; readonly style?: CSSProperties }) {
+  const { px } = props;
+  return (
+    <span className="display" data-lay-price="" data-price={props.price} style={{ flex: "none", boxSizing: "border-box", width: px, height: px, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: px * 0.72, lineHeight: 1, ...props.style }}>
+      {props.n}
     </span>
   );
 }
@@ -204,6 +216,8 @@ export const nameWide = (cut: Cut, w: number, rarity: string): number => w - cut
 export const HowMany = createContext(1);
 /** The hand before the turn is hers. Each ticket carries the mark itself, and so does the copy of it that flies (the shell copies the element). */
 export const HandRests = createContext(false);
+/** The cards of the hand she can couple now, by uid. */
+export const CanCouple = createContext<ReadonlySet<number>>(new Set());
 
 /** How a painting that begins under its window's upper edge comes up out of the ticket's ground. */
 const SKY = "linear-gradient(transparent, black 16px)";
@@ -280,10 +294,20 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const no = !props.playable;
   const rests = useContext(HandRests);
   // Only in the hand is anything paid: a price anywhere else only says what the card will cost.
-  const price = props.zone !== "hand" && props.zone !== "peek" ? undefined : priceOf(no, rests);
+  const paid = props.zone === "hand" || props.zone === "peek";
+  const price = paid ? priceOf(no, rests) : undefined;
+  const couples = useContext(CanCouple).has(face.uid);
   const signs = low ? 14 : phone ? 15 : 25;
   const fold = phone ? FOLD.phone : FOLD.desk;
-  const halves = narrow ? givesOf(face.text).map((half) => standsIn(half, (low && !one ? seen / 2 : seen) - fold - 3, signs)) : null;
+  const lay = Math.round(disc * 0.66);
+  /** What a half's signs have at their left and their right: its price, its fold (a low one's carriage has it at the right), or the edge alone. */
+  const beside = (half: Gives, i: number): readonly [number, number] => {
+    const folded = half.more ? fold : 3;
+    return low && i === 1 ? [3, folded] : [half.price === undefined ? folded : lay + 7, 3];
+  };
+  // What the lay of one held low over a place leaves her stands at the gauge meanwhile: it needs no price.
+  const read = givesOf(face.text).map((half): Gives => (low ? { signs: half.signs, more: half.more } : half));
+  const halves = narrow ? read.map((half, i) => standsIn(half, low && !one ? seen / 2 : seen, signs, (g) => beside(g, i)[0] + beside(g, i)[1])) : null;
   // One that has sunk in the hand's rack is folded where it comes out of it.
   const under = h - (inHand && (no || rests) ? SINKS : 0);
   const folds: Folds = { px: fold, play: halves?.[0]?.more === true ? (tear ?? under) : null, couple: !one && halves?.[1]?.more === true ? under : null };
@@ -339,7 +363,10 @@ export function TicketFace(props: CardDrawn): ReactNode {
         ) : (
           <div ref={text} className="card-text" style={{ position: "relative", flex: "none", ...(low ? { display: "flex" } : {}), "--covered": `${w - seen}px` } as CSSProperties}>
             {(burnt ? [] : one ? [halves[0]!] : halves).map((half, i) => (
-              <div key={i} data-side={i} style={{ ...(low ? { flex: "1 1 0", minWidth: 0, padding: "2px 3px 3px" } : {}), ...(!half.more ? {} : low && i === 1 ? { paddingRight: fold } : { paddingLeft: fold }) }}><Signs signs={half.signs} px={signs} /></div>
+              <div key={i} data-side={i} style={{ position: "relative", ...(low ? { flex: "1 1 0", minWidth: 0, padding: `2px ${beside(half, i)[1]}px 3px` } : {}), paddingLeft: beside(half, i)[0] }}>
+                {half.price !== undefined && <LayPrice n={half.price} px={lay} price={paid || couples ? priceOf(!couples, rests) : undefined} style={{ position: "absolute", left: phone ? 3 : 6, top: 5 + (signs - lay) / 2 }} />}
+                <Signs signs={half.signs} px={signs} />
+              </div>
             ))}
           </div>
         )}
