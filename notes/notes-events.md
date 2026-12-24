@@ -10,3 +10,4 @@
  3. The title to the story: the same move, done with it.
  4. From one stop straight to the next by its button (reward, den or shop to a hunt): goes with "down" too, but the page that comes has no part that waits in the dark, so she can still be seen twice for about a quarter of a second. Should be: she swims off to the right, and the next water comes with her in it. Not done.
  5. Out of a stop to the slope: the page shrinks to her stop while it goes, so she shrinks into herself. Not a plain dissolve; left.
+09:16 Finished as c451aba460. Whole client suite on the second worker: 975 pass, on the commit before the den and the page changes; the touched files ran again after each later change. boxes.test is red since the merge of the hunt's lanes: END TURN's box says three sentences. first-script.test is red: front.tsx takes ways.made.ts, which takes skin/ways.ts and with it the figures and three.

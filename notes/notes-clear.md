@@ -4,3 +4,5 @@
 - FOUND (base, desk): idle over the row by up to 36 (Long Legs), 67 (Hooded Seal grown fat), 32 Tiger, 22 Thresher, 22 Isopod, 21 Glim, 19 Hairy Crab; as it winds up or swells (`swell` 1.3) up to 50 more. Carmine on the contrary lies 74 lower than he needs.
 - PLAN 1: rest place from the figure's own drawing (skin/profile.ts outline of its poses) instead of HALF's three classes; and a ceiling for what it does in between (wind-up, swell): it gives way downwards by as much as it would go under the row. Phone: the face only.
 - PLAN 2: who strikes at hers behind Maren: Cookiecutters (`lane.bites`, draw.ts `off`, blows.ts `bitten`), look also at the Pram Bug's hook, the Thresher's tail, Beckon.
+09:20 Part 1 stands (commit on pelagic/clear): size.ts topsOf/highOf measure the solid animal at rest; stand.ts tallOf; measure.ts lowest/ROOF; cast.ts overRoof dips a figure whose posture would go over the roof. Lever (clear.test): desk 45 hunts x 5 turns, idle and END TURN: nothing under the row. Phone: no eye under it.
+Next: water.test collisions, build + sheets (~/coordinator/clear-shots.sh BUILD), then the bend round Maren.
