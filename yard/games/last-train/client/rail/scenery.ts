@@ -126,6 +126,7 @@ export function inPainting(at: { readonly art: string; readonly pose: string; re
 }
 
 export const makeScenery: SceneryMaker = ({ art }): Scenery => {
+  let gone = false;
   const travel = new Travel();
   const ride = new Ride(travel);
   const gear = makeGear();
@@ -934,6 +935,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     },
     camera: () => camera,
     destroy() {
+      // Whoever lets it go may do so twice: a stage that was to go before it had started, and the page that goes after it.
+      if (gone) return;
+      gone = true;
       land.destroy();
       heaven.destroy();
       gear.destroy();
