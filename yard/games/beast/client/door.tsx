@@ -203,24 +203,28 @@ export function rodsAt(from: number, to: number, ms: number): { readonly rods: R
   return { rods: { up: from, dropped }, home, over: ms >= (many - 1) * every + RODS.leaves };
 }
 
+/** The page was come to by going back or forward again (ShellState.back): the bars it has more of stand, and none drops in or is heard again. */
+const useStoodThere = (): boolean => useSnap().shell.back === true;
+
 /** How many of `bars` stand by now, for the number under them: it counts with the rods. */
 export function useStanding(bars: number): number {
   const store = useStore();
   const moves = useMoves();
-  const pace = usePace();
+  const pace = usePace(), there = useStoodThere();
   const [stands, setStands] = useState(bars);
   const last = useRef(bars);
   useLayoutEffect(() => {
     const from = last.current;
     last.current = bars;
     if (from === bars) return;
-    if (!moves) return setStands(bars);
+    if (!moves || (there && bars > from)) return setStands(bars);
     return run(store.clock, (ms) => {
       const now = rodsAt(from, bars, ms / pace), over = now.over || (ms === 0 && store.clock.frozen());
       last.current = over ? bars : now.home;
       setStands(last.current);
       return !now.over;
     });
+    // `there` is read as the bars change, and does not itself start them.
   }, [store, moves, bars]);
   return moves ? stands : bars;
 }
@@ -240,7 +244,7 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   // As it was drawn last, so what comes next goes on from there. Emptied, the cage is laid out lower at once.
   const was = useRef<CageBent | null>(null);
   const stood = useRef(size.h);
-  const pace = usePace();
+  const pace = usePace(), there = useStoodThere();
   // The rods as they stand or move now, and the last the cage was drawn as, so that what moves one draws the other as it is.
   const rods = useRef<Rods>({ up: props.up });
   const home = useRef(props.up);
@@ -315,7 +319,7 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       drawn.current();
     };
     // Behind a cell just shut they are out by the time it is carried off.
-    if (from === up || !moves || props.under === true) return stand({ up }, up);
+    if (from === up || !moves || props.under === true || (there && up > from)) return stand({ up }, up);
     let down = from;
     return run(store.clock, (ms) => {
       const now = rodsAt(from, up, ms / pace);

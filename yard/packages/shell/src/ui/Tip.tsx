@@ -1667,14 +1667,14 @@ export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "
 
 /** How tall the fade at a held explanation's foot is: its last line's height. */
 const FADE_H = 26;
-const FADE = `linear-gradient(to top, black ${PAD.y}px, transparent)`;
 
 /**
- * The last line of a held explanation fades out where more is below it, and nothing else says so (2026-12-23, as asked).
+ * The last line of a held explanation fades out where more is below it, and nothing else says so (2026-12-23, as asked);
+ * so does the way back's list (ui/WayBack.tsx). It is the last thing in the box that scrolls, whose inner edge is `pad`.
  * Regression (a game's first act played by finger at 844 by 390, 2026-12-23): a foe's words ended at the window's foot on
  * a whole line, and read as all there was. The fade is the explanation's own ground, whatever a game's skin makes of it.
  */
-function FootFades(): ReactNode {
+export function FootFades({ pad = PAD }: { readonly pad?: { readonly x: number; readonly y: number } }): ReactNode {
   const foot = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
   const read = () => {
@@ -1688,9 +1688,10 @@ function FootFades(): ReactNode {
     box?.addEventListener("scroll", read, { passive: true });
     return () => box?.removeEventListener("scroll", read);
   }, []);
+  const fade = `linear-gradient(to top, black ${pad.y}px, transparent)`;
   return (
-    <div ref={foot} aria-hidden="true" style={{ position: "sticky", bottom: -PAD.y, height: 0, background: "inherit", pointerEvents: "none" }}>
-      {more && <div data-tip-fades="" style={{ position: "absolute", left: -PAD.x, right: -PAD.x, bottom: 0, height: FADE_H, background: "inherit", WebkitMaskImage: FADE, maskImage: FADE }} />}
+    <div ref={foot} aria-hidden="true" style={{ position: "sticky", bottom: -pad.y, height: 0, background: "inherit", pointerEvents: "none" }}>
+      {more && <div data-tip-fades="" style={{ position: "absolute", left: -pad.x, right: -pad.x, bottom: 0, height: FADE_H, background: "inherit", WebkitMaskImage: fade, maskImage: fade }} />}
     </div>
   );
 }

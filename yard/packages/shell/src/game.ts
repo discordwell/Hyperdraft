@@ -2507,8 +2507,8 @@ export type GameClient<G extends GameShape> = {
   readonly stood?: (obs: ObsOf<G>) => Stood | null;
   /** How wide the way back's list is, how high a line of it at the least and how much of the page's top it leaves free, in design px (ui/WayBack.tsx); its look is the game's sheet's, at `[data-region="way-back"]`. Absent: the shell's. */
   readonly wayBack?: Partial<Readonly<Record<"desk" | "phone", { readonly wide: number; readonly tall: number; readonly top?: number }>>>;
-  /** The glyph of each kind of stop, as on the game's map: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
-  readonly stopGlyphs?: () => Readonly<Record<string, string>>;
+  /** The glyph of each kind of stop, as on the game's map of that act: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
+  readonly stopGlyphs?: (act?: number) => Readonly<Record<string, string>>;
 };
 
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */
