@@ -1549,6 +1549,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `What goes with the tricks you already have. If nothing does, have a weak card taken out of your deck for ${eco.removal.base} coin: with fewer cards the good ones come round more often.`,
       also: ["What should I buy in the shop?", "What is worth buying?", "What is worth my coin?", "What should I spend my coin on?", "Should I buy a card or a part?", "How should I spend my coin?"],
     },
+    {
+      id: "where-is-the-shop",
+      q: "Where is the shop?",
+      a: "On the map, where Wheels stands with her cart of boards. Every act has one or more, and wherever you start a road leads to one. Later you can be past the last of them.",
+      also: ["Where is the next shop?", "Where can I buy cards?", "How do I get to the shop?", "Where can I spend my coin?", "How do I find a shop?", "When does a shop come?"],
+    },
   ],
   "t:coin": [
     {

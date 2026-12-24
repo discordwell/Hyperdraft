@@ -150,6 +150,19 @@ describe("the fight's layout on a phone", () => {
         }
   });
 
+  // Regression (2026-12-24): the right one stood before the left one on a phone, and their plank was a splinter between them.
+  it("stands the Two Brothers left and right with their plank between them, as large as others stand, at every size", () => {
+    for (const [w, h] of SIZES)
+      for (const owed of [[], ["bailiff_grind"], ["bailiff_grind", "bailiff_spin"], ["bailiff_grind", "bailiff_spin", "bailiff_flip", "bailiff_hands"]]) {
+        const at = `${owed.length} owed, ${w}x${h}`, box = phoneBox(w, h), foes = ["brother", "brother", ...owed].map((enemy, i) => ({ uid: i + 1, enemy }));
+        const l = phoneLayoutOf(box, foes, "camp-plank").foes, x = l.map((f) => f.feet.x), [left, right] = l;
+        expect([...x].sort((a, b) => a - b), at).toEqual(x);
+        expect(right!.feet.x - left!.feet.x, at).toBeGreaterThan(left!.height);
+        // One who is owed stands under the signs at the page's corner, and everyone is as large as he can be there.
+        expect(drawnOf(left!).drawn, at).toBeGreaterThan(h * (owed.length === 0 ? 0.15 : 1 / 7));
+      }
+  });
+
   it("keeps the Town Clock's face the largest thing there, and what it costs off it", () => {
     for (const [w, h] of SIZES)
       for (const beside of [[], [{ uid: 2, enemy: "bailiff_hands" }]]) {
@@ -488,7 +501,7 @@ describe("the act's page on a phone", () => {
     for (let n = 1; n <= 24; n++) {
       const stops = (act === 1 ? newRun(game, { seed: seed(n), difficulty: "hard" }) : DOORS["a2-boss"]!(n)).run.map!.stops;
       const map = { stops, kinds: {}, paths: [] } as unknown as MapFacts, size = zineSize(map, { w, h: h - 52 }), g = zineGeometry(map, size.w, size.h, game, true);
-      const first = stops.filter((s) => !stops.some((x) => (x.to as readonly string[]).includes(s.id))).map((s) => g.at(s.id)), her = startOf(first, g, size.h);
+      const first = stops.filter((s) => !stops.some((x) => (x.to as readonly string[]).includes(s.id))).map((s) => g.at(s.id)), her = startOf(first, g);
       expect(her, `seed ${n}`).not.toBeNull();
       expect(her!.y - her!.tall, `seed ${n}`).toBeGreaterThan(Math.max(...first.map((p) => p.y)) - g.stop / 2);
       expect(her!.y, `seed ${n}`).toBeLessThan(size.h - g.stop * 0.34);

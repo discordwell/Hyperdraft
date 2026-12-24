@@ -10,7 +10,6 @@ import type { CSSProperties } from "react";
 import { memo } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useThing } from "./cost.tsx";
-import { cornerSizes } from "./margins.ts";
 import { COSTS, MAP } from "./skin/palette.ts";
 
 /** What is left round the sheet, on a page 1728 wide: 26 at either side, 14 over it and 10 to the kerb. A phone's has the page to its last few px, and its stops keep all of it. */
@@ -21,17 +20,26 @@ export function sheetOf(w: number, h: number, phone: boolean): Rect {
   return { x: side * k, y: top * k, w: w - 2 * side * k, h: h - (top + foot) * k };
 }
 
+/** What of the paper is seen round the bases at its edges, on a page 1728 wide (the lead, 2026-12-24: the boss's stood half on the wall), and what the worn edge takes of the sheet at its sides and its foot, shares of it. */
+const HAND = { px: 30, side: 0.005, foot: 0.011 } as const;
+/** How far within the room an act is laid out in (the sheet; on a phone all of the page) the bases keep, and the signs by them: at its sides, and at its foot. */
+export function handOf(w: number, h: number, phone: boolean): { readonly side: number; readonly foot: number } {
+  const { side, foot } = phone ? ROUND.phone : { side: 0, foot: 0 }, sheet = w - 2 * side, px = (sheet * HAND.px) / (ROUND.w - 2 * ROUND.side);
+  return { side: side + px + sheet * HAND.side, foot: foot + px + h * HAND.foot };
+}
+
 /** The sheet's edge, in hundredths of it: along the top to where the piece is torn out of its corner, and round the rest. */
 const TOP: readonly Point[] = [[0.2, 1.2], [12, 0.3], [25, 1], [38, 0.2], [50, 0.9], [63, 0.3], [75, 1.1], [88, 0.2]];
 const REST: readonly Point[] = [[99.9, 26], [99.5, 50], [100, 74], [99.6, 99.2], [88, 99.7], [75, 98.9], [62, 99.8], [50, 99], [37, 99.7], [25, 99], [12, 100], [0.3, 99.1], [0.6, 74], [0, 50], [0.5, 25]];
 type Point = readonly [number, number];
 /** The tear under the four signs at the page's corner (corner.tsx), which are bone and stand on what is dark: from its left end to the sheet's edge, in shares of its length and height. */
 const TEAR: readonly Point[] = [[-0.035, 0], [-0.02, 0.4], [-0.026, 0.72], [0.012, 1], [0.13, 0.95], [0.29, 1.05], [0.46, 0.97], [0.61, 1.06], [0.8, 0.98], [1, 1.03]];
-/** The sheet's edge with that piece gone. `page`: how wide the page is, whose corner the signs stand at; null where they stand beside the sheet, which is whole then. */
-function edgeOf(sheet: Rect, page: number | null, phone: boolean): string {
+type Signs = { /** Where the four signs begin, and how low they hang, in what the sheet lies in; null where they stand beside it, and it is whole. */ readonly signs: number | null; readonly foot: number; readonly phone: boolean };
+/** The sheet's edge with that piece gone. */
+function edgeOf(sheet: Rect & Signs): string {
   const said = (all: readonly Point[]): string => `polygon(${all.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(",")})`;
-  if (page === null) return said([...TOP, [99.7, 1], ...REST]);
-  const signs = cornerSizes(page, phone), from = ((signs.x - sheet.x) / sheet.w) * 100, foot = ((signs.foot + (phone ? 1 : 3) - sheet.y) / sheet.h) * 100;
+  if (sheet.signs === null) return said([...TOP, [99.7, 1], ...REST]);
+  const from = ((sheet.signs - sheet.x) / sheet.w) * 100, foot = ((sheet.foot + (sheet.phone ? 1 : 3) - sheet.y) / sheet.h) * 100;
   const tear = TEAR.map(([x, y]): Point => [Math.min(99.8, from + x * (100 - from)), y * foot]);
   return said([...TOP.filter(([x]) => x < tear[0]![0]), ...tear, ...REST]);
 }
@@ -44,15 +52,16 @@ const folds = (crease: (a: number) => string): readonly string[] => [
 /** The act's ground, printed. */
 export const printOf = (act: number): string => `map_print${act}`;
 
-/** The act's sheet, `u` a px of the page as drawn; `page`: `edgeOf`. */
-export const PaperMap = memo(function PaperMap(props: Rect & { readonly act: number; readonly u: number; readonly page: number | null; readonly phone: boolean }) {
+/** The act's sheet, `u` a px of the page as drawn. */
+export const PaperMap = memo(function PaperMap(props: Rect & Signs & { readonly act: number; readonly u: number }) {
   const { act, u } = props, [light, most, corners, crease] = MAP.sheet[act]!;
   const ground = [...folds((a) => `rgba(${crease},${a})`), `${useThing("paper")} 0 0 / ${512 * u}px`, `${useThing(printOf(act))} 50% 50% / cover no-repeat`, `radial-gradient(75% 80% at 46% 42%, ${light}, ${most} 62%, ${corners})`];
+  // A layer of its own (`will-change`): what moves over it never has it painted again.
   return (
-    <div data-region="map-paper" data-print={act} aria-hidden="true" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, pointerEvents: "none" }}>
+    <div data-region="map-paper" data-print={act} aria-hidden="true" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, pointerEvents: "none", willChange: "transform" }}>
       {/* Its shadow on the wall: a box's, a little within its edge. */}
       <div style={{ position: "absolute", inset: `${1.2}% ${0.6}%`, boxShadow: `0 ${8 * u}px ${16 * u}px ${2 * u}px #000, 0 0 ${6 * u}px #000` }} />
-      <div style={{ position: "absolute", inset: 0, clipPath: edgeOf(props, props.page, props.phone), background: ground.join(", "), backgroundBlendMode: "normal, normal, multiply, multiply, normal" }} />
+      <div style={{ position: "absolute", inset: 0, clipPath: edgeOf(props), background: ground.join(", "), backgroundBlendMode: "normal, normal, multiply, multiply, normal" }} />
     </div>
   );
 });
@@ -68,9 +77,16 @@ const BASES: Readonly<Record<Rim, { readonly w: number; readonly h: number; read
   been: { w: 86, h: 30, rim: 2.5, ink: COSTS.hers },
   plain: { w: 86, h: 30, rim: 2.5, ink: MAP.edge },
 };
+/** How far under a stop's middle its base ends, its side with it: a stop of `size` px where a plain one is `stop`. */
+export const baseEnds = (size: number, stop: number, foot: number = BASE.feet, wide = 1): number => size * foot - stop * BASE.up + baseSize("her", stop, wide).h / 2 + (6 * stop) / 80;
+/** How large a base is where a plain stop is `stop` px, `wide` times as broad as others. */
+export function baseSize(rim: Rim, stop: number, wide = 1): { readonly w: number; readonly h: number } {
+  const { w, h } = BASES[rim], k = (stop / 80) * wide;
+  return { w: w * k, h: h * k };
+}
 /** The base of a stop `size` px large, a plain one of its page `stop`. `hard`: under an open one too, its red within the bone. `wide`: so much broader than others, for the one at the road's end. */
 export function Base(props: { readonly rim: Rim; readonly hard?: boolean; readonly size: number; readonly stop: number; readonly wide?: number; /** How far under the middle his feet are, where not as everybody's. */ readonly foot?: number }) {
-  const { w, h, rim, ink } = BASES[props.rim], k = props.stop / 80, broad = w * k * (props.wide ?? 1), high = h * k * (props.wide ?? 1), thick = (props.rim === "plain" || props.rim === "been" ? 5 : 6) * k;
+  const { rim, ink } = BASES[props.rim], k = props.stop / 80, { w: broad, h: high } = baseSize(props.rim, props.stop, props.wide), thick = (props.rim === "plain" || props.rim === "been" ? 5 : 6) * k;
   const line = Math.max(props.rim === "plain" ? 1 : 1.6, rim * k), within = props.hard === true && props.rim !== "hard" ? `, inset 0 0 0 ${Math.max(1.5, 3.5 * k)}px ${COSTS.theirs}` : "";
   return (
     <span

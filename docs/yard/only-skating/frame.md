@@ -79,7 +79,7 @@ then, by its god's mark.
 
 **The map over a page.** The act's map lies over the whole page down to the kerb, where the map's own page has it (`views.full`, `client/map-over.tsx`), only looked at:
 her stop, the ways open next lit, the boss at the end, everything saying what it is. The sign, M, Escape or a press on the kerb put it away, and the page
-is as it was. A fight's kerb is higher up, so there the map brings the length of stone it ends on; on every other page it lays stone over what of the page's tail lies on the kerb.
+is as it was. A fight's kerb is higher up, so there the map brings the length of stone it ends on; on every other page the tail, which stands up over the kerb, is put away while the map is open (way-on.tsx `Tail`).
 
 **The map is paper** (2026-12-24; the owner's sheet, section 11). `client/paper-map.tsx` draws the sheet and the bases, `client/grid.tsx` lays the act out on it.
 
@@ -89,6 +89,8 @@ is as it was. A fight's kerb is higher up, so there the map brings the length of
 - The piece under the corner's four signs is torn out, so they stand on the dark wall as on every page.
 - Whoever stands at a stop stands on a black base. Its rim says what the stop is: bone where she can go now, verdigris where she is or was, red round a hard fight.
   A hard fight she can go to has both. A stop she went past is grey print and its base a dashed line.
+- Every base lies whole on the paper, the boss's and the lowest row's too, with some 30 px of it (of a page 1728 wide) to be seen beside and under it. Who stands on a base may
+  reach over the edge. `test/paper-map.test.ts` measures it.
 - The roads are ink: dashes where she can go now, dots ahead, her colour cased in ink behind her, dark red down the hole. In the undercity's pocket the dots are light.
 - Nothing on it moves but who is pointed at, who is picked up by a finger, and her as she rides along a road.
 
