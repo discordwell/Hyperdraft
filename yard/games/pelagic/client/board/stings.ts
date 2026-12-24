@@ -4,9 +4,8 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Board, Fish, Kin } from "./board.ts";
 import type { Measure } from "./measure.ts";
-import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
+import { along, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
-import { plateH, plateWide } from "./pins.ts";
 import type { Rest } from "./stand.ts";
 import { byHunter, hangs, hunterTag, ruleFoot, statusesOn } from "./stand.ts";
 

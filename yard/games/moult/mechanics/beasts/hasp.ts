@@ -7,7 +7,7 @@ import {
 import { MOULT } from "../kinds.ts";
 import { LUNGE, holdsNow, movesNow } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { BANG, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
+import { BANG, NEXT, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
 
 /** The card a Sabre Wasp leaves. */
 export const GRUB = "grub_in";
@@ -255,13 +255,13 @@ export const HASP: Table<HaspRule> = {
   },
   // n: cards it has counted.
   door: {
-    words: { name: "Behind a door", says: (r) => `While its door is shut you cannot hurt it, and each card you play makes ${r.gap === undefined ? `its next blow ${r.each} harder` : `its blow through the gap ${r.gap} harder and the next one ${r.each}`}.` },
+    words: { name: "Behind a door", says: (r) => `While its door is shut you cannot hurt it, and each card you play makes ${r.gap === undefined ? "" : `its blow ${r.gap} harder, and `}each hit of the next one ${r.each}${r.gap === undefined ? " harder" : ""}.` },
     takes: (a, r, n) => (shows(a.e) === r.on ? 0 : n),
     instead: (a, r) => (shows(a.e) === r.on ? "The door is shut: it does nothing." : null),
     size: (a, r, move, n) => n + a.mine.n * (move === "comes" ? r.each : move === r.on ? (r.gap ?? 0) : 0),
     card: (a, r) => void (shows(a.e) === r.on && (a.mine.n += 1)),
     acted: (a, _r, move) => void (move === "comes" && (a.mine.n = 0)),
-    marks: (a, r) => (shows(a.e) === r.on || a.mine.n > 0 ? [{ id: "counted", name: "Cards counted", n: a.mine.n, says: `${r.each * a.mine.n} more when it comes out.` }] : []),
+    marks: (a, r) => (shows(a.e) === r.on || a.mine.n > 0 ? [{ id: "counted", name: "Cards counted", n: a.mine.n, says: `Each hit does ${r.each * a.mine.n} more when it comes out.` }] : []),
   },
   // n: health it has lost this turn; more: cards it has the use of that lie elsewhere.
   robs: {
@@ -314,8 +314,11 @@ const ordinal = (n: number): string => (["sixth", "seventh", "eighth", "ninth", 
 /** The cards she has still to play before the ceiling comes down. */
 const cardsTo = (mine: At["mine"], r: { readonly at: number }): number => Math.ceil((r.at - mine.n) / (mine.in ? 2 : 1));
 
-/** What the Robber has besides by the time it drops, told as it climbs: what it takes on the way up. */
-const stillTakes = (a: At): number => (shows(a.e) === "climbs" ? 1 : 0);
+/** What the Robber has besides by the time it drops, told as it climbs: what it takes on the way up, if anything is there. With no card left to draw it said 36, and 30 came. */
+function stillTakes(a: At): number {
+  const { window, unseen } = a.es.enc.piles;
+  return shows(a.e) === "climbs" && (a.s.cast > 0 || a.s.stand !== null || window.length + unseen.length > 0) ? 1 : 0;
+}
 /** It gets into the next suit, and is as good as new. */
 function movesUp(a: At, r: Extract<HaspRule, { readonly is: "queues" }>, e: EnemyState): void {
   const at = r.suits.indexOf(e.enemy) - 1, suit = r.suits[at]! as EnemyId, hp = enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, suit));
@@ -337,7 +340,7 @@ function hatch(a: At, r: Extract<HaspRule, { readonly is: "broods" }>): void {
 export const HASP_DEEDS = {
   sharpens: { says: (n) => `${n} more on its next cut` },
   cleans: { says: () => "leaves you alone" },
-  feelers: { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all },
+  feelers: NEXT,
   lies_up: { says: (n) => (n > 1 ? `does nothing for ${n} turns` : "does nothing, then is hungry again"), now: (a) => (a.mine.n > 1 ? a.mine.n : 0) },
   // `n`: the Shell it takes to hold a grub.
   lays: {
@@ -379,7 +382,7 @@ export const HASP_DEEDS = {
       dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), unit(to), now, false);
     },
   },
-  steps: { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all },
+  steps: NEXT,
   // As it climbs it takes what she has left there, or the next card she would draw.
   snatches: {
     says: (n) => (n > 0 ? "takes your cast up with it" : "takes the top card of your draw pile"),

@@ -204,6 +204,8 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 const parts: readonly Later<unknown>[] = [stagePart(game.stage), PANEL].filter((p) => p !== null);
 if (hooks) installHooks(store, clock, () => Promise.all([ready, named, ...parts.map((p) => p.want())]).then(() => undefined), audio);
 
+/** ms after which a title he is still on has the rules fetched too: he may well open them next. */
+const TITLE_STOOD = 2000;
 /** He has gone on from the title: its pictures are waited for no more. */
 const goneOn = new Promise<void>((on) => {
   const look = () => {
@@ -275,4 +277,13 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
+  // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has stood a while.
+  const near = (): void => {
+    void PANEL.want();
+    wantPages();
+    game.wiki?.near?.();
+  };
+  const toRules = (e: Event): void => void (e.target instanceof Element && e.target.closest('[data-control="rules"]') !== null && near());
+  for (const kind of ["pointerover", "focusin"]) addEventListener(kind, toRules, { passive: true });
+  void Promise.race([goneOn.then(() => false), new Promise<boolean>((ok) => setTimeout(ok, TITLE_STOOD, true))]).then((there) => there && near());
 });

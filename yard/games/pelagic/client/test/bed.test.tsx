@@ -39,7 +39,7 @@ describe("the settings on the sea floor", () => {
     expect(rows.map((r) => r.id)).toEqual(expect.arrayContaining(["sound", "music", "effects", "speed", "motion", "labels", "record"]));
     expect([...marks(html, "setting")].sort()).toEqual(rows.flatMap((r) => (r.slides === undefined ? r.options.map((x) => `${r.id}-${x.v}`) : [r.id])).sort());
     expect([...marks(html, "control")].sort()).toEqual([...ways.map((w) => w.id), "drawer-close"].sort());
-    for (const said of [...rows, ...ways]) expect(html).toContain(said.title);
+    for (const said of [...rows, ...ways]) expect(html).toContain(said.id === "to-title" ? ">Title<" : said.title);
   });
 
   it("show what is on: an open clam for on, the crab at its place, the snail as far along as it is loud", () => {
