@@ -447,7 +447,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // A foe that falls to what another's fall set off (Dominoes) sets it off again.
   for (let fallen: readonly number[] = landing.fells; fallen.length > 0; ) {
     const up = es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
-    for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, lost: started.get(uid) ?? 0 }, landed);
+    for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, others: new Set(started.keys()), lost: started.get(uid) ?? 0 }, landed);
     fallen = up.filter((uid) => !standing(es, uid));
   }
   stamps(es, s, landing.deals, stamped);
@@ -482,6 +482,18 @@ function guardsUp(es: EncSim, s: LineState): void {
 /** Who a landing aimed at `foe` is on: him, or the first she may land on where that Block has just felled him (Gravel Rash); null with nobody left. */
 const aimed = (es: EncSim, s: LineState, foe: EnemyUid): EnemyUid | null => (standing(es, foe as number) ? foe : es.enc.outcome === null ? (landable(es, s)[0] ?? null) : null);
 
+/** The fight once that Block is hers, on a copy: null where nothing she has out answers Block, and it is the fight itself. */
+function guarded(es: EncSim, s: LineState): { readonly es: EncSim; readonly s: LineState } | null {
+  if (!listens(es, s, "blockGained") && standing_(es, s, "blockPoints") === 0) return null;
+  const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), line = lineOf(at);
+  if (line === null) return null;
+  guardsUp(at, line);
+  return { es: at, s: line };
+}
+
+/** The fight as a ride finds it, for what is said of the place before it: the same Block comes first, and may have put a grind on the bar. */
+export const asItRides = (es: EncSim, s: LineState): { readonly es: EncSim; readonly s: LineState } => guarded(es, s) ?? { es, s };
+
 /**
  * The fight as a landing on `foe` (or on the thing in the row: null) finds it, for what is said of one before it is done:
  * the Block that comes first may put a grind on the bar (It's All a Ledge), take health off them (Gravel Rash) or be points
@@ -491,10 +503,9 @@ const aimed = (es: EncSim, s: LineState, foe: EnemyUid): EnemyUid | null => (sta
  */
 export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, foe: Foe): { readonly es: EncSim; readonly s: LineState; readonly foe: Foe | EnemyUid; readonly won: boolean } {
   const as = { es, s, foe, won: false };
-  if (landsFree(es, s) || (!listens(es, s, "blockGained") && standing_(es, s, "blockPoints") === 0)) return as;
-  const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), line = lineOf(at);
-  if (line === null) return as;
-  guardsUp(at, line);
+  const after = landsFree(es, s) ? null : guarded(es, s);
+  if (after === null) return as;
+  const { es: at, s: line } = after;
   const on = foe === null ? foe : aimed(at, line, foe);
   if (at.enc.outcome !== null) return { ...as, won: at.enc.outcome === "victory" };
   return foe !== null && on === null ? as : { es: at, s: line, foe: on as Foe | EnemyUid, won: false };

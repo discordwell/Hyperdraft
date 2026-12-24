@@ -160,7 +160,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, for each turn she rides |  |
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | (**not here** 0) |  |
 | Old No | `signs` | (3: signs that stand) | a landing that takes one down | (**gets up**) |  |
-| The Pay Wagon | `doors` | (2: men who still want their pay) | her Block stops all of a man's hit | **plate** −40; **harder** +4, on every shot from her next turn |  |
+| The Pay Wagon | `doors` | (2: men who still want their pay) | her Block stops all of a man's hit | **plate** −40; **harder** +3, on every shot from her next turn |  |
 | The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
 | The Giant at the Gate | `hammers` | none: what each takes stands on the hammer itself, and on LAND and RIDE ON | never | **heavier** +8, a hammer: the one that hit her |  |
 

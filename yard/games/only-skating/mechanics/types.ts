@@ -829,6 +829,8 @@ export type EndPrice = {
   readonly words: string;
   /** What of `words` is no part of what the ride takes off her, which the page says from the step itself: a sentence for each thing, the first of them first. */
   readonly more?: readonly string[];
+  /** What Decay takes off the bar as her next turn starts, in a sentence of `words`: "Decay takes a spin."; absent where it takes nothing. */
+  readonly decays?: string;
   /** The energy her next turn is short of for falling off, where that costs her any. */
   readonly less?: number;
   /** Health their turn would take, the closing-in hit and the wipe-out included. */
@@ -918,7 +920,7 @@ export type ChipperView = { readonly fed: boolean; readonly n: number; readonly 
  * own (`adds`), and how many times over they all count (`times`, 0 for not at all), with what that comes `from`, in a sentence; how
  * often all of it happens (`goes`), and why (`again`).
  */
-export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null };
+export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null; /** Done so often already that none of its symbols is left: it is no trick any more, and has nothing of what her parts give a trick. */ readonly bare?: true };
 
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
