@@ -8,7 +8,7 @@
 // (LN19, LN28): panic is a jolt on a plate.
 //
 // The pen's glyphs (the door switch, the held door, the pot, the rattle, the lure, the calm, the riled) went with the pen
-// (beast-v0.5); the cage's are drawn here: the bars short, the big noise, the Stick of Chalk, a power down, the two ends
+// (beast-v0.5); the cage's are drawn here: the bars short, the turn's Loud, the Stick of Chalk, a power down, the two ends
 // of the turn (hold, burst) beside the door shut, a pick, Cornered, Spooked, Starstruck, a prize, a boss's call, a cell.
 //
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
@@ -94,8 +94,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // caution triangle in it.
   short: { svg: inked("M3.4 4h2.4v16H3.4ZM8 4h2.4v16H8Z", PALETTE.steel, 1.2) + inked("M17 4.6l5.2 9.4H11.8Z", PALETTE.lemon, 1.4) + line("M17 8v2.8", 1.6) + dot(17, 12.4, 0.9) + line("M12.4 20h9.2", 1.6), title: "Bars short" },
   hype: { svg: inked("M12 2.4c1.6 3.6 4.8 5.2 4.8 9.8a4.8 4.8 0 0 1-9.6 0c0-2.3 1.3-3.8 2.3-5 .3 1.7 1 2.7 2.1 3.2-.6-2.9-.2-5.4.4-8Z", PALETTE.lemon) + line("M6 20.6h12", 1.8), title: "Hype" },
-  // The big noise: the Site's loudspeaker on its bracket by the cage, its horn flared and its sound out of it.
-  noise: { svg: line("M3 4.4v15.2", 1.8) + inked("M3 10.2h2.8l9.6-6v15.6l-9.6-6H3Z", PALETTE.steel) + line("M17.6 8.6a4.6 4.6 0 0 1 0 6.8M20.2 6a8.4 8.4 0 0 1 0 12", 2.2), title: "Big noise" },
+  // The turn's Loud: the Site's loudspeaker on its bracket by the cage, its horn flared and its sound out of it.
+  noise: { svg: line("M3 4.4v15.2", 1.8) + inked("M3 10.2h2.8l9.6-6v15.6l-9.6-6H3Z", PALETTE.steel) + line("M17.6 8.6a4.6 4.6 0 0 1 0 6.8M20.2 6a8.4 8.4 0 0 1 0 12", 2.2), title: "Loud this turn" },
   // The Stick of Chalk: a stick of his chalk, its worn end leaving a stroke.
   chalk: { svg: inked("M5.6 15.4L15.4 5.6l3 3-9.8 9.8Z", PALETTE.pink, 1.4) + line("M15.4 5.6l3 3", 1, PALETTE.chalkLight) + chalk("M3.2 20.8c2.4-.2 4-.8 5.4-2.2", 1.6), title: "Stick of chalk" },
   // A power down: a card stood up for the rest of the fight, pinned.
@@ -150,8 +150,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   creeped: { svg: inked("M4.6 21V11.4a7.4 7.4 0 0 1 14.8 0V21l-2.5-2.2-2.4 2.2-2.5-2.2-2.5 2.2-2.4-2.2Z", PALETTE.lilac) + dot(9.4, 11.4, 1.6) + dot(14.6, 11.4, 1.6), title: "Chills" },
   // Jittery: it shakes on both sides, and jumps at each card aimed at it.
   jittery: { svg: inked(ellipse(12, 12, 5, 5), PALETTE.lemon, 1.6) + dot(10.2, 11.4, 1) + dot(13.8, 11.4, 1) + line("M4.6 6.4L2.8 9.2l1.8 2.8-1.8 2.8 1.8 2.8M19.4 6.4l1.8 2.8-1.8 2.8 1.8 2.8-1.8 2.8", 1.7), title: "More Fright" },
-  // On Camera: his camera on it, running.
-  onCamera: { svg: inked("M15 11l6-3.4v8.8L15 13Z", PALETTE.steelDark, 1.4) + inked("M2.6 6.8h12.6v10.4H2.6Z", PALETTE.cream) + dot(6.4, 10.4, 1.7, PALETTE.ink), title: "On Camera" },
+  // Gives Hype: his camera on it, running.
+  onCamera: { svg: inked("M15 11l6-3.4v8.8L15 13Z", PALETTE.steelDark, 1.4) + inked("M2.6 6.8h12.6v10.4H2.6Z", PALETTE.cream) + dot(6.4, 10.4, 1.7, PALETTE.ink), title: "Gives Hype" },
   // Special Guest: one more head than it has.
   guest: { svg: inked(PERSON(8.6, 0.88), PALETTE.cream, 1.4) + line("M18.6 5v7M15.1 8.5h7", 2.2), title: "Counts as more" },
   shaken: { svg: line("M4 8c3-3 5 3 8 0s5 3 8 0M4 16c3-3 5 3 8 0s5 3 8 0"), title: "Shaken" },
