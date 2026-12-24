@@ -47,8 +47,9 @@ export function Prologue(props: { readonly p: PrologueState }) {
   const act = snap.obs?.run.act ?? 1;
   // Act 1's card, as the cards between acts stand (ActCard: the act's number alone).
   const act1 = p.phase === "act" ? store.game.content.acts[0] : undefined;
+  // The first panel comes in over the black, not over the fight. Regression (a first half hour, 2026-12-24): the fight's room showed for a moment between the two.
   return (
-    <div className={p.phase === "black" ? "prologue dark" : "prologue"} data-region="prologue" data-phase={p.phase} data-panel={p.phase === "panel" ? p.panel : undefined} role="button" tabIndex={0} aria-label="Go on" onClick={() => store.advancePrologue()}>
+    <div className={p.phase === "black" || p.phase === "panel" ? "prologue dark" : "prologue"} data-region="prologue" data-phase={p.phase} data-panel={p.phase === "panel" ? p.panel : undefined} role="button" tabIndex={0} aria-label="Go on" onClick={() => store.advancePrologue()}>
       {p.phase === "freeze" && (
         <>
           <div className="freeze-photo" />

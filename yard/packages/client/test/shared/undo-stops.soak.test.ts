@@ -1,9 +1,9 @@
 // The owner, 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet".
-// Whole runs on both difficulties, at whose every stop he chooses, takes it back and chooses the same again: the run
-// stands as it did before the choice, and then as it did after it. What stands has shown him something.
+// Whole runs on Hard, at whose every stop he chooses, takes it back and chooses the same again: the run stands as it did
+// before the choice, and then as it did after it. What stands has shown him something. (Regular: undo-far.soak.test.ts.)
 
 import { describe, expect, it } from "vitest";
-import type { Difficulty, GameState } from "@yard/core";
+import type { GameState } from "@yard/core";
 import { newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { assembleLog, replayRunLog, stateHash } from "@yard/protocol";
@@ -22,7 +22,9 @@ function whole(s: Session, saved: string | null): unknown {
   return { obs: s.obs(), told: s.told(), book: s.casebook(), receipt: s.receipt, rest, keys: [...rec.lines.map((l) => l.key), ...rec.tentative.map((t) => t.line.key)] };
 }
 
-function play(difficulty: Difficulty, n: number, tally: Tally): void {
+const difficulty = "hard";
+
+function play(n: number, tally: Tally): void {
   const store = memoryStore();
   const box = new RunLogBox({ storage: store, url: "http://play.test/runlog", transport: { post: () => Promise.resolve(200), beacon: () => true }, commit: "test0001", now: () => 0, randomId: () => `0000-stops-${n}`, enabled: true });
   let s = Session.newRun(noir, { seed: n, difficulty }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: box });
@@ -94,15 +96,14 @@ function play(difficulty: Difficulty, n: number, tally: Tally): void {
 }
 
 describe("what he chose at a stop", () => {
-  for (const difficulty of ["regular", "hard"] as const)
-    it(`goes back and comes again as it was, on ${difficulty}`, { timeout: 120_000 }, () => {
-      const tally: Tally = new Map();
-      for (let n = 1; n <= 8; n++) play(difficulty, n, tally);
-      // Everything bought, taken out, made better or left goes back, and the way out to a case does not.
-      for (const t of ["buyCard", "removeCard", "leaveFence", "offDuty"]) expect(tally.get(t), t).toMatchObject({ stands: 0 });
-      expect(tally.get("follow")).toMatchObject({ back: 0 });
-      // It is said as a player says it, with no key of the engine's.
-      for (const [t, x] of tally) for (const says of x.takes) expect(says, t).not.toMatch(/[:_][a-z]|#/);
-      if (process.env["TELL"] !== undefined) for (const [t, x] of tally) console.log(difficulty, t, x.back, x.stands, [...x.takes].slice(0, 8).join(" | "));
-    });
+  it("goes back and comes again as it was", { timeout: 120_000 }, () => {
+    const tally: Tally = new Map();
+    for (let n = 1; n <= 12; n++) play(n, tally);
+    // Everything bought, taken out, made better or left goes back, and the way out to a case does not.
+    for (const t of ["buyCard", "removeCard", "leaveFence", "offDuty"]) expect(tally.get(t), t).toMatchObject({ stands: 0 });
+    expect(tally.get("follow")).toMatchObject({ back: 0 });
+    // It is said as a player says it, with no key of the engine's.
+    for (const [t, x] of tally) for (const says of x.takes) expect(says, t).not.toMatch(/[:_][a-z]|#/);
+    if (process.env["TELL"] !== undefined) for (const [t, x] of tally) console.log(t, x.back, x.stands, [...x.takes].slice(0, 8).join(" | "));
+  });
 });

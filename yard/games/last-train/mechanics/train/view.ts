@@ -5,6 +5,9 @@ import type { Paint, TrainCtx, TrainState } from "../types.ts";
 import { at, countOf } from "../types.ts";
 import { dataOf } from "./data.ts";
 import { standsWith } from "./family/load.ts";
+import { isCopied } from "./foe-words/copies.ts";
+import type { Bet } from "./foe-words/bets.ts";
+import { betsOn } from "./foe-words/bets.ts";
 import { holderOf } from "./foes.ts";
 import { holding, holdsNow, wear } from "./holds.ts";
 import type { Place } from "./rows.ts";
@@ -16,7 +19,7 @@ import { aflame, carWords } from "./words.ts";
 /** Why a carriage sits out the next pass: a foe stands on it, it was told to miss one turn (`sitOut`, a foe's `freeze`), or Drag. */
 export type Sits = "boarder" | "rest" | "drag";
 
-/** One carriage as the player sees it. `sits`: why it sits out the next pass, or null. `chip`: what it will do there. */
+/** One carriage as the player sees it. `sits`: why the card coupled there, or laid there this turn, sits out the next pass, or null. `chip`: what it will do there. */
 export type FlatcarView = {
   readonly flatcar: number;
   readonly card: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } | null;
@@ -33,6 +36,8 @@ export type FlatcarView = {
   readonly alight: number | null;
   /** Whether that fire goes out then, and the carriage stays. */
   readonly goesOut: boolean;
+  /** The damage it has dealt this turn, for one a foe has a copy of (foe-words/copies.ts); absent for one with none. */
+  readonly copied?: number;
   /** The damage this carriage dealt in the last whole pass (count `hardest`: the Devil's Reach takes the most). */
   readonly last: number;
 };
@@ -59,6 +64,10 @@ export type TrainView = {
   readonly named: readonly number[];
   /** Whether each foe's move after the one it shows is to be read beside it (`seeTwo`): the order of its moves is the observation's own (core `MovesView`). */
   readonly seesTwo: boolean;
+  /** The bets that stand (`FoeData.bets`): what each foe bets and on what, how much of it there is, and what she bets next either way. */
+  readonly bets: readonly Bet[];
+  /** What a foe has thrown in this fight (the Company Town's house), `up` until it is down on the line; null while nothing was. It is said after it is gone, too: it is thrown once. */
+  readonly thrown: { readonly foe: number; readonly up: boolean } | null;
 };
 
 /** The carriages that sit out the next pass for Drag: the rearmost loaded ones, as many as the Drag. */
@@ -72,8 +81,11 @@ function dragged(s: TrainState): ReadonlySet<number> {
 /** A card on the train or on the hook as the view names it: its name, kind and tier. */
 export type ObservedCard = { readonly name: string; readonly key: string; readonly tier: number };
 
+/** What the page says of a house still on its way down. */
+export const COMING_DOWN = "It is still coming down. It lands after the pass of your next turn, and nothing can hit it before that.";
+
 /** What a chip says of why its carriage sits out. */
-const SITS: Readonly<Record<Sits, string>> = { boarder: "a foe stands on it", rest: "the next pass only", drag: "Drag" };
+const SITS: Readonly<Record<Sits, string>> = { boarder: "a foe stands on it", rest: "the next time only", drag: "Drag" };
 
 /**
  * What a card's carriage does where it stands, or would: its words at the tier it works at now, and for a Copycow the words
@@ -118,8 +130,10 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     if (uid === undefined) {
       const l = s.laid.find((x) => x.flatcar === f);
       const c = l === undefined ? undefined : cards[String(l.card)];
-      const chip = l === undefined ? "empty" : ((c === undefined ? null : doesNow(game, coupledOn, l!.card, c, { flatcar: f, coupled: loaded })) ?? "A dead carriage.");
-      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true }, boarded, sits: null, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0 });
+      // A foe felled by a card climbs onto one laid the same turn (forecast.ts `arrives`), which then couples and does nothing.
+      const sits: Sits | null = l !== undefined && boarded && !(coupledOn !== null && holdsNow(coupledOn, "worksBoarded")) ? "boarder" : null;
+      const chip = l === undefined ? "empty" : sits !== null ? `Sits out: ${SITS[sits]}.` : ((c === undefined ? null : doesNow(game, coupledOn, l.card, c, { flatcar: f, coupled: loaded })) ?? "A dead carriage.");
+      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0 });
       continue;
     }
     // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
@@ -131,7 +145,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const does = c === undefined ? null : doesNow(game, ctx, uid, c, place);
     const taken = ctx === null ? 0 : wear(ctx, f).worn;
     const chip = `${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
-    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0 });
+    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}) });
   }
   const view: TrainView = {
     heat: s.heat,
@@ -147,6 +161,8 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     aim: s.aim,
     named: goneFor,
     seesTwo,
+    bets: ctx === null ? [] : betsOn(ctx),
+    thrown: s.thrown === undefined ? null : { foe: s.thrown.foe, up: !s.thrown.down },
   };
   return view as unknown as Json;
 }
@@ -160,14 +176,16 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   // Each carriage's paint, which Pressure Gauge counts (T5 r1 finding 13: both first-timers met "three paints" on no screen).
   const said = (c: { readonly name: string; readonly paint: Paint | null }): string => `${c.name}${c.paint === null ? "" : ` (${c.paint})`}`;
   for (const f of v.flatcars) {
-    if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` Last pass it dealt ${f.last}.` : ""}`);
-    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, laid: it couples as your turn ends${f.laid.stays ? ", for a card you played counted it" : ", and until then you can take it back"}. ${f.chip}`);
+    if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` It last dealt ${f.last}.` : ""}`);
+    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: ${f.sits === null ? "it activates as your turn ends, and " : ""}${f.laid.stays ? `it stays, for ${f.boarded ? "a foe stands on it" : "a card you played counted it"}` : `until ${f.sits === null ? "then" : "your turn ends"} you can take it back`}. ${f.chip}`);
     else lines.push(`  Carriage ${f.flatcar}: empty.`);
   }
   if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);
+  for (const b of v.bets) lines.push(`  The bet: ${b.count} of ${b.n} ${b.on === "block" ? "Block" : "damage dealt"}. Met, the next is ${b.met}; not met, ${b.missed}.${b.turns === null ? "" : ` ${b.turns} more damage takes her to half her health and calls it off.`}`);
+  if (v.thrown?.up === true) lines.push(`  ${COMING_DOWN.replace("It is", "The house is")}`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
   return lines;
 }

@@ -7,7 +7,7 @@ import {
 import type { Rule as FightRule } from "../kinds.ts";
 import { MOULT, ONCE } from "../kinds.ts";
 import type { ThingRule } from "../things.ts";
-import { LUNGE, holdsNow, movesNow, throughSet } from "../moult.ts";
+import { LUNGE, holdsNow, movesNow, throughSet, trim } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
 import { BANG, NEXT, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
 
@@ -469,8 +469,7 @@ export const HASP_DEEDS = {
       s.holds -= less;
       s.beasts.undone += less;
       say(a, "undoes", n, "Undoes a strap.");
-      const over = es.enc.player.block - holdsNow(s);
-      if (over > 0) loseBlock(es, PLAYER, over);
+      trim(es, s);
     },
   },
   glues: {

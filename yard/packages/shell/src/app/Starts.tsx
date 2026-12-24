@@ -9,10 +9,11 @@ import type { Difficulty } from "../game.ts";
 import { useEscape } from "../ui/escape.ts";
 import type { TipWords } from "../ui/Tip.tsx";
 import { useTip } from "../ui/Tip.tsx";
+import { useAsLeft } from "./as-left.ts";
 import { useSnap, useStore } from "./context.tsx";
 import { goingOn } from "./going-on.ts";
 import type { Asking, StartId } from "./starts.ts";
-import { START_CONTROL, START_WORD, TUTORIAL_TIP, beginOn, beside, givesUpQuestion, litOf, pressOn, underIt } from "./starts.ts";
+import { START_CONTROL, START_WORD, TUTORIAL_ALONE, TUTORIAL_TIP, beginOn, beside, dealsFirst, difficultyLine, givesUpQuestion, litOf, pressOn, underIt } from "./starts.ts";
 
 /** One way to begin, as it stands now. */
 export type Way = {
@@ -33,7 +34,14 @@ export type Way = {
 /** `onward`: the run that waits, first of all where there is one. `ending`: a run that is over, whose ending can be seen again; a quiet button, never first. */
 export type Starts = { readonly onward: Way | null; readonly regular: Way; readonly hard: Way; readonly tutorial: Way | null; readonly ending: Way | null };
 
-export function useStarts(): Starts {
+/**
+ * What a title may have of its own in how it begins. `goes`: a way out of its picture: it is handed what begins the run and
+ * calls it when it is through (the page of deals comes at once). `under`: false on a title with no line under Regular and
+ * Hard: what stands there in other games is said with the rest as one points at them.
+ */
+export type OwnStarts = { readonly goes?: (begin: () => void) => void; readonly under?: false };
+
+export function useStarts(own: OwnStarts = {}): Starts {
   const store = useStore();
   const { save } = useSnap().shell;
   const { words } = store.game;
@@ -49,10 +57,9 @@ export function useStarts(): Starts {
     return () => removeEventListener("pointerdown", elsewhere, true);
   }, [asking !== null]);
 
-  const going = goingOn(save);
+  const { going, litNow, gives } = useAsLeft(() => ((on) => ({ going: on, litNow: litOf(store, on?.first === true), gives: store.givesUp() }))(goingOn(save)));
   // While a button asks, it is the one that is lit: a title that dresses only the lit one shows the question too.
-  const lit = asking?.on ?? litOf(store, going?.first === true);
-  const gives = store.givesUp();
+  const lit = asking?.on ?? litNow;
   const question = gives === null ? null : givesUpQuestion(gives);
 
   const way = (id: StartId, tip: ReturnType<typeof useTip>, moves: string, rests: string | null, press: (at: number) => void, asks: string | null = null): Way => {
@@ -80,19 +87,22 @@ export function useStarts(): Starts {
     const next = pressOn(asking, on, at, question !== null);
     if (next !== "begin") return setAsking(next);
     takeBack();
-    beginOn(store, on);
+    const begin = () => beginOn(store, on);
+    if (own.goes === undefined || dealsFirst(store, on)) begin();
+    else own.goes(begin);
   };
+  const line = own.under === false ? difficultyLine : beside, under = (d: Difficulty): string | null => (own.under === false ? null : underIt(words, d));
   const tips: Readonly<Record<StartId, ReturnType<typeof useTip>>> = {
     continue: useTip(going?.words ?? NO_WORDS),
-    regular: useTip({ title: START_WORD.regular, line: beside(words, "regular") }),
-    hard: useTip({ title: START_WORD.hard, line: beside(words, "hard") }),
-    tutorial: useTip(TUTORIAL_TIP),
+    regular: useTip({ title: START_WORD.regular, line: line(words, "regular") }),
+    hard: useTip({ title: START_WORD.hard, line: line(words, "hard") }),
+    tutorial: useTip(going?.first === true ? TUTORIAL_TIP : TUTORIAL_ALONE),
   };
   const goes = going === null ? null : way("continue", tips.continue, "continue", going.at, () => void store.send({ kind: "continue" }));
   return {
     onward: going?.first === true ? goes : null,
-    regular: way("regular", tips.regular, "start", underIt(words, "regular"), begins("regular"), question),
-    hard: way("hard", tips.hard, "start", underIt(words, "hard"), begins("hard"), question),
+    regular: way("regular", tips.regular, "start", under("regular"), begins("regular"), question),
+    hard: way("hard", tips.hard, "start", under("hard"), begins("hard"), question),
     tutorial: store.tutorial === null ? null : way("tutorial", tips.tutorial, "lesson", words.starts?.tutorial ?? null, () => void store.openTutorial()),
     ending: going === null || going.first || goes === null ? null : { ...goes, word: going.label },
   };

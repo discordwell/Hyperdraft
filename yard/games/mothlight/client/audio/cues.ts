@@ -325,6 +325,11 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       if (e.by === "foes" && e.ev === "buries") return [{ sound: "card.draw", rate: semitones(-5) }, { sound: "card.buried", after: TAKEN_MS }];
       if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];
       if (e.by !== "wick") return [];
+      // It comes, and goes by.
+      if (e.ev === "missed") return [{ sound: "blow.comes", rate: semitones(5), gain: -4 }];
+      // The lens turns.
+      if (e.ev === "beam") return [{ sound: "lantern.carried", rate: semitones(7), gain: -7 }];
+      if (e.ev === "wave") return [{ sound: "blow.falls", rate: semitones(2), dip: 4 }];
       return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];
     case "arrived": {
       // A slow frame may bring several of a kind at once, and the shell plays one sound once in 40 ms: each is heard.

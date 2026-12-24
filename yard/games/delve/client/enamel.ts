@@ -46,7 +46,7 @@ export function enamelCss(button: string): string {
 :root { --rim: 2px; --chip-light: ${INK.slate}; --press-light: ${tone(INK.work, 6)}; }
 [data-form="phone"] { --rim: 1px; }
 .plate { border-color: ${INK.coal}; border-radius: var(--stroke); corner-shape: notch; box-shadow: ${edge(INK.slate)}; }
-[data-form="desk"] .plate[data-plate-owner="hero"]:has([data-status-row])::before { ${nick("18%", "bottom: 0")} rotate: 180deg; }
+[data-form="desk"] [data-region="fight"] .plate[data-plate-owner="hero"]::before { ${nick("18%", "bottom: 0")} rotate: 180deg; }
 ${CHIP} { border-width: var(--rim) !important; border-radius: var(--rim) !important; corner-shape: notch; box-shadow: ${edge("var(--chip-light)")}; }
 /* A number's last digit stands as clear of the rim as its sign does. */
 ${CHIP}:not([data-marks-of] *)::after { content: ""; }

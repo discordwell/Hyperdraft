@@ -385,13 +385,13 @@ it("says what the lantern is left with by the card that would win the fight", ()
     const over = play(state, key).run;
     expect(outcomeOf(obs, key)?.won).toMatchObject({ lit: lanternOf(over).lit, last: lanternOf(over).last });
     expect(outcomeOf(obs, "play:2")?.won ?? null).toBeNull();
-    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), obs.lantern, energy);
+    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), energy);
     expect([said.kept, said.turns, said.lines[0]!.sums[0]![0]]).toEqual(energy === 1 ? [true, false, "lantern"] : [false, false, "dark"]);
   }
   // First Light gives nothing back: on 2 it keeps the light a win now would lose, and the other way round on 1.
   for (const [energy, kept] of [[2, true], [1, false]] as const) {
     const obs = client.engine.observe(withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy));
-    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), obs.lantern, energy);
+    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), energy);
     expect([said?.kept, said?.turns]).toEqual([kept, true]);
   }
 });
@@ -402,7 +402,7 @@ it("says in one place what 1 energy is worth, on every energy, and lights what i
     const state = withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit }), energy);
     state.run.hp -= 20;
     const obs = client.engine.observe(state);
-    return onOne(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), obs.lantern, energy).map((l) => [l.sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim()).join(", "), l.now]);
+    return onOne(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), energy).map((l) => [l.sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim()).join(", "), l.now]);
   };
   expect([3, 1, 0].map((energy) => said(energy, 0))).toEqual([false, true, false].map((now) => [["turn, flame +2", now], ["win, flame +2", now]]));
   // 2026-12-23: with a line under it for what a win on any other energy heals, a stranger read "win with 1 and heal", and won two hard fights for it.

@@ -139,10 +139,10 @@ describe("a card's words, read from its acts", () => {
   });
 
   it("the Cinder: it can't be played, lays for the lay floor as a dead carriage, and burns for the ash's number; on fork F2's other arm it stays", () => {
-    expect(cardTextAt({ game, combat: null }, game.content.cards[CINDER]!, 0)).toBe("Can't be played. If you still hold it when your turn ends, it burns you for 2 and is gone. Lay it for 1 as a dead carriage.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[CINDER]!, 0)).toBe("Can't be played. If you still hold it when your turn ends, it burns you for 2 and is gone. Coupled for 1, it does nothing.");
     expect(cardTextAt({ game, combat: null, relics: [fitting("asbestos_gloves")] }, game.content.cards[CINDER]!, 0), "with Asbestos Gloves").toContain("burns you for 1 and is gone.");
     const hot = withPath(withPath(game, "tuning.mech.ash.burn", 3), "tuning.mech.train.layFloor", 2);
-    expect(cardTextAt({ game: hot, combat: null }, hot.content.cards[CINDER]!, 1)).toBe("Can't be played. If you still hold it when your turn ends, it burns you for 3 and is gone. Lay it for 2 as a dead carriage.");
+    expect(cardTextAt({ game: hot, combat: null }, hot.content.cards[CINDER]!, 1)).toBe("Can't be played. If you still hold it when your turn ends, it burns you for 3 and is gone. Coupled for 2, it does nothing.");
     const stay = withPath(game, "tuning.mech.ash.cinders", "stay");
     expect(cardTextAt({ game: stay, combat: null }, stay.content.cards[CINDER]!, 0)).toBe(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" }));
     expect(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" })).not.toMatch(/burns/);
@@ -150,7 +150,7 @@ describe("a card's words, read from its acts", () => {
 
   it("the words follow the card's data: a number moved on a face moves in its words, and Runaway Boiler's 5 is the tuning's", () => {
     const moved = withPath(game, "cards.rivet_gun.mech.train.coupled.0.0.n", 7);
-    expect(textAt("rivet_gun", 0, moved)).toBe("Play: Deal 5 damage, and again for each card you've laid this turn. Couple: Deal 7 damage. Whenever you couple another card, this carriage activates again.");
+    expect(textAt("rivet_gun", 0, moved)).toBe("Play: Deal 5 damage, and again for each card coupled this turn. Couple: Deal 7 damage. Whenever you couple another card, this carriage activates again.");
     const every = withPath(game, "tuning.mech.train.boilerEvery", 4);
     expect(textAt("runaway_boiler", 0, every)).toBe("Play or couple: Double your Heat. Take 1 damage for every 4 Heat remaining at end of turn.");
   });
@@ -169,13 +169,13 @@ describe("a card's words, read from its acts", () => {
     for (const c of Object.values(scaffold.content.cards)) expect([c.name, cardWords(game, c, 0)]).toEqual([c.name, c.id === game.content.hardJunk ? hardJunkWords(game) : null]);
     // Regression (ask T7-ear-tag-words; early slice, verifier r2 finding 7): the Ear Tag's face named no lay, and a lay took the train's lay floor.
     const junk = Object.values(scaffold.content.cards).find((c) => c.id === game.content.hardJunk)!;
-    expect(cardWords(game, junk, 0)).toContain(`lay it for ${TRAIN_TUNING.layFloor}`);
+    expect(cardWords(game, junk, 0)).toContain(`Coupled for ${TRAIN_TUNING.layFloor}`);
   });
 
   it("the Ear Tag says that it never leaves the deck, that it can't be played, and what its lay costs", () => {
     const tagged: Game = { ...game, words: { ...game.words, ...PACK_WORDS }, content: { ...game.content, cards: { ...game.content.cards, [EAR_TAG.id]: EAR_TAG }, hardJunk: EAR_TAG.id } } as Game;
     const text = cardTextAt({ game: tagged, combat: null }, EAR_TAG, 0);
-    expect(text).toBe("It never leaves your deck. Can't be played; lay it for 1 as a dead carriage.");
+    expect(text).toBe("It never leaves your deck. Can't be played. Coupled for 1, it does nothing.");
     // Read as the early slice's verifier read it (r1 finding 9): no workshop words; and as A1's verifier read it (finding
     // 10, L102): nothing of how it came to be in the deck.
     expect(text).not.toMatch(/nothing takes it out|puts it in your deck|Hard's price/);
@@ -232,15 +232,15 @@ describe("the rules, one an entry (LN286's three among them)", () => {
     const ids = trainRules().map((r) => r.id);
     // Those of `first`: Wide open, alight, cows aboard, in the way, Flagged, the order of the turn's end, what is given late. And Rattled.
     for (const id of ["train.wide", "train.alight", "train.cows", "train.in-the-way", "train.flagged", "train.rattled", "train.turn-end", "train.later"]) expect(ids).toContain(id);
-    for (const id of ["train.cars", "train.lay", "train.coupled", "train.run", "train.again", "train.sit-out", "train.whistle", "train.highball", "train.heat", "train.car-hit", "train.end", "train.pick-up", "train.pick-up-cap", "train.back-car", "train.wreck", "train.bill", "train.sell-back"]) expect(ids).toContain(id);
+    for (const id of ["train.cars", "train.lay", "train.coupled", "train.run", "train.again", "train.sit-out", "train.whistle", "train.highball", "train.heat", "train.car-hit", "train.end", "train.pick-up", "train.pick-up-cap", "train.fitting-cars", "train.back-car", "train.wreck", "train.bill", "train.sell-back"]) expect(ids).toContain(id);
   });
 
   it("the rules say the tuning's numbers and arms: carriages, the lay floor, the highball, the carriage hit, the chain, the cap's fare", () => {
     const text = (rs: ReturnType<typeof rulesAt>): string => rs.map((r) => r.text).join(" ");
-    expect(text(rulesAt())).toMatch(/starts with three empty carriages.*up to eight.*never costs less than 1.*pay 1 energy.*takes up to 10 of it and is destroyed, and you take the rest.*You get 15 money instead/);
+    expect(text(rulesAt())).toMatch(/starts with three empty carriages.*up to eight.*never costs less than 1.*pay 1 energy.*takes up to 10 of it and is destroyed, and you take the rest.*a rider brings 3 money instead/);
     expect(text(rulesAt())).toMatch(/one Cinder into your ash pan for every carriage that activated in it\..*It costs 3 energy\..*deals 3 damage to every foe/);
     const other = text(rulesAt({ ...TRAIN_TUNING, startFlatcars: 4, layFloor: 2, highball: 2, carHit: "hold", hold: 10, chain: "loop", pickUpAtCap: 20, firesAtCoupling: false, backCar: "none" }));
-    expect(other).toMatch(/starts with four empty carriages.*never costs less than 2.*first activate on the next pass.*pay 2 energy.*10 Hold.*You get 20 money instead/);
+    expect(other).toMatch(/starts with four empty carriages.*never costs less than 2.*first activate on the next pass.*pay 2 energy.*10 Hold.*a rider brings 20 money instead/);
     expect(other).toMatch(/a Coupling Rod never sets off a Coupling Rod that one set off/);
     expect(other).not.toMatch(/carriage short/);
   });
@@ -311,12 +311,12 @@ describe("the rules say what the module plays (A1 r1 examples' findings)", () =>
     f.hand = [addCard(f, 1, "brace"), addCard(f, 2, "brace")];
     whistle(ctx, { lays: [{ card: 2, flatcar: 2 }, { card: 1, flatcar: 1 }], lever: "end" });
     expect(fired(f)).toEqual([1, 2]);
-    expect(ruleText("train.whistle")).toMatch(/each activates once, front to back/);
+    expect(ruleText("train.whistle")).toMatch(/each card you coupled activates once, front to back/);
   });
 
   // A1 r2 verifier finding 4 (L52): train.lay (LN214) could say a lay costs 1 less, and train.coupled (LN218) that a
   // coupled card comes round in the draw, in words.ts and rules.json alike, and every test still passed.
-  it("train.lay (LN214) says a lay costs what playing the card costs, never under the lay floor, and couples at the turn's end, as layCost and the whistle play it", () => {
+  it("train.lay (LN214) says coupling a card costs what playing it costs, never under the lay floor, and can be taken back until the turn ends, as layCost and the whistle play it", () => {
     const floor = TRAIN_TUNING.layFloor;
     for (const [k, play] of [["ram", 2], ["headbutt", 1], ["blowdown", 0]] as const) {
       const f = fakeFight();
@@ -327,7 +327,7 @@ describe("the rules say what the module plays (A1 r1 examples' findings)", () =>
       whistle(ctx, { lays: [{ card: 1, flatcar: 1 }], lever: "end" });
       expect([k, ctx.s.cars["1"]]).toEqual([k, 1]);
     }
-    expect(ruleText("train.lay")).toMatch(new RegExp(`Either way it costs its cost, but a lay never costs less than ${floor}\\. A laid card couples when you end your turn\\.`));
+    expect(ruleText("train.lay")).toMatch(new RegExp(`Either way it costs its cost, but coupling never costs less than ${floor}\\. Until you end your turn you can take a card you coupled back\\.`));
     expect(ruleText("train.lay")).not.toMatch(/\d+ less(?! than)|cheaper|for free/);
   });
 
@@ -358,8 +358,8 @@ describe("the narration's lines", () => {
   const ev = (e: string, n: number, flatcar?: number): MechEvent => (flatcar === undefined ? { by: TRAIN, ev: e, n } : { by: TRAIN, ev: e, n, about: { block: flatcar - 1 } });
 
   it("every event the train words has a whole sentence; another event is the chassis's plain line", () => {
-    // A carriage starting to activate and the sight moved are quiet marks: told as "", they say no line (protocol narrate.ts).
-    const quiet = ["firing", "aim", "gather", "held", "fling"];
+    // A carriage starting to activate, the sight moved and one copy cast (`casts` says how many) are quiet marks: told as "", they say no line (protocol narrate.ts).
+    const quiet = ["firing", "aim", "gather", "held", "fling", "closeUp", "cast"];
     for (const e of quiet) for (const told of [trainTell(ev(e, 2, 3), CHASSIS_WORDS), trainTell(ev(e, 1), CHASSIS_WORDS)]) expect([e, told]).toEqual([e, ""]);
     for (const e of [...FIRST_EVENTS, ...GROWN_EVENTS, ...ROAD_EVENTS]) expect(Object.keys(TRAIN_TELLS)).toContain(e);
     for (const e of Object.keys(TRAIN_TELLS).filter((k) => !quiet.includes(k))) {
@@ -375,9 +375,9 @@ describe("the narration's lines", () => {
   it("the lines: a carriage activates, a Highball, Wide open, Cinders, cows, a carriage destroyed, what comes next turn", () => {
     expect(trainTell(ev("fire", 12, 3), CHASSIS_WORDS)).toBe("Carriage 3 activates: 12 damage.");
     expect(trainTell(ev("fire", 0, 1), CHASSIS_WORDS)).toBe("Carriage 1 activates.");
-    expect(trainTell(ev("highball", 3), CHASSIS_WORDS)).toBe("Another pass: 3 carriages.");
+    expect(trainTell(ev("highball", 3), CHASSIS_WORDS)).toBe("Your train activates again: 3 carriages.");
     // Regression (ask T7-early-highball-words): a highball with no carriage coupled said "the whole train runs again, 0 carriages".
-    expect(trainTell(ev("highball", 0), CHASSIS_WORDS)).toBe("No carriage is coupled to make another pass.");
+    expect(trainTell(ev("highball", 0), CHASSIS_WORDS)).toBe("No carriage holds a card, so none activates.");
     expect(trainTell(ev("loose", 0, 2), CHASSIS_WORDS)).toBe("Carriage 2 is destroyed.");
     expect(trainTell(ev("wide", 3), CHASSIS_WORDS)).toBe("Wide open: the whole train is set alight, 3 carriages.");
     expect([trainTell(ev("light", 2, 1), CHASSIS_WORDS), trainTell(ev("burnUp", 0, 1), CHASSIS_WORDS)]).toEqual(["Carriage 1 is set alight.", "Carriage 1 burns up."]);
@@ -419,6 +419,14 @@ describe("what the player sees of the train", () => {
     expect(clear.flatcars[1]!.chip).toBe("Spend 2 Heat to deal 24 damage.");
   });
 
+  // Regression (a stranger's look, 2026-12-24): a card laid where a foe then climbed on was said to activate as the turn ends.
+  it("a card laid this turn with a foe on it sits out too, and stays", () => {
+    const s: TrainState = { ...state(), drag: 0, boarders: { "3": 99 }, laid: [{ card: 14, flatcar: 3 }] as unknown as TrainState["laid"] };
+    const v = trainObserve(game, s, cards);
+    expect((v as unknown as TrainView).flatcars.map((f) => f.sits)).toEqual([null, null, "boarder", null]);
+    expect(trainNarrate(v, {} as never).find((x) => x.includes("Carriage 3"))).toBe("  Carriage 3: Brace (bone), coupled this turn: it stays, for a foe stands on it. Sits out: a foe stands on it.");
+  });
+
   it("a carriage with cows aboard says the numbers it will deal and gain, and an alight one how long it has", () => {
     const named = {
       "31": { name: "Rivet Gun", key: "rivet_gun", tier: 0 },
@@ -429,10 +437,10 @@ describe("what the player sees of the train", () => {
     const s: TrainState = { ...state(), drag: 0, boarders: {}, hook: [], cars: { "1": 31, "2": 32, "3": 33, "4": 34 }, cows: { "31": 2, "32": 4, "33": 1, "34": 1 }, alight: { "31": 2, "32": 1 }, cab: 0 };
     const v = trainObserve(game, s, named) as unknown as TrainView;
     expect(v.flatcars.map((f) => [f.cows, f.alight, f.chip])).toEqual([
-      [2, 2, "Deal 5 damage. Whenever you couple another card, this carriage activates again. Alight: it activates twice each pass, and burns up as your next turn ends."],
-      [4, 1, "Deal 5 damage three times. Alight: it activates twice each pass, and burns up as this turn ends."],
+      [2, 2, "Deal 5 damage. Whenever you couple another card, this carriage activates again. Alight: it activates twice, and burns up as your next turn ends."],
+      [4, 1, "Deal 5 damage three times. Alight: it activates twice, and burns up as this turn ends."],
       [1, null, "Deal damage equal to half of your Block, plus 1."],
-      [1, null, "Generate 2 Heat. Gain 3 Block for each carriage that generated Heat this pass."],
+      [1, null, "Generate 2 Heat. Gain 3 Block for each carriage that just generated Heat."],
     ]);
     // Heat takes no cows, and a card's own face, on no carriage, reads none.
     expect(carWords(game, "coal_shovel", 0, { flatcar: 1, coupled: [1], cows: 3 })).toBe("Generate 3 Heat.");
@@ -508,7 +516,7 @@ describe("what the player sees of the train", () => {
     expect(trainNarrate(trainObserve(game, busy, cards), CHASSIS_WORDS)).toEqual([
       "Train: Heat 4, Drag 0, 1 of 4 carriages empty.",
       "  Carriage 1: Coal Shovel (lemon). Generate 3 Heat. 1 cow aboard.",
-      "  Carriage 2: Steam Hammer (azure). Spend 2 Heat to deal 24 damage. Last pass it dealt 24.",
+      "  Carriage 2: Steam Hammer (azure). Spend 2 Heat to deal 24 damage. It last dealt 24.",
       "  Carriage 3: empty.",
       "  Carriage 4: Salvage Crew (jade). Whenever a carriage deals damage, draw a card.",
       "  In the cab: 2 cows, for the next card you couple.",
@@ -530,9 +538,9 @@ describe("the fittings' words (8.3)", () => {
 
   it("every fitting has its words in whole sentences, with its rules' numbers", () => {
     for (const k of FITTING_KEYS) expect([k, says(k)]).toEqual([k, expect.stringMatching(/^[A-Z].*\.$/)]);
-    expect(says("bigger_whistle")).toBe("A Highball costs no energy. The second pass each turn Rattles every foe for 1 turn.");
+    expect(says("bigger_whistle")).toBe("A Highball costs no energy. The second time your train activates each turn, it Rattles every foe for 1 turn.");
     expect(fittingWords([{ do: "while", what: "fewerCinders", n: 3 }])).toBe("A Highball drops 3 fewer Cinders.");
-    expect(says("brass_bell")).toBe("Your front carriage activates twice each pass.");
+    expect(says("brass_bell")).toBe("Your front carriage activates twice.");
     // Regression (a cold reader, 2026-12-23): "damage you take for your Heat" read as if Heat held hurt her. One card makes it hurt, and the fitting names it.
     const burners = Object.values(KINDS).filter((k) => flatActs([...k.played, ...k.coupled].flat()).some((a) => a.do === "boiler")).map((k) => k.name);
     expect(burners).toHaveLength(1);
@@ -545,12 +553,12 @@ describe("the fittings' words (8.3)", () => {
     expect(says("pressure_gauge")).toBe("Each turn, gain 1 Block for every two colours your carriages show, and 1 energy if they show three or more.");
     expect(fittingWords([{ do: "while", what: "noSmoke" }])).toBe("You still see what a foe hidden in smoke will do.");
     expect(says("asbestos_gloves")).toBe("Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals 4 damage. One you still hold as your turn ends burns you for only 1.");
-    expect(fittingWords([{ do: "while", what: "moreCars", n: 2 }, { do: "while", what: "moreDraw", n: -1 }])).toBe("Two more carriages for your train. Draw 1 fewer card each turn.");
-    expect(says("old_flatcar")).toBe("Your train has one more carriage.");
+    expect(fittingWords([{ do: "while", what: "moreCars", n: 2 }, { do: "while", what: "moreDraw", n: -1 }])).toBe("Your train has two more carriages (at most 10). Draw 1 fewer card each turn.");
+    expect(says("old_flatcar")).toBe("Your train has one more carriage (at most 9).");
     for (const k of FITTING_KEYS) expect([k, says(k)]).toEqual([k, expect.not.stringMatching(/\bcap\b|\bpaints?\b|in the smoke/)]);
   });
 
   it("Flying Switch says its free lay and what it takes", () => {
-    expect(says("flying_switch")).toBe("The first card you lay each turn costs nothing. Your train has one carriage fewer.");
+    expect(says("flying_switch")).toBe("The first card you couple each turn costs nothing. Your train has one carriage fewer (at most 7).");
   });
 });

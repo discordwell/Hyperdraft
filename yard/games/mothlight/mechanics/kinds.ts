@@ -33,6 +33,8 @@ export type Does =
   | "giveAll" | "spread" | "sting"
   /** Until your next turn, foes hit whoever has the most Flame: you or one of them. */
   | "decoy"
+  /** One more sip this turn; the turn that comes goes down to 1 energy; the foe's Block, or every foe's, is yours; the next n hits on you miss, and with the last each gives Flame. */
+  | "sip" | "debt" | "eat" | "eatAll" | "misses" | "dazzles"
   /** Your next n cards happen twice; what is set for next turn happens now; this card comes back to the hand. */
   | "twice" | "spring" | "back"
   /** This card burns once it is done; burned, it comes back to the hand. */
@@ -54,6 +56,8 @@ export type CountOf =
   /** The Bleeding of all foes; half your Block; the Flame that came; 1 for a card drawn once a card had been played this turn; a Firefly's extra damage. */
   | "allBleeding" | "halfBlock" | "came" | "drew" | "brighter"
   /** Cards played that cost nothing this turn; cards played last turn; 1 for a Cocoon just played, for a Firefly just burned; the cards this play burned, Fireflies left out. */
+  /** How often a lamp was drunk this turn; 1 while there is Flame enough for the next sip; 1 for a foe with no Block. */
+  | "sips" | "sippable" | "bare"
   | "free" | "lastPlays" | "ended" | "cocoon" | "firefly" | "burntCards";
 
 /** Where an ambush's own Flame says it comes from. */
@@ -67,6 +71,8 @@ export type Rule =
   | "asOne"
   /** Every card is free, all but Powers burn, and the energy of each turn goes as it starts. Every third card happens twice, counted on from turn to turn with n 1. */
   | "boats" | "third"
+  /** What is aimed at one foe goes to every foe while the energy left counts as 1; with n 1, on 2 as well. */
+  | "beam"
   /** Hits do n more for each Bleeding on the foe. What is set for next turn happens n times. */
   | "red" | "waves"
   /** The rest are relics, by name. */
@@ -82,6 +88,7 @@ export type Less = { readonly by: Amount } | { readonly free: Condition };
 export type Need = { readonly is: Condition; readonly why: string };
 /** What a card does for a fight won with it in the hand: the next one starts with `each` Flame for each energy left; `keeps`: any energy left keeps the lantern lit. */
 export type Held = { readonly each: number; readonly keeps?: true };
-export type Side = { readonly less?: Less; readonly whenBurns?: Effect; readonly needs?: Need; readonly held?: Held };
+/** `over`: where the card's own blow wins the fight, what is left over of it, so many times, hits every foe as the next one starts. `only`: whom alone it can be aimed at. */
+export type Side = { readonly less?: Less; readonly whenBurns?: Effect; readonly needs?: Need; readonly held?: Held; readonly over?: number };
 /** A card's own data under `mech.wick`: each side of it with its words (words.ts), and whether it is no use to a lantern that is never lit. */
 export type CardData = { readonly sides: readonly [Side, Side]; readonly says: readonly [string, string]; readonly light?: true };

@@ -88,7 +88,7 @@ const c = (label: string, key: CardKey): DeckEntry => ({ label, card: card(key),
 const many = (prefix: string, key: CardKey, n: number): DeckEntry[] => Array.from({ length: n }, (_, i) => c(`${prefix}${i + 1}`, key));
 
 /** The run's train with this many carriages, the back one home and no Berth (types.ts `TrainRun`). */
-const flatcars = (n: number): Readonly<Record<string, Json>> => ({ [TRAIN]: { flatcars: n, backCar: "home", berths: {} } satisfies TrainRun as unknown as Json });
+const flatcars = (n: number): Readonly<Record<string, Json>> => ({ [TRAIN]: { flatcars: n, backCar: "home", berths: {}, byFive: true } satisfies TrainRun as unknown as Json });
 
 /** A fight of the pack on Regular, Daisy at 80 with no money, the deck drawn in its listed order. */
 function fightOf(room: FightKey, enemies: Readonly<Record<string, number>>, deck: readonly DeckEntry[], rest: Partial<ExampleSetup> = {}): ExampleSetup {
@@ -654,7 +654,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
     setup: fightOf("a3_drovers", DROVE, [c("Shovel", "coal_shovel"), ...many("Brace", "brace", 5), ...many("Head", "headbutt", 4)], {
       relics: [fitting("first_class_berth")],
       // The deck's uids are its order from 1: the Shovel is card 1.
-      mech: { [TRAIN]: { flatcars: START, backCar: "home", berths: { berth_1: 1 } } satisfies TrainRun as unknown as Json },
+      mech: { [TRAIN]: { flatcars: START, backCar: "home", berths: { berth_1: 1 }, byFive: true } satisfies TrainRun as unknown as Json },
       shuffles: [["Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Head1", "Head2", "Head3", "Head4", "Shovel"]],
     }),
     script: [

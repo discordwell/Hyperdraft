@@ -39,9 +39,12 @@ export function usePlacesReady(arts: readonly string[], w: number, h: number, le
   }, [all, w, h, level, lost, it]);
 }
 
-/** `level`: how much it moves; `lit`: she is at it, and it does not only lie behind another page; `lost`: how much of her arms is without strength (`lostNow`). */
-export const Place = memo(function Place(props: { readonly art: string; readonly w: number; readonly h: number; readonly level: MotionLevel; readonly lit: boolean; readonly lost: number }) {
-  const { art, w, h, level, lit, lost } = props;
+/**
+ * `level`: how much it moves; `lit`: she is at it, and it does not only lie behind another page; `lost`: how much of her arms
+ * is without strength (`lostNow`); `deed`: the way of an Unknown it answers, and `pace` how fast (answer.tsx).
+ */
+export const Place = memo(function Place(props: { readonly art: string; readonly w: number; readonly h: number; readonly level: MotionLevel; readonly lit: boolean; readonly lost: number; readonly deed?: number | undefined; readonly pace?: number }) {
+  const { art, w, h, level, lit, lost, deed, pace = 1 } = props;
   const { it } = useLater(DRAWINGS);
   const name = nameOf(art), met = art.startsWith("met/");
   const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined, here = lit && !frozen;
@@ -52,11 +55,11 @@ export const Place = memo(function Place(props: { readonly art: string; readonly
   if (all === null) return <Art artKey={withHer(art, lost)} w={w} h={h} {...(met ? { style: { objectPosition: "left center" } } : { fit: "cover" })} />;
   const k = Math.max(w / all.w, h / all.h);
   // An Unknown's story is told on the left of its picture (skin/unknowns/frame.ts).
-  const lies: CSSProperties = { position: "absolute", left: 0, top: 0, width: all.w, height: all.h, transformOrigin: "0 0", transform: `translate(${met ? 0 : (w - all.w * k) / 2}px, ${(h - all.h * k) / 2}px) scale(${k})` };
+  const lies: CSSProperties = { position: "absolute", left: 0, top: 0, width: all.w, height: all.h, transformOrigin: "0 0", transform: `translate(${met ? 0 : (w - all.w * k) / 2}px, ${(h - all.h * k) / 2}px) scale(${k})`, ...(deed === undefined ? {} : { ["--deed" as string]: pace }) };
   return (
     <>
       {!here && <style>{`[data-art="${art}"] *{animation-play-state:paused!important}`}</style>}
-      <div data-art={art} data-art-status="drawn" aria-hidden="true" style={lies} dangerouslySetInnerHTML={{ __html: all.html }} />
+      <div data-art={art} data-art-status="drawn" data-deed={deed} aria-hidden="true" style={lies} dangerouslySetInnerHTML={{ __html: all.html }} />
     </>
   );
 });

@@ -37,8 +37,10 @@ import { useTip } from "./Tip.tsx";
  * (Tip.tsx `tapWhilePinned`). What it opens is shut again at no cost, so nothing is pressed that cannot be taken back.
  * 2026-12-23, as asked: the deck, this run, the rules and the settings; a fight's own acts and the end of a turn are not.
  * Regression (a run played by finger, 2026-12-23): with a mark's words open, the first tap on the deck did nothing to be seen.
+ *
+ * Nor does a press on it hurry a replay on: what plays waits under what it opens (app/App.tsx `PageStands`).
  */
-export const OPENS_ONLY = { "data-tip-through": "" } as const;
+export const OPENS_ONLY = { "data-tip-through": "", "data-opens-over": "" } as const;
 
 /**
  * A glyph and its number on the bar, its words a tooltip; a button when it opens something. `valueOf` names the
@@ -121,7 +123,8 @@ export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrad
  * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
  * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
  * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
- * row of controls (`row`) the row's, as tall as the control beside it, and its sign as large.
+ * row of controls (`row`) the row's, as tall as the control beside it, and its sign as large, with its word beside it as
+ * the others have theirs (2026-12-24, one game's lead).
  */
 export function RulesButton(props: OwnButton & { readonly stop?: boolean; readonly row?: boolean }) {
   const { game } = useStore();
@@ -131,8 +134,9 @@ export function RulesButton(props: OwnButton & { readonly stop?: boolean; readon
   // In the frame the corner stays over the wiki, and the press that opened it shuts it (ui/Corner.tsx).
   const open = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false) && framed;
   return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} {...(framed ? { "aria-expanded": open } : {})} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: props.row === true ? "var(--fs-lg)" : "var(--fs-md)", border: "none", ...(framed && props.children === undefined ? { display: "inline-flex", alignItems: "center", justifyContent: "center" } : {}), ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), open ? wiki.close() : openWiki())} aria-label={words.title}>
+    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} {...(framed ? { "aria-expanded": open } : {})} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: props.row === true && !framed ? "var(--fs-lg)" : "var(--fs-md)", border: "none", ...(framed && props.children === undefined ? { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 } : {}), ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), open ? wiki.close() : openWiki())} aria-label={words.title}>
       {props.children ?? (framed ? <Sign name="book" size={20} /> : "?")}
+      {props.children === undefined && framed && props.row === true && rulesWord(game)}
     </button>
   );
 }
@@ -156,8 +160,8 @@ export const storyTip = (store: Pick<Store<GameShape>, "tells">): TipWords => ({
 /**
  * The Rules control of a page with no run bar (the title and the new-run page, the ending: the game's own page or the
  * shell's; the introduction with no pictures): the shell stands one at its top right, labelled as the title page's.
- * `stop` keeps its press from the page under it (the introduction goes on at a press anywhere). It stands down on an
- * ending the game draws with the run bar and on a title page with one of its own (theme/css.ts).
+ * `stop` keeps its press from the page under it (the introduction goes on at a press anywhere). It stands down on a
+ * title or an ending with one of its own (theme/css.ts).
  * Regression (2026-12-22; the owner reads a game's wiki before he plays it): a title page a game draws itself had no way
  * to its wiki, which opened from the new-run page on.
  * `plan`: beside it the way to the page a run is planned from (wiki/store.ts `PLAN_PAGE`), for a build that has one.
