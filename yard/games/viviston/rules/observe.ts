@@ -246,7 +246,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
 /** Who waits at a stop, and which of them is there only from a later turn on. */
 function foesOf(book: Book, group: string | null): SeenFoe[] {
   const g = group === null ? undefined : book.groups[group];
-  return (g?.foes ?? []).map((id, i) => ({ id, parts: book.foes[id]?.parts ?? [], ...(g?.arrives?.foe === i ? { comes: g.arrives.turn } : {}) }));
+  return (g?.foes ?? []).map((id, i) => { const later = g?.arrives?.find((x) => x.foe === i); return { id, parts: book.foes[id]?.parts ?? [], ...(later === undefined ? {} : { comes: later.turn }) }; });
 }
 
 const CAME_TO_NOTHING: Came = { blood: 0, containers: 0, lights: 0, free: 0, over: 0, people: 0, begins: 0 };

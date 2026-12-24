@@ -4,16 +4,18 @@
 import { APPEAL } from "./appeal.ts";
 import { CAPSTAN } from "./capstan.ts";
 import type { Drawn } from "./flesh.ts";
+import { GLASSHOUSE } from "./glasshouse.ts";
 import { HARROW } from "./harrow.ts";
 import { MUSTER } from "./muster.ts";
 import { ORCHARD } from "./orchard.ts";
+import { SENTENCE } from "./sentence.ts";
 
-export const BOSSES = { ...HARROW, ...MUSTER, ...CAPSTAN, ...ORCHARD, ...APPEAL } as const satisfies Record<string, Drawn>;
+export const BOSSES = { ...HARROW, ...MUSTER, ...CAPSTAN, ...ORCHARD, ...GLASSHOUSE, ...APPEAL, ...SENTENCE } as const satisfies Record<string, Drawn>;
 export type Its = keyof typeof BOSSES;
 const all = (of: Readonly<Record<string, Drawn>>): readonly Its[] => Object.keys(of) as Its[];
 
 /** By its kind: every sound that is its own. */
-const OWN: Readonly<Record<string, readonly Its[]>> = { usualChannels: all(HARROW), muster: all(MUSTER), capstan: all(CAPSTAN), orchard: all(ORCHARD), appeal: all(APPEAL) };
+const OWN: Readonly<Record<string, readonly Its[]>> = { usualChannels: all(HARROW), muster: all(MUSTER), capstan: all(CAPSTAN), orchard: all(ORCHARD), glasshouse: all(GLASSHOUSE), appeal: all(APPEAL), sentence: all(SENTENCE) };
 export const ownOf = (kind: string): readonly Its[] => OWN[kind] ?? [];
 
 /** What is heard as one comes, and as it breaks; `off`: so long after that her voices may close, for until then there is something to hear, in ms. */
@@ -22,6 +24,8 @@ const MOMENTS: Readonly<Record<string, Moments>> = {
   muster: { comes: "muster.comes", breaks: "muster.last", off: 2700 },
   capstan: { comes: "capstan.comes", breaks: "capstan.breaks", off: 1900 },
   orchard: { comes: "orchard.comes", breaks: "orchard.breaks", off: 1500 },
+  glasshouse: { comes: "glasshouse.comes", breaks: "glasshouse.breaks", off: 1900 },
+  sentence: { comes: "sentence.comes", breaks: "sentence.breaks", off: 2100 },
   appeal: { comes: "appeal.comes", breaks: "appeal.breaks", off: 2600 },
 };
 export const momentsOf = (kind: string): Moments | null => MOMENTS[kind] ?? null;
