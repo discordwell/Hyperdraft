@@ -21,6 +21,7 @@ import { RULES as LAW } from "../fight/engine.ts";
 import { IN_BAY } from "../rules/cubicles.ts";
 import { fill } from "../rules/fill.ts";
 import { hitsIn } from "../rules/reckon.ts";
+import { harderAt } from "../rules/siege.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { book, homeOf, nameOf } from "./source.ts";
 import { WHICH_HAND, words } from "./words.ts";
@@ -43,6 +44,7 @@ const [engine, perch, feeder, command, plate, rebuttal] = [nameOf("goodBoots"), 
 const [triple, flaying, rod, hook, clot, cradle, joint, thin] = [nameOf("politeCough"), nameOf("goodSilver"), nameOf("bigLoudOne"), nameOf("coatHooks"), nameOf("cork"), nameOf("lap"), nameOf("davit"), nameOf("softSpot")];
 const [cramp, phantom, shears, submission, override] = [nameOf("lastGasp"), nameOf("phantomLimb"), nameOf("tinOpener"), nameOf("hush"), nameOf("captainsChair")];
 const [snatcher, lurker, boarder, fuse, slick, raider, eclipse, catcher] = [nameOf("bailiff"), nameOf("tagalong"), nameOf("limpet"), nameOf("fireship"), nameOf("greaser"), nameOf("picket"), nameOf("monitor"), nameOf("bumboat")];
+const looter = nameOf("lighter");
 const [harrow, capstan, glasshouse, precedent, eider] = [amid("usualChannels"), amid("capstan"), amid("glasshouse"), nameOf("ifEveryoneDidThat"), nameOf("leastSaid")];
 const sunny = PEOPLE.sunny.fight.n as { readonly pay: number; readonly take: number };
 
@@ -53,6 +55,10 @@ export const holdsFor = ({ pull, hands, grip: g }: { readonly pull: number; read
 export const NEXT = { grip: 10, pull: 12 } as const;
 /** What a planter of the Glasshouse has, before the siege adds to it. */
 export const planterOn = (d: Difficulty): number => Math.round(ship("glasshouse", "pot") * hitsIn(book, homeOf("glasshouse"), d));
+/** A ship that strikes twice, and the lights at which its blows are told. */
+export const DARKER = { foe: "greaser", lights: 20 } as const;
+/** What each of its blows is on Hard, before the siege adds to the first. */
+const blow = Math.round(ship(DARKER.foe, "hit") * hitsIn(book, homeOf(DARKER.foe), "hard"));
 /** The great ships that can stand at the end of the last act. */
 export const LAST: readonly string[] = Object.values(book.groups).filter((g) => g.rank === "boss" && g.act === NUMBERS.acts).map((g) => g.foes[0] as string);
 /** The lights that one relay mirror lights. */
@@ -265,6 +271,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:capstan": [
     { id: "hurt-the-capstan", q: `No hand can grab ${capstan}. How do I hurt it?`, a: `With hands on its chain: all they squeeze comes off ${capstan} itself, whether they catch the chain or not. Throws and hits reach it, too.`, also: [`does ${ram} work on ${capstan}`, `can I throw containers at ${capstan}`, "do I have to catch the chain to hurt it"] },
+    { id: "thin-capstan", q: `I know where the ship at the way out is thin, and it is ${capstan}. What do I get from that?`, a: `The first hand on its chain has ${times(LAW.thin)} its grip there, until it lets go. It catches the chain sooner, and takes ${times(LAW.thin)} as much off ${capstan}.`, also: [`where is ${capstan} thin`, `does the thin place work on ${capstan}`, "no hand can grab it, so what is the thin place for"] },
+  ],
+  "e:lighter": [
+    { id: "looter-last", q: `The ${looter} breaks last. Do I get my containers back?`, a: "Only those a hand of yours takes before the fight is over. If you break it in your turn, with a throw or a hit, your free hands can still take what it drops. If it breaks as the turn ends, all that it had is lost.", also: [`does the ${looter} give my containers back`, `I killed the ${looter} and my cargo is gone`, "where are the containers it took"] },
   ],
   "e:chain": [
     { id: "command-on-the-chain", q: `Does ${command} work on ${capstan}'s chain?`, a: `Yes. Every other hand on the chain squeezes at once and tears at ${capstan}, and again as the turn ends.`, also: ["does the chain count as a ship", `does ${PARTS["greatArm"]!.metal!.name} squeeze the chain at once`, "can I squeeze the chain twice in a turn"] },
@@ -289,6 +299,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "dark-days", q: "What happens when the last light is out?", a: "You go on, and each day costs blood instead.", also: ["zero lights"] },
     { id: "city-fires", q: "How hard does the city burn it in the last fight?", a: "For 1 with each light, at the end of every turn. It burns the last ship itself, whatever else is there. If nothing hurts that one, it burns the ship with the most hull.", also: ["damage city guns fire per turn"] },
     { id: "lit-again", q: "Are the containers gone that light the lights again?", a: "No. They stay aboard, and can still be thrown in the last fight.", also: ["containers last stop relight"] },
+  ],
+  "t:siege": [
+    { id: "every-blow", q: "The city is darker. Is every blow of a ship larger now?", a: `No, only the first blow of each ship in a turn. ${up(an(nameOf(DARKER.foe)))} that strikes ${times(ship(DARKER.foe, "bays"))} for ${blow} strikes for ${blow + harderAt(DARKER.lights)} and ${blow} at ${DARKER.lights} lights.`, also: ["what is the +2 beside the lights", "why is only one of its two blows bigger", "does the siege add to each blow"] },
   ],
   "t:day": [
     { id: "look-free", q: "Does looking into the drift cost a day?", a: "Only what you do there does. You can leave again at once.", also: ["rest cost"] },
@@ -345,6 +358,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `Yes. A missile hurts by the number it came with, and a planter of ${glasshouse} has ${planterOn("regular")} on Regular and ${planterOn("hard")} on Hard. Your hands, containers and wrecks do the same on both.`, also: ["is Regular harder in any way", `do planters hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
   ],
   "t:undo": [
+    { id: "end-of-turn", q: "Can I take back the end of a turn?", a: "Yes, on Regular. On Hard it stands, for it has shown you what comes next.", also: ["I ended the turn too early", "can I undo ending the turn", "can I replay the last turn"] },
     { id: "one-hand-back", q: "Can I take back one hand and leave the others where they are?", a: "Yes, as long as you've seen nothing new since. Press that hand and its act is taken back, with whatever rested on it. Or pull it elsewhere and it does that instead.", also: ["do I have to undo everything to fix one hand", "can I move a hand that has already acted", "I put the wrong hand on it"] },
   ],
 };

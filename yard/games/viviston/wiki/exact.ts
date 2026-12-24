@@ -8,7 +8,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   // What she sets out with.
   palm: {
     own: "A third Palm on that ship ends it for all of them, until one lets go. Other hands make no difference. A Palm that was made better is still a Palm.",
-    metal: "By the grip it has at that moment, all in one hit. It has then let go.",
+    metal: "By the grip it has at that moment, all in one hit. The hand does nothing more this turn.",
   },
   seam: {
     as: "On anything but a wound it holds with its plain grip.",
@@ -162,7 +162,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "One that can be thrown. It loses hull as in any throw. If it lives it is free again, and if it breaks its wreck drifts.",
   },
   jackInTheBox: {
-    as: "From the deck or from among the spent, whatever broke the container. In your turn it comes at once and can act. If the container breaks as the turn ends, it is there for the next turn. Each container brings one Boarding Arm.",
+    as: "From the deck or from among the spent, whatever broke the container. In your turn it comes at once and can act. If the container breaks as the turn ends, it is there for the next turn. Each container brings one Burst Hatch.",
     own: "The ship that struck the container, or the one the container was thrown at, if it is still there.",
     metal: "Once for each ship.",
   },
@@ -173,7 +173,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "If it lives.",
   },
   longNose: {
-    as: "Each of them is hit for the whole number, also behind a ship that breaks. Ships to the left of the first one are not hit, and one that nothing can reach is passed over. The hand holds it again at once, as large as it was, and can throw it again next turn. A ship it holds is thrown as by any hand: at one ship, not in the turn of the grab, and it does not come back.",
+    as: "Each of them is hit for the whole number, also behind a ship that breaks. Ships to the left of the first one are not hit, and one that nothing can reach is passed over. The hand holds it again at once, as large as it was, and can throw it again next turn. It has thrown all the same: a part that answers a hand that throws answers this one too. A ship it holds is thrown as by any hand: at one ship, not in the turn of the grab, and it does not come back.",
     own: "From the last ship back to the first. A ship that broke on the way out is passed over.",
     metal: "The ships behind are hit for that much more. Those wrecks are gone, and pay nothing.",
   },
@@ -249,9 +249,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Each ship that this throw breaks, wherever it was thrown. The wreck stays where it is.",
   },
   politeCough: {
-    as: "Whichever ship they hold, as the turn ends. With no other hand on a ship it does not squeeze, but it still catches. Each squeeze is by its whole grip, and a hurt of its own. For catching it is its grip once. Told to squeeze by another hand, it squeezes as often again.",
+    as: "Whichever ship they hold, as the turn ends. With no other hand on a ship it does not squeeze, but it still catches. Each squeeze is by its whole grip, and a hurt of its own. For catching it is its grip once. Told to squeeze by another hand, it squeezes as often again. What a ship's line says of squeezing holds for each of them. A Tether it hauls in by one length, like any hand.",
     own: "So a hand on its own ship adds one squeeze more than a hand on another ship.",
-    metal: "First the one it holds, then the one to the right, and so on. With more squeezes than ships it goes round again.",
+    metal: "First the one it holds, then the one to the right, and so on. With more squeezes than ships it goes round again. One that is out of reach is passed over, unless a hand is on it.",
   },
   sundayBest: {
     as: "What was struck loses nothing, and nothing goes through. The ship is hurt by the blow's number. For a missile that is the ship that let it go. Something you threw does not come back. A blow at a wound it holds goes in as always.",
@@ -322,7 +322,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   boa: {
     as: "On the first turn it squeezes with its plain grip, on the next that is doubled, and on every turn after it is doubled again, up to where the words say. What is doubled is the grip it has left, and that still falls by 1 a turn, unless another hand holds it.",
     own: "The next ship it takes hold of before it is spent. It may let go of the wreck for that.",
-    metal: "All its doubled squeezes added up, and that twice. Also when it slips.",
+    metal: "All its doubled squeezes added up, and that twice, as one squeeze: a ship's line about squeezing is asked on the turn it lets go. Also when it slips.",
   },
   lastGasp: {
     as: "Before anything else doubles it. A hand that another hand holds does not tire, so it stays there.",

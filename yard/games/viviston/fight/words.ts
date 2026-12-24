@@ -60,7 +60,10 @@ export function nameOf(k: Known, s: State, id: string): string {
     }
   }
 }
-const titleOf = (k: Known, x: Thing): string => (x.card ? `${k.book.parts[x.card.card]?.name ?? x.card.card}${plusOf(x.card)}` : x.kind === "wreck" && x.of !== null ? `Wreck, ${k.book.name(x.of)}` : ((x.kind === "shell" ? k.foes.get(String(x.memo["from"]))?.lobs : undefined) ?? KIND[x.kind]));
+const kindOf = (k: Known, x: Thing): string => (x.kind === "shell" ? k.foes.get(String(x.memo["from"]))?.lobs : undefined) ?? KIND[x.kind];
+const titleOf = (k: Known, x: Thing): string => (x.card ? `${k.book.parts[x.card.card]?.name ?? x.card.card}${plusOf(x.card)}` : x.kind === "wreck" && x.of !== null ? `Wreck, ${k.book.name(x.of)}` : kindOf(k, x));
+/** The same in the middle of a sentence, "the missile" or "your planter", for every line on the page (asked for so, 2026-12-24: two tables of the page had said "slug"). */
+export const inWords = (k: Known, x: Thing): string => (x.card ? titleOf(k, x) : kindOf(k, x).toLowerCase());
 
 /** What a key does, for a tooltip and a transcript. */
 export function actText(k: Known, s: State, key: string): string {
@@ -78,6 +81,30 @@ export function actText(k: Known, s: State, key: string): string {
     case "stow": return `${it(who)}: into you`;
     case "sit": return `${it(who)}: to place ${Number(to) + 1}`;
     default: return "End the turn";
+  }
+}
+
+/** The same as one tells it, in the verbs of the cards: as it goes into "Before Suture grabs the Slick" (asked for so, 2026-12-24). `the`: a kind of ship where it is spoken of. */
+export function tellAct(k: Known, s: State, key: string, the: (kind: string) => string): string {
+  const [verb, who = "", to = ""] = key.split(":");
+  const it = (id: string): string => {
+    const foe = s.foes.find((f) => f.id === id), x = s.things.find((t) => t.id === id);
+    if (foe !== undefined) return the(foe.kind);
+    if (x === undefined || x.card !== null) return nameOf(k, s, id);
+    return x.kind === "crate" ? "a container" : x.kind === "wreck" && x.of !== null ? `the wreck of ${the(x.of)}` : `the ${inWords(k, x)}`;
+  };
+  switch (verb) {
+    case "grab": case "pass": return `${it(who)} grabs ${it(to)}`;
+    case "move": return `${it(who)} lets go and grabs ${it(to)}`;
+    case "throw": return `you throw ${it(who)} at ${it(to)}`;
+    case "strike": return `${it(who)} hits ${it(to)}`;
+    case "use": return `${it(who)} is used on ${it(to)}`;
+    case "drop": return `${it(who)} lets go`;
+    case "put": return `${it(who)} is put before ${RIB[Number(to)]}`;
+    case "stow": return `you stow ${it(who)}`;
+    case "sit": return `${it(who)} goes to place ${Number(to) + 1}`;
+    case "back": return `you take back what ${it(who)} did`;
+    default: return "you end the turn";
   }
 }
 

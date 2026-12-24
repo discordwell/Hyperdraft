@@ -234,13 +234,15 @@ export const politeCough = part({
       const f = c.foe(id);
       if (!f) return;
       const rest = c.s.foes.filter((h) => h.id !== id).sort((p, q) => p.slot - q.slot);
-      const round = has(a, "politeCough", "metal") ? [f, ...rest.filter((h) => h.slot > f.slot), ...rest.filter((h) => h.slot < f.slot)] : [f];
+      // One that is out of reach is passed over, unless a hand is on it.
+      const near = rest.filter((h) => c.inReach(h) || c.holders(h.id).length > 0);
+      const round = has(a, "politeCough", "metal") ? [f, ...near.filter((h) => h.slot > f.slot), ...near.filter((h) => h.slot < f.slot)] : [f];
       let left = spurs(c, a, n, id);
       // Each by itself, round and round; whoever is broken is passed over.
       while (left > 0 && round.some((h) => c.foe(h.id))) for (const h of round) {
         const at = left > 0 ? c.foe(h.id) : undefined;
         if (!at) continue;
-        c.hurt(at, g, a);
+        c.squeezes(a, at, g);
         left--;
       }
       return 0;
@@ -341,7 +343,7 @@ export const fishSlice = part({
   },
   metal: {
     name: "Loose Plate", grip: 7, text: "The hull it squeezes off a ship drifts as a missile of that size. A hand can grab it next turn.",
-    on: { work: (c, a, _n, id, g) => { if (sawsOwn(c, a, id)) return 0; const f = c.foe(id); if (f && g > 0) c.shell(Math.min(g, f.hull)); return undefined; } },
+    on: { work: (c, a, _n, id, g) => { if (sawsOwn(c, a, id)) return 0; const f = c.foe(id); const off = f ? Math.min(c.squeezeOn(a, f, g), f.hull) : 0; if (off > 0) c.shell(off); return undefined; } },
   },
 });
 

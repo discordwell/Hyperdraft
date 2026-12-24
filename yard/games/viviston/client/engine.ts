@@ -10,17 +10,20 @@ import { KINDS } from "../content/foes.ts";
 import { GROUPS } from "../content/groups.ts";
 import { broughtUpFight } from "../fight/older.ts";
 import type { State as Fighting } from "../fight/types.ts";
+import type { Door } from "../fight/door.ts";
+import { tellAct } from "../fight/words.ts";
 import type { Fight } from "./fight/seam.ts";
 import type { Observation } from "../rules/observe.ts";
 import { SHAPE, broughtUp } from "../rules/older.ts";
 import { plusOf } from "../rules/plus.ts";
 import type { Act, CardInDeck, CardOffer, RunEvent, RunState } from "../rules/types.ts";
 import type { Local, Msg } from "./local.ts";
+import { signalWords } from "./say.ts";
 import { BOSS_STARTS } from "./boss-starts.ts";
 import look from "./look-run.json" with { type: "json" };
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
-import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, goesWords } from "./words.ts";
+import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, amid, goesWords } from "./words.ts";
 
 /** The numbers of the bar, which move while a step plays. */
 export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; readonly day: number };
@@ -79,7 +82,7 @@ export function groupName(id: string): string {
   const kinds = [...new Set(group.foes)].map((foe) => {
     const n = group.foes.filter((x) => x === foe).length;
     const name = nameOf(foe);
-    return n > 1 ? `${COUNT[n] ?? n} ${name}s` : `${THE.has(foe) ? "the" : /^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
+    return n > 1 ? `${COUNT[n] ?? n} ${name}${/(s|x|ch|sh)$/.test(name) ? "es" : "s"}` : `${THE.has(foe) ? "the" : /^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
   });
   const all = [kinds.slice(0, -1).join(", "), kinds.at(-1)].filter((x) => x !== "").join(" and ");
   return all.charAt(0).toUpperCase() + all.slice(1);
@@ -175,10 +178,48 @@ function said(obs: Observation, a: Act): string {
     case "lift": return GRAVES.lift;
     case "down": return GRAVES.down;
     case "done": return GRAVES.done;
-    case "choose": return a.id;
+    case "choose": return "at" in page && page.at === "signal" ? signalWords(page.id).choice(a.id) : a.id;
     case "leave": return "at" in page && page.at === "port" ? PORT.leave : SIGNAL.leave;
     case "on": return SEAM.on;
     case "fight": { const act = a.fight as FightAct; return act.kind === "end" ? FIGHT_WORDS.end.title : act.text; }
+  }
+}
+
+/** A ship where one speaks of it: "the Slick", "the Harrow", "Appeal". */
+const theShip = (kind: string): string => amid(groupSaid(kind));
+/** An act as one tells it, for the way back on Hard: "Before you graft Casting Rod" (asked for so, 2026-12-24). */
+function tells(obs: Observation, a: Act): string {
+  const { page } = obs, ask = "ask" in page ? page : null;
+  const part = (uid: string | null | undefined): string => (uid == null ? "a container" : (partNamed(obs, uid) ?? "a part"));
+  const wreck = (i: number): string => { const foe = ask?.ask === "wrecks" ? ask.wrecks[i]?.foe : undefined; return foe === undefined ? "a wreck" : `the wreck of ${theShip(foe)}`; };
+  const lifted = (i: number): string => { const x = "at" in page && page.at === "graveyard" ? page.things[i] : undefined; return x === undefined ? "a part" : x.card === null ? amid(nameOf(x.salvage)) : cardName(x.card); };
+  switch (a.do) {
+    case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "you set out" : stop.group === null ? `you set out for ${STOPS[stop.kind].name.charAt(0).toLowerCase()}${STOPS[stop.kind].name.slice(1)}` : `you set out against ${theShip(stop.group)}`; }
+    case "feed": return "you eat a container";
+    case "graft": return `you graft ${said(obs, a).slice(`${WRECKS.graft}: `.length)}`;
+    case "eat": return `you eat ${wreck(a.wreck)}`;
+    case "strip": return `you strip ${wreck(a.wreck)}`;
+    case "arm": return `you grow ${amid(nameOf(a.kind))}`;
+    case "take": return `you take ${said(obs, a)}`;
+    case "none": return "you take none of them";
+    case "pick": return `you pick ${part(a.uid)}`;
+    case "way": return `you make ${part(ask?.ask === "further" ? ask.uid : null)} better`;
+    case "goHome": return ask?.ask === "home" && ask.days !== undefined ? `you send ${part(a.uid)} out` : ask?.ask === "home" && ask.into !== undefined ? `you use ${part(a.uid)} up` : `you leave ${part(a.uid)} here`;
+    case "over": return `you cut ${part(a.uid)} loose`;
+    case "back": return "you go back";
+    case "deal": return `you pay ${amid(said(obs, a))}`;
+    case "home": return "you choose to leave a part here";
+    case "heal": return "you lie still";
+    case "further": return "you choose to make a part better";
+    case "grow": return "you choose to grow a new part";
+    case "yes": return `${amid(nameOf(a.who))} comes aboard`;
+    case "nobody": return "you leave them where they are";
+    case "lift": return `you lift ${lifted(a.thing)}`;
+    case "down": return `you put ${lifted(a.thing)} down`;
+    case "choose": return `you choose \u201c${said(obs, a)}\u201d`;
+    case "leave": return "at" in page && page.at === "port" ? "you undock" : "you go on";
+    case "done": case "on": return "you go on";
+    case "fight": return "at" in page && page.at === "fight" ? tellAct((book.door as Door).known, page.fight as Fighting, a.key.slice(FIGHT.length), theShip) : "you fight";
   }
 }
 
@@ -246,6 +287,10 @@ export const engine: Engine<Shape> = {
     const act = obs.legal.find((a) => a.key === key) ?? ("at" in obs.page && obs.page.at === "fight" ? takesBack(obs.page, key) : null) ?? undefined;
     return act === undefined ? "" : said(obs, act);
   },
+  tells(obs, key) {
+    const act = obs.legal.find((a) => a.key === key) ?? ("at" in obs.page && obs.page.at === "fight" ? takesBack(obs.page, key) : null) ?? undefined;
+    return act === undefined ? "" : tells(obs, act);
+  },
   narrate: (log) => eventsOf(log).flatMap((e) => told(e) ?? []),
   own: (a) => !(a.do === "fight" && (a.fight as FightAct | undefined)?.kind === "end"),
   undoable: (_a, log) => !eventsOf(log).some((e) => e.e === "end" || (e.e === "now" && e.reveals)),
@@ -257,7 +302,8 @@ export const engine: Engine<Shape> = {
   marks: (log, _before, after) =>
     eventsOf(log).flatMap((e): RunMark[] => {
       if (e.e === "fightBegun") return [{ t: "fight", id: e.group, name: groupName(e.group), hp: after.blood }];
-      if (e.e === "fightWon") return [{ t: "fought", result: "won", hp: after.blood, turns: e.turns }];
+      // The way back ends where the last boss fell, as the title and Undo say (asked for so, 2026-12-24).
+      if (e.e === "fightWon") return [{ t: "fought", result: "won", hp: after.blood, turns: e.turns, ...(e.rank === "boss" ? { act: true as const } : {}) }];
       return e.e === "end" && !e.won ? [{ t: "fought", result: "lost", hp: 0, turns: 0 }] : [];
     }),
   seedIfOver: (s) => (run.ended(s) === null ? null : s.dice.seed),
