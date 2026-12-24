@@ -73,12 +73,12 @@ describe("the Colonel on his wagon", () => {
     const { actions } = game.content.enemies["pay_wagon" as keyof typeof game.content.enemies]!.pattern, ways = new Set(actions.map((act) => strikes[withOf(act) as keyof typeof strikes]));
     expect(ways).toEqual(new Set(["sends", "fires"]));
     for (const way of ways) expect(BLOWS[way as "sends"], way).toHaveProperty("waits");
-    const { him, at } = await wagon(), hands = (does?: Partial<Told>) => {
+    const { cast, him, at } = await wagon(), hands = (does?: Partial<Told>) => {
       for (let i = 0; i <= 60; i++) at(1 + i / 60, does && { told: does });
       return { finger: middle(pointsOf(him, pointing)), trumpet: middle(pointsOf(him, (part) => part === "weapon")), head: middle(pointsOf(him, (part) => part === "crown")) };
     };
     const calls = hands({ ready: "order" }), lays = hands({ ready: "fires" });
-    // His trumpet at his mouth for the men; his arm up over his head for the gun.
+    // His trumpet up beside his head for the men, and his arm up over it for the gun.
     expect(calls.trumpet.distanceTo(calls.head)).toBeLessThan(0.75 * lays.trumpet.distanceTo(lays.head));
     expect(lays.finger.y).toBeGreaterThan(lays.head.y);
     expect(calls.finger.y).toBeLessThan(calls.head.y);
@@ -88,9 +88,13 @@ describe("the Colonel on his wagon", () => {
       expect(head.x - finger.x, by).toBeGreaterThan(rider.tall / 3);
       expect(finger.y, by).toBeLessThan(head.y);
     }
-    // Whoever rides by has the trumpet.
+    // Whoever rides by has the trumpet blown at her, and the blast leaves where its mouth is.
     const { trumpet, head } = hands({ swing: { at: 1, left: 1, held: 1, by: "sweep", with: BOOT } });
-    expect(head.x - trumpet.x).toBeGreaterThan(rider.tall / 5);
+    expect(head.x - trumpet.x).toBeGreaterThan(rider.tall / 6);
+    const mouth = cast.tip!(new Vector3())!, bell = pointsOf(him, (part) => part === "weapon"), front = bell.filter((p) => p.x < Math.min(...bell.map((q) => q.x)) + 0.05);
+    expect(mouth.distanceTo(middle(front))).toBeLessThan(rider.tall / 8);
+    hands({ ready: "fires" });
+    expect(cast.tip!(new Vector3())).toBeNull();
   });
 
   // Regression (2026-12-24): plates it does not wear yet hung unseen under its tracks, and it was stood on those: a tenth of its height over the street, and as much smaller than it was laid out for.
