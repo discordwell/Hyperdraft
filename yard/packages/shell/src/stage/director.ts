@@ -428,6 +428,8 @@ export type Rig = {
   walk: Walk | null;
   /** When it leaves the stage (fallen or fled), or null while it stays. */
   leaveAt: number | null;
+  /** Only the scene took it away (`exit`): it stays if the scene has it again before it is gone, which one that fell does not. */
+  taken: boolean;
   /** Falling, until when its plate stays where it stood (`StageTable.looks` `plateStays`). */
   plateUntil: number;
   /** Until when it lies where it went over, or is getting up from there: it turns about its feet, and never idles. */
@@ -615,6 +617,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     flash: null,
     walk: null,
     leaveAt: null,
+    taken: false,
     plateUntil: Number.NEGATIVE_INFINITY,
     hits: 0,
     blows: 0,
@@ -940,9 +943,11 @@ export class Director {
   private put(f: StageFigure, t: number, playing: boolean): void {
     const { x, y } = f.feet;
     let r = this.rigs.get(f.id);
-    if (r !== undefined && r.leaveAt !== null && r.kind !== "fighter") {
-      // Back before its exit ended: stay.
+    if (r !== undefined && r.leaveAt !== null && (r.kind !== "fighter" || r.taken)) {
+      // Back before its exit ended: stay. Regression (seen on a phone, 2026-12-24): whom a press on a title brings was taken
+      // away and asked for again within the same press, and was gone for good.
       r.leaveAt = null;
+      r.taken = false;
       r.alpha.to(t, beat.enter, 1, ease.out);
     }
     if (r === undefined) {
@@ -1313,6 +1318,7 @@ export class Director {
       this.rigs.delete(r.who);
       return;
     }
+    r.taken = true;
     if (swap !== null) {
       r.alpha.set(swap, 0);
       r.leaveAt = swap;
