@@ -98,6 +98,15 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     e.preventDefault();
     return true;
   }
+  const said = store.lesson();
+  if (said?.shown === true) {
+    // A lost turn plays by itself ("Show me"): Escape leaves it, as the last button of its box does, and no other key is its own.
+    // Regression (2026-12-24): Ctrl+Z took back a step of it, and it went on as if one more had been made.
+    if (e.key !== "Escape") return false;
+    said.buttons.at(-1)!.go();
+    e.preventDefault();
+    return true;
+  }
   if (e.key === "Escape") {
     // The one that shuts a layer over the page is spent on it: the page under it has an Escape of its own (ui/TakeOut.tsx).
     if (now.shell.drawer !== null || now.shell.intro) e.preventDefault();

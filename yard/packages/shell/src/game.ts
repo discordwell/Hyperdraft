@@ -781,8 +781,8 @@ export type Replay<G extends GameShape> = {
   readonly before?: ObsOf<G> | null;
   /** Its first cue comes this long after its start (ms at Normal), on a stage that stands already: no cut of it is made (a run whose first fight waited under the lesson). */
   readonly after?: number;
-  /** The page stays on what it shows (a lesson's last board, won or lost there): the replay ends where a cut would turn it. */
-  readonly stays?: true;
+  /** The page stays on what it shows (a lesson's last board, won or lost there): the replay ends before the event this says the fight is over by, and where a cut would turn the page. */
+  readonly stays?: (event: EventOf<G>) => boolean;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -2281,7 +2281,7 @@ export type GameClient<G extends GameShape> = {
    */
   readonly titleFills?: number;
   /**
-   * Whether its phone pages draw their scenery out to the window's edges: the box then says what lies past it
+   * Whether its pages draw their scenery out to the window's edges, a phone's and those in a tall desk window: the box then says what lies past it
    * (`DesignBox.bleed`) and does not clip. Absent: the box is clipped, and the page's ground stands round it.
    */
   readonly bleeds?: boolean;
