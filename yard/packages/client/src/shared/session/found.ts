@@ -45,7 +45,8 @@ export function filledLately(journal: readonly JournalEntry[], id: CaseId): (rea
 export function findingsOf(enc: EncounterView, order: readonly StepKey[]): Finding[] {
   const steps = enc.beats.flatMap((b) => b.steps);
   const before = [...steps, ...(enc.optional === null ? [] : [enc.optional])].filter((s) => s.filled && !order.includes(s.key) && !("over" in s && s.over === true) && !("life" in s && s.life?.lost === true)).map((s) => s.key);
-  const told = [...before, ...order];
+  // One that fills again and again (the Croupier's wheel) tells it once.
+  const told = [...new Set([...before, ...order])];
   const answers = told.map((k) => foundIn(enc.case.id, k)).filter((x): x is string => x !== null);
   // Of steps any one of which was enough, the others are no questions left.
   const open = enc.beats.filter((b) => b.any !== true).flatMap((b) => b.steps).filter((s) => !told.includes(s.key) && foundIn(enc.case.id, s.key) !== null);
