@@ -59,10 +59,11 @@ export const book: Book<Mine> = {
     if (w.s.path.length >= WEDDING && !w.s.shown.events.includes("wedding")) w.s.shown.events.push("wedding");
     return {};
   },
-  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1] },
+  // From two keys of one way on, one of the three offered is of that way: a deck is to be about something.
+  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1], leans: 2 },
   shop: {
     price: { card: { common: 20, uncommon: 30, rare: 45 }, artifact: 50, vary: 0.1, sale: 0.5 },
-    shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1 }, removal: { price: 20, more: 10 },
+    shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1, build: { n: 1, odds: { common: 1, uncommon: 1 } } }, removal: { price: 20, more: 10 },
   },
   artifacts: ARTIFACTS, prizes: { find: 1, hard: true, instead: [{ v: "gold", n: 30 }] },
   // Nobody home. What is done there takes its minutes and can be done as often as the morning lasts: only going on leaves.

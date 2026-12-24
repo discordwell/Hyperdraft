@@ -128,7 +128,7 @@ function present(s: RunState<Mine>): View {
   return { ...(sent === undefined ? {} : { sent }), health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: moment === null ? s.gold : Math.max(0, s.gold - (moment.fight.turn - 1) * TURN_MINUTES), moment };
 }
 
-export const cardName = (id: string, level: number): string => `${words.name(id)}${level > 0 ? ", tuned" : ""}`;
+export const cardName = (id: string, level: number): string => `${words.name(id)}${"+".repeat(level)}`;
 const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<PageEvent>): x is PageEvent => "e" in x);
 
 /** What an action is called, for a reader of the screen and for a control that says nothing else. */
@@ -173,7 +173,7 @@ function told(e: PageEvent): string | null {
     case "health":
       return e.n < 0 ? `You lose ${rungs(-e.n)}.` : `You get ${rungs(e.n)} back.`;
     case "card":
-      return e.what === "upgraded" ? `${words.name(e.id)} is tuned.` : `${cardName(e.id, e.level)}: ${e.what === "added" ? "in" : "out of"} your deck.`;
+      return e.what === "upgraded" ? `${cardName(e.id, e.level)}: tuned.` : `${cardName(e.id, e.level)}: ${e.what === "added" ? "in" : "out of"} your deck.`;
     case "artifact":
       return `You have ${words.name(e.id)}.`;
     case "fightBegun":

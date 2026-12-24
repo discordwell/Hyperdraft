@@ -17,11 +17,11 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Board, endsOf, placesOf, playOf, tried } from "../fight/board.tsx";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { ENDS, over, people } from "../fight/beam.ts";
-import type { End, Shown } from "../fight/beam.ts";
+import { ENDS, lit, over, people, signOf } from "../fight/beam.ts";
+import type { Body, End, Shown } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { landingOf } from "../fight/landings.ts";
-import { BREATH, cardOf, costNow, whyNot } from "../fight/door.ts";
+import { BREATH, cardOf, costNow, door, whyNot } from "../fight/door.ts";
 import { setsDown } from "../fight/times.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
@@ -51,6 +51,9 @@ const rowAt = (n: number, w: number): { readonly x: number; readonly w: number }
 const LOW_W = 88;
 /** END TURN is as wide as the longest it says, so that it stands still under the hand. */
 const END_W = 176;
+
+/** In the lift's fight END TURN says how full it is, before what the turn costs: that is what wins there. */
+const Fills = ({ f, goes, size }: { readonly f: Fight; /** It goes down as the turn ends, or has gone already. */ readonly goes: boolean; readonly size: number }) => <span data-fills={`${lit(f)}/${signOf(f)}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "0 5px", borderRadius: 5, background: goes ? INK.lamp : undefined }}><svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h16v16H2zM10 2v16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" /></svg>{goes ? <Glyph name="down" size={size - 3} /> : `${lit(f)}/${signOf(f)}`}</span>;
 
 function Counter(props: { readonly glyph: string; readonly n: string; readonly title: string; readonly line: string; readonly open?: () => void; readonly control?: string; readonly zone?: string; readonly at?: Rect | undefined }) {
   const tip = useTip({ title: props.title, line: props.line });
@@ -117,8 +120,8 @@ export function standsOn(now: Shown | null, last: Shown | null, glides: boolean)
 function Breath({ e, left, at }: { readonly e: End; readonly left: number; readonly at: Rect | undefined }) {
   const tip = useTip({ title: e === 0 ? "His keys" : "Her keys", line: `The black keys on a key are what it costs. ${e === 0 ? "He" : "She"} can spend ${BREATH[e]} each turn. What is not spent is gone.` });
   return (
-    <div {...tip} data-breath={e} role="img" aria-label={`${left} of ${BREATH[e]} left for ${e === 0 ? "his" : "her"} keys`} style={{ position: "absolute", ...(at === undefined ? { bottom: 136, [e === 0 ? "left" : "right"]: 24, gap: 7, padding: 8 } : { left: at.x, top: at.y, width: at.w, height: at.h, gap: 4, padding: 4, boxSizing: "border-box", justifyContent: "center" }), display: "flex", background: INK.ivory, borderRadius: at === undefined ? 10 : 6 }}>
-      {Array.from({ length: Math.max(left, BREATH[e]) }, (_, i) => <span key={i} style={{ ...(at === undefined ? { width: 24, height: 58 } : { flex: "0 1 13px" }), borderRadius: "0 0 5px 5px", boxSizing: "border-box", background: i < left ? `linear-gradient(${INK.lacquer} 62%, ${HUE[e]} 62%)` : "transparent", border: i < left ? "none" : `2px solid ${INK.dust}` }} />)}
+    <div {...tip} data-breath={e} role="img" aria-label={`${left} of ${BREATH[e]} left for ${e === 0 ? "his" : "her"} keys`} style={{ position: "absolute", ...(at === undefined ? { bottom: 136, [e === 0 ? "left" : "right"]: 24, gap: left > 2 ? 4 : 7, padding: 8 } : { left: at.x, top: at.y, width: at.w, height: at.h, gap: 4, padding: 4, boxSizing: "border-box", justifyContent: "center" }), display: "flex", background: INK.ivory, borderRadius: at === undefined ? 10 : 6 }}>
+      {Array.from({ length: Math.max(left, BREATH[e]) }, (_, i) => <span key={i} style={{ ...(at === undefined ? { width: left > 2 ? Math.floor((72 - 4 * (left - 1)) / left) : 24, height: 58 } : { flex: "0 1 13px" }), borderRadius: "0 0 5px 5px", boxSizing: "border-box", background: i < left ? `linear-gradient(${INK.lacquer} 62%, ${HUE[e]} 62%)` : "transparent", border: i < left ? "none" : `2px solid ${INK.dust}` }} />)}
     </div>
   );
 }
@@ -155,6 +158,8 @@ function useLastPress(...other: readonly (string | number | null)[]): { readonly
 export function FightPage(props: Props) {
   const { model: m, send, box: { size: { w, h } } } = props;
   const held = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null)));
+  /** The card in the hand of the player that has nowhere to go yet. */
+  const asking = useHandNow((n) => (n === null || n.by === "read" || n.key !== null ? null : n.uid));
   // The act that ends a fight leaves no moment behind it: the last one stands until the next page comes.
   const last = useRef<Shown | null>(null);
   const glides = levelOf(m.shell.settings.motion) !== "off";
@@ -193,7 +198,7 @@ export function FightPage(props: Props) {
   // While they are dealt they lie as all of them will.
   const many = Math.max(cards.length, m.view?.deals ?? 0);
   const row = on === null ? rowAt(many, w) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
-  const places = [...placesOf(f, board), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board) : [])].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
+  const places = [...placesOf(f, board), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board, on !== null) : [])].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
   const table: Rect = on === null ? board : { x: 0, y: 0, w, h: on.bed };
   const spots = (on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 })).slice(0, cards.length);
   /** Where a raised key stands on a phone: near its place in the row, and clear of all it can go to; of the piano, where it can go anywhere. */
@@ -202,6 +207,8 @@ export function FightPage(props: Props) {
     const lid = onPage({ x: board.x + board.w / 4, y: 0, w: board.w / 2, h: 10 }, on!.fit.k), aims = places.filter((p) => to.has(p.name)).map((p) => p.rect);
     return placeLook({ x: row.x + spot.x, y: on!.row.y, w: spot.w, h: on!.row.h }, size, { x: 0, y: 0, w, h }, on!.foot, aims.length > 0 ? aims : [{ ...lid, h: on!.bed }]);
   };
+  /** What a key that asks which end would put at either, while none is chosen: where a crate will stand is seen before it is let go (a stranger, 12-24). */
+  const maybe: Body[] = asking === null ? [] : plays.filter((x) => uidOf(x.uid) === asking && x.at.startsWith("end-")).flatMap((x) => (door.step(f, door.read(f, x.key.slice(FIGHT.length))!).state as Fight).who.filter((w) => f.who.every((o) => o.uid !== w.uid)));
   const lost = f.down !== null || (then !== null && then.end.down !== null);
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string, at?: Rect) => <Counter at={at} zone={drawer === "gone" ? "discard" : drawer} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (
@@ -209,7 +216,7 @@ export function FightPage(props: Props) {
       <Points phone={on !== null} />
       <Behind picture={picture} w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} then={then} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board shown={shown} then={then} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
       {ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
@@ -223,7 +230,7 @@ export function FightPage(props: Props) {
         <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
           <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, ...(on === null ? {} : { minWidth: 0, minHeight: 0, width: on.end.w, height: on.end.h, padding: 0, justifyContent: "center", fontSize: asks ? 15 : 18 }) }}>
             <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
-            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15 }}>{lost ? <Glyph name="putdown" size={30} /> : then !== null && over(then.end) === "won" ? <Glyph name="home" size={28} /> : <>{((had, will) => <span data-rungs-of="both" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: will < had ? "var(--hot)" : undefined }}><Glyph name="health" size={on === null ? 22 : 17} />{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[0] + has[1], then === null ? has[0] + has[1] : then.end.reach[0] + then.end.reach[1])}{then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
+            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15 }}>{lost ? <Glyph name="putdown" size={30} /> : <>{/* Won, and for how much: the house alone hid a loss of 6 (a stranger, 12-24). */}{then !== null && over(then.end) === "won" && <Glyph name="home" size={on === null ? 28 : 20} />}{f.lift !== null && !(then !== null && over(then.end) === "won") && <Fills f={then?.fight ?? f} goes={(then?.end.lift?.gone ?? 0) > f.lift.gone} size={on === null ? 24 : 17} />}{((had, will) => will === had && then !== null && over(then.end) === "won" ? null : <span data-rungs-of="both" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: will < had ? "var(--hot)" : undefined }}><Glyph name="health" size={on === null ? 22 : 17} />{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[0] + has[1], then === null ? has[0] + has[1] : then.end.reach[0] + then.end.reach[1])}{then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
           </ActionButton>
         </span>
       </div>

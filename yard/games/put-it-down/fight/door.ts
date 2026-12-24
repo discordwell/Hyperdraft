@@ -235,7 +235,7 @@ export const door: FightDoor<Fight> = {
     const lifts = f.tips < 1 ? [] : ENDS.flatMap((e) => Array.from({ length: START - LOWEST + 1 }, (_, i) => START - i).filter((h) => h !== f.h[e]).map((h): FightAct => ({ key: `lift:${e}=${h}`, kind: "lift", moves: true, text: `${e === 0 ? "His" : "Her"} end to ${h}` })));
     const plays = f.hand.flatMap((uid): FightAct[] => {
       if (whyNot(f, uid) !== null) return [];
-      const a = (key: string): FightAct => ({ key, kind: "play", moves: true, text: words.name(cardOf(f, uid).id) });
+      const a = (key: string): FightAct => ({ key, kind: "play", moves: true, text: `${words.name(cardOf(f, uid).id)}${"+".repeat(cardOf(f, uid).level)}` });
       const at = aimsAt(f, uid);
       return at === "foe" ? targets(f, uid).map((w) => a(`play:${uid}@${w.uid}`)) : at === "place" ? ENDS.map((e) => a(`play:${uid}@e${e}`)) : [a(`play:${uid}`)];
     });

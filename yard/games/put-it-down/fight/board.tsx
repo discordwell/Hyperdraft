@@ -40,8 +40,11 @@ const airs = (p: Pose, up: boolean): Pose => (up ? { ...p, y: p.y - 30 } : p);
 const caged = (f: Fight): Body[] => inLift(f).filter((w) => w.hung !== true);
 /** The people, as the hand knows them: from the feet to the top of the head, as they are painted. A box as high as their hips took a key at the legs and not at the face (a stranger, 12-23). */
 export const placesOf = (f: Fight, r: Rect): readonly Place[] => f.who.filter((w) => !isThing(w)).map((w) => ((s, up) => ({ name: named(w), rect: { x: s.x - BODY / 2, y: s.y - BODY - up, w: BODY, h: BODY + up }, says: kindOf(w).name }))(saidAt(poseOf(layIn(r), f, w)), Math.max(0, over(w, null))));
-/** The two ends, for a card that asks which. */
-export const endsOf = (f: Fight, r: Rect): readonly Place[] => ENDS.map((e) => ((l) => ({ name: `end-${e}`, rect: { x: l.x[e] - (e === 0 ? 70 : 90), y: yOf(l, f.h[e]) - THICK - 50, w: 160, h: THICK + 110 }, says: e === 0 ? "his end" : "her end" }))(layIn(r)));
+/**
+ * The two ends, for a card that asks which: each half of the piano is one, with whoever sits there, so that a card let go anywhere over the lid has its place. They were a box
+ * round each mover's hands, and TOOLBOX let go on the lid stayed up and asked where (a stranger, 12-24). `near`: on a phone they stay as small, for the raised card stands beside them.
+ */
+export const endsOf = (f: Fight, r: Rect, near: boolean): readonly Place[] => ENDS.map((e) => ((l, mid) => ({ name: `end-${e}`, rect: near ? { x: l.x[e] - (e === 0 ? 70 : 90), y: yOf(l, f.h[e]) - THICK - 50, w: 160, h: THICK + 110 } : ((y) => ({ x: e === 0 ? l.x[0] - 70 : mid + 3, y, w: mid - l.x[0] + 67, h: yOf(l, f.h[e]) + 60 - y }))(yOf(l, START) - THICK - BODY - 60), says: e === 0 ? "his end" : "her end" }))(layIn(r), (layIn(r).x[0] + layIn(r).x[1]) / 2));
 /** The card a key of the fight plays, and the place it is let go on; null for a key that plays none. */
 export function playOf(key: string): { readonly uid: string; readonly at: string } | null {
   const does = readKey(key);
@@ -54,8 +57,8 @@ export function playOf(key: string): { readonly uid: string; readonly at: string
  * hand tries said only what the act itself does, and a man stood there with 43 who had 43 -> 37 before and after it (a stranger and a marker, 12-23).
  */
 export type Then = { readonly fight: Fight; readonly end: Fight; readonly still: boolean; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly left: Readonly<Record<string, number>>; /** What takes it off each. */ readonly how: Readonly<Record<string, How>> };
-/** `way`: so many places, times what one takes at that slope, for each time he slides. `hit`: what he loses besides, by whoever runs into him or falls on him, by a crate or a key. `more`: so much more he wants it by then, since the widow plays: without it the sum said less than was written, and nobody trusted either (a stranger, 12-24). */
-export type How = { readonly way: string; readonly hit: number; readonly more: number };
+/** `way`: so many places, times what one takes at that slope, for each time he slides. `hit`: what he loses besides, by whoever runs into him or falls on him, by a crate or a key. `tune`: what music takes, also that which plays only as the turn ends: it stood under the sign of a hit, and somebody sent home by both was thought to go by the throw (a stranger, 12-24). `more`: so much more he wants it by then, since the widow plays: without it the sum said less than was written, and nobody trusted either (a stranger, 12-24). */
+export type How = { readonly way: string; readonly hit: number; readonly tune: number; readonly more: number };
 export function tried(f: Fight, key: string | null): Then {
   const act = key === null ? null : door.read(f, key);
   const done = act === null ? null : door.step(f, act);
@@ -70,8 +73,8 @@ export function tried(f: Fight, key: string | null): Then {
   const how: Record<string, How> = {}, took: Record<string, number> = {};
   for (const { ev } of [...((done?.events ?? []) as readonly Shown[]), ...log]) if (ev !== null && "lost" in ev)
     for (const [uid, n] of Object.entries(ev.lost)) {
-      const { way, hit } = how[uid] ?? { way: "", hit: 0 }, his = ev.t === "slide" && uid === ev.uid ? ev.counts * ev.each : 0;
-      how[uid] = { way: his === 0 ? way : `${way === "" ? "" : `${way} + `}${(ev as Extract<Ev, { t: "slide" }>).counts} \u00d7 ${(ev as Extract<Ev, { t: "slide" }>).each}`, hit: hit + n - his, more: 0 };
+      const { way, hit, tune } = how[uid] ?? { way: "", hit: 0, tune: 0 }, plays = ev.t === "tell" && ev.music === true ? n : 0, his = ev.t === "slide" && uid === ev.uid ? ev.counts * ev.each : 0;
+      how[uid] = { way: his === 0 ? way : `${way === "" ? "" : `${way} + `}${(ev as Extract<Ev, { t: "slide" }>).counts} \u00d7 ${(ev as Extract<Ev, { t: "slide" }>).each}`, hit: hit + n - his - plays, tune: tune + plays, more: 0 };
       took[uid] = (took[uid] ?? 0) + n;
     }
   for (const w of f.who) if (!isThing(w)) {
@@ -324,8 +327,8 @@ function Person(props: { readonly w: Body; readonly pose: Pose; readonly left: n
 }
 
 /** What takes it off him, and what comes on top: the places times the slope, what runs into him or falls on him, and what he wants it more for the music. */
-const Sum = ({ how, size }: { readonly how: How; readonly size: number }) => <>{how.way}{how.hit > 0 && <><Glyph name="hitBy" size={size + 3} style={{ marginLeft: how.way === "" ? 0 : size / 4 }} />{how.hit}</>}{how.more > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, marginLeft: size / 4, color: INK.lacquer }}><Glyph name="plays" size={size + 3} />{how.more}</span>}</>;
-const sumWide = (how: How, size: number): number => wideOf(how.way, size) + (how.hit > 0 ? size + 11 + wideOf(String(how.hit), size) : 0) + (how.more > 0 ? size + 10 + wideOf(String(how.more), size) : 0);
+const Sum = ({ how, size }: { readonly how: How; readonly size: number }) => <>{how.way}{how.hit > 0 && <><Glyph name="hitBy" size={size + 3} style={{ marginLeft: how.way === "" ? 0 : size / 4 }} />{how.hit}</>}{how.tune > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, marginLeft: how.way === "" && how.hit === 0 ? 0 : size / 4 }}><Glyph name="note" size={size + 2} />{how.tune}</span>}{how.more > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, marginLeft: size / 4, color: INK.lacquer }}><Glyph name="plays" size={size + 3} />{how.more}</span>}</>;
+const sumWide = (how: How, size: number): number => wideOf(how.way, size) + (how.hit > 0 ? size + 11 + wideOf(String(how.hit), size) : 0) + (how.tune > 0 ? size + 9 + wideOf(String(how.tune), size) : 0) + (how.more > 0 ? size + 10 + wideOf(String(how.more), size) : 0);
 /** Where on him such a number stands, from his feet up, and how wide it may be at most: no wider than from one who sits there to the next. */
 const WORN_AT = 4, WORN_MOST = 78;
 const wornWide = (w: Body, left: number | null, m: Means | null, s: Slides | null): number => 12 + Math.max(24, wideOf(String(w.want), 22), left === null ? Math.max(signWide(m), slipWide(s, 7) - 5) : left === 0 ? wideOf("\u2192 ", 20) + 20 : wideOf(`\u2192 ${left}`, 20));
@@ -389,7 +392,7 @@ const Under = ({ l, f }: { readonly l: Lay; readonly f: Fight }) => (
   </>
 );
 
-export function Board(props: { readonly shown: Shown; /** `tried`, while the player can act. */ readonly then: Then | null; readonly rect: Rect; /** The painted landing behind them, by its key (landings.ts). */ readonly picture: string; readonly glides: boolean; readonly prefix: string; readonly look: (key: string | null) => void; readonly press: (key: string) => void; /** On a phone: how small it is drawn, in a page so large in its own px, how far down the bar comes and what of the bar has nothing in it, and what a press on a ladder or an end opens. */ readonly phone?: { readonly fit: Fit; readonly page: { readonly w: number; readonly h: number }; readonly bar: number; readonly free: readonly [number, number]; readonly opens: (e: End) => void } }) {
+export function Board(props: { readonly shown: Shown; /** What a card that is held would put there, at one end or the other, while neither is chosen. */ readonly maybe?: readonly Body[]; /** `tried`, while the player can act. */ readonly then: Then | null; readonly rect: Rect; /** The painted landing behind them, by its key (landings.ts). */ readonly picture: string; readonly glides: boolean; readonly prefix: string; readonly look: (key: string | null) => void; readonly press: (key: string) => void; /** On a phone: how small it is drawn, in a page so large in its own px, how far down the bar comes and what of the bar has nothing in it, and what a press on a ladder or an end opens. */ readonly phone?: { readonly fit: Fit; readonly page: { readonly w: number; readonly h: number }; readonly bar: number; readonly free: readonly [number, number]; readonly opens: (e: End) => void } }) {
   const { phone } = props, fit = phone?.fit ?? WHOLE, { q } = fit, bar = phone?.bar ?? BAR_H;
   const { fight: f, ev } = props.shown;
   const l = layIn(props.rect);
@@ -503,6 +506,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {/* In the lift whoever is taller stands behind. */}
       {[...f.who.filter((w) => !inside.has(w.uid)), ...f.who.filter((w) => inside.has(w.uid)).sort((a, b) => over(b, null) - over(a, null))].map((w) => <Person key={w.uid} w={w} old={ev === null ? undefined : was?.who.find((x) => x.uid === w.uid)} inside={inside.get(w.uid) ?? null} talk={talk.get(w.uid) ?? STILL} pose={airs(poseOf(l, drawnNow, w), then !== null && slope(now) !== 0 && hops(f, w) && now.who.some((x) => x.uid === w.uid && x.place === w.place))} left={leaves(w)} means={then === null || f.lesson === true ? null : meansOf(now, w.uid)} worn={before?.get(w.uid) ?? null} told={told(w)} ropes={kindOf(w).way === "rope" && w.place >= 0 && Math.abs(slope(now)) > CLINGS && now.who.some((x) => x.uid === w.uid && x.place === w.place) ? (slope(now) > 0 ? 1 : -1) : 0} slides={((s) => (then === null || s === null ? null : { ...s, now: Math.abs(slope(now)) }))(slidesAt(f, w))} two={two.has(w.uid)} how={fit.k === 1 ? (then?.how[w.uid] ?? null) : null} ev={ev} fit={fit} bar={bar} will={isThing(w) ? "" : willOf(now, w.uid)} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
       {f.lift !== null && <Doors under={phone?.bar ?? 0} l={l} f={f} now={now} end={end} was={was} ev={ev} fit={fit} />}
+      {props.maybe?.map((x) => <Pale key={`maybe-${x.place}`} w={x} pose={poseOf(l, drawnNow, x)} />)}
       {goers.map((w) => <Goer key={w.uid} w={w} ev={ev} />)}
       {then !== null && soon.who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} pose={poseOf(l, soon, x)} />)}
       {(ev?.t === "go" || ev?.t === "lift") && ev.last === true && <div className="display" data-won="" style={{ position: "absolute", left: "50%", top: Math.max(bar + 12, l.floor - TOP * l.u - LEG - THICK - 96), transform: "translateX(-50%)", padding: "10px 34px", borderRadius: 14, background: INK.lacquer, color: INK.lamp, border: `3px solid ${INK.lamp}`, fontSize: 44, lineHeight: 1.2, whiteSpace: "nowrap", zIndex: 6 }}>ALL GONE HOME</div>}

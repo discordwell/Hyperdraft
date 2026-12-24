@@ -5,7 +5,7 @@
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whole } from "../client/art.tsx";
-import { cabinAt, doorAt } from "../client/moving.ts";
+import { IDLE, cabinAt, doorAt } from "../client/moving.ts";
 import { INK } from "../client/skin.tsx";
 import { type Fit, TAP } from "../client/phone.ts";
 import { type Ev, type Fight, type Lift, lit, risesOf, signOf } from "./beam.ts";
@@ -59,12 +59,16 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
   const goes = ev?.t === "lift" && ev.does === "goes" && was?.lift != null;
   const shows = goes ? was : now.lift!.gone > lift.gone ? f : now, full = goes || now.lift!.gone > lift.gone;
   const n = signOf(shows), on = full ? n : lit(shows), then = !full && lift.here && end.lift!.gone > lift.gone;
+  /** As the fight begins its squares light up one after the other, three times over: a stranger went by the numbers over the heads for a whole turn before he saw what wins here (12-24). */
+  const opens = f.turn === 1 && lift.gone === 0;
   const squares = Math.min(24, Math.floor((w - 22) / n) - 4);
   const more = TRIPS.length - shows.lift!.gone;
-  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}. Every ${risesOf(f)} turns one more of them gets out of it.` }, { page: "e:lift" });
+  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. Nothing else wins here. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down: the next one takes ${TRIPS[shows.lift!.gone + 1]!.takes}`}. Every ${risesOf(f)} turns one more of them gets out of it, and at once when somebody goes home by himself.` }, { page: "e:lift" });
   const away = useTip({ title: "The lift is away", line: `It is back when this turn ends, with others in it. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}.` }, { page: "e:lift" });
   return (
     <>
+      {opens && <style>{`@keyframes pid-square { 0%, 45%, 100% { box-shadow: none; } 12%, 30% { background: ${INK.lamp}; border-color: ${INK.ivory}; box-shadow: 0 0 14px 3px ${INK.lamp}; transform: scale(1.22); } }
+.${IDLE.on} .pid-square { animation: pid-square 1.3s ease-out 3 backwards; }`}</style>}
       <div style={{ ...shaft(l, under), zIndex: 3 }}>
         <div data-cabin="" style={place(l, f)}>
           <div style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h, overflow: "hidden" }}>
@@ -75,7 +79,7 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
           <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
           <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${trips(shows.lift!)}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>
             <span className="display" style={{ display: "flex", alignItems: "center", gap: 8, height: 26, padding: "0 10px", borderRadius: 5, background: full || then ? INK.lamp : "transparent" }}>{full || then ? <><Glyph name="down" size={24} /><Trips lift={{ ...shows.lift!, gone: shows.lift!.gone + (then ? 1 : 0) }} /></> : <Trips lift={shows.lift!} />}</span>
-            <span style={{ display: "flex", gap: 4 }}>{Array.from({ length: n }, (_, i) => <span key={i} data-square={i < on ? "lit" : ""} style={{ width: squares, height: squares, boxSizing: "border-box", borderRadius: 4, background: i < on ? INK.lamp : INK.seam, border: `2px solid ${i < on ? INK.ivory : INK.dust}`, boxShadow: i < on ? `0 0 9px ${INK.lamp}` : undefined }} />)}</span>
+            <span style={{ display: "flex", gap: 4 }}>{Array.from({ length: n }, (_, i) => <span key={i} data-square={i < on ? "lit" : ""} className={opens ? "pid-square" : undefined} style={{ ...(opens ? { animationDelay: `${500 + i * 90}ms` } : {}), width: squares, height: squares, boxSizing: "border-box", borderRadius: 4, background: i < on ? INK.lamp : INK.seam, border: `2px solid ${i < on ? INK.ivory : INK.dust}`, boxShadow: i < on ? `0 0 9px ${INK.lamp}` : undefined }} />)}</span>
             {/* On a phone it is lower than a finger: room over and under it. */}
             {fit.k < 1 && <span aria-hidden="true" style={{ position: "absolute", inset: `${-Math.max(0, (TAP / fit.k - CABIN.sign) / 2)}px 0` }} />}
           </div>

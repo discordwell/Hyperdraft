@@ -21,7 +21,7 @@ export const terms: GameTerms = {
     word("crate", "Crate", ["[Cc]rates?"], `Weighs 1 when the turn ends, and rolls at any slope: through everybody in its way. Each of them loses ${BOX} and the way it came, and lets go. Off the end it is gone.`),
     word("swing", "Swing", ["[Ss]wings?"], "A throw the other way than the one before it, in the same turn or a later one.", "Throw to his end and then to hers, and it has swung once. A pull that moves nobody is none."),
     word("music", "Music", ["[Mm]usic"], "Every key that says Music, and Keep Playing each time a turn ends. Some keys count how often there was any in this fight."),
-    word("tune", "Tune", ["[Tt]uned?"], "Makes one key better, for the rest of the run. A tuning fork stands on it."),
+    word("tune", "Tune", ["[Tt]uned?"], "Makes one key better, for the rest of the run. It has a + behind its name."),
     word("lid", "Thing on the lid", ["[Tt]hings? to take up", "[Tt]hings? on the lid"], "What people give you to take up stands in the middle of the lid until the run is over. It helps, and it weighs on neither end."),
   ],
   // What a player may call them who comes from another game: the ask finds the page, and nothing here says the word.
