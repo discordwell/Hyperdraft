@@ -298,7 +298,7 @@ def _zombie(w: World, m: Piece, victim: Piece) -> None:
         C.raise_token(w, m.owner, "Zombie Child", f"lane{m.lane}")
 
 
-_add("Zombie", MONSTER, "1w", 2, 3, "burns", "When it kills a mob, a {Zombie Child} rises beside it.", slew=_zombie)
+_add("Zombie", MONSTER, "1w", 2, 3, "burns", "When its strike destroys a mob and it survives, a {Zombie Child} rises beside it.", slew=_zombie)
 # Picks out the one behind the guard.
 _add("Skeleton Archer", MONSTER, "1w1s", 3, 2, "ranged reach aims", "May strike any mob in its lane, guard or no guard.")
 

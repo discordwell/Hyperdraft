@@ -14,6 +14,7 @@ from src.ai.kindling.port import PORT, KindlingGame
 from src.cards.kindling import BOOK
 from src.engine import kindling_core as C
 from src.table.games.kindling import board
+from tests.client import client_source
 from tests.table.test_kindling import scene
 
 HERE = Path(__file__).parents[2] / "frontend/src/table/recorded/kindling.json"
@@ -54,7 +55,7 @@ def _lines(all_of: dict[str, Any]) -> str:
 
 
 def test_what_the_page_is_tested_with_is_what_the_rules_say():
-    assert json.loads(HERE.read_text()) == written(), "write it down anew: python -m tests.table.test_kindling_drops"
+    assert json.loads(client_source("recorded/kindling.json")) == written(), "write it down anew: python -m tests.table.test_kindling_drops"
 
 
 def test_a_charm_that_aims_at_nobody_says_whom_it_is_about():

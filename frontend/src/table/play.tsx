@@ -375,6 +375,23 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return lone ?? (got?.kind === 'move' ? got.move : null);
   }, [lone, replies, hold, by, sent, ways, aim, moves, nowhere]);
 
+  /** Where the things that can be aimed at stood before anything was foreseen for this hold: what is shown may push one of them
+   * out from under the hand. An attacker that a block lifted by 44 px was let go of on nothing (2026-12-24). */
+  const homes = useRef<{ hold: Hold | null; board: Board; at: ReadonlyMap<Spot, DOMRect> } | null>(null);
+  const settle = () => {
+    if (homes.current?.hold === hold && homes.current.board === board) return;
+    homes.current = { hold, board, at: new Map([...asked.spots.keys()].flatMap((s): [Spot, DOMRect][] => { const r = s.startsWith('thing:') && el(s)?.getBoundingClientRect(); return r ? [[s, r]] : []; })) };
+  };
+  useEffect(() => {
+    const forget = () => { homes.current = null; };
+    window.addEventListener('resize', forget);
+    window.addEventListener('scroll', forget, true);
+    return () => {
+      window.removeEventListener('resize', forget);
+      window.removeEventListener('scroll', forget, true);
+    };
+  }, []);
+
   // Look at the aimed move once the pointer rests on it.
   const { look: ask } = table;
   const quick = by !== 'drag' && aim === TABLE;
@@ -390,6 +407,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
           return;
         }
         const fates = fatesOf(board, seen.board, game.dies ?? diesByDefault);
+        settle();
         setPreview({
           move: aimed, from: board, board: seen.board, sure: seen.sure,
           change: (path) => (fates.get(path.split('.')[0])?.kind === 'dies' ? null : changeAt(board, seen.board, path)), // its skull says it all
@@ -536,29 +554,34 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const { asked: q, hold: held, inHand: ofHand } = live.current;
     const top = document.elementFromPoint(x, y);
     if (!top || !mount?.contains(top)) return null;
-    const own = onself(x, y);
+    const { aim: now, by: grip, board: here } = live.current, own = onself(x, y);
+    // A finger that is lifted between two touches goes by what it sees, not by what stood there.
+    const home = homes.current?.hold === held && homes.current.board === here && (grip === 'drag' || !pointer.current.touch) ? homes.current.at : null;
+    const stays = now !== null && q.spots.has(now) && inside(home?.get(now), x, y) ? now : null; // what is aimed at keeps the place it had
     for (let at: HTMLElement | null = top as HTMLElement; at && at !== mount; at = at.parentElement) {
-      const { thing: t, place: p, row } = at.dataset ?? {};
-      if (t !== undefined && q.spots.has(thing(t))) return thing(t); // another thing right beside it is meant
-      if (own) continue;
+      const { thing: t, place: p, row, meant } = at.dataset ?? {};
+      if (t !== undefined && q.spots.has(thing(t))) return stays && !inside(home!.get(thing(t)), x, y) ? stays : thing(t); // another thing right beside it is meant
+      if (stays || own) continue;
       if (at.dataset?.openBoard !== undefined && q.spots.has(TABLE)) return TABLE; // marked so, it is meant for the board itself, close beside a place too
       if (p !== undefined && q.spots.has(`place:${p}`)) return `place:${p}`;
       if (row !== undefined) {
         const gap = gapAt(at, x);
         if (q.spots.has(`place:${row}${gap}`)) return `place:${row}${gap}`;
       }
+      if (meant !== undefined) return null; // marked so, what will not have it is no way to what lies under or beside it
     }
+    if (stays) return stays;
     // A place is meant through what stands on it, and where the hand's box lies over it: but not by a card that goes back there.
     if (held && !own && !ofHand) {
       const under = [...q.spots.keys()].find((s) => s.startsWith('place:') && within(el(s), x, y));
       if (under) return under;
     }
-    if (athome(x, y) || top.closest('[data-meant]')) return null; // marked so, a place that will not have it is no way to the one beside it
+    if (athome(x, y)) return null;
     if (near || (held && hasThings(q))) {
       let best: [number, Spot] | null = null;
       for (const spot of q.spots.keys()) {
         if (!near && !spot.startsWith('thing:')) continue;
-        const r = el(spot)?.getBoundingClientRect();
+        const r = home?.get(spot) ?? el(spot)?.getBoundingClientRect();
         if (!r) continue;
         const far = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
         if (far < (pointer.current.touch ? NEAR.finger : NEAR.mouse) && (!best || far < best[0])) best = [far, spot];
@@ -968,6 +991,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   // What was put on the table has made room for itself: what lies under the pointer now is what is aimed at.
   useLayoutEffect(() => {
     const s = live.current;
+    homes.current = null;
     if (put && s.hold === put.hold && !s.sent && !pointer.current.touch) setAim(spotAt(pointer.current.x, pointer.current.y, false));
   }, [put, spotAt]);
 
@@ -1002,10 +1026,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   );
 }
 
-const within = (el: Element | null | undefined, x: number, y: number): boolean => {
-  const r = el?.getBoundingClientRect();
-  return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width > 0;
-};
+const inside = (r: DOMRect | undefined, x: number, y: number): boolean => !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width > 0;
+const within = (el: Element | null | undefined, x: number, y: number): boolean => inside(el?.getBoundingClientRect(), x, y);
 
 /** Which gap of a row a point is in: how many of its cards stand to the left. Ghosts do not count. */
 function gapAt(row: HTMLElement, x: number): number {

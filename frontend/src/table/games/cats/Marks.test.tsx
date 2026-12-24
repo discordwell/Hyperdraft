@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { beatenBy } from './bets';
+import { beatsOf } from './bets';
 import game from './index';
 import { withSigns } from './AsOnTable';
 import { comesTrue, marksIn, rowOf, rowsUnder, type Fared } from './Marks';
@@ -62,7 +62,19 @@ it('what makes a cat stronger is said of the couch it comes from, theirs or your
   }
 });
 
-it('by how many of those it may meet a cat is beaten', () => {
-  expect(beatenBy([['a', 3, true], ['b', 9, false], ['c', 1, false]])).toBe('1/3');
-  expect(beatenBy([['a', 3, true], ['b', null, null], ['c', 1, false]])).toBe('1-2/3');
+it('counts those of theirs a cat beats: all of them is a sure win, none of them a sure loss', () => {
+  const met = (...beats: (boolean | null)[]) => beatsOf(beats.map((b, i) => [`cat${i}`, 3, b])); // `b`: whether it beats yours
+  expect(met(false, false, false)).toEqual({ told: '3/3', none: false });
+  expect(met(true, false, false)).toEqual({ told: '2/3', none: false });
+  expect(met(true, null, false)).toEqual({ told: '1-2/3', none: false });
+  expect(met(true, null, true)).toEqual({ told: '0-1/3', none: false });
+  expect(met(true, true, true)).toEqual({ told: '0/3', none: true });
+});
+
+it('says on the big button what it does, short: which one is meant is ringed', () => {
+  const says = (kind: string, label: string, source: string | null = null) => game.pickWord!({ kind, label, source } as never, { cards: { toby: { name: 'Toby' } } } as never);
+  expect(says('place', 'To the bowl, The Alley Phantom goes back to the hand')).toBe('Lie down here');
+  expect(says('choose', 'Take Toby from their bowl, the one from your deck', 'toby')).toBe('Take this one');
+  expect(says('choose', 'Send Toby away', 'toby')).toBe('Send this one away');
+  expect(says('choose', 'Send them to their bowl', 'toby')).toBe('Send them to their bowl');
 });
