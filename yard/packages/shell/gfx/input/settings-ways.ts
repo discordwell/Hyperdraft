@@ -27,11 +27,14 @@ export function volumes(slide: Slide, open: (page: Page) => Promise<void>): void
       await blows(page);
       const box = (await slider.boundingBox())!;
       expect(box.height, "a finger's height").toBeGreaterThanOrEqual(40);
+      // Where a volume is a row of ten blocks (Delve!), each that lands on a slow hand's way is heard, and the last where it is let go.
+      const blocks = Number(await slider.getAttribute("step")) === 10;
       await slide(page, box, 1, 0.4);
       await expect.poll(async () => (await settings(page))[id]).toBeCloseTo(0.4, 1);
-      await expect.poll(() => blows(page), { timeout: 20_000 }).toBe(1);
+      const heard = expect.poll(() => blows(page), { timeout: 20_000 });
+      await (blocks ? heard.toBeGreaterThanOrEqual(1) : heard.toBe(1));
       await page.waitForTimeout(400);
-      expect(await blows(page), "once").toBe(0);
+      if (!blocks) expect(await blows(page), "once").toBe(0);
     }
   });
 }

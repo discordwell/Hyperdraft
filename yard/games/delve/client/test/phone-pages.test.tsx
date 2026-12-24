@@ -52,7 +52,7 @@ import { acrossCentres } from "../phone/map.tsx";
 import { COL_W, FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import { PHONE_SIZES, TAP, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 import { onMap } from "../frame/herself.tsx";
-import { phoneRoom } from "../frame/room.ts";
+import { STONE, phoneRoom } from "../frame/room.ts";
 import { SMALL, smallTall } from "../phone/small.tsx";
 import { BLOCK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
@@ -1312,6 +1312,18 @@ it("keeps her plate off the wagers a win on Hard lays out, where no room is left
   expect(markup).toContain('data-control="deal-');
   expect(/data-ending="won" data-low=""/.test(markup)).toBe(true);
   expect(markup).not.toContain('data-region="herself"');
+});
+
+// Regression (a phone's pages looked through, 2026-12-24): at 844 by 390 the third wager ended 10 px under the settings' stone.
+it("ends the wagers a win on Hard lays out before the corner's stones", () => {
+  let laid = 0;
+  for (const s of PHONES) {
+    const { markup } = onPhone(frame("ending-won-deals"), s, "mouse", (store) => store.openDeals(true));
+    if (/data-ending="won" data-low=""/.test(markup)) continue;
+    laid++;
+    expect(Number(/data-region="deals" style="[^"]*right:([\d.]+)px/.exec(markup)?.[1]), at(s)).toBeGreaterThanOrEqual(STONE.phone.w);
+  }
+  expect(laid).toBeGreaterThan(0);
 });
 
 // Regression (a phone's pages looked through, 2026-12-24): a wager's name in the sky of a won run left "Your house is still

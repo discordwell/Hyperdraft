@@ -90,7 +90,8 @@ const WEAVE = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 /** A disc of light about a point of the stage, `open` cells wide; or, `dark`, the dark over all but that disc. */
 function lit(w: number, h: number, x: number, y: number, open: number, ink: string, most: number, dark: boolean): HTMLCanvasElement {
   const canvas = blank(w, h);
-  const ctx = canvas.getContext("2d")!, image = ctx.createImageData(w, h), color = parseInt(ink.slice(1), 16);
+  // Kept in the page's own memory, as every picture that is copied from (paint.ts `picture`): a phone takes none of those away.
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!, image = ctx.createImageData(w, h), color = parseInt(ink.slice(1), 16);
   for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p += 4) {
     const near = open <= 0 ? 0 : clamp(1.15*(1-Math.hypot(i-x, (j-y)*1.15)/open));
     const step = Math.min(4, Math.floor((dark ? 1-near : near)*4+(WEAVE[(j&3)*4+(i&3)]!+.5)/16));
