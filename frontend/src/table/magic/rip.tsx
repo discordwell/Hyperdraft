@@ -11,6 +11,12 @@ const left = torn.map(([x, y]) => [x - gap(y), y]), right = torn.map(([x, y]) =>
 const path = (points: readonly (readonly number[])[]): string => points.map(([x, y]) => `${x.toFixed(1)} ${y}`).join('L');
 const HOLE = `M${path([...left, ...right])}Z`, EDGE = `M${path(left)}L${path(right)}`;
 
+/** It leaves the match and does not die: an arrow out of a box. `says`: for how long. */
+export const Gone = ({ says }: { says: string }) => (
+  <span className="mx-gone" role="img" aria-label="It will be gone" data-say={says}><Out /></span>
+);
+export const Out = () => <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden><path d="M12 1.500 18 8.500h-4v7.500h-4V8.500H6L12 1.500ZM3.500 11.500h4v3h-1V19.500h11v-5h-1v-3h4v11h-17v-11Z" fill="currentColor" /></svg>;
+
 /** `after`: nobody was told, and it comes with the blow, so many ms from now. */
 export const Rip = ({ after }: { after?: number }) => (
   <svg className="mx-rip" data-met={after === undefined ? undefined : ''} style={after === undefined ? undefined : { animationDelay: `${after}ms` }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="It will fall" data-say="It dies of this." role="img">

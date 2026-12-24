@@ -10,6 +10,7 @@ from src.ai.core.fork import fork
 from src.cards.cube import BENCH, CUBE
 from src.engine import draft_core as D
 from src.table.games import _draft_board as view
+from src.table.games._as_cast import as_cast
 from src.table.games.draft import GAME
 from tests.draft.scene import Scene
 
@@ -25,7 +26,7 @@ class Table:
             D.advance(g)
             D.apply(g, D.PASS)
             D.apply(g, ("attack", (scene.id(attacks),)))
-        self.game = DraftGame(g, (0,))
+        self.scene, self.game = scene, DraftGame(g, (0,))
 
     def moves(self) -> dict[str, Any]:
         return {a.id: a for a in HAND.legal(self.game, HAND.decision(self.game))}
@@ -389,3 +390,118 @@ def test_the_first_of_up_to_two_shows_what_it_will_get():
     assert (board["cards"][knight]["power"], board["cards"][claw]["power"], board["ask"]["picked"]) == (3, 7, [knight])
     t.do(first.id)
     assert (t.board["ask"]["picked"], t.board["ask"]["most"], t.board["cards"][knight]["power"]) == ([knight], 2, 2)
+
+
+def test_a_block_shows_what_the_dead_will_say():
+    """At 2 life a Goat before the attacker showed 2 life left and no skull; Blood Artist heard two deaths, and the match was over (2026-12-24)."""
+    def blocked(by: str) -> Table:
+        t = Table(Scene(mine=(by,), theirs=("Blood Artist", "Llanowar Elves"), colours="W", life=2), attacks="Llanowar Elves")
+        t.do(f'guard:{t.named(by)}>{t.named("Llanowar Elves")}')
+        return t
+    one = blocked("Attended Knight").fight["result"]
+    assert (one["you"], one["foe"]) == (1, 21) and "between" not in one, "nobody aims that at themselves"
+    both = blocked("Selfless Spirit")
+    assert both.fight["result"]["you"] == 0
+    both.do("go:block")
+    while both.game.g.over is None:
+        D.apply(both.game.g, ("pick", "p1") if both.game.g.ask.kind == "target" else D.PASS)
+    assert both.game.g.over == 1
+
+
+def test_an_attack_nobody_can_stop_shows_its_number():
+    """Smuggler's Copter asks whether you draw: the copies for the other answer struck unheard, and every arrow of the blow that won said "0-3" (2026-12-24)."""
+    t = Table(Scene(hand=("Island", "Plains"), mine=("Smuggler's Copter", "Attended Knight", "Vorstclaw"), their_life=10, colours="WU"))
+    t.do("Smuggler's Copter: Crew")
+    t.do(f'["pick","{t.named("Attended Knight")}"]')
+    t.do("send_all")
+    assert sorted(lane["through"] for lane in t.fight["lanes"]) == [3, 7] and all("most" not in lane for lane in t.fight["lanes"])
+    assert t.fight["result"]["foe"] == 0 and "between" not in t.fight["result"]
+
+
+def test_what_stands_beside_a_fight_may_fall_with_it():
+    """Perilous Myr's two damage, theirs to aim: who may fall of it has the sign, and your life the range."""
+    t = Table(Scene(mine=("Vorstclaw", "Llanowar Elves"), theirs=("Perilous Myr",), colours="G"), attacks="Perilous Myr")
+    t.do(f'guard:{t.named("Vorstclaw")}>{t.named("Perilous Myr")}')
+    result = t.fight["result"]
+    assert result["dies"] == [t.named("Perilous Myr")] and result["maybe"] == [t.named("Llanowar Elves")] and result["between"] == {"you": [18, 20]}
+
+
+def test_who_is_sent_out_and_comes_back_has_not_died():
+    """Brago sends out what it likes and has it back at once: the preview now goes past the blows, to where that happens."""
+    t = Table(Scene(mine=("Brago, King Eternal", "Attended Knight"), colours="WU"))
+    t.do(f'send:{t.named("Brago, King Eternal")}')
+    assert t.fight["result"]["dies"] == [] and t.fight["result"].get("maybe", []) == []
+
+
+def test_what_is_shown_of_a_fight_is_what_comes():
+    """Of sixty matches between quick players with drafted decks: each attack and each block, as it was shown and as it went."""
+    from scripts.table.foretold import draft
+    fights, wrong = 0, []
+    for seed in range(1, 61):
+        for shown, came in draft(seed, "quick"):
+            fights += 1
+            wrong += [(seed, shown.view, said)] if (said := shown.against(*came)) else []
+    assert fights > 500 and [w for w in wrong if "killed" in w[2]] == [] and len(wrong) <= fights // 200, wrong
+
+
+def test_a_vehicle_that_came_this_turn_says_so_and_a_tapped_one_asks_for_no_crew():
+    """A Copter played and crewed in one turn stood there bright and would not attack; one that had attacked wore the green
+    edge in their turn, for a crew that could do nothing (2026-12-24)."""
+    t = Table(Scene(hand=("Smuggler's Copter",), mine=("Attended Knight",)))
+    t.do("Cast Smuggler's Copter")
+    copter = t.named("Smuggler's Copter")
+    crew = "Smuggler's Copter: Crew"
+    assert t.board["cards"][copter]["sick"] and any(m.label == crew for m in t.moves().values())
+    t.game.g.obj[copter].tapped = True
+    assert not any(m.label == crew for m in t.moves().values())
+
+
+@pytest.mark.parametrize("spell, away", [("Banisher Priest", {"held_by": "Banisher Priest"}), ("Flickerwisp", {"returns": "end"}), ("Swords to Plowshares", {})])
+def test_what_is_exiled_says_how_long(spell, away):
+    """Banisher Priest's target was torn on the page with "It dies of this." (2026-12-24)."""
+    t = Table(Scene(hand=(spell,), theirs=("Vorstclaw",), colours="W"))
+    it = t.named("Vorstclaw")
+    t.do(next(m.id for m in t.moves().values() if m.source == t.named(spell)))
+    while it not in t.board["foe"]["exile"]:
+        t.do(next((m.id for m in t.moves().values() if it in m.targets), "pass"))
+    assert {k: v for k, v in t.board["cards"][it].items() if k in ("held_by", "returns")} == away
+
+
+@pytest.mark.parametrize("spell, theirs, shows", [("Banisher Priest", ("Vorstclaw", "Shambling Ghast"), False), ("Village Rites", (), True)])
+def test_what_is_chosen_on_the_table_says_beforehand_whether_it_turns_up_a_card(spell, theirs, shows):
+    """One click chooses it, for Undo takes it back; not where cards are drawn for it (2026-12-24)."""
+    t = Table(Scene(hand=(spell,), mine=("Attended Knight", "Soul Warden"), theirs=theirs, colours="WB"))
+    t.do(next(m.id for m in t.moves().values() if m.source == t.named(spell)))
+    before, asked = fork(t.game), [m for m in t.moves().values() if m.targets]
+    assert len(asked) == 2 and {m.chance for m in asked} == {shows}
+    t.do(asked[0].id)
+    assert GAME.shows(before, t.game, SEATS[0], asked[0]) is shows
+
+
+def test_a_spell_on_the_stack_says_all_that_was_chosen_as_it_was_cast():
+    """Reported 2026-12-24 in Magic: the X an answer hangs on, a kicker and a mode stood nowhere."""
+    def cast(name: str, *at: str, **how: Any) -> tuple[Table, dict[str, Any]]:
+        s = Scene(hand=[name], their_hand=["Mana Leak"], their_lands=2, mine=["Attended Knight"], theirs=["Vorstclaw"], colours="WRUBG", lands=15)
+        t = Table(s.cast(name, *at, **how))        # and they are asked whether they counter it
+        item = t.board["stack"][0]
+        assert item["text"] == t.board["cards"][item["card"]]["text"]
+        return t, t.board["cards"][item["card"]]
+
+    _, fire = cast("Banefire", "them", x=6)
+    assert (fire["cost"], fire["printed"]) == ("{6}{R}", "{X}{R}")
+    assert fire["text"] == "Banefire deals 6 damage to any target.\nThis spell can't be countered and the damage can't be prevented."
+    assert cast("Banefire", "them", x=3)[1]["text"] == "Banefire deals 3 damage to any target."
+    t, walker = cast("Hangarback Walker", x=2)
+    assert (walker["cost"], walker["power"], walker["toughness"]) == ("{4}", *t.scene.size("Hangarback Walker"))
+    for kick, n in ((False, 2), (True, 5)):
+        assert cast("Vicious Offering", "Vorstclaw", kick=kick)[1]["text"] == f"Target creature gets -{n}/-{n} until end of turn."
+    assert cast("Selesnya Charm", mode=2)[1]["text"] == "Create a 2/2 white Knight creature token with vigilance."
+
+
+def test_no_card_on_the_stack_leaves_open_what_was_chosen_as_it_was_cast():
+    for name in CUBE:
+        card = D.card_named(name)
+        for paid in (True, False) if card.kicker is not None else ():
+            assert "kick" not in as_cast(card.text, None, paid).lower(), name
+        if card.cost.x:
+            assert "X" not in as_cast(card.text, 3).split("When")[0], name

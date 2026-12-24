@@ -138,7 +138,7 @@ export function Wound({ n, x, y, size, ms }: { n: number; x: number; y: number; 
 
 const TORN = ['8% 0, 100% 22%, 78% 100%, 0 70%', '0 12%, 62% 0, 100% 64%, 34% 100%', '20% 0, 100% 40%, 60% 100%, 0 84%, 10% 40%'];
 /** Bits of paper torn off, away from the blow, up and down again onto the cloth. */
-export function Scraps({ x, y, floor, d, n, reach, size, colours }: { x: number; y: number; floor: number; d: number; n: number; reach: number; size: number; colours: readonly string[] }) {
+export function Scraps({ x, y, floor, d, n, reach, size, colours, delay = 0 }: { x: number; y: number; floor: number; d: number; n: number; reach: number; size: number; colours: readonly string[]; delay?: number }) {
   return (
     <>
       {Array.from({ length: n }, (_, i) => {
@@ -146,7 +146,7 @@ export function Scraps({ x, y, floor, d, n, reach, size, colours }: { x: number;
         const up = reach * (0.25 + 0.75 * (jitter(i, 12) + 0.5));
         return <i key={i} className="kin-scrap" style={{
           left: px(x), top: px(y), '--x': px(d * far), '--up': px(-up), '--down': px(Math.max(0, floor - y) + jitter(i, 13) * size), '--s': px(size * (0.6 + (jitter(i, 14) + 0.5) * 0.8)), '--r': `${(jitter(i, 15) * 1100).toFixed(0)}deg`,
-          background: colours[i % colours.length], clipPath: `polygon(${TORN[i % TORN.length]})`, animationDuration: `${(560 + (jitter(i, 16) + 0.5) * 320).toFixed(0)}ms`,
+          background: colours[i % colours.length], clipPath: `polygon(${TORN[i % TORN.length]})`, animationDuration: `${(560 + (jitter(i, 16) + 0.5) * 320).toFixed(0)}ms`, animationDelay: `${delay.toFixed(0)}ms`,
         } as CSSProperties} />;
       })}
     </>

@@ -27,7 +27,7 @@ export function Weathered({ src, on }: { src: string; on: boolean }) {
 
 const out = (who: Who) => (who === 'you' ? 'You are out then.' : 'They are out then.');
 
-/** Today's Rate and the next three, each with what both sides would pay for their Debt that day. */
+/** Today's Rate and the next three, and what both sides would pay for their Debt on each of those three: today's bill hangs from the banners. */
 export function Tape() {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { tape: days } = telling(board, preview);
@@ -60,7 +60,7 @@ export function Tape() {
           <div key={d.day ?? i} data-day={d.day ?? i} className="fi-flag" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} data-say={flagSays(i, rate, printed)}>
             <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} />{printed !== rate && <s>{printed}</s>}<b>{rate}</b></span>
             <span className="fi-flag-slips">
-              {(['you', 'foe'] as const).map((who) => pays[who] > 0 && (
+              {i > 0 && (['you', 'foe'] as const).map((who) => pays[who] > 0 && (
                 <span key={who} className="fi-pays" data-who={who} data-say={`${slipSays(who, d, i)}${d[who === 'you' ? 'you_out' : 'they_out'] ? ` ${out(who)}` : ''}`}>
                   <Slip>{minus(-pays[who])}</Slip>{other(who === 'you' ? d.your_rate : d.their_rate)}{d[who === 'you' ? 'you_out' : 'they_out'] === true && <Star />}
                 </span>
@@ -126,7 +126,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
       <div className="fi-cloth">
         <div className="fi-gold" style={{ height: gold }}>
           <span data-say={`${whose} Capital: ${cap}. At 0 ${who === 'you' ? 'you are' : 'they are'} out.`}><Stat of={`${who}.capital`} className="fi-capital" label={`${whose} Capital`} /></span>
-          {left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0 }, blocked)}>{minus(left)}</span>}
+          {cap > 0 && left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0 }, blocked)}>{minus(left)}</span>}
         </div>
         {hit > 0 && <div className="fi-black" data-open={open ? '' : undefined} style={{ height: black }} data-say={fightSays(who, after[who], card, blocked)}>{minus(-says)}</div>}
         {bill > 0 && <div className="fi-red" style={{ height: red }} data-say={billSays(who, after[who], bill)}>{minus(-bill)}</div>}

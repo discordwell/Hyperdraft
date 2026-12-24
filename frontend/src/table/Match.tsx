@@ -8,10 +8,9 @@ import { End } from './End';
 import { backWords, CallBack, Connect, drafterWords, guestWords, quietWords, Said } from './Guest';
 import { Intro } from './Intro';
 import { LessonSlip, Taught } from './Lesson';
-import { dealLesson } from './lesson';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
-import { PACES, codeOf, endLesson, forget, introSeen, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
+import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import { endsIn, type GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
@@ -47,13 +46,16 @@ function Match({ id }: { id: string }) {
   }, [loaded]);
   const { page, step, gone } = table;
   const turn = step?.board.turn ?? 0;
+  const taught = useRef(false); // a tutorial: the match left standing and the decks picked last stay what they were
   const played = useRef(false); // here, and not only looked at once it was over
   useEffect(() => {
     if (!page || page.watch) return;
     played.current ||= !page.over || isLeft(page);
     if (played.current) countMatch(page);
-    remember(page, turn);
-    if (!page.guest) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
+    taught.current ||= lessonAt(page.game) === page.id;
+    const left = leftMatches()[page.game];
+    if (!taught.current || !left || left.id === page.id) remember(page, turn);
+    if (!page.guest && !taught.current) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
   }, [page, turn]);
   const [was] = useState(() => Object.values(leftMatches()).find((m) => m.id === id) ?? null);
   useEffect(() => {
@@ -96,7 +98,7 @@ type Panel = 'log' | 'menu' | 'intro' | 'call' | null;
 function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void }) {
   const go = useTurning();
   const page = table.page!;
-  const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) || game.greets ? null : 'intro'));
+  const [panel, setPanel] = useState<Panel>(null);
   const [lesson, setLesson] = useState(() => (game.lesson && !page.watch && lessonAt(game.id) === page.id ? game.lesson : null));
   const [opens] = useState(() => !!lesson && table.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
@@ -125,10 +127,6 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
     endLesson(game.id);
     setLesson(null);
   }, [game.id]);
-  /** Somebody who has seen neither may have the lesson in place of the pages. */
-  const teach = game.lesson && !page.watch && !page.guest && lessonAt(game.id) === undefined && !introSeen(game.id)
-    ? () => open('lesson', () => dealLesson(game.id, game.lesson!, page.level)) : undefined;
-
   /** The strip stays within reach under a game's own ending; the record of the match is read with the ending put aside. */
   const show = (p: Panel) => {
     if (p === 'log') setEnded((was) => (was === 'no' ? was : 'aside'));
@@ -166,7 +164,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           )}
           {panel === 'call' && callOf(page) && <CallBack name={page.guest!.name!} words={callOf(page)!} onClose={() => setPanel(null)} />}
           {empty && <Connect words={guestWords(page.guest!.code!)} onLeave={() => go(doorOf(game.id))} />}
-          {panel === 'intro' && !empty && (game.Intro ? <game.Intro onClose={closeIntro} /> : <Intro game={game} onClose={closeIntro} onLesson={teach} />)}
+          {panel === 'intro' && !empty && (game.Intro ? <game.Intro onClose={closeIntro} /> : <Intro game={game} onClose={closeIntro} />)}
           {(ended === 'told' || ended === 'again') && over && (
             <End
               seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}

@@ -223,6 +223,12 @@ const voices = {
     thud(s, 0, 124, 0.14, 0.6);
     rubble(s, 0.004, 0.62, 19, 240, 0.9);
   }),
+  /** Banished: nothing breaks, it is drawn away. The mark in the other sense of `fall`: no ground under it. */
+  gone: voice(900, -6, (s) => {
+    rush(s, 0, 0.42, 2600, 420, 0.7, 0.8);
+    s.tone({ type: 'triangle', freq: 622, to: 156, at: 0, dur: 0.5, attack: 0.16, peak: 0.3 });
+    for (const [i, name] of (['A5', 'Eb5', 'A4'] as const).entries()) glass(s, 0.3 + i * 0.07, note(name), 0.4, 0.34);
+  }, 1),
   heal: voice(900, -11, (s) => {
     for (const [i, name] of (['A4', 'C#5', 'E5'] as const).entries()) glass(s, i * 0.08, note(name), 0.55, 0.5);
     for (let i = 0; i < 5; i++) bubble(s, 0.05 + i * 0.07, s.between(420, 900), 0.2);
@@ -357,6 +363,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
       const big = (['you', 'foe'] as const).some((s) => before[s].monsters.some((id) => id !== null && !after[s].monsters.includes(id)));
       return [{ voice: 'fall', gain: big ? 0 : -MONSTER }];
     }
+    case 'banish': return step.beats.some((b) => b.what === 'works' && weatherOf(after.cards[(b as Happens).card ?? '']?.name) === 'hole') ? null : [{ voice: 'gone' }];
     case 'tribute': return [{ voice: 'give' }];
     case 'play': return [{ voice: card?.kind === 'trap' ? 'trap' : 'spell' }];
     case 'answer': return [{ voice: card?.kind === 'spell' ? 'spell' : 'trap' }];
@@ -364,7 +371,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
     case 'works': case 'swallow': return null; // heard as it goes off (Blow.tsx, maw.ts)
     case 'negate': case 'nothing': return [{ voice: 'undone' }];
     case 'guess': return null; // Guessed says it, with the stamp
-    case 'up': return [{ voice: 'turnup' }];
+    case 'up': case 'bare': return [{ voice: 'turnup' }];
     case 'turn': case 'down': return [{ voice: b.stands === 'atk' ? 'turnup' : 'block' }];
     default: return undefined;
   }

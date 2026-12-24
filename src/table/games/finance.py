@@ -36,7 +36,14 @@ def _printed(card: Card, mine: bool = True) -> dict[str, Any]:
 
 
 def _parts(takes: dict[str, int]) -> list[dict[str, Any]]:
-    return [{"why": why, "n": n} for why, n in takes.items()]
+    """What takes a side's Capital, for the board: first what does by the rules, then the cards that take some and those that give
+    some, each by its name."""
+    parts: list[dict[str, Any]] = [{"why": why, "n": n} for why, n in takes.items() if why in C.TAKERS]
+    for gives in (False, True):
+        cards = [{"name": name, "n": n} for name, n in takes.items() if name not in C.TAKERS and (n < 0) == gives]
+        if cards:
+            parts.append({"why": "cards", "n": sum(card["n"] for card in cards), "cards": cards})
+    return parts
 
 
 class Finance(TableGame):

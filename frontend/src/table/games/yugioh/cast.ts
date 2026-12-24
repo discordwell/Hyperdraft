@@ -4,7 +4,8 @@ import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { Table } from '../../useTable';
 import type { Beat } from '../../types';
-import { chips, dust, jolt, type Way } from './grit';
+import { chips, dust, jolt, streak, type Way } from './grit';
+import { isHeld } from './held';
 import { weatherOf, type Weather } from './weather';
 import type { DuelBoard } from './types';
 
@@ -14,8 +15,11 @@ export interface Cast {
   /** What it takes. */
   on: string[];
   kind: Weather | null;
-  /** How long the beat is, in ms. */
+  /** It is held up, and goes from there; else it lies on the court, and works from there. */
+  held: boolean;
+  /** How long the beat is, in ms; and how long what it takes turns over after that, before it goes. */
   ms: number;
+  shown: number;
 }
 
 /** The parts of its beat after which a card is there. `water`: it goes to the canal and works from there. `falls`: it goes into the floor as it comes, and does not lie there first. */
@@ -28,13 +32,14 @@ const LIES = 60, SINKS = 190, SINK = 'cubic-bezier(.5, 0, .9, .5)';
 /** Those whose own drawing is timed by the whole beat, with the card in it (Blow.tsx). */
 const WITHIN: ReadonlySet<Weather> = new Set<Weather>(['quake', 'ring']);
 
-type Works = Beat & { what?: string; card?: string; hits?: { on: string[] } };
+type Works = Beat & { what?: string; card?: string; hits?: { on: string[]; shown: number } };
 
 /** The card that strikes now. */
 export function castOf(board: DuelBoard, { beat, beats, beatMs, coming, lookingBack }: Pick<Table<DuelBoard>, 'beat' | 'beats' | 'beatMs' | 'coming' | 'lookingBack'>): Cast | null {
   const b = beat as Works | null;
   if (b?.what !== 'works' || !b.card || !b.hits || lookingBack) return null;
-  return { key: `${coming?.n}.${beats.length}`, id: b.card, on: b.hits.on, kind: weatherOf(board.cards[b.card]?.name), ms: beatMs };
+  const card = board.cards[b.card], link = board.chain.find((l) => l.card === b.card);
+  return { key: `${coming?.n}.${beats.length}`, id: b.card, on: b.hits.on, kind: weatherOf(card?.name), held: !!link && isHeld(card, link.by, board), ms: beatMs, shown: b.hits.shown * beatMs };
 }
 
 /** Whether a card of the chain has struck, and lies where it did. */
@@ -43,8 +48,44 @@ export const hasStruck = (beats: readonly Beat[], id: string): boolean => (beats
 /** How long after its beat begins the weather of a card does, in ms: when the card is there. */
 export const comesAfter = (kind: Weather, cast: boolean, ms: number): number => (cast && !WITHIN.has(kind) ? ms * WAYS[kind].there : 0);
 
+/** The same for any card, with a weather of its own or without. */
+export const strikesAfter = ({ kind, ms }: Cast): number => ms * (kind && WITHIN.has(kind) ? 0.86 : WAYS[kind ?? 'plain'].there);
+
 interface Spot { x: number; y: number; w: number; h: number }
 const middle = (r: { left: number; top: number; width: number; height: number }) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+
+const LIT = '#ffe9a8';
+/** One that lies on the court gathers itself, comes up out of its hollow and strikes down there; what it takes is reached by its light, unless its weather does that. */
+export function worksHere(block: HTMLElement | null, { kind, ms }: Cast, takes: DOMRect[], court: DOMRect) {
+  const { there, water } = WAYS[kind ?? 'plain'], body = block?.querySelector<HTMLElement>('.yg-body'), top = block?.querySelector<HTMLElement>('.yg-top'), at = body?.getBoundingClientRect(), strikes = ms * there;
+  if (!body || !top || !at?.width) return;
+  const aimed = !water && takes.length > 0 && kind !== 'hole';
+  if (!kind) say('hit', { after: strikes / 1000, gain: -4 });
+  if (still() || typeof body.animate !== 'function') return;
+  const light = document.createElement('i');
+  light.className = 'yg-white yg-light';
+  light.style.opacity = '0'; // as a copy has it that is made while it works
+  top.append(light);
+  body.animate([
+    { translate: '0 0', scale: '1', easing: 'cubic-bezier(.3, 0, .3, 1)' }, { translate: `0 ${-at.height * 0.22}px`, scale: '1.16', offset: there * 0.7, easing: 'cubic-bezier(.6, 0, .9, .5)' },
+    { translate: `0 ${at.height * 0.03}px`, scale: '.96', offset: there, easing: 'ease-out' }, { translate: '0 0', scale: '1' },
+  ], { duration: ms });
+  const goes = light.animate([{ opacity: 0 }, { opacity: 0.35, offset: there * 0.7 }, { opacity: 0.95, offset: there }, { opacity: 0 }], { duration: ms });
+  goes.onfinish = goes.oncancel = () => light.remove();
+  if (!aimed) return;
+  say('flung', { after: Math.max(0, strikes / 1000 - 0.17) });
+  const spot = (r: DOMRect) => ({ x: r.left + r.width / 2 - court.left, y: r.top + r.height / 2 - court.top }), from = spot(at), leaves = strikes * 0.45;
+  setTimeout(() => takes.forEach((r) => streak(from, spot(r), LIT, strikes - leaves, 0.7)), leaves);
+  setTimeout(() => {
+    for (const r of takes) {
+      const { x, y } = spot(r);
+      if (kind === 'ring' || kind === 'moon') continue;
+      dust({ x, y, w: r.width, h: r.height }, kind ? 0.3 : 0.5);
+      if (!kind) chips(x, y, [0, y < from.y ? -1 : 1], 0.3, ['#fffdf2', '#ffdc76', '#ffc24a']);
+    }
+    jolt([0, spot(takes[0]).y < from.y ? -1 : 1], 6);
+  }, strikes);
+}
 
 /** Sends the card on its way. `holder` is what the frame or the chain draws it in, `face` the card itself, `from` where it was seen last;
  *  all from the corner of the window. `takes`: what it falls on; none for one that goes to `water`. */

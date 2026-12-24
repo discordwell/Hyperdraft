@@ -20,7 +20,7 @@ import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
 import { PlaceSign, Rivals, Score, Token, useSaid } from './Signs';
-import { WAVES, endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
+import { WAVES, endScene, fightScene, overScene, sendScene, sickScene, turnScene, wellScene } from './scene';
 import { moves } from './act';
 import { Stander, Z, hushes, useSpots } from './Stage';
 import { stageOf } from './wait';
@@ -216,6 +216,7 @@ function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['t
     if (!beat?.side) return;
     if (beat.kind === 'sick') sickScene(room(), beat.side, at);
     if (beat.kind === 'well') wellScene(room(), beat.side);
+    if (beat.sent_by && beat.sent_by !== beat.cat) sendScene(room(), beat, at);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
   useEffect(() => {
@@ -416,8 +417,8 @@ function Does({ id, leads, at, board, trick, struck, walks, quiet }: { id: strin
 const bestOf = (trick: Trick, board: CatsBoard): CatCard | undefined => board.cards[(trick.winner === trick.by ? trick.lead : trick.answer) ?? ''];
 
 function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
-  const { table, bind } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can, { library, comes } = board.you, basket = useSaid('basket'), clock = useSaid('clock');
-  const go = table.watching || table.moves.some((m) => m.kind === 'pass');
+  const { table, bind, marked } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can, { library, comes } = board.you, basket = useSaid('basket'), clock = useSaid('clock');
+  const go = table.watching || !!marked || table.moves.some((m) => m.kind === 'pass');
   return (
     <>
       {/* It counts the cats that still come, and not those that stay in it to the end. */}
@@ -425,7 +426,7 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
         <Drawing name={library ? 'basket' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
         {comes > 0 && <span className="cats-basket-count">{comes}</span>}
       </div>
-      <div className="cats-tools" style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
+      <div className="cats-tools" data-picks={marked ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
         {!at.phone && <Drawing name={undo ? 'yarn' : 'yarn-off'} u={0.98 * s} style={{ left: '25%', top: 46 * s }} />}
         {!at.phone && <span className="cats-clock-at" {...clock}><Drawing name={go ? 'clock' : 'clock-off'} n={board.turn} u={0.88 * s} className={go ? 'cats-clock cats-rings' : 'cats-clock'} style={{ left: '50%', top: 50 * s }} /></span>}
         <Controls />

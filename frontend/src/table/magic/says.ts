@@ -1,5 +1,6 @@
 /** What the signs of both tables say under the pointer and a held finger: one or two plain sentences, with the number the rules have worked out. */
 import type { Who } from '../types';
+import type { Fate } from '../kit/compare';
 import type { Card, Combat, Lane, MagicBoard } from './shape';
 
 /** A life, and what the fight or the move in the hand leaves of it (from the least it can come to, to the most). `open`: they may still block. */
@@ -16,8 +17,21 @@ export function lifeSays(board: MagicBoard, who: Who, then: { least: number; mos
 export function throughSays(board: MagicBoard, lane: Lane, by: Who, open = lane.open): string {
   const much = lane.most ? `${lane.through} to ${lane.most}` : `${lane.through}`, at = lane.at !== board.you.id && lane.at !== board.foe.id ? board.cards[lane.at]?.name : undefined;
   const to = at ?? (by === 'you' ? 'them' : 'you');
+  if (!(lane.most ?? lane.through)) return `It attacks, and does no damage to ${to}.`;
   return `${much} damage gets through to ${to} here${lane.blockers.length ? ', past who blocks' : open ? ', if nobody blocks' : ''}.`;
 }
+
+/** A card in exile, as it will lie there: for how long. The critic, 2026-12-24: "It is gone for as long as the Priest is here." */
+export function awaySays({ held_by, returns }: Card): string {
+  return held_by ? `It is gone for as long as ${held_by} is here.` : returns === 'end' ? 'It goes, and comes back when this turn ends.' : 'It is exiled and does not come back.';
+}
+
+/** What `awaySays` of a card that the move in the hand exiles, as `then` stands after it; undefined for any other. */
+export const awayIn = (then: MagicBoard | undefined, id: string, fate: Fate | null | undefined): string | undefined => (fate?.kind === 'dies' && fate.to?.endsWith('exile') && then?.cards[id] ? awaySays(then.cards[id]) : undefined);
+
+/** Of a card that lies in exile, what brings it back. */
+export const heldSays = ({ held_by, returns }: Card): string | undefined =>
+  held_by ? `Held by ${held_by}. It comes back when ${held_by} leaves the table.` : returns === 'end' ? 'It comes back when this turn ends.' : undefined;
 
 /** Counters that lie on a creature are in its numbers already. */
 export function countersSay({ power, toughness, counters }: Card): string {

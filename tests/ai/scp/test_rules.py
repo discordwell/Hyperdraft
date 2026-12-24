@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from scripts.table import ends
 from src.ai.core import bench
 from src.ai.scp import quick, registry
 from src.ai.scp.bot import Bot
@@ -487,3 +488,12 @@ def test_what_showed_something_hidden_cannot_be_taken_back():
             s = game.site
     played = {key for kind, key, *_ in tried if kind in ("play", "use")}
     assert played >= {c.key for side in cards for c in side if c.kind in (C.ORDER, C.JOB, C.POST, C.CREW, C.GEAR)}
+
+
+# Two decks of one side were dealt against each other, and card after card "broke" in the bot's hands (`scripts/table/ends.py`, seeds 1, 3 and 5, 2026-12-24).
+def test_two_decks_of_one_side_are_not_dealt():
+    quick = registry.BOTS["quick"]
+    for a, b in [("nightshift", "blackfiles"), ("graves", "redrite"), ("graves", "nightshift")]:
+        with pytest.raises(ValueError, match="guards sit in seat 0"):
+            registry.build_match(1, a, b, quick(1, a), quick(2, b))
+    assert {tuple(DECKS[d].side for d in ends.pair("scp", seed)) for seed in range(1, 40)} == {(GUARDS, THIEVES)}
