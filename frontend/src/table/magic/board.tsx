@@ -475,10 +475,11 @@ export function Uses() {
     const own = box.current, at = source === null ? null : el(`thing:${source}`)?.getBoundingClientRect();
     if (!shown || !source) stood.current = null;
     if (!own || !at || !shown || stood.current?.of === source) return;
-    const hand = el(`thing:${source}`)!.closest<HTMLElement>('[data-hand]'), of = hand?.getBoundingClientRect(), lies = hand ? [...hand.querySelectorAll('[data-thing]')].map((e) => e.getBoundingClientRect().bottom) : [];
+    const hand = el(`thing:${source}`)!.closest<HTMLElement>('[data-hand]'), of = hand?.getBoundingClientRect(), lies = hand ? [...hand.querySelectorAll('[data-thing]')].map((e) => e.getBoundingClientRect().bottom) : [], wide = hand?.querySelector<HTMLElement>('.t-hand-gauge')?.offsetWidth ?? at.width;
     const spot = standsBeside({
       card: at, label: { width: own.offsetWidth, height: own.offsetHeight }, fights, row: el('place:home')?.getBoundingClientRect() ?? null, window: { width: window.innerWidth, height: window.innerHeight },
       hand: of ? new DOMRect(of.left, of.top, of.width, Math.max(of.bottom, ...lies) - of.top) : null,
+      rests: of ? new DOMRect(of.left + of.width / 2 + Number(el(`thing:${source}`)!.dataset.lies ?? 0) - wide / 2, of.top, wide, of.height) : null,
       buttons: [...own.parentElement!.querySelectorAll('.t-controls .t-button, .mx-beside .t-button, .ty-beside .t-button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width),
     });
     const home = own.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };

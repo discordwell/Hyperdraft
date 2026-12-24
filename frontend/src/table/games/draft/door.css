@@ -30,5 +30,6 @@
 @media (min-width: 701px) and (max-height: 500px) {
   .t-table[data-game=draft] .t-door { padding-top: 136px; } .t-door-picture .dr-window { height: 124px; padding-top: 44px; } .t-door-picture .dr-bust { width: 62px; }
   .dr-door { gap: 6px 30px; padding: 0 0 12px; } .dr-door-packs .dr-wrap { width: 118px; margin-right: -26px; } .dr-door h2 { font-size: 30px; } .dr-door p { margin: 6px 0 12px; max-width: none; font-size: 17px; }
+  .t-table[data-game=draft] .dr-door-ways .t-ways > .t-button { min-width: 0; min-height: 48px; padding-inline: 18px; font-size: 18px; } .dr-door-ways { gap: 8px 12px; } .t-table[data-game=draft] .t-door { gap: 6px; }
   .dr-door[data-aside] { position: absolute; top: 134px; right: 24px; z-index: 1; } .dr-door[data-aside] .dr-door-packs { padding: 0; } .dr-door[data-aside] .dr-wrap { width: 34px; margin-right: -8px; }
 }
