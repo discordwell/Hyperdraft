@@ -309,15 +309,20 @@ function LandLabel() {
   );
 }
 
-/** The feats that pay it, each in its symbols, under one another. `under`: how many she has stands under each. `slip`: on a slip, a phone's in one line. */
+/**
+ * The feats that pay it, each in its symbols, under one another. `under`: how many she has stands under each. `slip`: on a
+ * slip, a phone's in one line, which has room for what is done with them or for how many of them she has: that is in the
+ * closer look, and without the word four spins were read as four rings.
+ */
 function Ways(props: { readonly ways: readonly Way[]; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly px: number; readonly under?: boolean; readonly slip?: boolean }) {
   const form = useForm(), line = props.slip === true && form === "phone";
   return (
     <span className="row" style={{ flexDirection: line ? "row" : "column", columnGap: 6, rowGap: props.slip === true ? u(6) : 4, alignItems: line || props.slip !== true ? "center" : "flex-start", flexWrap: "nowrap", flexShrink: 0, whiteSpace: "nowrap" }}>
+      {line && <LandLabel />}
       {props.ways.map((w, i) => (
         <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", minWidth: 0 }}>
           {i > 0 && <span style={props.slip === true ? { opacity: 0.7, textTransform: "uppercase" } : {}}>or</span>}
-          <WayDrawn way={w} god={props.god} deck={props.deck} px={props.px} under={props.under === true} />
+          <WayDrawn way={w} god={props.god} deck={props.deck} px={props.px} under={props.under === true} bare={line} />
         </span>
       ))}
     </span>
@@ -341,11 +346,11 @@ function HisNumbers(props: { readonly bailiff: DebtPrice["bailiff"]; readonly go
  * Regression (2026-12-23, a fresh player's first offer): the tricks her deck lacked were drawn faint, and four grinds of
  * which she held two read as "land 2 grinds"; and at the last offer "3/4" read as three wanted of the four she had.
  */
-function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly px: number; readonly under: boolean }) {
+function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly px: number; readonly under: boolean; /** The symbols alone. */ readonly bare: boolean }) {
   const { way, god, deck, px } = props;
   const order = [god, ...KINDS.filter((k) => k !== god)].filter((k) => way.needs[k] > 0);
   const counted = order.reduce((n, k) => n + way.needs[k], way.others) > DRAWN_MOST;
-  const have = way.others === 0 && order.length === 1 ? deck[order[0]!] : null;
+  const have = !props.bare && way.others === 0 && order.length === 1 ? deck[order[0]!] : null;
   return (
     <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: "center", columnGap: counted ? 7 : 2, rowGap: 2 }}>
       {counted

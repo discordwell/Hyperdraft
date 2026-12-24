@@ -22,7 +22,7 @@ import { WHEELS_BROAD, WheelsStands } from "./wheels-stands.tsx";
 /**
  * A figure final's canvas, width for height (the look stands each figure at the foot of a canvas a little narrower than
  * tall, the room over its head left empty); each person's `shows` is the share of its canvas's height, from the foot,
- * that holds the figure, read off the look's finals (char.villain.sit; 2026-12-20).
+ * that holds the figure, read off the look's finals (char.villain.sit; 2026-12-24).
  */
 export const PERSON_CANVAS = { aspect: 0.85 } as const;
 
@@ -33,7 +33,7 @@ export const PERSON_CANVAS = { aspect: 0.85 } as const;
  * how far across her canvas she herself is.
  */
 export const HOME_PEOPLE = {
-  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.73, body: 0.5 },
+  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.76, body: 0.5 },
 } as const;
 
 /** A person of the stash, standing on its ground: named when pointed at, never a control. */
