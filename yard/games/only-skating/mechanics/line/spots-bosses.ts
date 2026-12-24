@@ -122,8 +122,8 @@ const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 
  */
 export const COLLECTION = { hp: 7000, own: 16, piece: { hard: 20, regular: 10 }, counts: 2 } as const;
 export const pieceHits = (hard: boolean): number => (hard ? COLLECTION.piece.hard : COLLECTION.piece.regular);
-/** Each kind's piece (`on`, in the order of `KINDS`): it hangs; it came loose this turn and falls as the turn ends; it stands in the pool. */
-export const [UP, LOOSE, DOWN] = [0, 1, 2] as const;
+/** Each kind's piece (`on`, in the order of `KINDS`): it hangs; it has come loose over her; he lets it go as he makes his move; it stands in the pool. */
+export const [UP, LOOSE, DOWN, FALLS] = [0, 1, 2, 3] as const;
 const pieceOf = ({ now }: { readonly now: Pick<SpotAt["now"], "on"> }, k: Kind): number => now.on[KINDS.indexOf(k)] ?? UP;
 const piecesAt = (at: Parameters<typeof pieceOf>[0], where: number): readonly Kind[] => KINDS.filter((k) => pieceOf(at, k) === where);
 /** The kinds whose pieces a card with these symbols on it would bring down, as the pool stands (`SpotTrickView.on`). */
@@ -372,25 +372,29 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       }
     },
     counts: (at, _, card) => (piecesAt(at, DOWN).some((k) => card.put[k] > 0) ? COLLECTION.counts : 1),
-    // One number over his head: what falls on her as her turn ends, and his own hit after it.
+    // One number over his head: what he drops on her, and his own hit with it.
     attack: (at, uid, as) => {
       if (!kindOf(at.es, "lord_collection").includes(uid)) return null;
-      const amount = (at.es.enc.turn === 1 ? 0 : as.amount) + piecesAt(at, LOOSE).length * pieceHits(isHard(at.es));
+      const amount = (at.es.enc.turn === 1 ? 0 : as.amount) + (piecesAt(at, LOOSE).length + piecesAt(at, FALLS).length) * pieceHits(isHard(at.es));
       return { ...as, amount, times: amount === 0 ? 0 : 1 };
     },
-    does: (at, end) => {
-      const loose = piecesAt(at, LOOSE).length, n = loose * pieceHits(isHard(at.es));
-      if (loose === 0 || (end.t !== "ride" && end.landing.endsFight)) return null;
-      return { n, later: true, says: `${loose === 1 ? "A piece falls" : `${numberWord(loose).replace(/^./, (c) => c.toUpperCase())} pieces fall`} on you: ${n}.`, mark: { does: "harder", n: `+${n}` } };
+    hears: (_, heard) => {
+      const n = heard.filter((h) => h.thing?.startsWith("fall-") === true).length;
+      return n === 0 ? null : { n, later: true, says: `${n === 1 ? "A piece falls" : `${numberWord(n).replace(/^./, (c) => c.toUpperCase())} pieces fall`} on you.` };
     },
-    // They come down as he makes his move, and his hit is what they weigh (`attack`). With him felled nothing is let go.
+    hearsLandings: true,
+    // It is he who lets them go, as he makes his move. Felled he drops nothing, and one who loses his turn has them over her still.
     turnEnds: (at) => {
       const lord = kindOf(at.es, "lord_collection")[0];
-      if (lord !== undefined) for (const k of piecesAt(at, LOOSE)) moved(at.es, pieceHits(isHard(at.es)), 1, () => `The ${PIECE[k]} comes down on you.`, lord, `fall-${k}`);
+      if (lord === undefined || enemyByUid(at.es, lord as EnemyUid)?.intent?.hesitate === true) return;
+      for (const k of piecesAt(at, LOOSE)) {
+        at.now.on[KINDS.indexOf(k)] = FALLS;
+        moved(at.es, pieceHits(isHard(at.es)), 1, () => `The ${PIECE[k]} comes down on you.`, lord, `fall-${k}`);
+      }
     },
-    turnStarts: ({ now }) => void (now.on = now.on.map((x) => (x === LOOSE ? DOWN : x))),
+    turnStarts: ({ now }) => void (now.on = now.on.map((x) => (x === FALLS ? DOWN : x))),
     at: (at) => piecesAt(at, DOWN).length / KINDS.length,
-    things: (at) => Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN ? 1 : 0]])),
+    things: (at) => Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])),
     note: (at) => {
       const down = piecesAt(at, DOWN);
       return down.length === 0 ? null : `${down.map((k, i) => (i === 0 ? KIND_WORD[k].many.replace(/^./, (c) => c.toUpperCase()) : KIND_WORD[k].many)).join(", ")} count double`;
