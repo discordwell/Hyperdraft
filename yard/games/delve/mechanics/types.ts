@@ -694,7 +694,7 @@ export type FoeSign = {
     /**
      * The King in gold. This card of hers, or on him what is no hit (his Cracks), takes `off` from his number; his menders
      * hang all of it back on him at a notch of his health; or he hangs more on after his move. `n`: the number he has
-     * then, `whole`: what it is with nothing off it. Or the rest of this card's hit is lost, since it brought him to a notch.
+     * then, `whole`: what it is with nothing off it. Or `n` of this card's hit is lost, since it brought him to a notch.
      */
     | "chips" | "patched" | "gilds" | "closes";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */

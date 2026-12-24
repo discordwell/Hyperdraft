@@ -85,8 +85,8 @@ describe("the King in gold", () => {
     it("the rest of a hit is lost and his number is whole again, in the middle of her Work, and the next hit meets it", () => {
       const f = atNotch(), turn = asShown(f);
       expect(he(turn.next).hp).toBe(NOTCH);
-      expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["closes", undefined], ["patched", 60], ["chips", 36], ["gilds", 36 + EACH]]);
-      expect(turn.said[0]).toBe("The King is at a notch, and the rest of Pick's hit is lost.");
+      expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["closes", 23], ["patched", 60], ["chips", 36], ["gilds", 36 + EACH]]);
+      expect(turn.said[0]).toBe("The King closes at a notch: 23 of Pick's hit is lost.");
       expect([turn.lost, blowOf(f)]).toEqual([36, 36]);
     });
     it("but his number stays as low as it is where she has his menders' bucket", () => {
@@ -107,7 +107,7 @@ describe("the King in gold", () => {
     let f = foeFight([{ key: "kinggold" }], [], { len: 6, hard: true, lit: true, before: (es) => void (es.run.hp = es.run.maxHp = 999) });
     const numbers = [numberOf(f, f.s)], lost: number[] = [];
     for (let i = 0; i < 4; i++) { const turn = asShown(f); lost.push(turn.lost); f = nextTurn(f, turn.next, []); numbers.push(numberOf(f, f.s)); }
-    const n = (turn: number) => GOLD.starts[HARD] + (EACH * (GOLD.grows ** turn - 1)) / (GOLD.grows - 1);
+    const n = (turn: number) => GOLD.starts[HARD] + (EACH * (GOLD.grows[HARD] ** turn - 1)) / (GOLD.grows[HARD] - 1);
     expect(numbers).toEqual([0, 1, 2, 3, 4].map(n));
     expect(lost).toEqual([0, n(1), n(2), 2 * n(3)]);
   });

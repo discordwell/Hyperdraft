@@ -221,7 +221,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
   // The King in gold (2026-12-24): what the card takes off his number. The number he has then is on his breastplate (gold.tsx), and what is hung on him is seen there.
   chips: { as: "tag", glyph: "gold-off", title: "Off his number", rank: 70, good: true, blow: true },
-  closes: { as: "tag", glyph: "gold-on", title: "No further", rank: 50 },
+  // The part of its hit that is lost at a notch, struck through (2026-12-24, as asked).
+  closes: { as: "tag", glyph: "gold-on", title: "He closes", rank: 50 },
   patched: { as: "ground", glyph: "gold-on", title: "His plates are back", rank: 12 },
   gilds: { as: "ground", glyph: "gold-on", title: "Hangs plates on", rank: 11 },
 };
@@ -251,7 +252,7 @@ export type SignsOn = {
  * What is said once for all of it, by what each counts for: a foe's calls, so that a horn's number is always a count (as
  * asked, 2026-12-23), and what the hits of one card take off the King's number.
  */
-const COUNTED: { readonly [K in SignKind]?: (s: Sign) => number } = { calls: () => 1, chips: (s) => s.off ?? 0 };
+const COUNTED: { readonly [K in SignKind]?: (s: Sign) => number } = { calls: () => 1, chips: (s) => s.off ?? 0, closes: (s) => s.n ?? 0 };
 const counted = (signs: readonly Sign[]): readonly Sign[] =>
   signs.flatMap((s, i) => {
     const count = COUNTED[s.kind];
@@ -325,6 +326,7 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
 const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number) => string | undefined } = {
   calls: (foe, n) => (n > 1 ? `${foe} calls ${n} more in.` : undefined),
   chips: (foe, n) => `Takes ${n} off ${foe}'s number.`,
+  closes: (foe, n) => `${foe} closes at a notch: ${n} of it is lost.`,
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 /** What she can do about it, after the log's line. */
@@ -387,7 +389,7 @@ export function SignTag(props: { readonly sign: Sign; readonly n?: string | unde
   return (
     <span data-sign={sign.kind} data-sign-n={n ?? undefined} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", background: s.good === true ? INK.moss : INK.rose, color: INK.coal, border: `${props.phone ? 1.5 : 2}px solid ${INK.coal}`, borderRadius: props.phone ? 5 : 7, pointerEvents: "none", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...props.style }}>
       <Glyph name={s.glyph} size={t.glyph * k} />
-      {n !== null && <span style={props.struck === true ? { textDecoration: "line-through", textDecorationThickness: Math.max(2, 3.5 * k) } : undefined}>{n}</span>}
+      {n !== null && <span style={props.struck === true || sign.kind === "closes" ? { textDecoration: "line-through", textDecorationThickness: Math.max(2, 3.5 * k) } : undefined}>{n}</span>}
     </span>
   );
 }

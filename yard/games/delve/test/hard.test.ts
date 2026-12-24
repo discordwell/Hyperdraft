@@ -41,7 +41,7 @@ const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w)
 const lit = (on: Difficulty): number => LIT_MOST * onEither(LIT, on);
 const rings = (on: Difficulty, turn: number): number => Math.min(6, 2 * (turn - 1)) * onEither(RING, on);
 /** The number on the King's breastplate by a turn. The notches of his health, which put more on it, come when she brings them on. */
-const worn = (on: Difficulty, turn: number): number => onEither(GOLD.starts, on) + ((GOLD.grows ** (turn - 1) - 1) / (GOLD.grows - 1)) * onEither(GOLD.each, on);
+const worn = (on: Difficulty, turn: number): number => onEither(GOLD.starts, on) + ((onEither(GOLD.grows, on) ** (turn - 1) - 1) / (onEither(GOLD.grows, on) - 1)) * onEither(GOLD.each, on);
 /**
  * What a foe's counted move takes at its worst, by the number its move says and its Rise by then (the foes' round,
  * 2026-12-22): the row, the sack or the lifts it counts at the most they can be. A foe whose head counts and whose number

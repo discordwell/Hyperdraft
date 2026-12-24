@@ -37,7 +37,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "patched":
       return `${foe} gets his plates back from his menders: ${n} now.`;
     case "closes":
-      return `${foe} is at a notch, and the rest of ${at}'s hit is lost.`;
+      return `${foe} closes at a notch: ${n} of ${"card" in on ? `${at}'s hit` : "it"} is lost.`;
     case "gilds":
       return `${foe} hangs more plates on: ${n} now.`;
     case "pick":

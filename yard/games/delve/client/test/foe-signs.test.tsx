@@ -14,7 +14,7 @@ import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { KING, stepOf } from "../../content/act3/index.ts";
+import { GOLD, KING, stepOf } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
 import { shade } from "../../mechanics/course/foes/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
@@ -505,6 +505,18 @@ describe("the King in gold on the page", () => {
   it("says on each card what it takes off the number, all its hits together, and nothing on one that gets in", () => {
     const marks = (row: Row) => [...render(he("Two Blows", row), "desk").matchAll(/data-sign="chips" data-sign-n="([^"]+)"/g)].map((m) => m[1]);
     expect(marks(["pick", "hail", { kind: "mattock", tier: 3 }])).toEqual(["−5", "−10"]);
+  });
+  // As asked: before the press, the forecast on him goes to the notch and no further, his number stands full again beside it, and what is lost of the hit is struck through.
+  it("at a notch stops the hit there, has its lost part struck through on the card and his number full again", () => {
+    const s = laid([{ key: "kinggold", move: "Two Blows" }], [{ kind: "mattock", tier: 3 }], { len: 6, before: (es, c) => {
+      const he = es.enc.enemies[0]!;
+      he.hp = he.maxHp - he.maxHp / GOLD.parts + 10;
+      Object.assign(Object.values(c.foes!)[0]!, { n: 5, whole: 24 });
+    } });
+    for (const box of ["desk", "phone"] as const) {
+      const lost = [...render(s, box).matchAll(/data-sign="closes" data-sign-n="(\d+)"(.*?)<\/span><\/span>/gs)].map((m) => [m[1], m[2]!.includes("line-through")]);
+      expect({ lost, gold: seen(s, box).gold }).toEqual({ lost: [["16", true]], gold: [24] });
+    }
   });
 });
 
