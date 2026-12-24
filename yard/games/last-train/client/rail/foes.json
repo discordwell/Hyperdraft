@@ -9,6 +9,7 @@
   "cold_front": { "gait": "wheels", "rails": true, "throws": "ice" },
   "committee_man": { "gait": "trolley", "burst": true, "star": true, "drawn": { "attack": 0.875, "hit": 0.71 }, "foot": 0.733 },
   "company_town": { "gait": "wheels", "rails": true, "throws": "slag", "wheels": { "idle": [[0.219, 0.692, 0.465, 1], [0.5, 0.816, 0.136, 1], [0.786, 0.692, 0.465, 1]], "attack": [[0.228, 0.707, 0.441, 1], [0.501, 0.82, 0.129, 1], [0.777, 0.707, 0.441, 1]], "hit": [[0.213, 0.664, 0.443, 1], [0.468, 0.802, 0.13, 1], [0.751, 0.73, 0.443, 1]] }, "burst": true, "star": true, "drawn": { "attack": 1, "hit": 1.034 }, "level": { "hit": 4.5 }, "foot": 0.58, "cut": { "attack": [[[0, 0], [186, 0], [186, 100], [203, 112], [205, 140], [100, 200], [0, 200]]] } },
+  "copy_works": { "gait": "wheels", "burst": true, "star": true, "rails": true, "wheels": { "idle": [[0.199, 0.929, 0.073, 1], [0.774, 0.929, 0.073, 1]], "attack": [[0.314, 0.925, 0.075, 1], [0.815, 0.925, 0.075, 1]], "cast": [[0.193, 0.911, 0.091, 1], [0.768, 0.911, 0.091, 1]], "hit": [[0.204, 0.928, 0.07, 1], [0.754, 0.92, 0.07, 1]] } },
   "cow_tipper": { "gait": "trolley", "burst": true, "star": true },
   "coyote": { "gait": "paws", "stretch": -0.146, "drawn": { "attack": 0.88, "hit": 0.91 } },
   "devil": { "gait": "hooves", "rig": "horse" },
