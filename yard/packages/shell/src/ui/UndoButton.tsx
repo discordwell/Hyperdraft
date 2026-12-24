@@ -27,8 +27,9 @@ import { tips, useTip } from "./Tip.tsx";
  */
 export function undoLine(leads: Leads | null, why: "yet" | "kept" | "boss" | "changed" | "end"): string {
   if (leads !== null) {
-    // What a step costs and gives is left out of what was done (session/did.ts); a card's name may end its sentence itself.
-    const { to } = leads, before = /[.!?]$/.test(leads.before) ? leads.before : `${leads.before}.`;
+    // What a step costs and gives is left out of what was done (session/did.ts), and of a bargain what is owed for it, a sentence or
+    // two of its own ("More, for Land 4 flips in one line, or ..."); a card's name may end its sentence itself.
+    const { to } = leads, did = leads.before.replace(/, for .+$/, ""), before = /[.!?]$/.test(did) ? did : `${did}.`;
     return to === null ? `Back to before ${before}` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}`;
   }
   if (why === "boss") return "This is as far back as you can go: the last boss stays beaten.";
