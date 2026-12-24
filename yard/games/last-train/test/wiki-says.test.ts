@@ -158,12 +158,10 @@ describe("what a person wrote of the foes", () => {
     const sides = (id: string): string[] => card(id).tiers[0].text.map((s) => bare(s.text));
     const rules = (id: string): string => bare([e.words.find((w) => w.id === id)!.short, ...(e.words.find((w) => w.id === id)!.exact ?? [])].join(" "));
     const plain = (id: string): string => e.words.find((w) => w.id === id)!.plain!;
-    const mistake = (head: string): string => bare(e.mistakes.find((m) => m.head === head)!.text);
     // One card thrown, or two turns of it on the train: as it couples, and in the two passes after.
     const [thrown, coupled] = sides("headbutt").map((t) => Number(t.match(/\d+/)![0])) as [number, number];
     expect(thrown).toBe(coupled * 3);
-    expect(mistake("Throwing every card")).toContain(`hits for ${thrown} once, or for ${coupled} every time`);
-    for (const said of [mistake("Pulling the lever every turn"), bare(e.how!.turn.at(-1)!.text)]) expect(said).toMatch(/for every carriage that worked.*come?s? back when you shuffle/);
+    expect(bare(e.how!.turn.at(-1)!.text)).toMatch(/for every carriage that worked.*come?s? back when you shuffle/);
     expect(rules("highball")).toContain("one Cinder for every carriage that activated");
     expect([rules("cinder").includes("costs you 2 health"), plain("cinder").includes("burns you for 2")]).toEqual([true, true]);
     expect([rules("energy").includes("back to 3"), rules("draw-pile").includes("five cards"), rules("wide-open").includes("costs 3 energy")]).toEqual([true, true, true]);

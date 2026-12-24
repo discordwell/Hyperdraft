@@ -422,19 +422,6 @@ const PLANS: OwnEntries["plans"] = [
   { name: "Dining Car", group: "dining", text: ["Draw more than your five cards, and get something for [[t:extra-card|every extra one]].", "A full hand still needs energy."], begins: ["c:mail_car", "c:milk_run", "c:whistle_stop"] },
 ];
 
-const MISTAKES: OwnEntries["mistakes"] = [
-  { head: "Throwing every card", text: "A [[c:headbutt|Headbutt]] hits for 6 once, or for 2 every time your train works. Two turns later they are even, and the one on the train is still going.", pic: "c:headbutt" },
-  { head: "Steam behind the hammer", text: "Your train works from the front to the back. [[t:heat|Heat]] made behind the card that spends it comes a turn too late.", pic: "c:coal_shovel" },
-  { head: "Pulling the lever every turn", text: "A [[t:highball|Highball]] drops a [[t:cinder|Cinder]] into your [[t:ash-pan|ash pan]] for every carriage that worked in it. They come back when you shuffle, and each one you draw takes the place of a card.", pic: "c:cinder" },
-  { head: "Wide open too early", text: "It burns the whole train by the end of your next turn. It is for ending a fight, or for a train you can spare.", pic: "c:rolling_blaze" },
-  { head: "Blocking only for yourself", text: "Your [[t:block|Block]] guards the train too. If any of a hit gets past it, the whole carriage is gone.", pic: "c:brace" },
-  { head: "Waiting", text: "Nearly every foe hits harder with each move it makes. Sitting behind Block only puts it off.", pic: "c:buffer_stop" },
-  { head: "Never moving the sight", text: "Your train shoots at the weakest foe until you say otherwise. Press another one, whenever you like, for nothing.", pic: "c:semaphore" },
-  { head: "Leaving a foe on board", text: "The carriage under its feet does nothing, not even in a Highball, until you beat it.", pic: "c:get_off_my_train" },
-  { head: "Riding past a Pick-up", text: "There are two in every act. Each brings one more carriage for the rest of the run, up to eight.", pic: "s:pick-up" },
-  { head: "Free to play, not to couple", text: "A card that costs 0 to play still costs 1 to put on the train.", pic: "c:handful_of_coal" },
-];
-
 const HOW: OwnEntries["how"] = {
   turn: [
     { head: "Look what is coming", text: "The signs over a foe say what it does when you end your turn: whom it hits, and for how much.", shows: ["glyph:hit", "glyph:car-hit", "e:yard_bull"] },
@@ -622,5 +609,4 @@ export const entries: OwnEntries = {
   questionsOn: { "u:train.cars": "t:carriage", "u:train.end": "t:fight" },
   beside: { "e:brand_hand": "at the front", "e:brand_hand_rear": "at the back" },
   plans: PLANS,
-  mistakes: MISTAKES,
 };
