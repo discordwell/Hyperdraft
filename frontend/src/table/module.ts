@@ -213,8 +213,10 @@ export interface GameModule<B extends Board = Board> {
   /** Whether this step of theirs only goes on with what their `last` one began (the card says "throw two away", and this throws them): the two are
    * told as one movement, with nothing waited for between them. True: whomever it falls on (their spell was read, and now it happens), and
    * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
+   * A number: as true, and it is told in so much of the pace (0.1: a tenth). For what is done over and over (four attackers step forward, five of
+   * them borrow): each is still seen, and heard if the game says so. `steps`: the match, of which these are two.
    * Default, and for undefined: what is picked or chosen (`ANSWERS` in pace.ts), which still has its time when it falls on you. */
-  goesOn?: (step: Step<B>, last: Step<B>) => boolean | undefined;
+  goesOn?: (step: Step<B>, last: Step<B>, steps: readonly Step<B>[]) => boolean | number | undefined;
   /** How their card goes while it is read, from where it is held up toward what it is for, in the hand of this table (`kit/drift.ts`). Default: `slides`. */
   drifts?: Drifts;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:

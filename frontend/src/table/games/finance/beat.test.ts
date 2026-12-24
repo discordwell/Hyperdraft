@@ -5,6 +5,7 @@ import { PACE_MS, tellingOf } from '../../pace';
 import type { Step } from '../../types';
 import { beat, inOrder } from './beat';
 import { bangsOf, takenAt } from './blow';
+import { goesOn, nthIn } from './goes';
 import finance from './index';
 import sound from './sound';
 import type { FinanceBoard } from './types';
@@ -252,5 +253,45 @@ describe('what happened inside a move', () => {
     expect(hears('foe', 'attack', { kind: 'capital', good: false })).toEqual([]); // the blow that takes it is heard
     expect(hears('you', 'play', { kind: 'throw', at: ['fox'] })).toEqual([]); // and so is what it does to them
     expect(hears('you', 'attack', { kind: 'home', targets: [], burst: ['lem'] })).toEqual([]); // a token bursts: nothing gets back to a hand
+  });
+});
+
+// A critic's evening, 2026-12-24: 26 times a drum in three matches, and "Debt +1" a second each.
+describe('what they do again and again', () => {
+  const floor = ['a', 'b', 'c', 'd'], cards = Object.fromEntries(floor.map((id) => [id, { name: id.toUpperCase(), side: 'foe', attack: 1, health: 2, debt: 0 }]));
+  const board = (line: string[], debts: Record<string, number> = {}) => ({ ...before, active: 'foe', cards: Object.fromEntries(floor.map((id) => [id, { ...cards[id], debt: debts[id] ?? 0, attack: 1 + (debts[id] ?? 0) }])), foe: { ...before.foe, floor }, you: { ...before.you, floor: [] }, attack: { line, blocks: {} } }) as unknown as FinanceBoard;
+  /** So many attacks of theirs have gone before. */
+  const match = (attacks: number) => {
+    const all: Partial<Step<FinanceBoard>>[] = [{ by: null, kind: 'deal', board: board([]) }];
+    for (let i = 0; i < attacks; i++) all.push({ by: 'foe', kind: 'fight', board: board([]) }, { by: 'you', kind: 'end', board: board([]) });
+    floor.forEach((id, i) => all.push({ by: 'foe', kind: 'borrow', source: id, beats: [{ kind: '', what: 'debt', id, n: 1 }], board: board([], Object.fromEntries(floor.slice(0, i + 1).map((c) => [c, 1]))) }));
+    floor.forEach((id, i) => all.push({ by: 'foe', kind: 'send', source: id, board: board(floor.slice(0, i + 1), Object.fromEntries(floor.map((c) => [c, 1]))) }));
+    return all.map((s, n) => ({ n, label: '', source: null, targets: [], placement: null, undoes: null, beats: [], ...s }) as unknown as Step<FinanceBoard>);
+  };
+  const told = (steps: Step<FinanceBoard>[], kind: string) => {
+    let waited = 0, ms = 0;
+    for (const s of steps.slice(1)) {
+      const { before: b, stands, beats } = tellingOf(steps, s.n, finance, { others: (x) => x?.by === 'foe', read: () => true, waited }), all = b + stands + beats.reduce((sum, x) => sum + x, 0);
+      waited += all;
+      if (s.kind === kind) ms += all * PACE_MS;
+    }
+    return Math.round(ms);
+  };
+  const heard = (steps: Step<FinanceBoard>[], kind: string) => steps.filter((s) => s.kind === kind).flatMap((s) => sound.hears!({ is: kind === 'borrow' ? 'beat' : 'move', step: s, steps, beat: { kind: 'air', much: 1 }, before: s.board, after: s.board, theirs: true, usual: [] } as never) ?? []).map((cue) => cue.voice);
+  it('one after another in their first two attacks, each with its drum; then in one movement, with one roll', () => {
+    expect(heard(match(1), 'send')).toEqual(['drum', 'drum', 'drum', 'drum']);
+    expect(heard(match(2), 'send')).toEqual(['drum', 'roll']);
+        expect(told(match(2), 'send')).toBeLessThan(told(match(1), 'send') * 0.8);
+  });
+  it('they borrow in one breath, and each number is still seen to change', () => {
+    const steps = match(0), them = steps.filter((s) => s.kind === 'borrow');
+    expect(them.map((s) => nthIn(s, steps))).toEqual([0, 1, 2, 3]);
+    expect(told(steps, 'borrow')).toBeLessThan(1500);
+    for (const s of them.slice(1)) {
+      const { beats } = tellingOf(steps, s.n, finance, { others: (x) => x?.by === 'foe', read: () => true, waited: 0 });
+      expect([beats.length, beats[0] * PACE_MS > 100]).toEqual([1, true]);
+    }
+    expect(heard(steps, 'borrow')).toEqual(['pump2', 'pump3', 'pump4', 'pump5']);
+    expect(goesOn(them[1], { ...them[0], by: 'you' }, steps)).toBeUndefined();
   });
 });
