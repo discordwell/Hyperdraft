@@ -101,7 +101,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect([on("riverboat_queen", "bet"), starts[0], by[0], by.at(-1)! > step]).toEqual([EIGHT, first, step, true]);
   },
   devil_moon: () => {
-    expect(FOES.devil_moon.data.moon!.counts).toEqual([0, 1, 2]);
+    expect(FOES.devil_moon.data.moon).toEqual({ counts: [0, 1, 2], kept: 3 });
     expect([on("devil_moon", "car-hit", "back"), on("devil_moon", "hit")]).toEqual([[1, 4, 7], [2, 3, 5, 6, 8]]);
     expect([takes("devil_moon")[2]! > Math.max(...takes("devil_moon").slice(0, 2)), takes("devil_moon")[5]! > Math.max(...takes("devil_moon").slice(3, 5))]).toEqual([true, true]);
   },
