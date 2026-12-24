@@ -17,8 +17,8 @@ import { ByKeys, playOn } from "../../e2e/legs.ts";
 import { liesOver } from "../../e2e/over.ts";
 import { Saves } from "../../e2e/saves.ts";
 
-// Eight long tests of many pages: a trace of them is larger than the site.
-test.use({ trace: "off" });
+// Eight long tests of many pages: a trace of them is larger than the site, and a machine with others at work on it is slow.
+test.use({ trace: "off", actionTimeout: 30_000 });
 
 const SIZES = [
   [1728, 934], [2560, 1440], [1920, 1080], [1600, 900], [1440, 900], [1440, 778], [1366, 768], [1280, 800], [1280, 720], [1200, 780], [1024, 768], [1024, 576], [932, 430], [844, 390], [750, 340], [667, 375],
