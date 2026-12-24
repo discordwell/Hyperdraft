@@ -351,7 +351,7 @@ export const HASP: Table<HaspRule> = {
   // in: it has them; n: how many its wounds have loosened so far; more: how many of those she has still to choose.
   carries: {
     // The lead's sentence, word for word (2026-12-24).
-    words: { name: "Wears your relics", says: ({ who = "He" }) => `${who} takes your relics at the start and wears them. Hurt him enough and you get one back, the one you choose.`, more: (r) => `Each ${r.each} damage to his health is one relic. The rest are yours again when he falls.` },
+    words: { name: "Wears your relics", says: ({ who = "He", each }) => `${who} takes your relics at the start and wears them. Every ${each} damage gives you one back, the one you choose.`, more: () => "The rest are yours again when he falls." },
     // The Porter has them from the door on (`takenAtTheDoor`); Perkin Loy takes them once he is in the shell.
     begins: (a) => { if (a.mine.in) say(a, "takesRelics", (a.es.enc.tagged ?? []).length, "Takes your relics."); },
     turn(a, r) {
@@ -380,7 +380,7 @@ export const HASP: Table<HaspRule> = {
     },
     marks(a, r) {
       const n = toNext(a, r);
-      return n === null || !a.mine.in ? [] : [{ id: "toNext", name: "To the next one", n, says: `${n} more damage and you get one back.` }];
+      return n === null || !a.mine.in ? [] : [{ id: "toNext", name: "To the next one", n, says: `${n} more damage for the next one.` }];
     },
     // One it owes her does nothing for her until she has taken it.
     worth: (a) => -4 * a.mine.more,
