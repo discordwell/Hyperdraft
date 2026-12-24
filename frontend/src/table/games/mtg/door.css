@@ -1,0 +1,43 @@
+/* The door of Magic: a cloth that moves in the draught, two creatures woven on it, and the cloth of the match that unrolls over it all. */
+.ty-door { position: relative; overflow: clip; background: #21172a; } .ty-door > * { position: absolute; }
+.ty-hangs { inset: calc(var(--u) * -7) 0; display: flex; transition: opacity .4s; }
+.ty-hangs > canvas { flex: 1 1 0; min-width: 0; width: calc(100% / var(--n) + 1px); height: 100%; margin-right: -1px; animation: ty-hangs 11s linear infinite; animation-delay: calc(var(--i) / var(--n) * var(--late)); }
+.ty-door { --high: calc(var(--u) * 5); --tilt: 1.46deg; --late: -15.4s; } /* the tilt is what joins a strip to the next: height times 2 pi times waves over the width, 1.4 waves here */
+@keyframes ty-hangs {
+  0%, 100% { transform: translateY(0) skewY(var(--tilt)); } 12.5% { transform: translateY(calc(var(--high) * .7)) skewY(calc(var(--tilt) * .7)); } 25% { transform: translateY(var(--high)) skewY(0deg); } 37.5% { transform: translateY(calc(var(--high) * .7)) skewY(calc(var(--tilt) * -.7)); }
+  50% { transform: translateY(0) skewY(calc(var(--tilt) * -1)); } 62.5% { transform: translateY(calc(var(--high) * -.7)) skewY(calc(var(--tilt) * -.7)); } 75% { transform: translateY(calc(var(--high) * -1)) skewY(0deg); } 87.5% { transform: translateY(calc(var(--high) * -.7)) skewY(calc(var(--tilt) * .7)); }
+}
+@media (max-width: 700px) { .ty-door { --high: calc(var(--u) * 3); --tilt: 2.2deg; --late: -8.8s; } }
+
+.t-table[data-game=mtg] .t-door-head { text-shadow: 0 1px 3px #170d22, 0 0 10px #170d22; }
+.t-table[data-game=mtg] .t-seat-now { gap: 14px; } .t-table[data-game=mtg] .t-seat-words { flex: 0 1 auto; padding: 20px 20px 22px; } .t-table[data-game=mtg] .t-seat-words small { color: #5b4660; font-size: 17px; }
+.t-table[data-game=mtg] .t-seat-words strong { font-size: clamp(25px, 2.35vw, 40px); } .t-table[data-game=mtg] .t-seat-words p { margin-top: 5px; font-size: 20px; line-height: 1.16; text-wrap: pretty; }
+/* The other decks: patches of the same cloth, sewn on. */
+.t-table[data-game=mtg] .t-seat-deck { border-radius: 3px; box-shadow: 0 0 0 2px #21172a, 0 0 0 4px #e7d8b2, 0 0 0 5.5px #21172a, 0 6px 14px #0d061380; } .t-table[data-game=mtg] .t-seat-deck[aria-checked=true] { box-shadow: 0 0 0 2px #21172a, 0 0 0 6px var(--t-accent), 0 0 0 7.5px #21172a, 0 6px 14px #0d061380; }
+.t-table[data-game=mtg] .t-seat-deck::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(#170d2247 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, #fff6dd26 0 1px, transparent 1px 3px); pointer-events: none; } .t-table[data-game=mtg] .t-seat-deck > span { z-index: 1; font: 700 15px/1.02 var(--t-display); }
+.t-table[data-game=mtg] .t-seat-face { container-type: size; width: calc(var(--face) * 1.5); aspect-ratio: 15 / 14; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+.ty-champions { position: relative; display: block; } .ty-stood { position: absolute; inset: 0; display: grid; place-items: end center; }
+.ty-champion { display: block; } .ty-champion .ty-fig { position: relative; display: block; pointer-events: none; } .ty-champion .ty-fig > * { display: block; }
+.ty-champion[data-turned] > .ty-fig { rotate: y 180deg; }
+.ty-champion .ty-lift { animation: ty-breathes 4.6s ease-in-out infinite alternate; }
+@keyframes ty-breathes { to { transform: scale(1.012, 1.022); } }
+.ty-champion .ty-fig[data-air] .ty-lift { animation: ty-hovers 3.4s ease-in-out infinite alternate; }
+@keyframes ty-hovers { from { transform: translateY(calc(var(--u) * -24)); } to { transform: translateY(calc(var(--u) * -34)) rotate(-.8deg); } }
+.ty-door-bits { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; pointer-events: none; }
+
+.ty-fore { position: fixed; inset: 0; z-index: 200; overflow: clip; pointer-events: none; }
+.ty-fore > * { position: absolute; }
+.ty-fore-bar { inset: 0 0 auto; height: var(--bar); background: #33243d; transform: translateY(-100%); transition: transform .16s; }
+.ty-fore-cloth { inset: var(--bar) 0 0; overflow: clip; transform: translateY(-100%); transition: transform .62s cubic-bezier(.3, .1, .4, 1); will-change: transform; }
+.ty-fore-in { position: absolute; inset: 0; transform: translateY(100%); transition: inherit; will-change: transform; } .ty-fore-in > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ty-fore-roll { left: -1%; right: -1%; top: var(--bar); height: calc(var(--u) * 64); transform: translateY(-40%); transition: transform .62s cubic-bezier(.3, .1, .4, 1), opacity .12s .58s; box-shadow: 0 calc(var(--u) * 16) calc(var(--u) * 34) #0d0613cc; background: repeating-linear-gradient(90deg, #2a1c1a1f 0 1px, transparent 1px 4px), linear-gradient(#6f5d4c, #cdbb93 22%, #f0e3c3 40%, #c9b58c 58%, #7c664f 82%, #3d2d2c); }
+.ty-fore[data-down] :is(.ty-fore-bar, .ty-fore-cloth, .ty-fore-in) { transform: none; }
+.ty-fore[data-down] .ty-fore-roll { transform: translateY(calc(100vh - var(--bar))) scaleY(.4); opacity: 0; }
+.ty-fore > .ty-champion { transform-origin: 50% 100%; transition: transform .72s .12s cubic-bezier(.5, 0, .25, 1); will-change: transform; }
+.ty-fore[data-gone] > div:not(.ty-champion) { opacity: 0; transition: opacity .2s; }
+
+@media (min-width: 701px) and (max-width: 1100px) and (min-height: 501px) { .t-table[data-game=mtg] .t-seat-now { flex-direction: column; align-items: stretch; } .t-table[data-game=mtg] .t-seat-face { align-self: center; } .t-table[data-game=mtg] .t-seat-words { flex: 1; } }
+@media (max-width: 700px), (max-height: 500px) {
+  .t-table[data-game=mtg] .t-seat-face { width: 118px; margin-right: -4px; } .t-table[data-game=mtg] .t-seat-now { gap: 6px; } .t-table[data-game=mtg] .t-seat-words { flex: 1; padding: 12px 10px 15px; }
+  .t-table[data-game=mtg] .t-seat-words small { font-size: 14px; line-height: 1; } .t-table[data-game=mtg] .t-seat-words strong { font-size: 23px; } .t-table[data-game=mtg] .t-seat-words p { margin-top: 2px; font-size: 16px; line-height: 1.08; }
+}

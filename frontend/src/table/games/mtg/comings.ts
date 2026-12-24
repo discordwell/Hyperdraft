@@ -31,7 +31,7 @@ const ALONE = 300, JOINS = 260;
 export const standsIn = (card: Card | undefined): number => GOES + weaving(card) + (great(card) ? 50 + ALONE : 0);
 
 /** The shuttle, back and forth over the row that is being woven. */
-const shuttle = (x: number, y: number, w: number, h: number, colours: readonly string[], after: number, weaves: number): Bit => ({
+export const shuttle = (x: number, y: number, w: number, h: number, colours: readonly string[], after: number, weaves: number): Bit => ({
   after, lives: weaves,
   draw(c, t) {
     const row = Math.floor((t / weaves) * ROWS), side = Math.abs((((t / weaves) * 5) % 2) - 1), at = x - 14 + (w + 28) * side, top = y + h * (1 - row / ROWS);

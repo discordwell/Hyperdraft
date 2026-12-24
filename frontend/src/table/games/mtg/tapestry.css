@@ -325,7 +325,7 @@
 @keyframes ty-closes { 0%, 12% { transform: none; opacity: 1; } 30%, 84% { transform: rotate(90deg) scale(.8); opacity: .5; } 100% { transform: none; } }
 @keyframes ty-folds { 0%, 12% { transform: none; opacity: 1; } 30%, 84% { transform: scale(.55); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes ty-paid { 0%, 10% { translate: 0 40%; } 30%, 84% { translate: 0 0; } 100% { translate: 0 40%; } }
-.ty-door { position: relative; opacity: .38; } .ty-door > * { position: absolute; }
+
 
 /* ---- the frame's own, in thread */
 .t-table .t-line g path, .t-table .t-line circle { fill: #e8655f; stroke: #21172a; }
