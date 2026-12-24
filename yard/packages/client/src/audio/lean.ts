@@ -7,3 +7,5 @@ const FILES = import.meta.glob<string>("./lean/*.{webm,m4a}", { eager: true, que
 
 /** The lean copy of a tune, or null for one that has none. */
 export const leanUrl = (id: BedId, format: BedFormat): string | null => FILES[`./lean/${id}.${format}`] ?? null;
+/** How many tunes have one. */
+export const LEANS = Object.keys(FILES).filter((f) => f.endsWith(".webm")).length;

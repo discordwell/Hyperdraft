@@ -17,7 +17,7 @@ import type { Heard, Sound, SoundCtx, SoundId } from "./cues.ts";
 import { busOf, markSounds, soundsFor } from "./cues.ts";
 import type { AudioFile, AudioIndex, BedFormat } from "./files.ts";
 import { BED_TYPES, audioIndex, bedUrl } from "./files.ts";
-import { leanUrl } from "./lean.ts";
+import { LEANS, leanUrl } from "./lean.ts";
 import { AUDIO_MANIFEST } from "./manifest.gen.ts";
 import { MIX } from "./mix.ts";
 import type { Dip, Voice } from "./mixer.ts";
@@ -411,8 +411,8 @@ export class AudioEngine {
     const ctx = this.made ?? this.build();
     this.ctx = ctx;
     this.applySession();
-    // One element per streamed bed, unlocked now, inside the press.
-    for (let i = 0; i < AUDIO_MANIFEST.filter((f) => f.play === "element").length; i++) {
+    // One element per streamed bed and per lean copy of one, unlocked now, inside the press.
+    for (let i = 0; i < AUDIO_MANIFEST.filter((f) => f.play === "element").length + LEANS; i++) {
       const el = new Audio();
       el.load();
       this.elements.push(el);
