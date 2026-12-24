@@ -355,3 +355,59 @@ it.each([[2, true], [5, false]])('what wins is said to a newcomer until the firs
   await sit('fight', { board: { turn, you: { ...recorded.fight.board.you, prizes_left: 6 } } });
   expect(!!screen.queryByText(/and six win/)).toBe(said);
 });
+
+// The two arrows look like a button, stand over one and did nothing (2026-12-24).
+describe.each(['mouse', 'touch'])('with a %s, the sign for retreating', (by) => {
+  const sign = () => document.querySelector<HTMLElement>('.pk-once [aria-label=Retreat]')!, raikou = () => document.querySelector<HTMLElement>('.pk-bench[data-who=you] .pk-mon')!;
+  const click = () => { press(sign(), by); fireEvent.click(sign()); };
+
+  it('takes up the Active: the Bench is lit, what it costs is shown, and who is pressed there comes in', async () => {
+    await sit('fight');
+    expect(document.querySelector('.pk-price')).toBeNull();
+    click();
+    await waitFor(() => expect(raikou().dataset.can).toBe('spot'));
+    expect(document.querySelector('.pk-price')!.textContent).toBe('1');
+    expect(document.querySelector<HTMLElement>('.pk-price .pk-bead')!.dataset.type).toBe('Lightning');
+    click();
+    await waitFor(() => expect([raikou().dataset.can, document.querySelector('.pk-price')]).toEqual([undefined, null]));
+    click();
+    const tap = () => { lies = raikou().querySelector('.pk-scan')!; point('pointerdown', lies, WHERE.bench, by); point('pointerup', lies, WHERE.bench, by); };
+    await waitFor(() => expect(raikou().dataset.can).toBe('spot'));
+    tap();
+    if (by === 'touch') { await later(400); tap(); } // a finger is shown first
+    await waitFor(() => expect(sent).toEqual([`retreat|${raikou().dataset.thing}|c1`]));
+  });
+
+  it('gives the Active nothing that was held', async () => {
+    const [bolt] = recorded.fight.board.you.hand;
+    const { mine } = await sit('fight');
+    lies = document.querySelector<HTMLElement>(`.pk-hand [data-thing=${bolt}]`)!;
+    point('pointerdown', lies, [500, 800], by);
+    point('pointerup', lies, [500, 800], by);
+    await waitFor(() => expect(mine.dataset.can).toBe('spot'));
+    document.elementFromPoint = (x) => (x === WHERE.mine[0] ? mine : lies);
+    click();
+    await waitFor(() => expect(document.querySelector('.pk-price')).toBeTruthy());
+    await later(400);
+    expect(sent).toEqual([]);
+  });
+
+  it('answers no question with the Active', async () => {
+    const { board, moves } = recorded.fight, me = board.you.active, ask = { ...recorded.fallen.board.ask, words: 'Choose a Pokémon.', options: [me, 'c4'] };
+    await sit('fight', { board: { ask }, moves: [...moves.filter((m) => m.kind === 'retreat'), ...[me, 'c4'].map((id) => ({ ...recorded.fallen.moves[0], id: `choose|${id}`, source: id }))] });
+    click();
+    await screen.findByText('Not now');
+    await later(400);
+    expect(sent).toEqual([]);
+  });
+
+  it('says why where it cannot be done, and its price once', async () => {
+    const why = 'Retreating costs 1 Energy', { board, moves } = recorded.fight, cards = board.cards as unknown as Record<string, object>;
+    await sit('fight', { board: { cards: { ...cards, [board.you.active]: { ...cards[board.you.active], energy: [] } } }, moves: moves.map((m) => (m.kind === 'retreat' ? { ...m, why_not: why } : m)) });
+    expect(sign().dataset.say).toBe('Once a turn, drag your Active Pokémon onto one on the Bench. It costs 1 Energy. Miraidon ex has none.');
+    click();
+    await screen.findByText(why);
+    expect(raikou().dataset.can).not.toBe('spot');
+    expect(sent).toEqual([]);
+  });
+});

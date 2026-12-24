@@ -42,6 +42,8 @@ describe('where a lesson stands', () => {
     const wake = move('wake', 'wake', 'fox');
     expect(follow(LESSON, [deal, burnt], [wake, END])).toMatchObject({ say: 'Wake it first.', moves: [wake] });
     expect(follow(LESSON, [deal, burnt], [{ ...STRIKE, why_not: 'It sleeps' }, END])).toMatchObject({ say: 'Not this turn.', moves: [END] });
+    // Over a question of a card it said to end the turn, because "None" was the only button (Pokemon, 2026-12-24).
+    expect(follow(LESSON, [deal, burnt], [move('none', 'done'), move('pick', 'choose', 'log')])).toMatchObject({ moves: [] });
   });
   it('says a line only while the board is as it says, and what helps at any step after what helps at this one', () => {
     const told: Lesson = {
