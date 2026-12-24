@@ -631,3 +631,26 @@ describe("the rules as they are played", () => {
     expect(acts(cuesOf(d, playKey(d, 0)), "barks")).toEqual([{ who: dog, at: [], answers: others, waits: true }]);
   });
 });
+
+// Regression (filmed, 2026-12-24): what SCP-3199 lays came out from under it as a finished chick, and was an egg 300 ms later.
+it("SCP-3199's egg is an egg from the first picture it is in", () => {
+  const drawn = (key: string, ms: readonly number[]) => {
+    const it = makeCast(key), seen = (t: number) => {
+      it.animate(t, 0, 0);
+      it.root.updateMatrixWorld(true);
+      const parts: string[] = [];
+      it.root.traverse((x) => {
+        for (let up: THREE.Object3D | null = x; up !== null; up = up.parent) if (!up.visible) return;
+        if (x instanceof THREE.Mesh) parts.push(String(x.id - it.root.id));
+      });
+      return parts.join(" ");
+    };
+    return ms.map(seen);
+  };
+  for (const key of ["beast_a2_scp_3199+egg", "beast_a2_scp_3199+egg+tiny"]) {
+    const [first, then, later] = drawn(`enemy/${key}`, [5, 5.1, 9]);
+    expect(first, key).toBe(later);
+    expect(then, key).toBe(later);
+    expect(first).not.toBe(drawn("enemy/beast_a2_scp_3199", [5])[0]);
+  }
+});
