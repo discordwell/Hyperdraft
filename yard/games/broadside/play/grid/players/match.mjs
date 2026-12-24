@@ -109,9 +109,11 @@ export function odds(A) {
 /** first: the one in the chair orders before the other, who will see all but the swing. Otherwise the other's open orders are in s already, and only that swing is not known. */
 export function* thinking(M, s, T, how = HARD, first = true) {
   const root = M.blind(s), see = look(M, root), stats = thinking.stats; let steps = 0; const beat = () => ++steps % 24 === 0
-  const fire = root.bays.some((c) => c?.what === 'gun') || root.ships.some((p) => p.gun) || M.loads(root).length > 0 || root.hand.some((c) => M.gunOf(c.id)), start = { keys: [], said: [], mid: root }
+  const fire = root.bays.some((c) => c?.what === 'gun') || root.ships.some((p) => p.gun) || M.loads(root).length > 0 || root.hand.some((c) => M.gunOf(c.id))
   const name = (mid, k) => { const [w, a, ...at] = k.split(':'); return w === 'card' ? `${mid.hand.find((c) => c.uid === a)?.id}:${at.join(':')}` : k }
-  const more = (p, keys) => { const mid = M.clone(p.mid), said = p.said.slice(); for (const k of keys) { said.push(name(mid, k)); if (!M.act(mid, k)) return null } return { keys: [...p.keys, ...keys], said, mid } }
+  const faces = T.side ? M.faces(root) : null, elsewhere = (k) => { const at = /^send:\w+:him:(\w+)/.exec(k); return !!at && M.sideOf(at[1]) !== faces.side }
+  const more = (p, keys) => { if (faces && keys.some(elsewhere)) return null; const mid = M.clone(p.mid), said = p.said.slice(); for (const k of keys) { said.push(name(mid, k)); if (!M.act(mid, k)) return null } return { keys: [...p.keys, ...keys], said, mid } }
+  const none = { keys: [], said: [], mid: root }, beside = T.side && !faces?.abreast && M.turnsIn(root), start = (beside && more(none, [`wheel:${beside}`])) || none // whoever fights with a long side begins every plan with the swing that lays him beside her
   const weigh = (p) => { const c = M.clone(p.mid); M.end(c, true); stats.ends++; p.b = worth(M, c, T) + p.keys.length * T.does; return p }
   // 1. plans
   const seen = new Set(), all = [], add = (p, keys) => { const q = more(p, keys); if (!q) return null; const k = q.said.slice().sort().join(); if (seen.has(k)) return null; seen.add(k); all.push(weigh(q)); return q }
@@ -130,7 +132,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   }
   // 2. ways: the other's answer is given once for each number of orders a swing leaves, for that is all it changes this turn
   const table = function* (p, far) {
-    const mine = SWINGS.filter((w) => M.maySwing(p.mid, w)), A = [], now = (s, w) => (M.atOnce(s, w) ? w : 0), other = M.turned(p.mid) // near the mass a swing is part of this turn
+    const mine = SWINGS.filter((w) => M.maySwing(p.mid, w) && !(w && faces?.abreast)), A = [], now = (s, w) => (M.atOnce(s, w) ? w : 0), other = M.turned(p.mid) // near the mass a swing is part of this turn
     const ends = new Map(), ended = (w, h) => { const a = now(p.mid, w), b = now(other, h), k = `${w ? 1 : 0}${h ? 1 : 0}${a}${b}`; if (!ends.has(k)) { const c = M.clone(p.mid); if (a) c.helm = { by: a, in: 1 }; if (b) M.him(c).helm = { by: b, in: 1 }; if (first) { M.swap(c); quick(M, c, h ? 1 : 0); M.swap(c) } M.end(c); stats.ends++; ends.set(k, c) } return ends.get(k) }
     const theirs = SWINGS.filter((h) => M.maySwing(other, h))
     for (const w of mine) { const row = []; for (const h of theirs) { const c = M.clone(ended(w, h)); if (!c.over) M.swung(c, now(p.mid, w) ? 0 : w, now(other, h) ? 0 : h); row.push(on(c, far - 1)); yield } A.push(row) }

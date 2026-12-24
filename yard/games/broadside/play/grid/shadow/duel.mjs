@@ -40,9 +40,9 @@ export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } 
 /** What the one in this chair can know. A sealed swing is not in it, and the order it took is not missing either. */
 export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
 
-/** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
-export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', who = '', great = '', form = 1, stays = 0, far = 3, last = null, then = null, chase = null, later = null, end = null, orders = RULES.orders }) {
-  const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
+/** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. fixed: turned with it and not moved, for whom one space to the side is another match. */
+export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', who = '', great = '', form = 1, stays = 0, far = 3, last = null, then = null, chase = null, later = null, end = null, fixed = 0, orders = RULES.orders }) {
+  const [t, o, f] = at, [x, y] = cell(s, t, o * m + (fixed ? 0 : a)), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, slide: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, thrown: null, seam: 0, kept: {}, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0, grip: 0, bound: null }
   s.mates = []; s.chair = 0; s.captain = { name, who, great, form, temper, stays, far, last, then, chase, later, ...(end && { end }), deck: deck.slice() }; s.waits = 1
   them(s, () => fill(s))
