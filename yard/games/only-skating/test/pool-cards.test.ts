@@ -5,13 +5,13 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, EncounterView, Game, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { cardTextAt, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
-import type { CardKey } from "../content/keys.ts";
+import type { CardKey, PartKey } from "../content/keys.ts";
 import { STARTER, card, fight, part } from "../content/keys.ts";
 import { featsOn } from "../mechanics/feats.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
-import type { LineState } from "../mechanics/types.ts";
-import { LINE_EV } from "../mechanics/types.ts";
+import type { LineState, LineView } from "../mechanics/types.ts";
+import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
@@ -714,6 +714,16 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     const trucks = edit(game, at(["everything_is_a_ledge", "brace"]), (es) => void es.run.relics.push(part("organ_trucks")));
     expect(line(playAll(trucks, ["everything_is_a_ledge", "brace"])).bar.grind).toBe(1);
   });
+  // Regression (2026-12-24, somebody's whole evening): she took the card for the circle its words and Organ Trucks' promise, and nothing told her why it ended.
+  it("It's All a Ledge says where its circle ends: in its words where a grind gives Block, and as it stops", () => {
+    const stops = (parts: readonly PartKey[], rail: boolean): readonly [number, string] => {
+      const s0 = edit(game, at(["everything_is_a_ledge", "brace"]), (es) => (es.run.relics.push(...parts.map(part)), ((es.enc.mech![LINE] as unknown as LineState).spot.bonus = rail)));
+      const s1 = cast(s0, "everything_is_a_ledge").state;
+      return [mechEvents(cast(s1, "brace").events).filter((e) => e.ev === LINE_EV.stopped).length, (observe(game, s1).screen as EncounterView).habits[0]!.text];
+    };
+    const own = "Style. When you gain Block, put a grind on the bar.", ends = `${own} The Block that grind gives puts up no other.`;
+    expect([stops([], false), stops([], true), stops(["organ_trucks"], false)]).toEqual([[0, own], [1, ends], [1, ends]]);
+  });
   it("Jersey Barrier: doubles the Block, its own 3 and the rail's 3 too; fixed, it stays", () => {
     const s = cast(withBlock(at(["jersey_barrier"]), 10), "jersey_barrier").state;
     expect([block(s), line(s).keepBlock]).toEqual([32, false]);
@@ -755,11 +765,16 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     // The second one's move is whole: its hit found no line to answer it.
     expect(line(after).sand).toBe(6);
   });
-  it("Chicken: 2 Grip as she rides, and no foe makes its move; fixed, 1; with less they come on as ever", () => {
+  // Regression (2026-12-24, somebody's whole evening): every foe lost its turn, and they closed in for 8 on the same ride.
+  it("Chicken: 2 Grip as she rides, no foe makes its move and nobody closes in, till they have had enough; fixed, 1; with less they come on as ever", () => {
     const lostTo = (n: number, fixed: readonly CardKey[] = []): readonly number[] => { const s = grip(played(["chicken"], "bite", fixed), n), after = ride(s); return [hp(s) - hp(after), line(after).grip]; };
-    // Only the closing-in hit reaches her, and it is what the ride's Grip is for.
-    expect([lostTo(6), lostTo(6, ["chicken"])]).toEqual([[2, 3], [2, 4]]);
+    expect([lostTo(6), lostTo(6, ["chicken"])]).toEqual([[0, 4], [0, 5]]);
     expect(lostTo(1)[0]).toBeGreaterThan(2);
+    // What they would close in for goes on doubling, so the first ride without the Grip is dear, and the page says both before.
+    const s = grip(played(["chicken"]), 2), next = ride(s), dear = (x: GameState): readonly number[] => { const v = (observe(game, x).screen as EncounterView).mech!["line"] as unknown as LineView; return [v.closing.next, v.ride.takes]; };
+    expect([dear(s), line(next).closing, dear(grip(next, 0))[0]]).toEqual([[0, 0], 1, 4]);
+    const late = edit(game, s, (es) => void (es.enc.turn = lineTuning(game).closing.enough));
+    expect(hp(late) - hp(ride(late))).toBeGreaterThan(0);
   });
   it("Stunt Double: a hit plays her last trick again, and what it draws comes next turn", () => {
     const s = played(["stunt_double", "stalefish"], "bite");

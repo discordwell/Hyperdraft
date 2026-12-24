@@ -4757,7 +4757,7 @@
   "name": "Dumpster Key",
   "kind": "keepsake",
   "rarity": "uncommon",
-  "text": "When you skip a card, you can throw one of yours away for 30 coin.",
+  "text": "When you skip a card, you can pay 30 coin to throw one of yours away.",
   "job": "For this run a page with nothing on it is still worth walking to.",
   "enables": [
    "shuffle"

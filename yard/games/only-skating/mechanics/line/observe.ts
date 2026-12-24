@@ -506,7 +506,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const wipe = !wiped ? "" : less === 0 && more === 0 ? " and wipe out, at no cost this time" : more > 0 ? ` and wipe out: ${more} more${energy}` : ` and wipe out${energy}`;
   words.push(`Ride on: ${health}${spent > 0 ? ` and spend ${spent} Grip` : ""}${wipe}.`);
   const price = words.length;
-  if (whistles(es, s, 1)) words.push("Every foe loses its turn, and nobody closes in.");
+  if (whistles(es, s, 1) || (mid.blinked === true && !hadEnough(es))) words.push("Every foe loses its turn, and nobody closes in.");
   if (did !== null) words.push(did.says);
   // The ride does one thing there, and a landing in the middle of their turn may do the next (Hair Trigger, on Stunt Double's trick).
   const lands = did === does ? sure.findIndex((h) => h.ev === LINE_EV.landed && h.at === "foes") : -1;

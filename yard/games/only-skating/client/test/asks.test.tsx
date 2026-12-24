@@ -49,10 +49,10 @@ describe("the price of a debt, pointed at", () => {
   // Bailiff left, and nothing had said that a trick pays for one debt only, nor which.
   it("with two owed says that a trick counts for one of them, and a card that lands by itself marks the one it pays", () => {
     for (const line of told([], ["spin", "flip"])) expect(line).toMatch(/ Each trick in your line counts for one debt\.$/);
-    const two = plantHand(fightOf(game, fight("a3-first-night"), [...STARTER, "cannonball"], { act: 3, debt: (r) => owing(r, [blessingOfGod("spin"), blessingOfGod("flip")]) }), ["cannonball"]);
+    const two = plantHand(fightOf(game, fight("a3-first-play"), [...STARTER, "cannonball"], { act: 3, debt: (r) => owing(r, [blessingOfGod("spin"), blessingOfGod("flip")]) }), ["cannonball"]);
     const ready = edit(game, two, () => undefined);
     lineIn(game, ready).bar = { spin: 5, grind: 5, hands: 1, flip: 5 };
-    const then = played(ready, inHand(game, ready, "cannonball")[0]!)!.debts;
+    const then = played(ready, `play:${inHand(game, ready, "cannonball")[0]!}`)!.debts;
     expect([asksThen(then, 1), Array.isArray(asksThen(then, 2)), asksThen(undefined, 1)]).toEqual(["paid", true, null]);
   });
 });

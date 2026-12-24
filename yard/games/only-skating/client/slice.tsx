@@ -13,7 +13,7 @@ import type { EndingPanel, EndingSlot, GameEvent } from "../../../packages/core/
 import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { stateHash } from "../../../packages/protocol/src/runlog/hash.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
-import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
+import type { Lit } from "./stopped.tsx";
 import { bossIn, endingIn } from "./beats.tsx";
 import { played } from "./played.ts";
 import type { PartPop } from "./pops.tsx";
@@ -199,12 +199,12 @@ export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" 
   return paid;
 }
 
-/** The card a cue says did something (the line's `fired`), counted on so the same card twice lights twice; any other cue leaves it. */
-export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Fired | null): Fired | null {
+/** The card a cue says did something (the line's `fired`), or does nothing more (`stopped`), counted on so the same card twice lights twice; any other cue leaves it. */
+export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Lit | null): Lit | null {
   const c = d.cue;
-  if (c.t !== "event" || c.event.e !== "mech" || c.event.by !== LINE || c.event.ev !== LINE_EV.fired) return fired;
+  if (c.t !== "event" || c.event.e !== "mech" || c.event.by !== LINE || (c.event.ev !== LINE_EV.fired && c.event.ev !== LINE_EV.stopped)) return fired;
   const uid = c.event.about?.card;
-  return uid === undefined ? fired : { uid: uid as number, n: (fired?.n ?? 0) + 1 };
+  return uid === undefined ? fired : { uid: uid as number, n: (fired?.n ?? 0) + 1, ...(c.event.ev === LINE_EV.stopped ? { stops: true } : {}) };
 }
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */

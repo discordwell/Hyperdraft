@@ -140,13 +140,22 @@ function doorOf(e: Pick<End, "door"> | null, then: EndNumbers | null | undefined
   const now = e?.door ?? null, will = then == null ? now : then.door === UNSURE ? null : then.door;
   return will === null ? null : { spare: figureOf(will.spare), most: figureOf(will.most), fits: will.shuts !== UNSURE && will.shuts > 0, would: then != null && will.spare !== now?.spare };
 }
-/** What stands on the strip of what the landing does here: what it asks of her, or the number the whole fight is about (`SpotMark.most`), by the place's thing: his next blow, after this one. */
-type LandMarked = { readonly sign: string; readonly does: SpotMark["does"]; readonly n: string | undefined; readonly would: boolean; /** It is taken of her, as her health is. */ readonly asks: boolean };
+/**
+ * What stands on the strip of what the landing does here: what it asks of her, the number the whole fight is about
+ * (`SpotMark.most`), by the place's thing: his next blow, after this one; or that what it brings down comes when nobody is
+ * left for it.
+ */
+type LandMarked = { readonly sign: string; readonly does: SpotMark["does"]; readonly n: string | undefined; readonly would: boolean; /** It is taken of her, as her health is. */ readonly asks: boolean; readonly most: boolean };
 function markOf(e: End, then: EndNumbers | null | undefined): LandMarked | undefined {
-  const mark = asksOf(e) ?? (e.trick?.mark?.most === true ? e.trick.mark : undefined), will = then?.mark ?? null;
+  const own = e.trick?.mark, mark = asksOf(e) ?? (own !== undefined && (own.most === true || forNobody(own)) ? own : undefined), will = then?.mark ?? null;
   if (mark === undefined) return undefined;
-  return { sign: mark.most === true ? thingGlyph(e.trick!.thing) : markGlyph(mark), does: mark.does, n: will === null ? mark.n : will === UNSURE ? "?" : will, would: will !== null && will !== mark.n, asks: mark.most !== true };
+  return { sign: mark.most === true ? thingGlyph(e.trick!.thing) : markGlyph(mark), does: mark.does, n: will === null ? mark.n : will === UNSURE ? "?" : will, would: will !== null && will !== mark.n, asks: ASKS.has(mark.does), most: mark.most === true };
 }
+/**
+ * It would take them, and there are none. Regression (2026-12-24, somebody's whole evening): the ditch flooded with nobody left
+ * to take, the next two stepped over dry, and LAND had shown only what the water would cost her: "it felt like a wasted trick".
+ */
+const forNobody = (m: SpotMark): boolean => m.does === "out" && m.n === "0";
 /** What it costs her here that is none of her health, where the place takes it for this landing by itself: coin, cards off her next hand, a card or a Fix for good. */
 const asksOf = (e: End): SpotMark | undefined => (e.trick?.mark !== undefined && ASKS.has(e.trick.mark.does) ? e.trick.mark : undefined);
 const ASKS: ReadonlySet<SpotMark["does"]> = new Set(["coin", "short", "thrown", "unfixed", "takes"]);
@@ -178,7 +187,7 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   const energy = look.energy === true && !ends ? props.parts.find(isEnergy) : undefined, row = energy === undefined ? parts : [...parts, energy];
   const at = (p: SeenPart): number => props.parts.indexOf(p);
   // The number a whole fight is about, where it is what this takes of her too: it stands on the strip once.
-  const twice = mark?.asks === false && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
+  const twice = mark?.most === true && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
   const beside: CSSProperties = { display: "inline-flex", alignItems: "center", marginRight: u(2), padding: `${u(2)} ${u(5)}`, background: COSTS.ink, clipPath: "polygon(0 6%,97% 0,100% 93%,3% 100%)" };
   // What it does that no number says: her turn goes on after it, what is in him comes out, or it wins the fight.
   const does = props.goesOn ? <span data-goes-on="" style={{ display: "inline-flex", margin: `0 ${u(-4)}` }}><ThingHeld thing={{ picture: ART.part(part("double_set")), name: "", text: "" }} size={small(props.look) ? 18 : 30} /></span> : props.brings ? <Glyph name={thingGlyph("receiver")} style={{ width: u(z.f * 0.9), height: u(z.f * 0.9) }} /> : null;
@@ -227,7 +236,7 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
         <LandFace end={e} block={props.block} look={look} cannot={then === null} price={props.price} star={2} parts={props.parts} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
-            {e.pours !== undefined ? `×${e.pours}` : hit > 0 && `×${hit}`}
+            {`×${e.pours ?? hit}`}
           </span>
         } />
         {claimsOf(e).map((s, i) => (

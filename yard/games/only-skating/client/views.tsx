@@ -166,7 +166,7 @@ function Run(props: Props) {
     <>
       <KerbBar {...props} />
       <div data-region="run" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h }}>
-        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />}
+        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o, m.came)} bound={offTo(m.shown, m.obs)} />}
         {o !== null && (
           <div style={{ position: "absolute", left: 48, top: 30, ...WRITTEN }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} />

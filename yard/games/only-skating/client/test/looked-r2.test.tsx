@@ -399,7 +399,7 @@ describe("the replay of their turn", () => {
         const store = storeOf(s);
         const markup = wrap(store, createElement(Fight, { model: { ...store.getSnapshot().model, said: { ev: "letGo", n: 1 } }, send: () => undefined, box } as never));
         const top = Number(/top:([\d.]+)px/.exec(tagsWith(markup, "data-said")[0]!.tag)![1]);
-        expect(top, `${trick.key} at ${w}`).toBeGreaterThanOrEqual(enc.turn <= 1 && mechOf(engine.observe(s))!.line.cards.length === 0 ? foot : signFoot(box));
+        expect(top, `${trick.key} at ${w}`).toBeGreaterThanOrEqual(enc.turn <= 1 && mechOf(engine.observe(s))!.line.cards.length === 0 ? foot : signFoot(mechOf(engine.observe(s))!.line, box));
       }
     }
   });
@@ -426,7 +426,7 @@ describe("the replay of their turn", () => {
       const left = Number(at.left) - nextWide(line, nextShown(line, room, true), true);
       if (at.top === undefined) expect(left, key).toBeGreaterThan(end);
       else {
-        expect(Number(at.top), key).toBeGreaterThan(signFoot(box));
+        expect(Number(at.top), key).toBeGreaterThan(signFoot(line, box));
         under.push(key);
       }
     }

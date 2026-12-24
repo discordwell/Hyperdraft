@@ -5,17 +5,17 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { forecastTurn, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
+import { FIGHTS, STARTER, fight, foe, part } from "../content/keys.ts";
 import { LEVEL, STEPS_IN } from "../content/level.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
-import { LONGEST, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
+import { LONGEST, leftAt, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { EventBlock, LogEntry } from "../../../packages/core/src/index.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { lineFor, spotFight, standing, toCome, trickNow, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
-import type { DebtRun, Kind } from "../mechanics/types.ts";
+import type { ActMark, ActMarks, DebtRun, Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { debtsOwed } from "../mechanics/state.ts";
 
@@ -195,6 +195,13 @@ describe("The Field Kitchen", () => {
     expect(trickNow(after.state)!.state).toBe("done");
     expect(mechEvents(after.events).filter((e) => e.ev === "spotDone")).toEqual([{ by: "line", ev: "spotDone", n: 59 }]);
     expect(viewOf(lineFor(after.state, 50)).thing, "they go over once").toBeNull();
+  });
+  // Regression (2026-12-24, somebody's whole evening): both Crawlers down before the pots, and the sign still promised half on them.
+  it("says it strikes nobody as the last Crawler goes down, before that landing and from then on", () => {
+    const one = edit(game, S, (es) => void es.enc.enemies.splice(2)), [, crawler] = standing(one).map((e) => e.uid) as [number, number], strikes = (v: ReturnType<typeof viewOf>) => v.spot.trick!.sign.marks.find((m) => m.does === "strikes")!.n;
+    const after = endTurn(game, lineFor(one, 400), `land:${crawler}`).state;
+    expect([strikes(viewOf(one)), strikes(viewOf(after)), strikes(viewOf(lineFor(after, 119)))]).toEqual(["59", "0", "0"]);
+    expect(viewOf(lineFor(after, 119)).thing!.landing.fells).toEqual([]);
   });
   it("cannot be done on an empty line", () => {
     expect(viewOf(lineFor(S, 0)).thing).toBeNull();
@@ -422,12 +429,12 @@ describe("The Crater", () => {
     }
   });
   // Regression (2026-12-23): the part went on her board as the fight closed, and nobody had asked her.
-  it("offers the part on a page of its own, and she can leave it", () => {
+  it("offers three to pick one of on a page of its own, and she can leave them", () => {
     let s = S;
     for (let i = 0; i < 2; i++) s = ride(s);
     s = endTurn(game, lineFor(s, 20), `land:${first(s)}`).state;
     while (s.screen.screen === "encounter") s = endTurn(game, lineFor(s, 900), `land:${first(s)}`).state;
-    expect(partOffered(s)).toHaveLength(1);
+    expect(partOffered(s)).toHaveLength(3);
   });
   it("lifts her a link with each ride, and with each a third less of every hit reaches her, a Bailiff's too", () => {
     const hits = (s: GameState) => forecastTurn(read(game, edit(game, s, (es) => void (es.enc.player.block = 0))), { payload: "ride" }).hits;
@@ -623,5 +630,42 @@ describe("Acquired", () => {
     const him = first(S);
     const s = endTurn(game, lineFor(edit(game, S, (es) => void (es.enc.enemies = es.enc.enemies.slice(0, 1))), 128), `land:${him}`).state;
     expect(trickNow(s)!.state).toBe("gone");
+  });
+});
+
+// Regression (2026-12-24, somebody's whole evening): two men sent home had taken 100 off the Town Clock, and on the map he
+// was as whole as before; his fight alone said so. What a place leaves for a later fight is on the map as that fight opens with it.
+describe("what a place has left on a fight ahead", () => {
+  const of = { home: 2, tip: 1, licence: 1, unseen: 1 };
+  /** The fight, opened with those marks of its act, or with none. */
+  const opened = (key: string, difficulty: "regular" | "hard", act: number, marks: ActMarks["of"]): GameState => {
+    const s = fightOf(game, fight("a1-first-boots"), STARTER, { difficulty, act: act as never });
+    Object.assign(s.run.mech!, { line: { bar: null, notches: {}, marks: { act, of: marks } } });
+    return nextFight(game, s, fight(key));
+  };
+  it("is said for a fight just where that fight opens with it", () => {
+    const seen = new Set<string>();
+    for (const difficulty of ["regular", "hard"] as const)
+      for (const [key, { act: n }] of Object.entries(FIGHTS)) {
+        // Nothing of the last act leaves anything behind it.
+        if (n === 4) continue;
+        const s = opened(key, difficulty, n, of), es = read(game, s), l = lineIn(game, s), kase = game.content.cases[fight(key)]!;
+        const left = leftAt(kase, { act: n, of }, n, difficulty === "hard"), has = (m: ActMark) => left.find((x) => x.mark === m);
+        const traits = es.enc.enemies.flatMap((e) => spotTraits(es, l, e.uid)), named = (id: string) => traits.find((t) => t.id === id)?.name;
+        expect(has("home")?.n, `${key}: men sent home`).toBe(named("sent_home"));
+        if (has("home") !== undefined) expect(es.enc.enemies.some((e) => e.maxHp - e.hp === -Number(has("home")!.n.replace("\u2212", "-"))), `${key}: what they took`).toBe(true);
+        expect(has("tip") !== undefined, `${key}: a tip`).toBe(grants(s).some((g) => g.grant === "more"));
+        if (named("her_licence") !== undefined) expect(has("licence"), `${key}: the licence`).toBeDefined();
+        const law = es.enc.enemies.filter((e) => [foe("provost"), foe("marshal")].includes(e.enemy));
+        expect(has("unseen") !== undefined, `${key}: nobody saw her`).toBe(law.length > 0);
+        for (const e of law) expect(e.intent?.hesitate, `${key}: his first move`).toBe(true);
+        for (const x of left) seen.add(x.mark);
+      }
+    expect([...seen].sort()).toEqual(Object.keys(of).sort());
+  });
+  it("is gone with the act it was got in, and stands nowhere where she has none", () => {
+    const boss = game.content.cases[fight("a1-boss")]!;
+    expect([leftAt(boss, undefined, 1, true), leftAt(boss, { act: 1, of: {} }, 1, true), leftAt(boss, { act: 1, of }, 2, true)]).toEqual([[], [], []]);
+    expect(leftAt(boss, { act: 1, of }, 1, true).map((x) => [x.n, x.says])).toEqual([["\u2212100", "\u2212100: the two men you sent home got to him first."]]);
   });
 });

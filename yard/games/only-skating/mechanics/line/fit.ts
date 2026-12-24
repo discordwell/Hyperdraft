@@ -18,13 +18,13 @@ import { lineTuning } from "./tuning.ts";
 /** `each`: every card of the deck, those its words name first; none for a part that names no card. `now`: what it would do as her run stands: the picture of what it gives, "+8", and the sentence that explains them. */
 export type Fit = { readonly each: readonly { readonly kind: Kind | null; readonly lit: boolean }[]; readonly lit: number; readonly now: { readonly mark: PartNow["mark"]; readonly shown: string; readonly says: string } | null };
 
-type InDeck = { readonly card: string; readonly upgraded: boolean };
+type InDeck = { readonly card: string; readonly upgraded: boolean; readonly free?: boolean };
 
 /** A deck, and what else of her run is told, as the parts read them. */
 export function heldOf(deck: readonly InDeck[], more: Partial<Omit<Held, "cards" | "size" | "kinds">> = {}): Held {
   const cards = deck.flatMap((c): HeldCard[] => {
     const card = (POOL as Readonly<Record<string, (typeof POOL)[CardKey] | undefined>>)[c.card];
-    return card === undefined ? [] : [{ key: c.card as CardKey, card, tier: c.upgraded ? 1 : 0 }];
+    return card === undefined ? [] : [{ key: c.card as CardKey, card, tier: c.upgraded ? 1 : 0, ...(c.free === true ? { free: true as const } : {}) }];
   });
   const many = (k: Kind): number => cards.filter((c) => isOf(k)(c.card)).length;
   return { cards, size: deck.length, kinds: [...KINDS].sort((a, b) => many(b) - many(a)), coin: 0, debts: 0, blessings: [], parts: [], startKinds: 0, over: null, ...more };
@@ -66,8 +66,9 @@ export function heldBy(run: RunState): Held {
   const debt = debtRunOf(run);
   const line = lineRunOf(run);
   const starts = fightStarts(line);
-  const deck = Object.values(run.deck).filter((c) => c.lifetime === "run");
-  return heldOf(deck.map((c) => ({ card: c.card, upgraded: c.tier > 0 })), {
+  const free = new Set(line?.company?.stamped ?? []);
+  const deck = Object.entries(run.deck).filter(([, c]) => c.lifetime === "run");
+  return heldOf(deck.map(([uid, c]) => ({ card: c.card, upgraded: c.tier > 0, free: free.has(Number(uid)) })), {
     coin: run.gold,
     debts: debt?.owed.length ?? 0,
     blessings: debt?.blessings.map((b) => b.id) ?? [],

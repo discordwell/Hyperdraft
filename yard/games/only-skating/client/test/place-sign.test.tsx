@@ -16,12 +16,13 @@ import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
-import { FIGHTS } from "../../content/keys.ts";
+import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
-import { endTurn } from "../../test/helpers/fight.ts";
+import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { Fight } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
+import { hangsHere } from "../hung.tsx";
 import client from "../index.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
 import type { Shape } from "../shape.tsx";
@@ -115,6 +116,25 @@ describe("the sentence on a phone", () => {
 // Regression (2026-12-24, seen in the Last Park at 1440 by 900): the four kinds that count for more there ended under what
 // Velvet was about to do.
 describe("the sign on a desk", () => {
+  // Regression (2026-12-24, somebody's whole evening): a place with no trick hangs its bonus there all the same, and the
+  // Styles in play lay over it.
+  it("has the Styles in play under it wherever it hangs, and at its own height where there is none", () => {
+    const seen = new Set<boolean>();
+    for (const [key, { act }] of Object.entries(FIGHTS)) {
+      const s = edit(game, fightOf(game, fight(key), STARTER, { act: act as never }), (es) => {
+        const uid = es.enc.piles.unseen.pop()!;
+        Object.assign(es.run.deck[uid]!, { card: "rot" });
+        es.enc.piles.habits.push(uid);
+      });
+      const { line } = mechOf(client.engine.observe(s as Shape["state"]))!, { trick } = line.spot, html = drawn(s, PAGES[0]), hangs = html.includes('data-region="place-sign"');
+      const styles = Number(/data-region="in-play"[^>]*? style="[^"]*?top:([\d.]+)px/.exec(html)?.[1]), foot = signFoot(line, PAGES[0].box);
+      expect(foot > 0, key).toBe(hangs);
+      if (trick === null) seen.add(hangs);
+      if (hangs && !hangsHere(trick)) expect(styles, key).toBeGreaterThan(foot);
+    }
+    expect([...seen].sort()).toEqual([false, true]);
+  });
+
   it("ends clear of the signs over whoever stands first, whatever the window", () => {
     let near = 0;
     for (const [w, h] of [[1728, 934], [1440, 900], [1366, 768], [1280, 720], [1024, 768]] as const)
@@ -123,7 +143,7 @@ describe("the sign on a desk", () => {
         if (!b.ok) throw new Error(`${w}x${h} has no box`);
         const o = client.engine.observe(spotFight(key) as Shape["state"]), l = layoutFor(b.box, encounterOf(o)!), k = unitOf(b.box), { line } = mechOf(o)!;
         for (const { intent } of l.foes) {
-          if (intent.y - 74 * k >= signFoot(b.box)) continue;
+          if (intent.y - 74 * k >= signFoot(line, b.box)) continue;
           near++;
           expect(signEnd(line, null, b.box) * k, `${key} at ${w}`).toBeLessThanOrEqual(intent.x - 86 * k);
         }

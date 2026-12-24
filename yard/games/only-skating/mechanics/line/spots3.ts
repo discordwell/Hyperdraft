@@ -270,7 +270,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const { es } = at, takes = leftUp(es, end);
       const wins = takes.length > 0 && es.enc.waves.every((w) => w.came > 0) && es.enc.enemies.every((e) => takes.includes(e.uid as number) || end.landing.fells.includes(e.uid as number));
       return {
-        n: takes.length, step: true, thing: "water", goes: takes, ...(wins ? { ends: true } : {}), ...(takes.length === 0 ? {} : { mark: { does: "out", n: `${takes.length}` } }),
+        n: takes.length, step: true, thing: "water", goes: takes, ...(wins ? { ends: true } : {}), mark: { does: "out", n: `${takes.length}` },
         says: takes.length === 0 ? "The ditch floods with nobody left to take." : `The ditch floods and takes ${andList(takes.map((uid) => foeName(es, uid as EnemyUid)))}.`,
       };
     },
@@ -519,7 +519,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es }) => (theirs(es).length === 1 ? 0.6 : 0),
   },
   "a3-famous": {
-    says: (h) => `Beat your biggest landing of the run. Until you do, landing costs ${steps(h)} health.`,
+    says: (h) => `Beat your biggest landing at an ordinary fight. Until you do, landing costs ${steps(h)} health.`,
     rule: (h) => `Once in the fight, land for more than your biggest landing at any ordinary fight of this run. It pays a Fix, for one of the cards you did it with. It is twelve steps down: until you have, each landing costs you ${steps(h)} health, unless it wins the fight. Whoever steps in has seen it all before: in your next turn a trick of the same kind as the one before it scores nothing.`,
     more: "It has to beat your biggest landing at any ordinary fight, and Fixes one of the cards you did it with. A landing that wins the fight costs nothing.",
     name: "A new number",
@@ -536,7 +536,11 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const with_ = [...new Set(s.cards.map((c) => c.uid))].filter((uid) => fixable.has(uid));
       return { n: end.landing.deals, says: `${number(end.landing.deals)} goes up by your name.`, pays: [{ pays: "fix", ...(with_.length === 0 ? {} : { of: with_ }) }] };
     },
-    note: ({ now }) => (now.n === 0 ? null : `${number(now.n)} to beat`),
+    // Which fight it was she did it at: by now it is a week old.
+    note: ({ es, s, now }) => {
+      const at = s.record?.at === undefined ? undefined : es.game.content.cases[s.record.at as keyof typeof es.game.content.cases]?.name;
+      return now.n === 0 ? null : `${number(now.n)} to beat${at === undefined ? "" : `, from ${at}`}`;
+    },
     at: () => 0,
   },
 };

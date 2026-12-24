@@ -389,6 +389,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
+  s.biggest = Math.max(s.biggest ?? 0, landing.deals);
   if (es.enc.outcome === null) {
     const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
     if (ultimates > 0 && holds(es, "marble_bearings")) partBlock(es, "marble_bearings", ultimates * t.parts.marbleBearings);

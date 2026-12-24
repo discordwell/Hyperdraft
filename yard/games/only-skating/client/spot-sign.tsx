@@ -96,8 +96,11 @@ export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" 
   const two = linesOf(trick.says, 2), three = linesOf(trick.says, 3), lines = fits(two) >= WORDS_LEAST[phone ? "phone" : "desk"] || fits(two) >= fits(three) ? two : three, px = Math.floor(fits(lines) * 2) / 2;
   return { px, lines, tall: w.h, end: (from + w.pad[0] + w.pad[1] + Math.max(...lines.map((x) => x.length)) * px * LETTER.line) * k, foot, beside };
 }
-/** How far down the page the sign itself reaches. */
-export const signFoot = (box: DesignBox): number => (sizeOf(box).y + sizeOf(box).h) * unitOf(box);
+/**
+ * How far down the page the sign itself reaches: nowhere where the place has nothing to say. Regression (2026-12-24, somebody's
+ * whole evening): a place with no trick has its bonus on the sign all the same, and the Styles in play lay over it.
+ */
+export const signFoot = (line: LineView, box: DesignBox): number => (bare(signHas(line)) ? 0 : (sizeOf(box).y + sizeOf(box).h) * unitOf(box));
 /**
  * Where the Styles in play stand at a place whose own things hang where they do anywhere else (hung.tsx `hangsHere`): along
  * the page's top, close by the signs at its corner, a row `h` high; a full one reaches back to the place's sign. Regression
@@ -121,6 +124,8 @@ function signHas(line: LineView) {
   const says = trick === null || (gone && !trick.still) ? null : trick;
   return { gone, over, says, kinds: spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [], pays: says === null || gone ? [] : says.pays };
 }
+/** The place has nothing to say, and hangs no sign. */
+const bare = ({ says, over, kinds }: ReturnType<typeof signHas>): boolean => says === null && over === null && kinds.length === 0;
 /** How wide a figure of the sign is, of its size. */
 const FIGURE = 0.44;
 /**
@@ -129,8 +134,8 @@ const FIGURE = 0.44;
  * the coin a landing costs in the Private View.
  */
 export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">): number {
-  const z = sizeOf(box), { says, over, kinds, pays } = signHas(line), sign = says?.sign, marks = (sign?.marks ?? []).filter(onSign);
-  if (says === null && over === null && kinds.length === 0) return z.x;
+  const z = sizeOf(box), has = signHas(line), { says, over, kinds, pays } = has, sign = says?.sign, marks = (sign?.marks ?? []).filter(onSign);
+  if (bare(has)) return z.x;
   const wide = (n: string | undefined, px: number): number => (n === undefined ? 0 : n.length * FIGURE * px);
   const costs = price !== null || marks.some((m) => m.does === "costs") ? [z.price * 1.65] : [];
   const does = [...costs, ...marks.filter((m) => m.does !== "costs").map((m) => z.mark + (m.n === undefined ? 0 : z.gap / 2 + wide(m.n, z.markN)))];
@@ -347,7 +352,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const { line, paid, box } = props, spot = line.spot, trick = spot.trick;
   const p = box.form === "phone", z = sizeOf(box), w = z.said;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
-  const row = trick === null ? null : rowOf(trick.key), { gone, over, says, kinds, pays } = signHas(line);
+  const row = trick === null ? null : rowOf(trick.key), has = signHas(line), { gone, over, says, kinds, pays } = has;
   const goes = paid !== null && paid.to === null && row?.again !== true;
   const then = props.then ?? null;
   const first = useFirstPress(props.fresh && trick !== null);
@@ -359,7 +364,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
     // While the sentence stands a tap only folds it.
     { anchor: () => whole.current, acts: first },
   );
-  if (says === null && over === null && kinds.length === 0) return null;
+  if (bare(has)) return null;
   const spoilt = says !== null && !gone && then?.state === "gone";
   const lit = says !== null && !gone && !spoilt && (then === null ? props.lit || says.sign.awake === true : then.does === true || then.state === "done" || says.sign.awake === true);
   const bad = then === null || then.sign === null ? says?.sign.bad === true : then.sign.bad === true;

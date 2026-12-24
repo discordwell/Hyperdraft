@@ -283,7 +283,7 @@ A part that only does something beside something else you have is not offered to
 | **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss | Health is the fourth energy. |  |
 | **Bolts** | rare | When you land, your last trick stays in the line with twice its points. | dealt anywhere | Every landing leaves a start for the next, and a biggest trick last leaves a big one. | `stays` |
 | **Training Wheels** | rare | You can't wipe out, and each ride on this line adds 1 to your multiplier. Your multiplier stops at 6, plus 5 for each ride. | the run list | Safety, a multiplier for the asking, and a ceiling that a long ride lifts. |  |
-| **Dumpster Key** | uncommon | When you skip a card, you can throw one of yours away for 30 coin. | the run list | For this run a page with nothing on it is still worth walking to, and coin has a second use. |  |
+| **Dumpster Key** | uncommon | When you skip a card, you can pay 30 coin to throw one of yours away. | the run list | For this run a page with nothing on it is still worth walking to, and coin has a second use. |  |
 | **Pay to Play** | uncommon | Each fight takes 25 coin from you and gives 2 more energy every turn. | the shop's list | Twenty-five coin a fight for a fourth and a fifth energy. | the price in coin |
 | **Knee Pads** | common | When you lose health, gain twice that much Block. | dealt anywhere | No Block of your own: the first hit of a turn is the wall for the rest. |  |
 
@@ -479,7 +479,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 
 - `coming` is the Incoming number the screen shows, before your Block and without the closing-in hit. Use the one function for both. A hidden move counts as nothing. The forecast plays the turn ahead, so it needs a guard against asking itself.
 - Dominoes takes the most health the fallen foe had, not what was left of it. A foe who gets back up has not fallen yet. A foe felled by the dominoes sets them off again.
-- Chicken's foes lose the move they show, and it is only put off. They still close in. A Bailiff's hit goes on doubling.
+- Chicken's foes lose the move they show, and it is only put off. Nobody closes in on that ride either, until they have had enough. What they would have closed in for goes on doubling, and so does a Bailiff's hit.
 - The More the Merrier brings the Bailiffs that Sign Here brings, at the act's size. They are no debt and pay nothing. There is room for six, and past that the card cannot be played.
 
 **Coin**

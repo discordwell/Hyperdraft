@@ -1142,7 +1142,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "chicken-closing-in",
       q: `If ${card("chicken")} makes them lose their turn, do they still close in?`,
-      a: `Yes. Their own moves don't happen, but the closing-in hit comes all the same. If ${card("chicken")} took your last Grip, that hit can wipe you out.`,
+      a: `No. Whoever loses its turn doesn't close in either. What they would have closed in for goes on doubling, so the first ride you can't pay for hurts. From turn ${t.closing.enough} on they close in whatever you do.`,
       also: ["I still got hit after Chicken, why?", "Does the closing-in hit still come with Chicken?"],
     },
   ],

@@ -2,7 +2,7 @@
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
 import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, caseDef, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollRelics } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, caseDef, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollOffered, rollRelics } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
@@ -10,6 +10,7 @@ import { bailiffsOf, bailiffsStanding, debtsOwed } from "../state.ts";
 import type { ActMark, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
+import { lineSuits } from "./fit.ts";
 import { justBlown } from "./ride.ts";
 import { numberWord } from "./say.ts";
 
@@ -224,10 +225,19 @@ export const TIP_PARTS = 1;
 const after = (grant: RewardGrant) => (es: EncSim): void => void es.enc.bonusRewards.push(grant);
 const work = (does: "upgrade" | "remove" | "copy", of: readonly number[] | undefined) => after({ grant: "deck", does, n: 1, ...(of === undefined ? {} : { of: of as readonly CardUid[] }) });
 
-/** A part, on a page of its own that she can leave: this one, or one drawn as after a hard fight. The owner, 2026-12-22: "it would be nice to be able to avoid taking them if we desire." */
+/** Where on the prize's stream the part that suits her is drawn, clear of the others. */
+const SUITED = 60;
+/**
+ * A part, on a page of its own that she can leave: the one the place has shown her all along, or a choice as after a hard
+ * fight, as many to pick from and one of them for her deck. The owner, 2026-12-22: "it would be nice to be able to avoid taking them if we desire."
+ * Regression (2026-12-24, somebody's whole evening): three rides for the bigger prize, and it was one part, take it or leave it.
+ */
 function offersPart(es: EncSim, k: PartKey | undefined): void {
   const { run, enc, game } = es;
-  const relics = k !== undefined ? [part(k)] : rollRelics(game, run, rngKeys.bonus(enc.key, enc.bonusRewards.length + 1), relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0);
+  const key = rngKeys.bonus(enc.key, enc.bonusRewards.length + 1), pool = () => relicPool(game, run, ["common", "uncommon", "rare"]), suits = lineSuits(game, run);
+  const relics = k !== undefined ? [part(k)] : rollOffered(game, run, key, pool(), game.content.economy.eliteRelicOffer, 0);
+  const own = k === undefined && !relics.some(suits) ? rollRelics(game, run, key, pool().filter(suits), 1, SUITED) : [];
+  if (own.length > 0) relics.splice(-1, 1, ...own);
   if (relics.length > 0) enc.bonusRewards.push({ grant: "relicOf", relics });
 }
 

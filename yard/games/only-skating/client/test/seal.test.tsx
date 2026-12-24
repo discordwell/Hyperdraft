@@ -189,6 +189,18 @@ describe("a landing's button", () => {
     for (const kind of ["spin", "hands", "flip"] as const) for (const [i, x] of paid(kind, 1).entries()) expect([kind, i, (x as readonly unknown[]).slice(1)]).toEqual([kind, i, [""]]);
   });
 
+  // Regression (2026-12-24, somebody's whole evening): the ditch flooded with nobody left to take, and LAND had shown only what
+  // the water costs her; and the pots went over on nobody.
+  it("says that what it brings down comes for nobody", () => {
+    const at = (key: string, act: number, keep: (n: number) => boolean) => edit(game, unhurt(fightOf(game, fight(key), DECK, { difficulty: "hard", act } as never)), (es) => {
+      es.enc.enemies = es.enc.enemies.filter((_, i) => keep(i));
+      for (const e of es.enc.enemies) Object.assign(e, { hp: 60, block: 0 });
+    });
+    const html = (s: GameState): readonly string[] => lands(s).map((e) => strip(s, e)), floods = (keep: (n: number) => boolean) => html(tricksFor(at("a3-ditch", 3, keep), [[900, "spin"]]));
+    expect(floods((n) => n === 0).map((x) => /data-land-asks="out".*?>(\d+)<\/span><\/span>/.exec(x)?.[1])).toEqual(["0"]);
+    for (const x of floods(() => true)) expect(x).not.toContain('data-land-asks="out"');
+  });
+
   it("says it on every landing of the kept fights", () => {
     const kept = client.frames.scripted().filter((f) => f.save !== null && f.tags.includes("page:fight")).map((f) => f.save as GameState);
     let n = 0;

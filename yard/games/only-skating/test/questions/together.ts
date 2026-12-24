@@ -438,14 +438,16 @@ export const PROOFS: Proofs = {
     },
   },
   "chicken-closing-in": {
-    says: "yes",
-    shows: "with the Grip it asks, a ride with Chicken brings the closing-in hit alone, and with none left she wipes out; with one more she does not; with too little the foe hits as well",
+    says: "no",
+    shows: "with the Grip it asks, a ride with Chicken brings no hit at all, and the next one without it is twice as dear; with too little everything comes; from the turn they have had enough they close in on it too",
     run: () => {
       const s = plays(hold(["chicken"]), ["chicken"]);
-      const { next } = viewOf(s).closing;
-      expect(hitsOn(withGrip(s, 2))).toEqual([next]);
+      const paid = withGrip(s, 2), after = rides(paid);
+      expect([hitsOn(paid), falls(paid)]).toEqual([[], false]);
+      expect(viewOf(withGrip(after, 0)).closing.next).toBe(2 * viewOf(withGrip(s, 1)).closing.next);
       expect(hitsOn(withGrip(s, 1)).length).toBeGreaterThan(1);
-      expect([falls(withGrip(s, 2)), falls(withGrip(s, 3))]).toEqual([true, false]);
+      const { hp: was } = paid.run, late = edit(game, paid, (es) => void (es.enc.turn = lineTuning(game).closing.enough));
+      expect(rides(late).run.hp).toBeLessThan(was);
     },
   },
   // ---- their hits, and their Block --------------------------------------------------------------------------------------------

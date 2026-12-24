@@ -236,6 +236,7 @@ describe("The Ditch", () => {
   it("hits her for nobody where the landing that floods it felled the last of the room, and not at all where it wins", () => {
     const s = lineFor(withBlock(quiet(holding(161)), 0), 339);
     expect(landing(s, att).words).toContain("The ditch floods with nobody left to take. The flood hits you for 20.");
+    expect(landing(s, att).landing.trick!.mark).toEqual({ does: "out", n: "0" });
     const after = lands(s, att);
     expect([uids(after).length, sign(after).n, lost(s, after)]).toEqual([2, "0/500", 20]);
     const last = lineFor(withBlock(quiet(after), 0), 500), [x] = uids(last) as [number];
@@ -360,12 +361,23 @@ describe("The Stairs of Old", () => {
     const second = endTurn(game, lineFor(first, 700), `land:${uids(first)[0]!}`).state;
     const done = endTurn(game, lineFor(second, 600), `land:${uids(second)[0]!}`).state;
     const s = nextFight(game, done, fight("a3-famous"));
-    expect(viewOf(s).spot.trick!.note).toBe("700 to beat");
+    expect(viewOf(s).spot.trick!.note).toBe(`700 to beat, from ${game.content.cases[fight("a3-hook")]!.name}`);
     const foe = uids(s)[0]!;
     expect(landing(lineFor(s, 700), foe).landing.trick).toBeUndefined();
     expect(landing(lineFor(s, 701), foe).landing.trick?.pays?.[0]?.pays).toBe("fix");
     expect(uids(S)).toHaveLength(2);
     const lost = (n: number): number => s.run.hp - endTurn(game, withBlock(lineFor(s, n), 50), `land:${foe}`).state.run.hp;
     expect([lost(700), lost(701)], "6 health for a landing short of it, whatever Block she has").toEqual([6, 0]);
+  });
+  // Regression (2026-12-24, somebody's whole evening): the number to beat was one she had never seen. With Kicker what ran on
+  // past the first of them was three times the landing, and that was what the run kept.
+  it("asks for what LAND said, whatever ran on past whom", () => {
+    let s = unhurt(spotFight("a3-hook", { parts: ["kicker"] })), most = 0;
+    while (s.screen.screen === "encounter") {
+      s = lineFor(s, 900);
+      most = Math.max(most, landing(s, uids(s)[0]!).landing.deals);
+      s = endTurn(game, s, `land:${uids(s)[0]!}`).state;
+    }
+    expect(viewOf(nextFight(game, s, fight("a3-famous"))).spot.trick!.note).toMatch(new RegExp(`^${most.toLocaleString("en-US")} to beat, from `));
   });
 });

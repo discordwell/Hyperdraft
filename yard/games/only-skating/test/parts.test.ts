@@ -3,21 +3,23 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState, Json, RelicId, RunState } from "../../../packages/core/src/index.ts";
-import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, observe, relicId, rollFenceStock, rowOf, seed } from "../../../packages/core/src/index.ts";
+import { SCHEMA, cardTextAt, closeCase, contentHash, initialRun, legalActions, makeMap, observe, relicId, rollFenceStock, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { PRIOR_RATES, scoreRunActions } from "../../../packages/sim/src/index.ts";
 import { RUN_PARTS, PARTS } from "../content/parts.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
 import { FIGHTS, PART_KEYS, STARTER, card, fight, part } from "../content/keys.ts";
 import { game } from "../content/index.ts";
+import { POOL } from "../mechanics/line/cards.ts";
 import { chipperActs } from "../mechanics/line/chipper.ts";
 import { lineWonValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { kindOf, lineOffersRelic, mostKind } from "../mechanics/line/data.ts";
 import { fitOf, heldBy, heldOf, lineSuits } from "../mechanics/line/fit.ts";
+import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { LINE_TUNING, lineTuning } from "../mechanics/line/tuning.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
-import type { Bar, DebtRun, Landing, LineRun, LineState, LineView } from "../mechanics/types.ts";
+import type { Bar, Company, DebtRun, Landing, LineRun, LineState, LineView, SpotPay } from "../mechanics/types.ts";
 import { barSize, emptyBar } from "../mechanics/types.ts";
 import { godOf } from "../mechanics/debt/bailiff.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
@@ -542,6 +544,12 @@ describe("the parts at work", () => {
     expect(plain[2]).toBe(plain[1]);
     expect(after(["best_trick_medal"])[2]).toBe(40);
   });
+  // Regression (2026-12-24, somebody's whole evening): with the Medal, Stunt Double did her biggest trick and said "the last trick in your line".
+  it("Best Trick Medal: every card that means another trick by it says so, a Style too", () => {
+    const says = (k: CardKey, held: readonly string[]): string => cardTextAt({ game, combat: null, relics: held }, game.content.cards[card(k)]!, 0);
+    for (const k of Object.keys(POOL) as CardKey[]) expect(says(k, ["best_trick_medal"]), k).not.toMatch(/the trick before it|the last trick in your line/);
+    expect(says("stunt_double", ["best_trick_medal"])).toBe("Style. When a foe hits you, the biggest trick in your line happens again.");
+  });
 
   it("Best Trick Medal: her biggest trick counts twice as she lands, times and all, and the page says so before", () => {
     const land = (parts: readonly PartKey[]): readonly [number, number, number] => {
@@ -587,6 +595,14 @@ describe("the parts at work", () => {
     // It goes by what she pays: under the Flat Bar nothing is free, and with something Up the Sleeve every first trick is.
     expect(fit("twin_tail", { parts: ["flat_bar"] }, tricks)!.lit).toBe(0);
     expect(fit("twin_tail", { parts: ["flat_bar"], blessings: ["upTheSleeve"] }, tricks)!.lit).toBe(tricks.length);
+    // Regression (2026-12-24, somebody's whole evening): the Inspector's free copies happen twice, and the count left them out.
+    const run = edit(game, fightOf(game, fight(RAIL), [...STARTER, "triple_flip", "triple_flip"], { parts: ["stamp_of_approval"] }), (es) => {
+      const copies = Object.entries(es.run.deck).filter(([, c]) => c.card === card("triple_flip")).map(([uid]) => Number(uid));
+      const company: Company = { meals: [], before: 0, stamped: copies };
+      Object.assign(es.run.mech!, { line: { bar: null, notches: {}, company } });
+    }).run;
+    const lit = (r: typeof run): number => fitOf(part("twin_tail"), heldBy(r), lineTuning(game))!.lit;
+    expect(lit(run) - lit(fightOf(game, fight(RAIL), [...STARTER, "triple_flip", "triple_flip"]).run)).toBe(2);
     expect(fit("bell_metal_bearings", { parts: ["locals_only"] }, ["ollie", "ollie", "fifty_fifty"])!.lit).toBe(3);
     // A share is said as a share, and nothing as nothing.
     expect(fit("gods_wheels", { blessings: ["edge", "again"] })!.now).toMatchObject({ mark: "land", shown: `+${200 * P.wheelsShare}%`, says: `With your blessings, every landing deals ${200 * P.wheelsShare}% more.` });
@@ -973,6 +989,23 @@ describe("where the parts come from", () => {
         expect(head!.options, `seed ${n}`).toHaveLength(3);
         expect((head!.options as readonly RelicId[]).some(lineSuits(game, s.run)), `seed ${n}`).toBe(true);
       }
+  });
+
+  // Regression (2026-12-24, somebody's whole evening): three rides under the Attendants for the bigger prize, and it was one part, take it or leave it.
+  it("a part a place pays is a choice of as many, one of them for her deck; the one it has shown her all along is that one", () => {
+    const given = (deck: readonly string[], n: number, pay: SpotPay): readonly RelicId[] => {
+      const es = read(game, fightOf(game, fight("a2-bowl"), deck, { seed: n }));
+      payOf(pay).gives!(es, lineOf(es)!);
+      const got = es.enc.bonusRewards.at(-1);
+      return got?.grant === "relicOf" ? got.relics : [];
+    };
+    for (const deck of [DECK, ["brace", "brace", "brace", "brace", "nose_grab", "nose_grab", "ollie", "ollie"]])
+      for (let n = 1; n <= 12; n++) {
+        const relics = given(deck, n, { pays: "part" });
+        expect(new Set(relics).size, `seed ${n}`).toBe(game.content.economy.eliteRelicOffer);
+        expect(relics.some(lineSuits(game, fightOf(game, fight("a2-bowl"), deck, { seed: n }).run)), `seed ${n}`).toBe(true);
+      }
+    expect(given(DECK, 1, { pays: "part", part: "velvet_rope" })).toEqual([part("velvet_rope")]);
   });
 
   // Regression (2026-12-22): All-Nighter "suited" every deck with a card still to fix, so nine runs in ten were offered it.

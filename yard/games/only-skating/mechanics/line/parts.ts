@@ -46,7 +46,7 @@ export type UsualFight = {
 };
 
 /** A card of a deck as a part reads it, its costs by its tier. */
-export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonly tier: 0 | 1 };
+export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonly tier: 0 | 1; /** One of the Inspector's free copies (company.ts `costsNothing`). */ readonly free?: true };
 /**
  * A deck and what else of the run a part may be for: its cards, how many in all, the kinds by how many cards each has, most
  * first, her coin, what she owes and was blessed with, the parts on her board, how many kinds a fight's bar starts with, and
@@ -101,7 +101,7 @@ const trickNow = (c: HeldCard, h: Held): boolean => isTrick(c.card) || (has(h, "
 /** A card of the kind she holds most of; the plain ones too under Locals Only, which are all of one kind wherever she is. */
 const mostHeld = (c: HeldCard, h: Held): boolean => isOf(h.kinds[0]!)(c.card) || (has(h, "locals_only") && plainNow(c));
 /** What she pays for a card by her parts (`cardop.ts` `lineCosts`), before anything makes it cheaper. */
-const paidFor = (c: HeldCard, h: Held): number => (has(h, "razor_tail") && plainNow(c) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
+const paidFor = (c: HeldCard, h: Held): number => (c.free === true || (has(h, "razor_tail") && plainNow(c)) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
 const plus = (n: number): string => `+${n}`;
 /** What the Hat on the Ground pays for a landing that could have won the whole fight `over` times: so much for winning it, and more each time over. */
 export const hatPays = (over: number, p: LineTuning["parts"]): number => p.hatWin + p.hatPer * over;
@@ -341,7 +341,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   dumpster_key: {
     tidies: true,
-    says: (p) => `When you skip a card, you can throw one of yours away for ${p.keyCoin} coin.`,
+    says: (p) => `When you skip a card, you can pay ${p.keyCoin} coin to throw one of yours away.`,
     did: () => "Thrown away",
     // Half of what it was for nothing: she throws only what is worth the coin to her.
     worth: (w) => w.card,

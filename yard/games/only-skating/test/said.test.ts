@@ -344,11 +344,12 @@ describe("what a ride brings about at the place is said as it comes, whatever of
   });
 
   it("and what they pay for the hit they close in with goes by the hit that comes", () => {
-    // At a place of hand tricks each Grip takes 1 off it, and Chicken spends two as she rides.
-    const has = plantHand(game, unhurt(spotFight("a2-hunt", { parts: ["pit_pass"] }, ["chicken", ...Array.from({ length: 8 }, () => "ollie")])), ["chicken"]);
-    const s = edit(game, play(game, has, inHand(game, has, "chicken")[0]!).state, (es) => {
+    // At a place of hand tricks each Grip takes 1 off it, and Death Grip gives two as she rides.
+    const has = plantHand(game, unhurt(spotFight("a2-hunt", { parts: ["pit_pass"] }, ["death_grip", ...Array.from({ length: 8 }, () => "ollie")])), ["death_grip"]);
+    const s = edit(game, play(game, has, inHand(game, has, "death_grip")[0]!).state, (es) => {
       Object.assign(lineIn(game, es.state), { grip: 2, closing: 2 });
-      for (const e of es.enc.enemies) Object.assign(e, { justIn: false, hp: 400, maxHp: 400 });
+      // Nobody else hits her, so what he takes is for closing in alone.
+      for (const e of es.enc.enemies) Object.assign(e, { justIn: false, hp: 400, maxHp: 400, intent: { ...e.intent!, hesitate: true } });
     });
     const him = read(game, s).enc.enemies[0]!.uid as number, { says, state } = rides(s);
     expect(says).toContain(`Every foe takes ${400 - healthIn(state, him)}.`);

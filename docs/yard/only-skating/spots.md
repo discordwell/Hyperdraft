@@ -1098,7 +1098,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 - **Rows:** 6 without, 6 with; 3.7 turns and then 2.8. The last man is sent home in five of twelve.
 
 ### 15. The Stairs of Old (`a3-famous`, stairs)
-> **Beat your biggest landing of the run. Until you do, landing costs 6 health.**
+> **Beat your biggest landing at an ordinary fight. Until you do, landing costs 6 health.**
 - **On the stage:** she rides the low wall down the side of twelve steps that everybody has seen a picture of. Named
   first: the `wall`, full of scratched names, a number after each. There is a chisel, and hers goes up a line with the
   new number.

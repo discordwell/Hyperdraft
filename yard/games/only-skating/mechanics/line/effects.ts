@@ -290,6 +290,10 @@ export function priceNow(es: EncSim, s: LineState, by: By, c: Clause, first: Par
   return held < need ? null : need;
 }
 
+/** Whether a trick in the line would have every foe lose its turn on a ride she set off on now: she has what it asks. */
+export const flinches = (es: EncSim, s: LineState): boolean =>
+  s.cards.some((x) => clausesOf(es, x.uid as CardUid).some((c) => c.on === "ride" && c.do.some((d) => d.act === "flinch") && priceNow(es, s, x.uid as CardUid, c) !== null));
+
 // ---- the acts ------------------------------------------------------------------------------------------------------------------
 
 /** A usual fight's prices, in foe health, for what an act gives (value.ts fills it from a fight of the pack). */
@@ -671,6 +675,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     // In their own turn the foe's present move is under way: it is the one he shows next that goes.
     apply: (at) => {
       if (at.foe !== null) return !at.s.flinch.includes(at.foe) && at.s.flinch.push(at.foe) > 0;
+      at.s.blinked = true;
       return [...at.es.enc.enemies].filter((e) => hesitate(at.es, e.uid)).length > 0;
     },
     say: (_n, _by, _d, on) => (on === "hit" ? "it loses its next turn" : "make every foe lose its turn"),
@@ -1048,23 +1053,37 @@ const PAYS: ReadonlySet<Do["act"]> = new Set(["coin", "fixes"]);
 /** Whether a thing may still be done: anything while the fight goes on. */
 const open = (es: EncSim, d: Do): boolean => es.enc.outcome === null || (es.enc.outcome === "victory" && PAYS.has(d.act));
 
-/** The Styles and parts whose clauses are happening now: none answers what it does itself (the grind It's All a Ledge puts up may give Block, and that Block puts up no other). */
-const answering = new Set<By>();
+/**
+ * The Styles and parts whose clauses are happening now, and whether what one does has brought its own moment again meanwhile:
+ * none answers what it does itself (the grind It's All a Ledge puts up may give Block, and that Block puts up no other, or the
+ * two go round for ever). Where that stops one, it says so as it happens (`LINE_EV.stopped`).
+ * Regression (2026-12-24, somebody's whole evening): the Style and Organ Trucks promised a circle, and nothing told her why it ended.
+ */
+const answering = new Map<By, boolean>();
 
 /** Runs one card's or part's clauses for a moment. */
 function run(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment, brings: Brings): void {
   if (mine !== null || on === "play") return happen(es, s, by, mine, on, brings);
-  if (answering.has(by)) return;
-  answering.add(by);
+  if (answering.has(by)) {
+    if (rowsOf(es, by).some((c) => c.on === on)) answering.set(by, true);
+    return;
+  }
+  answering.set(by, false);
+  let again = false;
   try {
     happen(es, s, by, mine, on, brings);
+    again = answering.get(by) === true;
   } finally {
     answering.delete(by);
   }
+  if (again && !isPart(by)) emitMech(es, LINE, LINE_EV.stopped, 1, () => `${cardName(es, by)} answers nothing it brought itself.`, { card: by });
 }
 
+/** The clauses of a card or a part. */
+const rowsOf = (es: EncSim, by: By): readonly Clause[] => (isPart(by) ? (PART_ROWS[by].fx ?? NONE) : clausesOf(es, by));
+
 function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment, brings: Brings): void {
-  for (const c of isPart(by) ? (PART_ROWS[by].fx ?? NONE) : clausesOf(es, by)) {
+  for (const c of rowsOf(es, by)) {
     if (c.on !== on || !c.do.some((d) => open(es, d)) || (c.if !== undefined && !IFS[c.if].so(s, by, brings))) continue;
     // A trick done again does less, by its place in the line, or as it is played; what it has nothing left of takes no price either.
     const share = isPart(by) ? 1 : mine !== null ? countsFor(mine) : on === "play" ? shareNow(es, s, by) : 1;

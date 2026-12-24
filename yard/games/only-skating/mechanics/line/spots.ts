@@ -10,15 +10,16 @@
 // the place's own moments, and what a screen and the test player read of it. Nothing outside this file and the rows knows
 // what any one trick is.
 
-import type { ActionId, EncSim, EnemyId, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { caseDef, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CaseDef, EncSim, EnemyId, EnemySlot, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
+import { capitalize, caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { bailiffsOf, debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
 import { arrives, comesToMuch } from "./arrives.ts";
 import { barCounted, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
-import type { CardKey, PartKey } from "../../content/keys.ts";
-import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
+import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
+import { foe } from "../../content/keys.ts";
+import type { ActMark, ActMarks, CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
@@ -433,6 +434,27 @@ export function spotTraits(es: EncSim, s: LineState, uid: EnemyUid): readonly Fo
   const men = atTheGate(es, s);
   if (men > 0 && greatest(es) === uid) return [...own, homeTrait(men, isHard(es))];
   return holdsMark(s, "licence") > 0 && kindOf(es, "privateer").includes(uid as number) ? [...own, LICENCE_TRAIT] : own;
+}
+
+/** What an earlier place of the act has left on a fight of it: which mark, how much of it, and what that does there, in the fight's own words. */
+export type LeftAt = { readonly mark: ActMark; readonly n: string; readonly says: string };
+/**
+ * What the act's marks will do at a fight she has not come to, for its map: what that fight opens with (`spotTraits`,
+ * `spotTurnStarts`) stands on whom it touches from the moment she has it.
+ * Regression (2026-12-24, somebody's whole evening): two men sent home had taken 100 off the act's boss, and on the map he
+ * was as whole as before, until his fight opened.
+ */
+export function leftAt(kase: Pick<CaseDef, "tier" | "enemies" | "waves" | "hardWaves">, marks: ActMarks | undefined, act: number, hard: boolean): readonly LeftAt[] {
+  if (marks === undefined || marks.act !== act) return [];
+  const { of } = marks, any = (slots: readonly EnemySlot[], ...ks: readonly FoeKey[]): boolean => slots.some((x) => ks.some((k) => x.enemy === foe(k)));
+  const told = (t: FoeTrait): string => `${t.name}: ${t.says.charAt(0).toLowerCase()}${t.says.slice(1)}`;
+  const men = kase.tier === "boss" ? homeTrait(of.home ?? 0, hard) : null;
+  return [
+    ...(men !== null && (of.home ?? 0) > 0 ? [{ mark: "home" as const, n: men.name, says: told(men) }] : []),
+    ...(kase.tier === "elite" && (of.tip ?? 0) > 0 ? [{ mark: "tip" as const, n: `+${TIP_PARTS}`, says: `${capitalize(payOf({ pays: "tip" }).short!)} here.` }] : []),
+    ...((of.licence ?? 0) > 0 && any(caseSlots(kase as CaseDef), "privateer") ? [{ mark: "licence" as const, n: "", says: told(LICENCE_TRAIT) }] : []),
+    ...((of.unseen ?? 0) > 0 && any(kase.enemies, "provost", "marshal") ? [{ mark: "unseen" as const, n: "", says: `${rowOf("a1-poster")!.name}: every Provost loses his first move.` }] : []),
+  ];
 }
 
 /** Whether riding on out of somebody's hands costs nothing here. */

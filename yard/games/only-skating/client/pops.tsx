@@ -5,6 +5,7 @@
 import type { CSSProperties } from "react";
 import type { GameEvent, Observation } from "../../../packages/core/src/index.ts";
 import type { Delivered } from "../../../packages/shell/src/game.ts";
+import type { Rect } from "../../../packages/shell/src/page.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
@@ -21,8 +22,8 @@ export type PartPop = { readonly relic: string; readonly n: number; readonly at:
 const POP_MS = 1500;
 /** How many stand at once: a new one takes the place of the oldest. */
 const POPS = 3;
-/** How high one is, and how far from the next: a phone's is a row of its picture and what it did, no name. */
-const POP = { desk: { h: 44, gap: 6 }, phone: { h: 28, gap: 4 } } as const;
+/** How high one is, how far from the next, and how wide the widest of them comes out: a phone's is a row of its picture and what it did, no name. */
+const POP = { desk: { h: 44, gap: 6, w: 176 }, phone: { h: 28, gap: 4, w: 120 } } as const;
 
 /** The pops once a cue is heard: a part that did something joins those still up, over the last of them, and the oldest goes. One still up that does it again says the two together, in its own place. */
 export function poppedAt(d: Pick<Delivered<GameEvent>, "cue" | "at" | "seq" | "replay">, pops: readonly PartPop[]): readonly PartPop[] {
@@ -46,17 +47,26 @@ const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-1
  * has no room there, and where something hangs over her, beside her, where a landing's count has just been. `past`: how far
  * across the page reaches what hangs over her, or 0 (hung.tsx `looseEnd`); on a phone they stand right of all that.
  * Regression (2026-12-24): her parts' names came up over the red 25 of a piece by the very card that brought it loose.
+ * `foot`: how far down what is over them reaches, the Styles in play; those that have no room under that stand beside the
+ * lowest. Regression (2026-12-24, somebody's
+ * whole evening): three over her head reached up into the Styles in play, and the name of the topmost could not be read.
  */
-export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, phone = false, past = 0): { readonly x: number; readonly y: number } {
-  if (phone || past > 0) return { x: Math.max(phone ? past : 0, hero.feet.x + hero.height * 0.56), y: hero.feet.y - POP[phone ? "phone" : "desk"].h + 4 };
-  return { x: Math.max(8, hero.feet.x - hero.height * 0.42), y: hero.feet.y - hero.height * 1.02 - POP.desk.h };
+export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, phone = false, past = 0, foot = 0): PopsAt {
+  if (phone || past > 0) return { x: Math.max(phone ? past : 0, hero.feet.x + hero.height * 0.56), y: hero.feet.y - POP[phone ? "phone" : "desk"].h + 4, high: POPS };
+  const y = hero.feet.y - hero.height * 1.02 - POP.desk.h, room = Math.floor((y - foot) / (POP.desk.h + POP.desk.gap)) + 1;
+  return { x: Math.max(8, hero.feet.x - hero.height * 0.42), y, high: Math.min(POPS, Math.max(1, room)) };
+}
+/** The lowest's place, and how many stand one over the other from there. */
+export type PopsAt = { readonly x: number; readonly y: number; readonly high: number };
+
+/** Where the one in this row stands, and how large it is at most. */
+export function popAt(at: PopsAt, row: number, phone = false): Rect {
+  const { h, gap, w } = POP[phone ? "phone" : "desk"];
+  return { x: at.x + Math.floor(row / at.high) * (w + gap), y: at.y - (row % at.high) * (h + gap), w, h };
 }
 
-/** The top of the one in this row, `y` being the lowest one's. */
-export const popTop = (y: number, row: number, phone = false): number => { const { h, gap } = POP[phone ? "phone" : "desk"]; return y - row * (h + gap); };
-
-/** The parts at work, `at` the left end and the top of the lowest (`popsAt`); the next stands above it. */
-export function PartPops(props: { readonly pops: readonly PartPop[]; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number }; readonly phone?: true }) {
+/** The parts at work, `at` the left end and the top of the lowest (`popsAt`). */
+export function PartPops(props: { readonly pops: readonly PartPop[]; readonly relics: Observation["run"]["relics"]; readonly at: PopsAt; readonly phone?: true }) {
   const phone = props.phone === true, { h } = POP[phone ? "phone" : "desk"];
   return (
     <>
@@ -65,7 +75,7 @@ export function PartPops(props: { readonly pops: readonly PartPop[]; readonly re
         const key = partKey(p.relic);
         const name = props.relics.find((r) => r.relic === p.relic)?.name;
         if (key === null || name === undefined) return null;
-        const row: CSSProperties = { position: "absolute", left: props.at.x, top: popTop(props.at.y, p.row, phone), pointerEvents: "none", zIndex: "var(--z-live)", opacity: 0, animation: `skate-pop ${POP_MS}ms ease-out` };
+        const { x, y } = popAt(props.at, p.row, phone), row: CSSProperties = { position: "absolute", left: x, top: y, pointerEvents: "none", zIndex: "var(--z-live)", opacity: 0, animation: `skate-pop ${POP_MS}ms ease-out` };
         return (
           <div key={p.k} data-pop={p.relic} style={row}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 5 : 8, height: h, padding: phone ? "0 9px 0 2px" : "0 12px 0 3px", borderRadius: h / 2, background: "var(--chip)", border: "2px solid var(--hot)", color: "var(--on-chip)", whiteSpace: "nowrap" }}>

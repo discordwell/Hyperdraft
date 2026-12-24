@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { CardFaceView } from "../../../../packages/core/src/index.ts";
+import { POOL } from "../../mechanics/line/cards.ts";
 import type { Row } from "../does.tsx";
 import { rowsApart } from "../does.tsx";
 import { landLook, landOut, landRoom, landWide, nearest } from "../land.tsx";
@@ -10,7 +12,7 @@ import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import { landTop, phoneLayoutOf } from "../phone/table.ts";
 import type { FightPlace } from "../shape.tsx";
 import { SET } from "../shape.tsx";
-import { LINES, layoutOf } from "../table.tsx";
+import { LINES, faceOf, layoutOf, overTo } from "../table.tsx";
 import { CART, cartOf } from "../cart.tsx";
 import { cornerSizes } from "../margins.ts";
 import { tailW } from "../way-on.tsx";
@@ -41,6 +43,12 @@ describe("what stands over their heads", () => {
   // Regression (2026-12-24, the Last Park on a phone): what Velvet would lend stood past the page's right end, since she stands by it.
   it("ends on the page, whoever it is over", () => {
     expect(rowsApart([row(1, 380, 100)], 400, 4)).toEqual(new Map([[1, 350]]));
+  });
+  // Regression (2026-12-24, somebody's whole evening): five signs over the Receiver ran on under the deck's picture.
+  it("ends before the signs at the page's corner, where it stands as high as they do", () => {
+    const fits = boxFor({ w: 1728, h: 934 }, "desk"), box = fits.ok ? fits.box : null!, { x, foot } = cornerSizes(box.size.w, false);
+    expect([overTo(foot - 1, box) < x, overTo(foot, box) > x]).toEqual([true, true]);
+    expect(rowsApart([{ ...row(1, x - 40, 300), to: overTo(0, box) }], 1720, 8).get(1)! + 150).toBeLessThan(x);
   });
 });
 
@@ -129,4 +137,15 @@ describe("cards to pick from", () => {
       expect(c.foot - tall, at).toBeGreaterThanOrEqual(over - 20 * c.s);
     }
   });
+});
+
+// Regression (2026-12-24, somebody's whole evening): a raised Pop Shove-It read "POP SHOVE-" and under that "IT+".
+it("a card's name breaks between its words, never at a hyphen of one", () => {
+  const names = Object.entries(POOL).map(([id, c]) => {
+    const { title } = faceOf({ card: id, name: c.name, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: true, tier: 1, tierMark: { word: null, plus: 1 }, text: "" } as unknown as CardFaceView, 1);
+    expect(title.replaceAll("\u2060", "")).toBe(c.name);
+    return title;
+  });
+  expect(names.filter((n) => n.includes("-")).length).toBeGreaterThan(0);
+  expect(names.filter((n) => /[^\u2060]-|-[^\u2060]/.test(n))).toEqual([]);
 });
