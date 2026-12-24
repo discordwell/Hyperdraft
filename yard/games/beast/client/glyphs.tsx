@@ -177,7 +177,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // One of the Doorman's keys, its bow up and its bit down.
   key: { svg: inked(ellipse(12, 7, 4.6, 4.6), PALETTE.lemon, 1.8) + dot(12, 7, 1.7) + line("M12 11.8v9.4M12.4 16.2h3.8M12.4 20h4.8", 2.4), title: "Key" },
   // Two links of a chain, the lower one open and swinging clear.
-  chain: { svg: line("M9 2.6h6a2.6 2.6 0 0 1 2.6 2.6v3.4a2.6 2.6 0 0 1-2.6 2.6H9a2.6 2.6 0 0 1-2.6-2.6V5.2A2.6 2.6 0 0 1 9 2.6Z", 2.6) + line("M9.4 8.4L7 16.6a2.7 2.7 0 0 0 1.9 3.3l4 1.2a2.7 2.7 0 0 0 3.3-1.9l.5-1.7", 2.6), title: "A chain comes off" },
+  chain: { svg: line("M9 2.6h6a2.6 2.6 0 0 1 2.6 2.6v3.4a2.6 2.6 0 0 1-2.6 2.6H9a2.6 2.6 0 0 1-2.6-2.6V5.2A2.6 2.6 0 0 1 9 2.6Z", 2.6) + line("M9.4 8.4L7 16.6a2.7 2.7 0 0 0 1.9 3.3l4 1.2a2.7 2.7 0 0 0 3.3-1.9l.5-1.7", 2.6), title: "One chain comes off" },
   lost: { svg: solid(FIST) + line("M3.4 3.4l17.2 17.2", 4.4, PALETTE.paper) + line("M3.4 3.4l17.2 17.2", 2.2), title: "Skips its move" },
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
   // The same fist, hollow: what is written beside it comes a turn from now, and its chip is dashed as all is that is not yet
