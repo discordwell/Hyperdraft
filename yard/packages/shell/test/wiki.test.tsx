@@ -19,9 +19,7 @@ import { AnswerView, PageView, WikiBody, WordsIndex, modelDrawn } from "../src/w
 import { termPages } from "../src/wiki/pages.ts";
 import { answerLocal, howLine, lineBeside, pagesTyped, rankPages } from "../src/wiki/search.ts";
 import { WHY_PAGE, WikiStore, openWhy, questionOf, wiki } from "../src/wiki/store.ts";
-import type { GuideWhere } from "../src/wiki/Tutorial.tsx";
-import { guideFlagAt, stepAt, targetOf } from "../src/wiki/Tutorial.tsx";
-import { guideAgain, guideAsked, guideKey, readGuide, writeGuide } from "../src/wiki/taught.ts";
+import { stepAt, targetOf } from "../src/wiki/Tutorial.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -474,9 +472,9 @@ describe("the ask endpoint's client", () => {
   });
 });
 
-describe("the first fight's guide", () => {
+describe("the guide beside the Tutorial's fight", () => {
   type S = TutorialSeen<GameShape>;
-  const seen = (action: string | null): S => ({ model: null, obs: null, page: "fight", step: action === null ? null : ({ action } as unknown as S["step"]), input: "mouse", again: false });
+  const seen = (action: string | null): S => ({ model: null, obs: null, page: "fight", step: action === null ? null : ({ action } as unknown as S["step"]), input: "mouse" });
   const steps: TutorialStep<GameShape>[] = [
     { id: "lay", says: () => "Lay a card.", at: "[data-card]", done: (s) => (s.step?.action as unknown) === "lay" },
     { id: "fire", says: () => "Then fire.", at: "[data-control]", done: (s) => (s.step?.action as unknown) === "fire" },
@@ -496,38 +494,5 @@ describe("the first fight's guide", () => {
     expect(targetOf(step, seen(null))).toBe("[data-card]");
     expect(targetOf(step, seen("lay"))).toBe("[data-control]");
     expect(targetOf(steps[0]!, seen("lay"))).toBe("[data-card]");
-  });
-
-  it("keeps its flag on this device, done for good until the settings ask for it again", () => {
-    const store = memoryStore();
-    expect(readGuide(store, "tiny" as never)).toBeNull();
-    writeGuide(store, "tiny" as never, 1);
-    expect(readGuide(store, "tiny" as never)).toBe(1);
-    writeGuide(store, "tiny" as never, "done");
-    expect(store.data.get(guideKey("tiny" as never))).toBe("done");
-    expect(guideAsked(store, "tiny" as never)).toBe(false);
-    guideAgain(store, "tiny" as never);
-    expect(readGuide(store, "tiny" as never)).toBeNull();
-    // The steps are told it was asked for, through a reload mid-guide, until that guide is done.
-    writeGuide(store, "tiny" as never, 1);
-    expect(guideAsked(store, "tiny" as never)).toBe(true);
-    writeGuide(store, "tiny" as never, "done");
-    expect(guideAsked(store, "tiny" as never)).toBe(false);
-  });
-
-  it("is done once its fight is left, whichever way; one asked for again waits for the next fight; a reload's step waits for CONTINUE", () => {
-    const at = (w: Partial<GuideWhere>): GuideWhere => ({ fight: false, inRun: false, newRun: false, started: false, ...w });
-    // A run's first fight starts it; its step holds while the fight is drawn.
-    expect(guideFlagAt(null, at({ fight: true, inRun: true }))).toBe(0);
-    expect(guideFlagAt(1, at({ fight: true, inRun: true, started: true }))).toBe(1);
-    // Left for another page of the run, or for the title (the verify's BACK TO THE TITLE), it is done.
-    expect(guideFlagAt(1, at({ inRun: true, started: true }))).toBe("done");
-    expect(guideFlagAt(0, at({ started: true }))).toBe("done");
-    // After a reload: its step kept on the title (CONTINUE goes back to its fight), done as a new run is set up.
-    expect(guideFlagAt(1, at({}))).toBe(1);
-    expect(guideFlagAt(1, at({ newRun: true }))).toBe("done");
-    // Settings asked for it again in a fight: leaving that fight keeps the ask, and the next fight shows it.
-    expect(guideFlagAt(null, at({ inRun: true, started: true }))).toBeNull();
-    expect(guideFlagAt("done", at({ fight: true, inRun: true, started: true }))).toBe("done");
   });
 });

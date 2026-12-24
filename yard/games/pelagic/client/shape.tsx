@@ -357,8 +357,8 @@ export type PgObs = Observation & {
   readonly undoable: readonly ActionKey[];
 };
 
-/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
-export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly turned?: Turned | undefined };
+/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). `foundNone`: how many looks have found her deck empty. */
+export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly turned?: Turned | undefined; readonly foundNone?: number };
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------
 
@@ -701,7 +701,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // mana and the bar
-  "glow", "drift", "heat", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
+  "glow", "drift", "heat", "glow-drift", "glow-heat", "drift-heat", "any-colour", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages

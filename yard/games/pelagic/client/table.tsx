@@ -12,6 +12,8 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { TIGHT } from "../../../packages/shell/src/ui/hand/row.ts";
 import { NARROW_UNDER } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { hitsYou, meantOf } from "../../../packages/wiki/src/meant.ts";
+import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
@@ -221,6 +223,17 @@ export function foeIntent(e: EnemyView): Intent | null {
   const i = e.intent;
   if (i === null || i.hesitate) return null;
   return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
+}
+
+/**
+ * The signs of a foe's next move, each with its sentence without the move's name: a row of the wiki's table of turns (shell
+ * `WikiParts.meant`). A strike is said as every game's wiki says a hit, and one that is spent before it lands (Carmine eats
+ * the kin first) as none. None while it is dark.
+ */
+export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
+  const e = encounterOf(o)?.enemies.find((x) => (x.uid as unknown as number) === foe);
+  const shown = e === undefined ? null : foeIntent(e);
+  return shown === null || shown.unread ? null : meantOf(shown.chips, e!.intent!.name, (c) => (c.glyph !== "strike" ? {} : c.n === 0 ? { say: "It takes nothing off you." } : { hurts: "you", tone: "hurts", say: hitsYou(c.n!, c.times) }));
 }
 
 /** What the water draws of a hunter's move beside its strike, which is its lane: an Eat, a Grow, a Call, a Wait, food it stirs up. A kin's is where it stands. */

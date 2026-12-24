@@ -3,7 +3,6 @@ import type { Action, EnemyView, EventBlock, GameEvent, GameState, Observation, 
 import { NEW_PROFILE, SCHEMA, contentHash, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, FigureId, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
-import type { Stood as Stop } from "../../../packages/shell/src/session/stood.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
@@ -18,6 +17,7 @@ import { goOn } from "./saved.ts";
 import type { Deed, PartKind } from "./road/deed.ts";
 import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
+import { BOSS_STARTS } from "./trial.ts";
 import type { TurnEnd } from "./turn-end.ts";
 import { turnEndOf } from "./turn-end.ts";
 import { undoable, walk } from "./undo.ts";
@@ -106,22 +106,13 @@ function named(obs: MothObs, key: string): string {
   return key.startsWith("endTurn") ? "End turn" : key === "offDuty:study" ? "Practise" : spoken;
 }
 
-/** Where a moment of the way back stood: a turn, or the stop by the word the chart has for it. */
-export function stoodIn(obs: MothObs): Stop {
-  const { screen, road } = obs;
-  if (screen.view === "encounter") return { turn: screen.turn, fight: screen.case.name };
-  if (screen.view === "reward") return { stop: "the reward" };
-  if (screen.view === "fence") return { stop: "the shop" };
-  if (screen.view === "study" || obs.legal.some((l) => l.action.t === "offDuty")) return { stop: "the cove" };
-  return { stop: road.choice?.name ?? "the map" };
-}
-
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   migrateSave: (state) => goOn(state as GameState),
   variants: VARIANTS,
   deals: dealTable(game),
+  starts: BOSS_STARTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state) => {
