@@ -15,6 +15,7 @@ import { RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { HE_COMES } from "../content/act3/ways.ts";
 import { KIT_FLAGS } from "../content/kit.ts";
@@ -135,10 +136,12 @@ export function statLines(o: DelveObs): readonly Line[] {
 function StatLine(props: { readonly line: Line }) {
   const { line } = props;
   const tip = useTip(line.words, { page: line.page ?? null });
+  // Where the player has the words larger, what is said stands under its label if the two have no room side by side: the label broke into three lines beside the King's name.
+  const under = line.said !== undefined && useTextFactor() > 1;
   return (
-    <div {...tip} role="group" data-stat={line.id} style={{ ...(line.id === "king" ? { gridColumn: "1 / -1" } : {}), display: "flex", alignItems: "center", gap: 12, lineHeight: 1 }}>
+    <div {...tip} role="group" data-stat={line.id} style={{ ...(line.id === "king" ? { gridColumn: "1 / -1" } : {}), display: "flex", alignItems: "center", gap: 12, lineHeight: 1, ...(under ? { flexWrap: "wrap", justifyContent: "flex-end", rowGap: 4 } : {}) }}>
       <Glyph name={line.glyph} size={28} />
-      <span style={{ fontSize: "var(--fs-md)", flex: 1 }}>{line.label}</span>
+      <span style={{ fontSize: "var(--fs-md)", flex: 1, ...(under ? { whiteSpace: "nowrap" } : {}) }}>{line.label}</span>
       <span className="display" style={{ fontSize: "var(--fs-xl)" }}>
         {line.said}
         {line.n !== undefined && <span data-value-of={line.n.field}>{line.n.n}</span>}

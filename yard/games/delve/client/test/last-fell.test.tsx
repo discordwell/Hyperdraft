@@ -53,7 +53,7 @@ function wins(foes: readonly FoePut[], row: Row, [w, h, form] = DESK, { hard = f
   replay.reset(engine.present(from));
   const fits = boxFor({ w, h }, form, true);
   if (!("box" in fits)) throw new Error("no box");
-  const { box } = fits, model = (): Model => ({ ...page, view: replay.view(), shell: { screen: "game" } }) as unknown as Model;
+  const { box } = fits, model = (): Model => ({ ...page, view: replay.view(), shell: { screen: "game", settings: { text: "normal" } } }) as unknown as Model;
   const stage = new FightStage(clock, replay as never, table, stageOf(model(), box) as StageScene), seen: { readonly t: number; readonly beats: readonly Beat[] }[] = [];
   replay.subscribe((d) => {
     seen.push({ t: now, beats: d.beats });

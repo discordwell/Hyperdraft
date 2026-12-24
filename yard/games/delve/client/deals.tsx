@@ -8,6 +8,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Named, namedIn } from "./named.tsx";
+import { useSignPx } from "./sign-px.ts";
 import { INK, tone } from "./skin.tsx";
 
 /** A drawing cut in stone, a character a block. */
@@ -33,10 +34,10 @@ const CUT = (ink: string): CSSProperties => ({ color: INK.coal, textShadow: `0 1
 function Chip(props: { readonly mark: DealMark; readonly size: number }) {
   // On a desk its letters are read at the least size the page's words are (table.tsx `READ`), the belt's small one too.
   const { mark } = props, desk = useForm() === "desk", size = desk ? Math.max(props.size, mark.won > 0 ? 38 : 30) : props.size;
-  const s = Math.max(2, Math.round(size / 11));
+  const s = Math.max(2, Math.round(size / 11)), px = useSignPx()(Math.max(size * (mark.won > 0 ? 0.34 : 0.42), desk ? 15.5 : 0));
   const ink = !mark.seen ? INK.basalt : mark.won > 0 ? INK.gold : mark.tried ? INK.stone : INK.peat;
   return (
-    <span aria-hidden="true" className="display" style={{ display: "grid", placeItems: "center", flex: "none", width: size, height: size, clipPath: blocky(s), background: ink, boxShadow: `inset 0 ${s}px 0 ${tone(ink, 3)}, inset 0 -${s}px 0 ${tone(ink, -4)}`, fontSize: Math.max(size * (mark.won > 0 ? 0.34 : 0.42), desk ? 15.5 : 0), lineHeight: 1, letterSpacing: 0, ...(mark.won > 0 || mark.tried ? CUT(ink) : { color: mark.seen ? INK.paper : INK.mist }) }}>
+    <span aria-hidden="true" className="display" style={{ display: "grid", placeItems: "center", flex: "none", width: size, height: size, clipPath: blocky(s), background: ink, boxShadow: `inset 0 ${s}px 0 ${tone(ink, 3)}, inset 0 -${s}px 0 ${tone(ink, -4)}`, fontSize: px, lineHeight: 1, letterSpacing: 0, ...(mark.won > 0 || mark.tried ? CUT(ink) : { color: mark.seen ? INK.paper : INK.mist }) }}>
       {!mark.seen ? "?" : mark.won > 0 ? (
         <span style={{ display: "grid", justifyItems: "center", gap: 1 }}>
           <span>{dealLetters(mark.deal.name)}</span>

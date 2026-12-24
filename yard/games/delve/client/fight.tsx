@@ -71,6 +71,7 @@ import { bedrockOf, groundOf, type Ground, type Hour } from "./plan.ts";
 import type { Asks, Came, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { Breastplate, bareBlow, goldAhead, goldShown } from "./gold.tsx";
+import { useSignPx } from "./sign-px.ts";
 import { AtNotch, NotchCalls, OreAtNotch } from "./waits.tsx";
 import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
@@ -741,8 +742,10 @@ const turnsIn = (n: number): string => (n <= 1 ? "1 turn" : `${n} turns`);
  * words; until this Work brings him in. One who joins on Hard keeps what was asked of him, and with Names on a figure has its name.
  */
 const healthOver = (t: Waiting, came: Came | null, names: boolean): boolean => t.second !== undefined || came !== null || names;
-/** About how wide a phone draws what stands over one who waits: his name, his chip where it stands, or the turns over it. */
-const overWidth = (t: Waiting, health: boolean): number => Math.max(t.second === undefined ? 0 : 8 + 6.2 * t.name.length, health ? 30 + 8.5 * digitsOf(t.hp) + 6 * (whenOf(t)?.length ?? 0) : 0, counted(t) ? 12 + 7.5 * turnsIn(t.turns).length : 0);
+/** How large a phone writes when one who waits comes in, before his health and over it, in px (sign-px.ts). */
+const WHEN_PX = 0.85 * 18 * 0.8, TURNS_PX = 13;
+/** About how wide a phone draws what stands over one who waits: his name, his chip where it stands, or the turns over it. `sign`: its numbers as large as the player has them. */
+const overWidth = (t: Waiting, health: boolean, sign: (px: number) => number): number => Math.max(t.second === undefined ? 0 : 8 + 6.2 * t.name.length, health ? 30 + 8.5 * digitsOf(t.hp) + 6 * (sign(WHEN_PX) / WHEN_PX) * (whenOf(t)?.length ?? 0) : 0, counted(t) ? 12 + 7.5 * (sign(TURNS_PX) / TURNS_PX) * turnsIn(t.turns).length : 0);
 
 /**
  * A figure waiting past the light, and over its head when it comes (`healthOver`). It waits for its figure. Beside its
@@ -751,7 +754,7 @@ const overWidth = (t: Waiting, health: boolean): number => Math.max(t.second ===
  * front of it, so a wolf of 103 read "→ 124".
  */
 function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; readonly y: number }; readonly right: number; readonly line: string; readonly came: Came | null; readonly quiet: boolean; readonly held: boolean; /** On a phone, where many wait: all of it stands on one line (`PhoneFightParts.toldSlim`). */ readonly slim: boolean }) {
-  const { t, came, slim } = props;
+  const { t, came, slim } = props, sign = useSignPx();
   const arrived = useArrived(t.id);
   const names = useSnap().shell.settings.labels, phone = useForm() === "phone";
   // His turns stand before his health where he has one line, or a name under it on a phone.
@@ -766,7 +769,7 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
       <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
         {t.second !== undefined && !first && <span data-second={t.id} aria-hidden="true" className="small" style={{ ...NAMED_ON_STAGE, padding: "0 4px", whiteSpace: "nowrap" }}>{t.name}</span>}
         {/* As asked (2026-12-23): the time first, then the heart with his health, "turn 2 ♥80". */}
-        {health && <Chip glyph="health" {...(when === null ? {} : { before: <span style={{ fontSize: phone ? "0.85em" : READ, marginRight: 2, whiteSpace: "nowrap" }}>{when}</span> })} n={t.hp} field={valueField.hp(t.id)} tip={words} u={0.8} {...(names && !slim ? { style: named } : {})} />}
+        {health && <Chip glyph="health" {...(when === null ? {} : { before: <span style={{ fontSize: phone ? sign(WHEN_PX) : READ, marginRight: 2, whiteSpace: "nowrap" }}>{when}</span> })} n={t.hp} field={valueField.hp(t.id)} tip={words} u={0.8} {...(names && !slim ? { style: named } : {})} />}
         {!slim && ((turns !== null && !first) || props.held) && (
           // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
           // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
@@ -786,9 +789,9 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
 
 /** The turns until one on his way comes in, over his chip, and pointed at it says what the chip says (as asked, 2026-12-23). */
 function TurnsTag(props: { readonly turns: number; readonly words: TipWords }) {
-  const tip = useTip(props.words), phone = useForm() === "phone";
+  const tip = useTip(props.words), phone = useForm() === "phone", sign = useSignPx();
   return (
-    <span {...tip} data-turns={props.turns} role="img" aria-label={`${props.words.title}. ${props.words.line}`} className="display" style={{ padding: "1px 5px", fontSize: phone ? 13 : READ, lineHeight: 1.15, ...enamel("iron") }}>
+    <span {...tip} data-turns={props.turns} role="img" aria-label={`${props.words.title}. ${props.words.line}`} className="display" style={{ padding: "1px 5px", fontSize: phone ? sign(TURNS_PX) : READ, lineHeight: 1.15, ...enamel("iron") }}>
       {turnsIn(props.turns)}
     </span>
   );
@@ -817,7 +820,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   const cameIn = page === null || enc === null ? new Map<FigureId, Came>() : wavesCameIn(page.inner, enc, props.after);
   // With Names on, the chip's name stands on a plate of its own: at the rim's top it lay half on the Fell's pale sky band
   // and half on the heather, white, and could be read on neither (T7 r5 fixer, 2026-12-09, looker-first-timer F6).
-  const names = useSnap().shell.settings.labels;
+  const names = useSnap().shell.settings.labels, sign = useSignPx();
   // On a phone the rim is one column: a tap there lists each figure waiting and what the noise wakes, and the figures
   // and chips in it take no press of their own (verify-r1: a waiting wolf's figure was a tap target 52 by 39).
   const phone = isPhone(l);
@@ -837,7 +840,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   // As asked (2026-12-23): the column is as wide as what stands in it. "then 20" lay left of it, where a finger found nothing.
   // On a phone that column ends at the corner's stones, and what stands over him with it.
   const column = isPhone(l) ? columnOf(l, "rim" as FigureId, l.rim) : l.rim, end = column.x + column.w - (phone ? 2 : 0);
-  const left = Math.floor(Math.min(column.x, ...told.map(({ t, f, came }) => ((w) => Math.min(f.intent.x - w / 2, end - w))(overWidth(t, healthOver(t, came, names))))));
+  const left = Math.floor(Math.min(column.x, ...told.map(({ t, f, came }) => ((w) => Math.min(f.intent.x - w / 2, end - w))(overWidth(t, healthOver(t, came, names), sign)))));
   const rim: Rect = { ...column, x: left, w: column.x + column.w - left };
   return (
     <>

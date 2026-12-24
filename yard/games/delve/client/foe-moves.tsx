@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import type { Effect, EnemyId, IntentView, MovesView, Observation, PartView } from "../../../packages/core/src/index.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import type { CourseView } from "./shape.tsx";
@@ -102,12 +103,12 @@ const Turning = (props: { readonly random: boolean }): ReactNode => (
 
 /** The row as it stands in a tooltip: each move in a frame of its own, the next one's filled and heavier. */
 function MovesStrip(props: { readonly row: MovesRow }): ReactNode {
-  const { once, round, random, said } = props.row;
+  const { once, round, random, said } = props.row, larger = useTextFactor();
   const move = (m: Move, key: string): ReactNode => (
     <span key={key} data-move={m.signs.map((s) => `${s.glyph}${s.n === null ? "" : `:${s.times > 1 ? `${s.times}x` : ""}${s.n}`}`).join(" ")} data-next={m.next ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: 24, padding: "1px 5px", borderRadius: 5, border: `2px solid ${m.next ? "currentColor" : "color-mix(in srgb, currentColor 28%, transparent)"}`, background: m.next ? "color-mix(in srgb, currentColor 20%, transparent)" : undefined }}>
       {m.signs.map((s, i) => (
-        <span key={i} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 15, lineHeight: 1 }}>
-          <Glyph name={s.glyph} size={18} />
+        <span key={i} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 15 * larger, lineHeight: 1 }}>
+          <Glyph name={s.glyph} size={18 * larger} />
           {s.n !== null && <span>{s.times > 1 && <span style={{ fontSize: "0.8em" }}>{s.times}×</span>}{s.n}</span>}
         </span>
       ))}

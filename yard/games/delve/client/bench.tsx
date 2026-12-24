@@ -157,8 +157,8 @@ export function SettingsBench({ box, model }: ViewProps<Shape>) {
   }, []);
   const row = (id: SettingRow["id"]) => rows.find((r) => r.id === id), sound = row("sound"), heard = sound?.value !== "off", record = row("record")!;
   const wide = Math.floor((b.drawers.w-2*(ways.length-1))/Math.max(1, ways.length)), size = lettersOf(box.size.w, phone, text);
-  // On a low phone the scrap of paper holds five lines of no larger ones.
-  if (phone) size.note = Math.min(size.note, (b.note.h*b.unit-5)/5.6);
+  // On a phone the scrap of paper holds five lines: larger ones clear of its torn edge, and no smaller than they were.
+  if (phone) size.note = Math.max(Math.min(lettersOf(box.size.w, phone, "normal").note, (b.note.h*b.unit-5)/5.6), Math.min(size.note, (b.note.h*b.unit-5)/6.1));
   // A drawer's word stands between its knobs, a larger one on a phone in two lines.
   const way = phone && text !== "normal" ? size.title : Math.min(size.title, ((wide-18)*b.unit)/11.6);
   const paper = scrap(JSON.stringify([b.note.w, b.note.h]));
@@ -197,8 +197,9 @@ const CSS = `
 .bench-thing svg{display:block;width:100%;height:100%}
 .bench [role=radio]{position:absolute;display:block;text-align:center;font-size:var(--word);line-height:1.08;font-weight:600}
 .bench [role=radio] span{display:inline-block;padding:3px 7px;text-wrap:balance}
-/* "Match system setting" keeps to two lines: larger, it reaches over its own hole's room, where the next word leaves some. */
-:root[data-text] .bench [role=radio] span{margin:0 -28px;max-width:6.2em}
+/* "Match system setting" keeps to two lines on a desk: larger, it reaches over its own hole's room, where the next word leaves some. */
+:root[data-text] .bench [role=radio] span{margin:0 -28px;max-width:7em}
+:root[data-text] .bench[data-phone] [role=radio] span{max-width:6.2em}
 .bench [role=radio][aria-checked=true] span{background:${I.text};color:${I.paper};font-weight:700}
 .bench [role=radio]:hover:not([aria-checked=true]) span{background:${tone(I.wood, 4)}}
 .bench-groove{touch-action:none;cursor:pointer}
