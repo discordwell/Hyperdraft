@@ -1,0 +1,148 @@
+// More cards of 2026-12-24, played in a fight as the page plays them: Hold It In keeps his other cards quiet and saves up
+// their noise. The Hall Monitor and the Thousand Eyes have no rule of their own.
+
+import { describe, expect, it } from "vitest";
+import type { CardUid } from "../../../../packages/core/src/index.ts";
+import { enemyDef, faceNow, legalActions } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
+import { landsNow } from "../../mechanics/cage/lands.ts";
+import { cageAmounts, cageCardText } from "../../mechanics/cage/words.ts";
+import type { Entry } from "../helpers/cage-fixture.ts";
+import { act, cageIn, read } from "../helpers/cage-fixture.ts";
+import type { FoeFight, FoeFightOpts, ThingPut } from "../helpers/foe-fight.ts";
+import { foeFight, lineOf, playIn, press, thingId } from "../helpers/foe-fight.ts";
+
+const TIERS = [0, 1] as const;
+const nerve = (key: string): number => enemyDef(game.content, thingId(key)).hp;
+const caged = (key: string, panic = 0): ThingPut => ({ key, in: true, panic });
+const cage = (f: FoeFight) => cageIn(f.s, f.game);
+const now = (f: FoeFight) => read(f.s, f.game);
+/** A card's words as it lies in his hand, by its place in the hand he was given. */
+function says(f: FoeFight, i: number): string {
+  const es = now(f), uid = f.hand[i] as CardUid, { card, tier } = es.run.deck[uid]!;
+  return cageCardText(f.game, f.game.content.cards[card]!, tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid })!;
+}
+/** What its horn says now, and what a hush takes off that. */
+function horn(f: FoeFight, i: number): { readonly n: number; readonly hushed?: number } {
+  const es = now(f), uid = f.hand[i] as CardUid, loud = faceNow(es, uid)!.effect.length - 1;
+  const said = cageAmounts(es, uid).find((a) => a.op === loud);
+  return said === undefined ? { n: 0 } : { n: said.n, ...(said.hushed === undefined ? {} : { hushed: said.hushed }) };
+}
+const fright = (f: FoeFight): number[] => f.things.map((_, i) => lineOf(f, i).fright);
+const loudOf = (k: KindKey): number => KINDS[k].base.loud;
+/** A fight whose first card is Hold It In, before two that hear and nothing else. */
+const holding = (rest: readonly Entry[], tier: 0 | 1 = 0, opts: FoeFightOpts = {}, row: readonly ThingPut[] = ["monitor", "eyes"]): FoeFight => foeFight(row, [["hold_it_in", tier], ...rest], opts);
+
+describe("Hold It In", () => {
+  it("says what it does, and what it has saved", () => {
+    expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("hold_it_in")]!, t))).toEqual([
+      "While you hold this, your other cards are quiet and it saves up their Loud. Stays until played. Loud 0 so far.",
+      "While you hold this, your other cards are quiet and it saves up their Loud, +2 for each. Stays until played. Loud 0 so far.",
+    ]);
+    const f = playIn(holding(["surprise", "hello"]), 1, 0);
+    expect([says(f, 0), says(f, 2)]).toEqual([
+      "While you hold this, your other cards are quiet and it saves up their Loud. Stays until played. Loud 1 so far.",
+      "Frighten every loose thing 2. Quiet.",
+    ]);
+  });
+
+  it.each(TIERS)("keeps every other card quiet and lands all their noise at once, in the cage too (tier %i)", (tier) => {
+    const f = holding(["surprise", "hello", "duck"], tier, {}, ["monitor", "eyes", caged("moth")]);
+    // Each card says before it is played what it will do now, and its horn what it does not.
+    expect([horn(f, 1), horn(f, 2), horn(f, 3)]).toEqual([{ n: 0, hushed: loudOf("surprise") }, { n: 0, hushed: loudOf("hello") }, { n: 0 }]);
+    expect(landsNow(now(f), f.hand[1]!, f.things[0] as never, false).it).toBe(5);
+    let g = playIn(f, 1, 0);
+    expect(fright(g).slice(0, 2)).toEqual([5, 0]);
+    expect(horn(g, 0)).toEqual({ n: 1 + 2 * tier });
+    g = playIn(g, 2);
+    expect(fright(g).slice(0, 2)).toEqual([7, 2]);
+    g = playIn(g, 3);
+    const saved = 3 + (tier === 0 ? 0 : 6);
+    expect([horn(g, 0), cage(g).noise, cage(g).panic]).toEqual([{ n: saved }, 0, {}]);
+    const h = playIn(g, 0);
+    expect(fright(h).slice(0, 2)).toEqual([7 + saved, 2 + saved]);
+    expect([cage(h).noise, cage(h).panic[f.things[2]!]]).toEqual([saved, saved]);
+    // It is played, and the next card is loud again.
+    expect(cage(h).fam?.volume?.saved).toEqual({});
+  });
+
+  it("goes on over his turns, and hushes nothing once it is played", () => {
+    const f = playIn(holding(["surprise"], 0, { pile: ["hello", "duck", "duck", "duck", "duck", "duck"] }), 1, 0);
+    const next = press(f).after;
+    expect(horn(next, 0)).toEqual({ n: 1 });
+    const hello = now(next).enc.piles.hand.map((h) => h.uid).find((uid) => now(next).run.deck[uid]!.card === kindId("hello"))!;
+    const both = { ...next, hand: [f.hand[0]!, hello] };
+    expect(horn(playIn(both, 1), 0)).toEqual({ n: 3 });
+    // Played first, it lands what it had, and the next is as loud as it ever was.
+    const after = playIn(both, 0);
+    expect(horn(after, 1)).toEqual({ n: 0 });
+    expect(cage(playIn(after, 1)).noise).toBe(1 + loudOf("hello"));
+  });
+
+  it("saves the number on the horn, with every lift in it, and none that Indoor Voice keeps in", () => {
+    const loud = (trophies: FoeFightOpts["trophies"]): readonly [number | undefined, number] => {
+      const f = holding(["surprise", "surprise"], 0, { trophies: trophies ?? [] });
+      return [horn(f, 1).hushed, horn(playIn(playIn(f, 1, 0), 2, 0), 0).n];
+    };
+    expect(loud([])).toEqual([1, 2]);
+    // Two of Loud 2, and The Bullhorn makes what lands one louder.
+    expect(loud(["bullhorn"])).toEqual([2, 5]);
+    expect(loud(["indoor"])).toEqual([undefined, 0]);
+    // Turn It Up lifts quiet cards too.
+    const f = playIn(holding(["eleven", "duck"]), 1);
+    expect([horn(f, 0).n, horn(f, 2)]).toEqual([3 + 3, { n: 0, hushed: 3 }]);
+    expect(horn(playIn(f, 2), 0).n).toBe(3 + 3 + 3);
+  });
+
+  it("does not hush the card that draws it, whose horn said its noise as he lifted it", () => {
+    const f = foeFight(["monitor", "eyes"], ["encore", "hello"], { pile: ["hold_it_in", "duck"] });
+    const before = horn(f, 0);
+    const g = playIn(f, 0);
+    expect(now(g).run.deck[now(g).enc.piles.hand.at(-1)!.uid]!.card).toBe(kindId("hold_it_in"));
+    expect([before, fright(g), cage(g).noise]).toEqual([{ n: 0 }, [3, 3], 3]);
+    expect(horn(g, 1)).toEqual({ n: 0, hushed: 2 });
+  });
+
+  it("starts at none each time it comes to his hand: out of the Cardboard Box, and given back by a thing", () => {
+    const f = playIn(holding(["surprise", "cardboard_box"], 0, { pile: Array.from({ length: 12 }, () => "duck" as const) }), 1, 0);
+    expect(horn(f, 0)).toEqual({ n: 1 });
+    let g = playIn(f, 2);
+    const into = legalActions(g.game, g.s).find((l) => l.action.t !== "play" && JSON.stringify(l.action).includes(String(f.hand[0])));
+    expect(into, legalActions(g.game, g.s).map((l) => l.key).join(" ")).toBeDefined();
+    g = { ...g, s: act(g.s, into!.key as string, g.game).state };
+    expect(now(g).enc.piles.hand.some((h) => h.uid === f.hand[0])).toBe(false);
+    const next = press(g).after;
+    expect(now(next).enc.piles.hand.some((h) => h.uid === f.hand[0])).toBe(true);
+    expect(horn(next, 0)).toEqual({ n: 0 });
+  });
+
+  it("two of them each save all of it, and the one played first is saved by the other", () => {
+    const f = playIn(foeFight(["monitor", "eyes"], ["hold_it_in", "hold_it_in", "hello"]), 2);
+    expect([horn(f, 0), horn(f, 1)]).toEqual([{ n: 0, hushed: 2 }, { n: 0, hushed: 2 }]);
+    expect(says(f, 0)).toMatch(/Loud 2 so far \(quiet now\)\.$/);
+    const g = playIn(f, 0);
+    expect([fright(g), horn(g, 1)]).toEqual([fright(f), { n: 4 }]);
+    expect(fright(playIn(g, 1))).toEqual(fright(f).map((x) => x + 4));
+  });
+
+  it("is one loud card: Encore's better face is as loud, and Make Some Noise! lands it once more", () => {
+    const f = playIn(playIn(holding([["encore", 1], "hello", "surprise"]), 2), 3, 0);
+    const g = playIn(f, 0);
+    // 3 of Loud, as Encore is printed; so one more first.
+    expect(horn(g, 1)).toEqual({ n: 0 });
+    const more = playIn(playIn(playIn(holding([["encore", 1], "hello", "hello"]), 2), 3), 0);
+    expect(horn(more, 1)).toEqual({ n: 4 });
+    const amp = playIn(holding(["make_noise", "surprise"]), 1);
+    // The power went down quiet, and saved its own 3.
+    const loud = playIn(playIn(amp, 2, 0), 0);
+    expect(fright(loud)).toEqual([5 + 2 * 4, 2 * 4]);
+  });
+
+  it("the Quiet Thing eats it all, and a thing's nerve stops none of it", () => {
+    expect(nerve("monitor")).toBeGreaterThan(8);
+    const f = playIn(playIn(holding(["hello"], 0, {}, ["quiet", "monitor"]), 1), 0);
+    expect(fright(f)[1]).toBe(2);
+  });
+});

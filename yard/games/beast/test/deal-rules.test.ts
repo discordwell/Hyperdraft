@@ -449,9 +449,9 @@ describe("what a deal keeps out", () => {
       expect(relicPool(dealt, state.run, ["common", "uncommon", "rare", "boss"]).filter((r) => out.has(r))).toEqual([]);
       expect(rewardCards(dealt).filter((c) => out.has(c.id))).toEqual([]);
     }
-    // A plain run keeps out the cards that left the game, and so does every deal.
+    // A plain run keeps out the cards that left the game and those that are not in it yet, and so does every deal.
     const gone = game.content.notOffered!;
-    expect(gone).toEqual(["beast_got_you", "beast_lean_in_hard"]);
+    expect(gone).toEqual(["beast_got_you", "beast_lean_in_hard", "beast_hold_it_in"]);
     expect(gone.filter((id) => !new Set(runOf("a-cell-for-two").dealt.content.notOffered).has(id))).toEqual([]);
     expect(rewardCards(game).filter((c) => gone.includes(c.id))).toEqual([]);
   });
