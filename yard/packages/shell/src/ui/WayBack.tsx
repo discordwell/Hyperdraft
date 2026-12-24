@@ -103,11 +103,15 @@ export function WayBack(props: { readonly box: DesignBox }) {
   const { lines, ends } = open.list;
   const shows = (line: Line | null, ms: number): void => {
     clearTimeout(wait.current);
-    aimed.current = line?.at ?? null;
-    wait.current = setTimeout(() => {
-      setPointed(line?.at ?? null);
-      store.peek(line?.at ?? null);
-    }, ms);
+    const to = (aimed.current = line?.at ?? null);
+    // Where the last page took long to come, the pointer has gone on since, and that is only told before the next picture:
+    // the lines it ran over are not shown one after the other.
+    const rests = (): void => {
+      if (aimed.current !== to || el.current === null) return;
+      setPointed(to);
+      store.peek(to);
+    };
+    wait.current = setTimeout(() => requestAnimationFrame(rests), ms);
   };
   const points = (e: PointerEvent, line: Line): void => {
     // A click says where it was in whole px, a move in parts of one.
