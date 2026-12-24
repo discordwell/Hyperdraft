@@ -52,6 +52,8 @@ type Expect =
   | { readonly kind: "block" | "heal" | "energy" | "gold" | "draw" | "scry" | "fill" | "fillOptional" | "drunk" | "drunkTo" | "spendLimit" | "meter"; readonly n: number }
   // Rules 167, 170 (2026-12-04): an Attack card marked to miss reads "Miss." where its damage would be and deals nothing.
   | { readonly kind: "miss"; readonly n: 0 }
+  // Switcheroo: your energy becomes `n` and your spend limit for the turn `limit`.
+  | { readonly kind: "places"; readonly n: number; readonly limit: number }
   | { readonly kind: "status"; readonly status: StatusId; readonly n: number; readonly on: "target" | "all" | "you" };
 
 const STATUS: Record<string, StatusId> = { Grit: "grit", Exposed: "exposed", Shaken: "shaken", Bleeding: "bleeding" };
@@ -98,6 +100,11 @@ function promises(sentence: string): Expect[] | "none" | null {
   }
   // The same card when it will miss: "Miss. Apply 1 Exposed, 3 times."
   if ((m = /^Apply (\d+) (\w+), (\d+) times\.$/.exec(s)) && STATUS[m[2]!] !== undefined) return [{ kind: "status", status: STATUS[m[2]!]!, n: Number(m[1]) * Number(m[3]), on: "target" }];
+  if ((m = /^This turn, your energy \((\d+)\) and your spend limit \((\d+)\) change places\.$/.exec(sentence))) return [{ kind: "places", n: Number(m[2]), limit: Number(m[1]) }];
+  if ((m = /^This turn, the lower of your energy \((\d+)\) and your spend limit \((\d+)\) rises to match the other\.$/.exec(sentence))) {
+    const n = Math.max(Number(m[1]), Number(m[2]));
+    return [{ kind: "places", n, limit: n }];
+  }
   // Two Fingers Paired (the doubled pool, 2026-12-19): an energy and a draw in one sentence.
   if ((m = /^Gain (\d+)(?: more)? energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
   if ((m = /^Heal (\d+)\.$/.exec(s))) return [{ kind: "heal", n: Number(m[1]) }];
@@ -128,7 +135,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
   if (/^Owe \d+\.$|^The others swing at him, not at you\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Once a turn\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands /.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Once a turn\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands |^Take any number of symbols off |^They go back\.$/.test(s)) return "none";
   return null;
 }
 
@@ -147,7 +154,7 @@ export function promisesOf(game: Game, card: HandCardView): { expects: Expect[];
   }
   for (const sentence of sentences) {
     const paired = /^Paired: (.*)$/.exec(sentence);
-    const cond = /^If [^,]+, (.*)$/.exec(sentence) ?? /^Otherwise, (.*)$/.exec(sentence);
+    const cond = /^(?:If|Unless) [^,]+, (.*)$/.exec(sentence) ?? /^Otherwise, (.*)$/.exec(sentence);
     const body = paired?.[1] ?? cond?.[1] ?? sentence;
     const p = promises(body.charAt(0).toUpperCase() + body.slice(1));
     // "Double your Grit." and "Double the target's Bleeding." (2026-12-06): a rule, so the card's status numbers are not
@@ -358,6 +365,17 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
       case "spendLimit": {
         const got = of("spendLimit").reduce((n, t) => n + t.e.delta, 0);
         if (got !== total) say(`spend limit changed by ${got}, shown ${total}`);
+        break;
+      }
+      case "places": {
+        for (const x of want) {
+          if (x.kind !== "places" || seen.screen.view !== "encounter") continue;
+          const own = events.filter((t) => t.op?.op === "changePlaces").map((t) => t.e);
+          const energy = own.flatMap((e) => (e.e === "energy" ? [e.after] : [])).at(-1) ?? seen.screen.energy;
+          const limit = own.reduce((n, e) => n + (e.e === "spendLimit" ? e.delta : 0), seen.screen.spendLimit);
+          // The limit never goes under what the rules let it.
+          if (energy !== x.n || (limit !== x.limit && limit <= x.limit)) say(`energy ${energy} and a spend limit of ${limit}, shown ${x.n} and ${x.limit}`);
+        }
         break;
       }
       case "status": {
