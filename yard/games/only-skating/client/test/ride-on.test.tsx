@@ -157,7 +157,7 @@ describe("RIDE ON's number", () => {
   // Regression (2026-12-24, the same player, who tore loose of a Greedygut with no Grip): 2 energy came next turn in place of 3,
   // and nothing on the page had said so. "You tear loose and wipe out: 4 of that." had to be read twice.
   it("has the energy a fall takes beside its health, whether she had no Grip for their hits or tore loose of one who held her", () => {
-    const at = (grip: number, held: boolean): GameState => edit(game, held ? fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2 }) : fightOf(game, fight("a1-example"), STARTER), (es) => {
+    const at = (grip: number, held: boolean): GameState => edit(game, held ? fightOf(game, fight("a2-larder"), STARTER, { act: 2 }) : fightOf(game, fight("a1-example"), STARTER), (es) => {
       es.enc.player.block = 0;
       Object.assign(es.enc.mech![LINE] as unknown as LineState, { ...TRICKED, closing: 2, ...(held ? { grabbedBy: es.enc.enemies.find((e) => (e.enemy as string) === "brute")!.uid } : {}), grip });
     });

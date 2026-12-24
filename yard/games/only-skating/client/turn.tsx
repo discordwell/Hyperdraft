@@ -249,7 +249,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     after: hidden ? null : known,
     ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? "" } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
-    bill: withFall(withGrip(hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null ? [] : blowsOf(plan.actors), block), end.t === "ride" && !r.wipeOut ? r.grip : 0), end.t === "ride" && r.wipeOut && !hidden ? (line?.ride.less ?? 0) : 0),
+    bill: withFall(withGrip(hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null ? [] : blowsOf(plan.actors), block), end.t === "ride" && !r.wipeOut ? r.grip : 0), end.t === "ride" && r.wipeOut && !hidden && !r.won ? (line?.ride.less ?? 0) : 0),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),
   };
 }

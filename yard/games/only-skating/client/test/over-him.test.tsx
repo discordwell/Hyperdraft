@@ -105,7 +105,7 @@ describe("what stands over a foe", () => {
           if (says.includes(`Next turn he hits for ${n}.`)) said.push({ turn: turn + 1, uid: e.uid as number, n: Number(n) });
           else expect(says, f).toMatch(new RegExp(`(On turn \\d+ he|Next turn it) hits for ${n}\\.`));
         }
-        const r = step(g, s, legalActions(g, s).find((l) => l.key === END.ride)!.action);
+        const r = step(g, s, legalActions(g, s).find((l) => (l.key as string) === END.ride)!.action);
         if (!r.ok || r.state.screen.screen !== "encounter") throw new Error(`${f}: she cannot ride on`);
         s = r.state;
       }
