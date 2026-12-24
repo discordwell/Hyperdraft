@@ -103,7 +103,8 @@
     "when should i attack",
     "is it good to attack",
     "attack or stay home",
-    "should i attack"
+    "should i attack",
+    "attack or keep my only robot at home"
    ]
   },
   {
@@ -112,7 +113,9 @@
    "also": [
     "when should i block",
     "should i block",
-    "block or let them through"
+    "block or let them through",
+    "should i block with my best robot",
+    "which robot do i block with"
    ]
   },
   {
@@ -139,6 +142,9 @@
    "answer": "Put back what costs 5 or more. Keep a cheap chassis for your first turn.",
    "also": [
     "which cards should i swap at the start",
+    "which cards to throw back at the start",
+    "what do i keep in my first hand",
+    "mulligan",
     "should i keep my hand",
     "which hand should i keep"
    ]

@@ -245,6 +245,7 @@ class Tried:
     move: Move
     prior: float
     strikes: bool = False  # played on with an attack straight after it
+    keeps: str = ""  # the Pokémon in the hand that stays there for the rest of the turn
     won: list[float] = field(default_factory=list)
 
     @property
@@ -264,6 +265,33 @@ def likely(policy: Policy, g: Game, me: int, moves: list[Move]) -> list[Tried]:
     e = [math.exp(x - top) for x in scores]
     total = sum(e)
     return sorted((Tried(m, x / total) for m, x in zip(moves, e)), key=lambda t: -t.prior)
+
+
+def pulls(g: Game, me: int, move: Move) -> Optional[Mon]:
+    """The one of theirs that a card brings up."""
+    return g.mon(move[2]) if move[0] == "play" and len(move) > 2 and g.owner(move[2]) != me else None
+
+
+def falls(g: Game, me: int, m: Mon) -> bool:
+    """Whether one of theirs, were it Active, is Knocked Out by what our Active can do as it stands."""
+    front = g.seats[me].active
+    return front is not None and damage_now(g, me, front, m, known(g, front).have, 0) >= g.left(m)
+
+
+def in_doubt(g: Game, me: int, move: Move, last: int) -> bool:
+    """What is thought over however sure the policy is of it, for it gives something away: a Pokémon laid on the Bench that is worth two
+    Prize cards to a side that has few left, and a card that pulls up one of theirs who survives it."""
+    if move[0] == "bench":
+        return g.cards[move[1]].prizes > 1 and len(g.seats[1 - me].prizes) <= last
+    m = pulls(g, me, move)
+    return m is not None and not falls(g, me, m)
+
+
+def kept_back(g: Game, tried: list[Tried], doubt: float) -> list[Tried]:
+    """The turn without the Pokémon that the likeliest move lays on the Bench: what the policy would do then, the two likeliest."""
+    card, *others = tried
+    rest = sum([t.prior for t in others]) or 1.0
+    return [Tried(t.move, t.prior / rest, keeps=card.move[1]) for t in others[:2] if t.prior / rest >= doubt]
 
 
 def plans(g: Game, me: int, tried: list[Tried], fresh: int) -> list[Tried]:
@@ -291,9 +319,8 @@ def plans(g: Game, me: int, tried: list[Tried], fresh: int) -> list[Tried]:
         out += [Tried(t.move, t.prior, True) for _, t in others[:fresh]]
     pulled = []
     for t in tried:
-        if t.move[0] == "play" and len(t.move) > 2 and g.owner(t.move[2]) != me:
-            m = g.mon(t.move[2])
-            if damage_now(g, me, front, m, known(g, front).have, 0) >= g.left(m):
+        if (m := pulls(g, me, t.move)) is not None:
+            if falls(g, me, m):
                 pulled.append(((g.face(m).prizes, damage_now(g, 1 - me, m, front, known(g, m).have, 1)), t))
     pulled.sort(key=lambda x: x[0], reverse=True)
     return out + [Tried(t.move, t.prior, True) for _, t in pulled[:1]]
@@ -310,39 +337,62 @@ def strike(g: Game, me: int, policy: Policy) -> None:
         C.make(g, moves[0] if len(moves) == 1 else policy.best(g, me, moves))
 
 
+def without(moves: list[Move], keeps: str) -> list[Move]:
+    return [m for m in moves if m != ("bench", keeps)] if keeps else moves
+
+
+def hold(g: Game, me: int, policy: Policy, keeps: str) -> None:
+    """The rest of the turn, with that Pokémon kept in the hand."""
+    turn = g.turn
+    while not g.over and g.turn == turn:
+        moves = without(options(g), keeps) if g.asked is None else options(g)
+        C.make(g, moves[0] if len(moves) == 1 else policy.best(g, C.mover(g), moves))
+
+
 TO_THE_END = 200  # turns
 FEWEST, STEP = 6, 3  # deals before a move may drop out, and between two looks at who may
 
 
-def behind(t: Tried, best: Tried, same: bool = True) -> bool:
+def behind(t: Tried, best: Tried, same: bool = True, errors: float = 2.2) -> bool:
     """Whether ``t`` is surely worse than ``best``, by the deals both were played on in, or with ``same`` as good as the same."""
     n = min(len(t.won), len(best.won))
     gaps = [b - a for a, b in zip(t.won, best.won)]
     mean = sum(gaps) / n
     error = math.sqrt((sum((x - mean) ** 2 for x in gaps) + 0.01) / (n * (n - 1)))
-    return mean > 2.2 * error or (same and mean >= 0 and mean + error < 0.006)
+    return mean > errors * error or (same and mean >= 0 and mean + error < 0.006)
 
 
 def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng: random.Random,
-          late: Optional[Callable[[], bool]] = None) -> tuple[list[Tried], int]:
-    """The moves of ``game`` (as ``me`` sees it), best first; and how many play-ons that took."""
-    tried = likely(policy, game, me, options(game))
+          late: Optional[Callable[[], bool]] = None, keeps: str = "") -> tuple[list[Tried], int]:
+    """The moves of ``game`` (as ``me`` sees it), best first; and how many play-ons that took. ``keeps``: a Pokémon in the hand that
+    was found to be better off there for this turn."""
+    tried = likely(policy, game, me, without(options(game), keeps))
     if len(tried) == 1:
         return tried, 0
-    sure = tried[0].prior >= effort.sure
+    top = tried[0]
+    sure = top.prior >= effort.sure
     more: list[Tried] = []
-    if effort.plans and game.asked is None and game.phase == "main" and not (sure and tried[0].move[0] != "attack"):
-        more = plans(game, me, tried, effort.plans)
+    rivals: list[Tried] = []  # what a move in doubt has to be better than, in every deal
+    if effort.plans and game.asked is None and game.phase == "main":
+        doubted = in_doubt(game, me, top.move, effort.last)
+        if not sure or top.move[0] == "attack" or doubted:
+            more = plans(game, me, tried, effort.plans)
+        if doubted and top.move[0] == "bench":
+            rivals = kept_back(game, tried, effort.doubt)
+        elif doubted:  # whoever would fall is weighed as the one the policy likes
+            rivals = [Tried(t.move, max(t.prior, top.prior), True) for t in more if pulls(game, me, t.move)]
+            more = [t for t in more if not pulls(game, me, t.move)]
+        more = rivals + ([] if sure and doubted else more)
     if sure and not more:
         return tried, 0
     alive = [t for t in tried[:effort.wide] if t.prior >= effort.doubt]
     likely_ones = [t.move for t in alive if t.move[0] == "energy"]
-    alive = [t for t in more if t.move not in likely_ones] + alive
+    alive = [t for t in more if t.keeps or t.move not in likely_ones] + alive
     weighed = list(alive)
     until = game.turn + 1 + effort.ahead
     if game.phase == "setup":  # who begins shows late, and so does what one begins with
         until += 40 if game.asked.kind == "first" else 4
-    fork = any(t.move[0] != "energy" for t in more)
+    fork = any(t.keeps or t.move[0] != "energy" for t in more)
     ends = fork and min(len(s.prizes) for s in game.seats) <= effort.last
     deals = effort.deals // 3 if sure and not fork else effort.deals  # only whether an Energy does harm
     seat, plays = SEATS[me], 0
@@ -353,6 +403,8 @@ def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng
             C.make(g, t.move)
             if t.strikes:
                 strike(g, me, policy)
+            if t.keeps or keeps:
+                hold(g, me, policy, t.keeps or keeps)
             won = chance(run_on(g, policy, until), me, value)
             if ends and not g.over:
                 won = (won + chance(run_on(g, policy, TO_THE_END), me, value)) / 2
@@ -360,15 +412,18 @@ def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng
         plays += len(alive)
         if deal >= FEWEST and deal % STEP == 0:
             best = max(alive, key=lambda t: t.worth)
-            alive = [t for t in alive if t is best or not behind(t, best)]
+            alive = [t for t in alive if t is best or t in rivals or not behind(t, best)]
             if len(alive) == 1:
                 break
         if late is not None and late():
             break
     alive.sort(key=lambda t: -t.worth)
+    rather: list[Tried] = []
     if more and alive[0].move[0] == "attack":  # an Energy that is no worse goes first: the attack is still there after it
-        laid = [t for t in weighed if t.move[0] == "energy" and not behind(t, alive[0], same=False)]
-        if laid:
-            first = max(laid, key=lambda t: t.worth)
-            alive = [first] + [t for t in alive if t is not first]
+        rather = [t for t in weighed if t.move[0] == "energy" and t.keeps == alive[0].keeps and not behind(t, alive[0], same=False)]
+    elif alive[0].move == top.move and not alive[0].keeps:
+        rather = [t for t in rivals if not behind(t, alive[0], same=False, errors=1)]
+    if rather:
+        first = max(rather, key=lambda t: t.worth)
+        alive = [first] + [t for t in alive if t is not first]
     return alive + sorted((t for t in tried if t not in alive), key=lambda t: (-t.worth, -t.prior)), plays

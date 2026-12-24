@@ -15,7 +15,7 @@ import { BookSign, CloseSign } from './icons';
 import { awayBy, still } from './motion';
 import type { Box } from './clear';
 import { amongOf, besideOf, roomsBeside, small, type Way } from './read';
-import { saidIn, tellOf, wholeOf, wornBy } from './signs';
+import { saidIn, shows, tellOf, wholeOf, wornBy } from './signs';
 import { Words, termsIn } from './Words';
 
 const PHONE = 700;
@@ -62,7 +62,8 @@ export function Strip({ told: { name, line, why, again, text, made, means, foot 
 }
 export const hasWords = ({ name, line, why, text, made, means, foot }: Told): boolean => !!(name || line || why || text || made || means.length || foot);
 
-const boxes = (all: Iterable<Element>, but: Element | null | undefined) => [...all].filter((e) => e !== but && !but?.contains(e) && !e.contains(but ?? null)).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+/** Where they are drawn, but for `but` and what is round it or in it. What is hidden is in nobody's way: SCP's house, under its corridor, sent the words over "Turn back" (2026-12-24). */
+export const boxes = (all: Iterable<Element>, but: Element | null | undefined) => [...all].filter((e) => e !== but && !but?.contains(e) && !e.contains(but ?? null) && shows(e)).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
 /** The window without the strip at its head. */
 export const roomIn = (page: Element | null | undefined) => {
   const top = (page?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6;
@@ -182,7 +183,7 @@ export function Inspect() {
       fitted(it, up, room.height, room.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
       const to = way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one') ?? [], at), room)
-        : besideOf(was, own, [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks])') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)], room); // its own numbers may hang out of it
+        : besideOf(was, own, [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button)') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)], room); // its own numbers may hang out of it
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });
       it.dataset.side = to.side;
       return null;
