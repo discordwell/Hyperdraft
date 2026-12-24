@@ -11,6 +11,7 @@ import type { KeptView } from "../mechanics/fall/observe.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft } from "./board/measure.ts";
+import { asItIs } from "./cards.tsx";
 import { ART, THING } from "./shape.tsx";
 
 /** The same trick held twice is one picture and how many. */
@@ -31,11 +32,13 @@ function Trick(props: { readonly held: KeptView; readonly n: number; readonly si
   const tip = useTip({ title: n === 1 ? held.name : `${held.name}, ${n} of them`, line: saidNow(held) }, { page: THING.card(idOf(held.kind)) });
   const room: CSSProperties = phone ? { minWidth: PHONE.tap, minHeight: PHONE.tap, justifyContent: "center" } : {};
   return (
-    <span {...tip} role="img" aria-label={n === 1 ? held.name : `${held.name}, ${n} of them`} data-kept-trick={held.kind} style={{ position: "relative", display: "inline-flex", alignItems: "center", pointerEvents: "auto", ...room }}>
-      <span style={{ width: size, height: size, boxSizing: "border-box", borderRadius: "50%", overflow: "hidden", border: "2.5px solid var(--game-glow)", boxShadow: "0 0 0 2px var(--ink)" }}>
-        <Art artKey={ART.card(idOf(held.kind))} w={size} h={size} fit="cover" />
+    <span {...asItIs({ card: idOf(held.kind), tier: held.tier })} style={{ display: "inline-flex" }}>
+      <span {...tip} role="img" aria-label={n === 1 ? held.name : `${held.name}, ${n} of them`} data-kept-trick={held.kind} style={{ position: "relative", display: "inline-flex", alignItems: "center", pointerEvents: "auto", ...room }}>
+        <span style={{ width: size, height: size, boxSizing: "border-box", borderRadius: "50%", overflow: "hidden", border: "2.5px solid var(--game-glow)", boxShadow: "0 0 0 2px var(--ink)" }}>
+          <Art artKey={ART.card(idOf(held.kind))} w={size} h={size} fit="cover" />
+        </span>
+        {n > 1 && <span className="display" style={{ position: "absolute", right: phone ? 0 : -6, bottom: phone ? 4 : -4, padding: "1px 5px", borderRadius: 99, background: "var(--ink)", color: "var(--paper)", border: "1.5px solid var(--line)", fontSize: 12, lineHeight: 1 }}>{n}</span>}
       </span>
-      {n > 1 && <span className="display" style={{ position: "absolute", right: phone ? 0 : -6, bottom: phone ? 4 : -4, padding: "1px 5px", borderRadius: 99, background: "var(--ink)", color: "var(--paper)", border: "1.5px solid var(--line)", fontSize: 12, lineHeight: 1 }}>{n}</span>}
     </span>
   );
 }

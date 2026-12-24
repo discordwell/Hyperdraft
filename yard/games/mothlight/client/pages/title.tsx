@@ -5,7 +5,7 @@
 // The owner, 2026-12-24: "general rule instead of the hard/easy start where you have to click new game and then difficulty
 // every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on".
 
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { Way } from "../../../../packages/shell/src/app/Starts.tsx";
@@ -22,9 +22,11 @@ import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { art } from "../art.tsx";
+import { takesUp } from "../drawn.ts";
 import { useSea } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
 import { overWindow, windowIn } from "../phone/edges.ts";
+import { tellingAhead } from "../telling.tsx";
 import { Shore, unitOf } from "../shore.tsx";
 import { harbourStyle, stillStyle } from "../skin/harbour.ts";
 import type { Start } from "../skin/starts.ts";
@@ -68,6 +70,12 @@ function Still({ box, gone, held }: { readonly box: Props["box"]; readonly gone:
     const hover = pip.ref.current?.getAnimations?.()[0];
     if (hover !== undefined && HOVERS !== null) hover.startTime = HOVERS;
   }, []);
+  const was = useRef(gone);
+  useLayoutEffect(() => {
+    const at = pip.ref.current?.getAnimations?.().find((a) => a instanceof CSSAnimation)?.currentTime;
+    if (gone && !was.current && typeof at === "number") takesUp(at);
+    was.current = gone;
+  }, [gone]);
   return (
     <div className="title-still" data-gone={gone ? "" : undefined} data-held={held ? "" : undefined}>
       <style>{stillStyle}</style>
@@ -104,6 +112,9 @@ function Board({ way, start }: { readonly way: Way; readonly start: Start }) {
 export function Title({ box, model, send }: Props) {
   const store = useStore(), save = model.shell.save, isNew = store.past.last.length === 0 && save.kind === "none";
   const { onward, regular, hard, tutorial, ending } = useStarts(), sea = useSea(), page = useTurning(sea ? "open" : "covered", paceOf(model));
+  // The story his first run opens with is played, and made while he looks at the title.
+  const tells = sea && store.storyNext.length > 0;
+  useEffect(() => { const t = tells ? setTimeout(() => void tellingAhead(), 500) : 0; return () => clearTimeout(t); }, [tells]);
   return (
     <div ref={page} className="harbour" data-region="title" data-still={paceOf(model) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
@@ -130,7 +141,7 @@ export function Title({ box, model, send }: Props) {
               Wiki
             </TipButton>
             {store.story && (
-              <TipButton words={{ title: "Story", line: "See again how the night began." }} data-control="story" onClick={() => store.openIntro()}>
+              <TipButton words={{ title: "Story", line: "See again how the night began." }} data-control="story" onPointerEnter={() => void tellingAhead()} onFocus={() => void tellingAhead()} onClick={() => store.openIntro()}>
                 Story
               </TipButton>
             )}

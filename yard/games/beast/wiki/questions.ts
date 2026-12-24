@@ -462,7 +462,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "tray-press-twice",
       q: "Why didn't I get what I clicked in the Shop?",
-      a: "The first press only takes the tray up, so you can look at it. Press it again, and both things on it are yours.",
+      a: "A press only takes the tray up, so you can look at it. Then BUY, where its price was, gets you both things on it.",
       also: ["How do I buy a tray?", "Can I look at a tray without buying it?", "I clicked two trays and have nothing"],
     },
     {
