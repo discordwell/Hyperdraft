@@ -281,7 +281,8 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     if (ev === "rake") return `rakes every follower for ${n}`;
     if (ev === "tail") return "its tail stuns each follower that struck this turn: it stays tired next turn";
     if (ev === "swallow") return "swallows your biggest follower whole, before it strikes";
-    if (ev === "wait") return "waits, so it can block in your next turn";
+    // One that is a part of the hunter never blocks (content/foes.ts `wait`).
+    if (ev === "wait") return n > 0 ? "does nothing to you this turn" : "waits, so it can block in your next turn";
     if (ev === "rest") return "does nothing to you this turn";
     if (ev === "air") return "goes up for air, and you win";
     if (ev === "brood") return `makes every strike of the others ${n} harder, for good`;

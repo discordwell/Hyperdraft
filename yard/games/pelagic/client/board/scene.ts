@@ -3528,7 +3528,7 @@ export class Scene {
     const on = hand === null || hand.does !== null ? null : hand.order;
     type P = Pick<Place, "key" | "order" | "cx" | "cy" | "rx" | "ry" | "square" | "ok" | "over">;
     const list: P[] = [
-      { key: "s", order: "s", cx: m.zone.cx, cy: m.zone.cy, rx: (m.zone.r - m.zone.l) / 2, ry: (m.zone.b - m.zone.t) / 2, square: 3.4, ok: may({ kind: "s" }), over: on?.kind === "s" },
+      { key: "s", order: "s", cx: m.zone.cx, cy: m.zone.cy, rx: (m.zone.r - m.zone.l) / 2, ry: (m.zone.b - m.zone.t) / 2, square: 3.4, ok: may({ kind: "s" }), over: on?.kind === "s" && on.at === undefined },
       { key: "w", order: "w", cx: m.wait.x, cy: m.wait.y, rx: m.wait.rx, ry: m.wait.ry, square: 5, ok: f !== undefined && (hand !== null || f.order.kind !== "w"), over: on?.kind === "w" },
       { key: "bed", order: "e", cx: m.food.x, cy: m.food.y - 16, rx: 268, ry: 54, square: 2.4, ok: may({ kind: "e" }), over: on?.kind === "e" },
     ];
@@ -3536,6 +3536,11 @@ export class Scene {
       const n = b.fish.filter((x) => x.id !== hand?.id && postOf(b, x)?.ref === ref).length;
       const q = guardSpot(l.way, n, n + 1, m);
       list.push({ key: `g>${ref}`, order: "g", cx: q.x, cy: q.y, rx: 74, ry: l.way.rows > 4 ? 30 : 38, square: 2.2, ok: may({ kind: "g", guards: ref }) && (l.live || (on?.kind === "g" && on.guards === ref)), over: on?.kind === "g" && on.guards === ref });
+    }
+    // Each part of a hunter that is several bodies, while a fish is held that may strike it.
+    for (const k of b.kin) {
+      const a = k.part && k.dies !== "end" && hand !== null ? this.actor(k.fig) : undefined;
+      if (a !== undefined && !a.gone) list.push({ key: `s@${k.uid}`, order: "s", cx: a.x, cy: a.y, rx: a.w * 0.5 + 18, ry: a.h * 0.5 + 12, square: 2.6, ok: may({ kind: "s", at: k.uid }), over: on?.kind === "s" && on.at === k.uid });
     }
     // Over the hand, while one that may rise is held: where it would hang.
     if (hand !== null && f?.rise?.can === true) {

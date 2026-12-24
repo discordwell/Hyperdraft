@@ -505,7 +505,9 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   };
 }
 
-const WAIT: ActionDef = { id: actionId("wait"), name: "Wait", effect: [{ op: "mech", id: FALL, ev: "wait", n: 0 }] };
+/** `n`: 1 for one that never blocks, whatever it does. */
+const wait = (n: 0 | 1): ActionDef => ({ id: actionId("wait"), name: "Wait", effect: [{ op: "mech", id: FALL, ev: "wait", n }] });
+const WAIT = wait(0);
 
 /** A kin's action. Its Wait stands among its actions even where its round has none: it is what it shows on turn 1. */
 function kinAction(m: KinMove, power: number, how: ActionDef["how"] = "bite"): ActionDef {
@@ -524,7 +526,7 @@ function kinFoe(kin: Kin, act: ActNumber): EnemyDef {
   const k = KIN_SPECS[kin];
   const [power, toughness] = k.bodies[act - 1]!;
   const [first, ...more] = kinMoves(kin, act).map((m) => kinAction(m, power, k.how));
-  const others = [...more, WAIT].filter((a, i, all) => a.id !== first!.id && all.findIndex((b) => b.id === a.id) === i);
+  const others = [...more, k.part === true ? wait(1) : WAIT].filter((a, i, all) => a.id !== first!.id && all.findIndex((b) => b.id === a.id) === i);
   const data: FallFoe = { role: "kin", family: k.family, power, ...(k.threads === undefined ? {} : { threads: k.threads }), ...(k.shell === undefined ? {} : { shell: k.shell }), ...(k.blind === true ? { blind: true as const } : {}), ...(k.part === true ? { part: true as const } : {}) };
   return {
     id: foeId(kinKey(kin, act)),

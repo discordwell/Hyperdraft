@@ -199,7 +199,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   // Once she falls no place is left to send anyone to.
   const shows = 1 - s.down;
   for (const p of s.places.values()) {
-    if (p.order === "g" || shows < 0.02) continue;
+    if (p.order === "g" || shows < 0.02 || (p.key.startsWith("s@") && p.lit < 0.02)) continue;
     pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5 * shows);
   }
   const show = b.planning ? 1 : 0.4 * shows;
