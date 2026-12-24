@@ -56,6 +56,15 @@ const mid = (cells) => [0, 1].map((i) => cells.reduce((n, c) => n + c[i], 0) / c
 /** What a mark says: "0" on a side of his whose armor was reached and passed while what lies in his bays took the rest: his hull loses nothing, and the crosses say what is gone ("8 of 8" stood there, and his armor takes 2: act 2 by hand, 2026-12-24). "3 of 5" of a small foe, that is reached by 3 and breaks at 5; "3 of 6" of a side of his whose armor takes 6; and −2 as soon as 2 go through. One look, one meaning: so much of what it takes is there. ("0 of 6" stood there for a quarter of an hour, none of six through, and "of" meant two things.) */
 /** What its box says: whose number it is, one line for each that brings it, and who stops how much of it. Whoever brings something has the name that a player knows, and a part of hers has one too: "rail: 1" stood here for her Deck Guard. (Act 2 by hand, 2026-12-24.) */
 export const called = (id, words) => words.cards[id]?.name ?? words.kinds[id]?.name ?? words.parts[id]?.name ?? words[id]?.name /* the rubble */ ?? id
+/** Who makes an end of that ship of hers in this turn, for its box, or null where nobody does. What she does herself is called hers. (Act 2 by hand, 2026-12-24: her own Torpedo struck the Fighters she had sent before it, and nothing said so.) */
+export function lostBy({ seen, turns: [turn] }, id, words) {
+  const events = turn?.events ?? [], end = events.findIndex((e) => e.t === 'gone' && e.id === id && GONE.has(e.why)); if (end < 0) return null
+  const { why } = events[end], before = events.slice(0, end), plain = { fuel: 'no fuel', crushed: 'he crushes it' /* hers go out of her own way */, cut: 'his cable' }[why]; if (plain) return plain
+  const body = new Map(bodies(seen).map((q) => [q.id, q])); for (const e of events) if (e.t === 'new' && e.piece) body.set(e.piece.id, e.piece)
+  /** A torpedo is spent in the blow it strikes: of whom it was is known by that one. */
+  const own = (i) => { const e = events.slice(i + 1).find((e) => !(e.t === 'gone' && e.id === id)); return e?.t === 'gone' && e.why === 'spent' && !!body.get(e.id)?.mine && body.get(e.id).card === events[i].by }
+  const by = before.flatMap((e, i) => (e.t === 'hit' && e.to === id ? [`${own(i) ? 'your own ' : ''}${body.has(e.by) ? called(body.get(e.by).card ?? body.get(e.by).kind, words) : called(e.by, words)}`] : [])); return [...new Set(by)].join(', ') || null
+}
 export function boxOf({ seen, state, turns: [turn] }, m, words, gripped) {
   const { to, place } = m, g = { me: seen.me, him: seen.him }[to], side = g?.bays[place]?.side ?? place, body = new Map([...bodies(turn.after), ...bodies(seen)].map((q) => [q.id, q]))
   const who = (id) => { const q = body.get(id); return id === 'him' || id === 'me' ? 'Gun' : q ? words.cards[q.card]?.name ?? called(q.kind, words) : called(id, words) }

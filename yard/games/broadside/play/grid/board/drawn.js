@@ -4,6 +4,7 @@ const DART = (cls, k = 1) => p(cls, `M0 ${-9 * k}L${18 * k} 0L0 ${9 * k}L${4 * k
 const CARD = (cls) => p(cls, 'M-8 -12H8V12H-8Z')
 export const DRAWN = {
   hull: p('a', 'M2 8H7V16H2ZM9.5 8H14.5V16H9.5ZM17 8H22V16H17ZM24.500 9L31 16H24.500Z') + p('b', 'M2 16H7V24H2ZM9.5 16H14.5V24H9.5ZM17 16H22V24H17ZM24.500 16H31L24.500 23Z'),
+  torn: '<g fill="none" stroke="var(--a)" stroke-width="3.6"><path d="M12 4.500A12 12 0 0 0 7 25L10.500 22"/><path d="M20 27.500A12 12 0 0 0 25 7L21.500 10"/></g>', // the ring of what she will lose, in two (signs.js, torn)
   steel: p('a', 'M8 7H19V30H8Z') + p('b', 'M8 7L13 2H24L19 7ZM19 7L24 2V25L19 30Z'),
   hour: p('a', 'M6 2H26V6L18 16H14L6 6Z') + p('b', 'M14 16H18L26 26V30H6V26Z'),
   turn: p('a', 'M14 3H24L18 29H8Z'),
