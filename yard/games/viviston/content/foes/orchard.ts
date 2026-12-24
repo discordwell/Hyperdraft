@@ -9,7 +9,7 @@ const KINDS = ["box", "fist", "drop"] as const;
 type Fruit = (typeof KINDS)[number];
 /** So many ends of turns a fruit hangs there before it is ripe; and as many of them as that, and the ripe one, are on it at once. */
 const RIPE = 2;
-const n = { first: 9.5, big: 19, small: 5.5, bays: 3, most: 5, half: 2, box0: 3, box1: 5, box2: 7, fist0: 1, fist1: 2, fist2: 4, drop0: 3, drop1: 5, drop2: 8, mends: 8, tougher: 4 };
+const n = { first: 9.5, big: 22, small: 6, bays: 3, most: 5, half: 2, box0: 3, box1: 5, box2: 7, fist0: 1, fist1: 2, fist2: 4, drop0: 3, drop1: 5, drop2: 7, mends: 12, tougher: 4 };
 type N = Readonly<typeof n>;
 /** What a fruit has in it by its age. */
 const inIt = (n: N, of: Fruit, age: number): number => n[`${of}${Math.min(age, RIPE) as 0 | 1 | 2}`];
@@ -35,7 +35,7 @@ const gone = (c: C, act: Act): void => { const x = c.thing(act.id ?? null); if (
 
 /** Which hand is free to pick, and what do you leave it? Each fruit is of the same use to both, our blood or its hull, a hand's grip or its own, a container or one more bay it strikes; what it is to the ship has a number of its own, so that picking in time is the way out. Half gone it bears all at once, as a dying tree does; and whoever breaks it with fruit on it has that as well. */
 export const orchard = foe({
-  act: 2, hull: 180, pull: 17, wreck: 18, parts: CARRIES.orchard, frees: "obuya", n,
+  act: 2, hull: 180, pull: 20, wreck: 18, parts: CARRIES.orchard, frees: "obuya", n,
   text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "A fruit ripens on it every turn. Pick it with a free hand, and we get blood, grip or a container. Leave it, caught or not, and the ship gets stronger.",
   plan: (f, turn, roll, n) => {
     const more = Number(f.memo["more"] ?? 0);
