@@ -93,6 +93,9 @@ export function trickAsks(t: Trick, ms: number, from: number): readonly Ask[] {
       return [{ sound: "card.slide", after: at(0.05), gain: 2 }];
     case "slide":
       return [{ sound: "board.push", after: at(0.02), rate: 0.9 }];
+    // Off, and in again on the other side.
+    case "lap":
+      return [{ sound: "board.push", after: at(0.05) }, { sound: "board.roll", after: at(0.52) }];
     case "raise":
       // She stamps the tail and catches the board.
       return [{ sound: "board.pop", after: at(0.1) }, { sound: "mark.grip", after: at(0.3) }];

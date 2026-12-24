@@ -205,6 +205,12 @@ export const raisesOf = (foe: string): boolean => {
   return body !== null && !body.posed && body.raises === true;
 };
 
+/** Whether a foe hangs in the air as it stands, so that it needs nothing under its feet. */
+export const hangsInAir = (foe: string): boolean => {
+  const row = whoseBody(foe), body: Body | null = row && BODIES[row.body];
+  return body !== null && !body.posed && body.goes === "glides";
+};
+
 /** What a foe wears, as it is heard where he is struck and as he lies (`ByItself`); nothing for one who stands in no body of his own. */
 export const wornBy = (foe: string): Pick<ByItself, "plate" | "lies"> => {
   const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;

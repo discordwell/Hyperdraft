@@ -49,12 +49,14 @@ export const popText = (it: Pop): string => popSign(it) + popNumber(it);
 /**
  * A number's size by the force behind it: a game's sheet may set the least (`--game-pop-least`) and what the greatest adds
  * (`--game-pop-more`), and a size none is under, however little is behind it (`--game-pop-floor`). One on a figure stays
- * inside the width it is given.
+ * inside the width it is given, and one over its head inside what the page has over that.
  */
 const popSize = (it: Pop): string => {
   const size = `max(var(--game-pop-floor, 0px), calc(var(--game-pop-least, 28px) + ${it.force} * var(--game-pop-more, 56px)))`;
-  return it.room === null ? size : `min(${size}, ${Math.round(it.room / (popNumber(it).length * SIGN_EM))}px)`;
+  return it.room === null ? size : `min(${size}, ${Math.round(Math.min(it.room / (popNumber(it).length * SIGN_EM), it.over === true ? it.at.y / SLAM : Infinity))}px)`;
 };
+/** A number hit in is so much larger at first. */
+const SLAM = 1.25;
 /** A sign of a number at its widest, in em of its size. */
 const SIGN_EM = 0.62;
 /** How far a number rises as it goes. */
@@ -67,9 +69,9 @@ const POP_RISE = 36;
 function OnBody(props: { readonly it: Pop; readonly since: number; readonly left: number; readonly strays: number; readonly glyphs: GlyphSet }) {
   const { it, since, left, strays } = props;
   const going = it.still ? 0 : Math.min(1, Math.max(0, 1 - left / ON_BODY.goes));
-  const slam = it.still ? 1 : 1 + 0.25 * (1 - ease(Math.min(1, since / ON_BODY.lands)));
+  const slam = it.still ? 1 : 1 + (SLAM - 1) * (1 - ease(Math.min(1, since / ON_BODY.lands)));
   return (
-    <div data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: it.at.x + strays, top: it.at.y - POP_RISE * going ** 2, opacity: 1 - going, transform: `translate(-50%, -50%) scale(${slam})` }}>
+    <div data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: it.at.x + strays, top: it.at.y - POP_RISE * going ** 2, opacity: 1 - going, transform: `translate(-50%, ${it.over === true ? "-100%" : "-50%"}) scale(${slam})`, transformOrigin: it.over === true ? "50% 100%" : undefined }}>
       <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: "0.12em", fontSize: popSize(it), lineHeight: 1, whiteSpace: "nowrap", color: it.force > 0.45 ? "var(--game-pop-hot, inherit)" : undefined, textShadow: "var(--game-pop-edge, 0 0 4px var(--ink), 0 2px 0 var(--ink))" }}>
         {it.of === "blocked" && <Glyph glyphs={props.glyphs} name={props.glyphs["guard"] === undefined ? "block" : "guard"} size="0.72em" />}
         <span>
