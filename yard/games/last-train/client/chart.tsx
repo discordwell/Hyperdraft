@@ -375,7 +375,7 @@ export function FittingsHeld(props: { readonly things: readonly Parameters<typeo
 }
 
 /** On a phone: the room the bar's money, health and corner take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
-const BAR_ITEMS = { w: 469, held: TAP + 14 } as const;
+const BAR_ITEMS = { w: 471, held: TAP + 14 } as const;
 /** The room the day takes there ("10/12"): it stands on a phone's chart where her train has room beside it. */
 const DAY_W = 78;
 /** The days of an act: its last is the boss's. */
