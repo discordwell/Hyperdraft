@@ -52,8 +52,8 @@ export type Moment = {
 };
 /** Where an answer stands: left, top, width. `thing`: the place of what it is about, that is pressed and pulled too: left, top, width, height, and how far it is turned, in degrees. In the pixels of the page the scene is laid for (`LAID`). */
 type Stands = { readonly at: readonly [number, number, number]; readonly thing?: readonly [number, number, number, number, number]; /** Its lines end at the right. */ readonly right?: true };
-/** Somebody who has come to talk to her: large, by themselves on her dark page, and no hand holds them. In a painting of their own (`people.ts`), that fills the page's left side from the bar down and ends at `to`, or stands in its lower right corner and begins at `from`; or cut free, their left, top and height, seen the other way round where they are `turned`, and out into the dark at the foot, or down to their own feet where they are `whole`: so many dots wide, 1000 high (asked for so, 2026-12-23). */
-export type Somebody = { readonly id: string; readonly to: number } | { readonly id: string; readonly from: number } | { readonly cut: string; readonly at: readonly [number, number, number]; readonly turned?: number; readonly whole?: number };
+/** Somebody who has come to talk to her: large, by themselves on her dark page, and no hand holds them. In a painting of their own (`people.ts`), that fills the page's left side from the bar down and ends at `to`, or, wider than it is high, stands `over` her from the bar down; or stands in its lower right corner and begins at `from`; or cut free, their left, top and height, seen the other way round where they are `turned`, and out into the dark at the foot, or down to their own feet where they are `whole`: so many dots wide, 1000 high (asked for so, 2026-12-23). */
+export type Somebody = { readonly id: string; readonly to: number; readonly over?: true } | { readonly id: string; readonly from: number } | { readonly cut: string; readonly at: readonly [number, number, number]; readonly turned?: number; readonly whole?: number };
 /** Where a dot of somebody cut free is on the page, their picture 1000 dots high and, where it is turned round, `turned` wide. */
 export const onThem = (who: Extract<Somebody, { cut: string }>, [x, y]: P): readonly [number, number] => { const [left, top, high] = who.at, k = high / 1000; return [left + (who.turned === undefined ? x : who.turned - x) * k, top + y * k]; };
 /** `mid`: the middle of what has come; `side`: of another thing; `unit`: pixels of the page for one of it; `her`: where she lies, if not as at a dock; `words`: how wide the words at the upper left are. */
@@ -68,7 +68,7 @@ export type Call = {
 };
 
 /** She lies as at a dock: a little lower than in a fight. */
-export const standing = (box: DesignBox): Stand => { const at = lies(box); return box.form === 'phone' ? { x: box.size.w * 0.469, y: box.size.h * 0.76, w: box.size.w * 0.56 } : { ...at, y: at.y + 42 }; };
+export const standing = (box: DesignBox): Stand => { const at = lies(box); return box.form === 'phone' ? { x: box.size.w * 0.469, y: box.size.h * 0.708, w: box.size.w * 0.56 } : { ...at, y: at.y + 42 }; };
 
 /** The page a scene is laid for. */
 export const LAID: Readonly<Record<'desk' | 'phone', DesignBox['size']>> = { desk: { w: 1664, h: 899 }, phone: { w: 844, h: 390 } };
