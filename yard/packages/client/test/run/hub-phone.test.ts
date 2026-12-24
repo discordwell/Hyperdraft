@@ -4,7 +4,7 @@
 // spot; on the desk the pins stand where `separate` puts them, as before.
 
 import { describe, expect, it } from "vitest";
-import { PIN_BOX, fingerRects, pinSpots, separate } from "../../src/run/hub/places.ts";
+import { PIN_BOX, arrivalPresses, pinSpots, separate } from "../../src/run/hub/places.ts";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
@@ -100,18 +100,21 @@ describe("the office's arrivals on a phone", () => {
   const pane = { x: 400, y: 40, w: 100, h: 120 };
 
   it("splits a place two arrivals share, side by side, each its own press", () => {
-    const [a, b] = fingerRects([pane, pane], office);
+    const [a, b] = arrivalPresses([pane, pane], office, true);
     expect(a).toEqual({ x: 400, y: 40, w: 50, h: 120 });
     expect(b).toEqual({ x: 450, y: 40, w: 50, h: 120 });
   });
 
   it("lifts an arrival that runs past the picture's foot into it, and leaves one inside where it is", () => {
     const low = { x: 37, y: 299, w: 44, h: 44 };
-    expect(fingerRects([low, pane], office)).toEqual([{ ...low, y: 296 }, pane]);
+    // On a desk two at one place are apart too (2026-12-24: two jobs came by the telephone, and one could not be pressed).
+    const [c, d] = arrivalPresses([low, low], office, false);
+    expect([c!.x + c!.w, c!.y, d!.w]).toEqual([d!.x, low.y, low.w / 2]);
+    expect(arrivalPresses([low, pane], office, true)).toEqual([{ ...low, y: 296 }, pane]);
   });
 
   it("lifts one drawn smaller than a tap by what the tap it is pressed as adds", () => {
     const prop = { x: 37, y: 299, w: 30, h: 30 };
-    expect(fingerRects([prop], office)).toEqual([{ ...prop, y: 296 }]);
+    expect(arrivalPresses([prop], office, true)).toEqual([{ ...prop, y: 296 }]);
   });
 });
