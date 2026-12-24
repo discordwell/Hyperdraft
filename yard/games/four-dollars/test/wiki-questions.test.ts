@@ -685,6 +685,15 @@ const RULES: Proofs = {
       expect(eco.healAfterCase.hard).toBeLessThan(eco.healAfterCase.regular);
       expect(eco.bossHealMissing.hard).toBeLessThan(eco.bossHealMissing.regular);
       expect(eco.hard.elites).toBeGreaterThan(2);
+      // The first hard case of an act: on Hard it stays past its last day, and there is a day with no other way on.
+      for (const difficulty of ["regular", "hard"] as const) {
+        const act = dealtAct(noir.content.acts[0]!, newRun(noir, { seed: seed(1), difficulty }).run), first = String(act.elites[0]);
+        const on = [3, 4, 5, 6, 7, 8, 9, 10].map((day) => buildRunExampleState(noir, { difficulty, seed: 1, start: { at: "board", day }, board: [open(first, 11), open("a1_7_tar_street", 11)] }).state);
+        const only = on.filter((s) => legalActions(noir, s).every(({ action }) => action.t !== "offDuty" && (action.t !== "follow" || String(action.lead) === first)));
+        const { screen } = observe(noir, on[0]!);
+        if (screen.view !== "board") throw new Error("no map");
+        expect([only.length > 0, screen.leads.find((l) => String(l.lead) === first)!.cold === "never goes cold"], difficulty).toEqual(difficulty === "hard" ? [true, true] : [false, false]);
+      }
       const men = cases.flatMap((c) => [...enemiesOfCase(noir.content, c)].map((id) => {
         const e = noir.content.enemies[id]!, hp = (difficulty: Difficulty): number => enemyMaxHp(noir, { difficulty, day: c.act === 1 ? 1 : 2 }, e, c);
         const hits = (effect: unknown): number[] => [...JSON.stringify(effect).matchAll(/"op":"attack","amount":(\d+)/g)].map((m) => Number(m[1]));
