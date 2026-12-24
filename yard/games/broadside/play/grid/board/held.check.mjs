@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { CARDS, cell, end, gripped, listen, newFight, W } from '../shadow/core.mjs'
 import { shipIn } from '../shadow/ships.mjs'
 import { opens } from './refresher.js'
+import { run } from '../../_bench/moments.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
@@ -685,6 +686,15 @@ const CASES = {
     const free = Array.from({ length: 24 }, (_, i) => { const t = structuredClone(s); t.foes[0].y += i - 12; return t }).find((t) => shots(t).some((e) => e.at === null))
     if (!free) return 'no line that meets nobody was found'
     await page.evaluate((s) => window.table.begin(s), free); await page.waitForFunction(() => !window.table.busy); return page.evaluate(async () => { const was = window.table.state.turn; await window.table.press('end', true); return window.table.state.turn === was + 1 || 'the turn did not end' })
+  },
+  'a card that has just been refitted at a Cover stands whole beside the one of today when the torch is out': async (page) => { // (act 2 by hand, 2026-12-24: its picture was gone, its name black on blue, and its words ran off the page: the style of the bar of hours, whose hours are done, took the card as well)
+    const cover = run((s, R) => s.here && !s.fight && R.see(s).refits?.length > 1 && R.legal(s).some((k) => k.key === 'list:refit' || k.key.startsWith('refit:')))
+    for (const [w, h] of [[1728, 934], [844, 390]]) {
+      await page.setViewportSize({ width: w, height: h }); await page.evaluate((s) => { window.table.road.state = s }, cover); await page.waitForTimeout(600); await page.evaluate(() => { const r = window.table.road; r.act('list:refit') }); await page.locator('.road [data-road^="refit:"]').first().click(); await page.waitForSelector('.road .big.done')
+      const bad = await page.evaluate(() => { const e = document.querySelector('.road .big.done'), of = e.previousElementSibling, box = e.getBoundingClientRect(), pic = (q) => [...q.querySelectorAll('.pic, [data-pic], canvas, img, svg')].some((p) => p.getBoundingClientRect().height > 30), out = [...e.querySelectorAll('p, h2, h3, header')].filter((q) => { const r = q.getBoundingClientRect(); return r.width && (r.right > box.right + 1 || r.left < box.left - 1) })
+        return [getComputedStyle(e).display !== getComputedStyle(of).display && 'it is laid out otherwise', getComputedStyle(e).color !== getComputedStyle(of).color && 'its letters have another color', pic(of) && !pic(e) && 'its picture is gone', out.length && `"${out[0].innerText.slice(0, 20)}" runs out of it`].filter(Boolean).join(', ') }); if (bad) return `${w}: ${bad}`
+    }
+    return true
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
