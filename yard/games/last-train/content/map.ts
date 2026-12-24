@@ -32,7 +32,7 @@ import { UNDER } from "./events/wreck.ts";
 import { ACTS, OWN_ROWS } from "./fights.ts";
 import type { ActNo } from "./keys.ts";
 import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, fight } from "./keys.ts";
-import { ROW_SCENES, STOP_SCENES, rowPictures } from "./seams.ts";
+import { ROW_SCENES, STOP_SCENES, rowPictures, playsIn } from "./seams.ts";
 
 /** A word of the chart's key, by its story path (bible/story.ts strings `chart/key/<key>`). */
 function keyWord(key: string): string {
@@ -78,7 +78,8 @@ const SCENE_ACTS: Readonly<Record<string, string>> = { "a1-switch": TRAIN_ACTS.b
 /** The row scenes, each on the core's row of its story row, with its pictures and what it does to the train. */
 export const SCENES: readonly RowScene[] = ROW_SCENES.map((s): RowScene => {
   const act = SCENE_ACTS[s.key];
-  return { id: s.key, act: s.act as 1 | 2 | 3, row: rowOfDay(s.day), panels: rowPictures(s), ...(act === undefined ? {} : { does: { id: TRAIN, payload: act } }) };
+  const when = playsIn(s);
+  return { id: s.key, ...(when.length === 0 ? {} : { when }), act: s.act as 1 | 2 | 3, row: rowOfDay(s.day), panels: rowPictures(s), ...(act === undefined ? {} : { does: { id: TRAIN, payload: act } }) };
 }).sort((a, b) => a.act - b.act || a.row - b.row);
 
 /** The chart's rules, as core's `makeMap` makes each act's sheet on every seed. */

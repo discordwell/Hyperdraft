@@ -11,7 +11,9 @@ import type { Stuff } from "../audio/blows.ts";
 import type { Fall, Voice } from "../audio/voices.ts";
 import { SPEAKS_MS, VOICES } from "../audio/voices.ts";
 import { STRENGTH } from "../content/foes.ts";
+import type { Ground } from "../content/foes/rows.ts";
 import type { FoeKey } from "../content/keys.ts";
+import { standsOf } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
@@ -114,6 +116,13 @@ export const FOES: Readonly<Record<string, Foe>> = {
   devil_aboard: { voice: "voice.devil", on: "flesh", falls: "falls.devil", by: "by.whip" },
 };
 
+/** One with no row here yet: a boss by what it goes on (content/foes/rows.ts `stands`), any other a man. */
+const BY_GROUND: Readonly<Record<Ground, Foe>> = { rails: ENGINE, road: MACHINE, water: ENGINE, sky: { voice: "voice.cold", on: "iron", falls: "falls.machine" } };
+export const foeHeard = (enemy: string): Foe => {
+  const on = standsOf(enemy)?.on;
+  return FOES[enemy] ?? (on === undefined ? MAN : BY_GROUND[on]);
+};
+
 type GoesBy = { readonly lies: Sound; readonly parts: readonly (readonly [sound: Sound, after: number, how?: Omit<SoundAsk, "sound" | "after">])[] };
 /**
  * How an act's boss goes, part by part (rail/falls.ts), each so many ms of the stage from his fall on; and what is heard
@@ -126,6 +135,8 @@ const GOES_BY: Readonly<Record<string, GoesBy>> = {
   devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
   devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
 } satisfies Partial<Record<FoeKey, GoesBy>>;
+/** A boss with no fall of its own yet (rail/falls.ts `fallOf`). */
+const GOES_DOWN: GoesBy = { lies: "goes.bursts", parts: [["goes.screams", 200, { dip: 14 }], ["goes.ploughs", 500, { dip: 10 }], ["goes.bursts", 900, { dip: 18 }]] };
 
 /** How a foe's hits are done (content `how`), heard. */
 const BY_HOW: Readonly<Record<string, Strike>> = { club: "by.club", fist: "by.club", bite: "by.jaws", flame: "by.fire", gun: "by.gun", hook: "by.hook", knife: "by.whip", reach: "by.whip", water: "by.steam" };
@@ -167,13 +178,13 @@ const caseOf = (at: At): string => (at.obs?.inner.screen.view === "encounter" ? 
 
 /** A foe's own voice. */
 export function voiceOf(enemy: string, how: Omit<SoundAsk, "sound"> = {}): SoundAsk {
-  const it = FOES[enemy] ?? MAN;
+  const it = foeHeard(enemy);
   return { sound: it.voice, rate: it.rate ?? 1, ...how };
 }
 
 const isFoe = (who: FigureId): boolean => /^e\d+$/.test(who);
 const isCar = (who: FigureId): boolean => who.startsWith("car:");
-const kindOf = (who: FigureId, at: At): Foe => FOES[foeOf(who, at)?.enemy ?? ""] ?? MAN;
+const kindOf = (who: FigureId, at: At): Foe => foeHeard(foeOf(who, at)?.enemy ?? "");
 const stuffOf = (who: FigureId, at: At): Stuff => (isFoe(who) ? kindOf(who, at).on : isCar(who) ? "wood" : "boiler");
 
 const ask = (sound: Sound, how: Omit<SoundAsk, "sound"> = {}): SoundBeat => ({ beat: "sound", sound, ...how });
@@ -253,7 +264,7 @@ const PACK = [{ rate: 1, gain: 0 }, { rate: 1.13, gain: -2.5 }, { rate: 0.88, ga
 /** A foe's turn: he is heard, then his blow. */
 function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
   const foe = foeOf(who, at);
-  const it = FOES[foe?.enemy ?? ""] ?? MAN;
+  const it = foeHeard(foe?.enemy ?? "");
   const own = it.pack === true ? PACK[Number(who.slice(1)) % PACK.length]! : PACK[0];
   const rate = (it.rate ?? 1) * own.rate;
   if (!hits) return it.voice === "voice.devil" ? [ask(it.voice)] : [ask(it.voice, { rate: rate * 1.04, gain: -7 + own.gain })];
@@ -352,7 +363,7 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
-      const goes = b.by === undefined ? undefined : GOES_BY[foeOf(b.who, at)?.enemy ?? ""];
+      const goes = b.by === undefined ? undefined : (GOES_BY[foeOf(b.who, at)?.enemy ?? ""] ?? GOES_DOWN);
       if (goes === undefined) out.push(ask(it.falls, { rate: it.rate ?? 1, dip: b.weight === "boss" ? 14 : 8 }));
       else out.push(...(at.level === "off" ? [ask(goes.lies, { dip: 14 })] : goes.parts.map(([sound, after, how]) => ask(sound, { after, ...how }))));
     }
