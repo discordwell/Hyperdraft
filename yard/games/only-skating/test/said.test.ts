@@ -13,7 +13,7 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import { closesAnyway } from "../mechanics/line/ride.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { LINE_EV } from "../mechanics/types.ts";
-import type { BlessingId } from "../mechanics/types.ts";
+import type { BlessingId, LineState } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { edit, endTurn, flat, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -193,6 +193,12 @@ describe("a landing is said as the Block that comes before it leaves things", ()
     expect(l.words).toContain(" go.");
   });
 
+  it("the points No Pads makes of it are in the sum", () => {
+    const s = wears(guarded("no_pads", [[4, "grind"], [4, "spin"]]), "no_pads"), l = viewOf(s).lands[0]!, was = healthIn(s, l.foe);
+    expect(l.landing.trickPoints + l.landing.plainPoints).toBeGreaterThan(8);
+    expect(was - healthIn(endTurn(game, s, `land:${l.foe}`).state, l.foe)).toBe(l.landing.deals);
+  });
+
   it("where Gravel Rash fells him with it, the landing goes to the next one and is not lost", () => {
     const at = wears(guarded("gravel_rash", [[4, "spin"]]), "gravel_rash"), [him, next] = read(game, at).enc.enemies.map((e) => e.uid as number);
     const s = edit(game, at, (es) => void (es.enc.enemies[0]!.hp = 1)), l = viewOf(s).lands.find((x) => x.foe === him)!, was = healthIn(s, next!);
@@ -329,6 +335,27 @@ describe("who is next in is said to hit for what they show on the first turn the
       met++;
     }
     expect(met).toBeGreaterThan(0);
+  });
+});
+
+describe("a card that spends all she has of a thing counts what she has as it asks", () => {
+  /** What the words of that card in her hand say it comes to now, and what playing it does. */
+  const asks = (s: GameState, key: string): { readonly says: number | null; readonly energy: number; readonly from: LineState; readonly to: LineState } => {
+    const has = plantHand(game, s, [key]), uid = inHand(game, has, key)[0]!;
+    return { says: lineAmountNow(read(game, has), lineIn(game, has), uid as never)?.n ?? null, energy: read(game, has).enc.player.energy, from: lineIn(game, has), to: lineIn(game, play(game, has, uid).state) };
+  };
+  const deckOf = (key: string): readonly string[] => [key, ...Array.from({ length: 8 }, () => "ollie")];
+
+  it("the Block it gives her itself among it (Caveman)", () => {
+    const { says, from, to } = asks(edit(game, unhurt(spotFight("a1-first-boots", {}, deckOf("caveman"))), (es) => void (es.enc.player.block = 3)), "caveman");
+    expect(to.mult - from.mult).toBe(1);
+    expect(says).toBe(1);
+  });
+
+  it("and not the energy it costs her (Full Send, where the Flat Bar has every card cost 1)", () => {
+    const { says, energy, from, to } = asks(unhurt(spotFight("a1-first-boots", { parts: ["flat_bar"] }, deckOf("full_send"))), "full_send");
+    expect(to.trickPoints - from.trickPoints).toBe(6 * (energy - 1));
+    expect(says).toBe(energy - 1);
   });
 });
 
