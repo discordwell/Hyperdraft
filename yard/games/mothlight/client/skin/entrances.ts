@@ -19,16 +19,18 @@ function tolls(c: Cut, [x, y]: P, ms: number, size: number, t: Tint, long = 900)
   c.pen.put("ring", x, y, size * out(p), size * out(p), 0, t, 0.75 * fade(p), 1, 0.05, 2.7);
   c.pen.put("ring", x, y, 0.72 * size * out(p), 0.72 * size * out(p), 0, t, 0.4 * fade(p), 1, 0.05, 2.7);
 }
-/** Water thrown straight up in a column, that spreads at its head and comes down as rain. */
-function spouts(c: Cut, x: number, y: number, ms: number, high: number, wide: number, t: Tint = C.foam) {
+/** Water blown up: a stem that opens into a fountain, whose arms curl over and come down as rain. */
+function spouts(c: Cut, x: number, y: number, ms: number, high: number, wide: number, t: Tint = C.foam, reach = 0.46) {
   if (ms <= 0) return;
-  const up = out(ms / 420), alive = 1 - soft(part(ms, 620, 1150));
-  if (alive > 0) {
-    const path = trail(14, (u) => [x + 0.05 * sin(u * 9 - ms / 70) * u, y + high * up * u]);
-    c.pen.band(path, (u) => wide * (0.35 + 1.5 * u * u), t, (u) => 0.5 * alive * (1 - 0.55 * u), "smoke", 0.4, 2.8);
-    c.pen.band(path, (u) => wide * (0.22 + 0.5 * u), t, (u) => 0.85 * alive * (1 - 0.6 * u), "light", 0.7, 2.9);
+  const up = out(ms / 460), falls = part(ms, 480, 1250), alive = 1 - soft(falls), arms = wide > 0.2 ? 9 : 5;
+  if (alive > 0) for (let i = 0; i < arms; i++) {
+    const f = (2 * i) / (arms - 1) - 1, far = f * high * reach * (0.85 + 0.3 * rnd(i, 7)), top = high * (1 - 0.3 * f * f) * (0.9 + 0.2 * rnd(i, 8)), over = 0.62 + 0.1 * rnd(i, 9);
+    // Straight up first, then over: what falls of an arm falls further the longer it has been out.
+    const path = trail(18, (u) => { const v = u * up, w = v / over; return [x + far * v ** 1.8 + 0.03 * sin(u * 12 - ms / 60 + i), y + top * (w <= 1 ? 1 - (1 - w) ** 2 : 1 - (0.5 + 1.2 * falls) * ((w - 1) / (1 - over)) ** 2 * 0.62)]; });
+    c.pen.band(path, (u) => wide * (0.3 + 1.1 * u) * (1 - 0.6 * falls), t, (u) => 0.34 * alive * min(1, u * 8) * (1 - 0.75 * u), "smoke", 0.35, 2.8);
+    c.pen.band(path, (u) => wide * (0.12 + 0.26 * u) * (1 - 0.8 * falls), t, (u) => 0.75 * alive * min(1, u * 8) * (1 - 0.8 * u), "solid", 0.25, 2.9);
   }
-  scatter(c, "drop", [x, y + high * 0.95], ms - 260, { n: 34, far: 0.55 * high, size: 0.09, tint: t, up: 0.9, fall: 3.6, life: 1200, way: PI / 2, spread: 3 });
+  for (const [late, n] of [[260, 26], [460, 30], [680, 24]] as const) scatter(c, "drop", [x, y + high * 0.86], ms - late, { n: Math.round(n * (wide > 0.2 ? 1 : 0.35)), far: max(0.5, reach) * high, size: 0.11, tint: t, up: 0.7, fall: 3.4, life: 1100, way: PI / 2, spread: 3.6, salt: late });
 }
 
 const OWN: Readonly<Record<string, Gift>> = {
@@ -51,14 +53,9 @@ const OWN: Readonly<Record<string, Gift>> = {
       scatter(c, "drop", [x, c.spots.ground + 0.1], t, { n: 10, far: 0.6, size: 0.09, tint: C.foam, up: 2, fall: 5, life: 620, way: PI / 2, spread: 2.4 });
     }
   },
-  // Two eyes come on under the water by Pip and go out to where it comes up, a wake after them; then the fog is round it.
+  // The fog comes up with it, and lies about it on the water until it thins.
   moth_1_catfish(c, ms) {
-    const g = c.spots.ground, u = soft(ms / 620), x = mix(c.pip.x + 0.7, c.to.x, u), seen = min(1, ms / 90) * (1 - part(ms, 560, 720));
-    if (seen > 0) {
-      for (const dx of [-0.17, 0.17]) { c.pen.put("dot", x + dx, g - 0.1, 0.34, 0.12, 0, C.fire, 0.95 * seen); c.pen.put("orb", x + dx, g - 0.1, 0.1, 0.06, 0, C.white, seen); }
-      shine(c, [x, g], 1.5, 1.1 * seen, C.fire);
-      for (const side of [-1, 1]) c.pen.band(trail(8, (v) => [x - 1.5 * v, g - 0.06 + side * 0.16 * v]), (v) => 0.02 + 0.05 * v, C.foam, (v) => 0.6 * seen * (1 - v), "light", 0.8, 2.7);
-    }
+    const g = c.spots.ground;
     for (let i = 0; i < 9; i++) {
       const p = clamp((ms - 560 - 60 * i) / 1500), side = i % 2 ? 1 : -1;
       if (p > 0 && p < 1) c.pen.put("smoke", c.to.x + side * (0.2 + 0.14 * i) * c.to.size * out(p), g + 0.16 + 0.1 * rnd(i, 4), 1.5 + 1.4 * p, 0.55 + 0.3 * p, side * 0.3 * p, C.moon, 0.42 * sin(PI * p), 0.3, i, i % 3 ? 2.7 : 3);
@@ -110,7 +107,7 @@ const OWN: Readonly<Record<string, Gift>> = {
   },
   // Its lamp is lit, and the beam goes once over the whole bay, across Pip, and away.
   moth_3_light(c, ms) {
-    const lamp = on(c, 0, 0.93), u = part(ms, 480, 1900), alive = min(1, u * 8) * (1 - part(u, 0.88, 1));
+    const lamp = on(c, 0.58, 0.9), u = part(ms, 1000, 2500), alive = min(1, u * 8) * (1 - part(u, 0.88, 1));
     if (u <= 0 || u >= 1) return;
     const a = mix(PI * 0.62, PI * 1.32, soft(u)), far = 11, tip: P = [lamp[0] + cos(a) * far, lamp[1] + sin(a) * far], path = trail(14, (v) => lerp(lamp, tip, v));
     c.pen.band(path, (v) => 0.08 + 2.1 * v, C.warm, (v) => 0.42 * alive * (1 - v) ** 0.8, "light", 1, 2.9);
@@ -122,8 +119,9 @@ const OWN: Readonly<Record<string, Gift>> = {
   },
   // It blows: one column as high as the picture, and the rain of it comes down over everybody.
   moth_3_whale(c, ms) {
-    const [x, y] = on(c, 0.18, 0.62), t = ms - 760;
-    spouts(c, x, y, t, 3.1, 0.3);
+    const [x, y] = on(c, 0.18, 0.93), t = ms - 860;
+    // As high as there is sky over it, and wide: the whole of it is to be seen, the crown and what falls.
+    spouts(c, x, y, t, 0.3 * c.to.size, 0.2001, C.foam, 1.15);
     if (t > 0) c.sky.knock = max(c.sky.knock, 0.05 * fade(t / 420));
     for (let i = 0; i < 26; i++) {
       const p = clamp((t - 520 - 700 * rnd(i, 6)) / 620);
