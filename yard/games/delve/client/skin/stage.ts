@@ -417,7 +417,8 @@ export class FightStage {
       if (b.beat === "own" && b.move === SPILLS) this.spill(b.who, b.n ?? 0, t, dur);
       if (b.beat === "own" && b.move === STONE_FROM && b.n !== undefined) this.fling(b.who, b.n, t, dur);
       if (b.beat === "own" && b.move === CRACKS_OPEN && b.n !== undefined) this.opens.set(b.who, { t0: t, gapes: t+gapesAfter(b.n), over: t+dur, n: b.n, reeled: false });
-      if (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS)) {
+      // A boss's close as his own fall begins: run together they hid the King, and were gone in one frame as he knelt.
+      if (b.beat === "own" && b.move === FELLED) {
         const open = this.opens.get(b.who);
         if (open !== undefined && open.fells === undefined) this.opens.set(b.who, { ...open, fells: t, over: t+TOGETHER });
       }
