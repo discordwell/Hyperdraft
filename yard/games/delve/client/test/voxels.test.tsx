@@ -184,7 +184,6 @@ describe("textured cubes (LN471)", () => {
   it("is laid on its canvas cell for cell, open where it has no ink, and thins out at its foot", () => {
     class Canvas {
       data = new Uint8ClampedArray();
-      constructor(readonly width: number, readonly height: number) {}
       getContext() {
         return { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: (image: { data: Uint8ClampedArray<ArrayBuffer> }) => void (this.data = image.data) };
       }

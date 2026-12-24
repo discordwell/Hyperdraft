@@ -611,11 +611,12 @@ export function pagesNext(o: DelveObs): readonly WayOn[] {
   return o.legal.filter(leads).map((l) => wayOn(s, l));
 }
 
+export type TurnOn = WayOn & { readonly card: number | null };
 /** The ways on from a fight's turn at rest, looked behind while she thinks: each card of the hand laid on the first block that takes it, which is `card`, and the Work of the row as it lies. */
-export function turnsNext(o: DelveObs): readonly (WayOn & { readonly card: number | null })[] {
+export function turnsNext(o: DelveObs): readonly TurnOn[] {
   const s = seen.get(o)?.state, lays = new Set<number>();
   if (s === undefined || o.turn === null) return [];
-  return o.legal.flatMap((l) => {
+  return o.legal.flatMap((l): readonly TurnOn[] => {
     if (l.action.t === "work") return [{ ...wayOn(s, l), card: null }];
     if (l.action.t !== "lay" || lays.has(l.action.card)) return [];
     lays.add(l.action.card);

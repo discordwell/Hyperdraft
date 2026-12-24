@@ -20,6 +20,7 @@ import client from "../index.tsx";
 import { aheadOf } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { encounterOf } from "../table.tsx";
 import { script } from "./scripted.ts";
 
 type Drawn = ComponentProps<typeof import("../card.tsx").Card>;
@@ -58,7 +59,8 @@ const map = storeOf(save("run-elite")).getSnapshot().model;
 
 describe("the faces set ahead", () => {
   const fights = saves.filter((f) => f.id === "fight" || /^encounter-.*(fight_17|a2_horn|a1_rock|fight_301)$/.test(f.id)).map((f) => f.id);
-  it.each([...fights.map((id) => [id, /^hand$/, true]), ["trader", /^shop$/, false], ["reward", /^reward$/, false], ["opening", /^reward$/, false]] as const)("of %s are the ones its page draws", (id, zone, hand) => {
+  const pages: readonly (readonly [id: string, zone: RegExp, hand: boolean])[] = [...fights.map((id) => [id, /^hand$/, true] as const), ["trader", /^shop$/, false], ["reward", /^reward$/, false], ["opening", /^reward$/, false]];
+  it.each(pages)("of %s are the ones its page draws", (id, zone, hand) => {
     const store = storeOf(save(id)), o = store.obs()!;
     for (const b of BOXES) {
       const drawn = drawnIn(store, b, zone), at = `${id} at ${b.size.w} by ${b.size.h}`;
@@ -73,7 +75,7 @@ describe("the faces set ahead", () => {
 
   it("are, at a turn, each card of the hand as it will lie on the first block that takes it, and the hand the Work leads to", () => {
     const store = storeOf(save("encounter-delve_fight_17")), { model } = store.getSnapshot(), o = store.obs()!, ways = turnsNext(o);
-    const hand = o.inner.screen.view === "encounter" ? o.inner.screen.encounter.hand.length : 0;
+    const hand = encounterOf(o.inner)!.hand.length;
     expect(ways.filter((x) => x.card !== null)).toHaveLength(hand);
     for (const b of BOXES.slice(0, 3)) {
       const ahead = [...aheadOf(model, b)].flatMap((x) => (x !== null && "faces" in x ? all(x.faces) : []));
