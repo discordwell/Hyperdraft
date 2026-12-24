@@ -189,6 +189,7 @@ export type StopEntry = Entry & {
 export type WordEntry = Entry & {
     readonly sign?: string;
     readonly plain?: string;
+    readonly known?: true;
     readonly short: Marked;
     readonly exact?: readonly Marked[];
     readonly later?: readonly Marked[];
@@ -207,6 +208,8 @@ export type DeckEntry = Entry & {
 };
 export type PageEntry = Entry & {
     readonly text: readonly Marked[];
+    readonly pic?: Pic;
+    readonly under?: string;
 };
 export type Ask = {
     readonly id: string;
@@ -268,6 +271,8 @@ export type Say = {
         readonly name: string;
         readonly pic?: Pic;
     };
+    readonly health?: string;
+    readonly over?: string;
     readonly examples?: readonly string[];
 };
 export declare const ENTRIES_V = 1;

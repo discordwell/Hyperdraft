@@ -1,4 +1,4 @@
-"""What people ask about the Pokémon cards while they play. `tests/wiki/about/test_pokemon.py` plays it.
+"""What people ask about the Pokémon cards while they play. `tests/wiki/about/test_about_pokemon.py` plays it.
 
 The first half is made for every card of the decks out of its data and what the core says may not be done; `RULES` and `ADVICE` are written."""
 from __future__ import annotations
