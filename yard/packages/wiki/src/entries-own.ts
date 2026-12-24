@@ -1,0 +1,96 @@
+// What only a person can say of a game for its wiki (`wiki/entries.json`): `games/<id>/wiki/entries.ts` exports
+// `entries: OwnEntries`. All of it may be left out, and everything is said by the id of what it is about, so nothing the
+// rules know is written here a second time. Tips on play stand beside it, in `games/<id>/wiki/hints.ts` (hints.ts).
+//
+// Every line may link: `[Name]` by the name on a card's, a relic's or a foe's face, `[[t:heat|steam]]` by an address. The
+// words and names of the game are found in it by themselves.
+//
+// Browser-safe: it imports types only.
+
+import type { GameState } from "@yard/core";
+import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
+
+/** A foe as a person tells it. */
+export type OwnFoe = {
+  /** What makes it another foe than the rest, in one sentence. Absent: the rules' own first line on it. */
+  readonly rule?: string;
+  /** What helps against it, where the game has no `hints.ts` that says it. */
+  readonly hint?: string;
+  /** What it looks like, for the search. */
+  readonly looks?: string;
+  /** What it has its eye on, by the ids of `aims`, beside what its signs say (`aimOf`). */
+  readonly aims?: readonly string[];
+  readonly asks?: readonly string[];
+};
+
+export type OwnEntries = {
+  readonly say?: Say;
+  readonly sections?: Readonly<Partial<Record<SectionId, Section>>>;
+  readonly how?: NonNullable<Entries["how"]>;
+
+  /** A word said to somebody who knows none of the others: one or two sentences, by the word's id. */
+  readonly plain?: Readonly<Record<string, string>>;
+  /** The words that are needed first, in their order. */
+  readonly first?: readonly string[];
+  /** The words as they are listed, each group in its order. */
+  readonly wordGroups?: readonly { readonly id: string; readonly name: string; readonly words: readonly string[] }[];
+  /** A word's sign in the game's table of signs, where the term names none. */
+  readonly wordSigns?: Readonly<Record<string, string>>;
+
+  /** What cards are about, in their order on the page, and which group each card is in. */
+  readonly groups?: readonly Group[];
+  readonly groupOf?: (card: string) => string | undefined;
+  /** A card's text as its sides, where it has more than one. Absent: one side, the text whole. */
+  readonly sides?: (text: string) => readonly Side[];
+  /** What a card does, as one looks for it: "damage", "draw". Absent: read from its core ops. */
+  readonly does?: (card: string) => readonly string[];
+  /** What goes with a card or a relic by what it makes and uses, before `hints.ts` `pairs` are added. */
+  readonly goes?: (to: Address) => readonly Row[];
+  /** Rows that stand before those, whoever says them: the boss that leaves a relic. */
+  readonly goesToo?: (to: Address) => readonly Row[];
+  /**
+   * Without `goes`: the words, by id, that pair what gives them with what uses them, the nearest pairs first, each with the
+   * head over the ones that give it and over the ones that use it. Absent: every word that both have, as "These give Flame".
+   */
+  readonly pairsBy?: Readonly<Record<string, readonly [gives: string, uses: string]>>;
+  /** Cards, relics, foes and the terms' own pages that have no entry, each with the reason: a page may be told as a stop. */
+  readonly without?: Readonly<Record<Address, string>>;
+  /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */
+  readonly looks?: Readonly<Partial<Record<Address, string>>>;
+  readonly asks?: Readonly<Partial<Record<Address, readonly string[]>>>;
+  readonly beside?: Readonly<Partial<Record<Address, string>>>;
+
+  readonly foes?: Readonly<Record<string, OwnFoe>>;
+  /** What foes have their eye on, by id: "your front carriage". */
+  readonly aims?: Readonly<Record<string, string>>;
+  /** What a sign over a foe has its eye on, by an id of `aims`; read from each of its turns. */
+  readonly aimOf?: (sign: { readonly sign: string; readonly at?: string }) => string | undefined;
+  /** The lines of a foe's rules that tell what waits behind a press of its own: a second life. */
+  readonly later?: (line: string, foe: string) => boolean;
+  /** A fight's state as it stands with nothing that hides what a foe does next (smoke over it), which the tables of turns are read from. */
+  readonly unhidden?: (state: GameState) => GameState;
+  /** Foes whose name is not said before they have stood there, beside those that another comes back as (`PackWikiData.comesBack`). */
+  readonly unsaid?: readonly string[];
+  /** Where a fight stands, if not on the road, by its id. */
+  readonly where?: Readonly<Record<string, string>>;
+  /** A fight that is told as an event, by its id, and that event's id: a room where nobody trades blows. It gets no turns. */
+  readonly toldIn?: Readonly<Record<string, string>>;
+  /** What brings a foe into a fight it does not open, where the pack's own waves say too little of it (`FightRow.when`). */
+  readonly when?: (fight: string, foe: string) => string | undefined;
+  /** What else is true of a fight, by its id. Absent: what the wiki has for its page (`WikiOwn.caseParts`). */
+  readonly fightLines?: (fight: string) => readonly string[];
+
+  readonly events?: readonly EventEntry[];
+  readonly eventKinds?: readonly EventKind[];
+  readonly stops?: readonly StopEntry[];
+
+  readonly plans?: readonly Plan[];
+  readonly mistakes?: readonly Mistake[];
+  /** Questions beside those of the game's terms. */
+  readonly questions?: Entries["asks"];
+  /** The page a question of the terms stands on, where that is not the page they give it. */
+  readonly questionsOn?: Readonly<Partial<Record<Address, Address>>>;
+  readonly decks?: readonly DeckEntry[];
+  /** Signs of the game's page with their names and lines. What foes show beside them is added, with the names and lines the wiki has for it. */
+  readonly signs?: readonly SignEntry[];
+};

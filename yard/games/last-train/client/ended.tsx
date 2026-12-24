@@ -3,8 +3,8 @@
 // Won, the train has come to rest in the last field with everything she put on it, and whoever rode with her is in the
 // grass. Lost, her train stands where she fell and the run's own ticket lies before it, punched at each stop she passed and
 // torn at the last (punched.tsx), with the Devil in the tear. Both say what the run was, what it did to his wins in a row,
-// and his last runs; one press starts the next on the difficulty just played (2026-12-22), and beside it are the way to
-// start it on the other, and the title.
+// and his last runs; one press starts the next on the difficulty just played (2026-12-22), and beside it are the other
+// difficulty by its name, and the title.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useSyncExternalStore } from "react";
@@ -14,7 +14,8 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
-import { AgainButton } from "../../../packages/shell/src/ui/Again.tsx";
+import { WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
+import { AgainButton, OtherButton } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
@@ -39,7 +40,6 @@ import { castName } from "./said.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, pageObs } from "./shape.tsx";
 import { Standing, aspectDrawn, moves } from "./staged.tsx";
-import { RunButton } from "./starting.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -89,15 +89,12 @@ function useComes(props: Props): Comes {
   };
 }
 
-/** The next run on the other difficulty, and the title, each in its place. */
+/** The other difficulty and the title, each in its place. */
 function Ways(props: { readonly send: Props["send"]; readonly played: Difficulty; readonly choose: Rect; readonly back: Rect; readonly px: { readonly choose: number; readonly back: number }; readonly won: boolean; readonly style: CSSProperties }) {
   const place = (r: Rect, px: number): CSSProperties => ({ ...at(r), padding: 0, minWidth: 0, minHeight: 0, fontSize: px, whiteSpace: "nowrap", ...props.style });
-  const other = props.played === "hard" ? "regular" : "hard";
   return (
     <>
-      <RunButton difficulty={other} send={props.send} again style={place(props.choose, props.px.choose)}>
-        {`On ${DIFFICULTY_NAME[other]}`}
-      </RunButton>
+      <OtherButton difficulty={props.played} style={{ ...place(props.choose, props.px.choose), background: undefined, border: undefined, color: undefined }} />
       <TipButton words={{ title: "Title", line: props.won ? "Back to the title. The run is won." : "Back to the title." }} data-control={CONTROL.toTitle} data-move-on="title" {...press("back")} style={place(props.back, props.px.back)} onClick={() => props.send({ kind: "title" })}>
         TITLE
       </TipButton>
@@ -261,6 +258,8 @@ function Lost(props: Props & { readonly o: Observation }) {
         <EndLine />
         <LastRuns named most={marksIn(l.ran.w, phone)} />
       </div>
+      {/* "Why did I lose?" (the owner, 2026-12-24) over the ways at the left foot, and what it says on a sheet that grows up from there. */}
+      <WhyLost style={{ ...at(l.why), padding: 0, minWidth: 0, minHeight: 0, fontSize: l.px.choose, whiteSpace: "nowrap", ...comes("press", 260) }} box={{ position: "absolute", zIndex: 2, left: l.why.x, bottom: box.size.h - l.why.y - l.why.h, width: phone ? box.size.w * 0.54 : 580, maxHeight: l.why.y + l.why.h - 54 }} />
       <Ways send={props.send} played={o.run.difficulty} choose={l.choose} back={l.back} px={{ choose: l.px.choose, back: l.px.choose }} won={false} style={comes("press", 260)} />
       <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(l.fresh), minWidth: 0, minHeight: 0, padding: 0, background: "none", border: 0, color: "var(--game-ink-plum)", ...comes("press", 260) }}>
         <FreshTicket size={l.fresh} label={AGAIN} on={onHow(o)} px={l.px} phone={phone} />

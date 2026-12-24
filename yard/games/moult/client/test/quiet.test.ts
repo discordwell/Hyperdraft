@@ -45,3 +45,16 @@ it("does not answer one that was moved only while the leaf still turned", () => 
   expect(turn(() => { page.turnTo = "fight"; moves(300); delete page.turnTo; })).toEqual([]);
   expect(turn(() => { page.turnTo = "fight"; moves(300); delete page.turnTo; moves(320); })).toContain("pointermove");
 });
+// The first pointing after a fight opened showed nothing, three times: the page is up some tenths of a second before its play begins (2026-12-24).
+it("answers a mouse brought there before the play of a page just opened has begun", () => {
+  moves(10);
+  heard = [];
+  quiet.falls(true);
+  moves(300);
+  quiet.plays(true);
+  quiet.plays(false);
+  vi.runAllTimers();
+  expect(heard).toContain("pointermove");
+  // The next play has a beginning of its own.
+  expect(turn(() => {})).toEqual([]);
+});

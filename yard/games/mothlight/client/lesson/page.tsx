@@ -1,16 +1,12 @@
 // The lesson on the game's own pages (waters.ts has its positions, the shell's lesson/ leads through them and has the box
-// its words stand in). It comes by itself once, between the story and the lanterns, to a player who has never played on
-// this device; Settings has it for everybody else. Between one water and the next it is dark but for the flame in Pip's
+// its words stand in). It is the game's Tutorial: the title opens it, and Settings. Between one water and the next it is dark but for the flame in Pip's
 // lantern. A move that went wrong puts that out, and it is struck again over the same water: there is nothing to press.
 
 import type { ComponentType, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
-import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
-import type { GameShape, ViewProps, Views } from "../../../../packages/shell/src/game.ts";
-import { lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
-import { readGuide } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
+import type { ViewProps, Views } from "../../../../packages/shell/src/game.ts";
 import type { Shape } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
 import { windowIn } from "../phone/edges.ts";
@@ -22,23 +18,6 @@ type Props = ViewProps<Shape>;
 
 /** How long what a wrong move came to is seen before the lantern goes out over it, in ms; a press on the water does not wait for that. */
 const STANDS_MS = 1200;
-
-/**
- * Whether the lesson comes to this run by itself: its lanterns are not chosen, no run was played on this device before it,
- * and the guide that stood in the first fight until 2026-12-23 was never met. A page that is driven (`?hooks=1`) goes on.
- */
-export function isDue(store: Store<GameShape>): boolean {
-  const obs = store.obs() as Props["model"]["obs"];
-  return store.sessionMode() === "run" && obs?.screen.view === "reward" && obs.run.map === undefined && store.past.last.length === 0
-    && readGuide(store.deviceStore(), store.game.ns) === null && !lessonLeft(store) && !("__yard" in globalThis);
-}
-
-/** The page where the lanterns will be, while the story is told over it: the first water comes in their place. */
-function Before(_: Props): ReactNode {
-  const store = useStore(), { shell } = useSnap();
-  useLayoutEffect(() => { if (!shell.intro) playLesson(store); }, [shell.intro, store]);
-  return null;
-}
 
 /** What stands on a water beside the fight itself: how the words look, and the dark. */
 function Led({ box, model }: Props): ReactNode {
@@ -96,7 +75,7 @@ const onReward = (Reward: ComponentType<Props>) => (props: Props): ReactNode => 
   const said = store.lesson();
   // What the lantern keeps for the next fight is the last water's matter.
   if (said !== null) return <><Shore box={props.box} model={props.model} region="water" open {...(said.at + 1 < said.of ? { left: null } : {})} /><Led {...props} /></>;
-  return isDue(store) ? <Before {...props} /> : <Reward {...props} />;
+  return <Reward {...props} />;
 };
 
 /** The game's pages with the lesson in them. */

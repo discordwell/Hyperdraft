@@ -141,6 +141,8 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
   const at = (px: number): number => px * t;
   const least = desk ? 16 : 11;
   const choose: Rect = desk ? { x: d * 48, y: H - d * 88, w: d * 262, h: d * 54 } : { x: 14, y: H - 54, w: 148, h: 44 };
+  /** Where he asks what went wrong. */
+  const why: Rect = desk ? { x: choose.x, y: choose.y - d * 66, w: choose.w, h: choose.h } : { x: choose.x, y: choose.y - 48, w: choose.w, h: choose.h };
   const back: Rect = desk ? { x: d * 330, y: H - d * 88, w: d * 118, h: d * 54 } : { x: 172, y: H - 54, w: 66, h: 44 };
   const tall = Math.min(76, H * 0.2);
   const fresh: Rect = desk ? { x: W - d * 444, y: H - d * 192, w: d * 396, h: d * 160 } : { x: W - 204, y: H - 8 - tall, w: 188, h: tall };
@@ -227,6 +229,7 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
     beat: { x: torn - k * 8, y: (on ? ticket.y : ticket.y + painted * 0.92) - foe, w: W - edge - torn, foe, px, on },
     /** What the run was to him, under all of it. */
     ran: { x: from, y: back.y, w: fresh.x - d * (desk ? 24 : 8) - from, px: desk ? Math.max(16, d * 21) : 12 },
+    why,
     choose,
     back,
     fresh,

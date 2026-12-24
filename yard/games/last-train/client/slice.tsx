@@ -242,15 +242,9 @@ function lessonShown(i: Parameters<Slice<Shape>["model"]>[0]): Pick<Shape["model
 /** Whether no step has been taken in the turn on the page: the last one was in no fight, or ended the turn before. */
 const turnFresh = (l: Local, obs: Shape["obs"]): boolean => l.before !== undefined && encounterOf(l.before)?.turn !== encounterOf(obs)?.turn;
 
-/** Whether this device's kept text is of one who has played the tutorial, or had its lesson in his first run, where it was until 2026-12-24. */
-const hadTutorial = (kept: { readonly tutorial?: unknown; readonly lesson?: unknown } | null): boolean => {
-  const { done, over } = (kept?.lesson ?? {}) as { readonly done?: unknown; readonly over?: unknown };
-  return kept?.tutorial === true || over === true || (Array.isArray(done) && done.length > 0);
-};
-
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.back === true ? { back: true as const } : {}), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...(i.local.tutored === true ? { tutored: true as const } : {}), ...(i.local.ready === undefined ? {} : { ready: i.local.ready }), ...lessonShown(i), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.shell.back === true ? { back: true as const } : {}), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...(i.local.ready === undefined ? {} : { ready: i.local.ready }), ...lessonShown(i), shell: i.shell }),
   turned: (i) => shownOf(i) === null,
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -323,7 +317,7 @@ export const slice: Slice<Shape> = {
     const lesson = local.lesson === undefined ? undefined : lessonAfter(local.lesson, local.step ?? null, step.action, step.before);
     // The step that stood stands on while it is still the one to do; the next comes once this step has played out.
     const stands = local.step !== undefined && !whistle && stepNow(step.after, lesson) === local.step ? local.step : null;
-    const next: Local = { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(falls === null ? {} : { falls }), ...(last === null ? {} : { beforeLast: last }), ...(land === undefined ? {} : { land }), ...(besideHer(step.before) && step.after.inner.screen.view === "board" && !atStation(step.after) ? { stands: true as const } : {}), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}), ...(local.tutored === true ? { tutored: true } : {}) };
+    const next: Local = { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(falls === null ? {} : { falls }), ...(last === null ? {} : { beforeLast: last }), ...(land === undefined ? {} : { land }), ...(besideHer(step.before) && step.after.inner.screen.view === "board" && !atStation(step.after) ? { stands: true as const } : {}), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
     return withLesson(next, lesson, stands);
   },
   onCue: (d, was, view) => {
@@ -347,20 +341,14 @@ export const slice: Slice<Shape> = {
     const step = stepNow(obs, lesson);
     const at = lesson === quiet.lesson && step === (quiet.step ?? null) ? quiet : withLesson(quiet, lesson, step);
     const stays = at.aim === PAN_LUMP ? playsOf(obs.legal, PAN_LUMP).length > 0 : at.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === at.aim);
-    // A step starts from a slice with no `settled`: one that settles with it is a page UNDO went back to.
-    return { ...at, ...(stays ? {} : { aim: null }), settled: true, ...(local.settled === true ? { back: true as const } : {}), ...(inTutorial(obs) ? { tutored: true as const } : {}) };
+    return stays ? at : { ...at, aim: null };
   },
   cancel,
   holds: (m) => (m.obs === null ? null : turnHeld(m.obs, m.lesson)),
-  // The working shown or not is the player's own habit, and whoever has played the tutorial is shown the way to a run: both kept on this device, across runs.
+  // The working shown or not is the player's own habit, kept on this device across runs.
   device: {
-    write: (l) => ({ details: l.details === true, ...(l.tutored === true ? { tutorial: true } : {}) }),
-    read: (raw, l) => {
-      const kept = raw as { readonly details?: unknown; readonly tutorial?: unknown; readonly lesson?: unknown } | null;
-      return { ...l, ...(kept?.details === true ? { details: true as const } : {}), ...(hadTutorial(kept) ? { tutored: true as const } : {}) };
-    },
-    // The title before the script lights the same car as the script's.
-    titles: [['"tutorial":true'], ['"over":true'], ['"done":["']].map((has) => ({ has, as: { tutorial: true } })),
+    write: (l) => ({ details: l.details === true }),
+    read: (raw, l) => ((raw as { readonly details?: unknown } | null)?.details === true ? { ...l, details: true as const } : l),
   },
 };
 

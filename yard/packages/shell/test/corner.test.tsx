@@ -47,7 +47,7 @@ function inRun(game: Tiny): Store<TinyShape> {
   return store;
 }
 const on = (store: Store<TinyShape>, box: DesignBox, node: ReactNode) => createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, node));
-const layer = (store: Store<TinyShape>, box = DESK, panel: "covers" | "bar" | null = null) => on(store, box, createElement(CornerLayer, { box, panel, inert: false }));
+const layer = (store: Store<TinyShape>, box = DESK, panel: "covers" | "bar" | null = null) => on(store, box, createElement(CornerLayer, { box, fight: true, panel, inert: false }));
 const signs = (markup: string): string[] => [...markup.matchAll(/data-control="([^"]+)"/g)].map((m) => m[1]!);
 const drawer = (store: Store<TinyShape>): string | null => store.getSnapshot().shell.drawer;
 
@@ -216,6 +216,16 @@ describe("a drawer that takes the page", () => {
     const markup = drawn(opened(withCorner(undefined, { full: { map: () => at } })), DESK);
     expect(tagsWith(markup, { "data-region": "drawer-map" })[0]).toMatch(/left:40px;top:60px;width:900px;height:500px/);
     expect(markup).not.toMatch(/class="ink"|<h2|drawer-close/);
+  });
+
+  it("is a drawer like the others where the game says null, as on a desk for a map that takes a phone's page", () => {
+    const at = { x: 0, y: 0, w: PHONE.size.w, h: PHONE.size.h };
+    const store = opened(withCorner(undefined, { full: { map: (box) => (box.form === "phone" ? at : null) } }));
+    const [desk, phone] = [drawn(store, DESK), drawn(store, PHONE)];
+    expect(desk).toBe(drawn(opened(withCorner(undefined, { full: [] })), DESK));
+    expect(desk).not.toContain("data-spread");
+    expect(desk).toContain("MAP</h2>");
+    expect(tagsWith(phone, { "data-region": "drawer-map" })[0]).toMatch(/data-spread=""[^>]*left:0;top:0;width:844px/);
   });
 
   it("has a way out of its own in a game without the corner", () => {

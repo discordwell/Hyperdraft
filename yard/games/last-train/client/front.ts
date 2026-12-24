@@ -10,6 +10,7 @@
 // So every number here is a sum of the box's width, its height and `d`, and `d` is read off that same grid: what stands
 // before the script stands where the script puts it.
 
+import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import type { Rect, ShellState, Size } from "../../../packages/shell/src/game.ts";
 import type { Form } from "../../../packages/shell/src/layout/screens.ts";
 
@@ -61,16 +62,16 @@ export const INK_OF = {
 
 /** The picture each is lettered on, as the stage names it (shape.tsx `ART`). */
 export const BOARD_ART = { continue: "car_menu", regular: "car_menu", hard: "car_menu_hard", tutorial: "car_menu_small" } as const satisfies Readonly<Record<BoardId, keyof typeof INK_OF>>;
-/** How wide each is lettered, in ems of its letters (`lettered`), and what a new run asks before it gives his up. */
-const EMS = { continue: 4.3, regular: 3.67, hard: 3.67, tutorial: 3.86, asks: 7.45 } as const;
+/** How wide each is lettered, in ems of its letters (`lettered`): HARD as large as REGULAR beside it. */
+const EMS = { continue: 4.3, regular: 3.67, hard: 3.67, tutorial: 3.86 } as const;
 
 /**
  * Her train by its sizes against its pictures, in the drawing's px: the engine's, and each car's. A new player's stands
  * whole in the window, its engine at the left; one with a run saved ends at the window's right side.
  */
 const TRAIN: Readonly<Record<Form, { readonly fresh: Coupled; readonly saved: Coupled }>> = {
-  desk: { fresh: { k: 0.545, cars: [["regular", 0.318], ["hard", 0.318], ["tutorial", 0.193]] }, saved: { k: 0.6, cars: [["continue", 0.43], ["regular", 0.245], ["hard", 0.245], ["tutorial", 0.185]] } },
-  phone: { fresh: { k: 0.262, cars: [["regular", 0.152], ["hard", 0.152], ["tutorial", 0.103]] }, saved: { k: 0.27, cars: [["continue", 0.2], ["regular", 0.138], ["hard", 0.138], ["tutorial", 0.103]] } },
+  desk: { fresh: { k: 0.545, cars: [["regular", 0.318], ["hard", 0.318], ["tutorial", 0.193]] }, saved: { k: 0.6, cars: [["continue", 0.41], ["regular", 0.262], ["hard", 0.262], ["tutorial", 0.18]] } },
+  phone: { fresh: { k: 0.238, cars: [["regular", 0.164], ["hard", 0.164], ["tutorial", 0.1]] }, saved: { k: 0.27, cars: [["continue", 0.19], ["regular", 0.15], ["hard", 0.15], ["tutorial", 0.096]] } },
 };
 type Coupled = { readonly k: number; readonly cars: readonly (readonly [BoardId, number])[] };
 /** The engine and tender's painted length, and how far behind its nose the first car's buffer is. */
@@ -78,11 +79,11 @@ const ENGINE = { painted: 1155, car: 1176 } as const;
 /** How much of the sky a tall window has to spare goes over the moon. */
 const HIGHER = 0.35;
 
-/** A car something is lettered on: its picture, the room a press on it has, its letters' px, and those of what a new run asks first. */
-export type Board = { readonly id: BoardId; readonly car: Rect; readonly room: Rect; readonly px: number; readonly asks: number };
+/** A car something is lettered on: its picture, the room a press on it has and how far in from its sides the letters keep; the px of the word and of the line under it, and of both while it asks whether his run is to go. */
+export type Board = { readonly id: BoardId; readonly car: Rect; readonly room: Rect; readonly side: number; readonly px: number; readonly line: number; readonly asks: { readonly word: number; readonly line: number } };
 
-/** Whether he has a run to go on with. One that is won has only its ending left (the shell's going-on.ts). */
-export const goesOnWith = (save: ShellState["save"]): boolean => save.kind === "ok" && save.won !== true;
+/** Whether he has a run to go on with: one that is over has only its ending left. */
+export const goesOnWith = (save: ShellState["save"]): boolean => goingOn(save)?.first === true;
 
 /** `saved`: he has a run to go on with. */
 export function titleLayout(box: Size, form: Form, saved: boolean) {
@@ -103,9 +104,12 @@ export function titleLayout(box: Size, form: Form, saved: boolean) {
     const car: Rect = { x: next, y: rail - MENU_CAR.foot * c, w: MENU_CAR.w * c, h: MENU_CAR.h * c };
     next += car.w;
     const [l, t, r, b] = MENU_CAR.body;
-    const [pl, , pr] = MENU_CAR.panel;
+    const [pl, pt, pr, pb] = MENU_CAR.panel;
     const across = (pr - pl - 48) * c;
-    return { id, car, room: { x: car.x + l * c, y: car.y + t * c, w: (r - l) * c, h: (b - t) * c }, px: across / EMS[id], asks: across / EMS.asks };
+    const line = desk ? (id === "continue" ? at(24) : 6.5 + at(10.5)) : 6 + at(5);
+    // The word fills its panel, over the line it has.
+    const px = Math.min(across / EMS[id], id === "tutorial" ? Infinity : ((pb - pt) * c - line) / 1.02);
+    return { id, car, room: { x: car.x + l * c, y: car.y + t * c, w: (r - l) * c, h: (b - t) * c }, side: (pl - l) * c, px, line, asks: { word: desk ? at(26) : at(13), line } };
   });
   const moon = desk ? { x: W - at(438), y: at(300) + HIGHER * spare, r: at(290) } : { x: W - at(204), y: at(118) + HIGHER * spare, r: at(108) };
   const logoW = at(desk ? 860 : 350);
@@ -133,7 +137,6 @@ export function titleLayout(box: Size, form: Form, saved: boolean) {
     past: { x: at(desk ? 206 : 78), y: at(desk ? 256 : 104), w: at(desk ? 700 : 440), px: at(desk ? 21 : 14.5) },
     /** The page the tutorial ends on says it in the logo's place. */
     says: { x: at(desk ? 48 : 14), y: at(desk ? 44 : 10), px: at(desk ? 132 : 58) },
-    px: { where: desk ? at(24) : 6 + at(6.5), gives: desk ? 4 + at(13.5) : 6 + at(6) },
     railway: mark(x + 905 * k, rail - 146 * k, 214 * k, LOGO_ASPECT.railway, desk),
     authority: mark(W - at(desk ? 196 : 104), H - at(desk ? 50 : 27), at(desk ? 172 : 94), LOGO_ASPECT.authority, desk, H),
     /** On the ground under the train: the quiet line, and the row of small controls. */

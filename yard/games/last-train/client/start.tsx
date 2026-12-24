@@ -1,13 +1,14 @@
 // A fight the game opens by itself (content/starts.ts), from the title or its own address (`?start=slag`). The Slag Run
 // has the page it waits on, what the crew say as fire and cows are first met, and the one page after it, won or lost,
 // whose main way on is a run. On both the start's own train goes by on its act's line: under it the door is lettered, and
-// what came of the fight stands on a board. The tutorial has neither: it opens on its fight, and past that stands the
-// title, which says he is ready (title.tsx). Nothing of a start is a run of his (the shell's `Engine.starts`), so the run
-// he has waits, and the last page leads back to it.
+// what came of the fight stands on a board. Nothing of a start is a run of his (the shell's `Engine.starts`), so the run
+// he has waits, and the last page leads back to it. The tutorial's fight is made as a start too, and the shell opens it
+// (tutorial.tsx).
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Form } from "../../../packages/shell/src/layout/screens.ts";
+import { useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -23,7 +24,6 @@ import { CutTitle, OVER } from "./kit.tsx";
 import { castName } from "./said.ts";
 import type { LtObs, Model, Shape, Started } from "./shape.tsx";
 import { ART, cardKind, openKey, pageObs } from "./shape.tsx";
-import { RunButton } from "./starting.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -131,10 +131,10 @@ function Door(props: Props & { readonly start: Started }) {
 
 /** The page after a start's fight. */
 function Past(props: Props & { readonly start: Started }) {
-  const { start, model, send } = props;
+  const { start, send } = props;
   const phone = props.box.form === "phone";
   const { w: W, h: H } = props.box.size;
-  const saved = model.shell.save.kind === "ok";
+  const { onward, regular, hard } = useStarts();
   const again = () => {
     send({ kind: "start", name: start.id });
     send({ kind: "act", key: openKey(start.id) });
@@ -161,18 +161,17 @@ function Past(props: Props & { readonly start: Started }) {
           <TipButton words={{ title: "Again", line: `${startName(start.id)}, from its first turn.` }} data-control="again" data-move-on="start" style={{ ...QUIET, ...PRESS, flex: "0 0 30%" }} onClick={again}>
             AGAIN
           </TipButton>
-          {saved ? (
+          {onward !== null ? (
             <TipButton words={{ title: "Your run", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" style={PRESS} onClick={() => send({ kind: "continue" })}>
               BACK TO YOUR RUN
             </TipButton>
           ) : (
             <>
-              <RunButton difficulty="regular" send={send} style={PRESS}>
-                REGULAR
-              </RunButton>
-              <RunButton difficulty="hard" send={send} style={PRESS}>
-                HARD
-              </RunButton>
+              {[regular, hard].map((way) => (
+                <button key={way.id} {...way.button} style={PRESS}>
+                  {way.word.toUpperCase()}
+                </button>
+              ))}
             </>
           )}
         </div>

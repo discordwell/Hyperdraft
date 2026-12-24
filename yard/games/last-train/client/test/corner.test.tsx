@@ -158,6 +158,6 @@ function OverPage(props: { readonly store: Store<Shape>; readonly box: ReturnTyp
   return createElement(
     StoreContext.Provider,
     { value: store },
-    createElement(BoxContext.Provider, { value: props.box }, createElement(CornerLayer, { box: props.box, panel: null, inert: false }), drawer === null ? null : createElement(DrawerLayer, { box: props.box, name: drawer }), props.alone === true ? null : createElement(Page, { box: props.box })),
+    createElement(BoxContext.Provider, { value: props.box }, createElement(CornerLayer, { box: props.box, fight: false, panel: null, inert: false }), drawer === null ? null : createElement(DrawerLayer, { box: props.box, name: drawer }), props.alone === true ? null : createElement(Page, { box: props.box })),
   );
 }

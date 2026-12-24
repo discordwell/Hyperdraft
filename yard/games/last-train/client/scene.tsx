@@ -391,7 +391,7 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   if (page === "fight") return sceneOf(m.land !== undefined && m.land.fell === null ? { ...m, ...landModel(m) } : m, box, aspectOf);
   const o = pageObs(m);
   const past = startPage(m);
-  if (o !== null && past !== null) return past.id === "tutorial" ? titleScene(m, box) : startScene(o, m, box);
+  if (o !== null && past !== null) return startScene(o, m, box);
   if (page === "reward") return landScene(m, box, offerUnder(box));
   // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered.
   if (page === "run" && box.form === "phone" && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder(box), false);

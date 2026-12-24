@@ -130,6 +130,9 @@ export const ASKS: Readonly<Record<string, string>> = {
   moth_coal: "Burn your own cards.",
   moth_storm: "Wait, and end your turns on 1.",
   moth_paper: "Play many small cards.",
+  moth_port: "Come to 1 energy often, and let them bleed.",
+  moth_turning: "Hold out for every third turn.",
+  moth_bullseye: "Grow Flame, and strike with 1 left.",
 };
 
 const urls = new Map<string, string>();

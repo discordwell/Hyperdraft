@@ -28,8 +28,10 @@ export type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
  * graph (packages/shell/node/audio-world.ts). A take is played as the world drew it, levelled in place.
  */
 export type AudioWorld = {
-  /** A new context, made on the first press. */
+  /** A new context: on the first press, or before it for a game that draws early. */
   context(): AudioContext;
+  /** Whether a context made before any press may wait for one with nothing said of it. Absent: it may. */
+  waits?(): boolean;
   /** Take `variant` of a sound, drawn offline by its own `draw`, mono, `ms` long at `rate`. */
   take(sound: AudioSound, variant: number, rate: number): Promise<AudioBuffer>;
   /** A drawn bed's loop, drawn offline by its own `draw`, in two channels at `rate`, its tail over its start; what lies past its `seconds` is not played. */
@@ -92,6 +94,8 @@ export function browserWorld(): AudioWorld {
       playThroughRinger();
       return new AudioContext({ latencyHint: "interactive" });
     },
+    // The browser that tells beforehand what it lets sound (Firefox) is the one that warns of a context made too early.
+    waits: () => (navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string }).getAutoplayPolicy?.("audiocontext") !== "disallowed",
     take: (sound, variant, rate) => offline((c) => sound.draw(c, variant), sound.ms / 1000, 1, rate),
     loop: async (bed, rate) => foldTail(await offline((c) => bed.draw(c), bed.seconds + (bed.tail ?? 0), 2, rate), bed.seconds),
     element: (files) => {
@@ -190,6 +194,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly mix: Mix;
   private settings: Settings;
   private ctx: AudioContext | null = null;
+  /** The context made before the press that wakes it (`GameAudio.early`). */
+  private made: AudioContext | null = null;
   private buses: Buses | null = null;
   private readonly takes: Takes;
   private readonly started = new Map<string, number>();
@@ -236,7 +242,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.settings = settings;
   }
 
-  /** The first press makes the context; a later one resumes a context the system suspended. Safe on every press. */
+  /** The first press makes the context, or wakes the one that waits for it; a later one resumes a context the system suspended. Safe on every press. */
   unlock(): void {
     if (this.ctx !== null) {
       if (this.ctx.state !== "running") void this.ctx.resume();
@@ -250,7 +256,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     }
     let ctx: AudioContext;
     try {
-      ctx = this.world.context();
+      ctx = this.made ?? this.world.context();
     } catch (e) {
       this.noteError(`no audio context: ${String(e)}`);
       return;
@@ -350,10 +356,24 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.layBeds();
   }
 
-  /** `GameAudio.early`: the interface's sounds, then the page's loops, then all the others, while nobody has pressed anything yet. */
+  /**
+   * `GameAudio.early`: what sound comes out of, the interface's sounds, then the page's loops, then all the others, while
+   * nobody has pressed anything yet. The browser asks the machine for its sound as the first context is made, and the page
+   * stands still until the answer comes, 40 to 50 ms here: on the press, that froze whatever it did under the player's hand
+   * (a game's lead, 2026-12-23).
+   */
   private async drawEarly(): Promise<void> {
     if (this.audio.early !== true || !this.settings.sound) return;
     await this.world.calm?.();
+    await this.world.spare?.();
+    if (this.ctx === null && this.made === null && this.world.waits?.() !== false)
+      try {
+        this.made = this.world.context();
+        // Where the browser lets a page sound before any press, it would run from here on.
+        void this.made.suspend();
+      } catch {
+        // The press makes it, and says what is wrong.
+      }
     await this.takes.hands();
     for (const id of this.wanted) {
       const bed: AudioBed | undefined = this.audio.beds[id];

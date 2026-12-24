@@ -20,7 +20,7 @@
 
 import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, Difficulty, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
@@ -88,8 +88,8 @@ export type Aboard = { readonly key: RiderKey; readonly name: string; readonly t
 export type RoadObs = RoadDid & { readonly stop: StopNow | null; readonly train: RunTrain; readonly known?: Readonly<Record<string, StopAhead>> };
 
 export type LtAction =
-  /** Every action of the pack's, its key the pack's own. `back`: of one taken at a stop, whether UNDO takes it back (stop-back.ts). */
-  | { readonly t: "inner"; readonly action: Action; readonly back?: boolean }
+  /** Every action of the pack's, its key the pack's own. */
+  | { readonly t: "inner"; readonly action: Action }
   /** `over`: over a loaded carriage (Swing Coupling), where it couples at once, the old card back in the hand. */
   | { readonly t: "lay"; readonly card: number; readonly flatcar: number; readonly over?: true }
   | { readonly t: "lift"; readonly card: number }
@@ -246,10 +246,6 @@ export type Local = {
   readonly seamAt: number;
   /** What the page showed as the last step was taken: its pictures are behind the player while the step plays out over it. */
   readonly before?: LtObs;
-  /** The page has stood here since its step played out: a step on starts anew, so a page that settles again is one UNDO went back to (`back`). */
-  readonly settled?: true;
-  /** UNDO went back to this page: it has come already, and nothing on it comes again (`cameBy`). */
-  readonly back?: true;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
   /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
@@ -302,8 +298,6 @@ export type Local = {
   readonly step?: Step;
   /** The title's HARD is pointed at, and the stage shows what that is (absent: it is not). */
   readonly asks?: "hard";
-  /** The tutorial has been played on this device, so the title lights a run and not it (absent: not yet). */
-  readonly tutored?: true;
   /** How he comes to the title from the tutorial: it says he is ready, or offers it once more (absent: by any other way). */
   readonly ready?: Ready;
 };
@@ -405,6 +399,7 @@ export type Model = {
   readonly rest: Rest | null;
   readonly seamAt: number;
   readonly before?: LtObs;
+  /** UNDO went back to this page (`ShellState.back`): it has come already, and nothing on it comes again (`cameBy`). */
   readonly back?: true;
   readonly won?: Won;
   readonly land?: Land;
@@ -424,7 +419,6 @@ export type Model = {
   /** The lesson, in the tutorial's fight alone. */
   readonly lesson?: Omit<Lesson, "missed"> & { readonly step: Step | null; /** What the turn just ended was ended without: AGAIN brings it back. Absent: nothing, or it cannot come back. */ readonly missed?: Miss };
   readonly asks?: "hard";
-  readonly tutored?: true;
   readonly ready?: Ready;
   readonly shell: ShellState;
 };
@@ -527,7 +521,7 @@ export const FALLS_HOME_MS = 300;
 export const COMES = { after: 420, ms: 320, goes: 460 } as const;
 
 /** Named controls (`data-control`); the shop's card removal has the shell's own (ui/TakeOut.tsx `TAKE_OUT`). */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", map: "map", toTitle: "to-title", regular: "start-regular", hard: "start-hard", tutorial: "start-tutorial", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
+export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", map: "map", toTitle: "to-title", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {

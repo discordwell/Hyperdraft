@@ -1,5 +1,5 @@
 // The app (SPEC §3.4, §5.4, §6.10, §6.12): fits the design box to the window, routes to the page the game's model says
-// (game.ts `Views.route`) or the shell's own title and new-run pages before a run, draws the stage behind the fight
+// (game.ts `Views.route`) or, before a run, the title and what may stand between it and the run, draws the stage behind the fight
 // from `views.stage`, lays the panel, the drawer, the tooltip layer and the live region over the page, routes keys, and
 // turns a press during a replay the player did not start into a skip, so it never lands on a new control. Keys go
 // where keys.ts says. It writes
@@ -23,8 +23,9 @@ import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
+import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
-import { CornerLayer } from "../ui/Corner.tsx";
+import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer, fullOf } from "../ui/Drawer.tsx";
@@ -52,7 +53,7 @@ import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
 import { routeKey, spendsOnSpace } from "./keys.ts";
 import { Ending } from "./Ending.tsx";
-import { NewRun } from "./NewRun.tsx";
+import { DealsPage } from "./DealsPage.tsx";
 import { Title } from "./Title.tsx";
 import { Upright } from "./Upright.tsx";
 import { SKIN_INKS, Waiting } from "./waiting.ts";
@@ -183,9 +184,9 @@ export function Page(props: { readonly box: DesignBox }) {
   const { views } = store.game;
   const send = useMemo(() => sendOf(store), [store]);
   const T = views.title;
-  const N = views.newRun;
+  const N = views.newRun ?? views.deals?.Page;
   if (snap.shell.screen === "title") return T === undefined ? <Title /> : <T box={props.box} model={snap.model} send={send} />;
-  if (snap.shell.screen === "newRun") return N === undefined ? <NewRun /> : <N box={props.box} model={snap.model} send={send} />;
+  if (snap.shell.screen === "newRun") return N === undefined ? <DealsPage /> : <N box={props.box} model={snap.model} send={send} />;
   const V = viewOf(views, routeOf(views, snap));
   // The shared look at the draw pile, over the game's page whenever its engine waits on one (ui/Sort.tsx).
   return (
@@ -232,6 +233,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         holding={() => store.holding}
         under={props.under}
         clears={props.clears}
+        jump={snap.shell.back === true ? (snap.shell.jump ?? null) : null}
         onApi={(api) => {
           store.stageApi = api;
         }}
@@ -559,6 +561,7 @@ export function App() {
   useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
 
   useNextPictures(store, snap.obs);
+  useFinished(s.jump ?? 0);
 
   // What the fights are drawn with comes behind the title (later.ts), and at once when he goes on from it. A fight he
   // comes to first says it is on its way, in place of a page with nobody on it; a page of the introduction or a panel over
@@ -665,7 +668,8 @@ export function App() {
         </>
       )}
       {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
-      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOpen} />}
+      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} fight={kind === "fight"} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOpen} />}
+      {!waits && intro === null && s.screen === "game" && !hasCorner(views, snap) && (kind !== "ending" || s.undoDepth > 0) && over === null && <UndoAlone fight={kind === "fight"} inert={inert.page} />}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
@@ -687,11 +691,10 @@ export function App() {
           <DrawerLayer box={f} name={s.drawer} />
         </div>
       )}
-      {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
-          screen, so it sees its fight left for the title. */}
-      <TutorialLayer page={kind} covered={inert.page || waits || !began.current} />
-      {/* The game's one first lesson, of the three kinds there are (game.ts `lessonOf`). */}
-      {taughtBy === "lesson" && <LessonLayer page={kind} covered={inert.page || waits} />}
+      {/* The game's Tutorial, by the way it is played (game.ts `lessonOf`). */}
+      {taughtBy === "guided" && <TutorialLayer page={kind} covered={inert.page || waits || !began.current} />}
+      {/* Its box says what "Show me" shows too (lookback/show.ts), in a game that teaches otherwise. */}
+      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer covered={inert.page || waits} />}
       {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
       {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}

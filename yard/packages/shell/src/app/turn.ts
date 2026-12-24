@@ -59,6 +59,15 @@ export function turnOf(game: Pick<GameClient<GameShape>, "turn">, from: Stands, 
   return ms > 0 ? { from: a, to: b, ms } : null;
 }
 
+/**
+ * The turn to a page one goes back to (game.ts `ShellState.jump`): a short plain fade, which no game's sheet dresses. A door
+ * that opens or a train that leaves is what the step did, and the step is taken back.
+ */
+export const backTurn = (game: Pick<GameClient<GameShape>, "turn">, speed: Speed): ReturnType<typeof turnOf> => {
+  const ms = TURN_MS.over * speedFactor[speed];
+  return game.turn === false || ms === 0 ? null : { from: "back", to: "back", ms };
+};
+
 /** What the browser does for a turn. */
 export type TurnWorld = {
   /**
@@ -270,10 +279,11 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     const next = read();
     const { settings } = next.snap.shell;
     const other = shown.stands.page !== next.stands.page || shown.stands.over !== next.stands.over;
+    const jumps = (shown.snap.shell.jump ?? 0) !== (next.snap.shell.jump ?? 0);
     // What lies over a page is something to read meanwhile.
     const here = !other || next.stands.over !== null || listeners.size === 0 || clock.frozen() ? null : (needs?.(next.stands.page, next.snap.obs) ?? null);
     if (here !== null) return wait(here);
-    const how = world === null || cuts || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
+    const how = world === null || cuts || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : jumps ? backTurn(store.game as unknown as GameClient<GameShape>, settings.speed) : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
     if (how !== null) return turn(how);
     shown = next;
     tell();
