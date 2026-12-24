@@ -14,7 +14,7 @@ HELP = "The lesson no longer holds. Look for another deal with `python -m tests.
 
 
 def test_every_game_has_a_tutorial():
-    """The owner, 2026-12-24: "every game should have [...] a tutorial that you can click on". The draft's is no lesson.json
+    """The owner, 2026-12-24: "every game should have [...] a tutorial that you can click on". The draft's begins with its first pack
     (test_draft_tutorial.py)."""
     assert {*lesson_play.taught(), "draft"} == set(GAME_IDS)
 
@@ -30,6 +30,12 @@ def test_a_lesson_can_be_followed_to_its_end(game):
 
 
 @pytest.mark.parametrize("game", lesson_play.taught())
+def test_whoever_follows_a_lesson_wins_the_match(game):
+    """Finance's was won 1 time in 40 when Regular's bot played on from the lesson's end, Yu-Gi-Oh!'s never (2026-12-24)."""
+    assert any(lesson_play.after_lesson(game, n)[0] for n in range(4)), HELP.format(game=game, why="four matches of four are lost")
+
+
+@pytest.mark.parametrize("game", lesson_play.taught())
 def test_a_lesson_is_four_to_six_short_sentences(game):
     """The owner's measure, 2026-12-23: "six small steps on the real board: one thing to do, one sentence". Twelve words were our own
     measure, and what was squeezed into them had to be read twice (the owner, 2026-12-23: "trying too hard to compress too much")."""
@@ -37,7 +43,7 @@ def test_a_lesson_is_four_to_six_short_sentences(game):
     assert 4 <= len(lesson["steps"]) <= 6
     told = [t for step in lesson["steps"] for t in (step, *step.get("else", []))] + lesson.get("else", [])
     said = [lesson["later"], *(t["say"] for t in told)]
-    assert [s for s in said if len(s.split()) > 16 or len(re.findall(r"[.!?:;]", s)) != 1] == []
+    assert [s for s in said if len(s.split()) > 16 or len(re.findall(r"[.!?:;]", re.sub(r"\{.+?\}", "", s))) != 1] == []
 
 
 @pytest.mark.parametrize("level", LEVELS)
@@ -49,7 +55,7 @@ def test_minecraft_never_ends_a_turn_in_which_a_monster_can_still_come(level, mo
         open_moves = {m.id: m for m in match.legal() if not m.disabled_reason}
         if open_moves[move].kind == "end_turn":
             laid = [m.label for m in open_moves.values() if m.kind == "play" and m.placement == "lane2" and match.board()["cards"][m.source]["kind"] == "monster"]
-            assert not laid or "Save wood for tonight" in said[-1], (said[-1], laid)
+            assert not laid or "at night, so end your turn" in said[-1], (said[-1], laid)
         return act(match, move, *more)
 
     monkeypatch.setattr(Match, "act", watched)

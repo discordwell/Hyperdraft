@@ -85,15 +85,16 @@ export function EndsSays() {
   return null;
 }
 
-/** The number a monster stands by: with a blade while it stands to strike, solid red while it still can this turn; with a shield while it guards. */
-export function Strength({ id, card }: { id: string; card: Card }) {
+/** The number a monster stands by: with a blade while it stands to strike, solid red while it still can this turn; with a shield while it guards.
+ *  `late`, `reached`: when a light that lifts it gets there, and its attack as far as it has (Rises.tsx). */
+export function Strength({ id, card, late, reached = card.atk }: { id: string; card: Card; late?: number; reached?: number }) {
   const atk = card.stands === 'atk', stopped = useStopped().includes(id);
-  const now = atk ? card.atk : card.def, printed = card.printed?.[atk ? 0 : 1];
+  const now = atk ? reached : card.def, printed = card.printed?.[atk ? 0 : 1];
   const way = typeof now === 'number' && printed !== undefined && now !== printed ? (now > printed ? 'up' : 'down') : null;
   return (
     <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready && !stopped} className="yg-strength">
       <Sign name={atk ? 'blade' : 'shield'} />
-      {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} />}
+      {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} late={late} />}
       {way && <Sign name={way} className="yg-way" data-way={way} />}
     </Chip>
   );

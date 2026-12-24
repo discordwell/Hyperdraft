@@ -1,12 +1,13 @@
 /** Both sides' monsters and set cards on the floor, each in its hollow; and the monster you hold, which follows your hand. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { Place, Thing, usePlay } from '../../kit';
+import { Place, Thing, useArrival, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { dust, footOf, jolt } from './grit';
 import { hollow, laid, flat, type Block } from './layout';
 import { artWidth } from './paintings';
 import { isHeld, worksThere } from './held';
+import { useLifted, useLifts, type Lifted } from './Rises';
 import { Sign } from './signs';
 import { Breaks, Chip, EndsSays, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useEnds, useSolid, useStopped } from './Slab';
 import { FALLS, airOf, comesOut, great, quakes, towers } from './towers';
@@ -274,11 +275,13 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
   return mine || ghost || held;
 }
 
-function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean; fight: Fight | null }) {
-  const court = useCourt(), { board } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
-  const block = court.monster(side, slot, row, card?.stands ?? 'atk', typeof card?.atk === 'number' ? card.atk : 0), s = useSolid(block);
+function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean; fight: Fight | null; lift?: Lifted }) {
+  const court = useCourt(), { board, lands } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
+  const high = useArrival(typeof card?.atk === 'number' ? card.atk : 0, null, lands === null || ghost ? null : lift?.late ?? 0).now; // as high as it is strong, and it grows as the light gets there
+  const block = court.monster(side, slot, row, card?.stands ?? 'atk', high), s = useSolid(block);
   const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost), ownWay = useLanding(id, own, card, ghost, block);
   useTurned(id, own, card, ghost ? undefined : card?.stands);
+  useLifted(own, ghost ? undefined : lift);
   if (!card) return null;
   const down = card.stands === 'set';
   const done = side === board.active && board.phase !== 'after' && card.stands === 'atk' && card.ready === false;
@@ -292,7 +295,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
       <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined}>
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
-          <Strength id={id} card={card} />
+          <Strength id={id} card={card} late={lift?.late} reached={typeof card.atk === 'number' ? high : undefined} />
           {costs || stopped ? <Chip className="yg-ends" say={costs ?? 'After that it cannot attack any more this turn.'}><Sign name="ended" /></Chip> : waits && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
           {!!card.charge && <Chip className="yg-charge"><Sign name="charge" />{card.charge > 1 && <b>{card.charge}</b>}</Chip>}
         </span>
@@ -429,7 +432,7 @@ function Cords({ block, away }: { block: (id: string) => Block | null; away: str
 
 export function Field({ risen }: { risen: readonly string[] }) {
   const court = useCourt(), { board, hold } = usePlay<DuelBoard>();
-  const fight = useFight(), block = useBlock(), pads = usePads();
+  const fight = useFight(), block = useBlock(), pads = usePads(), lifts = useLifts();
   const rows = { foe: { monsters: useRow('foe', 'monsters'), backs: useRow('foe', 'backs') }, you: { monsters: useRow('you', 'monsters'), backs: useRow('you', 'backs') } };
   const inHand = hold?.source && board.you.hand.includes(hold.source) && !hold.picked.length ? board.cards[hold.source] : undefined;
   const monster = inHand?.kind === 'monster';
@@ -441,7 +444,7 @@ export function Field({ risen }: { risen: readonly string[] }) {
   };
   const stands = (side: Side) => {
     const cards = ids(rows[side].monsters);
-    return rows[side].monsters.map(({ id, ghost }, i) => id && <Monster key={id} {...{ id, side, ghost, fight }} slot={i} row={cards} />);
+    return rows[side].monsters.map(({ id, ghost }, i) => id && <Monster key={id} {...{ id, side, ghost, fight }} lift={lifts.get(id)} slot={i} row={cards} />);
   };
   /** A row of yours as one place, with what stands in it: wherever in the row a card is let go, it goes there. */
   const lane = (row: 'monsters' | 'backs') => {

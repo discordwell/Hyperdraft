@@ -84,10 +84,11 @@ it('says what a guard takes and gives in a line', () => {
 });
 
 it('tells somebody who is fired at what to do, at whatever step the first lesson stands', () => {
-  const move = (kind: string): Move => ({ id: kind, label: kind, kind, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] });
+  const [boat] = Object.keys(steps[0].board.cards), { name } = steps[0].board.cards[boat];
+  const move = (kind: string): Move => ({ id: kind, label: kind, kind, source: kind === 'guard' ? boat : null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] });
   const told = (...kinds: string[]) => follow(game.lesson!, [steps[0] as unknown as Step], kinds.map(move)).say;
   expect(told('look', 'end')).toMatch(/Sonar to see it/);
-  expect(told('guard', 'let')).toMatch(/let a loaded boat take the hit/);
+  expect(told('guard', 'let')).toContain(`let ${name} take the hit`);
   expect(told('let')).toMatch(/let it hit/);
 });
 
