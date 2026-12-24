@@ -7,7 +7,7 @@ import type { Form } from "../layout/screens.ts";
 import type { Act, Aimed, Gait, Knock, Told } from "../stage/director.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
-import { unavailable } from "./available.ts";
+import { stageThrew, unavailable } from "./available.ts";
 import { type Easel, type Size, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { lay, learn, reachOf } from "./ground.ts";
@@ -817,7 +817,7 @@ export function makeTitle(style:Cinema) {
     if (!canvas || unavailable()) return;
     let frame = 0;
     let scene:ReturnType<typeof world>;
-    try { scene = world(canvas,style,"title",true); } catch { return; }
+    try { scene = world(canvas,style,"title",true); } catch (error) { stageThrew(error); return; }
     const sees = still ? undefined : style.titleSees;
     const across = () => {
       const {right,top} = scene.camera;
