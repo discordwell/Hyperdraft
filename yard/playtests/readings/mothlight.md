@@ -1,4 +1,4 @@
-# Mothlight: Act 2 opens gently (live since 20:16, a72279272), read by 20:23 UTC on 24 December 2026
+# Mothlight: Act 2 opens gently (live since 20:16, a72279272), read by 20:20 UTC on 24 December 2026
 
 - **The first room of Act 2 no longer ends a new player's run.** A beginner comes to it with 50 health and pays 19. It ended 6 of 91 runs, where it ended 40 of 96.
 - **The second room does now.** They walk into it with 33 health, it takes 20, and 45 of 85 end there. The Long Stair and The Nave end most of them.
