@@ -36,7 +36,7 @@ import { BriefFace, LOW } from "./Brief.tsx";
 import type { Marked } from "./rarity.tsx";
 import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
-import { LINE_NAME_LEAST, NAME_INK, NAME_LINE, keptNameSteps, lineNameSteps, nameBox, nameSteps, nextNameStep, phoneNameSteps, syllables } from "./name.ts";
+import { LINE_NAME_LEAST, NAME_INK, NAME_LINE, keptNameSteps, lineNameSteps, nameBox, nameSteps, nextNameStep, phoneNameSteps, plusesOf, syllables, titleOf } from "./name.ts";
 import { installCardCss } from "./style.ts";
 import { TALL_STEPS } from "./tall.ts";
 
@@ -321,12 +321,12 @@ function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword
 
 /**
  * A title's words: as they are, or at a step of whole words (name.ts `NameStep.syllables`), each word on its line whole,
- * one wider than the line broken at a syllable with a hyphen and nowhere else. `plus`: an upgraded title's "+", on its
+ * one wider than the line broken at a syllable with a hyphen and nowhere else. `plus`: a raised title's pluses, on its
  * last word, never on a line of its own. Regression (a player's runs, 2026-12-22): beside the name's box it stood off
  * by itself, level with neither of two lines, and after a word of syllables it stood alone on the next.
  */
-export function TitleWords(props: { readonly title: string; readonly step: NameStep; readonly plus: boolean }) {
-  const plus = props.plus ? <span data-plus="true">{"\u2060+"}</span> : null;
+export function TitleWords(props: { readonly title: string; readonly step: NameStep; readonly plus: string }) {
+  const plus = props.plus === "" ? null : <span data-plus="true">{`\u2060${props.plus}`}</span>;
   if (props.step.syllables !== true)
     return (
       <>
@@ -875,7 +875,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
     if (pick) el.setAttribute("data-pick", "");
     else el.removeAttribute("data-pick");
   });
-  const words = (): TipWords => ({ title: `${f.title}${f.upgraded ? "+" : ""}`, line: saidText(wordsOf(f), store.game.glyphs), ...(rarity === null ? {} : { extra: { key: `rarity:${rarity}`, node: <RaritySaid m={rarity} /> } }) });
+  const words = (): TipWords => ({ title: titleOf(f), line: saidText(wordsOf(f), store.game.glyphs), ...(rarity === null ? {} : { extra: { key: `rarity:${rarity}`, node: <RaritySaid m={rarity} /> } }) });
   if (inside || props.faceDown === true) return { ref, on: null };
   const outer = (el: Element): boolean => el.parentElement?.closest("[data-tip]") != null;
   const acts = (el: Element): boolean => props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
@@ -964,7 +964,7 @@ export function Card(props: CardProps) {
   const grows = f.art !== null && f.text.trim() !== "";
   // SPEC §5.6: text never clipped. The title starts at the spec's size and steps down until it fits, to 11 px and then
   // two lines; the text is drawn at the largest size that fits (`fitText`), to 11 px and then into the picture window's
-  // height. The "+" of an upgraded title stands outside the part that can shrink, so an upgraded card never reads as
+  // height. The pluses of a raised title stand outside the part that can shrink, so an upgraded card never reads as
   // plain (regression, 2026-12-03, VERIFY-client defect 3: at 120 by 180 nine texts were cut mid-sentence). Before it
   // is measured (markup with no page), a face is drawn at 13 px, 12 narrow, 11 for a long text.
   // On a phone no step of the text is under 12 px nor of the title under 11 (`PHONE`).
@@ -986,7 +986,7 @@ export function Card(props: CardProps) {
   const wordsFirst = props.wordsFirst === true || kept !== null;
   const startPx = Math.max(textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: one ? 0 : Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
-  const words = title.trim().includes(" ");
+  const words = title.trim().includes(" "), pluses = plusesOf(f);
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
   const names = one ? lineNameSteps(kept!.name) : nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name, kept.whole) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
@@ -996,7 +996,7 @@ export function Card(props: CardProps) {
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${title}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${kept?.first ?? 0}|${one}|${kept?.level ?? 0}|${wordsFirst}|${band}|${grows}|${props.wordsClear ?? ""}`;
+  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${title}|${pluses}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${kept?.first ?? 0}|${one}|${kept?.level ?? 0}|${wordsFirst}|${band}|${grows}|${props.wordsClear ?? ""}`;
   // All a face is drawn from: every slot of the game's is asked with the face, its size and the form alone.
   const about = useMemo(() => JSON.stringify({ ...f, uid: 0 }), [f]), inside = useContext(ExplainContext);
   const faceKey = [about, form, w, h, fonts, labels, named, props.spine, props.inSight, props.tips, inside?.held, props.brief, props.kindWord, props.short, props.wordsFirst, props.textLeast, props.nameLeast, props.windowMost, props.wordsClear, props.reads === undefined ? "" : JSON.stringify(props.reads), globalThis.devicePixelRatio].join("|");
@@ -1159,11 +1159,12 @@ export function Card(props: CardProps) {
               {cost}
               <span className="display" style={{ flex: ownRow ? "1 1 100%" : 1, minWidth: 0, ...(ownRow && f.upgraded ? { paddingLeft: 3 } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
                 <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
-                  <TitleWords title={title} step={nameStep} plus={f.upgraded && nameStep.wrap} />
+                  <TitleWords title={title} step={nameStep} plus={nameStep.wrap ? pluses : ""} />
                 </span>
-                {f.upgraded && !nameStep.wrap && (
-                  <span data-plus="true" style={{ flex: "none" }}>
-                    +
+                {pluses !== "" && !nameStep.wrap && (
+                  // As large as the name was asked for, however small a long one stands.
+                  <span data-plus="true" style={{ flex: "none", ...(one ? { fontSize: names[0]!.px } : {}) }}>
+                    {pluses}
                   </span>
                 )}
               </span>
