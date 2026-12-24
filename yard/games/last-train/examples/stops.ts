@@ -14,7 +14,7 @@
 // - wreck-loose, wreck-under (train.wreck: the loose fitting for nothing, or one of two better ones for health);
 // - sell-back (train.sell-back: the shop buys one card a visit, for half its price).
 //
-// Each wins its fight on its first turn with one hand (`QUICK`): Blowdown pays for it, two Coal Shovels+ make 16 Heat,
+// Each wins its fight on its first turn with one hand (`QUICK`): Second Wind pays for it, two Coal Shovels+ make 16 Heat,
 // Runaway Boiler+ makes it 48, and Firebox Blast+ spends it all for 5 damage a Heat, which fells the Yard Bull, the Rail
 // Gang or the Hangman Express, whose Hook Car leaves with it. A plain fight pays 10 to 20 money and the Hangman Express 95
 // to 105 (content index.ts `economy.gold` and `goldSpread`); each example states its fight's gold roll at the range's
@@ -188,7 +188,7 @@ const BILL_NAILED: ModuleExample = {
     { act: { do: "hub", id: "train", payload: "road:fire" } },
     {
       expect: [
-        // No carriage has activated yet, so it is the first of the deck that she did not start with: Blowdown.
+        // No carriage has activated yet, so it is the first of the deck that she did not start with: Second Wind.
         { check: "events", id: "train", are: ["billed:1"] },
         { check: "carried", id: "train", at: "road.bills", is: [1] },
         { check: "carried", id: "train", at: "owed.devils_energy.run", is: true },

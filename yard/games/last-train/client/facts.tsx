@@ -91,7 +91,7 @@ export const facts: FactsTable<Shape> = {
   // says them, what beat her and the two ways to another run in 18 more.
   budgets: { title: 24, newRun: 30, run: 40, reward: 30, service: 40, rest: 40, ending: 38 },
   // What a play paid, from its step's log: the first energy event, a payment when it takes energy. A card that gives
-  // energy back (Blowdown, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
+  // energy back (Second Wind, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
   paid: (field, log) => {
     if (field !== VALUE.energy) return undefined;
     for (const cue of cuesOf(log)) if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);
