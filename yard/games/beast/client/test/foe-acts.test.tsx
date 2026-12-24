@@ -33,7 +33,7 @@ import { inFight, type CagedScene } from "../skin/theatre.tsx";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
 import { ACT_LEAD } from "../../../../packages/shell/src/stage/weight.ts";
-import { ANSWERS, BARES, BARES_FOR, DOORMAN_READY, FOE_ACTS, FOE_LEAD, LEAPS, PEEKS, POUNCE, POUNCES, READY, SEARCHES, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, COMMANDS, COMMANDS_ALL, DOORMAN_READY, FOE_ACTS, FOE_LEAD, LEAPS, PEEKS, POUNCE, POUNCES, READY, SEARCHES, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneOf } from "../table.tsx";
 
@@ -543,6 +543,16 @@ describe("the rules as they are played", () => {
     expect(goes(playIn(playIn(f, 0), 1), "off")).toEqual([2]);
     expect(goes(playIn(f, 2))).toEqual([SEARCHES]);
     expect(goes(f, "off")).toEqual([]);
+  });
+
+  // Regression (filmed, 2026-12-24): she touched him with an open hand, the same for the shutters as for any blow of hers.
+  it("have O-5 send a camera of hers at him for each blow, and all three for the shutters", () => {
+    const sends = (move: string, level: MotionLevel = "light") => {
+      const g = foeFight([{ key: "director", move }], ["duck"], { hp: 60 });
+      return cuesOf(g, "endTurn:press", level).flatMap((c) => c.beats.flatMap((b): readonly (string | number)[] => (b.beat === "attack" && b.who === thingFigure(g.things[0]!) ? [b.hits] : b.beat === "pose" && [COMMANDS, COMMANDS_ALL].includes(b.pose) ? [b.pose] : [])));
+    };
+    expect(["Hold Him", "Stand Aside", "Shutters Down"].map((move) => sends(move))).toEqual([[COMMANDS, 1], [COMMANDS, 2], [COMMANDS_ALL, 1]]);
+    expect(sends("Shutters Down", "off")).toEqual([1]);
   });
 
   // Regression (filmed, 2026-12-24): the box was gone as it touched the floor, and the turn it cost went by with nothing seen or heard.

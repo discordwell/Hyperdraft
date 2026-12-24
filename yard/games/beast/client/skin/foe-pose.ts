@@ -33,10 +33,10 @@ export type FoePose = {
   /** How far it is through throwing a lock, 0 to 1, for an arm of its own that does it (the Doorman; lock-throw.ts, kit.ts `Mood`). */
   readonly throws?: number;
   readonly hatches?: number;
-  /** Which of its arms are out for whom, for a body of many that strikes from where it hangs (SCP-3125; kit.ts `Mood`). */
+  /** Which of its arms are out for whom, for a body of many that strikes from where it is (SCP-3125, O-5's cameras; kit.ts `Mood`). */
   readonly grasps?: Grasps;
 };
-/** How far each of its five arms is on its way to him, 1 on him, below 0 drawn back for it, and where he stands from its own place, in its heights. */
+/** How far each of its arms is on its way to him, 1 on him, below 0 drawn back for it, and where he stands from its own place, in its heights. */
 export type Grasps = { readonly arms: readonly number[]; readonly to: { readonly across: number; readonly up: number; readonly tall: number } };
 
 const { min, max } = Math;
