@@ -110,11 +110,11 @@ export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = f
 
   it("finds something that is open from the first for each line it says one can type", () => {
     const index = indexOf(e), at = new Map(allEntries(e).map((x) => [x.to, x.it.waits]));
-    const open = (to: Address): boolean => isOpen(at.get(to), { act: 1, met: new Set() });
+    const open = (to: string): boolean => isOpen(at.get(to as Address), { act: 1, met: new Set() });
     expect((e.say.examples ?? []).filter((line) => {
       const found = find(index, line);
       const shown = found === null ? null : shownOf(found);
-      return !(shown?.asks.some((a) => open(a.ask.on)) || shown?.groups.some((g) => g.hits.some((h) => open(h.doc.to))));
+      return !(shown?.asks.some((a) => open(a.ask.on)) || shown?.groups.some((g) => g.hits.some((h) => h.doc.entry === null || open(h.doc.entry.to))));
     })).toEqual([]);
   });
 

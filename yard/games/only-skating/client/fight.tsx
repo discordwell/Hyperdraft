@@ -450,7 +450,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : d.kind;
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
     const { roped, ropedOff = "grind" } = mech.line.marks;
-    if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, line: `${KIND_NAME[ropedOff].title}s are roped off this turn: you can't play it.`, barred: true };
+    if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, line: `${KIND_NAME[ropedOff].title}s are roped off this turn.`, barred: true };
     const ban = m.bans.find((b) => b.kind === kind);
     if (ban !== undefined) return { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}`, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${ban.hits}.` };
     if (m.hush?.next === true) return { glyph: "hush", says: NOTHING, line: "Your next trick scores nothing." };
@@ -897,7 +897,7 @@ export function Fight(props: Props) {
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
       </div>
-      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero, l.stage.y)} />
+      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero)} />
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={96} />
       <FourLit {...counted} />
       <LandingCount {...counted} />
@@ -1006,7 +1006,7 @@ export function Fight(props: Props) {
                 // What one card says lies over the others only where nothing else is left (shell `placeSparing`).
                 data-tip-spare="cards"
                 style={stands({ lies, i, h: SLOT_MOST.h, up: aim === h.uid && air === null, away: air === h.uid })}
-                onFocus={() => on.focused(h.uid)}
+                onFocus={(e) => on.focused(h.uid, e)}
                 onBlur={() => on.blurred(h.uid)}
               >
                 {control}

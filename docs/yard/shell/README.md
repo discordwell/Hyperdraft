@@ -13,6 +13,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A wiki of eight sections with a search, drawn from one file, in the game's own look | `games/<id>/wiki/entries.ts`, and `wiki.frame`; a game with rules of its own writes the file | [wiki-entries.md](wiki-entries.md), [wiki.md](wiki.md#the-frame-and-its-dress) |
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
+| Its own picture in the browser's tab, on a phone's home screen and with a sent link | nothing where its hero is a painting; `icon` in `game.json` for the square that says it best | [icon.md](icon.md) |
 | A picture for a phone held upright; its page before the script has come, for a scene that rules alone lay in any window | `cover`, `cover.early` | `src/app/Upright.tsx` |
 | Deck, map, wiki and menu at the top right of every page of a run, and the keys D and M; the map over the whole page | `views.corner`, made of the shell's four signs with the game's drawing in them; `views.full` | [pages.md](pages.md) |
 | A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |
@@ -53,6 +54,9 @@ Rules that hold for every game:
   what helps against a foe. They stand apart from the exact words, in `wiki/hints.ts`.
 - **The page is right before it is quick, and quick on a poor line**: 60 to 90 KB a second. A frame shows a drawing until its
   picture is here, never nothing.
+
+Before a landing that touches an act, play that act on the built page, each action by its own gesture and every number
+compared: `node loops/whole.ts --game <id> --from-act 3 --only hard:1024x768 --flat` in `yard/` (`loops/README.md`).
 
 The shell names no game (`test/no-game.test.ts`), and colours stand in skin files alone. What only one game wants is a field
 that game fills.
