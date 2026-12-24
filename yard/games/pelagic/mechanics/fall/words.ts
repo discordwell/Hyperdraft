@@ -222,7 +222,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("at-once", "Everything you play happens at once. Whatever happens is finished before the next thing it set off begins."),
     rule("order-of-lines", "Those that wait for the same thing answer in this order: the tricks in your arms, followers in the order they joined, keepsakes."),
     rule("line-most", "One line of a card happens at most 99 times a turn."),
-    rule("aim", "A card asks what it needs before you let go of it. What it has to pick after that, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one."),
+    rule("aim", "A card asks what it needs before you let go of it. What it has to pick after that, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one. Where it may take several, it takes as few as it can."),
     rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order you sent them, and what says as your turn ends happens."),
     rule("mana-gone", "Mana you did not spend is gone as your turn ends."),
     rule("hand-limit", `You keep ${cards(t.hand.limit)} from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`),
@@ -250,7 +250,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("quick", "A follower that is Quick can strike, eat and Act on the turn it joins."),
     rule("rise", "Once in each of your turns a follower with Rise can go back to your hand, unless it is new or tired. Its card costs 1 less from then on, each time, for the rest of the fight."),
     rule("act", "An Act is what a follower does by itself, on your turn, at once, once a turn. That tires it."),
-    rule("young", `A follower with Young N can be cast for ${t.young} mana. It is then a 1/1 that does nothing its card says, not even as it joins, until it has eaten N food, which is used up. Then it has its full body and words, and it joins: what its card does as it joins, it does then.`),
+    rule("young", `A follower with Young N can be cast for ${t.young} mana. It is then a 1/1 that does nothing its card says, not even as it joins, until it has eaten N food, which is used up. Then it has its full body and words, and it joins: what its card does as it joins, it does then. Growing up does not make it new.`),
     rule("guest", `A guest is played on to one of your followers, or by itself as a plain body. Aboard, the two are one creature with both bodies and take one place on your floor, and what the guest says of its host is said of the two. A follower carries ${numberWord(t.guests)} guests at most. When its host sinks or goes back to your hand, a guest joins by itself, unhurt. When the host leaves and joins again, its guests stay aboard.`),
     rule("copy", "A copy has everything the creature has but its card, so off the floor it is gone."),
     // Marks.

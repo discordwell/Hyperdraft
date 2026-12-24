@@ -22,6 +22,7 @@
 
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import manifest from "../game.json" with { type: "json" };
@@ -49,6 +50,7 @@ import { turn } from "./turns.ts";
 import { viewsOf } from "./views.tsx";
 import { GAME_WORDS } from "./words.ts";
 import { terms } from "../wiki/terms.ts";
+import { stoodAt } from "../../../packages/shell/src/session/stood.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the manifest's. */
@@ -73,6 +75,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   stopGlyphs: () => mapGlyphs(),
+  // The map's "Rest" is no place in a sentence: "The rest: before you chose" is what is left over.
+  stood: (obs) => {
+    const s = stoodAt({ sort: "own", stopGlyphs: mapGlyphs }, obs);
+    return s !== null && "stop" in s && s.stop === "the rest" ? { ...s, stop: "the den" } : s;
+  },
   slice,
   cues,
   stage,
@@ -87,7 +94,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   turn,
   runSaid,
   goesOn,
-  wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, ...lore },
+  wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS), ...lore },
   upgradesOf,
   lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   // A look at her deck is drawn in the water by the game's own page (looking.tsx).

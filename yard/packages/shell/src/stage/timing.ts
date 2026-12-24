@@ -118,6 +118,8 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
     const from = b.after ?? 0;
     return b.quick === true ? { dur: from + 140, gap: from } : { dur: from + Math.min(500, b.ms ?? 500), gap: from + 140 };
   },
+  // It is off its feet beside whatever comes next.
+  trips: () => fixed(0),
   // It eases over beside whatever comes next.
   turned: () => fixed(0),
   // Cards fly overlapping, one every 90 ms; those of a whole hand, twice as close.

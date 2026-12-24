@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { P, random } from './palette.ts';
-import { fineCloth, both, box, crack, cord, egg, group, loft, mesh, plate, ring, rod, type Pt } from './materials.ts';
+import { fineCloth, both, box, cord, egg, group, loft, mesh, plate, ring, rod, type Pt } from './materials.ts';
 
 // A pinned width of fabric with deep lengthwise folds. Torn fibres follow
 // the last row of triangles, including the places where the hem has split.
@@ -33,7 +33,7 @@ export function hanging(p: T.Object3D, dye: number, width: number, top: number, 
 
 // Pairs of shaped lames ride over one another. Each has a turned lower lip
 // and an arris down the middle. The gorget is the widest part of the neck.
-export function cuirass(p: T.Group, split: boolean, rank = 0) {
+export function cuirass(p: T.Group, rank = 0) {
   loft(p, P.shadow, [[-11, 15, 11], [5, 14, 12], [23, 22, 13], [30, 17, 10]]);
   for (let i = 0; i<4; i++) {
     const y = 1+i*3.29, w = 15.47+i*.95;
@@ -97,7 +97,6 @@ export function cuirass(p: T.Group, split: boolean, rank = 0) {
   box(p, P.hide, 0, 1, 14.9, 27, 4.21, 4, .75);
   box(p, P.bronze, 0, 1, 17.32, 6.61, 4.6, 1, .43);
   box(p, P.iron, 0, 1, 18, 4.9, 2.94, .6);
-  if (split) crack(p, [[-19, 27, 18], [-12, 21, 18], [-12, 16, 18], [1, 11, 19], [-2, 6, 19], [17, -7, 21]], 1.45);
 }
 
 export function harness(parent: T.Object3D, arm: boolean, lower: boolean) {
@@ -163,18 +162,4 @@ export function gauntlet(g: T.Group) {
   rod(g, P.iron, [4, 4, 0], [3.38, 1, 5], 1.95, 1.53);
   rod(g, P.nickel, [3.38, 1, 5], [1.34, -1.33, 5.7], 1.55, 1.17);
   g.scale.setScalar(1.22);
-}
-
-export function apron(p: T.Group, cook: boolean) {
-  const hem = hanging(p, cook ? P.bone : P.khaki, cook ? 16 : 11, cook ? 29 : 24, cook ? -33 : -22, 21.28, 3, 1.33, 1);
-  const r = random(197);
-  for (let i = 0; i<119; i++) {
-    const [x, y, z] = hem(2+Math.floor(r()*43), 1+Math.floor(r()*19));
-    const d = r()**3;
-    egg(p, i%2 ? P.stain : P.hide, x, y, z+.15, .16+d*.84, .27+d*1.38, .19);
-  }
-  for (const d of both) rod(p, P.hide, [10*d, 24, 20], [16*d, 32, 8], 1.52);
-  for (let j = 0; j<8; j++) ring(p, P.scrap, 19+Math.sin(j*.72)*1.68, -2-j*1.49, 17+j*.71, 1.57, .46).rotation.y = j%2 ? .26 : 1.05;
-  cord(p, P.steel, [[18, -13, 22], [19, -20, 23], [22, -24, 23], [26, -22, 24], [26, -20, 24]], 1.12);
-  rod(p, P.pewter, [26, -20, 24], [24, -14, 24], 1.22, .047);
 }

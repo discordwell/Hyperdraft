@@ -134,15 +134,16 @@ describe("AGAIN in a tab left open", () => {
   });
 });
 
-describe("REGULAR and HARD on the new-run page", () => {
+describe("REGULAR and HARD on the title", () => {
   it("go with the page, and the run opens there as a new one does", async () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const { site, open } = browser();
       const page = open(A);
-      page.store.openNewRun();
       await pass(HOLDS_MS);
       site.live = B;
       page.store.startRun(difficulty);
+      // The page may be a moment about it, and the button says it was heard.
+      expect(page.store.getSnapshot().coming).toBe(difficulty);
       await pass();
       expect(page.reload).toHaveBeenCalledTimes(1);
       const { obs, prologue } = open(B).store.getSnapshot();
@@ -156,7 +157,6 @@ describe("a tab he comes back to", () => {
   it("stays as it is in a run, and asks nothing", async () => {
     const { site, open } = browser();
     const page = open(A);
-    page.store.openNewRun();
     page.store.startRun("hard");
     await pass(HOLDS_MS);
     const { asked } = site;

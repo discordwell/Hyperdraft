@@ -67,7 +67,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   }
   resolveAtOnce(es, lost ? [{ op: "summon", enemy: life.rises, count: 1, upTo: null }] : s.def.onFill, { src: "step", step: key });
   if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, ruleState(es), key));
-  const goesOn = openSteps(es.enc.progress).length > 0;
+  const goesOn = openBeatIndex(es.enc.progress.beats) !== -1;
   if (!lost && es.enc.outcome === null && (goesOn || blowsToCome(es))) {
     fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));
     lyingLeave(es, "anyStepFilled");

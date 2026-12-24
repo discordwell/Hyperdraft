@@ -1,71 +1,16 @@
 // What is found, in the words of the page (the owner, 2026-12-24: "Say it in the game's words, four lines and no more:
 // which turn, what was done, what would have done it, and the two numbers ... One more line if the last turn could have
 // been lived through: what it lacked, and what in the hand would have given it"). A step is named by the game's own engine
-// (Engine.name, "Lay Pie Throw on carriage 2") and turned here into what was done and what might have been; a game whose
-// names do not turn gives its own (`Words`).
+// (Engine.name, "Lay Pie Throw on carriage 2"), and told as what was done and what might have been by the shell (session/did.ts).
 
-import type { GameShape, ObsOf, StateOf } from "../../shell/src/engine.ts";
+import type { Did, GameShape, StateOf } from "../../shell/src/engine.ts";
 import type { Fought } from "../../shell/src/lookback/kept.ts";
-import type { CardView } from "../../core/src/index.ts";
 import { cardLabel, observe } from "../../core/src/index.ts";
+import { didBy } from "../../shell/src/session/did.ts";
 import type { Change, Said } from "./changes.ts";
 import { cardOf } from "./changes.ts";
 import type { Rules } from "./fight.ts";
 import { fightOn, packOf } from "./fight.ts";
-
-/**
- * A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you).
- * `not`: what he did by leaving it out, where "did not" and all the step's names would say too much. `who`: the name in it
- * that is "it" once it has been said.
- */
-export type Did = { readonly do: string; readonly did: string; readonly done: string; readonly not?: string; readonly who?: string };
-
-/**
- * A game's own words for a step its engine's names do not turn into, by its key and what stood there; null for any other.
- * `card`: a card's name, for a page that writes it otherwise than core's `cardLabel`.
- * `together`: what is said of several steps at once, of which `each` is told, where some of them are said as one ("sent three ghosts to guard").
- */
-export type Words<G extends GameShape = GameShape> = {
-  readonly step?: (key: string, on: ObsOf<G>) => Did | null;
-  readonly card?: (card: CardView) => string;
-  readonly together?: (steps: readonly { readonly key: string; readonly on: ObsOf<G> }[], each: readonly Did[]) => readonly Did[];
-};
-
-/** The verbs the engines' names begin with, as they are told of a turn gone by. */
-const VERBS: Readonly<Record<string, readonly [did: string, done: string]>> = {
-  aim: ["aimed", "aimed"],
-  burn: ["burned", "burned"],
-  choose: ["chose", "chosen"],
-  discard: ["discarded", "discarded"],
-  drink: ["drank", "drunk"],
-  end: ["ended", "ended"],
-  give: ["gave", "given"],
-  ink: ["inked", "inked"],
-  keep: ["kept", "kept"],
-  lay: ["laid", "laid"],
-  leave: ["left", "left"],
-  let: ["let", "let"],
-  light: ["lit", "lit"],
-  move: ["moved", "moved"],
-  pick: ["picked", "picked"],
-  play: ["played", "played"],
-  pull: ["pulled", "pulled"],
-  put: ["put", "put"],
-  set: ["set", "set"],
-  spend: ["spent", "spent"],
-  swap: ["swapped", "swapped"],
-  take: ["took", "taken"],
-  throw: ["threw", "thrown"],
-  turn: ["turned", "turned"],
-  use: ["used", "used"],
-};
-
-/** A name of the engine's told of what was done: "End turn" is "ended the turn". */
-export function didOf(name: string): Did {
-  const said = name.replace(/^end turn\b/i, "end the turn"), at = said.search(/\s|$/);
-  const verb = said.slice(0, at).toLowerCase(), rest = said.slice(at), past = VERBS[verb];
-  return past === undefined ? { do: `choose "${name}"`, did: `chose "${name}"`, done: `chosen "${name}"` } : { do: verb + rest, did: past[0] + rest, done: past[1] + rest };
-}
 
 const listed = (xs: readonly string[], and = " and "): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}${and}${xs.at(-1)!}`);
 /** Each of them once, with how often it is there. */
@@ -115,15 +60,12 @@ export function cameTo(was: Left, now: Left, stood: Left): string | null {
   return said.length === 0 ? null : listed(said);
 }
 
-export function lines<G extends GameShape>(r: Rules<G>, words: Words<G>) {
-  const step = (s: Said<G>): Did => {
-    const on = r.engine.observe(s.on);
-    return words.step?.(s.key, on) ?? didOf(r.engine.name(on, s.key));
-  };
+export function lines<G extends GameShape>(r: Rules<G>) {
+  const step = (s: Said<G>): Did => didBy(r.engine, r.engine.observe(s.on), s.key);
   /** A card as the page names it, by its number in the deck. */
   const card = (s: StateOf<G>, uid: number): string => {
     const c = observe(r.game, packOf(r, s)).run.deck.find((x) => (x.uid as number) === uid);
-    return c === undefined ? "a card" : (words.card ?? cardLabel)(c);
+    return c === undefined ? "a card" : (r.card ?? cardLabel)(c);
   };
   /** The card a step is about, as the page names it, or null. */
   const cardIn = (x: Said<G>): string | null => {
@@ -133,7 +75,7 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words<G>) {
   /** The steps as they are told, each with the card it is about; several that are told as one are about none. */
   const told = (steps: readonly Said<G>[]): readonly { readonly did: Did; readonly name: string | null }[] => {
     const each = steps.map(step);
-    const as = words.together?.(steps.map((x) => ({ key: x.key, on: r.engine.observe(x.on) })), each) ?? each;
+    const as = r.together?.(steps.map((x) => ({ key: x.key, on: r.engine.observe(x.on) })), each) ?? each;
     return as.map((did) => ({ did, name: each.includes(did) ? cardIn(steps[each.indexOf(did)]!) : null }));
   };
   /** Whether it is more than is told step by step. */

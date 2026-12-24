@@ -16,28 +16,33 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { bringBailiff } from "../../mechanics/debt/bailiff.ts";
+import { stepsIn } from "../../mechanics/line/spot-verbs.ts";
 import type { Kind } from "../../mechanics/types.ts";
 import { debtIn, edit, endTurn, fightOf, flat, lineIn, read } from "../../test/helpers/fight.ts";
 import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { volley } from "../blows.ts";
 import client from "../index.tsx";
-import { LandHarm } from "../line.tsx";
+import type { Costs } from "../costs.ts";
+import { costsOf } from "../costs.ts";
+import { LandMark, landLine } from "../land.tsx";
 import type { End, Shape } from "../shape.tsx";
 import { ThrownCards } from "../thrown.tsx";
 import { turnOf } from "../turn.tsx";
 
 const inFight = (s: GameState): boolean => s.screen.screen === "encounter";
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }) as unknown as Store<GameShape>;
-/** What the button of this landing says it takes: a number, or null where some of it is hidden. */
-const foot = (e: End, hp: number, wide = 148): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandHarm, { end: e, hp, phone: false, wide })));
-function drawn(e: End, hp: number): number | null {
-  const html = foot(e, hp);
-  const said = /data-land-takes="([^"]*)"/.exec(html)?.[1];
-  if (said === "none" || said === undefined) return 0;
-  if (!/^\d+$/.test(said)) return null;
+const costs = (s: GameState, asked: string | null = null): Costs => costsOf(turnOf(s), null, asked, { hp: s.run.hp, block: read(game, s).enc.player.block }, null);
+/** The strip of this landing, as it lies on its foe. */
+const strip = (s: GameState, e: End): string =>
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandMark, { end: e, at: { x: 0, y: 0 }, look: { size: "wide", parts: true }, name: () => "", hp: s.run.hp, price: costs(s).prices.get(e.key)!, points: false, aimed: false, parts: costs(s).strips.get(e.key) ?? [], thing: null, taken: false })));
+/** What it says it takes of her: a number, all she has where who goes down lies by it, or null where some of it is hidden. */
+function drawn(s: GameState, e: End): number | null {
+  const html = strip(s, e), hp = s.run.hp, said = /data-price="([^"]*)"/.exec(html)![1]!;
   // The number itself stands on it, and not in an attribute alone.
-  expect(html).toContain(Number(said) === 0 ? ">0<" : Number(said) >= hp && !e.wins ? "→ 0" : `−${said}`);
-  return Number(said);
+  expect(html).toContain(`>${said}<`);
+  if (said.startsWith("+") || said === "0") return 0;
+  if (said.startsWith("0 → ")) return hp;
+  return /^\u2212\d+$/.test(said) ? Math.min(hp, Number(said.slice(1))) : null;
 }
 const lands = (s: GameState): readonly End[] => (inFight(s) ? (turnOf(s)?.ends ?? []) : []).filter((e) => e.kind === "land");
 
@@ -76,7 +81,7 @@ describe("a landing's button", () => {
         for (const e of lands(line)) {
           const after = endTurn(game, line, e.key.replace("endTurn:", "")).state;
           const lost = line.run.hp - after.run.hp;
-          const says = drawn(e, line.run.hp);
+          const says = drawn(line, e);
           if (says !== null) expect([e.key, says]).toEqual([e.key, Math.max(0, lost)]);
           if (e.wins) expect([e.key, lost, e.words]).toEqual([e.key, 0, expect.not.stringMatching(/you lose/)]);
         }
@@ -97,12 +102,12 @@ describe("a landing's button", () => {
   it("says the room's price and their hits apart in The Play, Again", () => {
     const s = edit(game, lineFor(unhurt(fightOf(game, fight("a3-rewrite"), DECK, { difficulty: "hard", act: 3, hp: 60 } as never)), 40), (es) => void (lineIn(game, es.state).grip = 3));
     const e = lands(s)[0]!;
-    const two = /data-land-two="(\d+)\+(\d+)"/.exec(foot(e, s.run.hp))!.slice(1).map(Number);
-    expect([two[0], two[1]! > 0, two[0]! + two[1]!]).toEqual([3, true, e.after!.takes]);
+    const { place, blows } = costs(s, e.key), hits = [...blows.values()].reduce((n, b) => n + Number(b.n), 0) - read(game, s).enc.player.block;
+    expect([place!.n, hits > 0, Number(place!.n) + hits]).toEqual([3, true, e.after!.takes]);
     expect(s.run.hp - endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(e.after!.takes);
     // Of one thing alone there is nothing to tell apart.
     const loose = edit(game, s, (es) => void (lineIn(game, es.state).grip = 0));
-    expect(foot(lands(loose)[0]!, s.run.hp)).not.toContain("data-land-two");
+    expect(costs(loose, e.key).place).toBeNull();
   });
 
   // Regression (2026-12-23, a player on Hard): the Last Park's sign said "every card you have out", and that the cards in her
@@ -115,7 +120,8 @@ describe("a landing's button", () => {
     const THREE = FOUR.slice(0, 3);
     const s = tricksFor(at, THREE), e = lands(s)[0]!, inHand = read(game, s).enc.piles.hand.length;
     expect(inHand).toBeGreaterThan(0);
-    expect(foot(e, s.run.hp, 218)).toContain(`data-land-two="${THREE.length}+${inHand}"`);
+    expect(costs(s).place!.n).toBe(THREE.length + inHand);
+    expect(landLine(e, () => "", s.run.hp)).toContain(`the three cards you land and the ${["", "one", "two", "three", "four", "five", "six"][inHand]!} in your hand for ${THREE.length + inHand}`);
     const thrown = flat(endTurn(game, s, e.key.replace("endTurn:", "")).events).find((x) => x.e === "mech" && x.ev === "thrown") as unknown as { readonly about: { readonly own: { readonly landed: readonly number[]; readonly hand: readonly number[] } } };
     expect([thrown.about.own.landed.length, thrown.about.own.hand.length]).toEqual([THREE.length, inHand]);
   });
@@ -142,7 +148,7 @@ describe("a landing's button", () => {
   it("says 0 where her turn goes on, as everywhere", () => {
     const s = lineFor(fightOf(game, fight("a1-first-boots"), DECK, { difficulty: "hard", act: 1, hp: 60, parts: ["double_set"] } as never), 5);
     const e = lands(s)[0]!;
-    expect([e.goesOn, e.after?.takes, foot(e, 60).includes(">0<")]).toEqual([true, 0, true]);
+    expect([e.goesOn, e.after?.takes, drawn(s, e) === 0]).toEqual([true, 0, true]);
   });
 
   // Regression (2026-12-23, a fresh player on Hard): ALL DOWN with no heart on it, and 39 health became 33.
@@ -151,18 +157,42 @@ describe("a landing's button", () => {
     const one = edit(game, S, (es) => void es.enc.enemies.splice(1));
     const s = lineFor(one, 118);
     const e = lands(s)[0]!;
-    expect([e.wins, drawn(e, 39), e.after?.takes]).toEqual([true, 6, 6]);
+    expect([e.wins, drawn(s, e), e.after?.takes]).toEqual([true, 6, 6]);
     expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(33);
     // Whoever was coming doesn't, so nothing is said of what he'd do.
     expect(e.words).toContain("nobody else comes");
     expect(e.words).not.toContain("steps in");
   });
 
+  // Regression (2026-12-24, on the page with five of them planted): health was on the button, and a landing that costs coin or
+  // cards said so in a corner of the page alone.
+  it("says what clearing a room of Private View costs, by the head, in what it is paid in", () => {
+    const five = edit(game, unhurt(fightOf(game, fight("a3-private"), DECK, { difficulty: "hard", act: 3 } as never)), (es) => {
+      while (es.enc.enemies.length < 5) stepsIn(es, "deep_attendant");
+      for (const e of es.enc.enemies) Object.assign(e, { hp: 60, block: 0 });
+      es.run.gold = 300;
+    });
+    const paid = (kind: Kind, points: number): readonly unknown[] => {
+      const s = tricksFor(five, [[points, kind], [points, kind], [points, kind], [points, kind === "hands" ? "spin" : "hands"]]);
+      return lands(s).map((e) => {
+        // What it asks that is no health stands in the place of a price of none.
+        const html = strip(s, e), asks = /data-land-asks="(\w+)".*?>([^<]*)<\/span><\/span>/.exec(html);
+        return [asks !== null && !html.includes("data-price") && e.after?.takes === 0 ? 0 : drawn(s, e), ...(asks === null ? [""] : [asks[1]!, asks[2]!])];
+      });
+    };
+    const all = (x: readonly unknown[]): readonly unknown[] => Array.from({ length: 5 }, () => x);
+    expect(paid("spin", 900)).toEqual(all([40, ""]));
+    expect(paid("hands", 900)).toEqual(all([0, "coin", "125"]));
+    expect(paid("flip", 900)).toEqual(all([0, "short", "5"]));
+    // One left standing, and it costs nothing.
+    for (const kind of ["spin", "hands", "flip"] as const) for (const [i, x] of paid(kind, 1).entries()) expect([kind, i, (x as readonly unknown[]).slice(1)]).toEqual([kind, i, [""]]);
+  });
+
   it("says it on every landing of the kept fights", () => {
     const kept = client.frames.scripted().filter((f) => f.save !== null && f.tags.includes("page:fight")).map((f) => f.save as GameState);
     let n = 0;
     for (const s of kept) for (const e of lands(s)) {
-      const says = drawn(e, s.run.hp);
+      const says = drawn(s, e);
       if (says === null) continue;
       n += 1;
       const after = endTurn(game, s, e.key.replace("endTurn:", "")).state;
