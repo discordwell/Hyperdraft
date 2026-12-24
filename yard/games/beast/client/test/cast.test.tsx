@@ -83,6 +83,26 @@ describe("the 3D cast", () => {
     expect([...new Set(past)]).toEqual([]);
   });
 
+  // Regression (2026-12-24): the kit's gloss was given a number called as the drag in the Grey Man's face was, on that same gloss.
+  // The browser made no picture of a shader that says one name twice, and the page does not ask after it: he stood without his head.
+  it("says no name twice in the shader of any figure", () => {
+    const twice: string[] = [];
+    for (const [who, key] of [["him", HERO] as const, ...WHO])
+      cast(key).root.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        for (const m of [o.material].flat() as THREE.Material[]) {
+          const from = m instanceof THREE.ShaderMaterial ? m : m instanceof THREE.MeshBasicMaterial ? THREE.ShaderLib.basic : THREE.ShaderLib.standard;
+          const shader = { uniforms: {}, vertexShader: from.vertexShader, fragmentShader: from.fragmentShader };
+          m.onBeforeCompile(shader as unknown as Parameters<typeof m.onBeforeCompile>[0], null as never);
+          for (const part of ["vertexShader", "fragmentShader"] as const) {
+            const names = shader[part].split(";").flatMap((says) => /(?:^|\n)\s*(?:uniform|varying|attribute)\s+\w+\s+([^;]+)$/.exec(says)?.[1]!.split(",").map((n) => n.trim()) ?? []);
+            for (const n of new Set(names)) if (names.indexOf(n) !== names.lastIndexOf(n)) twice.push(`${who}: ${n} in its ${part}`);
+          }
+        }
+      });
+    expect([...new Set(twice)]).toEqual([]);
+  });
+
   it("stands no Scene aside in any room", () => {
     expect(Object.keys(game.content.cases).filter((c) => sceneAsideOf(game, c) !== null)).toEqual([]);
   });

@@ -1,9 +1,9 @@
-# Put It Down: the last fight decides now (live since 18:58, c7779b1d3, and the build after it, 38ba350b3), read by 19:13 UTC on 24 December 2026
+# Put It Down: Hard is harder from the sixth floor on (live since 22:33, f68228fd8), read by 22:40 UTC on 24 December 2026
 
-- **Hard is won by about half of the runs of somebody who plans.** Our player that thinks this turn through and one more won 50 of 96, and the one that thinks no further than this turn 46. Before the last floor was made anew they won 84 and 82, on the same starts. The next build gives 49 and 45.
-- **Nearly all of that is the last floor.** Full Up and Mind the Step take seven to nine rungs of 16, and it was one to three. Neither of the two is the easy one.
-- **The rungs you come up with decide it.** With all 16 left the two players won 37 of 45 last fights, with 11 to 15 it was 45 of 76, with ten or fewer 14 of 53. Before, almost anybody who got there was through.
-- **The keys one takes matter more than ever.** The same planning player won 4 of 96 when it took every second key by chance, and none with the first ten alone.
-- **Somebody new wins Regular two times in three, and Hard hardly ever:** 60 of 96 and 1 of 96. On Regular it is the lift that stops it most. In the next build other people come later on the lift's second trip, and the newcomer wins 67.
-- **Regular asks little of somebody who plans.** Both planners won all 96.
-- How: whole runs on the same 96 starts by the three players the game brings with it, which see only what a player sees. The newcomer goes by what the page shows. Until today it had a fault, it let the piano fall on purpose where the numbers over the heads came to more than a thousand, so the newcomer's figures on earlier pages were too low.
+- **Hard is where it should be for somebody good.** Our player that thinks this turn through and one more won 25 of 96, and the one that thinks no further than this turn 16. On the build before they won 49 and 45, on the same starts.
+- **It can be lost on the way up now.** 40 and 47 of the 96 runs end before the last floor; it was 8 and 10. From the sixth floor to the eleventh one fight in nine costs a good player nothing; it was nearly one in four.
+- **The newcomer pays for it first.** It wins none, and half of its runs end on the sixth floor: 47 of 96, where it was 20. Good health does not save it: of 25 that came there with 11 rungs or more, 11 ended there, and it was four.
+- **What to change first: begin all three on the ninth floor.** Three things start at once on the sixth: the piano is heavier, one more person gets on after the first turn, and all of them wait behind the doors. Tried from the ninth floor on, the good players win 28 and 17 of 96, and the newcomer ends on the sixth floor 20 times, as before, and gets to the ninth or further in 56 runs, where it is 20 now. Putting off only one of the three helps it less.
+- **The last floor is still where most good runs end,** Full Up and Mind the Step alike. With all 16 rungs left the two players won 12 of 19 there, with fewer than eleven 11 of 41.
+- **Regular is as it was:** none of the three is on it.
+- How: whole runs on Hard on the same 96 starts by the three players the game brings with it, which see only what a player sees. The four ways of putting the changes off were played on the same starts too. The build after it, 4928c1c0f, changes only pictures.

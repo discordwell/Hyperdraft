@@ -352,7 +352,7 @@ export const PROOFS: Proofs = {
   },
   "hard-act-one": {
     says: "yes",
-    shows: "a run on Hard has the starting deck and a Rubble, and its first fight won gives back less, as much as said; the boss's and the harder fights' foes have the health said more, and every foe of the act's other fights has the same health and the same moves",
+    shows: "a run on Hard has the starting deck and a Rubble, and its first fight won gives back less, as much as said; the boss's and the harder fights' foes have the health said more, and every foe of the act's other fights has the same health and makes the same moves in the same turns, An Old Tunnel's Gnawer standing idle for one before it",
     play: () => {
       const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => new Run({ difficulty, game: pack }));
       const more = [...hard!.cards];
@@ -369,19 +369,22 @@ export const PROOFS: Proofs = {
         throw new Error("no first fight");
       });
       expect(heals).toEqual([pack.content.economy.healAfterCase.regular, pack.content.economy.healAfterCase.hard]);
+      const idle: unknown[] = [];
       for (const c of Object.values(pack.content.cases).filter((x) => x.act === 1)) {
         const [r, h] = [false, true].map((on) => fight(["brace"], { room: c.id, hp: 900, ...(on ? { hard: true as const } : {}) }));
         const full = (f: Fight) => f.foes.map((e) => e.maxHp);
         const tougher = c.tier === "elite" || c.tier === "boss";
         expect([c.name, full(h!)]).toEqual([c.name, full(r!).map((x) => (tougher ? Math.ceil(x * (1 + TOUGHER / 100)) : x))]);
-        // The same foes, moves and hits for four turns.
+        // The same foes, moves and hits for four turns, and in one room somebody a turn sooner who only stands there.
         for (let i = 0; i < 4 && !tougher; i++) {
-          expect([c.name, i, h!.foes.map((e) => [e.enemy, e.intent?.action])]).toEqual([c.name, i, r!.foes.map((e) => [e.enemy, e.intent?.action])]);
+          idle.push(...h!.foes.slice(r!.foes.length).map((e) => [c.name, e.enemy, i + 1, e.justIn]));
+          expect([c.name, i, h!.foes.slice(0, r!.foes.length).map((e) => [e.enemy, e.intent?.action])]).toEqual([c.name, i, r!.foes.map((e) => [e.enemy, e.intent?.action])]);
           r!.work();
           h!.work();
           expect([c.name, i, h!.hp]).toEqual([c.name, i, r!.hp]);
         }
       }
+      expect(idle).toEqual([["An Old Tunnel", "delve_gnawer", 2, true]]);
     },
   },
   "just-in-hits": {
