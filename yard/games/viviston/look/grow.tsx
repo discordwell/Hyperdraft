@@ -17,6 +17,7 @@ import { Choice, Page, isPhone } from '../client/parts.tsx';
 import { joins } from '../client/pages.tsx';
 import type { Will } from '../client/point.ts';
 import { Named } from '../client/picked.tsx';
+import { Signed } from '../client/signed.tsx';
 import { PARTS, PICKS, WHY } from '../client/words.ts';
 import { pictureOf } from './station.tsx';
 import type { InHand } from './hands.tsx';
@@ -71,7 +72,7 @@ export function GrowPage(props: Props) {
               {c === null || face === null
                 ? <Choice k="none" className="hf-part" control="none" will={{}} style={{ height: '100%' }}><Words name={<Named>{PARTS.none}</Named>} w={at.all.w} high={0} phone={phone} over={tip(c)} down={back} /></Choice>
                 : <Choice k={`take:${c.id}`} className="hf-part" control="take" can={can} quiet maybe={{ is: 'card', card: c }} will={will} card={c} send={send} style={{ height: '100%' }}>
-                  <Words face={face} name={<Named {...PICKS[page.from === 'grow' ? 'grow' : 'take'](face.name)}>{face.name}</Named>} w={at.all.w} high={tip(c) - (at.all.y - at.all.h / 2) - line} phone={phone} over={tip(c)} down={back}>
+                  <Words face={face} name={<Named {...PICKS[page.from === 'grow' ? 'grow' : 'take'](face.name)}><Signed>{face.name}</Signed></Named>} w={at.all.w} high={tip(c) - (at.all.y - at.all.h / 2) - line} phone={phone} over={tip(c)} down={back}>
                     {!can.open && can.why !== null ? <small className="lk-why" data-why={can.why}>{WHY[can.why]}</small> : page.take.overboard && near === id && <small className="lk-why">{full(obs.containers)}</small>}
                   </Words>
                   <GripAt face={face} at={at} grows={fits} phone={phone} />

@@ -26,6 +26,8 @@ export const CSS = `
 /* The thin line from it to what it speaks of (asked for so, 2026-12-23). */
 .hff-note i { position: absolute; left: 0; top: 0; height: 0; border-top: 1.5px solid var(--game-lamp, #ffd27a); transform-origin: 0 0; pointer-events: none; opacity: .75; } .hff-note i[hidden] { display: none; }
 .hff-note[data-form="phone"] { font-size: 14px; padding: 5px 11px 6px; }
+/* On lamp light the sign of a part that was made better is of the ink of its words: its gold is not seen there. */
+.hff-note .hf-plus { color: inherit; text-shadow: none; }
 .hf[data-page="fight"] .hf-says { left: 150px; bottom: auto; top: 66px; max-width: none; white-space: nowrap; opacity: .9; }
 .hf[data-form="phone"][data-page="fight"] .hf-says { display: none; }
 .hf[data-page="fight"] .hf-foot { left: auto; right: 30px; bottom: 26px; }

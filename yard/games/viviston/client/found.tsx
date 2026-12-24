@@ -16,6 +16,7 @@ import type { Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Page, barOf, daysWill, isPhone } from "./parts.tsx";
 import { dealt } from "./shapes.ts";
 import { Asks, shortOf } from "./short.tsx";
+import { Signed } from "./signed.tsx";
 import { GRAVES, QUIET } from "./words.ts";
 
 /** She is large here: the page is where she is, and not what stands under her. */
@@ -37,7 +38,7 @@ function Lies({ id, high, wide, picture, grip, children }: { readonly id: string
 /** What a wreck field has that is no part: its pictures (`art/wreck-things.js`), or containers as they are. */
 const THINGS: Readonly<Record<keyof typeof SALVAGE, readonly string[]>> = { crate: ["box/1"], stack: ["box/2", "box/5", "box/3", "box/4"], larder: ["deed/larder"], keel: ["deed/keel"], logbook: ["deed/logbook"], surgery: ["deed/room"], tank: ["deed/tank"], beacon: ["deed/beacon"] };
 const Thing = ({ id }: { readonly id: string }) => { const of = THINGS[id as keyof typeof SALVAGE]; return <span className="hf-find" data-n={of.length} data-of={id}>{of.map((it) => <img key={it} src={painted(it) ?? undefined} alt="" draggable={false} />)}</span>; };
-const Part = ({ card, small, children }: { readonly card: CardOffer; readonly small: boolean; readonly children: ReactNode }) => { const face = faceOf(card); return <>{children}<b>{face.name}</b>{face.way !== null && <i>{face.way}</i>}{!small && <><Kin face={face} /><span className="hf-gives"><Does face={face} /></span></>}</>; };
+const Part = ({ card, small, children }: { readonly card: CardOffer; readonly small: boolean; readonly children: ReactNode }) => { const face = faceOf(card); return <>{children}<b><Signed>{face.name}</Signed></b>{face.way !== null && <i>{face.way}</i>}{!small && <><Kin face={face} /><span className="hf-gives"><Does face={face} /></span></>}</>; };
 
 export function GraveyardPage(props: Props) {
   const page = placeOf(props, "graveyard");

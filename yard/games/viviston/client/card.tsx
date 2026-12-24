@@ -11,6 +11,7 @@ import { faceOf, saysAt } from "./face.ts";
 import { aside, letters, lies } from "./fit.ts";
 import { Hand, Mark } from "./marks.tsx";
 import { plated, skinned } from "./shapes.ts";
+import { Signed } from "./signed.tsx";
 import { Said } from "./steps/said.tsx";
 import { madeBy, whose } from "./whose.ts";
 
@@ -72,7 +73,7 @@ export function Grip({ face, size }: { readonly face: PartFace; readonly size: n
     </span>
   );
 }
-const Name = ({ face, times = 1 }: { readonly face: PartFace; readonly times?: number }) => <b className="hf-card-name">{face.name}{times > 1 && <Times n={times} />}{face.way !== null && <i>{face.way}</i>}</b>;
+const Name = ({ face, times = 1 }: { readonly face: PartFace; readonly times?: number }) => <b className="hf-card-name"><Signed>{face.name}</Signed>{times > 1 && <Times n={times} />}{face.way !== null && <i>{face.way}</i>}</b>;
 /** So many of the same. */
 const Times = ({ n }: { readonly n: number }) => <>{" "}<span className="hf-times">&times;{n}</span></>;
 /** Whether the parts shown here still lie in wrecks. */
@@ -149,7 +150,7 @@ export function PartStamp({ card, w, h, size }: { readonly card: CardOffer; read
         <Hide family={face.family} id={card.id} w={w} h={h} pic={drawn} />
         <Grip face={face} size={Math.min(18, h * 0.44)} />
       </span>
-      <b>{face.name}</b>
+      <b><Signed>{face.name}</Signed></b>
     </span>
   );
 }
@@ -169,7 +170,7 @@ export function PartTile({ card, w, times = 1 }: { readonly card: CardOffer; rea
       <Hide family={face.family} id={card.id} w={w} h={h} pic={drawn} />
       <Grip face={face} size={Math.max(15, w * 0.2)} />
       {card.way !== null && <span className="hf-way" data-way={card.way}><Mark name={card.way} size={w * 0.15} /></span>}
-      <span className="hf-words" style={{ top: h * at }}><b>{face.name}{times > 1 && <Times n={times} />}</b></span>
+      <span className="hf-words" style={{ top: h * at }}><b><Signed>{face.name}</Signed>{times > 1 && <Times n={times} />}</b></span>
     </span>
   );
 }

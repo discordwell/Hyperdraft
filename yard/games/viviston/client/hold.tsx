@@ -27,6 +27,7 @@ import { Choice, Exchange, Page, fighting, isPhone } from "./parts.tsx";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { body } from "./ship.ts";
+import { Signed } from "./signed.tsx";
 import type { Reach, Spot } from "./fight/arms-types.ts";
 import { WRECKS } from "./words.ts";
 
@@ -159,7 +160,7 @@ type Took = { readonly key: string };
 /** What a part is called, how strong it holds and what it does, over the hand that has it. */
 function Told({ card, t, phone }: { readonly card: CardOffer; readonly t: HandSpot; readonly phone: boolean }) {
   const face = faceOf(card), size = lettersIn(face, t.all.w - 6, t.words, phone ? 8.5 : 13, phone ? 12 : 18, true, 1.4) || (phone ? 8.5 : 13);
-  return <span className="hf-hold-told" style={{ fontSize: size }}><b>{face.name}</b>{face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span></span>;
+  return <span className="hf-hold-told" style={{ fontSize: size }}><b><Signed>{face.name}</Signed></b>{face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span></span>;
 }
 /** The thing itself, as the page knows it: what is seen is drawn in her hand (`Hands`), and goes with it. */
 function Find({ t, held }: { readonly t: HandSpot; readonly held: boolean }) {
