@@ -26,6 +26,7 @@ import { REFERENCES, referenceGame, referenceState } from "../../src/shared/hook
 import { cellarSession, exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { memoryStore, readSave } from "../../src/shared/session/save.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { intentChips } from "../../src/encounter/chips.ts";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
@@ -336,20 +337,20 @@ function cageBehindTheDefeat(): GameState {
   });
 }
 
-/** Captain Royce with his drawer, the keys and his testimony done: this much health, and so many symbols on him. */
-function royceTakesAny(hp: number, laid: number): GameState {
-  const s = edit(start(noir, { case: "captain_royce", deck: ["jab", "duck", "snoop", "case_file", "sweet_talk", "jab", "duck", "jab", "duck", "jab"], hp: 70 }), (c) => {
+/** A boss or a hard case with every step done but his own: this much health, and so many symbols on him. */
+function takesAny(id: string, man: string, his: string, hp: number, laid: number): GameState {
+  const s = edit(start(noir, { case: id, deck: ["jab", "duck", "snoop", "case_file", "sweet_talk", "jab", "duck", "jab", "duck", "jab"], hp: 70 }), (c) => {
     const e = c.screen.screen === "encounter" ? c.screen.enc : null;
     if (e === null) throw new Error("not an encounter");
-    for (const st of e.progress.beats.flatMap((b) => b.steps)) if (st.key !== "defeat_captain_royce") Object.assign(st, { filled: true, placed: 3 });
-    const he = e.enemies.find((x) => x.enemy === "captain_royce")!;
+    for (const st of e.progress.beats.flatMap((b) => b.steps)) if (st.key !== his) Object.assign(st, { filled: true, placed: 3 });
+    const he = e.enemies.find((x) => x.enemy === man)!;
     he.hp = hp;
     e.enemies = [he];
   });
   // A turn goes by, and with it his step has opened.
   const r = step(noir, s, spendAction([]));
   if (!r.ok) throw new Error("refused");
-  return edit(r.state, (c) => { if (c.screen.screen === "encounter") c.screen.enc.progress.beats.flatMap((b) => b.steps).find((x) => x.key === "defeat_captain_royce")!.placed = laid; });
+  return edit(r.state, (c) => { if (c.screen.screen === "encounter") c.screen.enc.progress.beats.flatMap((b) => b.steps).find((x) => x.key === his)!.placed = laid; });
 }
 
 describe("the screen tells the truth (audit 5.6 item 7)", () => {
@@ -365,7 +366,7 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
 
   // docs/yard/four-dollars/fights.md, rule 4: what a spend leaves to go is what it leaves, and it closes the case where it says 0.
   it("Captain Royce with every other step full: the same, and the number over him is what each spend leaves to go", async () => {
-    const state = royceTakesAny(48, 6);
+    const state = takesAny("captain_royce", "captain_royce", "defeat_captain_royce", 48, 6);
     await holdsAtEverySpend("any symbol on Royce", noir, state);
     const store = shown(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     const left = (markup: string, attr: string): number | null => { const m = new RegExp(`${attr}="(\\d+)"`).exec(markup); return m === null ? null : Number(m[1]); };
@@ -384,6 +385,21 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
       said.push(toGo);
     }
     expect([...new Set(said)].sort()).toEqual([0, 1, 2]);
+  });
+
+  it("Victor with every other step full: UNDO brings back his health, what lies on him and the case closed on him, and a reload shows each as it was", () => {
+    const kept = memoryStore();
+    const at = takesAny("three_minutes_with_victor", "victor", "beat_victor", 48, 6);
+    const state: GameState = { ...at, run: { ...at.run, difficulty: "regular" } };
+    const session = new Session(noir, state, { mode: "run", store: kept, profile: NEW_CLIENT_PROFILE });
+    const reloads = () => { const l = readSave(kept, noir); expect(l.kind === "ok" ? observe(noir, l.envelope.state) : l.kind).toEqual(session.obs()); };
+    const press = (key: string) => { const was = session.obs(); expect(session.act(key).ok, key).toBe(true); reloads(); return was; };
+    const goesBackTo = (was: Observation) => { expect(session.undo()).toBeTruthy(); expect(session.obs()).toEqual(was); reloads(); };
+    goesBackTo(press(session.obs().legal.find((l) => l.action.t === "play" && l.action.target !== null)!.key));
+    const closes = endTurns(session.obs()).find((l) => { const r = step(noir, state, l.action); return r.ok && r.state.screen.screen !== "encounter"; })!;
+    const stood = press(closes.key);
+    expect(session.obs().screen.view).not.toBe("encounter");
+    goesBackTo(stood);
   });
 
   it("draws held and lost symbols somewhere among those states' spends", () => {

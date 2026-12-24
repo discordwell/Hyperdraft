@@ -5,10 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, enemyUid, legalActions, observe, spendAction } from "@yard/core";
+import { cardText, cardUid, enemyUid, legalActions, observe, spendAction } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
 import type { CardDef } from "@yard/core";
-import { act, bigStep, caseOf, edit, enc, flat, gameWith, noir, POST, screen, start } from "./helpers.ts";
+import { checkPlay, told } from "./checks.ts";
+import { act, bigStep, caseOf, edit, enc, flat, gameWith, noir, POST, rand, screen, start } from "./helpers.ts";
 
 const begin = (deck: string[]) => start(noir, { case: "ninth_street_shakedown", deck });
 const textOf = (s: GameState, uid: number, game = noir) => screen(game, s).hand.find((h) => h.uid === uid)!.text;
@@ -35,15 +36,15 @@ function playOut(s: GameState, uid: number, target: number | null, game = noir) 
 describe("hand card numbers", () => {
   it("Hit Him with Everything counts the other cards' symbols, not its own book: it shows 4 hits and deals 4, on the observation and the text screen", () => {
     const s = begin(["theory", "jab", "snoop", "duck", "jab"]);
-    expect(textOf(s, 1)).toBe("Deal 4 damage 4 times (once, and again for each different symbol among the other cards in your hand).");
-    expect(renderObservation(observe(noir, s))).toContain("Hit Him with Everything #1 (1) [boot, book]: Deal 4 damage 4 times (once,");
+    expect(textOf(s, 1)).toBe("Deal 4 damage 4 times.");
+    expect(renderObservation(observe(noir, s))).toContain("Hit Him with Everything #1 (1) [boot, book]: Deal 4 damage 4 times. [Deal 4 damage, and again for each different symbol among the other cards in your hand.]");
     expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4, 4, 4]);
   });
 
   it("a Paired Pass the Hat does not count itself among the Paired cards in your hand", () => {
     const s = begin(["jab", "pass_the_hat", "duck", "snoop", "jab"]);
     expect(screen(noir, s).hand.find((h) => h.uid === 2)?.paired).toBe(true);
-    expect(textOf(s, 2)).toBe("Gain 8 Block (4, plus 4 for each Paired card in your hand).");
+    expect(textOf(s, 2)).toBe("Gain 8 Block.");
     const after = observe(noir, playOut(s, 2, null).state).screen;
     expect(after.view === "encounter" && after.block).toBe(8);
   });
@@ -130,16 +131,51 @@ describe("hand card numbers", () => {
   // Found by the screen's truth test on the doubled pool's merged cards (2026-12-20): a hit after a trigger drew unseen
   // cards between two hits was listed from the copy's guess at those cards, "27, 27, 36, 45 and 45" where 36 landed three
   // times.
-  // The lead's word, 2026-12-22: on turn 1 the hand read "Deal 5 damage." for 2 energy, and nobody learned that it grows.
-  it("a counted number keeps its rule beside it: Knock Down, Drag Out on turns 1 and 2, Tip-Off, Snap Judgment", () => {
+  // On turn 1 the hand reads "Deal 5 damage." for 2 energy, and one who points at it learns that it grows (2026-12-22).
+  it("a counted number has its rule beside it: Knock Down, Drag Out on turns 1 and 2, Tip-Off, Snap Judgment", () => {
     const quiet = gameWith({ cases: [caseOf("ht_quiet", { enemies: [POST], steps: [bigStep()] })] });
     const s = start(quiet, { case: "ht_quiet", deck: ["knock_down_drag_out", "tip_off", "snap_judgment", "shot_of_rye", "jab", "knock_down_drag_out", "duck", "duck", "duck", "duck"] });
-    const words = (x: GameState, uid: number) => screen(quiet, x).hand.find((h) => h.uid === uid)!.text;
-    expect(words(s, 1)).toBe("Deal 5 damage (once for each turn of this case).");
+    const words = (x: GameState, uid: number) => { const h = screen(quiet, x).hand.find((c) => c.uid === uid)!; return h.rule === undefined ? [h.text] : [h.text, h.rule]; };
+    expect(words(s, 1)).toEqual(["Deal 5 damage.", "Deal 5 damage once for each turn of this case."]);
     // Nobody is about to attack: at 0 the words alone say what it waits on.
-    expect(words(s, 2)).toBe("Draw 1 card for each enemy about to attack. Once a turn.");
-    expect(words(act(quiet, s, { t: "play", card: cardUid(4), target: null }).state, 3)).toBe("Fill 1 (1 for each card you played this turn). Exhaust.");
-    expect(words(act(quiet, s, spendAction([])).state, 6)).toBe("Deal 5 damage twice (once for each turn of this case).");
+    expect(words(s, 2)).toEqual(["Draw 1 card for each enemy about to attack. Once a turn."]);
+    expect(words(act(quiet, s, { t: "play", card: cardUid(4), target: null }).state, 3)).toEqual(["Fill 1. Exhaust.", "Fill 1 for each card you played this turn."]);
+    expect(words(act(quiet, s, spendAction([])).state, 6)).toEqual(["Deal 5 damage twice.", "Deal 5 damage once for each turn of this case."]);
+  });
+
+  // Regression (a player, 2026-12-24): with 2 Grit, Haymaker read "Deal 23 damage (15, plus 3 for each Grit you have)", and
+  // Grit's own 2 was in the total and not in the sum. No card says a sum in the hand: its number is what the play does, and
+  // how it is worked out stands beside it as printed.
+  it("no card in the hand says a sum, with every status on or none: each number is what the play does, and one it counts has its rule beside it", () => {
+    const cards = Object.values(noir.content.cards).filter((c) => c.type !== "junk");
+    const bad: string[] = [];
+    let ruled = 0;
+    for (const on of [false, true])
+      for (const upgraded of [false, true])
+        for (const c of cards) {
+          if (!on && !/"per":/.test(JSON.stringify(c))) continue;
+          const s = edit(start(noir, { case: "ninth_street_shakedown", deck: [c.id, "jab", "duck", "snoop", "sweet_talk"], hp: 60 }), (t) => {
+            if (upgraded) t.run.deck[cardUid(1)]!.tier = 1;
+            const { player, enemies } = enc(t);
+            player.energy = 6;
+            if (!on) return;
+            player.block = 7;
+            for (const x of [player, ...enemies]) Object.assign(x.statuses, { grit: 2, exposed: 1, shaken: 1, bleeding: 2 });
+          });
+          const seen = observe(noir, s);
+          const card = screen(noir, s).hand.find((h) => h.uid === 1);
+          if (card === undefined) continue;
+          for (const text of [card.text, ...(card.against ?? []).map((a) => a.text)]) if (/\([^)]*(for each|equal to)/.test(text)) bad.push(`${c.name}: ${text}`);
+          const printed = cardText({ game: noir, combat: null }, c, upgraded);
+          if (card.rule !== undefined) {
+            ruled++;
+            if (!printed.includes(card.rule.split(". ")[0]!) || !/for each|equal to/.test(card.rule)) bad.push(`${c.name}: its rule is ${card.rule}`);
+          } else if (/^(?!At |Whenever |When |Spent)[^.]*(for each|equal to)/.test(printed) && !/for each|equal to/.test(card.text) && card.miss === null) bad.push(`${c.name}: "${card.text}" says nothing of "${printed}"`);
+          const r = rand(1);
+          for (const l of legalActions(noir, s)) if (l.action.t === "play" && l.action.card === card.uid) bad.push(...checkPlay(told, seen, card, l, s, r));
+        }
+    expect(bad.slice(0, 12)).toEqual([]);
+    expect(ruled).toBeGreaterThan(20);
   });
 
   it("Public Record beside a Habit that draws on a kill prints its rule when a kill between two hits draws a card nobody has seen", () => {
@@ -161,7 +197,7 @@ describe("hand card numbers", () => {
     expect(hits[1]).toBe(hits[2]);
     // With no kill nothing is drawn between two hits, so the number is known and is what lands.
     const calm = rats(30, 30, 30);
-    const n = Number(/^Deal (\d+) damage to all enemies \(6 for each different symbol in your hand\)\.$/.exec(textOf(calm, 1, g))?.[1]);
+    const n = Number(/^Deal (\d+) damage to all enemies\.$/.exec(textOf(calm, 1, g))?.[1]);
     expect(n).toBeGreaterThan(0);
     expect(playOut(calm, 1, null, g).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([n, n, n]);
   });
