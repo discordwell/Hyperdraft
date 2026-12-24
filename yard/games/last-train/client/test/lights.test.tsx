@@ -27,7 +27,7 @@ import { movedTo } from "../laid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { movePayload } from "../../mechanics/train/lays.ts";
 import { DROP, ZONE } from "../shape.tsx";
-import { laysOf, playsOf } from "../table.tsx";
+import { encounterOf, laysOf, playsOf, presentedHand } from "../table.tsx";
 import { elements } from "./elements.ts";
 import { createCard, gainPlace } from "../../../../packages/core/src/index.ts";
 
@@ -82,6 +82,56 @@ function holding(p: ReturnType<typeof page>, uid: number, over: string | null): 
   return p.draw();
 }
 afterEach(() => (drags.set(null), handNow.set(null)));
+
+// Regression (played on a phone, 2026-12-24): END TURN stopped the page. The next turn's cards are dealt while the page still
+// reads the fight that turn ended, and it asked that fight, whose hand they are not in, what each of them would do played now. One
+// picked up and held over the ground then stopped it by its marks too.
+describe("a turn that plays out", () => {
+  /** The page of a fight at each tenth of a second its turn takes to play out, and the cards in the hand there. */
+  function* playing(s: GameState, box: typeof DESK) {
+    const clock = new ManualClock();
+    const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
+    store.loadFixture({ inner: s, seam: [] });
+    store.settleNow();
+    expect(store.press("endTurn:")).toBeNull();
+    for (let t = 0; t < 600 && store.getSnapshot().shell.busy; t++, clock.advance(100)) {
+      const model = store.getSnapshot().model as Model;
+      const draw = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model, send: sendOf(store) })));
+      yield { model, draw, late: presentedHand(model)!.hand.map((h) => h.uid).filter((uid) => !(encounterOf(model.shown)?.hand ?? []).some((h) => (h.uid as number) === uid)) };
+    }
+    expect(store.getSnapshot().shell.busy).toBe(false);
+  }
+
+  it("draws the next turn's cards as they are dealt, at rest and held over the ground and each carriage", { timeout: 60_000 }, () => {
+    const { s } = stands({ hand: ["brace", "stampede", "headbutt"], cars: ["brace", null, null], flatcars: 3 });
+    const stopped = new Set<string>();
+    const whole = (at: string, draw: () => string): void => {
+      try {
+        draw();
+      } catch (e) {
+        stopped.add(`${at}: ${(e as Error).message}`);
+      }
+    };
+    for (const box of [DESK, PHONE]) {
+      let dealt = 0;
+      for (const { model, draw, late } of playing(s, box)) {
+        whole("at rest", draw);
+        dealt = Math.max(dealt, late.length);
+        for (const uid of late) {
+          const ways = [...playsOf(model.legal, uid).map((x) => ({ on: x.target === null ? DROP.stage : DROP.foe(x.target), key: x.key })), ...laysOf(model.legal, uid).map((x) => ({ on: DROP.flatcar(x.flatcar), key: x.key }))];
+          for (const { on, key } of ways) {
+            drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over: on });
+            handNow.set({ uid, by: "drag", over: on, key, marked: [] });
+            whole(`held over ${on}`, draw);
+          }
+          drags.set(null), handNow.set(null);
+        }
+      }
+      expect(dealt).toBe(5);
+    }
+    expect([...stopped]).toEqual([]);
+  });
+});
 
 describe("a card held", () => {
   it("lights every place that takes it, the one it is over whole and the others quieter", () => {
