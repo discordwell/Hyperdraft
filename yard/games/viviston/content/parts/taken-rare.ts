@@ -4,6 +4,7 @@
 import { part } from "../../fight/types.ts";
 import type { C, Card, Hand, Hit, SeenFoe, SeenThing } from "../../fight/types.ts";
 import type { Json, Way } from "../../rules/types.ts";
+import { meets, passes } from "./blows.ts";
 
 /**
  * Whether a hand has these words, its own or learned. A part whose two ways change the same moment asks this in its one hook,
@@ -116,21 +117,21 @@ const ticks = (x: SeenThing, n: { readonly x: number; readonly most: number }): 
 export const stillTicking = part({
   id: "stillTicking", name: "Slow Fuse", family: "taken", rarity: "rare", looks: "heart", grip: 2, places: 1, n: { x: 2, most: 8 },
   // It doubles, and lets go sooner: what keeps a hand from tiring makes it (asked for so, 2026-12-24).
-  text: "Throws a container, wreck or missile {x:times} as hard for each turn it was held before, up to {most:times}.",
+  text: "Throws a container, wreck or missile {x:times} as hard for each turn it was held before, up to {most:times}. What other hands add comes after.",
   job: "waiting multiplies",
   // Its first word was asked for so by the lead, 2026-12-22: "0 now." was read as its squeeze.
-  now: { text: "Thrown: {sum} now.", n: (c, a, n) => { const x = c.thing(a.on); return { sum: x ? x.n * ticks(x, n) : 0 }; } },
+  now: { text: "Thrown: {sum} now.", n: (c, a) => { const x = c.thing(a.on); return { sum: x ? c.weighs(x.id) : 0 }; } },
   on: {
     // Of several on one thing, one ticks.
-    weight: (c, a, n, w, id) => { const x = c.thing(id); return x && c.holders(id).find((h) => has(h, "stillTicking"))?.id === a.id ? w * ticks(x, n) : w; },
+    multiplies: (c, a, n, id) => { const x = c.thing(id); return x && c.holders(id).find((h) => has(h, "stillTicking"))?.id === a.id ? ticks(x, n) : 1; },
   },
   own: {
     name: "Common Fuse", grip: 4, text: "While it holds, every other hand throws so, too.",
     on: {
-      weightOther: (c, a, n, w, id) => {
+      multipliesOther: (c, a, n, id) => {
         const x = c.thing(id);
         const ticking = c.holders(id).some((h) => has(h, "stillTicking"));
-        return x && !ticking && c.s.arms.find((h) => h.on !== null && has(h, "stillTicking", "own"))?.id === a.id ? w * ticks(x, n) : w;
+        return x && !ticking && c.s.arms.find((h) => h.on !== null && has(h, "stillTicking", "own"))?.id === a.id ? ticks(x, n) : 1;
       },
     },
   },
@@ -253,13 +254,15 @@ export const politeCough = part({
       const f = c.foe(id);
       if (!f) return;
       const rest = c.s.foes.filter((h) => h.id !== id).sort((p, q) => p.slot - q.slot);
-      const round = has(a, "politeCough", "metal") ? [f, ...rest.filter((h) => h.slot > f.slot), ...rest.filter((h) => h.slot < f.slot)] : [f];
+      // One that is out of reach is passed over, unless a hand is on it.
+      const near = rest.filter((h) => c.inReach(h) || c.holders(h.id).length > 0);
+      const round = has(a, "politeCough", "metal") ? [f, ...near.filter((h) => h.slot > f.slot), ...near.filter((h) => h.slot < f.slot)] : [f];
       let left = spurs(c, a, n, id);
       // Each by itself, round and round; whoever is broken is passed over.
       while (left > 0 && round.some((h) => c.foe(h.id))) for (const h of round) {
         const at = left > 0 ? c.foe(h.id) : undefined;
         if (!at) continue;
-        c.hurt(at, g, a);
+        c.squeezes(a, at, g);
         left--;
       }
       return 0;
@@ -272,12 +275,11 @@ export const politeCough = part({
 /** The first `times` blows of the turn at this go back where they came from. */
 const mirrors = (c: C, a: Hand, times: number, h: Hit): void => {
   const x = c.thing(h.id) ?? c.foe(h.id);
-  if (!x || a.grip <= 0 || h.by[0] !== "f") return;
+  if (!x || a.grip <= 0 || h.by[0] !== "f" || passes(c, h)) return;
   const had = x.memo["mirror"] === c.s.turn ? Number(x.memo["mirrored"] ?? 1) : 0;
-  if (had >= times) return;
+  if (had >= times || !meets(h, "sundayBest")) return;
   c.memo(x, "mirror", c.s.turn);
   c.memo(x, "mirrored", had + 1);
-  h.loss = h.through = 0;
   const f = c.foe(h.by);
   if (f) c.hurt(f, h.n, a);
 };
@@ -360,7 +362,7 @@ export const fishSlice = part({
   },
   metal: {
     name: "Loose Plate", grip: 7, text: "The hull it squeezes off a ship drifts as a missile of that size. A hand can grab it next turn.",
-    on: { work: (c, a, _n, id, g) => { if (sawsOwn(c, a, id)) return 0; const f = c.foe(id); if (f && g > 0) c.shell(Math.min(g, f.hull)); return undefined; } },
+    on: { work: (c, a, _n, id, g) => { if (sawsOwn(c, a, id)) return 0; const f = c.foe(id); const off = f ? Math.min(c.squeezeOn(a, f, g), f.hull) : 0; if (off > 0) c.shell(off); return undefined; } },
   },
 });
 

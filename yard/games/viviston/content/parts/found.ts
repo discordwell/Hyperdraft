@@ -32,7 +32,7 @@ const ROWS = {
   greaser: ["bigLoudOne", "frontDoor", "goodBoots"],
   bailiff: ["looseOne", "coatHooks", "coldHands"],
   tagalong: ["bigLoudOne", "doorstop", "inTow", "hatStand", "wrongWayUp"],
-  bumboat: ["longNose", "bagOfBolts", "hatStand"],
+  bumboat: ["longNose", "bagOfBolts", "teaUrn", "hatStand"],
   wrecker: ["tinOpener", "coatHooks", "niceGun", "cargoVise"],
   limpet: ["looseOne", "coldHands", "jackInTheBox"],
   fireship: ["stillTicking", "doorstop", "teaUrn"],
@@ -41,7 +41,7 @@ const ROWS = {
   bosun: ["sorryGun", "coatHooks", "captainsChair"],
   cutter: ["tinOpener", "doorstop", "readingLamp"],
   kettle: ["bigLoudOne", "kettleLid", "teaUrn"],
-  loft: ["bigLoudOne", "letterbox", "hatStand"],
+  loft: ["bigLoudOne", "letterbox", "readingLamp", "hatStand"],
   bouncer: ["sorryGun", "frontDoor", "oneWithButtons"],
   tick: ["stillTicking", "coatHooks", "bilgePump"],
   pressBoat: ["looseOne", "coldHands", "readingLamp"],
@@ -72,7 +72,7 @@ const ROWS = {
   glasshouse: ["bootScraper", "letterbox", "niceGun"],
   // Those that come only when they are called, and the line to The Winter Garden.
   clerk: ["longNose", "letterbox", "jackInTheBox"],
-  porter: ["niceGun", "frontDoor", "hatStand"],
+  porter: ["niceGun", "frontDoor", "jackInTheBox", "hatStand"],
   cable: ["looseOne", "doorstop", "teaUrn"],
 } as const satisfies Record<string, readonly FoundId[]>;
 export type Carrier = keyof typeof ROWS;

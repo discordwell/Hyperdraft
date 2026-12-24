@@ -860,12 +860,13 @@ export class Stage {
     const high = Math.min(over, ...held.filter((q) => q.right > left && q.left < left + wide).map((q) => q.top)); this.overIts.set(f.id, { turn: (this.view as Fight).turn, y: high });
     let from = left; return lines.map((q) => { const spot = { x: from + q.left, y: high + drawn }; from += q.left + q.right; return spot; });
   }
+  /** What a ship strikes with and what it loads, a line for each, as they are written: the icon, the number in the middle, and a stroke for each blow or a dot for each turn. How far each goes to the left and to the right of its middle. */
+  private linesOf(f: Foe, px: number): readonly { readonly left: number; readonly right: number }[] { return [...this.blowsOf(f).map((q) => ({ n: `${q.n}${q.of.rib === null ? "?" : ""}`, more: q.times > 1 ? q.times : 0 })), ...f.acts.flatMap((a) => (a.t === "load" && a.n !== undefined ? [{ n: `${a.n}`, more: a.in ?? 1 }] : []))].map(({ n, more }) => ({ left: (1.48 + 0.28 * n.length) * px, right: (0.28 * n.length + 0.42 * (more + 1)) * px })); }
   /** Whether it stands in one line, and how high, before anybody asks where its hands have their numbers: those keep clear of the ship's, and this of them. `at`: where the first line would stand. */
   private sideBySide(f: Foe, at: Spot): { readonly px: number; readonly lines: readonly { readonly left: number; readonly right: number }[]; readonly held: readonly { readonly left: number; readonly right: number; /** Where the middle of a line stands that is just over it. */ readonly top: number }[]; readonly over: number; /** How far the ship is from where it rests. */ readonly drawn: number } | null {
     if (!this.phone || !this.trial || !this.inRow(f)) return null;
     const v = this.view as Fight, px = 25 * this.z, half = 0.64 * px, had = this.overIts.get(f.id), rests = this.homeOf(f.id), now = this.nudged(f), drawn = now.y - rests.y;
-    // As they are written: the icon, the number in the middle, and a stroke for each blow or a dot for each turn.
-    const lines = [...this.blowsOf(f).map((q) => ({ n: `${q.n}${q.of.rib === null ? "?" : ""}`, more: q.times > 1 ? q.times : 0 })), ...f.acts.flatMap((a) => (a.t === "load" && a.n !== undefined ? [{ n: `${a.n}`, more: a.in ?? 1 }] : []))].map(({ n, more }) => ({ left: (1.48 + 0.28 * n.length) * px, right: (0.28 * n.length + 0.42 * (more + 1)) * px }));
+    const lines = this.linesOf(f, px);
     // Where things rest, and not where they fly by.
     const held = v.things.flatMap((q) => { if (q.home !== null || this.drags(q.id)) return []; const p = this.homeOf(q.id), deep = 0.5 * this.deep(q.id) + half; return [{ left: p.x - 0.5 * this.crate(q.id), right: p.x + 0.5 * this.crate(q.id), top: p.y - deep - 1, foot: p.y + deep }]; });
     const x = at.x - now.x + rests.x, y = at.y - drawn, under = held.filter((q) => lines.some((l, i) => q.left < x + l.right && q.right > x - l.left && q.top < y + 17 * i && q.foot > y + 17 * i));
@@ -880,8 +881,8 @@ export class Stage {
   /** The room that is taken by the numbers of a ship: its hull and what is left of it, what it burns, what it will fire. */
   /** `grips`: for the number of a hand, to which what stands over a container gives way. */
   private numbers(f: Foe, grips = false): Mark[] {
-    const k = this.small(f) * this.z, m = this.mark(f), at = f.acts.some((a) => a.t === "load" && a.n !== undefined) ? this.loadsAt(f) : null, l = at === null || (grips && this.sideBySide(f, at) !== null) ? null : this.loads(f), line = (at: Spot, xs: readonly number[], y: number, r: number, z = this.z): Mark[] => xs.map((x) => ({ x: at.x + x * z, y: at.y + y * z, r: r * z }));
-    return [...line(m, [0, 58], 0, 27, k), ...line(m, [f.hull > 99 ? 98 : 84], 0, 24, k), ...(grazes(f) > 0 ? line(this.burns(f), [-26, 0, 26], 0, 14) : []), ...(l === null ? [] : this.phone ? line(l, [0, 40, 80, 120], 0, 14) : line(l, [-24, 0, 24], 9, 18))];
+    const all = grips && this.phone && this.iconic, k = this.small(f) * this.z, m = this.mark(f), at = all || f.acts.some((a) => a.t === "load" && a.n !== undefined) ? this.loadsAt(f) : null, l = at === null || (grips && this.sideBySide(f, at) !== null) ? null : this.loads(f), line = (at: Spot, xs: readonly number[], y: number, r: number, z = this.z): Mark[] => xs.map((x) => ({ x: at.x + x * z, y: at.y + y * z, r: r * z }));
+    return [...line(m, [0, 58], 0, 27, k), ...line(m, [f.hull > 99 ? 98 : 84], 0, 24, k), ...(grazes(f) > 0 ? line(this.burns(f), [-26, 0, 26], 0, 14) : []), ...(l === null ? [] : /* the 3 of a hand lay on the 18 of the blow (asked for so, 2026-12-24) */ all ? this.linesOf(f, 25).flatMap(({ left, right }, i) => line({ x: l.x, y: l.y + 17 * i }, Array.from({ length: Math.ceil((left + right) / 20) + 1 }, (_, n) => Math.min(right, 20 * n - left)), 0, 13)) : this.phone ? line(l, [0, 40, 80, 120], 0, 14) : line(l, [-24, 0, 24], 9, 18))];
   }
   /** So far the number of a ship that is dragged steps aside of the numbers that keep their place. */
   private nudge: Spot = { x: 0, y: 0 };
@@ -1324,9 +1325,13 @@ export class Stage {
   private wristOf(a: Hand): Spot | null {
     const at = this.trial && this.grasped(a.on) !== undefined ? (this.arms.heel?.(a.id) ?? this.p(a.id)) : null; if (at === null) return null;
     // An arm that passes another ship on its way does not put its number on that ship's, nor on a wreck's, nor on the name or the number of a resting hand: it stands nearer to the palm, or further down the arm.
-    const { foes, arms, things } = this.asSeen, others = [...foes.flatMap((f) => (/* on a phone those of its own ship are on the ship */ (f.id === a.on && !this.phone) || this.felled.has(f.id) ? [] : this.numbers(f, true))), ...this.callMarks(), ...arms.flatMap((q) => (q.on === null && !this.drags(q.id) ? [{ ...this.p(q.id), r: 14 * this.z }] : [])), ...things.flatMap((q) => (q.home === null && !this.drags(q.id) ? [{ ...this.p(q.id), r: 14 * this.z }] : []))], p = this.p(a.id); if (others.every((n) => Math.hypot(n.x - at.x, n.y - at.y) > n.r + 14 * this.z)) return at;
-    return clearest([at, { x: (at.x + p.x) / 2, y: (at.y + p.y) / 2 }, p, ...[24, 48, 72].flatMap((q) => this.arms.along?.(a.id, q * this.z) ?? [])], others, 44 * this.z);
+    const { foes, arms, things } = this.asSeen, others = [...foes.flatMap((f) => (/* on a phone those of its own ship are on the ship */ (f.id === a.on && !this.phone) || this.felled.has(f.id) ? [] : this.numbers(f, true))), ...this.callMarks(), ...arms.flatMap((q) => (q.on === null && !this.drags(q.id) ? [{ ...this.p(q.id), r: 14 * this.z }] : [])), ...things.flatMap((q) => (q.home === null && !this.drags(q.id) ? [{ ...this.p(q.id), r: 14 * this.z }] : []))], p = this.p(a.id), all = [at, { x: (at.x + p.x) / 2, y: (at.y + p.y) / 2 }, p, ...[24, 48, 72].map((q) => this.arms.along?.(a.id, q * this.z) ?? p)], free = (q: Spot): number => Math.min(44 * this.z, ...others.map((n) => Math.hypot(n.x - q.x, n.y - q.y) - n.r));
+    // Where it went it stays for the turn, as long as nothing comes to lie on it there: it hopped from one place to the other as the ship rocked (asked for so, 2026-12-24).
+    const { turn } = this.asSeen, was = this.wentTo.get(a.id), had = was?.on === a.on && was?.turn === turn ? was.nth : 0; if (free(all[had]!) > (had === 0 ? 14 : 8) * this.z) return all[had]!;
+    const best = all.indexOf(clearest(all, others, 44 * this.z)), nth = had > 0 && free(all[best]!) < free(all[had]!) + 8 * this.z ? had : best; this.wentTo.set(a.id, { on: a.on, turn, nth }); return all[nth]!;
   }
+  /** Which of the places along its arm the number of a hand on a ship went to, and in which turn. */
+  private readonly wentTo = new Map<string, { readonly on: string | null; readonly turn: number; readonly nth: number }>();
   /** The fight as its hands are seen: one that waits is at the ship it takes hold of next turn (`laid.ts`). */
   private get asSeen(): Fight { return this.sees(this.view as Fight); }
   private sees(v: Fight): Fight { return this.trial ? laidOf(v) : v; }
@@ -3621,7 +3626,7 @@ export class Stage {
         if (this.isNamed(a)) { if (this.o.her.rests === true) dark(t, name.lines, mid, y - more / 2, name.px); name.lines.forEach((q, n) => write(t, q, mid, y - more + n * name.px, name.px, rules.grown(a) === null ? C.chalk : C.lamp)); }
         words?.lines.forEach((line, n) => write(t, line, mid, y + (6.5 + words.px * (0.93 + 1.1 * n)) * z, words.px * z, C.bone, "center", "sans", 400));
         // The picture of its card, round the wrist: the eye goes from the card to the hand.
-        const im = picture(rules.slot(a)), r = (this.phone ? 24 : 27) * z;
+        const im = /* not in the new look, where it never stood */ this.trial ? null : picture(rules.slot(a)), r = (this.phone ? 24 : 27) * z;
         if (im !== null && a.stuck == null) {
           // Where it would lie on a number it is a little further along the arm, or not there at all.
           // Only the arm itself knows where it goes: with eight of them the picture hung on another one's (asked for so, 2026-12-23).

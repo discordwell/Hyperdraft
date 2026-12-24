@@ -244,7 +244,7 @@ export type Why = "drop" | "slip" | "throw" | "pass" | "gone" | "made";
 /** `grip`: what the hand still held it with; one that slips has none left. `rib`: where it stood. `caught`: a foe that was caught until now (or until this hand tired). `tame`: it could be thrown. `last`: nobody holds it any more. */
 export type Let = { readonly id: string; readonly why: Why; readonly grip: number; readonly rib: number | null; readonly caught: boolean; readonly tame: boolean; readonly last: boolean };
 /** A hit that lands on something in front of a rib. A `stop` hook changes `loss` and `through`. */
-export type Hit = { readonly id: string; readonly by: string; readonly rib: number; readonly n: number; /** What the thing loses; less than 0: it grows. */ loss: number; /** What goes on into her. */ through: number };
+export type Hit = { readonly id: string; readonly by: string; readonly rib: number; readonly n: number; /** What the thing loses; less than 0: it grows. */ loss: number; /** What goes on into her. */ through: number; /** The parts that have taken this blow whole, by id: of two alike one has this one, and the other the next. */ readonly met: Set<string> };
 /** A throw that is done. `act`: she threw it, and not another part's words. `n`: what it weighed. `did`: what it did in all. `left`: what was left of it. */
 export type Throw = { readonly act: boolean; readonly id: string; readonly to: string; readonly n: number; readonly did: number; readonly left: number; readonly kind: ThingKind | "foe" | "hand" | "wound"; readonly hit: readonly string[]; /** A thing, as it was before. */ readonly was: SeenThing | null };
 /** Something that broke. A foe leaves `wreck`. `pull`, `most`: a foe's pull at the end, and its largest shot. `hands`: how many were on it. */
@@ -290,10 +290,13 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   throws?(c: C, a: Hand, n: N, id: string): boolean;
   /** The hand whose act it is to throw the hand `b`, which nobody holds; undefined: it cannot be thrown so. */
   tosses?(c: C, a: Hand, n: N, b: Hand): Hand | undefined;
-  /** What a thing weighs when it is thrown: asked of every hand on it, whichever of them throws. */
-  weight?(c: C, a: Hand, n: N, w: number, id: string, to: string): number;
-  /** The same, for a throw this hand has no part in. */
-  weightOther?(c: C, a: Hand, n: N, w: number, id: string, to: string): number;
+  /** How many times its own number a thing hurts when it is thrown: asked of every hand on it, whichever of them throws. All of these first, and then what `adds` answers, once: so it is the same whichever hand came first (asked for so, 2026-12-24). */
+  multiplies?(c: C, a: Hand, n: N, id: string): number;
+  /** So much more it hurts than that. */
+  adds?(c: C, a: Hand, n: N, id: string): number;
+  /** The same two, for a throw this hand has no part in. */
+  multipliesOther?(c: C, a: Hand, n: N, id: string): number;
+  addsOther?(c: C, a: Hand, n: N, id: string): number;
   /** It takes the wreck of a foe its throw breaks along, and what it weighs grows by so many times the number of that. */
   gathers?(c: C, a: Hand, n: N, id: string, f: SeenFoe): number;
   /** true: what it throws loses nothing by a ship while it flies on to another. */
@@ -470,7 +473,7 @@ export type FoeHooks<N = Numbers> = {
   squeezed?(c: C, f: SeenFoe, n: N, x: number, a: Hand): number;
   /** What it loses by a hurt. `by` is "hands" for the squeeze, added up; else the id of what hurt it. `whole`: how large that was, though it had less hull left than that for a throw to take. */
   hurts?(c: C, f: SeenFoe, n: N, x: number, by: string, whole: number): number;
-  /** So much came at it, before `hurts` says what it loses by that: for one that hands it on. */
+  /** So much came at it, before `hurts` says what it loses by that: for one that hands it on. `by` is "hands" for one by a part's words, too. */
   felt?(c: C, f: SeenFoe, n: N, x: number, by: string): void;
   /** Something is thrown at `t.to`, any foe. "mine": it is hit instead. "keeps": it takes the thing, whole, and nobody is hit. */
   thrownAt?(c: C, f: SeenFoe, n: N, t: { readonly id: string; readonly to: string; readonly n: number }): "mine" | "keeps" | undefined;
@@ -483,7 +486,7 @@ export type FoeHooks<N = Numbers> = {
   /** The foes that hurting or breaking it will bring, by kind. For the players: what comes out of it is no reason to leave it whole. */
   owes?(c: C, f: SeenFoe, n: N): readonly string[];
   /** What it weighs when it is thrown; without this, its hull. */
-  weight?(c: C, f: SeenFoe, n: N, w: number, to: string): number;
+  weight?(c: C, f: SeenFoe, n: N, w: number): number;
   /** The grip a hand on it loses at the end of the turn. */
   tire?(c: C, f: SeenFoe, n: N, t: number, a: Hand): number;
   hurt?(c: C, f: SeenFoe, n: N, x: number, by: string): void;
@@ -566,9 +569,6 @@ export type Rule<N> = {
   /** What they ask for it: words and hooks, told right after `on`, once however many hands hold them, and not at all while a hand that `excuses` them holds them. */
   readonly asks?: { readonly text: string; readonly on: Hooks<N, null, null> };
 };
-/** Whether a ship was hurt by the squeeze of a hand on it, which no rule for what hurts a ship from outside means. */
-export const squeezed = (c: C, f: SeenFoe, by: string): boolean => by === "hands" || c.holders(f.id).some((a) => a.id === by);
-
 export const rule = <N extends Record<string, number>>(r: Rule<N>): Rule<any> => r;
 
 export type FoeOf<N> = {
@@ -764,6 +764,14 @@ export interface C {
   again(a: Hand): void;
   /** It squeezes what it holds now. `more`: so much harder than by its grip. */
   squeeze(a: Hand, more?: number): void;
+  /** One squeeze of this ship by so much, by a part's own words, held or not: a hand's like any, to the ship (`squeezed`, `felt`) and to whoever hears of it (`squeezing`). Answers what the ship lost. `c.hurt` is a hit, and no squeeze. */
+  squeezes(a: Hand, f: SeenFoe, x: number): number;
+  /** What such a squeeze is worth on that ship. */
+  squeezeOn(a: Hand, f: SeenFoe, x: number): number;
+  /** Whether the hurt that is told now (`hurtHeld`, `anyHurt`) is a squeeze. */
+  readonly squeezing: boolean;
+  /** How hard a throw of this would be now, with the hands that are on it. */
+  weighs(id: string): number;
   /** Throws this now, held or not. Uses no act. `times`: it hurts so many times over. */
   hurl(id: string, to: string, times?: number): void;
   /** For this fight it is this part. */
