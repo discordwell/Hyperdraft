@@ -125,7 +125,7 @@ export function Title(props: Props) {
         <Mark artKey={LOGO.authority} alt="CowTrans" tip={MARK_TIPS.authority} r={l.authority} name="cowtrans" />
         <div style={{ position: "absolute", left: l.start.x, top: l.start.y, display: "flex", alignItems: "center", gap: l.start.px * 1.4, fontSize: l.start.px, fontWeight: 600, whiteSpace: "nowrap", ...OVER }}>
           {tutorial !== null && (
-            <button {...tutorial.button} {...lettered({ fontSize: l.px.small, height: 44, minWidth: 44, minHeight: 0 })}>
+            <button {...tutorial.button} {...lettered({ fontSize: l.px.small, height: 44, minWidth: 44, minHeight: 0 }, tutorial.lit)}>
               TUTORIAL
             </button>
           )}
