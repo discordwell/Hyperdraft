@@ -48,9 +48,9 @@ export type FoeFightOpts = {
   readonly before?: (es: EncSim, c: CageState) => void;
 };
 
-/** The kind a key names, whichever act's it is. */
+/** The kind a key names, whichever act's it is: the first where two acts have one of it, and by its whole id for the second. */
 export function thingId(key: string, game: Game = pack): EnemyId {
-  const id = (Object.keys(game.content.enemies) as EnemyId[]).find((x) => keyOf(x) === key);
+  const ids = Object.keys(game.content.enemies) as EnemyId[], id = ids.find((x) => x === key) ?? ids.find((x) => keyOf(x) === key);
   if (id === undefined) throw new Error(`no thing has the key ${key}`);
   return id;
 }

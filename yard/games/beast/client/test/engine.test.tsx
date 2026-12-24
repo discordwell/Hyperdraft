@@ -389,13 +389,13 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
   // Regression (2026-12-24): on Hard a look at a hiding thing's move was free, and so was one at what the field would take.
   it("can't be taken back once it found a hiding thing, or the field took one card of several at random", () => {
     const takesBack = (f: { readonly s: GameState }, key: string): boolean => engine.undoable({ t: "play" } as never, act(f.s as BeastState, key as ActionKey).log, f.s as BeastState);
-    const filing = foeFight(["clerk", "security"], ["surprise", "surprise"], { room: "a2_filing" });
-    const { screen } = engine.observe(filing.s as BeastState);
+    const quiet = foeFight(["beast_a2_balloons", "security"], ["surprise", "surprise"], { room: "a2_quiet_room" });
+    const { screen } = engine.observe(quiet.s as BeastState);
     const seen = screen.view === "encounter" ? (screen.mech![CAGE] as unknown as CageView).things : [];
     const [open, hides] = [false, true].map((h) => seen.find((t) => t.marks.some((m) => m.id === "hiding") === h)!.uid);
-    expect([open, hides].map((uid) => takesBack(filing, `play:${filing.hand[0]}:e${uid}`))).toEqual([true, false]);
-    const found = act(filing.s as BeastState, `play:${filing.hand[0]}:e${hides}` as ActionKey).state;
-    expect(takesBack({ s: found }, `play:${filing.hand[1]}:e${hides}`), "it is found already").toBe(true);
+    expect([open, hides].map((uid) => takesBack(quiet, `play:${quiet.hand[0]}:e${uid}`))).toEqual([true, false]);
+    const found = act(quiet.s as BeastState, `play:${quiet.hand[0]}:e${hides}` as ActionKey).state;
+    expect(takesBack({ s: found }, `play:${quiet.hand[1]}:e${hides}`), "it is found already").toBe(true);
     // The Grey Man's field takes a card as every second one is done: out of two it is a roll, and the last one is no news.
     const grey = (n: number) => {
       const f = foeFight(["grey"], Array.from({ length: n }, () => "duck" as const));

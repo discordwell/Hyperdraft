@@ -58,6 +58,7 @@ import { game } from "../content/index.ts";
 import { nameAndUnit } from "../content/units.ts";
 import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
+import { LOST_SIGHT } from "../mechanics/cage/foes/hider.ts";
 import { NOTHING_BACK } from "../mechanics/cage/ops/turn.ts";
 import { NOBODY_TO_SWAP } from "../mechanics/cage/rules.ts";
 import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
@@ -843,7 +844,7 @@ export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { r
   if (h.type === "junk") return { never: true, line: "This card can't be played." };
   const why = h.why ?? "";
   // 2026-12-24: what is missing for the cards of that day too, which sent him to a page for it.
-  const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE, NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept()].find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
+  const own = [REFUSED.lockEmpty(), REFUSED.runNone(), LOST_SIGHT, NOT_TWICE, NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept()].find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
   // The engine's reason goes on inside a sentence of its own. Regression (played, 2026-12-24): a tip read "no card you played
   // this turn is in your discard pile Right-click it, or hold it, to see it made better."
   if (own !== undefined) return { never: false, line: sentence(own) };
@@ -1304,6 +1305,11 @@ const motionOff = (m: Model): boolean => levelOf(m.shell.settings.motion) === "o
  */
 export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands" | "cage" | "stage" | "stood">; readonly enemyOf: (uid: number) => string; readonly g: Game; readonly cage: CageTurn["cage"] | null; readonly door: Door; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tally: Tally | null; /** What burns a cell open as the turn ends (signs.tsx `endingOf`). */ readonly burns: ReturnType<typeof endingOf> }) {
   const { l, cage, door, burns } = props;
+  // What stands on a cell that is opened again: the Fire Eater's flame, or the padlock hanging open.
+  const opening = (foe: number, at: Rect, faint: boolean): ReactNode => {
+    const by = cage?.things.find((x) => x.uid === foe);
+    return by?.foe?.ask === "masked" ? <CellFlame key={`burns-${foe}`} cell={at} faint={faint} still={motionOff(props.m)} /> : <CellOpens key={`burns-${foe}`} who={by?.name ?? "somebody"} cell={at} faint={faint} />;
+  };
   const groups = cellGroups(props.m);
   const own = ownKey(props.m);
   const cells = l.cells.map((cell) => {
@@ -1354,11 +1360,6 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
       />
     );
   });
-  // What stands on a cell that is opened again: the Fire Eater's flame, or the padlock hanging open.
-  const opening = (foe: number, at: Rect, faint: boolean): ReactNode => {
-    const by = cage?.things.find((x) => x.uid === foe);
-    return by?.foe?.ask === "masked" ? <CellFlame key={`burns-${foe}`} cell={at} faint={faint} still={motionOff(props.m)} /> : <CellOpens key={`burns-${foe}`} who={by?.name ?? "somebody"} cell={at} faint={faint} />;
-  };
   // The cell this very turn's end shuts, and that is opened at once: it is the open cage still.
   const next = cage === null || door !== null ? undefined : burns.find(({ s }) => "cell" in s.on && s.on.cell === groups.length);
   return (

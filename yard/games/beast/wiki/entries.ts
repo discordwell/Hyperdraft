@@ -10,6 +10,8 @@ import type { Address, Row } from "../../../packages/wiki/src/entries.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/pool/skeleton.ts";
+import { UNDEALT } from "../content/undealt.ts";
+import { firstOf } from "../content/units.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
@@ -244,6 +246,12 @@ export const entries: OwnEntries = {
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
+  // Nobody meets them any more (content/undealt.ts).
+  without: Object.fromEntries(UNDEALT.map((id) => [`e:${id}`, "no room deals it"])),
+  // Who is met in two acts, at each act's size (content/units.ts `firstOf`): one name on two pages.
+  beside: Object.fromEntries(
+    Object.values(game.content.enemies).flatMap((e) => (firstOf(e.id) === e.id ? [] : [e])).flatMap((e) => [[`e:${e.id}`, `of Act ${e.acts[0]}`], [`e:${firstOf(e.id)}`, "of Act 1"]]),
+  ),
   first: FIRST,
   wordGroups: WORD_GROUPS,
   wordSigns: WORD_SIGNS,
