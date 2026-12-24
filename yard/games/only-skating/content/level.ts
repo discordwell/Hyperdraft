@@ -53,11 +53,12 @@ const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "el
 export const REGULAR: ActLevel = { hp: 0.65, hit: 0.5 };
 
 /**
- * The share of that health a foe has again on Regular, where his fight asks more of a small deck than the others' do: the
- * Town Clock strikes for every turn it stands, past her Block, and three decks of twelve fell to it with the whole of it. The
+ * The share of that health and of those hits a foe has again on Regular, where his fight asks more of a small deck than the
+ * others' do: the Town Clock strikes for every turn it stands, past her Block, and three decks of twelve fell to it with the
+ * whole of it; the Pay Wagon fires every turn, at somebody with next to no Block who is there for the first time. The
  * Prizefighter with the whole of it would be larger than the Receiver is there (LN601).
  */
-const GENTLER: Readonly<Record<string, number>> = { town_clock: 0.72, prizefighter: 0.9 };
+const GENTLER: Readonly<Record<string, Partial<Pick<ActLevel, "hp" | "hit">>>> = { town_clock: { hp: 0.72 }, pay_wagon: { hp: 0.916, hit: 0.4 }, prizefighter: { hp: 0.9 } };
 
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
 
@@ -133,7 +134,7 @@ export function levelled(def: EnemyDef, act: 1 | 2 | 3, opens: ReadonlySet<strin
   const later = own.later === undefined ? [] : def.pattern.actions.map((x) => x.id).filter((id) => id !== first && !opens.has(id));
   const at = (share: Pick<ActLevel, "hp" | "hit">): EnemyDef => scaled(def, { hp: own.hp * share.hp, hit: own.hit * share.hit, ...(own.later === undefined ? {} : { later: own.later * share.hit }), block: rankOf(def) === "boss" ? share.hp : 1 }, later);
   const hard = at({ hp: 1, hit: 1 });
-  const regular = at({ ...REGULAR, hp: REGULAR.hp * (GENTLER[def.id] ?? 1) });
+  const regular = at({ hp: REGULAR.hp * (GENTLER[def.id]?.hp ?? 1), hit: REGULAR.hit * (GENTLER[def.id]?.hit ?? 1) });
   const same = (x: unknown, y: unknown): boolean => JSON.stringify(x) === JSON.stringify(y);
   return {
     ...regular,

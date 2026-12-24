@@ -7,6 +7,8 @@ export const isBelow = (name: string): name is BelowId => (BELOW_IDS as readonly
 export const DIE = 'die', RISE = 'rise';
 /** A blow struck from where he stands, wound up and brought down `STRIKES_AT` of the way through: Old No's hammer on his own floor, and one of his signs that whips down at her. */
 export const STRIKES = 'strikes', STRIKES_AT = .46;
+/** The Cook calls the next pot in: his cleaver on his lid, struck as far through (figures.ts). */
+export const GONG = 'gong';
 /** A Bailiff who is paid: round on his heel, and off the way he came (theatre.tsx). */
 export const LEAVES = 'leaves';
 /** What the front one puts into her as she rides on past: whoever has a leg kicks with it (goes.ts). */

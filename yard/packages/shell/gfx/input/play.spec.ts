@@ -18,6 +18,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Gesture, ShellHooks, StageProbe } from "../../src/page.ts";
+import { NEW_RUN, isDirect, waysIn } from "./begin.ts";
 import type { Control } from "./progress.ts";
 import { pick, pressed, start } from "./progress.ts";
 import { DESK, perform, still } from "../drive.ts";
@@ -60,9 +61,10 @@ async function pastPanels(page: Page): Promise<void> {
     else await page.waitForFunction((before) => `${document.body.getAttribute("data-page-over")}#${document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? ""}` !== before && document.body.getAttribute("data-busy") === "false", was);
   }
 }
-/** NEW RUN and START on a player's page, which has no hooks to ask: START again where it had only just come up and took no press (`GameClient.settleMs`). */
+/** A run begun on a player's page, which has no hooks to ask: START again where it had only just come up and took no press (`GameClient.settleMs`). */
 async function startRun(page: Page): Promise<void> {
-  await page.locator('[data-control="new-run"]').click();
+  if (await isDirect(page)) return page.locator((await waysIn(page))[0]!).click();
+  await page.locator(NEW_RUN).click();
   const start = page.locator('[data-control="start"]');
   await expect(async () => {
     if ((await start.count()) > 0) await start.click({ timeout: 1000 });
@@ -196,13 +198,16 @@ async function playRun(page: Page, run: Plan["runs"][number], shown: Shown): Pro
   };
   await open(page, url);
   expect(await saw()).toBe("title");
-  await page.locator('[data-control="new-run"]').click();
-  expect(await saw()).toBe("newRun");
-  // Two difficulties, Regular picked.
-  await expect(page.locator('[data-setting^="difficulty-"]')).toHaveCount(2);
-  await page.locator('[data-setting="difficulty-regular"]').click();
-  await still(page);
-  await page.locator('[data-control="start"]').click();
+  if (await isDirect(page)) await page.locator((await waysIn(page))[0]!).click();
+  else {
+    await page.locator(NEW_RUN).click();
+    expect(await saw()).toBe("newRun");
+    // Two difficulties, Regular picked.
+    await expect(page.locator('[data-setting^="difficulty-"]')).toHaveCount(2);
+    await page.locator('[data-setting="difficulty-regular"]').click();
+    await still(page);
+    await page.locator('[data-control="start"]').click();
+  }
   await still(page);
   // A new run opens with the game's introduction, when it has one: read, then pressed past.
   const intro = await page.evaluate(() => document.body.getAttribute("data-page-over"));

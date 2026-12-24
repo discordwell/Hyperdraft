@@ -15,7 +15,7 @@
 // - row 8 (story 11): Rests and Shops, and every road can rest before the boss.
 //
 // Home and the scenes of rows 6 and 10 are `scenes`, each played as the run comes to the next row of stops, whatever
-// stop it then takes; Act 1's home alone waits for the gods' first offer (`AT_THE_OFFER`). The act's opening and closing cutscenes, and Act 1's intro and call, are not the map's.
+// stop it then takes; Act 1's home alone waits for the gods' first offer (`AT_THE_OFFER`). The act's opening and closing cutscenes, and Act 1's intro, are not the map's.
 //
 // The kinds, in the story's words (story 6.2): Fight and Hard fight, each named on the page with its party and its
 // spot's shape before it is chosen (the case's `marks`, LN361); Stash, one of three unlike things (`STASH`); Rest,

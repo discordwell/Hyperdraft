@@ -1,5 +1,5 @@
 // Act 3's plain fights (content/level.ts `later`): a man's first move hits as lightly as ever and the ones after it hard,
-// so that whom she leaves standing costs her. In a hard fight and at the act's boss the same men hit alike with every move.
+// so that whom she leaves standing costs her. Whoever comes later opens on a hard one. In a hard fight and at the act's boss the same men hit alike with every move.
 import { expect, it } from "vitest";
 import type { CaseDef, EnemySlot, GameState } from "../../../packages/core/src/index.ts";
 import { observe, opsIn } from "../../../packages/core/src/index.ts";
@@ -8,7 +8,7 @@ import { FIGHTS, fight } from "../content/keys.ts";
 import { LEVEL, REGULAR } from "../content/level.ts";
 import { evenShare, foeLineOf } from "../mechanics/line/data.ts";
 import { edit, endTurn, fightOf } from "./helpers/fight.ts";
-import { hitsOn } from "./helpers/proof.ts";
+import { foes, hitsOn, lands, lined, viewOf } from "./helpers/proof.ts";
 
 const of = (key: string): CaseDef => game.content.cases[fight(key)]!;
 const plain = Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act === 3 && FIGHTS[k]!.tier === "normal");
@@ -21,18 +21,26 @@ const hard = (x: EnemySlot, name: string): number => {
 /** The fight with nobody able to fall and nothing of hers in the way. */
 const bare = (key: string, difficulty: "regular" | "hard") => edit(game, fightOf(game, fight(key), Array.from({ length: 12 }, () => "ollie"), { act: 3, difficulty }), (es) => void (es.run.hp = es.run.maxHp = 9000));
 
-it("has nobody open on a hard one in any plain fight, on her first turn or as he steps in", () => {
+const opens = (x: EnemySlot) => x.opensOn ?? x.opensWith?.[0] ?? moves(x).opener[0] ?? (moves(x).then as { readonly order?: readonly string[] }).order?.[0];
+
+it("has whoever stands there on her first turn open on a light move, and whoever comes later on a hard one", () => {
   expect(plain.length).toBe(15);
-  let later = 0;
-  for (const key of plain)
-    for (const x of slots(of(key))) {
-      const { opener, then } = moves(x);
-      const first = x.opensOn ?? x.opensWith?.[0] ?? opener[0] ?? (then.kind === "cycle" ? then.order[0] : undefined);
-      const his = foeLineOf(game, x.enemy)?.later ?? [];
-      expect(his, `${key}: ${x.enemy}`).not.toContain(first);
-      later += his.length;
-    }
-  expect(later).toBeGreaterThan(plain.length);
+  for (const key of plain) {
+    const c = of(key);
+    for (const x of c.enemies) expect(foeLineOf(game, x.enemy)?.later ?? [], `${key}: ${x.enemy}`).not.toContain(opens(x));
+    // The Bailiffs' fourth is a debt's man, who has one move.
+    if (key !== "a3-early") for (const x of c.waves.flatMap((w) => w.enemies)) expect(foeLineOf(game, x.enemy)?.later, `${key}: ${x.enemy}, later`).toContain(opens(x));
+  }
+});
+
+it("says what he will hit for before he comes, and gives her a turn at him before he does", () => {
+  const s = bare("a3-hook", "hard");
+  const n = Math.round(9 * LEVEL[3].plain.later!);
+  expect(viewOf(s).nextHits).toBe(n);
+  const met = lands(lined(s, 9000));
+  expect(shown(met)).toEqual(["Sweep", n]);
+  expect(hitsOn(met)).toContain(n);
+  expect(hitsOn(lined(met, 9000), `land:${foes(met)[0]}`)).not.toContain(n);
 });
 
 type Shown = { readonly intent: { readonly name: string; readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null };
