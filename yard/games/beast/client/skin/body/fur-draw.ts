@@ -143,7 +143,7 @@ void main() {
 	vec3 lies = normalize((viewMatrix * vec4(normalize(Nw + round_ * mix(.2, .75, shaggy) * (1. - .3 * t) + across * corner.x * .25), 0.)).xyz), runs = normalize((viewMatrix * vec4(T, 0.)).xyz), eye = normalize((viewMatrix * vec4(V, 0.)).xyz);
 	// Looked at from its tips it is a bright pile and no hole.
 	float down = pow2(dot(runs, eye));
-	vec3 paint = textureLod(map, laid, 2.).rgb, deep = mix(paint, paint * (paint * .55 + .12) * vec3(1., .86, .8), shaggy * (1. - .45 * down)), tip = paint * vec3(1.44, 1.38, 1.24) + vec3(.045, .026, .006) * shaggy;
+	vec3 paint = textureLod(map, laid, 2.).rgb, deep = mix(paint, paint * (paint * .55 + .12) * vec3(1., .86, .8), shaggy * (1. - .45 * down)), tip = paint * vec3(1.55, 1.52, 1.38) + vec3(.06, .04, .013) * shaggy;
 	vBase = mix(mix(deep, paint, smoothstep(0., .45, t)), tip, smoothstep(.45, 1., t)) * (1. + .12 * shaggy + mix(.12, .28, shaggy) * (fract(seed.z * 7.3 + seed.y * .6) - .5));
 	float open = mix(mix(1., .42 + .26 * down, shaggy), 1., pow(t, .7)), edge = pow2(1. - clamp(dot(lies, eye), 0., 1.));
 	vLit = getAmbientLightIrradiance(ambientLightColor) * vBase * open * RECIPROCAL_PI;
