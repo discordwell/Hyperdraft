@@ -96,6 +96,19 @@ function Door(props: { readonly shut: boolean; readonly still: boolean }) {
   );
 }
 
+/** The three of them, `w` by `h`: with `fed` burned, or shut with null. */
+export function FurnaceDrawn(props: { readonly w: number; readonly h: number; readonly fed: number | null; readonly still: boolean }) {
+  const { fed, still } = props;
+  return (
+    <svg aria-hidden="true" width={props.w} height={props.h} viewBox={`0 0 ${BOX.w} ${BOX.h}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+      <Arch />
+      <clipPath id="furnace-mouth"><path d={MOUTH} /></clipPath>
+      <g clipPath="url(#furnace-mouth)"><BurningMan big={eaten(fed ?? 0)} still={still} /></g>
+      <Door shut={fed === null} still={still} />
+    </svg>
+  );
+}
+
 const LICKS = "@keyframes furnace-lick{from{transform:scaleY(.93)}to{transform:scaleY(1.05) skewX(2deg)}}.furnace-lick{transform-box:fill-box;transform-origin:50% 100%;animation:furnace-lick 520ms ease-in-out infinite alternate}";
 
 type FurnaceProps = {
@@ -155,12 +168,7 @@ function Furnace(props: FurnaceProps) {
     <div data-region="furnace" data-shut={String(fire === null)} data-fed={String(fire?.fed ?? 0)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(still ? {} : { animation: "yard-comes 400ms ease-out" }) }}>
       {!still && <style>{LICKS}</style>}
       <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} style={{ position: "absolute", inset: 0 }}>
-        <svg aria-hidden="true" width={at.w} height={at.h} viewBox={`0 0 ${BOX.w} ${BOX.h}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-          <Arch />
-          <clipPath id="furnace-mouth"><path d={MOUTH} /></clipPath>
-          <g clipPath="url(#furnace-mouth)"><BurningMan big={eaten(fire?.fed ?? 0)} still={still} /></g>
-          <Door shut={fire === null} still={still} />
-        </svg>
+        <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} />
       </span>
       <span data-zone={ZONE.furnace} aria-hidden="true" style={{ position: "absolute", left: hand.x - hand.w / 2, top: hand.y - hand.w * 1.4, width: hand.w, height: hand.w * 1.4, pointerEvents: "none" }} />
       {fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} at={hand} small={props.small} u={u} />}
