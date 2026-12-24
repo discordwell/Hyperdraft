@@ -565,7 +565,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         } else if (list.includes(e.card) && !took && pileName(e.to) !== null) {
           took = true;
           lines.push(`${n.card(e.card)} ${e.to === "hand" ? "comes to your hand" : `goes ${pileName(e.to)!}`}.`);
-        } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(e.card);
+        } else if (e.along === true) lines.push(`${n.card(e.card)} came along from the last case: it costs nothing until you use it.`);
+        else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(e.card);
         else if (e.to === "taken") lines.push(`${n.enemy(e.by!)} takes ${n.card(e.card)}.`);
         else if (e.from === "taken") lines.push(`${n.card(e.card)} comes back${e.to === "hand" ? " to your hand" : ", to your discard pile"}.`);
         else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);

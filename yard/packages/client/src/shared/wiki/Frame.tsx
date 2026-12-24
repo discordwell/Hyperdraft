@@ -35,6 +35,7 @@ import { FIGHT, PICTURES } from "../app/parts.ts";
 import { useFrameNow } from "../layout/phone.ts";
 import { isReal } from "../assets/resolve.ts";
 import { TAB_SIGNS, signsOf } from "../ui/Corner.tsx";
+import { focusQuietly } from "../ui/Tip.tsx";
 import { WIKI_DRESS } from "../theme/wiki-dress.ts";
 import type { SymbolName } from "../theme/symbols.ts";
 import { SYMBOLS } from "../theme/symbols.ts";
@@ -168,10 +169,11 @@ function Open(props: { readonly state: WikiState }) {
   const entries = useShellLater(ENTRIES);
   useEffect(() => {
     void ENTRIES.want();
-    // Shut: the keyboard goes back where it was, once the page is live again.
+    // Shut: the keyboard goes back where it was, once the page is live again, and says nothing of it. Regression (2026-12-24):
+    // shut by Esc, the wiki left the words of the card that had led to it standing over the hand.
     return () => {
       const o = wiki.takeOpener();
-      if (o !== null) requestAnimationFrame(() => o.focus({ preventScroll: true }));
+      if (o !== null) requestAnimationFrame(() => focusQuietly(o, { preventScroll: true }));
     };
   }, []);
   // Escape shuts it from the first moment on; once its pages are here its keys are the frame's own.
