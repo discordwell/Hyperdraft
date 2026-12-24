@@ -121,7 +121,7 @@ function Frieze(props: { readonly ground: string; readonly fell: readonly string
 export const FRIEZE = 178, HERS = 118;
 
 /** A page of the book, `box` its leaf. `ground`: the ground of the fight it follows, as a frieze along its head, and whoever `fell` on it. */
-export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly fell?: readonly string[]; readonly className?: string; /** She sleeps, and it gets dark. */ readonly asleep?: boolean; /** What is painted on the leaf itself, and the room it leaves the words (where.tsx). */ readonly leafed?: Leafed; readonly children: ReactNode }) {
+export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly fell?: readonly string[]; readonly className?: string; /** She sleeps, and it gets dark; `ago`: it began to so many ms ago, on the page before this. */ readonly asleep?: boolean; readonly ago?: number; /** What is painted on the leaf itself, and the room it leaves the words (where.tsx). */ readonly leafed?: Leafed; readonly children: ReactNode }) {
   const { leaf } = frameOf(wholeOf(props.box)), { leafed } = props, page = useRef<HTMLDivElement>(null), goes = useGoes(page, props.model), there = useTrade(page, props.model) || goes;
   const paid = takenBack(props.model.obs) ? null : moreOf(pageObs(props.model)).paid;
   usePearls(page, paid?.gold ?? 0);
@@ -135,7 +135,7 @@ export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly r
         {props.ground !== undefined && !onPhone(props.box) && <Frieze ground={props.ground} fell={props.fell ?? []} box={props.box} />}
         {props.children}
       </main>
-      {props.asleep === true && <div className="m-dusk" aria-hidden="true" />}
+      {props.asleep === true && <div className="m-dusk" aria-hidden="true" style={{ animationDelay: `${-(props.ago ?? 0)}ms` }} />}
     </div>
   );
 }

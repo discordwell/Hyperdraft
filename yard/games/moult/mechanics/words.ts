@@ -24,17 +24,24 @@
 // (test/truth.test.ts). Once she has Might and it counts more than once, " (Might ×3)" says how often it is in the number.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, defOf, encSim, evalAmount, evalCount, legalActions, mechHitBonus, observe, partsNow, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, defOf, encSim, enemyByUid, evalAmount, evalCount, legalActions, mechHitBonus, observe, partsNow, step, touchable } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
 import { NOBODY, asHeld, asPaid, fightOf, keepsOver, shellPrice, strikes } from "./moult.ts";
 
 /** The fight as a place's words begin, and what is played there. */
-type Now = { readonly es: EncSim; readonly ctx: EffectCtx };
+type Now = { readonly es: EncSim; readonly ctx: EffectCtx; /** Whom its blow is for, where that is known: the number is what lands on him. */ readonly foe: EnemyUid | null };
 
 const PLACE = /([#=%*@^])(t?)(\d+(?:[.!]\d+)*)|%([a-z]\w*)/gi;
 
-export function cardWords(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
+/** `foe`: whom the card is held over. With one foe alone there nobody else can be meant: Cut said 14 and did 21 (player 10, 2026-12-24). */
+export type Aimed = CardNow & { readonly foe?: EnemyUid };
+/** What a card in her hand says while it is held over this foe. */
+export function wordsOver(es: EncSim, uid: CardUid, foe: EnemyUid): string | null {
+  const now: Aimed = { run: es.run, fight: es, inHand: uid, card: uid, foe };
+  return cardWords(es.game, defOf(es.game, es.run, uid), es.run.deck[uid]?.tier ?? 0, es.run.relics, now);
+}
+export function cardWords(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: Aimed): string | null {
   if (card.type === "junk") return null;
   const side = tier > 0 ? 1 : 0;
   const data = card.mech?.[MOULT] as unknown as CardData | undefined;
@@ -44,12 +51,13 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   // What it would say one better is a page's words.
   const fight = now?.fight != null && now.inHand !== null && now.fight.run.deck[now.inHand]?.tier === tier ? asPaid(now.fight, now.inHand) : null;
   const parts = fight === null || face.effect.length === 0 ? null : partsNow(fight, now!.inHand!);
+  const there = fight === null ? [] : touchable(fight), to = now?.foe ?? (there.length === 1 ? there[0]!.uid : null);
   const ctx: EffectCtx | null = parts === null ? null : { source: { src: "card", card: now!.inHand!, attack: card.type === "attack" }, target: null, subject: null, paired: false };
   // What stays in play says the number that holds now.
   const inPlay = now?.fight != null && now.card !== undefined && now.fight.enc.piles.habits.includes(now.card) ? fightOf(now.fight) : null;
-  const at = (k: number): Now | null => (parts === null ? null : { es: parts(Math.min(k, face.effect.length - 1)), ctx: ctx! });
+  const at = (k: number): Now | null => (parts === null ? null : { es: parts(Math.min(k, face.effect.length - 1)), ctx: ctx!, foe: to });
   // What lasts and a jar's own turn deal from no card: her Might is in them, and nothing that asks for an attack played.
-  const lasting: Now | null = fight === null ? null : { es: fight, ctx: { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false } };
+  const lasting: Now | null = fight === null ? null : { es: fight, ctx: { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false }, foe: null };
   const blow = face.effect.findIndex(isBlow), often = fight === null || face.effect.length === 0 ? ONCE : lands(face.effect, blow, fight, now!.inHand!);
   const said = data.says[side].replace(/\{([^|}]*)(?:\|([^}]*))?\}/g, (_all, page: string, hand: string | undefined) => (fight === null || fight.enc.player.statuses.grit === 0 ? page : (hand ?? "")));
   const whole = new Set<string>();
@@ -115,6 +123,9 @@ export function blowSaid(words: string): { readonly n: number; readonly times: n
   const hits = HITS.exec(words);
   return { n: Number(found[1]), times: hits !== null ? Number(hits[1]) : often(found[2], found[3]) };
 }
+
+/** How often it hits is counted by what is on the foe already, and said so. */
+export const perCrack = (words: string): boolean => /Cracked on it|already Cracked/.test(words);
 
 /** How often the card would happen, and each blow of it land: the rules play it on a copy, and its own steps are counted. */
 function lands(effect: Effect, blow: number, es: EncSim, card: CardUid): Often {
@@ -211,9 +222,10 @@ function land(op: Op, now: Now, n: number, before: Effect): number {
 const count = (now: Now, of: CountOf): number => evalCount(now.es, { count: "mech", id: MOULT, of }, now.ctx);
 
 /** A blow of the card as it is played. Where the card has made the foe Cracked itself by then, whoever is hit is Cracked. */
-function hits({ es, ctx }: Now, n: number, before: Effect): number {
+function hits({ es, ctx, foe }: Now, n: number, before: Effect): number {
   const cracks = before.reduce((sum, op) => sum + (op.op === "applyStatus" && op.status === "exposed" && op.target.sel === "chosen" ? evalAmount(es, op.stacks, ctx) : 0), 0);
-  return strikes(es, ctx.source, n, ctx.source.src === "card" && ctx.source.attack, cracks);
+  const on = foe === null ? null : enemyByUid(es, foe);
+  return strikes(es, ctx.source, n, ctx.source.src === "card" && ctx.source.attack, cracks + (on?.statuses.exposed ?? 0), on?.uid);
 }
 
 /** A line of the Next turn list: when it comes, and what it does. */

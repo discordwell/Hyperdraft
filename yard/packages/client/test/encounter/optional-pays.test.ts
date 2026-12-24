@@ -84,6 +84,14 @@ describe("an optional step's pay, of each kind", () => {
     expect(tabOf([exposed])).toEqual([{ sym: "exposed", faces: [], n: "3" }]);
   });
 
+  // Regression (seen on the Mayor's Special, 2026-12-24): what a step does there was nine glyphs long and ran into the next step's.
+  it("says who leaves, and whose moves change, as one glyph with all their faces, so that no tag is much wider than its step", () => {
+    const o = firstTurnSession(noir, "the_mayors_special").obs();
+    if (o.screen.view !== "encounter") throw new Error("not an encounter");
+    const book = tabOf(o.screen.beats[1]!.steps[0]!.onFillParts);
+    expect(book.map((t) => [t.sym, t.faces.length])).toEqual([["flee", 3], ["swap", 1]]);
+  });
+
   it("the clue glyph's line is its flag's casebook meaning, and the tip glyph's the story's words", () => {
     expect(words("clue", { meaning: "Augie has the letter." }).line).toBe("In the casebook: Augie has the letter.");
     expect(words("tip")).toMatchObject({ title: "Hot tip", line: "Tomorrow brings a lead ringed in red, for one day only." });

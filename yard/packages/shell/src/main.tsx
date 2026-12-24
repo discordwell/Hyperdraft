@@ -11,7 +11,7 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { beginsRun, doLeft, leftBuild, leftPictures, leftStills, takeEarly } from "./app/early.ts";
+import { beginsRun, doLeft, leaves, leftBuild, leftPictures, leftStills, pressedSoFar, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behindTitle } from "./app/later.ts";
@@ -38,6 +38,7 @@ import { installSkin } from "./theme/css.ts";
 import { showText } from "./theme/text.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { designPoint, drags } from "./ui/drag.ts";
+import { tapEach } from "./ui/each-finger.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
 import { sendHome, turnBackMs, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
@@ -182,7 +183,6 @@ sizeWords();
 store.subscribe(() => void (sizeWords() && requestAnimationFrame(() => document.activeElement?.scrollIntoView({ block: "nearest" }))));
 keepStills(leftStills());
 leftPictures().here.forEach(hasLanded);
-if (game.art.small !== undefined) keepSmall(game.art.small);
 document.title = game.words.title;
 trackWikiLinks(document);
 escapeLeavesScreen();
@@ -269,6 +269,7 @@ watchHand(root, {
 watchNumbers(root, {
   counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt, tooSlow: tooSlowFor })),
 });
+tapEach(() => tips.holdOnly());
 keepClicks();
 keepPresses(store);
 watchPressed(() => store.atWork());
@@ -300,8 +301,8 @@ const load = (into: "run" | "title"): void => {
 };
 /** What a check that listens for a page's errors hears, though the page now says so itself. */
 const report = typeof reportError === "function" ? reportError : (error: unknown) => console.error(error);
-void Promise.all([ready, next() === null ? null : named]).then(() => {
-  // The page that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
+/** Draws the app in place of the page that stood before the script, in one draw, and does what he pressed there. */
+const takeOver = (): void => {
   for (const img of [...root.querySelectorAll("img"), ...leftPictures().coming]) drawnEarly(img);
   const left = takeEarly(root);
   const run = next();
@@ -326,6 +327,12 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   if (store.passing && !store.atWork()) store.stay();
+};
+void Promise.all([ready, next() === null ? null : named]).then(async () => {
+  // Where he has asked for a page already, the title stands as he left it, his button lit, until that page is whole. Drawn
+  // anew for a moment, it lost that light. Else the script's title is the one that stood there, and nothing is seen of it.
+  if (next() !== null || back || leaves(pressedSoFar())) await atOnce.first(takeOver);
+  else takeOver();
   if (game.wiki?.frame !== undefined) followAddress((place) => wiki.open(place));
   // While the title is only gone through the run it begins has yet to ask for its own.
   const still = () => quiet(() => (store.passing ? ["the run he asked for"] : awaited()));
@@ -333,6 +340,8 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // 2026-12-24): 250 KB of stage were asked for as the script stood, beside the story's first picture, and it came three
   // seconds later than it could.
   const clear = Promise.race([still().then(() => ahead.first(() => storyAhead(store))), goneOn]);
+  // Before the pictures of the pages after it their small copies, which stand in for each until it is here.
+  if (game.art.small !== undefined) void clear.then(() => keepSmall(game.art.small!));
   void behindTitle(stageFirst, thenOthers, clear, still).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
   // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.

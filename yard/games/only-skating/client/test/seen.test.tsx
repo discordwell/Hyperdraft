@@ -33,7 +33,7 @@ import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight, foe } from "../../content/keys.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
 import type { FightOpts } from "../../test/helpers/fight.ts";
-import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
+import { edit, endTurn, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
 import { canvasOf, look } from "../art.tsx";
 import { script } from "../facts.tsx";
 import { Fight, fightKeys, playAt, playsOf } from "../fight.tsx";
@@ -238,6 +238,25 @@ describe("a foe's intent", () => {
     const one = e.enemies[0]!;
     const three = { part: "call", arrivals: [{ enemy: one.enemy, name: one.name, count: 3 }] } as unknown as PartView;
     expect(intentOf({ ...one, intent: { ...one.intent!, parts: [three] } } as EnemyView, e)!.chips[0]!.n).toBe(3);
+  });
+});
+
+describe("the Block two Framers would both take", () => {
+  // Regression (2026-12-24): the whole of it stood over each of them, and the first leaves the second none.
+  it("stands over the one who gets it, as the ride then does it", () => {
+    const start = fightOf(fight("a3-bids"), STARTER);
+    const s = edit(game, start, (es) => {
+      const [one, other] = es.enc.enemies;
+      other!.intent = structuredClone(one!.intent);
+      es.enc.player.block = 60;
+    });
+    const o = engine.observe(s).screen;
+    if (o.view !== "encounter") throw new Error("not a fight");
+    const said = o.enemies.map((e) => intentOf(e, o)?.chips.find((c) => c.glyph === "collect")?.n);
+    const after = read(game, endTurn(game, s).state).enc.enemies.map((e) => e.block);
+    expect(after[0]).toBeGreaterThan(0);
+    expect(after[1]).toBe(0);
+    expect(said).toEqual([after[0], null]);
   });
 });
 

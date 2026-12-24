@@ -57,3 +57,11 @@ it("the Queue: when the last one dies the one before it hits once more, and nobo
   state = done.state;
   expect(hits()).toEqual([2, 2, 3]);
 });
+// By hand, 2026-12-24: at the third moult of a fight the third man went up, and the one behind him, last now, went up as well.
+it("the Queue: a moult moves one man up a suit, whoever stands behind him", () => {
+  let state = facing("a2_queue");
+  Object.assign(state.run, { hp: 900, maxHp: 900 });
+  const suits = (): string[] => enc(state).enemies.map((e) => (e.enemy as string).slice(-1)), seen = [suits().join("")];
+  for (let i = 0; i < 4; i++) { enc(state).player.block = 10; state = act(state, "mech"); seen.push(suits().join("")); state = act(state, "endTurn"); }
+  expect(seen).toEqual(["1234", "1233", "1232", "1222", "1221"]);
+});

@@ -660,6 +660,14 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       // Read in a deck: the Drunk of the encounter's first Drink card, which the deck no longer pays for.
       return paysFor(rates, { "count.drunk": -free * (rates.drunk?.each ?? 1) }, x);
     }
+    case "drunkSweep": {
+      const d = rates.drunk;
+      // A guess on a face alone. Read in a deck: each Attack that misses gives back what the miss took, once for everybody in the room.
+      if (d === undefined) return add(x, "misc", 0.3 * s.times * perTurn);
+      const lands = d.miss * d.attacks * perTurn * s.times * (rates.counts["enemies"] ?? 2);
+      for (const f in d.missLoss) add(x, f, d.missLoss[f]! * lands);
+      return;
+    }
     case "deadSpendWild":
     case "missPaid": {
       const d = rates.drunk;
