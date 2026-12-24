@@ -42,6 +42,8 @@ const DOWN = 0.35;
 const TURNS = 0.15;
 /** A card held up to be known again, and one with nothing on it to weigh (a plain land). */
 const KNOWN = 0.3;
+/** The same card held up for the third time in a match, and from then on: a glance says which it is. */
+const WELL = 0.17;
 /** One that a beat turns up is seen to turn, so much for each of its `lasts`. */
 const TURNED = 0.44;
 const GLANCE = 0.25;
@@ -207,7 +209,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const inside = played(step, last.board, game.beat);
   const acts = inside.some((b) => b.beat.acts);
 
-  const seen = new Set(steps.slice(1, n).flatMap((s, i) => heldIn(s, steps[i].board, game as Reader<Board>)));
+  const upSoFar = steps.slice(1, n).flatMap((s, i) => heldIn(s, steps[i].board, game as Reader<Board>)), seen = new Set(upSoFar);
   const words: number[] = [];
   const hold = (id: string | null, board: B, reads = true): Held | null => {
     if (id === null) return null;
@@ -224,6 +226,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const used = theirs ? usedBefore(steps, n, others) : 0, readable = theirs ? game.reads?.(step) : false;
   const first = used || readable === null || (does && step.source === last.source) ? null : hold(cardOf(step, last.board), last.board, theirs && readable !== false);
   const own = acts && !first?.fresh ? null : first;
+  const name = own && (step.board.cards[own.id] ?? last.board.cards[own.id])?.name, well = upSoFar.filter((n) => n === name).length > 1;
   // What the step before only pointed at (they chose it): it points there still, and that has been seen.
   const newly = (n: number): string[] => {
     const { targets, beats } = steps[n], before = steps[n - 1];
@@ -282,7 +285,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const before = quiet ? 0 : Math.max(still, step.kind === 'turn' ? restsIn(steps, n, game) : 0, does || (goesOn && f !== OnYou) ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : LEFT[was] * (was === OnYou ? 1 : faster));
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
-    : own ? (own.glance ? GLANCE : KNOWN) * faster
+    : own ? (well ? WELL : own.glance ? GLANCE : KNOWN) * faster
       : bare || quiet || (does && !points.length) ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
   return told(before, stands);
 }

@@ -7,6 +7,10 @@ import { canvas, clamp, glaze, type Brush, type Glass, type Glazing, type Sheet 
 export interface Outline {
   d: string;
   at: [number, number];
+  /** How much of the painting's height a minion or a weapon shows, where the usual cut leaves out what it is called after. Beyond 1000 there is ground under it. */
+  look?: number;
+  /** The colour of the glass behind the figure, where the painting has there the figure's own. */
+  sky?: string;
 }
 /** A minion's pane, a spell's round, a stone's diamond, a weapon's plate, a hero's window. */
 export type Shape = 'pane' | 'round' | 'stone' | 'plate' | 'hero';
@@ -36,16 +40,17 @@ function stained(r: number, g: number, b: number): RGB {
 }
 
 /** The colour of each piece of ground: the strongest the painting has there, the figure left out. Their mean would be mud. */
-function grounds(image: CanvasImageSource, d: string, piece: (x: number, y: number) => number): Fill {
+function grounds(image: CanvasImageSource, d: string, piece: (x: number, y: number) => number, tall: number): Fill {
   const [, x] = canvas(LOOK, LOOK, true);
   x.drawImage(image, 0, 0, LOOK, LOOK);
   x.globalCompositeOperation = 'destination-out';
   x.setTransform(LOOK / SIDE, 0, 0, LOOK / SIDE, 0, 0);
   x.fill(new Path2D(d));
   const seen = x.getImageData(0, 0, LOOK, LOOK).data, sums = new Map<number, [number, number, number, number]>();
-  for (let i = 0; i < LOOK * LOOK; i++) {
-    if (seen[i * 4 + 3] < 200) continue;
-    const [r, g, b] = [seen[i * 4], seen[i * 4 + 1], seen[i * 4 + 2]], weight = SAT(r, g, b) + 5;
+  for (let i = 0; i < LOOK * Math.ceil((LOOK * Math.max(SIDE, tall)) / SIDE); i++) {
+    const at = i < LOOK * LOOK ? i * 4 : (LOOK * (LOOK - 1) + (i % LOOK)) * 4; // under the painting its last line goes on
+    if (seen[at + 3] < 200) continue;
+    const [r, g, b] = [seen[at], seen[at + 1], seen[at + 2]], weight = SAT(r, g, b) + 5;
     const k = 1 + (piece(((i % LOOK) + 0.5) * (SIDE / LOOK), (Math.floor(i / LOOK) + 0.5) * (SIDE / LOOK)) & 8191);
     const s = sums.get(k) ?? [0, 0, 0, 0];
     sums.set(k, [s[0] + r * weight, s[1] + g * weight, s[2] + b * weight, s[3] + weight]);
@@ -80,15 +85,15 @@ const border = (x: number, y: number) => {
 };
 
 export function leaded(image: CanvasImageSource, outline: Outline | undefined, shape: Shape, w: number, h: number, edge: Edge, seed: number): Glass {
-  const form = FORMS[shape], [ax, ay] = outline?.at ?? [500, 380];
+  const form = FORMS[shape], [ax, ay] = outline?.at ?? [500, 380], look = (shape === 'pane' || shape === 'plate') && outline?.look || form.look;
+  const tall = w <= h ? look : (look * h) / w, wide = (tall * w) / h;
   const piece = cut.rays(ax, ay, 19, 0.02 + (seed % 7) / 90, [165, 285, 425, 585, 780]);
   const art = new Cartoon(SIDE, SIDE, outline?.d
-    ? { c: grounds(image, outline.d, piece), cut: piece, sun: [ax, ay], v: 0.12 }
+    ? { c: outline.sky ?? grounds(image, outline.d, piece, tall), cut: piece, sun: [ax, ay], v: 0.12 }
     : { c: '#ffffff', cut: border, sun: [ax, ay], v: 0.1 });
   if (outline?.d) art.s(outline.d, '#fff1d6', { v: 0 });
   art.picture = { image, d: outline?.d || WHOLE };
-  const tall = w <= h ? form.look : (form.look * h) / w, wide = (tall * w) / h;
-  const view: Glazing['view'] = [clamp(ax - wide / 2, 0, SIDE - wide), clamp(ay - tall * form.down, 0, SIDE - tall), wide, tall];
+  const view: Glazing['view'] = [clamp(ax - wide / 2, 0, SIDE - wide), clamp(ay - tall * form.down, 0, Math.max(0, SIDE - tall)), wide, tall];
   return glaze(art, w, h, { ...form.glazing(w, edge), view, seed });
 }
 

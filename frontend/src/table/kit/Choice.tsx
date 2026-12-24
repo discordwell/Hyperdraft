@@ -148,7 +148,7 @@ export function AskedChoice() {
     let timer = setTimeout(look, outOfReach(others, stands).length ? 500 : 0);
     return () => clearTimeout(timer);
   }, [moves, yours, step, game, stands, seasoned, stop]);
-  const asks = ways ?? beside;
+  const all = ways ?? beside, can = all?.filter((m) => game.modeName?.(m, board) !== null), asks = can?.length ? can : all; // null: the game leaves it out
   if (asks) {
     const at = aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined;
     return <Choice key={at ?? ''} moves={asks} onClose={hold ? drop : undefined} at={at} />;
