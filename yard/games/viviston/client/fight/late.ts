@@ -19,10 +19,8 @@ export const ranks = (f: Fight): readonly { readonly id: string; readonly rank: 
 };
 /** How large those of a rank are seen, as a part of how large they will be. */
 export const rankSize = (rank: number): number => [0.6, 0.53, 0.47, 0.42][rank] ?? 0.4;
-/** How large each is while all of them are still the one great ship over her (asked for so, 2026-12-24). */
-export const GREAT = 1.4;
-/** On a phone the ships of the row are smaller for their page, and all twelve together no longer were one large ship over her (2026-12-24). */
-export const GREAT_PHONE = 1.75;
+/** How large each is while all of them are still the one great ship over her, on a page and on a phone, where the ships of the row are smaller for it; and how long that is, for a ship so large (asked for so, 2026-12-24). */
+export const GREAT = 0.81, GREAT_PHONE = 0.92, GREAT_LONG = 10.2;
 /** They have their places among the ships as if they were there. */
 export const lateFoes = (f: Fight): readonly Foe[] => (f.comes ?? []).map(({ kind, slot }) => ({ id: lateAs(slot), kind, slot, hull: 1, max: 1, rib: null, tame: false, acts: [] }));
 

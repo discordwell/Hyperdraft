@@ -24,7 +24,7 @@ import { type Aim, type Away, Strikes, stand as goesTo, turn as turned } from ".
 import { Hauls, type Taker, TOOLS } from "./takes.ts";
 import { Bends } from "./bends.ts";
 import { RULES } from "../../fight/engine.ts";
-import { ABREAST, farSize, GREAT, GREAT_PHONE, isBehind, lands, lateAs, lateFoes, lateSlot, rankSize, ranks } from "./late.ts";
+import { ABREAST, farSize, GREAT, GREAT_LONG, GREAT_PHONE, isBehind, lands, lateAs, lateFoes, lateSlot, rankSize, ranks } from "./late.ts";
 import { FAR_PER_SPEED, forceOf, pxOf, Tips } from "./hits.ts";
 import { BOX, PLAIN, box, boxSeen, crushed, picture, plate, ship, torn, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
@@ -711,10 +711,10 @@ export class Stage {
   private massed = false; private plate = 0;
   /** How many times as large as in the row they are there. */
   private greatly(): number { return this.phone ? GREAT_PHONE : GREAT; }
-  /** Where one of them is in the great ship over her, `rank` from its bow, `open` how far its seams are. */
+  /** Where one of them is in the great ship over her: four from its bow to its stern, the first rank along its keel. `open`: how far its seams are. */
   private inGreat(rank: number, file: number, open: number): Spot {
-    const { z } = this, turn = 0.24, apart = this.greatly() * (this.phone ? BULK.phone / BULK.page : 1) * (1 + 0.3 * open), /* the two in the middle lie ahead: it has a bow */ back = (146 * (rank - 1) - (file === 1 || file === 2 ? 34 : 0) + 17) * apart * z, side = (file - (ABREAST - 1) / 2) * 50 * apart * z;
-    return { x: this.w * 0.5 + back * Math.cos(turn) + side * Math.sin(turn), y: this.bar + (this.phone ? 116 : 206) * z - back * Math.sin(turn) + side * Math.cos(turn) + 4 * this.k * Math.sin(this.now * 0.9) };
+    const { z } = this, turn = 0.24, long = GREAT_LONG * this.greatly() * (this.phone ? BULK.phone : BULK.page) * z * (1 + 0.15 * open), back = 0.25 * (file - (ABREAST - 1) / 2) * long, side = 0.084 * (1 - rank) * long * (1 + 0.4 * open);
+    return { x: this.w * 0.5 + back * Math.cos(turn) + side * Math.sin(turn), y: this.bar + (this.phone ? 150 : 240) * z - back * Math.sin(turn) + side * Math.cos(turn) + 4 * this.k * Math.sin(this.now * 0.9) };
   }
   /** How far it is from one to the next across a rank. */
   private across(): number { return 46 * this.z; }
