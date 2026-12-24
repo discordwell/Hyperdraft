@@ -47,7 +47,7 @@ import { Deed, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
 import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, standsAt } from "./stop-figure.tsx";
-import { NoWayBack, ROPED, Sweeps, sweptOf } from "./roped.tsx";
+import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
@@ -181,11 +181,24 @@ const KIND_SAID: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind"
 /** What each kind of trick is for, in two or three words (LN604, LN607, LN609, LN610), for a stop's tooltip. */
 const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Block", hands: "Grip", flip: "keeping the bar" };
 
-/** A party's name as a mark says it, with a capital: "The Levy"; the giants with whose they are, where they are the Cook's. */
-const partyName = (p: PartyId, cooks: boolean): string => capitalize(p === "brutes" && cooks ? parties[p].name.replace(/^the /, "the Cook's ") : parties[p].name);
+/**
+ * Who a fight is against, as somebody can know them who has read the story's first pages: a party by its name, the giants
+ * with whose they are where they are the Cook's, the Levy by the men one sees, Lord Alabaster's as Attendants alone where
+ * the place's own words name him (`told`); and one of the undercity's by his own name, who tells more of himself than the
+ * Management does. Regression (played by somebody new, 2026-12-24): "The Levy"
+ * and "The Management, in a bowl" told neither person from gang nor what the bowl was.
+ */
+function whoFights(p: PartyId, s: Pick<Stop, "name" | "case">, cooks: boolean, told: string): string {
+  const kase = p === "undercity" ? caseAt(s) : undefined, first = kase === undefined ? null : leadOf(kase.enemies);
+  if (first !== null) return game.content.enemies[first as keyof typeof game.content.enemies]!.name;
+  if (p === "keepers" && told.includes(parties[p].name.replace(/ \S+$/, ""))) return parties[p].name.replace(/^.* /, "");
+  return capitalize(p === "conscripts" ? `${parties[p].name}'s troopers` : p === "brutes" && cooks ? parties[p].name.replace(/^the /, "the Cook's ") : parties[p].name);
+}
+/** A name without what tells it from another of the same: "The Provosts" and "The Provost" are one. */
+const bare = (name: string): string => name.toLowerCase().replace(/^the /, "").replace(/s$/, "");
 
 /** Where a party stands at a spot, as a person would say it: "on the stairs", "at a rail". */
-const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
+const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a skate bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
 
 /** The most letters of what a stop holds that stand in its title, which is in capitals: a stash's three things are a sentence, and lead its words. */
 const IN_TITLE = 40;
@@ -195,7 +208,8 @@ export const UNMET = "You find out who it is when you get there.";
 
 /**
  * What a stop says when pointed at: its kind and what it holds and pays ("Fight: 15 coin and a card"), then its name and
- * who waits there, where ("Boots on the Stair. The Levy, on the stairs."). The act's boss: his name, and what he does.
+ * who waits there, where ("Boots on the Stair. The Levy's troopers, on the stairs."), once where the two are one ("Brother
+ * Many, in a skate bowl."). The act's boss: his name, and what he does.
  */
 export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { readonly title: string; readonly line: string } {
   const key = trickOf(s);
@@ -204,8 +218,9 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   const says = stopSays(s);
   const { party, spot } = marksOf(s);
   // Who a fight is against: its party by its marks, else the case's own name where the map gives it.
-  const named = s.name ?? null;
-  const who = party !== null ? `${partyName(party, reads.cooks === true)}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : named !== null ? `${named}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : null;
+  const named = s.name ?? null, whose = party === null ? null : whoFights(party, s, reads.cooks === true, key === null ? "" : (spotSays(key, reads.hard)?.says ?? ""));
+  const one = named !== null && (whose === null || bare(whose).endsWith(bare(named))), whom = one && (whose === null || bare(whose) === bare(named)) ? named : whose;
+  const who = whom === null ? null : `${whom}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.`;
   // The spot's own trick, as its fight will say it (what it pays is on the sign under it, `stopSign`); at one with none, the kinds it helps.
   const trick = key === null ? null : spotSays(key, reads.hard);
   const kinds = trick === null ? spotKindsOf(s, game, reads) : [];
@@ -214,8 +229,15 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   const long = says.length > IN_TITLE;
   // A dark figure (stop-figure.tsx): a fight dealt only as she comes to it.
   const unmet = who === null && s.been === undefined && s.kind !== LAST_STOP && standsAt(s, mapGlyphs()[s.kind] ?? "")?.dark === true ? UNMET : "";
-  const line = [long ? `${capitalize(says)}.` : "", stopLine(s), who ?? unmet, held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? "", ...left].filter((x) => x !== "").join(" ");
+  const { name: _, been: __, ...marks } = s;
+  const line = [long ? `${capitalize(says)}.` : "", stopLine(one ? marks : s), who ?? unmet, held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? "", ...left].filter((x) => x !== "").join(" ");
   return { title: says === "" || long ? word : `${word}: ${says}`, line };
+}
+
+/** What a stop says on her map, and the page it leads to: who waits there (`stopWords`), and that it is over once it is behind her (roped.tsx `behindWords`). Where she stands it is the fight she is in. */
+function useStopWords(s: Stop, word: string, reads: Reads, here: boolean): { readonly title: string; readonly line: string; readonly page: string | null } {
+  const page = useStopPage(s, word), behind = s.been !== undefined && !here ? behindWords(s, word, reads.came?.includes(s.id) === true ? trickOf(s) : null) : null;
+  return behind === null ? { ...stopWords(s, word, reads), page } : { ...behind, page: behind.page ?? page };
 }
 
 /** What a stop a tap has lifted is drawn larger by, the gap an explanation keeps on either side of it, and the least it is made wider for a sign's rows (`TipExtra`, at a sentence of `of`; a phone's is of `on` at most). */
@@ -550,7 +572,7 @@ export function ZineMap(props: ZineMapProps) {
         const came = reads.came?.includes(s.id) === true;
         if (key === null || s.lifted !== undefined || (s.kind === LAST_STOP && !came) || (!came && !(next.has(s.id) && s.been === undefined))) return [];
         const p = geo.at(s.id), size = geo.sizeOf(s, isOpen(s.id));
-        return [<TrickTag key={`${s.id}:trick`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} shade={shadeOf(s.id)} trick={key} came={came} x={p.x} y={p.y + size * TAG_IN} px={Math.max(came ? 12 : 14, Math.round(size * (came ? 0.22 : 0.26)))} />];
+        return [<TrickTag key={`${s.id}:trick`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} here={map.at === s.id && way === null} shade={shadeOf(s.id)} trick={key} came={came} x={p.x} y={p.y + size * TAG_IN} px={Math.max(came ? 12 : 14, Math.round(size * (came ? 0.22 : 0.26)))} />];
       })}
       {(map.shut ?? []).map((r) => {
         const p = geo.at(r.from);
@@ -942,11 +964,10 @@ function ZineStop(props: {
   const s = props.stop;
   const open = props.actionKey !== undefined;
   const ahead = !open && !props.lit && s.been === undefined && !props.here && props.leads, off = s.been === undefined && !open && !props.lit && !props.here && !props.leads;
-  const words = stopWords(s, props.word, props.reads), end = s.kind === LAST_STOP;
-  const line = [props.here ? "Scuff is here." : "", words.line, ahead && !end ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
   // The page of whoever the map says stands there, else its kind's: a click on a stop behind her opens it, and a held
   // stop's explanation carries the way there (a stop open now or ahead takes its own click).
-  const page = useStopPage(s, props.word);
+  const { page, ...words } = useStopWords(s, props.word, props.reads, props.here), end = s.kind === LAST_STOP;
+  const line = [props.here ? "Scuff is here." : "", words.line, ahead && !end ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
   const lifts = props.finger === "down" && (open || ahead);
   const sign = s.been === undefined && !end ? stopSign(s, props.reads, props.finger === null ? null : props.beside) : undefined;
   const tip = useTip({ title: words.title, line, ...(sign === undefined ? {} : { extra: sign }) }, { page, ...(lifts ? { acts: false } : {}) });
@@ -1004,7 +1025,7 @@ function ZineStop(props: {
       </UiButton>
     );
   return (
-    <div {...attrs} {...tip} role="img" aria-label={props.word} style={look}>
+    <div {...attrs} {...tip} role="img" aria-label={s.been === undefined || props.here ? props.word : words.title} style={look}>
       {face}
     </div>
   );
@@ -1064,7 +1085,7 @@ const deedOf = (px: number): number => Math.round(px * 1.42);
 const tagAt = (x: number, y: number, px: number): CSSProperties => ({ position: "absolute", left: x, top: y - deedOf(px) / 2, transform: "translateX(-50%)", display: "flex", pointerEvents: "none" });
 
 /** Whose small sign it is, with what its words are read with. */
-type SignOf = { readonly stop: Stop; readonly word: string; readonly reads: Reads };
+type SignOf = { readonly stop: Stop; readonly word: string; readonly reads: Reads; /** She stands there. */ readonly here?: boolean };
 /** On a sign, the stop it stands at. */
 const SIGN_OF = "data-sign-of";
 /**
@@ -1072,9 +1093,9 @@ const SIGN_OF = "data-sign-of";
  * Regression (played by somebody new, 2026-12-24): the Sergeant's sign answered with the Stash under it, and the one on the
  * Pay Wagon with nothing.
  */
-function useAsStop({ stop: s, word, reads }: SignOf): { readonly attrs: Readonly<Record<string, unknown>>; readonly style: CSSProperties } {
-  const words = stopWords(s, word, reads), sign = s.been === undefined && s.kind !== LAST_STOP ? stopSign(s, reads, null) : undefined, phone = useForm() === "phone";
-  const tip = useTip({ title: words.title, line: words.line, ...(sign === undefined ? {} : { extra: sign }) }, { focusable: false, page: useStopPage(s, word) });
+function useAsStop({ stop: s, word, reads, here }: SignOf): { readonly attrs: Readonly<Record<string, unknown>>; readonly style: CSSProperties } {
+  const { page, ...words } = useStopWords(s, word, reads, here === true), sign = s.been === undefined && s.kind !== LAST_STOP ? stopSign(s, reads, null) : undefined, phone = useForm() === "phone";
+  const tip = useTip({ title: words.title, line: words.line, ...(sign === undefined ? {} : { extra: sign }) }, { focusable: false, page });
   const press = (e: MouseEvent<HTMLElement>): void => e.currentTarget.closest('[data-region="map"]')?.querySelector<HTMLElement>(`[${ATTR.stop}="${s.id}"]`)?.click();
   return phone ? { attrs: { [SIGN_OF]: s.id }, style: {} } : { attrs: { ...tip, onClick: press, [SIGN_OF]: s.id }, style: { pointerEvents: "auto", cursor: "pointer" } };
 }

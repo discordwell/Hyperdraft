@@ -334,7 +334,7 @@ describe("the debt's price", () => {
       expect(shown.length, id).toBeGreaterThan(0);
       for (const g of shown) {
         const tag = unescape(g.tag);
-        expect((/data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "").split("Until then his Bailiff is in every fight").length - 1, `${id} ${g.value}'s tooltip: ${tag}`).toBe(1);
+        expect((/data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "").split("'s Bailiff is in every fight").length - 1, `${id} ${g.value}'s tooltip: ${tag}`).toBe(1);
         const at = m.indexOf(g.tag);
         const inner = m.slice(at + g.tag.length, m.indexOf("</button>", at));
         const rest = words(inner);

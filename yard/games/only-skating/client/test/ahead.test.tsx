@@ -275,6 +275,33 @@ describe("the run page's view of the act ahead", () => {
     expect(long).toBeGreaterThan(0);
   });
 
+  // Regression (played by somebody new, 2026-12-24): "Brother Many. The Management, in a bowl." and "The Levy, on the stairs"
+  // told neither person from gang nor what the bowl was, and "The Provost. The Provosts" said one name twice.
+  it("says once who waits, by a name that shows what he is", () => {
+    const fights = Object.entries(game.content.cases).filter(([, c]) => c.marks !== undefined && c.tier !== "boss");
+    expect(fights.length).toBeGreaterThan(30);
+    const said = (id: string, name: string, marks: readonly string[]): string => stopWords({ id: "x", kind: "fight", x: 0, y: 0, name, case: id, marks } as unknown as Parameters<typeof stopWords>[0], "Fight").line;
+    for (const [id, c] of fights) {
+      const line = said(id, c.name, c.marks!), [first, second] = line.split(/[.,] /);
+      expect(line, id).not.toMatch(/Management|The Levy,|in a bowl/);
+      expect(second!.replace(/^The /, "").replace(/s$/, ""), line).not.toBe(first!.replace(/^The /, "").replace(/s$/, ""));
+    }
+    const of = (id: string): string => said(id, game.content.cases[id as keyof typeof game.content.cases]!.name, game.content.cases[id as keyof typeof game.content.cases]!.marks!);
+    expect(of("a1_under_robe")).toMatch(/^Brother Many, in a skate bowl\. /);
+    expect(of("a1_under_safety")).toMatch(/^Health and Safety\. The Inspector, on a ramp\. /);
+    expect(of("a1_new_boots")).toMatch(/^New Boots\. The Levy's troopers, on the stairs\./);
+  });
+
+  // Somebody of Lord Alabaster's stands in half the fights before his name is said again (Act 2's first page): the places
+  // where his men are what counts say whose they are, in the line that is there anyway.
+  it("names Lord Alabaster at a place of Act 1 where his men are what counts, once", () => {
+    for (const id of ["a1_marble", "a1_statue"]) {
+      const c = game.content.cases[id as keyof typeof game.content.cases]!, line = stopWords({ id: "x", kind: "fight", x: 0, y: 0, name: c.name, case: id, marks: c.marks } as unknown as Parameters<typeof stopWords>[0], "Fight").line;
+      expect(line.split("Lord Alabaster's"), line).toHaveLength(2);
+      expect(spotSays(trickOf({ name: c.name, case: id } as never)!, false)!.says).toContain("Lord Alabaster's m");
+    }
+  });
+
   // Regression (2026-12-24, walked at both sizes): a dark figure said only what its fight pays, and nothing of who that is.
   it("says of a dark figure, and of nobody else, that she finds out who it is there", () => {
     let dark = 0;
