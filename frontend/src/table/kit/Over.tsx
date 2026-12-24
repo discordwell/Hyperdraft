@@ -380,11 +380,13 @@ export function Announce() {
         <Line good={beat?.good} key={`${coming.n}.${beats.length}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null} from={() => origin()?.getBoundingClientRect() ?? null}
           under={() => (card.current && origin() === card.current ? partsOf(box.current) : [])} />
       ))}
-      {beat?.words && <Said key={`${coming.n}.${beats.length}`} words={beat.words} good={beat.good} at={spots.length ? spots : from !== null ? [thing(from)] : []} />}
+      {beat?.words && table.beatMs >= READ_MS && <Said key={`${coming.n}.${beats.length}`} words={beat.words} good={beat.good} at={spots.length ? spots : from !== null ? [thing(from)] : []} />}
     </>
   );
 }
 
+/** What is gone sooner than this cannot be read, and only flickers. */
+const READ_MS = 150;
 /** A beat's words at what it is about. */
 function Said({ words, good, at }: { words: string; good?: boolean; at: string[] }) {
   const { el } = usePlay();

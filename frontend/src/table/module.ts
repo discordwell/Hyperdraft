@@ -201,8 +201,8 @@ export interface GameModule<B extends Board = Board> {
    * no name put before it: a thing did it. Default: "Warrior: " and the step's label. */
   tell?: (step: Step<B>, before: B) => string;
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
-   * Default: as it came, if it has something the frame can draw. */
-  beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
+   * Default: as it came, if it has something the frame can draw. `met`: how often its side has used or played the same card before in this match. */
+  beat?: (raw: Record<string, unknown>, board: B, step: Step<B>, met?: number) => Beat | null;
   /** When, in a beat (or in a step without beats) of yours that shows a blow, the blow lands: ms after it begins to be shown,
    * `has` being how long it lasts. The frame's sounds of a hit, the numbers that fly off and what dies wait for that moment.
    * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
@@ -213,8 +213,10 @@ export interface GameModule<B extends Board = Board> {
   /** Whether this step of theirs only goes on with what their `last` one began (the card says "throw two away", and this throws them): the two are
    * told as one movement, with nothing waited for between them. True: whomever it falls on (their spell was read, and now it happens), and
    * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
+   * A number: as true, and it is told in so much of the pace (0.1: a tenth). For what is done over and over (four attackers step forward, five of
+   * them borrow): each is still seen, and heard if the game says so. `steps`: the match, of which these are two.
    * Default, and for undefined: what is picked or chosen (`ANSWERS` in pace.ts), which still has its time when it falls on you. */
-  goesOn?: (step: Step<B>, last: Step<B>) => boolean | undefined;
+  goesOn?: (step: Step<B>, last: Step<B>, steps: readonly Step<B>[]) => boolean | number | undefined;
   /** How their card goes while it is read, from where it is held up toward what it is for, in the hand of this table (`kit/drift.ts`). Default: `slides`. */
   drifts?: Drifts;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
@@ -306,6 +308,10 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** Moves that a press on a thing makes at once, one after another, in place of taking it up: while one of yours is held for an attack, the
+   * next one pressed goes along with it (Finance, 2026-12-24). `held`: what is held already, by its own hand and with nothing chosen yet.
+   * What is held can go to the pressed thing itself: that comes first, and this is not asked. Default: none. */
+  together?: (pressed: string, held: string | null, moves: readonly Move[], board: B) => readonly Move[];
   /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
    * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */
   moves?: (all: Move[], board: B) => Move[];

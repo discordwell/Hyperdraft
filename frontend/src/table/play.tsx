@@ -356,10 +356,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const beside = ways || again || !lying ? null : lying.ways;
 
   // What asks for a thing is pointed with, from where it lies; anything else goes along with the pointer. On its way to the server it stays what it was.
-  const aims = useRef(false);
-  if (!sent) aims.current = !!hold?.source && (hasThings(asked) || hold.picked.length > 0);
+  const aims = useRef(false), uses = useRef(false);
+  if (!sent) {
+    aims.current = !!hold?.source && (hasThings(asked) || hold.picked.length > 0);
+    uses.current = !!again; // where it lies
+  }
   const points = !!hold?.source && aims.current;
-  const carried = !!hold?.source && !points && !ways && !again && by !== 'tap';
+  const carried = !!hold?.source && !points && !ways && !uses.current && by !== 'tap';
 
   /** The moves still open to a hold whose next answer lies nowhere on the board (a card of a pile): they are chosen from in a row of cards. */
   const unseen = useCallback((held: Hold): Move[] | null => {
@@ -372,7 +375,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const got = answer(moves, hold ?? NOTHING, spot, nowhere, sole);
     if (!got) return;
     const lie = got.kind === 'more' ? unseen(got.hold) : null;
-    if (got.kind === 'move') {
+    if (got.kind === 'move' && hold?.source && laysOn(got.move.targets[0] ?? null)) { // a card of the question itself: it lies there until all is made
+      lay(got.move.targets[0]);
+      drop();
+    } else if (got.kind === 'move') {
       setAim(spot);
       make(got.move);
     } else if (got.kind === 'ways' || lie) {
@@ -386,7 +392,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setAim(null);
       setMark(null);
     }
-  }, [moves, hold, nowhere, sole, make, unseen, el]);
+  }, [moves, hold, nowhere, sole, make, unseen, el, lay, laysOn, drop]);
 
   /** What a card raised as an answer to them does: all it can, or what a finger has pointed out. */
   const replies = replying(table.ask, board.active !== 'you' || table.step?.by === 'foe', (game.endMove ?? endMoveOf)(moves));
@@ -694,6 +700,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (at > askedAt.current && !twice) { // one on its way before the question was seen is no answer to it
         laidAt.current = { id, at };
         lay(id);
+        if (s.hold) drop();
       }
       return;
     }
@@ -701,6 +708,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
     // Raised to answer them, or to be used: again does it, on itself or on what it is shown to bring, but not the second of two quick ones.
     if (twice && (id === s.hold?.source || onGhost(x, y))) {
       if (at - markedAt.current > TWICE_MS) make(twice);
+      return;
+    }
+    // Pressed, it goes along with what is held, and is not taken up in its place (`game.together`).
+    const all = id === null || !s.board || s.hold?.picked.length || s.asked.spots.has(thing(id)) ? [] : game.together?.(id, s.hold?.source ?? null, s.moves, s.board) ?? [];
+    if (all.length) {
+      usedAt.current = { id, at };
+      all.forEach(make);
       return;
     }
     // A word stands at what is held and says what it does now (the board marks that with `data-lets`): touched there it does that, and is not put
@@ -1142,15 +1156,17 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setPanels(el);
   }, [bind]);
 
+  const { open: could } = table;
+  const going = useMemo(() => [...(made ? [made] : []), ...early.flatMap((e) => (e.as === 'move' && could.find((m) => m.id === e.id)) || [])], [made, early, could]);
   const lit = useMemo(() => (table.yours && !made ? NONE : staysLit(table, made)), [table, made]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, raised, looking, readAt, notes, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy]);
+  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy]);
 
   return (
     <Here.Provider value={value}>
