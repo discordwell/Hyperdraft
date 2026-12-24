@@ -1133,6 +1133,20 @@ describe('a match in the page', () => {
       await waitFor(() => expect(note()).toHaveTextContent('Needs 3 mana'));
       expect(note()!.style.top).not.toBe('');
     });
+
+    // The card that was read is large and high up when it is pulled, and on its way back while its reason is put down: that stood a hand's breadth above it (2026-12-24).
+    it('and where the card goes back to, not where it was read', async () => {
+      vi.mocked(loadGame).mockResolvedValue({ ...small, refusal: (own) => own[0].why_not!, Board: () => <><Stat of="you.life" className="life" /><Small /></> });
+      await sit();
+      const rock = screen.getByLabelText('Rock'), back = { currentTime: 0 };
+      rock.getAnimations = () => [back as unknown as Animation];
+      rock.getBoundingClientRect = () => (back.currentTime ? new DOMRect(300, 700, 90, 120) : new DOMRect(200, 300, 300, 400));
+      under(document.querySelector('.t-board')!);
+      point('pointerdown', rock, 340, 760);
+      point('pointermove', window, 340, 500);
+      await waitFor(() => expect(document.querySelector('.t-note')).toHaveTextContent('Needs 3 mana'));
+      expect(parseFloat(document.querySelector<HTMLElement>('.t-note')!.style.top)).toBeGreaterThan(600);
+    });
   });
 
   // On a slow phone the card's sheet opened under a drag, and the drag was lost (2026-12-22).
