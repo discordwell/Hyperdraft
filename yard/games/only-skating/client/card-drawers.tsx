@@ -48,8 +48,8 @@ const BESIDE = { desk: 96, phone: 48 } as const;
 
 /** What the signs at the page's corner (corner.tsx), which stand over an open drawer, take of its head from the right. */
 const signsOver = (box: DesignBox): number => box.size.w - cornerSizes(box.size.w, box.form === "phone").x;
-/** A drawer's head ends before them; its own way to the wiki is theirs. `HEAD`: the least its name and its mark take. */
-const headOf = (of: Of, box: DesignBox): string => `[data-region="drawer-${of}"] > .row:first-child { padding-right: ${Math.round(signsOver(box))}px; } [data-region="drawer-${of}"] > .row:first-child [data-control="rules"] { display: none; }`;
+/** On a desk too a drawer has the page's whole height, its head in one row with them and ending before them (the shell hangs it under them there). `HEAD`: the least its name and its mark take. */
+const headOf = (of: Of, box: DesignBox): string => `[data-form="desk"] [data-region="drawer-${of}"] { top: 0 !important; } [data-form="desk"] [data-region="drawer-${of}"] > .row:first-child { padding-right: ${Math.round(signsOver(box))}px; }`;
 const HEAD = 190;
 
 function roomOf(cards: readonly Listed[], box: DesignBox): number {
