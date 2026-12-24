@@ -32,6 +32,9 @@ export type AtRest = {
   readonly tall: number;
 };
 
+/** How wide a painting is drawn at most, by how tall whoever is in it stands: one who goes on all fours is about as long as he would be tall. */
+const WIDEST = 1.2;
+
 /** How he stands `t` seconds on, or null where the build did not measure his painting. */
 export function atRest(p: AtRest, t: number): { readonly stance: Stance; readonly sway: number } | null {
   const shape = shapeAt(`${p.file}.webp`);
@@ -40,7 +43,7 @@ export function atRest(p: AtRest, t: number): { readonly stance: Stance; readonl
   const { x: ax, y: ay } = feetOf(p.file);
   const idle = IDLES.medium;
   const turn = ((t * 1000) / idle.period) * Math.PI * 2;
-  const k = p.tall / (upright.bottom - upright.top);
+  const k = p.tall / Math.max(upright.bottom - upright.top, (upright.right - upright.left) / WIDEST);
   const sway = Math.sin(t * 0.62);
   return {
     sway,
