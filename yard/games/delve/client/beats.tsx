@@ -39,6 +39,7 @@ import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
 import { HOUSE_COMES, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES } from "./house-moves.ts";
+import { giltAt } from "./skin/gilded.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
@@ -791,9 +792,9 @@ function brokeOut(list: Log<DelveEvent>, i: number, foe: number, last = false): 
   return then === undefined || his(then) === null;
 }
 
-/** The King's gold (gold-moves.ts): what a hit too small knocks off him, a card's (`card`) or not, and what is hung on him again. */
+/** The King's gold (gold-moves.ts): what a hit knocks off him, a card's (`card`) or not, and what is hung on him. */
 function goldBeats(sign: FoeSign, card: boolean, off: boolean): readonly Beat[] {
-  const who = foeFigure(sign.foe), own = (move: string, ms: number): Beat => ({ beat: "own", move, who, ...(sign.n === undefined ? {} : { n: sign.n }), ms: off ? 0 : ms });
+  const who = foeFigure(sign.foe), own = (move: string, ms: number): Beat => ({ beat: "own", move, who, n: giltAt(sign.n ?? 0, sign.whole ?? 0), ms: off ? 0 : ms });
   if (sign.kind === "chips") return [...(card ? [{ beat: "own", move: STOPPED, who, ms: off ? 0 : HOLD.stopped } as const] : []), own(GOLD_CHIPS, 0), { beat: "sound", sound: "hit.guarded" }];
   return [sign.kind === "gilds" ? own(GOLD_GILDS, GOLD_MS.hangs / 2) : own(GOLD_PATCHED, GOLD_MS.hangs)];
 }
