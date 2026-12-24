@@ -23,6 +23,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import { looksLike } from "../content/keys.ts";
 import { placeNow } from "./bar.tsx";
 import { KERB_H, Tail } from "./kerb.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
@@ -398,8 +399,9 @@ const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 1.08, up: 0.24 } 
  * fetching here.
  */
 function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
-  const px = props.phone ? FELLED.phone : FELLED.desk, painted = useStore().game.art.picture(`felled/${props.enemy}`);
-  if (painted !== null && PRINTS.has(props.enemy)) {
+  // By the figure he is, whichever way he fought.
+  const who = looksLike(props.enemy), px = props.phone ? FELLED.phone : FELLED.desk, painted = useStore().game.art.picture(`felled/${who}`);
+  if (painted !== null && PRINTS.has(who)) {
     const print = props.phone ? PRINT.phone : PRINT.desk, tall = Math.round(px * print.tall), over = (tall - px * 0.44) / 2, up = tall * print.up;
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, marginRight: px * 0.05 }}>
@@ -416,7 +418,7 @@ function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
   return (
     <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * 0.62, height: px * 0.44, overflow: "visible" }}>
       <span style={{ position: "absolute", left: "50%", top: "50%", width: px * PERSON_CANVAS.aspect, height: px, transform: "translate(-50%, -50%) rotate(82deg)" }}>
-        <Art artKey={`char/${props.enemy}/idle`} w={Math.round(px * PERSON_CANVAS.aspect)} h={px} fit="contain" />
+        <Art artKey={`char/${who}/idle`} w={Math.round(px * PERSON_CANVAS.aspect)} h={px} fit="contain" />
       </span>
     </span>
   );
