@@ -3,3 +3,10 @@ changed on the server: src/ai/finance/port.py src/ai/minecraft/port.py src/ai/sc
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 27 names gone from all of src/cards
 matches: cats desk hearthstone phone pokemon desk mtg phone yugioh desk depths phone scp desk clankers phone finance desk minecraft phone draft desk kindling phone
+type check: exit 0
+      Tests  1655 passed (1655)
+3283 tests dealt:
+3282 passed, 1 skipped in 194.36s (0:03:14)
+1 failed, 1017 passed, 15 skipped in 82.54s (0:01:22)
+matches: 12 of 12, threw: 0, broke: 0
+00:20

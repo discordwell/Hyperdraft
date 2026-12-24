@@ -1,0 +1,13 @@
+far: three heavy things run on machine 1, yours waits for a place
+✓ built in 10.71s
+up
+k9-pdoor [ 390, 390 ] [
+  'off the side: The Red Tent .t-seat-deck 384..466',
+  'off the side: First Light .t-seat-deck 476..558',
+  'off the side: The Red Tent .t-seat-deck 384..466',
+  'off the side: First Light .t-seat-deck 476..558'
+]
+k9-wiki [ 1728, 1728 ] []
+k9-pwiki [ 390, 390 ] []
+./shots/k9s-a.png
+./shots/k9-b.png

@@ -1,0 +1,9 @@
+far: three heavy things run on machine 1, yours waits for a place
+✓ built in 10.85s
+up
+"Grown, its attack, Burn Everything, would do 12. It asks for 4 lights and has 3."
+"Grown, it would have 8 health left."
+./shots/k9-fen.png
+./shots/k9-pa.png
+./shots/k9-pp.png
+./shots/k9-pl.png

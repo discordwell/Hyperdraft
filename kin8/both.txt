@@ -1,0 +1,5 @@
+      Tests  272 passed (272)
+   Duration  19.93s (transform 7.27s, setup 2.03s, collect 6.55s, tests 33.27s, environment 4.83s, prepare 1.59s)
+tests: exit 0
+whole output: /tmp/client-tests-ss1ilT
+landed 42b3f41384a0220e722344ae4b8ddbb36796807f

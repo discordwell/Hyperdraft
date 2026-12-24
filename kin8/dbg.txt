@@ -1,0 +1,16 @@
+far: three heavy things run on machine 1, yours waits for a place
+[
+ 385.625,
+ 330.21875,
+ [
+  "B. say=undefined pe=auto",
+  "path. say=undefined pe=auto",
+  "svg. say=undefined pe=auto",
+  "SPAN.kin-num kin-paw say=undefined pe=auto",
+  "DIV.t-place kin-form say=undefined pe=auto",
+  "DIV.kin-candles say=6 of their 6 candles burn. When a creature of theirs falls, a small one puts out 1, a grown one 2, a vast one 3. At none they have lost. pe=auto",
+  "DIV.kin-candles say=6 of your 6 candles burn. When a creature of yours falls, a small one puts out 1, a grown one 2, a vast one 3. At none you have lost. pe=auto",
+  "DIV.kin say=undefined pe=auto"
+ ],
+ "<span class=\"kin-brings\"><span role=\"img\" aria-label=\"Burn Everything: 12\" data-say=\"Grown, its attack, Burn Everything, would do 12. It asks for 4 lights and has 3.\"><span class=\"kin-num kin-paw\" data-short=\"\"><svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><g fill=\"#26335a\" stroke=\"#fbf1d9\" stroke-width=\"9\" paint-order=\"stroke\" stroke-linejoin=\"round\"><path d=\"M7 34L3 15L17 28ZM29 13L31 -7L41 11ZM"
+]

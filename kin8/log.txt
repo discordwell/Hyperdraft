@@ -1,0 +1,10 @@
+0 null deal: The cards are dealt
+1 you end_turn: End the turn
+2 foe feed: Feed their ghost of Index Owl to Bookdrop (rain)
+3 foe play: Play Prism on Alley Reaper: its newest light turns to moon
+4 foe grow: Bookdrop grows into Cogbubble
+5 foe play: Play Firecracker on their Sizzle
+6 foe attack: Furnace Wyrm: Burn Everything, 12 damage (12 → 0, falls) to The Fen King
+7 null over: The last candle went out: The Fen King fell
+./shots/k9-log.png
+"Kindling\nTurn 3\nThe end\nStorm in a Jar v The Fen King's Court, Regular\n6\n2\n4\n1\n4\n3\n4\n0\n3\n9\n3\n9\n5\n12\n31\n4\n34\n3\n4\n0\n4\n3\n5\n1\nUndo\nWhat happened\nThe cards are dealt\nTurn 3\nYou end the turn\nSizzle takes 2 damage\nThe Fen King's Court feeds an enemy ghost of Index Owl to Bookdrop (rain)\nBookdrop has Glow now\nThe Fen King's Court plays Prism on Alley Reaper: its newest light turns to moon\nThe newest light of Alley Reaper becomes \nThe Fen King's Court draws a card\nThe Fen King's Court turns Bookdrop into Cogbubble\nThe Fen King's Court draws a card\nThe Fen King's Court plays Firecracker on the enemy Sizzle\nSizzle takes 2 damage\nSizzle falls\nOne of your candles goes out\nYou draw a card\nThe Fen King's Court brings down The Fen King with Furnace Wyrm\nFurnace Wyrm loses \n3 of your candles go out\nYou lost. The last candle went out: The Fen King fell"

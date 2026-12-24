@@ -1,0 +1,4 @@
+far: three heavy things run on machine 1, yours waits for a place
+./shots/k9s-a.png
+NOT THERE 1
+./shots/k9s-b.png
