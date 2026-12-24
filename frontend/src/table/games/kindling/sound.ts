@@ -488,7 +488,8 @@ export default {
   room: (at) => {
     if (at.page === 'end') return [at.won ? 'door' : 'night'];
     if (at.page !== 'match') return ['door'];
-    return Math.min(at.board.you.candles, at.board.foe.candles) <= 2 ? ['night', 'tight'] : ['night'];
+    const least = Math.min(at.board.you.candles, at.board.foe.candles);
+    return least > 0 && least <= 2 ? ['night', 'tight'] : ['night']; // it lets go with the last flame
   },
   hears,
 } satisfies Palette<KinBoard>;

@@ -289,12 +289,13 @@ function lastFlames(s: Stage, who: Who, n: number) {
     was, { ...was, offset: flares / all, easing: 'ease-out' }, { ...flare, offset: up / all, easing: 'ease-in-out' }, { ...stood, offset: drawn / all }, { ...stood, offset: out / all }, gone,
   ], { duration: all, fill: 'backwards' });
   const last = candle(0), at = last && s.seen(last), light = s.all(`.kin-glow${who === 'you' ? ':not([data-who])' : '[data-who=foe]'} img`)[0];
-  const wide = 'min(150cqw, 150cqh)', circle = px(430 * unit), drawn = stands + 0.45 * (out - stands);
+  const wide = 'min(150cqw, 150cqh)', circle = px(2.8 * (at?.h ?? 0)), drawn = stands + 0.45 * (out - stands);
   goes(last?.querySelector('.kin-flame'), { opacity: 1, scale: '1' }, { opacity: 1, scale: '1.9 2.5' }, { opacity: 1, scale: '1.6 1.9' }, { opacity: 0, scale: '.2 .3' });
   goes(last?.querySelector('.kin-halo'), { opacity: 1, scale: '1' }, { opacity: 1, scale: '3.4' }, { opacity: 1, scale: '2.6' }, { opacity: 0, scale: '1.6' });
   goes(last?.querySelector('.kin-wax-glow'), { opacity: 1 }, { opacity: 1 }, { opacity: 1 }, { opacity: 0 });
-  goes(light, { opacity: light ? getComputedStyle(light).opacity : 0 }, { opacity: 0.7 }, { opacity: 0.6 }, { opacity: 0 });
-  goes(s.all(`.kin-night[data-who=${who}]`)[0], { '--kin-lit': wide, opacity: 0 }, { '--kin-lit': wide, opacity: 0.2 }, { '--kin-lit': circle, opacity: 0.62 }, { '--kin-lit': '0px', opacity: 1 }, drawn);
+  const lit = { opacity: light ? getComputedStyle(light).opacity : 0 };
+  goes(light, lit, lit, { opacity: 0 }, { opacity: 0 }, drawn);
+  goes(s.all(`.kin-night[data-who=${who}]`)[0], { '--kin-lit': wide, opacity: 0 }, { '--kin-lit': wide, opacity: 0.2 }, { '--kin-lit': circle, opacity: 0.9 }, { '--kin-lit': '0px', opacity: 1 }, drawn);
   run(s.all(`.kin-wall[data-who=${who}]`)[0], [{ opacity: 1 }, { opacity: 1 }], { duration: out });
   run(last?.querySelector('.kin-wisp'), [{ opacity: 0 }, { opacity: 0, offset: 0.8 }, {}], { duration: out + 700 });
   setTimeout(() => room?.toggleAttribute('data-holds', true), stands);

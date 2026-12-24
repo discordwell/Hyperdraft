@@ -231,6 +231,10 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       return { ...raw, kind: 'heal', good: true, set };
     case 'candles':
       set[`${who}.candles`] = b.left;
+      if (!b.left) for (const i in board.cards) { // what it leaves the others with is reckoned before the light goes, and not after
+        const { attacks } = step.board.cards[i] ?? {};
+        if (attacks && board.cards[i].attacks) set[`${i}.attacks`] = attacks;
+      }
       return { ...raw, kind: 'candles', set, ...(!still() && { ends: !b.left, empty: before?.kind === 'turn' && !me.deck }) };
     case 'relight':
       set[`${who}.candles`] = b.left;

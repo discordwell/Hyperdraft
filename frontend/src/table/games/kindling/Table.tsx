@@ -227,7 +227,7 @@ const FALLS_MS = 300;
 function Matches({ who, board }: { who: Who; board: KinBoard }) {
   const { preview, table, bind, el } = usePlay<KinBoard>(), lie = `kin:matches:${who}`;
   const had = useRef(0);
-  const n = board[who].cards_to_feed ?? 0;
+  const n = board.you.candles && board.foe.candles ? board[who].cards_to_feed ?? 0 : had.current; // once it is over no more are dealt out
   const then = (who === 'you' && known((preview?.board as KinBoard | undefined)?.you.cards_to_feed)) || n;
   const most = Math.max(n, board.whose === 'you' ? then : n);
   const card = table.step?.kind === 'play';
