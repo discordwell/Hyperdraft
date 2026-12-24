@@ -114,9 +114,21 @@ describe("what a player types", () => {
   });
 
   // The card games' lead, 2026-12-24: "a hint is found by the search only when it is written as a question".
+  it("finds a sign by what it looks like, by what it is called and by what it means, and by the word it is the sign of where it has one", () => {
+    const words = wiki.words.map((w) => (w.id === "drag" ? { ...w, sign: "anchor" } : w)), signs = [
+      { sign: "snail", name: "Slow", line: "It acts in your next turn.", looks: "a little snail" }, { sign: "anchor", name: "Weight", line: "Your drag goes up.", to: "t:drag" as const, looks: "a rusty hook" },
+    ];
+    const at = indexOf({ ...wiki, words, signs }), to = (line: string) => find(at, line)?.hits[0]?.doc.to;
+    const slow = "/words?sign=slow-snail";
+    expect(["snail", "what does the snail mean", "what does the snail symbol do", "slow", "which sign acts in my next turn"].map(to)).toEqual([slow, slow, slow, slow, slow]);
+    expect(["rusty hook", "weight", "what does the hook icon mean"].map(to)).toEqual(["t:drag", "t:drag", "t:drag"]);
+    // A sign answers a question that is not about one only where it answers most of it.
+    expect(find(at, "does block stay for the next turn")!.hits.map((h) => h.doc.to)).not.toContain(slow);
+  });
+
   // The card games' lead, 2026-12-24: "what does the snail mean" led to "What does it mean to counter a spell?".
   it("takes the words a sign is asked after with for no part of what is meant, unless there are no others", () => {
-    const ask = (id: string, q: string) => ({ id, on: "t:drag", q, a: "It is." }), at = indexOf({ ...wiki, asks: [ask("counter", "What does it mean to counter a spell here?"), ask("sign", "What is this sign?")] });
+    const ask = (id: string, q: string) => ({ id, on: "t:drag" as const, q, a: "It is." }), at = indexOf({ ...wiki, asks: [ask("counter", "What does it mean to counter a spell here?"), ask("sign", "What is this sign?")] });
     const asked = (line: string) => { const f = find(at, line); return f === null ? null : shownOf(f).asks.map((a) => a.ask.id); };
     expect(["what does the snail mean", "what does the snail symbol mean here"].map(asked)).toEqual([[], []]);
     expect(find(at, "what does the red icon mean")!.hits[0]!.doc.to).toBe("e:crab");

@@ -403,7 +403,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-signs2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 18px; }
 .wk-sign { display: flex; align-items: center; gap: 12px; padding: 6px 0; cursor: help; }
 .wk-sign .wk-gl { box-sizing: content-box; padding: 7px; background: var(--w-deep); border-radius: 6px; }
-.wk-sign b { font-weight: 600; font-size: 17px; line-height: 1.15; }
+.wk-sign b { font-weight: 600; font-size: 17px; line-height: 1.15; } .wk-sign b i { display: block; margin-top: 3px; font-weight: 400; font-style: normal; font-size: 16px; line-height: 1.3; }
 .wk-allw { columns: 6; column-gap: 26px; }
 .wk-allw section { break-inside: avoid; margin-bottom: 18px; }
 .wk-allw h3 { margin-bottom: 4px; color: var(--w-hot); }
@@ -411,7 +411,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-allw .wk-gl { opacity: .85; }
 .wk-wordtop { display: flex; align-items: center; gap: 34px; margin: 14px 0 28px; }
 .wk-wordtop > div { min-width: 0; }
-.wk-bigsign { flex: none; color: var(--w-hot); }
+.wk-bigsign { flex: none; color: var(--w-hot); } .wk-shown .wk-bigsign { color: inherit; }
 .wk-wordtop .wk-big { max-width: 900px; margin: 12px 0 8px; font-size: 28px; }
 .wk-one-word .wk-friends { margin-top: 30px; }
 @media (hover: hover) { .wk-first:hover b, .wk-allw a:hover { color: var(--w-hot); } }
@@ -454,7 +454,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-wrong { display: flex; align-items: center; gap: 18px; }
 .wk-wrong .wk-pic { border-radius: 6px; }
 .wk-wrong b { font-size: 23px; line-height: 1.05; }
-:is(.wk-wrong, .wk-aboutc).wk-asked-for { border-radius: 4px; box-shadow: 0 0 0 9px var(--w-leaf), 0 0 0 12px var(--w-hot); }
+:is(.wk-wrong, .wk-aboutc, .wk-sign).wk-asked-for { border-radius: 4px; box-shadow: 0 0 0 9px var(--w-leaf), 0 0 0 12px var(--w-hot); }
 .wk-wrong p { margin: 4px 0 0; font-size: 17px; line-height: 1.35; }
 .wk-planned { position: absolute; inset: 0 0 0 ${D.gut - 6}px; }
 .wk-planned iframe { display: block; width: 100%; height: 100%; border: 0; }

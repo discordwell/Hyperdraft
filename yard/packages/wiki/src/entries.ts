@@ -296,7 +296,16 @@ export type PageEntry = Entry & { readonly text: readonly Marked[]; readonly pic
 export type Ask = { readonly id: string; readonly on: Address; readonly q: string; readonly a: Marked; /** Other ways to ask the same. Nothing shows them. */ readonly also?: readonly string[] };
 
 /** A sign that stands on the page, without its number: the list of signs says them all. */
-export type SignEntry = { readonly sign: string; readonly name: string; readonly line: string; readonly to?: Address; /** The head it stands under with the others of its kind: "On a card". Absent: it stands over a foe. */ readonly under?: string };
+export type SignEntry = {
+  readonly sign: string;
+  readonly name: string;
+  readonly line: string;
+  readonly to?: Address;
+  /** The head it stands under with the others of its kind: "On a card". Absent: it stands over a foe. */
+  readonly under?: string;
+  /** What its drawing looks like, for whoever does not know what it is called: "a clenched fist". Nothing shows it; the search finds by it. */
+  readonly looks?: string;
+};
 
 /** One step of how a turn goes. What it speaks of stands beside it: cards, foes, signs, drawn by the game itself. */
 export type Step = { readonly head: string; readonly text: Marked; readonly shows?: readonly Pic[] };
@@ -442,6 +451,18 @@ export function hintsOf(e: Entries): HintAt[] {
   const hint = (head: string, text: readonly Marked[], about: readonly Address[], pic?: Pic): HintAt => ({ to: hintAt(head), head, text, about: [...new Set([...about, ...text.flatMap(linksOf)])], ...(pic === undefined ? {} : { pic }) });
   return [...e.plans.map((p) => hint(p.name, p.text, p.begins ?? [])), ...e.mistakes.map((m) => hint(m.head, [m.text], [], m.pic))];
 }
+
+/** A sign as something to lead to: `to` is its place among the signs, on the page of the words. */
+export type SignAt = { readonly to: string; readonly of: SignEntry };
+
+/** The place of a sign on the page of the words. One drawing may stand there under two names. */
+export const signAt = (s: SignEntry): string => `/words?sign=${slugged(`${s.name} ${s.sign}`)}`;
+
+/** The word that a sign is the sign of: whatever is asked of the one is said by the other. */
+export const wordOfSign = (e: Entries, s: SignEntry): Address | null => (e.words.some((w) => `t:${w.id}` === s.to && w.sign === s.sign) ? s.to! : null);
+
+/** The signs of a wiki that have no word, in the order of their page. */
+export const signsOf = (e: Entries): SignAt[] => e.signs.filter((s) => wordOfSign(e, s) === null).map((of) => ({ to: signAt(of), of }));
 
 /** An entry's part of a web address: `slag_ladle` is `slag-ladle`. */
 export const slugged = (id: string): string => id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
