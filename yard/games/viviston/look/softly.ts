@@ -1,6 +1,7 @@
 // A page goes up five seconds after the press at the latest, and nothing is missing on it then: what is still on its way stands there as its own small copy (`client/small.ts`), soft, dot for dot in its place (asked for so, 2026-12-24: after five seconds a fight was an
 // empty sky, and half of her). The large ones are painted into those as they come: all that belongs together at once, she and her hands first, and the page grows sharp in a third of a second and nothing on it moves. Whoever draws one draws it sharp from then on.
 import { sizeOf, smallComes, smallOf } from '../../../packages/shell/src/art/small.ts';
+import { comesStill } from '../client/settled.ts';
 import { fetched, isHere, onHere } from './fetched.ts';
 
 /** A picture as it is to be had now, always as large as it is painted. */
@@ -42,13 +43,17 @@ export function sharpened(all: readonly Painting[]): Promise<unknown> | null { c
 export function soften(groups: readonly (readonly string[])[]): void {
   const late = groups.map((all) => all.filter((src) => seen(src) === null)).filter((all) => all.length > 0);
   for (const src of late.flat()) { soft.set(src, new Set()); void smallComes(src).then((is) => { if (is === null) return; const im = seen(src)!; for (const f of wait.get(src) ?? []) f(im); wait.delete(src); }); }
-  void (async () => {
-    for (const all of late) {
-      await Promise.allSettled(all.map((src) => fetched(src, 'now'))); const [here, lost] = [all.filter((src) => isHere(src) !== null), all.filter((src) => isHere(src) === null)];
-      await focus(here); for (const src of lost) onHere(src, () => void focus([src]));
-    }
-  })();
+  void (async () => { for (const all of late) { await Promise.allSettled(all.map((src) => fetched(src, 'now'))); sharpens(all.filter((src) => isHere(src) !== null)); for (const src of all) if (isHere(src) === null) onHere(src, () => sharpens([src])); } })();
 }
+/** What is here and is to grow sharp: all that has gathered does so together. */
+let ready: string[] = [], runs = false;
+function sharpens(all: readonly string[]): void {
+  ready.push(...all); if (runs) return; runs = true;
+  void (async () => { while (ready.length > 0) { await still(); const now = ready; ready = []; await focus(now); } runs = false; })();
+}
+/** In the dark nobody sees it change. Else the picture of the page that lies over it meanwhile stands still: nothing may move there, no page that is just coming and no ship on its way onto it (filmed 2026-12-24: the ships of a fight came seconds late). */
+const isDark = (): boolean => document.body.dataset['dark'] !== undefined;
+async function still(): Promise<void> { const { dataset } = document.documentElement; while (!isDark() && ('turnTo' in dataset || 'goesTo' in dataset || comesStill())) await new Promise((done) => setTimeout(done, 50)); }
 /** In so many ms the page grows sharp (asked for so, 2026-12-24). */
 const FOCUS = 330;
 function paint(all: readonly string[]): void {
@@ -58,9 +63,7 @@ function paint(all: readonly string[]): void {
 /** Paints them, and has the page as it was lie over it meanwhile, which goes. A browser without such pictures has them sharp at once, as has a page that nobody sees. */
 async function focus(all: readonly string[]): Promise<void> {
   if (all.length === 0) return; const root = document.documentElement;
-  // A page that is just coming has such a picture over it already, and there is only one.
-  while ('turnTo' in root.dataset || 'goesTo' in root.dataset) await new Promise((done) => setTimeout(done, 50));
-  if (typeof document.startViewTransition !== 'function' || document.visibilityState === 'hidden') return paint(all);
+  if (isDark() || typeof document.startViewTransition !== 'function' || document.visibilityState === 'hidden') return paint(all);
   root.style.setProperty('--turn-ms', `${FOCUS}ms`);
   const t = document.startViewTransition(() => { root.style.setProperty('view-transition-name', 'none'); paint(all); });
   t.ready.catch(() => undefined); await t.finished.catch(() => undefined); if (!('turnTo' in root.dataset || 'goesTo' in root.dataset)) for (const v of ['--turn-ms', 'view-transition-name']) root.style.removeProperty(v);

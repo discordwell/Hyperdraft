@@ -32,7 +32,7 @@ const pictures = (page: string, obs: Observation): readonly string[] => needsOf(
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] }); line.here.clear(); line.wait.clear(); line.asked.length = 0;
-  vi.stubGlobal("document", { documentElement: { dataset: {} }, querySelector: () => null, createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage: () => undefined, clearRect: () => undefined }) }) });
+  vi.stubGlobal("document", { documentElement: { dataset: {} }, body: { dataset: {} }, querySelector: () => null, createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage: () => undefined, clearRect: () => undefined }) }) });
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
