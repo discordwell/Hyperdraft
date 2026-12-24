@@ -106,13 +106,19 @@ describe("greatArm", () => {
 });
 
 describe("thickSkin", () => {
-  it("grows a plate on a bare rib, wounded or not, and only there", () => {
-    const s = board({ hand: ["thickSkin", "thickSkin"], foes: [shoots(2, 5)], wounds: { 2: 3 }, crates: 1 });
+  it("grows a plate at an unguarded bay, wounded or not, as large as what is aimed there, and none where nothing is", () => {
+    const s = board({ hand: ["thickSkin", "thickSkin"], foes: [shoots(2, 9), shoots(2, 6), shoots(1, 3)], wounds: { 2: 3 }, crates: 1 });
     const grown = press(s, "grab:a0:r2");
+    expect(grown.things.filter((x) => x.kind === "plate").map((x) => [x.n, x.rib])).toEqual([[15, 2]]);
     expect(() => press(grown, "grab:a1:r2")).toThrow();
+    expect(() => press(s, "grab:a0:r3")).toThrow();
     const after = end(grown);
-    expect(after.things.filter((x) => x.kind === "plate").map((x) => [x.n, x.rib])).toEqual([[2, 2]]);
-    expect(after.wounds[2]?.n).toBe(3);
+    expect([after.wounds[2]?.n, after.things.filter((x) => x.kind === "plate")]).toEqual([3, []]);
+  });
+  it("grows by the blows that a Lure Magnet draws to that bay", () => {
+    const s = press(board({ hand: ["readingLamp", "thickSkin"], foes: [shoots(2, 9), shoots(1, 3)], wounds: { 4: 2 } }), "grab:a0:w4");
+    expect(press(s, "grab:a1:r4").things[0]?.n).toBe(12);
+    expect(() => press(s, "grab:a1:r2")).toThrow();
   });
   it("own: a wound that closes in it is a plate, as large as the wound was at its largest", () => {
     // 10, squeezed to 1, hit for 4, and closed.
@@ -127,10 +133,11 @@ describe("thickSkin", () => {
     const s = end(press(board({ hand: ["thickSkin+own", "thickSkin+own"], foes: [POST], wounds: { 2: 6 } }), "grab:a0:w2", "grab:a1:w2"));
     expect(s.things.map((x) => x.n)).toEqual([6]);
   });
-  it("metal: the plate is what is aimed there, and never less than 7", () => {
-    const s = board({ hand: ["thickSkin+metal"], foes: [shoots(2, 9), shoots(2, 6), shoots(1, 3)] });
-    expect(press(s, "grab:a0:r2").things[0]?.n).toBe(15);
-    expect(press(s, "grab:a0:r1").things[0]?.n).toBe(7);
+  it("metal: it stands before the bays beside it as well, and what is aimed there makes it larger", () => {
+    const s = board({ hand: ["thickSkin+metal"], foes: [shoots(2, 9), shoots(1, 3), shoots(4, 5)] }), grown = press(s, "grab:a0:r2");
+    expect(grown.things[0]?.n).toBe(12);
+    expect(end(grown).wounds.map((w) => w.n)).toEqual([0, 0, 0, 0, 5]);
+    expect(press(s, "grab:a0:r0").things[0]?.n).toBe(3);
   });
 });
 

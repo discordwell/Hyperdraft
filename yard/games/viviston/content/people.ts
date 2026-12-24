@@ -158,7 +158,7 @@ export const PEOPLE = {
     tier: "ship", looks: "gland",
     // The words, and that the first one comes as she does: asked for so by the lead, 2026-12-23. By name, since "she" is the ship.
     run: {
-      n: {}, text: "When Esperanza comes aboard, a hand of yours grows further. Each time one does, you get a second one, as it was before.", asks: { text: "The second one takes the room of a container." },
+      n: {}, text: "When Esperanza comes aboard, a hand of yours gets better. Each time a hand gets better, you also keep the old one.", asks: { text: "The old one takes the room of a container." },
       when: [{ on: "gained", does: [{ v: "further" }] }, { on: "furthered", does: [{ v: "twin" }] }],
     },
   },
@@ -383,15 +383,16 @@ export const PEOPLE = {
   },
   obuya: {
     tier: "ship", looks: "gland", great: true,
-    run: { n: { days: 2 }, text: "A hand that has grown further can grow its other way, too. It then has both upgrades at once.", asks: { text: "The other way takes {days:word} days more." }, always: [{ v: "bothWays", n: 2 }] },
+    run: { n: { days: 2 }, text: "A hand that was made better can be made better the other way, too. It then has both upgrades at once.", asks: { text: "The other way takes {days:word} days more." }, always: [{ v: "bothWays", n: 2 }] },
   },
   usher: {
     tier: "signal", looks: "bell", great: true,
     fight: rule({
       // Nothing is asked for it: a hand that comes back in the place of a new one is no gift, so it comes beside them (asked for so, 2026-12-23).
-      n: {}, text: "The first hand to let go, throw or slip each turn is back next turn beside the new ones, with its full grip, a Hauling Hook a turn later.",
+      // Only one that slips: for any that let go it saved 4.8 blood a fight (asked for so, 2026-12-24).
+      n: {}, text: "The first hand to slip each turn is back next turn beside the new ones, with its full grip, a Hauling Hook a turn later.",
       on: {
-        letGo: (c, a) => void isFirst(c, "usher", c.s.turn, a.id),
+        letGo: (c, a, _n, l) => { if (l.why === "slip") isFirst(c, "usher", c.s.turn, a.id); },
         stays: (c, a) => served(c, "usher", c.s.turn).includes(a.id),
         night: (c) => {
           const mine = served(c, "usher", c.s.turn).flatMap((id) => { const a = c.hand(id); return a?.on === null ? [a] : []; });

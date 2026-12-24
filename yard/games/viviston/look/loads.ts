@@ -2,10 +2,12 @@
 import type { Reach, Spot } from '../client/fight/arms-types.ts';
 import { clamp, layer, picture } from './art.ts';
 import { elbowOf } from './crane.ts';
+import { type Crane, cranes, LOOSE, stance } from './cranes.ts';
 import { STRIP } from './cuff.ts';
 import { armsOn } from './high-arms.ts';
 import type { Lying } from './pieces.ts';
 import { type End, lasts, lift, type Posed, type Way } from './lift.ts';
+import { from as inPainting, type Lies, wristOf } from './standing.ts';
 import { box, type Stowed } from './stow.ts';
 
 /** A container, and how large it is at both ends of its way. Or something that joins her or leaves her: its picture and how high that is at both ends, one going over into the other on the way (asked for so, 2026-12-23); `fades`: at its end it goes into her and nothing of it stays. */
@@ -13,7 +15,7 @@ export type Look = Pick<Stowed, 'picture' | 'paint'> & { readonly sizes: readonl
 type Size = { readonly wide: number; readonly high: number };
 export type Shown = Pick<Lying, 'picture'> & Partial<Lying> & { readonly high: number; /** It is turned by so much about its middle, and then `high`; by itself it is so tall. */ readonly turn?: number; readonly tall?: number };
 /** `root`: where the arm grows out of her, and how high her back is there. All in the window's own pixels. */
-export type Load = { readonly id: string; readonly way: Way; readonly root: Spot; /** in seconds */ readonly began: number; readonly quick: number; readonly look: Look; /** half of its palm, as it is at rest, and how much its wrist gives there */ readonly palm: number; readonly close: number; /** a dot of her picture */ readonly k: number; /** how much of a bay's shade lies on it where it is taken and where it is set down */ readonly shade: readonly [number, number]; /** She has it again and draws it herself: only the hand is still to be seen */ readonly hers: () => boolean };
+export type Load = { readonly id: string; readonly way: Way; readonly root: Spot; /** in seconds */ readonly began: number; readonly quick: number; readonly look: Look; /** its arm is this crane on her open back, and lies so in the window; null: it comes from behind her */ readonly crane: { readonly n: number; readonly lies: Lies } | null; /** half of its palm, as it is at rest, and how much its wrist gives there */ readonly palm: number; readonly close: number; /** a dot of her picture */ readonly k: number; /** how much of a bay's shade lies on it where it is taken and where it is set down */ readonly shade: readonly [number, number]; /** She has it again and draws it herself: only the hand is still to be seen */ readonly hers: () => boolean };
 
 /** The hand that takes it from straight above, its fingers before it (`hand-grip` in high-arms.ts), in its own dots: where its forearm comes in and where it is wholly there, with the middle and half the breadth of it; where the upper edge of a box lies in it; half a palm. */
 const HAND = { begins: [127, 187.5, 71.5], whole: [165, 196, 75.5], edge: [505, 215], palm: 126 } as const;
@@ -29,9 +31,23 @@ const TIPS = 1.7, RESTS = 0.08;
 export type Loads = { /** Draws them all as they are now, and answers what they are doing. */ step(now: number, all: readonly Load[]): readonly { readonly id: string; readonly is: Posed }[]; readonly sheets: readonly HTMLCanvasElement[] };
 /** `before`: what lies over them, on her. */
 export async function loadsOn(host: HTMLElement, before: Element): Promise<Loads> {
-  const [hand, thumb] = await Promise.all([picture('hand-grip'), picture('thumb')]), behind = layer(host)[0], arm = layer(host)[0], [front, g] = layer(host); for (const c of [behind, arm, front]) before.before(c);
+  const [hand, thumb, stood] = await Promise.all([picture('hand-grip'), picture('thumb'), cranes()]), behind = layer(host)[0], arm = layer(host)[0], [front, g] = layer(host); for (const c of [behind, arm, front]) before.before(c);
   const arms = await armsOn(behind, arm), strip = Object.assign(document.createElement('canvas'), { width: STRIP, height: hand.naturalHeight }); strip.getContext('2d')!.drawImage(hand, STRIP / 2 - HAND.whole[0], 0);
   let size = '', empty = true;
+  /** What the hand has, where it is by now. Something that is no container is seen where it is, and not here, before the hand has it and after. `out`: so much of it comes towards us as it leaves its bay. */
+  const thing = (q: Load, is: Posed, high: number, held: boolean, out: number): void => {
+    const { look, k } = q, d = Math.min(2, Math.max(1, devicePixelRatio)); if (is.stands && q.hers()) return; g.save();
+    if ('ends' in look) {
+      if (!held) return g.restore();
+      // It hangs from the hand by its upper edge, and is as high as it is by now.
+      const [from, to] = look.ends, over = clamp((is.on - TURNS[0]) / (TURNS[1] - TURNS[0])), gone = look.fades ? clamp((is.on - 0.86) / 0.14) : 0;
+      g.setTransform(d, 0, 0, d, d * is.hand.x, d * is.hand.y); g.rotate(is.box.turn); for (const [{ picture: im, lies, high: h, tall: own, turn: turned }, on] of [[from, 1 - over ** 2], [to, 1 - (1 - over) ** 2]] as const) if (on > 0) { const tall = high * ((own ?? h) / h), w = (im.width / im.height) * tall; g.save(); g.globalAlpha = on * (1 - gone); if (turned !== undefined) { g.translate(0, high / 2); g.rotate(turned); g.translate(0, tall / 2); } else g.translate(0, high); if (lies !== undefined) { g.rotate(lies.turn); g.scale(lies.way * lies.size, lies.size); } g.drawImage(im, -w / 2, -tall, w, tall); g.restore(); }
+    } else {
+      const [from, to] = look.sizes, wide = from.wide + (to.wide - from.wide) * is.on, tall = from.high + (to.high - from.high) * is.on, more = 1 + out * Math.max(NEAR[0], Math.min(NEAR[1], (WIDE * q.palm) / wide - 1)) * is.up, m = d * k;
+      /* it grows from the edge that the hand has */ g.setTransform(m, 0, 0, m, d * is.box.x, d * (is.box.y + (tall * more - q.way.high) / 2)); g.rotate(is.box.turn); box(g, { at: { x: 0, y: 0, wide: (wide * more) / k, high: (tall * more) / k, deck: false }, picture: look.picture, paint: look.paint, lit: 0, shade: (is.stands ? q.shade[1] : q.shade[0]) * (1 - is.up) });
+    }
+    g.restore();
+  };
   const show = (is: boolean): void => { for (const c of [behind, arm, front]) c.style.visibility = is ? '' : 'hidden'; }; show(false);
   return {
     sheets: [behind, arm, front],
@@ -39,8 +55,8 @@ export async function loadsOn(host: HTMLElement, before: Element): Promise<Loads
       if (all.length === 0) { if (!empty) { empty = true; show(false); /* its foot lies on a sheet of its own behind her: a stump of it stood on her back all through the fight (asked for so, 2026-12-23) */ arms.draw([], now, false); } return []; }
       const d = Math.min(2, Math.max(1, devicePixelRatio)), as = `${innerWidth} ${innerHeight} ${d}`; if (as !== size) { size = as; arms.size(innerWidth, innerHeight, d); front.width = Math.round(innerWidth * d); front.height = Math.round(innerHeight * d); }
       if (empty) { empty = false; show(true); } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, front.width, front.height); g.imageSmoothingQuality = 'high';
-      const posed = all.map((q) => { const is = lift(q.way, Math.max(0, (now - q.began) * q.quick)), high = 'ends' in q.look ? q.look.ends[0].high + (q.look.ends[1].high - q.look.ends[0].high) * is.on : 0; return { q, is, high, hand: { x: is.hand.x, y: is.hand.y + GRIP * high * is.near } }; });
-      const reaches = posed.map(({ q, is, hand }): Reach & { /** How the hand is turned that has it; null: it has nothing now. */ readonly has: { readonly turn: number; readonly dir: 1 | -1; readonly s: number } | null } => {
+      const posed = all.map((q) => { const is = lift(q.way, Math.max(0, (now - q.began) * q.quick)), high = 'ends' in q.look ? q.look.ends[0].high + (q.look.ends[1].high - q.look.ends[0].high) * is.on : 0; return { q, is, high, hand: { x: is.hand.x, y: is.hand.y + GRIP * high * is.near } }; }), others = posed.filter((p) => p.q.crane === null);
+      const reaches = others.map(({ q, is, hand }): Reach & { /** How the hand is turned that has it; null: it has nothing now. */ readonly has: { readonly turn: number; readonly dir: 1 | -1; readonly s: number } | null } => {
         const plain = { id: q.id, looks: 'plain', metal: false, root: q.root, out: { x: 0, y: -1 }, size: q.palm, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, has: null } as const;
         // Its arm is the arm that rested there, all the way: nothing of it fades.
         if (is.near < 1) { const palm = { x: hand.x, y: hand.y - TIPS * q.palm * is.near }; return is.near < RESTS ? { ...plain, palm, on: null, close: q.close } : { ...plain, palm, on: { x: is.box.x, y: Math.max(is.box.y, palm.y + q.palm), r: q.way.high / 2, is: 'thing' }, loose: true }; }
@@ -51,23 +67,20 @@ export async function loadsOn(host: HTMLElement, before: Element): Promise<Loads
         return { id: q.id, looks: 'plain', metal: false, root: q.root, palm: begins, on: null, size: half, shut: 1, tremble: 0, tired: 0, limp: 0, lit: 0, has: { turn, dir, s }, cuff: { begins, whole, half: [HAND.begins[2] * s, HAND.whole[2] * s], elbow, shade: { of: strip, x: STRIP / 2, mid: HAND.whole[1], half: HAND.whole[2] * dir }, past: false, dim: 0, lit: dir } };
       });
       arms.draw(reaches, now, false);
-      posed.forEach(({ q, is, high, hand: at }, i) => {
-        const { has } = reaches[i]!, { k } = q, lay = (im: HTMLImageElement): void => { if (has === null) return; const { turn, dir, s } = has; g.save(); g.setTransform(d, 0, 0, d, d * at.x, d * at.y); g.rotate(turn); g.scale(dir * s, s); g.drawImage(im, -HAND.edge[0], -HAND.edge[1]); g.restore(); };
+      others.forEach(({ q, is, high, hand: at }, i) => {
+        const { has } = reaches[i]!, lay = (im: HTMLImageElement): void => { if (has === null) return; const { turn, dir, s } = has; g.save(); g.setTransform(d, 0, 0, d, d * at.x, d * at.y); g.rotate(turn); g.scale(dir * s, s); g.drawImage(im, -HAND.edge[0], -HAND.edge[1]); g.restore(); };
         lay(thumb);
-        if (!(is.stands && q.hers())) {
-          const { look } = q;
-          if ('ends' in look) {
-            // It hangs from the hand by its upper edge, and is as high as it is by now. Before the hand has it, and after, it is seen where it is and not here.
-            if (has === null) return;
-            const [from, to] = look.ends, over = clamp((is.on - TURNS[0]) / (TURNS[1] - TURNS[0])), gone = look.fades ? clamp((is.on - 0.86) / 0.14) : 0;
-            g.save(); g.setTransform(d, 0, 0, d, d * is.hand.x, d * is.hand.y); g.rotate(is.box.turn); for (const [{ picture: im, lies, high: h, tall: own, turn: turned }, on] of [[from, 1 - over ** 2], [to, 1 - (1 - over) ** 2]] as const) if (on > 0) { const tall = high * ((own ?? h) / h), w = (im.width / im.height) * tall; g.save(); g.globalAlpha = on * (1 - gone); if (turned !== undefined) { g.translate(0, high / 2); g.rotate(turned); g.translate(0, tall / 2); } else g.translate(0, high); if (lies !== undefined) { g.rotate(lies.turn); g.scale(lies.way * lies.size, lies.size); } g.drawImage(im, -w / 2, -tall, w, tall); g.restore(); } g.restore();
-          } else {
-            const [from, to] = look.sizes, wide = from.wide + (to.wide - from.wide) * is.on, tall = from.high + (to.high - from.high) * is.on, more = 1 + Math.max(NEAR[0], Math.min(NEAR[1], (WIDE * q.palm) / wide - 1)) * is.up, m = d * k;
-            /* it grows from the edge that the hand has */ g.save(); g.setTransform(m, 0, 0, m, d * is.box.x, d * (is.box.y + (tall * more - q.way.high) / 2)); g.rotate(is.box.turn); box(g, { at: { x: 0, y: 0, wide: (wide * more) / k, high: (tall * more) / k, deck: false }, picture: look.picture, paint: look.paint, lit: 0, shade: (is.stands ? q.shade[1] : q.shade[0]) * (1 - is.up) }); g.restore();
-          }
-        }
+        thing(q, is, high, has !== null, 1);
         lay(hand);
       });
+      // On her open back her cranes do it: the bow and what hangs from it, what that has, and the hand over the edge of it (asked for so, 2026-12-23).
+      const lies = posed.find((p) => p.q.crane !== null)?.q.crane?.lies; if (lies !== undefined) {
+        g.setTransform(d * lies.k, 0, 0, d * lies.k, d * lies.x, d * lies.y);
+        stood.draw(g, posed.flatMap(({ q, is, high, hand: at }): readonly Crane[] => {
+          if (q.crane === null) return []; const { n } = q.crane, has = is.near === 1, swings = has ? is.box.turn : 0, wrist = wristOf(inPainting(lies, at), swings);
+          return [{ ...stance(n, wrist), end: has ? 'grips' : is.near < RESTS ? LOOSE[n]! : 'open', swings, has: () => { thing(q, is, high, has, 0); } }];
+        }));
+      }
       return posed.map(({ q, is }) => ({ id: q.id, is }));
     },
   };

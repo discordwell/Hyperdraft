@@ -704,7 +704,7 @@ export class Fight implements C {
     for (const a of s.arms) if (a.stuck === f.id) a.stuck = null;
     const w = worth > 0 ? this.make("wreck", worth, f.kind) : null;
     if (w) w.plan = f.acts;
-    this.ev.push({ t: "break", id: f.id, wreck: w?.id ?? null });
+    this.ev.push({ t: "break", id: f.id, wreck: w?.id ?? null, n: worth });
     const [first, ...rest] = hs;
     if (first) {
       if (w) w.rib = f.rib;
@@ -1179,20 +1179,20 @@ export class Fight implements C {
     if (hs[0]) for (const m of this.crew) if (m.d.on.weight !== undefined) for (let i = this.times(m); i > 0; i--) n = m.d.on.weight(this, hs[0], m.d.n, n, id, to);
     n = Math.max(0, Math.floor(n));
     s.now.threw++;
+    s.now.flung = (s.now.flung ?? 0) + n;
     const kind = x ? x.kind : live ? "foe" : hand ? "hand" : "wound";
-    const was = x ? { ...x } : null, were = this.wrecks();
-    if (x) this.fell(x);
+    const was = x ? { ...x } : null, were = this.wrecks(), since = this.ev.length;
     const { going } = this;
     this.going = id;
     const done = (t: Omit<Throw, "act" | "id" | "n" | "kind" | "was">): void => {
       this.going = going;
-      if (x) this.goesHome(x, were);
+      if (x) this.goesHome(x, were, since);
       if (x && s.things.includes(x) && !this.isHeld(id) && x.left !== null) this.adrifts(x);
       this.thrown(hs, { act, id, n, kind, was, ...t });
     };
     // A hand on it, or the thing itself, may have its own way of being thrown.
     let own = false;
-    for (const a of hs) for (const d of this.defs(a)) own ||= this.call(d, "hurls", a, null, id, to) === true;
+    for (const a of hs) for (const d of this.defs(a)) own ||= this.call(d, "hurls", a, null, id, to, n) === true;
     if (!own && x?.words) {
       const d = this.def(x.words);
       if (d.on.flung !== undefined) {
@@ -1230,8 +1230,8 @@ export class Fight implements C {
       if (hs[0]) for (const m of this.crew) say(m.d, hs[0]);
       return out;
     };
-    const way: { to: string; m: number; took: boolean }[] = [], pierces = hs.some((a) => this.defs(a).some((d) => d.on.pierces?.(this, a, d.n, id)));
-    let left = n, gathered = 0;
+    const way: { to: string; m: number; took: boolean; /** What was thrown is so much harder than at the ship before. */ up: number }[] = [], pierces = hs.flatMap((a) => this.defs(a).map((d) => d.on.pierces?.(this, a, d.n, id))).find((p) => p !== undefined);
+    let left = n, gathered = 0, up = 0;
     let did = 0;
     let next: string | null = at;
     while (next !== null && way.length < 12) {
@@ -1240,11 +1240,12 @@ export class Fight implements C {
       const has = (f?.hull ?? s.wounds[ribOf(here)]?.n ?? 0) - way.reduce((sum, w) => sum + (w.to === here ? w.m : 0), 0);
       const m = Math.max(0, Math.min(left, has));
       const took = f !== undefined && m >= has && m > 0 && hs.some((a) => this.defs(a).some((d) => d.on.gathers?.(this, a, d.n, id, f)));
-      way.push({ to: here, m, took });
+      way.push({ to: here, m, took, up });
       did += m;
-      const more = took ? this.kind(f as Foe).wreck : 0, rest = left - m + more, on = rest > 0 || pierces ? ask<string>("fliesOn", way.map((w) => w.to))[0]?.r : undefined;
+      const more = took ? this.kind(f as Foe).wreck : 0, rest = left - m + more, on = rest > 0 || pierces !== undefined ? ask<string>("fliesOn", way.map((w) => w.to))[0]?.r : undefined;
       next = on !== undefined && this.foe(on) !== undefined ? on : null;
-      left = pierces && next !== null ? left + more : rest;
+      up = pierces !== undefined && next !== null ? more + pierces : 0;
+      left = pierces !== undefined && next !== null ? left + up : rest;
       gathered += more;
     }
     let back: Arm | null = null;
@@ -1281,6 +1282,7 @@ export class Fight implements C {
       if (wound.n === 0) this.shut(ribOf(id));
     }
     way.forEach((w, i) => {
+      if (w.up > 0) this.ev.push({ t: "grow", id, n: w.up });
       if (i > 0) this.ev.push({ t: "throw", id, to: w.to, n: w.m });
       const f = this.foe(w.to);
       if (!f) return w.to.charCodeAt(0) === 119 ? this.close(ribOf(w.to), w.m) : undefined;
@@ -1301,21 +1303,19 @@ export class Fight implements C {
     this.memo(f, "thrown", 0);
     return x;
   }
-  /** A hand that is a thing was thrown, and is no more on the board: she sees with what number it comes back. `were`: the ships before it hit, and the wreck of each. */
-  private goesHome(x: Thing, were: ReadonlyMap<string, number>): void {
-    const { card } = x, d = card && this.def(card), back = this.s.things.includes(x) && this.isHeld(x.id) ? x : null;
-    if (!card || d?.on.goesHome === undefined || (back === null && !this.s.later.includes(card))) return;
-    const n = d.on.goesHome(this, card, d.n, [...were].reduce((sum, [id, wreck]) => sum + (this.foe(id) ? 0 : wreck), 0), back);
+  /** A hand that is a thing was thrown, and is no more on the board: she sees with what number it comes back. `were`: the ships before it hit, and the wreck of each; `since`: the first event of that throw. */
+  private goesHome(x: Thing, were: ReadonlyMap<string, number>, since: number): void {
+    const { card: old } = x, d = old && this.def(old), back = this.s.things.includes(x) && this.isHeld(x.id) ? x : null;
+    if (!old || d?.on.goesHome === undefined || (back === null && !this.s.later.includes(old))) return;
+    // Its own from here on: a copy of the board that looks ahead has the same card.
+    const card = (x.card = { ...old });
+    this.s.later = this.s.later.map((q) => (q === old ? card : q));
+    const hit = new Set((this.ev.slice(since) as unknown as readonly { readonly t: string; readonly by?: string; readonly id?: string }[]).flatMap((e) => (e.t === "hurt" && e.by === x.id ? [e.id] : []))).size, broke = [...were].reduce((sum, [id, wreck]) => sum + (this.foe(id) ? 0 : wreck), 0);
+    const n = d.on.goesHome(this, card, d.n, { hit, broke }, back);
     if (back === null) this.ev.push({ t: "home", id: x.id, n });
   }
   /** The ships there are, and the number of the wreck that each would leave. */
   private wrecks(): ReadonlyMap<string, number> { return new Map(this.s.foes.map((f) => [f.id, this.kind(f).wreck])); }
-  /** A hand that is a thing was thrown, or broke. */
-  private fell(x: Thing): void {
-    if (x.card === null) return;
-    const had = x.card.ever["fell"];
-    x.card = { ...x.card, ever: { ...x.card.ever, fell: (typeof had === "number" ? had : 0) + 1 } };
-  }
   private thrown(hs: readonly Arm[], t: Throw): void {
     for (const a of hs) if (this.inPlay(a)) for (const d of this.defs(a)) this.call(d, "threw", a, null, t);
     for (const b of this.s.arms.slice()) if (!hs.includes(b) && this.inPlay(b)) for (const d of this.defs(b)) this.call(d, "otherThrew", b, null, t);
@@ -1380,7 +1380,6 @@ export class Fight implements C {
     if (!this.s.things.includes(x)) return;
     const hs = this.holders(x.id);
     const { rib, kind, of } = x;
-    this.fell(x);
     this.vanish(x);
     this.broken(hs, { id: x.id, kind, of, n: Math.max(0, x.n), rib, by, wreck: null, pull: 0, most: 0, hands: hs.length });
   }
@@ -2100,11 +2099,11 @@ export class Fight implements C {
         x.left = RULES.drift;
         continue;
       }
-      const { n } = x, were = this.wrecks();
+      const { n } = x, were = this.wrecks(), since = this.ev.length;
       this.ev.push({ t: "land", id: x.id, rib: typeof land === "number" ? land : null, to: g?.id ?? null, n });
       if (words && this.call(words, "lands", x as unknown as Hand, null, g) === true) {
         this.remove(x);
-        this.goesHome(x, were);
+        this.goesHome(x, were, since);
         continue;
       }
       if (!g) {
@@ -2122,7 +2121,7 @@ export class Fight implements C {
         x.left = RULES.drift;
       } else this.vanish(x);
       this.hurt(g, Math.min(n, g.hull) * this.wide(g), x.id);
-      this.goesHome(x, were);
+      this.goesHome(x, were, since);
       if (left > 0) this.adrifts(x);
       else this.broken(NONE, { id: x.id, kind: x.kind, of: x.of, n: 0, rib: null, by: g.id, wreck: null, pull: 0, most: 0, hands: 0 });
     }
@@ -2163,14 +2162,14 @@ export class Fight implements C {
     return this.crew.every((m) => m.d.on.foeActs?.(this, null, m.d.n, act, f) !== false);
   }
   /** Where a shot at this rib would go now. */
-  aimedAt(rib: number, f: Foe): number {
+  aimedAt(rib: number, f: SeenFoe): number {
     let r = this.s.lure ?? rib;
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.aimed !== undefined) r = d.on.aimed(this, a, d.n, r, f);
     for (const m of this.crew) if (m.d.on.aimed !== undefined) r = m.d.on.aimed(this, null, m.d.n, r, f);
     return r;
   }
   /** The one rib every shot of it comes to, wherever it is meant for; null: that hangs on where. */
-  drawnTo(f: Foe): number | null {
+  drawnTo(f: SeenFoe): number | null {
     const to = this.aimedAt(0, f);
     for (let r = 1; r < RULES.ribs; r++) if (this.aimedAt(r, f) !== to) return null;
     return to;

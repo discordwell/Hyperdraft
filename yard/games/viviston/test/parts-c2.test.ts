@@ -8,7 +8,7 @@ import { resultOf } from "../fight/door.ts";
 import { start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import type { Rank } from "../rules/types.ts";
-import { allowed, ask, board as laid, events, K, press, stowKey, type Board } from "./board.ts";
+import { allowed, ask, board as laid, end, events, K, night, press, stowKey, type Board } from "./board.ts";
 
 type Shot = { readonly rib: number; readonly n: number; readonly t?: string; readonly in?: number };
 type Post = { readonly hull?: number; readonly pull?: number; readonly shots?: readonly Shot[] };
@@ -84,14 +84,15 @@ describe("Somebody's Anchor", () => {
 });
 
 describe("Still Ticking", () => {
-  it("throws a thing for its number times the turns it was held", () => {
-    const s = press(board({ hand: ["stillTicking"], foes: [{}], crates: 1 }), "grab:a0:c0", "end");
+  it("throws a thing twice as hard for each turn it was held before, and never more than eight times", () => {
+    const s = press(board({ hand: ["stillTicking:9"], foes: [{}], crates: 1 }), "grab:a0:c0", "end");
     expect(hull(press(s, "throw:c0:f1"), "f1")).toBe(100 - 14);
-    expect(hull(press(s, "end", "throw:c0:f1"), "f1")).toBe(100 - 21);
+    expect(hull(press(s, "end", "throw:c0:f1"), "f1")).toBe(100 - 28);
+    expect(hull(press(s, "end", "end", "end", "throw:c0:f1"), "f1")).toBe(100 - 56);
   });
   it("the turns go with the thing from hand to hand, and are gone when it drifts", () => {
     const s = press(board({ hand: ["palm", "stillTicking"], foes: [{}], crates: 1 }), "grab:a0:c0", "end");
-    expect(hull(press(s, "pass:a1:c0:a0", "end", "throw:c0:f1"), "f1")).toBe(100 - 21);
+    expect(hull(press(s, "pass:a1:c0:a0", "end", "throw:c0:f1"), "f1")).toBe(100 - 28);
     expect(hull(press(s, "drop:a0", "grab:a1:c0", "end", "throw:c0:f1"), "f1")).toBe(100 - 14);
   });
   it("Tick Tock: while it holds, so does every hand", () => {
@@ -185,6 +186,17 @@ describe("Hull Iron", () => {
     const t = board({ hand: ["paperweight:0", "longNose+own"], foes: [{}] }), id = lies(t)?.id;
     expect(lies(press(t, `grab:a1:${id}`, `throw:${id}:f2`))?.n).toBe(first + more - 1);
   });
+  it("larger for each ship it hits: three, thrown by a Long Lance or by a Stoop that breaks up", () => {
+    const by = (hand: string): number | undefined => lies(round(board({ hand: ["paperweight:0", hand], foes: [{}, {}, {}] })))?.n;
+    expect([by("palm"), by("longNose"), by("bigLoudOne+own")]).toEqual([first + more, first + 3 * more, first + 3 * more]);
+  });
+  // The page asks what a press would do before it is made: that must leave the iron as it is (2026-12-24).
+  it("is not larger for a throw that was only looked at", () => {
+    const lie = board({ hand: ["paperweight+metal:0", "bigLoudOne"], foes: [{}] }), id = lies(lie)?.id, s = press(lie, `grab:a1:${id}`), aloft = press(s, `throw:${id}:f2`);
+    night(aloft); night(aloft);
+    expect(lies(press(aloft, "end"))?.n).toBe(first + more);
+    expect(lies(press(s, "drop:a1", "end"))?.n).toBe(first);
+  });
   it("takes a place, held or not; Hung Outside: none while it is held", () => {
     const s = board({ hand: ["paperweight", "palm"], foes: [{}] });
     const places = (way: string): number => { const t = board({ hand: [`paperweight${way}`, "palm"], foes: [{}] }); return ask(press(t, `grab:a1:${lies(t)?.id}`)).taken(); };
@@ -199,7 +211,7 @@ describe("Hull Iron", () => {
   });
 });
 
-describe("Quick Spur", () => {
+describe("Triple Edge", () => {
   it("squeezes its ship once for each hand that holds a ship, and catches it once", () => {
     const o = { hand: ["politeCough:2", "palm", "palm", "palm"], foes: [{ pull: 3 }, {}], crates: 1 }, alone = press(board(o), "grab:a0:f1");
     expect([caught(alone, "f1"), hull(alone, "f1"), hull(press(alone, "end"), "f1")]).toEqual([false, 100, 98]);
@@ -272,22 +284,27 @@ describe("Flaying Edge", () => {
     expect(cut("+metal").foes[0]?.pull).toBe(30 - pull);
   });
 });
-describe("Fish Slice", () => {
-  const won = (hand: readonly string[], rank: Rank = "fight", act = 1): State => press(board({ hand, foes: [{ hull: 4 }, { hull: 3 }], rank, act }), "grab:a0:f1", "grab:a1:f2", "end");
-  it("the wreck in it pays twice, for a day", () => {
-    const s = won(["fishSlice", "palm"]);
-    expect([s.over, paid(s), s.earned]).toEqual(["won", 2 + 1, [{ v: "days", n: 1 }]]);
+describe("Breaker's Saw", () => {
+  const wrecks = (s: State): readonly (readonly [number, boolean])[] => s.things.filter((x) => x.kind === "wreck").map((x) => [x.n, x.home !== null] as const);
+  const at = (hand: readonly string[], more: Partial<Omit<Board, "foes">> = {}): State => board({ hand, foes: [{ hull: 90 }], things: [{ kind: "wreck", n: 7, in: "a0" }, { kind: "wreck", n: 8, in: "a1" }], cubicles: [0, 1, 2], ...more });
+  it("cuts the wreck it holds in two halves as the turn ends, and the other half is in a cubicle", () => {
+    const s = end(at(["fishSlice", "greatArm:9"]));
+    expect(wrecks(s).filter(([n]) => n === 3 || n === 4)).toEqual([[4, false], [3, true]]);
   });
-  it("does nothing in the last fight, and nothing without a wreck", () => {
-    const last = won(["fishSlice", "palm"], "boss", 3);
-    expect([paid(last), last.earned]).toEqual([2, []]);
-    expect(press(board({ hand: ["palm", "fishSlice"], foes: [{ hull: 3 }] }), "grab:a0:f1", "end").earned).toEqual([]);
+  it("once a fight", () => {
+    const s = end(at(["fishSlice", "palm"], { things: [{ kind: "wreck", n: 40, in: "a0" }] }));
+    expect(wrecks(end(s)).map(([n]) => n)).toEqual([20, 20]);
   });
-  it("Second Helping: every wreck she holds, for the same day", () => {
-    const s = won(["fishSlice+own", "palm"]);
-    expect([paid(s), s.earned.length]).toEqual([4, 1]);
+  it("pays for two if the fight ends with a wreck in it, and for one when its wreck is a half", () => {
+    const won = (hand: readonly string[]): State => press(board({ hand, foes: [{ hull: 4 }, { hull: 3 }] }), "grab:a0:f1", "grab:a1:f2", "end");
+    expect([paid(won(["fishSlice", "palm"])), won(["fishSlice", "palm"]).earned]).toEqual([2 + 1, []]);
+    const cut = press(end(board({ hand: ["fishSlice", "palm:9"], foes: [{ hull: 13 }], things: [{ kind: "wreck", n: 40, in: "a0" }], on: { a1: "f1" }, cubicles: [0, 1] })), "end");
+    expect([cut.over, paid(cut)]).toEqual(["won", 3]);
   });
-  it("Off the Bone: what it squeezes off drifts as a shell", () => {
+  it("Full Strip: each wreck that another hand holds, too", () => {
+    expect(wrecks(end(at(["fishSlice+own", "palm"]))).length).toBe(4);
+  });
+  it("Loose Plate: what it squeezes off drifts as a shell", () => {
     const s = press(board({ hand: ["fishSlice+metal:4", "palm"], foes: [{}] }), "grab:a0:f1", "end");
     expect([hull(s, "f1"), s.things.map((x) => [x.kind, x.n])]).toEqual([96, [["shell", 4]]]);
   });
@@ -359,14 +376,14 @@ describe("Church Organ", () => {
     expect([hull(one, "f1"), back(one)]).toEqual([100 - 28, 0]);
     expect(hull(press(s, "throw:c0:f2"), "f1")).toBe(100 - 14);
   });
-  it("what is not needed stays on her back; Full Stops: if the foe breaks, so does what was", () => {
+  it("what is not needed stays on her back; what was comes back if the foe breaks; Recall: also if it does not", () => {
     const s = (way: string, hull: number): State => press(board({ hand: [`churchOrgan${way}`], foes: [{ hull }, {}], crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1");
     const alone = (way: string): number => back(press(board({ hand: [`churchOrgan${way}`], foes: [{ hull: 14 }], crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1"));
-    expect([alone(""), alone("+own")]).toEqual([2, 3]);
+    expect([alone(""), alone("+own")]).toEqual([3, 3]);
     // The first breaks at 10 and 4 of a container are left over; the other two hit the second foe, and come back too.
-    const broke = s("+own", 10);
+    const broke = s("", 10);
     expect([hull(broke, "f2"), back(broke), broke.things.filter((x) => x.kind === "crate").map((x) => x.n)]).toEqual([100 - 14, 3, [7, 7, 7]]);
-    expect(back(s("+own", 60))).toBe(0);
+    expect([back(s("", 60)), back(s("+own", 60))]).toEqual([0, 3]);
   });
   it("grown with metal: every wreck in her bays flies too, twice as large", () => {
     const s = board({ hand: ["churchOrgan+metal", "palm"], foes: [{}], crates: 2, things: [{ kind: "wreck", n: 5, in: "a1" }] }), k = s.things.find((x) => x.kind === "wreck")!.id;

@@ -270,7 +270,7 @@ export const BOSSES = {
   capstan: {
     name: "The Capstan", act: 1, frees: "esperanza",
     looks: "One winch drum, as large as she is, with a press before it.",
-    does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What we have beyond its pull tears at it.",
+    does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What our hands squeeze on the chain tears at it.",
     half: "",
     asks: "How long can you hold?",
     parts: ["tinOpener", "frontDoor", "goodBoots"],
