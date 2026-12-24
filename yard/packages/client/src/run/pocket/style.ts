@@ -67,12 +67,13 @@ export const PAD_CSS = `
 .pad[data-pad="phone"] .pad-part:first-child { grid-row: 1 / span 2; }
 .pad[data-pad="phone"] .pad-part:not(:first-child) { --lab: 108px; }
 .pad[data-pad="phone"] .pad-part:nth-child(2) { border: 0; padding: 0; }
-.pad[data-pad="phone"] .pad-part:nth-child(3) { padding-top: 4px; }
+/* With the largest words the note is a line longer: the gaps round it close, and the foot stays on the page. */
+.pad[data-pad="phone"] .pad-part:nth-child(3) { padding-top: calc(4px - 13px * var(--text-more, 0)); }
 .pad[data-pad="phone"] .pad-words { margin-left: -10px; }
 .pad[data-pad="phone"] .pad-words button { min-width: 44px; padding: 0 10px; }
 .pad[data-pad="phone"] .pad-ring { stroke-width: 2.8px; }
 .pad[data-pad="phone"] .pad-boxes path { stroke-width: 3.8; }
-.pad[data-pad="phone"] .pad-say { font-size: ${asText(14)}; line-height: 1.21; }
-.pad[data-pad="phone"] .pad-foot { grid-column: 1 / -1; margin-top: 6px; padding-top: 0; }
+.pad[data-pad="phone"] .pad-say { margin-top: calc(4px - 13px * var(--text-more, 0)); font-size: ${asText(14)}; line-height: 1.21; }
+.pad[data-pad="phone"] .pad-foot { grid-column: 1 / -1; margin-top: calc(6px - 20px * var(--text-more, 0)); padding-top: 0; }
 .pad[data-pad="phone"] .pad-foot > * { padding: 0 8px; text-underline-offset: 4px; }
 `;

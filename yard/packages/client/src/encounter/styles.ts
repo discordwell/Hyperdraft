@@ -274,8 +274,8 @@ button.enc-block { --tick: 1.05; }
 .enc-put > span { width: calc(26 * var(--u)); height: calc(20 * var(--u)); overflow: hidden; border: calc(1.5 * var(--u)) solid var(--ink); border-radius: calc(3 * var(--u)); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--spot); }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
-/* A larger name (Settings' TEXT; CaseBand.tsx says how large) stands in the row it had: its capitals have the room there. */
-.enc-tile-name { font-size: calc(var(--name, 16) * var(--u)); line-height: calc(16 * var(--u)); white-space: nowrap; }
+/* A larger name (Settings' TEXT; CaseBand.tsx says how large) stands in the row it had, its capitals' head where it was: they have the room there. */
+.enc-tile-name { position: relative; top: calc(0.36 * (var(--name, 16) - 16) * var(--u)); font-size: calc(var(--name, 16) * var(--u)); line-height: calc(16 * var(--u)); white-space: nowrap; }
 .enc-ways { display: flex; align-items: center; }
 .enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
 .enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }

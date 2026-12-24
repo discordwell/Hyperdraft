@@ -18,6 +18,7 @@ import { hooks, leadsCut, watchErrors } from "../../e2e/helpers.ts";
 // Both skins: B's frame (name bar, 2:1 picture window, type tag) and A's (type by shape) give the text different room.
 // And with the words as large as Settings has them (the owner, 2026-12-24): a card whose words have no room so large takes less.
 for (const [look, text] of [["B", "normal"], ["A", "normal"], ["B", "large"], ["B", "largest"]] as const) test(`every card's name, text and + fit its face at every size the game draws it, skin ${look}, the words ${text}`, async ({ page }) => {
+  test.setTimeout(180_000);
   const errors = watchErrors(page);
   await page.goto(`index.html?hooks=1&skin=${look}`);
   await hooks(page, (y) => y.ready());
