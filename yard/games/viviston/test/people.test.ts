@@ -278,8 +278,8 @@ describe("luis", () => {
   });
 });
 
-// Given back the next turn, a Hauling Hook had one ship caught for a whole fight (2026-12-23).
-describe.each([["luis", 3], ["usher", 1]] as const)("a Hauling Hook that %s gives back", (who, grip) => {
+// Given back the next turn, a Ship Hook had one ship caught for a whole fight (2026-12-23).
+describe.each([["luis", 3], ["usher", 1]] as const)("a Ship Hook that %s gives back", (who, grip) => {
   it("is no use for a turn, and then has its full grip", () => {
     const s = end(board({ hand: ["coatHooks"], foes: [POST], on: { a0: "f1" }, people: [who], deck: Array.from({ length: 9 }, () => "palm") }));
     const hook = (t: State) => t.arms.find((a) => a.id === "a0");

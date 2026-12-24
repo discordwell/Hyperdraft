@@ -1,7 +1,7 @@
 // The Capstan and its chain: what holding it does, what letting go costs, and what waits at its end.
 import { describe, expect, it } from "vitest";
 import type { State } from "../fight/types.ts";
-import { allowed, ask, board, end, K } from "./board.ts";
+import { allowed, ask, board, end, K, press as press_ } from "./board.ts";
 
 const at = (grips: readonly number[], more: Partial<Parameters<typeof board>[0]> = {}): State => board({ hand: grips.map((n) => `palm:${n}`), foes: ["capstan", "chain"], blood: 200, ...more });
 const ship = (s: State) => s.foes.find((f) => f.kind === "capstan")!, chain = (s: State) => s.foes.find((f) => f.kind === "chain")!, pull = (s: State): number => ask(s).pullOf(chain(s));
@@ -10,9 +10,15 @@ const letGo = (turns: number): State => { let s = at([9, 9]); for (let i = 0; i 
 const press = (s: State): readonly number[] => ship(s).acts.filter((a) => a.t === "shot" && a.if !== undefined && a.rib === chain(s).memo["rib"]).map((a) => a.n ?? 0);
 
 describe("the Capstan", () => {
-  it("is out of reach itself, and its chain is not", () => {
+  it("can't be grabbed itself, and its chain can", () => {
     const s = at([9]);
     expect([allowed(s, "grab:a0:f1"), allowed(s, "grab:a0:f2")]).toEqual([false, true]);
+  });
+  // Its line says "What hands squeeze on the chain tears at the Capstan": also what a hand squeezes before the turn ends (2026-12-24).
+  it("is torn at by a hand that squeezes at once, as soon as that has the chain", () => {
+    const s = at([], { hand: ["greatArm+metal"] }), after = press_(s, "grab:a0:f2");
+    expect(ship(after).hull).toBeLessThan(ship(s).hull);
+    expect(chain(after).hull).toBe(chain(s).hull);
   });
   it("held, its chain hauls nothing in, all that is squeezed on it tears at the ship, and it pulls harder next turn", () => {
     const s = at([9, 5], { on: { a0: "f2", a1: "f2" } }), least = pull(s), after = end(s);

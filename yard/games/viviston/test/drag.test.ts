@@ -292,8 +292,8 @@ test("a part whose gift is for a hand says first where it goes, and over a ship 
   expect(all.map((p) => p.id).sort()).toEqual(["goodBoots", "growingPains", "hatStand", "mother", "somebodysAnchor"]);
   for (const p of all) expect(p.text, p.id).toMatch(p.id === "growingPains" ? /^Put it on any other hand: / : /^Put it on a hand that holds(?: something)?: /);
   const over = (card: string, to = "f1"): string => does(board({ hand: [card, "palm"], foes: [{ kind: "picket", pull: 20 }], wounds: { 2: 9 }, on: { a1: "f1" }, turn: 2 }), `grab:a0:${to}`);
-  expect(over("goodBoots")).toBe(`Holds: ${PARTS["palm"]!.grip + PARTS["goodBoots"]!.grip} of 20. Only its grip counts here. Overdrive is for another hand`);
-  expect(over("goodBoots", "w2")).toBe(`Closes ${PARTS["goodBoots"]!.grip} of 9. Only its grip counts here. Overdrive is for another hand`);
+  expect(over("goodBoots")).toBe(`Holds: ${PARTS["palm"]!.grip + PARTS["goodBoots"]!.grip} of 20. Only its grip counts here. Squeeze Engine is for another hand`);
+  expect(over("goodBoots", "w2")).toBe(`Closes ${PARTS["goodBoots"]!.grip} of 9. Only its grip counts here. Squeeze Engine is for another hand`);
   expect(over("goodBoots", "a1")).toBe("Hold this hand");
   // Brought to an empty hand it is told what is missing, and is not sent to a ship; the hands at work light up.
   const s = board({ hand: ["goodBoots", "palm", "palm"], foes: ["picket"], on: { a1: "f1" }, turn: 2 });

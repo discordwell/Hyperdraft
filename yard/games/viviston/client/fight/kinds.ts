@@ -109,8 +109,8 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): vo
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null, up = 0): void {
   const { z } = e, p = e.p(f.id), r = e.r(f.id);
   if (n > 0) { const m = e.burns(f); grounded(t, `burns ${n}`, m.x, m.y, fine(phone, z, 17), "#ffb3a5", 700); }
-  // No hand gets there: said under its name, on a phone and where something with a number lies there at the top of its ring (asked for so by the lead, 2026-12-22).
-  if (far !== null && f.kind !== "station") { const size = fine(phone, z), top = name === ""; grounded(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, phone ? e.top(f).y : top ? Math.max(76 * z, p.y - r - 15 * z) : p.y - up + r + (by === null ? 51 * z : 71 * z), size, C.bone); }
+  // No hand can grab it: said under its name, on a phone and where something with a number lies there at the top of its ring (asked for so by the lead, 2026-12-22).
+  if (far !== null && f.kind !== "station") { const size = fine(phone, z), top = name === ""; grounded(t, phone ? far.replace(/ this turn$/, "") : far, p.x, phone ? e.top(f).y : top ? Math.max(76 * z, p.y - r - 15 * z) : p.y - up + r + (by === null ? 51 * z : 71 * z), size, C.bone); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
   // Its links are counted, and its number stands on them.

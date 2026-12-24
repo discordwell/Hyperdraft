@@ -19,6 +19,14 @@ export type Piece = keyof typeof PIECES;
 /** One of them, its middle at 0,0 and so long on its longer side. */
 export function piece(g: G, from: HTMLImageElement, name: Piece, long: number): void { const [x, y, w, h] = PIECES[name], k = long / Math.max(w, h); g.drawImage(from, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); }
 
+/** What comes out of the Glasshouse, on a sheet of its own: thick splinters of its panes, corners of its frame, and its trees with the earth they stood in (asked for so, 2026-12-24). */
+export const HOUSE = 'pieces-glass';
+const HOUSES = { shard: [[0, 0, 208, 138], [212, 0, 99, 142], [315, 0, 205, 109], [524, 0, 178, 137], [706, 0, 121, 139], [831, 0, 186, 131]], corner: [[0, 146, 230, 181], [234, 146, 181, 184]], grove: [[419, 146, 173, 213], [596, 146, 213, 209], [813, 146, 161, 220]] } as const satisfies Readonly<Record<string, readonly Box[]>>;
+export type OfHouse = keyof typeof HOUSES;
+export const isOfHouse = (what: string): what is OfHouse => what in HOUSES;
+/** The `n`th of a kind of them, its middle at 0,0 and so long on its longer side. */
+export function ofHouse(g: G, from: HTMLImageElement, what: OfHouse, n: number, long: number): void { const all: readonly Box[] = HOUSES[what], [x, y, w, h] = all[n % all.length]!, k = long / Math.max(w, h); g.drawImage(from, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); }
+
 /** The `n`th of them, its middle at 0,0 and so long: every third one is a pane, and shorter. */
 export function splinter(g: G, from: HTMLImageElement, n: number, long: number): void {
   const pane = n % 3 === 2, all = pane ? PANES : SPARS, [x, y, w, h] = all[(pane ? (n - 2) / 3 : n) % all.length]!, size = pane ? 0.7 * long : long, high = ((pane ? 1 : 0.6) * size * h) / w; g.drawImage(from, x, y, w, h, -size / 2, -high / 2, size, high);

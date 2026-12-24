@@ -1,0 +1,67 @@
+// Bait: four stacks of cargo side by side, a little too neat, and nobody near them. She pulls out one after the other; what is out lies close to her back, and the row over it gets shorter. The one that blows up looks like the others.
+import { AT } from '../../client/signals/moments.ts';
+import { comes, mix, soft } from '../../client/signals/scene.ts';
+import type { P } from '../ships.ts';
+import { lies } from '../stand.ts';
+import { type Call, type Deed, type G, hung, type Lay } from './call.ts';
+
+/** Two containers wide and three high, in the pixels of the widest page; from one stack to the next; and so far a stack is pulled down to her. */
+const STACK = { wide: 92, high: 40, across: 2, up: 3, next: 214, down: 158 } as const, ALL = 4, WIDE = STACK.wide * STACK.across, TALL = STACK.high * STACK.up;
+/** Which colour each container of a stack has: no two stacks are the same, and none is odd. */
+const colour = (stack: number, i: number): string => `box-${(stack * 5 + i * 2 + (i >> 1)) % 6}`;
+const xOf = (stack: number): number => (stack - (ALL - 1) / 2) * STACK.next;
+const drawn = (g: G, art: (name: string) => CanvasImageSource, stack: number): void => { for (let i = 0; i < STACK.across * STACK.up; i++) g.drawImage(art(colour(stack, i)), (i % STACK.across) * STACK.wide - WIDE / 2, Math.floor(i / STACK.across) * STACK.high - TALL / 2, STACK.wide - 1.5, STACK.high - 1); };
+const PICTURES = [0, 1, 2, 3, 4, 5].map((n) => `box-${n}`), ANSWERS = { desk: [[96, 252, 400], [96, 356, 400]], phone: [[16, 118, 200], [16, 176, 200]] } as const, MID = { desk: { mid: [1118, 176], unit: 1 }, phone: { mid: [574, 86], unit: 0.44 } } as const;
+
+/** The page on which so many stacks are out already. `pull` and `takes`: its answers, by their ids. */
+function row(out: number, pull: string | null, takes: string | null): Call {
+  const lay = (form: 'desk' | 'phone'): Lay => {
+    const { mid: [mx, my], unit } = MID[form], [first, second] = ANSWERS[form], seat = (from: number, n: number, y: number): readonly [number, number, number, number, number] => [mx + (xOf(from) - WIDE / 2 - 6) * unit, my + (y - TALL / 2 - 6) * unit, ((n - 1) * STACK.next + WIDE + 12) * unit, (TALL + 12) * unit, 0];
+    return { ...MID[form], ...(form === 'desk' ? { her: lies } : {}), answers: { ...(takes === null ? {} : { [takes]: { at: first, thing: seat(0, out, STACK.down) } }), ...(pull === null ? {} : { [pull]: { at: takes === null ? first : second, thing: seat(out, 1, 0) } }) } };
+  };
+  return {
+    pictures: () => PICTURES, desk: lay('desk'), phone: lay('phone'),
+    at({ mid, unit, now }, t, moved) {
+      const pulled = pull !== null && moved?.id === pull ? moved : null, q = comes(0, AT.there, t), sways = (i: number): number => 3 * Math.sin(now * 0.5 + i * 0.9) * unit, top = { x: mid.x + xOf(out) * unit, y: mid.y - (TALL / 2) * unit };
+      const deeds: Record<string, Deed> = {};
+      if (pull !== null) deeds[pull] = { takes: 'thing', from: top, r: 0.2 * TALL * unit, hangs: true, to: { x: top.x, y: top.y + STACK.down * unit }, ms: 760, rests: 240, heavy: 150, heard: 'iron' };
+      if (takes !== null) deeds[takes] = { takes: 'hand', to: { x: mid.x + xOf(0) * unit, y: mid.y + (STACK.down - TALL / 2 - 20) * unit }, ms: 520, rests: 420 };
+      return {
+        hands: [], deeds,
+        draw(g, art, _web, near) {
+          const lit = (more: number): string => `brightness(${(mix(0.14, 1, soft(0, 620, t)) * (1 + more)).toFixed(2)})`, middle: P = [0, 0];
+          for (let i = 0; i < ALL; i++) {
+            const is = i < out ? 'out' : i === out && pull !== null ? 'next' : 'rest', at = is === 'next' && pulled !== null ? { x: pulled.at.x, y: pulled.at.y + (TALL / 2) * unit } : { x: mid.x + (xOf(i) + (out === 0 ? 260 * (1 - q) : 0)) * unit, y: mid.y + (is === 'out' ? STACK.down * unit : sways(i)) };
+            g.filter = lit(is === 'next' ? 0.25 * near(pull!) : is === 'out' && takes !== null ? 0.25 * near(takes) : 0);
+            hung(g, at, is === 'out' ? 0 : 0.012 * Math.sin(now * 0.4 + i), unit, middle, () => drawn(g, art, i));
+          }
+          g.filter = 'none';
+        },
+      };
+    },
+  };
+}
+export const bait = row(0, 'pull', null), baitOne = row(1, 'pull', 'go'), baitTwo = row(2, 'pull', 'go'), baitAll = row(3, null, 'take');
+
+/** A number between 0 and 1 that is always the same for this one. */
+const some = (n: number): number => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+/** It was that one: what was in the stack flies off on every side, and all that was out goes with it. */
+export const baitBlast: Call = {
+  pictures: () => [...PICTURES, 'burst'],
+  desk: { mid: [1080, 232], unit: 1, her: lies, answers: { let: { at: ANSWERS.desk[0] } } },
+  phone: { mid: [560, 112], unit: 0.44, answers: { let: { at: ANSWERS.phone[0] } } },
+  at({ mid, unit, now }, t) {
+    const open = 1 - (1 - Math.min(1, t / 900)) ** 3, fades = soft(260, 1500, t);
+    return {
+      hands: [], deeds: {},
+      draw(g, art) {
+        const burst = art('burst'), wide = 520 * mix(0.3, 1.25, open) * unit, high = (wide * burst.height) / burst.width;
+        for (let i = 0; i < 18; i++) {
+          const way = 2 * Math.PI * (i / 18 + 0.04 * some(i)), far = (60 + 330 * some(i + 40)) * open + 10 * Math.sin(now * 0.3 + i), at = { x: mid.x + Math.cos(way) * far * 1.25 * unit, y: mid.y + Math.sin(way) * far * 0.5 * unit };
+          g.filter = `brightness(${mix(1.5, 0.5 + 0.35 * some(i + 9), fades).toFixed(2)})`; hung(g, at, way + (1.2 + some(i + 3)) * open + 0.05 * now * (some(i + 7) - 0.5), unit, [0, 0], () => g.drawImage(art(`box-${i % 6}`), -STACK.wide / 2, -STACK.high / 2, STACK.wide, STACK.high));
+        }
+        g.filter = 'none'; g.globalAlpha = 1 - 0.82 * fades; g.globalCompositeOperation = 'lighter'; g.drawImage(burst, mid.x - wide / 2, mid.y - high / 2, wide, high); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      },
+    };
+  },
+};

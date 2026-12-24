@@ -16,6 +16,10 @@ const way = (turns: number, pose: (t: number) => Pose, more: Partial<Way> = {}):
 export const BITES = way(0.3, (t) => ({ near: comes(t), open: t < 0 ? up(-0.6, -0.2, t) * (1 - fall(-0.09, 0, t, 1)) : 0.45 * up(WORKS, WORKS + 0.12, t) * (1 - up(0.8, 1.2, t)) }));
 /** Blunt, it comes with its bow shut and knocks: along several bays it is dragged over her bow first, and shakes as it goes (asked for so, 2026-12-23). */
 export const RAMS = way(0.3, (t) => ({ near: comes(t), open: 0, bite: 0.5 * up(-0.01, 0.02, t) * (1 - up(0.12, 0.24, t)) }), { blunt: true });
+/** The same with a tool that runs out before it as it comes, and is drawn in again as it leaves (asked for so, 2026-12-24). */
+export const RUNS_OUT = way(0.3, (t) => ({ ...RAMS.pose(t), open: up(-0.3, -0.04, t) * (1 - up(WORKS, WORKS + 0.3, t)) }), { blunt: true });
+/** And with one that is driven in as it hits (asked for so, 2026-12-24). */
+export const DRIVEN_IN = way(0.3, (t) => ({ ...RAMS.pose(t), open: up(-0.01, 0.05, t) * (1 - up(WORKS, WORKS + HOME, t)) }), { blunt: true });
 /** It runs along her: bow first and level, and the row of teeth under it goes over the rib from the bow to past its middle. */
 export const SLIDES = way(0.1, (t) => ({ near: t < 0 ? up(-SETS, -0.02, t) : 1 - up(WORKS, WORKS + HOME, t), aside: t < 0 ? 78 + 150 * (1 - up(-0.6, 0, t)) : 78 - 236 * clamp(t / WORKS), bite: up(-0.03, 0.03, t) * (1 - up(0.5, 0.6, t)) }), { lies: 0.21 });
 /** The Flayer runs along her as well: all its spines lie back until it is on her, then turn over at once and go through her against the grain, and lie down again as it leaves. */
@@ -93,7 +97,7 @@ export const DRILLS = way(1.5, (t) => ({ ...stoops(t, 0.05), near: t < 0 ? stoop
 export const RUBS: Way = { ...SLIDES, still: true, wide: 'middle', pose: (t, on = 1) => ({ ...SLIDES.pose(t), aside: t < 0 ? 60 + 150 * (1 - up(-0.6, 0, t)) : 60 - 50 * on - 110 * clamp(t / WORKS), open: t < 0 ? up(-0.3, -0.04, t) : 1 - up(WORKS, WORKS + 0.4, t), bite: 0.4 * (SLIDES.pose(t).bite ?? 0) }) };
 /** The Winter Garden keeps its distance: for every bay it strikes one spar of its bow swings down until it points there, and shoots out until its steel is in her; all of them are drawn in and laid back together (asked for so, 2026-12-23). `late`: how far they point there, `out`: how far they are not drawn in again. */
 export const SPEARS = way(0, (t) => ({ near: 0, out: t < 0 ? 1 : 1 - up(0.2, 0.44, t), late: t < 0 ? up(-0.66, -0.28, t) : 1 - up(0.4, 0.8, t), open: t < 0 ? up(-0.74, -0.66, t) : 1 - up(0.8, 0.9, t), bite: up(-0.02, 0.02, t) * (1 - up(0.16, 0.28, t)) }), { stays: 0.2, home: 0.7, still: true });
-/** The Glasshouse keeps its distance too: a pane on a rail comes out from under it for every bay it strikes, hangs there with its bare edge down, and falls; then its rail draws it home (asked for so, 2026-12-24). `late`: how far it points there, `open`: how far it hangs out, `out`: how far it is not drawn in again. */
-export const SLICES = way(0, (t) => ({ near: 0, out: t < 0 ? 1 : 1 - up(0.24, 0.6, t), late: t < 0 ? 1 : 1 - up(0.62, 0.72, t), open: t < 0 ? up(-0.72, -0.4, t) : 1 - up(0.24, 0.6, t), bite: up(-0.02, 0.02, t) * (1 - up(0.16, 0.28, t)) }), { stays: 0.24, home: 0.6, still: true });
+/** The Glasshouse keeps its distance too: for every bay it strikes a knife swings out of its keel, a pane on a rail; it draws back, slides out as far as she is, and goes home the same way (asked for so, 2026-12-24). `late`: how far it has swung out, `open`: whether it is seen at all, `out`: how far it is not drawn in again. */
+export const SLICES = way(0, (t) => ({ near: 0, out: t < 0 ? 1 : 1 - up(0.26, 0.56, t), late: t < 0 ? up(-0.74, -0.34, t) : 1 - up(0.5, 0.86, t), open: t > -0.75 && t < 0.88 ? 1 : 0, bite: up(-0.02, 0.02, t) * (1 - up(0.16, 0.28, t)) }), { stays: 0.26, home: 0.62, still: true });
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));

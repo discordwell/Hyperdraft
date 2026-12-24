@@ -38,7 +38,7 @@ export const halfABridge = part({
   id: "halfABridge", name: "Pair Line", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: {},
   text: "When the ship it holds is hurt, the next ship to the right is hurt as much.",
   job: "makes two of them one",
-  on: { hurtHeld: (c, a, _n, f, x) => { const next = c.nextFoe(f.id); if (next) bridges(c, a, next, x); } },
+  on: { hurtHeld: (c, a, _n, f, x) => { const next = c.nextFoe(f.id, (g) => c.hulled(g)); if (next) bridges(c, a, next, x); } },
   own: { name: "Open Pair", grip: 4, text: "When any other ship is hurt, the ship it holds is hurt as much.", on: { anyHurt: (c, a, _n, f, x) => { const held = c.foe(a.on); if (held && f.id !== a.on) bridges(c, a, held, x); } } },
   metal: {
     name: "Caught Together", grip: 4, text: "When another held ship is caught, the ship it holds is caught, too.",
@@ -91,14 +91,14 @@ const swing = (c: C, a: Hand, to: string, times: number): void => {
   }
 };
 export const somebodysAnchor = part({
-  id: "somebodysAnchor", name: "Swing Spar", family: "taken", rarity: "rare", looks: "cable", grip: 4, places: 1, n: {},
+  id: "somebodysAnchor", name: "Chain Flail", family: "taken", rarity: "rare", looks: "cable", grip: 4, places: 1, n: {},
   text: "Put it on a hand that holds something: from the next turn it can throw the whole chain, for its grip and the numbers of what it holds. All comes back.", gives: "hand",
   job: "a chain of hands is a weapon",
   now: { text: "{sum} now.", n: (c, a) => ({ sum: heft(c, a) }) },
   on: {
     uses: (c, a) => {
       const { hands, ends } = hanging(c, a);
-      return hands.length > 0 && a.turns >= 1 ? c.s.foes.map((f) => f.id).filter((id) => !ends.includes(id)) : [];
+      return hands.length > 0 && a.turns >= 1 ? c.s.foes.filter((f) => !ends.includes(f.id) && c.inReach(f)).map((f) => f.id) : [];
     },
     use: (c, a, _n, to) => {
       const { hands } = hanging(c, a);
@@ -167,7 +167,7 @@ export const captainsChair = part({
 });
 
 export const bilgePump = part({
-  id: "bilgePump", name: "Garden Heart", family: "taken", rarity: "rare", looks: "engine", grip: 3, places: 1, n: { left: 1 },
+  id: "bilgePump", name: "Spare Heart", family: "taken", rarity: "rare", looks: "engine", grip: 3, places: 1, n: { left: 1 },
   text: "While it holds: when your blood would run out, you lose a container instead, and have {left} blood.",
   job: "every container is a life, and none of them arrives",
   on: {
@@ -193,7 +193,7 @@ export const bilgePump = part({
 /** What it weighs when it is drawn: `iron`: what it has gained in this fight. */
 const weighs = (a: Hand | Card, n: { readonly x: number }): number => n.x + Number(a.ever["iron"] ?? 0);
 export const paperweight = part({
-  id: "paperweight", name: "Hull Iron", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 7, more: 7 },
+  id: "paperweight", name: "Throwing Iron", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 7, more: 7 },
   // It grows by its own hits (asked for so, 2026-12-24): one ship a turn makes 7, 14, 21, and whoever throws it through three makes three steps at once.
   text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. It comes back {more} larger for each ship it hits.",
   job: "the stone that comes home",
@@ -349,7 +349,7 @@ export const afterYou = part({
   text: "Can give a container, wreck or missile it held last turn to a ship. That ship does nothing this turn.",
   job: "stops a foe of any size, for a price in things",
   on: {
-    uses: (c, a) => (c.thing(a.on) && a.turns >= 1 ? c.s.foes.map((f) => f.id) : []),
+    uses: (c, a) => (c.thing(a.on) && a.turns >= 1 ? c.s.foes.filter((f) => c.inReach(f)).map((f) => f.id) : []),
     use: (c, a, n, to) => {
       const x = c.thing(a.on);
       const f = c.foe(to);
@@ -384,7 +384,7 @@ export const wisdomTooth = part({
 });
 
 export const churchOrgan = part({
-  id: "churchOrgan", name: "Full Rank", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: { twice: 2 },
+  id: "churchOrgan", name: "Full Volley", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: { twice: 2 },
   // They come back if it breaks the ship: whatever throws hard feeds it (asked for so, 2026-12-24).
   text: "When it throws at a ship, every container in your bays is thrown at it, too. If it breaks, they are in your bays again.",
   job: "the whole delivery as one throw",

@@ -160,6 +160,9 @@ const THERE: { readonly [K in Answer]?: readonly (How & { readonly id: Sound })[
   "knocking.open": [{ id: "door", dip: 3 }], "knocking.supper": [{ id: "shares", dip: 3 }],
   "rentedArm.hire": [{ id: "clasp" }],
   "usher.gun": [{ id: "falls.iron", dip: 5 }], "usher.tea": [{ id: "clasp", gain: -3, rate: 0.93 }],
+  // Her fingers shut on the hull of the one that is to be held still.
+  "bet.hold": [{ id: "clasp", rate: 0.95 }], "bet.lose": [{ id: "box.stands", gain: -2 }], "gangs.slick": [{ id: "clasp", rate: 1.06 }], "gangs.boarder": [{ id: "clasp", rate: 0.9 }],
+  "stuck.pull": [{ id: "clasp", rate: 0.95 }], "stuck.push": [{ id: "palm" }], "before.drink": [{ id: "palm" }], "before.open": [{ id: "palm", rate: 0.9 }], "before.arm": [{ id: "free.flesh" }],
   // A container is set down on the ship that sleeps, and nobody is to wake of it.
   "asleep.blanket": [{ id: "box.stands", gain: -4, rate: 0.85 }],
   "sister.own": [{ id: "cases" }], "sister.wilf": [{ id: "hollow" }], "sister.look": [{ id: "palm" }],

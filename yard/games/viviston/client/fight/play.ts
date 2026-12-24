@@ -9,7 +9,7 @@ import { gifts } from "./given.ts";
 import { pxOf } from "./hits.ts";
 import { inTurn } from "./order.ts";
 import type { Ev, Fight, Hand, Thing } from "./seam.ts";
-import { foeOf, goesIn, handOf, holds, thingOf } from "./seam.ts";
+import { foeOf, goesIn, handOf, holds, isWound, thingOf } from "./seam.ts";
 import { CLENCH, EACH, LANDS, rows } from "./rows.ts";
 import type { Stage } from "./stage.ts";
 import { FALLS, HANGS, LIES, LIFTS, RESTS } from "./blocks.ts";
@@ -385,6 +385,13 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "grip": setHand(v, e.arm, { grip: e.now ?? 0 }); break;
     case "tires": { const a = handOf(v, e.arm ?? ""), then = handOf(next, e.arm ?? ""); if (a !== undefined && then !== undefined && a.on !== null && a.on === then.on) { setHand(v, a.id, { grip: then.grip }); s.tires(a.id); } break; }
     case "slip": setHand(v, e.arm, { limp: true }); break;
+    // Where she laid it, before what comes of that: it had gone back under her for as long as its first squeeze tore at the ship (2026-12-24).
+    case "grab": case "pass": {
+      const a = handOf(v, e.arm ?? ""), to = (e.t === "pass" ? e.id : e.to) ?? "", it = thingOf(v, to); if (a === undefined || holds(a, to) || (it === undefined && !isWound(to) && foeOf(v, to) === undefined && handOf(v, to) === undefined)) break;
+      setHand(v, a.id, a.on === null ? { on: to, limp: false } : { also: [...(a.also ?? []), to] });
+      if (it !== undefined) Object.assign(it, { home: null, left: null, land: null, rib: thingOf(next, to)?.rib ?? it.rib });
+      break;
+    }
     case "tears": s.tears(id); break;
     case "letgo": setHand(v, e.arm, { on: null, limp: true }); if (e.why === "made") { const by = foeOf(v, e.from ?? ""); if (by !== undefined) { if (!v.arms.some((a) => a.on === by.id)) by.rib = null; s.throwsOff(by.id, e.arm ?? ""); } } if (e.why === "throw") s.opens(e.arm ?? ""); break;
     case "person": for (const g of gifts([e, ...later.slice(0, 2).map((b) => b.e)]).slice(0, 1)) s.gives(g); break;
@@ -393,7 +400,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     // A hand carries it in: it is hers when it stands there (asked for so, 2026-12-23).
     case "stow": if (thing !== undefined) { thing.rib = null; thing.left = null; if (e.arm !== undefined && e.rack !== undefined && !s.calmly) s.stows(e.arm, id, e.rack, takes / 1000); else { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); if (e.arm !== undefined) setHand(v, e.arm, { on: null, ...stowed(e.rack) }); } } break;
     case "stowed": if (thing !== undefined) { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); } setHand(v, e.arm, { on: null, ...stowed(e.rack) }); s.opens(e.arm ?? ""); break;
-    case "gone": if (thing !== undefined) { if (thing.kind === "fruit") s.offBough(id, !later.some((q) => q.e.t === "spent" || q.e.t === "mend" || q.e.t === "pull")); else /* a missile bursts where it struck */ if (s.dived(id)) { const p = at(id); bits(p, "#ffb27a", 26); s.add({ k: "ring", x: p.x, y: p.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); } else if (!s.flies(id)) bits(at(id), "#b99b7c", 12); v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); } break;
+    case "gone": if (thing !== undefined) { if (thing.kind === "fruit") s.offBough(id, !later.some((q) => q.e.t === "spent" || q.e.t === "mend" || q.e.t === "pull")); else /* a missile bursts where it struck, and a planter breaks */ if (s.dived(id)) { if (!s.pots(id)) { const p = at(id); bits(p, "#ffb27a", 26); s.add({ k: "ring", x: p.x, y: p.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); } } else if (!s.flies(id) && !s.pots(id)) bits(at(id), "#b99b7c", 12); v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); } break;
     default: break;
   }
 }

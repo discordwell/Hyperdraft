@@ -1,7 +1,7 @@
 // What the pages take from the story by a thing's id: the words of a signal, what somebody was, and which painting is shown.
 
 import { SIGNAL_NAMES } from "../content/names.ts";
-import { BEGIN_WORDS } from "../content/words.ts";
+import { BEGIN_WORDS, COMES_BACK } from "../content/words.ts";
 import type { Observation } from "../rules/observe.ts";
 import { PEOPLE } from "../story/people.ts";
 import type { Signal } from "../story/signals.ts";
@@ -9,6 +9,7 @@ import { SIGNALS } from "../story/signals.ts";
 import type { PageEvent } from "./engine.ts";
 import { END } from "./words.ts";
 
+export { COMES_BACK };
 export const beginWords: Readonly<Record<string, string>> = BEGIN_WORDS;
 
 const plain = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1);

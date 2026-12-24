@@ -88,8 +88,8 @@ export type Hulls = {
   bears?(id: string): readonly Spot[];
   /** How far its plates go from a place on it, that way on the page, as it hangs when it does not lean; `from`: from the middle of the ship. Null: it has not been drawn, or is not known so well. */
   plates?(id: string, from: Spot, way: number): number | null;
-  /** The middle of each of its panes in the last picture, row by row from the bow, and how far it goes to its nearer edges; empty: it has none, or has not been drawn. Which of them are whole, cracked or gone is said by `marks`: 1, 0.5, 0. */
-  panes?(id: string): readonly (Spot & { readonly r: number })[];
+  /** The middle of each of its panes in the last picture, row by row from the bow, how far it goes up and down from there, and to its sides; empty: it has none, or has not been drawn. Which of them are whole, cracked or gone is said by `marks`: 1, 0.5, 0. */
+  panes?(id: string): readonly (Spot & { readonly r: number; readonly wide: number })[];
   /** Where it lies in the last picture, from bow to stern, if no sign of its own is to lie on it. */
   along?(id: string): readonly Spot[];
   /** The painted ship of this kind, for its shadow; null: there is none. */

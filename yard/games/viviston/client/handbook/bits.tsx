@@ -35,6 +35,8 @@ const Held = createContext<Hold>({ go: () => undefined, show: () => undefined, k
 const Depth = createContext(0);
 /** What she has in the run it is opened in; null outside a run. */
 export const HersNow = createContext<Hers | null>(null);
+/** Whether the book knows what parts were called before: beside the game only. */
+export const FormerNow = createContext(false);
 /** How many of a part she has now, and the signs of the ways they have grown; or, with a way, how many are at that way once one of them has grown further; nothing when she has none. */
 export function OnNow({ id, way }: { readonly id: string; readonly way?: Way | null }) {
   const has = useContext(HersNow)?.parts.get(id);
