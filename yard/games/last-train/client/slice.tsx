@@ -11,11 +11,10 @@ import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { besideHer } from "./going.ts";
-import type { Lesson } from "./lesson.ts";
-import { lessonAfter, lessonAt, missNow, stepNow, turnHeld, withLesson } from "./lesson.ts";
+import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
-import { BLOCK, atStation, berthOfPayload, cardKind, isTakes, troubleOf } from "./shape.tsx";
+import { BLOCK, atStation, berthOfPayload, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
 import { BOSSES } from "./said.ts";
 import { crewSays } from "./start.tsx";
 import { PAN_LUMP, encounterOf, playsOf } from "./table.tsx";
@@ -153,9 +152,13 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
   // Of two foes that burned in one END TURN the second ran to the first one's place as it fell (2026-12-22).
   if (now === null && was === null) return [];
   const out = now !== null && was?.case.id !== now.case.id ? [] : [...kept];
+  // A model that drives off for the house the Town throws leaves it its place.
+  let house: number | null = null, room: number | null = null;
   for (const e of events(shown)) {
+    if (e.e === "mech" && (e as Extract<GameEvent, { e: "mech" }>).ev === "makeWay") room = ((e as Extract<GameEvent, { e: "mech" }>).about?.foe as unknown as number | undefined) ?? null;
     if (e.e === "arrived") {
       const { enemy, def } = e as Extract<GameEvent, { e: "arrived" }>;
+      if (isHouse(String(def))) house = enemy as unknown as number;
       const free = out.findIndex((f) => f.by === undefined && troubleOf(f.kind) === troubleOf(String(def)));
       if (free >= 0) out[free] = { ...out[free]!, by: enemy as unknown as number };
     }
@@ -163,7 +166,7 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
     const uid = (e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number;
     const foe = [...(was?.enemies ?? []), ...brief].find((x) => (x.uid as unknown as number) === uid);
     if (foe === undefined || out.some((f) => f.uid === uid) || troubleOf(String(foe.enemy)) === "aboard") continue;
-    out.push({ uid, kind: String(foe.enemy) });
+    out.push({ uid, kind: String(foe.enemy), ...(uid === room && house !== null ? { by: house } : {}) });
   }
   return out;
 }
@@ -230,7 +233,7 @@ function shownOf({ local, shown, obs }: Parameters<NonNullable<Slice<Shape>["tur
 /** The line said over the fight now: a foe's as it falls, else the crew's. */
 const said = (l: Local): Pick<Local, "saying"> => { const line = l.saying ?? l.crew; return line === undefined ? {} : { saying: line }; };
 
-/** The lesson as the page shows it: in the Tutorial alone. */
+/** The lesson as the page shows it. */
 function lessonShown(i: Parameters<Slice<Shape>["model"]>[0]): Pick<Shape["model"], "lesson"> {
   const l = i.local.lesson;
   if (l === undefined) return {};
@@ -245,7 +248,7 @@ const turnFresh = (l: Local, obs: Shape["obs"]): boolean => l.before !== undefin
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.shell.back === true ? { back: true as const } : {}), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...lessonShown(i), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.shell.back === true ? { back: true as const } : {}), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...(i.local.ready === undefined ? {} : { ready: i.local.ready }), ...lessonShown(i), shell: i.shell }),
   turned: (i) => shownOf(i) === null,
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -287,10 +290,8 @@ export const slice: Slice<Shape> = {
         const { stands: _over, ...rest } = local;
         return rest;
       }
-      case "lesson": {
-        const begun: Lesson = { done: [] };
-        return obs === null ? local : withLesson(local, lessonAt(begun, obs, true), stepNow(obs, begun));
-      }
+      case "ready":
+        return { ...local, ready: msg.how };
     }
   },
   // A drink at a station opens its page with what it healed; the pictures the step plays are its own, so none of them has
@@ -348,10 +349,10 @@ export const slice: Slice<Shape> = {
   },
   cancel,
   holds: (m) => (m.obs === null ? null : turnHeld(m.obs, m.lesson)),
-  // The working shown or not is the player's own habit: kept on this device, across runs.
+  // The working shown or not is the player's own habit, kept on this device across runs.
   device: {
     write: (l) => ({ details: l.details === true }),
-    read: (raw, l) => ((raw as { readonly details?: unknown } | null)?.details === true ? { ...l, details: true } : l),
+    read: (raw, l) => ((raw as { readonly details?: unknown } | null)?.details === true ? { ...l, details: true as const } : l),
   },
 };
 

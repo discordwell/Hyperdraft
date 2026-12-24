@@ -54,6 +54,7 @@ const RIDE_SHEET = `
 @keyframes skate-closes { from { scale: 1.15; } to { scale: 1; } }
 [data-rides] { animation: skate-rides ${TIME} linear both; }
 [data-rides-line] { animation: skate-draws ${TIME} linear both; }
+[data-riding] [data-sweeps] { transition: left ${TIME} ease-in-out, top ${TIME} ease-in-out; }
 [data-riding="gate"] [data-rides] { animation: skate-rides-to ${time(GATE.rolls)} cubic-bezier(.22,.62,.42,1) ${time(PUSH)} both; }
 [data-riding="gate"] [data-rides-line] { animation: skate-draws-to ${time(GATE.rolls)} cubic-bezier(.22,.62,.42,1) ${time(PUSH)} both; }
 @keyframes skate-rides-to { from { translate: 0 0; } to { translate: var(--dx) var(--dy); } }
@@ -74,8 +75,8 @@ const OLD = "::view-transition-old(root)";
  */
 const within = `html[data-turn-from]:not([data-turn-from="title"], [data-turn-from="newRun"], [data-turn-from="run"], [data-turn-from="ending"], [data-turn-to="title"], [data-turn-to="ending"], [data-turn-from^="drawer:"], [data-turn-to^="drawer:"], [data-turn-from^="over:"], [data-turn-to^="over:"])`;
 const BACK = `[data-turn-from^="service:"]`;
-/** What stands still: the kerb with the way on over it, and the signs at the corner. */
-const PAGE = '[data-region="app"]', BAR = ':is([data-region="kerb"], [data-region="tail"], [data-region="corner"])';
+/** What stands still: the kerb with the way on over it, the signs at the corner, and UNDO's list, over which each page she points at is shown. */
+const PAGE = '[data-region="app"]', LIST = '[data-region="way-back"]', BAR = `:is([data-region="kerb"], [data-region="tail"], [data-region="corner"], ${LIST})`;
 /** The turns whose picture of what goes would take the signs along, or lie over them: there they are a picture of their own, on top. */
 const SIGNED = `:is(${within}, html[data-turn-from^="drawer:"])`;
 const pages = `
@@ -85,6 +86,9 @@ ${within} ${BAR} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; --f
 ${within}${BACK}${OLD} { --off: 72px; }
 ${within}${BACK} ${PAGE} { --from: -40px; }
 ${within}${BACK} ${BAR} { --from: 40px; }
+/* The list's picture lies on the live one until the turn is over, or goes with it: in the page's own it would slide off beside it. */
+html[data-goes-from] ${LIST} > .tip { view-transition-name: skate-list; }
+html:has(${LIST})::view-transition-old(skate-list) { animation: none; }
 @keyframes skate-goes { to { translate: var(--off, -72px) 0; opacity: 0; } }
 @keyframes skate-comes { from { translate: var(--from, 40px) 0; } }
 @property --skate-hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -98,8 +102,13 @@ ${intoRing}${OLD} { mask: radial-gradient(circle at var(--ring-x, var(--turn-x))
 /** The cards a won fight offers come in face down from the right once the page is there, and each is turned over; heard.ts lays their sounds at the same times. */
 const TURNED = 240;
 export const DEALS_MS = TURNED + PACE.flip + 2 * PACE.row;
-/** A card's back: a wheel, seen from its side. */
-const WHEEL = "radial-gradient(circle, var(--card-frame) 0 9px, transparent 10px 24px, var(--card-frame) 25px 28px, transparent 29px 60px, var(--card-frame) 61px 66px, transparent 67px)";
+/** A card's back: a wheel, seen from its side, as large on a card of any size. */
+const WHEEL = "radial-gradient(circle closest-side, var(--card-frame) 0 7%, transparent 8% 19%, var(--card-frame) 20% 22.5%, transparent 23.5% 48%, var(--card-frame) 49% 53%, transparent 54%)";
+/** Wherever the shell draws a card face down: on its way out of the pile. */
+const back = `
+[data-back] { background: ${WHEEL}, var(--back) !important; }
+[data-back] > svg { display: none; }
+`;
 const DEALS = 'html[data-deals] [data-region="reward"] > [data-zone="reward"] > [data-raises]';
 /** `--deals-after`: how long the page needs before the first of them (takings.tsx). */
 const paced = (ms: number): string => `calc(var(--deals-after, 0ms) + var(--row) * ${(ms / PACE.row).toFixed(3)})`;
@@ -139,6 +148,7 @@ export const TURNS = `
 ${RIDE_SHEET}
 ${waits}
 ${pages}
+${back}
 ${deals}
 ${drawers}
 @keyframes skate-leaves { to { opacity: 0; translate: -72px 0; } }

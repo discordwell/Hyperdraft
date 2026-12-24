@@ -36,7 +36,7 @@ export function between(x: Run = {}): GameState {
   run.act = x.act ?? 1;
   run.day = 1;
   delete run.map;
-  run.gold = x.money ?? 200;
+  run.gold = x.money ?? 40;
   run.hp = x.hp ?? run.maxHp - 30;
   for (const key of x.cards ?? ["steam_hammer", "cowhand", "coal_shovel"]) createCard(run, card(key), 0, "run", gainPlace(s));
   run.relics = [...run.relics, ...(x.fittings ?? []).map((k): RelicId => fitting(k))];

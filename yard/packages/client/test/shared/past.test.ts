@@ -9,11 +9,12 @@ import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import type { Past } from "../../src/shared/session/past.ts";
-import { endWords, givesUpWords, storedPast, streakWords } from "../../src/shared/session/past.ts";
+import { endWords, storedPast, streakWords } from "../../src/shared/session/past.ts";
 import { HISTORY_KEY } from "../../src/shared/session/runlog.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { undoThere } from "../../src/shared/ui/Undo.tsx";
 
 const clocks = new WeakMap<Store, ManualClock>();
 function open(storage: KeyValueStore | null, more: { readonly uncounted?: boolean } = {}): Store {
@@ -60,6 +61,36 @@ describe("wins in a row", () => {
     expect(storedPast(storage)!.streaks.hard.runs).toBe(5);
   });
 
+  it("takes the count of a run lost on REGULAR back with the loss, and counts it once when it is lost again", () => {
+    const storage = memoryStore();
+    withRow(storage, 3, 4);
+    const store = open(storage);
+    store.newRun("regular");
+    while (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+    lose(store);
+    const counted = storedPast(storage);
+    expect(counted!.streaks.regular).toMatchObject({ now: 0, best: 3, runs: 4 });
+    const deaths = store.currentSession()!.profile;
+    expect(undoThere(store.getSnapshot())).toBe(true);
+    expect(store.undo()).toBe(true);
+    expect(store.getSnapshot()).toMatchObject({ screen: "encounter", runEnd: null });
+    expect(storedPast(storage)).toEqual({ streaks: { regular: row(3), hard: row(4) }, last: [] });
+    // The page closed there finds the run still going on.
+    expect(open(storage).givesUp()).toEqual({ difficulty: "regular", ends: 3 });
+    lose(store);
+    expect(storedPast(storage)).toEqual({ ...counted, last: [{ ...counted!.last[0], at: expect.any(String) }] });
+    expect(store.currentSession()!.profile).toEqual(deaths);
+    // And from the page opened again on the lost run.
+    const again = open(storage);
+    again.continueRun();
+    expect(again.undo()).toBe(true);
+    expect(again.getSnapshot()).toMatchObject({ screen: "encounter", runEnd: null });
+    expect(storedPast(storage)!.streaks.regular).toMatchObject({ now: 3, runs: 3 });
+    lose(again);
+    expect(storedPast(storage)!.streaks.regular).toMatchObject({ now: 0, best: 3, runs: 4 });
+    expect(again.currentSession()!.profile).toEqual(deaths);
+  });
+
   it("counts a run given up for a new one as lost, saying so first, from the page or from the slot", () => {
     const storage = memoryStore();
     withRow(storage, 3, 1);
@@ -104,6 +135,5 @@ describe("wins in a row", () => {
     expect(endWords({ ...end, row: 4, best: 4, wins: 7 })).toBe("4 straight on Hard. That's your best.");
     expect(endWords({ ...end, won: false, row: 4, best: 4, record: false })).toBe("That ends 4 straight on Hard. It was your best.");
     expect(endWords({ ...end, won: false, row: 0, best: 0, record: false })).toBeNull();
-    expect([0, 1, 3].map((n) => givesUpWords("regular", n))).toEqual([null, "That counts as a loss on Regular.", "That ends your 3 straight on Regular."]);
   });
 });

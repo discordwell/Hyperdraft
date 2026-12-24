@@ -24,7 +24,7 @@ const weeds: Readonly<Record<Act,readonly [string,string,string]>> = { blue: ['#
 const gazes: Readonly<Record<Act,readonly [calm: string, angry: string]>> = { blue: ['#fbe98a','#ff9d45'], sparks: ['#d9f58e','#ff7fb0'], bottom: ['#fff0b8','#ff8a5c'] }
 
 /** The rock: its top along `top`, and under it nothing by and by. */
-function crag(act: Act, top: readonly At[], seed: number, foot = 86) {
+export function crag(act: Act, top: readonly At[], seed: number, foot = 86) {
   const [lip,body,deep] = rocks[act], r = sequence(seed), [x0,y0] = top[0]!, [x1,y1] = top.at(-1)!
   const over = `M${x0} ${y0}` + top.slice(1).map(([x,y],i) => { const [u,v] = top[i]!; return `Q${round((u+x)/2+(x-u)*.12)} ${round(Math.min(v,y)-5-4*r())} ${x} ${y}` }).join('')
   const spots = Array.from({ length: 7 },() => { const x = round(x0+(x1-x0)*(.14+.72*r())); return oval(x,round(44+26*r()),round(8+13*r()),round(5+6*r()),deep,.28) }).join('')
@@ -32,7 +32,7 @@ function crag(act: Act, top: readonly At[], seed: number, foot = 86) {
     path(`${over}Q${round(x1-8)} ${round((y1+foot)/2)} ${round(x1*.62)} ${foot}Q0 ${foot+6} ${round(x0*.62)} ${foot}Q${round(x0+8)} ${round((y0+foot)/2)} ${x0} ${y0}Z`,'url(#crag)') + spots +
     stroke(over,line(),6) + `<g transform="translate(0 6)">${stroke(over,'#fffbe0',4,.42)}</g>`
 }
-const flat: readonly At[] = [[-104,52],[-62,40],[-8,46],[54,38],[104,50]]
+export const flat: readonly At[] = [[-104,52],[-62,40],[-8,46],[54,38],[104,50]]
 const hump: readonly At[] = [[-108,58],[-90,6],[-54,-44],[2,-62],[58,-46],[92,2],[108,56]]
 
 const pair = (x: number, draw: (side: 1 | -1) => string) => at(-x,0,draw(-1)) + at(x,0,draw(1))
@@ -47,7 +47,7 @@ function eyes(act: Act, x: number, y: number, r: number, angry: boolean) {
   }
 }
 
-const tuft = (act: Act, x: number, y: number, h: number, lean: number, n = 3, seed = 1) => {
+export const tuft = (act: Act, x: number, y: number, h: number, lean: number, n = 3, seed = 1) => {
   const r = sequence(seed), [stem,leaf,light] = weeds[act]
   return Array.from({ length: n },(_,i) => weed(round(x+(i-(n-1)/2)*h*.26),y,round(h*(.72+.42*r())),round(lean+(i-(n-1)/2)*h*.3),i%2 ? [stem,light] : [stem,leaf])).join('')
 }
@@ -138,15 +138,17 @@ const draws: Readonly<Record<Look,(act: Act, seed: number) => Layers>> = {
   fight: hole, hard: jaws, shop: station, rest: den, treasure: hoard, unknown: clam,
 }
 const made = new Map<string,Layers>()
+/** A drawing in the stops' box as a picture's address. */
+export function stopImage(art: string): string {
+  const { w, h } = STOP_BOX
+  return image(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${-w/2} ${-h/2} ${w} ${h}" stroke-linejoin="round">${coats(lit(art))}</svg>`)
+}
 /** What lives at a stop of its kind, drawn; two of one kind are not alike. */
 export const stopLayers = (look: Look, act: Act, seed: number): Layers => inked(act,() => draws[look](act,seed%4))
 /** The same as pictures, by their addresses. */
 export function stopPictures(look: Look, act: Act, seed: number): Layers {
   const name = `${look} ${act} ${seed%4}`
   let all = made.get(name)
-  if (all === undefined) {
-    const { w, h } = STOP_BOX, one = (art: string) => image(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${-w/2} ${-h/2} ${w} ${h}" stroke-linejoin="round">${coats(lit(art))}</svg>`)
-    made.set(name,all = Object.fromEntries(Object.entries(stopLayers(look,act,seed)).map(([layer,art]) => [layer,one(art)])) as Layers)
-  }
+  if (all === undefined) made.set(name,all = Object.fromEntries(Object.entries(stopLayers(look,act,seed)).map(([layer,art]) => [layer,stopImage(art)])) as Layers)
   return all
 }

@@ -16,6 +16,7 @@ export const hints: Hints = {
     "He gives his orders before you give yours, so read them, stop what would hurt, and hit where he will be.",
     "Point at one of his ships and each of yours that can get to it shows what it would do there and whether you lose it for that, so compare them before you send one.",
     "Hold a ship over an empty space before you let it go: its own sign shows what it stops from there, and signs with a rim show whom it can get to next turn.",
+    "On his first third a ship goes to his bow and on his last to his stern: take it up and let it go there again, and it goes to the bay on that side.",
     "The hard part is her weight: a swing comes a turn after you order it, so you steer for where she should be in two turns.",
     "His armor eats what comes one at a time, so let several things reach the same side in the same turn.",
     "A run is three maps, and at the end of each waits a captain you have to beat.",
@@ -24,7 +25,7 @@ export const hints: Hints = {
   ],
   // plans, and what they are built on: play/grid/players/plans.mjs. Hard and easy: hull each costs that way beside the four others, in brackets.
   ways: [
-    { name: "Many flights", cards: ["fighters", "drones", "bombers", "lead", "again"], relics: ["deck2", "patrol"], // rules: lead, again. pairs
+    { name: "Many flights", cards: ["fighters", "drones", "bombers", "lead", "hitrun", "again"], relics: ["deck2", "patrol"], // rules: lead, again. pairs
       lines: [
         "Keep as many flights out as you can and send all of them to him, for Lead Flight hits harder with every other ship on him.",
         "Again lets everything that is out work twice, so keep it for a turn in which most of them are with him.",
@@ -36,21 +37,25 @@ export const hints: Hints = {
         "A Repair Ship close by makes them whole again when the turn ends.",
         "In and Out is hard for it, because his Bombers break any of them in one hit, and so are Long Fuse and The Other One.", // plans: In and Out 9.3 (2.0), Long Fuse 6.0 (2.4), The Other One 7.8 (5.5). rules: Bombers bring 4, no ship of hers has more
       ] },
-    { name: "Many torpedoes", cards: ["torpedo", "slow", "spread"], relics: ["magazine"], // rules. COUNTS 23 Dec 11:08: they hit from near. pairs
+    { name: "Many torpedoes", cards: ["torpedo", "slow", "spread", "hauler"], relics: ["magazine"], // rules. COUNTS 23 Dec 11:08: they hit from near. pairs
       lines: [
         "Get near him first, and then send several so that they reach him in the same turn, out of the bays and out of the bow.",
         "With a Magazine each of them hits harder and turns once more to meet him.",
+        "A torpedo that would go past him is not lost: a Hauler takes it along and sets it down close to his side.", // rules. COUNTS 24 Dec: Hauler
         "The Salvo and Closing In are hard for it, and Close Escort and In and Out are easy.", // plans: The Salvo 6.0 (3.5), Closing In 6.2 (4.9), Close Escort 1.6 (2.9), In and Out 0.7 (4.2)
       ] },
-    { name: "Guns and ships", cards: ["gun", "close", "corvette", "torpedo"], relics: ["gundeck", "telegraph"], // plans: of what it takes from him 15 of 100 come from guns, 35 from torpedoes, 23 from Corvettes. duel.md: a third of the guns laid go off. COUNTS 23 Dec 14:01: the guns' parts
+    { name: "Guns and ships", cards: ["gun", "loose", "close", "burglar", "corvette", "torpedo"], relics: ["gundeck", "telegraph"], // plans: of what it takes from him 15 of 100 come from guns, 35 from torpedoes, 23 from Corvettes. duel.md: a third of the guns laid go off. COUNTS 23 Dec 14:01: the guns' parts
       lines: [
         "Loaded guns hit whoever comes past, and a captain keeps away from the side they are on.",
+        "Loose Cannon takes such a gun out to him, and with a Gun Deck it goes off there by itself.", // rules. COUNTS 24 Dec: the deck of guns with it
+        "Send a Burglar to the bay whose gun would hit you: it is gone before it fires, and next turn it is yours to lay.", // rules: steals
         "Let Corvettes and torpedoes do most of the damage, for guns alone do not beat him.",
         "Sealed, Spearhead and One Pass are hard for it, and Dead Stop is easy.", // plans: Sealed 4.9 (2.9), Spearhead 5.3 (2.6), One Pass 5.8 (3.7), Dead Stop 1.9, where its act costs it 4.7
       ] },
-    { name: "The ram", cards: ["ahead", "grapple"], relics: ["ram", "telegraph", "bowTugs"], // rules: ram. pairs. plans: she rams him in one match of five
+    { name: "The ram", cards: ["ahead", "grapple", "call"], relics: ["ram", "telegraph", "bowTugs"], // rules: ram. pairs. plans: she rams him in one match of five
       lines: [
         "Hold him with a Grapple, turn her bow to him and go into him with Full Burn, and with the Ram it costs her nothing.",
+        "He swings toward the side you lie on more often than not, so name that one with Called It. A swing that a Grapple holds back you can see, and then you are sure.", // COUNTS 24 Dec 20:30: 65 of 100, 77 when she lies beside him. rules: calls, gripped
         "She gets to it in few fights, so carry Corvettes and torpedoes for the others.",
         "Closing In and Twice Over are hard for it, and Spearhead and The Salvo are easy.", // plans: Closing In 6.4 (4.8), Twice Over 5.1 (3.4), Spearhead 1.6 (3.5), The Salvo 2.0 (4.5)
       ] },
@@ -88,8 +93,8 @@ export const hints: Hints = {
     chaser: "Nothing of hers shoots backward, so send a Corvette and a flight back to it in the same turn.", // rules: its size. foes.md: whoever keeps all ships beside her pays three hull, who does not none
     // ---- the captains of act 1
     "match.headlong": "Swing toward him in the turn in which he has ordered his own swing, for whoever swings away then is rammed all the same.", // turn one: in turn three 2.3 toward, 4.8 away, 4.6 straight on
-    "match.fuse": "His Corvettes and his Frigate cost you more than his torpedoes do, and they go for your stern, so break those first.", // plans: Corvettes 1.0, the Frigate 1.0, torpedoes 0.6; at her stern 1.8 of 3.1
-    "match.fullside": "He turns his bow to you as he comes round, and a torpedo that waits for that hits him there.", // plans: 7.0 of his 11 go at his bow, and torpedoes take 5.5
+    "match.fuse": "Break both his Drones in the first two turns, and your flights are free for his torpedoes.", // COUNTS 24 Dec 13:45: both gone by then, he costs 0.2 from there on, none gone 2.3; torpedoes 0.7 of 1.7, the Drones 0.5
+    "match.fullside": "He turns in beside you on the side he comes from, so lay your small ships and flights on that side in the first two turns, three of them or more.", // COUNTS 24 Dec 17:50: three or more on that side by then, he costs 0.7, one 2.4
     "match.interceptor": "Corvettes and torpedoes do the most to him, and his flights strike at your stern, so keep a ship there.", // plans: Corvettes 2.2, torpedoes 1.8, guns 1.0; at her stern 1.4 of 2.5
     "match.heldfire": "He goes slowly across your way, so torpedoes find his long side: send them while he crosses.", // rules: he wishes to be slow. plans: torpedoes 4.9 of his 6, most of it at his sides
     "match.sealed": "Bow meets bow in about the third turn, and most of it is decided there, so have your ships out and a torpedo ready by then.", // plans: in 32 of 60 matches the third turn is her worst, and in it he loses 2.6 of his 6

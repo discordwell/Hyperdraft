@@ -32,9 +32,9 @@ import { actKeepsKit, dealFindOf, startKit } from "./kit.ts";
 import { dealRule } from "../content.ts";
 import { inPurse } from "../engine/energy.ts";
 import { favorsOf, gainFavor, nextToOwe, rackOf } from "../engine/favors.ts";
-import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
+import { betteredByClose, raiseTier, restHealOf, topTier, workable } from "./off-duty.ts";
 import { setFlag } from "./flags.ts";
-import { jobDef, waysOf } from "./jobs.ts";
+import { waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { removable } from "./fence.ts";
 import { playOpening, shopAhead, stopPay } from "./map.ts";
@@ -170,7 +170,7 @@ function prizeTier(game: Game, run: RunState, key: RngKey | undefined, i: number
   return mechOfferTier(game, run, (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game));
 }
 
-/** Whether this run may offer the card or relic at all (`Content.notOffered`: what a deal keeps out). */
+/** Whether this run may offer the card or relic at all (`Content.notOffered`: what the pack or a deal keeps out). */
 export const isOffered = (game: Game, id: CardId | RelicId): boolean => game.content.notOffered?.includes(id) !== true;
 
 /** How a card is sold only at the shop: in its first shelf's last slots (CardDef `shopOnly`), or on its second shelf (`fenceOnly`). */
@@ -565,7 +565,8 @@ export function closeCase(es: EncSim): void {
   if (way?.relic === true) for (const relic of rollRelics(game, run, rngKeys.bonus(enc.key, 0), relicPool(game, run, ["common"]), 1, 0)) giveRelic(es, relic, "drawn");
   if (way?.owes !== undefined) bonus.push({ choice: "favor", favor: way.owes });
   const more = (of: "relics" | "picks"): number => grants.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
-  if (enc.job !== undefined && jobDef(game, enc.job.id).closer === true && enc.closer !== undefined) practise(es, enc.closer);
+  const better = betteredByClose(es);
+  if (better !== null) raiseTier(es, better);
   const firstWon = run.closed.length === 0;
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
   const choices: RewardRoll[] = [...ofKit];

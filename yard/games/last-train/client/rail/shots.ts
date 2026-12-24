@@ -8,9 +8,10 @@ import type { Shot, Size } from "../blow.ts";
 import { SHOT_MS } from "../blow.ts";
 import type { Marks, Pen, Point } from "./marks.ts";
 import { out, over, scrap, star } from "./marks.ts";
+import { chip } from "./pot.ts";
 
-/** All that flies on its own: what the train throws, a ladle's slag, and the Ice Car's block. */
-export type Missile = Shot | "slag" | "ice";
+/** All that flies on its own: what the train throws, a ladle's slag, the Ice Car's block, and the Riverboat Queen's chips. */
+export type Missile = Shot | "slag" | "ice" | "chips";
 
 /** How long the mouth it leaves shows a flash, and how long its streak takes to run in once it has landed. */
 const MOUTH_MS = 60;
@@ -45,11 +46,14 @@ const STEAM = [10, 14, 19, 28] as const;
 const EMBER = [9, 12, 16, 25] as const;
 const ICE = [11, 14, 19, 29] as const;
 const BALL = [3.6, 4.6, 6.5, 9] as const;
+const CHIP = [13, 15, 18, 24] as const;
+/** Where each chip of a handful is, in halves of its width: so many of them as the blow is heavy. */
+const CHIPS = [[0, 0], [-1.7, -0.75], [-1.9, 0.95], [-3.5, 0.1], [0.5, -1.35], [-3.7, -1.5], [-0.4, 1.6], [-5.2, 0.7]] as const;
 const APART = [1, 1, 1.25, 1.75] as const;
 const THICK = [4, 6.2, 9, 17] as const;
 
 /** The thing itself, heading along x, `n` its size: 0 a scratch's to 3 a crushing blow's. */
-function thing(pen: Pen, kind: Missile, n: Size, k: number): void {
+function thing(pen: Pen, kind: Missile, n: Size, k: number, chips: string): void {
   const line = Math.max(1.5, 3 * k);
   if (kind === "iron") {
     const [l, h] = IRON[n];
@@ -60,6 +64,7 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number): void {
     pen.puff([[-4.6 * r, -0.1 * r, r * 0.3], [-3.6 * r, 0.12 * r, r * 0.44], [-2.5 * r, -0.14 * r, r * 0.62], [-1.4 * r, 0.16 * r, r * 0.82], [-0.2 * r, -0.1 * r, r], [0.8 * r, 0.1 * r, r * 0.78]], DRAW.white, line / k);
   } else if (kind === "slag") slag(pen, EMBER[n], line);
   else if (kind === "ice") ice(pen, ICE[n], line);
+  else if (kind === "chips") for (const [x, y] of CHIPS.slice(0, 2 * n + 2)) chip(pen, x * CHIP[n], y * CHIP[n], CHIP[n], line, chips);
   else if (kind === "shot") {
     for (const [x, y] of [[0, 0], [-16, -11], [-13, 12], [-32, -2], [10, -8]] as const) pen.dot(x * APART[n], y * APART[n], BALL[n], DRAW.ironDeep, line / k);
   } else {
@@ -70,10 +75,10 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number): void {
 }
 
 /** The ink of the streak behind it, or none behind steam, which is its own. */
-const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null };
+const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null, chips: DRAW.white };
 
 /** What is left where it lands: chips of what was struck, or a breath of steam, going on the way the blow went. */
-function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => Point, turn: number, k: number): void {
+function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => Point, turn: number, k: number, chips: string): void {
   if (kind === "steam") {
     marks.add(lands, lands + LEAVES_MS, (pen, t) => {
       const u = over(t, lands, LEAVES_MS);
@@ -93,14 +98,14 @@ function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => P
     for (let i = 0; i < 1 + n; i++) {
       const a = turn + (i - n / 2) * 0.7;
       const d = (20 + (60 + 16 * n) * out(u)) * k;
-      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), kind === "ice" ? DRAW.white : i % 2 === 1 ? DRAW.lamp : kind === "slag" ? DRAW.white : DRAW.steel, 2.5 * k);
+      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), kind === "chips" ? (i % 2 === 1 ? DRAW.paper : chips) : kind === "ice" ? DRAW.white : i % 2 === 1 ? DRAW.lamp : kind === "slag" ? DRAW.white : DRAW.steel, 2.5 * k);
     }
   });
 }
 
-/** Throws it from one place to another, both read as each frame is drawn, to land at `lands`; `k`: how large the train is drawn; `flashed`: the flash as it leaves is painted there. */
-export function shoot(marks: Marks, o: { readonly kind: Missile; readonly size: Size; readonly from: () => Point; readonly to: () => Point; readonly lands: number; readonly k: number; readonly flashed?: boolean }): void {
-  const { kind, size, lands } = o;
+/** Throws it from one place to another, both read as each frame is drawn, to land at `lands`; `k`: how large the train is drawn; `flashed`: the flash as it leaves is painted there; `chips`: the ink of the Riverboat Queen's (pot.ts `CHIP_INK`). */
+export function shoot(marks: Marks, o: { readonly kind: Missile; readonly size: Size; readonly from: () => Point; readonly to: () => Point; readonly lands: number; readonly k: number; readonly flashed?: boolean; readonly chips?: string }): void {
+  const { kind, size, lands, chips = DRAW.devil } = o;
   const leavesAt = lands - SHOT_MS;
   const k = Math.max(LEAST, o.k);
   const line = Math.max(1.5, 3 * k);
@@ -122,11 +127,11 @@ export function shoot(marks: Marks, o: { readonly kind: Missile; readonly size: 
     }
     if (t < lands) {
       pen.at(a.x + Math.cos(turn) * head, a.y + Math.sin(turn) * head, turn, k);
-      thing(pen, kind, size, k);
+      thing(pen, kind, size, k, chips);
     }
   });
   const [a, b] = [o.from(), o.to()];
-  leaves(marks, kind, size, lands, o.to, Math.atan2(b.y - a.y, b.x - a.x), k);
+  leaves(marks, kind, size, lands, o.to, Math.atan2(b.y - a.y, b.x - a.x), k, chips);
 }
 
 /** A blow rings off iron: a few long sparks fly back from where it struck. `back`: the way it came from, radians. */

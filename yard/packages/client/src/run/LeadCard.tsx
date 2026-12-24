@@ -16,10 +16,10 @@
 import type { CSSProperties } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CaseId, Content, FlagId, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
-import { behindLine, joinedLine } from "@yard/core";
+import { behindLine, joinedLine, whoItIsAbout } from "@yard/core";
 import type { CardWords } from "@yard/content-noir";
 import { WALK_IN, cardWords, leadPictures, nameOf, noirStory, sceneThatTold } from "@yard/content-noir";
-import { useSnap } from "../shared/app/context.tsx";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { catalogRow, isReal, plateKeyOf } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -29,8 +29,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip } from "./parts.tsx";
-import { RarityCorner } from "../shared/ui/card/rarity.tsx";
+import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip, pickFact } from "./parts.tsx";
 import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { PieceMark } from "../shared/ui/Piece.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
@@ -122,6 +121,13 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
 }
 
 /**
+ * What a lead that went sour is now (rule 118). Regression (played through, 2026-12-24): it said such a lead pays no card.
+ * Every lead that sours is a hard case's, and its take comes all the same. How many fewer it offers, never how many: a relic
+ * changes that. (2026-12-24: "3 cards, not 5" was one off with the Pawnbroker's Loupe or the Retainer.)
+ */
+export const SOURED = "Harder than it was, with 2 fewer cards to choose from. It pays the same money and a relic.";
+
+/**
  * What a lead's days say, on every page that tells one: the days left, today counted, and the words. All of it reads
  * `LeadView.lastDay`, the day its arrival named and going cold reads. Regression (a player's log, 2026-12-23): the
  * bottom line said "open until day 10" and its card, on day 9, "Today is the last day it is open".
@@ -129,7 +135,7 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
 export function daysOf(l: LeadView, day: number): { readonly left: number; readonly title: string; readonly line: string; readonly after: string } {
   const left = l.lastDay - day + 1;
   const c = l.goesCold;
-  const after = c.cold === "vanishes" ? `After day ${l.lastDay} it comes off the map.` : c.cold === "sours" ? `After day ${l.lastDay} it gets harder and pays no card. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` : "";
+  const after = c.cold === "vanishes" ? `After day ${l.lastDay} it comes off the map.` : c.cold === "sours" ? `After day ${l.lastDay} it gets harder, with 2 fewer cards to choose from. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` : "";
   if (c.cold === "never") return { left, title: `Until day ${l.lastDay}`, line: `It never goes cold, but you have to follow it by day ${l.lastDay}.`, after };
   if (left <= 1) return { left, title: "Last day", line: "Today is the last day it is open.", after };
   return { left, title: `Until day ${l.lastDay}`, line: `Open ${left} days, counting today.${behindLine(l)}`, after };
@@ -183,17 +189,13 @@ function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; reado
   return (
     <span className="pay-gets">
       <PayCoin pay={p} size={size} data={{ "pay-gold": p.gold }} {...(p.upFront === true ? { line: "Yours as you take the case." } : {})} />
-      {p.card && <Fact size={size} sym="gift" {...(p.picks === undefined ? {} : { n: p.picks })} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
+      {p.card && <Fact size={size} {...pickFact(p.picks)} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
       {p.relic && <Fact size={size} sym="relic" tip={props.elite ? { page: "t:elite", title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
       {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
-          gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), with the rare corner
-          the cards carry; its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
+          gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), the card taken up in a
+          rare's gold (run/style.ts); its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
       {p.takes.map((take, k) => (
-        <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
-          <Fact size={size} sym="gift" tip={{ page: "t:elite", title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
-          {/* On a phone the rare corner is drawn only: its pad would lie over the pay's own, whose words say the rares. */}
-          <RarityCorner rarity="rare" w={24} radius={2} fit={12} quiet={props.phone} />
-        </span>
+        <Fact key={`take${k}`} size={size} sym="pickOne" tip={{ page: "t:elite", title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length, ...(take.slots.includes("rare") ? { "pay-rare": "true" } : {}) }} />
       ))}
       {p.owes !== undefined && <Fact size={size} sym="owed" tip={owesTip(p)} />}
       {p.gives?.map((g) => <Given key={g} said={g} size={size} />)}
@@ -275,12 +277,12 @@ function Fate(props: { readonly lead: LeadView; readonly day: number; readonly p
       {l.joined !== undefined && <Fact size={size} sym="link" tone="hot" tip={{ page: "t:goes-cold", title: "One or the other", line: joinedLine(l.joined) }} data={{ joined: "true" }} />}
       {l.sameCase.length > 0 && <Fact size={size} sym="link" tip={{ page: "t:lead", title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
       {l.pushedOutNext && <Fact size={size} sym="flee" tip={{ page: "t:goes-cold", title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
-      {l.soured && <Fact size={size} sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
+      {l.soured && <Fact size={size} sym="sour" tone="spot" tip={{ title: "Soured", line: SOURED }} data={{ soured: "true" }} />}
       {/* The hot tip's elite (story v2 BUILD K6; story v3 10.3's words): open today only. */}
       {l.tip === true && <Fact size={size} sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
       {c.cold === "sours" && <Fact size={size} tone="spot" sym="sour" tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (
-        <Fact size={size} sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` You'll meet it again in ${c.cases.join(" and ")}.` : ""}` }} data={{ cold: "consequence" }} />
+        <Fact size={size} sym="consequence" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` You'll meet it again in ${c.cases.join(" and ")}.` : ""}` }} data={{ cold: "consequence" }} />
       )}
     </span>
   );
@@ -343,18 +345,18 @@ function Speech(props: { readonly says: string; readonly by: string | undefined;
 }
 
 /** How ready a hard case is: who is in there today and how hard they start, and what the one it is about has tomorrow if he is left. */
-function Ready(props: { readonly ready: NonNullable<LeadView["ready"]>; readonly phone: boolean }) {
+function Ready(props: { readonly ready: NonNullable<LeadView["ready"]>; /** The page of the one it is about. */ readonly page: string; readonly phone: boolean }) {
   const { people, blow, who } = props.ready;
   const size = props.phone ? 15 : 20;
   return (
     <div className="lead-ready" data-region="lead-ready">
       <Fact size={size} sym="hat" n={people} tip={{ page: "t:elite", title: people === 1 ? "One of them" : `${people} of them`, line: "How many are in there if you go today." }} data={{ "ready-people": people }} />
       <Fact size={size} sym="fist" n={blow} tip={{ page: "t:elite", title: `First blows: ${blow}`, line: "What their first turn does to you if you go today and stand still for it." }} data={{ "ready-blow": blow }} />
-      <Fact size={size} sym="heart" n={who.health} tone="hot" tip={{ page: "t:elite", title: `${who.name}: ${who.health} health`, line: "What he has if you go today." }} data={{ "ready-health": who.health }} />
+      <Fact size={size} sym="heart" n={who.health} tone="hot" tip={{ page: props.page, title: `${who.name}: ${who.health} health`, line: "What he has if you go today." }} data={{ "ready-health": who.health }} />
       {who.tomorrow !== who.health && (
         <>
           <span aria-hidden="true">→</span>
-          <Fact size={size} sym="heart" n={who.tomorrow} tone="hot" tip={{ page: "t:elite", title: `Tomorrow: ${who.tomorrow}`, line: "He gets readier every day you leave him." }} data={{ "ready-tomorrow": who.tomorrow }} />
+          <Fact size={size} sym="heart" n={who.tomorrow} tone="hot" tip={{ page: props.page, title: `Tomorrow: ${who.tomorrow}`, line: "He gets readier every day you leave him." }} data={{ "ready-tomorrow": who.tomorrow }} />
         </>
       )}
     </div>
@@ -370,6 +372,19 @@ function NewPin() {
     <span {...tip} className="lead-pin" role="img" aria-label="New today">
       {pad.node}
     </span>
+  );
+}
+
+/** What FOLLOW does, for whoever holds it to ask: here, and at the day's one way on (hub/WayPress.tsx). */
+export const FOLLOW_SAYS = "The case begins now, and takes the day.";
+
+/** FOLLOW on a lead with one case. */
+function FollowButton(props: { readonly actionKey: string; readonly onPressed: () => void }) {
+  const tip = useTip({ page: "t:lead", title: "Follow", line: FOLLOW_SAYS, only: null });
+  return (
+    <ActionButton actionKey={props.actionKey} moveOn="follow" onPressed={props.onPressed} tip={tip}>
+      FOLLOW
+    </ActionButton>
   );
 }
 
@@ -448,6 +463,8 @@ export function LeadCard(props: LeadCardProps) {
   const act = obs.run.act;
   const def = props.content.leads[l.lead];
   const cases = def === undefined ? [] : leadCases(def);
+  const { game } = useStore();
+  const about = l.ready === undefined || cases[0] === undefined ? null : whoItIsAbout(game, cases[0]);
   const words = useCardWords(l.lead);
   const split = l.routes.length > 0;
   const phone = useForm() === "phone";
@@ -502,7 +519,7 @@ export function LeadCard(props: LeadCardProps) {
           </span>
           {says !== "" && <Speech says={says} by={words.corner ?? undefined} onCut={setCut} />}
         </div>
-        {l.ready !== undefined && <Ready ready={l.ready} phone={phone} />}
+        {l.ready !== undefined && <Ready ready={l.ready} page={about === null ? "t:elite" : `e:${about.enemy}`} phone={phone} />}
         <Facts lead={l} day={obs.run.day} act={act} phone={phone} />
         <div className="lead-foot">
           {phone && (
@@ -527,9 +544,7 @@ export function LeadCard(props: LeadCardProps) {
           {go.length > 0 && (
             <div className="lead-go" data-split={split ? "true" : undefined}>
               {!split ? (
-                <ActionButton actionKey={go[0]!.key} moveOn="follow" onPressed={props.onFollow}>
-                  FOLLOW
-                </ActionButton>
+                <FollowButton actionKey={go[0]!.key} onPressed={props.onFollow} />
               ) : (
                 go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} actionKey={g.key} onPressed={props.onFollow} />)
               )}

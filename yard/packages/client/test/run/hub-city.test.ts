@@ -5,11 +5,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import type { GameState } from "@yard/core";
 import { newRun, nobodyCalls, seed } from "@yard/core";
 import { A1_11, A1_9, DISTRICT_IDS, inside, noir, noirCity } from "@yard/content-noir";
 import { parseManifest } from "../../src/shared/assets/catalog.ts";
 import { officeLayout, paintedCity } from "../../src/run/hub/city.ts";
+import { LEAD_CARD, leadPopAt } from "../../src/run/hub/CityMap.tsx";
 import { containIn, separate } from "../../src/run/hub/places.ts";
+import { frameOf } from "../../src/shared/layout/screens.ts";
+import { undoPlace } from "../../src/shared/ui/Undo.tsx";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -117,6 +121,26 @@ describe("the places' geometry", () => {
 
 // Pays' ask (R7, rule 187): the hot tip's elite is open today only, and the map's pin and the district's station show
 // days left, so each marks it with the tip's glyph and the lead card's words.
+describe("a job's card taken up on the map or in the office", () => {
+  // Regression (a stranger, 2026-12-24): UNDO lay over its FOLLOW and over the line of what it pays.
+  it("stands on the page and clear of UNDO wherever its job lies, at every window", () => {
+    const bad: string[] = [];
+    for (const [w, h] of [[2560, 1440], [1920, 1080], [1728, 934], [1440, 900], [1440, 600], [1366, 768], [1280, 720], [1200, 780], [1024, 768], [1024, 576], [932, 430], [844, 390], [820, 366], [750, 340], [667, 375]] as const) {
+      const fit = frameOf({ w, h });
+      if (!fit.ok) throw new Error(`no page at ${w}x${h}`);
+      const { w: W, h: H } = fit.frame.size;
+      const undo = undoPlace(fit.frame);
+      for (let x = 0; x <= W; x += W / 24)
+        for (let y = 0; y <= H; y += H / 12) {
+          const at = leadPopAt(fit.frame, { x, y, w: LEAD_CARD.w, h: LEAD_CARD.h });
+          const clear = at.x >= undo.x + undo.w || at.x + at.w <= undo.x || at.y >= undo.y + undo.h || at.y + at.h <= undo.y;
+          if (!clear || at.x < 8 || at.y < 44 || at.x + at.w > W || at.y + at.h > H) bad.push(`${w}x${h}, a job at ${Math.round(x)},${Math.round(y)}: ${JSON.stringify(at)}`);
+        }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
 describe("the hot tip's elite between cases", () => {
   it("marks the tip's pin on the map and its station in its district, and no other lead", async () => {
     await assets();
@@ -168,7 +192,7 @@ describe.skipIf(painted === null)("the painted map synced", () => {
 // claudeslop text"). Each arrival is now part of the room, the act's days are pictures, and the one line the office
 // speaks is Act 1 day 9's road kid's, beside his face at the glass.
 describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
-  const officeOn = (act: 1 | 2 | 3, day: number, leads: readonly string[]) => {
+  const officeOn = (act: 1 | 2 | 3, day: number, leads: readonly string[], door?: NonNullable<GameState["run"]["door"]>) => {
     const s = newRun(noir, { seed: seed(11), difficulty: "regular", forced: {} });
     s.screen = { screen: "board" };
     s.run.act = act;
@@ -176,6 +200,7 @@ describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
     s.run.leads = leads.map((lead) => ({ lead: lead as typeof A1_9, lastDay: Math.min(11, day + 2), soured: false }));
     s.run.offered = leads.map((l) => l as typeof A1_9);
     nobodyCalls(noir, s.run);
+    if (door !== undefined) s.run.door = door;
     s.run.actLog = { followed: 2, lastOffDuty: 0 };
     const { store, clock } = testStore();
     store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
@@ -218,6 +243,21 @@ describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
     expect(has(chalked, "data-glass", "office/glass/road_kid")).toBe(true);
     expect(has(chalked, "data-prop", "chalk_cage")).toBe(true);
     expect(has(chalked, "data-prop", "chalk")).toBe(false);
+  });
+
+  // Regression (a first half hour, 2026-12-24): a yellow mark on the door, and the pointer on it told of the man selling there.
+  it("tells what the chalk on the door brought though somebody else stands at the glass", async () => {
+    await assets();
+    const lead = "a1_3_chalk_on_the_water_tower";
+    const seller = { act: 1 as const, came: ["ostrow"], now: { id: "ostrow", gift: { work: "copy" as const }, price: 100 } };
+    const { markup } = officeOn(1, 5, [lead], seller);
+    expect(has(markup, "data-control", "door")).toBe(true);
+    expect(has(markup, "data-prop", "chalk")).toBe(true);
+    expect(has(markup, "data-arrival", lead)).toBe(true);
+    // It lies over his, or the pointer never reaches it.
+    expect(markup.indexOf(`data-arrival="${lead}"`)).toBeGreaterThan(markup.indexOf('data-control="door-face"'));
+    // The seller's two cards are the sign of a second copy.
+    expect(markup).toMatch(/door-thing-sign[^]*?data-sym="copy"/);
   });
 
   it("lays the gray glove on Ida's paper from Act 2's day 7, and brings Act 3's lamps on days 5 and 9 with the blotter bare", async () => {

@@ -55,6 +55,8 @@ export const views: Views<Shape> = {
   drawers: Object.fromEntries(Object.entries(template.drawers).map(([k, v]) => [k, formed(v)])),
   corner: formed(template.corner!),
   full: template.full!,
+  wide: template.wide!,
+  drawerRoom: (name, m, box) => template.drawerRoom!(name, asTemplate(m), box),
   route: (m, shell) => template.route(asTemplate(m), shell),
   over: () => null,
   stage: (m, box) => (box.form === "phone" ? phoneScene(asTemplate(m), box, SLOTS) : template.stage(asTemplate(m), box)),

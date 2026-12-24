@@ -7,7 +7,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { IntentContext } from "./chips.ts";
-import { intentChips } from "./chips.ts";
+import { countFirst, intentChips } from "./chips.ts";
 import { IntentChip } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
 
@@ -22,7 +22,7 @@ export function SecondMove(props: { readonly m: EncounterModel; readonly uid: nu
   const { m, second } = props;
   const u = m.layout.u;
   const chips = intentChips({ action: "second" as never, name: second.name, text: second.text, hesitate: false, nothing: null, parts: second.parts }, props.ctx);
-  const line = `${second.when === "reach" ? `Spend on ${second.step ?? "what he guards"}` : makesHim(second)}${second.but === undefined ? "" : ` but ${second.but}`}, and this turn ${m.enemyName(props.uid)} does this instead: ${second.text}.`;
+  const line = `${second.when === "reach" ? `Spend on ${second.step ?? "what he guards"}` : makesHim(second)}${second.but === undefined ? "" : ` but ${second.but}`}, and this turn ${m.enemyName(props.uid)} does this instead: ${countFirst(second.text)}.`;
   const tip = useTip({ title: second.name, line }, { reduced: props.reduced });
   return (
     <span {...tip} data-second-of={props.uid} data-second-when={second.when} aria-label={line} role="img" className="enc-second" style={{ padding: `${3 * u}px ${5 * u}px`, borderRadius: 6 * u, gap: 2 * u, marginLeft: 2 * u }}>

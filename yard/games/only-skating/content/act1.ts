@@ -144,8 +144,8 @@ const men = (n: number): Does => ({ call: "unpaid", n, upTo: MEN });
 const WAGON = {
   doors: move("Shut the Doors", null, block(DOORS), men(3)),
   // Every plate that is off makes it more (mechanics/line/spots-bosses.ts `GUN`).
-  first: move("Cannon", "gun", hit(6), men(4)),
-  shot: move("Cannon", "gun", hit(6), men(MEN)),
+  first: move("Cannon", "gun", hit(3), men(4)),
+  shot: move("Cannon", "gun", hit(3), men(MEN)),
 };
 
 /** The Unbending turn round slowly, and the plate swings with them: a hit as they turn (T5 finding 9 and LN74). */
@@ -224,7 +224,9 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     ],
   },
   // A tower: it makes no move of its own, and what it does to her is its place's (mechanics/line/spots-bosses.ts).
-  town_clock: { name: "The Town Clock", hp: 357, cycle: [move("Strikes the Hour", null)] },
+  town_clock: { name: "The Town Clock", hp: 684, cycle: [move("Strikes the Hour", null)] },
+  // Which of his two hammers hits her, and for how much, is his place's (mechanics/line/spots-bosses.ts `HAMMERS`).
+  giant: { name: "The Giant at the Gate", hp: 506, cycle: [move("Hammer", "club", hit(5))] },
   // Whoever the Pay Wagon owes: one hit, for his money (mechanics/line/spots-bosses.ts).
   unpaid: { name: "Unpaid Trooper", hp: TROOPER_HP, traits: [{ id: "back_pay", name: "Back Pay", says: backPay(false), hardSays: backPay(true) }], cycle: [move("Take His Pay", "club", hit(2, "loot"))] },
   // The undercity's: each has a habit that goes after how she skates, and its moves are only hits. They hit half as hard
@@ -296,6 +298,8 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   // The Pay Wagon runs on the Carver's power (story `gods.spin.bought`).
   "a1-boss": ["hands", "spin"],
   "a1-clock": ["spin", "grind"],
+  // The beam that barred the gate lies before him: a rail to grind, and to flip off.
+  "a1-giant": ["grind", "flip"],
   // Act 2: firsts spin 6, flip 4, grind 4, Hands 3; worn in all, flip 8, grind 8, Hands 8, spin 7.
   "a2-first-scouts": ["flip", "hands"],
   "a2-first-swarm": ["flip", "grind"],
@@ -316,6 +320,8 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   // The Cook's cleaver is the Kick's (story `gods.flip.bought`).
   "a2-boss": ["spin", "flip"],
   "a2-ring": ["spin", "hands"],
+  // A plank with one end in the air is a ramp.
+  "a2-plank": ["flip", "grind"],
   // Act 3: firsts spin 6, grind 5, flip 4, Hands 3; worn in all, grind 9, flip 9, spin 9, Hands 7.
   "a3-first-brooms": ["grind", "flip"],
   "a3-first-play": ["flip", "hands"],
@@ -434,15 +440,16 @@ const roomsOwn = (k: FoeKey, act: number): Pick<EnemySlot, "hp"> => (FOES[k]?.ki
 /**
  * The case a fight makes: won by clearing the room (no step), named as the story names its scene, at its spot (the
  * line's `mech.line`, `spotOf`), with its marks; its way in, the scene's first line where it is words (LN548). `orders`:
- * what each of the room does before its own order, left to right (`Orders`); `hard`, in its place on Hard.
+ * what each of the room does before its own order, left to right (`Orders`); `hard`, in its place on Hard. `names`: what
+ * each of them is called here, where it isn't what his kind is.
  */
-export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<CaseDef> = {}, orders: Orders[string] = [], hard?: Orders[string]): CaseDef {
+export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<CaseDef> = {}, orders: Orders[string] = [], hard?: Orders[string], names: readonly string[] = []): CaseDef {
   const f = FIGHTS[key];
   if (f === undefined) throw new Error(`content: no fight ${key}`);
   const s = sceneOf(key);
   const id = fight(key);
   const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(f.way?.opens === undefined ? s.opening : { ...s.opening, text: f.way.opens }, room);
-  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...roomsOwn(k, f.act), ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(hard === undefined ? {} : { hardOpensWith: (hard[i] ?? []) as readonly ActionId[] }), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
+  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: names[i] === undefined ? null : { cast: "fixed", name: names[i] }, ownStep: null, ...roomsOwn(k, f.act), ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(hard === undefined ? {} : { hardOpensWith: (hard[i] ?? []) as readonly ActionId[] }), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
   return {
     id,
     name: s.title,
@@ -500,7 +507,7 @@ const onceClear = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<
  * dealt one of, its hard fights its elites, `midpoint` one of its plain fights, the rest its pool, and its street lead the
  * first cold open; the fight a new player's first run opens on is `firstRun`, in no pool. Every fight of the act in content/keys.ts `FIGHTS` has a room, and no room is of another act.
  */
-export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string, later: Readonly<Record<string, readonly Later[]>> = {}, orders: Orders = {}, hardOrders: Orders = {}): ActPack {
+export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string, later: Readonly<Record<string, readonly Later[]>> = {}, orders: Orders = {}, hardOrders: Orders = {}, names: Readonly<Record<string, readonly string[]>> = {}): ActPack {
   const keys = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act);
   const missing = keys.filter((k) => rooms[k] === undefined);
   const stray = Object.keys(rooms).filter((k) => !keys.includes(k));
@@ -530,7 +537,7 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   // T5 r7: each act's foes at the act's level (content/level.ts).
   // The first move of a room's own order is a light one, whatever it is.
   const opensOn = new Set<string>([orders, hardOrders].flatMap((o) => Object.values(o)).flatMap((room) => room.flatMap((x) => (x === "late" ? [] : x.slice(0, 1)))));
-  return { foes: foes.map((f) => levelled(f, act, opensOn)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k], hardOrders[k])), leads, act: actDef };
+  return { foes: foes.map((f) => levelled(f, act, opensOn)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k], hardOrders[k], names[k])), leads, act: actDef };
 }
 
 // ---- Act 1's fights --------------------------------------------------------------------------------------------------------
@@ -560,6 +567,7 @@ export const ACT1_ROOMS: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a1-bridge": ["knight"], // closed_bridge
   "a1-boss": ["unpaid", "unpaid", "pay_wagon"], // the first of the queue
   "a1-clock": ["town_clock"], // nobody else
+  "a1-giant": ["giant"], // nobody has room beside him
   // The undercity: a clock that wants her down at once beside an inspector who takes only big landings, and a hush on her
   // third trick beside a trunk that eats what she does not play.
   "a1-under-robe": ["many"],

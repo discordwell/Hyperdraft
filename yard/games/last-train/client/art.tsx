@@ -28,7 +28,7 @@ import { drawnAs } from "../content/keys.ts";
 import type { CardData, FoeData, Paint } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
-import { ART } from "./shape.tsx";
+import { ART, isHouse } from "./shape.tsx";
 import { CUT_OUTS, cutOutUrl } from "./cutouts.ts";
 import { folk, folkAspect, isFolk } from "./folk.tsx";
 import MIDDLES from "./middles.json" with { type: "json" };
@@ -60,14 +60,18 @@ const FLAT_CAR = Object.values(import.meta.glob<string>("../../../../art-runs/ya
 /** The running gear's own sheet, its parts cut out by rail/gear-cuts.ts: what a page shows of a wheel or a lantern alone. Null in a build without it. */
 export const GEAR_SHEET: string | null = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/running.webp", { eager: true, query: "?url", import: "default" }))[0] ?? null;
 
-/** What pages paint of the night themselves, beside the finals: the car the menu is lettered on and the moon (night.tsx), and the strips of the land lying still (there, and on a lost run's ticket). */
+/** What pages paint of the night themselves, beside the finals: the goods car the title is lettered on, in three paints, and the moon (night.tsx), and the strips of the land lying still (there, and on a lost run's ticket). */
 const BESIDE: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
     ...import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/page/*.webp", { eager: true, query: "?url", import: "default" }),
     ...import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" }),
   }).map(([path, url]) => [path.split("/").slice(-2).join("/").replace(".webp", ""), url]),
 );
-const MENU_CAR = BESIDE["page/menu_car"];
+/** The page's picture of the goods car, by the figure drawn by it. A build without the two in other paint has the plain one in their place. */
+const painted = (key: string): string => (BESIDE[key] === undefined ? "page/menu_car" : key);
+export const MENU_CARS: Readonly<Record<string, string>> = { [ART.menu]: "page/menu_car", [ART.menuHard]: painted("page/menu_car_hard"), [ART.menuSmall]: painted("page/menu_car_small") };
+/** Its address, or undefined for a figure that is none, or in a build without it. */
+const menuCar = (id: string): string | undefined => BESIDE[MENU_CARS[id] ?? ""];
 
 /** The cut-outs of the bosses with no painting yet (cutouts.ts), by the names their paintings will have. */
 const CUTS = Object.entries(CUT_OUTS).filter(([foe]) => FINALS[`char.${foe}.idle`] === undefined).flatMap(([foe, c]) => (["idle", "attack", "hit"] as const).flatMap((pose) => (c[pose] === undefined ? [] : [{ name: `char.${foe}.${pose}`, c, url: cutOutUrl(c, c[pose]) }])));
@@ -114,7 +118,7 @@ export function figureId(key: string): string | null {
 export function paintedId(key: string): string | null {
   const id = figureId(key);
   if (id === ART.flat) return FLAT_CAR === undefined ? ART.empty : id;
-  if (id === ART.menu) return MENU_CAR === undefined ? ART.empty : id;
+  if (id !== null && MENU_CARS[id] !== undefined) return menuCar(id) === undefined ? ART.empty : id;
   if (id === null || !id.startsWith("car_") || isPainted(id)) return id;
   return CARD_KINDS.has(id.slice("car_".length)) && FINALS[`char.${ART.empty}.idle`] !== undefined ? ART.empty : id;
 }
@@ -139,7 +143,7 @@ export function figureUrl(key: string, pose: string): string | null {
   const id = paintedId(key);
   if (id === null) return null;
   if (id === ART.flat) return FLAT_CAR ?? null;
-  if (id === ART.menu) return MENU_CAR ?? null;
+  if (MENU_CARS[id] !== undefined) return menuCar(id) ?? null;
   const p = poseOf(id, pose);
   return p === null ? null : (FILES[`char.${id}.${p}`] ?? null);
 }
@@ -152,6 +156,12 @@ export function drawnPose(key: string, pose: string): string | null {
 
 /** Whether a card's car is painted at work too, and not at rest alone. */
 export const paintedAtWork = (kind: string): boolean => drawnPose(`car_${kind}`, "attack") === "attack";
+
+/** How much taller a card's car stands at work than at rest (its lid up, its fire out), as a share of its height at rest: 0 for one no taller. */
+export function risesAtWork(kind: string): number {
+  const [rest, work] = [figureSheet(`car_${kind}`, "idle"), figureSheet(`car_${kind}`, "attack")];
+  return rest === null || work === null || !paintedAtWork(kind) ? 0 : Math.max(0, (rest.box[1] - work.box[1]) / (rest.box[3] - rest.box[1]));
+}
 
 /** `drawnPose` of a painted id. */
 function poseOf(id: string, pose: string): string | null {
@@ -177,7 +187,7 @@ export function sentShare(key: string, pose: string, w: number): number {
 export const RAIL_ROW = 0.39;
 
 /** The poses the style paints, in the order the stage reads them, idle first (style/poses.json `painted`, then a boss's contact). */
-const POSES = ["idle", "attack", "hit", "contact"] as const;
+const POSES = ["idle", "attack", "hit", "contact", "burst", "cast"] as const;
 
 // ---- the drawing kit ------------------------------------------------------------------------------------------------
 
@@ -476,7 +486,7 @@ export const stage: StageTable = {
   // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet, a beast on its haunches (the owner's pitch, BRIEF 5.37).
   // To strike the train a dog leaps up at it, one in the air goes up to it, and a man springs from his handcar and back onto it; a machine stays on its
   // rail, and what it strikes with crosses to it (beats.tsx, rail/drives.ts). A blow painted as it lands is seen from its contact on, and gone before he turns home.
-  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "hooves", "legs"].includes(gaitOf(key) ?? "") ? { passes: true as const } : {}), ...(gaitOf(key) === "trolley" ? { leaps: "springs" as const } : ["paws", "legs", "air"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : gaitOf(key) === "wheels" || key.startsWith("car_") ? { rigid: true as const } : {}), ...(isBurst(key) ? { bursts: ropes(key) ? ROPES_MS : BURSTS_MS } : {}), ...(starred(key) ? { star: true as const } : {}), plateStays: PLATE_STAYS_MS + PLATE_FALLS_MS, ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
+  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "hooves", "legs"].includes(gaitOf(key) ?? "") ? { passes: true as const } : {}), ...(gaitOf(key) === "trolley" ? { leaps: "springs" as const } : ["paws", "legs", "air"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : gaitOf(key) === "wheels" || key.startsWith("car_") || isHouse(key.slice(key.indexOf("/") + 1)) ? { rigid: true as const } : {}), ...(isBurst(key) ? { bursts: ropes(key) ? ROPES_MS : BURSTS_MS } : {}), ...(starred(key) ? { star: true as const } : {}), plateStays: PLATE_STAYS_MS + PLATE_FALLS_MS, ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
   // The act's place, read through the art table by its key (its stand-in included), its rail on the stage's rail.
   backdrop: (key) => ({ picture: key, holds: RAIL_ROW }),
   // The land going by, the wheels and rods, the smoke and the sway (rail/scenery.ts), drawn out to the window's sides,
@@ -484,15 +494,15 @@ export const stage: StageTable = {
   // (the owner, 2026-12-13, BRIEF 5.37; built 2026-12-21).
   scenery: () => import("./rail/scenery.ts").then((m) => m.makeScenery),
   bleeds: true,
-  pages: ["title", "newRun", "run", "fight", "reward", "rest", "service", "ending"],
+  pages: ["title", "run", "fight", "reward", "rest", "service", "ending"],
   // No light under a foe: a flat oval on ground that goes by read as a sticker on it.
   pool: null,
 };
 
 /** The bare flatcar's alpha box (gear/flatcar.webp). */
 export const FLAT_BOX = { w: 1144, h: 255 } as const;
-/** The alpha boxes of the two cars that are no finals: the bare flatcar's and the menu's. */
-const OWN_BOX: Readonly<Record<string, { readonly w: number; readonly h: number }>> = { [ART.flat]: FLAT_BOX, [ART.menu]: MENU_BOX };
+/** The alpha boxes of the cars that are no finals: the bare flatcar's (gear/flatcar.webp) and the title's goods car. */
+const OWN_BOX: Readonly<Record<string, { readonly w: number; readonly h: number }>> = { [ART.flat]: FLAT_BOX, [ART.menu]: MENU_BOX, [ART.menuHard]: MENU_BOX, [ART.menuSmall]: MENU_BOX };
 
 /** A figure's idle box in its own pixels: what its sheet holds, or null for a figure with no picture. */
 function idleBox(key: string): { readonly w: number; readonly h: number } | null {

@@ -46,7 +46,7 @@ export const undertakers: Fight = {
     scene: { name: "The Back Door of the Morgue", pattern: null },
     beats: [
       together(
-        step("who_he_was", "Who he was", [symbols(4, "lens", "book")], { at: 0.2, pose: "lens" }),
+        step("who_he_was", "Who he was", [symbols(4, "lens", "book")], { at: 0.2, pose: "lens", subject: { thing: "the hearse's ramp", at: 0.27 } }),
         step("sign_for_him", "Sign for him", [symbols(4, "lips", "key")], { at: 0.3, pose: "lips" }),
       ),
     ],

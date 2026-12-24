@@ -7,6 +7,7 @@ import { caseId, cloneState, createLog, encSim, startEncounter } from "../../../
 import { game } from "../content/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { CROWD_AT_WIN, KIT_FIXED, castOnce, deedDone, fallCarried, fallRunClose, fedOnce, kitName, stonesIn } from "../mechanics/fall/run.ts";
+import { floorNow } from "../mechanics/fall/own.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import type { FallRun, FallState, Follower } from "../mechanics/types.ts";
@@ -94,6 +95,37 @@ describe("what a fight tells the run", () => {
   });
 });
 
+describe("the places No Vacancy closes", () => {
+  const ends = (w: Water, outcome: "victory" | "loss" = "victory"): FallRun => {
+    const { es } = w;
+    es.enc.outcome = outcome;
+    return fallRunClose(es, fallOf(es)!, fallRunOf(es.run));
+  };
+
+  it("stay closed in the next fight, and are open again in the one after", () => {
+    const first = new Water({ hand: ["no-vacancy", "nip"] }).cast("no-vacancy", { name: ["place 4", "place 6"] });
+    expect(ends(first).shut).toEqual([4, 6]);
+    const next = new Water({ shut: [4, 6], hand: ["no-vacancy"], floor: ["fry", "krill"] });
+    expect(floorNow(next.es, next.s)).toBe(4);
+    expect(ends(new Water({ shut: [4, 6] })).shut).toBeUndefined();
+    // Only what is closed in this one goes on to the next.
+    next.cast("no-vacancy", { name: ["place 5"] });
+    expect(floorNow(next.es, next.s)).toBe(3);
+    expect(ends(next).shut).toEqual([5]);
+  });
+
+  it("are the ones a ring need not close", () => {
+    // The Humpback's net closes a place a turn: after two signs it has three turns to come to where she stands already.
+    const w = new Water({ hunt: "a1-humpback", hand: ["no-vacancy"] });
+    const ring = floorNow(w.es, w.s);
+    w.cast("no-vacancy", { name: ["place 5", "place 6"] });
+    const signed = floorNow(w.es, w.s);
+    expect(signed).toBe(ring - 2);
+    w.end();
+    expect(floorNow(w.es, w.s)).toBe(signed);
+  });
+});
+
 describe("what a card has grown", () => {
   const close = (w: Water, r: FallRun = fallRunOf(w.es.run)): FallRun => {
     w.es.enc.outcome = "victory";
@@ -116,6 +148,21 @@ describe("what a card has grown", () => {
     const later = new Water({}, packWith());
     fallOf(later.es)!.ledger.timesjoined[card] = 1;
     expect(close(later, kept).next).toBeUndefined();
+  });
+});
+
+describe("how the hunter of the hunt won last went", () => {
+  // Regression (2026-12-24): a Tiger Shark fed full swam away alive and lay dead in the sand of the page after it.
+  it("is remembered where it went away alive, till the next hunt is won", () => {
+    for (const [hunt, given] of [["a1-tiger", { food: 20 }], ["a3-goosebeak", {}]] as const) {
+      const w = new Water({ hunt, ...given, floor: ["sperm-whale^40"] });
+      (w.state.run as { hp: number }).hp = 999;
+      for (let i = 0; i < 9 && w.state.screen.screen === "encounter"; i++) w.end();
+      expect([hunt, w.state.screen.screen, fallRunOf(w.state.run).away]).toEqual([hunt, "reward", true]);
+    }
+    const es = fight("a1-shark");
+    es.enc.outcome = "victory";
+    expect(fallRunClose(es, standing(es), { ...fallRunOf(es.run), away: true }).away).toBeUndefined();
   });
 });
 

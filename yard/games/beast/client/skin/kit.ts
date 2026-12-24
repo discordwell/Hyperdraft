@@ -21,11 +21,11 @@ export const plum = 0x743573, grape = 0x482456, lilac = 0xd9afd8, chalk = 0xff38
  * A colour's own surface where it is not the kit's default (steel and navy metal, chalk and pool lit, ink a little
  * metal, white a little lit): a gilt that shines as metal, a lamp that glows. Set once, by `coat`, before a figure is built.
  */
-const SURFACES = new Map<number, readonly [metal: number, glow: number]>();
+const SURFACES = new Map<number, readonly [metal: number, glow: number, rim: number]>();
 
-/** Gives a colour its own surface (metal 0 to 1, glow 0 to 1) wherever a piece is shaped in it, and returns the colour. */
-export function coat(color: number, metal: number, glow: number): number {
-  SURFACES.set(color, [metal, glow]);
+/** Gives a colour its own surface (metal 0 to 1, or below 0 to -1 for one duller than the kit's own, as cloth is; glow 0 to 1) wherever a piece is shaped in it, and returns the colour; `rim`: how much more of the cool light round its edges it takes than the rest, for what is near black in a dark room. */
+export function coat(color: number, metal: number, glow: number, rim = 0): number {
+  SURFACES.set(color, [metal, glow, rim]);
   return color;
 }
 
@@ -51,8 +51,8 @@ export class Piece extends THREE.Group {
       this.normals.push(normal.getX(index), normal.getY(index), normal.getZ(index));
       if (shade === undefined) this.colors.push(tint.r, tint.g, tint.b);
       else this.colors.push(tint.r * shade.getX(index), tint.g * shade.getY(index), tint.b * shade.getZ(index));
-      if (own !== undefined) this.surface.push(own[0], own[1]);
-      else this.surface.push(metal ? .52 : color === ink ? .24 : .04, lit ? .62 : color === white ? .22 : .06);
+      if (own !== undefined) this.surface.push(...own);
+      else this.surface.push(metal ? .52 : color === ink ? .24 : .04, lit ? .62 : color === white ? .22 : .06, 0);
     }
     for (const index of geometry.index!.array) this.indices.push(index + offset);
     geometry.dispose();
@@ -102,7 +102,7 @@ export class Piece extends THREE.Group {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.vertices, 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
-    geometry.setAttribute('coat', new THREE.Float32BufferAttribute(this.surface, 2));
+    geometry.setAttribute('coat', new THREE.Float32BufferAttribute(this.surface, 3));
     this.add(new THREE.Mesh(geometry, material));
     this.vertices = []; this.indices = []; this.normals = []; this.colors = []; this.surface = [];
   }
@@ -122,23 +122,31 @@ export const paled = (hit: number, his: boolean): number => (his ? .12 * Math.ma
  */
 export function gloss() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true });
-  const flinch = { value: 0 }, charge = { value: 0 };
+  const flinch = { value: 0 }, charge = { value: 0 }, gone = { value: 0 };
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { flinch, charge });
-    shader.vertexShader = `attribute vec2 coat; varying vec2 polish;\n${shader.vertexShader}`
+    Object.assign(shader.uniforms, { flinch, charge, gone });
+    shader.vertexShader = `attribute vec3 coat; varying vec3 polish;\n${shader.vertexShader}`
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n polish = coat;');
-    shader.fragmentShader = `varying vec2 polish; uniform float flinch, charge;\n${shader.fragmentShader}`
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = polish.x;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.49 - polish.x * 0.45;')
+    shader.fragmentShader = `varying vec3 polish; uniform float flinch, charge, gone;\n${shader.fragmentShader}`
+      // What is only a line in seven of its picture has the room between them.
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (gone > 0.0 && mod(gl_FragCoord.y, 7.0) < gone * 7.0) discard;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max(polish.x, 0.0);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = polish.x < 0.0 ? 0.49 - polish.x * 0.5 : 0.49 - polish.x * 0.45;')
       .replace('#include <opaque_fragment>', `
         float edge = pow(1.0 - saturate(dot(normal, geometryViewDir)), 3.0);
         outgoingLight += diffuse * vColor.rgb * polish.y * (1.0 + charge);
-        outgoingLight += diffuse * vec3(.28,.67,.69) * edge * (.38 + normal.y * .28 + .3 * charge);
+        outgoingLight += diffuse * vec3(.28,.67,.69) * edge * (.38 + normal.y * .28 + .3 * charge) * (1.0 + polish.z);
         outgoingLight *= diffuse;
         outgoingLight = mix(outgoingLight, vec3(1.3,1.26,1.15), flinch);
         #include <opaque_fragment>`);
   };
-  return { material, flinch, charge };
+  return { material, flinch, charge, gone };
+}
+
+/** Gives back what a renderer holds on the graphics card, its canvas with it, once it has drawn all it will. */
+export function shut(renderer: THREE.WebGLRenderer): void {
+  renderer.dispose();
+  renderer.forceContextLoss();
 }
 
 /** How a thing feels at the moment drawn, for the limbs that show it (foe-pose.ts): a figure's motions read it as they run. */
@@ -147,14 +155,21 @@ export type Mood = {
   readonly eyes: number;
   /** How far down it is behind a door, 0 to 1: what hangs, folds or drops then. */
   readonly down: number;
-  /** How far it is in flight into the cage, 0 to 1: what it lets go of, or holds on to. */
+  /** How far it is in flight into the cage, 0 to 1: what it lets go of, or holds on to. Below 0 for one of the men on his way out of one that burst. */
   readonly flees: number;
+  /** How far an act of its own has it from its place, right and up, in its own heights: its legs go by it (drill.ts). */
+  readonly across: number;
   /** Which way it looks for somebody it cannot find, -1 to 1, from one side of the room to the other. */
   readonly seeks: number;
   /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */
   readonly pale: number;
   /** How long it has been on its way in, in ms at Normal, or null for one that is there (room-acts.ts `ruthAt`). */
   readonly comes: number | null;
+  /** How far it is through laying an egg, and through coming out of one, 0 to 1, or null while it does neither (SCP-3199). */
+  readonly lays: number | null;
+  readonly hatches: number | null;
+  /** How far it is through throwing a lock (lock-throw.ts), or null while it throws none (the Doorman). */
+  readonly throws: number | null;
 };
 
 /**
@@ -163,6 +178,8 @@ export type Mood = {
  * stands. The kit turns the whole body by `turn` toward him, sways it, tips it on a hit and leans it into an attack.
  */
 export type Kit = {
+  /** Which of several people in the same clothes he is, from 0 (prisoners.ts). */
+  readonly who: number;
   /** The figure's root piece: shape on it, or on joints hung from it. */
   readonly body: Piece;
   /** A new piece hung from `parent` at a point, to move in a motion (its position, rotation and scale). */
@@ -171,6 +188,8 @@ export type Kit = {
   eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry?: boolean, lid?: number): void;
   /** The head it looks into the lens with when it is pointed at, its face toward +z; one that faces `aside` of that says how far it turns, in radians. */
   face(head: Piece, aside?: number): void;
+  /** How much of its picture is gone, 0 to 1: line by line, as a camera that loses it (SCP-966). */
+  gone(share: number): void;
   /** Eyes of a figure's own that shut as the kit's do while it sleeps: `open` as they look, on a joint at their middle, and `shut` in their place. */
   lids(open: Piece, shut: Piece): void;
   /** An eye shut in one line `wide` across, on `parent` at a point: for eyes that are painted, sewn or lit. */
@@ -179,6 +198,8 @@ export type Kit = {
   hand(parent: Piece, at: Point, size: number, color: number, side: number, count?: number, dust?: boolean): Piece;
   /** Runs `motion` every frame with the time in seconds, the attack (0 to 1) and the hit (0 to 1). */
   move(motion: Motion): void;
+  /** How far to its side of the middle its blow ends as it lands, in the figure's own units, for one that reaches far out of its place: the stage has it stop that far short of him. */
+  reaches(across: number): void;
   /** Where it goes from its place by itself, every frame, from the time in seconds (0 on a stage held still). */
   goes(way: Goes): void;
   /** How far into standing so its rule has it be, 0 to 1, and back to 0 as it leaves off (foe-acts.ts `STANCES`): for a limb of its own that the stance moves. */

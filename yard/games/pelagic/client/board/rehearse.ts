@@ -23,7 +23,7 @@ type Strike = { readonly ref: StrikeRef; readonly foe: number; readonly at: numb
 export type Score = { readonly runs: readonly Run[]; readonly strikes: readonly Strike[]; readonly total: number };
 
 /** What of the plan a rehearsal is of: where this changes, it starts over. */
-export const planKey = (b: Board): string => [b.key, b.turn, ...b.fish.map((f) => `${f.id}${f.order.kind}${f.order.guards ?? ""}${f.dies ?? ""}`), ...b.kin.map((k) => `${k.uid}${k.holds?.fish ?? ""}`), ...b.lanes.map((l) => `${l.ref}${l.comes ? l.reaches : "-"}`)].join();
+export const planKey = (b: Board): string => [b.key, b.turn, ...b.fish.map((f) => `${f.id}${f.order.kind}${f.order.at ?? ""}${f.order.guards ?? ""}${f.dies ?? ""}`), ...b.kin.map((k) => `${k.uid}${k.holds?.fish ?? ""}`), ...b.lanes.map((l) => `${l.ref}${l.comes ? l.reaches : "-"}`)].join();
 
 export function scoreOf(b: Board): Score {
   // Her strikes as the engine tells them: one that strikes twice runs twice.

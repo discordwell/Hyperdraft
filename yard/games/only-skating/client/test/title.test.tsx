@@ -1,12 +1,12 @@
-// The title's ways to begin (title.tsx, gives-up.ts): which of them stand there and which is lit, what one press does, and
-// what REGULAR and HARD ask while a run is saved. The page's look is a browser's to see.
+// The title's ways to begin (title.tsx, on the shell's app/Starts.tsx): which of them stand there and which is lit, what one
+// press does, and what REGULAR and HARD ask while a run is saved. The page's look is a browser's to see.
 // From yard/: node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/title.test.tsx
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { START_CONTROL } from "../../../../packages/shell/src/app/starts.ts";
+import { REGULAR_UNDO, START_CONTROL, SURE_MS } from "../../../../packages/shell/src/app/starts.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
@@ -14,7 +14,6 @@ import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts
 import { memoryStore, writeLast, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
-import { READS_MS, SLIP_MS, givesUpWords } from "../gives-up.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { TitleWords } from "../title.tsx";
@@ -85,54 +84,38 @@ describe("the ways to begin", () => {
 });
 
 describe("REGULAR and HARD while a run is saved", () => {
-  /** The title, HARD pressed once, and what the page says then. */
-  async function asked() {
-    const it = browser(begun("regular")), title = await mounted(it.page);
-    await title.point("data-control", START_CONTROL.hard);
-    await title.click();
-    const pass = (ms: number) => title.after(() => it.clock.advance(ms));
-    const asks = (): boolean => title.says().includes("START ON HARD?");
-    const screen = (): string => it.store.getSnapshot().shell.screen;
-    return { ...it, title, pass, asks, screen };
+  /** The title, HARD pressed once, and what the page says then. `at`: when a press comes, ms by the page's own clock. */
+  async function asked(way: Difficulty = "hard", run: Difficulty = "regular") {
+    const it = browser(begun(run)), title = await mounted(it.page);
+    const press = async (on: Difficulty, at: number) => (await title.point("data-control", START_CONTROL[on]), await title.click({ timeStamp: at }));
+    await press(way, 1000);
+    const asks = (): readonly unknown[] => title.of("button").filter((b) => "data-asking" in b).map((b) => b["data-control"]);
+    return { ...it, title, press, asks, screen: (): string => it.store.getSnapshot().shell.screen };
   }
 
-  it("ask in the button's own place what is given up, and begin at the second press", async () => {
-    const p = await asked();
-    expect([p.asks(), p.screen()]).toEqual([true, "title"]);
-    expect(p.title.says()).toContain("Gives up your run in Act 1.");
-    await p.pass(SLIP_MS);
-    await p.title.click();
-    expect([p.screen(), p.store.lastDifficulty]).toEqual(["game", "hard"]);
+  it.each(["regular", "hard"] as const)("ask in the button's own place what is given up, and begin at the second press: %s", async (way) => {
+    const p = await asked(way);
+    expect([p.asks(), p.screen()]).toEqual([[START_CONTROL[way]], "title"]);
+    expect(renderToStaticMarkup(p.page), "at rest the question is there for nobody").toContain('aria-hidden="true" style="visibility:hidden">You have a run in Act 1 on Regular. Press again to give it up<');
+    await p.press(way, 1000 + SURE_MS);
+    expect([p.screen(), p.store.lastDifficulty]).toEqual(["game", way]);
   });
 
   it("take the second click of a double click for no answer", async () => {
     const p = await asked();
-    await p.pass(SLIP_MS / 2);
-    await p.title.click();
-    expect([p.asks(), p.screen()]).toEqual([true, "title"]);
+    await p.press("hard", 1000 + SURE_MS / 2);
+    expect([p.asks(), p.screen()]).toEqual([[START_CONTROL.hard], "title"]);
   });
 
-  it("are themselves again after Escape, a press elsewhere, or a while with nobody on them", async () => {
-    const escape = await asked();
-    await escape.title.tells("keydown", { key: "Escape" });
-    expect(escape.asks()).toBe(false);
-    const elsewhere = await asked();
-    await elsewhere.title.tells("pointerdown", { target: null });
-    expect(elsewhere.asks()).toBe(false);
-    const left = await asked();
-    await left.pass(READS_MS.mouse - 50);
-    expect(left.asks()).toBe(true);
-    await left.pass(100);
-    expect(left.asks()).toBe(false);
+  it.each(["Escape", "a press elsewhere", "a press on the other"])("are themselves again after %s", async (what) => {
+    const p = await asked();
+    if (what === "Escape") await p.title.tells("keydown", { key: "Escape", preventDefault() {}, stopPropagation() {} });
+    else if (what === "a press elsewhere") await p.title.tells("pointerdown", { target: null });
+    else await p.press("regular", 9000);
+    expect(p.asks()).toEqual(what === "a press on the other" ? [START_CONTROL.regular] : []);
     // The next press asks anew.
-    await left.title.click();
-    expect([left.asks(), left.screen()]).toEqual([true, "title"]);
-  });
-
-  it("name the wins in a row that end with it", () => {
-    expect(givesUpWords({ where: "in Act 2", difficulty: "hard", ends: 4 })).toBe("Gives up your run in Act 2, and your 4 wins in a row on Hard.");
-    expect(givesUpWords({ where: "in Act 2", difficulty: "hard", ends: 1 })).toBe("Gives up your run in Act 2. That counts as a loss on Hard.");
-    expect(givesUpWords({ where: null, difficulty: "regular", ends: 0 })).toBe("Gives up your run.");
+    await p.press("hard", 9900);
+    expect([p.asks(), p.screen()]).toEqual([[START_CONTROL.hard], "title"]);
   });
 
   it("ask nothing of somebody whose run is over", async () => {
@@ -143,6 +126,14 @@ describe("REGULAR and HARD while a run is saved", () => {
     await title.point("data-control", START_CONTROL.regular);
     await title.click();
     expect(store.getSnapshot().shell.screen).toBe("game");
+  });
+});
+
+describe("what the title says of its ways", () => {
+  it("has no line under REGULAR, and how far UNDO goes in what pointing at it says", () => {
+    const html = renderToStaticMarkup(browser().page);
+    expect(html.replace(/<[^>]*>/g, "")).not.toContain(REGULAR_UNDO);
+    expect(/<button[^>]*data-control="new-regular"/.exec(html)![0]).toContain(`data-tip-line="${client.words.regular}\n${REGULAR_UNDO}"`);
   });
 });
 

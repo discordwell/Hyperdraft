@@ -43,9 +43,51 @@ describe("the director", () => {
       const d = new Director({ ...env, playPose: () => "boot", playTarget: () => 1, painted: () => true });
       const at = scene([1]);
       d.place({ ...at, enemies: [{ ...at.enemies[0]!, height }] }, 0);
+      d.blowAt = 700;
       d.playCard(3, 0);
       d.hit(1, 6, 0, "augie", 700, 200);
       expect(look(d, "augie", 701).pose).toBe(pose);
+    }
+  });
+
+  // Regression (2026-12-24): how often an act strikes him was read after it had been put away, so one that ends without a blow
+  // had the man step out to Augie and back all the same.
+  it("steps out of the row only for an act that strikes him", () => {
+    for (const hits of [0, 1]) {
+      const d = new Director({ ...env, painted: () => true });
+      d.place(scene([1, 2, 3]), 0);
+      d.actHits = hits;
+      d.actStart(3, 1000);
+      expect(d.rigs.get(3)!.approach > 0).toBe(hits > 0);
+    }
+  });
+
+  // Regression (2026-12-24): with motion off the row closed up at once, and Royce's patrolman stood half a second inside the
+  // beaten captain.
+  it("with motion off, nobody stands in one who lies beaten", () => {
+    for (const x of [800, 1200]) {
+      const d = new Director({ ...env, painted: () => true });
+      d.reduced = true;
+      const at = { ...scene([1, 2]), reducedMotion: true }, [boss, man] = at.enemies;
+      d.place({ ...at, enemies: [{ ...boss!, role: "boss", feet: { x: 800, y: 344 } }, { ...man!, feet: { x: 1100, y: 344 } }] }, 0);
+      d.defeat(1, "killed", 1000);
+      d.place({ ...at, enemies: [{ ...man!, feet: { x, y: 344 } }] }, 1016);
+      d.prune(1032);
+      expect(look(d, 2, 1032).x).toBe(x);
+      expect(d.rigs.has(1)).toBe(x !== 800);
+    }
+  });
+
+  // Regression (2026-12-24): Throw the Book asks first which cards go, and he ran up to the man and back meanwhile.
+  it("sends Augie to a man only for a play that strikes him", () => {
+    for (const blow of [null, 700]) {
+      const d = new Director({ ...env, playPose: () => "boot", playTarget: () => 1, painted: () => true });
+      d.place(scene([1]), 0);
+      const { x } = look(d, "augie", 0);
+      d.blowAt = blow;
+      d.playCard(3, 0);
+      const far = Math.max(...Array.from({ length: 60 }, (_, i) => look(d, "augie", i * 10).x)) - x;
+      expect(far > 100, String(far)).toBe(blow !== null);
     }
   });
 
@@ -94,15 +136,13 @@ describe("the director", () => {
     }
   });
 
-  // The maintainer's ruling, 2026-12-03: nothing is mirrored (B's light comes from the upper left in screen space), so
-  // a fleeing enemy no longer turns away; it backs off still facing the fight.
-  it("walks a fleeing enemy off the stage's right edge", () => {
+  it("runs a fleeing enemy off the stage's right edge", () => {
     const d = new Director(env);
     d.place(scene([1]), 0);
     d.defeat(1, "fled", 1000);
     const mid = look(d, 1, 1200);
     expect(mid.x).toBeGreaterThan(1000);
-    expect(look(d, 1, 1000 + beat.walk).x).toBeGreaterThan(1440);
+    expect(look(d, 1, d.rigs.get(1)!.leaveAt!).x).toBeGreaterThan(1440);
   });
 
   it("takes a hit Block stops whole with no hurt pose, and one that gets through with it", () => {
@@ -175,6 +215,26 @@ describe("the director", () => {
     expect(d.fx).toEqual([]);
     d.status(1, "shaken", 2, 1000);
     expect(d.fx).toEqual([expect.objectContaining({ kind: "stamp", who: 1, glyph: "shaken" })]);
+  });
+
+  // Regression (a film of a whole run, 2026-12-24): the landlady slid sideways out of her own room and faded in the open.
+  it("has a bystander leave on his own feet, turned the way he goes: off the nearer edge, or in at his door", () => {
+    const door = { x: 0.1, lift: 0.06 };
+    const by = (x: number, own: object): StageScene => ({ ...scene([1]), people: [{ key: "p:her", who: "her", drawn: "her", name: "Her", feet: { x, y: 340 }, height: 280, clip: null, face: null, ...own }] });
+    for (const [x, own] of [[300, {}], [1100, {}], [300, { door }]] as const) {
+      const d = new Director({ ...env, painted: () => true });
+      d.place(by(x, own), 0);
+      const r = d.rigs.get("p:her")!;
+      d.place(scene([1]), 1000);
+      const end = r.leaveAt!;
+      const at = (t: number) => sample(r, t, { now: 0, reduced: false, drunk: 0 });
+      expect(at((1000 + end) / 2).stride).toBeTruthy();
+      expect(at((1000 + end) / 2).alpha).toBe(1);
+      if ("door" in own) {
+        expect(at(end).x).toBeCloseTo(144);
+        expect(at(end).sy).toBeLessThan(at(1000).sy);
+      } else expect(at(end - 1).x < 0 || at(end - 1).x > 1440).toBe(true);
+    }
   });
 
   // The 4d look, finding 1: live, Dot walked to Augie's back still in her vault bars (or her pigeon loft) once the gate

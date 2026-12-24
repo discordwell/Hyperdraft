@@ -6,13 +6,14 @@ import type { Difficulty, GameState } from "../../../packages/core/src/index.ts"
 import { observe, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
-import { ACT_THREE_PIECES, foeId } from "../content/act3/index.ts";
+import { ACT_THREE_PIECES, RISEN, foeId } from "../content/act3/index.ts";
 import { ACT_TWO_PIECES, foeId as officeId } from "../content/act2/index.ts";
-import { HARD_PUSH, hardBlowOf, hardPushOf } from "../content/hard.ts";
+import { HARD_PUSH, hardBlowOf, hardPushOf, risenBlowOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 import { hardBlowIn } from "../mechanics/cage/port.ts";
+import { GATE_WAYS } from "../mechanics/types.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { cageObserve } from "../mechanics/cage/words.ts";
 import { cageIn, read } from "./helpers/cage-fixture.ts";
@@ -75,7 +76,8 @@ describe("one more at the door on Hard", () => {
 });
 
 describe("the push on Hard", () => {
-  const pushes = (key: string, difficulty: Difficulty): readonly number[] => cage(enter(key, difficulty)).things.map((x) => x.push);
+  // SCP-3199 opens on Hard with half of it in its egg (2026-12-24): the two push together what it does whole.
+  const pushes = (key: string, difficulty: Difficulty): readonly number[] => cage(enter(key, difficulty)).things.flatMap((x) => (x.foe?.egg === true ? [] : [x.push * 2 ** (x.foe?.halved ?? 0)]));
   it("is harder in each fight of Acts 2 and 3 but the front gate's, on whatever pushes at all", () => {
     for (const p of [...ACT_ONE_PIECES, ...LATER].filter((x) => x.kind !== "probe")) {
       const { act } = game.content.cases[pieceCaseId(p)]!;
@@ -94,7 +96,8 @@ describe("the blows on Hard", () => {
       return { enemy: e.enemy as string, hit: hit?.part === "hit" ? hit.perHit : 0, times: hit?.part === "hit" ? hit.hits : 0 };
     });
   };
-  const LATE = LATER.filter((p) => p.oneHand === undefined);
+  // SCP-3199 is a turn further on there and pecks at another size: foes/scp_3199.test.ts has its pecks turn by turn.
+  const LATE = LATER.filter((p) => p.oneHand === undefined && p.key !== "a2_boss_3199");
   const blowOf = (key: string) => hardBlowOf(ACT_TWO_PIECES.some((p) => p.key === key) ? 2 : 3, LATER.find((p) => p.key === key)!);
 
   it("are the same on turn one, and from turn two on the room's more, shared out over a move's hits, or whole on one that lands none yet; at the front gate the Doorman's alone", () => {
@@ -121,5 +124,15 @@ describe("the blows on Hard", () => {
     const { blow: doorman } = blowOf("a3_gate");
     expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_scp_3125", "beast_a3_spider"].map((k) => at("a3_gate", k))).toEqual([doorman, doorman, 0, 0]);
     expect(doorman).toBeGreaterThan(0);
+  });
+
+  it("are the way's own for his second form where it has a number, and the room's for his first in all three", () => {
+    for (const way of GATE_WAYS) {
+      const key = way === "queue" ? "a3_gate" : `a3_gate_${way}`;
+      const c = game.content.cases[pieceCaseId({ key })]!;
+      const { blow: room } = blowOf(key), { blow: own = room } = risenBlowOf(way);
+      const at = (enemy: string): number => hardBlowIn(game, c, enemy, 1, 5);
+      expect([at("beast_a3_gate_one"), at(RISEN[way]), at("beast_a3_scp_2317")], way).toEqual([room, own, 0]);
+    }
   });
 });

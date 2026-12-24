@@ -56,6 +56,24 @@ describe("the tutorial", () => {
       expect(tagsWith(render(s), { "data-first": "" }).map((t) => /data-control="([^"]+)"/.exec(t)![1])).toEqual(["regular"]);
     }
   });
+
+  // Regression (a first half hour, 2026-12-24): the page loaded again in the lesson had forgotten it, and the title offered
+  // a new run as if the lesson had been taken.
+  it("goes on where he stood when the page is loaded again in it, and from the start once he has left it", () => {
+    const first = page();
+    pressTitle(first.store, "tutorial");
+    first.solve();
+    next(first.store);
+    expect(first.now()!.at).toBe(1);
+    const second = page(first.storage);
+    expect(tagsWith(render(second.store), { "data-first": "" }).map((t) => /data-control="([^"]+)"/.exec(t)![1])).toEqual(["tutorial"]);
+    pressTitle(second.store, "tutorial");
+    expect(second.now()).toMatchObject({ at: 1, right: null });
+    leave(second.store);
+    const third = page(first.storage);
+    pressTitle(third.store, "tutorial");
+    expect(third.now()!.at).toBe(0);
+  });
 });
 
 describe("a position", () => {
@@ -162,5 +180,32 @@ describe("the end of the lesson", () => {
     next(p.store);
     expect(p.store.getSnapshot().mode).toBe("run");
     expect(p.store.getSnapshot().obs).toEqual(run);
+  });
+
+  it("says on a phone what a finger does, and has its way out beside the corner's signs, clear of the card he picks up", () => {
+    const frame = frameOf({ w: 844, h: 390 });
+    if (!frame.ok) throw new Error("no frame");
+    const { store } = page();
+    startLessons(store, "title");
+    const said = (markup: string) => /data-region="guide".*?<\/aside>/s.exec(markup)![0];
+    const [desk, phone] = [render(store), render(store, frame.frame)];
+    expect(said(desk)).toContain("Drag Jab onto it.");
+    expect(said(phone)).toContain("Tap Jab, then PLAY.");
+    expect(said(phone)).not.toContain("Drag");
+    expect([has(said(desk), "lesson-skip"), has(said(phone), "lesson-skip"), has(phone, "lesson-skip")]).toEqual([1, 0, 1]);
+  });
+
+  it("lets a card picked up on a phone, and what plays it, lie over its words", () => {
+    const frame = frameOf({ w: 844, h: 390 });
+    if (!frame.ok) throw new Error("no frame");
+    const { store, now } = page();
+    startLessons(store, "title");
+    store.select(now()!.lesson.way.flatMap((a) => (a.t === "play" ? [a.card] : []))[0]!);
+    const markup = render(store, frame.frame);
+    const layer = (attr: string): number => {
+      const [, less] = /z-index:(?:calc\()?var\(--z-preview\)(?: - (\d+)\))?/.exec(new RegExp(`<[a-z]+ [^>]*${attr}[^>]*>`).exec(markup)![0])!;
+      return -Number(less ?? 0);
+    };
+    for (const attr of ["data-region=\"raised-card\"", "data-card-controls"]) expect(layer(attr), attr).toBeGreaterThan(layer("data-region=\"guide\""));
   });
 });

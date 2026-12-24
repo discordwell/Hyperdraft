@@ -250,7 +250,7 @@ is nothing to read but the cards.
 - **Rows:** 1 without, 3 with. The coin in four of twelve, and it is what he paid for it.
 
 ### 9. Wrights (`a1-rite`, ledges)
-> **The front Wright takes your last trick. Let him stand a turn: it's Fixed.**
+> **The front Wright takes your last trick. Leave him up a turn: it's Fixed.**
 - **On the stage:** the same hall later, the great `wheel` down on the work table with half its spokes out. He puts her
   card between two of them and turns it once, saying something, and the card comes out with a gold edge.
 - **The rule:** all fight. As a turn ends, the front Wright takes the last trick she played that turn; a turn without one
@@ -447,7 +447,7 @@ in the drain says nothing about them:
 | Fight | On the board | On the map |
 |---|---|---|
 | Brother Many | **Fell him and two Handfuls crawl out. Each spoils a spin in every landing.** | the same |
-| Health and Safety | **Each ride makes Bedtime hit 3 harder. Under 12 nothing hurts the Inspector.** | the same |
+| Health and Safety | **Each ride, Bedtime hits 3 harder. A landing under 12 spares the Inspector.** | the same |
 | The Reading Room | **Your third trick each turn scores nothing. The last card in hand is eaten.** | the same |
 
 - **On the stage:** a rusted pipe by a drain mouth plugged with `bones`, which fall out when he comes apart; the foot
@@ -475,13 +475,14 @@ first hit 2.4 times harder: [level.md](level.md).)
 - **The rule:** all fight, and he has hold of her as it opens. While a Greedygut has: a landing costs her 5 health with him on her jacket (3 on
   Regular), and Block doesn't stop it, unless it wins the fight. Or she rides on, with no Grip and no wipe-out for
   tearing loose, and he takes half of what the line would have landed on him for. The line is kept. As she drags him he
-  bites her for a tenth of that (a twentieth on Regular), which Block stops. Then he does what he shows.
+  bites her for a tenth of the health he loses by it (a twentieth on Regular), and Block doesn't stop that. Then he does
+  what he shows.
 - **Why:** he holds on to what he has caught, whatever it is doing.
 - **Pays:** half a landing, and the whole of it still to come.
 - **There:** a Greedygut (144), who ties his bib on first, so that being held is all of turn 1; then he bites. Then
   another, who has hold of her as he steps in and does nothing else that turn.
-- **The turn:** a line of 177 drags him for 88 and is bitten for 8, which the Block of the turn takes. A line of 350 fells
-  him and is bitten for 17. So a small line rides, a large one lands for 5, and Block moves the border.
+- **The turn:** a line of 177 drags him for 88 and is bitten for 8. One of 290 or more fells him and is bitten for 14. A
+  landing costs 5 and spends the line, a ride costs up to 14 and keeps it.
 - **Changed:** without the bite riding was always right: it cost nothing that landing wouldn't, and a good line felled him
   by the drag alone ([act3-asks.md](act3-asks.md)).
 
@@ -684,7 +685,7 @@ first hit 2.4 times harder: [level.md](level.md).)
   level both `poles` go up and she goes through between them, one wheel on either side, and each man points at the
   other.
 - **The rule:** all fight: at the end of a turn her two longest rows on the bar are the same length, two or more, landed
-  or ridden. Neither Privateer may touch her or charge her that turn. The first time, 25 coin.
+  or ridden. Neither Privateer may touch her or charge her that turn. The first time, it pays you 25 coin.
 - **Why:** each man's licence is good for his own side of the road, and she is on neither.
 - **Pays:** that.
 - **There:** two Privateers (120), then a Front Trooper (72), who needs no licence and hits her for 11 as he steps in.
@@ -844,7 +845,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 - **Rows:** 2 without, 2 with. He rides past them in three fights of twelve.
 
 ### 2. The Play (`a3-first-play`, ramp; an opening fight)
-> **Land exactly three tricks of three kinds: the one you don't hit leaves.**
+> **Land exactly three tricks of three kinds: the one you don't land on leaves.**
 - **On the stage:** she rides the front boards of a cart's stage, in an emptied pool. Named first: the painted `sea` at
   the back of it, with three suns in the sky, one turned for each act. A Mummer in a wig does each one just behind her, with a tray for a
   board. Done, the sea is worked up and down by a handle, and he goes over the side into it.
@@ -923,7 +924,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   43.
 
 ### 6. The Ditch (`a3-ditch`, ramp)
-> **Your damage fills the ditch. At 500 it floods: they're gone, you take 20.**
+> **Your damage fills the ditch. At 500 a flood takes them and hits you for 20.**
 - **On the stage:** she rides the lip of a storm drain cut out whole and set on a plinth. Named first: the `water`. It
   stands in the drain as high as the sign's number says. There is a roar, it comes down brown, and an Attendant goes by
   holding on to a brass post.
@@ -1085,7 +1086,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   with his boots in his hand, picks it up and goes, and at the far end he meets two others and turns them round.
 - **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride, her line up or
   empty. The fight is over there and then.
-- **As they step in** each takes 10 coin (6 on Regular): they have come all this way, and nobody was sent home to turn them round.
+- **As they step in** each takes 10 coin (6 on Regular), or 3 health (2) where she can't pay him: they have come all this way, and nobody was sent home to turn them round.
 - **Why:** he was only ever told to fetch the bag, and with nobody in his way and nobody beside him he fetches it, and
   meets the others on the way back.
 - **Pays:** 30 coin, and the four who never come.
@@ -1097,7 +1098,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 - **Rows:** 6 without, 6 with; 3.7 turns and then 2.8. The last man is sent home in five of twelve.
 
 ### 15. The Stairs of Old (`a3-famous`, stairs)
-> **Beat your biggest landing of the run. Until you do, landing costs 6 health.**
+> **Beat your best landing at a plain fight. Until then landing costs 6 health.**
 - **On the stage:** she rides the low wall down the side of twelve steps that everybody has seen a picture of. Named
   first: the `wall`, full of scratched names, a number after each. There is a chisel, and hers goes up a line with the
   new number.
@@ -1241,12 +1242,13 @@ Fixed, a part, a named part, a Fix, a Throw or a Double, more health at the most
 | **Won in the fight** | The run's pay shown as it is won, on the board and flying to the deck, and claimed after. Core has the grants; the page has nothing for it. | the 28 that pay the run |
 | **A mark for the act** | A thing the run keeps until the act ends and a later fight reads: two men sent home, a face not known, a licence. | Pressed Men, Wanted, The Licensed |
 | **A ride the place answers** | What the place does as she rides on, before they act, with her line kept. The cards' own Ride clauses fire at the same moment, before it. | Boots on the Stair, Scouts, The Long Trench, A Long Way for a Bag |
-| **A blow from the place** | Damage that is no landing, on whom the row says, counted in the preview; and on her, met by Block, costing no Grip. | The Bell Tower, Pressed Men Again, Spoken For, Scouts, Gravy, The Ditch |
+| **A blow from the place** | Damage that is no landing, on whom the row says, counted in the preview; and on her, costing no Grip, met by Block (the Scouts' bite isn't). | The Bell Tower, Pressed Men Again, Spoken For, Scouts, Gravy, The Ditch |
 | **A card named by the fight** | The fight picks out one card of hers, and Fixes it, Doubles it, or puts points on it for good (the Notched Deck's notches). | Wrights, The Nave, One for the Wall |
 | **The next ones called off** | A wave that will not come. Next in empties while she looks. | The Floating Man, The Flyover |
 | **The fight over with them still up** | Everybody left walks off, whoever was coming doesn't, and it is won. | Pressed Men, The Long Trench, Acquired, The Play, Again, A Long Way for a Bag |
 | **A foe who waits** | He has no move until a count is up, or his turn in a queue comes; the count is over him where his move would be. | More Licences, Next in Line |
 | **A foe out of reach** | No landing can be named on him or run on to him, for a turn. | The Oathless |
+| **Whom the rule passes over** | A Bailiff who comes for a debt stands in the place and is none of its people, so much of what it does it doesn't do to him. The row says what, in one short sentence (`passes`): it is under the pointer on him, he stands clear of the others, and the place's thing is over him struck out. | Boots on the Stair, The Bell Tower, After the Bell, Fair Shares, Pressed Men Again, Spoken For, Gravy, Attendants, The Play, The Ditch, Next in Line, Two Bidders, The Bailiffs, A Long Way for a Bag |
 | **A thing in the row** | Something to land on that is no foe, and needn't fall. | The Field Kitchen |
 | **A place that closes** | A place in the row where nobody comes up again. | The Teeming |
 | **A landing remembered** | The run keeps the kinds of the last fight's biggest landing, in order, and the size of its biggest at an ordinary fight. | The Play, The Stairs of Old |

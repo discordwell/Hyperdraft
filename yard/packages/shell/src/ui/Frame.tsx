@@ -70,35 +70,52 @@ export const SCENE_IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, ligh
 export function ScenePanel(props: { readonly at: WindowAt; readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly level: MotionLevel; readonly onGo: () => void; readonly onSkip?: () => void; /** The lines and CONTINUE share one row in a window wide enough for both, and the picture takes the height they leave. */ readonly oneRow?: true }) {
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [props.n]);
-  const skips = props.onSkip !== undefined && props.n < props.of - 1;
   const ms = SCENE_IN_MS[props.level];
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", inset: 0 }}>
       <SceneWindow turn={{ n: props.n, ms }} at={props.at} picture={props.picture.picture} over={props.picture.front} lines={props.picture.lines} words="story" by={{ words: "screen" }} {...(props.oneRow === true && props.at.rect.w >= ONE_ROW ? { oneRow: true as const } : {})}>
-        <div className="row" style={{ alignSelf: "stretch", justifyContent: props.of > 1 ? "space-between" : "flex-end", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
-          {/* On the last picture CONTINUE leaves the scene, and SKIP keeps its place, unseen, so the dots stand still. */}
-          {props.onSkip !== undefined && props.of > 1 && (
-            <span style={skips ? undefined : { visibility: "hidden" }}>
-              <TipButton words={{ title: "Skip", line: "Leave the rest of the scene." }} data-control="scene-skip" data-move-on="scene-skip" onClick={(e) => (e.stopPropagation(), props.onSkip!())}>
-                SKIP
-              </TipButton>
-            </span>
-          )}
-          {props.of > 1 && (
-            <div aria-hidden="true" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
-              {Array.from({ length: props.of }, (_, i) => (
-                <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === props.n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
-              ))}
-            </div>
-          )}
+        <SceneFoot n={props.n} of={props.of} {...(props.onSkip === undefined ? {} : { onSkip: props.onSkip })}>
           <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: props.n < props.of - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), props.onGo())}>
             CONTINUE
           </TipButton>
-        </div>
+        </SceneFoot>
       </SceneWindow>
     </div>
   );
 }
+
+/**
+ * What stands under a scene's picture: SKIP at the left (`onSkip`, in a scene of more than one), a dot for each of its
+ * pictures in the middle, and what goes on from it (`children`) at the right. A game whose last pages play as a scene does
+ * stands it under them too.
+ */
+export function SceneFoot(props: { readonly n: number; readonly of: number; readonly onSkip?: () => void; readonly children: ReactNode }) {
+  const { n, of, onSkip } = props;
+  const phone = useForm() === "phone", dot = phone && of > MANY_PICTURES ? { px: 8, gap: 5 } : { px: 10, gap: 8 };
+  return (
+    <div className="row" style={{ alignSelf: "stretch", justifyContent: of > 1 ? "space-between" : "flex-end", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+      {/* On the last picture CONTINUE leaves the scene, and SKIP keeps its place, unseen, so the dots stand still. */}
+      {onSkip !== undefined && of > 1 && (
+        <span style={n < of - 1 ? undefined : { visibility: "hidden" }}>
+          <TipButton words={{ title: "Skip", line: "Leave the rest of the scene." }} data-control="scene-skip" data-move-on="scene-skip" onClick={(e) => (e.stopPropagation(), onSkip())}>
+            SKIP
+          </TipButton>
+        </span>
+      )}
+      {of > 1 && (
+        <div aria-hidden="true" className="row" style={{ gap: dot.gap, flexWrap: "nowrap" }}>
+          {Array.from({ length: of }, (_, i) => (
+            <span key={i} style={{ width: dot.px, height: dot.px, borderRadius: 5, background: i === n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
+          ))}
+        </div>
+      )}
+      {props.children}
+    </div>
+  );
+}
+
+/** Of more pictures than these the dots are smaller on a phone, whose row they share with SKIP and CONTINUE. */
+const MANY_PICTURES = 6;
 
 /** The share of a scene's window its picture takes on a phone, at the window's left: the widest (`PHONE_SCENE_SHARES`). */
 export const PHONE_PICTURE = 0.58;
@@ -150,8 +167,9 @@ export const pictured = (was: Pictured, next: Stood, ms: number): Pictured => (w
  * until it is there, and the first over the window's own ground.
  * Regression (2026-12-23, an introduction filmed): the window came in anew with every picture, so the page under the scene,
  * the first fight, shone through between each two of them.
+ * A game that draws a scene as a page of its own stands them in that page.
  */
-function Pictures(props: { readonly picture: string | null; readonly over: ReactNode; readonly size: Size; readonly turn: SceneTurn | undefined }) {
+export function ScenePictures(props: { readonly picture: string | null; readonly over: ReactNode; readonly size: Size; readonly turn: SceneTurn | undefined }) {
   const next: Stood = { n: props.turn?.n ?? 0, picture: props.picture, over: props.over };
   const [was, setWas] = useState<Pictured>({ now: next, under: null });
   const shown = pictured(was, next, props.turn?.ms ?? 0);
@@ -202,7 +220,7 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
       style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "column", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}
     >
       <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} style={{ flex: 1, minHeight: 0, position: "relative" }}>
-        <Pictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
+        <ScenePictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
       {props.oneRow === true ? (
         <div style={{ flex: "none", position: "relative", padding: `12px ${ROW_SIDE}px` }}>
@@ -250,7 +268,7 @@ function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
   return (
     <div data-region="scene" style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "row", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}>
       <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} data-scene-share={share} style={{ flex: `0 0 ${share * 100}%`, minWidth: 0, position: "relative" }}>
-        <Pictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
+        <ScenePictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
       <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge }}>
         <div key={props.turn?.n} ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", ...comes(props.turn) }}>

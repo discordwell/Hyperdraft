@@ -6,6 +6,8 @@ import { hit, sweep, block, draw, oil, grit, feeds, takeFlame, next, does, each,
 
 const lit = atLeast(own("lights"), 1);
 const dark = exactly(own("lights"), 0);
+/** The Flame a sip costs now. */
+const sip = scale(own("sips"), 2);
 export const spending = { needs: () => ({ is: atLeast(energy, 2), why: "It needs 2 energy or more to spend." }) };
 
 export const glowCards: CardDef[] = [
@@ -41,6 +43,10 @@ export const glowCards: CardDef[] = [
     "Spend all but 1 energy. For each, gain $1.0 and $1.1, and draw $1.2."], { burns: true, ...spending }),
   card("ends", "Burn Both Ends", "uncommon", 0, (up) => [draw(2 + up), when(lit, does("putOut"), oil(1))],
     "Draw $0. While your lantern is lit, put out a light and gain $1.1.", { burns: true }),
+  // A sip dearer each time: at one price some decks drank for ever.
+  card("drink", "Drink the Lamp Dry", "uncommon", 0, (up) => [does("lose", sip), oil(1), ...(up ? [next(grit(sip))] : []), does("back"), does("sip")],
+    ["Lose $0. Gain $1. Take this card back.",
+    "Lose $0. Gain $1. Take this card back now, and the Flame next turn."], { needs: () => ({ is: atLeast(own("sippable"), 1), why: "It takes more Flame than you have." }) }),
   card("lookthere", "Look Over There", "uncommon", 1, (up) => [feeds(5 + 5 * up, "chosen"), does("decoy")],
     "Give a foe $0. Until your next turn, foes hit whoever has the most Flame: you or one of them.", { burns: true }),
   habit("vigil", "Night Watch", "rare", 1, () => [block(6)], (up) => [
@@ -57,4 +63,7 @@ export const glowCards: CardDef[] = [
     "Gain $0. Each time you come to 1 energy, burn the top card of your draw pile for 1 energy."]),
   card("furnace", "White Flame", "rare", 1, (up) => [does("putOut", 99), grit(scale(own("out"), 5, 4 + up))],
     "Put out every light in your lantern. Gain $1.", { burns: true }),
+  card("blowout", "Blow Out the Lamp", "rare", 0, (up) => [does("putOut", 99), does(up ? "dazzles" : "misses", just(own("out")))],
+    ["Put out every light in your lantern. For each, the next hit on you misses.",
+    "Put out every light in your lantern. For each, the next hit on you misses, and you gain 3 Flame as it does."], { burns: true, light: true, needs: () => ({ is: lit, why: "Your lantern is dark." }) }),
 ];

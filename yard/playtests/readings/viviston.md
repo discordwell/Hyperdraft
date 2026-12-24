@@ -1,10 +1,10 @@
-# HOLD FAST: Ram Head and Override with their new rules (the live build 21aa53d23), read by 07:37 UTC on 24 December 2026
+# HOLD FAST: whole runs on Hard with the new In Tow (live since 17:13, d6fc684a9), read by 17:15 UTC on 24 December 2026
 
-- **On Hard a strong player who goes by looks should win about two runs in three:** 67 of 96, where it was 45. One who knows what each part is worth won 90 of 96.
-- **Two parts make most of that difference,** 19 of the 26 runs in a hundred. Ram Head now hits for the grip of every hand that holds, and a ship under an Override strikes once for each hand on it. So a turn has an order: first lay hold with all she has, then hit.
-- **Going by looks wins no more than taking parts by chance,** 67 and 70 of 96. What looks good on a part is not what wins with it.
-- **Long Lance and Perch look better than they are in a grown deck.** Both save next to nothing there. Chain Stopper is the part to look for: each copy up to the fourth still saves blood.
-- **The three bosses of Act 2 cost whoever goes by looks about the same,** 21 to 23 blood. In Act 3 Absolute is the dearest, 28.
-- **Act 3 a step harder changed nothing that could be measured,** so Hard stays as it is.
-- **What to change first:** nothing in the numbers. If anything, what Long Lance and Perch do in a grown deck.
-- How: 96 whole runs on Hard for each way of choosing, counted by the game's own builder on 11d7fcec5c, whose rules are in the live build. The bosses and the parts were counted on 31fb99bf7e, before the two new rules. The test player hits after it has laid hold now: the rest of the rise comes from that.
+- **Who knows what each part is worth wins nearly every run on Hard:** 92 of 96. Who fights as well and takes the parts that look good wins 55, and most of those lost runs end in Act 3.
+- **A newcomer wins none of 96, and about half of the runs end in Act 1.** This one makes the best move it sees half of the time and tries things out the other half. The first fight alone ends 17 of the runs. For somebody who plans the turn that fight is nearly free.
+- **It matters which part one takes.** What looks good on a part is not always what wins with it.
+- **In Tow is bolder now:** no hand on the ship it holds takes a place while anything stands before the bay nearest your tail. By the game's own count the Sentence costs 16 blood instead of 22.
+- **A deck built on where a ship stands is a real way to play, and In Tow made it stronger.** By the same count it now saves 40 blood a fight, where the best deck saves 54; before, it was 31 and 50. At a boss of Act 3 it loses 11 blood and the usual deck 16.
+- **Keelhaul is a fair part, and two are enough.** A third adds nothing. Keeping the wreck makes no fight easier or harder.
+- **What to change first:** the first fight, if a newcomer on Hard should see more of Act 1. Otherwise nothing.
+- How: 96 whole runs on Hard by each of three players, all of them of the game's own kind, on 36ec94f6c, whose rules are the live build's. Keelhaul and the wreck were counted on the build before, on 114 hard fights, each played again with none to three Keelhauls.

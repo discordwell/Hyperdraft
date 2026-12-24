@@ -71,11 +71,19 @@ function tagsOf(c: Exclude<CardDef, { type: "junk" }>): { readonly makes: Set<st
         case "fill": makes.add("fill"); amount(op.n); break;
         case "hunch": makes.add("hunch").add("fill"); break;
         case "changeIntent": makes.add("hesitate"); break;
+        case "pin": makes.add("fill"); reads.add("kill"); break;
+        case "call": makes.add("who-comes"); break;
+        case "sleepOn": makes.add("fill"); reads.add("pitch"); break;
+        case "goad": makes.add("who-swings"); break;
         case "turnAround": makes.add("hesitate").add("damage"); break;
         case "drink": makes.add("drink"); break;
         case "setPaired": makes.add("paired"); break;
         case "exhaustFromHand": makes.add("exhausted"); break;
         case "spendLimit": if (op.delta > 0) makes.add("pitch"); break;
+        case "changePlaces": makes.add("pitch").add("energy"); reads.add("energy"); break;
+        case "spendBeside": makes.add("pitch"); break;
+        case "takeSymbols": reads.add("fill"); break;
+        case "putSymbolsBack": makes.add("fill"); break;
         case "giveBoth": makes.add("pitch"); break;
         case "spread": makes.add("status"); reads.add("status"); break;
         case "twice": makes.add("cards-played"); break;
@@ -99,7 +107,7 @@ function tagsOf(c: Exclude<CardDef, { type: "junk" }>): { readonly makes: Set<st
       else if (HOOKS[t.on] !== undefined) reads.add(HOOKS[t.on]!);
     }
     const statics = JSON.stringify(c.base.passives.statics);
-    for (const [says, tag] of [[/hunch/i, "hunch"], [/"paired"/, "paired"], [/status/i, "status"], [/blockStays/, "block"]] as const) if (says.test(statics)) reads.add(tag);
+    for (const [says, tag] of [[/hunch/i, "hunch"], [/"paired"/, "paired"], [/status/i, "status"], [/blockStays/, "block"], [/"bribe"/, "pitch"]] as const) if (says.test(statics)) reads.add(tag);
   }
   return { makes, reads };
 }

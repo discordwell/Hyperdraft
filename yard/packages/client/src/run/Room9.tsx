@@ -26,7 +26,7 @@ import { TypedLines, typedLength, useTyping } from "./hub/Close.tsx";
 import { useHold } from "./hub/parts.tsx";
 import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
 import { Leaf, leafAt, useFallen } from "./end/Leaf.tsx";
-import { Begins, Row, ToTitle } from "./end/WayOn.tsx";
+import { Again, Begins, ToTitle } from "./end/WayOn.tsx";
 import type { Room9Thing } from "./room9-scenes.ts";
 import { room9Scene, sitsIn } from "./room9-scenes.ts";
 import "./style.ts";
@@ -38,9 +38,9 @@ const STRAND_CPS = 35;
 /** The painting's panel, in its own px; it is scaled to cover the page. */
 const PANEL = { w: 960, h: 540 } as const;
 
-/** Where he speaks from in his painting, and where his words stand from there. */
+/** Where he speaks from in his painting, and where his words stand from there; over the pen, in the corner. */
 const MOUTH = { x: 772 / 1728, y: 350 / 972 } as const;
-const SAYS = { right: 62, up: 300 } as const;
+const SAYS = { right: 62, up: 300, pen: 40 } as const;
 /** How much nearer than the page's width his painting is taken, and the pen's, whose hand comes from behind the leaf. */
 const NEAR = { his: 1.1, pen: 1.5 } as const;
 
@@ -117,14 +117,15 @@ export function Room9() {
   const pen = scene?.thing === "statement";
   const run = snap.obs?.run;
   // After a loss as after a win, somebody else may tell the next.
-  const others = run === undefined ? null : othersFor(store.pageGame, snap, run);
+  const others = run === undefined || snap.fromStart ? null : othersFor(store.pageGame, snap, run);
   const size = useEndSize();
   const { w, h } = size;
-  const fallen = useFallen(size);
   // The painting covers the page and goes left of the leaf: his face and his hands stand clear of it.
   const cover = Math.max(w / PANEL.w, h / PANEL.h) * (pen ? NEAR.pen : NEAR.his);
   const at = { left: w - PANEL.w * cover, top: pen ? h - PANEL.h * cover : 0 };
   const mouth = { x: at.left + MOUTH.x * PANEL.w * cover, y: at.top + MOUTH.y * PANEL.h * cover };
+  const saysAt = pen ? SAYS.pen : mouth.x + SAYS.right;
+  const { people: fallen, wide } = useFallen(size, saysAt);
   // It is dark, the bulb comes on, and then he speaks: what he says is typed, and a press on the room shows all of it.
   const pace = usePace();
   useHold(pace === 0 ? null : BULB.catches * pace, () => sound("bulb"));
@@ -132,7 +133,7 @@ export function Room9() {
   const typing = useTyping(typedLength(said), scene, pace === 0, { cps: STRAND_CPS / (pace === 0 ? 1 : pace), from: BULB.holds * pace, on: (nth) => said.join(" ")[nth] !== " " && sound("key") });
   const teller = witnessOf(run?.tuning?.name);
   const leaf = leafAt(size);
-  const says: CSSProperties = pen ? { left: 40, top: 40 } : { left: mouth.x + SAYS.right, top: under === null ? Math.max(16, mouth.y - SAYS.up) : 20 };
+  const says: CSSProperties = pen ? { left: saysAt, top: SAYS.pen } : { left: saysAt, top: under === null ? Math.max(16, mouth.y - SAYS.up) : 20 };
   const other = run?.difficulty === "hard" ? "regular" : "hard";
   return (
     <EndPage region="room9" size={size} onClick={typing.finish} behind={pace !== 0 && <div className="dark bulb-on" aria-hidden="true" />}>
@@ -146,7 +147,7 @@ export function Room9() {
         You lost.
       </span>
       {line !== null && (
-        <div data-room9-line={scene?.id ?? "read-back"} className="end-says" data-long={under !== null || undefined} style={{ ...says, maxWidth: pen ? 620 : 430 }}>
+        <div data-room9-line={scene?.id ?? "read-back"} className="end-says" data-long={under !== null || undefined} style={{ ...says, maxWidth: pen ? 620 : wide }}>
           {pen ? (
             <PersonFace person="strand" act={NO_SPOT_ACT} size={92} />
           ) : (
@@ -180,15 +181,9 @@ export function Room9() {
       <nav className="end-way">
         <div className="end-rows">
           {/* The owner, 2026-12-08 (BRIEF 5.17): the refrain begins again from the top, as Strand's statement does (story v3 7.5). */}
-          <Row control="again" on="again" first press={() => store.again()}>
-            AGAIN, FROM THE TOP
-            <span className="serif end-on" data-region="again-on">
-              on {run?.difficulty === "hard" ? "Hard" : "Regular"}
-              {teller === null ? "" : `, the way ${teller.name} tells it`}
-            </span>
-          </Row>
+          <Again on={`on ${run?.difficulty === "hard" ? "Hard" : "Regular"}${teller === null ? "" : `, the way ${teller.name} tells it`}`} />
           <div className="end-less">
-            <Begins difficulty={other} />
+            {!snap.fromStart && <Begins difficulty={other} />}
             <ToTitle />
           </div>
         </div>

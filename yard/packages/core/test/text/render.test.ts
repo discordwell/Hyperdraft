@@ -165,7 +165,7 @@ describe("relic text forms", () => {
       "At the start of your turn, if Exposed, Shaken and Bleeding are each on at least one enemy, gain 1 energy.",
     );
     expect(relicOf({ triggers: [{ on: "cardDrawnPaired", when: null, effect: [{ op: "block", amount: 2 }] }], statics: [] })).toBe(
-      "Whenever a card you draw becomes Paired, gain 2 Block.",
+      "Whenever a card in your hand becomes Paired, gain 2 Block. A pair you draw counts once.",
     );
     expect(relicOf({ triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] })).toBe("Each card you draw is Paired.");
   });

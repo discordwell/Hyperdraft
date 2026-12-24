@@ -18,6 +18,7 @@ import { useStore } from "../app/context.tsx";
 import { later, useLater } from "../app/later.ts";
 import { Moving, SKIN_INKS } from "../app/waiting.ts";
 import type { WikiIndex } from "../game.ts";
+import { asText } from "../theme/text.ts";
 import { closes } from "../ui/click.ts";
 import type { DesignBox } from "../layout/screens.ts";
 import { FramedLayer } from "./Framed.tsx";
@@ -25,8 +26,16 @@ import { pagesNow, stoodNow, subscribePages } from "./pages.ts";
 import type { WikiState } from "./store.ts";
 import { PLAN_PAGE, wiki } from "./store.ts";
 
-/** What the panel says: its pages, its search and its ask box. */
-export const PANEL = later(() => import("./Panel.tsx"));
+declare global {
+  interface ImportMetaEnv {
+    readonly VITE_YARD_FRAMED?: boolean;
+  }
+}
+/**
+ * What the panel says: its pages, its search and its ask box. A game with the frame has none of it: its build leaves the
+ * panel's script out (vite.config.ts), which it can tell only while the switch is written with a dot.
+ */
+export const PANEL = later(() => (import.meta.env.VITE_YARD_FRAMED === true ? Promise.reject(new Error("this game has the wiki's frame")) : import("./Panel.tsx")));
 
 /** The panel's own words (brand.md: few, said aloud). */
 export const LAYER_WORDS = { title: "Rules", plan: "Plan a run", noPlan: "No page for that here.", coming: "Loading the rules", lost: "The rules did not load.", again: "Try again" } as const;
@@ -151,7 +160,7 @@ function PlanFrame() {
 }
 
 /** Where the panel's words stand, under its head. */
-export const bodyStyle = (phone: boolean): CSSProperties => ({ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 });
+export const bodyStyle = (phone: boolean): CSSProperties => ({ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? asText(13) : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 });
 
 /** The panel's front as the game draws it (game.ts `WikiParts.index`), which waits for nothing of the panel's own. */
 function Early(props: { readonly Index: ComponentType<WikiIndex>; readonly tap: number; readonly phone: boolean }) {

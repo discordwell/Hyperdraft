@@ -1,5 +1,5 @@
 // What a card does besides its points and its print: one registry, read by the rule (`fire`), the card's words
-// (`clauseWords`), the number beside it in hand (`fxNow`), the wiki's roles (`touches`) and the test player's price
+// (`clauseWords`), the number beside it in hand (`countedAs`), the wiki's roles (`touches`) and the test player's price
 // (`fxWorth`). A card's `mech.line` holds clauses as data (types.ts `Clause`); the three tables here say what each word of
 // a clause means: `COUNTS` what it may count, `ACTS` what it may do, `MOMENTS` when. A new card is one entry of data; a
 // new word is one row here, and nothing else is written beside it.
@@ -8,18 +8,18 @@
 // the order got, and a Style's from in play, in the order played: the line first, then the parts, then the Styles. A
 // clause that did something says so (`LINE_EV.fired`), which a Style in play and a part flash on and the measures count.
 
-import type { CardUid, EffectSource, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";
-import { addBlock, andList, beginModuleChoice, capitalize, cardId, cloneState, createCard, createLog, dealHit, defOf, emitMech, encSim, enemyByUid, faceOf, fact, forecastTurn, gainGold, gainPlace, hesitate, loseBlock, loseHp, opsIn, pushEffect, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EffectSource, EncSim, EnemyUid, EventLog, Op } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, addBlock, andList, beginModuleChoice, capitalize, cardId, cloneState, createCard, dealHit, defOf, emitMech, encSim, endTurnThroughEnemyTurn, enemyByUid, faceOf, fact, gainGold, gainPlace, hesitate, intentHidden, loseBlock, loseHp, opsIn, payloadsOf, pushEffect, redrawPiles, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
 import type { ActKey, BarRead, Clause, CountKey, Do, Gives, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
 import { DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
-import { blessingSize, countFlips, holds, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
+import { barCounted, blessingSize, countFlips, holds, ridesOf, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
 import { countedFx, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
 import { crowdPart } from "./crowd.ts";
-import { cardFxOf, cardLineOf } from "./data.ts";
+import { cardFxOf, cardLineOf, isPlain } from "./data.ts";
 import { doAgain } from "./cardop.ts";
 import { cardName } from "./card-name.ts";
 import { FOE_STATUS, setStacks } from "./foes.ts";
@@ -27,9 +27,11 @@ import { spinsLost } from "./habits.ts";
 import { isVelvet } from "./landing.ts";
 import { PART_ROWS, partDid, partKey } from "./parts.ts";
 import { landMidTurn } from "./payload.ts";
-import { wipeOut } from "./ride.ts";
+import { closesFor, lendHealth, wipeOut } from "./ride.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
-import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, worn, wornAct } from "./stale.ts";
+import { picks } from "./weakest.ts";
+import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, worn, wornAct, wornDo } from "./stale.ts";
+import { spotAdds } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 const PLAYER = { unit: "player" } as const;
@@ -58,12 +60,16 @@ export type At = {
   /** Block gained (`blockGained`). */
   readonly gained: number;
   readonly foe: EnemyUid | null;
+  /** Who stood there as her landing came down (`fell`): one the fall lets in is none of "the others" (2026-12-24: Dominoes felled him as he stepped in, and LAND had said what he would do to her). */
+  readonly others: ReadonlySet<number> | null;
   /** The foe the card was aimed at as it was played. */
   readonly aim: EnemyUid | null;
   /** Whether it happens in her own turn, cards in hand: what it draws, she draws now, and otherwise next turn. */
   readonly now: boolean;
   /** The bar as a clause counts it: at a landing, the one that was landed. */
   readonly bar: BarRead;
+  /** The cards that landed, whose landing this is (`land`); none at any other moment. */
+  readonly landed: readonly LineCard[];
   /** Core operations to run once the clause is done: a draw or energy in her own turn. */
   readonly ops: Op[];
 };
@@ -72,7 +78,7 @@ export type At = {
 const inHerTurn = (on: Moment): boolean => on === "play" || on === "third" || on === "first";
 
 /** A card's clause as it would happen now, played, with nothing brought but what `over` says. */
-export const atNow = (es: EncSim, s: LineState, by: By, over: Partial<At> = {}): At => ({ es, s, by, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, gained: 0, foe: null, aim: null, now: true, bar: s.bar, ops: [], ...over });
+export const atNow = (es: EncSim, s: LineState, by: By, over: Partial<At> = {}): At => ({ es, s, by, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, gained: 0, foe: null, others: null, aim: null, now: true, bar: s.bar, landed: [], ops: [], ...over });
 
 // ---- the counts ----------------------------------------------------------------------------------------------------------------
 
@@ -97,8 +103,31 @@ export function trickBefore(at: Pick<At, "es" | "s" | "mine">): LineCard | null 
   return best;
 }
 
+/** The so many different tricks before it, the last first, as `trickBefore` finds each; `cards`: the line it lies in, or has just landed in. */
+export function tricksBefore(es: EncSim, s: LineState, cards: readonly LineCard[], mine: LineCard, n: number): readonly number[] {
+  const out: number[] = [];
+  for (let left = [...cards]; out.length < n; ) {
+    const c = trickBefore({ es, s: { ...s, cards: left }, mine });
+    if (c === null) break;
+    left = left.filter((x) => x !== c);
+    if (c.uid !== mine.uid && !out.includes(c.uid)) out.push(c.uid);
+  }
+  return out;
+}
+/** Whether a trick of hers can be made better for good: one that is hers for this fight alone cannot. */
+export const lastsRun = (es: EncSim, uid: number): boolean => es.run.deck[uid as CardUid]?.lifetime === "run";
+
+/** The points more, for good, that a trick has of a Fix that is Fixed already. */
+export const GOLDER = 4;
+/** A trick of hers is Fixed for good: she is offered that as the fight is won, and one that is Fixed, or has been given it in this fight, has `GOLDER` more points. */
+function fixForGood(es: EncSim, s: LineState, uid: number): void {
+  const card = es.run.deck[uid as CardUid]!, given = es.enc.bonusRewards.some((g) => g.grant === "deck" && g.does === "upgrade" && g.of?.length === 1 && g.of[0] === card.uid);
+  if (card.tier > 0 || given) s.notches = { ...s.notches, [uid]: (s.notches[uid] ?? 0) + GOLDER };
+  else es.enc.bonusRewards.push({ grant: "deck", does: "upgrade", n: 1, of: [card.uid] });
+}
+
 /** Whether a clause speaks of the trick before it. */
-export const readsBefore = (c: Clause): boolean => c.do.some((d) => d.act === "again" || d.per === "before" || d.keeps === "pair");
+export const readsBefore = (c: Clause): boolean => c.do.some((d) => d.act === "again" || d.act === "fixes" || d.per === "before" || d.keeps === "pair");
 
 /** Whether a card is one that does another trick again, which no copy may copy. */
 const copies = (es: EncSim, uid: number): boolean => clausesOf(es, uid as CardUid).some((c) => c.do.some((d) => d.act === "again"));
@@ -120,24 +149,49 @@ let asking = false;
 /** Whether what happens now happens on the copy `comingAt` reads. */
 export const onlyAsked = (): boolean => asking;
 
+/** Health enough that nothing that hits her on a copy is her last. */
+const SPARE = 1_000_000_000;
+
+/** Whether what is coming at her is not hers to know: one of them hides the move he makes this turn. RIDE ON's number is "?" then, and so is that of a card that counts it. */
+export const comesHidden = (es: EncSim): boolean => es.enc.enemies.some((e) => !e.justIn && intentHidden(es, e.uid));
+
 /**
- * What the foes' turn will hit her for if she ends hers now, before Block and without the closing-in hit: core's own
- * forecast, the figure over each foe, with the card that asks (`by`) not yet in the line. A hidden move counts nothing.
- * `line` is the line it's asked in: a card in hand asks with its own symbols on the bar already, since a place may read
- * the bar as her turn ends (Two Licences), and it adds what it finds with them there.
+ * What would hit her now if she rode on, before Block: the foes' own hits, the hit they close in with and what hangs over
+ * her where that comes down, so that this much Block is enough by itself. A closing-in hit no Block stops is not in it
+ * (`ride.ts` `hadEnough`). A move he hides is in it, for it comes: she learns of it by playing the card, and the page
+ * says no number before that (`cardop.ts` `readerNow`). The card that asks (`by`) is not yet in the line. `line` is the line it's asked
+ * in: a card in hand asks with its own symbols on the bar already, since a place may read the bar as her turn ends (Two
+ * Licences), and it adds what it finds with them there.
  */
 export function comingAt(es: EncSim, line: LineState, by: By): number {
   if (asking) return 0;
   asking = true;
   try {
-    const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+    let hits = 0;
+    const log: EventLog = {
+      enabled: true,
+      emit(e) {
+        if (e.e === "hit" && e.target.unit === "player") hits += e.amount - (e.taken ?? 0);
+      },
+      open() {},
+      close() {},
+      take: () => [],
+    };
+    const state = cloneState(es.state);
+    redrawPiles(state, SCREEN_SEED);
+    const at = encSim({ game: es.game, state, log });
+    lendHealth(at, SPARE);
+    at.enc.pending = null;
     const s = lineOf(at);
     if (s !== null) {
       s.cards = s.cards.filter((c) => c.uid !== (by as number));
       s.bar = { ...line.bar };
       s.tricksThisTurn = line.tricksThisTurn;
     }
-    return forecastTurn(at).hits;
+    const ends = (): boolean => endTurnThroughEnemyTurn(at, payloadsOf(at.game).none(at));
+    // Where that end lets her go on, their turn comes with the next one.
+    if (!ends() && at.enc.outcome === null) ends();
+    return hits;
   } finally {
     asking = false;
   }
@@ -147,32 +201,33 @@ const foesStanding = (es: EncSim): number => es.enc.enemies.filter((e) => e.hp >
 
 export const COUNTS: Readonly<Record<CountKey, CountRow>> = {
   // A reader's: the bar as the card is played, never what its own card puts on it.
-  otherSpins: { said: "for each other spin on the bar", scale: "other spins on the bar", usual: 1.5, terms: ["spin"], read: (at) => at.was.bar.spin },
-  otherGrinds: { said: "for each other grind on the bar", scale: "other grinds on the bar", usual: 1.5, terms: ["grind"], read: (at) => at.was.bar.grind },
-  otherFlips: { said: "for each other flip on the bar", scale: "other flips on the bar", usual: 1.5, terms: ["flip"], read: (at) => at.was.bar.flip },
+  otherSpins: { said: "for each other spin on the bar", scale: "other spins on the bar", usual: 1.5, terms: ["spin"], read: (at) => barCounted(at.es, at.was.bar).spin },
+  otherGrinds: { said: "for each other grind on the bar", scale: "other grinds on the bar", usual: 1.5, terms: ["grind"], read: (at) => barCounted(at.es, at.was.bar).grind },
+  otherFlips: { said: "for each other flip on the bar", scale: "other flips on the bar", usual: 1.5, terms: ["flip"], read: (at) => barCounted(at.es, at.was.bar).flip },
+  // The one more that Grip Tape Halo counts brings no Grip, so it is none of these.
   handsWithGrip: { said: "for each other hand trick you have a Grip for", scale: "other hand tricks on the bar held with Grip", usual: 1, terms: ["hands", "grip"], read: (at) => Math.min(at.was.bar.hands, at.was.grip) },
   kinds: { said: "for each kind on the bar", scale: "kinds on the bar", usual: 2, terms: ["bar"], read: (at) => kindsOn(at.bar).length },
-  ridden: { said: "for each ride on this line", scale: "rides on this line", usual: 1.2, terms: ["ride"], read: (at) => at.s.ridden ?? 0 },
+  ridden: { said: "for each ride on this line", scale: "rides on this line", usual: 1.2, terms: ["ride"], read: (at) => ridesOf(at.s) },
   grindBlock: { said: "the Block of your grind tricks", noun: true, scale: "Block of the grind tricks in the line", usual: 6, terms: ["grind", "block"], read: (at) => grindBlockOf(at.es, at.s) },
   blessings: { said: "for each blessing you hold", scale: "blessings held", usual: 1, terms: ["blessing"], read: (at) => blessingsCounted(at.es) },
   debtsLetGo: { said: "for each debt let go this run", scale: "debts let go this run", usual: 1, terms: ["debt"], read: (at) => debtsLetGo(at.es) },
   // Primo's price. It goes on over a landing in the middle of the turn, which empties the bar: a line that lands by itself (Hair Trigger) would be paid for with the same three health for ever.
   otherFlipsTurn: { said: "for each other flip this turn", scale: "other flips this turn", usual: 1.5, terms: ["flip"], read: (at) => Math.max(0, (at.s.flipsThisTurn ?? 0) - (at.bar.flip - at.was.bar.flip)) },
   // A clause's: everything there is, the card's own print too.
-  grinds: { said: "for each grind on the bar", scale: "grinds on the bar", usual: 2.5, terms: ["grind"], read: (at) => at.bar.grind },
-  hands: { said: "for each hand trick on the bar", scale: "hand tricks on the bar", usual: 2.5, terms: ["hands"], read: (at) => at.bar.hands },
-  flips: { said: "for each flip on the bar", scale: "flips on the bar", usual: 2.5, terms: ["flip"], read: (at) => at.bar.flip },
-  spins: { said: "for each spin on the bar", many: "spins on the bar", scale: "spins on the bar", usual: 2.5, terms: ["spin"], read: (at) => at.bar.spin },
+  grinds: { said: "for each grind on the bar", scale: "grinds on the bar", usual: 2.5, terms: ["grind"], read: (at) => barCounted(at.es, at.bar).grind },
+  hands: { said: "for each hand trick on the bar", scale: "hand tricks on the bar", usual: 2.5, terms: ["hands"], read: (at) => barCounted(at.es, at.bar).hands },
+  flips: { said: "for each flip on the bar", scale: "flips on the bar", usual: 2.5, terms: ["flip"], read: (at) => barCounted(at.es, at.bar).flip },
+  spins: { said: "for each spin on the bar", many: "spins on the bar", scale: "spins on the bar", usual: 2.5, terms: ["spin"], read: (at) => barCounted(at.es, at.bar).spin },
   styles: { said: "for each Style in play", scale: "Styles in play", usual: 1.8, terms: [], read: (at) => at.es.enc.piles.habits.length },
   grip: { said: "for each Grip you hold", scale: "Grip held", usual: 3, terms: ["grip"], read: (at) => at.s.grip },
   block: { said: "the Block you hold", noun: true, many: "Block you hold", scale: "Block held", usual: 9, terms: ["block"], read: (at) => at.block },
-  tricksThisTurn: { said: "for each trick you have played this turn", scale: "tricks played this turn", usual: 3, terms: ["trick"], read: (at) => at.s.tricksThisTurn },
+  tricksThisTurn: { said: "for each trick this turn", scale: "tricks this turn", usual: 3, terms: ["trick"], read: (at) => at.s.tricksThisTurn },
   tricksInLine: { said: "for each trick in the line", scale: "tricks in the line", usual: 4, terms: ["trick", "line"], read: (at) => at.s.cards.filter((c) => !c.plain && counts(c)).length + (at.mine === null && at.on === "play" ? 1 : 0) },
   before: { said: "the points of the trick before it", noun: true, scale: "points of the trick before it", usual: 6, terms: ["trick", "line"], read: (at) => trickBefore(at)?.points ?? 0 },
-  lost: { said: "for each health you lose", scale: "health lost while it is in the line", usual: 5, terms: [], read: (at) => at.lost },
+  lost: { said: "for each health you lose", many: "health you lose", scale: "health lost while it is in the line", usual: 5, terms: [], read: (at) => at.lost },
   gained: { said: "as much", noun: true, scale: "Block gained", usual: 5, terms: ["block"], read: (at) => at.gained },
   landings: { said: "for each landing this fight", scale: "landings this fight", usual: 1.2, terms: ["land"], read: (at) => at.s.landings },
-  onBar: { said: "for each symbol on the bar", scale: "symbols on the bar", usual: 3.5, terms: ["bar"], read: (at) => barSize(at.bar) },
+  onBar: { said: "for each symbol on the bar", scale: "symbols on the bar", usual: 3.5, terms: ["bar"], read: (at) => barSize(barCounted(at.es, at.bar)) },
   // How many is the purse's to say (`PURSES`), and so are the terms.
   spent: { said: "for each", scale: "what it spends", usual: 3, terms: [], read: (at) => at.spent },
   inHand: { said: "for each card left in hand", scale: "cards left in hand", usual: 2.5, terms: [], read: (at) => at.es.enc.piles.hand.filter((h) => h.uid !== at.by).length },
@@ -192,7 +247,9 @@ const THAT_MUCH = "that much";
 
 /** What a thing done counts, in words: "for each grind on the bar", or by steps, "for every 15"; what is paid by its purse, "for each card". */
 export const perSaid = (d: Pick<Do, "act" | "n" | "per" | "every">, purse: Purse = "grip"): string => {
-  if (d.every !== undefined) return `for every ${COUNTS[d.per!].many === undefined ? figure(d.every) : `${figure(d.every)} ${COUNTS[d.per!].many}`}`;
+  if (d.act === "closingTimes") return NEXT_CLOSING;
+  // What is paid is named as it is paid ("Pay all your coin to ... for every 10").
+  if (d.every !== undefined) return `for every ${figure(d.every)}${d.per === "spent" ? "" : ` ${COUNTS[d.per!].many ?? COUNTS[d.per!].scale}`}`;
   if (d.per !== "spent") return countSaid(d.per!);
   return d.act === "draw" && d.n === 1 ? THAT_MANY : `for each${PURSES[purse].one}`;
 };
@@ -224,13 +281,20 @@ function handBut(es: EncSim, by: By): readonly CardUid[] {
 
 const purseOf = (c: Clause): PurseRow => PURSES[c.purse ?? "grip"];
 
-/** What a clause would take of its purse now: 0 for one with no price, null where she holds too little of it. All of it is never less than what one of its steps takes. */
+/**
+ * What a clause would take of its purse now: 0 for one with no price, null where she holds too little of it. All of it is never less than
+ * what one of its steps takes.
+ */
 export function priceNow(es: EncSim, s: LineState, by: By, c: Clause): number | null {
   if (c.spend === undefined) return 0;
   const held = purseOf(c).held(es, s, by);
   const need = c.spend === "all" ? Math.max(1, held, ...c.do.map((d) => d.every ?? 1)) : c.spend;
   return held < need ? null : need;
 }
+
+/** Whether a trick in the line would have every foe lose its turn on a ride she set off on now: she has what it asks. */
+export const flinches = (es: EncSim, s: LineState): boolean =>
+  s.cards.some((x) => clausesOf(es, x.uid as CardUid).some((c) => c.on === "ride" && c.do.some((d) => d.act === "flinch") && priceNow(es, s, x.uid as CardUid, c) !== null));
 
 // ---- the acts ------------------------------------------------------------------------------------------------------------------
 
@@ -249,6 +313,8 @@ type ActRow = {
   readonly worth: (n: number, p: Prices, d: Do) => number;
   readonly terms: readonly string[];
   readonly reads?: readonly string[];
+  /** It lasts for as long as its card lies in the line, and its words say so ("In the line: "), though it begins as the card is played. */
+  readonly lasts?: true;
   /** Its words are the whole of it, with nothing of when before them ("This stays in the line when you land."). */
   readonly bare?: true;
   /** It is the foes' doing, not hers: "Spend all your Block. Every foe loses that much health." */
@@ -308,6 +374,23 @@ export function hurtable(es: EncSim, uid: EnemyUid): number {
   return e === null ? 0 : isVelvet(es, uid) ? Math.max(0, e.hp - lineTuning(es.game).velvetFloor) : e.hp;
 }
 
+/**
+ * The cards that landed and can go on top of her draw pile, each once, in the order played: one that lies in the discard or
+ * is in the draw pile already. Not one that is used up, that stayed in the line, or that is in her hand or comes back to it.
+ */
+function goesBack({ es, s, landed }: At): readonly CardUid[] {
+  const { discard, window, unseen } = es.enc.piles, lies = new Set<CardUid>([...discard, ...window, ...unseen]);
+  const toHand = (uid: CardUid): boolean => s.next.back.includes(uid) || clausesOf(es, uid).some((c) => (c.on === "land" || c.on === "end") && c.do.some((d) => d.act === "hand"));
+  return [...new Set(landed.map((c) => c.uid as CardUid))].filter((uid) => lies.has(uid) && !s.cards.some((c) => c.uid === (uid as number)) && !toHand(uid));
+}
+
+/** On top of her draw pile. One that lies further down in it is a card of the line she has before her and none she has yet to see, so what comes after this can still be told. */
+function putOnTop(es: EncSim, uid: CardUid): void {
+  const { unseen, window } = es.enc.piles, lies = unseen.indexOf(uid);
+  if (lies >= 0) window.push(...unseen.splice(lies, 1));
+  toDrawTop(es, uid);
+}
+
 /** A card hits a foe outside a landing: its Block stops it. */
 function hitFoe(at: Pick<At, "es" | "by">, uid: EnemyUid, n: number): boolean {
   const e = enemyByUid(at.es, uid);
@@ -345,6 +428,10 @@ const cardsSaid = (n: number, more: boolean): string => (n >= 1 ? `${figure(n)} 
 
 /** An act that is so while its card is there (`standing`): nothing is done as it happens. */
 const isSo = (row: Omit<ActRow, "apply">): ActRow => ({ apply: () => false, ...row });
+/** What Any Second Now adds to the multiplier, as its words name it; the number it stands at is said after these (`closingNow`). */
+const NEXT_CLOSING = "the next closing-in hit";
+/** The steps of a lap, as the line's own card operations (`cardop.ts`): what the line's cards do on a ride, once; and the closing in. */
+export const LAP = { rides: "lapRides", ends: "lapEnds" } as const;
 /** What a usual landing's tricks come to before the multiplier: what one more on the multiplier is worth. */
 const LANDS_FOR = 14;
 
@@ -449,6 +536,29 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     worth: (_n, p) => p.draw,
     terms: [],
   },
+  topAll: {
+    apply: (at) => {
+      const back = goesBack(at);
+      // The first one played is drawn first, and this one before it.
+      for (const uid of [...back].reverse()) if (uid !== at.by) putOnTop(at.es, uid);
+      if (back.includes(at.by as CardUid)) putOnTop(at.es, at.by as CardUid);
+      return back.length > 0;
+    },
+    say: () => "put this line on top of your draw pile",
+    worth: (_n, p) => 1.5 * p.draw,
+    terms: [],
+    reads: ["line"],
+  },
+  sharpens: {
+    apply: (at, n) => {
+      const tricks = goesBack(at).filter((uid) => at.landed.some((c) => !c.plain && c.uid === (uid as number)));
+      if (tricks.length > 0) at.s.honed = { ...at.s.honed, ...Object.fromEntries(tricks.map((uid) => [uid, (at.s.honed?.[uid] ?? 0) + n])) };
+      return tricks.length > 0;
+    },
+    say: (n) => `each trick +${figure(n)} this fight`,
+    worth: (n, p) => 3 * n * p.point,
+    terms: ["line"],
+  },
   hand: {
     apply: (at) => {
       // As it is played it goes back by itself (`playedBack`).
@@ -492,7 +602,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   drain: {
     apply: (at, n) => {
-      for (const e of [...at.es.enc.enemies]) loseHp(at.es, { unit: "enemy", uid: e.uid }, Math.min(n, hurtable(at.es, e.uid)), sourceOf(at.by));
+      for (const e of at.es.enc.enemies.filter((x) => at.others?.has(x.uid) !== false)) loseHp(at.es, { unit: "enemy", uid: e.uid }, Math.min(n, hurtable(at.es, e.uid)), sourceOf(at.by));
       return true;
     },
     say: (n, by) => `every foe loses ${figure(n)} health${by}`,
@@ -574,6 +684,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     // In their own turn the foe's present move is under way: it is the one he shows next that goes.
     apply: (at) => {
       if (at.foe !== null) return !at.s.flinch.includes(at.foe) && at.s.flinch.push(at.foe) > 0;
+      at.s.blinked = true;
       return [...at.es.enc.enemies].filter((e) => hesitate(at.es, e.uid)).length > 0;
     },
     say: (_n, _by, _d, on) => (on === "hit" ? "it loses its next turn" : "make every foe lose its turn"),
@@ -608,6 +719,24 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     worth: (n, p) => 2 * n * LANDS_FOR * p.point,
     terms: [],
   }),
+  plainTimes: isSo({
+    say: () => "the damage of your plain cards is multiplied too",
+    worth: (_n, p) => 4 * p.point,
+    terms: [],
+    reads: ["line"],
+  }),
+  plainAdds: isSo({
+    say: (n) => `each plain card adds ${figure(n)} to the multiplier`,
+    worth: (n, p) => 1.8 * n * LANDS_FOR * p.point,
+    terms: [],
+    reads: ["line"],
+  }),
+  closingTimes: isSo({
+    say: (n) => `${shareOf(n, NEXT_CLOSING)} is added to the multiplier`,
+    worth: (n, p) => 2.5 * n * LANDS_FOR * p.point,
+    terms: [],
+    reads: ["closing-in", "ride"],
+  }),
   allSpin: isSo({
     say: () => "everything on the bar counts as a spin",
     worth: (_n, p) => 1.5 * LANDS_FOR * p.point,
@@ -627,6 +756,71 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     tricks: true,
     worth: (_n, p) => 0.5 * LANDS_FOR * p.point,
     terms: ["land"],
+  },
+  // Its two steps run once the card has been played (`ride.ts`): what a Ride gives is hers before they close in, as on a ride.
+  lap: {
+    apply: (at, n) => {
+      if (at.s.cards.length === 0) return false;
+      at.s.laps = (at.s.laps ?? 0) + 1;
+      const step = (ev: string, n = 1): Op => ({ op: "mech", id: LINE, ev, n });
+      at.ops.push(...Array.from({ length: n }, (_, i) => step(LAP.rides, i + 1)), step(LAP.ends));
+      return true;
+    },
+    say: (n) => `everything in your line that says Ride happens${n === 1 ? "" : n === 2 ? " twice" : ` ${numberWord(n)} times`} now`,
+    then: "They close in, and your turn goes on.",
+    worth: (n, p) => n * (3 * p.point + 3 * p.block) - 2 * p.health,
+    terms: ["closing-in"],
+    reads: ["ride"],
+  },
+  crumple: {
+    apply: (at, n) => {
+      at.s.crumples = n >= 2 || at.s.crumples === 2 ? 2 : 1;
+      return true;
+    },
+    say: (n) => (n >= 2 ? "what gets past your Block is halved and comes off the line first" : "what gets past your Block comes off the line first, not off you"),
+    worth: (n, p) => (6 + 3 * n) * p.block - 4 * p.point,
+    terms: [],
+    reads: ["line", "block"],
+  },
+  weakest: {
+    apply: (at, n) => at.mine !== null && picks(at.es, at.s, at.by as number, at.aim, n >= 2),
+    say: (n) => `the foe you pick only makes its weakest hit${n >= 2 ? ", and that goes stale" : ""}`,
+    worth: (n, p) => (7 + 2 * n) * p.block,
+    lasts: true,
+    terms: [],
+  },
+  // It is settled before the landing's blow, or the room it clears has let them in already (`keepsOut`, landing.ts `deal`).
+  keepsOut: {
+    apply: () => false,
+    say: (n) => `clear the room with ${figure(n)} or less to spare, and whoever is next stays out`,
+    worth: (_n, p) => 5 * p.point + 3 * p.block,
+    terms: [],
+  },
+  // It is offered after the fight, as a place's Fix is, so nothing in her hand changes in the middle of one.
+  fixes: {
+    apply: (at, n) => {
+      const tricks = at.mine === null ? [] : tricksBefore(at.es, at.s, at.landed, at.mine, n).filter((uid) => lastsRun(at.es, uid));
+      for (const uid of tricks) fixForGood(at.es, at.s, uid);
+      return tricks.length > 0;
+    },
+    say: (n) => `it fixes the ${n === 1 ? "trick" : `${numberWord(n)} tricks`} before this for good`,
+    worth: (n, p) => 50 * n * p.coin,
+    terms: [],
+    reads: ["trick"],
+  },
+  // Only a card that is hers for the run learns: what one of this fight alone would have is gone with it.
+  learns: {
+    apply: (at, n) => {
+      const uid = at.by as CardUid;
+      if (at.mine === null || at.es.run.deck[uid]?.lifetime !== "run") return false;
+      at.s.learned = [...(at.s.learned ?? []), uid as number];
+      at.s.notches = { ...at.s.notches, [uid]: (at.s.notches[uid] ?? 0) + n };
+      addPoints(at.s, at.mine, n);
+      return true;
+    },
+    say: (n, by) => `this gets +${figure(n)} for good${by.replace(/ in the line$/, " in it")}`,
+    worth: (n, p) => 3 * n * p.point,
+    terms: ["line"],
   },
   landAll: {
     apply: (at) => landMidTurn(at.es, at.s, "all") > 0,
@@ -804,16 +998,20 @@ export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
   end: { trick: "Ride or land: ", style: "When you land or ride on, ", perPlay: 1, perFight: 3.5, terms: ["ride", "land"] },
   while: { trick: "In the line: ", style: "", perPlay: 0.8, perFight: 1.3, terms: [] },
   held: { trick: "", style: "", perPlay: 1, perFight: 1, terms: [] },
-  wipeOut: { trick: "In the line: when you wipe out, ", style: "When you wipe out, ", perPlay: 0.4, perFight: 0.8, terms: ["wipe-out"] },
+  wipeOut: { trick: "In the line: as you wipe out, ", style: "When you wipe out, ", perPlay: 0.4, perFight: 0.8, terms: ["wipe-out"] },
   shuffle: { trick: "In the line: on your first shuffle each turn, ", style: "On your first shuffle each turn, ", perPlay: 0.4, perFight: 1.6, terms: [] },
   third: { trick: "In the line: every third trick in a turn, ", style: "Every third trick in a turn, ", perPlay: 0.4, perFight: 1.6, terms: ["trick"] },
 };
 
+/** The condition of a card that asks for the golden hand: what the next one asks for stands after it, in her hand (cardop.ts `readerNow`). */
+export const HAND_COMES = "if the golden hand comes";
 /** What a clause asks before it does anything: its words, whether it is so, and how often it is. */
-export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (s: LineState) => boolean; readonly often: number }>> = {
+export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (s: LineState, by: By, brings: Brings) => boolean; readonly often: number; /** It is said before the moment: "once a fight as you wipe out, ...". */ readonly first?: true }>> = {
   untouched: { said: "if no hit got through last turn, ", so: (s) => !s.scratched, often: 0.6 },
   // What gives cards and energy for tricks played has an end, or a small deck plays its turn for ever.
   early: { said: "up to the ninth, ", so: (s) => s.tricksThisTurn <= 9, often: 1 },
+  hand: { said: `${HAND_COMES}, `, so: (_s, _by, brings) => brings.hand === true, often: 0.1 },
+  once: { said: "once a fight ", so: (s, by) => s.learned?.includes(by as number) !== true, often: 1, first: true },
 };
 
 // ---- the rule: a clause happens ------------------------------------------------------------------------------------------------
@@ -831,13 +1029,19 @@ export function clausesOf(es: EncSim, uid: CardUid): readonly Clause[] {
 const NONE: readonly Clause[] = [];
 
 /** What a moment brings besides the line itself. */
-type Brings = { readonly bar?: BarRead; readonly lost?: number; readonly foe?: EnemyUid; readonly gained?: number; readonly spent?: number; readonly aim?: EnemyUid | null; readonly now?: boolean };
+type Brings = { readonly bar?: BarRead; readonly lost?: number; readonly foe?: EnemyUid; readonly others?: ReadonlySet<number>; readonly gained?: number; readonly spent?: number; readonly aim?: EnemyUid | null; readonly now?: boolean; readonly landed?: readonly LineCard[]; /** The golden hand comes for the landing (hand.ts). */ readonly hand?: boolean };
 
 const amountOf = (d: Do, at: At): number => {
   if (d.per === undefined) return d.n;
   const n = COUNTS[d.per].read(at);
   return d.every === undefined ? Math.floor(d.n * n + 1e-9) : d.n * Math.floor(n / d.every);
 };
+
+/** The same of a card at this share of itself (stale.ts `wornDo`): a part of the whole rounds its half up. */
+function wornAmount(d: Do, at: At, share: number, purse: Clause["purse"]): number {
+  const w = wornDo(d, share, purse);
+  return d.per === undefined || (w.n < d.n && d.n <= 1) ? wornAct(d.act, amountOf(d, at), share) : amountOf(w, at);
+}
 
 /** The bar and Grip without what a card in the line put on them. */
 function without(s: LineState, mine: LineCard | null): At["was"] {
@@ -853,35 +1057,84 @@ function heard(es: EncSim, by: By, c: Clause, style: boolean, n: number): void {
   emitMech(es, LINE, LINE_EV.fired, n, () => `${cardName(es, by)}: ${clauseWords(c, style)}`, { card: by });
 }
 
-/** Whether a thing may still be done: anything while the fight goes on, and coin from the landing that won it. */
-const open = (es: EncSim, d: Do): boolean => es.enc.outcome === null || (es.enc.outcome === "victory" && d.act === "coin");
+/** What the landing that won the fight still does: it is hers after it. */
+const PAYS: ReadonlySet<Do["act"]> = new Set(["coin", "fixes"]);
+/** Whether a thing may still be done: anything while the fight goes on. */
+const open = (es: EncSim, d: Do): boolean => es.enc.outcome === null || (es.enc.outcome === "victory" && PAYS.has(d.act));
 
-/** The Styles and parts whose clauses are happening now: none answers what it does itself (the grind It's All a Ledge puts up may give Block, and that Block puts up no other). */
-const answering = new Set<By>();
+/**
+ * The Styles and parts whose clauses are happening now, and whether what one does has brought its own moment again meanwhile:
+ * none answers what it does itself (the grind It's All a Ledge puts up may give Block, and that Block puts up no other, or the
+ * two go round for ever). Where that stops one, it says so as it happens (`LINE_EV.stopped`).
+ * Regression (2026-12-24, somebody's whole evening): the Style and Organ Trucks promised a circle, and nothing told her why it ended.
+ */
+const answering = new Map<By, boolean>();
 
 /** Runs one card's or part's clauses for a moment. */
 function run(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment, brings: Brings): void {
   if (mine !== null || on === "play") return happen(es, s, by, mine, on, brings);
-  if (answering.has(by)) return;
-  answering.add(by);
+  if (answering.has(by)) {
+    if (rowsOf(es, by).some((c) => c.on === on)) answering.set(by, true);
+    return;
+  }
+  answering.set(by, false);
+  let again = false;
   try {
     happen(es, s, by, mine, on, brings);
+    again = answering.get(by) === true;
   } finally {
     answering.delete(by);
   }
+  if (again && !isPart(by)) emitMech(es, LINE, LINE_EV.stopped, 1, () => `${cardName(es, by)} answers nothing it brought itself.`, { card: by });
+}
+
+/** The clauses of a card or a part. */
+const rowsOf = (es: EncSim, by: By): readonly Clause[] => (isPart(by) ? (PART_ROWS[by].fx ?? NONE) : clausesOf(es, by));
+
+/** The first thing a card counts as it is played, whose number stands in its words ("for each spin on the bar (9 now)"); null for a card that counts nothing. */
+export function countsFirst(clauses: readonly Clause[]): { readonly c: Clause; readonly d: Do } | null {
+  for (const c of clauses) {
+    const d = c.on === "play" ? c.do.find((x) => x.per !== undefined) : undefined;
+    if (d !== undefined) return { c, d };
+  }
+  return null;
+}
+/** That number, for the card that is asked about while it is played on a copy (`countedAs`). */
+let asked: { readonly by: CardUid; n: number | null } | null = null;
+function noted(clauses: readonly Clause[], c: Clause, at: At, share: number): void {
+  const first = asked === null || asked.n !== null ? null : countsFirst(clauses);
+  if (first === null || first.c !== c) return;
+  const { d } = first;
+  // Symbols and then something more "for each": that many of them there are, however few symbols a second Full Send puts up.
+  asked!.n = d.act === "put" && c.do.some((x) => x !== d && x.per === d.per) ? amountOf({ ...d, n: 1 }, at) : wornAmount(d, at, share, c.purse);
+}
+/** What a card's words count to as `play` plays it, all that comes before its own clause done by then: 0 where that clause does not happen. */
+export function countedAs(by: CardUid, play: () => void): number {
+  const before = asked, now = { by, n: null as number | null };
+  asked = now;
+  try {
+    play();
+  } finally {
+    asked = before;
+  }
+  return now.n ?? 0;
 }
 
 function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment, brings: Brings): void {
-  for (const c of isPart(by) ? (PART_ROWS[by].fx ?? NONE) : clausesOf(es, by)) {
-    if (c.on !== on || !c.do.some((d) => open(es, d)) || (c.if !== undefined && !IFS[c.if].so(s))) continue;
+  const clauses = rowsOf(es, by);
+  for (const c of clauses) {
+    if (c.on !== on || !c.do.some((d) => open(es, d)) || (c.if !== undefined && !IFS[c.if].so(s, by, brings))) continue;
     // A trick done again does less, by its place in the line, or as it is played; what it has nothing left of takes no price either.
     const share = isPart(by) ? 1 : mine !== null ? countsFor(mine) : on === "play" ? shareNow(es, s, by) : 1;
     const inHand = c.next === undefined && (brings.now ?? inHerTurn(on));
     if (!c.do.some((d) => (d.per === undefined ? wornAct(d.act, d.n, share) : share) > 0)) continue;
+    // Nobody has a turn left to lose (a lap, and then the ride): it takes no price for it a second time.
+    if (c.spend !== undefined && on !== "hit" && c.do.every((d) => d.act === "flinch") && es.enc.enemies.every((e) => e.hp <= 0 || e.intent === null || e.intent.hesitate)) continue;
     const spent = priceNow(es, s, by, c);
     if (spent === null) continue;
     const ops: Op[] = [];
-    const at = atNow(es, s, by, { mine, on, was: without(s, mine), lost: brings.lost ?? 0, gained: brings.gained ?? 0, foe: brings.foe ?? null, aim: brings.aim ?? null, bar: brings.bar ?? s.bar, now: inHand, spent: brings.spent ?? spent, ops });
+    const at = atNow(es, s, by, { mine, on, was: without(s, mine), lost: brings.lost ?? 0, gained: brings.gained ?? 0, foe: brings.foe ?? null, others: brings.others ?? null, aim: brings.aim ?? null, bar: brings.bar ?? s.bar, now: inHand, spent: brings.spent ?? spent, landed: brings.landed ?? [], ops });
+    if (on === "play" && asked?.by === by) noted(clauses, c, at, share);
     if (spent > 0) purseOf(c).pay(es, s, spent, by, at.now);
     // The Best Trick Medal is seen to where the trick it finds is another than the last.
     const best = holds(es, "best_trick_medal") && readsBefore(c) ? trickBefore(at) : null;
@@ -889,7 +1142,7 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     let did = 0;
     for (const d of c.do) {
       if (!open(es, d)) continue;
-      const n = wornAct(d.act, amountOf(d, at), share);
+      const n = wornAmount(d, at, share, c.purse);
       if (n > 0 && ACTS[d.act].apply(at, n, d)) did += n;
     }
     if (ops.length > 0) pushEffect(es, ops, { source: sourceOf(by), target: null, subject: null, paired: false }, null);
@@ -903,16 +1156,35 @@ export function firePlay(es: EncSim, s: LineState, by: CardUid, aim: EnemyUid | 
   run(es, s, by, [...s.cards].reverse().find((c) => c.uid === (by as number)) ?? null, "play", { aim, now });
 }
 
+/** A moment comes for the line's own cards, and for nobody else: no part and no Style hears it (a lap is no ride of hers). */
+export function fireLine(es: EncSim, s: LineState, on: Exclude<Moment, "play">, brings: Brings = {}, cards: readonly LineCard[] = s.cards): void {
+  for (const c of [...cards]) run(es, s, c.uid as CardUid, c, on, brings);
+}
+
 /** A moment comes: every clause that listens for it, the line's `cards` in order (the line's own unless given), then her parts, then the Styles in play. */
 export function fire(es: EncSim, s: LineState, on: Exclude<Moment, "play">, brings: Brings = {}, cards: readonly LineCard[] = s.cards): void {
   if (es.enc.outcome !== null && es.enc.outcome !== "victory") return;
-  for (const c of [...cards]) run(es, s, c.uid as CardUid, c, on, brings);
+  fireLine(es, s, on, brings, cards);
   for (const r of es.run.relics) {
     const key = partKey(r);
     if (key !== null && PART_ROWS[key].fx !== undefined) run(es, s, key, null, on, brings);
   }
   for (const uid of [...es.enc.piles.habits]) run(es, s, uid, null, on, brings);
 }
+
+/** What the cards of the line that keep somebody out come to for a landing that clears the room with so much to spare: the most any of them lets it have, and how many of them it fits, one lot for each; null where none does. */
+export function keepsOut(es: EncSim, s: LineState, spare: number): { readonly most: number; readonly shuts: number } | null {
+  const each = s.cards.flatMap((c) => clausesOf(es, c.uid as CardUid).flatMap((x) => (x.on !== "land" ? [] : x.do.flatMap((d) => (d.act === "keepsOut" ? [wornAct(d.act, d.n, countsFor(c))] : [])))));
+  return each.length === 0 ? null : { most: Math.max(...each), shuts: each.filter((most) => most >= Math.max(1, spare)).length };
+}
+
+/** The tricks of the line that a landing the golden hand comes for makes better for good, by the cards of it that ask for the hand (`fixes`). */
+export const wouldFix = (es: EncSim, s: LineState): readonly number[] => [
+  ...new Set(s.cards.flatMap((c) => clausesOf(es, c.uid as CardUid).flatMap((x) => (x.on !== "land" || x.if !== "hand" ? [] : x.do.flatMap((d) => (d.act === "fixes" ? tricksBefore(es, s, s.cards, c, wornAct(d.act, d.n, countsFor(c))) : [])))))),
+].filter((uid) => lastsRun(es, uid));
+
+/** Whether a card in the line or a Style in play listens for a moment. */
+export const listens = (es: EncSim, s: LineState, on: Moment): boolean => [...s.cards.map((c) => c.uid as CardUid), ...es.enc.piles.habits].some((uid) => clausesOf(es, uid).some((c) => c.on === on));
 
 /** Whether a card goes back to her hand as its play finishes, by its own words ("This is back in your hand."). */
 export const playedBack = (es: EncSim, by: CardUid): boolean => clausesOf(es, by).some((c) => c.on === "play" && c.do.some((d) => d.act === "hand"));
@@ -930,6 +1202,9 @@ export function standing(es: EncSim, s: LineState, act: StandKey): number {
 }
 /** The same for one card's own words. */
 const saysSo = (es: EncSim, uid: CardUid, act: StandKey): number => saidNow(clausesOf(es, uid))[act] ?? 0;
+
+/** Whether her plain cards' damage is multiplied with her tricks' points: one card that says so is enough, and a second says nothing more. */
+export const plainCounts = (es: EncSim, s: LineState): boolean => standing(es, s, "plainTimes") > 0;
 
 /** Who gives so much of the multiplier, cards of one name together, the most first. */
 function givers(es: EncSim, gave: readonly (readonly [by: By, n: number])[]): readonly Gives[] {
@@ -1018,26 +1293,42 @@ export function spinsCounted(es: EncSim, s: LineState, bar: BarRead): number {
 /** Whether a bar earns the Two-Tone Deck's: exactly two kinds on it. */
 export const twoToned = (es: EncSim, bar: BarRead): boolean => holds(es, "two_tone_deck") && kindsOn(bar).length === 2;
 
+/** Whether a card of the line is one of her plain ones: it prints no symbol, a trick of the place's kind under Locals Only or not. */
+const plainOf = (es: EncSim, c: LineCard): boolean => {
+  if (c.plain) return true;
+  const card = es.run.deck[c.uid as CardUid], d = card === undefined ? null : cardLineOf(es.game, defOf(es.game, es.run, c.uid as CardUid));
+  return d !== null && isPlain(d, card!.tier);
+};
+
 /** What cards in the line and in play, and her parts, add to the multiplier with this bar, each as its own part of the sum (`bar.ts` `timesParts`). */
 export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number, cards: readonly LineCard[] = s.cards): readonly TimesPart[] {
   const t = lineTuning(es.game), { hand, habits } = es.enc.piles;
   const ofPart = (key: PartKey, adds: number): Pick<TimesPart, "adds" | "from"> => (adds === 0 ? { adds } : { adds, from: givers(es, [[key, adds]]) });
+  const near = standing(es, s, "closingTimes") > 0 ? closesFor(es, s) : 0;
+  // The place's comes with the last of the line: a landing played back card by card has it once every trick is in.
+  const hour = cards.length < s.cards.length ? 0 : spotAdds(es, s);
+  const plainAdds = Math.min(1, standing(es, s, "plainAdds"));
+  const plain = plainAdds === 0 ? 0 : cards.filter((c) => plainOf(es, c) && counts(c)).length;
   const more: readonly TimesPart[] = [
     { what: "spin", n: spins, ...addedBy(es, s, "pastTwo", Math.max(0, spins - 2)) },
     { what: "grip", n: s.grip, ...addedBy(es, s, "gripTimes", s.grip) },
     { what: "flips", n: bar.flip, ...addedBy(es, s, "flipTimes", bar.flip) },
     { what: "styles", n: habits.length, ...addedBy(es, s, "styleTimes", habits.length) },
     { what: "hand", n: hand.length, ...addedBy(es, s, "handTimes", hand.length) },
+    { what: "closing", n: near, ...addedBy(es, s, "closingTimes", near) },
+    // However many say it, each plain card adds the same; one with nothing left of it is none.
+    { what: "plain", n: plain, ...(plain === 0 ? { adds: 0 } : { adds: plain * plainAdds, from: givers(es, s.cards.filter((c) => holdsOn(c) && saysSo(es, c.uid as CardUid, "plainAdds") > 0).slice(0, 1).map((c) => [c.uid as CardUid, plain * plainAdds] as const)) }) },
     // What cards have put on it as they were played or ridden on.
     { what: "cards", n: s.mult, adds: s.mult, ...(s.mult === 0 ? {} : { from: givers(es, Object.entries(s.gave ?? {}).map(([by, n]) => [/^\d+$/.test(by) ? (Number(by) as CardUid) : (by as PartKey), n] as const)) }) },
     // Two-Tone Deck's goes with what the kinds add for anybody.
     { what: "kinds", n: 2, ...ofPart("two_tone_deck", twoToned(es, bar) ? t.parts.twoTone : 0) },
     // Training Wheels: she gets better at it each time round.
-    { what: "rides", n: s.ridden ?? 0, ...ofPart("training_wheels", holds(es, "training_wheels") ? t.parts.wheelsRide * (s.ridden ?? 0) : 0) },
+    { what: "rides", n: ridesOf(s), ...ofPart("training_wheels", holds(es, "training_wheels") ? t.parts.wheelsRide * ridesOf(s) : 0) },
     ...crowdPart(t, s, cards),
+    { what: "hour", n: hour, adds: hour },
   ];
   // Training Wheels' limit is on the whole of it, so it comes last; each ride on the line lifts it.
-  const most = t.parts.timesMost + t.parts.timesRide * (s.ridden ?? 0);
+  const most = t.parts.timesMost + t.parts.timesRide * ridesOf(s);
   const over = holds(es, "training_wheels") ? timesOf(timesParts(t, bar, spins, spotPays(s, "spin"), more)) - most : 0;
   return over > 0 ? [...more, { what: "most", n: most, adds: -over }] : more;
 }
@@ -1072,8 +1363,8 @@ export const lineHandChoice = {
 /** The price of a blessing that works on the line (Blood In): the gods', and none of the line's own rules. */
 export const GODS: EffectSource = { src: "module", id: DEBT };
 
-/** Health lost to the line's own rules, to a card or to a blessing, no hit: Block does not stop it, and what listens for health lost hears it. What she pays herself (`paid`) is paid with Bail Money behind her as well: free, a price that ends a line would end none. */
-export function loseHealth(es: EncSim, s: LineState, n: number, by: By | typeof GODS | null = null, paid = false): void {
+/** Health lost to the line's own rules, to a card, to a blessing or to one of them who has his price, no hit: Block does not stop it, and what listens for health lost hears it. What she pays herself (`paid`) is paid with Bail Money behind her as well: free, a price that ends a line would end none. */
+export function loseHealth(es: EncSim, s: LineState, n: number, by: By | EffectSource | null = null, paid = false): void {
   if (s.bailed && !paid) return;
   const before = es.run.hp;
   loseHp(es, PLAYER, n, by === null ? { src: "module", id: LINE } : typeof by === "object" ? by : sourceOf(by));
@@ -1110,8 +1401,18 @@ function doneWords(c: Clause, does: boolean): string {
       continue;
     }
     // What the bar has just been turned into is counted as it lies there: "turn the bar into grinds, each adding 1 to the multiplier".
-    if (flat?.act === "become" && d.act === "mult" && d.per === COUNT_OF[flat.kind!]) {
+    if (flat?.act === "become" && d.act === "mult" && d.per === COUNT_OF[flat.kind!] && d.every === undefined) {
       said.push(`${said.pop()}, each adding ${figure(d.n)} to the multiplier`);
+      continue;
+    }
+    // Two things said of the same cards: "is multiplied too, and each adds 1 to the multiplier".
+    if (flat?.act === "plainTimes" && d.act === "plainAdds") {
+      said.push(`${said.pop()}, and ${doWords(d, c).replace("each plain card", "each")}`);
+      continue;
+    }
+    // What is done to the line it has just put away: "put this line on top of your draw pile, each trick +3 this fight".
+    if (flat?.act === "topAll" && d.act === "sharpens") {
+      said.push(`${said.pop()}, ${doWords(d, c)}`);
       continue;
     }
     const alone: Do = one ? { act: d.act, n: d.n, ...(d.kind === undefined ? {} : { kind: d.kind }) } : d;
@@ -1157,33 +1458,24 @@ export function clauseWords(c: Clause, style: boolean): string {
   const does = (c.on === "third" || c.on === "first") && c.do.every((d) => ACTS[d.act].tricks === true);
   // Points for each health lost say when by what they count; anything else has to say it.
   const moment = style ? MOMENTS[c.on].style : `${MOMENTS[c.on].trick}${c.on === "hurt" && c.do.every((d) => d.per !== "lost") ? "when you lose health, " : ""}`;
-  const lead = bare ? "" : does ? moment.replace(/, $/, " ") : moment;
+  const lasts = c.on === "play" && c.do.every((d) => ACTS[d.act].lasts === true);
+  const lead = bare ? "" : lasts ? MOMENTS.while.trick : does ? moment.replace(/, $/, " ") : moment;
   const theirs = c.do[0] !== undefined && ACTS[c.do[0].act].theirs === true;
   const spend = c.spend === undefined ? "" : c.spend === "all" ? `${purseOf(c).all}${c.do[0]?.act === "points" ? ", " : theirs ? ". " : " to "}` : purseOf(c).some(c.spend);
   // Whatever lands the line in their turn, no turn of hers goes on after it.
   const then = c.on === "hit" ? "" : c.do.flatMap((d) => ACTS[d.act].then ?? []).map((t) => ` ${t}`).join("");
-  const asks = c.if === undefined ? "" : IFS[c.if].said;
+  const asks = c.if === undefined ? "" : IFS[c.if].said, before = c.if !== undefined && IFS[c.if].first === true;
   const done = doneWords(c, does);
-  return `${capitalize(`${lead}${asks}${spend}${spend.endsWith(". ") ? capitalize(done) : done}`)}.${then}`;
+  return `${capitalize(`${before ? lead.replace(/^(In the line: )?/, `$1${asks}`) : `${lead}${asks}`}${spend}${spend.endsWith(". ") ? capitalize(done) : done}`)}.${then}`;
 }
 
 // ---- the preview, the price and the wiki ---------------------------------------------------------------------------------------
 
-/**
- * What a card in hand would count to if it were played now ("(12 now)"), its own `print` on the bar and its own `block`
- * gained: its first counted play clause, or null for a card with none. Reads; writes nothing.
- */
-export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, block: number): { readonly n: number; readonly d: Do; readonly c: Clause } | null {
+/** What a card says for as long as it lies in the line, where that grows with their next hit (Any Second Now): the number it would stand at now, or null. */
+export function closingNow(es: EncSim, s: LineState, by: CardUid): { readonly n: number; readonly d: Do; readonly c: Clause } | null {
   for (const c of clausesOf(es, by)) {
-    const d = c.on === "play" ? c.do.find((x) => x.per !== undefined) : undefined;
-    if (d?.per === undefined) continue;
-    const bar = { ...s.bar };
-    for (const k of KINDS) bar[k] += print[k];
-    const grip = s.grip + print.hands;
-    const after: LineState = { ...s, bar, grip, flipsThisTurn: (s.flipsThisTurn ?? 0) + print.flip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
-    const spent = priceNow(es, after, by, c);
-    const n = spent === null ? 0 : amountOf(d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
-    return { n: wornAct(d.act, n, shareNext(es, s, by)), d, c };
+    const d = c.on === "while" ? c.do.find((x) => x.act === "closingTimes") : undefined;
+    if (d !== undefined) return { n: worn(d.n, shareNext(es, s, by)) * closesFor(es, s), d, c };
   }
   return null;
 }

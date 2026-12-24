@@ -9,12 +9,13 @@ import { StoreContext } from "./shared/app/context.tsx";
 import { installFetchAhead } from "./shared/app/fetch-ahead.ts";
 import { beginLeft, harrowNewest, looksAhead } from "./shared/app/newest.ts";
 import { PICTURES, WIKI } from "./shared/app/parts.ts";
+import { holding } from "./shared/app/spare.ts";
 import { Store } from "./shared/app/store.ts";
 import { initAssets } from "./shared/assets/resolve.ts";
 import { recordsRuns, runlogAt } from "./shared/session/records.ts";
 import { browserStore, readSettings } from "./shared/session/save.ts";
 import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
-import { trackWikiLinks } from "./shared/app/looks.ts";
+import { followAddress } from "../../shell/src/wiki/address.ts";
 import { followActs } from "./shared/wiki/reached.ts";
 import { wiki } from "./shared/wiki/store.ts";
 import { keepRun } from "./shared/session/lifecycle.ts";
@@ -75,10 +76,11 @@ export async function start(root: Root, script: string, pressed: () => Press | n
     randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0]!,
     runlog,
     uncounted: params.has("hooks"),
+    wikiOpen: wiki.isOpen,
     ...(newest === null ? {} : { newest: newest.begin }),
   });
-  trackWikiLinks(document);
   followActs(store, storage);
+  followAddress((place) => wiki.open(place));
   // The run through the page's life (session/lifecycle.ts): a tab brought back follows a newer save, a discarded tab comes
   // back into its run, and a phone's first run asks the browser to keep the site's storage.
   const life = keepRun(store, {
@@ -101,7 +103,7 @@ export async function start(root: Root, script: string, pressed: () => Press | n
     void runlog.flush();
   }
 
-  installAudio(store, { hooks: params.has("hooks") });
+  const sound = installAudio(store, { hooks: params.has("hooks") });
 
   // `?hooks=stage`: the stage says what it shows, and the page loads what a player's does (gfx/line.ts). Under the other
   // hooks any moment of any run may be shown first, so all the page can know is here before it.
@@ -121,6 +123,8 @@ export async function start(root: Root, script: string, pressed: () => Press | n
       <App />
     </StoreContext.Provider>,
   );
+  // The page stands, and nothing on it moves yet.
+  holding(sound.wait());
   installFetchAhead(store);
   if (newest !== null) looksAhead(store, newest, window, document);
 }

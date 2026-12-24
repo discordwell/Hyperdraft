@@ -24,6 +24,14 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
   /** an engine: a case, and a bell behind it that is dark inside. What burns in it is a light: `jets` */
   const engine = (g, x, z, r, c, dark, y = 0.3, long = r * 2.2) => { edge(g, () => hue(g, c, 0.12).spun(x, y, z, [[r * 0.98, 0], [r, 0.3], [r * 0.66, long * 0.45], [r * 0.94, long * 0.5], [r * 0.94, long], [0, long]], 14)); hue(g, dark, 0).spun(x, y, z, [[0, r * 0.5], [r * 0.9, 0.02]], 14); hue(g, INK.fire, 1).spun(x, y, z, [[0, -r * 0.95], [r * 0.5, -r * 0.8], [r * 0.78, -r * 0.3], [r * 0.7, 0], [0, 0.1]], 12) }
   const tin = (g, x, y, z, s, c, h) => { drum(g, x, y, z, 1.05 * s, 0.8 * s, c, 0.2, 12); for (let i = 0; i < 6; i++) { const a = i * PI / 3; bar(g, [x + Math.cos(a) * 0.9 * s, y + 0.4 * s, z + Math.sin(a) * 0.9 * s], [x + Math.cos(a) * 1.7 * s, y + 0.4 * s, z + Math.sin(a) * 1.7 * s], 0.17 * s, h) } }
+  /** a gun out of its bay: n barrels of radius r and length l before their house, which stands at `at`. Behind it and beside it what is left of its mounts, bent and cut off, no two alike. P: whose paint; only hers has engines strapped to it */
+  const torn = (g, n, r, l, at = 0, P = O) => {
+    const o = (list) => list.map(([x, z]) => [x + at, z]), w = Math.max(3.6, (n - 1) * r * 1.35 + r * 1.9)
+    slab(g, o([[-8.6, -5], [-12.2, -6.8], [-11.2, -4.6], [-14.4, -3.2], [-10.8, -2.4], [-8.6, -1.4]]), -1, 0.6, P.side, 0.1); slab(g, o([[-8.6, 5], [-10.6, 6.3], [-10.4, 4.4], [-13.2, 4.8], [-11, 2.6], [-8.6, 1.8]]), -0.4, 0.9, P.side, 0.1); bar(g, [-8.6 + at, 0.8, -0.4], [-13.4 + at, 1.8, 0.9], 0.42, P.slab)
+    slab(g, o(both([[-9, 0], [-9, w], [-7.6, w + 1.1], [-1.2, w + 1.1], [1, w - 0.6], [1, 0]])), -1.8, 3, P.slab, 0.45); top(g, o(both([[-8, 0], [-8, w - 0.6], [-7, w + 0.2], [-1.8, w + 0.2], [-0.2, w - 1], [-0.2, 0]])), 3, P.deck); hue(g, P.dark, 0).box(-3.4 + at, 3.2, 0, 1.6, 0.3, w * 1.5, { bev: 0 })
+    for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * r * 2.7; edge(g, () => hue(g, P.deck, 0.16).spun(at, 1.4, z, [[r * 1.3, 0], [r * 1.3, l * 0.3], [r, l * 0.33], [r * 0.92, l * 0.8], [r * 1.28, l * 0.83], [r * 1.28, l], [r * 0.7, l]], 14)); hue(g, P.dark, 0).spun(at, 1.4, z, [[r * 1.36, l * 0.3], [r * 1.36, l * 0.36]], 14); hue(g, P.mark, 0.6).spun(at, 1.4, z, [[r * 1.34, l * 0.87], [r * 1.34, l * 0.94]], 14); hue(g, P.dark, 0).spun(at, 1.4, z, [[r * 0.72, l - 0.3], [0, l - 0.2]], 12) }
+    if (P === O) for (const x of [-6.6, -3.6]) bar(g, [x + at, 0.2, -w - 3], [x + at, 0.2, w + 3], 0.5, P.dark); if (P === O) g.sides((s) => engine(g, -9.4 + at, s * (w + 3), 1.6, P.side, P.dark, 0.2, 6.6))
+  }
   /** A torpedo, the most dangerous small thing there is, and it looks so: half of it is a warhead, long and drawn to a point and brighter than anything else of its side; the other half is engine, open behind over its whole width. r: half as wide as the body, l: how long. Hers has two stubs behind, his has none. (The lead, 2026-12-23: it has to be seen at once among his small craft.) */
   const lance = (g, r, l, { P = E, head = '#ffd9d2', neck = l * 0.07 } = {}) => {
     if (P === O) pair(g, [[-l * 0.43, r * 0.8], [-l * 0.43, r * 1.55], [-l * 0.25, r * 1.55], [-l * 0.13, r * 0.8]], -0.7, 0.9, P.side, 0.2)
@@ -37,6 +45,11 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
   const mark = (g, x, y, z, l, w, c = E.mark, k = 0.8) => hue(g, c, k).box(x, y, z, l, 0.12, w, { bev: 0 })
   const dart = (g, k, c, dark) => { slab(g, both([[-2.4 * k, 0.5 * k], [-4.2 * k, 3.4 * k], [-2.8 * k, 4.2 * k], [1.2 * k, 1.5 * k], [5.4 * k, 0.12]]), -0.5, 0.6, c, 0.15); hue(g, dark, 0).box(0.4 * k, 0.6, 0, 2.4 * k, 0.5, 0.9 * k, { bev: 0.05 }) }
 
+  /** An arm of the Hauler, from the pin it turns on: out, along, and in to a pad that takes hold. s: which side; a: how far it stands open; x, z: where the pin is */
+  const reach = (g, s, a = 0, x = 0, z = 0) => {
+    const c = Math.cos(a), n = Math.sin(a), at = (u, v) => [x + u * c - v * n, s * (z + u * n + v * c)], o = (l) => l.map((q) => at(...q)), on = (u, v, y, r, h, k) => { const [X, Z] = at(u, v); drum(g, X, y, Z, r, h, k, 0.12, 10) }
+    slab(g, o([[-1.8, -1], [-0.8, 2], [7.2, 6.2], [16.4, 5.2], [18, 2.8], [18.6, -0.8], [15.6, -1.2], [14.8, 1.8], [8, 2.6], [1.8, -1.6]]), -1, 1.7, O.slab, 0.4); slab(g, o([[0.6, 0.6], [7.4, 4.9], [15.4, 4], [15.9, 2.9], [7.9, 3.6], [1.6, -0.4]]), 1.7, 2.5, O.deck, 0.2); on(0, 0.3, 1.5, 2.1, 1.5, O.side); on(7.6, 4.3, 1.5, 1.7, 1.5, O.side); slab(g, o([[15.4, -0.6], [18.2, -0.2], [18, 1.4], [15.6, 1]]), 1.7, 2.1, O.mark, 0)
+  }
   /** an arm of the claw, from the pin it turns on: out, along, and in again to a point */
   const talon = (g, s) => { const o = (l) => l.map(([x, z]) => [x, z * s]); slab(g, o([[-2.6, -1.4], [-2, 3], [4.6, 9.4], [16, 11.4], [24.4, 7.6], [29.4, -3.6], [22.4, 3], [15.4, 5.8], [8, 4.4], [2.4, -1.8]]), -1.4, 2.6, O.slab, 0.5); slab(g, o([[-0.6, 2.4], [5, 8], [15.8, 9.8], [23.2, 6.6], [27, 0.6], [21.4, 5], [15.2, 7.6], [7.2, 6]]), 2.6, 3.5, O.deck, 0.3); drum(g, 0, 2.4, 0, 3, 1.7, O.side, 0.2, 10); drum(g, 15.8, 2.6, s * 8.6, 2.2, 1.6, O.side, 0.2, 8) }
 
@@ -62,6 +75,13 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
     tug(g) {
       g.sides((s) => { engine(g, -8, s * 3.5, 2.9, O.deck, O.dark, 0.4, 11); hue(g, O.mark, 0.5).spun(-8, 0.4, s * 3.5, [[2.8, 7.4], [2.8, 8.4]], 14) }); slab(g, both([[-4, 0], [-4, 2], [4.6, 2.4], [4.6, 0]]), -1, 1.8, O.side); slab(g, both([[4, 0], [4, 7], [5.2, 7.6], [6.8, 7], [6.8, 0]]), -2, 3, O.slab, 0.4); hue(g, O.dark, 0).box(1.6, 1.9, 0, 2, 0.9, 2.4, { bev: 0.1 })
     },
+    /** squat, two great engines and a winch, and two arms before it as long as itself: they close on whatever it takes along (hauler.js) */
+    hauler(g) { this.haulerHull(g); for (const s of [1, -1]) reach(g, s, 0.3, 0, 5.8) },
+    haulerHull(g) {
+      slab(g, both([[-9.4, 0], [-9.4, 5], [-7.8, 7], [0.8, 7], [2.4, 4.6], [2.4, 0]]), -1.6, 2.2, O.side, 0.45); top(g, both([[-8.4, 0], [-8.4, 4.4], [-7.2, 6], [0.2, 6], [1.4, 4.2], [1.4, 0]]), 2.2, O.deck); drum(g, -1.2, 2.2, 0, 2.7, 1.5, O.slab, 0.14, 16); hue(g, O.dark, 0).box(-1.2, 3.75, 0, 3.4, 0.12, 0.8, { bev: 0 })
+      g.sides((s) => { engine(g, -9.2, s * 3.6, 2.4, O.slab, O.dark, 0.3, 7); bar(g, [-0.6, 2.6, s * 1.6], [0.2, 2.2, s * 5.4], 0.4, O.dark) })
+    },
+    haulerArm(g) { reach(g, 1) }, haulerArmToo(g) { reach(g, -1) },
     /** a room with two jaws before it, open: they close on what they board */
     boardingBoat(g) {
       slab(g, both([[-8, 0], [-8, 3.6], [-6.6, 4.8], [0.6, 4.8], [2.4, 3.4], [2.4, 0]]), -1.4, 2.2, O.side, 0.4); top(g, both([[-7, 0], [-7, 3.2], [-6.2, 3.9], [0.2, 3.9], [1.4, 3], [1.4, 0]]), 2.2, O.deck); pair(g, [[-0.6, 4.2], [0.6, 6.4], [5, 7.4], [10, 5.4], [11.6, 1.8], [10.2, 2], [8.4, 4.2], [4.8, 4.9], [1.8, 3]], -0.9, 1.6, O.slab, 0.3); g.sides((s) => { engine(g, -10.4, s * 2.4, 1.5, O.slab, O.dark, 0.3); mark(g, 10.7, 1.6, s * 3, 1, 1.4, O.mark) }); for (let i = 0; i < 4; i++) hue(g, O.dark, 0).box(-5.4 + i * 1.8, 2.35, 0, 0.8, 0.12, 5.2, { bev: 0 })
@@ -76,6 +96,15 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
     talon: (g) => talon(g, 1), talonToo: (g) => talon(g, -1),
     /** the drum its cable runs from, on the hull of whoever holds */
     spool(g) { slab(g, both([[-8, 0], [-8, 6.6], [-5, 8.4], [5, 8.4], [8, 6], [8, 0]]), -1.4, 0.8, O.side, 0.4); g.sides((s) => slab(g, [[-5.6, s * 4.4], [-5.6, s * 6.4], [6.4, s * 6.4], [9.4, s * 5], [9.4, s * 4.4]], 0.8, 4.8, O.deck, 0.4)); edge(g, () => hue(g, O.slab, 0.1).pipe([[0, 2.8, -4.4], [0, 2.8, 4.4]], 3.6, 3.6, 10)); for (const z of [-2.6, 0, 2.6]) hue(g, O.dark, 0).box(0, 6.35, z, 4.6, 0.14, 0.7, { bev: 0 }) },
+    /** One of her own guns, torn out of its bay with half of its mounts, and two small engines strapped to it (Loose Cannon): the barrels are most of it, as on its card. */
+    cannon: (g) => torn(g, 2, 1.7, 15), cannonLong: (g) => torn(g, 1, 2, 21, -3), cannonClose: (g) => torn(g, 4, 1.25, 8.5, 3),
+    /** One of his, as a Burglar drags it off */
+    hisGun: (g) => torn(g, 2, 1.7, 15, 0, E), hisGunLong: (g) => torn(g, 1, 2, 21, -3, E), hisGunClose: (g) => torn(g, 4, 1.25, 8.5, 3, E),
+    /** slim and low, with two fins laid back, and before it on a long neck a horseshoe that takes hold of what it steals */
+    burglar(g) {
+      slab(g, both([[-11, 0], [-11, 1.7], [-8, 2.7], [1, 2], [4.6, 0.9], [4.6, 0]]), -1, 1.3, O.side, 0.35); top(g, both([[-9.6, 0], [-9.6, 1], [-7.4, 1.6], [0, 1.1], [3, 0.4], [3, 0]]), 1.3, O.slab); pair(g, [[-5.4, 2.2], [-12.6, 6.6], [-15, 6.4], [-10.6, 1.8]], -0.3, 0.6, O.side, 0.12); engine(g, -13, 0, 1.7, O.slab, O.dark, 0.2)
+      bar(g, [3, 0.5, 0], [9.6, 0.5, 0], 0.62, O.slab); const U = (r) => Array.from({ length: 9 }, (_, i) => { const a = PI / 2 + i * PI / 8; return [12.6 + Math.cos(a) * r, Math.sin(a) * r] }), arms = (r) => [[16.4, r], ...U(r), [16.4, -r]]; slab(g, [...arms(4.9), ...arms(2.7).reverse()], -0.9, 1.9, O.deck, 0.3); g.sides((s) => mark(g, 15.6, 1.95, s * 3.8, 1.8, 2.2, O.mark, 1))
+    },
     /** a block that nobody pushes away, two turrets side by side, and their barrels far out before it */
     frigate(g) {
       slab(g, both([[-10.6, 0], [-10.6, 4.4], [-9, 6.4], [4.6, 6.4], [8, 4], [8, 0]]), -1.8, 2, O.side, 0.45); top(g, both([[-9.6, 0], [-9.6, 4], [-8.4, 5.4], [4.2, 5.4], [7, 3.4], [7, 0]]), 2, O.deck); slab(g, both([[-9, 0], [-9, 2], [-3.4, 2.2], [-3.4, 0]]), 2, 4, O.slab, 0.3)
@@ -103,6 +132,15 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
     torpedoOurs: (g) => hers(g, 4.2, 27),
     slowTorpedo: (g) => hers(g, 6.4, 27, -1.6),
     smallTorpedo: (g) => hers(g, 2.7, 17),
+    /** An iron mass, as large as a small ship: round, forged in flats, two straps over it and a girdle about it, and an eye behind where the chain is made fast (../her/ball.js) */
+    wreckingBall(g) {
+      const R = 11, at = (k, r = R) => [Math.cos(k) * r, Math.sin(k) * r]
+      hue(g, O.side, 0.06).at(0, 0, 0, PI / 14, () => g.lathe([[0, -R], ...[-1.1, -0.75, -0.36, 0, 0.36, 0.75, 1.1].map((k) => at(k)), [0, R]], 14)) // not in the outline: that is as wide below as at the girdle, and lay over its lower half
+      edge(g, () => hue(g, O.slab, 0.12).lathe([[R * 0.98, -2.1], [R * 1.1, -1.7], [R * 1.1, 1.7], [R * 0.98, 2.1]], 28))
+      for (const a of [PI / 4, -PI / 4]) hue(g, O.slab, 0.14).at(0, 0, 0, a, () => g.pipe(Array.from({ length: 13 }, (_, i) => { const k = PI * i / 12, [x, y] = at(k, R * 1.015); return [x, y, 0] }), 1.15, 1.15, 5))
+      hue(g, O.deck, 0.2).at(0, R - 0.5, 0, 0, () => g.lathe([[3.4, 0], [3.2, 1.6], [2.2, 2.1], [0, 2.1]], 12)); for (let i = 0; i < 12; i++) { const a = (i + 0.5) * PI / 6; hue(g, O.deck, 0.25).box(Math.cos(a) * R * 1.1, 0, Math.sin(a) * R * 1.1, 1.5, 1.5, 1.5, { bev: 0.3 }) }
+      slab(g, [[-R - 5, -2.6], [-R + 1, -3.4], [-R + 1, 3.4], [-R - 5, 2.6]], -1.6, 1.6, O.deck, 0.5); hue(g, O.dark, 0).box(-R - 3, 1.7, 0, 1.8, 0.3, 2.4, { bev: 0 })
+    },
     mineOurs(g) { tin(g, 0, -0.8, 0, 2.6, O.slab, O.deck); hue(g, O.mark, 1.2).at(0, 1.35, 0, 0, () => g.lathe([[1.4, 0], [1.1, 0.5], [0, 0.8]], 12)) },
 
     // ------------------------------------------------ theirs
@@ -136,6 +174,7 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
 }
 
 /** What each is, as BOATS of hulls.js has it: how long and wide in units of its own, its engines [x, z, r], its lamps [x, y, z, size, blink].
+ *  charged: its lamps burn while it is loaded (boats.js, counts).
  *  swarm: it is so many of one shape, each at a place of its own: { of, at: [[x, z]...], high, loose: how far each strays, ring: they go round }. load: what it carries, shown until it is spent. turns: a turret that looks at what it aims at, and where it stands. still: it goes nowhere by itself. marks: where on it stand the lights that say how many hits it takes, [x, z] each, how high, and how large; whoever is gone with one hit has none */
 export const fleet = ({ OURS, THEIRS }) => {
   const h = (long, wide, jets = [], more = {}) => ({ long, wide, light: OURS, lamps: [], jets, ours: true, ...more }), t = (long, wide, jets = [], more = {}) => ({ long, wide, light: THEIRS, lamps: [], jets, ...more }), two = (x, z, r) => [[x, -z, r], [x, z, r]], his = (r, l) => [[-l * 0.47, 0, r]]
@@ -145,10 +184,11 @@ export const fleet = ({ OURS, THEIRS }) => {
     guardFlight: h(26, 26, [], { swarm: { of: 'guard', at: Array.from({ length: 5 }, (_, i) => [Math.cos(i * PI / 2.5) * 9, Math.sin(i * PI / 2.5) * 9]), high: 5, loose: 0, ring: 0.35, burns: [-3.6, 1.1] } }),
     drones: h(25, 25, [], { swarm: { of: 'drone', at: [[6.6, 6.6], [6.6, -6.6], [-6.6, 6.6], [-6.6, -6.6]], high: 4, loose: 0.3, burns: [0, 0] } }),
     bombers: h(27, 27, [], { load: true, swarm: { of: 'bomber', load: 'bomb', at: [[7, 0], [-6, -8.6], [-6, 8.6]], high: 4, loose: 0.4, burns: [-6.8, 2] } }),
-    corvette: h(20, 20, two(-10, 2.1, 1.7), { marks: { at: [[-4.8, -1.35], [-4.8, 1.35]], y: 2, size: [2.8, 1.8] } }), tug: h(16, 15.2, two(-8, 3.5, 2.9)), boardingBoat: h(22, 14.8, two(-10.4, 2.4, 1.5)), frigate: h(28, 12.8, two(-13.6, 3.6, 2.2), { marks: { at: [[-7.7, -1.1], [-7.7, 1.1], [-4.9, -1.1], [-4.9, 1.1]], y: 4.3, size: [2.1, 1.6] } }), tender: h(27, 21, two(-15, 1.8, 1.4), { marks: { at: [[-10.4, -1.5], [-10.4, 1.5]], y: 2.5, size: [2.8, 2] } }), claw: h(36, 34, []), decoy: h(27, 13.4, [], { lamps: [[-13.4, 3.6, 0, 1.3, 2], [12.6, 1, 0, 1.3, 3.1]], marks: { at: [[-3.6, 0], [-0.2, 0], [3.2, 0]], y: 3.9, size: [2.4, 1.6] } }), destroyer: h(28, 14.4, [[-14.4, 0, 2.4]], { marks: { at: [[-6.6, 0], [-4.5, 0], [-2.4, 0]], y: 3.9, size: [1.6, 2.3] } }), minelayerOurs: h(24, 17, [[-5.4, 0, 2.2]]),
-    torpedoOurs: h(27, 13, his(4.2, 27), { burns: 0.6 }), slowTorpedo: h(27, 19.8, two(-12.7, 3.4, 3.3), { burns: 0.5, marks: { at: [[-9, 0], [-5.4, 0]], y: 3.4, size: [1.9, 9.2] } }), smallTorpedo: h(17, 8.4, his(2.7, 17), { burns: 0.6 }), mineOurs: h(9, 9, [], { still: true, lamps: [[0, 2.4, 0, 1.5, 2.2]] }),
+    corvette: h(20, 20, two(-10, 2.1, 1.7), { marks: { at: [[-4.8, -1.35], [-4.8, 1.35]], y: 2, size: [2.8, 1.8] } }), tug: h(16, 15.2, two(-8, 3.5, 2.9)), boardingBoat: h(22, 14.8, two(-10.4, 2.4, 1.5)), frigate: h(28, 12.8, two(-13.6, 3.6, 2.2), { marks: { at: [[-7.7, -1.1], [-7.7, 1.1], [-4.9, -1.1], [-4.9, 1.1]], y: 4.3, size: [2.1, 1.6] } }), ...Object.fromEntries([['cannon', 0, 8.5, 15, [-2.3, 2.3]], ['cannonLong', -3, 6.8, 18, [0]], ['cannonClose', 3, 10.4, 11.5, [-5, -1.7, 1.7, 5]]].map(([id, x, z, end, at]) => [id, h(30, 20, two(-9.4 + x, z, 1.6), { charged: true, lamps: at.map((q) => [end + 0.4, 1.4, q, 1.5, 0]), marks: { at: [[-6.6 + x, -1.5], [-6.6 + x, 1.5]], y: 3.2, size: [1.4, 2] } })])), burglar: h(32, 13, [[-13, 0, 1.7]]), hauler: h(31, 29, two(-9.4, 3.6, 2.4), { marks: { at: [[-6, -1.5], [-6, 1.5]], y: 2.5, size: [2.4, 2] } }), tender: h(27, 21, two(-15, 1.8, 1.4), { marks: { at: [[-10.4, -1.5], [-10.4, 1.5]], y: 2.5, size: [2.8, 2] } }), claw: h(36, 34, []), decoy: h(27, 13.4, [], { lamps: [[-13.4, 3.6, 0, 1.3, 2], [12.6, 1, 0, 1.3, 3.1]], marks: { at: [[-3.6, 0], [-0.2, 0], [3.2, 0]], y: 3.9, size: [2.4, 1.6] } }), destroyer: h(28, 14.4, [[-14.4, 0, 2.4]], { marks: { at: [[-6.6, 0], [-4.5, 0], [-2.4, 0]], y: 3.9, size: [1.6, 2.3] } }), minelayerOurs: h(24, 17, [[-5.4, 0, 2.2]]),
+    torpedoOurs: h(27, 13, his(4.2, 27), { burns: 0.6 }), slowTorpedo: h(27, 19.8, two(-12.7, 3.4, 3.3), { burns: 0.5, marks: { at: [[-9, 0], [-5.4, 0]], y: 3.4, size: [1.9, 9.2] } }), smallTorpedo: h(17, 8.4, his(2.7, 17), { burns: 0.6 }), wreckingBall: h(24, 24, [], { still: true }), mineOurs: h(9, 9, [], { still: true, lamps: [[0, 2.4, 0, 1.5, 2.2]] }),
     flight: t(27, 23, [], { swarm: { of: 'needle', at: [[9, 0], [2, -5], [2, 5], [-6, -9.6], [-6, 9.6]], high: 4, loose: 0.3, burns: [-3.6, 1.2] } }),
     torpedoBoat: t(21, 13, [[-9.4, 0, 1.6]]), gunboat: t(26, 9.2, two(-13.6, 2, 1.3), { turns: { of: 'broadside', at: [-1, 1.2, 0], side: true } }), chaser: t(28, 16.8, [-4.6, -1.6, 1.6, 4.6].map((z) => [-13, z, 1.3])), monitor: t(30, 10.8, two(-15.4, 2.6, 1.5)), minelayer: t(27, 7.6, two(0.6, 2.4, 1.1)), boarder: t(26, 11.2, [[-12.4, 0, 1.7]]), breaker: t(30, 18.8, two(-15.6, 1.8, 1.6)), carrier: t(38, 13.6, two(-19.6, 1.7, 1.5)), screen: t(19, 23.4, [[-11.4, 0, 1.7]]),
+    hisGun: t(30, 12), hisGunLong: t(32, 10), hisGunClose: t(25, 16),
     theirTorpedo: t(27, 9.9, his(4.4, 27), { burns: 0.6 }), theirSlowTorpedo: t(27, 15.2, two(-12.7, 3.5, 3.4), { burns: 0.5, marks: { at: [[-9, 0], [-5.4, 0]], y: 3.4, size: [1.9, 9.4] } }), theirSmallTorpedo: t(17, 6.3, his(2.8, 17), { burns: 0.6 }), // `burns`: how hard its engines burn while it waits
     theirMine: t(8.6, 8.6, [], { still: true, lamps: [[0, 2.2, 0, 1.4, 2.6]] }), fort: t(120, 124, [], { still: true, big: true }),
   }

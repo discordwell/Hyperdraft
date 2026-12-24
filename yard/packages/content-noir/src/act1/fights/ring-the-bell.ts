@@ -15,8 +15,8 @@ const CASE = caseId("ring_the_bell");
 const RINGS = 18, TWICE = 26, TOP = 34;
 const blow = (atLeast: number): Condition => ({ cond: "compare", of: { count: "deed" }, atLeast });
 
-const arm = action("with_the_arm", "Now with the Arm", [attack(7)], "fist");
-const both = action("both_arms", "Now with Both", [attack(11)], "fist");
+const arm = action("with_the_arm", "Now with the Arm", [attack(7)], "club");
+const both = action("both_arms", "Now with Both", [attack(11)], "club");
 
 export const ringTheBell: Fight = {
   enemies: [{

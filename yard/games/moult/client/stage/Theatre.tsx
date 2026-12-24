@@ -4,6 +4,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { StageProbe, StageProps, Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
 import { askFor, awaited, quiet as pageQuiet, stillOf } from "../../../../packages/shell/src/art/coming.ts";
+import { hasSmall } from "../../../../packages/shell/src/art/small.ts";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { StageClock } from "../../../../packages/shell/src/stage/driver.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
@@ -16,7 +17,7 @@ import { GROUNDS } from "../book/pictures.ts";
 import { MOVES, ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
 import { JARS } from "./bestiary.ts";
-import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, wakes, would } from "./castnow.ts";
+import { ALL, aimed, alone, castNow, climbs, did, dry, fell, laid, lying, meant, named, spoken, wakes, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
 import { CAST, Company, dirOf, emptyOf } from "./company.ts";
 import { flatPainter } from "./flat.ts";
@@ -99,7 +100,7 @@ function Stage(props: StageProps) {
       // The leaf's first ruled line, as book/Leaf.tsx lays it.
       paint.size(w, h + head, per, head, feet + RULED);
       company.awaits(paint.has, now);
-      if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || stillOf(ground, 0) !== null || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
+      if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || stillOf(ground, 0) !== null || hasSmall(ground) || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
       const moving = company.moving(now);
       company.would = would.get() ?? 0;
       company.wakes = wakes.get();
@@ -173,6 +174,7 @@ function Stage(props: StageProps) {
           if (b.beat === "hit" && b.who === CAST) castNow.loses(b.amount);
         }
         alone.set(company.won);
+        fell.set(company.lie);
       }
       end.ask();
     });
@@ -186,6 +188,7 @@ function Stage(props: StageProps) {
       const playing = replay.progress() !== null;
       company.place(p.scene, time.now(), playing);
       if (!company.won) alone.set(false);
+      if (!company.lie) fell.set(false);
       if (!playing) { castNow.loses(null); castNow.is(undefined); dry.set(false); climbs.set(null); meant.set(STAND); named.set(null); }
       if (p.frozen && !playing && p.holding?.() !== true) company.snap();
       // Whoever the fight begins with is fetched before the step has brought them on, how they wait before how they strike.
@@ -233,6 +236,7 @@ function Stage(props: StageProps) {
     return () => {
       active = false;
       alone.set(false);
+      fell.set(false);
       laid.set(false);
       spoken.say(null);
       did.put([]);

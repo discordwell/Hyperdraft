@@ -2,7 +2,7 @@
 // notes. Numbers are Hard's.
 
 import type { CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { DEEP, ball, beast, cracks, does, fall, fight, grows, late, move, or, past, plates, strikes, winds } from "./kit.ts";
+import { DEEP, TURN, ball, beast, cracks, does, fall, fight, grows, late, move, or, past, plates, strikes, winds } from "./kit.ts";
 
 export const beasts1: EnemyDef[] = [
   // ---- ordinary ----
@@ -51,7 +51,7 @@ export const beasts1: EnemyDef[] = [
     put: [move("drinks", "Drinks", "bite", past(4))],
     rules: [{ is: "stays", n: 4 }],
   }),
-  beast("pismire", "Pismire", { hp: 17, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "smells", n: 3 }] }),
+  beast("pismire", "Pismire", { hp: 17, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "smells", n: 2 }] }),
   beast("snail_hunter", "Snail-hunter", {
     hp: 38,
     moves: [move("nip", "Nip", "bite", strikes(7)), move("squeaks", "Squeaks", null, winds()), move("reaches", "Reaches in", "hook", past(12))],
@@ -105,7 +105,7 @@ export const beasts1: EnemyDef[] = [
     ],
     put: [move("tosses", "Throws your old shell at you", "hook", does("tosses"), strikes(0))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(18)),
-    rules: [{ is: "throws", casts: true }], grows: { shoulders: 5, lands: 3, lunge: 4 },
+    rules: [{ is: "throws", casts: true }, { is: "strikesFirst", name: TURN, deed: "it has thrown you or your old shell", till: ["throws", "tosses"] }], grows: { shoulders: 5, lands: 3, lunge: 4 },
   }),
   beast("wallfish", "The Wallfish", {
     hp: 285, role: "boss",
@@ -119,7 +119,7 @@ export const beasts1: EnemyDef[] = [
     moves: [move("bites", "Bites", "bite", strikes(5, 3)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(21)), move("worries", "Bites", "bite", strikes(5, 4))],
     put: [move("carries", "Carries you off", "reach", strikes(14), past(24))],
     lunge: move("lunge", "Darts in", "bite", strikes(10, 2)),
-    rules: [{ is: "limbs", left: 10 }, { is: "strikesFirst", name: "Not before its turn", deed: "it has stung you or carried you off", till: ["sting", "carries"] }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
+    rules: [{ is: "limbs", left: 10 }, { is: "strikesFirst", name: TURN, deed: "it has stung you or carried you off", till: ["sting", "carries"] }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
   }),
   beast("dor", "The Dor", {
     hp: 360, role: "boss",
@@ -140,7 +140,7 @@ export const beasts1: EnemyDef[] = [
 
 /**
  * The Watchman and the Trap-jaw are the first two stops of every run and teach, so they open one way; so do the Pismires, who make one move.
- * On Hard five rooms open a run, and four of them have company by the end of turn 2: alone they cost nobody anything (players, 2026-12-24).
+ * On Hard five rooms open a run, and nobody joins the first two (mechanics/beasts.ts `isEarly`): from the third stop on somebody comes by the end of turn 2.
  * Who comes was picked by 36 early decks, six deals of each, through 24 such rooms: the five cost them 2 to 5 health.
  */
 export const fights1: CaseDef[] = [
@@ -152,11 +152,12 @@ export const fights1: CaseDef[] = [
   fight(1, "a1_bitten", "Snail-hunter and Ked", "normal", "snail_hunter@squeaks", "ked"),
   late(fight(1, "a1_diggers", "Sexton and Ked", "normal", "sexton", "ked"), DEEP, { comes: ["bombardier@refills"], soon: 1 }),
   // One wide blow does for the two, and the Sexton buries what falls. (Nobody ever paid for the three alone: 100 of 100.)
-  late(fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"), DEEP, { comes: ["sexton"], soon: 1 }),
+  late(fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"), DEEP, { comes: ["sexton"], soon: 1, after: 3 }),
   // The Corpse-carrier wears their dead on its back.
   late(or(fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"), "bombardier", "corpse_carrier@sticks"), DEEP, { comes: ["pismire", "pismire", "pismire"], soon: 2 }),
-  // One big moult does for the pair. These two come for her while she is Soft from it.
-  late(or(fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"), "sexton", "sexton_hen"), DEEP, { comes: ["ked", "trapjaw"], soon: 1, after: 1 }),
+  // One big moult does for the pair. These two come for her while she is Soft from it. (A Ked came to a small deck too, for a day: killed, it was a
+  // grave for the Sexton to fill, and it ended 12 of 34 fights of one who does not climb out yet, and none without it.)
+  late(or(fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"), "sexton", "sexton_hen"), DEEP, { comes: ["ked", "trapjaw"], after: 1 }),
   // One wide blow out of a big moult does for them all, and the cast of it is what the Squire comes for. A fifth pismire was too many: weak decks lost 3 of 24 fights, and none before.
   late(fight(1, "a1_pismires", "Four Pismires", "normal", "pismire", "pismire", "pismire", "pismire"), DEEP, { comes: ["squire"] }),
   // One Ked has her as she walks in: moult for little at once, or bear it. The cast of that moult is what the Squire is waiting for.
@@ -165,8 +166,9 @@ export const fights1: CaseDef[] = [
   late(or(fight(1, "a1_longface", "Snail-hunter and Trap-jaw", "normal", "snail_hunter", "trapjaw@stings"), "snail_hunter@squeaks", "trapjaw"), DEEP, { comes: ["ked", "ked"] }),
   // These are got rid of by many small moults, and that is how the jaws would have her.
   late(or(fight(1, "a1_flies", "Snail-hunter and Keds", "normal", "snail_hunter@squeaks", "ked", "ked"), "snail_hunter", "ked", "ked"), DEEP, { comes: ["trapjaw"] }),
-  // She sits in Shell here until the charge is stopped, and then strikes once. One of these reaches past Shell, the other bites while she is Soft.
-  late(or(fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"), "watchman@shove", "squire"), DEEP, { comes: ["trapjaw", "snail_hunter@squeaks"], soon: 1 }),
+  // She sits in Shell here until the charge is stopped, and then strikes once, and the Snail-hunter reaches past Shell. (The Trap-jaw came with it for a
+  // day, from turn 3 on wherever the room stood: it ended 47 of 50 fights of somebody who does not climb out yet, and cost one who knows 7 health.)
+  late(or(fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"), "watchman@shove", "squire"), DEEP, { comes: ["snail_hunter@squeaks"] }),
   // These two want one big blow each. The blow that would do for two small ones springs the one and heats the other.
   late(or(fight(1, "a1_tempers", "Trap-jaw and Bombardier", "normal", "trapjaw", "bombardier@refills"), "trapjaw@stings", "bombardier"), DEEP, { comes: ["pismire", "pismire"], soon: 1 }),
   // He is at a grave as she walks in: moult or kill him, or three grubs come up. Nobody here minds how long she sits in Shell; the Snail-hunter does. (Two of them, and the picture held seven.)

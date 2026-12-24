@@ -127,7 +127,7 @@ describe("a thing's wiki page", () => {
   });
 
   /** The tooltips with no page of their own: a control that only moves the page on, a count the wiki has no page for. */
-  const NO_PAGE = /^(Back|Go back|That's everything|Keep rolling|No\.|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Pick another card|Regular|Take it again|Rules|Settings|Skip|Start|The Slag Run|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|\d+ more|(?:Show|Hide) the details)$/;
+  const NO_PAGE = /^(Back|Go back|That's everything|Keep rolling|No\.|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|Pick another card|Regular|Take it again|Rules|Settings|Skip|The Slag Run|Title|Tutorial|Undo|Wiki|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|\d+ more|(?:Show|Hide) the details)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
     const lost = new Set<string>();
@@ -149,7 +149,10 @@ describe("a thing's wiki page", () => {
     expect(waits(2)).toEqual(["The Company Town", "e:company_town"]);
     expect(waits(3)).toEqual([bossName(3), "e:devil"]);
     const { markup } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
-    expect(tipsOf(markup).filter((t) => t.title.startsWith("The Hangman Express")).map((t) => t.page)).toEqual(["e:hangman"]);
+    // The run's own deal says which of the act's two bosses that is.
+    const ends = ["hangman", "riverboat_queen"].flatMap((id) => tipsOf(markup).filter((t) => t.title.startsWith(game.content.enemies[enemyId(id)]!.name)).map((t) => [t.page, `e:${id}`]));
+    expect(ends).toHaveLength(1);
+    expect(ends[0]![0]).toBe(ends[0]![1]);
   });
 
   it("is the locomotive's, the caboose's and each foe's where they stand on the stage, on both forms", () => {
@@ -345,6 +348,6 @@ describe("a refused card's Why", () => {
     const broke = { ...fight, obs: null, shown: { ...pageObs(fight)!, fight: { ...pageObs(fight)!.fight!, energy: 0 } } };
     const card = (type: string, cost: number | null, name: string) => ({ name, type, cost, tierMark: { word: null, plus: 0 } }) as Pick<HandCard, "name" | "type" | "cost" | "tierMark">;
     expect(refusal(broke, card("skill", 1, "Brace"))).toBe("Brace costs 1 energy, and you have none left.");
-    expect(refusal(broke, card("junk", null, "Cinder"))).toBe("Cinder can't be played. Laying it costs 1 energy, and you have none left.");
+    expect(refusal(broke, card("junk", null, "Cinder"))).toBe("Cinder can't be played. Coupling it costs 1 energy, and you have none left.");
   });
 });

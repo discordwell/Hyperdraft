@@ -14,4 +14,4 @@ import { cardKey } from "./cards/kit.ts";
 export { cardKey };
 export const cards: CardDef[] = [...firstCards, ...glowCards, ...guardCards, ...ashCards, ...brineCards, ...tideCards, ...wingCards];
 /** Cards that nothing gives any more and only a saved run still holds, so no list has them. They can be deleted in January 2027. */
-export const GONE: readonly CardId[] = ["cover", "low"].map(cardKey);
+export const GONE: readonly CardId[] = ["cover", "low", "flare", "swarm"].map(cardKey);

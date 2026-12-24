@@ -1,7 +1,10 @@
-// A thing looked at closer before she pays for it: a card or a part at the cart, a card about to be fixed, a gift of the
-// dark gods. A press on it only brings it up large over its page, whole, with what it takes; the button beside it is what
-// pays, and Back (Escape, or a press beside it) puts it down with nothing spent. What costs nothing (a card or a part
-// after a fight) is taken by one press, as ever. One way for the desk and the phone, whose small faces hold less.
+// A thing looked at closer before it is hers: a card or a part at the cart, a card about to be fixed, doubled or taken out,
+// what a Stash holds, a sleep, a gift of the dark gods. A press on it only brings it up large over its page, whole, with what
+// it takes, and there it lies under the pointer or the thumb that pressed it: a second press on it takes it, as the button
+// beside it does, and Back (Escape, or a press beside it) puts it down with nothing spent. So it is with what is lifted in
+// its own place (raise.tsx: a card or a part after a fight). One way for all of them, on the desk and the phone.
+// Regression (played by thumb, 2026-12-24): at the cart the second tap put the card back, or did nothing, where at the
+// reward and the fix it took it.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -19,11 +22,16 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { useEscape } from "./escape.ts";
+import { useGoneOn } from "./gone-on.ts";
 import { kerbH } from "./kerb.tsx";
+import { useLiesOver } from "./over-page.ts";
 import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
 import { PageCard } from "./pick.tsx";
+import { Strip } from "./cost.tsx";
+import { ROUND, Slip } from "./slip.tsx";
 import { copyOf } from "./takings.tsx";
+import { u, unit, unitOf } from "./unit.ts";
 import { OnPaper, OnTail, OverTail, Tail, tailW } from "./way-on.tsx";
 
 /** A thing on its page, the whole of it the control that brings it up (`at`, its name). */
@@ -47,8 +55,6 @@ export type CloseUp = {
   readonly says?: string;
   /** What stands on the tail that takes it, and what that costs under it. */
   readonly take: { readonly word: string; readonly costs?: ReactNode };
-  /** It costs her nothing: on a phone it comes up under the thumb that tapped it, and a second tap there takes it as the button does. */
-  readonly free?: boolean;
   /** Who made it: the dark gods' things stand in their ink. */
   readonly look?: CSSProperties;
   /** It stays up once taken, until the page turns (ways.ts keeps the page for as long as that is to be seen): `turns`, the card turns over into the better one. */
@@ -63,8 +69,9 @@ export type RestUp = { readonly art: string; readonly hang: { readonly x: number
 export const LETTER: CSSProperties = { fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" };
 
 const ASPECT = PAGE_CARD.h / PAGE_CARD.w;
-const DESK = { card: 440, side: 280, gap: 40, thing: 560 } as const;
-const HAND = { card: 320, side: 168, gap: 14, thing: 470 } as const;
+/** How high a card stands, how wide a gift of the gods' is, and the strip of paper under them that says what neither does. */
+const DESK = { card: 440, thing: 560, says: 46, gap: 18 } as const;
+const HAND = { card: 320, thing: 470, says: 30, gap: 8 } as const;
 
 /** What is seen of it: its picture, or its card. */
 const PICTURE = "[data-card], [data-art]";
@@ -104,9 +111,9 @@ export function overIt(up: Span, tapped: Span, room: Span): number {
 }
 
 /**
- * On a phone, what a second tap takes lies under the thumb that has just tapped it, clear of the buttons at the page's right
- * end. Regression (played by thumb at 844 by 390, 2026-12-24): it came up in the page's middle, and the second tap on the
- * same card, beside it now, put it back with nothing fixed.
+ * What a second press takes lies under the pointer or the thumb that has just pressed it, clear of the buttons at the page's
+ * right end. Regression (played by thumb at 844 by 390, 2026-12-24): it came up in the page's middle, and the second tap on
+ * the same card, beside it now, put it back with nothing fixed.
  */
 function useUnderThumb(box: { readonly current: HTMLElement | null }, name: string, on: boolean, /** What the tail takes of the page's right end. */ kept: number): void {
   useLayoutEffect(() => {
@@ -122,15 +129,25 @@ function useUnderThumb(box: { readonly current: HTMLElement | null }, name: stri
 /** How it goes: put down, or taken. */
 type Leaves = "back" | "taken";
 
+/** What has come up: a press on it is one on the button that takes it. */
+function Again(props: { readonly box: { readonly current: HTMLElement | null }; readonly style: CSSProperties; readonly children: ReactNode }) {
+  return (
+    <div data-control={CLOSER.again} {...{ [TAP_WHOLE]: "" }} onClick={() => props.box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.click()} style={{ cursor: "pointer", ...props.style }}>
+      {props.children}
+    </div>
+  );
+}
+
 export function Closer(props: { readonly up: CloseUp; /** Its control on its page (`CLOSER.at`). */ readonly name: string; readonly room: { readonly w: number; readonly h: number }; readonly zone: string; readonly leaves: Leaves | null; readonly onLeave: (how: Leaves) => void }) {
   const phone = useForm() === "phone";
   const at = phone ? HAND : DESK;
   const { up, onLeave, leaves } = props;
   const [taken, setTaken] = useState(false);
-  const page = useDesignBox(), foot = page === null ? 0 : kerbH(page);
-  const pad = phone ? PHONE.edge : 32;
+  const page = useDesignBox(), foot = page === null ? 0 : kerbH(page), k = page === null ? 1 : unitOf(page);
+  // On a phone it stands beside the tail, clear of UNDO at the corner too.
+  const pad = phone ? PHONE.edge : 32, beyond = phone && page !== null ? tailW(page) : 0;
   const box = useRef<HTMLDivElement>(null);
-  const again = phone && up.free === true && up.key !== null;
+  const again = up.key !== null;
   useUnderThumb(box, props.name, again, page === null ? 0 : tailW(page));
   useComesUp(box, props.name, leaves, paceOf(useSnap().shell.settings));
   // What stays up once it is taken does so until the page turns.
@@ -142,8 +159,8 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   }, []);
   const take = useCallback(() => (up.stays === undefined && up.rest === undefined ? onLeave("taken") : setTaken(true)), [onLeave, up.rest, up.stays]);
   const tip = useTip({ title: "Back", line: "Nothing is spent." });
-  const h = props.room.h - foot - 2 * pad, room = { w: props.room.w - 2 * pad - at.side - at.gap, h: Math.min(at.card, h) };
-  const over: CSSProperties = { position: "absolute", left: 0, right: 0, top: 0, bottom: foot, zIndex: 3, color: "var(--on-back)", ...LETTER, ...(leaves === null ? {} : { pointerEvents: "none" }) };
+  const h = props.room.h - foot - 2 * pad - (up.says === undefined ? 0 : (at.says + at.gap) * k), room = { w: props.room.w - 2 * pad - beyond, h: Math.min(at.card, h) };
+  const over: CSSProperties = { position: "absolute", left: 0, right: 0, top: 0, bottom: foot, zIndex: 3, color: "var(--on-back)", ...LETTER, pointerEvents: leaves === null ? "auto" : "none" };
   // What stands round its picture comes and goes with the dark over the page.
   const fades: CSSProperties = { animation: "closer-comes var(--way) linear", ...(leaves === null ? {} : { opacity: 0, transition: "opacity var(--let-go) linear" }) };
   const beside = (e: { readonly target: EventTarget; readonly currentTarget: EventTarget }): void => {
@@ -169,7 +186,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   if (up.rest !== undefined)
     return (
       <div ref={box} data-region="closer" role="dialog" aria-label="A closer look" onClick={beside} style={over}>
-        <RestCloser up={up} rest={up.rest} room={{ w: props.room.w, h: props.room.h - foot }} phone={phone} taken={taken} leaving={leaves !== null} />
+        <RestCloser rest={up.rest} box={box} room={{ w: props.room.w, h: props.room.h - foot }} phone={phone} taken={taken} leaving={leaves !== null} />
         {ways}
       </div>
     );
@@ -177,15 +194,15 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
     <div ref={box} data-region="closer" role="dialog" aria-label="A closer look" onClick={beside} style={over}>
       <style>{`@keyframes closer-comes { from { opacity: 0; } }`}</style>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", ...fades }} />
-      <div data-region="closer-row" onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", ...fades }}>
+      <div data-region="closer-row" onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: u(at.gap), padding: pad, paddingRight: pad + beyond, boxSizing: "border-box", ...unit(k), ...fades }}>
         {!again ? shown : (
-          <div data-control={CLOSER.again} {...{ [TAP_WHOLE]: "" }} onClick={() => box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.click()} style={{ display: "flex", minWidth: 0, maxHeight: "100%" }}>
-            {shown}
-          </div>
+          <Again box={box} style={{ display: "flex", minWidth: 0, maxHeight: "100%" }}>{shown}</Again>
         )}
         {up.says !== undefined && (
-          <p data-words="rules" style={{ flex: `0 0 ${at.side}px`, margin: 0, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.35, transition: "opacity var(--grab) linear", ...(taken ? { opacity: 0 } : {}) }}>
-            <RulesText text={up.says} size={phone ? 13 : 16} tips />
+          <p data-words="rules" style={{ flex: "none", margin: 0, transition: "opacity var(--grab) linear", ...(taken ? { opacity: 0 } : {}) }}>
+            <Strip h={at.says} f={at.says * 0.56} pad={`0 ${u(at.says * 0.5)}`} torn>
+              <span style={{ textTransform: "none" }}><RulesText text={up.says} size={at.says * 0.56 * k} tips /></span>
+            </Strip>
           </p>
         )}
       </div>
@@ -194,12 +211,15 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   );
 }
 
+/** How large each of `n` cards stands side by side in a room, with an arrow `arrow` px high between two. */
+export function largeIn(room: { readonly w: number; readonly h: number }, n: number, arrow: number): { readonly w: number; readonly h: number } {
+  const h = Math.floor(Math.min(room.h, ((room.w - (n - 1) * arrow * 2) / n) * ASPECT));
+  return { w: Math.floor(h / ASPECT), h };
+}
+
 /** Cards side by side, as large as the room holds them, an arrow between a card and what it becomes. */
 export function Cards(props: { readonly cards: readonly CardFace[]; readonly room: { readonly w: number; readonly h: number }; readonly zone: string; readonly arrow: number }) {
-  const n = props.cards.length;
-  const gaps = (n - 1) * props.arrow * 2;
-  const h = Math.floor(Math.min(props.room.h, ((props.room.w - gaps) / n) * ASPECT));
-  const w = Math.floor(h / ASPECT);
+  const n = props.cards.length, { w, h } = largeIn(props.room, n, props.arrow);
   return (
     <div data-region="closer-cards" style={{ display: "flex", alignItems: "center", flex: "none" }}>
       {props.cards.map((c, i) => (
@@ -277,12 +297,13 @@ const REST_MOTION = `
 }`;
 
 /** The hammock itself, brought forward along its pipe with the lamp behind it, and beside it what it gives. Taken, it sinks under her, the light goes down and her health fills where the number stood. */
-function RestCloser(props: { readonly up: CloseUp; readonly rest: RestUp; readonly room: { readonly w: number; readonly h: number }; readonly phone: boolean; readonly taken: boolean; readonly leaving: boolean }) {
+function RestCloser(props: { readonly rest: RestUp; readonly box: { readonly current: HTMLElement | null }; readonly room: { readonly w: number; readonly h: number }; readonly phone: boolean; readonly taken: boolean; readonly leaving: boolean }) {
   const { rest, phone, taken, leaving, room } = props;
   const pace = paceOf(useSnap().shell.settings), hp = useFills(rest.hp, rest.to, taken, FILLS * pace);
   const side = phone ? 190 : 280, gap = phone ? 18 : 56;
-  const big = Math.min(760, room.h / 0.78, room.w / 2), middle = room.w * (phone ? 0.33 : 0.39);
-  const { hang } = rest, line = hang.top + hang.px * RINGS, grow = big / hang.px;
+  const { hang } = rest, big = Math.min(760, room.h / 0.78, room.w / 2);
+  // As far to the left as it was pressed.
+  const middle = Math.min(room.w * (phone ? 0.33 : 0.39), hang.x + (big - hang.px) / 2), line = hang.top + hang.px * RINGS, grow = big / hang.px;
   const goes = (ms: string): CSSProperties => (leaving ? { opacity: 0, transition: `opacity ${ms} linear` } : {});
   return (
     <div data-region="closer-rest" data-taken={taken} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
@@ -292,9 +313,9 @@ function RestCloser(props: { readonly up: CloseUp; readonly rest: RestUp; readon
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(${phone ? "90deg, transparent 54%, var(--back) 63%" : "transparent 58%, var(--back) 80%"})`, opacity: 0.9, animation: "closer-comes var(--way) linear", ...goes("var(--let-go)") }} />
       <div aria-hidden="true" style={{ position: "absolute", left: middle - big * 0.85, top: line - big * 0.12, width: big * 1.7, height: big * 1.15, background: "radial-gradient(closest-side, color-mix(in srgb, var(--game-spin) 34%, transparent), transparent)", opacity: taken ? 0.5 : 1, transform: taken ? "scale(.6)" : "none", transition: `opacity ${FILLS * pace}ms ease-out, transform ${FILLS * pace}ms ease-out`, animation: "closer-comes var(--way) linear", ...goes("var(--let-go)") }} />
       <div aria-hidden="true" style={{ position: "absolute", left: hang.x - hang.px / 2, top: hang.top, width: hang.px, height: hang.px, transformOrigin: `50% ${100 * RINGS}%`, transform: leaving ? "none" : `translateX(${middle - hang.x}px) scale(${grow})`, transition: "transform var(--let-go) var(--ride-ease)", animation: "closer-hangs var(--way) var(--ride-ease)" }}>
-        <div style={{ width: "100%", height: "100%", transformOrigin: `50% ${100 * RINGS}%`, ...(taken && pace > 0 ? { animation: `closer-sinks ${rest.stands * pace}ms both` } : {}) }}>
+        <Again box={props.box} style={{ width: "100%", height: "100%", pointerEvents: taken || leaving ? "none" : "auto", transformOrigin: `50% ${100 * RINGS}%`, ...(taken && pace > 0 ? { animation: `closer-sinks ${rest.stands * pace}ms both` } : {}) }}>
           <Art artKey={rest.art} w={hang.px} h={hang.px} fit="contain" style={{ objectPosition: "50% 0%" }} />
-        </div>
+        </Again>
       </div>
       <div style={{ position: "absolute", left: middle + big / 2 + gap, width: side, top: line + big * 0.36, transform: "translateY(-50%)", pointerEvents: taken || leaving ? "none" : "auto", ...goes("var(--grab)") }}>
         <div className="col" style={{ alignItems: "stretch", gap: phone ? 10 : 18, animation: "closer-beside var(--way) var(--ride-ease)" }}>
@@ -330,11 +351,29 @@ function useFills(from: number, to: number, on: boolean, ms: number): number {
   return n;
 }
 
-/** A thing with a picture: a board part, a gift. */
+/** How a part looked at closer is written, in px of the page as drawn (unit.ts). */
+const SLIP = { desk: { w: 372, name: 38, words: 22, gap: 26 }, phone: { w: 262, name: 25, words: 15.5, gap: 12 } } as const;
+
+/** How much larger a gift of the gods' lies on a desk than its words are written. */
+const GODS_LARGE = 1.3;
+
+/** A thing with a picture: a board part, with its slip of paper beside it as at the cart; or a gift of the dark gods', all of it on their own ground (`look`). */
 function Thing(props: { readonly picture: ReactNode; readonly name: string; readonly by?: ReactNode; readonly text: string; readonly under?: ReactNode; readonly w: number; readonly phone: boolean; readonly look?: CSSProperties }) {
-  const { phone } = props;
+  const { phone } = props, box = useDesignBox(), k = box === null ? 1 : unitOf(box), z = SLIP[phone ? "phone" : "desk"];
+  if (props.look === undefined)
+    return (
+      <div data-region="closer-thing" style={{ flex: "0 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: u(z.gap), ...unit(k) }}>
+        {props.picture}
+        <Slip name={props.name} w={z.w} f={z.name} words={z.words}>
+          <span data-words="rules">
+            <RulesText text={props.text} size={z.words * k} tips />
+          </span>
+          {props.under}
+        </Slip>
+      </div>
+    );
   return (
-    <div data-region="closer-thing" style={{ flex: `0 1 ${props.w}px`, minWidth: 0, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 8 : 16, padding: phone ? 14 : 28, borderRadius: "var(--radius)", background: "var(--btn)", color: "var(--on-btn)", border: "var(--stroke) solid var(--btn-frame)", ...props.look }}>
+    <div data-region="closer-thing" style={{ flex: "0 1 auto", width: props.w, zoom: phone ? 1 : GODS_LARGE * k, minWidth: 0, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 8 : 16, padding: phone ? 14 : 28, ...props.look }}>
       <div style={{ display: "flex", alignItems: "center", gap: phone ? 14 : 24 }}>
         {props.picture}
         <div style={{ display: "flex", flexDirection: "column", gap: phone ? 4 : 8, minWidth: 0 }}>
@@ -352,10 +391,10 @@ function Thing(props: { readonly picture: ReactNode; readonly name: string; read
 
 /** A part's picture for a closer look. */
 export function PartPicture(props: { readonly art: string }) {
-  const px = useForm() === "phone" ? 110 : 190;
+  const px = useForm() === "phone" ? 132 : 280;
   return (
-    <span aria-hidden="true" style={{ width: px, height: px, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
-      <Art artKey={props.art} w={px} h={px} fit="contain" />
+    <span aria-hidden="true" style={{ width: px, height: px, flex: "none" }}>
+      <Art artKey={props.art} w={px} h={px} fit="contain" style={ROUND} />
     </span>
   );
 }
@@ -378,15 +417,12 @@ export function WithCloser(props: { readonly room: Pick<Rect, "w" | "h">; readon
     const t = setTimeout(() => setAt(null), goes);
     return () => clearTimeout(t);
   }, [goes, leaving]);
-  // Its page has gone on, so it is down for good: an undo that brings the page back does not bring it up again.
-  const past = at !== null && at.shown !== shown;
-  useEffect(() => {
-    if (past) setAt(null);
-  }, [past]);
-  const up = at === null || past ? null : props.find(at.key);
+  const past = useGoneOn(at === null ? null : at.shown, useCallback(() => setAt(null), []));
+  const up = at === null || past ? null : props.find(at.key), lies = up !== null && !leaving;
+  useLiesOver(lies);
   return (
     <>
-      <div inert={up !== null && !leaving} style={{ display: "contents" }}>
+      <div inert={lies} style={{ display: "contents" }}>
         {props.page(look, up === null ? null : at!.key)}
       </div>
       {up !== null && <Closer key={at!.key} up={up} name={CLOSER.at(at!.key)} room={props.room} zone={props.zone} leaves={at!.leaves} onLeave={leave} />}

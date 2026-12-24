@@ -14,7 +14,7 @@ import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { assets, frameAt, render } from "./helpers.ts";
+import { assets, frameAt, phoneFrame, render } from "./helpers.ts";
 
 const HIM = "the_other_mr_sloane";
 /** Cards that hit, that cover, that do both or neither, that look at the pile or put something on it, that count who is about to attack, and that hit three times or give you Grit. */
@@ -116,5 +116,33 @@ describe("the cards he will play at you", () => {
     expect(render(store).match(/data-does="/g)).toHaveLength(3);
     // Held for the turn, he plays none, whatever lies on top.
     expect(faceUpAt({ ...m, laid: [] })).toEqual([]);
+  });
+
+  // Regression (somebody new to him, 2026-12-24): on the last step you stood so near him that his cards lay at not half their
+  // size for the rest of the fight, "CONNECTIO / NS" on one of them.
+  it("they lie as large on the last step as on the first", async () => {
+    await assets();
+    const wide = (s: GameState): readonly number[] => {
+      const { store } = testStore();
+      store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+      store.timeline.finish();
+      return [frameAt(1728, 934), phoneFrame()].map((f) => faceUpAt(encounterModel(store.getSnapshot(), f, noir.content)!)[0]!.rect.w);
+    };
+    // Every turn as much as may be goes on the case, until some of it is on throwing him out.
+    let s = firstTurnState(noir, HIM, { hard: true, cards: Array.from({ length: 48 }, (_, i) => (i % 2 === 0 ? "sweet_talk" : "cross_reference")) });
+    s = structuredClone(s);
+    s.run.hp = s.run.maxHp = 400;
+    const onTheLast = () => viewOf(s).beats[1]!.steps[0]!.placed;
+    const turns: (readonly number[])[] = [];
+    for (let t = 0; t < 8 && onTheLast() === 0; t++) {
+      const pitches = legalActions(noir, s).flatMap((l) => (l.action.t === "endTurn" ? [l.action.payload as string] : []));
+      const next = step(noir, s, { t: "endTurn", payload: pitches.reduce((a, b) => (b.length > a.length ? b : a), "") as never });
+      if (!next.ok) throw new Error("the turn does not end");
+      s = next.state;
+      turns.push(wide(s));
+    }
+    expect([onTheLast() > 0, viewOf(s).faceUp]).toEqual([true, 3]);
+    const [first, last] = [turns[0]!, turns.at(-1)!];
+    last.forEach((w, i) => expect(w, `${i === 0 ? "desk" : "phone"}: ${JSON.stringify(turns)}`).toBeGreaterThan(0.85 * first[i]!));
   });
 });

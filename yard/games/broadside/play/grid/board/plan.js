@@ -1,5 +1,6 @@
 // plan.js: what is on its way beyond this End turn, and what each of hers does, in words, where one points at it. Where everybody will lie are the pale bodies (../pieces/pale.js), and what strikes whom is signs.js; both come from sight.js.
 import { bodies } from './future.js'
+import { robs } from './thief.js'
 import { DARK, HARM, HERS, HERWAY, THEIRS } from './tones.js'
 
 const same = (a, b) => String(a) === String(b)
@@ -39,6 +40,7 @@ export function deeds(t, f, q, dim) {
     const mine = s.mine !== false, own = t.seen.ships?.find((p) => p.id === s.id)
     if (s.cell) for (const w of works) {
       const foe = body.get(w.to); if (!foe || w.how === 'hit' || w.how === 'clear') continue // a blow is drawn as one (signs.js)
+      if (w.how === 'rob') { robs(t, s, w, at(foe.at), ([x, z], e, c) => { const d = Math.atan2(e[1] - z, e[0] - x); low.line([[x, z], e], 3 * sc.unit, c, dim(s.id, w.to), { y: 1.1 }); low.tip(e, d, 16, c, dim(s.id, w.to), 1.2) }); continue }
       const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(s.cell)[0], a[1] - at(s.cell)[1]) - Math.hypot(b[0] - at(s.cell)[0], b[1] - at(s.cell)[1]))[0], big = ['me', 'him'].includes(w.to), [a, b] = short(at(s.cell), near, 10), up = big ? sc.UP : 4
       if (w.how === 'guard') { if (!q.blows.some((o) => o.stops?.who === s.id)) continue; glass.push({ key: `guards ${s.id}`, html: (pen) => pen.line(sc.px(at(s.cell), 4), sc.px(b, up), mine ? HERS : THEIRS, pen.W(2, 1.4)).replaceAll('<path', '<path stroke-dasharray="5 5"'), dim: dim(s.id, w.to) }); if (looks(s.id)) t.tag(b, up, `stops ${w.n}`, 'work over stops'); continue } // the bar lies where the blow would land (signs.js), and a dotted line says whose it is
       const d = Math.atan2(b[1] - a[1], b[0] - a[0]), c = !mine && w.to === 'me' && w.how !== 'board' ? THEIRS : mine ? HERS : THEIRS; low.line([a, b], 3 * sc.unit, c, dim(s.id, w.to), { y: 1.1 }); low.tip(b, d, 16, c, dim(s.id, w.to), 1.2)

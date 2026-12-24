@@ -27,7 +27,7 @@ import { payloadText } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import type { OrderChoice, PgObs, PgState, Shape } from "../shape.tsx";
 import { KEY, readKey } from "../shape.tsx";
-import { orderOf, outcomeOf, quiet, redraft, sameOrder, winsOf } from "../turn.tsx";
+import { endDraft, orderOf, outcomeOf, quiet, redraft, sameOrder, winsOf } from "../turn.tsx";
 import { theHunter } from "../../mechanics/fall/floor.ts";
 import { overLimit } from "./held.ts";
 import { seedTaking } from "./runs.ts";
@@ -173,8 +173,8 @@ describe("the legal actions", () => {
         expect(t.spend).toMatchObject({ open: false });
         continue;
       }
-      expect(t.end.key).toBe(KEY.endTurn(t.draft));
-      expect(ends[0]!.action).toEqual({ t: "pack", action: { t: "endTurn", payload: payloadText(t.draft) } });
+      expect(t.end.key).toBe(KEY.endTurn(endDraft(t)));
+      expect(ends[0]!.action).toEqual({ t: "pack", action: { t: "endTurn", payload: payloadText(endDraft(t)) } });
     }
   });
 
@@ -195,8 +195,9 @@ describe("the legal actions", () => {
       const won = winsOf(t.outcome, theHunter(quiet(over.inner)));
       if (!won && t.spend === null) continue;
       wins[won ? "yes" : "no"]++;
-      expect(t.end.key).toBe(won ? KEY.endTurn(t.draft) : KEY.spendOpen);
-      expect(engine.step(over, won ? KEY.spendOpen : KEY.endTurn(t.draft)).ok).toBe(false);
+      expect(t.end.key).toBe(won ? KEY.endTurn(endDraft(t)) : KEY.spendOpen);
+      // Nor by an earlier build's key, which says nothing of a Dazzle.
+      for (const key of won ? [KEY.spendOpen] : [KEY.endTurn(endDraft(t)), KEY.endTurn(t.draft)]) expect(engine.step(over, key).ok).toBe(false);
       const after = go(over, t.end.key).state;
       if (won) expect(engine.observe(after).screen.view).not.toBe("encounter");
     }

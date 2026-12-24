@@ -6,6 +6,8 @@
 
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { cancelDrags, drags } from "../../../../packages/shell/src/ui/drag.ts";
+import type { Along } from "../../../../packages/shell/src/ui/hand/finger.ts";
+import { readAlong, straight } from "../../../../packages/shell/src/ui/hand/finger.ts";
 import { whenHeld } from "../../../../packages/shell/src/ui/hold.ts";
 
 /** The parts of a pointer event the hold reads. */
@@ -49,7 +51,8 @@ export function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: numb
 
 /**
  * What a finger that reads a card does: `show` once it has stood, `done` as it lifts, slides off the card or is taken
- * away; `stood` false where it had gone on before its time and a busy page heard it late, so it was a tap or a drag.
+ * away; `stood` false where it is a drag now (`alongRow`), or had gone on before its time and a busy page heard it late, so
+ * it was a tap or a drag.
  */
 export type HeldRead = { readonly show: () => void; readonly done: (stood: boolean) => void };
 
@@ -62,7 +65,7 @@ export const opensPage = (open: () => void, shut: () => void): HeldRead => ({ sh
 
 /**
  * A finger's hold that reads while it is down (as asked, 2026-12-23): `show` once the press has stood `ms` within `slop`
- * px, `done` once that finger lifts, leaves the card (`over`) or is taken away. A tap heard late behind a busy page stays
+ * px, `done` once that finger lifts, leaves the card (`over`), takes it along ("lifted") or is taken away. A tap heard late behind a busy page stays
  * a tap: there is no finger left to read for. Returns the cancel, which ends a read under way.
  * Regression (2026-12-23): a finger that strayed 7 px as it stood had lifted the card, and the sheet opened over the drag:
  * slid away, the card was played unseen behind the sheet. A finger that stands reads, and its drag is over.
@@ -70,7 +73,7 @@ export const opensPage = (open: () => void, shut: () => void): HeldRead => ({ sh
  * after the hold's timer, and the card was read and put back. The finger's own stamps say it moved in time: its drag,
  * which waits for its first move, goes on. So the hold is heard before the drag: call this first.
  */
-export function holdReads(on: EventTarget, at: PointerAt, slop: number, ms: number, over: (x: number, y: number) => boolean, read: HeldRead): () => void {
+export function holdReads(on: EventTarget, at: PointerAt, slop: number, ms: number, over: (x: number, y: number, e: PointerEvent) => boolean | "lifted", read: HeldRead): () => void {
   let lifted = false;
   let reading = false;
   const off = (): void => {
@@ -93,7 +96,8 @@ export function holdReads(on: EventTarget, at: PointerAt, slop: number, ms: numb
       return;
     }
     cancelDrags();
-    if (!over(p.clientX, p.clientY)) stop();
+    const on = over(p.clientX, p.clientY, e as PointerEvent);
+    if (on !== true) stop(on !== "lifted");
   };
   const end = (e: Event): void => {
     const p = e as unknown as PointerAt;
@@ -115,6 +119,35 @@ export function holdReads(on: EventTarget, at: PointerAt, slop: number, ms: numb
   return () => {
     unheld();
     stop();
+  };
+}
+
+/** A row of cards as a finger that reads goes along it: the card it `held`, the one it is `under` there, or none, and the row's `top`, on the window. */
+export type ReadRow = {
+  readonly held: number;
+  readonly under: (x: number, y: number) => number | null;
+  readonly top: () => number;
+  readonly along: (uid: number) => void;
+  /** Takes this card up as a drag of the same finger; false where it can't be lifted. */
+  readonly lift: (uid: number, e: PointerEvent) => boolean;
+};
+
+/**
+ * Where a finger that reads goes on a row of cards, for `holdReads`: along the row it reads each it passes, and up out of the
+ * row it takes the one it read last with it as a drag, or the one it held if it went straight out, as in every game's hand
+ * (the shell's ui/hand/finger.ts).
+ * Regression (played by finger, 2026-12-24): a finger that had rested on a card could not pull it up. Its reading ended over
+ * the row and nothing was lifted.
+ */
+export function alongRow(at: Pick<PointerAt, "clientX" | "clientY">, row: ReadRow): (x: number, y: number, e: PointerEvent) => boolean | "lifted" {
+  let last: Along = { x: at.clientX, y: at.clientY, uid: row.held };
+  const way = [{ x: at.clientX, y: at.clientY }];
+  return (x, y, e) => {
+    way.push({ x, y });
+    last = readAlong(last, x, y, row.under(x, y));
+    if (y < row.top()) return row.lift(straight(way) ? row.held : last.uid, e) && "lifted";
+    row.along(last.uid);
+    return true;
   };
 }
 

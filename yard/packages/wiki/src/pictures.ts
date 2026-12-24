@@ -3,7 +3,7 @@
 // (`<img data-art="card/the_prize">`, html.ts `picture`). A game whose manifest names an art run has its finals
 // (`<run>/final/<style>/card.the_prize.webp`): the build fills each key that has a final with its file, copied beside the
 // site under `art/`, so the built site shows them wherever it is served. A key with no final is left for the game's
-// client to fill (the first game's packages/client/scripts/wiki-art.ts), and its frame shows its drawn ground till then.
+// client to fill, and its frame shows its drawn ground till then.
 //
 // A game whose client draws its pictures in code (its art table's `standIn`) has them drawn by the build where no final
 // fills a key: each drawing an SVG file of its own under `art/`, at its own shape where its viewBox keeps one, else at a

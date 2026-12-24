@@ -5,12 +5,13 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { INK as I } from "../skin.tsx";
 import type { Nears } from "../foe-looks.ts";
-import type { Piece } from "./acts.ts";
-import { SINK, TAIL, goneAt, type Actor, type Running } from "./actor.ts";
+import { moveOf, type Piece } from "./acts.ts";
+import { BREAKS, SINK, TAIL, goneAt, type Actor, type Running } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { held, type Item } from "./held.ts";
 import { blank, solid, surface } from "./paint.ts";
-import { Model, cached } from "./voxels.ts";
+import { Model, Raster, cached } from "./voxels.ts";
+import { PATS } from "./motions.ts";
 import { headOf } from "./wren.ts";
 
 /** When a piece is drawn: behind every figure, over them, or over the whole picture. */
@@ -35,10 +36,8 @@ const modelOf = (item: Item, angle: number) => {
   else m.turn({ o: [0,0,0], axes: [[c,s,0],[-s,c,0],[0,0,1]] }, () => held(m, item));
   return m;
 };
-function sprite(m: Model, k: number): Sprite {
-  const { raster, x, y } = m.stand(true, k);
-  return { img: surface(raster), x, y: raster.h-y };
-}
+const spriteOf = ({ raster, x, y }: ReturnType<Model["stand"]>): Sprite => ({ img: surface(raster), x, y: raster.h-y });
+const sprite = (m: Model, k: number): Sprite => spriteOf(m.stand(true, k));
 /** A thing by itself, its grip where it is stood; `angle` turns it as it flies. */
 const things = cached(90, key => {
   const [item, angle, k] = JSON.parse(key) as [Item, number, number];
@@ -47,28 +46,32 @@ const things = cached(90, key => {
 export const thing = (item: Item, angle: number, k: number) => things(JSON.stringify([item, ((Math.round(angle/30)*30)%360+360)%360, k]));
 
 /** The first `n` stones of a wall three stones long, away from the viewer, laid course on course. */
-const walls = cached(60, key => {
-  const [n, ink, cap, k] = JSON.parse(key) as [number, string | null, string | null, number];
-  const m = new Model();
+function wallOf(m: Model, n: number, ink: string | null, cap: string | null): Model {
   for (let i = 0; i < n; i++) {
     const row = Math.floor(i/3), z = 2-(i%3), long = row%2;
     m.add(ink ?? (i%4 === 1 ? I.slateLight : I.stone), -4+(i*5%3)*.6, row*5, -5+z*7+long*2-1, 7, 5, 6.6, "rock", (i*7)%3-1);
     if (ink === I.turf) m.add(I.turfLit, -4.4, row*5+4, -5.2+z*7+long*2-1, 8, 1.4, 7, "leaf");
   }
   if (cap !== null && n%3 === 0) m.add(cap, -5, n/3*5, -7, 9, 3, 23, "bed");
-  return sprite(m, k);
+  return m;
+}
+const walls = cached(60, key => {
+  const [n, ink, cap, k] = JSON.parse(key) as [number, string | null, string | null, number];
+  return sprite(wallOf(new Model(), n, ink, cap), k);
 });
 /** The first `n` stones of a cairn `of` high. */
-const cairns = cached(60, key => {
-  const [n, of, k] = JSON.parse(key) as [number, number, number];
-  const m = new Model();
+function cairnOf(m: Model, n: number, of: number): Model {
   let y = 0;
   for (let i = 0; i < n; i++) {
     const w = 15-(i*11)/of, h = 5.4-i*.25;
     m.add(i%2 ? I.slateLight : I.stone, -w/2+(i%3-1)*.8, y, -w/2+1+(i%2)*.8, w, h, w*.9, "rock", i%3-1);
     y += h;
   }
-  return sprite(m, k);
+  return m;
+}
+const cairns = cached(60, key => {
+  const [n, of, k] = JSON.parse(key) as [number, number, number];
+  return sprite(cairnOf(new Model(), n, of), k);
 });
 const cairnTop = (of: number) => Array.from({ length: of }, (_, i) => 5.4-i*.25).reduce((a, b) => a+b, 0);
 
@@ -100,6 +103,17 @@ function lit(w: number, h: number, x: number, y: number, open: number, ink: stri
   return canvas;
 }
 
+/** The light a dark foe has in it, seen round it: what it is of, how far it goes and how high its middle is (parts of its height), and how strong it is. The Lamp-eater was as dark as its hall (2026-12-24, as asked: "The Lamp-eater gets light behind it and not another colour"). */
+const SHINES: Readonly<Record<string, { readonly ink: string; readonly wide: number; readonly up: number; readonly most: number }>> = { "enemy/delve_hungry": { ink: I.amber, wide: .95, up: .52, most: .62 } };
+const aura = cached(6, key => { const [open, ink, most] = JSON.parse(key) as [number, string, number]; return lit(2*open+1, 2*open+1, open, open, open, ink, most, false); });
+/** Lays that light under everybody, for one whose feet are at (x, y); nothing for a foe that has none. */
+export function shines(stamp: Stamp, art: string, x: number, y: number, height: number, unit: number, alpha: number) {
+  const s = SHINES[art];
+  if (s === undefined || alpha <= 0) return;
+  const open = Math.round(height*s.wide/unit), side = (2*open+1)*unit;
+  stamp(aura(JSON.stringify([open, s.ink, s.most])), (Math.round(x/unit)-open)*unit, (Math.round((y-height*s.up)/unit)-open)*unit, side, side, alpha);
+}
+
 export type View = {
   readonly stamp: Stamp;
   readonly w: number;
@@ -118,6 +132,7 @@ export function drawPieces(v: View, actor: Actor, layer: Layer) {
     const newer = actor.played.some(p => p.began > r.began);
     if (layer === "back" && r.move.stand === "face") face(v, r, actor);
     if (layer === "over" && !newer) trail(v, r, actor);
+    if (layer === "front" && r.plan.by !== undefined) greased(v, r, actor);
     for (const p of r.move.pieces) piece(v, r, actor, p, layer);
   }
 }
@@ -155,9 +170,14 @@ function sinceOn(v: View, r: Running, foe: FigureId): number {
 /** When blow `i` of a card lands. */
 const whenOf = (r: Running, i: number): number => (i < Math.max(1, r.landed) ? r.contacts[i]! : r.due[i] ?? Infinity);
 
+/** What is left standing on its block. */
+const stands = (p: Piece): p is Of<"wall"> | Of<"cairn"> | Of<"prop"> => p.of === "wall" || p.of === "cairn" || p.of === "prop";
+
 function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
   const { t } = v, hit = r.contacts[0]!, since = t-hit;
+  if (stands(p) && actor.jobOver(r) !== undefined) return;
   switch (p.of) {
+    case "job": job(v, r, actor, layer); return;
     case "wall": if (layer === "back") wall(v, r, p, since); return;
     case "cairn": if (layer === "back") cairn(v, r, p, since); return;
     case "prop":
@@ -298,6 +318,85 @@ function falling(v: View, r: Running, actor: Actor, p: Of<"fall">, layer: Layer)
     const x = r.mark+(foe.x-r.mark)*u*(.72+.4*chance(r.seed, i+40)), up = (1-u)**2*(4+Math.floor(i/3)*5)+Math.abs(Math.sin(u*Math.PI*2.5))*(1-u)*13;
     const gone = clamp((on-420)/200);
     if (gone < 1) put(v, thing({ kind: "stone", size: .6+.35*chance(r.seed, i+80) }, 90*Math.floor(u*4), v.k), point(v, x, 0, up+2, chance(r.seed, i+120)*14-5), 1-gone);
+  }
+}
+
+/** What stands of a card on its block: its wall, its cairn or its thing; one that leaves neither there, what she carries for it on two stones. */
+function standsOf(card: string): Model {
+  const { pieces, lead } = moveOf(card), p = pieces.find(stands), m = new Model();
+  const on = (up: number, item: Item | undefined) => { if (item !== undefined) m.joint(0, up+standing(item), 0, () => held(m, item)); };
+  if (p?.of === "wall") { wallOf(m, p.high*3, p.ink ?? null, p.cap ?? null); on(wallTop(p.high)+1, p.top); }
+  else if (p?.of === "prop") on(1, p.item);
+  else { const high = p?.of === "cairn" ? p.high : 2; cairnOf(m, high, high); on(cairnTop(high)-1, p?.of === "cairn" ? p.top : lead ?? undefined); }
+  return m;
+}
+/** What her One Last Job lies on, and the light in it: at three cracks as she pats it the first time, and at them all from the second. */
+const lastOnes = cached(12, key => {
+  const [card, k] = JSON.parse(key) as [string, number], at = standsOf(card).stand(true, k), { w, h, pixels } = at.raster;
+  // A crack runs down through the stone from a place in its middle, and never along its edge.
+  const inside = (x: number, y: number) => [-2, 0, 2].every(d => x+d >= 0 && x+d < w && pixels[y*w+x+d]);
+  const seams = [3, 8].map(n => {
+    const r = new Raster(w, h);
+    for (let i = 0; i < n; i++) {
+      let y = Math.round(h*(.06+.62*((i*5)%8)/8)), x = 0;
+      const row = Array.from({ length: w }, (_, j) => j).filter(j => inside(j, y));
+      if (row.length === 0) continue;
+      x = row[Math.floor(row.length*(.15+.7*chance(i, 31)))]!;
+      const drift = chance(i, 7) < .5 ? -1 : 1;
+      for (let step = Math.round(h*(.2+.2*chance(i, 5))); step > 0 && y < h-1 && inside(x, y); step--, y++) {
+        r.pixels[y*w+x] = step%4 === 0 ? I.rime : I.lamp;
+        const bend = chance(i*61+Math.floor(step/2), 9), to = x+(bend < .45 ? drift : bend > .85 ? -drift : 0);
+        if (to !== x && inside(to, y)) r.pixels[y*w+(x = to)] = I.amber;
+      }
+    }
+    return spriteOf({ ...at, raster: r });
+  });
+  return { whole: spriteOf(at), seams };
+});
+/** One Last Job (2026-12-24, as asked: her old stone lit at every crack, which leans at them once more): from its pats to its fall. */
+function job(v: View, r: Running, actor: Actor, layer: Layer) {
+  const { thing: card, spot } = r.plan;
+  if (card === undefined || spot === null) return;
+  const cell = actor.ground.cell, { whole, seams } = lastOnes(JSON.stringify([card, v.k])), own = moveOf(card), mark = r.mark+(own.pieces.some(stands) ? own.back-r.move.back : 0)*cell;
+  const pats = PATS.map(u => r.starts+(r.contacts[0]!-r.starts)*u), lit = seams[pats.filter(t => t <= v.t).length-1] ?? null, on = v.t-(r.downed ?? Infinity);
+  if (layer === "back" && on < LEANS) {
+    const patted = pats.some(t => v.t >= t && v.t < t+70), lean = on < 0 ? 0 : (on/LEANS)**2*4;
+    const at = point(v, mark, lean+(patted ? .6 : 0), 0), gone = sunkBy(v, r);
+    sinking(v, whole, at, gone);
+    // The light in it comes and goes like a coal's, and is whole as it leans.
+    if (lit !== null && gone === 0) put(v, lit, at, on < 0 ? .75+.25*Math.sin(v.t/70) : 1);
+  }
+  if (layer !== "front" || on < LEANS) return;
+  // It breaks toward them and comes down short of them: it strikes nobody.
+  const s = on-LEANS, high = whole.img.height/v.k, wide = Math.min(20, whole.img.width/v.k*.8);
+  for (let i = 0; i < 15; i++) {
+    const a = chance(r.seed, i), b = chance(r.seed, i+20), across = (i%3)/2-.5, from = high*.8*Math.floor(i/3)/5, falls = 100+from*7, u = clamp(s/falls), after = clamp((s-falls)/120);
+    const x = 4+across*wide*.7+(from*.5+a*8)*u+4*after, up = Math.max(2, from*(1-u*u)+Math.sin(Math.PI*after)*2.5), gone = clamp((s-(BREAKS-LEANS-170)+b*60)/170);
+    if (gone < 1) put(v, thing({ kind: "stone", size: .5+.35*b, ...(i%3 === 0 ? { ink: I.slateLight } : {}) }, 90*Math.floor(u*3), v.k), point(v, mark, x, up, -across*wide*.8+a*4-2), 1-gone);
+  }
+  // The light in it flies out of it.
+  for (let i = 0; i < 26; i++) {
+    const a = chance(r.seed, i+90), b = chance(r.seed, i+120), t = s/(260+b*160);
+    if (t < 1) chip(v, i%4 === 0 ? I.rime : i%2 ? I.lamp : I.amber, point(v, mark, 3+(a-.25)*46*t, Math.max(0, high*b+22*t-46*t*t)), i%3 === 0 ? 3 : 2, 1-t*t);
+  }
+  puffs(v, mark+10*cell, s-110, r.seed, 16);
+}
+/** It leans at them so long (ms) before it breaks. */
+export const LEANS = 190;
+/** Cleared before it was thrown down, it sinks as anything of hers does. */
+const sunkBy = (v: View, r: Running) => (r.cleared === null ? 0 : sunk(v, r));
+
+/** The grease: as it is rubbed in, on her elbow, and along her blow and where that lands. */
+function greased(v: View, r: Running, actor: Actor) {
+  const { by } = r.plan, ink = by === undefined ? undefined : moveOf(by.card).pieces.find(p => p.of === "sparks");
+  if (ink?.of !== "sparks") return;
+  for (const [i, c] of r.contacts.entries()) if (i < r.landed || v.t < c) sparks(v, r, actor, ink, v.t-c);
+  // Twice along the arm, and it shines there.
+  const from = r.ways[0]!.from, took = r.starts-r.began;
+  if (took < 60) return;
+  for (const [n, at] of [.34, .7].entries()) for (let i = 0; i < 12; i++) {
+    const a = chance(r.seed, i+60+n*20), b = chance(r.seed, i+70+n*20), s = (v.t-r.began-took*at)/(180+b*120);
+    if (s > 0 && s < 1) chip(v, i%3 === 0 ? I.rime : i%3 === 1 ? I.lamp : ink.ink ?? I.gold, point(v, from, 10+(a-.35)*20*s, 23+b*3+(b-.1)*17*s-12*s*s, -9), i%3 === 2 ? 3 : 2, 1-s*s);
   }
 }
 
@@ -490,7 +589,7 @@ function call(v: View, r: Running, actor: Actor, p: Of<"call">, since: number) {
 }
 
 /** What the head of a tool leaves in the air behind it as it comes down. */
-const SWUNG: ReadonlySet<string> = new Set(["strike", "heave", "spin", "rap", "dig", "pry"]);
+const SWUNG: ReadonlySet<string> = new Set(["strike", "heave", "spin", "rap", "dig", "pry", "both"]);
 function trail(v: View, r: Running, actor: Actor) {
   if (!SWUNG.has(r.move.motion)) return;
   const near = r.contacts.findLast(c => c <= v.t+45) ?? r.contacts[0]!, since = v.t-near;
@@ -498,8 +597,10 @@ function trail(v: View, r: Running, actor: Actor) {
   for (let i = 0; i < 16; i++) {
     const at = Math.min(v.t, near+8)-i*5;
     if (at < near-90 || at < r.began) break;
-    const b = actor.body(at), h = headOf(b, r.move.length*.95), z = b.hz+3.5;
-    const [x, y] = point(v, actor.x(at), h.x, h.y, z-3.5);
-    chip(v, i < 5 ? I.rime : I.cloud, [x-v.unit, y-v.unit], Math.max(1, Math.round((3-i*.13)*v.k*.7)), (.62-i*.035)*(1-clamp(since/110)));
+    const b = actor.body(at), hands = r.move.motion === "both" ? [b, { ...b, hx: b.gx, hy: b.gy, hz: b.gz, ta: b.ga }] : [b];
+    for (const one of hands) {
+      const h = headOf(one, r.move.length*.95), [x, y] = point(v, actor.x(at), h.x, h.y, one.hz);
+      chip(v, r.plan.by !== undefined ? (i < 5 ? I.lamp : I.gold) : i < 5 ? I.rime : I.cloud, [x-v.unit, y-v.unit], Math.max(1, Math.round((3-i*.13)*v.k*.7)), (r.plan.by !== undefined ? .85-i*.04 : .62-i*.035)*(1-clamp(since/110)));
+    }
   }
 }

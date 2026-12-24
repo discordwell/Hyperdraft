@@ -223,6 +223,48 @@ function spermWhale({ body: j, moves }: Rig) {
   })
 }
 
+// ---- the loneliest whale ---------------------------------------------------------------------------------------------------
+
+const caller = { hide: '#5f86b4', belly: '#dfeaf2', pale: '#e9f2f6', groove: '#8fa9c4', web: '#466a96', spot: '#a9c4de' }
+
+// The longest of them and the plainest: a smooth back, a fin far behind, and a throat that is all pleats. It lifts its head and
+// calls, and the pleats open like a bellows.
+function loneliestWhale({ body: j, moves }: Rig) {
+  const hide = j.joint(), lay = supple(hide)
+  const hull = trunk([[-70, -9, 0, 2.2, 2], [-62, -7, 0, 4.4, 3.4], [-51, -4, 0, 8.6, 6.8], [-38, -1, 0, 13.6, 11], [-20, 2, 0, 19, 16], [0, 4, 0, 22, 19], [18, 5, 0, 21, 19], [32, 5, 0, 17, 17], [45, 4, 0, 12, 13], [57, 2, 0, 7, 8.4], [66, 0, 0, 3.4, 4], [68, 0, 0, .1]])
+  hull.skin(hide, caller.hide, caller.belly)
+  hide.fin(caller.web, soft([[-34, 10], [-41, 19], [-47, 20], [-47, 14], [-44, 5]]), 0, 2.4)
+  // Light on its back like the light on the water it never comes up to.
+  for (const [x, v, r] of [[-30, .8, 1.5], [-22, .35, 2], [-12, .95, 1.7], [-6, .3, 1.6], [4, .75, 2.2], [13, 1, 1.5], [18, .5, 1.6], [-40, .5, 1.3], [-16, 0, 1.4], [30, .95, 1.4]] as const) hull.mark(hide, caller.spot, [[hull.at(x), v, .2], [hull.at(x + 2.6), v + .04, r], [hull.at(x + 5.4), v, .2]], .962)
+  const stock = j.joint(), flukes = stock.joint()
+  for (const s of [-1, 1]) flukes.fin(caller.web, soft(mirror([[8, 0], [3, 10], [-5, 24], [-15, 36], [-21, 37], [-18, 20], [-13, 0]], s)), 0, 2.2)
+  const paddle = j.joint(8, -11, 17)
+  paddle.fin(caller.web, soft([[5, 4], [-6, 3], [-20, -7], [-26, -17], [-19, -19], [-4, -9], [5, -3]]), 0, 2.2)
+  const throat = j.joint(20, -3), gape = maw(j, 24, -2.6, 38, 12, p.wine, p.pupil)
+  throat.tube(caller.pale, [[-26, 1, 0, 3, 6], [-14, -4, 0, 10, 14], [2, -6, 0, 13, 17], [18, -5.4, 0, 11.6, 15], [32, -3, 0, 8, 10], [43, 0, 0, 4.4, 5], [47, 1, 0, .1]], 0, caller.belly, 3)
+  for (let i = 0; i < 5; i++) {
+    const y = -4.6 - i * 2.9, z = 16.6 - i * 1.7, k = 1 - i * .11
+    throat.tube(caller.groove, [[-16 * k, y + 3, z - 6, .2], [-2, y - 1, z, .9], [14, y - .6, z - 1.4, .9], [34 * k, y + 3.6, z - 7.6, .2]], 0, undefined, 3)
+  }
+  eye(j, 24, 1.4, 17.4, 3.4, p.iris)
+  moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
+    const live = 1 - s, stroke = sin(t * .95) * live
+    const swing = .12 * stroke + .34 * c - .3 * a + .3 * h - .3 * s, spine = bend(-14, -60, 1, swing)
+    lay(spine)
+    stock.position.set(...spine.at(-68, -8, 0))
+    stock.rotation.z = swing
+    flukes.rotation.set(1.02 + .2 * stroke + .3 * a, 0, .1 + .32 * sin(t * .95 - .9) * live - .3 * a + .4 * c)
+    // The bellows: it fills with each breath, and the blow is one great gulp.
+    throat.rotation.z = -.03 - .04 * b - .56 * a - .1 * c - .08 * s
+    throat.scale.set(1, 1 + .06 * b + .34 * a + .1 * c, 1 + .1 * a)
+    gape(.02, throat.rotation.z)
+    paddle.rotation.z = .14 * sin(t * .95 + .6) * live + .5 * h - .5 * a
+    j.rotation.set(.12 + .04 * b + .4 * h + 1.6 * s, -.26 + .1 * a, .1 + .04 * b + .3 * c - .06 * a + .3 * h - .9 * s)
+    j.position.set(16 * a - 9 * c - 8 * h, 2.4 * b + 4 * c + 3 * h - 30 * s, 50)
+    j.scale.set(1 + .06 * a - .08 * h, 1 + .04 * a + .04 * h, 1)
+  })
+}
+
 // ---- beaked whale ----------------------------------------------------------------------------------------------------------
 
 const diver = { hide: '#a08570', belly: '#cdbba6', pale: p.paper, scar: p.foam, web: '#7d6553' }
@@ -634,13 +676,67 @@ function goatfish({ body: j, moves }: Rig) {
   })
 }
 
+// ---- stargazer ------------------------------------------------------------------------------------------------------------
+
+const sulk = { coat: mix(p.scale, p.grouper, .55), belly: p.belly, spot: p.cream, lip: mix(p.grouper, p.cream, .5), web: mix(p.grouper, p.cream, .3), throat: p.wine }
+
+// It lies on the bottom and looks at nothing but what passes over it. All its face is on top: two eyes that turn up, and a
+// wide mouth with its corners down. It opens like a trapdoor.
+function stargazer({ body: j, moves }: Rig) {
+  const hull = trunk([[-56, -9, 0, 3.2, 3.2], [-44, -10, 0, 6.6, 6], [-26, -11, 0, 12.4, 12], [-6, -10, 0, 18.4, 19], [13, -9, 0, 21, 23], [27, -9, 0, 18.6, 22], [36, -11, 0, 12, 17], [41, -13, 0, .1, .1]], 16)
+  hull.skin(j, sulk.coat, sulk.belly)
+  for (const [u, v, r] of [[.2, .8, 2], [.28, .3, 2.4], [.36, 1, 2.8], [.42, .5, 3], [.5, 1.1, 2.6], [.55, .75, 3.2], [.6, .28, 2.6], [.31, .7, 1.8], [.48, .16, 2.2]] as const) {
+    const [x, y, z] = hull.on(u, v, .95)
+    j.oval(sulk.spot, x, y, z, r, r*.8, r*.7)
+  }
+  const tail = j.joint(-54, -9)
+  tail.fin(sulk.web, soft([[5, 3], [-6, 9], [-20, 14], [-25, 8], [-25, -6], [-20, -12], [-6, -8], [5, -3]]), 0, 2)
+  for (const k of [-1, 0, 1]) tail.tube(sulk.coat, [[0, k*2, 1.5, 1.1], [-21, k*8, 1.5, .4]], 0, undefined, 1)
+  const mast = j.joint(-14, 4)
+  mast.fin(sulk.web, soft([[10, -4], [7, 9], [-1, 13], [-12, 9], [-22, -3]]), 0, 1.8)
+  const paddle = j.joint(4, -17, 19)
+  paddle.fin(sulk.web, soft([[7, 4], [-4, 8], [-20, 3], [-27, -6], [-20, -12], [-4, -11], [6, -5]]), 0, 2)
+  for (const k of [0, 1, 2]) paddle.tube(sulk.coat, [[2, 1-k*3, 1.6, 1.2], [-21, 1-k*5, 1.6, .4]], 0, undefined, 1)
+  // The front of the head is a wall, and the mouth goes across the top of it, its corners down.
+  const face = j.joint(26, -2)
+  face.oval(sulk.throat, 5, 1, 7, 13, 8, 13, -.3)
+  const upper = face.joint(-6, 6), lower = face.joint(12, -10)
+  upper.tube(sulk.lip, [[-7, -9, 17, 2.2], [-3, 0, 16.4, 3.6], [6, 4.6, 14, 4.2], [15, 2.6, 9, 4], [20, -3, 2, 3]], 0, undefined, 3)
+  lower.tube(sulk.coat, [[-24, -4, 14, 5], [-15, 0, 15, 8], [-2, 3, 11, 10], [6, 1, 3, 9], [8, -2, -4, 5]], 0, sulk.belly, 3)
+  lower.tube(sulk.lip, [[-23, 1, 18.6, 2], [-14, 8, 18.6, 3.2], [-3, 12, 15, 3.8], [6, 10, 7, 3.6], [9, 5, 0, 2.6]], 0, undefined, 3)
+  // A fringe, that keeps the sand out.
+  for (let i = 0; i < 6; i++) lower.tube(p.cream, [[-15+i*4, 9.6+1.6*sin(i*.7), 20-i*1.9, 1.1], [-15.6+i*4.2, 14+1.8*sin(i*.7), 19.6-i*1.9, .2]], 0, undefined, 1)
+  const eyes = [[9, 10, 11, 6.6], [14, 11, -7, 6]].map(([x, y, z, r]) => {
+    const stalk = j.joint(x!, y!, z!)
+    stalk.oval(sulk.coat, 0, -2, 0, r!*1.3, r!*1.2, r!*1.2)
+    const ball = stalk.joint(0, 2.4, r!*.3)
+    eye(ball, 0, 0, 0, r!, p.iris)
+    return ball
+  })
+  moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
+    const live = 1-s, open = max(0, .1+.05*b+1.05*a-.1*c)
+    lower.rotation.z = -.62*open
+    lower.position.y = -10-7*open
+    upper.rotation.z = .3*open
+    eyes.forEach((ball, i) => { ball.position.y = 2.4+(1.6+.8*sin(t*1.1+i))*live-3*max(c, h); ball.rotation.set(-.32*live, .1, .18*sin(t*.7+i)*live) })
+    tail.rotation.y = (.3*sin(t*2)+.6*a)*live
+    paddle.rotation.set(.3+.16*sin(t*2.4)*live, .1, .1*b+.5*a-.4*h)
+    mast.rotation.z = .06*b+.5*c-.2*a
+    j.rotation.set(.12+2.7*s, -.36+.1*a-.2*h, .05*b+.42*a-.12*c+.34*h)
+    j.position.set(12*a-6*c-9*h, 1.6*b+9*a-4*c+3*h-24*s, 30)
+    j.scale.set(1+.05*a-.06*c, 1+.03*b-.07*c+.06*a, 1)
+  })
+}
+
 export const whales = {
   sperm_whale: { home: 'sparks', make: spermWhale },
   beaked_whale: { home: 'sparks', make: beakedWhale },
+  loneliest_whale: { home: 'blue', make: loneliestWhale },
   leatherback: { home: 'blue', make: leatherback },
   elephant_seal: { home: 'sparks', make: elephantSeal },
   giant_squid: { home: 'sparks', make: giantSquid },
   mimic_octopus: { home: 'blue', make: mimicOctopus },
   grouper: { home: 'blue', make: grouper },
   goatfish: { home: 'blue', make: goatfish },
+  stargazer: { home: 'bottom', make: stargazer },
 } satisfies Record<string, Made>

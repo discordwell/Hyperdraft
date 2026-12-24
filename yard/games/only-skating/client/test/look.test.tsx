@@ -27,6 +27,7 @@ import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { POOL } from "../../mechanics/line/cards.ts";
 import { SHAPE_KIND } from "../../mechanics/types.ts";
 import { FINAL_NAMES, HERO_ART, KIND_POSE, LIFTS, STYLE, art, canvasOf, finalIdOf, look, poseOfCard, stage } from "../art.tsx";
 import { AS, LAND_POSE, WIPE_OUT_POSE } from "../beats.tsx";
@@ -285,9 +286,13 @@ describe("the finals", () => {
     for (const id of Object.keys(ENEMIES)) expect(look.figureArt(id), id).toBe(ART.foe(looksLike(id)));
   });
 
-  it("puts a card's picture on its face only where the art run rendered that card", () => {
-    const rendered = Object.keys(CARDS).filter((c) => look.cardArt(c) !== null);
-    expect(rendered.sort()).toEqual(FINAL_NAMES.filter((n) => n.startsWith("card.")).map((n) => n.slice(5)).sort());
+  it("puts a card's own picture on its face where there is one, and the nearest there is on one not painted yet", () => {
+    for (const card of Object.keys(CARDS)) {
+      const art = look.cardArt(card), own = FINAL_NAMES.includes(`card.${card}`);
+      if (own) expect(art, card).toBe(ART.card(card));
+      else if (art !== null) expect(FINAL_NAMES, card).toContain(art.replace("card/", "card."));
+    }
+    for (const card of Object.keys(POOL)) expect(look.cardArt(card), card).not.toBeNull();
   });
 
   // A final rendered again since spans.ts was written: run games/only-skating/art/spans/measure.mjs.

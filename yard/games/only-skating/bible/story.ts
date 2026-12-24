@@ -97,9 +97,11 @@ const cast: Bible["cast"] = [
   { id: "boss-1", name: "Colonel Grimshaw", role: "boss", gone: "a1-close", want: "his men paid before they turn on him", fear: "his own men", voice: ["Bring it to me and you'll all be paid in full!"] },
   // Renamed from "Gristle the Cook" at T7 (LN282; the T2 referee's finding 7: a 2016 animated film's King Gristle leads
   // a kind that eats the small heroes). Both names are searched and judged in the research's names/searched.json.
-  { id: "boss-2", name: "Suet the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["Bring her here and you can eat first."] },
+  { id: "boss-2", name: "Suet the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["Hand her over and you can eat first."] },
   // Act 2's other boss. He is there to be fought, and says nothing.
   { id: "fighter", name: "the Prizefighter", role: "boss", want: "the purse", fear: "going down" },
+  // The third: two men and one boss. They stand in the road and say nothing either.
+  { id: "pair", name: "the Two Brothers", role: "boss", want: "to be the heavier one", fear: "being the one who is up in the air" },
   // The collector (LN261, LN270): a name and a design of his own. He keeps ground, and nothing alive.
   { id: "boss-3", name: "Lord Alabaster", role: "boss", want: "nothing he keeps ever touched", fear: "a mark", voice: ["You're standing on my collection."] },
   // Four of them (LN624), each named in `gods` by its kind of trick, with no colour or number of its own. They sell,
@@ -216,6 +218,7 @@ const act1: Scene[] = [
   }),
   { key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Pay Wagon", fight: true, names: { people: ["boss-1"] } },
   { key: "a1-clock", act: 1, day: 12, slot: "boss", title: "The Town Clock", fight: true },
+  { key: "a1-giant", act: 1, day: 12, slot: "boss", title: "The Giant at the Gate", fight: true },
   // 8.2: the closing, through the gate. Where the Pay Wagon stood in it, it lies on its side.
   ...his("a1-boss", {
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Through the Gate", fight: false,
@@ -299,12 +302,14 @@ const act2: Scene[] = [
   ...his("a2-boss", {
     key: "a2-late", act: 2, day: 10, slot: "late", title: "The Old Road", fight: false,
     names: { people: ["boss-2"] }, states: ["boss-2.why", "boss-2.harm"],
-    opening: say("boss-2", "Nibs! Bring her here and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome; two of his brutes have brought Nibs in and stand him beside the Cook, who has him by the arm" }),
+    opening: say("boss-2", "Nibs! Hand her over and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome; two of his brutes have brought Nibs in and stand him beside the Cook, who has him by the arm; his other arm he holds out before Scuff, who stands behind him" }),
     lines: [say("tagalong", "No.")],
   }),
   { key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Suet the Cook", fight: true, meets: meet(["boss-2", "boss-2"]) },
   // He fights whoever comes along the road, for the purse the Levy's front line puts up. He has nothing to say.
   { key: "a2-ring", act: 2, day: 12, slot: "boss", title: "The Prizefighter", fight: true },
+  // The road goes past them and no other way. Whoever is on the ground sees to her.
+  { key: "a2-plank", act: 2, day: 12, slot: "boss", title: "The Two Brothers", fight: true },
   // 8.3: the closing. The camp wanders off hungry, and the dome is on the horizon.
   ...his("a2-boss", {
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "The Dome", fight: false,
@@ -475,7 +480,7 @@ const act4: Scene[] = [
     names: { people: ["villain"] },
     lines: [
       // T7 r5 (LN631, finding 5): "eight of them" read as eight gods, and the game has four. Blessing is the screen's word.
-      say("player", "Look what eight blessings did to me.", { when: "the first picture: the four signs in the park's corners go out, one after another, and Velvet's shadow on the white concrete shrinks to her own size; Scuff rolls up under Velvet and holds out her arms, the cut, the crust and the long fingers, on a board with no crack in it" }),
+      say("player", "Look what eight blessings did to me.", { when: "the first picture: the four signs in the park's corners go out, one after another, and Velvet's shadow on the white concrete shrinks to her own size; Scuff rolls up under Velvet and holds out her arms, the cracks, the crust and the long fingers, on a board with no crack in it" }),
       say("villain", "I can't land.", { hint: { cover: null } }),
       say("player", "So don't land."),
       say("sellers", "fine. keep her."),
@@ -506,8 +511,10 @@ export const story: Bible = {
       // it names him, and no run is owed a reason for him (the owner, 2026-12-24). Act 3's is one man, whichever way he fights.
       { act: 1, boss: "boss-1", scene: "a1-boss", why: [] },
       { act: 1, boss: "town-clock", scene: "a1-clock", why: [] },
+      { act: 1, boss: "giant", scene: "a1-giant", why: [] },
       { act: 2, boss: "boss-2", scene: "a2-boss", why: [] },
       { act: 2, boss: "fighter", scene: "a2-ring", why: [] },
+      { act: 2, boss: "pair", scene: "a2-plank", why: [] },
       { act: 3, boss: "boss-3", scene: "a3-boss", why: ["want.ground", "boss-3.harm", "boss-3.tie"] },
       // The villain is the last act's boss: she has sold to everybody in Scuff's way, and now she has sold Scuff.
       { act: 4, boss: "villain", scene: "a4-boss", why: ["boss-4.harm", "turn.cost", "boss-4.why"] },
@@ -654,7 +661,8 @@ export type God = {
 // LN624 (2026-12-19): the owner's pairing of kinds and domains, kept; the four he named stay out of the game (LN266,
 // LN274). No god has a colour, a number, a star or a mark on a body: the research keeps those for the theme's four.
 export const gods = {
-  spin: { name: "the Carver", is: "the god of slaughter, who likes things cut", shape: "a long, thin shape with too many edges, like knives hung on a rack", change: "a thin cut along her forearm that never closes and never bleeds, with dark light in it", bought: { by: "boss-1", what: "the Pay Wagon's cannon" } },
+  // Cracks and no cut: a cut lengthwise on an arm reads as somebody who has hurt herself (the owner's side, 24 December 2026, ADDENDUM-424).
+  spin: { name: "the Carver", is: "the god of slaughter, who likes things cut", shape: "a long, thin shape with too many edges, like knives hung on a rack", change: "fine forking cracks over one hand and up the arm to the shoulder, as in old glaze, with dark light in them", bought: { by: "boss-1", what: "the Pay Wagon's cannon" } },
   grind: { name: "the Scab", is: "the god of rot, who outlasts everything", shape: "a heavy, slow shape crusted like old plaster, that never moves", change: "a grey crust over one elbow and one knee, as hard as plate", bought: { by: "boss-3", what: "the heave in the Deep End's floor" } },
   flip: { name: "the Kick", is: "the god of excess, who never has enough", shape: "a shape that never keeps still, all bright eyes", change: "her eyes catch the dark light, and she cannot keep her feet still", bought: { by: "boss-2", what: "the glowing cleaver" } },
   hands: { name: "the Catch", is: "the god of schemes, who deals", shape: "many long hands reaching out of the dark, each holding something out", change: "her fingers grow a joint too long, and her grip will not let go", bought: { by: "villain", what: "never to fall, long ago; it keeps the Receiver in her" } },

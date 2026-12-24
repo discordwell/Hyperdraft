@@ -28,6 +28,9 @@ function down(s: Synth, floor: "wood" | "stone", weight: number): void {
   else struck(s, { at: 0.19, f: s.vary(210, 0.08), peak: 0.12, ring: 0.08 });
 }
 
+/** The room he loses in, once the tune is gone. */
+const NOBODY = { long: 1.8, wet: 0.6, bright: 900, near: 0.03 } as const;
+
 export const PEOPLE = {
   "step.wood": fx(190, -14, (s) => tread(s, 0, 1), 4),
   "step.stone": fx(210, -14, (s) => boot(s, 0, 1), 4),
@@ -54,6 +57,9 @@ export const PEOPLE = {
   }),
   "fall.wood": fx(480, -6, (s) => down(s, "wood", 1)),
   "fall.stone": fx(480, -6, (s) => down(s, "stone", 1)),
+  // Augie's own, on the frame his knee is down: all of him, in a room with nobody else in it.
+  "fall.knee.wood": fx(1500, -3, (s) => down(room(s, NOBODY), "wood", 1.2), 1),
+  "fall.knee.stone": fx(1500, -3, (s) => down(room(s, NOBODY), "stone", 1.2), 1),
   // The last of them: the same weight in a street gone quiet.
   "fall.last": fx(1700, -5, (s) => {
     const street = room(s, { long: 1.3, wet: 0.55, bright: 1400, near: 0.03 });
@@ -151,12 +157,12 @@ export const PEOPLE = {
     for (let i = 0, t = 0; i < 5; i++, t += s.between(0.035, 0.075)) coin(s, t, s.vary(1480, 0.1), s.vary(0.85, 0.15));
     push(s, 0, 190, 130, 0.05, 0.3);
   }),
-  "run.lost": fx(2600, -3, (s) => {
-    const hall = room(s, { long: 1.8, wet: 0.6, bright: 900, near: 0.03 });
-    down(hall, "wood", 1.2);
-    for (const [t, k] of [[0.62, 0.6], [0.86, 0.42], [1.55, 0.3], [1.8, 0.2]] as const) push(s, t, 62, 40, 0.13, k);
-    bass(hall, 0.3, 55, 1.8, 0.5);
-    bass(hall, 1.1, 51.9, 1.4, 0.45);
+  // After his knee: what is left in the room.
+  "run.lost": fx(2300, -9, (s) => {
+    const hall = room(s, NOBODY);
+    for (const [t, k] of [[0.32, 0.6], [0.56, 0.42], [1.25, 0.3], [1.5, 0.2]] as const) push(s, t, 62, 40, 0.13, k);
+    bass(hall, 0, 55, 1.8, 0.5);
+    bass(hall, 0.8, 51.9, 1.4, 0.45);
   }, 1),
   "run.won": fx(3400, -1, (s) => {
     const hall = room(s, { long: 1.9, wet: 0.5, bright: 2200 });

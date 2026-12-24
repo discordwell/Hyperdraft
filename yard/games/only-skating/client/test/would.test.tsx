@@ -29,7 +29,7 @@ import { leftsOf } from "../costs.ts";
 import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
 import type { Shape } from "../shape.tsx";
 import { FIG, VALUE, mechOf } from "../shape.tsx";
-import type { Promised } from "../would.ts";
+import type { Played, Promised } from "../would.ts";
 import { ahead, healthOfAll, numbersOf, playLooked, played, ridden, saysOf } from "../would.ts";
 
 const engine = client.engine;
@@ -63,6 +63,9 @@ function told(then: unknown, comes: unknown, at = ""): { readonly at: string; re
   return [...new Set([...Object.keys(then), ...Object.keys(c)])].flatMap((k) => told((then as Record<string, unknown>)[k], c[k], `${at}/${k}`));
 }
 
+/** Of a play that ends the fight nothing is told. */
+const NOTHING: Partial<Played> = { leaps: [] };
+
 describe("a card's numbers before it is played", () => {
   it("are the numbers after it is played, for every play of the hand in every kept fight", () => {
     expect(kept.length).toBeGreaterThanOrEqual(20);
@@ -70,7 +73,7 @@ describe("a card's numbers before it is played", () => {
     for (const { id, state } of kept) {
       const was = JSON.stringify(state);
       for (const p of plays(state)) {
-        const then = played(state, p.key);
+        const { leaps: _, ...then } = played(state, p.key) ?? NOTHING;
         const comes = numbersOf(engine.observe(after(state, p.key)));
         if (comes === null) {
           expect(then?.foes ?? {}, `${id}: ${p.key} ends the fight`).toEqual({});
@@ -161,7 +164,8 @@ describe("an end of the turn that is pointed at", () => {
       const left = ridden(o), now = numbersOf(o)!.line;
       if (left !== null) {
         const rode = engine.observe(after(state, turn!.sticker as string)), comes = numbersOf(rode)!.line;
-        expect(left.cards, id).toEqual(mechOf(rode)!.line.cards.map((c) => c.uid));
+        expect(left.cards, id).toEqual(mechOf(rode)!.line.cards);
+        expect(left.total, id).toBe(comes.total);
         expect([left.points, left.times, left.plain, left.grip], id).toEqual([comes.points, comes.times, comes.plain, comes.grip]);
         if ((left.times as number) < (now.times as number)) lost++;
       }
@@ -278,6 +282,14 @@ describe.each([
   { form: "the desk", phone: false },
   { form: "a phone", phone: true },
 ])("$form with a card picked up", ({ phone }) => {
+  // Regression (2026-12-24, a card that heals): her health stood there as it would be with no line under it, so it read as
+  // what she has. Its paint is masked to its own box, and the line was drawn past that.
+  it("underlines the health a card would leave her with, beside its paint and not in it", async () => {
+    const state = holding("salad_grind", []), card = plays(state)[0]!.card, line = 'data-would-line=""';
+    const looked = await page(state, phone, card), health = looked.slice(looked.indexOf('data-region="health"'));
+    expect(health).toMatch(new RegExp(`data-would="${after(state, plays(state)[0]!.key).run.hp}"[^>]*>[^<]*</span></span><span ${line}`));
+    expect(await page(state, phone, null)).not.toContain(line);
+  });
   it("writes in each number's place what it is once the card is played, and holds the true one", async () => {
     let changed = 0;
     for (const { id, state } of kept.filter((_, i) => i % 4 === 0)) {
@@ -325,6 +337,23 @@ describe.each([
     expect(await page(state, phone, null)).not.toContain("data-would-land");
   });
 
+  // Regression (2026-12-24, somebody new, with a line up): pointing at a card took the hatched part and what is left off every bar, just when it was wanted.
+  it("says on each one's bar what landing there with the card leaves him, with a line up already", async () => {
+    let seen = 0;
+    for (const card of ["ollie", "ollie_flip", "nose_grab"] as const) {
+      const state = holding(card, []), first = plays(state)[0]!;
+      expect(Object.keys(numbersOf(client.engine.observe(state))!.ends).some((k) => k.startsWith("endTurn:land:")), "a line is up").toBe(true);
+      const then = played(state, first.key)!, looked = await page(state, phone, first.card);
+      for (const [key, end] of Object.entries(then.ends)) {
+        const uid = /^endTurn:land:(\d+)$/.exec(key)?.[1];
+        if (uid === undefined || end === UNSURE) continue;
+        expect(looked, `${card} on ${uid}`).toContain(`data-scrape="${end.leaves}"`);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(1);
+  });
+
   it("shows her health with a card that costs her some", async () => {
     let seen = 0;
     for (const card of CARD_KEYS) {
@@ -333,7 +362,7 @@ describe.each([
       if (p === undefined || more.length > 0 || seen >= 3) continue;
       const left = after(state, p.key).run.hp;
       if (left >= state.run.hp) continue;
-      expect(written(await page(state, phone, p.card)).get(valueField.hp(FIG.hero)), card).toEqual({ is: String(state.run.hp), would: String(left) });
+      expect(written(await page(state, phone, p.card)).get(valueField.hp(FIG.hero)), card).toEqual({ is: null, would: String(left) });
       seen++;
     }
     expect(seen).toBeGreaterThan(0);

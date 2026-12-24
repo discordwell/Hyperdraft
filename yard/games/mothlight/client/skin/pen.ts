@@ -72,7 +72,8 @@ const QUAD = {
         // Fire: ragged and rising, red where it thins.
         float y = p.y * .5 + .5, n = noise(vec2(p.x * 2.3 + u, p.y * 1.6 - u * 2.4)) * .6 + noise(vec2(p.x * 5.6 - u, p.y * 3.4 - u * 4.6)) * .4;
         float heat = (1. - pow(abs(p.x) / (1. - .72 * y * y), 2.)) * (1.05 - .8 * y) + (n - .5) * 1.35 - .22 * y;
-        heat *= smoothstep(0., .1, y);
+        // Round below: thrown, it goes foot first.
+        heat *= smoothstep(0., .16, y - .46 * p.x * p.x - .07 * n) * smoothstep(1., .8, y);
         cover = smoothstep(.05, .34, heat); white = smoothstep(.62, 1.15, heat) * .8; dye *= mix(vec3(.82, .2, .07), vec3(1.), smoothstep(.1, .62, heat)); }
       else if (k == 18) {
         // A lump of earth, lit from above.

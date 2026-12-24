@@ -56,7 +56,7 @@ export const undertaker: Fight = {
     scene: { name: "Crale and Sons", pattern: cycle([], [another], [onceFilled("the_register", another)]), at: { x: 0.42, lift: 0.5 } },
     beats: [
       together(
-        step("the_register", "The register", [symbols(3, "lens", "book")], { at: 0.2, pose: "book", onFill: [fleeAll(BEARER)] }),
+        step("the_register", "The register", [symbols(3, "lens", "book")], { at: 0.2, pose: "book", subject: { thing: "the register on its stand", at: { x: 0.92, lift: 0.17 } }, onFill: [fleeAll(BEARER)] }),
         step(BOX, "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.49 }, onFill: [heHesitates(CRALE), exposes(CRALE, 3)], hardOnFill: [heHesitates(CRALE), exposes(CRALE, 3), { op: "giveBack" }] }),
         step("defeat_crale", "Defeat Amos Crale", [defeat(CRALE)], { at: 0.36, pose: "boot" }),
       ),

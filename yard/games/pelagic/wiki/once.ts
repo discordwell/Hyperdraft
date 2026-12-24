@@ -5,7 +5,6 @@
 import type { OwnEntries } from "../../../packages/wiki/src/entries-own.ts";
 
 export const once: NonNullable<OwnEntries["once"]> = {
-  "c:settle": "Settle",
   "c:stir_the_silt": "Stir the Silt",
   "c:what_falls": "What Falls",
   "c:turncoat_octopus": "Turncoat Octopus",

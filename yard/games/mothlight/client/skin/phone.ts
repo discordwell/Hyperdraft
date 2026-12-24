@@ -4,8 +4,10 @@
 
 import type { CSSProperties } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { LIFT } from "../phone/layout.ts";
 import { SHEET } from "./pages.ts";
+import { grows } from "./grows.ts";
 
 export const scaled = (box: DesignBox): CSSProperties => ({ "--k": 1 / Math.min(1, box.scale) }) as CSSProperties;
 
@@ -119,6 +121,9 @@ const CSS = `
 @keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
 .ph-read { flex: none; }
 [data-form="phone"] .card-kind { font-size: ${WORDS} !important; }
+/* A row's counts hang over its foot, so it lies over the next row and that one's piles. */
+[data-form="phone"] .deal { isolation: isolate; }
+[data-form="phone"] .deal > div { position: relative; z-index: calc(99 - var(--n, 0)); }
 [data-form="phone"] .deck-pile > .count { min-width: 32px; height: 24px; right: -8px; bottom: -10px; font-size: 15px; }
 [data-form="phone"] button.ph-card { display: block; padding: 0; border: none; background: none; min-height: 0; }
 .ph-becomes { flex: none; width: 58px; display: grid; justify-items: center; gap: 4px; color: rgb(${LAMP}); font-size: 13px; }
@@ -260,6 +265,7 @@ const CSS = `
 [data-form="phone"] .shore .deal > [data-sold] { visibility: hidden; }
 [data-form="phone"] .shore .thing { transition: opacity 140ms; border-radius: 16px; }
 [data-form="phone"] .shore .things:has([data-picked]) .thing:not([data-picked]) { opacity: 0.5; }
+[data-form="phone"] .shore .things[data-modelled]:has([data-picked]) .thing:not([data-picked]) { opacity: 0.75; }
 [data-form="phone"] .shore .thing[data-picked] .thing-words b { color: rgb(${LAMP}); }
 
 /* The title, and what the shell stands in its corner, outside the box that says --k. */
@@ -296,7 +302,7 @@ const CSS = `
 .ph-rows li:has(> span:first-child:empty) { grid-template-columns: 1fr; }
 .ph-rows li > span:first-child:empty { display: none; }
 .tip:has(.ph-rows[data-all]) [data-tip-terms] { display: none !important; }
-[data-form="phone"] .tip { --fs-sm: 14px; --fs-xs: 13px; padding: 8px 12px !important; }
+[data-form="phone"] .tip { --fs-sm: ${asText(14)}; --fs-xs: ${asText(13)}; padding: 8px 12px !important; }
 [data-form="phone"] .tip .display { font-size: 17px !important; }
 [data-form="phone"] .tip:has(.ph-rows:not([data-listed=""])) { top: 50px !important; max-height: calc(100% - 66px - clamp(92px, 28%, 120px)) !important; }
 [data-form="phone"] .tip:has([data-listed^="pip"]) { left: 6px !important; width: calc(37% - 14px); max-width: none !important; }
@@ -318,6 +324,6 @@ export function installPhoneCss(doc: Document | undefined = globalThis.document)
   installed = true;
   const el = doc.createElement("style");
   el.id = "mothlight-phone";
-  el.textContent = CSS;
+  el.textContent = grows(CSS);
   doc.head.appendChild(el);
 }

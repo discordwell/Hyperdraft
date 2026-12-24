@@ -11,7 +11,7 @@ export { PREFIX };
 
 /**
  * The simulation's eight kinds of thing (synthesis 16.1), at Act 1's size, as the pack unit writes them in
- * `content/things.ts`: nerve and push a hall moth 8 and 4, a chair 8 and 3 (Safe); a night guard 14 and 5, drain hands
+ * `content/things.ts`: nerve and push a D-Class 8 and 4, a chair 8 and 3 (Safe); a Site Security 14 and 5, Fox Shield
  * 10 and 4, a rat swarm 19 and 2 (Euclid); the thing with a thousand eyes 29 and 11, the Hall Monitor 34 and 13, the
  * boss 68 and 23 (Keter). Their hits are `sim.py`'s `FOES` (v0.5's less a fifth); the boss hits 6, 8, 4 twice and 14,
  * and counts 1 each move (`mech.cage.counts`). The boss was the Counting Man; since A4 r3 he is the Grey Man (LN701,
@@ -23,8 +23,8 @@ export const thingId = (k: ThingKey): EnemyId => enemyId(`${PREFIX}${k}`);
 
 /**
  * The simulation's eight fights (16.1), by the story's Act 1 piece each is (story 7.1), as the map unit writes them in
- * `content/fights.ts` among Act 1's other pieces: three hall moths (the cold open *Hall Moths*); two night guards (*Two
- * Guards*); two drain hands and a moth (*The Drain*); two chairs and a night guard (*Two Chairs*); a rat swarm and a
+ * `content/fights.ts` among Act 1's other pieces: three D-Class (the cold open *D-Class*); two Site Security (*Two
+ * Guards*); two Fox Shield and a moth (*The Drain*); two chairs and a Site Security (*Two Chairs*); a rat swarm and a
  * moth (*The Drains*); the eyes and a moth (*A Thousand Eyes*, hard); the Hall Monitor and a guard (*The Hall
  * Monitor*, hard); the Grey Man (the boss), who stood with two moths until 2026-12-22. The forks unit's populations read
  * these eight. Since A4 r3 the two Hard fights are the probe's own, kept for the forks unit and the tests that play them,

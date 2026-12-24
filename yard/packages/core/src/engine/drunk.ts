@@ -14,7 +14,7 @@ import type { CardFace, Tuning } from "../content.ts";
 import { dealRule } from "../content.ts";
 import type { Bps } from "../math.ts";
 import type { EncSim } from "../rules.ts";
-import type { HandCard } from "../state.ts";
+import type { EffectCtx, HandCard } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
@@ -97,6 +97,14 @@ export function missPaidExtra(es: EncSim): number | null {
   const mods = staticsOf(es, "missPaid");
   return mods.length === 0 ? null : Math.min(...mods.map((m) => m.extraCost));
 }
+
+/** How often an attack of yours that misses hits every enemy instead (`drunkSweep`), the best in force; 0 where a miss is a miss. */
+export function missSweeps(es: EncSim): 0 | 1 | 2 {
+  return staticsOf(es, "drunkSweep").reduce<0 | 1 | 2>((most, m) => (m.times > most ? m.times : most), 0);
+}
+
+/** Rule 167: this play deals no damage at all. */
+export const hitsNobody = (ctx: EffectCtx): boolean => ctx.misses === true && ctx.sweeps === undefined;
 
 /** Rule 167: playing this hand card now misses: it is marked to miss and no relic pays for the hit. */
 export function willMiss(es: EncSim, uid: CardUid): boolean {

@@ -10,10 +10,11 @@
 // the sentence cannot say two things.
 
 import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, Sym, TellView } from "@yard/core";
-import { EVERYTHING, STATUSES, SYMBOLS, orList } from "@yard/core";
+import { EVERYTHING, HESITATE, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
+import type { CalledIn } from "./targeting.ts";
 import { STATUS_SYMBOL, SYMBOL_PAGE, grantMark, mechHarms, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
@@ -29,6 +30,10 @@ export type Chip = {
   readonly times: number | null;
   /** The big number, as the engine gives it ("10", "+1", "0"), or null for a chip with none. */
   readonly n: string | null;
+  /** What it says comes by the card held out, before it is let go: it wears the aim's rim. */
+  readonly now?: true;
+  /** It is nothing he is about to do, so it stands as it is over one who sits the turn out. */
+  readonly stays?: true;
   /**
    * Rule 47 / ui-v2 D5: the status, not as the screen shows it now, that its number counts, and its count by then (0:
    * gone). Drawn on the number's corner as a small status chip with that count, or struck out when it is gone (screen
@@ -131,6 +136,9 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
 /** What stands on a hit's chip: its number; or, where that is worked out with what your next turn makes anew, the least it can be and a plus, or a question mark where that is nothing. */
 export const hitNumber = (p: Extract<PartView, { part: "hit" }>): string => (p.more === undefined ? String(p.perHit) : p.more.least > 0 ? `${p.more.least}+` : "?");
 
+/** A move in the rules' own words ("Two Swings 10x2"), its hits counted first as its chip has them ("Two Swings 2×10"). */
+export const countFirst = (text: string): string => text.replace(/(\d+)x(\d+)/g, "$2×$1");
+
 /** The hit's per-hit number in words: "Punch 5", "Two Swings 2×10". */
 function hitTitle(name: string, p: Extract<PartView, { part: "hit" }>): string {
   return `${name} ${p.hits > 1 ? `${p.hits}×${hitNumber(p)}` : hitNumber(p)}`;
@@ -207,7 +215,7 @@ function hisChips(name: string, parts: readonly His[], ctx: IntentContext): Chip
 
 /** One intent's chips, in the order its action does them (rule 68). */
 export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
-  if (i.hesitate) return [passes(null)];
+  if (i.hesitate || i.action === HESITATE.id) return [passes(null)];
   if (i.nothing !== null) return [pause({ title: i.name, line: nothingLine(i), page: "t:intent" })];
   const out: Chip[] = [];
   /** Who would come, by name, where nobody more of them can. */
@@ -257,6 +265,8 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const name = STATUS_NAME[p.status];
         const what = words(STATUS_SYMBOL[p.status], { n: p.stacks }).line;
         if (p.on === "you") out.push(plain("harm", String(p.stacks), { title: `${i.name} · ${name} ${p.stacks}`, line: `Puts ${p.stacks} ${name} on you. ${what}` }));
+        // The Ragman's interest (content act1/spine.ts), which is one more every turn.
+        else if (ctx.actor === null && i.action === "interest") out.push(plain("self", `+${p.stacks}`, { title: `${i.name} · ${name} +${p.stacks}`, line: `The Ragman gains ${p.stacks} ${name}. Next turn it is ${p.stacks + 1}.` }));
         else out.push(plain("self", `+${p.stacks}`, { title: `${i.name} · ${name} +${p.stacks}`, line: `${p.on === "self" ? "It gains" : "Every enemy gains"} ${p.stacks} ${name}. ${what}` }));
         break;
       }
@@ -269,7 +279,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
           break;
         }
         const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => a.said));
-        out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
+        // Regression (a player's first run, 2026-12-24): one rat put down made one that comes in two, and nothing said why.
+        const most = p.arrivals.flatMap((a) => (a.most === undefined ? [] : [` Only ${a.most} of them can be here at once, so one you beat makes room for another.`])).join("");
+        out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: `${words("arrive", { names }).line}${most}` }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
         break;
       }
       case "cuff":
@@ -394,7 +406,7 @@ const COUNTS = /_(?:due|in)_\d+$/;
  */
 export function comingChip(i: IntentView): Chip {
   const due = COUNTS.test(i.action) ? (i.text.split(" ").at(-1) ?? null) : null;
-  const line = due !== null && !i.action.startsWith("interest_due_") ? `${i.text}.` : due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts gaining 2 Grit every turn.` : i.text === i.name ? words("clock").line : i.text;
+  const line = due !== null && !i.action.startsWith("interest_due_") ? `${i.text}.` : due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts to gain Grit: 2, and 1 more every turn.` : i.text === i.name ? words("clock").line : i.text;
   return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line, page: "t:intent" }, hit: null };
 }
 
@@ -402,16 +414,28 @@ export function comingChip(i: IntentView): Chip {
 const howMany = (n: number): string | null => (n === 1 ? null : String(n));
 
 /**
+ * When a told wave comes in (rules 177 and 180): on its turn alone, on its turn or as soon as nobody is left standing, or at
+ * once, by the card held out. Regression (a player's first fight, 2026-12-24): the sign said the end of the enemy turn and no
+ * more, so he spent his first turn on felling the only man there, and the next walked in.
+ */
+export type TellComes = "turn" | "either" | "now";
+export function tellComes(tell: Pick<TellView, "wave">, ifCleared: IfClearedView | null, held: Iterable<IfClearedView | null>): TellComes {
+  const his = (c: IfClearedView | null): boolean => c?.wave?.i === tell.wave;
+  return [...held].some(his) ? "now" : his(ifCleared) ? "either" : "turn";
+}
+
+/**
  * A wave's tell (rule 179; ui-v2 D12): the paper door with the faces of who comes in and how many, at the end of the
  * enemy turn, as fixed when the tell first showed (ruling 24). Its title is the engine's sentence, rule 55's cap in it
  * when the cap can cut who comes ("3 Sewer Rats come in, up to 6 Sewer Rats on the board"), as a summon's is; the count
  * is then drawn as the most that come ("≤3").
  */
-export function tellChip(tell: TellView): Chip {
+export function tellChip(tell: TellView, comes: TellComes = "turn"): Chip {
   const count = tell.arrivals.reduce((n, a) => n + a.count, 0);
   const names = and(tell.arrivals.map((a) => a.said));
   const n = tell.upTo !== null ? `≤${count}` : howMany(count);
-  return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line, page: "t:tell" }, hit: null };
+  if (comes === "now") return { family: "board", sym: "arrive", times: null, n: n === null ? "NOW" : `${n} NOW`, now: true, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: `${tell.text} now`, line: "Nobody is left standing, so nobody waits for the end of the turn. They act next turn.", page: "t:tell" }, hit: null };
+  return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: comes === "either" ? "At the end of the enemy turn, or at once when nobody is left standing. They act next turn." : words("arrive", { names }).line, page: "t:tell" }, hit: null };
 }
 
 /**
@@ -419,10 +443,10 @@ export function tellChip(tell: TellView): Chip {
  * 2026-12-04: the trolley's car barn, a Rewrite as the motorman's friend boards), each part as an intent's would be
  * drawn, so the Rewrite wears its pencil and its "+1".
  */
-export function tellChips(tell: TellView, ctx: IntentContext): Chip[] {
-  if (tell.onIn.length === 0) return [tellChip(tell)];
+export function tellChips(tell: TellView, ctx: IntentContext, comes: TellComes = "turn"): Chip[] {
+  if (tell.onIn.length === 0) return [tellChip(tell, comes)];
   const asTheyCome: IntentView = { action: "on_in" as IntentView["action"], name: "As they come in", text: tell.text, hesitate: false, nothing: null, parts: tell.onIn };
-  return [tellChip(tell), ...intentChips(asTheyCome, { ...ctx, actor: null })];
+  return [tellChip(tell, comes), ...intentChips(asTheyCome, { ...ctx, actor: null })];
 }
 
 /**
@@ -442,12 +466,30 @@ export function aimChip(c: IfClearedView): Chip {
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: howMany(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line, page: "t:wave" }, hit: null };
 }
 
+/** The door as a card calls them in through it, how many and that it is now, then what its blow takes off them: each kind by its face where it takes one more than another. */
+export function calledChips(c: CalledIn): Chip[] {
+  const tip: TipWords = { title: `${c.comes.text.slice(0, 1).toUpperCase()}${c.comes.text.slice(1)} now`, line: "This card calls them in. They do nothing as this turn ends, and act the turn after.", page: "t:wave" };
+  const door: Chip = { ...aimChip(c.comes), n: c.men.length > 1 ? `${c.men.length} NOW` : "NOW", now: true, tip };
+  const hits = new Map<string, Chip>();
+  const alike = new Set(c.men.map((x) => `${x.hp - x.left} ${x.left === 0}`)).size === 1;
+  for (const { enemy, hp, left } of c.men) {
+    const key = alike ? "all" : `${enemy} ${left}`;
+    if (hp === left || hits.has(key)) continue;
+    const each = alike && c.men.length > 1 ? " each" : "";
+    hits.set(key, { family: "none", sym: left === 0 ? "rout" : "fist", times: null, n: `−${hp - left}`, byThen: null, nothing: false, riders: [], faces: alike ? [] : [enemy], tip: { title: left === 0 ? `It falls in the doorway` : `It takes ${hp - left}${each}`, line: `${hp} HP, ${left} after it.`, page: "t:attack" }, hit: null });
+  }
+  return [door, ...hits.values()];
+}
+
 /** At the door, once one blow can clear the room: whom to beat (none: a card that fells everybody), and who comes in as he falls. */
 export function fallChips(c: IfClearedView, last: EnemyId | null): Chip[] {
   const tip: TipWords = { title: `${c.text.slice(0, 1).toUpperCase()}${c.text.slice(1)}`, line: c.then === "again" ? "They come back each time nobody is left standing." : "They come in as soon as nobody is left standing.", page: "t:wave" };
   const who: Chip = { family: "none", sym: "fist", times: null, n: null, byThen: null, nothing: false, riders: [], faces: last === null ? [] : [last], tip, hit: null };
   return [who, { ...aimChip(c), tip }];
 }
+
+/** Over whoever you have pinned it on (Pin It on Him): what he is worth to the case, by the card held out where `now`. */
+export const pinChip = (n: number, now: boolean): Chip => ({ family: "case", sym: "wild", times: null, n: `+${n}`, byThen: null, nothing: false, riders: [], faces: [], stays: true, ...(now ? { now: true as const } : {}), tip: { title: `${n} for the case`, line: "When he falls, or you make him flee, this many wilds go on the case.", page: "c:pin_it_on_him" }, hit: null });
 
 /** What somebody has once you have changed places with him (core plan.ts `trade`): the health the swings leave you. */
 export const swapChip = (had: number): Chip => ({ family: "board", sym: "swap", times: null, n: String(had), byThen: null, nothing: false, riders: [], faces: [], tip: { title: `He has ${had} next turn`, line: "You change places when everyone has swung: your health is his." }, hit: null });
@@ -471,12 +513,12 @@ export const setsLine = (meanings: readonly string[]): string => `In the caseboo
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
 export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hidden"), hit: null };
 
-/** Rule 54's mark: the words of the hat on its peg at the head of a just-in row (IntentChips.tsx ChipRow). */
-export const JUST_IN_TIP: TipWords = words("justIn");
+/** Rule 54: the words of the pause of one just in (IntentChips.tsx ChipRow); `first`, as the case opens, when nobody acts. */
+export const justInTip = (first: boolean): TipWords => (first ? { ...words("justIn"), title: "Does nothing this turn", line: "Nobody does on your first turn. What it does next turn stands behind this, small." } : words("justIn"));
 
 /** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */
 export function nextTurnChips(chips: readonly Chip[]): Chip[] {
-  return chips.map((c) => ({ ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}`, ...(c.tip.line === IDLE ? { line: "Does nothing then." } : {}) } }));
+  return chips.map((c) => (c.stays === true ? c : { ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}`, ...(c.tip.line === IDLE ? { line: "Does nothing then." } : {}) } }));
 }
 
 /** A body's status chips in core's order, the count and the tooltip from the symbol table (ui-v2 D6). */

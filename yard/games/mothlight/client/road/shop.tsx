@@ -19,6 +19,8 @@ import { SELL } from "./sale.ts";
 import type { LightSale } from "./sale.ts";
 import { roadStyle } from "./skin/look.ts";
 import { Hung, Laid, Rail, Shade, Trader, goodsOf, lies, useTrader } from "./trader.tsx";
+import { grows } from "../skin/grows.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 /** How far from its place's middle a find's words reach, and the two boards at her stern, clear of Pip's boat under her bow: in her own px. */
 const WORDS = 152, SELLS = { left: 1280, top: 676, width: 172 } as const, BURNS = { left: 1460, top: 652, width: 214 } as const;
@@ -37,7 +39,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
   const short = gold < stock.removalPrice, shut = may.length === 0 || short;
   return (
     <Place box={props.box} region="fence" open={aboard.open} goes={aboard.goes} {...(aboard.covered ? { picture: pictureOf("shop", props.act) } : {})}>
-      <style>{roadStyle}</style>
+      <style>{grows(roadStyle)}</style>
       <Trader act={props.act} stop={props.stop} aboard={aboard} goods={goodsOf(stock, gold, props.sold, props.light !== null)} form="desk" scale={scale} x={left} y={top}>
         {stock.cards.map((c, i) => (
           <Hung key={i} i={i} form="desk" act={props.act} out={c.price > gold} sold={c.sold} price={<Price n={c.price} />}>
@@ -51,8 +53,8 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
             <ActionButton actionKey={r.sold ? null : has(`buyRelic:${r.relic}`)} className="trader-pick" control={`relic-${i}`} attrs={{ "data-thing": `r:${r.relic}` }} {...words(r.name, r.sold ? null : shortOf(r.price, gold))} style={{ left: -WORDS, top: -128, width: 2 * WORDS, height: 300 }}>
               <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /></span>
               <span className="trader-said" style={{ left: 0, right: 0, top: 160 }}>
-                <b style={{ fontSize: 25 }}>{r.name}<span><Price n={r.price} /></span></b>
-                <span className="rule" style={{ marginTop: 7, fontSize: 18, lineHeight: 1.3 }}><RulesText text={r.text} size={17} tips={false} /></span>
+                <b style={{ fontSize: asText(25) }}>{r.name}<span><Price n={r.price} /></span></b>
+                <span className="rule" style={{ marginTop: 7, fontSize: asText(18), lineHeight: 1.3 }}><RulesText text={r.text} size={17} tips={false} /></span>
               </span>
             </ActionButton>
           </Laid>
@@ -70,7 +72,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
           </TipButton>
         )}
       </Trader>
-      <ActionButton actionKey={has("leaveFence")} className="road-quiet" control="leave" moveOn="leave" style={{ position: "absolute", right: 54, bottom: 40, fontSize: 21 }}>Sail on</ActionButton>
+      <ActionButton actionKey={has("leaveFence")} className="road-quiet" control="leave" moveOn="leave" style={{ position: "absolute", right: 54, bottom: 40, fontSize: asText(21) }}>Sail on</ActionButton>
       {burning && may.length > 0 && !stock.removalUsed && <PickCard title={<>Remove a card <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginLeft: 12, color: "var(--warm)" }}><Money n={stock.removalPrice} size={34} /></span></>} cards={may} wide={wide} fire={{ x: left + FIRE.x * scale, y: top + (FIRE.y - 50) * scale }} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
     </Place>
   );

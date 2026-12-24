@@ -114,7 +114,8 @@ export const FORGED_WARRANT = relic("forged_warrant", "Forged Warrant", "rare", 
 export const PARTY_LINE = relic("party_line", "Party Line", "common", [spends("lips", [apply("shaken", 1, allEnemies)])]);
 
 export const DOSSIER = relic("dossier", "Dossier", "uncommon", [
-  { on: "encounterStart", when: null, effect: [apply("shaken", 1, allEnemies)] },
+  // On turn 2, when they first swing (Tuning.firstInWait): a Shaken put on them as they walk in is spent by then.
+  { on: "turnStart", when: { cond: "turnIs", turn: 2 }, effect: [apply("shaken", 1, allEnemies)] },
   { on: "statusApplied", to: "enemy", status: "shaken", when: null, effect: [damage(perWindow(2, 3), { target: { sel: "subject" } })] },
 ]);
 

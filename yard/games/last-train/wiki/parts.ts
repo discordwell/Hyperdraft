@@ -74,19 +74,28 @@ function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   if (foe === undefined) return [];
   const d = foe.data;
   const lines = [
-    `It ${STANDS[d.at]}.`,
+    // The Riverboat Queen is a she, and nobody says "it" of her.
+    `${d.bets === undefined ? "It" : foe.name} ${STANDS[d.at]}.`,
     ...(d.at === "aboard" ? ["The carriage it stands on sits out every pass and every Highball until you beat it."] : []),
     ...foeTraitsTell(d, (k) => one(FOES[k as FoeKey].name)),
   ];
+  if (d.bets !== undefined) {
+    lines.push(`Each turn she names a number, ${d.bets.first} to begin with. It is how much damage she bets you can't deal her before she moves.`);
+    lines.push("Deal her that much, and she loses that much more health, doesn't hit you, and names double the number next turn.");
+    lines.push(`Deal her less, and she hits you once for the number. Then she starts again, ${d.bets.step} above where she last started, and by more each time late in a long fight.`);
+    lines.push("At half her health a bet you haven't met is off, and from then on she bets on your Block. Have as much as she names when your turn ends, and she loses that much health and doesn't hit you.");
+  }
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;
-    lines.push(`Each turn it builds ${one(model)} while it has the health for it, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.`);
+    lines.push(`Each turn it builds ${one(model)} while it has the health for it, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.${d.throws === undefined ? "" : " It builds none while the house it throws is on its way or on the line."}`);
     lines.push("It pays for each out of its own health, as much as the model has. So every model you beat brings it nearer its fall.");
     lines.push(`Whether it builds or not, it hits you and your back carriage for ${d.town.shell} each.`);
-    lines.push(`When ${inside(foe.name)} falls, its models go with it and the fight is won.`);
+    lines.push(`When ${inside(foe.name)} falls, its models go with it${d.throws === undefined ? " and the fight is won" : ", and the fight is won once its house is gone too"}.`);
   }
   const town = Object.values(FOES).find((f) => f.data.town?.model === id);
   if (town?.data.town !== undefined) lines.push(`${town.name} builds it out of its own health. The first has ${town.data.town.hp} health, and each after it has ${town.data.town.step} more.`);
+  const thrower = Object.values(FOES).find((f) => f.data.throws?.foe === id);
+  if (thrower !== undefined) lines.push(`${thrower.name} throws it at half its health, and pays its ${thrower.data.throws!.hp} health.`, "Damage and Block count the same against it.");
   if (d.role === "hook") {
     lines.push(`Each card its hook holds gives ${inside(FOES.hangman.name)} ${t.hangmanStep} Strength.`);
     lines.push("Beat it, and every card it holds drops into your discard pile.");
@@ -261,7 +270,7 @@ export function runParts(): OwnPart[] {
       lines: [
         `The shop sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings.${(eco.fence.attacks ?? 0) > 0 ? " At least one of the cards is an attack." : ""}`,
         `A common card costs ${eco.cardPrice.common} money, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
-        `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}.`,
+        `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}. One of the ${numberWord(eco.fence.relics)} is always a common one for ${eco.fence.cheapRelic}.`,
         ONLY_HEAT,
         `Taking a card out of your deck costs ${eco.removal.base} money the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
         "The shop also buys one card from you a visit, at half its price, but none you started with.",

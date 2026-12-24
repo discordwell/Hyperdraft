@@ -19,15 +19,15 @@ export type Rates = { d: number; h: number; b: number; e: number };
 const USUAL: Readonly<Record<string, number>> = {
   holds: 35, room: 14, shedNow: 8, shedLast: 15, shedMost: 22, shedFight: 45, dropped: 13, droppedFives: 2.4, droppedHalfAgain: 20, stretch: 1.3, stretchFar: 2.2, knocked: 9, knockedAll: 13, halfWorn: 7,
   moultsNow: 0.5, moults: 2.5, moulted: 0.4, limbsLost: 1, limbsLeft: 3, limbsFight: 5, already: 0.5, cast: 14, castTens: 1.2, castHalf: 7, standing: 11, anyCast: 0.8, soft: 0.35, shelled: 0.65,
-  slips: 0.3, grips: 0.7, coming: 13, hitsComing: 2, aimCracked: 0.4, aimNext: 6, numb: 0.5, came: 10, block: 14, blow: 11, blows: 13, playedThisTurn: 2, energy: 1.2, inHand: 3, exhausted: 2, turn: 3, enemies: 1.6,
+  slips: 0.3, grips: 0.7, coming: 13, hitsComing: 2, aimCracked: 0.4, aimNext: 6, numb: 0.5, came: 10, mightBack: 4, fits: 1, winded: 0, block: 14, blow: 11, blows: 13, playedThisTurn: 2, energy: 1.2, inHand: 3, exhausted: 2, turn: 3, enemies: 1.6,
 };
 /** Of a turn, how often a lasting card's answer comes. */
 const OFTEN: Readonly<Record<string, number>> = {
-  moulted: 0.6, limb: 0.35, regrown: 0.35, missed: 0.4, hurt: 0.8, broken: 0.5, shrugged: 1.2, gone: 0.8, castBroken: 0.2, toppled: 0.2, ate: 0.2, shell: 1.4, over: 0.4, dusk: 0.9, turnStart: 1, turnEnd: 1, enemyDefeated: 0.25,
+  moulted: 0.6, limb: 0.35, regrown: 0.35, missed: 0.4, hurt: 0.8, broken: 0.5, shrugged: 1.2, gone: 0.8, castBroken: 0.2, toppled: 0.2, ate: 0.2, shell: 1.4, over: 0.4, comes: 0.35, dusk: 0.9, turnStart: 1, turnEnd: 1, enemyDefeated: 0.25,
 };
 /** What a rule of hers that holds is worth a turn, in energy; -: it costs her. */
 const RULES: Readonly<Record<string, number>> = {
-  moults: 0.7, freeMoult: 0.6, strained: -0.2, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5, sets: 0.25,
+  moults: 0.7, freeMoult: 0.6, strained: -0.2, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5, sets: 0.25, handless: 0.45, unwinds: 0.25, holed: 0.7,
 };
 
 type N = { readonly n: number; readonly m: number };
@@ -104,6 +104,15 @@ function add(r: Rates, effect: Effect, times: number): void {
           case "limb": r.e -= 0.35 * n * times; break;
           case "regrow": r.e += 0.35 * n * times; break;
           case "prop": r.b += 0.7 * n * times; break;
+          case "gets": r.e += 1.4 * n * times; break;
+          case "props": r.b += 0.7 * n * times; break;
+          case "mightBack": r.b += 14 * times; break;
+          case "bothMoves": break;
+          case "bothMovesAll": r.e += 0.2 * times; break;
+          case "missedMe": r.e += (n === 3 ? 2.2 : 1.4) * times; break;
+          // The dearest attack of the hand, for nothing, and out of her hands.
+          case "putsIn": r.d += (n > 1 ? 17 : 12) * times; break;
+          case "wind": r.e += (n === 10 ? 2 : 1.1) * times; break;
           case "react": case "most": break;
           default: r.e += 0.35 * times;
         }
@@ -295,27 +304,28 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const felt = (t: number): number => { const n = Math.min(t, small); return Math.max(0.3 * n, n - stops); };
   const foes = es.enc.enemies.filter((e) => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => PROPS.has(r.is)) !== true).map((e) => {
     const x = e.statuses as unknown as { exposed: number; shaken: number };
-    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)), due: dueBlow(es, e, s) };
+    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)), due: dueBlow(es, e, s), at: placeIn(es, e) };
   });
   // What they are still to be once broken: without it a shell broken looks like a new foe called up, and nobody breaks one.
   for (const c of boss || es.enc.tier === "elite" ? stillToCome(es) : []) {
     const as = { ...es.enc.enemies[0]!, uid: -1, enemy: c.enemy, hp: c.hp, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 } } as unknown as EnemyState;
-    foes.push({ t: felt(threat(es, as, s)), hp: Math.max(1, c.hp), x: { exposed: 0, shaken: 0 }, blow: 0, due: null });
+    foes.push({ t: felt(threat(es, as, s)), hp: Math.max(1, c.hp), x: { exposed: 0, shaken: 0 }, blow: 0, due: null, at: null });
   }
   // The first of them to die is buried and three grubs come up: they are on the way while everybody stands, so that a kill does not look like what brings them.
   const digs = (e: EnemyState): boolean => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => r.is === "buries") === true;
   const adults = es.enc.enemies.filter((e) => e.enemy !== ("grub" as never));
-  if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 }, blow: 0, due: null });
+  if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 }, blow: 0, due: null, at: null });
   // Those on their way in are counted as standing there, as the sign at the picture's edge says they will be: a room is not won while it is empty.
   const next = es.enc.waves.findIndex((w) => w.came === 0);
   if (next >= 0) for (const { enemy } of waveSlots(es, next)) {
     const def = enemyDef(es.game.content, enemy), as = { uid: -1, enemy, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 } } as unknown as EnemyState;
-    foes.push({ t: felt(threat(es, as, s)), hp: es.run.difficulty === "hard" ? (def.hardBaseHp ?? def.hp) : def.hp, x: { exposed: 0, shaken: 0 }, blow: 0, due: null });
+    foes.push({ t: felt(threat(es, as, s)), hp: es.run.difficulty === "hard" ? (def.hardBaseHp ?? def.hp) : def.hp, x: { exposed: 0, shaken: 0 }, blow: 0, due: null, at: null });
   }
-  foes.sort((a, b) => b.t / b.hp - a.t / a.hp);
+  // Of men in a queue the last goes first: whoever is felled before one behind him heals that one and hands him a better weapon (by hand, 2026-12-24).
+  foes.sort((a, b) => (a.at !== null && b.at !== null ? b.at - a.at : b.t / b.hp - a.t / a.hp));
 
   // A limb lost and a card glued are each a card not drawn, until she climbs out: soon with Shell on, later without.
-  const drawn = Math.max(0, 5 - Math.max(0, s.lost - s.spared) - (mine?.glued.length ?? 0)), thins = PACE[drawn]!, lasts = p.block >= TUNING.per ? 1.5 : 3;
+  const drawn = Math.max(0, 5 - (holdsRule(es, "handless") ? 0 : Math.max(0, s.lost - s.spared)) - (mine?.glued.length ?? 0)), thins = PACE[drawn]!, lasts = p.block >= TUNING.per ? 1.5 : 3;
   /** The fight from here with this much Might and Shell, `late` turns spent on it first, her hand as thin as it is or whole again. */
   const from = (might: number, shell: number, late: number, pace: number): Ahead => {
     let deals = Math.max(3, r.d + might * r.h);
@@ -376,6 +386,10 @@ function atSight(es: EncSim): number {
   return es.run.hp - 0.62 * left + 0.3 * es.enc.player.block + 1.6 * grit + 5 * es.enc.piles.habits.length + 0.25 * s.eyes - 1.5 * s.lost;
 }
 
+/** Where a man stands in a queue, the first at 0; null for whoever is in none. */
+const placeIn = (es: EncSim, e: EnemyState): number | null =>
+  (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.reduce<number | null>((n, r) => (r.is === "queues" ? r.at : n), null) ?? null;
+
 /** Cards of the deck that use a cast, against what lies there. */
 function castWorth(es: EncSim): number {
   const { cast } = es.enc.mech![MOULT] as unknown as Fight;
@@ -384,4 +398,4 @@ function castWorth(es: EncSim): number {
   for (const c of Object.values(es.run.deck)) if (CASTS.has(c.card)) users++;
   return 0.02 * cast + 0.09 * Math.min(3, users) * Math.min(cast, 30);
 }
-const CASTS: ReadonlySet<string> = new Set(["claw", "worry", "eat", "stand", "climb", "rope", "topple"]);
+const CASTS: ReadonlySet<string> = new Set(["claw", "worry", "eat", "stand", "climb", "rope", "topple", "loaded"]);

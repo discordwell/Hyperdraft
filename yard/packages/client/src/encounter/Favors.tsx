@@ -14,6 +14,7 @@ import { favorLine } from "../shared/ui/His.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
+import { asText } from "../shared/theme/text.ts";
 import { dragOf, startPress } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { currentModel } from "./model.ts";
@@ -61,18 +62,16 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
   const tip = useTip({ page: "t:favor", title: cardName(face), line: favorLine(face.text, face.symbols) }, { acts: true });
   const flying = drag.holds(uid);
   const style: CSSProperties = {
-    zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",
+    zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? asText(PHONE.text) : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",
     borderRadius: 3, border: "var(--stroke-hair) solid var(--ink)", borderBottomWidth: 4, borderBottomColor: "var(--aim-line)", minHeight: 0, touchAction: "none",
     outline: props.raised ? "3px solid var(--aim-ring)" : undefined, opacity: flying || props.staged ? 0.35 : face.playable ? 1 : 0.7,
   };
-  // A thrown card is held by its middle, whatever part of the calling card was taken.
-  const held: Rect = { x: rect.x + rect.w / 2 - m.layout.card.w / 2, y: rect.y + rect.h / 2 - m.layout.card.h / 2, w: m.layout.card.w, h: m.layout.card.h };
   return (
     <button
       type="button" {...tip} className="paper display" data-favor={face.card} data-card-uid={uid} data-select={uid} aria-pressed={props.raised} aria-label={`${cardName(face)} owes you one. ${face.text}`} style={at(rect, style)}
       onPointerDown={(e) => {
         tip.onPointerDown?.(e);
-        if (m.enc.pending === null) startPress(store, () => currentModel(store), uid, "hand", e.nativeEvent, held);
+        if (m.enc.pending === null) startPress(store, () => currentModel(store), uid, "hand", e.nativeEvent, rect);
       }}
       onClick={() => {
         if (!drag.swallowClick) store.select(uid);
@@ -96,7 +95,9 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
   const aiming = snap.aiming === face.uid;
   return (
     <div data-raised={face.uid} style={{ position: "absolute", left: rect.x + rect.w + 10, top: y, width: card.w, zIndex: "var(--z-preview)" }}>
-      <Card face={face} act={m.act} w={card.w} h={card.h} trueSize uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
+      <div style={{ cursor: "grab", touchAction: "none" }} onPointerDown={(e) => m.enc.pending === null && startPress(store, () => currentModel(store), face.uid as CardUid, "hand", e.nativeEvent, { x: rect.x + rect.w + 10, y, w: card.w, h: card.h }, rect)}>
+        <Card face={face} act={m.act} w={card.w} h={card.h} trueSize uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
+      </div>
       {/* Why he can't be asked, beside his card: the row under it is one line high. */}
       {control.kind === "none" && (
         <span className="paper small" data-cannot-play={face.uid} style={{ position: "absolute", left: card.w + 8, top: 0, width: 190 * u, boxSizing: "border-box", padding: "4px 8px", border: "var(--stroke-hair) dashed var(--ink)" }}>

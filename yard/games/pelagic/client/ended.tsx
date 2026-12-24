@@ -4,7 +4,10 @@
 // water; the next run is where END TURN was, and the title beside it. What the browser remembers of a run is said here too
 // (packages/shell/src/session/past.ts).
 
+import type { ReactNode } from "react";
+import { useLater } from "../../../packages/shell/src/app/later.ts";
 import type { DesignBox, GameClient, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import { WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import type { Point, Rect, Size } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -16,11 +19,13 @@ import { GANG_DRAWER } from "./drawers.ts";
 import { DARK_WATER } from "./ends.ts";
 import { layerOf } from "./grid.tsx";
 import { type Beater, Gang, Her, gangOfHers } from "./hers.tsx";
+import { DRAWINGS } from "./later.tsx";
 import { beaterOf, depthSaid } from "./run-said.ts";
 import { ScenePage } from "./scenes.tsx";
 import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
-import { Slope } from "./slope.tsx";
+import { Slope, fellAcross } from "./slope.tsx";
+import { UndoControl } from "./undo.tsx";
 
 /** A won run's picture (story synthesis 8.4, bible/screens.json "Death and victory"): Maren at home in the whale's jaw, her eggs hung from the bone. */
 export const WON_PICTURE = ART.won;
@@ -51,30 +56,69 @@ export function Ended(props: ViewProps<Shape>) {
 const BAND = { desk: { h: 120, edge: 12 }, phone: { h: 50, edge: PHONE.edge } } as const;
 /** The widest the line is at desk size, and about how wide a letter of it is. */
 const LINE = { w: 820, letter: 15.6 } as const;
-/** The places at the page's foot that the line and the two controls are read and pressed in, and the RULES control's over them. */
+/** The places at the page's foot that the line and the controls are read and pressed in, and the RULES control's over them. */
 const keepOf = (form: DesignBox["form"], { w, h }: Size, line: string): readonly Rect[] =>
   form === "phone"
-    ? [{ x: 0, y: h - 58, w: 400, h: 58 }, { x: w - 400, y: h - 58, w: 400, h: 58 }, { x: w - 110, y: 0, w: 110, h: 60 }]
-    : [{ x: 0, y: h - 100, w: 28 + Math.min(LINE.w, LINE.letter * line.length), h: 100 }, { x: w - 540, y: h - 116, w: 540, h: 116 }, { x: w - 130, y: 0, w: 130, h: 70 }];
+    ? [{ x: 0, y: h - 58, w: 300, h: 58 }, { x: w - 520, y: h - 58, w: 520, h: 58 }, { x: w - 110, y: 0, w: 110, h: 60 }]
+    : [{ x: 0, y: h - 100, w: 28 + Math.min(LINE.w, LINE.letter * line.length), h: 100 }, { x: w - 920, y: h - 116, w: 920, h: 116 }, { x: w - 130, y: 0, w: 130, h: 70 }];
 
-/** What the run was, and on from it: the title, and the next run, one press away. */
-function Foot({ o, box, send, won }: Page & { readonly won: boolean }) {
+const tallOf = (phone: boolean) => ({ flex: "none", minHeight: phone ? PHONE.tap : 48, whiteSpace: "nowrap" }) as const;
+/** A quiet control, which stands on the slope itself. */
+const ON_WATER = { ...QUIET, background: "color-mix(in srgb, var(--ink) 55%, transparent)" } as const;
+
+/** How large UNDO is beside the title's control. */
+const BACK = { desk: { w: 136, h: 57 }, phone: { w: 92, h: PHONE.tap } } as const;
+/** On Regular a lost run is gone back into: UNDO, first in the row, where the page has something to go back to. */
+function WayBack({ model, box }: Pick<Page, "model" | "box">) {
+  const size = BACK[formOf(box)];
+  if (model.shell.undoDepth === 0) return null;
+  return (
+    <span style={{ position: "relative", flex: "none", width: size.w, height: size.h }}>
+      <UndoControl rect={{ x: 0, y: 0, ...size }} phone={box.form === "phone"} kept={null} given={null} />
+    </span>
+  );
+}
+
+/** What the run was, and on from it: the title, and the next run, one press away. `why`: what else can be asked here. */
+function Foot({ model, o, box, send, won, why }: Page & { readonly won: boolean; readonly why?: ReactNode }) {
   const phone = box.form === "phone";
   const { h, edge } = BAND[formOf(box)];
   const at = { position: "absolute", bottom: phone ? 5 : edge, height: h, display: "flex", alignItems: "center", zIndex: 4 } as const;
-  const tall = { flex: "none", minHeight: phone ? PHONE.tap : 48, whiteSpace: "nowrap" } as const;
   return (
     <>
-      <p data-words="result" className="display" style={{ ...at, margin: 0, left: phone ? edge : 28, maxWidth: phone ? 390 : LINE.w, fontSize: won ? (phone ? 20 : 34) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)", pointerEvents: "none" }}>
+      <p data-words="result" className="display" style={{ ...at, margin: 0, left: phone ? edge : 28, maxWidth: phone ? 300 : LINE.w, fontSize: won ? (phone ? 20 : 34) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)", pointerEvents: "none" }}>
         {endingSaid(o, won)}
       </p>
       <div style={{ ...at, right: edge, gap: phone ? 8 : 12 }}>
-        <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })} style={{ ...QUIET, ...tall, background: "color-mix(in srgb, var(--ink) 55%, transparent)" }}>
+        <WayBack model={model} box={box} />
+        {why}
+        <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })} style={{ ...tallOf(phone), ...ON_WATER }}>
           TITLE
         </TipButton>
-        <AgainButton label="New run" difficulty={o.run.difficulty} send={send} style={{ ...tall, background: "var(--hot)", color: "var(--on-hot)", borderColor: "var(--hot)", ...(phone ? {} : { fontSize: "var(--fs-xl)" }) }}>NEW RUN</AgainButton>
+        <AgainButton label="New run" difficulty={o.run.difficulty} send={send} style={{ ...tallOf(phone), background: "var(--hot)", color: "var(--on-hot)", borderColor: "var(--hot)", ...(phone ? {} : { fontSize: "var(--fs-xl)" }) }}>NEW RUN</AgainButton>
       </div>
     </>
+  );
+}
+
+/** The stone that says what lost the fight: how wide, how far from the side of the page, and how large its words. */
+const STONE = { desk: { w: 660, side: 28, words: 20, padding: "22px 34px 30px" }, phone: { w: 480, side: PHONE.edge, words: 15, padding: "22px 34px 22px" } } as const;
+
+/** The RULES control's place at the top of the page, which the stone stays under. */
+const STONE_UNDER = 62;
+
+/** "Why did I lose?" beside the title's control; what is found is written on a stone over the page's foot, on the side she does not lie on. */
+function Why({ o, box, fell }: Pick<Page, "o" | "box"> & { readonly fell: number | null }) {
+  const phone = box.form === "phone";
+  const { w, side, words, padding } = STONE[formOf(box)], { h, edge } = BAND[formOf(box)];
+  const { it } = useLater(DRAWINGS);
+  const stone = it?.slabArt(o.run.act, w, phone ? 190 : 260, 5);
+  const right = fell !== null && fell < box.size.w / 2 ? side - edge : box.size.w - edge - side - w;
+  return (
+    <WhyLost
+      style={{ ...tallOf(phone), ...ON_WATER }}
+      box={{ position: "absolute", right, bottom: h, width: w, maxWidth: "none", minHeight: 0, maxHeight: box.size.h - h - edge - STONE_UNDER, padding, border: 0, borderRadius: 0, color: "var(--ink)", background: stone === undefined ? "var(--paper)" : `url("${stone}") 0 0 / 100% 100% no-repeat`, fontSize: words, lineHeight: 1.25 }}
+    />
   );
 }
 
@@ -117,10 +161,11 @@ function Lost(props: Page) {
   const { w, h } = box.size;
   const { map } = layerOf(props.model);
   const foot = phone ? 96 : 156, pad = phone ? PHONE.edge : 24;
+  const rect = { x: 0, y: 0, w, h }, inside = { x: pad, y: pad, w: w - 2 * pad, h: h - foot - 2 * pad };
   return (
     <div data-region="ending" data-result="lost" style={{ position: "absolute", inset: 0, background: DARK_WATER }}>
-      {map !== undefined && <Slope map={map} open={{}} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w, h }} inside={{ x: pad, y: pad, w: w - 2 * pad, h: h - foot - 2 * pad }} level={levelOf(props.model.shell.settings.motion)} ended={{ by: beaterOf(o), gang: gangOfHers(o), keep: keepOf(box.form, box.size, endingSaid(o, false)), onOpen: opensGang(props.send) }} />}
-      <Foot {...props} won={false} />
+      {map !== undefined && <Slope map={map} open={{}} act={o.run.act} foot={o.foot} rect={rect} inside={inside} level={levelOf(props.model.shell.settings.motion)} ended={{ by: beaterOf(o), gang: gangOfHers(o), keep: keepOf(box.form, box.size, endingSaid(o, false)), onOpen: opensGang(props.send) }} />}
+      <Foot {...props} won={false} why={<Why o={o} box={box} fell={map === undefined ? null : fellAcross(map, o.run.act, rect, inside)} />} />
     </div>
   );
 }

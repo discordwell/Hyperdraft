@@ -13,7 +13,15 @@ export const tideCards: CardDef[] = [
   card("dusk", "Dusk Oil", "common", 1, (up) => [block(7), next(oil(2), ...(up ? [draw(2)] : []))],
     ["Gain $0. @1, gain $1.0.",
     "Gain $0. @1, gain $1.0 and draw $1.1."], { burns: true }),
-  card("flare", "Signal Flare", "common", 1, (up) => [hit(14), next(draw(2), ...(up ? [oil(1)] : []))],
+  // Two blows for one: it is kept for the last of a fight, and what it does too much opens the next (2026-12-24).
+  card("bow", "Bow Wave", "common", 1, () => [hit(14)],
+    ["Deal $0. If that wins the fight, what is left over hits every foe as your next fight starts.",
+    "Deal $0. If that wins the fight, twice what is left over hits every foe as your next fight starts."], { over: (up) => 1 + up }),
+  card("owe", "Owe the Ferryman", "common", 0, (up) => [oil(up ? just(energy) : 2), next(does("debt"))],
+    ["Gain $0. Your next turn starts with only 1 energy.",
+    "Double your energy. Your next turn starts with only 1 energy."], { burns: true, needs: (up) => ({ is: atLeast(energy, up), why: "It needs energy to double." }) }),
+  // Bow Wave came in its place on 2026-12-24: `GONE` (content/cards.ts).
+  card("flare", "Signal Flare", "special", 1, (up) => [hit(14), next(draw(2), ...(up ? [oil(1)] : []))],
     ["Deal $0. @1, draw $1.0.",
     "Deal $0. @1, draw $1.0 and gain $1.1."]),
   card("ripples", "Ripples", "common", 1, (up) => [sweep(12), nextTurns(1 + up, sweep(12))],

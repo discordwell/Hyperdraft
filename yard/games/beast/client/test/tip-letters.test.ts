@@ -11,7 +11,7 @@ it("draws a mouse's tip at 16 px or more, and its small lines at 14 or more", ()
   const box = boxFor({ w: 1728, h: 934 }, "desk", true);
   if (!box.ok) throw new Error("no box");
   const css = skinCss(skins.skins[0]!);
-  const own = [...css.matchAll(/\.tip \{[^}]*--fs-sm: (\d+)px/g)].at(-1)!, small = /\.tip \{[^}]*--fs-xs: calc\(var\(--fs-sm\) \* (\d+) \/ (\d+)\)/.exec(css)!;
+  const own = [...css.matchAll(/\.tip \{[^}]*--fs-sm: (?:calc\()?(\d+)px/g)].at(-1)!, small = /\.tip \{[^}]*--fs-xs: calc\(var\(--fs-sm\) \* (\d+) \/ (\d+)\)/.exec(css)!;
   const sentence = Number(own[1]) * box.box.scale;
   expect(sentence).toBeGreaterThanOrEqual(16);
   expect((sentence * Number(small[1])) / Number(small[2])).toBeGreaterThanOrEqual(14);

@@ -8,7 +8,7 @@ import { TAU, clamp, lerp, smooth } from "../measure.ts";
 import type { Act } from "../../../skin/palette.ts";
 import { p as C } from "../../../skin/palette.ts";
 import { FACE } from "../../../skin/type.ts";
-import { sign } from "../skin-paint.ts";
+import { TAKES, sign } from "../skin-paint.ts";
 import { eyesOf, IN_INK, PAD, ghostly } from "../skin-cloud.ts";
 
 type G = CanvasRenderingContext2D;
@@ -125,7 +125,8 @@ export function place(g: G, act: Act, q: Box, o: { readonly show: number; readon
   g.lineWidth = (5.5 + 2 * lit) * Math.max(0.6, k);
   g.stroke(path);
   g.globalAlpha = show * lerp(lerp(0.86, 0.6, o.sleep), 1, lit);
-  g.strokeStyle = C.foam;
+  // Green like every place that takes what is held.
+  g.strokeStyle = o.told > 0.5 ? TAKES : C.foam;
   g.lineWidth = (2.2 + 1 * lit) * Math.max(0.8, k);
   // As the other places: dots at rest, a whole line once a card may go there.
   if (lit < 0.5 && o.sleep < 0.5) g.setLineDash([2.4 * k, 8 * k]);
@@ -178,8 +179,8 @@ export function readyPlace(act: Act): boolean {
 /** Where the three choices wait in the place they come out of, each `r` round. */
 export const inPlace = (q: Box, i: number): Pt & { readonly r: number } => ({ x: q.x + (i === 1 ? 0.21 : -0.21) * q.w, y: q.y + (i - 1) * q.h * 0.27, r: q.w * 0.25 });
 
-/** One of the three things a card of no colour may do, on a drop of her ink. `on`: the one it is over. `out`: how far it has come out of the place. */
-export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number, out: number, alpha: number, clock: number): void {
+/** One of the three things a card of no colour may do, on a drop of her ink. `on`: the one it is over. `out`: how far it has come out of the place. `says`: its number, under the picture. `idle`: it would do nothing now, and is dull and struck through. */
+export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number, out: number, alpha: number, clock: number, says = "", idle = false): void {
   if (alpha < 0.02) return;
   const k = r * lerp(0.88, 1.18, on);
   g.save();
@@ -196,7 +197,7 @@ export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number,
   if (drop > 0.02) {
     g.globalAlpha = alpha * drop;
     g.fillStyle = "#2b1a3f";
-    g.strokeStyle = on > 0.5 ? "#fcfff5" : IN_INK[c];
+    g.strokeStyle = on > 0.5 ? "#fcfff5" : idle ? "rgba(252,255,245,.34)" : IN_INK[c];
     g.lineWidth = r * lerp(0.07, 0.13, on);
     // Round, with the run of a drop at its edge.
     g.beginPath();
@@ -211,7 +212,32 @@ export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number,
     g.stroke();
   }
   g.restore();
-  emblem(g, act, c, at, k * lerp(0.92, 0.7, drop), clock, alpha * lerp(0.9, 1, clamp(on + 0.4)));
+  const lit = alpha * lerp(0.9, 1, clamp(on + 0.4)) * (idle ? 0.32 : 1);
+  if (says === "") return emblem(g, act, c, at, k * lerp(0.92, 0.7, drop), clock, lit);
+  emblem(g, act, c, { x: at.x, y: at.y - k * 0.26 * drop }, k * lerp(0.92, 0.5, drop), clock, lit);
+  g.save();
+  g.globalAlpha = alpha * drop * (idle ? 0.45 : 1);
+  g.font = `800 ${k * 0.62}px ${FACE}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillStyle = C.foam;
+  g.fillText(says, at.x, at.y + k * 0.52);
+  // The bar that lies through whatever does not happen (crossed.tsx).
+  if (idle) {
+    g.globalAlpha = alpha * drop;
+    g.translate(at.x, at.y);
+    g.rotate(-0.6);
+    g.lineCap = "round";
+    for (const [col, wd] of [[C.ink, 0.19], [C.foam, 0.1]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = k * wd;
+      g.beginPath();
+      g.moveTo(-k * 0.74, 0);
+      g.lineTo(k * 0.74, 0);
+      g.stroke();
+    }
+  }
+  g.restore();
 }
 
 /**

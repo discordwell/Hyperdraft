@@ -6,13 +6,15 @@ import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row, Told } from "../src/app/early.ts";
-import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, askedName, drawingMark, keptName, madeOf, numberMark, partsOf, rounded } from "../src/app/early.ts";
+import { ANSWERS, EARLY, GOES, KEPT_PRESS, LATER, SHEET, STILL, WEIGHS, askedName, drawingMark, keptName, madeOf, numberMark, partsOf, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { startsHere } from "../src/app/starts.ts";
 import type { Fills, Form } from "../src/layout/screens.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
+import { FILLS } from "../src/ui/press-fill.ts";
+import { DOWN } from "../src/ui/pressed.ts";
 import type { ShellClient } from "./load.ts";
 import { loadClientWith } from "./load.ts";
 import { stillFrom, stillOfPainting, stillPixels } from "./pictures.ts";
@@ -66,7 +68,8 @@ export function quietMarkup(html: string): { readonly text: string; readonly dra
     })
     .replace(/(<img\b[^>]*?\ssrc=")(?!data:)[^"]*"/g, `$1${EMPTY}"`)
     .replace(/\ssrc[sS]et="[^"]*"/g, "")
-    .replace(/url\((?!(?:&quot;|")[\ue001d]|#)[^)]*\)/g, "none")
+    // `%23`: a part of a drawing that an <img> holds names another of its parts.
+    .replace(/url\((?!(?:&quot;|")[\ue001d]|#|%23)[^)]*\)/g, "none")
     .replace(/\b(left|top|right|bottom|width|height):0(?=[;"])/g, "$1:0px")
     // React escapes a page's own rules as it does any words, and a browser reads a style element's as they stand.
     .replace(/(<style[^>]*>)([^<]*)/g, (_, tag: string, rules: string) => tag + unescaped(rules));
@@ -161,17 +164,30 @@ const boxesOf = (form: Form, fills: Fills) =>
 /** Where a picture lies that a client loaded in Node names by its address there, and the other way about in `urlOf`s. */
 const fileOf = (address: string): string => address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
 
-/** Someone new's title and new-run page: every picture of the two pages is on them. */
+/** Someone new's title and new-run page. */
 const NEW_TITLE: Kept = { save: false, runs: 0, streak: false, device: null };
 const NEW_RUN: Asked = { hard: false, save: false, streak: false, notice: false };
 /** What a new-run page is drawn for on each difficulty. Who has a save or a row of wins has started a run, and is told of the recording no more. */
 const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, { streak: true }, { save: true, streak: true }];
 
+/**
+ * The pages that show between them every picture of a game's title and new-run page. Regression (2026-12-24): the title of
+ * one with a run to go on with was not among them, and the picture on its Continue had no small copy before the script.
+ */
+export const pagesShown = (game: Client, draw: Draw) => [draw.titleOf(game, NEW_TITLE), draw.titleOf(game, { ...NEW_TITLE, save: true }), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)])];
+
+/**
+ * How wide a picture's small copy is at most, as a share of how wide the picture is drawn. The picture comes over it soon,
+ * and nothing of the page shows before its last copy has come: at their full width three pictures of 400 by 200 weighed 23 KB
+ * as copies, a third of the page, and a third as much as the pictures themselves (2026-12-24).
+ */
+const COPY = 1 / 3;
+
 /** The small copies of the pictures a game's title and new-run page show, and of the scenes they paint in code, by their addresses and names there. */
 async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<string, string>>> {
   const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, titleFills(game)));
-  const shown = draw.shownOn([draw.titleOf(game, NEW_TITLE), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)])], boxes);
-  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across, stillPixels(shown.pictures.size))] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
+  const shown = draw.shownOn(pagesShown(game, draw), boxes);
+  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across * COPY, stillPixels(shown.pictures.size))] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
   return Object.fromEntries((await Promise.all(made)).flatMap(([name, still]) => (still === null ? [] : [[name, still] as const])));
 }
 
@@ -183,13 +199,15 @@ export type Built = {
   readonly records?: boolean;
   /** Where its page has a picture a client loaded in Node names by its address there; null for one it has not. */
   readonly urlOf?: (address: string) => string | null;
+  /** What a file weighs on the line, KB, by the address its page has it at. */
+  readonly kbOf?: (url: string) => number;
 };
 
 /**
  * The titles and new-run pages of a game whose client is loaded with src/app/early-draw.tsx, for `standEarly`. `stills`:
  * the small copies their pictures stand in (`stillsOf`), by their addresses here.
  */
-export function titlesOf(game: Client, draw: Draw, title: string, { planned = false, records = false, urlOf = () => null }: Built = {}, stills: Readonly<Record<string, string>> = {}): EarlyTitles {
+export function titlesOf(game: Client, draw: Draw, title: string, { planned = false, records = false, urlOf = () => null, kbOf = () => 0 }: Built = {}, stills: Readonly<Record<string, string>> = {}): EarlyTitles {
   draw.keepStills(stills);
   const forms = game.forms ?? (["desk"] as const);
   const fills = titleFills(game);
@@ -264,7 +282,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   });
   const { skin } = draw.lookOf(game);
   const contentHash = Object.fromEntries([null, ...game.engine.variants.map((v) => v.name)].map((v) => [v ?? "", game.engine.contentHash(v)]));
-  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), starts: startsHere({ game }), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, upright, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
+  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), starts: startsHere({ game }), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, upright, stills: Object.fromEntries(left), weighs: Object.fromEntries(left.map(([url]) => [url, kbOf(url)])), busy: draw.busyLine(title) };
 }
 
 /**
@@ -274,11 +292,17 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
  * for the app. A finger held on it selects no words, as on the app (theme/touch.ts).
  */
 const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
-[${EARLY}] :is([${ANSWERS}], [${KEPT_PRESS}]) { opacity: 1; }
+[${EARLY}] :is([${ANSWERS}], [${KEPT_PRESS}], [${DOWN}]) { opacity: 1; }
+/* The script's own title while it is only gone through (App.tsx): nobody sees it, so nothing on it changes by and by. */
+[data-region="app"][${EARLY}] * { transition: none !important; }
 [${EARLY}] [${ANSWERS}] { cursor: pointer; }
 [${STILL}] [data-breathes] { animation: none !important; }
 [${EARLY}] :is([data-region="streak"], [data-region="last-runs"], [data-region="replaces-save"], [data-region="goes-on"]) { visibility: hidden; }
 [${EARLY}]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"] { display: none; }
+/* Once the control he pressed fills, it says how far the game is, and no line at the page's foot does, the shell's or the game's own (by \`html[data-waits]\`). */
+[${EARLY}]:has([${FILLS}]) [data-loading] { visibility: hidden; }
+body:has(> [${EARLY}] [${FILLS}])::after { content: none !important; }
+[${GOES}], [${GOES}] * { pointer-events: none !important; }
 @media (pointer: coarse) { [${EARLY}] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }`;
 
 /** A sheet a game's module puts in the document: what the element is called, and where it stands. */
@@ -401,9 +425,9 @@ export function withFaces(html: string, faces: readonly Face[], urlOf: (file: st
 /**
  * A built page with the title before the script in it: its look in the head, and after the app's element, which holds
  * the waiting page still (node/waiting.ts), the script that puts the title in its place and then starts the app's own.
- * `urlOf`: where the page has a file the skin names.
+ * `urlOf`: where the page has a file the skin names. `kbOf`: what a file weighs (`Built.kbOf`).
  */
-export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string) => string | null): string {
+export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string) => string | null, kbOf?: Built["kbOf"]): string {
   const root = html.indexOf('<div id="root">');
   const end = html.lastIndexOf("</body>");
   if (root < 0 || end < root || !html.includes("</head>")) throw new Error("the page has no place for the title before the script");
@@ -411,7 +435,7 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
   const sheets = (at: OwnSheet["at"]) => t.sheets.filter((s) => s.at === at).map((s) => sheetFor(s, urlOf)).join("");
   const look = `<style>${[...faces.map((f) => f.css), ...t.sheets.flatMap((s) => ownFaces(s, urlOf))].join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>${sheets("head")}`;
-  return withStart(html.slice(0, end) + sheets("body") + html.slice(end), t.script, asked).replace("</head>", () => `${look}</head>`);
+  return withStart(html.slice(0, end) + sheets("body") + html.slice(end), t.script, asked, kbOf).replace("</head>", () => `${look}</head>`);
 }
 
 /**
@@ -420,11 +444,12 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
  * the line from the title itself, 40 KB of page that came in three seconds and not in one (2026-12-23). They lie in a
  * template, which asks for nothing until that script puts them in the page: the title's own pictures come before them.
  * `next`: what is asked for as soon as the title stands, before both: its letters, which would share the line with it from
- * the head.
+ * the head. Each link says what its file weighs, for whoever tells how far they have come.
  */
-export function withStart(html: string, script: string, next: readonly string[] = []): string {
+export function withStart(html: string, script: string, next: readonly string[] = [], kbOf: NonNullable<Built["kbOf"]> = () => 0): string {
   const scripts: string[] = [];
-  const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`), ""));
+  const weighed = (link: string): string => link.replace(/ href="([^"]+)"/, (at, url: string) => `${at} ${WEIGHS}="${Math.round(kbOf(url))}"`);
+  const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(weighed(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`)), ""));
   return bare.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.join("")}<template ${LATER}>${scripts.join("")}</template>\n  </body>`);
 }
 

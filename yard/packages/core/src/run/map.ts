@@ -1072,6 +1072,8 @@ export type MapView = {
   readonly at: StopId | null;
   /** The stops the player may go to next. */
   readonly next: readonly StopId[];
+  /** The stops open once the choice of the stop she stands on is made, while it waits on that and `next` is empty: to be seen on the map, and gone to by nobody yet. */
+  readonly after?: readonly StopId[];
   /** Rows of stops before the last fight. */
   readonly rows: number;
   /** Stops hidden on purpose, still unknown and still reachable from where the player stands: one walked past, or on a branch left behind, is not counted (beast T5 r1, F8; T5-unknown-passed). */
@@ -1098,7 +1100,9 @@ export function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>
   // The game's own words for its money and its relic (ask beast T4-money-words: its map said "40 gold" of prize money).
   const w = wordsOf(game);
   const things = (prize.oneOf?.of ?? []).filter((t) => everGiven(game, t)).map((t) => thingSaid(t, w));
-  const says = andList([...((prize.gold ?? 0) > 0 ? [sumSaid(w, prize.gold ?? 0)] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [`one of ${Math.min(prize.oneOf.shows, things.length)}: ${orList(things)}`]), ...card]);
+  // It lies there with fewer than it names (played by thumb, 2026-12-24: "One of 3:" stood before five things).
+  const shows = prize.oneOf?.shows ?? 0;
+  const says = andList([...((prize.gold ?? 0) > 0 ? [sumSaid(w, prize.gold ?? 0)] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [shows < things.length ? `a choice of ${shows} of these: ${orList(things)}` : `one of ${things.length}: ${orList(things)}`]), ...card]);
   return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: card.length > 0, takes: [] } };
 }
 
@@ -1247,7 +1251,8 @@ export function mapView(game: Game, run: RunState): MapView | null {
   const passed = new Set(map.passed);
   const any = anyStop(game, run);
   const ahead = reachable(map, any);
-  const next = choosingAt(game, run) !== null || eventAt(game, run) !== null ? [] : openStops(game, run).map((s) => s.id);
+  const waits = choosingAt(game, run) !== null || eventAt(game, run) !== null;
+  const on = openStops(game, run).map((s) => s.id);
   const modules = modulesOf(game);
   const kinds: Record<StopKind, string> = {};
   let hidden = 0;
@@ -1280,10 +1285,11 @@ export function mapView(game: Game, run: RunState): MapView | null {
   const bosses = (rules.last.told?.ahead ?? []).filter((act) => act > map.act).map((act) => ({ act, ...lastOf(game, run, act) }));
   return {
     stops,
-    paths: pathsOf(map, next),
+    paths: pathsOf(map, on),
     kinds,
     at: map.at,
-    next,
+    next: waits ? [] : on,
+    ...(waits && on.length > 0 ? { after: on } : {}),
     rows: rules.rows,
     hidden,
     ...(scenes.length === 0 ? {} : { scenes }),

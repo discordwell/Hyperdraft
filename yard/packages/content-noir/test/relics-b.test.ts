@@ -91,10 +91,10 @@ describe("text: every relic prints the bible's text", () => {
   const designed: Record<string, string> = {
     pawn_ticket: "At the start of each case, gain 1 energy.",
     rabbits_foot: "Whenever a symbol you spend fits nothing, gain 2 Block.",
-    umbrella: "At the start of each case, gain 8 Block.",
+    umbrella: "The first time you are hit in a case, gain 8 Block first.",
     ashtray: "At the end of your turn, Exhaust the leftmost card left in your hand. At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy.",
     telephone_slug: "Whenever a step fills, next turn, gain 1 energy.",
-    ward_bosss_card: "At the start of each case, apply 2 Shaken to all enemies.",
+    ward_bosss_card: "At the start of turn 2, apply 2 Shaken to all enemies.",
     dime_novel: "Whenever the optional step fills, heal 6. When you close a case, heal 2.",
     rubber_stamp: "When you spend 2 or more cards and none fits, you get 2 wilds, not 1.",
     getaway_car: "At the start of turn 3, apply 3 Shaken to all enemies. Whenever a step fills, apply 1 Shaken to all enemies.",
@@ -162,12 +162,15 @@ describe("8.3 case and neutral relics", () => {
     expect(foot("r_three_lips", ["r_lips", "r_lips"])).toEqual([]);
   });
 
-  it("Umbrella: 8 Block at the start of the encounter, which lasts through the enemies' turn 1 (rule 13)", () => {
-    const s = begin("r_biter", ["r_boot"], ["umbrella"]);
-    expect(enc(s).player.block).toBe(8);
-    const after = end(G, s);
-    expect([after.run.hp, enc(after).player.block]).toEqual([70, 0]);
-    expect(end(G, begin("r_biter", ["r_boot"])).run.hp).toBe(67);
+  // Regression: its Block came as the case started, where nobody hits on turn 1, and was gone before anybody could.
+  it("Umbrella: 8 Block before the first hit of the case, whichever turn it lands, and none before the next", () => {
+    const quiet = begin("r_biter", ["r_boot"], ["umbrella"]), bare = begin("r_biter", ["r_boot"]);
+    expect(enc(quiet).player.block).toBe(0);
+    const waits = (x: GameState) => edit(x, (y) => { for (const e of enc(y).enemies) if (e.intent !== null) e.intent = { ...e.intent, hesitate: true }; });
+    const late = (x: GameState) => { const t2 = end(G, waits(x)), t3 = end(G, t2); return [t2.run.hp, t3.run.hp, end(G, t3).run.hp]; };
+    expect([late(quiet), late(bare)]).toEqual([[70, 70, 67], [70, 67, 64]]);
+    // What the page says will land counts it.
+    expect([encView(quiet).incoming.lost, encView(bare).incoming.lost]).toEqual([0, 3]);
   });
 
   it("Ashtray: 1 energy at the start of a turn once 3 cards are Exhausted; 2 are not enough", () => {
@@ -200,12 +203,9 @@ describe("8.3 case and neutral relics", () => {
   });
 
   // tune-fights (2026-12-06): reworked; two boxes off a rival's meter on turn 3 was worth nothing measurable.
-  it("Ward Boss's Card: every enemy starts the encounter with 2 Shaken, one stack gone after each enemy turn", () => {
-    let s = begin("r_biter", ["r_boot"], ["ward_bosss_card"]);
-    expect(enc(s).enemies.map((e) => e.statuses.shaken)).toEqual([2]);
-    s = end(G, s);
-    expect(enc(s).enemies.map((e) => e.statuses.shaken)).toEqual([1]);
-    expect(enc(begin("r_biter", ["r_boot"])).enemies.map((e) => e.statuses.shaken)).toEqual([0]);
+  it("Ward Boss's Card: every enemy has 2 Shaken from turn 2, one stack gone after each enemy turn", () => {
+    const shaken = (relics: string[]) => { const turns = [begin("r_biter", ["r_boot"], relics)]; for (let i = 0; i < 3; i++) turns.push(end(G, turns.at(-1)!)); return turns.map((s) => enc(s).enemies[0]!.statuses.shaken); };
+    expect([shaken(["ward_bosss_card"]), shaken([])]).toEqual([[0, 2, 1, 0], [0, 0, 0, 0]]);
   });
 
   it("Dime Novel: filling the optional step heals 6; filling a case step heals nothing", () => {

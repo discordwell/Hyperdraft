@@ -11,10 +11,11 @@ export const moment = { idle: 0, attack: .54, hit: .32, recover: .52, defeat: 1,
  * straight ahead, across and up, each -1 to 1.
  * `eight`: how far each of Maren's arms is curled up under her, how much of it is pale from its end inward, and how pale the
  * rest of it is; the first to go first, and last her body (cephalopods.ts `spent`). `inks`: how far one of them is up with her ink, where the page
- * draws it.
+ * draws it. `given`: how many of the eight are off her and fight for themselves (It Grows Back), between two whole numbers while one
+ * goes or comes home; `waves`: how far up the next to go is, waving, 0 to 1.
  */
 export type Spent = readonly (readonly [curled: number, tip: number, wan: number])[]
-export type Motion = { t: number, breath: number, strike: number, coil: number, recoil: number, sink: number, leave: number, n?: number, then?: number, held?: number, turn?: number, away?: boolean, shut?: number, look?: readonly [across: number, up: number], eight?: Spent, inks?: number }
+export type Motion = { t: number, breath: number, strike: number, coil: number, recoil: number, sink: number, leave: number, n?: number, then?: number, held?: number, turn?: number, away?: boolean, shut?: number, look?: readonly [across: number, up: number], given?: number, waves?: number, eight?: Spent, inks?: number }
 export type Move = (m: Motion) => void
 const ease = T.MathUtils.smoothstep
 // t is seconds for idle, normalized beat progress otherwise.

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { CardId, CardUid, GameState, Json } from "../../../packages/core/src/index.ts";
 import { cloneState, deckCards, eventAt, legalAction, legalActions, observe, publicSample, seed, step } from "../../../packages/core/src/index.ts";
 import { choices } from "../bible/story.ts";
+import { game } from "../content/index.ts";
 import { STOP } from "../content/keys.ts";
 import { UNKNOWN_WAYS, unknownOrder, unknownPool } from "../mechanics/fall/gang.ts";
 import { plainSources } from "../mechanics/fall/button.ts";
@@ -12,6 +13,8 @@ import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallRunOf } from "../mechanics/state.ts";
 import type { FallRun } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
+import { events } from "../wiki/events.ts";
+import { terms } from "../wiki/terms.ts";
 import { collecting, fresh, plain, runOf, shopping, take as takeIn, taking, uidOf as uidIn } from "./helpers/run.ts";
 
 const mapped = collecting(false);
@@ -103,8 +106,8 @@ describe("an Unknown", () => {
     expect(runOf(after).pending).toBeUndefined();
   });
 
-  it("a way that brings a kit piece adds it to the kit, and a price in health never takes her below 1", () => {
-    const s = atUnknown("a1-net", { hp: 2 });
+  it("a way that brings a kit piece adds it to the kit, and takes its price in health", () => {
+    const s = atUnknown("a1-net", { hp: amounts.littleHealth + 1 });
     const after = take(s, way("a1-net", 0));
     expect(fallRunOf(after.run).kit).toEqual(["kit-freed"]);
     expect(after.run.hp).toBe(1);
@@ -114,6 +117,15 @@ describe("an Unknown", () => {
   it("a way is dealt only when it can be taken on arrival: no card at the shop's price without the catch", () => {
     const price = mapped.content.economy.cardPrice.common;
     expect(keys(atUnknown("a1-lanterns", { gold: price - 1 }))).toEqual([way("a1-lanterns", 1), way("a1-lanterns", 2)]);
+  });
+
+  it("and no way at a price in health she does not have: she always has some left", () => {
+    // Regression (played on the Mac, 2026-12-24): at 3 health a way for 5 was offered, and left her at 1.
+    const { littleHealth } = amounts;
+    expect(keys(atUnknown("a1-net", { hp: littleHealth }))).toEqual([way("a1-net", 1)]);
+    const s = atUnknown("a1-net", { hp: littleHealth + 1 });
+    expect(keys(s)).toEqual([way("a1-net", 0), way("a1-net", 1)]);
+    expect(take(s, way("a1-net", 0)).run.hp).toBe(1);
   });
 
   it("where every way has a price she can swim on, and pays and gets nothing", () => {
@@ -191,6 +203,17 @@ describe("an Unknown", () => {
           for (const k of keys(three)) expect(gives, piece).toContain(mapped.content.cards[k.split(":").at(-1) as CardId]!.name);
         }
       });
+    }
+  });
+
+  it("has its page in RULES and its entry in the wiki, with every way a run is offered there, at its price", () => {
+    expect(events.map((e) => e.id)).toEqual(([1, 2, 3] as const).flatMap(unknownPool));
+    for (const { id, act, ways = [] } of events) {
+      const v = observe(game, atUnknown(id, { act: act as 1 | 2 | 3, gold: 400 }, game)).screen;
+      const offered = v.view === "board" ? (v.hub ?? []).map((h) => ({ name: h.name, price: h.price })) : [];
+      expect(ways.map((w) => ({ name: w.name, price: w.asks?.toLowerCase() ?? "free" })), id).toEqual(offered);
+      const page = terms.pages?.find((p) => p.id === id)?.text.split("\n") ?? [];
+      for (const { name, price } of offered) expect(page.filter((line) => line.startsWith(`${name}: ${price === "free" ? "Free" : `Costs ${price}`}.`)), `${id}, ${name}`).toHaveLength(1);
     }
   });
 

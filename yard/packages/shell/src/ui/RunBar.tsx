@@ -13,6 +13,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { hasCorner } from "../app/corner.ts";
+import { useInputKind } from "../app/input.ts";
 import { SETTINGS_DRAWER } from "../app/store.ts";
 import { WIKI_KEY } from "../wiki/glance.ts";
 import { Sign } from "../wiki/signs.tsx";
@@ -37,8 +38,10 @@ import { useTip } from "./Tip.tsx";
  * (Tip.tsx `tapWhilePinned`). What it opens is shut again at no cost, so nothing is pressed that cannot be taken back.
  * 2026-12-23, as asked: the deck, this run, the rules and the settings; a fight's own acts and the end of a turn are not.
  * Regression (a run played by finger, 2026-12-23): with a mark's words open, the first tap on the deck did nothing to be seen.
+ *
+ * Nor does a press on it hurry a replay on: what plays waits under what it opens (app/App.tsx `PageStands`).
  */
-export const OPENS_ONLY = { "data-tip-through": "" } as const;
+export const OPENS_ONLY = { "data-tip-through": "", "data-opens-over": "" } as const;
 
 /**
  * A glyph and its number on the bar, its words a tooltip; a button when it opens something. `valueOf` names the
@@ -56,8 +59,9 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
       {props.n !== undefined && <span data-value-of={props.valueOf}>{props.n}</span>}
     </>
   );
-  // On a phone what is tapped for its words is a tap's size: the bar's height, and never narrower than a tap.
-  const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) };
+  // On a phone what is tapped for its words is a tap's size: the bar's height, and never narrower than a tap, nor than its
+  // number. Regression (a run's end at 712x300 with six things on the bar, 2026-12-24): "12/12" stood under the next sign.
+  const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, ...(phone ? { flex: "none", minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) };
   if (props.onClick === undefined)
     return (
       <span {...tip} role="img" aria-label={props.label} style={style}>
@@ -72,7 +76,7 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
 }
 
 /** What the settings' button says when pointed at, on the run bar and the title. */
-export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names and recording runs." } as const;
+export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names, text size and recording runs." } as const;
 
 /** What a game that draws a bar or a corner of its own gives its buttons: a drawing (`children`) in the shell's sign's place, and how they look. */
 export type OwnButton = { readonly children?: ReactNode; readonly className?: string; readonly style?: CSSProperties };
@@ -109,10 +113,17 @@ function BarEnd() {
 export const RULES_TIP = { title: "Rules", line: "What the game's words mean. Ask about a rule." } as const;
 /** What it says in a game with the wiki every game is to have (game.ts `WikiParts.frame`). */
 export const WIKI_TIP = { title: "Wiki", line: "Every card, foe and word of the game, with a search. Point at a thing and press W to look it up." } as const;
+/** The same to a finger, which points at nothing and has no W: with the wiki open the page behind it stands there to tap. */
+const WIKI_TIP_TOUCH = { title: WIKI_TIP.title, line: "Every card, foe and word of the game, with a search. Open it and tap a thing on the page behind it to look it up." } as const;
 type Wikied = { readonly wiki?: { readonly frame?: unknown } | undefined };
-/** What the button that opens the rules, or the wiki, says in this game, and the word on it. */
-export const rulesTip = (game: Wikied): typeof RULES_TIP | typeof WIKI_TIP => (game.wiki?.frame === undefined ? RULES_TIP : WIKI_TIP);
-export const rulesWord = (game: Wikied): string => rulesTip(game).title.toUpperCase();
+const framedIn = (game: Wikied): boolean => game.wiki?.frame !== undefined;
+/** What the button that opens the rules, or the wiki, says in this game to the hand that plays, and the word on it. */
+export const useRulesTip = (game: Wikied): TipWords => {
+  const finger = useInputKind() === "touch";
+  return !framedIn(game) ? RULES_TIP : finger ? WIKI_TIP_TOUCH : WIKI_TIP;
+};
+export const rulesTitle = (game: Wikied): string => (framedIn(game) ? WIKI_TIP : RULES_TIP).title;
+export const rulesWord = (game: Wikied): string => rulesTitle(game).toUpperCase();
 /** What the plan's button says when pointed at (the owner plans a run from its wiki before he plays it, 2026-12-22). */
 export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrades, what each stop gives, and your odds of finding any of them." } as const;
 
@@ -121,18 +132,20 @@ export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrad
  * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
  * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
  * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
- * row of controls (`row`) the row's, as tall as the control beside it, and its sign as large.
+ * row of controls (`row`) the row's, as tall as the control beside it, and its sign as large, with its word beside it as
+ * the others have theirs (2026-12-24, one game's lead).
  */
 export function RulesButton(props: OwnButton & { readonly stop?: boolean; readonly row?: boolean }) {
   const { game } = useStore();
-  const words = rulesTip(game), framed = words === WIKI_TIP;
+  const words = useRulesTip(game), framed = framedIn(game);
   const tip = useTip(framed ? { ...words, key: WIKI_KEY } : words);
   const phone = useForm() === "phone";
   // In the frame the corner stays over the wiki, and the press that opened it shuts it (ui/Corner.tsx).
   const open = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false) && framed;
   return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} {...(framed ? { "aria-expanded": open } : {})} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: props.row === true ? "var(--fs-lg)" : "var(--fs-md)", border: "none", ...(framed && props.children === undefined ? { display: "inline-flex", alignItems: "center", justifyContent: "center" } : {}), ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), open ? wiki.close() : openWiki())} aria-label={words.title}>
+    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} {...(framed ? { "aria-expanded": open } : {})} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: props.row === true && !framed ? "var(--fs-lg)" : "var(--fs-md)", border: "none", ...(framed && props.children === undefined ? { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 } : {}), ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), open ? wiki.close() : openWiki())} aria-label={words.title}>
       {props.children ?? (framed ? <Sign name="book" size={20} /> : "?")}
+      {props.children === undefined && framed && props.row === true && rulesWord(game)}
     </button>
   );
 }
@@ -168,7 +181,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
   const store = useStore();
   const phone = useForm() === "phone";
   const plan = props.plan === true && store.planned;
-  const rules = store.game.words.terms !== undefined;
+  const rules = store.game.words.terms !== undefined, says = useRulesTip(store.game);
   const { screen, save } = useSnap().shell;
   const story = screen === "newRun" && !startsHere(store) && store.story;
   // A title that begins its runs draws all four ways itself (app/Starts.tsx).
@@ -193,7 +206,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
         </TipButton>
       )}
       {rules && (
-        <TipButton words={rulesTip(store.game)} data-control="rules" onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())}>
+        <TipButton words={says} data-control="rules" onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())}>
           {rulesWord(store.game)}
         </TipButton>
       )}
@@ -326,7 +339,8 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
   const phone = useForm() === "phone";
   const least: CSSProperties = phone ? { minHeight: PHONE.bar + (dress?.progress !== undefined ? PROGRESS_H : 0) } : {};
   const whole = props.gap === undefined ? {} : { "data-bar-whole": "" };
-  const gap = props.gap ?? 14;
+  // A phone's items are a tap's width already, so they stand closer, and what a game folds beside them has that room.
+  const gap = props.gap ?? (phone ? 10 : 14);
   const unsaved = snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>;
   if (dress === undefined && props.middle === undefined)
     return (

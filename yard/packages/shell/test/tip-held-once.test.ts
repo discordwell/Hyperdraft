@@ -7,8 +7,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Skin } from "../src/game.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
 
-const el = (): HTMLElement =>
-  ({ isConnected: true, parentElement: null, getAttribute: () => null, hasAttribute: () => false, closest: () => null, matches: () => false, querySelectorAll: () => [] }) as unknown as HTMLElement;
+type RightClick = "own" | "outer" | "in" | "round";
+/** An anchor; `right`: whose the right click on it is, its own, its card's, or that of what takes it round the anchor or in it. */
+const el = (right?: RightClick): HTMLElement =>
+  ({
+    isConnected: true, parentElement: null, hasAttribute: () => false, matches: () => false,
+    getAttribute: (name: string) => (name === "data-right-click" && (right === "own" || right === "outer") ? right : null),
+    closest: (what: string) => (right === "in" && what.includes('[data-right-click="taken"]') ? {} : null),
+    querySelectorAll: (what: string) => (right === "round" && what.includes('[data-right-click="taken"]') ? [{}] : []),
+  }) as unknown as HTMLElement;
 
 function browser(): KeyValueStore {
   const kept = new Map<string, string>();
@@ -25,7 +32,7 @@ let leave = (): void => {};
 async function load(storage: KeyValueStore, tipsOf?: Skin["tips"]) {
   leave();
   vi.resetModules();
-  const { TipLayer, rememberHeld, tips } = await import("../src/ui/Tip.tsx");
+  const { TipLayer, rememberHeld, rightClickPutsBack, tips } = await import("../src/ui/Tip.tsx");
   const { setInputKind } = await import("../src/app/input.ts");
   const { render, tagsWith, testStore } = await import("./helpers.ts");
   const { tiny } = await import("./fixture/game.tsx");
@@ -35,9 +42,10 @@ async function load(storage: KeyValueStore, tipsOf?: Skin["tips"]) {
   leave = rememberHeld(store);
   const words = { title: "Guard", line: "Gain 5 Block." };
   return {
-    says: (): boolean => {
+    putsBack: rightClickPutsBack,
+    says: (right?: RightClick): boolean => {
       tips.clear();
-      tips.show(tips.id(), words, el(), false);
+      tips.show(tips.id(), words, el(right), false);
       const drawn = render(store, createElement(TipLayer));
       expect(drawn).toContain("Guard");
       return tagsWith(drawn, { "data-tip-hold-mouse": "" }).length > 0;
@@ -62,6 +70,17 @@ describe("the line that says a right click keeps a tooltip open", () => {
     expect(first.says()).toBe(false);
     expect((await load(kept)).says()).toBe(false);
     expect((await load(browser())).says(), "another browser").toBe(true);
+  });
+
+  // Regression (as asked, 2026-12-24): under the words on an offered card, whose right click opens the better card.
+  it("is not said where a right click does something else than keep these words open", async () => {
+    const page = await load(browser());
+    expect(page.says("own")).toBe(true);
+    for (const right of ["outer", "in", "round"] as const) expect(page.says(right), right).toBe(false);
+    const down = page.putsBack();
+    expect(page.says(), "while the right click puts back what is taken up").toBe(false);
+    down();
+    expect(page.says()).toBe(true);
   });
 
   it("never stands in a game that says so", async () => {

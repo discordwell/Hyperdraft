@@ -65,7 +65,7 @@ describe.each(late)("%s, deep in its act", (_, room, last) => {
       let state = met(room, from(room));
       const { n } = sign(state)!;
       for (let turn = 1; turn <= last; turn++) {
-        expect(sign(state)).toMatchObject({ n, turn: last, says: expect.stringContaining(turn === last ? "when this turn ends" : "when your next turn ends") });
+        expect(sign(state)).toMatchObject({ n, turn: last, says: expect.stringContaining(turn === last ? "when this turn ends" : turn === last - 1 ? "when your next turn ends" : `when turn ${last} ends`) });
         if (kills) state = clears(state);
         // Nobody stands there, and the turns between are hers.
         expect(kinds(state).filter((k) => k !== "blackbeetle").length === 0).toBe(kills);

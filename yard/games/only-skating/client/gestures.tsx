@@ -17,12 +17,11 @@
 //   removeCard:<uid>             a click on the cart's tile, on the card in the      shop.tsx, the shell's TakeOut
 //                                deck it opens, then on the button that takes it
 //   buyCard, buyRelic, upgrade   a click on the thing, which brings it up large,    closer.tsx
-//                                then on the button beside it that pays for it
+//                                then on the button beside it that takes it, or on
+//                                it again
 //   mech:debt:take:<id>          the same, on a gift of the dark gods               offer.tsx
-//   takeRelic                    the same, on one of Wheels's first three; a       sellers.tsx, raise.tsx
-//                                part a fight pays, one click, and on a phone
-//                                two taps on it, the first of which raises it
-//   takeCard                     one click, and on a phone two taps on it           raise.tsx
+//   takeCard, takeRelic          a click on it, which chooses it, then on the       raise.tsx
+//                                tail (TAKE IT) or on it again
 //   offDuty, to rest             the same, on the Rest's hammock; its tools, one    rest.tsx
 //                                click, which opens the deck
 //   takeThing                    the same, on a Stash's card or coin; on work for    stash.tsx

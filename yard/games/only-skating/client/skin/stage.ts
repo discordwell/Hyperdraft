@@ -27,11 +27,6 @@ export function stage(w: number, h: number, step: Step = defaultStep) {
 }
 export type Stage = ReturnType<typeof stage>;
 
-/** Stands the camera back from a scene's people, `up` by that much and `along` it: under 1 it steps up to them. The page trims a scene's picture to a wide strip, about an eighth off its top and foot, and no head may be lost to it. */
-export function standBack(s: Stage, by: number, up: number, along = 0) {
-  s.eye.zoom = 1/by; s.eye.position.set(along, up, s.eye.position.z); s.eye.updateProjectionMatrix();
-}
-
 // One lineup unit always projects to 810 pixels. Derive one window
 // from the union of an id's poses. Neither the pivot nor the ground follows
 // a swinging weapon, a falling body or an airborne deck.
@@ -44,7 +39,8 @@ function seat(model: T.Group) {
   rest.scale.set(.00245,.00298,.0028);
   return rest;
 }
-export function portraitWindow(key: string, moves: readonly Move[]): Window {
+/** `as`: under what name `portrait` finds it, where one key has a window for some of its poses alone. */
+export function portraitWindow(key: string, moves: readonly Move[], as = key): Window {
   // As he is seen: in his body out of a file, where he has one.
   const actor = sitter(key,0,defaultStep,true);
   const limits = new T.Box3(), size = heights[key]!;
@@ -64,11 +60,11 @@ export function portraitWindow(key: string, moves: readonly Move[]): Window {
   const pad = 70 + Math.ceil(Math.max(0, -limits.min.y)*portraitDensity);
   const height = Math.max(1200, round(limits.max.y*portraitDensity + pad + 76));
   const frame = { width, height, x: (limits.min.x + limits.max.x)/2, baseline: height-pad };
-  windows.set(key, frame);
+  windows.set(as, frame);
   return frame;
 }
-export function portrait(stage: Stage, key: string, move: Move) {
-  const view = windows.get(key)!;
+export function portrait(stage: Stage, key: string, move: Move, as = key) {
+  const view = windows.get(as)!;
   const unit = 5 / view.height;
   const root = stage.place(key, -view.x*portraitDensity*unit, (view.height/2-view.baseline)*unit,
     heights[key]!*portraitDensity*unit, move);

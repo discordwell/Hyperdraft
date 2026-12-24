@@ -26,6 +26,7 @@ import {
   topTier,
 } from "../../../../packages/core/src/index.ts";
 import { chart, choices } from "../../bible/story.ts";
+import { KIT_BODIES } from "../../content/keys.ts";
 import { NEW_RUN, fallRunOf } from "../state.ts";
 import type { Colour, FallRun, FallTuning, Met, Pending } from "../types.ts";
 import { followDeck, gainCard, loseCard } from "./button.ts";
@@ -36,7 +37,7 @@ import { pairWeight } from "./pairs.ts";
 import type { KitPiece } from "./run.ts";
 import { fallSettle, kitName, withPiece } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
-import { fallCardHead, fallCardText } from "./words.ts";
+import { fallCardHead, fallCardText, numberWord } from "./words.ts";
 
 const metOf = (r: FallRun | null): readonly Met[] => r?.met ?? [];
 const pendingOf = (r: FallRun | null): Pending | undefined => r?.pending;
@@ -152,6 +153,9 @@ export const UNKNOWN_BRINGS: Readonly<Record<string, KitPiece>> = { "a3-walkers"
 /** Whether the game can do what a way asks: a fight at once and a tip have no place on the map yet. */
 export const built = (w: UnknownWay): boolean => w.cost.pay !== "fight" && w.gain.get !== "tip";
 
+/** Whether a way can be offered at all, to one who can pay for it. No card is taken out of a deck whose cards can stay at home instead. */
+const offered = (game: Game, w: UnknownWay): boolean => built(w) && !(w.gain.get === "out" && fallTuning(game).collection);
+
 /** An act's Unknowns that can be dealt: the story's pieces of the act with two ways or more built. */
 export function unknownPool(act: number): readonly string[] {
   return Object.keys(chart).filter((k) => chart[k]?.stop === "unknown" && k.startsWith(`a${act}-`) && (UNKNOWN_WAYS[k] ?? []).filter(built).length >= 2);
@@ -176,6 +180,12 @@ function mapSeed(run: RunState): Seed {
  */
 export function unknownOrder(run: RunState): readonly string[] {
   return shuffled(mapSeed(run), rngKeys.mapCases(run.act, "unknown"), unknownPool(run.act));
+}
+
+/** The Unknowns of this act that she has come to, by their stop, the one she stands at with them. */
+export function unknownsMet(game: Game, run: RunState, r: FallRun | null): Readonly<Record<string, string>> {
+  const here = unknownAt(game, run, r);
+  return Object.fromEntries([...metOf(r).filter((m) => m.act === run.act), ...(here === null ? [] : [here])].map((m) => [m.stop, m.piece]));
 }
 
 /** The Unknown dealt at an event stop: the act's pool in the map's keyed order, the next one this act has not met. */
@@ -262,10 +272,10 @@ function healthPrice(game: Game, c: WayCost): number {
   return c.size === "some" ? a.someHealth : a.littleHealth;
 }
 
-/** Whether a way can be taken now. No card is taken out of a deck whose cards can stay at home instead. */
+/** Whether a way can be taken now: one she cannot pay for is not offered, and health she has no more of than the price pays for none. */
 export function wayOpen(game: Game, run: RunState, stop: string, w: UnknownWay): boolean {
-  if (!built(w)) return false;
-  if (catchPrice(game, w.cost) > run.gold) return false;
+  if (!offered(game, w)) return false;
+  if (catchPrice(game, w.cost) > run.gold || healthPrice(game, w.cost) >= run.hp) return false;
   if (w.cost.pay === "follower" && givable(game, run, "follower").length === 0) return false;
   if (w.cost.pay === "trick" && givable(game, run, "trick").length === 0) return false;
   switch (w.gain.get) {
@@ -274,7 +284,7 @@ export function wayOpen(game: Game, run: RunState, stop: string, w: UnknownWay):
     case "practise":
       return practisable(game, run).length > 0;
     case "out":
-      return !fallTuning(game).collection && outable(game, run).length > 0;
+      return outable(game, run).length > 0;
     case "pick":
       return pickPool(game, w.gain.colour, w.gain.kind).length > 0;
     default:
@@ -283,7 +293,7 @@ export function wayOpen(game: Game, run: RunState, stop: string, w: UnknownWay):
 }
 
 /** A way's price in words, as its button says it. */
-export function priceWords(game: Game, w: UnknownWay): string {
+function priceWords(game: Game, w: UnknownWay): string {
   switch (w.cost.pay) {
     case "nothing":
       return "free";
@@ -306,11 +316,19 @@ function faceWords(game: Game, card: CardId, tier: number): string {
   return [fallCardHead(game, def, tier), fallCardText(game, def, tier)].filter((x) => x !== null && x !== "").join(": ");
 }
 
-/** What a way gives, in words, its amount said: the story's words where no number is in them. */
-export function gainWords(game: Game, piece: string, i: number, w: UnknownWay): string {
+/** Who comes for the last fight, in words: who it is, its body, of how many, and what it does. */
+function friendWords(game: Game, piece: KitPiece): string {
+  const { body, text } = faceAt(cardOf(game, idOf(piece))!, 0);
+  const n = KIT_BODIES[piece];
+  return `${kitName(game, piece)}, ${n > 1 ? `${numberWord(n)} followers of ` : ""}${body?.power}/${body?.toughness}, beside you in the last fight, at the whale.${text === "" ? "" : ` ${text}`}`;
+}
+
+/** What a way gives wherever its Unknown stands, in words, its amount said: the story's words where no number is in them. */
+function gainWords(game: Game, piece: string, i: number, w: UnknownWay): string {
   const a = amounts(game);
   if (w.gain.get === "heal") return `${a.littleHeal} health back`;
   if (w.gain.get === "catch") return `${a.someCatch} catch`;
+  if (w.gain.get === "kit") return friendWords(game, w.gain.piece);
   return choices[piece]?.[i]?.gives ?? "";
 }
 
@@ -321,32 +339,37 @@ function givesHere(game: Game, run: RunState, stop: string, piece: string, i: nu
     const def = relicDef(game.content, relic);
     return `a keepsake, ${def.name}. ${relicText({ game, combat: null }, def)}`;
   }
-  const friend = w.gain.get === "kit" ? cardOf(game, idOf(w.gain.piece)) : null;
-  if (w.gain.get === "kit" && friend !== null) {
-    const { body, text } = faceAt(friend, 0);
-    return `${kitName(game, w.gain.piece)}, ${body?.power}/${body?.toughness}, beside you in the last fight, at the whale. ${text}`;
-  }
   if (w.gain.get !== "pick") return gainWords(game, piece, i, w);
   const told = pickThree(game, run, stop, w.gain.colour, w.gain.kind).map((c) => `${cardDef(game.content, c as CardId).name}, ${faceWords(game, c as CardId, foundTier(game))}`);
   return `one of three. ${told.join(" ")}`;
 }
 
-/** What a way costs and what it gives, each a thing and its number, for a page that draws them. */
+/** What a way costs, a thing and its number. */
+type WayPays = { readonly what: "nothing" } | { readonly what: "follower" | "trick" } | { readonly what: "health" | "catch"; readonly n: number };
+/** What a way gives that is the same wherever its Unknown stands. */
+type WayGives =
+  | { readonly what: "nothing" }
+  | { readonly what: "practise" }
+  | { readonly what: "health"; readonly n: number }
+  | { readonly what: "catch"; readonly n: number }
+  /** Who comes for the last fight. */
+  | { readonly what: "friend"; readonly card: string; readonly bodies: number; readonly power: number; readonly toughness: number };
+/** What a way costs and what it gives at the stop she stands at, each a thing and its number, for a page that draws them. */
 export type WayView = {
-  readonly pays: { readonly what: "nothing" } | { readonly what: "follower" | "trick" } | { readonly what: "health" | "catch"; readonly n: number };
+  readonly pays: WayPays;
   readonly gives:
-    | { readonly what: "nothing" }
-    | { readonly what: "practise" }
-    | { readonly what: "health"; readonly n: number }
-    | { readonly what: "catch"; readonly n: number }
+    | WayGives
     | { readonly what: "keepsake"; readonly relic: string }
-    /** One who comes for the last fight. */
-    | { readonly what: "friend"; readonly card: string; readonly power: number; readonly toughness: number }
     /** One of these. */
     | { readonly what: "cards"; readonly cards: readonly string[] };
 };
+/** The same of a way at no stop: which keepsake it gives and which cards one is picked from, each stop has its own. */
+export type WayRule = {
+  readonly pays: WayPays;
+  readonly gives: WayGives | { readonly what: "some-keepsake" } | { readonly what: "pick"; readonly colour: Colour; readonly kind: "follower" | "trick" };
+};
 
-function paysOf(game: Game, c: WayCost): WayView["pays"] {
+function paysOf(game: Game, c: WayCost): WayPays {
   switch (c.pay) {
     case "health":
       return { what: "health", n: healthPrice(game, c) };
@@ -360,7 +383,7 @@ function paysOf(game: Game, c: WayCost): WayView["pays"] {
   }
 }
 
-function givesOf(game: Game, run: RunState, stop: string, g: WayGain): WayView["gives"] {
+function givesRule(game: Game, g: WayGain): WayRule["gives"] {
   const a = amounts(game);
   switch (g.get) {
     case "heal":
@@ -369,19 +392,34 @@ function givesOf(game: Game, run: RunState, stop: string, g: WayGain): WayView["
       return { what: "catch", n: a.someCatch };
     case "practise":
       return { what: "practise" };
-    case "keepsake": {
+    case "keepsake":
+      return { what: "some-keepsake" };
+    case "kit":
+      return friendOf(game, g.piece);
+    case "pick":
+      return { what: "pick", colour: g.colour, kind: g.kind };
+    default:
+      return { what: "nothing" };
+  }
+}
+
+function friendOf(game: Game, piece: KitPiece): WayGives {
+  const card = idOf(piece), friend = cardOf(game, card);
+  const body = friend === null ? null : faceAt(friend, 0).body;
+  return body == null ? { what: "nothing" } : { what: "friend", card, bodies: KIT_BODIES[piece], power: body.power, toughness: body.toughness };
+}
+
+function givesOf(game: Game, run: RunState, stop: string, g: WayGain): WayView["gives"] {
+  const rule = givesRule(game, g);
+  switch (rule.what) {
+    case "some-keepsake": {
       const relic = keepsakeAt(game, run, stop);
       return relic === null ? { what: "nothing" } : { what: "keepsake", relic };
     }
-    case "kit": {
-      const card = idOf(g.piece), friend = cardOf(game, card);
-      const body = friend === null ? null : faceAt(friend, 0).body;
-      return body == null ? { what: "nothing" } : { what: "friend", card, power: body.power, toughness: body.toughness };
-    }
     case "pick":
-      return { what: "cards", cards: pickThree(game, run, stop, g.colour, g.kind) };
+      return { what: "cards", cards: pickThree(game, run, stop, rule.colour, rule.kind) };
     default:
-      return { what: "nothing" };
+      return rule;
   }
 }
 
@@ -430,6 +468,9 @@ function pendingOffers(game: Game, run: RunState, p: Pending): HubOffer[] {
 
 /** The way past an Unknown whose every way costs her something: `way:<piece>:past`, which costs and gives nothing. */
 const PAST = { at: "past", name: "Swim on" } as const;
+// 2026-12-22, the owner: what carries a drawback can be refused, wherever it comes from (docs/yard/BRIEF.md 5.104).
+const past = (ways: readonly { readonly price: string }[]): boolean => ways.length > 0 && ways.every((w) => w.price !== "free");
+const wayName = (piece: string, i: number): string => choices[piece]?.[i]?.label ?? `Way ${i + 1}`;
 
 /**
  * An Unknown's ways that can be taken now, each a forced offer (`way:<piece>:<index>`), and where every one of them has a
@@ -439,12 +480,27 @@ function wayOffers(game: Game, run: RunState, stop: string, piece: string): HubO
   const out: HubOffer[] = [];
   (UNKNOWN_WAYS[piece] ?? []).forEach((w, i) => {
     if (!wayOpen(game, run, stop, w)) return;
-    out.push({ payload: wayPayload(piece, i), name: choices[piece]?.[i]?.label ?? `Way ${i + 1}`, price: priceWords(game, w), gives: givesHere(game, run, stop, piece, i, w), forced: true });
+    out.push({ payload: wayPayload(piece, i), name: wayName(piece, i), price: priceWords(game, w), gives: givesHere(game, run, stop, piece, i, w), forced: true });
   });
-  // 2026-12-22, the owner: what carries a drawback can be refused, wherever it comes from (docs/yard/BRIEF.md 5.104).
-  if (out.length > 0 && out.every((o) => o.price !== "free")) out.push({ payload: `way:${piece}:${PAST.at}`, name: PAST.name, price: "free", forced: true });
+  if (past(out)) out.push({ payload: `way:${piece}:${PAST.at}`, name: PAST.name, price: "free", forced: true });
   return out;
 }
+
+/** A way as its Unknown may offer it at any stop, in the words and by the signs of its button there. `sign`: null for the way past. */
+export type WayTold = { readonly name: string; readonly price: string; readonly gives: string; readonly sign: WayRule | null };
+
+/** Every way an Unknown may offer, to one who can pay for each of them, and what it gives whichever she takes. */
+export function unknownTold(game: Game, piece: string): { readonly ways: readonly WayTold[]; readonly brings: { readonly gives: string; readonly sign: WayRule } | null } {
+  const ways = (UNKNOWN_WAYS[piece] ?? []).flatMap((w, i): WayTold[] => (offered(game, w) ? [{ name: wayName(piece, i), price: priceWords(game, w), gives: gainWords(game, piece, i, w), sign: { pays: paysOf(game, w.cost), gives: givesRule(game, w.gain) } }] : []));
+  const kit = UNKNOWN_BRINGS[piece];
+  return {
+    ways: past(ways) ? [...ways, { name: PAST.name, price: "free", gives: "", sign: null }] : ways,
+    brings: kit === undefined ? null : { gives: friendWords(game, kit), sign: { pays: { what: "nothing" }, gives: friendOf(game, kit) } },
+  };
+}
+
+/** What a way costs and gives as sentences: "Costs 4 health. One card improved." */
+export const waySaid = (price: string, gives: string | undefined): string => `${price === "free" ? "Free" : `Costs ${price}`}.${gives === undefined || gives === "" ? "" : ` ${gives[0]!.toUpperCase()}${gives.slice(1)}${/[.!?]$/.test(gives) ? "" : "."}`}`;
 
 /** At the shop: each card she can have practised for catch. Sold where the shop takes no card out, so with the collection. */
 function practiceOffers(game: Game, run: RunState, r: FallRun | null): HubOffer[] {
@@ -463,14 +519,12 @@ function menu(game: Game, run: RunState, r: FallRun | null, at?: HubAt): readonl
   return p !== undefined && p.stop === u.stop && p.act === run.act ? pendingOffers(game, run, p) : wayOffers(game, run, u.stop, u.piece);
 }
 
-/** Health a way costs: never below 1, so a price never ends the run. */
+/** Health a way costs. She has more than that (`wayOpen`), so a price never ends the run. */
 function loseHealth(sim: Sim, n: number): void {
+  if (n === 0) return;
   const run = sim.state.run;
-  const after = Math.max(1, run.hp - n);
-  const delta = after - run.hp;
-  if (delta === 0) return;
-  run.hp = after;
-  sim.log.emit({ e: "hp", unit: { unit: "player" }, delta, after, cause: "damage" });
+  run.hp -= n;
+  sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: -n, after: run.hp, cause: "damage" });
 }
 
 /** A way's gain that needs no choice; the run state after it. */

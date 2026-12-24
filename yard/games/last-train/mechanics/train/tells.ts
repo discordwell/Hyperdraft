@@ -28,20 +28,28 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `loose`, `uncouple`, `hook`, `pull`, `board`: a carriage taken off or climbed aboard (`about` its card and carriage).
  * - `drag`: Drag laid (`n`); `drop`: a hook falls (`n` the cards it dropped); `build`: the Company Town's next
  *   model (`n` the models built); `sendOff`: a boss falls and what it brought goes with it (`n` how many).
+ * - `throw`: the Company Town throws its front house (`n` its health); `lands`: it is down on the line; `makeWay`: a model
+ *   leaves to make room for it; `crash`: the train runs into it (`n` what is left of it, the hit the chassis's next line).
  * - `heat`: a card or a carriage made Heat (`n` the Heat added), about the card.
  * - `swap`: two carriages change places (`about` the one nearer the locomotive, `n` the other's number).
- * - `pickUp`: a carriage joins the train between fights (`n` the carriages after it, 0 at the cap, which pays money).
+ * - `pickUp`: a carriage joins the train between fights (`n` the carriages the next fight starts with, 0 of a full train, which pays money).
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
  *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
  * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
  *   `worn`: one that stands where it would be (`n` the damage it took). `freeze`: one stopped for the next pass.
  *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
  *   `stampede`: what costs her health next. `spared`: the cows that ride with her from now on (`n`).
+ *   `bursts`: a foe bursts in place of its move (`n` the health, which the chassis's line says).
+ * - `casts`: a foe casts copies of so many carriages (`n`), and then `cast` for each of them, which is the screen's mark.
+ *   `gives`: what a copy adds to the hit that comes next (`n`). `melts`: one is gone with its carriage.
+ * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
+ *   half her health she bets on Block instead (`n` what she bets).
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
  *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
  * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
- * - `firing` (a carriage starting to activate), `aim` (the sight moved), `gather` (cows on their way to one place) and `fling`
- *   (a Cinder out of the ash pan on its way to a foe) are the screen's marks and say no line.
+ * - `firing` (a carriage starting to activate), `aim` (the sight moved), `gather` (cows on their way to one place), `fling`
+ *   (a Cinder out of the ash pan on its way to a foe) and `closeUp` (the place of a boxcar that is gone leaves the train) are
+ *   the screen's marks and say no line.
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
  * no card, says the line without it.
@@ -51,13 +59,14 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   firing: () => "",
   aim: () => "",
   gather: () => "",
+  closeUp: () => "",
   fling: () => "",
   fire: (ev) => `${carOf(ev)} activates${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
-  run: (ev) => (ev.n === 0 ? "The train makes its pass, and no carriage activates." : `The train makes its pass: ${ev.n === 1 ? "1 carriage activates" : `${ev.n} carriages activate`}.`),
+  run: (ev) => (ev.n === 0 ? "No carriage activates." : `Your train activates: ${carriages(ev.n)}.`),
   // It is told of every pass past the turn's own, Wide open's too, and with no Drag to clear. Regressions: a highball played
   // before any carriage coupled said "the whole train again, 0 carriages" (ask T7-early-highball-words); a Wide open read
   // "Highball: one more pass, 3 carriages, and the Drag is gone" (a player's run on Hard, 2026-12-23).
-  highball: (ev) => (ev.n === 0 ? "No carriage is coupled to make another pass." : `Another pass: ${carriages(ev.n)}.`),
+  highball: (ev) => (ev.n === 0 ? "No carriage holds a card, so none activates." : `Your train activates again: ${carriages(ev.n)}.`),
   wide: (ev) => (ev.n === 0 ? "Wide open." : `Wide open: the whole train is set alight, ${carriages(ev.n)}.`),
   light: (ev, _w, card) => `${cardOn(ev, card)} is set alight.`,
   burnUp: (ev, _w, card) => `${cardOn(ev, card)} burns up.`,
@@ -81,24 +90,28 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   // T5 r1 finding 9: the first model was "another" beside core's "Model arrives".
   build: (ev) => (ev.n <= 1 ? "The Company Town builds a model." : "The Company Town builds another model."),
   // LN213: the train picks up riders on the way. n: the carriages after it, 0 when the train was at its cap and the riders paid.
-  pickUp: (ev) => (ev.n === 0 ? "Your train has no room for another carriage, so you get money instead." : `One more carriage: your train has ${ev.n} now.`),
+  pickUp: (ev) => (ev.n === 0 ? "Your train is full, so you get money instead." : `One more carriage: your train has ${ev.n} now.`),
   heat: (ev, _w, card) => `${card ?? (flatcarOf(ev) === null ? "A card" : carOf(ev))} generates ${ev.n} Heat.`,
   swap: (ev) => (flatcarOf(ev) === null ? "Two carriages change places." : `Carriages ${flatcarOf(ev)} and ${ev.n} change places.`),
   sendOff: (ev) => `The boss falls, and ${ev.n === 1 ? "the foe it brought goes" : `the ${ev.n} foes it brought go`} with it.`,
-  lay: (ev, _w, card) => `${card ?? "A card"} is laid on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}, to couple as your turn ends.`,
+  throw: () => "The Company Town throws one of its houses over your train.",
+  lands: () => "The house comes down on the line, right in front of your train.",
+  makeWay: () => "A model drives off to make room for the house.",
+  crash: () => "Your train runs into the house.",
+  lay: (ev, _w, card) => `${card ?? "A card"} is on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}, and activates as your turn ends.`,
   lift: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
   out: (ev, _w, card) => `The fire on ${named(ev, card) ? `${card}, carriage ${flatcarOf(ev)},` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes out.`,
-  rest: (ev, _w, card) => `${cardOn(ev, card)} sits out this pass.`,
+  rest: (ev, _w, card) => `${cardOn(ev, card)} sits out.`,
   returned: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
   laterBlock: (ev) => `You have ${ev.n} more Block next turn.`,
   eased: (ev) => `${ev.n} Drag off your train.`,
   tuned: (ev, _w, card) => `${cardOn(ev, card)} works as if upgraded for the rest of the fight.`,
-  still: () => "The train makes no pass this turn.",
+  still: () => "Your train doesn't activate this turn.",
   tip: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
   cut: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
   kick: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
   worn: (ev, _w, card) => `${cardOn(ev, card)} ${ev.n > 0 ? `takes ${ev.n} damage and stands` : "can't be destroyed now"}.`,
-  freeze: (ev, _w, card) => `${cardOn(ev, card)} sits out the next pass.`,
+  freeze: (ev, _w, card) => `${cardOn(ev, card)} will sit out once.`,
   saved: (ev, _w, card) => `${cardOn(ev, card)} takes the whole hit and is destroyed.`,
   halve: (ev) => `Half your boiler is let out: ${ev.n} Heat gone.`,
   turned: () => "The train is turned end for end.",
@@ -112,6 +125,15 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   noOne: () => "Nobody builds the Company Town a model.",
   collected: (ev) => `${ev.n === 1 ? "The carriage with his bill on it lets" : `The ${ev.n} carriages with his bills on them let`} go and ${ev.n === 1 ? "rolls" : "roll"} away down the line.`,
   billed: (_ev, _w, card) => `He nails a bill of sale to ${card ?? "a card of yours"}.`,
+  // The health it loses is the chassis's next line.
+  bursts: () => "It bursts instead of attacking.",
+  casts: (ev) => `It casts ${ev.n === 1 ? "an iron copy of 1 carriage" : `iron copies of ${ev.n} carriages`}.`,
+  cast: () => "",
+  gives: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} adds ${ev.n} damage to its next hit.`,
+  melts: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes with it.`,
+  betMet: (ev) => `You met her bet of ${ev.n}.`,
+  betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,
+  newGame: (ev) => `She calls her bet off, and bets ${ev.n} on your Block instead.`,
   spared: (ev) => `You spared the cattle: ${ev.n === 1 ? "1 cow rides" : `${ev.n} cows ride`} with you from now on.`,
 };
 

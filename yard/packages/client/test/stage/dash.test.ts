@@ -132,3 +132,48 @@ describe("an Attack at every enemy", () => {
     expect(d.rigs.get("augie")!.lunge.at(200)).toBeLessThan(0);
   });
 });
+
+describe("an Attack that strikes more than once", () => {
+  const flurry = (on: readonly number[], painted: (pose: string) => boolean = () => true) => {
+    const d = new Director({ playPose: () => "boot", attackOf: () => null, playTarget: () => 1, hasArt: () => true, painted: (who, pose) => who === "augie" && painted(pose) });
+    d.place(scene([800, 1150]), 0);
+    const blows = on.map((uid, i) => ({ t: 500 + 200 * i, on: uid }));
+    d.blowAt = 500;
+    d.blowOn = 1;
+    d.playCard(7, 100);
+    blows.forEach((b, i) => {
+      d.nextBlow = blows[i + 1] ?? null;
+      d.hit(b.on, 3, 0, "augie", b.t, 190);
+    });
+    const at = (t: number) => sample(d.rigs.get("augie")!, t, { now: 0, reduced: false, drunk: 0, idles: false, level: d.level, scale: 1 });
+    return { d, blows, at };
+  };
+
+  it("is thrown with one fist and then the other, each drawn back for: he steps away from one blow and into the next", () => {
+    const { d, blows, at } = flurry([1, 1, 1, 1]);
+    expect(blows.map((b) => at(b.t).pose)).toEqual(["boot", "other", "boot", "other"]);
+    for (const b of blows.slice(1)) {
+      const before = at(b.t - 50);
+      expect(before.pose).toBe("idle");
+      expect(at(b.t).x - before.x).toBeGreaterThan(30);
+      expect(at(b.t).skew - before.skew).toBeGreaterThan(0.1);
+    }
+    // The arm goes back before every blow, the first while he still runs.
+    expect(d.rigs.get("augie")!.arm).toBeNull();
+    expect(d.rigs.get("augie")!.lunge.final()).toBe(0);
+  });
+
+  it("keeps to the one fist where the other has no body", () => {
+    const { blows, at } = flurry([1, 1], (pose) => pose !== "other");
+    expect(blows.map((b) => at(b.t).pose)).toEqual(["boot", "boot"]);
+  });
+
+  // Regression (2026-12-24): with the first man down, the rest of a Flurry was punched at the air where he had stood.
+  it("goes on to the man the next blow is on", () => {
+    const { d, blows, at } = flurry([1, 2, 2, 2]);
+    for (const b of blows) {
+      const front = at(b.t).x + 0.3 * 340;
+      expect(Math.abs(front - (d.rigs.get(b.on)!.slot.final() - 0.3 * 340)), `blow at ${b.t}`).toBeLessThan(80);
+    }
+  });
+});

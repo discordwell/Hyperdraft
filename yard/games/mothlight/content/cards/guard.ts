@@ -25,6 +25,10 @@ export const guardCards: CardDef[] = [
     "Gain $0.", { light: true }),
   habit("anchor", "Anchor Light", "uncommon", 2, (up) => [block(up ? 9 : 5), grit(3)], (up) => [on("flame", [block(up ? just(own("came"), 3) : 5)])],
     "Whenever you gain Flame, gain $t0.0. Gain $1 now."),
+  // Holes in whatever it stands in: with Block alone to eat it lay in the hand in 141 turns and was played in 29 (test players, 2026-12-24).
+  card("eaten", "Moth-Eaten", "uncommon", 0, (up) => [status("exposed", just(own("bare")), up ? "allEnemies" : "chosen"), up ? does("eatAll") : does("eat", 1, true)],
+    ["Eat all of a foe's Block. It is yours now. If it has none, apply 1 Exposed.",
+    "Eat the Block of every foe. It is yours now. Each foe with none gets 1 Exposed."], { stays: true }),
   card("glass", "Sea Glass", "uncommon", 1, () => [block(4), block(just(guard))],
     "Gain $0. Then double your Block.", { burns: (up) => up === 0 }),
   card("keelhaul", "Keelhaul", "uncommon", 1, (up) => [block(6), status("bleeding", just(own("halfBlock")), up ? "allEnemies" : "chosen")],

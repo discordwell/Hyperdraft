@@ -9,7 +9,7 @@ import { whistle } from './props.ts';
 // A wheel lock with a heavy jacket, an exposed hammer and a short, bored muzzle.
 // The grip, not the barrel, runs up the hand's local y axis.
 export function officer(coat: T.Group, head: T.Group, pistol: T.Group, marshal: boolean, fit: number) {
-  dress(coat, 'provost', P.velvet, 'provost');
+  dress(coat, 'provost', P.velvet);
   loft(coat, P.silk, [[-1,11,10],[4,10,9]], .69);
   box(coat,P.bronze,0,1.5,10,6,4,.9,.38);
   box(coat,P.tyre,0,1.5,10.6,4,2,.5);
@@ -147,8 +147,10 @@ export function wright(coat:T.Group, head:T.Group, cutters:T.Group, censer:T.Gro
     rod(side,P.steel,[5,-17,0],[2,23,0],1.37);
     rod(side,P.tyre,[5,-18,0],[4.07,-5,0],2.06);
     rod(side,P.brass,[5,-18,0],[5,-16,0],2.27);
-    plate(side,P.iron,[[0,20],[5,24],[10,34],[7,43],[3,43],[5,35],[0,29]],-1.7,3.4,.38);
-    plate(side,P.edge,[[0,29],[5,35],[3,43],[1.82,42],[2.3,36],[0,32]],1.8,.4);
+    // The blade turns on its own pin, for the arms are together before its edges are.
+    const blade=group(side,3,24,0); blade.name='blade';
+    plate(blade,P.iron,[[-3,-4],[2,0],[7,10],[4,19],[0,19],[2,11],[-3,5]],-1.7,3.4,.38);
+    plate(blade,P.edge,[[-3,5],[2,11],[0,19],[-1.18,18],[-.7,12],[-3,8]],1.8,.4);
     rod(side,P.bronze,[3,24,2],[3,24,3.4],2.65);
     egg(side,P.steel,3,24,3.5,1.35);
   }

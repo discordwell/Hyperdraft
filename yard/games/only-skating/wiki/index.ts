@@ -11,17 +11,20 @@
 // - `own.held`: what gives the end of the game away.
 // - `own.strongDeck`: the deck every fourth fight of the wiki's check of the foes' pages is played with.
 
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { movesOf } from "../../../packages/wiki/src/behaviour.ts";
 import type { OwnPart, OwnSign } from "../../../packages/wiki/src/own.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import type { CardId, CaseId, EnemyId, Game } from "../../../packages/core/src/index.ts";
 import { andList, enemyMaxHp } from "../../../packages/core/src/index.ts";
 import { signRows, thingGlyph } from "../client/place-marks.ts";
-import { card, fight, foe as foeId } from "../content/keys.ts";
+import { LIES_ON, card, fight, foe as foeId } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { godOf, roomSize } from "../mechanics/debt/bailiff.ts";
 import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
+import { CLOCK, HAMMERS } from "../mechanics/line/spots-bosses.ts";
 import { rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import { IDS } from "./terms.ts";
 import { LOOK } from "./look.ts";
@@ -65,7 +68,8 @@ export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const [plain, hard] = key === undefined ? [null, null] : [spotSays(key, false), spotSays(key, true)];
   const its = [...itsBailiffs(caseId, game), ...itsSigns(caseId, game)];
   if (plain === null || hard === null) return its;
-  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`])] }];
+  const { passes } = rowOf(key!)!;
+  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`]), ...(passes === undefined ? [] : [`A Bailiff who comes for a debt is not one of them. ${passes}`])] }];
 }
 
 /** The health of a god's Bailiff, which the debt sets (mechanics/debt/bailiff.ts): in a fight that has him in its room, and where he comes for a debt. */
@@ -80,14 +84,18 @@ const PAINTED: Readonly<Record<string, readonly OwnPart[]>> = {
   town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The gate, once it is down" }] }],
 };
 
-/** What a foe does by the place it stands in and not by a move: the Town Clock's hour. */
-const BY_ITS_PLACE: Readonly<Record<string, string>> = { town_clock: "a1-clock" };
+/** What a foe does by the place it stands in and not by a move: the Town Clock's hour, the Giant's two hammers. */
+const BY_ITS_PLACE: Readonly<Record<string, string>> = { town_clock: "a1-clock", giant: "a1-giant" };
+/** And when it does it, where its place's rule goes on for long. */
+const WHEN: Readonly<Record<string, string>> = { town_clock: `From turn ${CLOCK.from} on it strikes as each of your turns ends.` };
+/** What its move does before anything has changed it, where the place makes more of it from then on. */
+const BEGINS: Readonly<Record<string, string>> = { giant: `${HAMMERS.least[0]} damage at first. ` };
 
 function enemyParts(foe: string): readonly OwnPart[] {
   const place = BY_ITS_PLACE[foe];
   if (place !== undefined) {
     const [plain, hard] = [spotSays(place, false)!.rule, spotSays(place, true)!.rule], other = hard.split(/(?<=\.) /).filter((x) => !plain.includes(x));
-    return [{ title: "What it does", place: "moves", lines: [`${andList(movesOf(game.content.enemies[foe as EnemyId]!.pattern).map((m) => m.name))}: ${plain}`, ...(other.length === 0 ? [] : [`On Hard: ${other.join(" ")}`])] }, ...(PAINTED[foe] ?? [])];
+    return [{ title: "What it does", place: "moves", lines: [`${andList(movesOf(game.content.enemies[foe as EnemyId]!.pattern).map((m) => m.name))}: ${BEGINS[foe] ?? ""}${plain}`, ...(WHEN[foe] === undefined ? [] : [WHEN[foe]]), ...(other.length === 0 ? [] : [`On Hard: ${other.join(" ")}`])] }, ...(PAINTED[foe] ?? [])];
   }
   if (signs.some((id) => id === foe)) return [{ title: "Where it stands", lines: [`${game.content.enemies[foeId("old_no")]!.name} puts it up in his fight, at the end of the undercity.`] }];
   const god = godOf(game.content.enemies[foe as EnemyId]);
@@ -112,7 +120,14 @@ const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, `place/${c.id.replaceAll("_", "-")}`])),
 };
 
+/** Where the art run's finals are, from the repository's root. */
+const FINALS = "art-runs/yard-only-skating/final/vigil";
+const painted = (key: string): boolean => existsSync(fileURLToPath(new URL(`../../../../${FINALS}/card.${key}.webp`, import.meta.url)));
+/** The picture of a card that is not painted yet, as its face has it; none in a copy without the art run, where no card has one. */
+const files = Object.fromEntries(Object.entries(LIES_ON).flatMap(([key, on]) => (painted(key) || !painted(on) ? [] : [[`card/${key}`, `${FINALS}/card.${on}.webp`]])));
+
 export const wikiData: PackWikiData = {
+  files,
   drawn: "glyphs",
   look: LOOK,
   pictures: PICTURES,

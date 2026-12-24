@@ -13,7 +13,7 @@
     {
       "id": "train.lay",
       "by": "train",
-      "text": "Each card in your hand can be played, or laid on an empty carriage. Either way it costs its cost, but a lay never costs less than 1. A laid card couples when you end your turn.",
+      "text": "Each card in your hand can be played, or coupled on an empty carriage. Either way it costs its cost, but coupling never costs less than 1. Until you end your turn you can take a card you coupled back.",
       "kind": "exact",
       "examples": [
         "play-or-lay",
@@ -101,7 +101,7 @@
     {
       "id": "train.whistle",
       "by": "train",
-      "text": "When you end your turn, the cards you laid couple and each activates once, front to back.",
+      "text": "When you end your turn, each card you coupled activates once, front to back.",
       "kind": "exact",
       "examples": [
         "marked-until-whistle",
@@ -113,7 +113,7 @@
     {
       "id": "train.turn-end",
       "by": "train",
-      "text": "As your turn ends, in this order: the cards you laid couple and activate, a Highball or Wide open makes its pass, Runaway Boiler burns you, carriages whose time is up burn up, the Cinders in your hand burn, and the foes act.",
+      "text": "As your turn ends, in this order: the cards you coupled activate, a Highball or Wide open makes its pass, Runaway Boiler burns you, carriages whose time is up burn up, the Cinders in your hand burn, and the foes act.",
       "kind": "exact",
       "examples": [
         "turns-end"
@@ -204,7 +204,7 @@
     {
       "id": "train.foes",
       "by": "train",
-      "text": "Foes act on the train. A foe ahead lays Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage. Some set a carriage alight.",
+      "text": "Foes act on the train. A foe ahead adds Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage. Some set a carriage alight.",
       "kind": "behaviour",
       "examples": [
         "ahead-lays-drag",
@@ -236,7 +236,7 @@
     {
       "id": "train.end",
       "by": "train",
-      "text": "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it. Coupled and hooked cards go back into your deck.",
+      "text": "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it, but a house it threw has to be beaten or run into. Coupled and hooked cards go back into your deck.",
       "kind": "behaviour",
       "examples": [
         "town-falls",
@@ -255,12 +255,21 @@
     {
       "id": "train.pick-up-cap",
       "by": "train",
-      "text": "At eight carriages a rider brings no more. You get 15 money instead.",
+      "text": "At eight carriages your train is full, and a rider brings 3 money instead.",
       "kind": "exact",
       "examples": [
         "pick-up-cap"
       ],
-      "edge": "A Pick-up stops at the cap of eight and pays money, where Long Siding's two flatcars go past the cap: the fitting pays for them with a card fewer drawn each turn, and a Pick-up costs nothing."
+      "edge": "A Pick-up stops at the cap of eight and pays money, where a fitting's carriage goes past the cap and Long Siding's two boxcars stand behind it: a fitting lies on top of the run's own count and moves the limit with it."
+    },
+    {
+      "id": "train.fitting-cars",
+      "by": "train",
+      "text": "A fitting that adds a carriage or takes one moves that limit too. With Old Flatcar it is nine, with Flying Switch or Gravity Yard seven. What a rider brings stays the same. The boxcars of Long Siding hold no card and don't count.",
+      "kind": "exact",
+      "examples": [
+        "fitting-cars"
+      ]
     },
     {
       "id": "train.back-car",
@@ -567,7 +576,7 @@
     },
     {
       "n": 20,
-      "text": "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models.",
+      "text": "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models. Only the house the Town throws has to be beaten or run into.",
       "rules": [
         "train.end"
       ],

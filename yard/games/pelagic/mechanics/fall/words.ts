@@ -133,9 +133,9 @@ export const deckSaid = (t: FallTuning): string => `Each turn brings ${numberWor
  * When a foe shows an Eat, and what comes of one with the food gone (the owner, 2026-12-22: "explain how the mechanic
  * where the enemy decides when it's going to try to eat works so I even know how food dropping would work").
  */
-export const eatShown = (who: "A foe" | "It"): string => `${who} shows an Eat only if there is food in the fall as your turn starts.`;
+export const eatShown = (who: "A foe" | "It"): string => `${who} shows an Eat only if there is food on the sand as your turn starts.`;
 export const EAT_ELSE = "With no food there, a kin shows the move after its Eat, and the hunter shows its turn without one.";
-export const EAT_GONE = "If the fall is empty when a foe goes to Eat, it eats nothing, and does nothing in its place.";
+export const EAT_GONE = "If no food is left when a foe goes to Eat, it eats nothing, and does nothing in its place.";
 
 // ---- the rules --------------------------------------------------------------------------------------------------------------
 
@@ -152,7 +152,7 @@ export function stopSaid(g: Game) {
   return {
     fight: `A Fight is a hunter to beat. It pays ${t.catch.normal} catch, and you take one of ${numberWord(eco.offerSize)} cards or pass.`,
     hard: `A Hard fight is a stronger hunter. It pays ${t.catch.elite} catch and a keepsake, and none of its ${numberWord(eco.offerSize)} cards is common. Another way always leads past it.`,
-    unknown: "An Unknown is somebody or something on the way down, with two or three ways to go on. Each shows its price and what it gives.",
+    unknown: "An Unknown is somebody or something on the way down, with two to four ways to go on. Each shows its price and what it gives.",
     treasure: "A Treasure is three keepsakes, of which you take one. There is no fight.",
     shop: `At a Shop the cleaners sell ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} keepsakes for catch${t.collection ? ", and practise a card of yours" : ", and take a card out of your deck"}.`,
     rest: `At a Rest you heal ${eco.restHeal / 100}% of your maximum health or practise a card, and not both.`,
@@ -196,20 +196,20 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("creature", "A creature is anything with power and toughness. Yours are followers, the hunt's are kin. Foes are the kin and the hunter."),
     rule("body", "A creature's body is its power and its toughness, printed as 2/3: 2 power and 3 toughness. Power is what it deals, and damage takes toughness."),
     rule("floor", `Your followers stand on your floor, which has ${numberWord(t.floor)} places, and at most ${numberWord(t.floor)} kin stand before it.`),
-    rule("fall", "The fall is the heap of food both sides eat from."),
+    rule("fall", "Food lies in one heap on the sand, and both sides eat from it."),
     rule("join", "A follower joins when it comes on to your floor, from anywhere, in any way. Where several join, each is answered and makes room before the next one joins."),
-    rule("sink", `What has no toughness left sinks. It leaves food in the fall for its printed toughness, ${numberWord(t.deathMost)} at most, and a follower's card goes to your spent pile.`),
+    rule("sink", `What has no toughness left sinks. It leaves food for its printed toughness, ${numberWord(t.deathMost)} at most, and a follower's card goes to your spent pile.`),
     rule("leave", "A follower leaves your floor when it sinks, when it goes back to your hand, or when it leaves and joins again. One that leaves and joins again as your turn ends still does what you told it to."),
     rule("grow", "A follower that grows N has +N/+N until it leaves your floor."),
     rule("size", "Biggest and smallest go by power and toughness together. Of two the same, the biggest is the one that joined first, the smallest the one that joined last."),
     rule("spent", "Your spent pile holds the tricks you have played, the followers that sank and the cards you gave up. When your deck is empty it is shuffled and becomes your deck, but what you played this turn stays in it until your next turn."),
     rule("fry", "A fry is a 1/1 with no words. A pup is a plain creature of the size its card says. Neither has a card, so off the floor it is gone."),
     // Food.
-    rule("drop", "To drop N food is to put N food into the fall now."),
+    rule("drop", "To drop N food is to put N food on the sand now."),
     rule("eat", `A follower told to eat eats up to ${t.eat} food as your turn ends, before anything strikes, and is tired. Eaters eat in the order you told them to.`),
     rule("fed", "Each food a follower eats makes it grow 1."),
     rule("gulp", "A follower that gulps N eats up to N food at once, and does not tire by it. One with Gulp N does so each time it strikes, before its strike lands. Gulps from several places do not add up: the largest counts. What a guest gives its host comes on top."),
-    rule("vent", `To Vent N is to burn up to N food out of the fall. The hunter takes ${t.vent} for each. With no food in the fall it is no Vent.`),
+    rule("vent", `To Vent N is to burn up to N of the food on the sand. The hunter takes ${t.vent} for each. With no food there it is no Vent.`),
     // A round.
     rule("round", "A round is your turn and the hunt's turn after it. This turn means since your turn started, and a count of this fight never goes back."),
     rule("wears", "As your turn starts, the damage on every creature wears off, and your followers are rested again. The hunter's wounds stay."),
@@ -222,11 +222,11 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("at-once", "Everything you play happens at once. Whatever happens is finished before the next thing it set off begins."),
     rule("order-of-lines", "Those that wait for the same thing answer in this order: the tricks in your arms, followers in the order they joined, keepsakes."),
     rule("line-most", "One line of a card happens at most 99 times a turn."),
-    rule("aim", "A card asks what it needs before you let go of it. What it has to pick after that, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one."),
+    rule("aim", "A card asks what it needs before you let go of it. What it has to pick after that, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one. Where it may take several, it takes as few as it can."),
     rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order you sent them, and what says as your turn ends happens."),
     rule("mana-gone", "Mana you did not spend is gone as your turn ends."),
     rule("hand-limit", `You keep ${cards(t.hand.limit)} from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`),
-    rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then one sinks to make room, even if it has just joined: a ghost or a fry that has not grown, or else your smallest. A card let go on one of yours takes that one's place."),
+    rule("full-floor", "When every place on your floor is taken, a follower from your hand, or a ghost from your ink, takes the place of one of yours: you say whose. It does what it does as it joins, and then that one sinks. One that joins by itself takes the place of a ghost or a fry that has not grown, or else of your smallest, and that may be itself."),
     // Mana.
     rule("source", `You lay ${numberWord(t.lays.first)} sources on turn 1 and ${numberWord(t.lays.later)} on each later turn. A source gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts.`),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least. What makes a card cheaper takes the part any mana pays off first. When a cost of two colours loses one of them, any mana pays the rest."),
@@ -250,12 +250,12 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("quick", "A follower that is Quick can strike, eat and Act on the turn it joins."),
     rule("rise", "Once in each of your turns a follower with Rise can go back to your hand, unless it is new or tired. Its card costs 1 less from then on, each time, for the rest of the fight."),
     rule("act", "An Act is what a follower does by itself, on your turn, at once, once a turn. That tires it."),
-    rule("young", `A follower with Young N can be cast for ${t.young} mana. It is then a 1/1 that does nothing its card says, not even as it joins, until it has eaten N food, which is used up. Then it has its full body and words, and it joins: what its card does as it joins, it does then.`),
+    rule("young", `A follower with Young N can be cast for ${t.young} mana. It is then a 1/1 that does nothing its card says, not even as it joins, until it has eaten N food, which is used up. Then it has its full body and words, and it joins: what its card does as it joins, it does then. Growing up does not make it new.`),
     rule("guest", `A guest is played on to one of your followers, or by itself as a plain body. Aboard, the two are one creature with both bodies and take one place on your floor, and what the guest says of its host is said of the two. A follower carries ${numberWord(t.guests)} guests at most. When its host sinks or goes back to your hand, a guest joins by itself, unhurt. When the host leaves and joins again, its guests stay aboard.`),
     rule("copy", "A copy has everything the creature has but its card, so off the floor it is gone."),
     // Marks.
     rule("stung", "A creature that is Stung N takes N, and then N falls by 1, so that Stung 3 takes 3, then 2, then 1: yours as your turn starts, the foes' as the hunt's turn starts. A second Sting adds to the first, and no guard stops it."),
-    rule("dazzled", "A Dazzled kin does nothing and blocks nothing this round. Each time you Dazzle the hunter, one more of its strikes this round does half, rounded down. Dazzle it twice, and its next two are."),
+    rule("dazzled", "A Dazzled kin does nothing and blocks nothing this round. Each time you Dazzle the hunter, one more of its strikes this round does half, rounded down: you say which."),
     // Ink.
     rule("ink", "Once a turn you can give Maren cards from your hand, and each does what its colour does. The first ink of a fight takes one card, the second two, and so on. The cards go to your spent pile, and it costs nothing else."),
     rule("ink-glow", "A Glow card in the ink flashes: every foe is Dazzled."),

@@ -24,12 +24,17 @@ import type { Size } from "../page.ts";
 import { DIFFICULTIES, streakLine } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { firstPast, playedBefore, readLast, readSettings } from "../session/save.ts";
+import { showText } from "../theme/text.ts";
 import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
+import type { Filling, Part } from "../ui/press-fill.ts";
+import { fillPress, shareHere, wayThere } from "../ui/press-fill.ts";
+import { BUILD_FILE } from "./build.ts";
 import { watchScript } from "./lost.ts";
 import { dropNext, nextRun } from "./newest.ts";
 import { START_CONTROL } from "./starts.ts";
+import type { AtOnce } from "./turn.ts";
 import { readWindow } from "./window.ts";
 
 /** What a browser keeps that a title draws: a run to go on with or one that is won (going-on.ts), how many runs it finished, whether his wins say anything, and what the game keeps on the device (`EarlyTitles.device`, or null). */
@@ -115,6 +120,8 @@ export type EarlyTitles = {
   readonly upright: string | null;
   /** The small copies among them, by the address the page has the picture itself at: the script's title stands in them too until it comes. */
   readonly stills: Readonly<Record<string, number>>;
+  /** What each of those pictures weighs, KB. */
+  readonly weighs: Readonly<Record<string, number>>;
   /** What says the game is on its way, over the title's foot. */
   readonly busy: string;
 };
@@ -123,6 +130,8 @@ export const EARLY = "data-early";
 /** On it for one who set the game's motion off: nothing the title itself moves does (node/early.ts `EARLY_CSS`). */
 export const STILL = "data-early-still";
 export const KEPT_PRESS = "data-kept-press";
+/** On what holds it while it fades off the page that has come. */
+export const GOES = "data-early-goes";
 /** On a button that answers before the script has come. */
 export const ANSWERS = "data-answers";
 /** On the root while the page is this file's: the script takes it off as it takes the page over. */
@@ -131,6 +140,8 @@ export const STANDING = "data-early-title";
 export const SHEET = "data-early-sheet";
 /** On the link that stands in the page for its script's own tag (node/early.ts), and on the template that holds it with the links of the script's parts: `startScript` puts them in the page, and starts the script. */
 export const LATER = "data-early-script";
+/** On each of those links: what its file weighs on the line, KB. */
+export const WEIGHS = "data-kb";
 
 const [OPEN_NUMBER, OPEN_DRAWING, CLOSE] = ["\ue000", "\ue001", "\ue002"] as const;
 export const numberMark = (n: number): string => `${OPEN_NUMBER}${n}${CLOSE}`;
@@ -240,34 +251,120 @@ export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Ke
 /** Addresses the title is not told for: a page under test, one that names its skin or its variant, and one that opens a start and never shows the title. */
 const NAMED = ["hooks", "skin", "variant", "start"] as const;
 
-/** What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, the presses that bring its page where he is on this file's, and how far that page's moves have got. */
-type Leaves = { yardEarly?: { readonly stills: Readonly<Record<string, string>>; readonly pictures: ComingPictures; readonly presses: () => readonly string[]; readonly moves: () => ReadonlyMap<string, number> } };
+/**
+ * What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, the presses
+ * that bring its page where he is on this file's, once no press is under way there (`released`), how far that page's moves
+ * have got, and that page itself (`standsOver`).
+ */
+type Leaves = {
+  yardEarly?: { readonly stills: Readonly<Record<string, string>>; readonly pictures: ComingPictures; readonly presses: () => readonly string[]; readonly released: () => Promise<unknown> | null; readonly moves: () => ReadonlyMap<string, number>; over?: Over };
+  yardBuild?: Promise<Response>;
+};
+
+/** The page before the script, over the script's own, which is drawn under it (turn.ts `first`). */
+export type Over = {
+  readonly page: HTMLElement;
+  /** Hears how many things the page under it still waits for: the control he pressed fills by them. */
+  readonly lacks: (things: number) => void;
+  /** The page under it is whole: that control is whole again too. */
+  readonly whole: () => void;
+  /** Takes it off the glass, at once or fading for so many ms. */
+  readonly off: (ms?: number) => void;
+};
+
+/**
+ * What holds that page: a body of its own beside the page's, over all of it, from the first. It stays, alive, over the page
+ * the script draws until that one is whole (the Mac, 2026-12-24: "Until then the page before it stays, with its pressed
+ * button"), and a game's sheet asks of a page what stands on it (`body:has([data-region="intro"]) …`): under one body the
+ * page to come would have changed the look of the one he is on.
+ */
+function overPage(): HTMLElement {
+  const over = document.createElement("body");
+  for (const { name, value } of document.body.attributes) over.setAttribute(name, value);
+  over.style.cssText = "position:absolute;left:0;top:0;width:100vw;height:100vh;height:100dvh;overflow:clip;z-index:2147483000;background:inherit";
+  return over;
+}
+
+/** Takes that page off the glass, and `then` says so. While it fades a press already goes to the page under it (node/early.ts `EARLY_CSS`). */
+function goesOff(page: HTMLElement, ms = 0, then: () => void = () => {}): void {
+  const gone = (): void => {
+    page.remove();
+    then();
+  };
+  if (ms === 0) return gone();
+  page.setAttribute(GOES, "");
+  page.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.then(gone, gone);
+}
+
+/** What stands over the script's page from now on: the page before the script, or where none was drawn the one that says the game is on its way. */
+function standsOver(root: HTMLElement): Over {
+  const early = (globalThis as Leaves).yardEarly?.over;
+  if (early !== undefined && early.page.isConnected) return early;
+  const page = overPage();
+  page.append(...root.childNodes);
+  document.documentElement.append(page);
+  return { page, lacks: () => {}, whole: () => {}, off: (ms) => goesOff(page, ms) };
+}
+
+/**
+ * The script takes the page over: `draw` draws its own under the one that stood before it. Where he asked for a page there, or
+ * goes on to one from the page he came by (`goesOn`), that one stands as he left it, his button filling, until the page he
+ * asked for is whole (turn.ts `first`): drawn anew for a moment, it lost that light. Else the script's title is the one that
+ * stood there, and nothing is seen of it.
+ *
+ * A press under way is let end first. Regression (played on a loaded machine by the makers of one game, 2026-12-24): the
+ * button went down before the script took the page over and came up after it, on another button than it went down on, so the
+ * browser made no click of it. The button had answered, and nothing happened.
+ */
+export async function giveOver(root: HTMLElement, first: AtOnce["first"], goesOn: () => boolean, draw: (page: HTMLElement) => void): Promise<void> {
+  await (globalThis as Leaves).yardEarly?.released();
+  const over = standsOver(root);
+  if (goesOn() || leaves(pressedSoFar())) return first(() => draw(over.page), over);
+  try {
+    draw(over.page);
+  } finally {
+    over.off();
+  }
+}
 export const leftStills = (): Readonly<Record<string, string>> => (globalThis as Leaves).yardEarly?.stills ?? {};
 /** The pictures that came while that page stood, by their whole addresses, which the script draws at once, and those it had asked for that are still on their way. */
 export const leftPictures = (): ReturnType<ComingPictures["left"]> => (globalThis as Leaves).yardEarly?.pictures.left() ?? { here: [], coming: [] };
+
+/** The file that says which build stands at the page's address (build.ts), as this file asked for it beside the script: a run he asked for before the script stood waited for it a whole way there and back (2026-12-24). Undefined where it did not. */
+export function leftBuild(): typeof fetch | undefined {
+  const asked = (globalThis as Leaves).yardBuild;
+  return asked === undefined ? undefined : () => asked;
+}
 
 /** How long a picture takes to come over its small copy, ms: it grows sharp, and no step is seen. */
 export const SHARPENS_MS = 240;
 
 /** The pictures of the page before the script, on their way or here. */
 export type ComingPictures = {
-  /** Puts every picture that is here in its place on the page as it was just drawn, and asks for the others it shows. */
+  /** Puts every picture that is here in its place on the page as it was just drawn. The others it shows are asked for once they may be. */
   readonly show: (page: ParentNode) => void;
+  /** They may be asked for from now on. */
+  readonly ask: () => void;
+  /** The page he goes to has the line from now on: those still on their way are let go, and no more are asked for. */
+  readonly stop: () => void;
+  /** What those it shows weigh that are not here, KB. */
+  readonly kb: () => number;
   readonly left: () => { readonly here: readonly string[]; readonly coming: readonly HTMLImageElement[] };
   /** Once each that was asked for is here, or will not come. */
   readonly settled: () => Promise<unknown>;
 };
 
 /**
- * Asks for the pictures whose small copies the page shows, before the page's scripts (`startScript`), and has each come over
- * its copy (`stills`: the copies by the pictures' addresses). Regression (2026-12-24, as a newcomer told it: "slightly
- * blurred, sharp in one step at 7 s"): the script asked for them, so a title stood in its copy until 800 KB of script had
- * come and run, two seconds on a line of 10 Mbit/s and four on one of 3.
+ * Asks for the pictures whose small copies the page shows, at the word of what starts the page's scripts (`startScript`), and
+ * has each come over its copy (`stills`: the copies by the pictures' addresses; `weighs`: the pictures' KB by them).
+ * Regression (2026-12-24, as a newcomer told it: "slightly blurred, sharp in one step at 7 s"): the script asked for them, so
+ * a title stood in its copy until 800 KB of script had come and run, two seconds on a line of 10 Mbit/s and four on one of 3.
  */
-export function comingPictures(stills: Readonly<Record<string, string>>): ComingPictures {
+export function comingPictures(stills: Readonly<Record<string, string>>, weighs: Readonly<Record<string, number>> = {}): ComingPictures {
   const copyOf = new Map(Object.entries(stills).map(([url, still]) => [`url("${still}")`, url]));
   const asked = new Map<string, { readonly picture: HTMLImageElement; readonly over: Promise<void> }>();
-  const here = new Set<string>();
+  const [shown, here] = [new Set<string>(), new Set<string>()];
+  let may = false, stopped = false;
   const frames = (page: ParentNode, url?: string) =>
     // Not the script's, once it has taken the page over.
     [...page.querySelectorAll<HTMLImageElement>(`[${EARLY}] img`)].flatMap((img) => {
@@ -289,22 +386,44 @@ export function comingPictures(stills: Readonly<Record<string, string>>): Coming
       over.cancel();
     };
   };
+  let page: ParentNode | null = null;
+  const get = () => {
+    for (const url of may && !stopped ? shown : []) {
+      if (asked.has(url)) continue;
+      const picture = new Image();
+      picture.fetchPriority = "high";
+      picture.src = url;
+      const comes = () => {
+        here.add(url);
+        if (page !== null) for (const [frame] of frames(page, url)) comeOver(frame, url);
+      };
+      // One that does not come is asked for again by the script's page (art/again.ts).
+      asked.set(url, { picture, over: picture.decode().then(comes, () => {}) });
+    }
+  };
   return {
-    show: (page) => {
+    show: (now) => {
+      page = now;
+      shown.clear();
       for (const [img, url] of frames(page)) {
+        shown.add(url);
         if (here.has(url)) put(img, url);
-        if (asked.has(url)) continue;
-        const picture = new Image();
-        picture.fetchPriority = "high";
-        picture.src = url;
-        const comes = () => {
-          here.add(url);
-          for (const [frame] of frames(page, url)) comeOver(frame, url);
-        };
-        // One that does not come is asked for again by the script's page (art/again.ts).
-        asked.set(url, { picture, over: picture.decode().then(comes, () => {}) });
+      }
+      get();
+    },
+    ask: () => {
+      may = true;
+      get();
+    },
+    stop: () => {
+      stopped = true;
+      for (const [url, { picture }] of asked) {
+        if (here.has(url)) continue;
+        picture.removeAttribute("src");
+        asked.delete(url);
       }
     },
+    kb: () => [...shown].reduce((sum, url) => sum + (here.has(url) ? 0 : (weighs[url] ?? 0)), 0),
     left: () => ({ here: [...here], coming: [...asked].flatMap(([url, { picture }]) => (here.has(url) ? [] : [picture])) }),
     settled: () => Promise.all([...asked.values()].map(({ over }) => over)),
   };
@@ -321,24 +440,42 @@ const WAYS = Object.values(START_CONTROL).map(named);
 /** Whether these presses begin a run, or ask first: the page is only gone through (main.tsx). */
 export const beginsRun = (presses: readonly string[]): boolean => presses.some((p) => p === START || p === BEGINS.regular || p === BEGINS.hard);
 
+/** Whether these presses lead away from the page they were made on. */
+const leaves = (presses: readonly string[]): boolean => presses.some((p) => p === START || WAYS.includes(p));
+
 /** A button as this file and the script both find it: by the control or the setting it is. */
 function nameOf(el: Element | null): string | null {
   const [control, setting] = [el?.getAttribute("data-control"), el?.getAttribute("data-setting")];
   return control != null ? named(control) : setting != null ? `[data-setting="${setting}"]` : null;
 }
 
-/** What moves on the page by a sheet's own @keyframes, by their name. */
-const moving = (): readonly (readonly [string, CSSAnimation])[] => (document.getAnimations?.() ?? []).flatMap((a) => ("animationName" in a ? [[a.animationName as string, a as CSSAnimation] as const] : []));
+/** What moves on a page by a sheet's own @keyframes, by their name. */
+const moving = (page: Element): readonly (readonly [string, CSSAnimation])[] =>
+  (document.getAnimations?.() ?? []).flatMap((a) => ("animationName" in a && page.contains((a.effect as KeyframeEffect).target) ? [[a.animationName as string, a as CSSAnimation] as const] : []));
 
-/** Has the page's moves go on from where those of that name had got: it was drawn anew, and looks the same. */
-function goOnMoving(from: ReadonlyMap<string, number>): void {
-  for (const [name, a] of moving()) if (from.has(name)) a.currentTime = from.get(name)!;
+/** Has a page's moves go on from where those of that name had got: it was drawn anew, and looks the same. */
+function goOnMoving(page: Element, from: ReadonlyMap<string, number>): void {
+  for (const [name, a] of moving(page)) if (from.has(name)) a.currentTime = from.get(name)!;
 }
 
-/** The button the keyboard is on, in the root. */
-const focused = (root: HTMLElement): string | null => (root.contains(document.activeElement) ? nameOf(document.activeElement) : null);
+/** The button the keyboard is on, on that page. */
+const focused = (page: HTMLElement): string | null => (page.contains(document.activeElement) ? nameOf(document.activeElement) : null);
 
-/** Stands the title in the root, the new-run page as he turns to it, and each again as the window changes, until the script takes the page over. */
+/** How far what a press on the page before the script waits for has come: the script's files (`startScript`), then what the script says (`Over.lacks`). */
+const soFar = wayThere(() => performance.now());
+
+/** The longest a press is waited for, ms, from when it began: a finger may rest there. And how long after it was let go a browser still makes its click, where it looks for a second tap first. */
+const HELD_MS = 3000, CLICKS_MS = 350;
+/** Once the press that begins now has made its click, or makes none. */
+const pressEnds = (): Promise<unknown> =>
+  new Promise<unknown>((on) => {
+    const once = { once: true, capture: false } as const;
+    for (const kind of ["click", "pointercancel"]) addEventListener(kind, on, once);
+    for (const kind of ["pointerup", "keyup"]) addEventListener(kind, () => setTimeout(on, CLICKS_MS), once);
+    setTimeout(on, HELD_MS);
+  });
+
+/** Stands the title over the root, the new-run page as he turns to it, and each again as the window changes, until the script's page is on the glass. */
 export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   const asked = new URLSearchParams(location.search);
   if (NAMED.some((n) => asked.has(n))) return;
@@ -358,13 +495,17 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   /** What began to move as the page was drawn, when that was, and which page. */
   let moved: { readonly names: readonly string[]; readonly at: number; readonly page: "title" | "new-run" | null } = { names: [], at: 0, page: null };
   const moves = () => {
-    const now = new Map(moving().map(([name, a]) => [name, Number(a.currentTime)]));
+    const page = leaves.over?.page, now = new Map(page === undefined ? [] : moving(page).map(([name, a]) => [name, Number(a.currentTime)]));
     // One that is over is not among them, and is not to begin again.
     return new Map(moved.names.map((name) => [name, now.get(name) ?? performance.now() - moved.at]));
   };
-  const stills = Object.fromEntries(Object.entries(t.stills).map(([url, n]) => [new URL(url, document.baseURI).href, t.drawings[n]!]));
-  const pictures = comingPictures(stills);
-  (globalThis as Leaves).yardEarly = { stills, pictures, presses, moves };
+  const byWhole = <A, B>(by: Readonly<Record<string, A>>, of: (a: A) => B) => Object.fromEntries(Object.entries(by).map(([url, a]) => [new URL(url, document.baseURI).href, of(a)]));
+  const stills = byWhole(t.stills, (n) => t.drawings[n]!);
+  const pictures = comingPictures(stills, byWhole(t.weighs, (kb) => kb));
+  // A run the page before this one left him to begin: the title is only gone through.
+  if (pressed !== null) pictures.stop();
+  let press: Promise<unknown> | null = null;
+  const leaves: NonNullable<Leaves["yardEarly"]> = ((globalThis as Leaves).yardEarly = { stills, pictures, presses, released: () => press, moves });
   let storage: KeyValueStore | null = null;
   let kept: Kept | null = null;
   try {
@@ -384,11 +525,23 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   // His run is on its way, and the title is no page of it: where the new-run page cannot be drawn, the page waits.
   if (kept === null || (hard !== null && ask === null)) return;
   const known = kept;
-  const still = readSettings(storage, t.ns).motion;
-  const loading = root.innerHTML;
-  const button = (name: string | null) => (name === null ? null : root.querySelector<HTMLElement>(`[${EARLY}] ${name}`));
+  const { motion: still, text } = readSettings(storage, t.ns);
+  showText(text);
+  const loading = root.innerHTML, over = overPage();
+  const button = (name: string | null) => (name === null ? null : over.querySelector<HTMLElement>(`[${EARLY}] ${name}`));
+  let filling: Filling | null = null;
+  const fill = () => {
+    filling?.ends();
+    filling = pressed === null ? null : fillPress(() => button(pressed), soFar.done);
+  };
+  leaves.over = {
+    page: over,
+    lacks: soFar.lacks,
+    whole: () => filling?.whole(),
+    off: (ms) => goesOff(over, ms, () => filling?.ends()),
+  };
   const mark = () => {
-    for (const el of root.querySelectorAll(`[${KEPT_PRESS}]`)) el.removeAttribute(KEPT_PRESS);
+    for (const el of over.querySelectorAll(`[${KEPT_PRESS}]`)) el.removeAttribute(KEPT_PRESS);
     button(pressed)?.setAttribute(KEPT_PRESS, "");
     // The ways to begin take a press as they stand; once one has it, it alone is lit among them.
     if (t.starts) for (const way of WAYS) button(way)?.toggleAttribute(ANSWERS, pressed === null);
@@ -399,79 +552,136 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     const played = known.runs > 0 || (storage !== null && playedBefore(storage, t.ns));
     const lit = known.save === true ? named(START_CONTROL.continue) : !played && button(named(START_CONTROL.tutorial)) !== null ? named(START_CONTROL.tutorial) : BEGINS[last];
     for (const way of WAYS) button(way)?.toggleAttribute("data-lit", way === lit);
-    const notice = root.querySelector<HTMLElement>(`[${EARLY}] [data-region="record-notice"]`);
+    const notice = over.querySelector<HTMLElement>(`[${EARLY}] [data-region="record-notice"]`);
     if (notice !== null) notice.style.visibility = noticeNow(t, storage) ? "visible" : "hidden";
   };
   /** The buttons that turn the page at once. */
   let turns: readonly string[] = [];
   const draw = () => {
-    if (!root.hasAttribute(STANDING)) return removeEventListener("resize", draw);
+    // Once the script has the root, this page is drawn anew only for as long as it stands over that one.
+    const mine = root.hasAttribute(STANDING);
+    if (!mine && !over.isConnected) return removeEventListener("resize", draw);
     const { w, h, insets } = readWindow();
     const fit = boxOf({ w, h }, t.forms, insets, t.fills);
     const page = fit.ok ? earlyMarkup(t, hard === null ? known : ask!(hard), fit.box) : fit.reason === "turn" && fingerCanTouch() ? earlyUpright(t) : null;
-    const on = focused(root);
+    if (page === null && !mine) return;
+    const on = focused(over);
     const is = hard === null ? "title" : "new-run", again = moved.page === is ? { at: moved.at, moves: moves() } : null;
-    root.innerHTML = page === null ? loading : `<div ${EARLY}=""${still === "reduced" ? ` ${STILL}=""` : ""} aria-busy="true">${page}${t.busy}</div>`;
-    pictures.show(root);
+    over.innerHTML = page === null ? "" : `<div ${EARLY}=""${still === "reduced" ? ` ${STILL}=""` : ""} aria-busy="true">${page}${t.busy}</div>`;
+    // One of the two stands: this page, or the one that says the game is on its way.
+    if (mine) root.innerHTML = page === null ? loading : "";
+    if (page === null) over.remove();
+    else if (!over.isConnected) document.documentElement.append(over);
+    pictures.show(over);
     turns = t.starts || !fit.ok || ask === null || pageFor(t, ask(), fit.box.form ?? "desk") === undefined ? [] : [NEW_RUN, BACK, REGULAR, HARD];
     for (const name of turns) button(name)?.setAttribute(ANSWERS, "");
     if (t.starts) tell();
     mark();
     // Drawn for a run at its start: the save says where his stands.
-    const place = goesOn === null ? null : root.querySelector<HTMLElement>(`[${EARLY}] [data-region="goes-on"]`);
+    const place = goesOn === null ? null : over.querySelector<HTMLElement>(`[${EARLY}] [data-region="goes-on"]`);
     if (place !== null) {
       place.textContent = goesOn;
       place.style.visibility = "visible";
     }
     button(on)?.focus({ preventScroll: true });
-    if (again !== null) goOnMoving(again.moves);
-    moved = { names: moving().map(([name]) => name).concat(again === null ? [] : [...again.moves.keys()]), at: again?.at ?? performance.now(), page: is };
+    if (again !== null) goOnMoving(over, again.moves);
+    moved = { names: moving(over).map(([name]) => name).concat(again === null ? [] : [...again.moves.keys()]), at: again?.at ?? performance.now(), page: is };
   };
   /** The last press that turned the page: its second, made where it was, was meant for what stood there before (ui/click.ts `swallowAgain`). */
   let turned: PressAt | null = null;
   root.setAttribute(STANDING, "");
   document.documentElement.dataset["skin"] = t.skin;
   addEventListener("resize", draw);
-  root.addEventListener("click", (e) => {
+  for (const kind of ["pointerdown", "keydown"]) over.addEventListener(kind, () => (press ??= pressEnds().then(() => (press = null))));
+  over.addEventListener("click", (e) => {
     const el = root.hasAttribute(STANDING) && e.target instanceof Element ? e.target.closest(`[${EARLY}] :is([data-control], [data-setting])`) : null;
     const name = nameOf(el);
     const at = { x: e.clientX, y: e.clientY, at: e.timeStamp };
     // A key's click has no place, and is no second press.
     if (name === null || (e.detail !== 0 && turned !== null && isAgain(turned, at))) return;
     if (!turns.includes(name)) {
+      const again = pressed === name;
       pressed = name;
+      // The title goes: nothing of it is waited for any more.
+      if (name === START || WAYS.includes(name)) pictures.stop();
+      if (!again) fill();
       return mark();
     }
     pressed = null;
+    fill();
     dropNext(tab, t.ns);
     turned = at;
     hard = name === BACK ? null : name === NEW_RUN ? ask!().hard : name === HARD;
     draw();
   });
   draw();
+  fill();
 }
 
 /** How long the script waits for a browser that names no first picture, ms. */
 const PICTURE_MS = 500;
 /** How long the script's files leave the line to the title's own pictures at most, ms. */
 export const FILES_MS = 4000;
+/** The title's own pictures come before the script's files where the line brings them within this, ms; else after them. */
+export const PICTURES_MS = 600;
+
+/**
+ * How long this line takes to bring so many KB, ms, as it brought the page itself: the way there and back, and then at the
+ * speed of the page's own words. A page the browser had kept tells of the way alone; then as much as 64 KB is under way at once.
+ */
+export function takes(kb: number, page = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined, now = performance.now()): number {
+  if (page === undefined || kb === 0) return 0;
+  const way = page.responseStart - page.requestStart, size = page.encodedBodySize / 1024;
+  return way + kb * (size > 0 && page.transferSize > page.encodedBodySize / 2 ? ((page.responseEnd || now) - page.responseStart) / size : way / 64);
+}
 
 /**
  * Starts the page's script, once the title is on the screen where one stands: begun before that, its reading held the
  * picture back that was already there, a quarter of a second at the middle and over a second on a busy machine (ADDENDUM-289).
  *
- * Its files are asked for once the title's own pictures are here, or as he first presses something. Asked for together
- * (measured, 2026-12-24), a picture of 140 KB came as slowly as the eight files of 850 KB beside it: after 2.1 s on a line
- * of 3 Mbit/s, and after 9.7 s on one of 0.64.
+ * All files asked for at once share the line evenly, whatever each is worth, so what is needed first is asked for first. Where
+ * the line is good the title's own pictures come first, and the script's files once they are here or as he first presses
+ * something. Asked for together (measured, 2026-12-24), a picture of 140 KB came as slowly as the eight files of 850 KB beside
+ * it: after 2.1 s on a line of 3 Mbit/s, and after 9.7 s on one of 0.64.
+ *
+ * On a slow line the files come first and the title stands in its small copies meanwhile (the Mac, 2026-12-24, on a line of
+ * 130 KB a second: "The code for the run is on its way while the title stands, before the title's own large picture if it
+ * must be"). There the title's pictures held them up by up to four seconds, and whoever pressed waited for both.
  */
 export function startScript(root: HTMLElement): void {
   // The files are the page's last word (node/early.ts), and this runs just before it is read.
   if (document.readyState === "loading") return addEventListener("DOMContentLoaded", () => startScript(root), { once: true });
+  const pictures = (globalThis as Leaves).yardEarly?.pictures;
+  const first = takes(pictures?.kb() ?? 0) <= PICTURES_MS;
+  if (first) pictures?.ask();
   const files = document.querySelector<HTMLTemplateElement>(`template[${LATER}]`)?.content;
   const link = files?.querySelector<HTMLLinkElement>(`link[${LATER}]`);
   if (files === undefined || link == null) return;
+  const parts = [...files.querySelectorAll<HTMLLinkElement>("link")].map((it) => {
+    const part: Part = { kb: Number(it.getAttribute(WEIGHS) ?? 0), at: null };
+    // One that is lost is waited for no longer either.
+    return { part, here: new Promise<unknown>((on) => (it.onload = it.onerror = on)).then(() => (part.at = performance.now())) };
+  });
+  const knows = link.relList.supports("modulepreload");
   let begun = false;
-  const ask = () => document.head.append(files);
+  // The import map goes in by itself, first. Put in together with them, a script the browser has kept is read before the map
+  // counts, and asks for its parts by names no file has: whoever came a second time had a title that answered nothing (2026-12-24).
+  const ask = () => {
+    const map = files.querySelector('script[type="importmap"]');
+    if (map !== null) document.head.append(map);
+    const from = performance.now(), kb = parts.reduce((sum, { part }) => sum + part.kb, 0), ms = takes(kb);
+    // A browser that does not know the links says of none of them when it is here.
+    const all = knows ? parts.map(({ part }) => part) : [{ kb, at: null }];
+    soFar.files(() => shareHere(all, from, performance.now(), ms));
+    document.head.append(files);
+    // The letters of the pages after the title. Regression (measured on the owner's line, 2026-12-24): the script asked for the
+    // last face of a game as it stood there, 16 KB, and waited 1.1 s for it before its first page.
+    document.fonts.forEach((face) => face.status === "unloaded" && void face.load().catch(() => {}));
+    if ((globalThis as Leaves).yardBuild !== undefined) return;
+    const build = ((globalThis as Leaves).yardBuild = fetch(new URL(BUILD_FILE, document.baseURI), { cache: "no-store" }));
+    // Without it the page does not know its build, and says so where it reads it.
+    build.catch(() => {});
+  };
   const begin = () => {
     if (begun) return;
     begun = true;
@@ -480,30 +690,39 @@ export function startScript(root: HTMLElement): void {
     script.type = "module";
     script.crossOrigin = link.crossOrigin;
     script.src = link.href;
-    watchScript(script, root);
+    watchScript(script, document);
     document.head.append(script);
   };
   // A page nobody looks at paints nothing, and a browser that does not know the link has fetched nothing yet.
-  if (!root.hasAttribute(STANDING) || document.hidden || !link.relList.supports("modulepreload")) return begin();
-  const pressed = new Promise((on) => ["pointerdown", "keydown"].forEach((kind) => addEventListener(kind, on, { once: true })));
-  const late = new Promise((on) => setTimeout(on, FILES_MS));
-  const first = Promise.race([(globalThis as Leaves).yardEarly?.pictures.settled(), pressed, late]).then(ask);
+  if (!root.hasAttribute(STANDING) || document.hidden || !knows) return begin();
+  let asked: Promise<unknown> | undefined;
+  if (first) {
+    const pressed = new Promise((on) => ["pointerdown", "keydown"].forEach((kind) => addEventListener(kind, on, { once: true })));
+    const late = new Promise((on) => setTimeout(on, FILES_MS));
+    asked = Promise.race([pictures?.settled(), pressed, late]).then(ask);
+  } else {
+    void Promise.all(parts.map(({ here }) => here)).then(() => pictures?.ask());
+    ask();
+  }
   const seen = new Promise<void>((on) => {
     new PerformanceObserver((list) => {
       if (list.getEntriesByName("first-contentful-paint").length > 0) on();
     }).observe({ type: "paint", buffered: true });
     setTimeout(on, PICTURE_MS);
   });
-  void Promise.all([first, seen]).then(begin);
+  void Promise.all([asked, seen]).then(begin);
 }
+
+/** What he has pressed on the page before the script so far. */
+export const pressedSoFar = (): readonly string[] => (globalThis as Leaves).yardEarly?.presses() ?? [];
 
 /** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
 export type Left = { readonly presses: readonly string[]; readonly on: string | null; readonly moves: ReadonlyMap<string, number> };
 
-/** The script takes the page over: nothing of this file draws in it from now on. */
-export function takeEarly(root: HTMLElement): Left {
+/** The script takes the root over: what stood before it (`page`) is no page to press on from now on. */
+export function takeEarly(root: HTMLElement, page: HTMLElement): Left {
   const early = root.hasAttribute(STANDING) ? (globalThis as Leaves).yardEarly : undefined;
-  const left = { presses: early?.presses() ?? [], on: focused(root), moves: early?.moves() ?? new Map<string, number>() };
+  const left = { presses: early?.presses() ?? [], on: focused(page), moves: early?.moves() ?? new Map<string, number>() };
   root.removeAttribute(STANDING);
   for (const sheet of document.querySelectorAll(`style[${SHEET}]`)) sheet.remove();
   return left;
@@ -519,5 +738,5 @@ export function doLeft(root: HTMLElement, left: Left, flush: (press: () => void)
   for (const name of left.presses) flush(() => at(name)?.click());
   const on = left.on === null ? null : at(left.on);
   if (on !== null) focus(on);
-  goOnMoving(left.moves);
+  goOnMoving(root, left.moves);
 }

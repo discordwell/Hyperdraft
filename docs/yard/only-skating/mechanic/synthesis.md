@@ -190,8 +190,8 @@ Built first as the owner gave them (LN611, 2026-12-19):
 - **A debt asks the feat of the act she is in** when she pays, not the act she took it in.
 - **No fix is needed first** (LN499).
 - **The gods have seen it** (LN569; Act 1). Once an Ultimate of a kind, or the Hat Trick, has let a debt go, it lets
-  no other debt go in Act 1 this run. No line says so: where another debt still shows that feat it is struck as it is
-  spent, and from the next fight on it is not among those the debt or an offer shows. Feats of one landing are judged
+  no other debt go in Act 1 this run. Where another debt still shows that feat it is struck, there and
+  in every fight after it, and pointing at it says why; a new offer shows only what still pays. Feats of one landing are judged
   together, so a double in one line counts whole. A deck that lands 720s at will clears its first Act 1 debt with one
   and needs another kind's Ultimate or the Hat Trick for the second.
 - **Whose feat a god takes:** the god's own kind is in it. An Ultimate of it, a Hat Trick with it, a 4x4 led by it; the
@@ -201,7 +201,8 @@ Built first as the owner gave them (LN611, 2026-12-19):
   and a second debt owed, "Land 3 more to clear both debts". It names a kind only when no other kind would do: where
   a grind or a flip clears both, it says "Land 1 more" (7.1).
 - **What each debt asks stands on his Bailiff** as pictures of the tricks, each lit once the line has it for him. The
-  feat a landing would pay him with is a lit stamp before she lands it, so of two debts she sees which this one pays. A
+  feat a landing would pay him with is a lit stamp before she lands it, so of two debts she sees which this one pays; a card
+  that lands the line by itself rings the debt it pays while it is pointed at. A
   debt whose Bailiff is not on the stage has the same beside the counter, by its god's mark.
 - **One function** makes both the counter's words and the settlement at the landing (draft-codex). It takes the bar,
   the act, the debts in order and the feats seen, and returns the most debts disjoint feats
@@ -235,7 +236,7 @@ god's coin.
 
 | The Bailiff of | His hit | What it takes back |
 |---|---|---|
-| the Carver | lands half again as hard | the cut she was given |
+| the Carver | lands half again as hard | the cracks she was given |
 | the Scab | first rots half the Block she holds | the crust she was given |
 | the Kick | if it gets through, her flips save nothing at this turn's decay | the thrill she was given |
 | the Catch | if it gets through, takes 1 Grip | the hold she was given |
@@ -268,6 +269,9 @@ symbols are drawn from the pack, so a ramp is never drawn under spin's arrow.
 
 - **The pump room:** one Rest (rest or fix) and the gods' last offer of two. She comes down with half of
   what she is missing given back (two fifths on Hard), so rest or fix is a choice, and the offer stands beside it (LN634).
+  Each of the two takes 10 health there and then and is no debt; never Regrowth, health for health. Whoever can still hold
+  all eight owes for these as for any other, since that is the secret ending's road (LN614). (2026-12-24: a debt here was a
+  Bailiff of 600 in the last fight, with no fight after it to be rid of him in, and nobody took one.)
 - **The Last Park** wears every spot's bonus and the Ultimate bonus.
 - **Velvet** has so little health that she falls in a turn. She rides every turn and never lands (LN580). Her own moves
   are offers and a small hit.
@@ -861,7 +865,8 @@ Shared core:
 24. The gods' offer stands at an act's stash (after Act 1's second fight, after the first of Acts 2 and 3), at a Rest and at
     the pump room, and never on a run's first map: two blessings she does not hold, of any
     god. She may take any of those shown, two an act and eight a run at most, and each one taken is a debt that costs
-    her later (LN262). Walk on is always listed, and moving on refuses.
+    her later (LN262); at the pump room, with no later left, it takes health there and then, unless she can still hold all
+    eight (2026-12-24). Walk on is always listed, and moving on refuses.
 25. A Bailiff never takes a blessing away.
 26. A Bailiff collects in his god's coin: the Carver's hits half again as hard; a hit of the Scab's first rots half her
     Block; a hit of the Kick's that gets through stops her flips saving that turn; a hit of the Catch's that gets

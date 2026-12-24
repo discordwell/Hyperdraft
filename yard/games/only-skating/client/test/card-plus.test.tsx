@@ -39,6 +39,8 @@ function allFixed<T>(save: T): T {
     if (x === null || typeof x !== "object") return;
     const c = x as { readonly card?: unknown; tier?: unknown };
     if (typeof c.card === "string" && typeof c.tier === "number" && game.content.cards[c.card as CardId] !== undefined && cardDef(game.content, c.card as CardId).type !== "junk") c.tier = topTier(game);
+    // What is said of a run lost is written down as it is lost (client/diary.ts), with the card as it was then.
+    if ("hindsight" in x) x.hindsight = null;
     for (const v of Object.values(x)) visit(v);
   };
   visit(copy);
@@ -74,8 +76,8 @@ const saidOn = (html: string): readonly string[] => [
 const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /**
  * A name that stands with no + behind it; a + with a number after it is what the card gives, a card a foe hands her comes as it is,
- * and "an Ollie" is any. */
-const BARE = new RegExp(`(?<![\\w']|hands you |An )(?=(${NAMES.map((n) => escaped(n).replace(/ /g, `[\\s${GAP}]+`)).join("|")}))\\1(?![\\w'])(?!${GAP}*\\+(?!\\d))`, "g");
+ * and "an Ollie" and "a plain Ollie" are any. */
+const BARE = new RegExp(`(?<![\\w']|hands you |An |A plain )(?=(${NAMES.map((n) => escaped(n).replace(/ /g, `[\\s${GAP}]+`)).join("|")}))\\1(?![\\w'])(?!${GAP}*\\+(?!\\d))`, "g");
 
 /** The card names a page says bare, each with the words round it. */
 function bareNames(html: string): readonly string[] {

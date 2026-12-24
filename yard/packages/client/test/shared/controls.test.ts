@@ -126,7 +126,9 @@ describe("controls", () => {
           else if (a.t === "answer") keys = controls(a.card === null ? "rest" : `select ${a.card}`, () => (a.card === null ? undefined : store.select(a.card)));
           else if (a.t === "endTurn") {
             const sp = parseSpendPayload(a.payload)!;
-            keys = controls(`stage ${sp.spend.join(",")} ${sp.optionalFirst}`, () => store.setStaging(sp.spend, sp.optionalFirst));
+            // A player at the keys of a text game says it with the end of the turn; the page has the step marked (first-step.test.ts).
+            if (sp.optionalFirst) continue;
+            keys = controls(`stage ${sp.spend.join(",")}`, () => store.setStaging(sp.spend));
           }
           else if (obs.screen.view === "study" && a.t !== "finishStudy") {
             // Equal cards stand in a list once: one of them carries its key for all.

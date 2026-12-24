@@ -24,7 +24,8 @@ const weeps: readonly ActionDef[] = [
   stoppedBy({ symbol: "boot", does }, action("such_nice_shoes", "Such Nice Shoes", [])),
   stoppedBy({ symbol: "key", does }, action("so_near_the_door", "So Near the Door", [])),
 ];
-const stands = action("pays_his_respects", "Pays His Respects", [attack(13)], "fist");
+/** Shown a turn ahead, on whoever is in his chair now and on his feet next turn. */
+const stands: ActionDef = { ...action("pays_his_respects", "Pays His Respects", [attack(13)], "fist"), ahead: true };
 
 const people: readonly EnemyDef[] = [
   {
@@ -46,7 +47,7 @@ export const wake: Fight = {
     waves: [],
     scene: { name: "The Parlor", pattern: null },
     beats: inOrder(
-      step("sign_your_own_book", "Sign your own book", [symbols(6, "book", "lens")], { at: 0.3, pose: "book" }),
+      step("sign_your_own_book", "Sign your own book", [symbols(6, "book", "lens")], { at: 0.3, pose: "book", subject: { thing: "the coffin", at: 0.45 } }),
       step("serve_the_papers", "Serve the papers", [symbols(6, "boot", "lips")], {
         at: 0.2, pose: "lips", faces: "left", subject: { person: ASHWORTH_PERSON },
         startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }],

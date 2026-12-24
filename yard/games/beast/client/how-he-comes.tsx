@@ -20,6 +20,7 @@ import type { PlanGeometry } from "./plan-lies.ts";
 import { sheetOf } from "./plan-lies.ts";
 import type { BeastObs, Model } from "./shape.tsx";
 import { PALETTE } from "./skin/palette.ts";
+import { pictureOr } from "./skin/outline.ts";
 import { stills } from "./skin/site.tsx";
 import { pageObs } from "./table.tsx";
 import { foePage } from "./wiki.tsx";
@@ -123,7 +124,7 @@ const BEHIND: Readonly<Record<GateWay, { readonly light: string; readonly drawn:
 
 /** The picture itself, at any size: the door and what is in it, and he before it, as the last fight draws him. */
 export function DoormanComes(props: { readonly way: GateWay; readonly w: number; readonly h: number }) {
-  const still = useStill(stills, look.figureArt(BOSSES_LATER.enemies.doorman));
+  const him = look.figureArt(BOSSES_LATER.enemies.doorman), still = useStill(stills, him);
   const { light, drawn } = BEHIND[props.way], d = DOOR, id = `comes-${props.way}`;
   return (
     <span aria-hidden="true" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
@@ -136,7 +137,7 @@ export function DoormanComes(props: { readonly way: GateWay; readonly w: number;
         <path d={`M${d.x} ${d.y + d.h}V${d.y}H${d.x + d.w}V${d.y + d.h}`} fill="none" stroke={PALETTE.ink} strokeWidth={9} />
         <path d={`M${d.x} ${d.y + d.h}V${d.y}H${d.x + d.w}V${d.y + d.h}`} fill="none" stroke={PALETTE.steel} strokeWidth={5} />
       </svg>
-      {typeof still === "object" && <img alt="" draggable={false} src={still.url} style={{ position: "absolute", right: 0, bottom: 0, width: "50%", height: "94%", objectFit: "contain", objectPosition: "50% 100%", filter: `drop-shadow(0 0 1px ${PALETTE.paper}) drop-shadow(0 0 1px ${PALETTE.paper})` }} />}
+      <img alt="" draggable={false} src={pictureOr(still, him)} style={{ position: "absolute", right: 0, bottom: 0, width: "50%", height: "94%", objectFit: "contain", objectPosition: "50% 100%", filter: `drop-shadow(0 0 1px ${PALETTE.paper}) drop-shadow(0 0 1px ${PALETTE.paper})` }} />
     </span>
   );
 }

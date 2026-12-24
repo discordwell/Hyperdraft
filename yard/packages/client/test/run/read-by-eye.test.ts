@@ -102,7 +102,7 @@ describe("between cases", () => {
       const markup = unescape(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, follow: true, arrived: true, lifting: false, onFollow: () => {}, style: {} }))));
       expect(tagsWith(markup, { "data-pay-take": "power" })).toHaveLength(1);
       expect(tagsWith(markup, { "data-pay-card": "true" })).toHaveLength(0);
-      expect(markup).toContain('data-rarity-mark="rare"');
+      expect(tagsWith(markup, { "data-pay-rare": "true" })).toHaveLength(1);
       return markup;
     };
     // In the words table's words (2026-12-09).
@@ -410,7 +410,7 @@ describe("a day off looked at first", () => {
     expect(said("Jab")).toContain("The shop won't take your last Attack.");
     expect(said("Duck")).toContain("Duck leaves your deck.");
     // Regression (2026-12-22): only the look at the shop could be left by Escape; on a visit the page held you in till BACK.
-    expect(tagsWith(render(store), { "data-dialog-outside": "true" })).toHaveLength(1);
+    expect(tagsWith(render(store), { "data-beside": "" })).toHaveLength(1);
     store.cancel();
     expect(store.getSnapshot().removal).toBeNull();
     expect(store.getSnapshot().screen).toBe("fence");

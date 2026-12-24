@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { CardFaceView, EndingPanel, GameState, Observation } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, gameForRun, legalAction, newRun, seed, step } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, bossesOf, gameForRun, legalAction, newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
@@ -25,14 +25,14 @@ import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { queueOf } from "../../mechanics/cage/data.ts";
-import { CAPTION_LINES, speakerName } from "../dress.tsx";
+import { CAPTION_LINES, DRESS, speakerName } from "../dress.tsx";
 import { BOSSES_LATER, RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
 import { foeId } from "../../content/act3/index.ts";
 import { seats } from "../skin/back_in.ts";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
-import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, lockerSign, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 import { lightsAt } from "../lights-up.tsx";
 import { walker } from "./walker.ts";
 
@@ -127,20 +127,26 @@ const BLOCK: readonly BlockCell[] = [
 
 describe("a boss's trophies (screens.json 'Boss relic choice': one of three from the boss's own room, or none)", () => {
   /** A reward page offering the boss's three trophies, after the act's boss: the core's own queue with a boss's relic choice at its head. */
-  const bossTrophies = (): GameState => {
+  const bossTrophies = (boss: string = game.content.acts[0]!.boss.fallback): GameState => {
     const s = structuredClone(PAGES.get("card")!);
     if (s.screen.screen !== "reward") throw new Error("no reward page");
-    const boss = game.content.acts[0]!.boss.fallback;
     const three = Object.keys(game.content.relics).filter((r) => !s.run.relics.includes(r as never)).slice(0, 3);
     s.screen.queue = [{ choice: "bossRelic", options: three as never }];
     s.run.lastEncounter = { case: boss, result: "victory", way: null, turns: 9 } as never;
     return s;
   };
 
+  // Regression (every boss beaten, 2026-12-24): the lockers had the room's name, which is its story's title for a boss who came
+  // later: "SOMETHING NEW'S ROOM" after SCP-2006. They have his own, alone, as asked.
+  it("has each boss's lockers under that boss's own name, whatever its room is called", () => {
+    const signs = game.content.acts.slice(0, 2).flatMap((a) => bossesOf(a).map((b) => lockerSign(obsOf(bossTrophies(b.fallback)))));
+    expect(signs).toEqual(["THE GREY MAN", "SCP-939", "SCP-2006", "O-5", "SCP-1471", "SCP-3199"]);
+  });
+
   it("heads the page by the boss's room, gives each trophy its control and the leave its own, with what it does", () => {
     const s = bossTrophies();
     const o = obsOf(s);
-    const boss = game.content.cases[game.content.acts[0]!.boss.fallback]!.name;
+    const boss = "The Grey Man";
     expect(rewardHeading(o)).toEqual({ glyph: "boss", words: `${boss}'s room: pick a trophy` });
     const parts = rewardParts(modelOf(o));
     expect(parts.trophies).toHaveLength(3);
@@ -181,8 +187,8 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     expect(html2text(reading)).toContain(`aria-label="${said.title}"`);
     expect(reading).toContain(`data-tip-line="${said.line}"`);
     // The same cards, each still its control.
-    expect(count(reading, 'data-action-key="upgrade:')).toBe(count(free, 'data-action-key="upgrade:'));
-    expect(count(reading, 'data-action-key="upgrade:')).toBeGreaterThan(0);
+    expect(count(reading, 'data-goods="upgrade:')).toBe(count(free, 'data-goods="upgrade:'));
+    expect(count(reading, 'data-goods="upgrade:')).toBeGreaterThan(0);
     // His reading is no control.
     expect(/<button[^>]*data-reading/.test(reading)).toBe(false);
   });
@@ -225,7 +231,7 @@ describe("the ending (screens.json 'Death and victory')", () => {
     { panel: "scene/a3-end", lines: [{ name: "the Beast", says: "Everybody, this is SCP-3125.", narrated: true }] },
     { panel: "scene/a3-end-2", lines: [{ name: "SCP-3125", says: "Stop looking at me." }, { name: "the Beast", says: "Congratulations! You're famous.", narrated: true }] },
   ];
-  const ending = viewsOf(null).ending;
+  const ending = viewsOf(DRESS).ending;
   const draw = (o: BeastObs, scene: number) => html2text(renderView(PAGES.get("card")!, ending, modelOf(o, { scene })));
 
   it("plays the last act's own pictures as the observation gives them, a page each, then the video's end card", () => {
@@ -242,6 +248,19 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(first).toContain('data-control="ending-continue"');
     // The story's pictures come first: the next video waits on the end card.
     expect(first).not.toContain('data-control="again"');
+  });
+
+  // As asked (2026-12-24): the pictures of a won run have the foot of the films between the acts, its SKIP and its dots in the
+  // middle, and not his money, his deck and the way through the act under them; the end card has those.
+  it("stands the foot of the films between the acts under a won run's pictures, SKIP and all", () => {
+    const o = over("won", DAY_ONE, BLOCK), pages = endingPagesOf(o).length;
+    const has = (page: string): readonly boolean[] => ['data-control="scene-skip"', `data-control="${CONTROL.tapes}"`, 'data-dress="progress"', "Prize money"].map((x) => page.includes(x));
+    for (let n = 0; n < pages - 1; n++) {
+      const page = draw(o, n), foot = page.slice(page.indexOf('data-control="scene-skip"'));
+      expect(has(page), `picture ${n + 1}`).toEqual([true, false, false, false]);
+      expect(foot.indexOf("border-radius:5px")).toBeLessThan(foot.indexOf('data-control="ending-continue"'));
+    }
+    expect(has(draw(o, pages - 1)), "the end card").toEqual([false, true, true, true]);
   });
 
   // The ending is a page of its own, so screen.dress holds each line over its picture to CAPTION_WORDS;

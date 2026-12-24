@@ -95,6 +95,7 @@ const CSS = `
 html[data-frozen] .lt-lamp { animation: none; opacity: .4; }
 html[data-frozen] .lt-in { animation: none; }
 [data-known]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
+[data-known]:active [data-slip] { translate: 0 2px; filter: brightness(.85); }
 @media (hover: hover) { [data-known]:hover [data-slip] { outline: 2px solid var(--focus); } }
 :root[data-input="keys"] [data-known]:focus-visible [data-slip] { outline: 3px solid var(--focus); outline-offset: 1px; }
 `;
@@ -543,7 +544,11 @@ function Asked(props: { readonly laid: Laid; readonly title: string }) {
 /**
  * The name of a stop that has one of its own (an Unknown she has been told of), on a slip by it: a thing of its own beside
  * the stop's sign. Pointed at, held by a finger or stood on by the keys it says what can be done there (told.tsx), and a
- * press opens its page in the wiki over this one. It lies over the signs, so a press on it never travels.
+ * press opens its page in the wiki over this one. The slip is of its tunnel's colour, as the last stop's is of the boss's:
+ * where stops stand close it says whose the name is. It lies over the signs, so a press on it never travels; what a
+ * finger is given round it (`press`) lies under them, so a press on a stop's picture is that stop's.
+ * Regression (a player's look at a phone, 2026-12-24): a tap on the top of a fight she could go to opened the page of the
+ * Unknown beside it.
  * The owner, 2026-12-24: "if I had the cow who reveals unknown events, to actually be able to look up what those are in the wiki!"
  */
 function NameOf(props: { readonly id: string; readonly named: StopNamed; readonly laid: NameLaid; readonly over: (id: string | null) => void }) {
@@ -553,9 +558,11 @@ function NameOf(props: { readonly id: string; readonly named: StopNamed; readonl
   const finger = useRef(false);
   const rests = restsOn(useTip(named.tip, { page }), id, props.over, finger);
   return (
-    <UiButton onClick={closes(() => page !== null && openWiki(page))} label={named.label} control={`known-${id}`} tip={rests} attrs={{ "data-known": id }} style={{ ...placed(press), ...CLEAR, zIndex: 2, borderRadius: 4 }}>
-      <span style={{ ...placed({ ...slip, x: slip.x - press.x, y: slip.y - press.y }), display: "flex", justifyContent: "center", alignItems: "center" }}>
-        <span data-slip="" className="display" style={{ padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: px, lineHeight: 1.25, textAlign: "center", whiteSpace: "nowrap", textTransform: "none" }}>
+    // It makes no layer of its own, or its two parts would lie on the stops as one; so it answers a press in its own way too.
+    <UiButton onClick={closes(() => page !== null && openWiki(page))} label={named.label} control={`known-${id}`} tip={rests} attrs={{ "data-known": id, "data-own-touch": "" }} style={{ ...placed(press), ...CLEAR, pointerEvents: "none" }}>
+      <span data-round="" style={{ position: "absolute", inset: 0, zIndex: -1, pointerEvents: "auto" }} />
+      <span data-over="" style={{ ...placed({ ...slip, x: slip.x - press.x, y: slip.y - press.y }), zIndex: 2, display: "flex", justifyContent: "center", alignItems: "center" }}>
+        <span data-slip="" className="display" style={{ pointerEvents: "auto", padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.plumLight, color: INK.bone, fontSize: px, lineHeight: 1.25, textAlign: "center", whiteSpace: "nowrap", textTransform: "none" }}>
           {lines.map((x) => (
             <span key={x} style={{ display: "block" }}>
               {x}

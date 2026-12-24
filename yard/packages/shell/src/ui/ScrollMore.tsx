@@ -1,6 +1,6 @@
 // A list that scrolls says so (tidy, 2026-12-06: Study's third row was cut at 900 px high with nothing to say there
-// was more): while more of it is below, a strip under it holds a down chevron, which a press scrolls on by most of a
-// screen, cards by whole rows; the strip covers nothing (a fade over the cut row dimmed its words under the contrast check). At the end the
+// was more): while more of it is below, a strip under it holds a down chevron, which a press scrolls on by, whole
+// rows at a time; the strip covers nothing (a fade over the cut row dimmed its words under the contrast check). At the end the
 // cue goes and the strip stays, empty, as long as the list overflows the room it would have without it: a strip that
 // went at the end gave the list 44 px more, which cut its scroll back, which brought the strip back. Regression
 // (2026-12-07, gfx:input peek.spec "Study keeps ... its scroll", defect 5, about one load in eight): a look scrolled to its
@@ -70,7 +70,9 @@ const SHOWS = 0.7;
  * below the fold. `whole`: what is never cut, by its selector; without it every control on a phone, which may be cut as long as a
  * tap of it is in sight. Regression (shell-mend, 2026-12-20; the phone verifiers): the settings' Names buttons showed
  * 33 to 37 px above the strip at 932x430, Motion's last 10 to 14 px at 750x340, each pressed there only on that part
- * until the list was scrolled.
+ * until the list was scrolled. In two columns whose rows stand by halves beside one another each control let go cuts one of
+ * the other column's, so it ends where the list would show less than `SHOWS` of its room. Regression (a settings list at
+ * 712x300, 2026-12-24): it went on up to the first row, and the board under that stood empty.
  *
  * The room is in the page's own pixels, and a rectangle in the window's, where a small phone's page is drawn smaller
  * (`k`). Regression (a settings list at 667x375, 2026-12-23): the two were added as one, so the foot moved with the
@@ -96,7 +98,7 @@ function footRoom(el: HTMLElement, given: number, whole?: string, by = 0): numbe
       if (r.height < 1 || h > most) continue;
       if (top < next && bottom > next && next - top < (whole === undefined ? Math.min(PHONE.tap * k, h) : h) - 0.5) next = top;
     }
-    if (next === foot) break;
+    if (next === foot || (whole === undefined && next - box.top < SHOWS * (full - box.top))) break;
     foot = next;
   }
   if (whole !== undefined && foot - box.top < SHOWS * most) return 0;
@@ -115,16 +117,16 @@ export function footGiven(el: HTMLElement, given: number, strip: boolean, whole?
   return strip ? footRoom(el, given, whole) : 0;
 }
 
-/** Where a press on the cue leads in a list of what is never cut (`whole`): on to the first that does not show whole, or by most of what shows where that is nearer. `room`: what the list gives up at its foot there. */
-export function onToWhole(el: HTMLElement, given: number, whole: string): { readonly to: number; readonly room: number } {
+/** Where a press on the cue leads in a list of what is never cut (`whole`), from `from` px down it: on to the first that does not show whole there, or by most of what shows where that is nearer. `room`: what the list gives up at its foot there. */
+export function onToWhole(el: HTMLElement, given: number, whole: string, from = el.scrollTop): { readonly to: number; readonly room: number } {
   const box = el.getBoundingClientRect();
-  const k = box.height / el.offsetHeight;
-  const next = [...el.querySelectorAll<HTMLElement>(whole)].map((c) => c.getBoundingClientRect()).find((r) => r.top > box.top + 0.5 && r.bottom > box.bottom + 0.5);
+  const k = box.height / el.offsetHeight, on = from - el.scrollTop;
+  const next = [...el.querySelectorAll<HTMLElement>(whole)].map((c) => c.getBoundingClientRect()).find((r) => r.top - on * k > box.top + 0.5 && r.bottom - on * k > box.bottom + 0.5);
   const most = el.clientHeight + given;
-  const near = next === undefined ? 0 : Math.min(most, (next.top - box.top) / k);
+  const near = next === undefined ? 0 : Math.min(most, (next.top - box.top) / k - on);
   const by = near < SHOWS * most ? most * 0.8 : near;
   const end = el.scrollHeight - most;
-  return el.scrollTop + by < end ? { to: el.scrollTop + by, room: footRoom(el, given, whole, by) } : { to: end, room: 0 };
+  return from + by < end ? { to: from + by, room: footRoom(el, given, whole, on + by) } : { to: end, room: 0 };
 }
 
 /** Where a piece of a list lies, or a row of them side by side: in the list's own px, from the top of all it holds (its left, for a list that scrolls across). */
@@ -142,11 +144,19 @@ export function seenWhole(lies: readonly Lies[], at: number, room: number): { re
   return { top: over !== undefined && whole ? over.foot - at : 0, foot: below !== null && below < end ? end - below : 0, next: below };
 }
 
-/** The pieces of the list `el` that `pieces` finds, row by row, and where each row lies. */
-function piecesIn(el: HTMLElement, pieces: string, ax: Axis): readonly (Lies & { readonly of: readonly HTMLElement[] })[] {
+/** What a list is made of, each as large as is seen whole in `room` px of the window: its children, and of one that is longer, or has no box, its own. */
+const partsOf = (el: Element, room: number, ax: Axis): HTMLElement[] =>
+  [...el.children].flatMap((c) => {
+    const long = c.getBoundingClientRect()[ax.long];
+    return (long > room || long < 1) && c.children.length > 0 ? partsOf(c, room, ax) : [c as HTMLElement];
+  });
+
+/** The pieces of the list `el` that `pieces` finds (null: its cards, or where it holds none what it is made of), row by row, and where each row lies. */
+function piecesIn(el: HTMLElement, pieces: string | null, ax: Axis): readonly (Lies & { readonly of: readonly HTMLElement[] })[] {
   const box = el.getBoundingClientRect(), scale = el[ax.tall] > 0 && box[ax.long] > 0 ? box[ax.long] / el[ax.tall] : 1;
   const place = (v: number): number => (v - box[ax.from]) / scale - el[ax.edge] + el[ax.at];
-  return [...el.querySelectorAll<HTMLElement>(pieces)].reduce<{ top: number; foot: number; of: HTMLElement[] }[]>((rows, e) => {
+  const named = [...el.querySelectorAll<HTMLElement>(pieces ?? ".card")];
+  return (named.length === 0 && pieces === null ? partsOf(el, el[ax.room] * scale, ax) : named).reduce<{ top: number; foot: number; of: HTMLElement[] }[]>((rows, e) => {
     const r = e.getBoundingClientRect(), last = rows.at(-1), top = place(r[ax.from]), foot = place(r[ax.to]);
     if (r[ax.long] < 1) return rows;
     if (last === undefined || top > last.foot - 1) return [...rows, { top, foot, of: [e] }];
@@ -173,13 +183,14 @@ function standWhole(el: HTMLElement, pieces: string, ax: Axis): void {
 /** Between a list's top and the row of cards a press brings there: what hangs over a card's edge, and how far askew it may lie, stands in it. */
 const OVER_ROW = 10;
 /**
- * How far a press on the cue takes the list on, in its own px: cards by whole rows, the first that is cut at the foot, or
- * stands under it, up to the top; anything else, and a row higher than the list, by most of a screen. `pieces`: the pieces
- * of a list that rests at whole ones, in place of the cards. Regression (played by a machine at 1440 by 900, 2026-12-24):
- * six rows of three to a screen took three screens, the last row of each shown twice.
+ * How far a press on the cue takes the list on from `at` px down it, in its own px: by whole rows, the first that is cut at the
+ * foot, or stands under it, up to the top; where one is higher than the list, by most of a screen. `pieces`: the pieces of a
+ * list that rests at whole ones, in place of its cards. Regressions: six rows of three cards to a screen took three screens,
+ * the last row of each shown twice (played by a machine at 1440 by 900, 2026-12-24); and in a list with no cards in it a press
+ * ended in the middle of a row (somebody new on a phone, 2026-12-24).
  */
-export function onwards(el: HTMLElement, pieces?: string, ax: Axis = AXES.down): number {
-  const at = el[ax.at], room = el[ax.room], { next } = seenWhole(piecesIn(el, pieces ?? ".card", ax), at, room);
+export function onwards(el: HTMLElement, pieces?: string, ax: Axis = AXES.down, at: number = el[ax.at]): number {
+  const room = el[ax.room], { next } = seenWhole(piecesIn(el, pieces ?? null, ax), at, room);
   const by = next === null ? 0 : next - at - (pieces === undefined ? OVER_ROW : 0);
   // No further than what is in sight: words may stand between two rows.
   return by > room * 0.1 ? Math.min(by, room) : room * 0.8;
@@ -264,10 +275,13 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
     };
     const onScroll = () => {
       latest.current.read(el);
-      if (pieces === undefined) return;
-      el.style.clipPath = "";
+      if (pieces !== undefined) el.style.clipPath = "";
       if (moves.current !== null) clearTimeout(moves.current);
-      moves.current = setTimeout(rests, RESTS);
+      moves.current = setTimeout(() => {
+        // Not every phone's browser says that a scroll is over.
+        if (!("onscrollend" in window)) led.current.goes = false;
+        rests();
+      }, RESTS);
     };
     const onSize = () => {
       latest.current.read(el);
@@ -307,11 +321,13 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
         onClick={() => {
           const el = props.list.current;
           if (el === null) return;
-          if (whole === undefined) return el.scrollBy({ [ax.from]: onwards(el, pieces, ax), behavior: "smooth" });
-          const { to, room } = onToWhole(el, given, whole);
+          // Pressed again on its way, it goes on from where it was heading. Regression (somebody new on a phone, 2026-12-24):
+          // it was led on from where it was just then, so a quick second tap took it no further, or to the middle of a row.
+          const from = led.current.goes ? led.current.to : el[ax.at];
+          const { to, room } = whole === undefined ? { to: Math.min(from + onwards(el, pieces, ax, from), el[ax.holds] - el[ax.room]), room: null } : onToWhole(el, given, whole, from);
           led.current = { to, goes: true };
-          setGiven(room);
-          el.scrollTo({ top: to, behavior: "smooth" });
+          if (room !== null) setGiven(room);
+          el.scrollTo({ [ax.from]: to, behavior: "smooth" });
         }}
         style={{ minHeight: 0, minWidth: 0, width: phone && !across ? 64 : 44, height: phone ? PHONE.tap : 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: phone ? 22 : 17 }}
       >

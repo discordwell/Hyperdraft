@@ -579,12 +579,12 @@ describe("the Floor (rule 29)", () => {
     expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
   });
 
-  it("rule 29: a Fill earlier in the turn is something on a step, so no Floor", () => {
+  it("rule 29: a Fill earlier in the turn is not theirs, so two cards that fit nothing still get the Floor", () => {
     const t = setup({ steps: cellarSteps(), hand: [["key"], ["boot"]] });
     fillWilds(t.es, 1);
     endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
-    expect(t.eventsOf("floor")).toEqual([]);
-    expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
+    expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
+    expect(t.progressOf()).toEqual(["done", "1", "0", "0"]);
   });
 
   it("rules 28, 29: when the open beat takes no symbols the Floor's wild is held for a later step, and lost with none", () => {
@@ -626,7 +626,7 @@ describe("Hunch (rules 2, 7, 26)", () => {
     endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     const order = t.events.map((e) => e.e).filter((e) => e === "hunch" || e === "placed" || e === "floor");
     expect(order).toEqual(["hunch", "placed"]);
-    expect(t.eventsOf("placed")).toEqual([{ e: "placed", step: k("a"), optional: false, n: 1, after: 1 }]);
+    expect(t.eventsOf("placed")).toEqual([{ e: "placed", step: k("a"), optional: false, n: 1, after: 1, symbols: [], wilds: 1 }]);
   });
 
   it("rule 2: Little Black Book's books are wild and do not count as a kind for Hunch", () => {

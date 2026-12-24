@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import type * as THREE from "three";
 import { game } from "../../content/index.ts";
 import { blowOf } from "../skin/blows.ts";
+import { ENTRANCES, ENTRANCE_MS, entranceOf } from "../skin/entrances.ts";
 import { makePen } from "../skin/pen.ts";
 import { OWNS } from "../skin/rares.ts";
 import type { Spot, Weather } from "../skin/show.ts";
@@ -67,6 +68,7 @@ it("is given a place, a size and a strength for every mark, at every moment of e
     give(`${id}'s Block`, b.marks, wardOf(b.plan));
   }
   for (const [move, l] of Object.entries(foeLooks)) look(move, "from", new Set(), l);
+  for (const id of ENTRANCES) draw(`${id} coming up`, "to", new Set(), entranceOf(id)!, ENTRANCE_MS);
   look("what comes down a turn later", "to", new Set(), fallen);
   draw("a blow stopped", "to", new Set(), guarded, 360);
   expect([...broken]).toEqual([]);

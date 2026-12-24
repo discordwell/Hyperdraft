@@ -10,12 +10,14 @@ import { bare } from "../../../../wiki/src/entries.ts";
 import type { Size } from "../../layout/screens.ts";
 import type { LitThing } from "../lit-thing.ts";
 import { ROOM } from "../room.ts";
-import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, cls, useShut } from "./bits.tsx";
+import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, cls, unsaid, useShut } from "./bits.tsx";
 import type { Wiki } from "./made.ts";
-import { cap, courseOf, entry, everywhere, openings, picOf, wordsOfCard } from "./made.ts";
+import { cap, courseOf, entry, everywhere, healthWord, openings, picOf, wordsOfCard } from "./made.ts";
 import type { LitPage } from "./state.ts";
 import { useFrame } from "./state.ts";
+import { WayLines } from "./ways.tsx";
 
+type At = { readonly x: number; readonly y: number };
 /** A box in the frame's own px. */
 export type Near = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 export type PeekOf = { readonly to: string; readonly near: Near; readonly thing: LitThing | null };
@@ -24,20 +26,24 @@ const GAP = 12, EDGE = 8;
 /** From this size on a thing has its answer beside it; a smaller one, a word or a sign, has it underneath. */
 const LARGE = { w: 120, h: 60 } as const;
 
-/** Where a box of this size stands so that it hides what it explains only where there is no other place. */
-export function besides(near: Near, size: Size, room: Size): { readonly x: number; readonly y: number } {
+/**
+ * Where a box of this size stands so that it hides what it explains only where there is no other place, and never lies under
+ * the signs of the page's own corner at the top right (`corner`: how wide and high they stand; ui/Corner.tsx).
+ */
+export function besides(near: Near, size: Size, room: Size, corner: Size = { w: 0, h: 0 }): At {
   const across = (x: number): number => Math.max(EDGE, Math.min(room.w - size.w - EDGE, x));
   const down = (y: number): number => Math.max(EDGE, Math.min(room.h - size.h - EDGE, y));
-  const mid = across(near.x + (near.w - size.w) / 2);
-  const over = near.y - size.h - GAP, under = near.y + near.h + GAP;
-  if (near.w > LARGE.w && near.h > LARGE.h) {
-    const y = down(near.y + (near.h - size.h) / 2);
-    const right = near.x + near.w + GAP, left = near.x - GAP - size.w;
-    if (right + size.w <= room.w - EDGE) return { x: right, y };
-    if (left >= EDGE) return { x: left, y };
-    return { x: mid, y: over >= EDGE ? over : down(under) };
-  }
-  return { x: mid, y: under + size.h <= room.h - EDGE ? under : Math.max(EDGE, over) };
+  const large = near.w > LARGE.w && near.h > LARGE.h;
+  const mid = across(near.x + (near.w - size.w) / 2), high = down(near.y + (near.h - size.h) / 2);
+  const over = { x: mid, y: near.y - size.h - GAP }, under = { x: mid, y: near.y + near.h + GAP };
+  const right = { x: near.x + near.w + GAP, y: high }, left = { x: near.x - GAP - size.w, y: high };
+  const clear = (p: At): boolean => p.x + size.w <= room.w - corner.w || p.y >= corner.h;
+  const fits = (p: At): boolean => p.y >= EDGE && p.y + size.h <= room.h - EDGE && (p.x === mid || (p.x >= EDGE && p.x + size.w <= room.w - EDGE));
+  const hides = (p: At): boolean => p.x < near.x + near.w && near.x < p.x + size.w && p.y < near.y + near.h && near.y < p.y + size.h;
+  const found = (large ? [right, left, over, under] : [under, over, right, left]).map((p) => (clear(p) ? p : { x: p.x, y: corner.h })).find((p) => fits(p) && !hides(p));
+  if (found !== undefined) return found;
+  const last = { x: mid, y: large ? down(under.y) : Math.max(EDGE, over.y) };
+  return clear(last) ? last : { x: Math.max(EDGE, room.w - corner.w - size.w), y: last.y };
 }
 
 /** The least a sheet is given of the page's height, px: what is over that is read by sliding it. */
@@ -67,7 +73,8 @@ export function useBeside(near: Near, sheet = false) {
       Object.assign(e.style, { left: "0", top: `${y}px`, maxHeight: `${most}px` });
       return;
     }
-    const at = besides(near, { w: e.offsetWidth, h: e.offsetHeight }, box);
+    const says = getComputedStyle(e), px = (name: string): number => Number.parseFloat(says.getPropertyValue(name)) || 0;
+    const at = besides(near, { w: e.offsetWidth, h: e.offsetHeight }, box, { w: px("--corner-w"), h: px("--corner-h") });
     e.style.left = `${at.x}px`;
     e.style.top = `${at.y}px`;
   });
@@ -93,6 +100,9 @@ export function Peek(props: { readonly of: PeekOf; readonly level: number; reado
   );
 }
 
+/** So many turns of a foe its short answer tells at the most. */
+const MOST_FEW = 4;
+
 const signNames = (signs: readonly { readonly sign: string }[]): string => signs.map((s) => s.sign).join(" ");
 
 /**
@@ -100,19 +110,29 @@ const signNames = (signs: readonly { readonly sign: string }[]): string => signs
  * first of the fight one is likeliest to meet it in. `now`: the first of them is this turn, and that turn is always what
  * stands over the foe (`over`), whatever its book says. Of two of a kind that go by two orders, and of a fight that can
  * open in several ways, it is the row whose turn is what stands there; where none is, what comes after it is not known.
+ * `any`: the moves it makes one of after those, as the luck falls, where there is room for them.
  */
-export function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null): { readonly turns: readonly Turn[]; readonly now: boolean } {
+export function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null): { readonly turns: readonly Turn[]; readonly now: boolean; readonly any: readonly Turn[] } {
   const here = fight === null ? undefined : w.fights.get(fight.id);
   const rowsIn = (rows: readonly FightRow[]): readonly FightRow[] => rows.filter((r) => r.foe === f.id);
+  const lucky = (turns: readonly Turn[], rows: readonly Parameters<typeof courseOf>[0][]): readonly Turn[] => {
+    const [one, other] = new Map(rows.map((r) => courseOf(r, hard).then?.moves ?? []).map((m) => [JSON.stringify(m), m])).values();
+    return turns.length < MOST_FEW && other === undefined ? (one ?? []) : [];
+  };
+  const its = here === undefined ? [] : openings(here).flatMap(rowsIn);
   if (here !== undefined && fight !== null) {
-    const ways = openings(here).flatMap(rowsIn).map((r) => courseOf(r, hard).turns.slice(Math.max(0, fight.turn - (r.from ?? 1))).slice(0, 4)).filter((t) => t.length > 0);
+    const ways = its.map((r) => courseOf(r, hard).turns.slice(Math.max(0, fight.turn - (r.from ?? 1))).slice(0, MOST_FEW)).filter((t) => t.length > 0);
     const fits = over === null ? ways : ways.filter((t) => signNames(t[0]!.signs) === signNames(over));
     const [one, other] = new Map(fits.map((t) => [JSON.stringify(t), t])).values();
-    if (one !== undefined && other === undefined) return { turns: over === null || over.length === 0 ? one : [{ ...one[0]!, signs: over }, ...one.slice(1)], now: true };
+    if (one !== undefined && other === undefined) return { turns: over === null || over.length === 0 ? one : [{ ...one[0]!, signs: over }, ...one.slice(1)], now: true, any: lucky(one, its) };
   }
-  if (over !== null && over.length > 0) return { turns: [{ signs: over }], now: true };
+  if (over !== null && over.length > 0) {
+    const stands = [{ signs: over }], past = fight !== null && its.every((r) => fight.turn - (r.from ?? 1) >= courseOf(r, hard).turns.length);
+    return { turns: stands, now: true, any: past ? lucky(stands, its) : [] };
+  }
   const row = (here === undefined ? undefined : rowsIn(here.rows)[0]) ?? rowsIn(w.fights.get(f.fights[0] ?? "")?.rows ?? [])[0] ?? f.alone;
-  return { turns: row === undefined ? [] : courseOf(row, hard).turns.slice(0, 4), now: false };
+  const turns = row === undefined ? [] : courseOf(row, hard).turns.slice(0, MOST_FEW);
+  return { turns, now: false, any: row === undefined ? [] : lucky(turns, [row]) };
 }
 const WHEN = ["Now", "Next", "Then", "Then"] as const;
 
@@ -159,7 +179,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
   switch (x.kind) {
     case "t": {
       const says = x.it.plain ?? bare(x.it.short);
-      const now = nowSaid(thing, [x.it.name, says, bare(x.it.short), ...(x.it.exact ?? []).map(bare)].join(" "));
+      const now = nowSaid(thing, [x.it.name, says, bare(x.it.short), ...(x.it.exact ?? []).map(bare)].join(" ")), besides = now === null ? null : unsaid(now.split("\n")[0]!, [says]);
       return (
         <>
           <h4>
@@ -169,18 +189,18 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
           <p>
             <Plain text={says} />
           </p>
-          {now !== null && <p className="wk-now">{now.split("\n")[0]}</p>}
+          {besides !== null && <p className="wk-now">{besides}</p>}
         </>
       );
     }
     case "e": {
       const over = thing?.who === undefined ? null : props.lit.over(thing.who);
-      const { turns, now } = fewTurns(w, x.it, hard, thing === null ? null : props.lit.fight, over);
+      const { turns, now, any } = fewTurns(w, x.it, hard, thing === null ? null : props.lit.fight, over);
       return (
         <>
           <h4>
             {x.it.name}
-            <small>{(hard ? x.it.health.hard : undefined) ?? x.it.health.regular} health</small>
+            <small>{(hard ? x.it.health.hard : undefined) ?? x.it.health.regular} {healthWord(w)}</small>
           </h4>
           {turns.length > 0 && (
             <ol className="wk-few">
@@ -192,6 +212,19 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
                   </span>
                 </li>
               ))}
+              {any.length > 0 && (
+                <li>
+                  <em>{now ? WHEN[turns.length] : `${turns.length + 1}+`}</em>
+                  <span className="wk-signs">
+                    {any.map((t, i) => (
+                      <Fragment key={i}>
+                        {i > 0 && <i>or</i>}
+                        <TurnSigns turn={t} />
+                      </Fragment>
+                    ))}
+                  </span>
+                </li>
+              )}
             </ol>
           )}
           <p>
@@ -207,7 +240,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
       const whole = thing?.kind === "card", next = whole && has + 1 < tiers;
       const width = CARD_W[form].peek;
       const says = whole || thing === null ? null : nowSaid(thing, x.it.tiers.flatMap((t) => t.text.map((s) => bare(s.text))).join(" "));
-      const words = wordsOfCard(w, x.it.words).filter((t) => t.plain !== undefined && !everywhere(w, t.id)).slice(0, 3);
+      const words = wordsOfCard(w, x.it.words).filter((t) => t.plain !== undefined && t.known !== true && !everywhere(w, t.id)).slice(0, 3);
       return (
         <>
           {(next || !whole) && (
@@ -266,7 +299,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
           <p>
             <Plain text={x.it.line} />
           </p>
-          {word?.plain !== undefined && word.plain !== x.it.line && (
+          {word?.plain !== undefined && word.known !== true && word.plain !== x.it.line && (
             <p>
               <Plain text={word.plain} />
             </p>
@@ -278,12 +311,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
       return (
         <>
           <h4>{x.it.name}</h4>
-          {x.it.text !== undefined && (
-            <p>
-              <Txt text={x.it.text} />
-            </p>
-          )}
-          {(x.it.ways ?? []).length > 0 && <p>{x.it.ways!.map((way) => way.name).join(" · ")}</p>}
+          <WayLines of={x.it} />
         </>
       );
     case "d":

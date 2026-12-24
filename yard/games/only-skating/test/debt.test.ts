@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
 import { defeatEnemies, endTurnThroughEnemyTurn, faceOf, finishEncounter, mechCardOp, mechComing, mechEnemyOp, mechKeptBlock, playCost, observe, runCleared } from "../../../packages/core/src/index.ts";
 import { game as shipped } from "../content/index.ts";
+import { fight, foe } from "../content/keys.ts";
 import { DUES } from "../mechanics/debt/bailiff.ts";
 import { SIGN_HERE, SIGN_HERE_DEF, debtCheck } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
@@ -18,7 +19,7 @@ import { debtCarried } from "../mechanics/debt/run.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, DebtState, Kind, LineView } from "../mechanics/types.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
-import { DEBT } from "../mechanics/types.ts";
+import { DEBT, DEBT_EV, LINE_EV } from "../mechanics/types.ts";
 import { act, debtIn, endTurn, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
 import { FIXTURE_STATUSES, FOE, FX, fixture, plantHand, withContent, withTuning } from "./helpers/fixture.ts";
 
@@ -174,7 +175,8 @@ describe("the blessings the debt acts on (promise 43)", () => {
         s = edit(shipped, plantHand(shipped, s, [...deck.slice(-1), "ollie"]), (es) => (es.enc.player.energy = 9));
         for (const c of [...deck.slice(-1), "ollie"]) {
           const uid = inHand(shipped, s, c)[0];
-          if (uid !== undefined && observe(shipped, s).legal.some((l) => l.action.t === "play" && l.action.card === uid)) s = play(shipped, s, uid).state;
+          const can = observe(shipped, s).legal.find((l) => l.action.t === "play" && l.action.card === uid);
+          if (can !== undefined) s = act(shipped, s, can.key).state;
         }
         // Some ask her something first, or land by themselves: nothing to ride on with.
         if (observe(shipped, s).legal.some((l) => l.key === "endTurn:ride")) observe(shipped, endTurn(shipped, s, "ride").state);
@@ -229,7 +231,7 @@ describe("the blessings the debt acts on (promise 43)", () => {
     const next = endTurn(quiet, after, "ride").state;
     expect(costs(next)).toEqual(printed(next).map((c) => Math.max(0, c - 1)));
     // Regression (2026-12-23, a fresh player): every card showed one less until the first was played, and then all went up.
-    // What the page has is each card's price without it, and that there is one off the first (client/fight.tsx `plannedCost`).
+    // What there is to read is each card's price without it, and that there is one off the first; the page has it on the others while one is up (client/would.ts `costWith`).
     const once = (s: GameState) => (observe(quiet, s).screen as unknown as { mech: { line: LineView } }).mech.line.once;
     const full = (s: GameState) => read(quiet, s).enc.piles.hand.map((h, i) => once(s).full[String(h.uid)] ?? costs(s)[i]);
     expect([once(on).first, full(on)]).toEqual([1, printed(on)]);
@@ -258,6 +260,31 @@ describe("the blessings the debt acts on (promise 43)", () => {
     expect(read(quiet, after).enc.player.energy).toBe(3);
   });
 
+});
+
+// ---- a feat landed in their turn -----------------------------------------------------------------------------------------
+
+describe("a feat landed in their turn", () => {
+  // Regression (2026-12-24): Kick Out landed four hand tricks as they hit her, and the Catch was still owed: the gods heard
+  // a landing as her own turn ended or from a card she played, and none in theirs.
+  it("Kick Out pays the debt as it lands, in the turn of whoever hit her: the line said once, his Bailiff gone, and nothing of him at the next turn", () => {
+    const keys = ["kick_out", "hang_on"] as const;
+    const at = (debt: ReturnType<typeof owed>, hand: readonly string[] = keys): GameState => {
+      const s = plantHand(shipped, fightOf(shipped, fight("a1-first-boots"), [...DECK, ...hand], { debt }), hand);
+      return hand.reduce((x, k) => play(shipped, x, inHand(shipped, x, k)[0]!).state, s);
+    };
+    const catchIs = (s: GameState): boolean => read(shipped, s).enc.enemies.some((e) => e.enemy === foe("bailiff_hands"));
+    const s = at(owed("loophole"));
+    expect([debtIn(shipped, s).owed.length, catchIs(s)]).toEqual([1, true]);
+    const ride = endTurn(shipped, s, "ride");
+    const after = debtIn(shipped, ride.state);
+    expect([after.owed, after.letGo, after.standing, catchIs(ride.state)]).toEqual([[], [1], [], false]);
+    const said = mechEvents(ride.events).map((e) => e.ev).filter((ev) => ev === LINE_EV.landed || ev === DEBT_EV.letGo);
+    expect(said).toEqual([LINE_EV.landed, DEBT_EV.letGo]);
+    // Another god's debt, and three hand tricks, are owed still.
+    expect(debtIn(shipped, endTurn(shipped, at(owed("callus")), "ride").state).owed).toHaveLength(1);
+    expect(debtIn(shipped, endTurn(shipped, at(owed("loophole"), ["kick_out", "nose_grab"]), "ride").state).owed).toHaveLength(1);
+  });
 });
 
 // ---- Sign Here (2.12) ------------------------------------------------------------------------------------------------

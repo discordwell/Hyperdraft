@@ -12,30 +12,38 @@ import type { Kind } from "../mechanics/types.ts";
 /**
  * What takes of her beside the blows of their turn, or gives her something back: they close in, she falls off, a Grip keeps
  * her on, what Dead Hang held comes down, the place's price, a hit back at once by the place or by the man she lands on, what
- * a card or a part of hers asks, health she gets back, Block that only comes with the end itself, and Block it costs her first.
+ * a card or a part of hers asks, health she gets back, Block that only comes with the end itself, and Block it costs her first;
+ * the points of her line that go before her health does (Crumple Zone); a card that is better for good by it (One of These
+ * Days); and the energy her next turn begins with, where that is less than she has every turn. `hits`: the blow of one who has
+ * another over him, on LAND alone (costs.ts); in a bill it is one of its `blows`.
  */
-export type PartWhy = "closes" | "falls" | "grip" | "hangs" | "place" | "strikes" | "asks" | "mends" | "block" | "bares";
-/** `n` of it, before her Block. `through`: her Block does not stop it. `energy`: what falling off takes of her next turn besides. `name` and `art`: the card or the part of hers that asks; `god`: its god's sign stands for a gift, as on the kerb; `fixed`: a fixed card, whose picture bears its +. */
-export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly energy?: number; readonly name?: string; readonly art?: string; readonly god?: Kind; readonly fixed?: true };
+export type PartWhy = "hits" | "closes" | "falls" | "grip" | "hangs" | "place" | "strikes" | "asks" | "mends" | "block" | "bares" | "line" | "learns" | "energy";
+/** `n` of it, before her Block. `through`: her Block does not stop it. `usual`: of energy, what every turn begins with. `spares`: how much of their hits the points of her line keep off her. `name` and `art`: the card or the part of hers that asks; `god`: its god's sign stands for a gift, as on the kerb; `fixed`: a fixed card, whose picture bears its +; `foe`: one of theirs who has his price. */
+export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly usual?: number; readonly spares?: number; readonly name?: string; readonly art?: string; readonly god?: Kind; readonly fixed?: true; readonly foe?: true };
 /** One foe's blows of the turn together, null where his move is hidden. */
 export type Blow = { readonly uid: number; readonly n: number | null };
 export type Bill = { readonly blows: readonly Blow[]; readonly parts: readonly BillPart[] };
 
 /** Those that give, or keep: a number of these is hers, and takes nothing. */
-export const GIVES: ReadonlySet<PartWhy> = new Set(["grip", "mends", "block"]);
+export const GIVES: ReadonlySet<PartWhy> = new Set(["grip", "mends", "block", "line"]);
 /** Those that are Block, and no health. */
 const BLOCK: ReadonlySet<PartWhy> = new Set(["block", "bares"]);
 
+/** Neither health nor Block: no sum of a bill counts it. */
+const counts = (p: BillPart): boolean => p.why !== "energy" && p.why !== "learns";
+
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
-const of = (b: Bill, what: (p: BillPart) => boolean): number => sum(b.parts.filter(what).map((p) => p.n));
+const of = (b: Bill, what: (p: BillPart) => boolean): number => sum(b.parts.filter((p) => counts(p) && what(p)).map((p) => p.n));
 /** All that her Block meets. */
 export const metByBlock = (b: Bill): number => sum(b.blows.map((x) => x.n ?? 0)) + of(b, (p) => !GIVES.has(p.why) && !BLOCK.has(p.why) && p.through !== true);
 /** The Block that stands against it, of so much now. */
 export const stands = (b: Bill, block: number): number => Math.max(0, block + of(b, (p) => p.why === "block") - of(b, (p) => p.why === "bares"));
+/** What her line takes of it in her place, past her Block. */
+export const spared = (b: Bill): number => sum(b.parts.map((p) => p.spares ?? 0));
 /** What an end comes to with so much Block: what she loses, or below 0 what she gets back. */
-export const comesTo = (b: Bill, block: number): number => Math.max(0, metByBlock(b) - stands(b, block)) + of(b, (p) => p.through === true) - of(b, (p) => p.why === "mends");
-/** Whether her Block holds all that it meets: those splashes lie pale then. */
-export const heldByBlock = (b: Bill, block: number): boolean => metByBlock(b) > 0 && metByBlock(b) <= stands(b, block);
+export const comesTo = (b: Bill, block: number): number => Math.max(0, metByBlock(b) - stands(b, block) - spared(b)) + of(b, (p) => p.through === true) - of(b, (p) => p.why === "mends");
+/** Whether her Block, and her line behind it, hold all that they meet: those splashes lie pale then. */
+export const heldByBlock = (b: Bill, block: number): boolean => metByBlock(b) > 0 && metByBlock(b) <= stands(b, block) + spared(b);
 
 /** A bill as the numbers of a page that a card can change (would.ts `EndNumbers`): each cause by its own name, so that two ways it could go are met cause by cause. */
 export type BillNumbers = { readonly blows: Readonly<Record<string, number | null>>; readonly parts: Readonly<Record<string, BillPart>> };
@@ -54,13 +62,18 @@ export class Counted {
   add(p: BillPart): void {
     const at = this.parts.findIndex((x) => x.why === p.why && x.name === p.name && x.through === p.through);
     if (at < 0) this.parts.push(p);
-    else this.parts[at] = { ...this.parts[at]!, n: this.parts[at]!.n + p.n };
+    else this.parts[at] = { ...this.parts[at]!, n: this.parts[at]!.n + p.n, ...(p.spares === undefined ? {} : { spares: (this.parts[at]!.spares ?? 0) + p.spares }) };
   }
   /** A hit on her: `theirs`, one of the blows that stand over the foes. */
   hit(why: PartWhy | "theirs", amount: number, absorbed: number): void {
     this.met += amount;
     this.stopped += absorbed;
     if (why !== "theirs" && amount > 0) this.add({ why, n: amount });
+  }
+  /** Of the hit just counted, as much as her line took in her place, and the points that went for it. */
+  line(why: PartWhy | "theirs", spares: number, n: number): void {
+    this.hit(why, spares, 0);
+    this.add({ why: "line", n, spares });
   }
   /** Her Block goes up, or down (by a hit too). */
   block(n: number): void {
@@ -82,11 +95,11 @@ export class Counted {
 /** The same with the Grip a ride costs her in a wipe-out's place. */
 export const withGrip = (b: Bill, grip: number): Bill => (grip === 0 ? b : { ...b, parts: [...b.parts, { why: "grip", n: grip }] });
 
-/** The same with the energy her next turn is short of for falling off, though the fall takes no health. */
-export function withFall(b: Bill, energy: number): Bill {
-  if (energy === 0) return b;
-  return b.parts.some((p) => p.why === "falls") ? { ...b, parts: b.parts.map((p) => (p.why === "falls" ? { ...p, energy } : p)) } : { ...b, parts: [...b.parts, { why: "falls", n: 0, through: true, energy }] };
-}
+/** The same with a fall in it that takes no health. */
+export const withFall = (b: Bill, falls: boolean): Bill => (!falls || b.parts.some((p) => p.why === "falls") ? b : { ...b, parts: [...b.parts, { why: "falls", n: 0, through: true }] });
+
+/** The same with the energy her next turn begins with, whatever takes of it, where that is less than usual. */
+export const withEnergy = (b: Bill, begins: number, usual: number): Bill => (begins >= usual ? b : { ...b, parts: [...b.parts, { why: "energy", n: begins, usual, through: true }] });
 
 /** The blows of a plan's foes, by uid, in the order they act. */
 export const blowsOf = (actors: readonly { readonly uid: EnemyUid | null; readonly hits: number; readonly unknown: boolean; readonly justIn: boolean }[]): readonly Blow[] =>

@@ -22,7 +22,6 @@ export const skinA: Skin = {
   // The owner, 2026-12-20: the title is "Harrow, 1931" (it was "Her Mark").
   // HARROW, 1931 is 4.07 em in League Gothic at 0.02 em of tracking, rounded up.
   title: { brand: "HYPERDRAFT YARD", name: "Harrow, 1931", nameEm: 4.1, cover: INK },
-  wikiHref: "wiki/index.html",
   color: {
     ink: INK,
     paper: PAPER,

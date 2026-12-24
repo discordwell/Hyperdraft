@@ -35,6 +35,13 @@ const buy = (s: GameState): GameState => {
 };
 
 describe("somebody at the office door", () => {
+  // Regression (a first half hour, 2026-12-24): the photographer's second copy of a card wore the plus of an upgraded one.
+  it("wears the sign of the work he sells, each work its own", () => {
+    const signs = door.list.flatMap((p) => ("work" in p.sells ? [[p.sells.work, p.shows?.sign]] : []));
+    expect(signs.length).toBeGreaterThan(2);
+    for (const [work, sign] of signs) expect(sign).toBe(work);
+  });
+
   it("comes on the mornings no caller does, never the same one twice in an act, and never with nothing for you", () => {
     for (let n = 1; n <= 12; n++) {
       const came: string[] = [];

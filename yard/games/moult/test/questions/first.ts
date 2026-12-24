@@ -233,14 +233,14 @@ export const PROOFS: Proofs = {
     },
   },
   "shell-most": {
-    says: "fact", shows: "Two moults, and her shell holds 5 more after each, on the next turn as well, and in the next fight what it held at first. Let Out the Straps doubles what it holds.",
+    says: "fact", shows: "Two moults, and her shell holds 5 more after each, on the next turn as well, and in the next fight what it held at first. Made for a Bigger Woman takes the end off it.",
     run() {
-      const p = Play.at("a1_watchman", "split plate cut crusher straps");
+      const p = Play.at("a1_watchman", "split plate cut crusher bigger");
       expect(p.view.holds).toBe(holds);
       expect(p.play("split").view.holds).toBe(holds + N.grows);
       expect(p.play("plate").moult().view.holds).toBe(holds + 2 * N.grows);
       expect(p.end().view.holds).toBe(holds + 2 * N.grows);
-      expect(p.play("straps").view.holds).toBe(2 * (holds + 2 * N.grows));
+      expect(p.play("bigger").view.boundless).toBe(true);
       expect(p.weak("watchman").play("cut", "watchman").next().view.holds).toBe(holds);
     },
   },
@@ -789,6 +789,116 @@ export const PROOFS: Proofs = {
       for (const act of [1, 2, 3] as const) expect(Object.values(game.content.enemies).filter((e) => e.role === "regular" && e.acts.includes(act) && e.hp > 1 && (e.hardBaseHp ?? e.hp) <= e.hp).map((e) => e.id), `act ${act}`).toEqual([]);
       const undone = async (hard: boolean) => depths(await onPage(Play.at("a1_trapjaw", FULL, { hard }).state), "endTurn");
       expect([await undone(false), await undone(true)]).toEqual([[1], [0]]);
+    },
+  },
+  // ---- cards of 2026-12-24 ----------------------------------------------------------------------------------------------------------
+  "setting-new-shell": {
+    says: "no", shows: "The Watchman's Charge into Shell put on this turn, and into as much from last turn.",
+    run() {
+      const into = (old: boolean): number => {
+        const p = Play.at("a1_watchman", "setting cut cut cut plate").play("setting");
+        while (p.shows("watchman") !== "charge") p.end();
+        p.enc.player.block = 30;
+        Object.assign(p.enc.mech!["moult" as never] as object, { old: old ? 30 : 0 });
+        return 30 - p.end().shell;
+      };
+      const charge = blowOf("watchman", "charge");
+      expect([into(false), into(true)]).toEqual([charge, Math.ceil(charge / 2)]);
+    },
+  },
+  "backswing-where": {
+    says: "fact", shows: "Catch Him on the Backswing at the Watchman, Soft: on a turn it shows its Charge for the next, and on one it shows nothing.",
+    run() {
+      const adds = (shown: boolean): number => {
+        const p = Play.at("a1_watchman", "backswing cut cut cut plate");
+        while ((p.mark("watchman", "Next turn") !== undefined) !== shown) p.end();
+        p.enc.player.block = 0;
+        return dealt(p, "watchman", (x) => x.play("backswing"));
+      };
+      expect(adds(true)).toBeGreaterThanOrEqual(adds(false) + blowOf("watchman", "charge"));
+    },
+  },
+  "newone-twogrew": {
+    says: "no", shows: "You Should See the New One and Two Grew Back in play, a moult with every limb on, and one with a limb lost.",
+    run() {
+      const might = (arm: boolean): number => {
+        const p = Play.at("a1_watchman", "newone twogrew arm cut plate").play("newone").play("twogrew");
+        if (arm) p.play("arm");
+        const { gives, limbs: had } = { gives: p.gives, limbs: p.view.limbs + p.view.lost }, m = p.moult().might - gives;
+        expect(p.view.limbs).toBe(had + 1);
+        return m;
+      };
+      expect([might(false), might(true)]).toEqual([0, 2]);
+    },
+  },
+  "twomoves-moult": {
+    says: "no", shows: "A Trap-jaw that has bitten twice, and a moult in front of it the turn after.",
+    run() {
+      const p = Play.at("a1_trapjaw", "twomoves cut cut cut plate").play("twomoves").end(), { hp } = p;
+      p.enc.player.block = 10;
+      expect(p.moult().foe("trapjaw").intent?.hesitate).toBe(true);
+      expect(p.end().hp).toBe(hp);
+    },
+  },
+  "missedme-counts": {
+    says: "fact", shows: "Missed Me against the Watchman's Charge: a miss, an old shell, a limb, the Bit of Fence, and nothing at all.",
+    run() {
+      const charge = blowOf("watchman", "charge"), after = (cards: string, given: Given = {}): readonly [number, number] => {
+        const p = Play.at("a1_watchman", `missedme ${cards}`, given), before = cards.split(" ").filter((c) => !["cut", "plate"].includes(c));
+        while (p.shows("watchman") !== "charge") p.end();
+        p.enc.player.block = 0;
+        if (before.includes("stand")) { p.enc.player.block = 30; p.moult(); Object.assign(p.enc.player, { energy: 9 }); p.enc.player.statuses.grit = 0; }
+        for (const c of ["missedme", ...before]) p.play(c);
+        const { hp } = p;
+        return [p.end().might, hp - p.hp];
+      };
+      const all = Math.floor(charge / per);
+      expect(after("slip cut cut plate")).toEqual([all, 0]);
+      expect(after("stand cut cut plate")).toEqual([all, 0]);
+      expect(after("better cut cut plate")).toEqual([all, 0]);
+      expect(after("cut cut cut plate", { relics: ["wedge"] })).toEqual([Math.floor(Math.ceil(charge / 2) / per), Math.floor(charge / 2)]);
+      expect(after("cut cut cut plate")).toEqual([0, charge]);
+    },
+  },
+  "plenty-twice": {
+    says: "yes", shows: "One Is Plenty once and twice, with a limb missing: the hand of the next turn.",
+    run() {
+      const hand = (plays: number): number => {
+        const p = Play.at("a1_watchman", "plenty plenty arm cut plate cut cut cut cut cut cut cut cut").play("arm");
+        for (let k = 0; k < plays; k++) p.play("plenty");
+        return p.end().hand.length;
+      };
+      expect([hand(0), hand(1), hand(2)]).toEqual([N.draw - 1, N.draw + 1, N.draw + 2]);
+    },
+  },
+  "windback-later": {
+    says: "fact", shows: "Get My Wind Back, then When You've Finished with 30 Shell on: energy, cards and Might of the next turn.",
+    run() {
+      const p = Play.at("a1_watchman", "windback halfway cut cut plate cut cut cut cut cut cut cut cut");
+      p.enc.player.block = 30;
+      p.play("windback").play("halfway").end();
+      const n = Math.floor((2 * p.view.shedMost) / 10);
+      expect(n).toBeGreaterThan(0);
+      // A hand holds ten.
+      expect([p.energy, p.hand.length, p.might]).toEqual([3 + n, Math.min(10, N.draw + n), 0]);
+    },
+  },
+  "loaded-what": {
+    says: "fact", shows: "Headbutt left in an old shell of 1, 3 Might on her, and four Pismires: its damage with the Might and its marks on the one that breaks it, and the card in the discard pile. Lead With the Left, Soft: no card for it.",
+    run() {
+      const with_ = (id: string): Play => {
+        const p = Play.at("a1_pismires", `loaded ${id} plate plate cut cut cut cut cut cut cut cut`);
+        (p.enc.mech!["moult" as never] as { cast: number }).cast = 1;
+        p.enc.player.block = 0;
+        p.play("loaded").does({ t: "chooseCard", card: p.enc.piles.hand.find((h) => p.state.run.deck[h.uid]!.card === id)!.uid });
+        expect(p.enc.piles.discard.some((uid) => p.state.run.deck[uid]!.card === id)).toBe(true);
+        p.enc.player.statuses.grit = 3;
+        for (const e of p.enc.enemies) Object.assign(e, { hp: 60, maxHp: 60 });
+        return p.end();
+      };
+      const nut = with_("nut"), hurt = nut.enc.enemies.filter((e) => e.hp < 60);
+      expect([hurt.length, 60 - hurt[0]!.hp, hurt[0]!.statuses.exposed! > 0]).toEqual([1, 7 + 3, true]);
+      expect(with_("left").hand.length).toBe(N.draw);
     },
   },
 };

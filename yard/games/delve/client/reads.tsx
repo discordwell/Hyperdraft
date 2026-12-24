@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { isCairn } from "../mechanics/course/ops/counts.ts";
 import { idleAt } from "../mechanics/course/tiers.ts";
 import type { CourseCardData, CourseOp, Count, Laid } from "../mechanics/types.ts";
 import type { DelveObs } from "./shape.tsx";
@@ -65,7 +66,7 @@ function isA(kind: Kind, data: CourseCardData | null, inHand: boolean): boolean 
   if (kind === "hand") return inHand;
   if (data === null) return kind === "rubble";
   if (kind === "wall") return data.wall !== undefined || data.feeds === "wall";
-  if (kind === "cairn") return data.feeds === "cairn" || data.alsoCairn === true;
+  if (kind === "cairn") return isCairn(data);
   if (kind === "light") return data.ops.some((op) => op.op === "light");
   if (kind === "tool") return data.kind === "edge";
   return kind === "digger" && data.digs !== undefined;

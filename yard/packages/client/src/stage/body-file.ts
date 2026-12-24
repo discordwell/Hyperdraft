@@ -39,6 +39,14 @@ export type Stir = { readonly from: readonly [number, number]; readonly to: read
  */
 export type Run = { readonly box: readonly [number, number, number, number]; readonly falls: number; readonly every: number; readonly hangs?: number; readonly light?: number };
 
+/**
+ * How his standing body goes down into the painting of him beaten (cast/<id>.json `defeat`, `falls`): where the ankle of each
+ * leg is in it (none for a gown to the floor), `knees: "back"` where they are bent away from whom he faces, and `floor`, the
+ * height he himself is on the floor at, where something painted before him lies lower: he goes down where he stood, and it
+ * lies in front of him.
+ */
+export type Falls = { readonly feet: readonly (readonly [number, number])[]; readonly knees?: "back"; readonly floor?: number };
+
 /** What a body's file says of it, beside its mesh (bodies.py `build`). */
 export type Head = {
   readonly w: number;
@@ -63,6 +71,7 @@ export type Head = {
   readonly rest?: readonly Slow[];
   readonly stirs?: readonly Stir[];
   readonly runs?: readonly Run[];
+  readonly falls?: Falls;
 };
 
 /** A mesh as bodies.py packs it: corners in the painting's pixels, whose part and which side they are, what hides them, and their joints. */

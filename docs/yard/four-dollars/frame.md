@@ -107,7 +107,7 @@ is counted in leaves: one a day, torn off each morning, and after a loss the las
 - Then **his block of cards** and what he kept. A press opens them as today.
 - Bottom right **AGAIN, FROM THE TOP** (the owner's words, 2026-12-08), yellow, as hard and by the same witness; under it the other of REGULAR and HARD, and TITLE, small. Whoever else may tell the next is a face beside them, their way of telling it under the pointer.
 
-**After a win on Regular** (`run/Over.tsx`): the place he won, Augie large in it with his flask up, Dot beside him and whoever walked down the hill. His deck is the pictures of its cards. REGULAR is lit; in the row HARD stand the dark outlines of the eight who tell it another way after a win there.
+**After a win on Regular** (`run/Over.tsx`): the place he won, Augie large in it with his flask up, Dot beside him and whoever walked down the hill. His deck is the pictures of its cards. Until he has won on Hard, HARD is the lit row, with the dark outlines of the eight in it and under them *Win, and these eight each tell it another way.* From then on REGULAR is lit, and HARD has the outlines alone.
 
 **After a win on Hard** (`run/Bench.tsx`): Room 9 with everybody in it. Augie nearest, HARD his row; Strand calls the next witness; the three who may tell it stand there, each with a paper that says what is different their way. The paper is the button.
 
@@ -176,6 +176,8 @@ paper tabs with what he keeps beside them in place of the bar. Where the real pa
 - The place for symbols lies at the right edge over END TURN, as wide as it and UNDO, and is taller: what the case pays and
   what a spend would lose are drawn on it, a picture and a number each. The fight's odd rule is a tab at the file's end. The row
   has the width that was left empty there.
+- In the last act what he keeps and its kit lie in two rows wherever one row would leave the case's file too small to read
+  (`keptAt` in `shared/layout/encounter.ts`): six steps are what the page is about there.
 - The casebook's tab keeps its folder: an open book is one of the five symbols in a fight. The log is the casebook's right page.
 - With two or more steps open and all but one of the cards serving, none stands: only the symbols are yellow.
 - The purse is not shown, except where a step is paid with money and as the case pays, so the coins have somewhere to fall.
@@ -192,6 +194,8 @@ start right of the column they stand in (`--his-column`) and under the tabs (`--
   the wall at a glance at 1728; if the owner finds it small, the leaf goes in the corner there too.
 - A favour's card hangs under the leaf, and the witness's photograph is clipped to it.
 - On a phone what he keeps is the first of it and a count, as before.
+- A first-time note about his things waits where it would lie on a card, a relic, an answer, or whoever offers them (`OFFERED` in
+  `run/hub/note-place.ts`): on such a page he is choosing, and the note is about later.
 - The Narrows' name on the map stands above the block, which lies on that corner of the city.
 
 **The reward is built** (2026-12-23, `built-reward.jpg`): the case's file lies open, its sheet stamped, what he may take under

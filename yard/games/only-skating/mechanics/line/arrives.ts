@@ -10,7 +10,7 @@ import type { Kind, LineCard, LineState, SpotArrival, SpotMark } from "../types.
 import { KINDS } from "../types.ts";
 import { mostOn } from "./bar.ts";
 import { cardName } from "./card-name.ts";
-import { goesOut, hang, hush, lineEnemyOp, robs, rope, throwsOut } from "./foes.ts";
+import { charges, goesOut, hang, hush, lineEnemyOp, paysFor, rope, throwsOut } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${numberWord(n)} cards`);
@@ -30,8 +30,8 @@ export function ropesOff(s: LineState): SpotArrival {
   return { does: "rope", n: kind === null ? 0 : 1, ...(kind === null ? {} : { kind }), asks: "He ropes off the kind you land most of. Two kinds level: nothing.", says: kind === null ? "" : `Who steps in ropes you off: no ${KIND_WORD[kind].many} next turn.` };
 }
 
-/** What Block she has left over, onto himself. `left`: how much that is as she stands. */
-export const takesBlock = (left: number): SpotArrival => ({ does: "collect", n: left, asks: "He takes the Block you have left, and wears it.", says: left === 0 ? "" : `Who steps in takes the ${left} Block you have left, and wears it.` });
+/** What Block she has left over, onto himself. `left`: how much that is as she stands, or null where her turn goes on and nobody can say yet. */
+export const takesBlock = (left: number | null): SpotArrival => ({ does: "collect", n: left ?? 0, asks: "He takes the Block you have left, and wears it.", says: left === 0 ? "" : left === null ? "Who steps in takes the Block you have left as your turn ends, and wears it." : `Who steps in takes the ${left} Block you have left, and wears it.` });
 
 /** The trick with the most points of this landing, out of her piles until he falls. */
 export function hangsBest(es: EncSim, s: LineState): SpotArrival {
@@ -39,8 +39,15 @@ export function hangsBest(es: EncSim, s: LineState): SpotArrival {
   return { does: "frame", n: best === null ? 0 : 1, ...(best === null ? {} : { card: best.uid }), asks: "He hangs the best trick you land with on the wall. You have it back when he falls.", says: best === null ? "" : `Who steps in hangs ${cardName(es, best.uid)} on the wall until he falls.` };
 }
 
-/** Coin, from each of them. */
-export const takesCoin = (n: number): SpotArrival => ({ does: "fee", n, asks: `Each of them takes ${n} coin.`, says: `Each of those who step in takes ${n} coin.` });
+/** Those of them she has no coin for: "the one you can't pay", "the two you can't pay". */
+export const cantPay = (n: number): string => `the ${numberWord(n)} you can't pay`;
+/** Coin from each of the `come` who step in, or his price in health where she can't pay it (foes.ts `paysFor`). */
+export function takesCoin(es: EncSim, each: number, come: number): SpotArrival {
+  const fee = { does: "fee", n: each } as const, { coin, short, health } = paysFor(es, each, come);
+  if (short === 0) return { ...fee, asks: `Each of them takes ${each} coin.`, says: `Each of those who step in takes ${each} coin.` };
+  const costs = `you lose ${health} health for ${cantPay(short)}`;
+  return { ...fee, mark: coin > 0 ? { does: "coin", n: `${coin}` } : { does: "costs", n: `\u2212${health}` }, asks: `Each of them takes ${each} coin, and ${costs}.`, says: coin > 0 ? `Those who step in take ${coin} coin, and ${costs}.` : `Those who step in want ${each} coin each: ${costs}.` };
+}
 
 /** The last trick of the landing that let him in, out of her deck for good, or its Fix where it has one. `marks`: which of the two, as a picture. */
 export function throwsLast(es: EncSim, s: LineState): SpotArrival {
@@ -66,10 +73,13 @@ export function alikes(s: LineState): number {
   return kinds.filter((k, i) => i > 0 && k === kinds[i - 1]).length;
 }
 
+/** Whether it comes to anything: what Block she has left is only known once she has had what her landing gives her. */
+export const comesToMuch = (a: SpotArrival): boolean => a.n > 0 || a.does === "collect";
+
 /** One of them does it. */
 export function arrives(es: EncSim, s: LineState, uid: number, a: SpotArrival): void {
   const by = uid as EnemyUid;
-  if (a.n <= 0 || (enemyByUid(es, by)?.hp ?? 0) <= 0) return;
+  if (!comesToMuch(a) || (enemyByUid(es, by)?.hp ?? 0) <= 0) return;
   switch (a.does) {
     case "lift":
       return lineEnemyOp.apply(es, s, "lift", a.n, by);
@@ -80,7 +90,7 @@ export function arrives(es: EncSim, s: LineState, uid: number, a: SpotArrival): 
     case "frame":
       return a.card === undefined ? undefined : hang(es, s, a.card, by);
     case "fee":
-      return robs(es, a.n, by);
+      return charges(es, s, a.n, by);
     case "throw":
       return a.card === undefined ? undefined : throwsOut(es, s, a.card, by);
     case "hush":

@@ -30,6 +30,9 @@ function page(): { readonly store: Store; readonly clock: ManualClock; readonly 
   return { store, clock, kept: () => JSON.stringify([...storage.data]), named, deal: (n) => void (of = n) };
 }
 
+/** What an end's page offers to go on with. */
+const waysOn = (store: Store): string[] => ["again", "regular", "hard", "witness", "title"].filter((c) => tagsWith(render(store), { "data-control": c }).length > 0);
+
 describe("the doors to the bosses", () => {
   it("are one for every case a boss is played as, each by a name of its own", () => {
     const all = noir.content.acts.flatMap((a) => bossesOf(a).flatMap(casesOfBoss));
@@ -83,7 +86,7 @@ describe("the doors to the bosses", () => {
     // Lost, it ends where a run does, on a page with its way back to the title, and is kept and counted nowhere.
     for (let k = 0; k < 400 && store.getSnapshot().screen === "encounter"; k++) expect(press(store.endTurnKey() ?? store.getSnapshot().obs!.legal[0]!.key)).toBeNull();
     expect(store.getSnapshot().screen).toBe("room9");
-    expect(tagsWith(render(store), { "data-control": "title" })).toHaveLength(1);
+    expect(waysOn(store)).toEqual(["again", "title"]);
     expect(kept()).toBe(was);
     // From its end he goes to the door again, and no run begins over the one in the slot.
     store.again();
@@ -92,6 +95,17 @@ describe("the doors to the bosses", () => {
     expect([kept(), named.at(-1)]).toEqual([was, null]);
     expect(store.continueRun()).toBe(true);
     expect([store.getSnapshot().mode, store.getSnapshot().obs!.run.act, store.getSnapshot().obs!.run.day]).toEqual(["run", 1, 1]);
+  });
+
+  // REGULAR stood on the end's page, and opened the same boss on Hard again (looked at in the browser, 2026-12-24).
+  it("end, won, on a page that offers what it does: the door again, or the title", async () => {
+    await assets();
+    const { store } = page();
+    const door = doors.find((d) => d.act === noir.content.acts.length)!;
+    const at = openDoor(noir, door, 0);
+    const won: GameState = { ...at.state, screen: { screen: "over", result: "won" } };
+    store.openStart({ name: door.name, open: () => ({ from: won, state: won, events: [] }) });
+    expect(waysOn(store)).toEqual(["again", "title"]);
   });
 
   it("are not opened by a name that is none of theirs", () => {

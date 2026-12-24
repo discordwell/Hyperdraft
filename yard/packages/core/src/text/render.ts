@@ -25,10 +25,12 @@ import type { ActionDef, CardDef, CardFace, JunkCardDef, RelicDef } from "../con
 import { dealRule } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
+import type { RunState } from "../state.ts";
 import type { EnemyId } from "../ids.ts";
 import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { attackNow, hitWordsText, shownAttack, sizedByWords } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, equalPhrase, midSentence, plural, quantity, saysEqual, sentence, shownAmount, gameStatusName, times, voiceOf, withVoice } from "./grammar.ts";
+import { hitsNobody } from "../engine/drunk.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
 import { SYMBOLS } from "../symbols.ts";
@@ -137,7 +139,7 @@ export type PartCtx = (part: number) => TextCtx;
 export function effectSentences(at: PartCtx, effect: Effect): string[] {
   const out: string[] = [];
   let prev: Op | null = null;
-  const parts = effect.length > 0 && at(0).combat?.ctx.misses === true ? missedParts(effect) : effect.map((op, part) => ({ op, part }));
+  const parts = effect.length > 0 && nobody(at(0)) ? missedParts(effect) : effect.map((op, part) => ({ op, part }));
   const tcOf = (i: number): TextCtx => at(parts[i]!.part);
   for (const item of groups(parts.map((p) => p.op))) {
     if (item.kind === "statuses") {
@@ -152,6 +154,11 @@ export function effectSentences(at: PartCtx, effect: Effect): string[] {
   }
   return out;
 }
+
+const nobody = (tc: TextCtx): boolean => tc.combat !== null && hitsNobody(tc.combat.ctx);
+
+/** For each of those sentences, whether a number in it is counted off something (ops.ts `Amount`), and so moves as you play. */
+export const countedSentences = (effect: Effect): boolean[] => groups(effect).map((g) => /"per":/.test(JSON.stringify(g.kind === "statuses" ? g.ops : g.op)));
 
 /**
  * What is left of an attack that will miss (rule 167), each operation with its part: "miss" once, where its first damage
@@ -465,7 +472,9 @@ function opText(tc: TextCtx, op: Op): string {
 
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */
 export function passivesText(tc: TextCtx, passives: Passives): string {
-  return [...passives.statics.map((m) => staticText(tc, m)), ...passives.triggers.map((t) => triggerText(tc, t))].join(" ");
+  // Rule 29: at a limit of 1 one card is enough, so what lowers the limit and waits for that says so.
+  const oneIsEnough = passives.statics.some((m) => m.mod === "spendLimitAlways" && m.delta < 0);
+  return [...passives.statics.map((m) => staticText(tc, m)), ...passives.triggers.map((t) => triggerText(oneIsEnough ? { ...tc, oneIsEnough } : tc, t))].join(" ");
 }
 
 /** The turn's next card, said as a turn starts. */
@@ -515,7 +524,8 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
       if (cond === "" && only?.op === "setPaired") return sentence(body);
       return `Whenever you draw a card, ${cond}${body}.`;
     case "cardDrawnPaired":
-      return `Whenever a card you draw becomes Paired, ${cond}${body}.`;
+      // The card you draw and the one it pairs with both become Paired, and the hook is for the first alone (engine/pairs.ts).
+      return `Whenever a card in your hand becomes Paired, ${cond}${body}. A pair you draw counts once.`;
     case "statusApplied": {
       const status = trigger.status === undefined ? "a status" : gameStatusName(tc.game, trigger.status);
       if (trigger.by === "enemy") return `Whenever an enemy applies ${status} to ${trigger.to === "enemy" ? "an enemy" : "you"}, ${cond}${body}.`;
@@ -538,7 +548,7 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
     case "hunch":
       return `Whenever you get a Hunch, ${cond}${body}.`;
     case "floor":
-      return `Whenever you spend ${(tc.game.content.tuning.floor ?? FLOOR).minSpent} or more cards and none fits, ${cond}${body}.`;
+      return `Whenever you spend ${(tc.game.content.tuning.floor ?? FLOOR).minSpent} or more cards${tc.oneIsEnough === true ? " (1 at a limit of 1)" : ""} and none fits, ${cond}${body}.`;
     case "symbolLost":
       return `Whenever a symbol you spend fits nothing, ${cond}${body}.`;
     case "drinkPlayed":
@@ -556,6 +566,8 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
       return `Whenever an enemy arrives, ${cond}${body}.`;
     case "enemyAttacked":
       return `Whenever an enemy attacks you, ${cond}${body}.`;
+    case "firstHit":
+      return `The first time you are hit in a ${encounterWord(words)}, ${cond}${body} first.`;
     case "playerStepFilled":
       return `Whenever ${trigger.optional ? "the optional step" : "a step"} fills, ${cond}${body}.`;
     case "caseClosed":
@@ -630,7 +642,11 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "deadSpendWild":
       return "Cards with dead symbols can be spent, and each shows 1 wild.";
     case "missPaid":
-      return `Attack cards that will miss cost ${mod.extraCost} more energy and hit.`;
+      return `When Drunk would make an Attack miss, it costs ${mod.extraCost} more energy and hits instead.`;
+    case "drunkSweep":
+      return `Whenever an Attack card misses, it hits all enemies${mod.times === 1 ? "" : ` ${times(mod.times)}`} instead.`;
+    case "bribe":
+      return `${capitalize(times(mod.times))} for each enemy, you may spend any card on it to make it Hesitate.`;
     case "roomCarry":
       return "Your unused spend limit carries over to your next turn.";
     case "energyCarry":
@@ -723,12 +739,13 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
 /**
  * A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. In the pack's
  * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 boss cases".
+ * `run`: the run that holds it or is offered it (Mechanic.relicText).
  */
-export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1): string {
+export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1, run?: RunState): string {
   const w = wordsOf(tc.game);
   const sort = def.against === undefined ? undefined : w.sorts?.[def.against];
   const fight = `${sort === undefined ? "" : `${sort} `}${encounterWord(w)}`;
-  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def) ?? [passivesText(tc, def.passives), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
+  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
 }
 
 /** The max HP a relic gives as it is taken (RelicDef.maxHp). */

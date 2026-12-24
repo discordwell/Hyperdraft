@@ -103,6 +103,22 @@ export function beam(c: Cut, a: P, b: P, wide: number, t: Tint, alpha: number, z
   c.pen.band(path, (u) => wide * (0.45 + 0.55 * u), t, () => alpha, "light", 1, z);
 }
 
+/** The lantern's light goes round over the water as a lighthouse's does, past every foe, and is by the last of them `ms` after it began. */
+export const sweeps = (whole: number): Gift => (c, ms) => {
+  const foes = c.spots.list.filter((s) => s.foe).sort((a, b) => a.x - b.x), [first] = foes, last = foes.at(-1);
+  if (first === undefined || last === undefined) return;
+  const goes = whole + 160, u = ms / goes, on = Math.min(1, u * 7) * (1 - part(u, 0.82, 1)), size = Math.max(first.size, last.size);
+  // It comes up from the water before the first and leaves the picture past the last, so that it lies on none of them longer than on another.
+  const end = (v: number): P => { const w = soft(clamp(v)); return [mix(first.x - 0.4, last.x + 1.1 * size, w), mix(first.y - 0.55 * size, last.y + 0.5 * size, w)]; };
+  const to = end(u), way = heading(c.from, to), far = Math.hypot(to[0] - c.from[0], to[1] - c.from[1]) * 1.12, tip: P = [c.from[0] + cos(way) * far, c.from[1] + sin(way) * far];
+  const path = trail(16, (v) => lerp(c.from, tip, v)), gone = (v: number) => 1 - soft(part(v, 0.68, 1));
+  c.pen.band(path, (v) => 0.05 + 0.95 * size * v, C.warm, (v) => 0.3 * on * (1 - 0.65 * v) * gone(v), "light", 1, 2.8);
+  c.pen.band(path, (v) => 0.03 + 0.4 * size * v, C.gold, (v) => 0.55 * on * (1 - 0.7 * v) * gone(v), "light", 1, 2.9);
+  c.pen.put("star", c.from[0], c.from[1], 1.1 * on, 0.6 * on, 0.4 * u, C.white, on);
+  shine(c, c.from, 1.8, 0.9 * on, C.gold);
+  shine(c, to, 2.6, 1.3 * on, C.warm);
+};
+
 /** A pane of sea glass. */
 function pane(c: Cut, x: number, y: number, h: number, turn: number, alpha: number, sheen: number, t: Tint = C.glass, z = 3) {
   // Half of them lie the other way up, so no two side by side are cut alike.

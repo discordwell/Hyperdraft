@@ -147,6 +147,15 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
         {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
         {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
       </div>
+      {/* The card it was closed with, as it is now, what changed on it marked; the stamp falls on it as the slip comes. */}
+      {r.bettered !== undefined && (
+        <div className="receipt-better" data-bettered={r.bettered.now.uid}>
+          <ScaledCard face={r.bettered.now} was={r.bettered.was} act={props.act} />
+          <span className="plus-stamp" aria-hidden="true">
+            <Sym name="upgrade" size={34} />
+          </span>
+        </div>
+      )}
       {/* The case's find on a line of its own (beside the heal, the gold and an optional step's pay it ran past the
           receipt's edge, Her Mark 4c's look). */}
       {r.find !== undefined && (
@@ -279,9 +288,9 @@ const answers = (a: Action | null): boolean => a !== null && ["takeCard", "skipC
 
 /** A card offered: the button that takes it. */
 function Offer(props: { readonly nth: number; readonly taken: boolean; readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void; readonly textFloor?: number | undefined }) {
-  const deck = useSnap().obs?.run.deck ?? [];
+  const { obs, profile } = useSnap();
   useTerms();
-  const tip = useTip({ ...cardWords(props.face), title: `Take ${cardName(props.face)}`, only: newOn(props.face, deck) });
+  const tip = useTip({ ...cardWords(props.face), title: `Take ${cardName(props.face)}`, only: newOn(props.face, obs?.run.deck ?? [], profile.taught) });
   return (
     <div className="offer" data-offer={props.face.card} data-taken={props.taken ? "true" : undefined} style={nth(props.nth)} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
       <Clip className="offer-clip" />
@@ -474,7 +483,7 @@ export function Reward(props: { readonly frame: Frame }) {
   );
   return (
     <RunScreen region="reward" room={room}>
-      <div className={filed ? "reward-grid open-file" : "reward-grid"} data-sheet={sheet} data-many={filed && n > 3 ? "true" : undefined} style={filed ? { ["--file" as string]: `url(${FILE})` } : undefined}>
+      <div className={filed ? "reward-grid open-file" : "reward-grid"} data-glide="" data-sheet={sheet} data-many={filed && n > 3 ? "true" : undefined} style={filed ? { ["--file" as string]: `url(${FILE})` } : undefined}>
         {sheet === "side" && <FileString />}
         <div className="reward-receipt">{receipt}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>

@@ -77,16 +77,17 @@ function stepFilled(es: EncSim, key: string): boolean {
  * Rule 139: the action after pattern swaps (by filled step or set flag) and `enc.swaps`.
  * Flag swaps are in force "from the start of the encounter", so startEncounter
  * copies the ones whose flag was set then into `enc.swaps`; step swaps are read
- * from the case now. Chained swaps apply in turn; a cycle of swaps stops after
- * one pass over every swap.
+ * from the case now, after them: a move changed as the case opened is not the one the step takes away (the warned Ragman
+ * swings where he would have called, and the debts read change nothing of it). Chained swaps apply in turn; a cycle of
+ * swaps stops after one pass over every swap.
  */
 export function effectiveAction(es: EncSim, actor: IntentActor, picked: ActionId): ActionId {
   const pattern = patternOf(es.game, es, actor);
   // Most patterns swap nothing: the action as picked, without building the empty list (every intent of a searched turn asks).
   if ((pattern === null || pattern.swaps.length === 0) && es.enc.swaps.length === 0) return picked;
   const swaps: { readonly from: ActionId; readonly to: ActionId }[] = [
-    ...(pattern === null ? [] : pattern.swaps.filter((s) => s.when.swap === "stepFilled" && stepFilled(es, s.when.step))),
     ...es.enc.swaps.filter((s) => swapActorIs(es, s, actor)),
+    ...(pattern === null ? [] : pattern.swaps.filter((s) => s.when.swap === "stepFilled" && stepFilled(es, s.when.step))),
   ];
   let action = picked;
   for (let pass = 0; pass <= swaps.length; pass++) {
@@ -109,7 +110,7 @@ export function stepSwapChanges(es: EncSim, actor: ActorRef, pattern: PatternDef
   const own = swap.when.swap === "stepFilled" ? swap.when.step : null;
   const steps = (withIt: boolean) =>
     pattern.swaps.filter((s) => s.when.swap === "stepFilled" && (withIt ? s === swap || (s.when.step !== own && stepFilled(es, s.when.step)) : s.when.step !== own && stepFilled(es, s.when.step)));
-  // effectiveAction's order: the pattern's filled step swaps, then the swaps in force.
+  // effectiveAction's order: the swaps in force, then the pattern's filled step swaps.
   const chain = (list: readonly { readonly from: ActionId; readonly to: ActionId }[]): ActionId => {
     let action = swap.from;
     for (let pass = 0; pass <= list.length; pass++) {
@@ -119,7 +120,7 @@ export function stepSwapChanges(es: EncSim, actor: ActorRef, pattern: PatternDef
     }
     return action;
   };
-  return chain([...steps(true), ...flagged]) !== chain([...steps(false), ...flagged]);
+  return chain([...flagged, ...steps(true)]) !== chain([...flagged, ...steps(false)]);
 }
 
 /**
@@ -136,13 +137,18 @@ export function stillToCome(es: EncSim, actor: ActorRef, pattern: PatternDef, fr
   if (actor.actor === "scene") return ahead(es.enc.scene.cursor);
   const coming = caseHere(es).waves.some((w, i) => es.enc.waves[i]?.came === 0 && w.enemies.some((slot) => slot.enemy === actor.enemy));
   const onBoard = es.enc.enemies.filter((e) => e.enemy === actor.enemy);
-  return coming || onBoard.length === 0 || onBoard.some((e) => ahead(e.cursor));
+  // A case may open a foe with a move its pattern has nowhere (`PatternCursor.first`).
+  return coming || onBoard.length === 0 || onBoard.some((e) => e.intent?.action === from || e.cursor.first?.includes(from) === true || ahead(e.cursor));
+}
+
+/** The move the actor takes up for `turn`: what its pattern picks, its cursor moved on, as the steps filled and the room (`FoeRules.move`) make it. */
+export function moveFor(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ActionId {
+  const own = effectiveAction(es, actor, nextAction(es, actor, pattern, cursor, turn));
+  return actor.actor === "enemy" ? mechFoeMove(es, actor.uid, own) : own;
 }
 
 function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ShownIntent {
-  const picked = nextAction(es, actor, pattern, cursor, turn);
-  const own = effectiveAction(es, actor, picked);
-  const intent: ShownIntent = { action: actor.actor === "enemy" ? mechFoeMove(es, actor.uid, own) : own, hesitate: false };
+  const intent: ShownIntent = { action: moveFor(es, actor, pattern, cursor, turn), hesitate: false };
   es.log.emit({ e: "intent", actor: actor.actor === "scene" ? null : actor.uid, action: intent.action, hesitate: false });
   return intent;
 }
@@ -155,7 +161,7 @@ export function nextOf(es: EncSim, e: EnemyState): ActionId | null {
   const actor: IntentActor = { actor: "enemy", uid: e.uid };
   const { pattern } = enemyDef(es.game.content, e.enemy);
   if (e.cursor.first === undefined && e.cursor.taken >= pattern.opener.length && pattern.then.kind !== "cycle") return null;
-  return mechFoeMove(es, e.uid, effectiveAction(es, actor, nextAction(es, actor, pattern, { ...e.cursor }, es.enc.turn + 1)));
+  return moveFor(es, actor, pattern, { ...e.cursor }, es.enc.turn + 1);
 }
 
 /**
@@ -284,10 +290,26 @@ function doesNow(es: EncSim, e: EnemyState): Effect {
   return actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect;
 }
 
+const hitsYou = (es: EncSim, does: Effect): boolean => strikes(does) || borrows(does).some((op) => hisHits(es, op).length > 0);
+
 /** Whether this enemy attacks you at the end of this turn: what he does holds an attack, or cards of yours that hit in his hands. */
-export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
-  const does = doesNow(es, e);
-  return strikes(does) || borrows(does).some((op) => hisHits(es, op).length > 0);
+export const aboutToAttack = (es: EncSim, e: EnemyState): boolean => hitsYou(es, doesNow(es, e));
+
+/**
+ * The next blow at you in this enemy's own order, as the swaps in force and the room have it: what he swings with when he
+ * drops whatever he was about (`goad`). Null where he has none. No pick is rolled for it: of moves he picks among it is
+ * the likeliest. Changes nothing.
+ */
+export function nextBlow(es: EncSim, e: EnemyState): ActionId | null {
+  const { pattern } = enemyDef(es.game.content, e.enemy);
+  const { then } = pattern;
+  const at = Math.max(0, e.cursor.taken - pattern.opener.length);
+  const round = then.kind === "cycle" ? then.order.map((_, i) => then.order[(at + i) % then.order.length]!) : [...then.options].sort((a, b) => b.weight - a.weight).map((o) => o.action);
+  for (const id of [...(e.cursor.first ?? []), ...pattern.opener.slice(e.cursor.taken), ...round]) {
+    const move = mechFoeMove(es, e.uid, effectiveAction(es, { actor: "enemy", uid: e.uid }, id));
+    if (hitsYou(es, actionDef(pattern, move, es.run.difficulty).effect)) return move;
+  }
+  return null;
 }
 
 /** How many of your coming cards he plays at you at the end of this turn. */

@@ -32,7 +32,7 @@ export type FoeCtx = {
   /** The blocks a card may be laid on now with nothing standing there, left to right. */
   readonly open: () => readonly number[];
   /** Says what it does to something of Wren's, as it does it: the line in the log and the mark on the page. */
-  readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, /** The thing of hers that brings it about, by its uid. */ by?: number, /** Of the King's number. */ gold?: Pick<FoeSign, "off" | "whole">) => void;
+  readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, /** The thing of hers that brings it about, by its uid. */ by?: number, /** Of the King's number, and the health an ore of The Geode's takes. */ gold?: Pick<FoeSign, "off" | "whole">) => void;
   /** Says that another foe steps onto a block of hers, and for which card of hers. */
   readonly steps: (who: FoeRef, block: number, by?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. One it makes as it falls has none of its statuses. */
@@ -65,8 +65,8 @@ export type FoeCtx = {
   readonly wounds: (n: number, card: number) => void;
   /** As it falls it goes over onto another foe, and says so: one hit of all the health it came in with, no status in it, the other's Guard first. */
   readonly topple: (onto: FoeRef) => void;
-  /** One hit on itself, and if it still stands one on Wren. Both are the numbers given, whatever statuses anybody has; hers meets her Guard, then her walls. */
-  readonly blast: (it: number, her: number) => void;
+  /** One hit on itself, and if it still stands one on Wren. Both are the numbers given, whatever statuses anybody has; hers meets her Guard, then her walls, by its `flags` as a move's. */
+  readonly blast: (it: number, her: number, flags?: readonly string[]) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };

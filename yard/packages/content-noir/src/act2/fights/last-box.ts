@@ -48,7 +48,7 @@ export const lastBox: Fight = {
     waves: [wave([slot(HOYT)], 3)],
     // He is easily told; the ones who come after him are not, and they keep coming, surer of themselves every turn.
     scene: { name: "The Merchants' Vault", at: { x: 0.92, lift: 0.3 }, pattern: cycle([quiet, quiet], [action("a_light_in_the_bank", "A Light in the Bank", [summon(PRECINCT_DICK, 2, AT_ONCE), apply("grit", 2, { sel: "named", enemy: PRECINCT_DICK })])]) },
-    beats: [together(step(BOX, "The box", [symbols(6, "key", "lens")], { at: 0.38, pose: "key" }))],
+    beats: [together(step(BOX, "The box", [symbols(6, "key", "lens")], { at: 0.38, pose: "key", subject: { thing: "the old man's box", at: 0.5 } }))],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{
       when: [], says: "What was in it", gold: { min: 0, max: 0 }, card: false,

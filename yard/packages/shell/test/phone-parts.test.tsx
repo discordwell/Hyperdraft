@@ -55,12 +55,6 @@ describe("the parts on the phone form", () => {
     expect(Number(size![1])).toBeGreaterThanOrEqual(PHONE.rules);
   });
 
-  // Regression (the coordinator, 2026-12-23): the Beast's plate had an empty white lower half from every fight's first second.
-  it("keeps the desk's row of statuses while it stands empty, unless the game wants none, and opens it for a status", () => {
-    const row = (statuses: readonly (typeof plate.statuses)[number][], emptyRow?: boolean): number => tagsWith(drawn(DESK_BOX, createElement(Plate, { plate: { ...plate, statuses }, name: "The foe", emptyRow })), { "data-status-row": "foe" }).length;
-    expect([row([]), row([], true), row([], false), row(plate.statuses, false)]).toEqual([1, 1, 0, 1]);
-  });
-
   it("draws a plate one row high in a tap's height, its statuses beside its health, each chip a tap to press", () => {
     const m = drawn(PHONE_BOX, createElement(Plate, { plate, name: "The foe", u: PHONE.u }));
     const [outer] = tagsWith(m, { "data-plate-of": "foe" });
@@ -87,6 +81,8 @@ describe("the parts on the phone form", () => {
   it("holds the run bar to PHONE.bar and draws a drawer as a sheet", () => {
     const bar = drawn(PHONE_BOX, createElement(RunBar, { left: createElement(BarItem, { glyph: "hp", n: 3, label: "Health 3", tip: { title: "Health", line: "At 0 the run ends." }, valueOf: "hp" }), style: { height: 36 } }));
     expect(tagsWith(bar, { "data-region": "run-bar" })[0]).toContain(`min-height:${PHONE.bar}px`);
+    // Regression (a run's end at 712x300 with six things on the bar, 2026-12-24): a number stood under the sign after it.
+    expect(tagsWith(bar, { "aria-label": "Health 3" })[0]).toContain("flex:none");
     const desk = drawn(DESK_BOX, createElement(RunBar, { style: { height: 36 } }));
     expect(tagsWith(desk, { "data-region": "run-bar" })[0]).not.toContain("min-height");
     const sheet = drawn(PHONE_BOX, createElement(Drawer, { title: "Deck", kind: "deck", children: createElement("p", null, "cards") }));

@@ -1,15 +1,15 @@
-// Undo never crosses a reveal (SPEC §6.9, §16): random legal actions with
+// On Hard undo never crosses a reveal (SPEC §6.9, §16; Regular: undo-far.soak.test.ts): random legal actions with
 // random undos. An undo restores the observation from before the step, the
 // undone step of a case held no reveal, and redoing the same action gives the
 // same observation and the same events.
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
+import { reveals } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { rand, randomPolicy } from "@yard/sim";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { reveals } from "../../src/shared/session/undo.ts";
 import { eventsOf } from "../../src/shared/preview/preview.ts";
 
 describe("undo", () => {
@@ -17,7 +17,7 @@ describe("undo", () => {
     let undos = 0;
     // As many random runs as show twenty of them: how far one gets moves with the fights.
     for (let seed = 1; seed < 60 && undos <= 20; seed++) {
-      const s = Session.newRun(noir, { seed, difficulty: "regular" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+      const s = Session.newRun(noir, { seed, difficulty: "hard" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
       const r = rand(seed * 13);
       const history: { readonly before: Observation; readonly key: string; readonly after: Observation; readonly events: unknown }[] = [];
       for (let i = 0; i < 400 && s.obs().screen.view !== "over"; i++) {

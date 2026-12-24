@@ -95,6 +95,19 @@ describe("a fight's start on the stage", () => {
     expect([...d.rigs.keys()]).toEqual([]);
   });
 
+  // Regression (seen on a phone, 2026-12-24): on last-train's title the Devil rides in while HARD is held. A tap took him away
+  // and asked for him again within a tenth of a second, and he was gone for good.
+  it("keeps one the scene takes away and has again before it is gone", () => {
+    const d = staged({ reduced: true });
+    d.reduced = false;
+    d.place(scene([{ id: "e1" }]), 1000);
+    expect(d.rigs.get("e2")!.alpha.at(1060)).toBeLessThan(1);
+    d.place(fight(), 1060);
+    for (let t = 1060; t < 4000; t += 16) d.present(t);
+    const back = d.rigs.get("e2")!;
+    expect([back.leaveAt, back.alpha.at(4000), back.slot.at(4000)]).toEqual([null, 1, fight().figures.find((f) => f.id === "e2")!.feet.x]);
+  });
+
   // As the first lesson ends (StageProps.clears): its foes run off in 300 ms, and only the hero, who stays, is there.
   it("runs whoever leaves off its edge as the lesson's things clear, and he stands", () => {
     let now = 0;
@@ -201,6 +214,17 @@ describe("a fight's start on the stage", () => {
   it("at motion off stands every figure there at once", () => {
     const d = staged({ reduced: true });
     expect(d.present(0)).toEqual(["e1", "e2", "hero"]);
+  });
+
+  // Regression (played on a slow machine, 2026-12-24): last-train's Devil gets up and climbs onto a carriage. The page
+  // stood still from the one to the other, so the first frame with him had him up there, and his plate, his health and
+  // what he meant to do never came.
+  it("counts one who came in and climbed onto another before a frame was drawn", () => {
+    const d = staged();
+    for (let t = 0; t <= 3000; t += 16) d.present(t);
+    d.beat({ beat: "arrive", who: "e3", from: "right" }, 3000, 350, []);
+    d.place(scene([{ id: "e1" }, { id: "e2" }, { id: "e3", x: 1200, rides: "e2" }]), 4000, true);
+    expect(d.present(4016)).toContain("e3");
   });
 
   it("goes on walking a figure in when its own arrival lands mid-walk, never sending it back to the edge", () => {

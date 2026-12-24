@@ -30,18 +30,19 @@ const FOES = [...beasts1, ...beasts2, ...beasts3];
 const FIGHTS = [...fights1, ...fights2, ...fights3];
 
 /**
- * What an act opens on. The Watchman and the Trap-jaw teach. Ten rooms of five runs by hand on Hard, the first two of each, cost five
- * health together, and the only choice in them was to moult now or a turn later (2026-12-24): there the second is one that costs a new deck something.
+ * What an act opens on. The Watchman and the Trap-jaw teach. On Hard nobody joins the first two rooms, and the second is one of the same five or the
+ * Snail-hunter with the Keds. The Trap-jaw with the Bombardier stood there for half a day, for those who know the game,
+ * whom it cost 7 health: it took 42 from somebody on their first run, and ended 12 of 27 (2026-12-24).
  */
 const OPENERS: Openers = {
   1: {
     first: [caseId("a1_watchman"), caseId("a1_trapjaw")], second: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_diggers"), caseId("a1_seam")],
-    hard: { first: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_bitten"), caseId("a1_diggers"), caseId("a1_seam")], second: [caseId("a1_tempers"), caseId("a1_longface"), caseId("a1_flies")] },
+    hard: { first: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_bitten"), caseId("a1_diggers"), caseId("a1_seam")], second: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_bitten"), caseId("a1_diggers"), caseId("a1_seam"), caseId("a1_flies")] },
     only: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_diggers"), caseId("a1_seam"), caseId("a1_bitten")],
   },
   2: {
     first: [caseId("a2_men"), caseId("a2_beetles")], second: [caseId("a2_men"), caseId("a2_beetles")],
-    hard: { second: [caseId("a2_men"), caseId("a2_beetles"), caseId("a2_chinches"), caseId("a2_cellar"), caseId("a2_corners")] },
+    hard: { second: [caseId("a2_men"), caseId("a2_beetles"), caseId("a2_chinches"), caseId("a2_panels"), caseId("a2_corners")] },
     only: [caseId("a2_men"), caseId("a2_beetles")],
   },
   3: {

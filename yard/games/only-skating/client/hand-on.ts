@@ -1,18 +1,19 @@
 // Which card of her hand she looks at, and how the row lies meanwhile (hand-row.ts has the arithmetic, the shell's row.ts
-// under it). The pointer is on a card by where it is along the row, wherever the cards stand just then, so a card that has
-// come up large or gone aside takes no place of another's. While cards come and go under a resting pointer the one it is on
+// under it). The pointer is on the card it is seen on, one come up large as far as that reaches: the next one comes up where
+// this one ends, and lies under the pointer from there on. While cards come and go under a resting pointer the one it is on
 // stays there; the row lies evenly again once the pointer has left. The keys' focus looks at a card too, and the last of
 // the two says. A finger rests nowhere, and the thumb that has played one card is on its way to the next: nobody moves
 // till it has let the hand be for a while (`KEPT_MS`), and where the row does move, a press means the card that was there as
 // the thumb set out (`SETS_OUT_MS`).
 
-import type { PointerEvent } from "react";
+import type { FocusEvent, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { readByFinger } from "../../../packages/shell/src/ui/hand/finger.ts";
 import type { HandRow, HandRules } from "./hand-row.ts";
+import { onlyLies } from "./pointed.ts";
 import { handRowOf, inPlace, madeWay, madeWayPast, onAt, rowAfter, rowLeft, seenAt, seenOn } from "./hand-row.ts";
 
 /** On the element a card stands in, its uid: what a press by a finger is on. */
@@ -63,15 +64,24 @@ export function useHandOn() {
   const pressed = useRef(false);
   /** Whether a finger was the last on the hand, and is on it now. */
   const finger = useRef({ last: false, down: false });
-  /** The row as it was seen before its cards last moved, and when they did. */
-  const before = useRef<{ readonly row: HandRow; readonly at: number } | null>(null);
+  /** The row as it was seen before its cards last moved, and when they were seen to. */
+  const before = useRef<{ readonly row: HandRow; at: number } | null>(null);
   /** The row whose cards close up soon, and what does it. */
   const closes = useRef<{ readonly row: HandRow; readonly timer: ReturnType<typeof setTimeout> } | null>(null);
 
   /** The row as it is seen now, those gone aside where they stand. */
   const seenRow = (row: HandRow, cards = row.uids): HandRow => rowLeft(row, cards, shown.current?.row.uids.join() === row.uids.join() ? shown.current.way?.by : []);
-  /** The cards of a finger's row are about to move. */
-  const moves = (row: HandRow): void => void (before.current = { row: seenRow(row), at: performance.now() });
+  /**
+   * The cards of a finger's row are about to move. Until that is drawn whoever looks sees them where they were.
+   * Regression (2026-12-24, a machine that fidgets): on a page slow to draw the thumb had set out for a card after the row
+   * had closed up and before that was seen, and its neighbour was played, or thrown away.
+   */
+  const moves = (row: HandRow): void => {
+    const was = { row: seenRow(row), at: performance.now() }, drawn = (): void => void (was.at = performance.now());
+    before.current = was;
+    // The first frame draws it, and by the second it stands on the screen.
+    globalThis.requestAnimationFrame?.(() => (drawn(), requestAnimationFrame(drawn)));
+  };
 
   /** The row of these cards: as it lay while they are the same, else laid anew, the one the pointer rests on where it is. */
   const layOut = (cards: readonly number[], room: number, rules: HandRules): HandRow => {
@@ -115,9 +125,9 @@ export function useHandOn() {
       under: (e, finger) => {
         const now = laid.current ?? row;
         if (finger || zone.current === null) return finger ? touched(e) : null;
-        const x = along(zone.current, e.clientX);
-        // Past the row's ends is no place, but a card come up large or gone aside there reaches out over them.
-        return now.uids[onAt(now, x)] ?? row.uids[seenAt(lies, x)] ?? null;
+        const x = along(zone.current, e.clientX), seen = seenAt(lies, x);
+        // Past the row's ends is no place, but a card gone aside there reaches out over them.
+        return (lies.at >= 0 && seen === lies.at ? row.uids[seen] : (now.uids[onAt(now, x)] ?? row.uids[seen])) ?? null;
       },
     };
     shown.current = lies;
@@ -144,18 +154,35 @@ export function useHandOn() {
 
   const moved = (e: PointerEvent): void => {
     const now = shown.current, row = laid.current, had = rests.current;
-    if (e.pointerType === "touch" || now === null || row === null || zone.current === null) return;
+    if (e.pointerType === "touch" || onlyLies(e) || now === null || row === null || zone.current === null) return;
     finger.current = { last: false, down: false };
     const x = along(zone.current, e.clientX), up = now.at < 0 ? undefined : row.uids[now.at];
     const place = row.uids[onAt(row, x)] ?? null, seen = now.row.uids[seenAt(now, x)] ?? null;
-    // The card the pointer has brought up lies over its neighbours' places, and there the places say. One that it comes onto
-    // where that has gone aside, or was brought up by something else (picked up, or gone to by the keys), is the one it is on.
-    const own = seen === null || (seen === up && seen === had?.uid);
-    if (!own) keep(seen, x, false);
-    const uid = own ? (place ?? seen) : seen;
+    // It is on the card that is seen there: one come up large as far as it is drawn, over its neighbours' places too, so that
+    // it can be taken by any part of it (the owner, 2026-12-24), and one that has gone aside where that has gone to. One it
+    // has not brought up itself (picked up, or gone to by the keys) it comes onto there; in a gap the places say.
+    if (seen !== null && (seen !== up || seen !== had?.uid)) keep(seen, x, false);
+    const uid = seen ?? place;
     rests.current = { x, uid, finger: false };
     if (had?.uid !== uid) setLook({ uid });
   };
+
+  const left = (): void => {
+    [rests.current, laid.current] = [null, null];
+    setLook({ uid: null });
+  };
+  /**
+   * What the mouse was on may be taken from the page as a card comes up, and then nothing tells the hand that the mouse has left.
+   * Regression (2026-12-24, a machine that fidgets): a card was lifted and put back, the mouse went off as it came home, and it
+   * stood up from then on, the foe's bar and the line saying what it would do.
+   */
+  useEffect(() => {
+    const goes = (e: globalThis.PointerEvent): void => {
+      if (e.pointerType === "mouse" && rests.current?.finger === false && zone.current?.contains(e.target as Node | null) === false) left();
+    };
+    window.addEventListener("pointermove", goes, { passive: true });
+    return () => window.removeEventListener("pointermove", goes);
+  }, []);
 
   return {
     looked: look.uid,
@@ -167,9 +194,7 @@ export function useHandOn() {
       onPointerEnter: moved,
       onPointerMove: moved,
       onPointerLeave: (e: PointerEvent): void => {
-        if (e.pointerType === "touch") return;
-        [rests.current, laid.current] = [null, null];
-        setLook({ uid: null });
+        if (e.pointerType !== "touch") left();
       },
     },
     /** A finger presses the hand: the card it is on stays under it, however the row lies then. Tells which. */
@@ -185,9 +210,9 @@ export function useHandOn() {
     },
     /**
      * A finger went down on `uid`: slid along the hand each card comes up as it reaches it, as under a mouse, and out of
-     * the row by its top it takes the one that is up with it, by `lift`. A finger that stays on its card is a tap.
+     * the row by its top it takes the one that is up with it, by `lift`, in the air from that move on. A finger that stays on its card is a tap.
      */
-    along: (event: globalThis.PointerEvent, uid: number, lift: (uid: number, event: Lifts) => void): void => {
+    along: (event: globalThis.PointerEvent, uid: number, lift: (uid: number, event: Lifts, now: globalThis.PointerEvent) => void): void => {
       const row = zone.current;
       if (row === null) return;
       readByFinger({
@@ -206,16 +231,20 @@ export function useHandOn() {
           setLook({ uid: to });
           const over = new AbortController(), gone = () => (over.abort(), setLook((now) => (now.uid === to ? { uid: null } : now)));
           for (const end of ["pointerup", "pointercancel"] as const) window.addEventListener(end, gone, { signal: over.signal });
-          lift(to, { button: 0, isPrimary: true, pointerId: at.pointerId, pointerType: at.pointerType, clientX: at.clientX, clientY: at.clientY, target: at.target });
+          lift(to, { button: 0, isPrimary: true, pointerId: at.pointerId, pointerType: at.pointerType, clientX: at.clientX, clientY: at.clientY, target: at.target }, at);
         },
       });
     },
     /** What is looked at while a finger is on it, and what no longer is. */
     see: (uid: number | null): void => setLook({ uid }),
     gone: (uid: number | null): void => setLook((now) => (now.uid === uid ? { uid: null } : now)),
-    /** The keys are on a card, or have left it. A press takes the focus to what it hit, and says nothing. */
-    focused: (uid: number): void => {
-      if (!pressed.current && uid !== look.uid) setLook({ uid });
+    /**
+     * The keys are on a card, or have left it. A press takes the focus to what it hit, and says nothing. Nor does the page,
+     * which gives the hand the focus back as a panel over it goes: to one who has the mouse no card is up then
+     * (Regression, a whole run on the page, 2026-12-24: the first stood up after a Scry, and the energy said what was left without it).
+     */
+    focused: (uid: number, e: Pick<FocusEvent, "target">): void => {
+      if (!pressed.current && uid !== look.uid && e.target.matches(":focus-visible")) setLook({ uid });
     },
     blurred: (uid: number): void => {
       if (look.uid === uid && rests.current?.uid !== uid) setLook({ uid: null });

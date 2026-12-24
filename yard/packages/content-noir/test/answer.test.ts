@@ -79,13 +79,35 @@ describe("Nobody Move", () => {
   // Agnes is enemy 1, Lonnie Pike enemy 2. Uid 1 is a Sweet Talk, 2 to 5 Jabs.
   const s = start(noir, { case: "nobody_move", deck: ["sweet_talk", ...Array<string>(11).fill("jab")] });
 
-  it("a hit on Pike lands on Agnes while he is calm, and on him once he is Shaken", () => {
-    const calm = play(noir, s, 2, 2);
-    expect([hp(calm, 1) < hp(s, 1), hp(calm, 2)]).toEqual([true, hp(s, 2)]);
-    const shaken = play(noir, play(noir, s, 1, 2), 2, 2);
-    expect([hp(shaken, 1), hp(shaken, 2) < hp(s, 2)]).toEqual([hp(s, 1), true]);
+  it("a hit on Pike lands on Agnes while he is calm and shakes him, and the next lands on him", () => {
     const tags = (from: GameState) => { const v = observe(noir, from).screen; return v.view === "encounter" ? (v.enemies[1]!.traits ?? []).map((t) => t.id) : null; };
-    expect([tags(calm), tags(shaken)]).toEqual([["behind_her"], []]);
+    const once = play(noir, s, 2, 2), twice = play(noir, once, 3, 2);
+    expect([hp(once, 1) < hp(s, 1), hp(once, 2)]).toEqual([true, hp(s, 2)]);
+    expect([hp(twice, 1), hp(twice, 2) < hp(s, 2)]).toEqual([hp(once, 1), true]);
+    expect([tags(s), tags(once)]).toEqual([["behind_her"], []]);
+  });
+
+  it("its sign is ticked while the way to him is open, and struck out once nobody stands in front of him", () => {
+    const sign = (from: GameState) => (observe(noir, from).screen as unknown as { mech: { case: { says: { short: string; sign: { off?: true; done?: true } } } } }).mech.case.says;
+    const gone = edit(s, (x) => void (enc(x).enemies = enc(x).enemies.filter((e) => e.uid !== 1)));
+    expect([s, play(noir, s, 2, 2), gone].map((x) => [sign(x).short, sign(x).sign.done, sign(x).sign.off])).toEqual([
+      ["Shake him to hit him", undefined, undefined],
+      ["He's Shaken now", true, undefined],
+      ["Nobody stands in front of him", undefined, true],
+    ]);
+  });
+
+  it("a card that shakes him first spares her", () => {
+    const t = play(noir, play(noir, s, 1, 2), 2, 2);
+    expect([hp(t, 1), hp(t, 2) < hp(s, 2)]).toEqual([hp(s, 1), true]);
+  });
+
+  it("what a relic does to everybody is no hit he can hide from: she takes her share of it and not his", () => {
+    // Two-Headed Coin: 3 to everybody for each Paired card drawn.
+    const t = end(noir, start(noir, { case: "nobody_move", deck: Array<string>(12).fill("jab"), relics: ["two_headed_coin"] }));
+    const [her, him] = [hp(s, 1) - hp(t, 1), hp(s, 2) - hp(t, 2)];
+    expect(her).toBeGreaterThan(0);
+    expect(him).toBe(her);
   });
 
   it("pays no relic once she is down", () => {
@@ -114,5 +136,35 @@ describe("a room's rule about the symbols you spend", () => {
     });
     expect(rules.length).toBeGreaterThanOrEqual(2);
     expect(rules.filter((line) => !line.includes("on the case"))).toEqual([]);
+  });
+});
+
+// Regression (played on Hard, 2026-12-24): Stumpy Regan was given Mrs. Abernathy's glass, the page struck out his swing and
+// said that he does nothing this turn, and he hit for 8 all the same.
+describe("a man whose answer is the room's own deed", () => {
+  it("keeps his move where the deed says so, and nowhere else", () => {
+    const wrong: string[] = [];
+    const seen = new Set<string>();
+    for (const c of Object.values(noir.content.cases)) {
+      let s = start(noir, { case: c.id, deck: Array.from({ length: 4 }, () => ["shorthand", "sweet_talk", "snoop", "duck", "jab"]).flat(), hp: 9999 });
+      for (let turn = 0; turn < 3 && s.screen.screen === "encounter"; turn++) {
+        for (const key of answers(s).filter((k) => !k.endsWith(":ahead") && !k.endsWith(":gold"))) {
+          const [, foe, card] = key.split(":");
+          const uid = Number(foe!.slice(1));
+          const o = observe(noir, s).screen;
+          const does = o.view === "encounter" ? o.enemies.find((e) => e.uid === uid)?.answer : undefined;
+          const acts = does !== undefined && does.symbol !== null && does.does?.acts === true;
+          const after = answer(s, uid, Number(card));
+          const he = after.screen.screen === "encounter" ? observe(noir, after).screen : null;
+          const his = he?.view === "encounter" ? he.enemies.find((e) => e.uid === uid)?.intent : undefined;
+          const moves = his !== null && his !== undefined && his.parts.length > 0;
+          seen.add(c.id);
+          if (moves !== acts) wrong.push(`${c.id} ${key}: ${his?.text}`);
+        }
+        s = end(noir, s);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(10);
+    expect(wrong).toEqual([]);
   });
 });

@@ -84,6 +84,24 @@ function roadNow(map: MapState | undefined, r: TrainRun): { readonly map: MapSta
   return { map: { ...map, stops }, train: done ? { ...r, road: { answered: `${map.act}:${map.at}` } } : r };
 }
 
+/**
+ * 2026-12-24, small sums: every sum of money is a fifth of what it was. Hers, what the shop she stands in asks and what she
+ * owes at the Company Store are divided once, each rounded her way; everything else is priced as it is met. A run of a
+ * build since says that it is counted so (types.ts `TrainRun.byFive`), and is left as it is.
+ */
+function moneyNow(run: RunState, screen: GameState["screen"]): { readonly run: RunState; readonly screen: GameState["screen"] } {
+  const train = (run.mech as Record<string, unknown> | undefined)?.[TRAIN] as Partial<TrainRun> | undefined;
+  if (train?.byFive === true) return { run, screen };
+  const less = (n: number): number => Math.floor(n / 5);
+  const tab = train?.road?.tab;
+  const owes = tab === undefined ? {} : { road: { ...train!.road, tab: less(tab) } };
+  const now = { ...run, gold: Math.ceil(run.gold / 5), ...(train === undefined ? {} : { mech: { ...run.mech, [TRAIN]: { ...train, ...owes, byFive: true } as never } }) };
+  if (screen.screen !== "fence") return { run: now, screen };
+  const cheaper = <T extends { readonly price: number; readonly full?: number }>(shelf: readonly T[]): T[] => shelf.map((x) => ({ ...x, price: less(x.price), ...(x.full === undefined ? {} : { full: less(x.full) }) }));
+  const { stock } = screen;
+  return { run: now, screen: { ...screen, stock: { ...stock, cards: cheaper(stock.cards), relics: cheaper(stock.relics), removalPrice: less(stock.removalPrice) } } };
+}
+
 /** The run as this build keeps one, its cards laid still to be laid. */
 export function asKeptNow(saved: Left): { readonly state: LtState; readonly lays: readonly Lay[] } {
   const { lays = [], inner: was, ...page } = saved;
@@ -94,7 +112,7 @@ export function asKeptNow(saved: Left): { readonly state: LtState; readonly lays
     const { map, train } = roadNow(run.map, fitted);
     run = { ...run, relics, ...(map === undefined ? {} : { map }), mech: { ...run.mech, [TRAIN]: train as never } };
   }
-  screen = shelfNow(screen, run.relics);
+  ({ run, screen } = moneyNow(run, shelfNow(screen, run.relics)));
   if (screen.screen === "encounter") {
     const fought = (screen.enc.mech as Record<string, unknown>)[TRAIN] as OldTrain | TrainState;
     if (fought.order === undefined) screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [TRAIN]: trainNow(fought as OldTrain) as never } } };

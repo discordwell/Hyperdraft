@@ -18,6 +18,8 @@ import { goAside, inSight, placeAt } from "../../../packages/shell/src/ui/hand/r
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { Taken } from "./carried.ts";
+import { byMouse } from "./carried.ts";
 import { Card } from "./card.tsx";
 import { useDragged } from "./course.tsx";
 import { MORE_COMES } from "./found.tsx";
@@ -25,6 +27,7 @@ import { LIP } from "./frame/room.ts";
 import { Lip, type Feet } from "./frame/frame.tsx";
 import type { LeftChip } from "./left.tsx";
 import { LIT_RISE, LeftChips, LitRing, litDelay } from "./left.tsx";
+import { MossTag } from "./lifts.tsx";
 import { Peekable } from "./peek.tsx";
 import { isPhone } from "./phone/fight.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -163,6 +166,8 @@ export type HandItem = {
   readonly card: CardFaceView;
   readonly faced: Faced;
   readonly chips: readonly LeftChip[];
+  /** How many levels more a free place would have it at, which its face says then (hand-lifts.tsx). */
+  readonly raised?: number | undefined;
   /** How many blocks it takes. */
   readonly takes: number;
   /** Whether it is a card more than the last fight dealt, just come. */
@@ -170,6 +175,7 @@ export type HandItem = {
   /** Its place among the cards the row as laid fires from the hand, from 0; null for one that stays. */
   readonly order: number | null;
   readonly firing: boolean;
+  /** Whether it is of use on this turn's course (table.tsx `playsNow`); one that is not lies pale. */
   readonly can: boolean;
   /** Why no block takes it this turn, in the course's words, or null. */
   readonly why: string | null;
@@ -205,7 +211,7 @@ export function handFace(face: CardFace, stand: Stand, wide: number, reads: Read
  * once it is up; a bold word of it explains itself when pointed at, and a right click opens everything. One that cannot be
  * laid says why.
  */
-function HandCard(props: { readonly item: HandItem; readonly o: Observation; readonly stand: Stand; readonly reads: Reads; /** How wide it is laid out while it is raised. */ readonly wide: number; readonly z: number; readonly raised: boolean; readonly aimed: boolean; readonly onDown: Pressed | undefined; readonly onPick: Pressed; readonly onFocus: (uid: number | null) => void; /** Whether the pointer's own move read it. */ readonly readBy: (uid: number) => boolean }) {
+function HandCard(props: { readonly item: HandItem; readonly ground: Ground; readonly o: Observation; readonly stand: Stand; readonly reads: Reads; /** How wide it is laid out while it is raised. */ readonly wide: number; readonly z: number; readonly raised: boolean; readonly aimed: boolean; readonly onDown: Pressed | undefined; readonly onPick: Pressed; readonly onFocus: (uid: number | null) => void; /** Whether the pointer's own move read it. */ readonly readBy: (uid: number) => boolean }) {
   const { item, stand, wide, raised, aimed } = props, { uid, faced } = item;
   const tip = useSaid(item.why === null ? faced.said : { ...faced.said, line: wholeSentence(item.why), held: faced.said.line }, { hovers: item.why !== null });
   const moves = useMoves();
@@ -282,12 +288,16 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
       style={{ ...handCardBox(stand, { z: props.z, raised, rise: selected ? LIFT : item.order === null ? 0 : LIT_RISE, order: item.order }), ...(item.more && moves ? { animation: MORE_COMES } : {}) }}
     >
       {item.order !== null && <LitRing order={item.order} radius={9} />}
-      {item.chips.length > 0 && (
-        <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 4px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
+      {(item.chips.length > 0 || item.raised !== undefined) && (
+        // On its top edge, over its name: any higher a card laid on the course above it lies over them.
+        <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 12px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
+          {item.raised !== undefined && <MossTag says={`+${item.raised}`} phone={false} attrs={{ "data-would-gain": item.raised }} />}
           <LeftChips chips={item.chips} u={0.8} />
         </span>
       )}
       {face}
+      {/* In the colour of the rock behind it. Not see-through: another card may lie under it. */}
+      {!item.can && item.why !== null && <div data-pale="" aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: 9, background: `color-mix(in srgb, var(--game-${bedrockOf(props.ground)}-under) 40%, transparent)`, pointerEvents: "none" }} />}
     </div>
   );
 }
@@ -327,7 +337,7 @@ export function keptHand(anew: () => void): KeptHand {
 export const pressedAt = (kept: KeptRow<Rect>, uid: number, x: number): number => (kept.on === null ? uid : (kept.under(x) ?? uid));
 
 /** The hand's cards in their row, and the ground at their feet. `aim`: the card picked up. */
-export function HandRow(props: { readonly l: FightLayout; readonly ground: Ground; readonly o: Observation; readonly items: readonly HandItem[]; /** Of the whole hand (`handBlocks`). */ readonly blocks: number; readonly aim: number | null; readonly onDown: ((uid: number, e: PointerEvent<HTMLElement>, card: Rect) => void) | undefined; readonly onPick: (uid: number) => void }) {
+export function HandRow(props: { readonly l: FightLayout; readonly ground: Ground; readonly o: Observation; readonly items: readonly HandItem[]; /** Of the whole hand (`handBlocks`). */ readonly blocks: number; readonly aim: number | null; readonly onDown: ((uid: number, e: PointerEvent<HTMLElement>, card: Rect) => void) | undefined; /** `by`: the mouse's own click, after which the card goes on with it. */ readonly onPick: (uid: number, by: Taken | null) => void }) {
   const { l, items } = props;
   const uids = items.map((c) => c.uid), takes = items.map((c) => c.takes);
   const held = useDragged();
@@ -367,6 +377,8 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
   const last = useRef<number | null>(null);
   /** The card a press means (`pressedAt`); of a finger the one it is on. */
   const meant = (e: PointerEvent<HTMLElement>, uid: number): number => (e.nativeEvent.pointerType === "mouse" ? pressedAt(kept, uid, across(e)) : e.type === "click" && e.detail > 0 && e.nativeEvent.pointerType === undefined ? (last.current ?? uid) : uid);
+  /** The box of a card of the row as it is drawn. */
+  const boxOf = (uid: number, e: PointerEvent<HTMLElement>): Rect => designRect(root.current?.querySelector(`[data-hand-card="${uid}"]`) ?? e.currentTarget);
   return (
     <>
       <div
@@ -396,18 +408,22 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
           <HandCard
             key={c.uid}
             item={c}
+            ground={props.ground}
             o={props.o}
             stand={stands[i]!}
             reads={reads}
             wide={i === up ? stands[i]!.wide : Math.max(stands[i]!.wide, needs[i]!)}
             z={i + 1}
             raised={i === up}
-            aimed={props.aim === c.uid}
+            aimed={props.aim === c.uid && held !== c.uid}
             onDown={props.onDown === undefined ? undefined : (e, uid) => {
               const is = (last.current = meant(e, uid));
-              props.onDown!(is, e, designRect(root.current?.querySelector(`[data-hand-card="${is}"]`) ?? e.currentTarget));
+              props.onDown!(is, e, boxOf(is, e));
             }}
-            onPick={(e, uid) => props.onPick(meant(e, uid))}
+            onPick={(e, uid) => {
+              const is = meant(e, uid);
+              props.onPick(is, byMouse(e) ? { at: e, card: boxOf(is, e) } : null);
+            }}
             onFocus={setFocused}
             readBy={(uid) => read.current === uid && kept.on === uid}
           />

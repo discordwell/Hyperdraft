@@ -73,7 +73,7 @@ const REACHES: readonly (readonly number[])[] = steps(MOST.up, 7).flatMap((up) =
  * How what hangs loose `on` something goes down by its weight: of some hundred `ways` to turn its joints `by`, the one that
  * brings their `edges` lowest for the least turning, and not through the `floor`. Null where nothing hangs there.
  */
-function byWeight(on: Move, by: readonly P[], edges: readonly (readonly P[])[], ways: readonly (readonly number[])[], floor: number, tall: number): readonly number[] | null {
+function byWeight(on: Move, by: readonly P[], edges: readonly (readonly P[])[], ways: readonly (readonly number[])[], floor: number, tall: number, stiff = 1): readonly number[] | null {
   const many = edges.reduce((n, e) => n + e.length, 0);
   if (many === 0) return null;
   let least = Infinity;
@@ -93,26 +93,30 @@ function byWeight(on: Move, by: readonly P[], edges: readonly (readonly P[])[], 
         if (up < low) low = up;
       }
     }
-    const cost = (sum / many + 8 * Math.max(0, -NEARER.limb * tall - low)) / tall + STIFF * turned;
+    const cost = (sum / many + 8 * Math.max(0, -NEARER.limb * tall - low)) / tall + STIFF * stiff * turned;
     if (cost < least) [least, took] = [cost, zs];
   }
   return took;
 }
 
-/** How far he bows his back and his head who gives up, radians. */
-const BOWS = { chest: 0.08, head: 0.2 } as const;
+/**
+ * How far he bows his back and his head who gives up, radians, and what his arms cost to turn beside `STIFF`: `stands` as the
+ * case closes round him, `beaten` by what was laid before him, just before he goes down. That one is what the last card did.
+ */
+const BOWS = { stands: { chest: 0.08, head: 0.2, stiff: 1 }, beaten: { chest: 0.24, head: 0.42, stiff: 0.25 } } as const;
 
 /** How he stands who faces `dir` and gives up: his head goes down, and his arms sink as far as their weight takes them. `arms`: which of them are free, "" where both hold one thing. */
-export function yielding(body: Lies, dir: 1 | -1, arms: string): Pose {
+export function yielding(body: Lies, dir: 1 | -1, arms: string, how: keyof typeof BOWS): Pose {
   const flip = -dir;
+  const bows = BOWS[how];
   const heaps = JOINTS.map((): P[] => []);
   const [p, bone] = (["position", "bone"] as const).map((n) => body.geometry.getAttribute(n)) as [ReturnType<Lies["geometry"]["getAttribute"]>, ReturnType<Lies["geometry"]["getAttribute"]>];
   for (let i = 0; i < p.count; i++) heaps[bone.getX(i)]!.push([flip * p.getX(i), p.getY(i)]);
-  const out: Partial<Record<Joint, Turn>> = { chest: { z: flip * BOWS.chest }, head: { z: flip * BOWS.head } };
+  const out: Partial<Record<Joint, Turn>> = { chest: { z: flip * bows.chest }, head: { z: flip * bows.head } };
   for (const s of ["A", "B"] as const) {
     if (!arms.includes(s)) continue;
     const js = ([`up${s}`, `lo${s}`, `hand${s}`] as const).map((j) => JOINTS.indexOf(j));
-    const took = byWeight(STILL, js.map((j): P => [flip * body.joints[j]!.x, body.joints[j]!.y]), js.map((j) => hull(heaps[j]!)), REACHES, 0, body.tall);
+    const took = byWeight(STILL, js.map((j): P => [flip * body.joints[j]!.x, body.joints[j]!.y]), js.map((j) => hull(heaps[j]!)), REACHES, 0, body.tall, bows.stiff);
     if (took !== null) for (const [i, j] of js.entries()) out[JOINTS[j]!] = { z: flip * took[i]! };
   }
   return out;
@@ -212,12 +216,13 @@ export function lying(body: Lies, dir: 1 | -1): Lying {
   // His hips come to lie a little behind where he stood.
   const hips = put(moves().root, joint("hips"));
   turns.root = { ...turns.root, across: 0.05 * tall - hips[0] };
-  // How far each corner of him may come below the line.
+  // How far each corner of him may come below the line. What hangs loose on him lies where it falls and holds nobody up.
   const [hx, hy] = joint("hips");
   const [nx, ny] = joint("head");
   const spine = (nx - hx) ** 2 + (ny - hy) ** 2;
-  const below = Array.from({ length: p.count }, (_, i): number => {
+  const below = Array.from({ length: p.count }, (_, i): number | null => {
     const j = JOINTS[bone.getX(i)]!;
+    if (j === "coatA" || j === "coatB") return null;
     if (j === "root") return NEARER.back * tall;
     if (j !== "hips" && j !== "chest") return NEARER.limb * tall;
     const u = ((flip * p.getX(i) - hx) * (nx - hx) + (p.getY(i) - hy) * (ny - hy)) / spine;
@@ -232,6 +237,8 @@ export function lying(body: Lies, dir: 1 | -1): Lying {
     let low = Infinity;
     [left, right] = [Infinity, -Infinity];
     for (let i = 0; i < p.count; i++) {
+      const nearer = below[i]!;
+      if (nearer === null) continue;
       const [px, py] = [flip * p.getX(i), p.getY(i)];
       let [x, y] = [0, 0];
       for (let c = 0; c < 3; c++) {
@@ -241,7 +248,7 @@ export function lying(body: Lies, dir: 1 | -1): Lying {
         x += w * (b.c * px - b.s * py + b.x);
         y += w * (b.s * px + b.c * py + b.y);
       }
-      y += (below[i]! * k) / STRETCHES;
+      y += (nearer * k) / STRETCHES;
       if (y < low) low = y;
       if (x < left) left = x;
       if (x > right) right = x;

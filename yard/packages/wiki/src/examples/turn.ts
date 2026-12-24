@@ -36,7 +36,7 @@ export const habitAndEnergy: RunExample = {
   ],
 };
 
-/** Junk cannot be played or spent; a card that targets an enemy needs one on the board. */
+/** Junk cannot be played or spent; a card that targets an enemy needs one on the board, but for one that gives you Block too. */
 export const junkAndTargets: RunExample = {
   kind: "run",
   id: "junk-and-targets",
@@ -44,8 +44,8 @@ export const junkAndTargets: RunExample = {
   teaches: [9, 71],
   setup: inCase("smoke_over_tar_street", {
     difficulty: "hard",
-    deck: [card("Hangover", "hangover"), card("Jab", "jab"), card("Snoop", "snoop"), card("Duck", "duck"), card("CaseFile", "case_file")],
-    shuffles: [["Hangover", "Jab", "Snoop", "Duck", "CaseFile"]],
+    deck: [card("Hangover", "hangover"), card("Jab", "jab"), card("Snoop", "snoop"), card("Gumshoe", "gumshoe"), card("CaseFile", "case_file")],
+    shuffles: [["Hangover", "Jab", "Snoop", "Gumshoe", "CaseFile"]],
   }),
   script: [
     expect(
@@ -56,6 +56,8 @@ export const junkAndTargets: RunExample = {
       { check: "canSpend", card: "Jab", is: true },
       { check: "canPlay", card: "Snoop", is: true },
     ),
+    play("Gumshoe"),
+    expect({ check: "block", is: 4 }, { check: "energy", is: 2 }),
   ],
 };
 

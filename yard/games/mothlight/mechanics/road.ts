@@ -219,7 +219,8 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
     case "allGold": return [{ cost: true, icon: "gold", n: -run.gold, sums: [["gold", signed(-run.gold)]], text: `Give all your ${MONEY} (${run.gold})` }];
     case "health": return [change.n === "all" ? { cost: false, icon: "health", sums: [["health", signed(run.maxHp - run.hp)]], text: "Heal to full" } : { cost: change.n < 0, icon: "health", sums: [["health", signed(change.n < 0 || run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp))]], text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", sums: [["most", signed(change.n)]], text: change.n < 0 ? `Lose ${-change.n} max health` : `Gain ${change.n} max health, and heal as much` }];
-    case "lantern": return [{ cost: false, icon: "lantern", n: change.n, sums: [["lantern"], ["flame", lit === 0 ? signed(flameOf(change.n, game)) : `${flameOf(lit, game)} → ${flameOf(lit + change.n, game)}`]], text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
+    // "For the next fight" is on the button since 2026-12-24: a stranger paid 5 health for "4 → 6" and took it to be for good.
+    case "lantern": return [{ cost: false, icon: "lantern", n: change.n, sums: [["lantern"], ["flame", `${lit === 0 ? signed(flameOf(change.n, game)) : `${flameOf(lit, game)} → ${flameOf(lit + change.n, game)}`} for the next fight`]], text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
       lit < (change.least ?? 1) ? { cost: true, icon: "dark", sums: [["dark", signed(-(change.least ?? 1))]], text: `Put out a lantern with ${lights(change.least ?? 1)}` }
         : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", n: -paidToKeep(game, run)!, sums: [["gold", signed(-paidToKeep(game, run)!)], ["lantern"]], text: `Pay ${buttons(paidToKeep(game, run)!)}, and your lantern stays lit` }
@@ -297,8 +298,12 @@ export const foesOf = (game: Game, id: CaseId): string[] => [...new Set(caseDef(
 /** Who waits at a fight the run knows of, and who comes after them: "Barnacle, then Wax Acolyte". The beacon's always, by the name of the fight where they are several, and the others by the lantern's light; null at any other stop. */
 export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapStop): string | null {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : run.map!.taken.includes(stop.id) || sees(game, run, r, stop) ? caseAt(run.map!, stop) : null;
-  if (id === null) return null;
-  if (stop.kind === LAST_STOP && caseDef(game.content, id).enemies.length > 1) return caseDef(game.content, id).name;
+  return id === null ? null : roomSaid(game, id, stop.kind === LAST_STOP);
+}
+
+/** A fight by who stands in it, and who comes after them; the beacon's by its own name where they are several. */
+export function roomSaid(game: Game, id: CaseId, beacon: boolean): string {
+  if (beacon && caseDef(game.content, id).enemies.length > 1) return caseDef(game.content, id).name;
   const named = (foes: readonly EnemyId[]): string => list([...new Set(foes)].map((foe) => {
     const n = foes.filter((x) => x === foe).length, { name } = enemyDef(game.content, foe);
     return n === 1 ? name : `${n} ${pluralOf(name)}`;
@@ -372,7 +377,7 @@ function worth(game: Game, run: RunState, r: Json | null, stop: MapStop, change:
     case "omen": {
       const { fights, foes = {}, you = {} } = change.omen;
       const n = fights === "beacon" ? 1 : fights;
-      return n * ((foes.bleeding ?? 0) * 0.7 - (foes.flame ?? 0) * 2 + (you.flame ?? 0) * 1.5 + (you.energy ?? 0) * 6 + (you.draw ?? 0) * 3);
+      return n * ((foes.bleeding ?? 0) * 0.7 + (foes.hit ?? 0) * 0.4 - (foes.flame ?? 0) * 2 + (you.flame ?? 0) * 1.5 + (you.energy ?? 0) * 6 + (you.draw ?? 0) * 3);
     }
   }
 }
@@ -535,6 +540,7 @@ export function openFight(es: EncSim, waiting: readonly Waiting[]): void {
     const lay = (status: "bleeding" | "grit", n: number | undefined, on: EnemyUid | null) => {
       if (n !== undefined) applyStatus(es, on === null ? { unit: "player" } : { unit: "enemy", uid: on }, status, n, { source: { src: "case" }, target: on, subject: null, paired: false });
     };
+    if (foes.hit !== undefined) emitMech(es, "wick", "wave", foes.hit, () => `${from}: ${foes.hit} damage to every foe.`);
     const each = [foes.bleeding === undefined ? null : `${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `${foes.flame} more Flame`].filter(x => x !== null);
     if (each.length > 0) emitMech(es, "wick", "omen", 0, () => `${from}: each foe starts with ${each.join(" and ")}.`);
     if (you.flame !== undefined) emitMech(es, "wick", "omen", you.flame, () => `${from}: you start with ${you.flame} Flame.`);
@@ -546,21 +552,26 @@ export function openFight(es: EncSim, waiting: readonly Waiting[]): void {
 
 /** Turn 1's draw and energy, by what was left waiting. */
 export const drawBy = (waiting: readonly Waiting[]): number => waiting.reduce((sum, omen) => sum + (omen.you?.draw ?? 0), 0);
+/** What a Bow Wave left for every foe that stands there. */
+export const hitBy = (waiting: readonly Waiting[]): number => waiting.reduce((sum, omen) => sum + (omen.foes?.hit ?? 0), 0);
 export const energyBy = (waiting: readonly Waiting[]): number => waiting.reduce((sum, omen) => sum + (omen.you?.energy ?? 0), 0);
 
 /** Whose Flame it is that was left from the last fight's energy. */
 export const LEFT_ON = "Leave a Light On";
+export const BOW_WAVE = "Bow Wave";
 /**
  * The road as a fight closes, the lantern's new count known: what waited in it is spent, what was seen is kept, and a beacon's act is drawn into the way.
  * `theirs`: under Stolen Light, the Flame of the foe that fell last. `left`: the Flame the energy left is, won with Leave a Light On in the hand.
+ * `wave`: what a Bow Wave that won had left over.
  */
-export function closeFight(es: EncSim, r: Json | null, litNow: number, theirs = 0, left = 0): Road {
+export function closeFight(es: EncSim, r: Json | null, litNow: number, { theirs, left, wave } = { theirs: 0, left: 0, wave: 0 }): Road {
   const run = es.run;
   const road = roadIn(r);
   const spent = new Set(waitingIn(es, r));
   const omens = road.omens.flatMap(omen => (!spent.has(omen) ? [omen] : typeof omen.fights === "number" && omen.fights > 1 ? [{ ...omen, fights: omen.fights - 1 }] : []));
   if (theirs > 0) omens.push({ fights: 1, you: { flame: theirs }, from: "Stolen Light", act: run.act });
   if (left > 0) omens.push({ fights: 1, you: { flame: left }, from: LEFT_ON, act: run.act });
+  if (wave > 0) omens.push({ fights: 1, foes: { hit: wave }, from: BOW_WAVE, act: run.act });
   const map = run.map;
   const way = map !== undefined && atBeacon(es) && es.enc.outcome === "victory" ? [...road.way.filter(w => w.act !== map.act), { act: map.act, stops: wayOf(map) }] : road.way;
   return { ...road, seen: shown(run, r), omens, way, best: Math.max(road.best, litNow) };
@@ -593,11 +604,12 @@ export function carried(r: Json | null, fight: "beacon" | "before" | null = null
     const { foes = {}, you = {} } = omen, start = starts.indexOf(omen);
     const parts = [
       foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
+      foes.hit === undefined ? null : `${foes.hit} damage to every foe`,
       you.flame === undefined || start > 0 ? null : start === 0 ? `you start with ${whole} Flame` : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
     const sums: Sum[] = [
-      ...(foes.bleeding === undefined && foes.flame === undefined ? [] : [["foe"] as const]), ...(foes.bleeding === undefined ? [] : [["bleeding", `${foes.bleeding}`] as const]), ...(foes.flame === undefined ? [] : [["flame", signed(foes.flame)] as const]),
+      ...(foes.bleeding === undefined && foes.flame === undefined && foes.hit === undefined ? [] : [["foe"] as const]), ...(foes.hit === undefined ? [] : [["hit", `${foes.hit}`] as const]), ...(foes.bleeding === undefined ? [] : [["bleeding", `${foes.bleeding}`] as const]), ...(foes.flame === undefined ? [] : [["flame", signed(foes.flame)] as const]),
       ...(you.flame === undefined || start > 0 ? [] : [["flame", signed(start === 0 ? whole : you.flame)] as const]), ...(you.energy === undefined ? [] : [["energy", signed(you.energy)] as const]), ...(you.draw === undefined ? [] : [["draw", signed(you.draw)] as const]),
     ];
     return parts.length === 0 ? [] : [{ text: `${when(omen)}: ${parts.join(", ")}`, sums: whose(omen, sums), bad: foes.flame !== undefined || (you.draw ?? 0) < 0 }];

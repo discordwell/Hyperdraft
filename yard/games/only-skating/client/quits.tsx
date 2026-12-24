@@ -87,7 +87,7 @@ export function WantsOut(props: { readonly relic: string; readonly x: number; re
   const lines = Math.ceil((q.words.length * SAID.letter) / Math.max(1, props.w - tall * stout - gap));
   const holds = !phone && SAID.head + lines * SAID.line <= props.h + 8;
   return (
-    <div data-region="wants-out" {...tip} role="img" aria-label={`${q.who} wants out: ${q.name}. ${q.words}`} className="row" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, gap, alignItems: "flex-end", flexWrap: "nowrap", opacity: props.faded ? 0.3 : 1 }}>
+    <div data-region="wants-out" {...tip} role="img" aria-label={`${q.who} wants out: ${q.name}. ${q.words}`} className="row" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, gap, alignItems: "flex-end", flexWrap: "nowrap", ...(props.faded ? { opacity: 0.45, filter: "grayscale(1)" } : {}) }}>
       <QuitterFigure relic={props.relic} tall={tall} />
       {props.says && (
         <span className="col" style={{ gap: phone ? 1 : 3, alignSelf: "center", minWidth: 0, textShadow: `0 1px 2px ${POCKET.shade}` }}>
@@ -179,7 +179,7 @@ export function QuitsHead(props: { readonly relic: string; readonly tall: number
   if (q === null) return null;
   const phone = props.phone === true;
   return (
-    <div data-region="quits" className={phone ? "row" : "col"} style={{ alignItems: "center", gap: phone ? 12 : 10, flexShrink: 0 }}>
+    <div data-region="quits" className="col" style={{ alignItems: "center", gap: phone ? 4 : 10, flexShrink: 0 }}>
       <QuitterFigure relic={props.relic} tall={props.tall} />
       <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)" }}>{q.who} quits</h2>
     </div>

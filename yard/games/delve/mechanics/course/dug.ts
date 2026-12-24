@@ -4,7 +4,7 @@
 // how the run plays. `digOf` reads it back; what a run begun before it was kept does not hold is read off the cases it
 // has won and the map it stands on.
 
-import type { CaseId, EncSim, FallenFoe, Game, Json, MapStop, RunState } from "../../../../packages/core/src/index.ts";
+import type { CaseId, EncSim, EncounterState, FallenFoe, Game, Json, MapStop, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, bossCase, caseAt, caseDef, dealtAct, enemyDef, onDifficulty } from "../../../../packages/core/src/index.ts";
 import type { CourseRun, CourseState, DugRun, DugStop, Tallied } from "../types.ts";
 import { COURSE } from "../types.ts";
@@ -40,13 +40,18 @@ export function countWork(c: CourseState, tally: readonly Tallied[], cracked: re
   if (took > (c.best ?? 0)) c.best = took;
 }
 
+/** The foes felled in a fight so far; one that has got up again is none. */
+function fallenIn(enc: EncounterState, c: CourseState | null): readonly string[] {
+  const up = new Set(enc.enemies.map((e) => String(e.uid)));
+  return Object.entries(c?.felled ?? {}).flatMap(([uid, enemy]) => (up.has(uid) ? [] : [enemy]));
+}
+
 /** The fight is over, won or lost: its stop is written, and the biggest Work of the run. */
 export function fightDug(es: EncSim, c: CourseState | null, r: Json | null): Json | null {
   const at = standsOn(es.run);
   if (at === null) return r;
   const was = dugIn(r), best = Math.max(was.best ?? 0, c?.best ?? 0);
-  const up = new Set(es.enc.enemies.map((e) => String(e.uid)));
-  const felled = Object.entries(c?.felled ?? {}).flatMap(([uid, enemy]) => (up.has(uid) ? [] : [enemy]));
+  const felled = fallenIn(es.enc, c);
   const stop: DugStop = {
     ...at,
     ...(was.here === undefined ? {} : { came: was.here.hp }),
@@ -114,6 +119,7 @@ function onMap(game: Game, run: RunState): readonly DugStop[] {
     const kase = s.kind === LAST_STOP ? bossCase(game, run) : caseAt(map, s), at = { act: map.act, row: s.row, kind: s.kind };
     if (kase === null) return [at];
     if (id === map.at && last?.result === "loss") return [{ ...at, case: kase, turns: last.turns, left: 0, stood: foesOf(game, run, kase) }];
+    if (id === map.at && !run.closed.includes(kase)) return [{ ...at, case: kase }];
     return [{ ...at, case: kase, felled: foesOf(game, run, kase) }];
   });
 }
@@ -184,8 +190,15 @@ export function digOf(game: Game, run: RunState): Dig {
   return { stops, ahead: aheadOf(game, run, stops.at(-1)), best: dugIn(run.mech?.[COURSE] ?? null).best ?? null };
 }
 
-/** The stops of the act she is in, as its map draws them: what a night she has just spent was spent on is known before the next day writes it. */
-export function dugHere(game: Game, run: RunState): readonly DugStop[] {
+/**
+ * The stops of the act she is in, as its map draws them: what a night she has just spent was spent on is known before the
+ * next day writes it, and in a fight (`enc`) who stands there still, and whom she has felled. Regression (played by mouse,
+ * 2026-12-24): a map opened in a fight showed all its foes felled from the first turn on.
+ */
+export function dugHere(game: Game, run: RunState, enc: EncounterState | null = null): readonly DugStop[] {
   const at = standsOn(run), did = dugIn(run.mech?.[COURSE] ?? null).here?.did;
-  return at === null ? [] : wayOf(game, run).filter((s) => s.act === at.act).map((s) => (did !== undefined && sameStop(s, at) ? { ...s, did } : s));
+  if (at === null) return [];
+  const felled = enc === null ? [] : fallenIn(enc, (enc.mech?.[COURSE] ?? null) as CourseState | null);
+  const now = { ...(did === undefined ? {} : { did }), ...(enc === null ? {} : { stood: enc.enemies.map((e) => e.enemy) }), ...(felled.length === 0 ? {} : { felled }) };
+  return wayOf(game, run).filter((s) => s.act === at.act).map((s) => (sameStop(s, at) ? { ...s, ...now } : s));
 }

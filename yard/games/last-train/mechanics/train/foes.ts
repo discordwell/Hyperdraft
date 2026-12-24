@@ -7,16 +7,22 @@
 // - `settleFoes`, after anything that can fell a foe: a boarder gone frees his car; the hook car fallen, or gone with its
 //   engine, drops what it holds, and so does a foe with a hook of its own (`keeps`); a boss's helpers leave with it (the
 //   Town's models, the Hangman's hook car), which ends the fight; the foe in the sight gone, the sight is loosed; no foe
-//   Ahead or Alongside, no Drag. Under the hook fork's other arms the hook car leaves with what it holds, for the run's
+//   Ahead or Alongside, no Drag; and one that bursts has the Strength the ash pan gives it (foe-words/bursts.ts). Under the hook fork's other arms the hook car leaves with what it holds, for the run's
 //   close.
 // - `kinFell`, in `settleFoes` and after each hit that fells a foe: what the fall of one of its kind sets off (`mad`,
 //   `herd`), and the fight won once only a herd stands. A herd nobody needs to fell is so gone before the next carriage of
 //   the pass can hit it.
+// - `throwsAtHalf`, after each hit on a foe and after what the Town pays: a foe at half its health or less throws the one
+//   its data names (`throws`), once a fight. `comesDown`, once the next turn's opening pass has run (turn.ts `handDrawn`):
+//   it is down on the line, and until then nothing reaches it (aim.ts `foesThere`). It must not come down sooner: a train
+//   alight from Wide open would fell it in that pass, before its player had done a thing.
+// - `makesRoom`, once the hit that set it off is over: the line has two places, and with a model on each the front one leaves.
 // - `roomEmpties`, as no foe stands and the fight would be won (core `cleared`): a herd felled with the last foe
-//   stampedes first, and one that becomes another (`then`) does.
+//   stampedes first, one that has not thrown what it `throws` does, and one that becomes another (`then`).
 
 import type { WordHit } from "../../../../packages/core/src/index.ts";
 import type { FoeData, FoeRole, FoeView, TrainCtx } from "../types.ts";
+import { feed } from "./foe-words/bursts.ts";
 import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
 import { holdsNow } from "./holds.ts";
 import { laidStand } from "./who.ts";
@@ -28,6 +34,12 @@ export function enemyOpApply(ctx: TrainCtx, ev: string, n: number, by: number | 
   laidStand(ctx);
   foeWordRow(said.word).does(ctx, { n, by, car: said.car });
   settleFoes(ctx);
+}
+
+/** The number a word shows now, `n` as its move is written. */
+export function enemyOpNow(ctx: TrainCtx, ev: string, n: number, by: number): number {
+  const said = foeWordOf(ev);
+  return said === null ? n : (foeWordRow(said.word).now?.(ctx, { n, by, car: said.car }) ?? n);
 }
 
 /** What a word's number lands for as a hit on Daisy, as things stand; null for one that deals none. */
@@ -62,7 +74,9 @@ export function settleFoes(ctx: TrainCtx): void {
   const drops = t.hook === "fight" ? engine === undefined || hookCar.length === 0 : engine !== undefined && hookCar.length === 0;
   if (s.hook.some((card) => holderOf(ctx, card) === null) && drops) dropHook(ctx, engine);
   settleHeld(ctx);
+  feed(ctx);
   if (alone.length > 0) sendOff(ctx, alone);
+  makesRoom(ctx);
   kinFell(ctx);
   foes = port.foes();
   const stands = (uid: number): boolean => foes.some((f) => f.uid === uid);
@@ -85,6 +99,48 @@ export function movesAgain(ctx: TrainCtx, foe: number): boolean {
   if (foeOwn(ctx, foe)?.twice !== true || used[key] !== undefined) return false;
   used[key] = 1;
   return true;
+}
+
+/** Whether what was thrown is on its way or on the line. */
+export const thrownStands = (ctx: TrainCtx): boolean => ctx.s.thrown !== undefined && ctx.port.foes().some((f) => f.uid === ctx.s.thrown!.foe);
+
+/**
+ * A foe with so much health left (`left`, what it has unless said) throws what it `throws` where that is half of its health
+ * or less: the one thrown comes in, and its health goes off the thrower's, which may fall of it. Returns whether it threw.
+ * The one thrown is on the board before the fight reads who has fallen, so a hit that takes the thrower from over half to
+ * nothing does not win.
+ */
+export function throwsAtHalf(ctx: TrainCtx, f: Pick<FoeView, "uid" | "key" | "hp" | "maxHp">, left = f.hp): boolean {
+  const { s, port } = ctx;
+  const own = s.thrown === undefined ? ctx.foe(f.key)?.throws : undefined;
+  if (own === undefined || 2 * left > f.maxHp) return false;
+  throwIt(ctx, own, f.uid);
+  if (f.hp > 0) port.pay(f.uid, Math.min(f.hp, own.hp));
+  return true;
+}
+
+function throwIt({ s, port }: TrainCtx, own: NonNullable<FoeData["throws"]>, by: number | undefined): void {
+  port.emit("throw", own.hp, by === undefined ? undefined : { foe: by });
+  s.thrown = { foe: port.addFoe(own.foe, own.hp), turn: port.turn(), down: false };
+}
+
+/** What was thrown in the turn before comes down on the line, and the sight goes to it. */
+export function comesDown(ctx: TrainCtx): void {
+  const { s, port } = ctx;
+  if (s.thrown === undefined || s.thrown.down || s.thrown.turn >= port.turn() || port.over()) return;
+  s.thrown.down = true;
+  s.aim = s.thrown.foe;
+  port.emit("lands", 0, { foe: s.thrown.foe });
+}
+
+/** With both places on the line taken while something is on its way down, the front model drives off to make room. Once the Town has fallen they all leave with it (`settleFoes`). */
+export function makesRoom(ctx: TrainCtx): void {
+  if (ctx.s.thrown === undefined || ctx.s.thrown.down) return;
+  const foes = ctx.port.foes();
+  const [front, ...more] = byRole(foes, "model");
+  if (front === undefined || more.length + 1 < ctx.t.townModels || byRole(foes, "town").length === 0) return;
+  ctx.port.emit("makeWay", 0, { foe: front.uid });
+  ctx.port.sendOff([front.uid]);
 }
 
 /** What `fight.notes` calls a foe whose kind's falls set something off, while it stands: "stood:coyote:101". */
@@ -129,20 +185,33 @@ export function kinFell(ctx: TrainCtx): void {
 /** The part of each boss's helpers, and of a boss that has none. */
 const HELPERS: Readonly<Partial<Record<FoeRole, FoeRole | null>>> = { town: "model", hangman: "hook", devil: null };
 
-/** The foes whose fall ends the fight now while others stand: a boss every other foe standing is a helper of, and that becomes no other; or beside a herd, every foe but the herd. */
+/**
+ * The foes whose fall ends the fight now while others stand: a boss every other foe standing is a helper of, and that
+ * becomes no other and has thrown what it `throws`; what it threw too, while that stands; or beside a herd, every foe but the herd.
+ */
 export function endsTheFight(ctx: TrainCtx): FoeView[] {
   const foes = ctx.port.foes();
   if (byRole(foes, "herd").length > 0) return foes.filter((f) => f.role !== "herd");
-  return foes.filter((b) => {
+  const house = ctx.s.thrown?.foe;
+  const boss = foes.find((b) => {
     const helper = b.role === null ? undefined : HELPERS[b.role];
-    return helper !== undefined && ctx.foe(b.key)?.then === undefined && foes.every((f) => f === b || (helper !== null && f.role === helper));
+    const own = ctx.foe(b.key);
+    return helper !== undefined && own?.then === undefined && (own?.throws === undefined || ctx.s.thrown !== undefined) && foes.every((f) => f === b || f.uid === house || (helper !== null && f.role === helper));
   });
+  return boss === undefined ? [] : foes.filter((f) => f === boss || f.uid === house);
 }
 
-/** No foe stands: a herd felled with the last of them stampedes, and if Daisy is still up the foe that one of the fallen becomes comes in, at its health and Strength, on her back carriage. `fallen`: the foes felled so far, by kind. */
+/**
+ * No foe stands: a herd felled with the last of them stampedes, and if Daisy is still up the foe that one of the fallen
+ * becomes comes in, at its health and Strength, on her back carriage. `fallen`: the foes felled so far, by kind. One that
+ * fell without a hit, and so has not thrown what it `throws`, throws it now: core's reading of what beating everybody
+ * brings (observe.ts `ifCleared`) takes the foes away with none.
+ */
 export function roomEmpties(ctx: TrainCtx, fallen: readonly string[]): void {
   kinFell(ctx);
   if (ctx.port.health() <= 0) return;
+  const throws = ctx.s.thrown === undefined ? fallen.flatMap((key) => ctx.foe(key)?.throws ?? [])[0] : undefined;
+  if (throws !== undefined) throwIt(ctx, throws, ctx.s.boss);
   const then = fallen.flatMap((key) => ctx.foe(key)?.then ?? [])[0];
   if (then === undefined) return;
   const came = ctx.port.addFoe(then.foe, then.hp);

@@ -29,7 +29,7 @@ import { deedAsks } from "./answers.ts";
 import { biteOf } from "./bites.ts";
 import { COMING } from "./blows.ts";
 import { climb, struck } from "./light.ts";
-import { hz } from "./kit.ts";
+import { hz, semitones } from "./kit.ts";
 import { mixed } from "./mix.ts";
 import type { SoundName } from "./table.ts";
 import { BITE, CLAP, GOING, MOVES, PLANKED, voiceOf } from "./voices.ts";
@@ -48,7 +48,6 @@ const PLAN: ReadonlyMap<string, Plan> = new Map((Object.keys(plans) as (keyof ty
 const JUNK: ReadonlySet<string> = new Set(cards.filter((c) => c.type === "junk").map((c) => c.id));
 
 const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
-const semitones = (n: number): number => 2 ** (n / 12);
 const fightOf = (o: MothObs | null | undefined) => (o?.screen.view === "encounter" ? o.screen : null);
 const blockOf = (within: Within, kind: Block<GameEvent>["block"]) => within.find((b) => b.block === kind) ?? null;
 
@@ -237,6 +236,7 @@ function won(at: At): Ask[] {
   return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, real: true, gain: -3 } as const])];
 }
 
+const FIGHTS = ["fight.1", "fight.2", "fight.3"] as const;
 /** How long after the blow that ends a fight its tune's last chord is struck, ms: the splash first. */
 const CHORD_MS = FELT_MS + 300;
 /** The last foe of a fight gone, and the fight won: its act's tune stops there and ends on its chord, `after` ms on. A keeper's has its beacon. */
@@ -323,8 +323,14 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       if (e.by === "foes" && e.ev === "ebbs") return [{ sound: "blow.comes", rate: semitones(-4), gain: -3 }, { sound: "card.gulp", rate: semitones(-6), after: 580, real: true }];
       if (e.by === "foes" && e.ev === "steals") return [{ sound: "card.draw", rate: semitones(-5) }];
       if (e.by === "foes" && e.ev === "buries") return [{ sound: "card.draw", rate: semitones(-5) }, { sound: "card.buried", after: TAKEN_MS }];
+      if (e.by === "foes" && e.ev === "sleeps") return e.about?.foe === undefined || speaks(e.about.foe, at) ? [] : call(foeOf(e.about.foe, at) ?? "", -7, semitones(-5));
       if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];
       if (e.by !== "wick") return [];
+      // It comes, and goes by.
+      if (e.ev === "missed") return [{ sound: "blow.comes", rate: semitones(5), gain: -4 }];
+      // The lens turns.
+      if (e.ev === "beam") return [{ sound: "lantern.carried", rate: semitones(7), gain: -7 }];
+      if (e.ev === "wave") return [{ sound: "blow.falls", rate: semitones(2), dip: 4 }];
       return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];
     case "arrived": {
       // A slow frame may bring several of a kind at once, and the shell plays one sound once in 40 ms: each is heard.
@@ -341,7 +347,7 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
     case "turnStarted":
       return (fightOf(at.obs)?.enemies ?? []).some((x) => marked(at.obs, x.uid, "wave") !== marked(at.before, x.uid, "wave") && marked(at.before, x.uid, "wave") !== marked(at.before, x.uid, "tide")) ? [{ sound: "tide.turns", real: true }] : [];
     case "encounterStarted":
-      return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : "fight.begins", dip: 4 }];
+      return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : FIGHTS[(at.obs?.run.act ?? 1) - 1]!, dip: 4 }];
     case "day":
       return [{ sound: "oar" }];
     case "actStarted":

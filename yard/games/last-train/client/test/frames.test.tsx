@@ -80,8 +80,8 @@ describe("this client's scripted frames", () => {
     expect(bad).toEqual([]);
   });
 
-  it("draws the title, its settings, the new-run page and each screen of the introduction in order", () => {
-    for (const id of ["title", "title-settings", "new-run"]) expect(byId(id)?.save).toBeNull();
+  it("draws the title, its settings and each screen of the introduction in order", () => {
+    for (const id of ["title", "title-settings"]) expect(byId(id)?.save).toBeNull();
     const intro = all.filter((f) => f.tags.includes(INTRO_TAG));
     expect(intro.length).toBe(introScreens(INTRO).length);
     expect(intro.length).toBeGreaterThanOrEqual(2);

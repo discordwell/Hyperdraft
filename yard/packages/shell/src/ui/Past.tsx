@@ -5,11 +5,11 @@
 // new-run page and ending place them already.
 
 import type { CSSProperties } from "react";
-import { useRef } from "react";
 import type { Difficulty } from "../game.ts";
+import { useAsLeft } from "../app/as-left.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
-import type { GivenUp, PastRun } from "../session/past.ts";
+import type { PastRun } from "../session/past.ts";
 import { DIFFICULTIES, endLine, givesUpLine, pastRunWords, streakLine } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
 import { FoePicture } from "./Foe.tsx";
@@ -112,10 +112,8 @@ export function BeatBy(props: { readonly size?: number; readonly style?: CSSProp
 /** On the new-run page: the run a new one gives up, and the wins in a row that ends, said before he presses START. */
 export function GivesUp(props: { readonly style?: CSSProperties | undefined }) {
   useSnap();
-  const store = useStore(), said = useRef<GivenUp | null>(null);
   // While this page stands for a fight that is on its way (app/turn.ts), the run just begun is none to give up.
-  if (store.turning !== "goes") said.current = store.givesUp();
-  const run = said.current;
+  const store = useStore(), run = useAsLeft(() => store.givesUp());
   return run === null ? null : (
     <p className="small" data-region="replaces-save" style={{ ...LINE, maxWidth: "36em", textAlign: "center", ...props.style }}>
       {givesUpLine(run)}

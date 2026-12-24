@@ -15,11 +15,13 @@ import type { Action, CardUid, EncSim, EnemyUid, EventLog, Game, GameState, Unse
 import { SCREEN_SEED, cannotPlay, cloneState, createLog, drive, encSim, endTurnThroughEnemyTurn, mechAct, mechHidesIntent, placeScried, playCard, redrawOtherwise, redrawPiles, scryAnswerProblem, scryMenu, settle, showEnemyIntent, startPlayerTurn, waysUnseen } from "../../../../packages/core/src/index.ts";
 import { isRefused, parseHow } from "../how.ts";
 import { fallOf } from "../state.ts";
-import type { Ahead, FallEv, FallState, Playing, Told, ToldOf, Was } from "../types.ts";
+import type { Ahead, FallEv, FallState, NextStrike, Playing, Told, ToldOf, Was } from "../types.ts";
 import { FALL, FALL_EV } from "../types.ts";
-import { cardOf, faceAt, keepsakeWords, wholeCost } from "./data.ts";
-import { allMine, wordsNow } from "./floor.ts";
-import { floorNow, ownWaits } from "./own.ts";
+import { strikesOn } from "./block.ts";
+import { cardOf, faceAt, foeOf, wholeCost } from "./data.ts";
+import { allMine } from "./floor.ts";
+import { frenziesFrom } from "./foes.ts";
+import { floorNow } from "./own.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallPlays } from "./play.ts";
 import { creatureName } from "./say.ts";
@@ -73,18 +75,19 @@ const hearing = (on: (t: Told) => void, unseen: () => void = () => {}): EventLog
   take: () => [],
 });
 
-const NOTHING_STARTS = { stings: [], ring: null, back: null } as const;
-/** What her next turn does to her as it starts, the turn's start run on a copy of its own: what her own followers' Sting takes, the place the hunter's ring does, and who joins her: none of the cards `unseen` as she ends this one, which the hunt may turn up. */
-function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[]): Pick<Playing<GameState>, "stings" | "ring" | "back"> {
+/** The strikes the hunt shows as things stand, with nobody told anything. `blind`: foes whose move she has not seen. */
+const showsNow = (es: EncSim, s: FallState, blind: readonly EnemyUid[]): readonly NextStrike[] =>
+  strikesOn(es, s, []).map((x) => ({ ref: x.ref, foe: Number(x.foe), flags: x.flags, ...(x.hidden === true || blind.includes(x.foe) ? { amount: 0, hidden: true as const } : { amount: x.amount }) }));
+
+const NOTHING_STARTS = { stings: [], ring: null, back: null, next: [] } as const;
+/** What her next turn starts with, that start run on a copy of its own: what her own followers' Sting takes, the place the hunter's ring does, who joins her: none of the cards `unseen` as she ends this one, which the hunt may turn up; and what the hunt then shows. */
+function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], blind: readonly EnemyUid[]): Pick<Playing<GameState>, "stings" | "ring" | "back" | "next"> {
   const then = cloneState(after);
   const told: Told[] = [];
   let seen: number | null = null;
   const es = encSim({ game, state: then, log: hearing((t) => told.push(t), () => (seen ??= told.length)) });
   const s = fallOf(es);
   if (s === null || es.enc.outcome !== null) return NOTHING_STARTS;
-  const mine = allMine(s);
-  const hears = s.aside.length > 0 || keepsakeWords(game, es.run).some((w) => w.on.starts !== undefined) || mine.some((f) => wordsNow(es, f).on.starts !== undefined);
-  if (!hears && !mine.some((f) => f.stung > 0) && !ownWaits(es, s, "starts")) return NOTHING_STARTS;
   // A foe whose move was masked shows any, so the turn can start; the Sting comes before all of them.
   for (const e of es.enc.enemies) if (e.intent === null) showEnemyIntent(es, e.uid, es.enc.turn);
   startPlayerTurn(es);
@@ -97,7 +100,38 @@ function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[]): 
     back: ids.length === 0 ? null : { ids, after: then },
     stings: told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t))),
     ring: at < 0 ? null : { places: told[at]!.n, sinks: told.slice(at).flatMap((t) => (t.ev === FALL_EV.room ? (fish(t) ?? []) : [])) },
+    next: es.enc.outcome === null ? showsNow(es, s, blind) : [],
   };
+}
+
+/**
+ * How hard each turn of the hunt from the next one to the first of its frenzy is, and in that the next one: all its strikes come to, played on from here
+ * on a copy with nobody told anything and Maren past hurting. So what it grows, eats and is joined by until then is in it, and a turn after
+ * the hunt has ended is 0. Empty where it has no frenzy to come, or strikes in the dark.
+ */
+export function hardAhead(game: Game, state: GameState): readonly number[] {
+  if (state.screen.screen !== "encounter") return [];
+  const copy = cloneState(state);
+  redrawPiles(copy, SCREEN_SEED);
+  copy.run.maxHp += UNHURT - copy.run.hp;
+  copy.run.hp = UNHURT;
+  const es = encSim({ game, state: copy, log: createLog(false) });
+  const s = fallOf(es);
+  const { enc } = es;
+  const hunter = enc.enemies.find((e) => foeOf(game, e.enemy)?.role === "hunter");
+  if (s === null || hunter === undefined || enc.outcome !== null || enc.enemies.some((e) => mechHidesIntent(es, e.uid))) return [];
+  const last = frenziesFrom(s, foeOf(game, hunter.enemy)!);
+  const from = enc.turn;
+  if (!Number.isFinite(last)) return [];
+  return Array.from({ length: Math.max(1, last - from) }, () => {
+    if (enc.outcome !== null) return 0;
+    // No card of hers has a part in it, and a hand too full would be asked about.
+    enc.pending = null;
+    enc.piles.hand = [];
+    endTurnThroughEnemyTurn(es, "");
+    if (es.enc.outcome === null) startPlayerTurn(es);
+    return es.enc.outcome === null ? showsNow(es, s, []).reduce((n, x) => n + x.amount, 0) : 0;
+  });
 }
 
 /** Health that no hunt takes. */
@@ -143,7 +177,7 @@ export function ahead(game: Game, state: GameState, action: Action, unread: read
       hunt = told.length;
     });
     for (let looks = way === null ? [] : scryMenu(es.enc); looks.length > 0; looks = scryMenu(es.enc)) placeScried(es, looks[way! % looks.length]!);
-    return { told, after: copy, hunt, ...(ends ? startsAfter(game, copy, now.enc.piles.unseen) : NOTHING_STARTS) };
+    return { told, after: copy, hunt, ...(ends ? startsAfter(game, copy, now.enc.piles.unseen, blind) : NOTHING_STARTS) };
   };
 
   const first = playing((copy) => redrawPiles(copy, SCREEN_SEED), null);
@@ -171,8 +205,8 @@ export type Room = { readonly young: boolean; readonly goes: readonly Goes[] };
 /** With this many places open no card is asked: few bring more bodies at once. */
 const OPEN = 4;
 /**
- * Who would sink to make room if she played this card now, or could pay for it: read off the play run ahead, up to the first
- * card nobody has seen. One that she can cast both whole and young is asked both ways, for a young one is another size.
+ * Who would sink to make room, beside the one whose place she gives it, if she played this card now, or could pay for it:
+ * read off the play run ahead, up to the first card nobody has seen. One that she can cast both whole and young is asked both ways, for a young one is another size.
  * No card is asked while another is on its way to its place, as in a look it opened.
  */
 export function roomFor(es: EncSim, s: FallState, uid: CardUid): readonly Room[] {
@@ -195,8 +229,10 @@ export function roomFor(es: EncSim, s: FallState, uid: CardUid): readonly Room[]
     if (a === null) return [];
     // Who it was is told as it sinks.
     const was = (id: number): Was | undefined => a.told.find((t) => t.ev === FALL_EV.sink && t.who !== undefined && "f" in t.who && t.who.f === id)?.was;
+    const read = parseHow(way!.how);
+    const place = isRefused(read) ? undefined : read.place;
     const goes = a.told.slice(0, a.unknown.from ?? a.told.length).flatMap((t): Goes[] => {
-      if (t.ev !== FALL_EV.room || t.who === undefined || !("f" in t.who)) return [];
+      if (t.ev !== FALL_EV.room || t.who === undefined || !("f" in t.who) || t.who.f === place) return [];
       if (t.who.f < s.nextId) return [t.who.f];
       const it = was(t.who.f);
       return it === undefined || it.card === (uid as number) ? ["itself"] : [{ brings: creatureName(es.game, it.key, it.tier) }];

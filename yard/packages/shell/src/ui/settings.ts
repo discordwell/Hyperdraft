@@ -8,10 +8,11 @@ import { sayTried } from "../audio/touch.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Settings } from "../game.ts";
 import { playable } from "../game.ts";
+import { fillScreen, useFilled } from "../app/screen.ts";
 import { TUTORIAL_TIP } from "../app/starts.ts";
 import { openWiki } from "../wiki/store.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
-import { rulesTip, storyTip } from "./RunBar.tsx";
+import { storyTip, useRulesTip } from "./RunBar.tsx";
 
 /** One choice of a row: its value, its name, and what it does in a sentence. */
 export type SettingOption = { readonly v: string; readonly label: string; readonly line: string };
@@ -27,7 +28,7 @@ export type Slides = {
 
 /** A thing to set. Its control on the page is `data-setting="<id>-<v>"` for each option, and `data-setting="<id>"` for a slider. */
 export type SettingRow = {
-  readonly id: "sound" | "music" | "effects" | "speed" | "motion" | "labels" | "record" | "skin";
+  readonly id: "sound" | "music" | "effects" | "screen" | "speed" | "motion" | "labels" | "text" | "record" | "skin";
   readonly title: string;
   /** What it is, where its title does not say it. */
   readonly note?: string;
@@ -63,6 +64,12 @@ const MOTIONS: readonly SettingOption[] = [
   { v: "lively", label: "Lively", line: "The figures move a lot." },
 ];
 
+const TEXTS: readonly SettingOption[] = [
+  { v: "normal", label: "Normal", line: "Words at their usual size." },
+  { v: "large", label: "Large", line: "Words a little larger." },
+  { v: "largest", label: "Largest", line: "Words as large as they go." },
+];
+
 /** A volume in three steps, for a page with no slider. */
 const VOLUMES = [
   { v: "low", n: 0.35, label: "Low", say: "a low" },
@@ -74,7 +81,7 @@ const VOLUMES = [
 export function useSettings(): { readonly rows: readonly SettingRow[]; readonly ways: readonly SettingWay[] } {
   const store = useStore();
   const { shell, obs } = useSnap();
-  const { game } = store, s = shell.settings;
+  const { game } = store, s = shell.settings, says = useRulesTip(game), full = useFilled();
   const set = (patch: Partial<Settings>) => store.send({ kind: "settings", patch });
   const volume = (id: "music" | "effects", title: string): SettingRow => ({
     id,
@@ -96,15 +103,19 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
           volume("effects", "Sound effects"),
         ]
       : []),
+    // A row with two sides, as Sound is: every page a game draws of its own has a thing for those already.
+    ...(full === null ? [] : [{ id: "screen", title: "Full screen", options: ON_OFF("The game fills the screen. Escape brings the window back.", "The game goes back into its window."), value: full ? "on" : "off", pick: (v) => fillScreen(v === "on") } satisfies SettingRow as SettingRow]),
     { id: "speed", title: "Replay speed", note: "How fast each step plays out. Instant shows the end at once.", options: SPEEDS, value: s.speed, pick: (v) => set({ speed: v as Settings["speed"] }) },
     { id: "motion", title: "Motion", note: "Off stops the shaking and sliding. Every number still shows.", options: MOTIONS, value: s.motion, pick: (v) => set({ motion: v as Settings["motion"] }) },
     { id: "labels", title: "Names", note: "Writes each symbol's name under it.", options: ON_OFF("Each symbol's name is written under it.", "Symbols alone; point at one to read its name."), value: s.labels ? "on" : "off", pick: (v) => set({ labels: v === "on" }) },
+    // How large what he reads stands, in the owner's words (2026-12-24): normal, large, largest.
+    { id: "text", title: "Text", options: TEXTS, value: s.text, pick: (v) => set({ text: v as Settings["text"] }) },
     { id: "record", title: "Record runs", note: RECORD_NOTE, options: ON_OFF("Each run is recorded.", "No run is recorded."), value: s.record ? "on" : "off", pick: (v) => set({ record: v === "on" }) },
     ...(skins.length > 1 ? [{ id: "skin", title: "Look", options: skins.map((k) => ({ v: k.id, label: k.title, line: `Draw the game in its ${k.title} look.` })), value: skin, pick: (v) => v !== skin && switchSkin(() => set({ skin: v })) } satisfies SettingRow as SettingRow] : []),
   ];
   const run = shell.mode === "run";
   const ways: SettingWay[] = [
-    ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...rulesTip(game), go: () => openWiki() }]),
+    ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...says, go: () => openWiki() }]),
     ...(store.tutorial === null || store.inTutorial() !== null ? [] : [{ id: "lesson" as const, ...TUTORIAL_TIP, go: () => void store.openTutorial() }]),
     ...(shell.screen === "title" && store.story ? [{ id: "story" as const, ...storyTip(store), go: () => store.readStory() }] : []),
     ...((game.words.credits ?? []).length === 0 ? [] : [{ id: "credits" as const, ...CREDITS_TIP, go: () => store.openDrawer(CREDITS_DRAWER) }]),

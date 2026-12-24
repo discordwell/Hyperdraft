@@ -9,7 +9,7 @@
 // Browser-safe: it imports types only.
 
 import type { GameState } from "@yard/core";
-import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
+import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, PageEntry, Pic, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
 
 /** A foe as a person tells it. */
 export type OwnFoe = {
@@ -29,12 +29,16 @@ export type OwnFoe = {
 export type OwnEntries = {
   readonly say?: Say;
   readonly sections?: Readonly<Partial<Record<SectionId, Section>>>;
+  /** The pictures its dress draws itself (the shell's `WikiFrame.Pic`), by the names the page asks for them: no table of pictures has them. */
+  readonly drawn?: readonly Pic[];
   readonly how?: NonNullable<Entries["how"]>;
 
   /** A word said to somebody who knows none of the others: one or two sentences, by the word's id. */
   readonly plain?: Readonly<Record<string, string>>;
   /** What a word is called on its page, by its id, where its term's name has a number's place in it ("Stung N") or is another word's too. */
   readonly called?: Readonly<Record<string, string>>;
+  /** Of those, the ones everybody knows once a fight or two is over (entries.ts `WordEntry.known`). */
+  readonly known?: readonly string[];
   /** By a word's id, the thing whose picture says best what it means: a card, a foe, a relic, an event or a stop. One that still waits is not shown with a word that does not. */
   readonly shows?: Readonly<Record<string, Address>>;
   /** The words that are needed first, in their order. */
@@ -53,6 +57,8 @@ export type OwnEntries = {
   readonly worth?: (card: string, tier: number) => number | undefined;
   /** What a card does, as one looks for it: "damage", "draw". Absent: read from its core ops. */
   readonly does?: (card: string) => readonly string[];
+  /** The words a card's face shows as signs and its text doesn't say, by their ids: the symbols at its foot. */
+  readonly signsOn?: (card: string) => readonly string[];
   /** What goes with a card or a relic by what it makes and uses, before `hints.ts` `pairs` are added. */
   readonly goes?: (to: Address) => readonly Row[];
   /** Rows that stand before those, whoever says them: the boss that leaves a relic. */
@@ -70,6 +76,8 @@ export type OwnEntries = {
   readonly everyday?: readonly Address[];
   /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */
   readonly looks?: Readonly<Partial<Record<Address, string>>>;
+  /** What the drawing of a sign looks like, by its name in the game's table of signs: `drag: "an anchor on a chain"`. Whoever does not know its name finds it so, and the word it is the sign of. */
+  readonly signLooks?: Readonly<Record<string, string>>;
   /** What a renamed thing was called until lately, by its address: whoever types the old name finds it (`looks`), and no page says it. It can go again after a month. */
   readonly once?: Readonly<Partial<Record<Address, string>>>;
   readonly asks?: Readonly<Partial<Record<Address, readonly string[]>>>;
@@ -101,6 +109,8 @@ export type OwnEntries = {
   readonly eventKinds?: readonly EventKind[];
   readonly stops?: readonly StopEntry[];
 
+  /** Pages beside those of its terms: the people one meets who are no foes, or not yet. */
+  readonly pages?: readonly PageEntry[];
   readonly plans?: readonly Plan[];
   readonly mistakes?: readonly Mistake[];
   /** Questions beside those of the game's terms. */

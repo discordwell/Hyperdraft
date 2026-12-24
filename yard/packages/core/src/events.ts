@@ -66,8 +66,9 @@ export type GameEvent =
   /**
    * One hit after rule 65's pipeline. `hp` and `block` events follow it. `taken` is what modules took of a hit on the
    * player before Block (mechanic.ts, ask T3-contract 1), absent when they took nothing; Block absorbed of the rest.
+   * `gold`: the run's money that went for it, absent for none.
    */
-  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number; readonly taken?: number }
+  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number; readonly taken?: number; readonly gold?: number }
   /**
    * A module's public event (mechanic.ts emitMech): what it did, and how much. `told`: the module's own words for it
    * (Mechanic.tell, X4b), where it has some. `about`: what it is about (the card, its place, the enemy), where the module
@@ -85,7 +86,7 @@ export type GameEvent =
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
   /** An enemy was given what his intent asks (engine/answer.ts), a card pitched at him or `gold`: his `intent` event follows. `ahead`: for the move he makes next turn, and it follows then. */
-  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number; readonly ahead?: true }
+  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number; readonly ahead?: true; readonly acts?: true; /** He asked nothing, or not for this card: he is held by the `bribe` rule. */ readonly bribe?: true }
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
   /**
    * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
@@ -94,7 +95,7 @@ export type GameEvent =
    * `was`: its uid when a module caged it this fight, of one the module lets out again: it is among the caged no more.
    * `name`: its kind's, since no screen shows one that falls in the step it came in (absent in a log from before 2026-12-23).
    */
-  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly name?: string; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number; readonly was?: EnemyUid }
+  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly name?: string; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number; readonly was?: EnemyUid; /** A card of yours called him in, and the page said who would come before it was played (ops/call.ts). */ readonly told?: true }
   /**
    * Rule 58: an enemy leaves the fight. `how` is what the chassis draws: "killed", down where it stood; "fled", gone off
    * the edge. `caged` (ask T3-caged): a module took it alive and holds it (`defeatEnemies(es, uids, "caged")`); it is
@@ -106,8 +107,11 @@ export type GameEvent =
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined; readonly taken?: undefined; readonly up?: undefined }
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true; readonly taken?: undefined; readonly up?: undefined }
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "fled"; readonly caged?: undefined; readonly taken: true; readonly up?: undefined }
-  /** Beaten, and he will get up on turn `up` (engine/down.ts): he lies where he fell till then. */
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly taken?: undefined; readonly up: number }
+  /**
+   * Beaten, and he will get up on turn `up` as things stand (engine/down.ts): he lies where he fell till then. `own`: the
+   * turn he gets up on by himself, where somebody here has him up sooner (`DownState.up`).
+   */
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly taken?: undefined; readonly up: number; readonly own?: number }
   /** Somebody who lay beaten stands again, with this health. */
   | { readonly e: "stoodUp"; readonly enemy: EnemyUid; readonly hp: number }
   /** A part of his move that had to get through your Block (ops.ts `isThroughBlock`) did not; `card` is the name of the one it would have put in your deck, if any. */
@@ -124,14 +128,25 @@ export type GameEvent =
   /** A relic's, Habit's or enemy's trigger fires (rule 79), so a client can flash it. */
   | { readonly e: "triggered"; readonly by: TriggerSource; readonly on: Trigger["on"] }
   /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
-  /** `again`: a move it had lost this turn and has back, so one the player has seen (changeIntent.ts `resume`). */
-  | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true }
+  /** One the player has seen: `again`, a move it had lost this turn and has back (changeIntent.ts `resume`); `second`, the one that stood beside the first (engine/second.ts); `goaded`, the next blow of his own order, which his pattern shows (ops/goad.ts); these two unless his moves are hidden. */
+  | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true; readonly second?: true; readonly goaded?: true }
+  /** Pin It on Him: `n` wilds go to the case when it falls or you make it flee, `total` with what was on it already. */
+  | { readonly e: "pinned"; readonly enemy: EnemyUid; readonly n: number; readonly total: number }
+  /** You mean to sleep on it: end the turn with none of its spend limit used, and next turn counts twice what you spend, or `all` that goes on the case. */
+  | { readonly e: "sleepsOn"; readonly all: boolean }
+  /** You slept on it: it counts twice from here to the end of the turn. */
+  | { readonly e: "countsTwice"; readonly all: boolean }
+  /** It is gone, and its wilds go to the case now: the `placed` after it. */
+  | { readonly e: "pinPaid"; readonly enemy: EnemyUid; readonly n: number }
   // The case (rules 21-45, 60-62)
   | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   | { readonly e: "hunch"; readonly wilds: number }
   | { readonly e: "floor"; readonly wilds: number }
-  /** Symbols or wilds going onto a step. `optional` marks the optional step. */
-  | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number }
+  /**
+   * Symbols or wilds going onto a step. `optional` marks the optional step. `symbols` and `wilds`: which they are, where
+   * they come out of a pool; `own`: how many of them are those of the cards put on this step by hand, the wilds these made with them.
+   */
+  | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number; readonly symbols?: readonly Sym[]; readonly wilds?: number; readonly own?: number }
   /** A room took `n` of what was on a step off it again (Harrow's tide): no progress, and the room says it in its own words. */
   | { readonly e: "unplaced"; readonly step: StepKey; readonly n: number; readonly after: number }
   /** Rule 28: what no step took and no later step needs, `n` of them: the real symbols in rule 1's order, and wilds. */
@@ -163,9 +178,10 @@ export type GameEvent =
   // Turn structure
   /**
    * The case track as it starts (rule 141's starting progress included), so a client can draw it; the step Augie
-   * stands at; and rule 175's opening line, said before your first turn.
+   * stands at; rule 175's opening line, said before your first turn; and the energy and the Drunk he walks in with where
+   * the deal gives him any (content `DealRules` goldForEnergy, drunkAtLeast), absent where he has none.
    */
-  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null; readonly augie: StepKey; readonly opening: Line | null }
+  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null; readonly augie: StepKey; readonly opening: Line | null; readonly energy?: number; readonly drunk?: number }
   | { readonly e: "turnStarted"; readonly turn: number }
   /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
   | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number }

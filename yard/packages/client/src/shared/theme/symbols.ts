@@ -100,7 +100,8 @@ export const SYMBOLS = {
   },
   bottle: {
     family: "attack",
-    svg: `<path d="M9.6 1.8h4.8v4.6c2.7 1.3 3.7 3.1 3.7 5.7v10H5.9v-10c0-2.6 1-4.4 3.7-5.7Z"/><path d="M8.2 13.2h7.6v4.4H8.2Z" ${CUT(1.4)}/>`,
+    // Swung by the neck and breaking on somebody: a whole one is a drink (rule-things.ts `bottle`).
+    svg: `<g transform="translate(1.2 1.2) rotate(-45 12 12)"><path d="M9.7 26h4.6v-8.2c2.4-1.2 3.7-3 3.7-5.4V6.4L15.6 3 13.8 6.6 11.4 2.4 9 6.4 6 3.6v8.8c0 2.4 1.3 4.2 3.7 5.4Z"/><path d="M9.4 22.8h5.2" ${CUT(1.3)}/><path d="M9 9.4h6v4H9Z" ${CUT(1.3)}/></g><path d="M1.4 7.2 4 5.4M7 1.2 6.6 4M1.6 1.6l1.6 1.2" ${S} stroke-width="1.7"/>`,
     name: "Bottle",
     title: "Bottle {n}",
     line: "",
@@ -154,7 +155,8 @@ export const SYMBOLS = {
   },
   exposed: {
     family: "status",
-    svg: `<circle cx="12" cy="12" r="8.3" ${S} stroke-width="3.2"/><circle cx="12" cy="12" r="3.6"/>`,
+    // A target with the arrow in it: the bare target is a pip about to fill (pipGhost), on the same page.
+    svg: `<circle cx="10.4" cy="13.6" r="7.9" ${S} stroke-width="3"/><path d="M10.4 13.6 19 5" ${CUT(5.6)}/><circle cx="10.4" cy="13.6" r="3"/><path d="M10.4 13.6 18.6 5.4" ${S} stroke-width="2.4"/><path d="M16.6 7.4V3.6L19.8.6v3.6h3.6l-3 3.2Z"/>`,
     name: "Exposed",
     title: "Exposed {n}",
     line: "Whoever has it takes 50% more from attacks. It drops by 1 when their turn ends.",
@@ -202,6 +204,14 @@ export const SYMBOLS = {
     name: "Misses",
     title: "Misses this turn",
     line: "This Attack deals no damage this turn. You can still spend it.",
+  },
+  sweep: {
+    family: "drinking",
+    // The miss's own wide swing, over three heads and not beside one (Drunk and Disorderly).
+    svg: `<path d="M2.6 9.4C6 2.4 15.4 1.8 19.4 6.6" ${S} stroke-width="2.6"/><path d="M22.4 9.6 20.8 3.6l-5 3.6Z"/><circle cx="4.6" cy="15" r="2.5"/><circle cx="12" cy="13.2" r="2.7"/><circle cx="19.4" cy="15" r="2.5"/><path d="M.6 22.6c0-2.9 1.6-4.3 4-4.3s4 1.4 4 4.3ZM15.4 22.6c0-2.9 1.6-4.3 4-4.3s4 1.4 4 4.3Z"/><path d="M8.8 22.6c0-3.7 1-5.6 3.2-5.6s3.2 1.9 3.2 5.6Z"/>`,
+    name: "Hits everybody",
+    title: "Hits everybody",
+    line: "This Attack misses this turn, so it hits every enemy instead.",
   },
   dead: {
     family: "drinking",
@@ -330,13 +340,11 @@ export const SYMBOLS = {
   },
   justIn: {
     family: "board",
-    // Rule 54 (BRIEF 5.8: those who come in "should not attack right away"): a hat hung on a peg, someone in the room
-    // who is not in the fight yet. A stand-in for `ui/glyph.just_in` (notes/art-topup-2.md) until it is painted. The
-    // words are the gameplay side's (notes/gameplay-client-asks.md).
-    svg: `<path d="M3.4 3h17.2" ${S} stroke-width="2.4"/><path d="M12 3v5.8" ${S} stroke-width="2.6"/><path d="M6.8 17 8.4 10.2C9.4 8.6 11 9.6 12 8.8 13 9.6 14.6 8.6 15.6 10.2L17.2 17Z"/><path d="M1.6 17.4C5 15.2 19 15.2 22.4 17.4 19.6 20.8 4.4 20.8 1.6 17.4Z"/><path d="M7.6 14.6C10 13.8 14 13.8 16.4 14.6" ${CUT(1.6)}/>`,
+    // Rule 54 (BRIEF 5.8: those who come in "should not attack right away"): he sits this turn out. Coming in is `arrive`; a man in a door was read as leaving.
+    svg: `<circle cx="10.8" cy="3.9" r="3.3"/><path d="M7.6 8.4h4.8c1.6 0 2.4.8 2.4 2.4v3h3.4c1.5 0 2.4.9 2.4 2.4v6.2h-3.4v-5H10.2c-2.2 0-3.4-1.2-3.4-3.4V9.2c0-.5.3-.8.8-.8Z"/><path d="M1.6 7.8H4v11.2h9.6v3.4h-2.4v-1H4v1H1.6Z"/>`,
     name: "Just in",
     title: "Just in",
-    line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. Next turn it does this.",
+    line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. What it does next turn stands behind this, small.",
   },
   // --- the case
   advance: {
@@ -478,7 +486,8 @@ export const SYMBOLS = {
   },
   clue: {
     family: "reward",
-    svg: `<path d="M5 5h14v16H5Z"/><circle cx="12" cy="4.6" r="2.6"/><path d="M8 11h8M8 14.6h8M8 18h5" ${CUT(1.4)}/>`,
+    // One more for the casebook (`casebook`), with the plus of all that is more.
+    svg: `<path d="M1.6 9.8c0-.9.7-1.6 1.6-1.6h4.4l1.8 2.2h8c.9 0 1.6.7 1.6 1.6v8.8c0 .9-.7 1.6-1.6 1.6H3.2c-.9 0-1.6-.7-1.6-1.6Z"/>${ADD}`,
     name: "Clue",
     title: "Clue",
     // R7 (story v3 10.3, 2026-12-09): the flag's casebook meaning, as the step's own tooltip says it (band.ts partLine).
@@ -528,9 +537,9 @@ export const SYMBOLS = {
   first: {
     family: "you",
     svg: `<path d="M4 3.6h16" ${S} stroke-width="2.8"/><path d="M12 21V10.4" ${S} stroke-width="3"/><path d="M12 6.4l5.4 5.8H6.6Z"/>`,
-    name: "Optional step first",
-    title: "Optional step first",
-    line: "Your symbols go here first this turn.",
+    name: "First",
+    title: "First",
+    line: "Your symbols go here first.",
     key: "O",
   },
   next: {
@@ -560,7 +569,7 @@ export const SYMBOLS = {
   // The draw pile's own shape with its top card turned up: the cards on it you know.
   window: {
     family: "table",
-    svg: `<path d="M8.2 1.6h12.4a1.6 1.6 0 0 1 1.6 1.6v14.4" ${S} stroke-width="2.2"/><path d="M3.8 5.2h12A1.8 1.8 0 0 1 17.6 7v13.8a1.8 1.8 0 0 1-1.8 1.8h-12A1.8 1.8 0 0 1 2 20.8V7a1.8 1.8 0 0 1 1.8-1.8Z"/><path d="M4.6 7.8H15v6.4H4.6Z" fill="var(--cut)"/><circle cx="9.8" cy="10.4" r="1.5"/><path d="M6.8 14.2c.2-1.8 1.2-2.6 3-2.6s2.8.8 3 2.6Z"/><path d="M5.4 17h8.8M5.4 19.8h5.6" ${CUT(1.5)}/>`,
+    svg: `<path d="M8.2 1.6h12.4a1.6 1.6 0 0 1 1.6 1.6v14.4" ${S} stroke-width="2.2"/><path fill-rule="evenodd" d="M3.8 5.2h12A1.8 1.8 0 0 1 17.6 7v13.8a1.8 1.8 0 0 1-1.8 1.8h-12A1.8 1.8 0 0 1 2 20.8V7a1.8 1.8 0 0 1 1.8-1.8ZM4.6 7.8V14.2H15V7.8ZM9.8 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6.8 14.2c.2-1.7 1.2-2.5 3-2.5s2.8.8 3 2.5ZM5.2 16.3v1.5h9.2v-1.5ZM5.2 19.1v1.5h6v-1.5Z"/>`,
     name: "Window",
     title: "Window, {n}",
     line: "The cards you've seen on top of your draw pile, drawn left to right.",
@@ -585,8 +594,24 @@ export const SYMBOLS = {
     svg: `<path d="M3 13.4v6.8h18v-6.8" ${S} stroke-width="2.6"/><path d="M12 16.6V5" ${S} stroke-width="2.8"/><path d="M12 1.8 17.2 7.4H6.8Z"/>`,
     name: "Spend",
     title: "Spend",
-    line: "Cards here put their symbols on the case when you end your turn.",
+    line: "A card here costs no energy and puts its symbols on the case when you end your turn.",
     key: "S",
+  },
+  moon: {
+    family: "table",
+    // Sleep on It: a night over the case, by the "×2" it is worth.
+    svg: `<path d="M14.8 2.2a10 10 0 1 0 7 14.6A8.6 8.6 0 0 1 14.8 2.2Z"/>`,
+    name: "Counts twice tomorrow",
+    title: "Counts twice tomorrow",
+    line: "Spend no card this turn, and what you put on the case next turn counts twice.",
+  },
+  bribe: {
+    family: "table",
+    // Every Man Has His Price: an envelope, in the slot of whoever takes any card at all.
+    svg: `<path d="M1.8 4.8h20.4v14.8H1.8Z"/><path d="M2.6 5.8 12 13.6 21.4 5.8" fill="none" stroke="var(--cut)" stroke-width="2" stroke-linejoin="round"/>`,
+    name: "Pay him off",
+    title: "Pay him off",
+    line: "Spend any card on him, and he does nothing this turn.",
   },
   undo: {
     family: "table",
@@ -615,16 +640,16 @@ export const SYMBOLS = {
   },
   sour: {
     family: "run",
-    // A lemon: the lead goes sour.
-    svg: `<path d="M3 13.6C3 8.6 7 4.6 12.4 4.6c2.4 0 4 .6 5.4 1.6l2.6-1.2-.6 2.8c1 1.4 1.6 3 1.6 5 0 5-4 8.6-9.4 8.6-2.4 0-4-.6-5.4-1.6l-2.6 1.2.6-2.8C3.6 16.8 3 15.4 3 13.6Z"/><path d="M7.6 12.8c1.4-2.6 4-3.8 7-3.4" ${CUT(1.6)}/>`,
+    // A plant nobody looked after: left too long, the lead is worse. (A lemon was read as something it pays.)
+    svg: `<path d="M6.6 16.8h11.2v2.5h-1.2L15.6 24H8.8L7.8 19.3H6.6Z"/><path d="M12.2 16.4V8.2C12.2 4.2 10.2 2 7.4 2 5 2 3.6 3.4 3.4 5.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/><path d="M3.4 5.2C5.5 5.3 6.9 6.9 6.9 9v4.6L4.8 11.9 3.4 14.5 2 11.9-.1 13.6V9C-.1 6.9 1.3 5.3 3.4 5.2Z"/><path d="M12.4 10.8c.6-3.4 2.8-5.2 5.6-5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/><path d="M17.4 4.6c3.2.2 5.6 3.4 5.2 8.4-2.8-1-5.2-3.6-5.8-7.2Z"/>`,
     name: "Goes sour",
     title: "Goes sour",
-    line: "After its last day it gets harder and pays no card. It stays {days} more days.",
+    line: "After its last day it gets harder, with 2 fewer cards to choose from. It stays {days} more days.",
   },
   consequence: {
     family: "run",
-    // A warning sign: going cold changes the story.
-    svg: `<path d="M12 2.2 22.6 20.6H1.4Z"/><path d="M12 8.6v6" ${CUT(2.6)}/><circle cx="12" cy="17.6" r="1.4" fill="var(--cut)"/>`,
+    // A snowflake: it goes cold, and that comes back on you. Regression (a first half hour, 2026-12-24): a red warning triangle was read as "a dangerous fight".
+    svg: `<path d="M12 1.6v20.8M9 3.4l3 3 3-3M9 20.6l3-3 3 3" ${S} stroke-width="2.4"/><g transform="rotate(60 12 12)"><path d="M12 1.6v20.8M9 3.4l3 3 3-3M9 20.6l3-3 3 3" ${S} stroke-width="2.4"/></g><g transform="rotate(120 12 12)"><path d="M12 1.6v20.8M9 3.4l3 3 3-3M9 20.6l3-3 3 3" ${S} stroke-width="2.4"/></g>`,
     name: "If it goes cold",
     title: "If it goes cold",
     line: "{says}",
@@ -644,6 +669,31 @@ export const SYMBOLS = {
     name: "Remove a card",
     title: "Remove a card",
     line: "Take one card out of your deck for good.",
+  },
+  // What a case's cards are paid as: three lying there, and as many taken up as you keep. Regression (a stranger, 2026-12-24): a
+  // card with a spark and a 2 beside it was read as two cards made better, and it meant to take two.
+  pickOne: {
+    family: "run",
+    svg: `<rect x="1" y="9" width="5.6" height="12.6" rx="1.1" ${S} stroke-width="1.5"/><rect x="17.4" y="9" width="5.6" height="12.6" rx="1.1" ${S} stroke-width="1.5"/><rect x="7.4" y="1.4" width="9.2" height="14.6" rx="1.4"/><path d="M12 6.1l-1.6 2.6 1.6 2.6 1.6-2.6Z" ${CUT(1.1)}/>`,
+    name: "A card",
+    title: "A card",
+    line: "Pick a card for your deck.",
+  },
+  pickTwo: {
+    family: "run",
+    svg: `<rect x="17.4" y="8.6" width="5.6" height="13" rx="1.1" ${S} stroke-width="1.5"/><rect x=".6" y="2" width="7.2" height="13.4" rx="1.3"/><rect x="8.9" y="2" width="7.2" height="13.4" rx="1.3"/><path d="M4.2 6.1l-1.6 2.6 1.6 2.6 1.6-2.6Z" ${CUT(1.1)}/><path d="M12.5 6.1l-1.6 2.6 1.6 2.6 1.6-2.6Z" ${CUT(1.1)}/>`,
+    name: "Two cards",
+    title: "Two cards",
+    line: "Pick 2 of the cards offered.",
+  },
+  copy: {
+    family: "run",
+    // The same card twice, side by side, never the plus an upgraded card wears. Regression (a first half hour, 2026-12-24): the photographer's second copy
+    // of a card had a plus on its tag and was read as a card made better, for $100.
+    svg: `<rect x="1.4" y="4.4" width="9.8" height="15.2" rx="1.5"/><rect x="12.8" y="4.4" width="9.8" height="15.2" rx="1.5"/><path d="M6.3 8.6 8.7 12l-2.4 3.4L3.9 12Z" ${CUT(1.2)}/><path d="M17.7 8.6 20.1 12l-2.4 3.4L15.3 12Z" ${CUT(1.2)}/>`,
+    name: "A second copy",
+    title: "A second copy",
+    line: "One more of a card you have, just like it.",
   },
   closed: {
     family: "run",
@@ -706,15 +756,15 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   fist: "t:attack", knife: "t:attack", club: "t:attack", hook: "t:attack", bite: "t:attack", bottle: "t:attack", gun: "t:attack", reach: "t:attack",
   flame: "t:scene", water: "t:scene", earth: "t:scene",
   shield: "t:block", exposed: "t:exposed", shaken: "t:shaken", bleeding: "t:bleeding", grit: "t:grit",
-  drunk: "t:drunk", miss: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
-  arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward",
+  drunk: "t:drunk", miss: "t:miss", sweep: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
+  arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward", pickOne: "t:card-reward", pickTwo: "t:card-reward",
   hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:hp", loss: "t:incoming", maxHp: "t:hp", heal: "t:hp", first: "t:optional-step", next: "t:turn",
-  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", undo: null,
+  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", moon: "t:spend", bribe: "t:stop-move", undo: "t:undo",
   link: "t:paired", relic: "t:relic", sour: "t:sours", consequence: "t:consequence",
-  upgrade: "t:upgrade", remove: "t:removal", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
+  upgrade: "t:upgrade", remove: "t:removal", copy: "t:deck", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
   boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",
   pip: "t:step", pipOn: "t:step", pipGhost: "t:step",
 };
@@ -726,27 +776,27 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck"],
+  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck", "bribe"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "rout", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover", "maxHp", "upgrade", "remove", "gift", "relic", "exposed", "shaken", "hesitate"],
+  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "rout", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover", "maxHp", "upgrade", "remove", "copy", "pickOne", "pickTwo", "relic", "exposed", "shaken", "hesitate"],
   /** Your health: what you have, what goes of it, what comes back, room for more, and the shield when all of it is stopped. */
   health: ["heart", "loss", "heal", "maxHp", "shield"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
-  card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
+  card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "sweep", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
-  table: ["deck", "discard", "window", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
+  table: ["deck", "discard", "window", "exhaust", "spend", "moon", "undo", "next", "first", "plus", "chevron", "link", "wild"],
   /** The words of the wiki that are looked up beside each other and stand nowhere on the table. */
   words: ["eye", "discard", "exhaust"],
   /** A step's pips. */
   pips: ["pip", "pipOn", "pipGhost"],
   /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its last day is a leaf of the calendar with its number). */
-  lead: ["boot", "lens", "lips", "key", "book", "coin", "gift", "relic", "sour", "consequence", "link", "flee", "tip"],
+  lead: ["boot", "lens", "lips", "key", "book", "coin", "pickOne", "pickTwo", "relic", "sour", "consequence", "link", "flee", "tip"],
   /** The days off: what each gives and a closed one; the calendar's past days; and the days off left. */
   duty: ["heal", "upgrade", "coin", "closed", "dayOff", "tick"],
   /** The run bar and the summary: HP, gold, the deck, the Casebook, the Log, a relic, a case's cost in HP. */
-  run: ["heart", "coin", "deck", "casebook", "log", "relic", "remove", "tick"],
+  run: ["heart", "coin", "deck", "casebook", "log", "relic", "remove", "copy", "tick"],
 };
 
 /** The weapon each hit is drawn with (ui-v2 D2): one meaning, the room's two apart. */
@@ -770,6 +820,9 @@ export const STATUS_SYMBOL: { readonly [S in StatusId]: SymbolName } = { exposed
 
 export const CARD_SYMBOL: { readonly [S in CardSymbol]: SymbolName } = { boot: "boot", lens: "lens", lips: "lips", key: "key", book: "book", wild: "wild" };
 
+/** So many cards to keep of those offered, as a sign, and the number where no sign shows as many. */
+export const pickSign = (n: number): { readonly sym: SymbolName; readonly n: string | null } => ({ sym: n === 1 ? "pickOne" : "pickTwo", n: n > 2 ? `${n}` : null });
+
 /**
  * What a reward is drawn as and its number, null where it is one thing: the same picture on a step's tab, after the
  * optional step, on a move and in what a case pays (run/parts.tsx `Given`).
@@ -784,13 +837,13 @@ export function grantMark(g: RewardGrant): { readonly sym: SymbolName; readonly 
     case "maxHp":
       return { sym: "maxHp", n: `+${g.amount}` };
     case "deck":
-      return { sym: g.does === "upgrade" ? "upgrade" : g.does === "remove" ? "remove" : "gift", n: many(g.n) };
+      return { sym: g.does === "upgrade" ? "upgrade" : g.does === "remove" ? "remove" : "copy", n: many(g.n) };
     case "upgraded":
       return { sym: "upgrade", n: many(g.n) };
     case "more":
-      return { sym: g.of === "picks" ? "gift" : "relic", n: `+${g.n}` };
+      return g.of === "picks" ? pickSign(1 + g.n) : { sym: "relic", n: `+${g.n}` };
     case "card":
-      return { sym: "gift", n: null };
+      return pickSign(1);
     case "favor":
       return { sym: "owed", n: null };
     case "rest":

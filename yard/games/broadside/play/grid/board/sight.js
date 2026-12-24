@@ -21,7 +21,7 @@ const walked = new WeakMap()
 export function walk(turn) {
   if (!turn) return { marks: [], crosses: [], blows: [], gone: [], dry: [] }
   if (walked.has(turn)) return walked.get(turn)
-  const seen = turn.before, marks = new Map(), crosses = [], blows = [], gone = [], body = new Map(bodies(seen).map((b) => [b.id, b])), at = new Map([...body].map(([id, b]) => [id, b.at])), great = { me: seen.me, him: seen.him }, now = { me: pose(seen.me), him: pose(seen.him) }
+  const seen = turn.before, marks = new Map(), crosses = [], blows = [], gone = [], body = new Map(bodies(seen).map((b) => [b.id, b])), at = new Map([...body].map(([id, b]) => [id, b.at])), great = { me: seen.me, him: seen.him }, now = { me: pose(seen.me), him: pose(seen.him) }, first = seen.ships?.some((p) => p.done) ? 'hitrun' : 'seam' /* by whom a small foe is open already */
   const cell = (id) => at.get(id) ?? null, mine = (id) => id === 'me' || !!body.get(id)?.mine
   /** Which end of her was hit there, or which side, where no bay was: a number for her stern stood at her bow. (Act 2 by hand, 2026-12-24.) */
   const endAt = (c, g = now.me) => { if (!c) return 'bow'; const [dx, dy] = g.facing, [x, y] = [c[0] - g.at[0], c[1] - g.at[1]], a = x * dx + y * dy, o = y * dx - x * dy; return Math.abs(a) < 3 && o ? (o < 0 ? 'port' : 'starboard') : a < 0 ? 'stern' : 'bow' }
@@ -29,12 +29,13 @@ export function walk(turn) {
   const into = (place, along, n, all, by) => { if (!(all > 0) || !great.him) return null; const k = `him ${place}`, m = marks.get(k) ?? { to: 'him', place, n: 0, all: 0, u: 0, by: new Map(), brought: new Map(), stops: new Map(), lost: [], then: false }; marks.set(k, m); m.n += n; m.all += all; m.u += along * all; m.by.set(by, (m.by.get(by) ?? 0) + all); return m }
   const end = (to, side, n, by, on, e = { n, dmg: n, by }) => { if (!(n > 0 && great[to])) return null; const g = great[to], [a, o] = ends(g)[side] ?? ends(g).bow, along = on && !a ? Math.max(-2.7, Math.min(2.7, (on.at[0] + on.facing[0] * 3 - g.at[0]) * g.facing[0] + (on.at[1] + on.facing[1] * 3 - g.at[1]) * g.facing[1])) : a, m = to === 'him' ? into(END[side] ? side : 'bow', along, n, n, by) : add(to, side, from(g, along, o), n, by); counts(m, e); return m } // on: whose bow goes into that side, and where
   const poses = () => ({ me: now.me, him: now.him }), blow = (b) => { const was = blows.find((q) => q.by === b.by && q.to === b.to && q.part === b.part && b.how !== 'ram'); if (was) { was.n += b.n; was.dmg += b.dmg; was.kills ||= b.kills; was.times++; return was } const q = { kills: false, stops: null, times: 1, ...b, pose: poses() }; blows.push(q); return q }
-  let gun = null, last = null, shot = null, met = null // the gun that goes off now, the last blow that landed, the shot of a small foe, and the two torpedoes that run into each other
+  let gun = null, last = null, shot = null, met = null, thrown = null // the gun that goes off now, the last blow that landed, the shot of a small foe, the two torpedoes that run into each other, and the piece that she or he throws out (Jettison)
   /** A torpedo or a mine of hers is told by its card alone: which of them it was, the one whose way ends there now, and each has one blow. */
   const ran = (e) => { const all = e.t !== 'gone' && typeof e.by === 'string' ? [...body.values()].filter((b) => b.mine && (b.kind === 'torpedo' || b.kind === 'mine') && [b.card, b.kind].includes(e.by) && !blows.some((q) => q.id === b.id && q.to === e.to)) : [], near = (b) => (e.cell && b.at ? Math.hypot(b.at[0] - e.cell[0], b.at[1] - e.cell[1]) : 99); return all.find((b) => b.run?.some((r) => r.in === 1 && r.meets === e.to)) ?? all.sort((a, b) => near(a) - near(b))[0] }
   /** Who does this: a gun by its bay, everybody else by the own id. */
   const doer = (e) => {
     if (gun && (e.by === gun.card || e.t === 'gone')) return { by: `${gun.id}:${gun.bay}`, id: gun.id, bay: gun.bay, how: 'gun', from: gun.from, turned: turned(now[gun.id], great[gun.id]), his: gun.id !== 'me' }
+    if (thrown && (e.by === 'jettison' || e.t === 'gone')) return { by: `${thrown.id}:scrap${thrown.face}`, id: thrown.id, how: 'scrap', from: thrown.from, his: thrown.id !== 'me' }
     const q = body.get(e.by) ?? ran(e); if (q) return { by: q.id, id: q.id, how: q.kind === 'torpedo' ? 'torpedo' : q.kind === 'mine' ? 'mine' : e.past === 'falls' ? 'falls' : q.id[0] === 'f' ? 'shot' : 'work', from: cell(q.id), start: q.at, his: !q.mine }
     if (e.by === 'rail') { const id = mine(e.to) ? 'him' : 'me', to = e.cell ?? cell(e.to), at = great[id] && to && great[id].cells.map((c, i) => [c, Math.hypot(c[0] - to[0], c[1] - to[1])]).sort((a, b) => a[1] - b[1])[0][0]; return { by: `${id}:rail`, id, how: 'rail', from: at || null, his: id === 'him' } } // the Deck Guard: from the side of whoever has it, right beside
     const arm = e.by === 'arm' && now.him && ((c, g) => ((c[1] - g.at[1]) * g.facing[0] - (c[0] - g.at[0]) * g.facing[1] < 0 ? 'port' : 'starboard'))(e.cell ?? cell(e.to) ?? now.him.at, now.him)
@@ -43,6 +44,8 @@ export function walk(turn) {
   for (const [i, e] of (turn.events ?? []).entries()) {
     if (/^(go|turn|shove)$/.test(e.t) && e.id != null) { if (e.at) at.set(e.id, e.at); if (now[e.id] && e.at) now[e.id] = { at: e.at, facing: FACES[e.face] ?? now[e.id].facing } }
     if (e.t === 'new' && e.piece) { body.set(e.piece.id, e.piece); at.set(e.piece.id, e.piece.at) }
+    if (e.t === 'haul' && e.piece) at.set(e.piece.id, e.at) // a Hauler has set it down there
+    if (e.t === 'scrap') thrown = { id: mine(e.id) ? 'me' : 'him', from: e.from, face: e.face }; else if (e.t !== 'hit' && e.t !== 'gone') thrown = null
     if (e.t === 'shot') { shot = e; last = null } else if (e.t === 'held') met = e; else if (!['hit', 'gone', 'shut'].includes(e.t)) shot = met = null
     if (e.t === 'gun') { const next = turn.events[i + 1], hits = next && (next.t === 'hit' && next.by === e.card || next.t === 'gone' && next.why === 'destroyed'); gun = gun?.id === e.id && gun.bay === e.bay ? { ...gun, ...(hits && { from: e.from, cells: e.cells }) } : { id: e.id, bay: e.bay, card: e.card, from: e.from, cells: e.cells }; last = null; continue }
     if (gun && !(e.t === 'hit' && e.by === gun.card) && !(e.t === 'gone') && !(e.t === 'work' && e.how === 'guard')) gun = null
@@ -57,21 +60,26 @@ export function walk(turn) {
       const lies = body.get(e.id), why = e.why; if (GONE.has(why) && (lies || great[e.id])) {
         const spot = e.at ?? cell(e.id), start = seen.me && bodies(seen).find((b) => b.id === e.id); gone.push({ id: e.id, mine: mine(e.id), why, at: spot, moved: !!start && !same(start.at, spot) && !great[e.id] })
         if (last?.to === e.id) last.kills = true
+        else if (great[e.id]) { const b = blows.findLast((q) => q.to === e.id); if (b) b.kills = true } // bow to bow, and that was all she had left
         else if (why === 'destroyed' && gun) last = blow({ ...doer(e), to: e.id, part: '', n: 1, dmg: 1, at: spot, kills: true })
+        else if (why === 'destroyed' && thrown) last = blow({ ...doer({ t: 'gone' }), to: e.id, part: '', n: 1, dmg: 1, at: spot, kills: true })
         else if (why === 'destroyed' && (shot || met?.by === e.id)) last = blow({ ...doer({ by: shot ? shot.id : met.id, to: e.id }), to: e.id, part: '', n: 1, dmg: 1, at: spot, kills: true })
         else if (why === 'destroyed') { const w = turn.events.slice(0, i).findLast((q) => q.t === 'work' && q.to === e.id && q.how !== 'guard' || q.t === 'hit' && q.to === e.id); if (w?.t === 'work') last = blow({ ...doer({ by: w.id }), to: e.id, part: '', n: 1, dmg: 1, at: spot, kills: true }); else { const b = w && blows.findLast((q) => q.to === e.id); if (b) b.kills = true } }
       }
       continue
     }
+    if (e.t === 'work' && e.how === 'rob' && e.to === 'me' && great.me?.bays[e.bay]) { // his Burglar takes what lies in that bay of hers: she loses a card, like by any blow
+      const c = great.me.bays[e.bay], m = add('me', e.bay, c.at, 0, e.id); m.lost.push(e.card); crosses.push({ to: 'me', bay: e.bay, cells: c.cells, mine: true }); last = blow({ ...doer({ by: e.id, to: 'me' }), how: 'rob', to: 'me', part: e.bay, side: c.side, n: 0, dmg: 0, lost: true, at: c.at }); continue
+    }
     if (e.t !== 'hit') { if (e.t === 'work') last = null; continue }
     const g = great[e.to], src = doer(e)
-    if (e.to === 'him' && g) { const c = g.bays[e.bay], place = e.side ?? c?.side ?? 'bow', m = into(place, c ? (c.at[0] - g.at[0]) * g.facing[0] + (c.at[1] - g.at[1]) * g.facing[1] : ends(g)[place][0], e.dmg, e.side ? e.n ?? e.dmg : e.dmg, e.by); if (m) counts(m, e); if (e.lost && c) { crosses.push({ to: 'him', bay: e.bay, cells: c.cells }); m?.lost.push(e.card) } last = blow({ ...src, to: 'him', part: e.bay >= 0 ? e.bay : place, side: place, n: e.n ?? e.dmg, dmg: e.dmg, lost: !!e.lost, at: e.cell }) }
+    if (e.to === 'him' && g) { const c = g.bays[e.bay], place = e.side ?? c?.side ?? (e.cell && /^(ball|side)$/.test(e.by) ? endAt(e.cell, now.him) : 'bow'), m = into(place, c ? (c.at[0] - g.at[0]) * g.facing[0] + (c.at[1] - g.at[1]) * g.facing[1] : ends(g)[place][0], e.dmg, e.side ? e.n ?? e.dmg : e.dmg, e.by); if (m) counts(m, e); if (e.lost && c) { crosses.push({ to: 'him', bay: e.bay, cells: c.cells }); m?.lost.push(e.card) } last = blow({ ...src, to: 'him', part: e.bay >= 0 ? e.bay : place, side: place, n: e.n ?? e.dmg, dmg: e.dmg, lost: !!e.lost, at: e.cell }) }
     else if (g) {
       const c = g.bays[e.bay], o = c && (c.side === 'port' ? 1 : -1), place = c ? e.bay : e.side ?? endAt(e.cell), m = c ? add('me', e.bay, [c.at[0] - o * g.facing[1] * 0.75, c.at[1] + o * g.facing[0] * 0.75], e.dmg, e.by) : end('me', place, e.dmg, e.by, null, e); if (c) counts(m, e)
       if (e.lost && c) { crosses.push({ to: e.to, bay: e.bay, cells: c.cells, mine: true }); m.lost.push(e.card) } if (m && turned(now.me, great.me)) m.then = true
       last = blow({ ...src, to: 'me', part: place, side: c?.side ?? place, n: e.n ?? e.dmg + (e.stopped ?? 0), dmg: e.dmg, lost: !!e.lost, armor: e.armor ?? 0, at: e.cell })
     } else if (body.has(e.to)) {
-      const n = e.dmg || e.n || 0; if (e.dmg > 0 || e.took > 0) { const m = add(e.to, '', bodies(seen).find((b) => b.id === e.to)?.at ?? cell(e.to), n, e.by); counts(m, { n, dmg: n, by: e.by }); if (!e.dmg) { m.of = e.size; m.took = e.took } } // of: a foe that takes less than its size in a turn loses nothing by it
+      const n = e.dmg || e.n || 0; if (e.dmg > 0 || e.took > 0) { const spot = bodies(seen).find((b) => b.id === e.to)?.at ?? cell(e.to), had = (e.took ?? 0) - n; if (had > 0 && !marks.has(`${e.to} `)) counts(add(e.to, '', spot, had, first), { n: had, dmg: had, by: first }) /* what has stayed open there counts first (No Time to Weld, Hit and Run) */; const m = add(e.to, '', spot, n, e.by); counts(m, { n, dmg: n, by: e.by }); if (!e.dmg) { m.of = e.size; m.took = e.took } } // of: a foe that takes less than its size in a turn loses nothing by it
       last = blow({ ...src, to: e.to, part: '', n, dmg: e.dmg, at: cell(e.to) })
     }
   }

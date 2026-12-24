@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { Stance } from "../../road/skin/pictures/cast.ts";
 import { behindGlass } from "../eye.ts";
 import type { Eye } from "../eye.ts";
+import { takesUp } from "../held.ts";
 import { makePip } from "../pip.ts";
 import type { Guest } from "../places.ts";
 import type { Pose, V3 } from "../poses.ts";
@@ -43,7 +44,7 @@ export function makeActor(light: Light, first: Stand, answers: Readonly<Record<s
   }
   const stands = Object.fromEntries(Object.entries(answers).map(([id, steps]) => { let now = first; return [id, steps.map((s) => ({ ...s, to: (now = { ...now, ...s.to }) }))] as const; }));
   const poses = [...new Map([first, ...Object.values(stands).flatMap((all) => all.map((s) => s.to))].map((s) => [nameOf(s), s])).entries()];
-  let flies: Held | null = null;
+  let flies: Held | null = null, looks = () => {};
   const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), turn = new THREE.Euler(), about = new THREE.Vector3(0, 1, 0), own = new THREE.Matrix4();
   /** Where his lantern hangs or stands, in his own measure. */
   const hook = (h: Held, into: THREE.Vector3): THREE.Vector3 => typeof h.from !== "string" ? into.set(h.from[0], h.low + h.from[1], h.from[2])
@@ -73,12 +74,14 @@ export function makeActor(light: Light, first: Stand, answers: Readonly<Record<s
         if (o.castShadow) throwsLess(o, 0.05);
         edged(o.material as THREE.Material, light, j.wings.some((x) => x.children[0] === o) ? 0.5 : 0);
       });
+      looks = takesUp(pip, () => {});
       pip.root.add(j.lantern);
       return false;
     },
     /** `deed`: the answer given, and ms since. */
     set({ time, guest, eye, comes, burn, deed }: { readonly time: number; readonly guest: Guest | null; readonly eye: Eye; readonly comes: number; readonly burn: number; readonly deed: { readonly answer: string; readonly ms: number } | null }) {
       root.visible = guest !== null && guest.shown > 0.01 && flies !== null;
+      looks();
       if (guest === null || flies === null) return;
       let a = first, b = first, k = 0, high = 0, over = 0;
       for (const s of (deed === null ? undefined : stands[deed.answer]) ?? []) {

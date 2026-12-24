@@ -24,9 +24,6 @@ ${it}::before { content: none; }
 ${it}::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: ${mix(INK.plum, 26, "transparent")}; pointer-events: none; }
 @media (hover: hover) { ${it}:hover { color: ${INK.plumDeep}; background: ${face(INK.white, mix(INK.white, 60, INK.bone))}; } }`;
 
-/** The plain buttons the wiki's pages have: to another page, to ask. One that holds a card is the card. */
-const PLAIN = `.lt-rows button:not([class], :has([data-card]))`;
-
 export const ROWS_CSS = `
 /* The flap that is chosen and the one that was each open anew: two names, so that a change of side is a change of animation. */
 @keyframes lt-turns-on { from { transform: scaleY(.42); } }
@@ -50,14 +47,11 @@ ${flap(".lt-rows .lt-pick")}
 @media (hover: hover) { .lt-rows .lt-pick[aria-checked="false"]:hover { background: ${SEAM}, ${face(mix(INK.white, 12, INK.plumLight), INK.plumLight)}; color: ${INK.white}; } }
 .lt-rows[data-turns] .lt-pick[aria-checked="true"], .lt-rows[data-turns] .lt-volume > i[data-on="true"] { animation: lt-turns-on ${TURN_MS * 0.7}ms ease-out; }
 .lt-rows[data-turns] .lt-pick[aria-checked="false"], .lt-rows[data-turns] .lt-volume > i[data-on="false"] { animation: lt-turns-off ${TURN_MS * 0.7}ms ease-out; }
-.lt-back { width: 13px; height: 13px; margin-left: 6px; border: solid currentColor; border-width: 0 0 4px 4px; transform: rotate(45deg); }
-[data-form="phone"] .lt-back { width: 9px; height: 9px; margin-left: 4px; border-width: 0 0 3px 3px; }
 /* The way out of it: a plate bolted on, where the flaps are hung. */
 .lt-rows .lt-shut { flex: none; margin-left: auto; width: 56px; height: 52px; min-width: 0; min-height: 0; padding: 0 0 3px; border: 0; border-radius: 8px; color: ${INK.plum}; font: italic 800 36px/1 var(--font-display); background: radial-gradient(circle at 9px 9px, ${INK.steel} 0 2.6px, ${INK.plumDeep} 3.1px 4.4px, transparent 4.9px), radial-gradient(circle at calc(100% - 9px) 9px, ${INK.steel} 0 2.6px, ${INK.plumDeep} 3.1px 4.4px, transparent 4.9px), radial-gradient(circle at 9px calc(100% - 9px), ${INK.steel} 0 2.6px, ${INK.plumDeep} 3.1px 4.4px, transparent 4.9px), radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), ${INK.steel} 0 2.6px, ${INK.plumDeep} 3.1px 4.4px, transparent 4.9px), ${INK.bone}; box-shadow: 0 0 0 3px ${INK.plumDeep}, 0 4px 0 2px ${INK.plumDeep}; }
 [data-form="phone"] .lt-rows .lt-shut { width: 46px; height: 44px; border-radius: 6px; font-size: 25px; background: ${INK.bone}; box-shadow: 0 0 0 2px ${INK.plumDeep}; }
 .lt-rows :is(.lt-pick, .lt-shut) + .lt-shut { margin-left: 10px; }
 [data-form="phone"] .lt-rows :is(.lt-pick, .lt-shut) + .lt-shut { margin-left: 2px; }
-.lt-rows [data-wiki-head] ~ .lt-pick { margin-left: auto; }
 /* Rows. */
 .lt-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 6px 0 calc(var(--edge) - 9px); padding: 0 calc(var(--edge) - 14px) 0 9px; }
 [data-form="phone"] .lt-list { margin: 0 3px; padding: 0 5px; }
@@ -113,57 +107,4 @@ ${flap(".lt-rows a[data-control]")}
 .lt-rows [data-control="scroll-more"]::after { content: none; }
 .lt-rows [data-control="scroll-more"] svg { width: 32px; height: 32px; }
 [data-form="phone"] .lt-rows [data-control="scroll-more"] { width: 64px !important; height: 44px !important; box-shadow: inset 0 0 0 2px ${INK.plumDeep} !important; }
-/* The wiki on it. */
-.lt-read { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.lt-rows [data-wiki-head] { flex: 0 1 520px; min-width: 0; }
-.lt-rows [data-wiki-head]:empty { display: none; }
-.lt-rows [data-wiki-question] { height: var(--press); min-height: 0 !important; font: inherit; font-size: 19px !important; color: ${INK.plumDeep}; background: ${INK.white}; border: 3px solid ${INK.plumDeep}; border-radius: 5px; padding: 0 12px !important; }
-.lt-rows [data-wiki-question]::placeholder { color: ${mix(INK.plumLight, 80, INK.plumDeep)}; opacity: 1; }
-[data-form="phone"] .lt-rows [data-wiki-question] { font-size: 16px !important; border-width: 2px; padding: 0 8px !important; }
-${flap(PLAIN)}
-${PLAIN} { padding: 0 var(--pad) !important; min-height: var(--press) !important; font: italic 800 var(--says)/1.02 var(--font-display) !important; text-transform: uppercase !important; }
-.lt-rows [data-wiki-body] { margin: 0 6px 0 calc(var(--edge) - 9px); padding: 0 calc(var(--edge) - 14px) 12px 9px; font-size: 17.5px !important; line-height: 1.2 !important; }
-[data-form="phone"] .lt-rows [data-wiki-body] { margin: 0 3px; padding: 4px 5px 8px; font-size: 13px !important; line-height: 1.18 !important; }
-.lt-lettered { display: flex; flex-wrap: wrap; gap: 3px calc(var(--u) * .62); vertical-align: top; --u: 20px; }
-.lt-lettered[data-at="page"] { --u: 27px; }
-.lt-lettered[data-at="row"] { --u: 16.4px; }
-[data-form="phone"] .lt-lettered { --u: 12px; }
-[data-form="phone"] .lt-lettered[data-at="page"] { --u: 15px; }
-[data-form="phone"] .lt-lettered[data-at="row"] { --u: 10.4px; }
-.lt-rows :is([data-wiki-page="index"], [data-wiki-typed]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
-[data-form="phone"] .lt-rows :is([data-wiki-page="index"], [data-wiki-typed]) { column-gap: 12px; }
-.lt-rows [data-wiki-page="index"] > h3 { grid-column: 1 / -1; margin: 0 0 8px !important; }
-[data-form="phone"] .lt-rows [data-wiki-page="index"] > h3 { margin: 0 0 6px !important; }
-.lt-rows .wiki-row { display: grid; grid-template-columns: 196px minmax(0, 1fr); column-gap: 8px; align-content: start; padding: 8px 26px 8px 4px; border-top: 0; ${LINE} color: ${INK.bone}; }
-[data-form="phone"] .lt-rows .wiki-row { grid-template-columns: 116px minmax(0, 1fr); column-gap: 6px; padding: 5px 17px 5px 3px; }
-@media (hover: hover) { .lt-rows .wiki-row:hover { background: ${mix(INK.plumDeep, 26, "transparent")}; } }
-.lt-rows .wiki-row > .kw { margin: 0; font-size: inherit; }
-.lt-rows .wiki-row::after { content: ""; right: 9px; top: calc(50% - 6px); width: 11px; height: 11px; opacity: 1; transform: rotate(45deg); border: solid ${INK.bone}; border-width: 3px 3px 0 0; }
-[data-form="phone"] .lt-rows .wiki-row::after { right: 6px; top: calc(50% - 4px); width: 7px; height: 7px; border-width: 2px 2px 0 0; }
-.lt-rows .wiki-row:not(:has(.kw)) { grid-template-columns: minmax(0, 1fr); }
-/* What it can do for him stands first, and is pressed: a flap, with what it says beside it. */
-.lt-rows .wiki-row[data-wiki-front] { width: max-content; grid-template-columns: auto auto; align-items: center; column-gap: 18px; padding: 10px 12px 10px 0; margin-bottom: 10px !important; border-top-color: transparent; box-shadow: none; }
-.lt-rows .wiki-row[data-wiki-front]::after { content: none; }
-[data-form="phone"] .lt-rows .wiki-row[data-wiki-front] { padding: 0 8px 0 0; margin-bottom: 6px !important; column-gap: 10px; }
-${flap(".lt-rows .wiki-row[data-wiki-front] > .kw")}
-/* A page of it: what is said at the left, a line no longer than is read with ease, and what makes and reads it at the right. */
-.lt-rows article[data-wiki-page] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; padding-top: 14px; }
-.lt-rows article[data-wiki-page]:has(> [data-wiki-part="lists"]:empty) { grid-template-columns: minmax(0, 46em); }
-[data-form="phone"] .lt-rows article[data-wiki-page] { column-gap: 16px; padding-top: 7px; }
-/* A name stands beside what it is of, in as many rows as that leaves room for. */
-.lt-rows article h3 { display: flow-root; }
-.lt-rows article h3, .lt-rows [data-wiki-answer] h3, .lt-rows [data-wiki-like] h3 { margin: 0 0 9px !important; }
-[data-form="phone"] .lt-rows :is(article, [data-wiki-answer], [data-wiki-like]) h3 { margin: 0 0 5px !important; }
-.lt-rows article section { margin-top: 18px !important; }
-.lt-rows article [data-wiki-part="lists"] > section:first-child { margin-top: 0 !important; }
-.lt-rows :is([data-wiki-answer], [data-wiki-like]) { max-width: 46em; }
-.lt-rows [data-wiki-like] { margin-top: 26px !important; }
-[data-form="phone"] .lt-rows [data-wiki-like] { margin-top: 12px !important; }
-.lt-rows [data-wiki-answer] { padding-top: 14px; }
-[data-form="phone"] .lt-rows [data-wiki-answer] { padding-top: 7px; }
-.lt-rows :is([data-wiki-meaning], [data-wiki-beside] h3) { font: italic 800 24px/1.05 var(--font-display) !important; }
-[data-form="phone"] .lt-rows :is([data-wiki-meaning], [data-wiki-beside] h3) { font-size: 17px !important; }
-/* The odds of a run are a page of their own in a frame (packages/wiki/src/plan/): set into the board. */
-.lt-rows iframe { box-sizing: border-box; width: auto !important; margin: 0 16px 14px; border-radius: 6px; box-shadow: 0 0 0 3px ${INK.plumDeep}; }
-[data-form="phone"] .lt-rows iframe { margin: 0 5px 5px; }
 `;

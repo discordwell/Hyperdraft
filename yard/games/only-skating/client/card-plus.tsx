@@ -51,6 +51,14 @@ export function CardPicture(props: { readonly of: SmallCard; readonly w: number;
   );
 }
 
+/** How far right the first `n` letters of a name reach, and how far they are seen, in px of the page. */
+function rightOf(name: HTMLElement, n: number): number {
+  const range = document.createRange();
+  range.setStart(name.firstChild!, 0);
+  range.setEnd(name.firstChild!, n);
+  return range.getBoundingClientRect().right;
+}
+const ends = (name: HTMLElement): number => name.getBoundingClientRect().right + 0.5;
 /** As much of a Style's name as tells it from the others: about three letters of the phone's text. */
 const TELLS = 21;
 /** Whether the row leaves out its signs: some name shows less than tells it, of the `whole` it is, in px. */
@@ -58,7 +66,7 @@ export const signsGo = (names: readonly { readonly shown: number; readonly whole
 /**
  * What a phone's one row of Styles in play keeps when it is full. The shell's plaque (ui/InPlay.tsx) cuts a name at its
  * end and gives the room to the sign before it, which every Style shares, and to the count behind it. So where a name
- * would keep less than TELLS, the whole row leaves its signs out; and the + that is cut off with the end of a name comes
+ * would keep less than TELLS, the whole row leaves its signs out (ROW); and the + that is cut off with the end of a name comes
  * again behind what is left of it, before the count. `on`: what the row shows and how wide it is, for it is measured
  * anew when that changes.
  */
@@ -70,27 +78,26 @@ export function CutPlus(props: { readonly on: string }) {
     row.removeAttribute("data-no-signs");
     for (const { plaque, name } of plaques) {
       plaque.removeAttribute("data-cut-plus");
-      name?.style.removeProperty("max-width");
+      name?.style.removeProperty("clip-path");
     }
     if (signsGo(plaques.flatMap(({ name }) => (name === null ? [] : [{ shown: name.clientWidth, whole: name.scrollWidth }])))) row.setAttribute("data-no-signs", "");
+    for (const { plaque, name } of plaques) if (name?.textContent?.endsWith("+") === true && rightOf(name, name.textContent.length) > ends(name)) plaque.setAttribute("data-cut-plus", "");
+    // Whole letters only: no sliver of the next one, nor of the + that is cut before the one that stands.
     for (const { plaque, name } of plaques) {
-      const words = name?.firstChild, at = words?.textContent?.indexOf("+") ?? -1;
-      if (name == null || words == null || at < 0) continue;
-      const plus = document.createRange();
-      plus.setStart(words, at);
-      plus.setEnd(words, at + 1);
-      const its = plus.getBoundingClientRect(), whole = name.getBoundingClientRect();
-      if (its.right <= whole.right + 0.5) continue;
-      plaque.setAttribute("data-cut-plus", "");
-      // Not a sliver of the one that is cut before the one that stands.
-      name.style.maxWidth = `${its.left - whole.left}px`;
+      const words = name?.textContent ?? "";
+      let n = words.length - (plaque.hasAttribute("data-cut-plus") ? 1 : 0);
+      if (name === null || (n === words.length && rightOf(name, n) <= ends(name))) continue;
+      while (n > 1 && rightOf(name, n) > ends(name)) n--;
+      name.style.clipPath = `inset(0 ${name.getBoundingClientRect().right - rightOf(name, n)}px 0 0)`;
     }
   }, [props.on]);
   return <style>{ROW}</style>;
 }
-/** The + stands before the count, which is the plaque's second span, and after the name. */
-const ROW = `[data-no-signs] .display > svg { display: none; }
-[data-no-signs] .display { padding: 0 4px !important; }
-[data-cut-plus] > .display { gap: 2px !important; }
+/** The + stands before the count, which is the plaque's second span; in a full row the count stands on the plaque's corner and takes no room of the name. */
+const ROW = `[data-no-signs] { gap: 4px !important; }
+[data-no-signs] .display { padding: 0 3px !important; }
+[data-no-signs] .display > svg { display: none; }
+[data-no-signs] .display > span:nth-of-type(2):not([data-lit]) { position: absolute; top: -8px; right: -4px; padding: 1px 2px; background: var(--chip); border-radius: 3px; }
+[data-cut-plus] > .display { gap: 1px !important; }
 [data-cut-plus] > .display::after { content: "+"; flex: none; order: 1; }
 [data-cut-plus] > .display > span:nth-of-type(n+2) { order: 2; }`;

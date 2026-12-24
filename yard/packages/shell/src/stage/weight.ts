@@ -47,6 +47,14 @@ export function stepOutMs(w: Weight, px: number): number {
   return px <= 0 ? 0 : Math.round(STEP_OUT[w].base + px / STEP_OUT[w].pace);
 }
 
+/**
+ * The way home of one on wheels (game.ts Beat "attack" `rides`), by shares of its time: it kicks off whom it struck and is
+ * down on the ground by `down`, rolls along that until `pops`, and is up on its place again at the end of it. `kicks`: whoever
+ * it kicked off gives so much of his height, `by` that many ms, and is upright again `up` ms after it, at Normal, bent as far
+ * as `bend` of a blow bends him. `stays`: how long after it is home its body is told of it still, ms.
+ */
+export const RIDES_HOME = { down: 0.225, pops: 0.75, kicks: { far: 0.1, by: 120, up: 400, bend: 0.3 }, stays: 160 } as const;
+
 /** The hit pause a blow's attacker gives, against `hitStop`. */
 const PAUSE_K: Readonly<Record<Weight, number>> = { small: 0.8, medium: 1, heavy: 1.2, boss: 1.25 };
 
@@ -67,6 +75,18 @@ export function hitPause(amount: number, attacker: Weight | null): number {
   return hitStop(amount) * PAUSE_K[attacker ?? "medium"];
 }
 
+/**
+ * How far one that is shaken is pulled to whoever has hold of it, by the time he has it, 0 to 1 (game.ts Beat "attack"
+ * `shakes`): twice to him, the second time the harder, pushed off again after each (under 0), and let go in its own place.
+ */
+export const SHAKEN = [[0, 0], [0.17, 0.75], [0.38, -0.55], [0.58, 1], [0.8, -0.6], [1, 0]] as const satisfies readonly (readonly [at: number, by: number])[];
+/** The same at any moment `u` of it. */
+export function shaken(u: number): number {
+  const i = SHAKEN.findIndex(([at]) => at > u);
+  if (i <= 0) return 0;
+  const [from, a] = SHAKEN[i - 1]!, [to, b] = SHAKEN[i]!, k = (u - from) / (to - from);
+  return a + (b - a) * k * k * (3 - 2 * k);
+}
 /** How much longer a blow built up to its fullest holds at contact (game.ts Beat "hit" `force`). */
 export const FORCE_PAUSE = 110;
 

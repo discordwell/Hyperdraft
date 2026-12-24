@@ -1,10 +1,10 @@
-# Pelagic: Four Ribbons and the Dazzle (live since 09:44, d095ce3d5), read by 10:29 UTC on 24 December 2026
+# Pelagic: the four hard fights of Act 1 (live since 19:23, 058d46761), read by 19:26 UTC on 24 December 2026
 
-- **A strong human should win between four and five runs in ten on Hard.** Our strongest test player won 9 of 20 and one who plays by habit won 6. On the build before it was 10 and 11, and before equal decks the two builds cost the same.
-- **Four Ribbons is the dearest of Act 3's hard hunts now.** Before the same 35 decks it takes 24 health where it took 20, and ends four of them. The page before this one called it mild, from nine meetings; that was wrong.
-- **They're Not Waving is an ordinary fight with the price of a hard hunt:** 20 health, and it ended three of 40 runs. The fights it wins are the long ones, or against divers who come in weak.
-- **The Dazzle you lay yourself** makes no fight dearer or cheaper for our test players. It is a choice to see, not a gift.
-- **Act 2's bosses stay as they were.** Auntie Glim and the Fire Body cost the most, near 40 health, and ended five runs; Mother Holdfast and the Flasher take 22.
-- **Runs end late:** two in Act 1, nine in Act 2, fourteen in Act 3. Carmine ended seven.
-- **What to change first:** Four Ribbons back to where it was. Then They're Not Waving, by its long fights.
-- How: Hard only, the same twenty starts as the page before, played whole by two test players who see what a player sees. Then 138 fights before equal decks on both builds.
+- **A strong human should win a little under half the runs on Hard.** Our strongest test player won 9 of 20 and the one that chooses as people do 7.
+- **Somebody new does not win, and mostly ends in Act 1.** None of a beginner's 40 runs on Hard was won and 33 ended there. On Regular it won none of 20, 11 ended in Act 1 and 3 got as far as Act 3.
+- **What ends a beginner in Act 1 on Regular is the hard fights,** 8 of the 11, and five of those at Blue Shark. An ordinary fight takes 7 health, a hard one 33.
+- **On Hard no hard fight of Act 1 is cheap for a beginner:** Mind the Tail takes 54 health, Carmine's Biggest 49, Blue Shark 46, The Long One 40. Even the mildest ends one try in four.
+- **For somebody good the order is another.** The Long One is the dearest at 17, Mind the Tail and Carmine's Biggest take 15, Blue Shark 10, and nobody is ended by any of them.
+- **Stargazer is the best of the new cards.** No Vacancy, Paid in Fish, Cuttlefish and Manta mostly lie in the hand.
+- **What to change first:** the hard fights of Act 1 on Regular, for somebody new.
+- How: whole runs on Hard on aa7fa108f and 2f8cee671, on Regular on 2f8cee671. The four hard fights were set before the 31 decks a beginner brought to its first one, three times each, and before 19 decks of the strongest, 25 fights a room, on abfcb5338. The live build has the same foes; it says more about a move it refuses. The players see only what a player sees.

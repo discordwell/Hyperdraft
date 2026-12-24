@@ -5,17 +5,16 @@
 // last.
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { noEntries, type Entries } from "../../wiki/src/entries.ts";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import { PLOT_LINE, RunMap, keyKinds, mapGeometry, mapLayout, stopLine, stopSays } from "../src/ui/RunMap.tsx";
-import { ENTRIES } from "../src/wiki/entries.ts";
-import { entryPages, forgetPages, setFramed, stopPage, thingPageNamed } from "../src/wiki/pages.ts";
+import { entryPages, forgetPages, stopPage, thingPageNamed } from "../src/wiki/pages.ts";
 import { newRun } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
-import { render, tagsWith, testStore } from "./helpers.ts";
+import { entriesRead, render, tagsWith, testStore } from "./helpers.ts";
 
 const MAP: MapFacts = {
   stops: [
@@ -68,6 +67,9 @@ describe("the map of branching paths", () => {
     const html = render(own, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600 }));
     const key = html.slice(html.indexOf('data-region="map-key"'));
     for (const [word, page, line] of [["Shop", "t:shop", "Sells cards."], ["Elite fight", "t:hard-fight", "A tougher fight."]] as const) expect(tagsWith(key, { "data-tip": word, "data-tip-line": line, "data-thing": page }), word).toHaveLength(1);
+    // So does a stop of which the map says no more than its kind.
+    expect(tagsWith(html, { "data-stop": "d", "data-tip": "Shop" })[0]).toContain(`data-tip-line="Sells cards. ${PLOT_LINE.mark}"`);
+    expect(tagsWith(html, { "data-stop": "c" })[0]).toContain(`data-tip-line="${PLOT_LINE.mark}"`);
     // A kind with no term's words is its word alone, and so is every kind of a game without terms.
     for (const word of ["Fight", "Boss"]) expect(tagsWith(key, { "data-tip": word }), word).toHaveLength(0);
     const { store } = opened();
@@ -327,19 +329,17 @@ describe("the way from the map to the wiki", () => {
     fights: [fight("a1_mayor", "Town Hall", "boss", ["clerk", "mayor"]), fight("a1_mayor_2", "Town Hall", "boss", ["mayor_2"]), fight("a1_rats", "Rats", "plain", ["rat", "rat"]), fight("a1_toll", "The Toll", "plain", ["rat"], { event: "toll" }), fight("a3_ghost", "Nobody", "boss", ["ghost"])],
     events: [{ id: "well", name: "The Dry Well", kind: "unknown" }, { id: "toll", name: "Pay Here", kind: "unknown" }],
     relics: [{ id: "spade", name: "Old Spade", text: "Digs." }],
-    stops: [{ id: "fight", name: "Fight", line: "A fight." }, { id: "hard-fight", name: "Hard fight", line: "A harder one." }, { id: "unknown", name: "Unknown", line: "You see when you get there." }],
+    stops: [{ id: "fight", name: "Fight", line: "A fight." }, { id: "hard-fight", name: "Hard fight", line: "A harder one." }, { id: "unknown", name: "Unknown", line: "You see when you get there." }, { id: "below", name: "The undercity", line: "A way down." }],
   } as unknown as Entries;
   const pages = entryPages(E, { act: 1, met: new Set() });
   const to = (stop: object, word = "") => stopPage({ kind: "", ...stop }, word, pages);
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    forgetPages();
-  });
+  afterEach(forgetPages);
 
   it("leads from a stop to what the map says stands there, else to its kind", () => {
     expect(to({ kind: "fight" }, "Fight")).toBe("s:fight");
     // The game's id for the kind is another than the entries': its word finds it.
     expect(to({ kind: "elite" }, "Hard fight")).toBe("s:hard-fight");
+    expect(to({ kind: "door" }, "Undercity")).toBe("s:below");
     // Two ways one boss fights have his one name: the fight tells them apart, and whoever leads it is not who stands first.
     expect(to({ kind: "last", name: "Town Hall", case: "a1_mayor" }, "Boss")).toBe("e:mayor");
     expect(to({ kind: "last", name: "Town Hall", case: "a1_mayor_2" }, "Boss")).toBe("e:mayor_2");
@@ -354,10 +354,7 @@ describe("the way from the map to the wiki", () => {
   });
 
   it("has the way on the map's stops and on whatever else says such a name", async () => {
-    vi.stubGlobal("document", { baseURI: "http://localhost/play/" });
-    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(E)));
-    setFramed(true);
-    await ENTRIES.want();
+    await entriesRead(E);
     const map: MapFacts = { ...MAP, stops: [...MAP.stops.slice(0, 2), { id: "c", kind: "elite", been: "passed", name: "The Dry Well" }, { id: "d", kind: "unknown", lifted: { says: "Gone." } }, { id: "boss", kind: "boss", name: "Town Hall", case: "a1_mayor" }], kinds: { ...MAP.kinds, unknown: "Unknown" } };
     const { store, keys } = opened();
     const html = render(store, createElement(RunMap, { map, open: { a: keys[0]! }, w: 800, h: 600 }));

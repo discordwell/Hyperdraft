@@ -67,8 +67,6 @@ export type Skin = {
     /** The cover the name and the menu stand on: the title picture's own darkest colour, nearly shut, so the street is felt behind the words and not read. */
     readonly cover: string;
   };
-  /** The wiki, relative to the page, so the static site works from any subpath (SPEC §7.9). */
-  readonly wikiHref: string;
   readonly color: {
     /** The interface's dark: a panel's and a button's fill, frames and rules on paper. */
     readonly ink: string;

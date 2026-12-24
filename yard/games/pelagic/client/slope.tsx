@@ -121,6 +121,12 @@ function laying(map: MapFacts, rect: Rect, inside: Rect, ended = false) {
   return { scrolls, laid, w, h, high: Math.max(h, rect.h) + (!scrolls ? 0 : ended ? 0.36 * rect.h : KEY_H) } as const;
 }
 
+/** How far across the page she lies who was beaten at the stop she is at; null for one beaten at none. */
+export function fellAcross(map: MapFacts, act: number, rect: Rect, inside: Rect): number | null {
+  const { laid, w, h } = laying(map, rect, inside, true);
+  return map.at === null ? null : rect.x + chartOf(map, act, { w, h }, laid).at(map.at).x;
+}
+
 /** The slope she goes back to from the stop she is at, in `rect`; `losts`: how much of her arms may be without strength by then. */
 export type Ahead = { readonly map: MapFacts; readonly act: number; readonly foot: string; readonly rect: Rect; readonly level: MotionLevel; readonly losts: readonly number[] };
 /** Pictures of it that are drawn together, by all that they hang on. */
@@ -173,8 +179,8 @@ export function waysTo(map: MapFacts, from: readonly string[], to: string): read
  * choice is the first thing seen. `ended`: she was beaten where she stands: all is dark but the way she took and who is at
  * the end of it (hers.tsx `Fell`), and nothing on it is open.
  */
-export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; /** It lies over another page: the ways on are the map's own to say, and none is taken from it. */ readonly looked?: boolean; /** How much of her arms is without strength (bar.tsx `lostNow`). */ readonly lost?: number; readonly ended?: Ended; /** Her health, on her: how it is drawn about her middle. */ readonly plate?: (at: Point) => ReactNode }) {
-  const { map, open, act, rect, inside, ended, looked = false } = props;
+export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; /** It lies over another page: the ways on are the map's own to say, and none is taken from it. */ readonly looked?: boolean; /** Whether the key to its marks stands on it. */ readonly keyed?: boolean; /** How much of her arms is without strength (bar.tsx `lostNow`). */ readonly lost?: number; readonly ended?: Ended; /** Her health, on her: how it is drawn about her middle. */ readonly plate?: (at: Point) => ReactNode }) {
+  const { map, open, act, rect, inside, ended, looked = false, keyed = true } = props;
   const box = useRef<HTMLDivElement>(null);
   const { it } = useLater(DRAWINGS);
   const said = useSyncExternalStore(comes.subscribe, comes.now, comes.now);
@@ -278,7 +284,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
             <SeaMap map={map} act={act} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} dark={ended !== undefined} />
           </div>
         </div>
-        {ended === undefined && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} style={scrolls ? { left: 0, right: 0, top: h, height: KEY_H - 8, justifyContent: "center" } : { right: 24, top: cornerRoom(false).foot + 12 }} />}
+        {ended === undefined && keyed && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} small={!scrolls && w < 1200} style={scrolls ? { left: 0, right: 0, top: h, height: KEY_H - 8, justifyContent: "center" } : { right: w < 1200 ? 12 : 24, top: cornerRoom(false).foot + 12 }} />}
         {ended !== undefined && her !== null && (
           <Fell {...ended} road={road.map(chart.at)} winds={road.slice(1).flatMap((id, i) => [0, 0.33, 0.66].map((t) => along(chart.way(road[i]!, id), t))).concat([her])} act={act} view={{ x: 0, y: scrolls ? Math.max(0, Math.min(high - rect.h, her.y - rect.h / 2)) : 0, w: rect.w, h: rect.h }} form={scrolls ? "phone" : "desk"} from={ROAD_AT} lights={ROAD_MS} still={!alive} />
         )}

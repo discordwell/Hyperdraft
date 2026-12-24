@@ -5,13 +5,14 @@ import { SIGHT, badgeWide, sightX } from "../ahead.tsx";
 import { enemyId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { foeDataOf } from "../../mechanics/train/data.ts";
+import type { Badge } from "../table.tsx";
 import { badgeOf } from "../table.tsx";
 
 /** How far over its plate's edge the sight's middle stands (ahead.tsx `EDGE_UP`). */
 const UP = 9;
 
-/** How many signs a foe's badge has, by its art. */
-export const signsOf = (art: string): number => badgeOf(foeDataOf(game, enemyId(art.replace(/^enemy\//, ""))))?.signs.length ?? 0;
+/** The signs of a foe's badge, by its art. */
+export const signsOf = (art: string): Badge["signs"] => badgeOf(foeDataOf(game, enemyId(art.replace(/^enemy\//, ""))))?.signs ?? [];
 
 /** `art`: the foe's, whose badge has the plate's left end on a desk; none on a phone, where it stands over the intent. */
 export function sightOver(plate: Rect, meant: readonly Rect[], art: string | null): boolean {
