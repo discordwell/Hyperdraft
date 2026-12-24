@@ -33,8 +33,11 @@ export function answersHim(m: EncounterModel, uid: number, card: CardUid, ahead 
   return a !== null && a.symbol !== null && answerTakes(m, uid, card, ahead) && !m.playsOf(card).some((o) => o.target === uid);
 }
 
-/** What any card spent on him does, with Every Man Has His Price in play: null once his times are used up, for one just in, for Hesitate, and where his move comes to nothing by itself. */
-export const bribeFor = (m: EncounterModel, uid: number): BribeView | null => (m.idle?.has(uid) === true ? null : (m.enc.enemies.find((x) => x.uid === uid)?.bribe ?? null));
+/** What any card spent on him does, with Every Man Has His Price in play: null once his times are used up, for one just in, for Hesitate, and where he does nothing anyway. */
+export function bribeFor(m: EncounterModel, uid: number): BribeView | null {
+  const e = m.enc.enemies.find((x) => x.uid === uid);
+  return e === undefined || m.idle?.has(uid) === true || (e.intent === null && e.intentHidden !== true) ? null : (e.bribe ?? null);
+}
 
 /** Whether this card can be spent on him so now. One that shows what he asks for himself goes in his own box, and costs none of his times. */
 export function bribeTakes(m: EncounterModel, uid: number, card: CardUid): boolean {
