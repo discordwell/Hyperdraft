@@ -66,3 +66,11 @@ it('by how many of those it may meet a cat is beaten', () => {
   expect(beatenBy([['a', 3, true], ['b', 9, false], ['c', 1, false]])).toBe('1/3');
   expect(beatenBy([['a', 3, true], ['b', null, null], ['c', 1, false]])).toBe('1-2/3');
 });
+
+it('says on the big button what it does, short: which one is meant is ringed', () => {
+  const says = (kind: string, label: string, source: string | null = null) => game.pickWord!({ kind, label, source } as never, { cards: { toby: { name: 'Toby' } } } as never);
+  expect(says('place', 'To the bowl, The Alley Phantom goes back to the hand')).toBe('Lie down here');
+  expect(says('choose', 'Take Toby from their bowl, the one from your deck', 'toby')).toBe('Take this one');
+  expect(says('choose', 'Send Toby away', 'toby')).toBe('Send this one away');
+  expect(says('choose', 'Send them to their bowl', 'toby')).toBe('Send them to their bowl');
+});
