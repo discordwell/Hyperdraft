@@ -1,5 +1,5 @@
 // What comes at a foe when a card is played at him or a carriage strikes him: the thing its painting shows, cut out of it
-// (art/flies.py), from where it lies or from Daisy's cab. It is on its way from the cue's first frame, faster and faster,
+// (art/flies.py), from its carriage or from Daisy's cab. It is on its way from the cue's first frame, faster and faster,
 // is on him as the blow lands, pressed together there a moment, and leaves him by its own way (flung.ts). All of it is
 // read off the stage's time, so at Fast and on a later pass of the train it is the same movement in the time there is.
 
@@ -34,7 +34,9 @@ const TILT = 1.08;
 /** What swings: how it is turned from its painting as it strikes, and from how far round it comes, radians; the left end up is more. */
 const SWINGS: Readonly<Record<string, readonly [rest: number, arc: number]>> = { trip_hammer: [0.06, 1.7], rake: [0.12, 1.6], shovel: [-1.42, 2], pan: [0.1, 1.8], boot: [0.3, -1.5], ball: [0, -1.2] };
 /** Jaws: how far each is turned from its painting when they are wide open, and shut. */
-const JAWS: Readonly<Record<string, { readonly open: number; readonly shut: number }>> = { teeth: { open: 0.24, shut: -0.12 }, punch: { open: 0.3, shut: -0.04 } };
+const JAWS: Readonly<Record<string, { readonly open: number; readonly shut: number }>> = { punch: { open: 0.3, shut: -0.04 } };
+/** What tips over on its way down, head first: how far it is turned from its painting as it strikes. */
+const TIPS: Readonly<Record<string, number>> = { blue_cow: -0.8 };
 /** What does not stand up as it falls, but turns: whole turns on its way down. */
 const TURNS: Readonly<Record<string, number>> = { saw: 1.4, flywheel: 0.9, grindstone: 2.2 };
 
@@ -129,6 +131,7 @@ function butts(f: Flight, cut: FlyCut): { readonly face: 1 | -1; readonly lay: (
       const into = 9 * f.K * (1 - h);
       if (t < f.off) return { x: bx + cx * into, y: by + cy * into, turn, k: 1, ...flat };
       if (f.flung.goes === "bounces") return bounced(f, gone(f, t, LEAVES.bounces), turn, -face);
+      if (f.flung.goes === "breaks") return null;
       if (f.flung.goes === "spreads") {
         // A pie flat on him: it gives, slips down him and drops off.
         const q = gone(f, t, LEAVES.spreads);
@@ -143,7 +146,8 @@ function butts(f: Flight, cut: FlyCut): { readonly face: 1 | -1; readonly lay: (
 
 /** Up over him before he knows, and down. `after` holds back one of several. */
 function drops(f: Flight, aside: number, after: number): (t: number) => Lay | null {
-  const lean = 0.13 * f.own[0];
+  const tips = TIPS[f.flung.thing] ?? 0;
+  const lean = tips + 0.13 * f.own[0];
   const spins = (TURNS[f.flung.thing] ?? 0) * Math.PI * 2;
   const heavy = f.size >= 2 ? 1 : 0.8;
   return (t) => {
@@ -154,7 +158,7 @@ function drops(f: Flight, aside: number, after: number): (t: number) => Lay | nu
       const u = near(f, t - after);
       const up = 0.42;
       const y = u < up ? mix(a.y, top, out(u / up)) : mix(top, b.y, ((u - up) / (1 - up)) ** 2);
-      return { x: mix(a.x, bx, out(Math.min(1, u / 0.6))), y, turn: lean + (spins === 0 ? -0.35 * f.side * (1 - u) : -spins * (1 - u) * 0.5), k: mix(FAR, 1, smooth(Math.min(1, u / 0.7))) };
+      return { x: mix(a.x, bx, out(Math.min(1, u / 0.6))), y, turn: tips !== 0 ? lean * smooth(u) : lean + (spins === 0 ? -0.35 * f.side * (1 - u) : -spins * (1 - u) * 0.5), k: mix(FAR, 1, smooth(Math.min(1, u / 0.7))) };
     }
     const h = pressed(f, t);
     if (t < f.off) return { x: bx, y: b.y + 12 * f.K * (1 - h) * heavy, turn: lean + (spins === 0 ? 0 : 0.012 * (t - f.lands)), k: 1, wide: 1 + 0.12 * h, tall: 1 - 0.2 * h };
@@ -348,10 +352,10 @@ function falls(f: Flight, i: number, flutters: boolean): (t: number) => Lay | nu
 /** The inks of the crumbs that come off a thing as it strikes, and how many at a middling blow. */
 const CRUMBS: Readonly<Record<string, readonly string[]>> = {
   crate: [PAINT.azure, DRAW.paper], barrel: [PAINT.azure, DRAW.steel], log: [PAINT.lemon, DRAW.paper], stool: [DRAW.iron, DRAW.steel], chip: [DRAW.steel, DRAW.paper], stone_head: [PAINT.bone, DRAW.steel], slag: [DRAW.lamp, DRAW.white],
-  calf: [PAINT.pink, DRAW.steel], powder: [DRAW.lamp, PAINT.azure], rake: [DRAW.lamp, DRAW.white], gates: [PAINT.bone, DRAW.steel], door: [PAINT.azure, DRAW.white], sack: [PAINT.bone, DRAW.paper],
+  calf: [PAINT.pink, DRAW.steel], powder: [DRAW.lamp, PAINT.azure], rake: [DRAW.steel, DRAW.paper], clinker: [DRAW.lamp, DRAW.white], lump: [DRAW.lamp, DRAW.devil], horns: [PAINT.bone, DRAW.steel], door: [PAINT.azure, DRAW.white], sack: [PAINT.bone, DRAW.paper],
 };
 /** What is wet, by its ink. */
-const WET: Readonly<Record<string, string>> = { pie: DRAW.devil, pot: DRAW.patch, bucket: DRAW.white, can: DRAW.white, bomb: PAINT.azure };
+const WET: Readonly<Record<string, string>> = { pie: DRAW.devil, pot: DRAW.patch, bucket: DRAW.white, can: DRAW.white, milk: DRAW.white, bomb: PAINT.azure };
 /** Hot irons, that leave their print; what rings, grinds or crackles, sparks; what goes off, a burst. */
 const PRINTS: ReadonlySet<string> = new Set(["branding_iron", "foreleg"]);
 const SPARKS: ReadonlySet<string> = new Set(["prod", "grindstone", "saw", "trip_hammer", "axle", "flywheel", "spikes"]);
@@ -387,7 +391,7 @@ export class Flies {
       const row = FLY_CUTS[name];
       const url = flyUrl(name);
       if (row === undefined || url === null || this.asked.has(name)) continue;
-      this.asked.set(name, pictureOf(url, (source) => this.has(name, row, source)));
+      this.asked.set(name, pictureOf(url, (source) => this.has(name, row, source), true));
     }
   }
 
@@ -421,7 +425,7 @@ export class Flies {
     const pieces = this.pieces(f, have, n);
     this.flights.push({ f, pieces, until: o.lands + 620 * pace });
     this.came.set(o.who, { way: f.way, above: o.flung.way === "drops" });
-    this.leaves(f);
+    this.leaves(f, have[0]?.row);
     return true;
   }
 
@@ -453,7 +457,7 @@ export class Flies {
         case "drops":
           return cuts.length === 2 && flung.goes === "back"
             ? cuts.map((c, i) => this.piece(c.whole, c.row, f, i === 0 ? 1 : -1, drops(f, (i - 0.5) * 66, i * 16 * f.pace)))
-            : [this.piece(whole, row, f, either, drops(f, 0, 0))];
+            : [this.piece(whole, row, f, TIPS[flung.thing] === undefined ? either : 1, drops(f, 0, 0))];
         case "swings":
           return [this.piece(whole, row, f, f.side, swings(f, row, k), "pivot")];
         case "slams": {
@@ -496,12 +500,14 @@ export class Flies {
       );
     }
     if (flung.thing === "sack") later.push(...[2, 3].map((i) => this.piece(cuts[1]!.whole, cuts[1]!.row, f, 1, falls(f, i, true))));
+    if (flung.thing === "pie") later.push(this.piece(cuts[1]!.whole, cuts[1]!.row, f, 1, falls(f, 2, true)));
+    if (flung.thing === "flame") later.push(...[2, 3].map((i) => this.piece(cuts[1]!.whole, cuts[1]!.row, f, i === 2 ? 1 : -1, falls(f, i, false))));
     if (flung.thing === "calf") later.push(...[2, 3, 4, 5].map((i) => this.piece(cuts[1]!.whole, cuts[1]!.row, f, 1, falls(f, i, false))));
     return [...main, ...later];
   }
 
   /** The streaks behind it, and what stays on him and flies off him. */
-  private leaves(f: Flight): void {
+  private leaves(f: Flight, row: FlyCut | undefined): void {
     const { marks, under } = this;
     const { thing, way } = f.flung;
     const { K, lands, size } = f;
@@ -509,6 +515,9 @@ export class Flies {
     if (way !== "loops" && way !== "passes" && way !== "slams") {
       const down = way === "drops";
       const turn = down ? Math.PI / 2 : f.way;
+      // They begin where the thing ends: behind a head comes its body, over a crate its lid.
+      const [w, h] = [row?.whole[2] ?? 1, row?.whole[3] ?? 1];
+      const behind = ((row?.reach ?? 0) * (way === "butts" ? 0.66 : (0.42 * h) / Math.max(w, h)));
       under.add(f.starts + 0.3 * (lands - f.starts), lands + 50 * f.pace, (pen, t) => {
         const [a, b] = [f.from(), f.to()];
         const u = near(f, t);
@@ -517,7 +526,7 @@ export class Flies {
         const long = Math.min(0.42 * Math.hypot(b.x - a.x, b.y - a.y), 170 * K) * p * (1 - over(t, lands, 50 * f.pace));
         if (long < 8) return;
         for (const [across, share, thick] of [[-0.3, 0.75, 4.4], [0.02, 1, 6.4], [0.33, 0.6, 3.8]] as const)
-          pen.at(x - Math.cos(turn) * 26 * K, y - Math.sin(turn) * 26 * K, turn).poly([0, (across * 100 - thick) * K, 0, (across * 100 + thick) * K, -long * share, across * 100 * K], DRAW.white, line * 0.7);
+          pen.at(x - Math.cos(turn) * behind * K, y - Math.sin(turn) * behind * K, turn).poly([0, (across * 100 - thick) * K, 0, (across * 100 + thick) * K, -long * share, across * 100 * K], DRAW.white, line * 0.7);
       });
     }
     const inks = CRUMBS[thing];
@@ -632,9 +641,6 @@ export class Flies {
     this.root.destroy({ children: true });
   }
 }
-
-/** Where it lies on its carriage (rail/fly-cuts.ts `lies`); null for what is on none. */
-export const liesOn = (flung: Flung): readonly number[] | null => FLY_CUTS[partsOf(flung.thing)[0] ?? ""]?.lies ?? null;
 
 /** Px of the page to one of its written picture, at its largest. */
 const base = (row: FlyCut, f: { readonly K: number }): number => (row.reach * f.K) / Math.max(row.whole[2]!, row.whole[3]!);

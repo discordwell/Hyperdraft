@@ -62,7 +62,7 @@ import { River } from "./river.ts";
 import { Ropes } from "./ropes.ts";
 import { HALTS_HEARD, says } from "./says.ts";
 import { rings, shoot } from "./shots.ts";
-import { Flies, liesOn } from "./flies.ts";
+import { Flies } from "./flies.ts";
 import { flungOf, thrownBy } from "../flung.ts";
 import { Show } from "./show.ts";
 import { Signs } from "./signs.ts";
@@ -289,11 +289,6 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     const s = figure(id);
     return s === null ? { x: 0, y: 0 } : { x: s.x, y: s.y - (id === FIG.hero ? 0.55 : 0.5) * s.h };
   };
-  /** Where what a blow throws sets out: off its place on its carriage, or from Daisy. */
-  const thrownFrom = (id: FigureId, lies: readonly number[] | null): Point => {
-    const s = id === FIG.hero ? null : figure(id);
-    return s === null || lies === null ? muzzle(id) : { x: s.x + lies[0]! * s.w, y: s.y - lies[1]! * s.h };
-  };
   const met = (id: FigureId): Point => {
     const s = figure(id) ?? inPlace(id);
     return s === null ? { x: 0, y: 0 } : { x: s.x - 0.12 * s.w, y: s.y - 0.62 * s.h };
@@ -412,9 +407,14 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const kind = from === FIG.hero ? played : car === undefined ? null : cardOn(car.art);
       const size = Number(b.cue.slice(5)) as Size;
       const flung = flungOf(kind, from === FIG.hero, struck++);
-      const lies = flung === null ? null : liesOn(flung);
+      // It goes for the middle of him as he stood: laid out by the blow he is drawn wider, and his middle is where it was.
+      const stood = (figure(who) ?? inPlace(who))?.w ?? 0;
+      const at = (): Point => {
+        const s = figure(who) ?? inPlace(who);
+        return s === null ? { x: 0, y: 0 } : { x: s.x - 0.1 * Math.min(stood, s.w), y: met(who).y };
+      };
       const paint = kind === null ? undefined : KINDS[kind as keyof typeof KINDS]?.paint;
-      const flown = flung !== null && flies.throws({ flung, size, by: from, who, from: () => thrownFrom(from, lies), to: () => met(who), starts: t, lands: t + dur, k, ...(paint === undefined ? {} : { ink: PAINT[paint] }) });
+      const flown = flung !== null && flies.throws({ flung, size, by: from, who, from: () => muzzle(from), to: at, starts: t, lands: t + dur, k, ...(paint === undefined ? {} : { ink: PAINT[paint] }) });
       if (!flown) shoot(marks, { kind: shotOf(kind), size, from: () => muzzle(from), to: () => met(who), lands: t + dur, k });
       return true;
     }

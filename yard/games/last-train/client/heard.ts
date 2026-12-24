@@ -21,8 +21,8 @@ import { TRAIN, flatActs } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
-import type { Size } from "./blow.ts";
-import { LAYS_MS, PLATE_SITS_MS, POPS_MS, TEARS_MS, sizeOf, sizeTold } from "./blow.ts";
+import type { Shot, Size } from "./blow.ts";
+import { LAYS_MS, PLATE_SITS_MS, POPS_MS, TEARS_MS, shotOf, sizeOf, sizeTold } from "./blow.ts";
 import { GAIN_MS } from "./gains.tsx";
 import { COAL } from "./thrown.tsx";
 import type { Stumbler } from "./rail/ride.ts";
@@ -169,15 +169,11 @@ const BY_HOW: Readonly<Record<string, Strike>> = { club: "by.club", fist: "by.cl
 const SILENCE = { ms: 450, dip: 24, again: [130, 260] } as const;
 
 /** What a card that throws steam, embers or shot (blow.ts `shotOf`) strikes with, where that is not by what it runs on. */
-const BY_CARD: Readonly<Record<string, Strike>> = { cowcatcher: "by.brow", buckshot: "by.shot", slingshot: "by.whip", coupling_rod: "by.hammer" };
-/** What a carriage, or Daisy with a card, strikes with: what is seen to come at him (flung.ts), or else what the card runs on. */
+const BY_CARD: Readonly<Record<string, Strike>> = { cowcatcher: "by.brow", slingshot: "by.whip", coupling_rod: "by.hammer" };
+const BY_SHOT: Readonly<Record<Shot, Strike>> = { iron: "by.iron", steam: "by.steam", shot: "by.shot", ember: "by.fire" };
+/** What a carriage, or Daisy with a card, strikes with: what is seen to come at him (flung.ts), or else crosses to him (blow.ts). */
 export function strikesWith(kind: string | null, played = false): Strike {
-  const own = flungOf(kind, played)?.by ?? BY_CARD[kind ?? ""];
-  if (own !== undefined) return own;
-  const k = (KINDS as Readonly<Record<string, (typeof KINDS)[keyof typeof KINDS] | undefined>>)[kind ?? ""];
-  if (k === undefined) return "by.iron";
-  if (k.paint === "ash") return "by.fire";
-  return flatActs([...k.played[0], ...k.coupled[0]]).some((a) => a.do === "heat" || (a.do === "spend" && a.what === undefined)) ? "by.steam" : "by.iron";
+  return flungOf(kind, played)?.by ?? BY_CARD[kind ?? ""] ?? BY_SHOT[shotOf(kind)];
 }
 
 // ---- what a cue holds -------------------------------------------------------------------------------------------------

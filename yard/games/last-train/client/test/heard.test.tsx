@@ -249,8 +249,8 @@ describe("a blow", () => {
     expect(["headbutt", "steam_hammer", "buckshot", "kerosene", "scalding_jet", "full_freight", "cow_pie"].map((kind) => strikesWith(kind))).toEqual(["by.brow", "by.hammer", "by.shot", "by.fire", "by.steam", "by.crate", "by.splat"]);
   });
 
-  it("is struck with one thing from the hand and another off its carriage, where they are two: a rope, and an iron fist", () => {
-    expect([strikesWith("cowhand", true), strikesWith("cowhand")]).toEqual(["by.whip", "by.club"]);
+  it("is struck with one thing from the hand and another off its carriage, where they are two: a milk can, and the milk", () => {
+    expect([strikesWith("milk_run", true), strikesWith("milk_run")]).toEqual(["by.iron", "by.splat"]);
   });
 });
 

@@ -71,24 +71,31 @@ def angles(a, cx, cy):
     return np.degrees(np.arctan2(y - cy, x - cx)) % 360, np.hypot(x - cx, y - cy)
 
 
-def half(cx, cy, start):
-    """A wheel whose foot is hidden: the half turn from `start` on is seen, and is the other half too."""
+def half(cx, cy, start, hub):
+    """A wheel whose foot is hidden: the half turn from `start` on is seen, and is the other half too; so is its hub, `hub` px wide."""
     def fn(a):
-        ang, _ = angles(a, cx, cy)
-        hid = (ang - start) % 360 >= 180
+        ang, far = angles(a, cx, cy)
+        hid = ((ang - start) % 360 >= 180) & (far > hub)
         out = a.copy()
         out[hid] = turned(a, cx, cy, 180)[hid]
         return out
     return fn
 
 
-def foot(cx, cy, floor):
-    """A wheel whose foot stands in something: from `floor` down it is its own head, upside down."""
-    def fn(a):
-        out = a.copy()
-        out[floor:] = turned(a, cx, cy, 180)[floor:]
-        return out
-    return fn
+def wheel(a):
+    """The friction wheel, whose shoe touches it on its right and whose foot is behind the rail: its edge goes round once and back over what is seen of it."""
+    cx, cy, floor = 537.3, 129.1, 211
+    ang, far = angles(a, cx, cy)
+    y, _ = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    r = np.radians(150 + 154 * (1 - np.abs(1 - (ang - 150) % 360 / 180)))
+    tread = np.stack([ndimage.map_coordinates(a[..., c], [cy + far * np.sin(r), cx + far * np.cos(r)], order=1, mode='nearest') for c in range(4)], -1)
+    face = turned(a, 536, 127, 180)
+    face[(face[..., 1] > face[..., 2] + 60) & (y > floor)] = a[floor - 4, 536]
+    out = a.copy()
+    out[far >= 113] = tread[far >= 113]
+    low = (y > floor) & (far < 113)
+    out[low] = face[low]
+    return out
 
 
 def sector(cx, cy, a0, a1):
@@ -103,17 +110,26 @@ def sector(cx, cy, a0, a1):
 
 
 def saw(a):
-    """The ratchet's wheel behind its stand: three teeth are free of the pawl and of the hands on it; they go round five times."""
-    a = np.pad(a, ((0, 40), (0, 0), (0, 0)), mode='edge')
-    cx, cy, rim = 640, 346, 214
+    """The ratchet's wheel behind its stand and its pawl: a tooth that is free of both goes round fifteen times."""
+    cx, cy, hub = 581, 155, 58
+    a = np.pad(a, ((0, max(0, cy + 180 - a.shape[0])), (0, 0), (0, 0)))
     ang, far = angles(a, cx, cy)
-    first, span, times = 262, 78.0, 5
-    want = first + ((ang - first) % (360 / times)) * span / (360 / times)
-    r = np.radians(want)
+    r = np.radians(264 + ((ang - 264) % 24) * 24.3 / 24)
     y, x = cy + far * np.sin(r), cx + far * np.cos(r)
-    ring = np.stack([ndimage.map_coordinates(a[..., c], [y, x], order=1, mode='nearest') for c in range(4)], -1)
-    out = half(cx, cy, 158)(a)
-    out[far > rim] = ring[far > rim]
+    out = np.stack([ndimage.map_coordinates(a[..., c], [y, x], order=1, mode='nearest') for c in range(4)], -1)
+    out[far < hub] = a[far < hub]
+    return out
+
+
+def hot(a):
+    """The branding iron with its print as white as it is at work."""
+    print_of = [soft(q) for q in (
+        '201,27 208,33 203,47 196,65 192,90 192,108 197,120 204,133 207,146 203,162 192,173 175,178 158,174 146,163 139,148 138,132 142,110 151,87 164,65 180,45 194,30',
+        '227,27 234,31 248,45 264,66 278,92 286,115 288,133 284,150 275,165 260,176 245,178 231,171 222,158 220,143 224,130 232,118 236,105 236,85 231,62 224,44 220,33')]
+    on = mask_of(print_of, (0, 0, a.shape[1], a.shape[0]))[..., None]
+    lit = np.clip((a[..., :3] @ np.array([.3, .59, .11]) - 86) / 110, 0, 1)[..., None]
+    out = a.copy()
+    out[..., :3] = a[..., :3] * (1 - on) + (np.array([226., 232, 74]) * (1 - lit) + np.array([255., 255, 240]) * lit) * on
     return out
 
 
@@ -163,42 +179,44 @@ def thing(final, *shapes, out=(), long=250, make=None, line=PLUM, eats=5, ground
 
 
 THINGS = {
-    'daisy': thing('char.player.attack', '0,345 0,280 50,180 110,170 190,150 290,100 345,100 420,110 566,118 478,146 548,170 448,201 512,232 418,258 462,288 398,316 396,336 372,353 352,345 320,353 298,349 270,334 245,320 221,306 200,312 150,330 60,350', long=340, reach=215, front=180, hits='78,240'),
+    'daisy': thing('char.player.attack', '0,345 0,280 50,180 110,170 190,150 290,100 345,100 420,110 566,118 478,146 548,170 448,201 512,232 418,258 462,288 398,316 396,336 372,353 352,345 320,353 298,349 270,334 245,320 221,306 200,312 150,330 60,350', long=340, reach=260, front=180, hits='78,240'),
     'ram_head': thing('char.car_headbutt.idle', '125,-5 325,-5 330,72 414,74 402,92 416,108 398,124 412,142 396,158 404,176 386,190 352,193 318,199 300,197 285,204 255,209 225,210 195,206 170,194 150,173 134,150 125,110', long=300, reach=170, front=180, hits='140,125'),
-    'branding_iron': thing('char.car_branding_iron.idle', '95,5 330,5 350,75 466,92 460,146 350,136 345,150 318,146 300,190 262,217 160,217 105,176', long=310, reach=185, front=180, hits='212,115'),
-    'gates': thing('char.car_bull_bar.attack', '86,50 150,45 215,10 240,5 300,30 360,40 392,68 381,84 371,108 392,120 388,134 408,132 410,166 400,172 404,190 422,186 428,226 408,236 330,241 165,236 143,150 132,100 175,96 140,88 88,76', long=310, reach=165, front=180, hits='130,120'),
+    'branding_iron': thing('char.car_branding_iron.idle', '104,110 110,60 150,15 210,-3 265,8 300,50 318,54 328,70 346,72 348,82 412,90 412,150 346,140 342,150 318,150 300,182 262,214 210,224 150,210 110,167', long=310, make=hot, reach=185, front=180, hits='190,110'),
+    'horns': thing('char.car_bull_bar.idle', '277,38 258,80 259,112 272,148 293,181 324,212 367,232 420,236 476,236 486,238 521,238 527,232 531,226 560,227 600,228 630,227 659,226 663,232 669,238 705,238 716,236 772,237 824,231 865,213 901,181 921,142 931,105 931,75 913,38 896,60 885,90 866,114 838,133 798,146 750,154 716,155 710,148 703,143 670,143 663,147 659,153 630,151 600,150 560,151 531,153 527,147 520,143 486,143 479,146 472,155 432,151 383,143 346,128 317,104 298,78', long=330, eats=1, reach=205, front=270, hits='592,140'),
     'prod': thing('char.car_cattle_prod.attack', '25,30 130,-5 240,-5 300,30 410,50 398,132 300,128 240,172 130,172 30,160', long=330, reach=190, front=180, hits='95,100'),
     'chip': thing('char.car_cow_chips.idle', soft('153,156 162,142 195,134 250,130 305,133 340,142 347,154 340,165 316,171 285,170 250,174 215,172 185,176 163,169'), long=190, reach=78),
-    'fist': thing('char.car_cowhand.attack', '197,56 212,40 245,34 290,15 345,12 412,8 462,48 456,66 400,70 397,80 399,186 385,192 335,190 300,197 220,200 203,190 205,160 199,150 202,128 196,118 198,98 192,85', long=300, reach=140, front=180, hits='200,118'),
-    'pie': thing('char.car_cow_pie.idle', '310,230 400,165 560,120 625,115 640,165 790,210 845,240 838,264 806,282 790,300 768,320 735,328 690,331 430,329 400,323 375,310 358,290 345,276 312,266', long=300, reach=140, front=270, hits='575,190'),
+    'pie': thing('char.car_cow_pie.attack', '150,74 152,20 215,10 290,8 303,-4 320,0 316,20 345,20 405,36 462,38 494,64 540,70 574,92 575,128 546,154 400,186 250,214 190,217 144,209 118,190 116,165 130,146 110,132 104,100 128,82', long=310, reach=170, front=180, hits='215,110'),
+    'flower': thing('char.car_cow_pie.attack', '36,18 100,18 112,48 148,50 146,72 112,74 96,98 50,98 34,70', long=110, reach=44),
     'crate': thing('char.car_full_freight.idle', '500,168 530,165 535,173 690,173 695,166 728,166 732,252 500,253', long=250, breaks=4, seed=3, reach=150, front=90),
     'barrel': thing('char.car_full_freight.idle', soft('510,130 516,108 535,96 575,90 620,87 665,87 692,94 704,112 708,132 704,152 692,168 665,174 600,175 545,172 523,162 513,146'), long=220, breaks=4, seed=8, reach=130),
     'hind_legs': thing('card.get_off_my_train', '702,172 730,171 748,157 768,157 800,167 850,171 862,163 874,171 892,177 909,190 917,205 913,212 926,222 931,240 926,256 905,259 880,253 800,239 760,237 720,251 702,255', long=300, reach=190, front=0, hits='925,228'),
     'iron_legs': thing('char.car_get_off_my_train.attack', '582,60 650,68 690,74 860,66 885,40 905,25 950,25 957,60 955,120 952,160 955,200 945,214 905,212 880,192 862,190 690,190 650,192 582,188', long=330, reach=200, front=0, hits='950,120'),
     'foreleg': thing('card.hot_hooves', soft('592,392 624,388 652,392 646,408 638,424 632,445 628,465 624,480 619,495 621,510 612,521 590,525 565,523 546,520 550,508 562,494 573,478 581,464 588,448 592,430 594,410', 4), long=230, reach=150, front=90, hits='585,520'),
-    'can': thing('char.car_milk_run.attack', '0,30 60,-2 140,0 240,4 270,-2 325,2 322,60 311,82 318,100 318,156 240,154 130,126 60,118 0,90', long=300, reach=140, front=180, hits='10,55'),
+    'can': thing('char.car_milk_run.idle', '318,15 546,15 546,224 327,224 327,200 318,196', long=250, reach=135),
+    'milk': thing('char.car_milk_run.attack', '109,214 118,209 130,214 138,211 130,195 128,186 140,182 156,203 165,190 180,203 192,184 205,206 218,186 228,201 243,175 260,140 280,106 300,89 340,84 380,75 364,97 347,125 336,160 331,196 347,190 342,213 362,203 366,220 380,220 372,229 112,229', long=310, eats=14, ground=lambda c: c[..., 2] - c[..., 0] > 45, line=np.array([96., 92, 130]), reach=170, front=90, hits='225,215'),
     'door': thing('char.car_moving_violation.idle', '416,37 607,37 607,209 416,209', long=250, eats=2, reach=120, front=0, pivot='418,120'),
     'sack': thing('char.car_on_the_fly.idle', '140,66 160,62 185,61 207,64 208,78 197,92 201,102 215,113 230,138 233,165 226,186 207,200 170,206 138,202 120,190 110,168 112,145 126,120 150,102 146,90 150,82', long=230, reach=110),
     'powder': thing('char.car_powder_car.idle', disc(472, 248, 73), '455,192 452,165 478,143 510,138 545,158 572,190 602,213 642,216 640,240 590,240 558,216 535,182 510,167 494,174 496,192', long=230, breaks=5, seed=5, reach=130, hits='472,248', pivot='472,248'),
-    'saw': thing('card.ratchet', disc(640, 346, 330), long=250, make=saw, eats=90, ground=lambda c: (c[..., 0] - c[..., 1] > 22) & (c @ np.array([.3, .59, .11]) > 40), reach=125),
-    'teeth_up': thing('char.car_ratchet.idle', disc(650, 148, 34), '234,104 234,40 268,4 380,-5 520,22 640,76 676,118 672,130 615,140 588,142 560,146 480,132 380,114 300,107', long=300, reach=165, front=180, hits='400,146', pivot='650,148'),
-    'teeth_down': thing('char.car_ratchet.idle', disc(650, 148, 32), '215,176 238,166 250,148 590,143 618,150 640,165 680,160 672,200 640,224 560,242 450,250 330,250 275,241 245,232 215,238', long=300, reach=165, front=180, hits='400,146', pivot='650,148'),
+    'saw': thing('char.car_ratchet.idle', disc(581, 155, 168), long=270, make=saw, reach=140),
     'rivet': thing('char.car_rivet_gun.attack', '562,3 608,3 610,26 599,29 597,52 573,52 571,29 560,26', long=76, reach=30, front=270, hits='585,8'),
     'slag': thing('card.slag_shot', soft('160,365 190,335 203,315 205,260 220,225 250,205 295,200 310,185 355,165 370,160 420,175 440,190 447,205 470,215 500,213 530,228 550,250 560,275 585,295 600,330 612,350 598,395 590,410 588,440 580,470 560,500 545,530 520,548 490,553 455,550 430,555 400,562 345,574 305,569 270,548 250,525 215,500 200,480 195,450 170,430 155,375', 3), long=240, breaks=3, seed=2, reach=120, front=90),
+    'lump': thing('char.car_slag_shot.attack', '140,58 208,58 208,98 182,111 140,114', long=100, reach=42),
     'steam_hammer': thing('char.car_steam_hammer.idle', '437,34 493,34 494,130 510,140 522,152 527,197 515,201 412,201 403,192 407,152 420,138 436,130', long=300, make=hammer, reach=185, front=90, hits='465,198', pivot='465,34'),
     'trip_hammer': thing('char.car_trip_hammer.attack', '180,100 192,58 258,53 264,90 270,99 290,101 512,96 512,136 292,162 270,166 270,178 178,180 176,150', long=320, reach=210, front=90, hits='227,178', pivot='512,115'),
-    'flame': thing('char.car_well_done.attack', '235,160 300,80 400,30 480,30 560,50 640,95 662,125 686,150 698,170 664,162 634,170 594,160 556,172 516,158 468,172 428,160 384,172 330,165', long=310, line=np.array([30., 80, 170]), reach=170, front=180, hits='275,150'),
-    'rake': thing('char.car_clinkers_rake.idle', '184,108 205,106 372,128 520,100 522,138 380,165 377,178 366,228 358,228 348,176 332,173 319,228 311,228 298,168 283,165 270,228 262,228 249,160 236,157 222,228 214,228 200,150 184,150', long=310, eats=1, reach=200, front=90, hits='290,226', pivot='520,120'),
+    'flame': thing('char.car_well_done.attack', '45,112 95,106 115,130 130,105 215,108 225,135 250,135 275,145 330,148 360,155 396,184 392,188 372,189 350,187 333,190 324,203 316,210 296,212 275,211 254,213 244,220 224,222 211,231 203,246 198,257 172,262 150,258 125,240 115,228 100,222 72,238 65,225 45,180', long=320, line=np.array([58., 130, 208]), eats=1, reach=185, front=180, hits='95,175'),
+    'hot_boot': thing('char.car_well_done.attack', '218,90 232,60 250,53 266,62 264,80 262,84 278,72 279,50 285,42 300,42 316,47 330,60 340,62 346,52 360,52 369,64 360,84 346,92 342,105 334,128 325,144 310,143 286,132 250,132 228,118', long=150, eats=2, reach=66),
+    'rake': thing('char.car_clinkers_rake.idle', '185,122 212,104 350,124 500,94 535,86 535,140 500,147 394,169 389,177 372,186 370,205 368,212 363,228 352,228 347,212 345,205 341,182 326,178 322,205 319,212 315,228 304,228 299,212 297,205 292,172 279,170 273,205 271,212 265,228 258,228 252,212 250,205 244,166 231,163 224,205 221,212 217,228 211,228 206,212 204,205 198,158 185,154', long=310, eats=1, reach=200, front=90, hits='285,226', pivot='535,112'),
+    'clinker': thing('char.car_clinkers_rake.attack', '50,75 188,75 193,126 240,130 240,185 50,185', long=230, breaks=3, seed=3, reach=135, front=180, hits='75,137'),
     'log': thing('char.car_kindling.attack', '772,118 790,104 990,8 1005,0 1024,8 1050,65 1048,84 1034,95 803,201 780,209 776,200 794,184 772,180 792,165 768,160 790,150 768,140 788,132', long=310, make=log, breaks=2, seed=4, reach=165),
     'pot': thing('char.car_chuck_wagon.idle', '861,158 867,148 878,145 884,142 886,135 905,127 922,121 926,111 935,105 965,105 974,113 976,121 1000,127 1015,137 1019,146 1029,146 1036,157 1031,169 1019,175 1016,218 886,218 885,176 870,169', long=240, reach=125),
     'barb': thing('char.car_barbed_wire.idle', '506,101 514,125 521,130 551,139 520,149 514,153 504,175 495,153 488,148 459,140 489,130 497,124', long=110, eats=0, reach=34),
     'buffalo': thing('card.buffalo_gun', '543,25 545,10 558,4 576,10 580,28 612,45 630,75 638,104 652,103 663,97 661,80 651,60 659,56 677,70 689,95 687,120 671,143 651,155 668,168 672,186 660,204 640,204 620,232 592,262 560,287 520,306 490,309 465,292 440,257 426,222 420,192 396,202 386,190 393,170 401,158 424,148 409,132 400,106 403,82 425,58 441,50 448,54 436,72 428,90 434,106 446,96 456,86 466,63 490,40 520,26', long=250, reach=125, front=180),
     'feather': thing('char.car_buffalo_wings.attack', '-5,80 60,85 122,120 125,145 60,146 -5,110', long=170, reach=66, front=20, hits='122,142'),
-    'cow_ball': thing('char.car_cow_tipping.idle', '345,60 410,-5 510,-5 575,45 570,78 605,130 616,180 612,222 560,226 400,226 360,223 346,180 366,130 400,100 345,75', long=250, reach=130, front=90),
+    'blue_cow': thing('char.car_cow_tipping.idle', '285,60 320,40 320,0 410,0 440,20 600,15 690,28 735,110 735,190 700,195 690,170 682,158 676,162 669,174 669,188 674,199 677,208 679,219 668,223 650,225 630,224 616,221 608,218 599,215 598,207 602,197 609,190 608,178 604,164 453,166 449,176 449,190 454,200 457,208 459,219 445,223 425,225 410,224 399,221 394,220 385,215 383,205 387,195 391,186 388,170 385,140 360,115 285,115', long=330, reach=190, hits='330,95'),
     'spikes': thing('card.crankshaft', '141,160 160,150 200,142 530,87 548,90 604,125 669,190 677,330 675,540 645,580 565,611 100,611 87,595 95,540', long=290, eats=12, reach=130, front=180, hits='112,380'),
     'boot': thing('char.car_crankshaft.attack', '110,140 111,105 180,95 240,20 300,12 378,60 370,95 330,130 352,160 342,184 312,180 298,187 285,194 230,199 180,182 110,155', long=280, reach=145, front=180, hits='112,140', pivot='320,30'),
-    'flywheel': thing('char.car_flywheel.idle', disc(291, 140, 138), long=260, make=half(290.5, 139.5, 172), reach=130),
-    'grindstone': thing('char.car_friction.idle', disc(538.3, 130.4, 129), long=250, make=foot(538.3, 130.4, 199), reach=118),
+    'flywheel': thing('char.car_flywheel.idle', disc(290.5, 140, 138), long=260, make=half(289.2, 139.9, 160, 39), reach=130),
+    'grindstone': thing('char.car_friction.idle', disc(537.3, 129.1, 126.5), long=250, make=wheel, reach=118),
     'pan': thing('char.car_kitchen_car.idle', disc(590, 145, 112), '640,66 690,28 755,-3 798,0 800,32 772,54 702,88 688,102 655,100', long=310, reach=165, hits='590,146', pivot='782,14'),
     'lifebuoy': thing('char.car_nobody_left_behind.attack', disc(194, 115, 61), long=200, make=sector(194, 115, 195, 262), reach=105),
     'axle': thing('card.scrap_heap', soft('474,175 478,140 490,115 520,95 555,90 580,97 610,120 632,155 645,147 720,119 798,93 807,55 815,30 840,12 875,8 905,18 930,45 948,80 952,120 945,160 925,185 905,192 875,185 850,165 835,145 826,128 740,160 657,190 661,230 658,280 645,315 610,335 580,340 555,325 520,285 490,235', 4), long=330, reach=180),
@@ -213,8 +231,8 @@ THINGS = {
     'ball': thing('char.car_wrecking_crane.idle', disc(228, 183, 56), '204,125 212,108 214,72 241,72 242,108 250,125 246,140 208,140', long=230, reach=150, front=90, hits='228,183', pivot='228,74'),
     'stone_head': thing('char.car_cowlossus.idle', '280,100 440,0 600,-5 605,190 585,205 588,221 384,221 384,195 280,195', long=280, breaks=4, seed=6, reach=150, front=90, hits='485,218'),
     'ghost': thing('char.car_ghost_car.idle', '160,212 188,216 200,234 205,223 222,228 240,216 250,209 275,203 295,206 312,213 322,226 330,223 345,229 352,219 370,223 385,211 400,204 420,206 432,213 440,226 455,223 470,233 480,221 500,223 520,219 545,231 560,216 580,209 600,203 625,205 642,215 650,226 670,229 690,223 700,216 720,206 745,204 765,213 775,231 790,223 812,233 815,216 850,213 830,60 600,-5 440,-5 200,40 160,180', long=340, reach=230, front=180),
-    'calf': thing('char.car_golden_calf.idle', '325,195 370,211 412,216 420,236 438,256 438,276 450,281 496,281 502,268 560,270 612,267 618,281 670,281 677,262 697,241 707,206 755,195 765,110 640,110 625,58 540,58 500,98 470,110 458,84 398,84 380,118 325,150', long=270, breaks=4, seed=7, reach=145, front=90, hits='560,275'),
-    'coin': thing('char.car_golden_calf.attack', '228,-5 315,-5 315,84 234,84 228,40', long=100, reach=30),
+    'calf': thing('char.car_golden_calf.idle', '374,75 395,50 420,25 425,-3 474,-3 478,12 530,8 540,35 526,42 600,40 680,28 728,48 752,90 762,125 757,156 736,156 726,125 724,104 726,140 727,160 728,175 730,190 731,203 730,217 695,217 695,211 700,197 701,184 696,165 690,152 688,158 682,174 679,185 677,205 670,214 643,213 645,200 651,186 653,173 650,160 645,143 636,140 600,150 552,150 541,150 538,163 531,176 529,188 528,206 526,218 490,218 492,210 501,195 505,184 505,172 503,162 503,152 499,162 493,175 490,188 486,198 483,212 476,212 472,207 462,199 457,196 464,184 464,172 463,150 468,130 456,114 448,102 400,106 374,98', long=290, breaks=4, seed=7, reach=165, hits='560,150'),
+    'coin': thing('char.car_golden_calf.attack', '205,82 275,82 275,126 205,126', long=90, reach=36),
     'mad_barrel': thing('char.car_mad_cow.idle', '270,185 280,105 300,102 400,102 420,150 480,145 770,150 784,165 788,196 802,196 802,216 789,220 784,265 768,300 745,308 360,308 338,297 328,270 324,236 285,222', long=320, reach=180, front=180, hits='290,180'),
     'front_plate': thing('card.ram', '482,374 474,330 478,205 462,200 466,170 490,130 540,103 585,98 610,75 650,58 700,54 836,54 886,58 926,75 951,98 996,103 1046,130 1070,170 1074,200 1058,205 1062,330 1054,374', long=320, make=plate, eats=10, reach=185),
     'bucket': thing('char.car_udder_destruction.attack', '810,60 822,28 920,30 922,60 912,100 918,140 860,144 812,122', long=190, reach=88),
@@ -244,7 +262,6 @@ def inked(rgb):
 def cut(t):
     """The thing alone, at the size it is painted: premultiplied colour, and its cover."""
     a = np.asarray(Image.open(FINALS / f'{t["final"]}.webp').convert('RGBA')).astype(float)
-    size = (a.shape[1], a.shape[0])
     if t['make']:
         a = t['make'](a)
     xs = [x for s in t['shapes'] for x, _ in s]
@@ -285,7 +302,7 @@ def cut(t):
     rgb = rgb * (1 - line) + t['line'] * line
     middle = ((lo[1] + hi[1]) / 2 + x0, (lo[0] + hi[0]) / 2 + y0)
     p = np.dstack([rgb * cover[..., None], cover * 255])[lo[0]:hi[0], lo[1]:hi[1]]
-    return p, scale, middle, size
+    return p, scale, middle
 
 
 def sized(p, scale):
@@ -344,7 +361,7 @@ def main(only):
     for name, t in THINGS.items():
         if only and name not in only:
             continue
-        p, scale, middle, size = cut(t)
+        p, scale, middle = cut(t)
         p = sized(p, scale)
         parts = [(rimmed(p), (0, 0))] + ([(rimmed(q), off) for q, off in pieces(p, t['breaks'], t['seed'])] if t['breaks'] else [])
         # The thing, and under it what it breaks into, in a row.
@@ -359,9 +376,8 @@ def main(only):
             x += q.shape[1] + 2 if i else 0
         file = OUT / f'{name}.webp'
         Image.fromarray(sheet).save(file, quality=84, method=6)
-        lies = None if t['final'].startswith('card.') or 'player' in t['final'] else [round(middle[0] / size[0] - .5, 3), round(1 - middle[1] / size[1], 3)]
         own = lambda q: None if q is None else [round((q[0] - middle[0]) * scale, 1), round((q[1] - middle[1]) * scale, 1)]
-        rows[name] = dict(whole=at[0]['at'], bits=at[1:], reach=t['reach'], front=t['front'], hits=own(t['hits']) or [0, 0], pivot=own(t['pivot']), lies=lies)
+        rows[name] = dict(whole=at[0]['at'], bits=at[1:], reach=t['reach'], front=t['front'], hits=own(t['hits']) or [0, 0], pivot=own(t['pivot']))
         shown.append((name, Image.fromarray(sheet)))
         print(f'{name:14} {W}x{H} {file.stat().st_size / 1024:.1f} KB x{scale:.2f}')
     cell, cols = 350, 8
@@ -395,8 +411,6 @@ export interface FlyCut {
   /** What of it meets the foe, and what it turns about. */
   readonly hits: readonly number[];
   readonly pivot: readonly number[] | null;
-  /** Where it lies on its carriage: from the middle of its painting in widths, up from its foot in heights. Null where it is no carriage's. */
-  readonly lies: readonly number[] | null;
 }
 
 export const FLY_CUTS: Readonly<Record<string, FlyCut>> = {
