@@ -4,7 +4,7 @@
 // the bay that is struck from there. A hand on it presses them shut. The one that is brought round comes along the course from beyond the page.
 // It breaks as it is painted broken (stone.ts): one piece after another, and last the one with the last light in it. The stage says when, and where her back is.
 
-import { picture } from "../../look/art.ts";
+import { type herBack, picture } from "../../look/art.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Page } from "./niches.ts";
 import type { Fight, Foe } from "./seam.ts";
@@ -86,7 +86,7 @@ export const HALF: readonly P[] = (() => {
 /** What the board says of it for one picture. */
 export type Shown = {
   /** It has come. */ readonly there: boolean; readonly alpha: number; readonly at: (id: string) => Spot; readonly caught: (f: Foe) => boolean; /** Its post is out between its slabs. */ readonly rams: (f: Foe) => boolean; /** One of its shutters has been taken out of it. */ readonly out: (f: Foe) => boolean; readonly beams: readonly Beam[];
-  /** Shaken by a blow. */ readonly jolt: Spot; /** It blocks for her: one block of it hangs down as far as there. */ readonly hangs: Spot | null; /** The line of her back. */ readonly back: (x: number) => number | null; /** And of her belly: under her flukes the wall is seen again. */ readonly belly: (x: number) => number | null; /** Between her flukes and what they grow from, too. */ readonly gap: (x: number) => readonly [top: number, low: number] | null;
+  /** Shaken by a blow. */ readonly jolt: Spot; /** It blocks for her: one block of it hangs down as far as there. */ readonly hangs: Spot | null; /** The line of her back. */ readonly back: (x: number) => number | null; /** All of her: the wall is seen beside her, and under her flukes too. */ readonly her: ReturnType<typeof herBack.outline>;
 };
 /** Those the stone still has as it breaks: along a crack it is gone with what was in it. */
 const spared = (() => { let had: typeof WINDOWS | null = null; return (): typeof WINDOWS => (had ??= WINDOWS.filter(({ x, y }) => PIECES.every(({ lines }) => lines.every((line) => line.every(([ax, ay], i) => { const [bx, by] = line[(i + 1) % line.length]!, dx = bx - ax, dy = by - ay, u = share(((x - ax) * dx + (y + 2 - ay) * dy) / (dx * dx + dy * dy || 1)); return Math.hypot(x - ax - u * dx, y + 2 - ay - u * dy) > 17; }))))); })();
@@ -177,17 +177,9 @@ export class Gates {
       for (const q of gates) if (q.lit && q.open > AJAR) this.glows(s, q);
     } else if (this.ended !== null) { own(); shakes = this.breaking(s, lays, whole, torn, now, dt, calm); if (now - this.ended.t > END.last + END.seen || calm) { this.ended = null; this.at.clear(); this.gaps.clear(); return 0; } }
     else return 0;
-    g.save(); this.besideHer(g, w, c.height / d, how); g.clip("evenodd"); g.globalCompositeOperation = "destination-over";
+    g.save(); if (how.her !== null) { const { path, x, y, k: one } = how.her, beside = new Path2D(); beside.rect(-60, -60, w + 120, c.height / d + 120); beside.addPath(path, new DOMMatrix([one, 0, 0, one, x, y])); g.clip(beside, "evenodd"); } g.globalCompositeOperation = "destination-over";
     if (wall !== undefined) for (const b of how.beams) { const q = this.at.get(b.id); if (q !== undefined && q.open > AJAR) this.beam(g, page, q, b, how.back); }
     g.globalAlpha = how.alpha; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.restore(); return shakes;
-  }
-  /** The page without her: over her back, and under her flukes too. */
-  private besideHer(g: CanvasRenderingContext2D, w: number, foot: number, { back, belly, gap }: Pick<Shown, "back" | "belly" | "gap">): void {
-    g.beginPath(); g.rect(-60, -60, w + 120, foot + 60); const under: Spot[] = []; let had = 0;
-    for (let x = -60; x <= w + 60; x++) { const y = back(x), low = belly(x); if (y === null || low === null) continue; const last = under.at(-1);
-      if (last === undefined) g.moveTo(x, y); else { /* where a fluke ends her outline goes straight down */ if (Math.abs(y - had) > 4) g.lineTo(x, had); if (Math.abs(low - last.y) > 4) under.push({ x, y: last.y }); g.lineTo(x, y); } had = y; under.push({ x, y: low }); }
-    for (const q of under.reverse()) g.lineTo(q.x, q.y); g.closePath();
-    for (let x = 0; x <= w; x++) { const q = gap(x); if (q !== null) g.rect(x, q[0], 1, q[1] - q[0]); }
   }
   /** One block of it, let down before a bay of hers: it blocks there. */
   private pier(s: CanvasRenderingContext2D, x: number, low: number): void {

@@ -116,7 +116,16 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   herBack.root = (x, y) => { if (!seen() || roots.length === 0) return null; const o = shift(), X = (x - ox - o.x) / k, Y = (y - oy - o.y) / k, q = roots.reduce((a, b) => (Math.hypot(b.x - X, b.y - Y) < Math.hypot(a.x - X, a.y - Y) ? b : a)); return { x: ox + q.x * k + o.x, y: oy + q.y * k + o.y, wide: q.wide * k, out: q.out, id: q.id }; };
   herBack.belly = (x) => { if (!seen()) return null; const o = shift(), Y = low[Math.round((x - ox - o.x) / k)]; return Y == null ? null : oy + Y * k + o.y; };
 
-  herBack.gap = (x) => { if (!seen()) return null; const o = shift(), q = through[Math.round((x - ox - o.x) / k)]; return q == null ? null : [oy + q[0] * k + o.y, oy + q[1] * k + o.y]; };
+  let stood = '', silhouette: Path2D | null = null;
+  herBack.outline = () => {
+    if (!seen()) return null; const o = shift(), shut = moves === null ? null : doorsNow().shut, key = shut === null ? `${open}` : shut.join(); if (silhouette !== null && key === stood) return { path: silhouette, x: ox + o.x, y: oy + o.y, k };
+    const path = new Path2D(), under: (readonly [number, number])[] = []; let had = 0;
+    bare.forEach((top, X) => {
+      const over = armoured[X], foot = low[X], last = under.at(-1); if (top === null || over == null || foot == null) return; const y = shut === null ? (open ? top : over) : top + (over - top) * lidAt(X, shut);
+      if (last === undefined) path.moveTo(X, y); else { /* where a fluke ends it goes straight down */ if (Math.abs(y - had) > 8) path.lineTo(X, had); if (Math.abs(foot - last[1]) > 8) under.push([X, last[1]]); path.lineTo(X, y); } had = y; under.push([X, foot]);
+    });
+    for (const [X, Y] of under.reverse()) path.lineTo(X, Y); path.closePath(); through.forEach((q, X) => { if (q !== null) path.rect(X, q[0], 1, q[1] - q[0]); }); stood = key; silhouette = path; return { path, x: ox + o.x, y: oy + o.y, k };
+  };
 
   /** Rack 0 is by the stern, on the floor. */
   const berth = (rack: number): Place => { const { x, floor, up, across, w: W, h: H } = F.hold, c = Math.min(across - 1, Math.floor(rack / up)), l = x + c * W, t = floor - ((rack % up) + 1) * H; return { x: l + W / 2, y: t + H / 2, r: H * 0.6, half: [W / 2, H / 2] }; };
