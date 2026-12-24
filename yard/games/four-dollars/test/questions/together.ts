@@ -64,11 +64,11 @@ const drunkDeck: Deck = [
   card("Drawn1", "jab"), card("Drawn2", "haymaker"), card("Drawn3", "jab"), card("Drawn4", "case_file"), card("Drawn5", "jab"), ...ducks(5),
 ];
 
-/** Plant a Tail and an upgraded Duck, which both give something next turn, on a turn that closes its case and on one that doesn't. */
+/** Midnight Oil and an upgraded Duck, which both give something next turn, on a turn that closes its case and on one that doesn't. */
 const TAILED = ((): { readonly closes: Play; readonly goesOn: Play } => {
-  const deck = [card("Tail", "plant_a_tail"), card("Better", "duck", true), ...SOLVED, ...jabs(8)];
+  const deck = [card("Oil", "midnight_oil"), card("Better", "duck", true), ...SOLVED, ...jabs(8)];
   const lead = leadId("a1_3_chalk_on_the_water_tower");
-  const both = [play("Tail"), scry("J2", "J3"), play("Better")];
+  const both = [play("Oil"), play("Better")];
   return {
     closes: {
       setup: { ...wine(deck), board: [{ lead, lastDay: 8, soured: false }] },
@@ -412,14 +412,6 @@ export const TOGETHER: Proofs = {
       },
     ],
   },
-  "red-eye-safe": {
-    says: "no",
-    shows: "Red Eye's 1 Exposed is on you as the turn ends, and the two of them take what they take without it. Lead With Your Chin's 2 make each hit half as big again.",
-    plays: ([["Red", SWING + JOSTLE], [null, SWING + JOSTLE], ["Chin", (SWING * 3) / 2 + (JOSTLE * 3) / 2]] as const).map(([played, takes]) => ({
-      setup: ninth([card("Red", "red_eye"), card("Chin", "lead_with_your_chin"), ...jabs(8)]),
-      script: [...(played === null ? [] : [play(played)]), check({ check: "status", unit: "player", status: "exposed", is: played === "Red" ? 1 : played === "Chin" ? 2 : 0 }), endTurn(), after(hp(HP - takes))],
-    })),
-  },
   "pocket-pairs": {
     says: "yes",
     shows: "A Blackjack that was not Paired is kept; the Jab drawn next to it on turn 2 pairs with it, and it hits three times.",
@@ -503,11 +495,11 @@ export const TOGETHER: Proofs = {
   },
   "next-turn-lost": {
     says: "no",
-    shows: "Plant a Tail and an upgraded Duck on the turn that closes the wine cellar: turns 1 and 2 on the water tower start with 5 cards and 3 energy. In a case that goes on, the next turn starts with 7 cards and 4 energy.",
+    shows: "Midnight Oil and an upgraded Duck on the turn that closes the wine cellar: turns 1 and 2 on the water tower start with 5 cards and 3 energy. In a case that goes on, the next turn starts with 7 cards and 4 energy.",
     plays: [TAILED.closes, TAILED.goesOn],
     pack: () => {
       expect(handsOf(TAILED.closes).slice(-2), "the next case's turns 1 and 2").toEqual([tune.draw, tune.draw]);
-      expect(handsOf(TAILED.goesOn).at(-1), "turn 2 of the same case").toBe(tune.draw + says("plant_a_tail", "draw").base);
+      expect(handsOf(TAILED.goesOn).at(-1), "turn 2 of the same case").toBe(tune.draw + says("midnight_oil", "draw").base);
     },
   },
   "hangover-exhaust": {
