@@ -46,7 +46,7 @@
 .ty-fig[data-doom=away]:not(.t-moving > *) .ty-lift { opacity: .5; filter: grayscale(.8); } /* exiled: it grows pale, and stays whole */
 .ty-fig[data-can=use]:not([data-aimed]) [data-for=use], .ty-fig:is([data-can=spot], [data-struck]):not([data-aimed]) [data-for=spot], .ty-fig[data-aimed] [data-for=aimed] { visibility: visible; transition: none; }
 .ty-fig[data-gift]:is([data-can=spot], [data-struck]):not([data-aimed]) [data-for=use] { visibility: visible; } .ty-fig[data-gift]:not([data-aimed]) [data-for=spot] { visibility: hidden !important; } /* given, not taken: gold */
-.ty-fig[data-strikes] { z-index: 900 !important; } .ty-fig[data-strikes] .ty-lights { display: none; }
+.ty-fig[data-strikes] { z-index: 900 !important; } :is(.ty-fig[data-strikes], .ty-fig[data-weaves]) .ty-lights { display: none; }
 .ty-fig[data-ghost] { opacity: .62; }
 .ty-fig[data-held=drag] { opacity: .35; }
 .ty .t-fate { background: none; }
@@ -109,6 +109,7 @@
 .ty-land > svg { width: 100%; height: 100%; transition: transform .4s, opacity .4s; transition-delay: calc(var(--nth, 0) * 24ms); overflow: visible; }
 .ty-petals { transform-origin: 50% 50%; transition: transform .4s cubic-bezier(.3, 1.5, .5, 1), opacity .3s; transition-delay: calc(var(--nth, 0) * 24ms); }
 .ty-land[data-tapped] > svg { transform: rotate(90deg) scale(.8); opacity: .5; } .ty-land[data-tapped] .ty-petals { transform: scale(.55); opacity: 0; }
+.ty-loose { position: absolute; left: 0; top: 0; font-size: calc(var(--u) * 25); color: var(--cream); } .ty-loose > * { position: absolute; translate: -50% -50%; } .ty-loose .mx-pip { font-family: Grenze, serif; }
 .ty-land[data-pays] > svg { transform: rotate(90deg) scale(.88); opacity: 1; } .ty-land[data-pays] { box-shadow: 0 0 calc(var(--u) * 6) calc(var(--u) * 1) #ffe9a9, 0 0 calc(var(--u) * 14) calc(var(--u) * 3) #ffdf8dcc; } .ty-land[data-pays] .ty-petals { transform: scale(.7); opacity: .3; }
 .ty-land[data-can=spot], .ty-land[data-aimed] { box-shadow: 0 0 calc(var(--u) * 5) calc(var(--u) * 1) #fff, 0 0 calc(var(--u) * 13) calc(var(--u) * 3) #ff9a7acc; }
 .ty-life { border-radius: 0; }
@@ -324,7 +325,7 @@
   .ty-offer .t-again { font-size: calc(var(--u) * 13); }
   .ty-called { top: calc(var(--u) * 24); font-size: calc(var(--u) * 12 * var(--s)); }
   .ty-loyalty { min-width: calc(var(--u) * 38); height: calc(var(--u) * 34); font-size: calc(var(--u) * 24); }
-  .ty-land { width: calc(var(--u) * 34); height: calc(var(--u) * 34); } .ty-num { --s: .47; } .ty-num { top: calc(var(--u) * 17); height: calc(var(--u) * 42); font-size: calc(var(--u) * 45); }
+  .ty-land { width: calc(var(--u) * 34); height: calc(var(--u) * 34); } .ty-loose { font-size: calc(var(--u) * 13); } .ty-loose > * { translate: 0 -50%; } .ty-num { --s: .47; } .ty-num { top: calc(var(--u) * 17); height: calc(var(--u) * 42); font-size: calc(var(--u) * 45); }
   .ty-plate[data-kind=loyalty] .ty-tag { top: calc(var(--u) * -10); } .ty-marks { font-size: calc(var(--u) * 14); } .ty-if { top: calc(var(--u) * 67); font-size: calc(var(--u) * 13); } .ty-speed i { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
   .ty-fig[data-air] .ty-lift { transform: translateY(calc(var(--u) * -14)); }
   .ty-piles { right: calc(var(--u) * 9); gap: calc(var(--u) * 8); } .ty-piles .t-pile-count { font-size: calc(var(--u) * 19); bottom: calc(var(--u) * -18); }

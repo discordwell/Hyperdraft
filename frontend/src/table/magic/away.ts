@@ -30,7 +30,7 @@ const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height /
 
 /** `rest`: what the frame has laid of it; `place`: where it goes, or null for one that is not on the page: then it only rises. Says where that is. */
 export function goesAway(rest: HTMLElement, place: HTMLElement | null, after: number): DOMRect | null {
-  for (const a of rest.getAnimations()) {
+  for (const a of rest.getAnimations?.() ?? []) {
     a.onfinish = a.oncancel = null;
     a.cancel();
   }

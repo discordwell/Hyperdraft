@@ -1407,10 +1407,10 @@ class ManaSystem:
         return self._plan(player_id, pool, cost, x_value, for_card, taps) is not None
 
     def _plan(self, player_id: str, pool: 'ManaPool', cost: ManaCost, x_value: int, for_card: Any,
-              taps: Optional[str] = None, *, kindest: bool = False) -> Optional[_Payment]:
+              taps: Optional[str] = None, *, kindest: bool = False, of: Optional[str] = None) -> Optional[_Payment]:
         """``_plan_payment`` from what may be tapped now, or the ``_kindest_payment``. The creature that helps pay the cost
         makes no mana for it, nor does the permanent the cost ``taps``."""
-        plan = self._kindest_payment if kindest else self._plan_payment
+        plan = functools.partial(self._kindest_payment, of=of) if kindest else self._plan_payment
         spent = self.state.objects.get(cost.helper or taps or "")
         if spent is None:
             return plan(player_id, pool, self.get_untapped_mana_sources(player_id), cost, x_value, for_card=for_card)
@@ -1431,23 +1431,30 @@ class ManaSystem:
         x_value: int,
         *,
         for_card: Any = None,
+        of: Optional[str] = None,
     ) -> Optional[_Payment]:
-        """Of the payments there are the one that leaves the player most: first cards of their hand they can still cast
+        """Of the payments there are the one that leaves the player most: first the permanent ``of`` whose ability is paid
+        for, untapped (a land that becomes a creature is to attack), then cards of their hand they can still cast
         this turn, then lands that can still do what else they do ("{4}: This land becomes a creature"), then what
         ``_plan_payment`` takes by itself.
 
         Reported 2026-12-24: Badgermole Cub was paid with Blooming Marsh and Swamp, because Soulstone Sanctuary "can do
         something else" that three lands never pay for, and Requiting Hex had no black mana left."""
         wanted = self._wanted_after(player_id, sources, for_card)
+        itself = next((s for s in sources if s.land_id == of), None)
+        if itself is not None:
+            wanted[id(itself)] += 100
         best = self._plan_payment(player_id, pool, sources, cost, x_value, for_card=for_card, wanted=wanted)
         if best is None or len(best.tapped) in (0, len(sources)):
             return best
         wishes = self._wishes(player_id, sources, for_card)
         paid = replace(cost, generic=cost.generic + cost.x_count * x_value, x_count=0)
-        most = tuple(sum(self._both_payable(player_id, pool, sources, paid, for_card, wish) for wish in wishes if (wish.card is None) == own)
-                     for own in (False, True))
+        spared = itself is None or self._plan_payment(
+            player_id, pool, [s for s in sources if s is not itself], cost, x_value, for_card=for_card) is not None
+        most = (spared, *(sum(self._both_payable(player_id, pool, sources, paid, for_card, wish) for wish in wishes if (wish.card is None) == own)
+                          for own in (False, True)))
 
-        def leaves(plan: _Payment) -> tuple[int, int]:
+        def leaves(plan: _Payment) -> tuple[bool, int, int]:
             gone = {source.land_id for source in plan.tapped} | set(plan.cost_taps)
             purse = ManaPool()
             spent = {id(unit) for unit in plan.spent}
@@ -1458,7 +1465,7 @@ class ManaSystem:
                 player_id, purse, [s for s in sources if s.land_id not in gone and s.land_id != wish.taps], wish.cost, 0,
                 for_card=wish.card) is not None]
             cards = sum(wish.card is not None for wish in still)
-            return cards, len(still) - cards
+            return of not in gone, cards, len(still) - cards
 
         left = leaves(best) if any(most) else most
         if left >= most:
@@ -1468,7 +1475,7 @@ class ManaSystem:
         kinds: dict[tuple, list[LandManaSource]] = {}
         for s in sources:
             kinds.setdefault((
-                s.is_land, s.is_snow, s.added, tuple((a.options, a.life, a.restriction_text) for a in s.abilities),
+                s is itself, s.is_land, s.is_snow, s.added, tuple((a.options, a.life, a.restriction_text) for a in s.abilities),
                 s.land_name if s.land_id in does or any(a.taps for a in s.abilities) else None,
             ), []).append(s)
         needs = paid.mana_value - paid.helps
@@ -1743,6 +1750,7 @@ class ManaSystem:
         *,
         for_card: Any = None,
         taps: Optional[str] = None,
+        of: Optional[str] = None,
     ) -> bool:
         """
         Pay a mana cost: floating mana first, then untapped sources for the rest.
@@ -1757,14 +1765,15 @@ class ManaSystem:
 
         ``for_card`` is the card whose cost is being paid; restricted mana,
         in the pool or from a source, is only spent when its predicate matches.
-        ``taps`` is the permanent the rest of the cost taps, as in ``can_cast``.
+        ``taps`` is the permanent the rest of the cost taps, as in ``can_cast``;
+        ``of`` the one whose ability this is, tapped for it last.
         """
         pool = self.get_pool(player_id)
         if pool.can_pay(cost, x_value, for_card=for_card):
             self._tap_helper(player_id, cost)
             return pool.pay(cost, x_value, for_card=for_card)
 
-        plan = self._plan(player_id, pool, cost, x_value, for_card, taps, kindest=True)
+        plan = self._plan(player_id, pool, cost, x_value, for_card, taps, kindest=True, of=of)
         if plan is None:
             return False
         self._tap_helper(player_id, cost)

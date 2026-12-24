@@ -116,7 +116,8 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
       }
       const time = { duration: weaves, delay: after, easing: `steps(${ROWS})`, fill: 'backwards' as const };
       on?.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], time);
-      thing.querySelector('.ty-lights')?.animate([{ opacity: 0 }, { opacity: 0 }], after + weaves); // that he can be used is seen when he stands
+      thing.dataset.weaves = ''; // that it can be used is seen when it stands
+      setTimeout(() => { delete thing.dataset.weaves; }, after + weaves);
       thing.querySelector<HTMLElement>('.ty-lift')?.animate([
         { transform: 'translateY(-9px)' }, { transform: 'translateY(-9px) scale(1.03)', offset: weaves / (weaves + SETTLES), easing: 'cubic-bezier(.6,0,1,.6)' },
         { transform: 'scale(1.07, .93)', offset: (weaves + 50) / (weaves + SETTLES) }, { transform: 'scale(.985, 1.02)', offset: 0.88 }, { transform: 'none' },
