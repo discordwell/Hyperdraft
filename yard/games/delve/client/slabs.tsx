@@ -12,7 +12,7 @@ import { type TipProps, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { HpBar, HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { figureAspect, look } from "./art.tsx";
-import { holeOf, useOpenFace } from "./digon.tsx";
+import { holeOf, useOpenFace, useWaySign } from "./digon.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
 import { useFilms, useLively, usePace } from "./lively.ts";
 import { DUSK, groundOf, type Hour } from "./plan.ts";
@@ -221,10 +221,11 @@ export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonl
 }
 
 /** The black way out: the whole of it is pressed, and its one word says what it is. */
-export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly px?: number }) {
+export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly face: OpenFace | undefined; readonly px?: number }) {
+  const sign = useWaySign(props.face);
   return (
     <ActionButton actionKey={props.k} moveOn="skip" tip={props.tip} attrs={{ "data-tip-clear": "others", "data-way-on": "" }} style={{ ...at(props.r), minHeight: 0, minWidth: 0, padding: 0, border: "none", boxShadow: "none", background: "transparent", display: "flex", alignItems: "flex-end", justifyContent: "center", borderRadius: `${props.r.w / 2}px ${props.r.w / 2}px 0 0` }}>
-      <span {...PRESS} className="display" style={{ marginBottom: "18%", paddingInline: 10, paddingTop: 5, fontSize: props.px ?? 20, lineHeight: 1.1 }}>
+      <span {...PRESS} className="display" style={{ marginBottom: "18%", paddingInline: 10, paddingTop: 5, fontSize: props.px ?? 20, lineHeight: 1.1, ...sign }}>
         Skip
       </span>
     </ActionButton>
