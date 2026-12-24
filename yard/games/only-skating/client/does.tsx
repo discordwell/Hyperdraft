@@ -11,7 +11,7 @@ import { useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipOpts, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UNREAD_GLYPH, UNREAD_TIP } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
-import { BlowSplash, Deed, DeedSign, Plaster, Splash, WOULD_LINE, deedWide, figureOf, seenStar, u } from "./cost.tsx";
+import { BlowSplash, Deed, DeedSign, PALE, Plaster, Splash, WOULD_LINE, deedWide, figureOf, seenStar, u } from "./cost.tsx";
 import type { Over, Seen } from "./costs.ts";
 import { HITS, IF_SHE_RIDES } from "./foe-signs.ts";
 
@@ -60,7 +60,7 @@ type Beside = { readonly glyph: string; readonly says: string; readonly tip: str
 function With(props: Beside & { readonly h: number }) {
   const title = useGlyphTitle(props.glyph), tip = useOwn({ title, line: props.tip });
   return (
-    <Deed h={props.h} attrs={{ ...tip, "data-blow-does": props.glyph, "data-blow-does-n": props.says, role: "img", "aria-label": `${title}. ${props.tip}` }} style={{ opacity: props.pale === true ? 0.6 : undefined }}>
+    <Deed h={props.h} attrs={{ ...tip, "data-blow-does": props.glyph, "data-blow-does-n": props.says, role: "img", "aria-label": `${title}. ${props.tip}` }} style={{ opacity: props.pale === true ? PALE : undefined }}>
       <DeedSign name={props.glyph} />
       {props.says !== "" && <span style={props.would === true ? WOULD_LINE : undefined}>{props.says}</span>}
     </Deed>

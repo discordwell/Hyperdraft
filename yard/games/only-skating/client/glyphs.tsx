@@ -162,7 +162,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "god-flip": { svg: god("flip"), title: godTitle("flip") },
   // ---- statuses on a foe, and her marks ----
   dues: { svg: dues, title: "Dues" },
-  grows: { svg: cut("M8.5 1.8h13.7v13.7h-4.8V10L5.3 22.1 1.9 18.7 14 6.6H8.5Z"), title: "Next time" },
+  grows: { svg: cut("M8.5 1.8h13.7v13.7h-4.8V10L5.3 22.1 1.9 18.7 14 6.6H8.5Z"), title: "Next turn" },
   grabbed: { svg: inFist(dot(11, 3.6, 3.3) + strip("M8.4 9.8L3.4 2.2M13.6 9.8L18.6 2.2", 2.8) + cut("M7.4 8.2H14.6V9.4H7.4Z"), "translate(11.4 17) scale(.875 .7)"), title: "Grabbed" },
   roped: { svg: `<path d="M1.5 6.5H22.5V10H20V21H16.4V10H7.6V21H4V10H1.5Z" fill="${KIND_INK.grind}"/>` + strip("M10.6 1.5V3.6C10.6 6.2 15.4 5.8 15.4 8.5S8.6 10.5 8.6 13.3S15.4 15.2 15.4 18V23", 3), title: "Roped" },
   // The Lantern Men's lamp (2 harder for each blessing she holds) and the Oathless's broken oath (3 harder for each debt).

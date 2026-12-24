@@ -385,8 +385,10 @@ where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
   over an oil drum. It stands across the road at the camp, where Suet's pot is in his runs.
 - **The rule:** as her turn ends one of the two hits her: whoever has more health left, for 12, and 1 more for each 40 he
   has more than his brother. The other does nothing. While they are level it is the left one. Block stops it, and no turn
-  that goes by makes it more. A landing hits the one it is on, and what is left of it goes no further (`stopsAtOne`; her bars show it, and it is said under the pointer):
-  without that a strong deck rode on behind its Block and felled both with one.
+  that goes by makes it more. What is left of a landing never goes on into a brother (`restSkips`; her bars show it, and it
+  is said under the pointer): without that a strong deck rode on behind its Block and felled both with one. Into a Bailiff
+  who stands there for a debt it goes on as everywhere: when he took a landing of his own, a deck with a debt lost most of
+  its health there to him.
 - **The plank tells it.** It goes down at the end of the one with more, and he is on his feet; the other hangs in the air
   at his end of it and can't get at her. What the one has more than the other is chalked on the drum.
 - **What she sees as she plays:** over the head of the one his number, over the other a sword struck out. LAND has the
