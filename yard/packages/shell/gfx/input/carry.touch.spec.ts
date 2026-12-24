@@ -197,3 +197,34 @@ test("a card that goes with the mouse is seen through over a control of the page
     await expect.poll(seen, c.name).toBeLessThan(0.5);
   }
 });
+
+// From Delve!'s own hand (2026-12-24): what explains itself hears a click before the hand does (ui/Tip.tsx, on the way down), so
+// a click on a foe with a card in the air opened his page of the wiki over the fight, and the card went home for that.
+test("a click on what explains itself, with a card that goes with the mouse, is the card's and opens no page", async ({ page }) => {
+  const at = await fight(page);
+  for (const card of at) {
+    await page.mouse.move(card.x, card.y, { steps: 4 });
+    await page.mouse.click(card.x, card.y);
+    await expect.poll(async () => (await cardsUp(page)).length).toBe(1);
+    const said = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-tip]")].flatMap((e) => {
+        const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+        const meets = document.elementFromPoint(x, y)?.closest("[data-tip]") === e, own = e.closest("button, a[href], [role=button], [data-control], [data-action-key], [data-hand], [data-hand-card], [data-place-of], [data-raised], [data-spot]") !== null;
+        return meets && !own ? [{ x, y, says: e.dataset["tip"]! }] : [];
+      }),
+    );
+    for (const on of said.slice(0, 8)) {
+      if ((await cardsUp(page)).length === 0) {
+        await page.mouse.move(card.x, card.y, { steps: 4 });
+        await page.mouse.click(card.x, card.y);
+      }
+      const before = await revision(page);
+      await page.mouse.move(on.x, on.y, { steps: 4 });
+      await page.mouse.click(on.x, on.y);
+      await page.waitForTimeout(300);
+      expect([on.says, await page.evaluate(() => document.body.getAttribute("data-page-over") ?? ""), await page.locator("[role=dialog]").count()]).toEqual([on.says, "", 0]);
+      if ((await revision(page)) !== before) return;
+    }
+    if ((await cardsUp(page)).length > 0) await page.keyboard.press("Escape");
+  }
+});
