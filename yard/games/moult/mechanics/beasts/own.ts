@@ -147,6 +147,8 @@ export type RuleOf<R> = {
   /** One of her hits has landed, on whichever foe; Shell has come to her. */
   readonly blow?: (a: At, r: R, hit: FoeHit) => void;
   readonly gained?: (a: At, r: R, n: number) => void;
+  /** She hands over so much Shell by a card. */
+  readonly given?: (a: At, r: R, n: number) => void;
   /** Before it shows its move: between hits, never in the middle of one. */
   readonly between?: (a: At, r: R) => void;
   /** Whom its blow is for, where that is not told by the move: another foe, or "her". */
@@ -221,6 +223,9 @@ export const comesNext = (what: string, hits: readonly Blow[]): NextBlow => ({ i
  * them, and on the turn before the one kept the door and the other had 40 in the claw (2026-12-23).
  */
 export const nextBlow = (a: At, move: string, kept?: Partial<Own>): readonly FoeTrait[] => { const { name, each } = a.opens(a.e.enemy as string, move, kept); return [comesNext(name, each)]; };
+/** A blow more than a turn off, told from the first turn on. */
+export type LaterBlow = FoeTrait & { readonly n: number; readonly turns: number };
+export const later = (name: string, turns: number, n: number): LaterBlow => ({ id: "inTurns", name, n, turns, says: `${name}: ${n} damage.` });
 /** The quarter of its health that some keep whatever she deals them. */
 export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
 /** That quarter as a mark: what no hit takes it below. */
@@ -272,9 +277,11 @@ export function becomes(es: EncSim, e: EnemyState, enemy: string, hp: number, wh
   if (e.intent !== null && !actions.some((a) => a.id === e.intent!.action)) {
     e.cursor.taken = 0;
     const first = opener[0] ?? (then.kind === "cycle" ? then.order[0] : undefined) ?? actions[0]!.id;
-    // In the foes' own turn the next move is told with everybody's, as that turn ends.
-    if (yourTurn(es)) showMove(es, e.uid, first);
-    else e.intent.action = first;
+    // In the foes' own turn the next move is told with everybody's, as that turn ends. In hers this is the first of the order, and the second comes after it.
+    if (yourTurn(es)) {
+      showMove(es, e.uid, first);
+      e.cursor.taken = 1;
+    } else e.intent.action = first;
   }
   if (delta > 0 && why !== null) by(es, e, why);
   if (delta !== 0) es.log.emit({ e: "hp", unit: unit(e), delta, after: hp, cause: delta > 0 ? "heal" : "damage" });

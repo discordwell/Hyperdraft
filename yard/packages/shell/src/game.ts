@@ -14,7 +14,7 @@ import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
 import type { DesignBox, Form } from "./layout/screens.ts";
-import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
+import type { AskPage, GameTerms, Meant } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
@@ -68,7 +68,10 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  */
 export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", lesson: "lesson" } as const;
 
-export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
+/** A trial (`?trial` in the address, one of the engine's `starts` opened by its name) keeps what it keeps apart, so that it never lies over a run that somebody plays (2026-12-24). */
+const APART = new URLSearchParams(globalThis.location?.search ?? "").has("trial") ? "trial." : "";
+
+export const storageKey = (ns: Namespace, name: string): string => `yard.${APART}${ns}.${name}`;
 
 /** What every key a game's page keeps starts with: the site's build compares these between games (shelf:build's entry). */
 export const storagePrefix = (ns: Namespace): string => storageKey(ns, "");
@@ -473,9 +476,11 @@ export type Views<G extends GameShape> = {
   /**
    * Those of them that take the whole page, as the act's map does: on a desk a strip of the page stays in sight round them.
    * By their names, each stands in the shell's frame, and its room is ui/Drawer.tsx `fullDrawer`; where a game says the
-   * place (design px), a drawing stands there alone, with nothing of the shell's round it.
+   * place (design px), a drawing stands there alone, with nothing of the shell's round it. Null where it does not take the
+   * page (`box.form`: a map that does so only on a phone): it is a drawer like the others there.
+   * (`length` tells it from a list of names, which has a `map` of its own: the `box` of a drawer called so had no type.)
    */
-  readonly full?: readonly string[] | Readonly<Record<string, (box: DesignBox) => Rect>>;
+  readonly full?: readonly string[] | (Readonly<Record<string, (box: DesignBox) => Rect | null>> & { readonly length?: never });
   /**
    * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
    * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
@@ -1941,6 +1946,8 @@ export type GameClient<G extends GameShape> = {
    * (`fx` and `between()` stop at 1440). Absent: the box stops at 1440 by 900 and stands in the middle, as it always did.
    */
   readonly fillsWindow?: boolean;
+  /** One of the engine's `starts` that the page opens on where its address names none: a trial, whose keys lie apart (`storageKey`). */
+  readonly opensOn?: string;
   /**
    * Whether its phone pages draw their scenery out to the window's edges: the box then says what lies past it
    * (`DesignBox.bleed`) and does not clip. Absent: the box is clipped, and the page's ground stands round it.
@@ -2227,6 +2234,12 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * ("Swing: 6 damage."). Absent, or none for a move, the line is words alone. `hard`: the numbers are Hard's.
    */
   foeSigns?(id: string, hard?: boolean): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[];
+  /**
+   * The signs the fight draws over a foe now for what it does next, by its uid, each with its sentence; null for none. The
+   * wiki's file is made of them as every fight is played (packages/wiki/src/made/turns.ts), so a row of its table of turns
+   * says what stands over the foe's head. Asked in Node, never by a page.
+   */
+  meant?(obs: ObsOf<G>, foe: number): readonly Meant[] | null;
   /**
    * A line at the head of the panel's own page that asks something of the game, on the title too: a press sends `msg` to its
    * slice and shuts the panel (a lesson shown again).

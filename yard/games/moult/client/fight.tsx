@@ -61,7 +61,7 @@ import { SUIT } from "./stage/suit.ts";
 import { Tags, tagsIn, tagsTo } from "./tags.tsx";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
-import { beastsIn } from "../mechanics/beasts.ts";
+import { BACK, beastsIn } from "../mechanics/beasts.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { givesFood } from "../mechanics/moult.ts";
 import { game } from "../content/index.ts";
@@ -72,6 +72,7 @@ import { bodyRect, noteAt, noteCss, skyIn } from "./stage/note.ts";
 import { BIG, CastPlate, Shelled, climbWords } from "./stage/Moult.tsx";
 import { EndButton, OnEndTurn } from "./ends.tsx";
 import { MOULT_KEY } from "./stage/keys.ts";
+import { Worn } from "./stage/Worn.tsx";
 import { AtFeet, FEET_CSS } from "./stage/AtFeet.tsx";
 import type { Needs } from "./stage/phone.tsx";
 import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, skyOf, tagsAt } from "./stage/phone.tsx";
@@ -203,7 +204,7 @@ function OnTheWay(props: { readonly more: NonNullable<BeastsView["more"]>; reado
 /** The man himself, sitting on the floor: nothing is under him, and over him only that he leaves, on the turn he does. */
 const MAN = "loy";
 /** The rules by which what a foe will do hangs on the cards she plays (mechanics/beasts/loy.ts). */
-const BY_CARDS: ReadonlySet<string> = new Set(["follows"]);
+const BY_CARDS: ReadonlySet<string> = new Set(["follows", "offers"]);
 
 /** What it does if the turn ends now, all of it in one sign: three men carried a dozen between them (a player, 2026-12-23). */
 function Means(props: { readonly plate: PlateModel; readonly intent: Intent | null; readonly name: string; readonly style: CSSProperties }) {
@@ -250,7 +251,7 @@ function PlaySays(props: { readonly answer: number | undefined; /** What it does
       {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: 7 }}>{b.times}×{b.n}</span>}
       {props.least && props.instead === undefined && <Glyph name="strikesFirst" size={22} style={{ marginLeft: 6 }} />}
       {props.answer !== undefined && <AtOnce n={props.answer} style={{ left: "50%", bottom: "calc(100% + 5px)", translate: "-50% 0" }} />}
-      {h !== undefined && <span data-region="heeds" role="img" aria-label={h.says} style={{ ...VELLUM, position: "absolute", display: "flex", alignItems: "center", gap: 4, ...(props.room < 170 ? { right: `calc(50% - ${props.room}px)` } : { left: "50%", translate: "-50% 0" }), bottom: "calc(100% + 5px)", padding: "3px 9px", borderRadius: 0 }}><Glyph name={h.sign} size={28} />{h.n}</span>}
+      {h !== undefined && <span data-region="heeds" role="img" aria-label={h.says} style={{ ...VELLUM, position: "absolute", display: "flex", alignItems: "center", gap: 4, ...(props.room < 170 ? { right: `calc(50% - ${props.room}px)` } : { left: "50%", translate: "-50% 0" }), bottom: "calc(100% + 5px)", padding: "3px 9px", borderRadius: 0 }}><Glyph name={h.sign} size={28} />{h.times === undefined ? h.n : `${h.times}×${h.n}`}</span>}
     </span>
   );
 }
@@ -494,13 +495,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const struck = (w: Way): readonly string[] => enemies.filter((e) => ((n) => n !== undefined && n !== inIt(e).hp)(tries?.[w.key as string]?.[e.uid])).map((e) => enemyId(e.uid));
   const canGo = [...new Set(heldWays.flatMap((w) => (w.at !== TABLE ? [w.at] : ((all) => (all.length > 0 ? all : [HERO]))(struck(w)))))].join();
   const beasts = beastsIn(enc), whose = beasts?.ball == null ? undefined : stood.current.get(enemyId(beasts.ball.foe));
+  // Who has her relics on, and the presses that take one back.
+  const worn = beasts?.carried == null ? undefined : l.figures.find((f) => f.id === enemyId(beasts.carried!.foe)), backs = new Map(o !== m.obs ? [] : m.legal.flatMap((x) => (x.action.t === "mech" && x.action.payload.startsWith(BACK) ? [[x.action.payload.slice(BACK.length), x.key] as const] : [])));
   const runs = beasts?.loy.runsFor ?? null;
   const onTheWay = beasts?.more ?? null;
   const isGlued = (uid: number): boolean => beasts?.glued.some((u) => (u as unknown as number) === uid) === true;
   const jarCards = rack.map((r) => jarCard(r, choice === null ? waysOf(m.legal, r.card.uid as unknown as number) : [])).map(again);
   const inReach = [...cards.map(again), ...jarCards], picked = inReach.find((c) => c.uid === m.aim);
   /** Nothing is left that she could do but end her turn. */
-  const spent = choice === null && !inReach.some((c) => c.why === undefined && c.ways.length > 0) && !m.legal.some((l) => l.key === MOULT_KEY);
+  const spent = choice === null && !inReach.some((c) => c.why === undefined && c.ways.length > 0) && !m.legal.some((l) => l.action.t === "mech");
   /** The way on is the leaf's own corner; on a phone it is a button, under the thumb and clear of Undo. */
   const turns = !phone && choice === null && dress === null, theirs = o !== m.obs && (encounterOf(m.obs)?.turn ?? enc.turn) !== enc.turn;
   /** The marked cards as they stand in the row, to be drawn on their way out of it. */
@@ -572,7 +575,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
       {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={moulting} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} named={theirs || beasts?.measure == null ? null : { n: beasts.measure.n, off: ends?.misfit ?? 0 }} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
       {hurdle !== null && <HurdleSays at={hurdle} held={heldUid !== null} />}
-      {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger")} her={hero} under={tagged + tagsTo(habits, phone)} />}
+      {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger" && r.off !== true)} her={hero} under={tagged + tagsTo(habits, phone)} />}
       {enemies.map((e) => {
         if (climbs(e)) return null;
         const f = placed(enemyId(e.uid));
@@ -624,6 +627,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {beasts?.eats === true && choice === null && enemies[0] !== undefined && <Eats at={l.window} her={hero} f={placed(enemyId(enemies[0].uid))} phone={phone} />}
       {/* The ball is still there where the Dor has just gone down. */}
       {beasts?.ball != null && whose !== undefined && <Ball ball={beasts.ball} then={asks.length === 0 ? null : asked.balls?.[asks[0] as string] ?? null} her={hero} foe={whose} who={enemies.find((e) => e.uid === beasts.ball!.foe)?.name.replace(/^The /, "the ").replace(/^Loy .*/, "Loy") ?? ""} floor={l.floor} held={heldUid !== null} rolls={theirs} />}
+      <Worn relics={worn === undefined ? [] : o.run.relics.filter((r) => beasts!.carried!.relics.includes(r.relic))} f={worn} loy={enc.enemies.some((e) => (e.enemy as string) === "loy_porter")} owes={beasts?.carried?.owes ?? 0} keys={backs} phone={phone} held={heldUid !== null} take={(key) => send({ kind: "act", key })} />
       <Counts counts={((o as Tried).counts ?? []).filter((c) => shell === null || c.id !== "holds")} at={hero.intent} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div

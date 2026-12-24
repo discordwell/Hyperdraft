@@ -129,7 +129,7 @@ export const hints: Hints = {
     slater: "Break its Shell before each turn in which it casts a half, because only what is left of it turns into Might. Leave no cast lying when it casts the front half, or it eats that and heals.",
     annis: "She shows two blows each turn, one for if you end in Shell and one for if you end Soft. Read both and end the turn in the way that costs you less.",
     stag: "Moult on the turn it Throws you, because without Shell the fall takes nothing. Don't moult the turn before, while it gets its horns under you. Then put on all the Shell you can for the next turn, when it comes down on you.",
-    wallfish: "Moult while it is behind its door, because it cannot smell you there. Have Shell ready for the turn after the lid breaks, when the Dart comes.",
+    wallfish: "Do not bring it to half its health before you can break the lid soon after, because each turn it stays in there it shoots one dart more. Moult while it is in there, since it cannot smell you, but have some Shell on again before you end the turn.",
     hornet: "Have enough Shell on that its bites do not reach your health, and moult while you still have a limb to spare. A moult also gives back every limb it has taken.",
     dor: "Hit it every turn, even if only a little, because what you do not roll away comes back heavier. On a turn when the ball will reach you, have Shell on for its whole weight.",
     forty_legs: "Hit it as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off: when it smells you it also attacks once for each pair.",
@@ -154,6 +154,7 @@ export const hints: Hints = {
     number_nine: "While its door is shut, play as few cards as you can. Or moult, because then it comes out at you and you can hit it that turn.",
     robber: `Make the last card you play each turn a cheap one, a ${card("cut")} for instance. When it has several, keep your strongest turn for taking ${rule("robber", "robs").drops} health off it, and you get them all back.`,
     upholsterer: "She tells you this turn how much Shell she wants on you at the end of the next. Moult on a turn when she wants little, and put the rest of your Shell on for a turn when she wants much.",
+    porter: "Hit hard on the first turns: every relic you get back makes the rest easier. First take one that helps you do damage, and take one for the moult only when you are about to moult.",
     victualler: "Put on Shell for the blow that is coming and not much more, because Shell you still have on as your turn ends makes you Red faster. Moult on the turn it would sit down to eat, and not sooner than you must.",
 
     // ---- Act 3 ----
@@ -196,8 +197,11 @@ export const hints: Hints = {
     loy_dor: "Hit Loy hard every turn, or the ball comes over you, and it is heavier each time. On a turn when it will reach you, have Shell on for the whole weight of it.",
     loy_forty_legs: "Hit Loy as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off.",
     loy_upholsterer: "End your turn with as near the Shell Loy named as you can. When it is little, take the turn to moult.",
+    loy_porter: "You have no relics as long as Loy has them on, so play the cards that do it alone. Hit hard, and take back the one first that helps you hit harder.",
     loy_her: `Make your first hit each turn a small one. On the turn Loy is about to climb out, knock Loy's Shell off, because what is left of it makes the ${card("crusher")} hit harder.`,
     loy_you: "Win with a few great attacks, because each one you play is one more hit on you. Knock Loy's Shell off before you moult, or Loy moults it into Might.",
+    loy_squire: "Hand over what the turn’s blow would not need, for energy that gets you ahead. Have your most Shell on for turn five, because all of it comes back in one blow.",
+    loy_dressed: "Put on all the Shell you have for the first blow. After it Loy only Cuts, and what you handed over is Shell that you have to break.",
     loy_cast: "Break it quickly. This one does not come down on you, and Loy is out in the open again. Leave no other cast lying.",
     loy_open: "Hit as hard as you can now. What Loy loses here is missing from the next shell, down to a quarter of its health. Leave no cast and don't moult, or Loy gets into the cast and hits you on the way.",
   },

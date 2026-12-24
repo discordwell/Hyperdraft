@@ -158,6 +158,10 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "A leaf-cutter bee lines a bed for each of her children with pieces of leaf, and cuts them by eye, oval for the sides and round for the lid. She has never been seen to measure, and they fit.",
     "She does it with you. Too much Shell and what stands over comes off, too little and she makes up the difference out of you. She tells you a turn before what she wants.",
   ],
+  porter: [
+    "The Porter carries what is left at the inn, and it has been a good year. He takes what you have on you at the door, very civilly, and hangs it on himself, and there is a hook for everything.",
+    "He gives nothing back for asking. Hurt him, and something comes off its hook, and he lets you say what. When he is down it is all yours again.",
+  ],
   victualler: [
     "The red is in a lobster’s shell from the beginning, under the blue, and heat lets it out. This man has cooked for three kings and tells by the red when a person is done.",
     "Thick plate reddens faster than thin. Moult, and all the red goes with the old shell; but he puts more wood on, and the next will be done sooner. Put it off, therefore, but not until you are red to the neck.",
@@ -313,6 +317,10 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   loy_upholsterer: [
     "Loy has the leaf over his arm and the shears over his eyes, and holds up the one against you to see how much of you there is to cover.",
     "He is no judge of it. Have on what he asks for, or as near as you can come, and he has cut a whole piece for nothing.",
+  ],
+  loy_porter: [
+    "Loy has the hooks on his back now, and your things on the hooks. He has always wanted to see how they would look on him.",
+    "Every good blow shakes one loose, and you may say which. What is still on him when the shell breaks falls off with it.",
   ],
   loy_her: [
     "Dame Gunnora Tull shed this shell eleven years ago, and Perkin Loy has been her in it ever since. The left side was weak and he has mended that, so the first blow each day is half wasted. Let it be a small one.",

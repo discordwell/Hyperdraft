@@ -15,7 +15,7 @@ import { homeScreen } from "./node/home-screen.ts";
 import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
 import { cutOf, plainName } from "./node/cut.ts";
-import { earlyTitle, withEarlyTitle } from "./node/early.ts";
+import { earlyTitle, scriptOf, withEarlyTitle, withStart } from "./node/early.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { runWith, yardMade } from "./node/made.ts";
@@ -65,7 +65,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
         const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
           process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
-          return html;
+          return withStart(html, await scriptOf(null));
         }
         return withEarlyTitle(html, title, urlOf);
       },
