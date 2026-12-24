@@ -10,7 +10,7 @@ from typing import Any, Optional, Sequence
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Result
 from src.ai.yugioh import guide, judge, registry, sense
-from src.ai.yugioh.port import HAND, PORT, SEATS, heard, move_id
+from src.ai.yugioh.port import HAND, PORT, SEATS, DuelGame, heard, move_id
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import CARDS, SET, Card, Duel, Mon
@@ -217,6 +217,12 @@ class Yugioh(TableGame):
         return _told(board)
 
     # ---- what the screen shows
+
+    def at_end(self, game: Any, seat: str) -> dict[str, Any]:
+        """What still lies face-down is seen for what it was."""
+        d = (game.settled or game.duel).copy()
+        d.known |= {x.id for s in (0, 1) for x in (*d.mons(s), *d.backs(s)) if (x.pos == SET if isinstance(x, Mon) else not x.up)}
+        return self.board(DuelGame(d), seat)
 
     def board(self, game: Any, seat: str) -> dict[str, Any]:
         d, me = game.settled or game.duel, SEATS.index(seat)
