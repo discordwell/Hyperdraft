@@ -30,8 +30,8 @@ import { APART, OVER, type Says, type Talk, talks } from "./talks.ts";
 import { BODY, FOOT, LEG, LEGS, type Lay, type Spot, THICK, type Two, cabinIn, lain, layIn, spotOf, stand, tilt, yOf } from "./moves.ts";
 
 const named = (w: Body): string => `who-${w.uid}`;
-/** The people, as the hand knows them. */
-export const placesOf = (f: Fight, r: Rect): readonly Place[] => f.who.filter((w) => !isThing(w)).map((w) => ((s) => ({ name: named(w), rect: { x: s.x - BODY / 2, y: s.y - BODY, w: BODY, h: BODY }, says: kindOf(w).name }))(spotOf(layIn(r), f, w)));
+/** The people, as the hand knows them: from the feet to the top of the head, as they are painted. A box as high as their hips took a key at the legs and not at the face (a stranger, 12-23). */
+export const placesOf = (f: Fight, r: Rect): readonly Place[] => f.who.filter((w) => !isThing(w)).map((w) => ((s, up) => ({ name: named(w), rect: { x: s.x - BODY / 2, y: s.y - BODY - up, w: BODY, h: BODY + up }, says: kindOf(w).name }))(spotOf(layIn(r), f, w), Math.max(0, over(w, null))));
 /** The two ends, for a card that asks which. */
 export const endsOf = (f: Fight, r: Rect): readonly Place[] => ENDS.map((e) => ((l) => ({ name: `end-${e}`, rect: { x: l.x[e] - (e === 0 ? 70 : 90), y: yOf(l, f.h[e]) - THICK - 50, w: 160, h: THICK + 110 }, says: e === 0 ? "his end" : "her end" }))(layIn(r)));
 /** The card a key of the fight plays, and the place it is let go on; null for a key that plays none. */

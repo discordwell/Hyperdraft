@@ -40,7 +40,7 @@ const steps = (): readonly Told[] => [
     points: '[data-end="1"]', pull: "down", hides: "[data-scale]",
     moves: /^lift:1=[1-4]$/,
     given: gone,
-    asks: "He wants the piano put down, and his number says how much. Drag the blue end down, until he slides off.",
+    asks: "He wants the piano put down, and his number says how much. Drag the blue end down two rungs or more, until he slides off.",
     then: [],
     good: () => true,
     answer: "Off he goes. At 0 he wants nothing more and goes home. When nobody is left, you have won the floor.",
@@ -88,7 +88,7 @@ const steps = (): readonly Told[] => [
     asks: "",
     then: ["Two squares are red. Press END TURN, and watch his end."],
     good: () => true,
-    answer: "It sank by 2, and the 2 top rungs broke. They stay broken on the floors that follow. The rungs are your hearts.",
+    answer: "It sank by 2, and the 2 top rungs broke. They stay broken on the floors that follow. The rungs are your hearts, and each end has its own.",
   },
   {
     over: "Put down",

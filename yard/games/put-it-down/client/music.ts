@@ -29,8 +29,8 @@ const worse = (a: BedAt): BedAt => ({ ...a, part: Math.min(2, slips(a) + 1) });
 /** The fight as it is shown at this moment is over: the piano is on the floor, or the last of them has gone. */
 const over = (f: Fight): number => (f.down !== null ? 60 : f.who.some((w) => w.want > 0) || f.lesson ? 0 : 12);
 
-/** `master`: the whole game 3 dB up, to where the others stand; the music as much down again. */
-const mix: AudioMix = { ...sounds.mix, gain: { master: 5, music: -2 }, crossfadeMs: 1600, riseMs: 900 };
+/** `master`: the whole game up to where the others stand (at 5, with the music at -2, 45 s of play came to -25.7 LUFS; the bar asks -20 to -16, 12-23). */
+const mix: AudioMix = { ...sounds.mix, gain: { master: 8, music: 0 }, crossfadeMs: 1600, riseMs: 900 };
 
 export const audio: GameAudio<Shape> = {
   ...sounds,
