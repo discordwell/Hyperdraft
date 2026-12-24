@@ -18,7 +18,7 @@ from typing import Iterator
 MANY = 500_000  # a third of a second to look through, and more than all but the longest thoughts leave
 _lock = threading.Lock()
 _thinking = 0
-_usual = gc.get_threshold()
+_usual: tuple[int, ...] = ()  # PyPy has none to ask for
 
 
 @contextmanager

@@ -2,7 +2,7 @@
 import { Pip } from '../../../magic';
 import { Person, isPerson } from '../car';
 import { nameAt, type Settled } from './api';
-import { coloursOf } from './Window';
+import { coloursOf } from './words';
 
 /** A row of the table in words. */
 export function rowSays(run: Settled, row: Settled['table'][number], next = false): string {

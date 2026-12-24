@@ -19,7 +19,7 @@ export const RECIPES = {
   'last-train': { pick: 'fight-three-places' },
   pelagic: { pick: 'fight-full' },
   moult: { pick: 'fight-played' },
-  'only-skating': { pick: 'encounter-a1_statue', hide: '[data-region=spot-board]' },
+  'only-skating': { pick: 'encounter-a1_statue', hide: '[data-region=spot-board]', whole: true },
   'put-it-down': { seed: 5, start: ['NEW RUN', 'START'], play: [/^Somebody/, /^Her end to 3/] }, // the piano tipped, and two of them down on the stairs
   viviston: { hide: '.hff-note', start: 'Regular', play: [/ and /, /^Palm: take hold of (?!Container)/, /^Great Arm: take hold of (?!Container|Palm|Snatcher)/] }, // two hands on two ships
   hearthstone: { seed: 42, pick: 'turn6-played', crop: [0, 0, 0.6], unready: '.hs-glass:not([data-ready])' },

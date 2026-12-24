@@ -58,6 +58,9 @@ export interface Card {
   sent?: boolean;
   hits_smaller_by?: number;
   hits_the_chassis_first?: boolean;
+  /** Of a program that has been run, while somebody can run it once more: what that costs, and how large what it does is by now, where that grows. */
+  cost_again?: number;
+  number_now?: number;
   [key: string]: unknown;
 }
 
@@ -128,6 +131,8 @@ export interface Clankers extends Board {
   yard_price: number;
   attack: Attack | null;
   question: { side: Who; by: string; words: string } | null;
+  /** Who took most off the workshop that came down; `shown`: the card that stands for it, a robot or none. Null until then, and where somebody gave up. */
+  did_most: { name: string; shown: string | null; amount: number } | null;
   cards: Record<string, Card>;
 }
 
