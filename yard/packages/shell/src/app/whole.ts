@@ -10,7 +10,7 @@
 
 import { hasCome, laidInPage, toCome } from "../art/coming.ts";
 import { preloadArt } from "../art/resolve.ts";
-import type { Needs } from "../game.ts";
+import type { Needs, StageApi } from "../game.ts";
 import type { Part } from "../ui/press-fill.ts";
 import { notBegun } from "../ui/seen-first.ts";
 import { PICTURES_MS, takes } from "./early.ts";
@@ -36,7 +36,7 @@ export type Lacks = { readonly files: readonly string[]; readonly made: boolean 
 export const LACKS_NOTHING: Lacks = { files: [], made: false };
 
 /** What is told of the page's stage (app/store.ts). */
-export type Staged = { readonly scene: unknown; readonly stageApi: { ready(): Promise<void> } | null; readonly stageSays: boolean };
+export type Staged = { readonly scene: unknown; readonly stageApi: Pick<StageApi, "ready" | "stands"> | null; readonly stageSays: boolean };
 
 /** What the turns ask of the page and of the line it comes over. */
 export type Looks = {
@@ -81,7 +81,7 @@ export function lacking(store: Staged, slow: boolean): () => Lacks {
     if (!drawn.has(api)) {
       const on = (): void => void drawn.set(api, true);
       drawn.set(api, false);
-      api.ready().then(on, on);
+      (api.stands ?? api.ready).call(api).then(on, on);
     }
     return drawn.get(api) !== true;
   };
