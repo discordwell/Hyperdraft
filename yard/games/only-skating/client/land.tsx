@@ -87,13 +87,14 @@ const small = ({ size }: LandLook): boolean => size === "phone" || size === "pho
 /** How much over its top a finger's press on it reaches: his bar is over it, and her cards begin under it. */
 const REACH = 15;
 
-const energyLine = (e: End): string => e.bill.parts.filter((p) => p.why === "energy").map((p) => ` ${partLine(p)}`).join("");
 /** What a landing says under the pointer: what it does to them, and what then happens to her. */
 export function landLine(e: End, name: (uid: number) => string, hp: number | null): string {
   const took = tookWords(e.took, name);
   const ult = e.ultimates.length === 0 ? "" : ` ${capitalize(andList(e.ultimates.map((k) => `four ${KIND_NAME[k].many}`)))}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
-  return `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, hp)}${energyLine(e)}`}`;
+  return `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${costLine(e, hp)}`;
 }
+/** What it costs her: what a card, a part, a Style or one of them takes for it, each by its name (the place's price is in the line's own words); then all of it, and the energy she is short of. */
+const costLine = (e: End, hp: number | null): string => [...e.bill.parts.filter((p) => p.why === "asks").map(partLine), ...(e.goesOn === true ? [] : [afterLine(e, hp), ...e.bill.parts.filter((p) => p.why === "energy").map(partLine)])].map((s) => ` ${s}`).join("");
 
 /**
  * The strip on its foe, its middle at `x` and its top at `y`. `then`: with the card looked at, or null where that card
@@ -185,17 +186,17 @@ function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; re
   );
 }
 
-/** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on and how many of them that goes over. */
+/** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on, and how many of those go over or, of one that stands alone, how many of them it goes over. */
 export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly taken: boolean; readonly onAsk: (on: boolean) => void }) {
   const { end: e, then, look, hp, onAsk } = props, z = LOOKS[look.size], took = tookWords(e.took, props.foeName), hit = e.took.filter((t) => t.hp > 0 || t.falls).length;
-  const tip = useTip({ title: `${LAND} on ${props.on}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, hp)}`}` }, { page: "t:land" });
+  const tip = useTip({ title: `${LAND} on ${props.on}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${costLine(e, hp)}` }, { page: "t:land" });
   return (
     <Asked onAsk={onAsk}>
       <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", ...LANDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
         <LandFace look={look} cannot={then === null} price={props.price} star={2} parts={props.parts} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
-            {hit > 0 && `×${hit}`}
+            {e.pours !== undefined ? `×${e.pours}` : hit > 0 && `×${hit}`}
           </span>
         } />
         {claimsOf(e).map((s, i) => (

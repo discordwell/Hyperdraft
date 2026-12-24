@@ -36,6 +36,7 @@ import { landingOn } from "../playback.ts";
 import { blowSays } from "../sum.tsx";
 import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
+import { TIPS } from "../tips.ts";
 import { fightIn, position } from "../lesson.ts";
 import { fallenAt, slice } from "../slice.tsx";
 import { darkAt, lastPicture, lightOf } from "../last.tsx";
@@ -140,6 +141,37 @@ const owingTheCarver = (): GameState => fightOf(game, fight("a1-first-boots"), S
 const wagonFight = (): GameState => fightOf(game, fight("a1-boss"), STARTER, { seed: SEED, act: 1, debt: (r) => owing(r, [blessingOfGod("spin")]) });
 
 // ---- the tests ---------------------------------------------------------------------------------------------------
+
+describe("a landing on Suet's pots", () => {
+  /** His fight with a line in hand that lands so much. */
+  const worth = (points: number): GameState =>
+    edit(game, fightOf(game, fight("a2-boss"), STARTER, { act: 2, difficulty: "hard", hp: 90 }), (es) => {
+      const l = es.enc.mech![LINE] as unknown as LineState;
+      l.cards.push({ uid: es.enc.piles.hand[0]!.uid as number, key: "brace", tier: 0, points, plain: true, put: { spin: 0, grind: 0, hands: 0, flip: 0 } });
+      l.plainPoints = points;
+    });
+  /** When each blow on him lands, from the pot's giving way, and how much it is. */
+  const onHim = (points: number, level: MotionLevel = "light") => {
+    const s = worth(points), him = foeUid(s, "cook"), { laid } = take(s, "endTurn:thing", level);
+    const from = laid.find((c) => isMech(c, LINE, LINE_EV.spotDone))!.at;
+    return laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" && b.who === FIG.foe(him) ? [{ at: c.at - from, amount: b.amount, force: b.force ?? 0 }] : [])));
+  };
+
+  it("tips them one after another, each harder than the last, all four within a second and three quarters", () => {
+    for (const [points, heats] of [[200, [150]], [400, [150, 220]], [1100, [150, 220, 290, 360]]] as const) {
+      const blows = onHim(points);
+      expect(blows.map((b) => b.amount)).toEqual(heats);
+      expect(blows[0]!.at).toBeCloseTo(TIPS.down + TIPS.along, 0);
+      blows.slice(1).forEach((b, i) => expect(b.at - blows[i]!.at, `${points}, pot ${i + 2}`).toBeGreaterThanOrEqual(TIPS.apart - TIPS.along));
+      expect(blows.at(-1)!.at).toBeLessThanOrEqual(1750);
+      // LAND says how many go.
+      expect(turnOf(worth(points))!.ends.find((e) => e.kind === "thing")!.pours).toBe(heats.length);
+    }
+  });
+  it("gives each its own number with motion off as well", () => {
+    expect(onHim(1100, "off").map((b) => b.amount)).toEqual([150, 220, 290, 360]);
+  });
+});
 
 describe("a card played", () => {
   it("leaves the hand on the press, she pops 60 after it, and the page's line has it as it is there; its move to the discard pile is silent", () => {
