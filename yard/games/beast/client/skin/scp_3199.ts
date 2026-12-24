@@ -11,7 +11,7 @@ import { Soft, corners, loft } from './soft.ts';
 // beside it is the same shell shut. It pecks with its neck straight out, its arms flung back and a foot forward; it lays out
 // of its beak, the plates on its neck standing up; and the smallest wears the upper half of its shell for a hat.
 const { sin, cos, PI, min, max, sqrt, exp, floor } = Math;
-const shell = coat(0x2b3342, .3, .05), wet = coat(0x14161c, .42, 0), bone = coat(0xe6d3a4, 0, .13);
+const shell = coat(0x2b3342, .3, .05, 1.6), wet = coat(0x14161c, .42, 0, 1.2), bone = coat(0xe6d3a4, 0, .13);
 const white = coat(0xefdfb4, 0, .22), pupil = coat(0x0b0c10, .3, 0), mouth = coat(0x4d1916, 0, .05);
 
 type Two = readonly [x: number, y: number];
