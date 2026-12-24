@@ -13,7 +13,7 @@ import type { StageProps } from "../game.ts";
 import { StageApp } from "./app.ts";
 import { StageUnder } from "./fallback.tsx";
 import { levelOf } from "./level.ts";
-import { StageBox, StageInPage } from "./Stage.tsx";
+import { StageBox, StageInPage, standsAtOnce } from "./Stage.tsx";
 import { stageResolution } from "./resolution.ts";
 
 /** Named here so that it comes with the canvas: Pixi fetches its renderer by itself otherwise, as the first fight opens. */
@@ -86,8 +86,8 @@ export function CanvasStage(props: StageProps) {
     app.current?.layout(wide, rect.h, resolution, props.scene, { left, right });
   }, [rect.w, rect.h, left, right, resolution, props.scene, props.under, props.clears, props.jump]);
 
-  // At motion off nothing walks in: until the canvas has drawn them, the figures stand in the page's drawing.
-  const still = levelOf(props.motion()) === "off";
+  // Where nobody walks in the figures stand in the page's drawing until the canvas has drawn them.
+  const still = standsAtOnce(props);
 
   if (failed) return <StageInPage {...props} />;
   return (

@@ -302,6 +302,8 @@ export type ShellState = {
    * is paid, rests, is dealt or sounds again that did when one was here first. Every game's own pages read it.
    */
   readonly back?: boolean;
+  /** The way back stands open as a list over the page (ui/WayBack.tsx), which shows a moment of it still while the player points at its line. */
+  readonly way?: boolean;
   /** Counts the times one went back or forward to another page or another fight: the stage stands that at once. */
   readonly jump?: number;
   readonly settings: Settings;

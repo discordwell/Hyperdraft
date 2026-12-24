@@ -55,10 +55,10 @@ import { METRICS, PHONE } from "../theme/css.ts";
  * what is drawn under the title in place of the line, for a card that stands on the page as it would become: the card as
  * it is now, drawn by the game at the size of the one on the page. It stands level with the anchor, at its left where
  * there is room, so the two are read line by line and left to right (`placeLevel`); the line is still the anchor's own
- * (`data-tip-line`). (A fresh player on Hard, 2026-12-22: the Beast's page of better cards said nowhere what a card is
+ * (`data-tip-line`). `opens`: what a right click on the anchor opens instead of holding these words, said under them. (A fresh player on Hard, 2026-12-22: the Beast's page of better cards said nowhere what a card is
  * now, so nothing on it could be weighed.)
  */
-export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly more?: TipMore | undefined; readonly held?: string | undefined };
+export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly opens?: string; readonly more?: TipMore | undefined; readonly held?: string | undefined };
 
 /** A popout's way on: its words on the control, and what pressing it does (the popout closes first). */
 export type TipMore = { readonly label: string; readonly go: () => void };
@@ -1738,7 +1738,8 @@ function Explanation(props: {
         {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
         {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
-        {!held && reads === "keys" && depth === 1 && (
+        {!held && o.words.opens !== undefined && reads === "mouse" && <div style={{ marginTop: 4, fontSize: HINT, fontStyle: "italic" }}>{o.words.opens}</div>}
+        {!held && o.words.opens === undefined && reads === "keys" && depth === 1 && (
           <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: HINT }}>
             {EXPLAIN_WORDS.holdBefore}{" "}
             <span className="keycap" style={{ verticalAlign: "middle" }}>
@@ -1747,7 +1748,7 @@ function Explanation(props: {
             {EXPLAIN_WORDS.holdAfter}
           </div>
         )}
-        {!held && props.teach && reads === "mouse" && depth === 1 && (
+        {!held && o.words.opens === undefined && props.teach && reads === "mouse" && depth === 1 && (
           <div data-tip-hold-mouse="" style={{ marginTop: 4, fontSize: HINT, fontStyle: "italic" }}>
             {EXPLAIN_WORDS.holdMouse}
           </div>

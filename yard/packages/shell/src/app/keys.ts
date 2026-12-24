@@ -28,6 +28,7 @@ export function pageTakenBy<G extends GameShape>(store: Store<G>): string | null
   if (now.shell.screen !== "game") return null;
   if (now.shell.intro) return "intro";
   if (now.shell.drawer !== null) return `drawer:${now.shell.drawer}`;
+  if (now.shell.way === true) return "way back";
   return store.game.views.over(now.model)?.name ?? null;
 }
 
@@ -38,6 +39,9 @@ export function pageTakenBy<G extends GameShape>(store: Store<G>): string | null
 const undoes = (e: KeyPress): boolean => e.ctrlKey !== e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z";
 /** Whether it goes forward again over what was taken back: undo's own key with Shift, or Ctrl+Y as Windows has it. */
 const redoes = (e: KeyPress): boolean => !e.altKey && ((e.ctrlKey !== e.metaKey && e.shiftKey && e.key.toLowerCase() === "z") || (e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "y"));
+
+/** Whether a key press goes back or forward on the run's way, which takes every press however fast they come. */
+export const onTheWay = (e: KeyPress): boolean => undoes(e) || redoes(e);
 
 const IN_HAND = `[${ATTR.cardZone}="hand"]`;
 /**
@@ -119,7 +123,8 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     e.preventDefault();
     return true;
   }
-  if (taken !== null) return false;
+  // The way back is gone by the same keys while it stands open.
+  if (taken !== null && !(taken === "way back" && onTheWay(e))) return false;
   // A card in the air is the pointer's: it is let go, or Escape puts it back (ui/drag.ts), and no key spends the turn
   // under it. Regression (a player's look, 2026-12-22): E ended the turn with a card still held over a foe.
   // One taken up by a click is up as one the keys took up is.

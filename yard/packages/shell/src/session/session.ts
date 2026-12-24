@@ -354,9 +354,9 @@ export class Session<G extends GameShape> {
     return now === null ? null : this.way.moments[now.to]!.obs;
   }
 
-  /** Whether the way back begins later than the run did: an act's boss was beaten there (session/way.ts). */
-  beyondStart(): boolean {
-    return this.undoDepth() === 0 && (this.recorder?.actions() ?? 0) > 0;
+  /** Whether the way back begins later than the run did (on Regular an act's boss was beaten there: way.ts); false too for a run nothing records. */
+  beginsLater(): boolean {
+    return (this.recorder?.actions() ?? 0) > this.undoDepth();
   }
 
   undo(): boolean {
@@ -364,6 +364,44 @@ export class Session<G extends GameShape> {
     if (now === null) return false;
     for (let n = this.way.at; n > now.to; n--) this.recorder?.undo();
     this.goneTo({ ...this.way, at: now.to });
+    return true;
+  }
+
+  /**
+   * The whole of the way UNDO reaches and the way ahead, the oldest moment first, and which of them the run stands at. All of
+   * it is stepped here first, where a reload left some of it for later.
+   */
+  whole(): { readonly moments: readonly ObsOf<G>[]; readonly at: number } {
+    this.recall();
+    const floor = floorOf(this.way, this.difficulty);
+    return { moments: this.way.moments.slice(floor).map((m) => m.obs), at: this.way.at - floor };
+  }
+
+  /** The names of the steps between those moments. */
+  stepNames(): readonly string[] {
+    return this.way.steps.slice(floorOf(this.way, this.difficulty)).map((_, i) => this.stepName(i + floorOf(this.way, this.difficulty)));
+  }
+
+  /** What a player sees at one of them, without going there. */
+  viewAt(i: number): ViewOf<G> {
+    return this.engine.present(this.way.moments[floorOf(this.way, this.difficulty) + i]!.state);
+  }
+
+  /** Goes to one of them, back or forward; the last step of a way forward is given as it was taken. False where the run stands there already. */
+  goTo(i: number, stepped: (step: Committed<G>) => void = () => {}): boolean {
+    const to = floorOf(this.way, this.difficulty) + i, { at } = this.way;
+    if (to === at || this.way.moments[to] === undefined) return false;
+    if (to > at) {
+      for (let n = at; n < to; n++) {
+        const step = this.redoOne();
+        if (step === null) break;
+        if (n === to - 1) stepped(step);
+      }
+      this.save();
+      return this.way.at > at;
+    }
+    for (let n = at; n > to; n--) this.recorder?.undo();
+    this.goneTo({ ...this.way, at: to });
     return true;
   }
 
@@ -379,13 +417,18 @@ export class Session<G extends GameShape> {
 
   /** Takes again the step gone back over last, and gives it as it was taken: the run stands where it led to, and nothing plays. Null with none ahead. */
   redo(): Committed<G> | null {
+    const step = this.redoOne();
+    if (step !== null) this.save();
+    return step;
+  }
+
+  private redoOne(): Committed<G> | null {
     const was = this.now;
     const key = this.redoKey();
     const r = key === null ? null : this.from(was, key);
     if (r === null) return null;
     this.steppedOn(r.taken, r.to, r.ended !== null);
     this.record(r.taken.key, r.to.state, r.log, this.keeps(), r.ended);
-    this.save();
     return this.committed(was, r);
   }
 
