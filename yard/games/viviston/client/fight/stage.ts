@@ -3304,7 +3304,7 @@ export class Stage {
     this.halt(HALT); const p = this.p(id); if (this.trial && !stone) this.add({ k: "chips", of: this.kindOf(id), line: this.spar(id), x: p.x, y: p.y, way: { x: 0, y: -1 }, n: 18, size: 12, color: PLATE, from: this.now, life: 1.5, seed: this.now * 11 + p.x });
     if (set) this.add({ k: "bits", x: p.x, y: p.y, n: 26, color: "#c9c3b4", from: this.now, life: 1.1, seed: this.now * 7 + p.x });
     /* with the wall go its shutters, and the hands on them */ const all = (this.view as Fight).arms.filter((a) => a.on === id || (slab?.kind === HAS_GATES && foeOf(this.view as Fight, a.on)?.kind === GATE));
-    const gone = gives?.tears ?? 0, /* it stands still first and makes that good afterwards (`halts`) */ wall = gone === 0 ? undefined : Math.round((1000 * (gone < 2.5 * HALT ? HALT + (gone - 0.1 * HALT) / 1.6 : gone)) / this.rate);
+    const gone = gives?.tears ?? 0, wall = gone === 0 ? undefined : Math.round((1000 * this.lasts(gone)) / this.rate);
     if (into !== null) { const n = this.takesIn(this.view as Fight, [[into, p.x]]).get(into); if (n === undefined) this.racked.delete(into); else this.racked.set(into, n); }
     /* on trial it hangs bent in all of them until it tears, and then in the one that has it (asked for so, 2026-12-24) */ if (this.trial) { const { tears, hauls, off } = gives ?? { tears: 0, hauls: HAULS, off: { x: 0, y: 0 } }; this.bringing.breaks(into ?? id, { x: p.x + off.x, y: p.y + off.y }, this.now, { tears, hauls }, by === null ? null : { id: by, at: this.p(by) }, new Map(all.flatMap((a) => (a.id === by ? [] : [[a.id, { ...this.p(a.id) }]])))); for (const a of all) { const q = this.pos.get(a.id); this.fists.set(a.id, this.now + tears + (a.id === by ? hauls + 0.05 : 0)); if (q !== undefined) q.shake = 1; } return wall; }
     for (const a of all) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
@@ -3390,8 +3390,11 @@ export class Stage {
   /** Time on the board stands nearly still while something breaks, and makes good for it at once afterwards. */
   private halts(dt: number): number {
     const { left, owes } = this.stop; if (left <= 0 && owes <= 0) return dt;
-    const held = Math.min(left, dt) * 0.9, back = left > 0 ? 0 : Math.min(owes, 0.6 * dt); this.stop = { left: left - dt, owes: owes + held - back }; return dt - held + back;
+    // Of a picture in which it ends, one part stands and the other makes good already: so it takes the same time on every screen.
+    const still = Math.min(Math.max(0, left), dt), held = 0.9 * still, back = Math.min(owes + held, 0.6 * (dt - still)); this.stop = { left: left - still, owes: owes + held - back }; return dt - held + back;
   }
+  /** How long it takes until the board has gone on by so many seconds: it stands first and makes good for that afterwards, and for what it still owes of a blow before. */
+  private lasts(secs: number): number { const { left, owes } = this.stop, stood = 0.1 * left, back = (owes + 0.9 * left) / 0.6; return secs <= stood ? 10 * secs : secs <= stood + 1.6 * back ? left + (secs - stood) / 1.6 : secs - owes; }
   /** What she was told last of her containers that held a blow. */
   private bent = "{}";
   private tellsBent(all: Readonly<Record<string, readonly Dent[]>>): void { const now = JSON.stringify(all); if (now !== this.bent) { this.bent = now; this.o.her.tell({ dented: all }); } }
