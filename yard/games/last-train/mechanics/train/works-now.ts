@@ -1,4 +1,4 @@
-// What each carriage does the next time it works, as the train stands now: the numbers over the carriages
+// What each carriage does if it works now, as the train stands: the numbers over the carriages
 // (client/ahead.tsx `CarriageWork`).
 //
 // A number here is what leaves the carriage, never what comes of it: no less for the Block a hit meets, for a foe with

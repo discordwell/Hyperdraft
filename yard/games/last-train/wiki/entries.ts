@@ -319,7 +319,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   caboose: "The wagon at the very end of your train. It holds no card, and no foe can hit it.",
   swap: "Two cards on your train change places, so they go to work in another order.",
   "coupled-last": "The card you put on your train most recently.",
-  "hits-hardest": "The card on your train that will do the most damage the next time it goes to work.",
+  "hits-hardest": "The card on your train that would do the most damage if it went to work now.",
   "most-block": "The card on your train that shielded you the most when the train last went to work.",
   "carriage-short": "The Hangman Express has taken a place of your train away. You get it back when you beat it.",
   model: "Something the Company Town builds and sends after you. Each one costs the Town some of its own health.",

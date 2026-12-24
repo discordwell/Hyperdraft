@@ -331,9 +331,11 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   // One that moves twice a turn makes the next of them this turn too, and that one stands over its head already.
   const later = showsOn(ctx).length === 0 ? es : quiet(g, cloneState(s.inner));
   if (later !== es) showsOver(ctxOf(later, trainIn(later)!));
-  const coming = o.screen.enemies.flatMap((e) => {
-    const moves = movesToCome(later, e.uid, asNow(ctx, String(e.enemy), e.uid as number)?.twice === true ? 1 : 0, ts.again?.[String(e.uid)] ?? 0);
-    return moves === null ? [] : [[String(e.uid), moves] as const];
+  const end = ahead("end");
+  const kinds = new Map(o.screen.enemies.map((e) => [e.uid, String(e.enemy)]));
+  const coming = movesToCome(later, (uid) => {
+    const falls = end?.foes[String(uid)]?.falls ?? null;
+    return { skip: asNow(ctx, kinds.get(uid)!, uid as number)?.twice === true ? 1 : 0, again: ts.again?.[String(uid)] ?? 0, ...(falls === null ? {} : { acts: falls === "before" ? 0 : 1 }) };
   });
   const fight: FightObs = {
     train,
@@ -341,7 +343,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     energy: o.screen.energy,
     highballCost: leverCost(ctx, "highball"),
     fewerCinders: holding(ctx, "fewerCinders", 0),
-    end: ahead("end"),
+    end,
     highball,
     wide,
     pulls: { highball: pullPrice(g, s.inner, ctx, "highball", highball), wide: pullPrice(g, s.inner, ctx, "wide", wide) },
@@ -350,7 +352,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), asNow(ctx, String(e.enemy), e.uid as number)])),
-    coming: Object.fromEntries(coming),
+    coming: Object.fromEntries([...coming].map(([uid, moves]) => [String(uid), moves])),
     ...(decoy === null ? {} : { decoy }),
     ...(third === null || third === 3 ? {} : { third }),
     ...(took.length === 0 ? {} : { took }),

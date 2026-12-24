@@ -4,24 +4,35 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CardId, EnemyView, GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { chipNumber } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import type { TipOpts, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { FIGHT_KEYS, card, fight } from "../../content/keys.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
+import { layPayload } from "../../mechanics/train/lays.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
 import { comingExtra } from "../coming.tsx";
 import { client } from "../index.tsx";
 import type { FightObs, Shape } from "../shape.tsx";
-import { enemyPlate, strengthOf } from "../table.tsx";
-import { boxAt } from "./page-at.tsx";
+import { pageObs } from "../shape.tsx";
+import { encounterOf, enemyPlate, strengthOf } from "../table.tsx";
+import { PHONES, boxAt, drawnAt } from "./page-at.tsx";
+
+/** Every card a pointer can open on the page as it is drawn. */
+const tips = vi.hoisted(() => [] as TipWords[]);
+vi.mock("../../../../packages/shell/src/ui/Tip.tsx", async (real) => {
+  const own = await real<typeof import("../../../../packages/shell/src/ui/Tip.tsx")>();
+  return { ...own, useTip: (words: TipWords, opts?: TipOpts) => (tips.push(words), own.useTip(words, opts)) };
+});
 
 type Move = readonly (readonly [string, string])[];
 const store = new Store<Shape>({ game: client, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
@@ -36,13 +47,13 @@ function told(e: EnemyView, f: FightObs): { readonly once: readonly Move[]; read
   return { once: moves(once), round: moves(round), said: /aria-label="([^"]*)"/.exec(html)![1]! };
 }
 /** The signs over a foe's head. */
-const over = (e: EnemyView): Move => enemyPlate(e, null, false).intent!.chips.map((c) => [c.glyph, c.n === null ? "" : c.times > 1 ? `${c.n}×${c.times}` : String(c.n)] as const);
+const over = (e: EnemyView): Move => enemyPlate(e, null, false).intent!.chips.map((c) => [c.glyph, chipNumber(c)] as const);
 /** A sign's number less the Strength in it. */
 const without = (strength: number) => ([glyph, n]: readonly [string, string]): readonly [string, string] => {
   if (glyph === "grit") return [glyph, ""];
   if (glyph !== "hit" && glyph !== "car-hit") return [glyph, n];
-  const [each, times] = n.split("×");
-  return [glyph, `${Number(each) - strength}${times === undefined ? "" : `×${times}`}`];
+  const [each, times] = n.split("×").reverse();
+  return [glyph, `${times === undefined ? "" : `${times}×`}${Number(each) - strength}`];
 };
 
 const started = (key: FightKey, first?: { readonly card: CardId; readonly tier: number }): GameState => edit(fightStart(game, { caseId: fight(key), deck: Array.from({ length: 8 }, (_, i) => (i > 3 && first !== undefined ? first : { card: card("brace"), tier: 0 })), relics: [], hp: 70, maxHp: 80, flatcars: 4, seed: 5 }), (es) => void (es.run.hp = es.run.maxHp = 1e6), game);
@@ -61,37 +72,78 @@ function ended(s: GameState): GameState {
 }
 
 describe("a foe's moves to come", () => {
-  it("are the signs that stand over it when their turns come, in every fight, with the Strength it has now in each hit", () => {
+  // Regression (a stranger's look, 2026-12-24): with the Strength it had as they were read, a Fence Rider was said to hit for
+  // 14 next and hit for 16, and the Milk Train for 20 and hit for 22. And three hits of 4 stood over a foe as 3×4 and on its
+  // card as 4×3.
+  it("are the signs that stand over it when their turns come, number for number, turn after turn in every fight", () => {
     let held = 0;
     const words: string[] = [];
     for (const key of FIGHT_KEYS) {
       let s = started(key);
-      for (let turn = 1; turn < 8; turn++) {
-        const now = seen(s);
-        if (now === null) break;
-        const next = ended(s), after = seen(next);
+      const turns: { readonly foes: readonly EnemyView[]; readonly fight: FightObs }[] = [];
+      for (let now = seen(s); turns.length < 8 && now !== null; now = seen(s)) {
+        turns.push(now);
+        s = ended(s);
+      }
+      for (const [t, now] of turns.entries())
         for (const e of now.foes) {
           const row = told(e, now.fight);
           const line = enemyPlate(e, null, false, [], null, undefined, [], now.fight.coming[String(e.uid)]).tip!;
           // One with one move says so; no name of a move stands on a card whose row shows it.
           if (row === null) words.push(line.split("\n")[1]!);
           else expect(line, `${key}: ${e.name}`).toMatch(/^Health \d+ of \d+\.$/);
-          const then = after?.foes.find((x) => x.uid === e.uid);
-          if (row === null || then === undefined || then.intent === null) continue;
-          const first = [...row.once, ...row.round][0]!;
-          // One that gains Strength from another's move before its own comes has it in its number already.
-          const by = then.intent.parts.flatMap((p) => (p.part === "hit" ? p.byThen.filter((x) => x.status === "grit").map((x) => x.stacks) : []));
-          const shown = over(then).map(without(Math.max(strengthOf(then), ...by)));
-          expect(first.map(([glyph]) => glyph), `${key}, turn ${turn}: ${e.name}`).toEqual(shown.map(([glyph]) => glyph));
-          // How much for each of what it counts is no number of the whole.
-          for (const [i, sign] of first.entries()) if (/^[\d×]*$/.test(sign[1])) expect(without(strengthOf(e))(sign), `${key}, turn ${turn}: ${e.name}`).toEqual(shown[i]);
-          held++;
+          const own = now.fight.foes[String(e.enemy)];
+          for (const [i, move] of [...(row?.once ?? []), ...(row?.round ?? [])].filter((_, n) => own?.twice !== true || n % 2 === 0).entries()) {
+            const then = turns[t + 1 + i + (e.justIn ? 1 : 0)]?.foes.find((x) => x.uid === e.uid);
+            // What it calls in stands there by then, and it hits in the place of the call.
+            if (then?.intent == null || move.some(([glyph]) => glyph === "arrive")) continue;
+            const at = `${key}, turn ${t + 1}: ${e.name}, ${i + 1} on`, came = over(then);
+            expect(move.map(([glyph]) => glyph), at).toEqual(came.map(([glyph]) => glyph));
+            // How much for each of what it counts is no number of the whole, nor does anybody know what the bottles left will give him, or the Cinders in the pan.
+            const known = own?.bursts === undefined && !move.some(([glyph]) => glyph === "bottle");
+            for (const [k, sign] of move.entries()) if (known && /^[\d×]*$/.test(sign[1])) expect(sign, at).toEqual(came[k]);
+            held++;
+          }
         }
-        s = next;
-      }
     }
-    expect(held).toBeGreaterThan(200);
+    expect(held).toBeGreaterThan(900);
     for (const w of new Set(words)) expect(w).toMatch(/^(It does the same every turn\.|When (this|your next) turn ends you run into it, )/);
+  });
+
+  it("count nothing that a foe would give the others once this turn has felled it", () => {
+    const up = game.content.enemies[seen(started("a1_gap"))!.foes[0]!.enemy]!.pattern.actions.find((a) => a.name === "Pick Up the Tempo")!.id;
+    // The first of the two makes both stronger this turn, and has 1 health left.
+    const both = edit(started("a1_gap", { card: card("headbutt"), tier: 0 }), (es) => {
+      es.enc.enemies[0]!.intent = { action: up, hesitate: false };
+      es.enc.enemies[0]!.hp = 1;
+    }, game);
+    const uid = seen(both)!.foes[1]!.uid;
+    const second = (s: GameState): EnemyView => seen(s)!.foes.find((e) => e.uid === uid)!;
+    const hits = (s: GameState): readonly number[] => { const { once, round } = told(second(s), seen(s)!.fight)!; return [...once, ...round].flat().flatMap(([glyph, n]) => (glyph === "hit" ? [Number(n)] : [])); };
+    const headbutt = Object.values(both.run.deck).find((c) => c.card === card("headbutt") && both.screen.screen === "encounter" && both.screen.enc.piles.hand.some((h) => h.uid === c.uid))!.uid as unknown as number;
+    const r = client.engine.step({ inner: both, seam: [] }, `mech:train:${layPayload({ card: headbutt, flatcar: 1 })}` as never);
+    if (!r.ok) throw new Error(r.reason);
+    const alone = r.state.inner;
+    // It would have made them stronger as this turn ends, and once more two turns on.
+    expect(hits(both).map((n, i) => n - hits(alone)[i]!)).toEqual([2, 2]);
+    const there = second(ended(ended(alone)));
+    expect(over(there)).toContainEqual(["hit", String(hits(alone)[0])]);
+  });
+
+  // Regression (a stranger's look, 2026-12-24): the body of the foe her carriages aim at said its name and its health, and
+  // its moves stood at its health bar alone; a foe that stands by itself is always that one.
+  it("stand on its card wherever on it the pointer rests, on the foe her carriages aim at too", () => {
+    for (const [size, form] of [[{ w: 1728, h: 934 }, "desk"], [PHONES[1]!, "phone"]] as const)
+      for (const frame of ["fight-three-places", "fight-2"]) {
+        tips.length = 0;
+        const { model } = drawnAt(frame, size, form);
+        const o = pageObs(model)!;
+        for (const e of encounterOf(o)!.enemies) {
+          const cards = tips.filter((w) => w.title === e.name && /\bHealth \d+ of \d+/.test(w.line));
+          expect(cards.length, `${form}, ${e.name}: its body and its bar`).toBeGreaterThan(1);
+          expect(new Set(cards.map((w) => w.extra?.key)), `${form}, ${e.name}`).toEqual(new Set([comingExtra(e, o.fight!.coming[String(e.uid)], o.inner.run.difficulty === "hard")?.key]));
+        }
+      }
   });
 
   // Regression (a stranger's 32 minutes, 2026-12-24): the card named them, "Swing the Lantern, then Shut the Gate, then Bull
@@ -102,7 +154,7 @@ describe("a foe's moves to come", () => {
     const base = 11 + strengthOf(bull);
     expect(over(bull)[0]).toEqual(["hit", String(base)]);
     expect(once).toEqual([]);
-    expect(round.map((m) => m.filter(([glyph]) => glyph !== "grit"))).toEqual([[["drag", "1"], ["hit", String(base - 1)]], [["hit", String(base + 6)]], [["hit", String(base)]]]);
+    expect(round.map((m) => m.filter(([glyph]) => glyph !== "grit"))).toEqual([[["drag", "1"], ["hit", String(base)]], [["hit", String(base + 8)]], [["hit", String(base + 3)]]]);
     expect(said).toMatch(/^Next: Drag 1, Hit \d+, Strength 1\. Then .* Then round again\.$/);
   });
 
@@ -134,17 +186,17 @@ describe("a foe's moves to come", () => {
       for (let i = 0; i < turns; i++) {
         next = ended(next);
         const e = seen(next)!.foes[0]!;
-        expect(once[i * each]!.map(without(strengthOf(here))), `${key}: turn ${i + 1}`).toEqual(plain(e));
+        expect(once[i * each], `${key}: turn ${i + 1}`).toEqual(over(e));
         expect(plain(e)).toEqual(plain(here));
         if (i === 0) expect(told(e, seen(next)!.fight)!.once.length, `${key}: once made, one less`).toBe(once.length - each);
       }
     }
   });
 
-  it("take in the Strength it gains, and say of a hit that counts your carriages how much it is for each", () => {
+  it("take in the Strength it has and gains, and say of a hit that counts your carriages how much it is for each", () => {
     const s = started("a1_gate");
     const strong = seen(edit(s, (es) => void es.enc.enemies.forEach((e) => ((e.statuses as Record<string, number>)["grit"] = 4)), game))!;
-    expect(told(strong.foes[0]!, strong.fight)!.round.flat().filter(([glyph]) => glyph === "hit").map(([, n]) => n)).toEqual(["14", "21", "15"]);
+    expect(told(strong.foes[0]!, strong.fight)!.round.flat().filter(([glyph]) => glyph === "hit").map(([, n]) => n)).toEqual(["15", "23", "19"]);
     const papers = FIGHT_KEYS.map((k) => seen(started(k))!).find((x) => x.foes.some((e) => String(e.enemy) === "notice_imp"))!;
     const man = papers.foes.find((e) => String(e.enemy) === "notice_imp")!;
     expect(told(man, papers.fight)!.round.flat().map(([, n]) => n)).toContain("3 a carriage");
@@ -166,8 +218,8 @@ describe("a foe's moves to come", () => {
   it("say of the Devil's hits in the moon how much each card she keeps adds, for how many she will keep then nobody knows", () => {
     const s = started("a3_devil_moon");
     const hits = (x: GameState): readonly string[] => told(seen(x)!.foes[0]!, seen(x)!.fight)!.round.flat().filter(([glyph]) => glyph !== "grit").map(([, n]) => n);
-    // On Hard; the three Strength of his first move are in the numbers a turn later.
-    expect([hits(s), hits(ended(s))]).toEqual([["24 + 4 a card", "36 + 4 a card", "14 + 4 a card"], ["39 + 4 a card", "17 + 4 a card", "27 + 4 a card"]]);
+    // On Hard, with what each of his moves before it brings him: three Strength, three, then four.
+    expect([hits(s), hits(ended(s))]).toEqual([["27 + 4 a card", "42 + 4 a card", "24 + 4 a card"], ["42 + 4 a card", "24 + 4 a card", "38 + 4 a card"]]);
   });
 
   it("say of a foe in the smoke its whole order from the top, so where it stands in it stays hidden", () => {

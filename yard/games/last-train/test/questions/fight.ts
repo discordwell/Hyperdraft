@@ -124,8 +124,9 @@ function keepsItsOrder(room: FightKey): void {
   // One that makes two moves a turn (`twice`) has the first of them on show as the turn starts.
   const movesOf = (k: (typeof kinds)[number]): number => (FOES[k].data.twice === true ? 2 : 1);
   const es = encSim({ game, state: s, log: createLog(false) });
+  const coming = movesToCome(es, (uid) => ({ skip: movesOf(kinds[es.enc.enemies.findIndex((e) => e.uid === uid)]!) - 1 }));
   const shown = kinds.map((k, i): readonly string[] => {
-    const { once, round } = movesToCome(es, es.enc.enemies[i]!.uid, movesOf(k) - 1)!;
+    const { once, round } = coming.get(es.enc.enemies[i]!.uid)!;
     return [...once, ...Array.from({ length: 14 }, () => round).flat()].map((m) => m.name).filter((_, n) => n % movesOf(k) === 0).slice(0, 6);
   });
   for (let turn = 0; turn < 7; turn++) {

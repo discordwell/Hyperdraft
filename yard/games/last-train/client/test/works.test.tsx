@@ -1,5 +1,5 @@
-// The numbers over the carriages as the fight's page draws them (client/ahead.tsx `CarriageWork`): full for the next time
-// a carriage works, hollow behind it for the turn after where that is another number. From yard/:
+// The numbers over the carriages as the fight's page draws them (client/ahead.tsx `CarriageWork`): full for what a
+// carriage does if it works now, hollow behind it for what it does as the next turn starts where that is another. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/works.test.tsx --maxWorkers 2
 
 import { createElement } from "react";

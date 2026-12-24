@@ -295,7 +295,7 @@ export const countWords = (n: number, sure: boolean): string => (sure ? String(n
 // ---- one carriage's work ---------------------------------------------------------------------------------------------
 
 /**
- * One kind of thing a carriage does, as a chip: its glyph, its number the next time it works, and the number it has as the
+ * One kind of thing a carriage does, as a chip: its glyph, its number if it works now, and the number it has as the
  * next turn starts where that is another (`then`). Null for one it does nothing of by then.
  */
 export type WorkChip = { readonly glyph: string; readonly text: string | null; readonly then: string | null };
@@ -316,8 +316,10 @@ const made = (ns: readonly number[]): string => (ns.length <= 3 ? ns.map((n) => 
 const WORK_GLYPHS: Readonly<Record<WorkKind, string>> = { hit: "hit", heat: "heat", block: "guard", draw: "draw", energy: "energy" };
 
 /**
- * One carriage's own numbers, as chips, in the order a card lists them: what it does the next time it works, as the train
- * stands (mechanics/train/works-now.ts). What comes of it is the lever's to say, and the plates'.
+ * One carriage's own numbers, as chips, in the order a card lists them: what it does if it works now, as the train stands
+ * (mechanics/train/works-now.ts). What comes of it is the lever's to say, and the plates'. With the turn only ended a carriage
+ * coupled before works after the foes have acted, and then the hollow number is the one that comes; the full one stands there
+ * all the same, for a foe that goes for the hardest hitter goes by it (`hitsFirst`), and a pull of the lever gives it.
  * 2026-12-24, asked for: "what this carriage does the next time it works, and nothing else ... full is now, hollow is the
  * turn after". Regression (a stranger's run, the same day): it was all that would still land, this turn's work and the
  * next's in one sum and less what Block took: 5 over a Headbutt that hits for 2, and 2 over a Cowhand that hits for 10.

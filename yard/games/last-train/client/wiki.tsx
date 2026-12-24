@@ -280,7 +280,7 @@ function riderRects(riding: readonly Riding[], phone: boolean): readonly Rect[] 
  * `count`: the train's, which the caboose says. Regression (a player's run on Hard, 2026-12-23): Mabel's stop gave a
  * carriage, the fight after it had as many as the one before, and nothing in the fight said why: the Hangman had one.
  */
-export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null; readonly count: TrainCount | undefined; readonly riding: readonly Riding[]; readonly aboard: readonly Aboard[] }) {
+export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly says: (e: EnemyView, place: FoePlace) => TipWords; readonly aimed: number | null; readonly count: TrainCount | undefined; readonly riding: readonly Riding[]; readonly aboard: readonly Aboard[] }) {
   const { l, riding } = props;
   const phone = useForm() === "phone";
   const box = (r: Rect): Rect => (phone ? pressed(r) : r);
@@ -296,7 +296,7 @@ export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid:
       })}
       {l.foes.map((f) => {
         const e = props.foe(f.uid);
-        return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={{ title: e.name, line: props.plateOf(e, f.place).tip ?? "" }} page={foePage(String(e.enemy))} acts={props.aimed === f.uid} />;
+        return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={props.says(e, f.place)} page={foePage(String(e.enemy))} acts={props.aimed === f.uid} />;
       })}
     </>
   );
