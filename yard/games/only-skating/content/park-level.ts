@@ -13,6 +13,8 @@
 // how many turns it takes a deck: one each, however much a landing deals, so its length sets how long the fight is, and
 // its numbers what a middling deck has to build.
 
+import { ask, askN } from "../mechanics/line/asks-lasts.ts";
+
 /** What the park's foes are on one setting: health, hits, the Receiver's health each time it stands up, what each card she has out costs her as it does, what its hits grow by each turn, and the most all it does in one turn comes to: until its first turn out, more each turn after, and at last. */
 export type ParkLevel = {
   readonly velvet: number;
@@ -29,5 +31,5 @@ export type ParkLevel = {
 
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
   regular: { velvet: 60, arm: 10, parts: [300, 400, 550, 750], card: 1, grows: 3, turn: { first: 26, more: 7, most: 45 }, reach: 11, hooks: 2, fast: 9, block: 25 },
-  hard: { velvet: 60, arm: 14, parts: [600, 900, 1300, 1900], card: 1, grows: 4, turn: { first: 35, more: 10, most: 60 }, reach: 14, hooks: 3, fast: 11, block: 40 },
+  hard: { velvet: 60, arm: 14, parts: [600, 900, 1300, 1900], card: ask("fewer") ? askN("fewer.card", 2) : 1, grows: 4, turn: { first: 35, more: 10, most: 60 }, reach: 14, hooks: 3, fast: 11, block: 40 },
 };

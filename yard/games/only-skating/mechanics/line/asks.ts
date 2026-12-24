@@ -27,7 +27,9 @@ export const askRow = (key: string): SpotRow | undefined => {
   if (!built) { built = true; build(); }
   return ASKS[key];
 };
-const doorNow = (es: EncSim, ahead = 0): number => DOOR[(es.enc.turn - 1 + ahead) % DOOR.length]!;
+// N_DOORFALL (break:hardasks): no timetable; the number starts at N_D1 and falls by so much for each turn she keeps the door shut (`now.n`: the turn it was last at its most).
+const FALL = num("N_DOORFALL", 0), LEAST = num("N_DOORLEAST", 0), BY = num("N_DOORPAST", 0) === 1;
+const doorNow = (es: EncSim, ahead = 0, from = 1): number => (FALL > 0 ? Math.max(LEAST, DOOR[0]! - FALL * Math.max(0, es.enc.turn + ahead - Math.max(1, from))) : DOOR[(es.enc.turn - 1 + ahead) % DOOR.length]!);
 
 function build(): void {
 
@@ -98,7 +100,9 @@ if (asked("oath2")) {
   // N_LAST=1: four knights, four kinds. The one who ends the fight counts too.
   const LAST = num("N_LAST", 0) === 1;
   const felling = (at: SpotAt, l: Landing): boolean => l.fells.some((u) => theirs(at.es).includes(u as number)) && (LAST || !l.endsFight);
-  const again = (at: SpotAt): boolean => { const k = mostKind(at.s); return k !== null && used(at).includes(k); };
+  const BOTH = num("N_LEVEL", 0) === 1; // two kinds level: both are used up
+  const tops = (at: SpotAt): Kind[] => { const k = mostKind(at.s); if (!BOTH) return k === null ? [] : [k]; const m = Math.max(...KINDS.map((x) => at.s.bar[x])); return m <= 0 ? [] : KINDS.filter((x) => at.s.bar[x] === m); };
+  const again = (at: SpotAt): boolean => tops(at).some((k) => used(at).includes(k));
   const price = num("N_OATH", 15);
   ASKS["a3-oath"] = {
     thing: base.thing, name: base.name, pays: [], place: true, hard: true, allFight: true,
@@ -107,13 +111,13 @@ if (asked("oath2")) {
     more: "It goes by the kind your bar has most of as he falls. Two kinds level count for none. The landing that wins is free.",
     sign: (_, at) => { const k = at === null ? null : mostKind(at.s); return figure(null, [{ does: "costs", n: `\u2212${price}` }], { ...(k === null ? {} : { kind: k }), bad: at !== null && again(at) }); },
     note: (at) => `have felled one: ${used(at).map((k) => KIND_WORD[k].many).join(", ") || "none"}; your bar has most ${mostKind(at.s) === null ? "of none" : KIND_WORD[mostKind(at.s)!].many}`,
-    landCosts: (at, l) => (felling(at, l) && again(at) ? { n: price, says: `${KIND_WORD[mostKind(at.s)!].many} have felled one: you lose ${price} health.` } : null),
+    landCosts: (at, l) => (felling(at, l) && again(at) ? { n: price, says: `${KIND_WORD[tops(at).find((k) => used(at).includes(k))!].many} have felled one: you lose ${price} health.` } : null),
     does: (at, end) => {
       if (end.t !== "land" || !felling(at, end.landing)) return null;
       const k = mostKind(at.s);
-      return { n: k === null ? -1 : KINDS.indexOf(k), step: true, says: k === null ? "Two kinds level: none is used up." : `${KIND_WORD[k].many} fell him.` };
+      return { n: k === null ? -1 : KINDS.indexOf(k), step: true, says: k === null ? (BOTH ? "Two kinds level: both are used up." : "Two kinds level: none is used up.") : `${KIND_WORD[k].many} fell him.` };
     },
-    did: (at, _e, did) => { if (did.n >= 0 && !at.now.on.includes(did.n)) at.now.on = [...at.now.on, did.n]; },
+    did: (at, _e, did) => { for (const n of BOTH ? tops(at).map((k) => KINDS.indexOf(k)) : [did.n]) if (n >= 0 && !at.now.on.includes(n)) at.now.on = [...at.now.on, n]; },
   };
 }
 
@@ -143,11 +147,12 @@ for (const key of ["a3-hook", "a3-bids", "a3-famous", "a3-first-play"]) {
   const old = SPOTS3[key]!;
   ASKS[key] = {
     thing: old.thing, name: "The next one", pays: [], place: true, allFight: true,
-    says: "Whoever is next hits as he steps in, and each turn for another number.",
+    ...(FALL > 0 ? { came: ({ es, now }: SpotAt): void => { now.n = es.enc.turn + 1; } } : {}),
+    says: FALL > 0 ? `Whoever steps in hits you for ${DOOR[0]}, ${FALL} less for each turn he had to wait.` : "Whoever is next hits as he steps in, and each turn for another number.",
     rule: "Clear the room and the next one steps in and hits you there and then, for the number that stands over the door this turn. Next turn's stands beside it. Block stops it.",
-    sign: (_h, at) => figure(at === null ? DOOR[0]! : doorNow(at.es), []),
-    note: ({ es }) => `${doorNow(es)} now, ${doorNow(es, 1)} next turn, then ${doorNow(es, 2)}`,
-    swings: ({ es }) => ({ n: doorNow(es), says: `Who steps in hits you for ${doorNow(es)}.` }),
+    sign: (_h, at) => figure(at === null ? DOOR[0]! : doorNow(at.es, 0, at.now.n), []),
+    note: ({ es, now }) => `${doorNow(es, 0, now.n)} now, ${doorNow(es, 1, now.n)} next turn, then ${doorNow(es, 2, now.n)}`,
+    ...(BY ? { landCosts: (at: SpotAt, l: Landing) => (at.es.enc.waves.some((w) => w.came === 0) && theirs(at.es).every((u) => l.fells.includes(u as EnemyUid)) && doorNow(at.es, 0, at.now.n) > 0 ? { n: doorNow(at.es, 0, at.now.n), says: `Who steps in takes ${doorNow(at.es, 0, at.now.n)} health.` } : null) } : { swings: ({ es, now }: SpotAt) => ({ n: doorNow(es, 0, now.n), says: `Who steps in hits you for ${doorNow(es, 0, now.n)}.` }) }),
   };
 }
 
@@ -196,7 +201,7 @@ if (asked("ends")) {
     more: "What a landing has over runs on only at that end. When an end is empty, the next ones climb up there.",
     sign: () => figure(null, []),
     note: (x) => { at(x); const es = x.es; return `left: ${es.enc.enemies.filter((e) => e.hp > 0 && !x.now.on.includes(e.uid as number)).map((e) => `${e.hp}`).join(", ")}; right: ${es.enc.enemies.filter((e) => e.hp > 0 && x.now.on.includes(e.uid as number)).map((e) => `${e.hp}`).join(", ")}; to climb up: ${lotsLeft(es)}`; },
-    opens: (x) => { x.now.on = kindOf(x.es, "swarm_mother"); at(x); },
+    opens: (x) => { x.now.on = kindOf(x.es, "swarm_mother"); at(x); if (num("N_ENDWAIT", 0) === 1) for (const u of x.now.on) waits(x.es, u); },
     turnStarts: (x) => at(x),
     came: (x, uid) => {
       const others = up(x.es).filter((u) => u !== uid);
@@ -239,19 +244,21 @@ if (asked("tidy")) {
 if (asked("cloak")) {
   // N_CLOAKFREE: so many are held for nothing. N_CLOAKH=1: health, which Block doesn't stop; emptying the hand does.
   const FEE = num("N_CLOAK", 4), FREE = num("N_CLOAKFREE", 0), HEALTH = num("N_CLOAKH", 0) === 1;
-  const costs = (n: number): number => Math.max(0, n - FREE) * FEE;
+  // N_CLOAKFIRST=1 (break:hardasks): turn 1 costs nothing.
+  const FIRST = num("N_CLOAKFIRST", 0) === 1;
+  const costs = (n: number, turn = 2): number => (FIRST && turn === 1 ? 0 : Math.max(0, n - FREE) * FEE);
   const left = (es: EncSim): number[] => es.enc.piles.hand.map((h) => h.uid as number).filter((uid) => (cardLineOf(es.game, defOf(es.game, es.run, uid as never)) as { kind?: unknown } | null)?.kind != null);
   ASKS["a3-seen"] = {
     thing: "rope", name: "The cloakroom", pays: [], place: true, allFight: true,
-    says: FREE > 0 ? `Tricks you don't play stay in your hand. Past ${numberWord(FREE)}, each costs ${FEE} health.` : `Tricks you don't play stay in your hand, and each costs you ${FEE}.`,
+    says: FIRST ? `Tricks you don't play stay in your hand. After turn 1, each costs ${FEE} health.` : FREE > 0 ? `Tricks you don't play stay in your hand. Past ${numberWord(FREE)}, each costs ${FEE} health.` : `Tricks you don't play stay in your hand, and each costs you ${FEE}.`,
     rule: `As your turn ends, every trick still in your hand stays there for your next one, and each hits you for ${FEE}, which Block stops. Whatever else is in your hand goes as ever. The landing that wins costs nothing.`,
     more: `Each hits you for ${FEE} as your turn ends, and Block stops it. The landing that wins costs nothing.`,
-    sign: (_, at) => figure(at === null ? null : left(at.es).length, [{ does: "costs", n: `\u2212${at === null ? FEE : costs(left(at.es).length)}` }]),
-    note: ({ es }) => `${left(es).length} tricks in your hand: ${costs(left(es).length)}`,
+    sign: (_, at) => figure(at === null ? null : left(at.es).length, [{ does: "costs", n: `\u2212${at === null ? FEE : costs(left(at.es).length, at.es.enc.turn)}` }]),
+    note: ({ es }) => `${left(es).length} tricks in your hand: ${costs(left(es).length, es.enc.turn)}`,
     turnStarts: () => { HELD.uids = []; },
     turnEnds: ({ es, s }) => {
       HELD.uids = left(es);
-      const n = costs(HELD.uids.length);
+      const n = costs(HELD.uids.length, es.enc.turn);
       if (HEALTH && n > 0) placeCostsHer({ es, s }, n);
       if (!HEALTH) for (let i = FREE; i < HELD.uids.length; i++) placeHitsHer(es, FEE);
     },

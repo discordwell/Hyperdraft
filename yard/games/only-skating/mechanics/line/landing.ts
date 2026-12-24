@@ -205,11 +205,13 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     deals -= n;
     items.push({ what: "sand", n, words: `- ${n} sand` });
   }
+  let comes: number | undefined;
   const falls = on?.all === undefined ? null : on.falls(deals);
   if (on?.share !== undefined) {
     deals = floorOf(deals * on.share);
     items.push({ what: "thing", n: on.share, words: `${shareWord(on.share)} on each` });
   } else if (falls !== null) {
+    comes = deals;
     deals = falls.pours.reduce((n, x) => n + x, 0);
     items.push({ what: "thing", n: deals, whole: true, words: falls.words });
   }
@@ -230,7 +232,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     hurts: carry.hurts,
     endsFight: carry.endsFight,
     heldLands: carry.endsFight ? 0 : s.held,
-    ...(falls === null ? {} : { pours: falls.pours }),
+    ...(falls === null ? {} : { pours: falls.pours, comes }),
     ...(carry.putsDown ? { keeps: wouldTake(es, s.cards).length } : {}),
   };
   return withTrick(es, s, foe, landing, carry.clears);
