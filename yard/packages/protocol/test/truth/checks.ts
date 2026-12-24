@@ -645,8 +645,10 @@ export function checkFills(on: Instrumented, state: GameState): { checked: numbe
     const sum = (ns: readonly number[]) => ns.reduce((a, b) => a + b, 0);
     const of = <K extends PartView["part"]>(part: K) => s.parts.filter((p): p is Extract<PartView, { part: K }> => p.part === part);
     // Whoever of them lies beaten goes for good with the rest, and is no figure on the board.
-    const board = new Set(v.enemies.map((e) => e.uid));
-    say("flees", sum(of("flees").map((p) => p.count)), events.filter((t) => t.e.e === "defeated" && t.e.how === "fled" && board.has(t.e.enemy)).length);
+    const board = new Map(v.enemies.map((e) => [e.uid, e.enemy as string]));
+    // One of them that a Habit of yours fells as the first runs (Mop the Floor) is gone all the same.
+    const runs = new Set<string>(of("flees").map((p) => p.who));
+    say("flees", sum(of("flees").map((p) => p.count)), all.filter((t) => t.e.e === "defeated" && board.has(t.e.enemy) && ((events.includes(t) && t.e.how === "fled") || (t.e.how === "killed" && runs.has(board.get(t.e.enemy)!)))).length);
     const comes = [...of("arrives"), ...of("call")].flatMap((p) => p.arrivals.flatMap((a) => Array<string>(a.count).fill(a.enemy)));
     // Those it calls may come before it does: it sends the last man here away, and an empty room brings them.
     const brings = (t: (typeof events)[number]) => t.op?.op === "summon" || t.op?.op === "call" || (t.op?.op === "flee" && of("call").length > 0);
