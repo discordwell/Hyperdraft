@@ -13,7 +13,7 @@
     {
       "id": "train.lay",
       "by": "train",
-      "text": "Each card in your hand can be played, or laid on an empty carriage. Either way it costs its cost, but a lay never costs less than 1. A laid card couples when you end your turn.",
+      "text": "Each card in your hand can be played, or coupled on an empty carriage. Either way it costs its cost, but coupling never costs less than 1. Until you end your turn you can take a card you coupled back.",
       "kind": "exact",
       "examples": [
         "play-or-lay",
@@ -101,7 +101,7 @@
     {
       "id": "train.whistle",
       "by": "train",
-      "text": "When you end your turn, the cards you laid couple and each activates once, front to back.",
+      "text": "When you end your turn, each card you coupled activates once, front to back.",
       "kind": "exact",
       "examples": [
         "marked-until-whistle",
@@ -113,7 +113,7 @@
     {
       "id": "train.turn-end",
       "by": "train",
-      "text": "As your turn ends, in this order: the cards you laid couple and activate, a Highball or Wide open makes its pass, Runaway Boiler burns you, carriages whose time is up burn up, the Cinders in your hand burn, and the foes act.",
+      "text": "As your turn ends, in this order: the cards you coupled activate, a Highball or Wide open makes its pass, Runaway Boiler burns you, carriages whose time is up burn up, the Cinders in your hand burn, and the foes act.",
       "kind": "exact",
       "examples": [
         "turns-end"
@@ -204,7 +204,7 @@
     {
       "id": "train.foes",
       "by": "train",
-      "text": "Foes act on the train. A foe ahead lays Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage. Some set a carriage alight.",
+      "text": "Foes act on the train. A foe ahead adds Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage. Some set a carriage alight.",
       "kind": "behaviour",
       "examples": [
         "ahead-lays-drag",

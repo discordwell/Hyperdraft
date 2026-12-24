@@ -357,7 +357,7 @@ describe("the turn the page shows", () => {
       const flatcar = f.train.flatcars.find((x) => x.laid?.name === "Headbutt")!.flatcar;
       const did = (lever: "highball" | "wide"): number => f[lever]!.cars.filter((c) => c.when === "highball" && c.flatcar === flatcar).length;
       expect([f.makes.passes, did("highball")]).toEqual([passes, passes]);
-      expect(highballLine(f.makes.passes)).toContain(passes === 1 ? "makes one more pass before" : "makes 2 more passes before");
+      expect(highballLine(f.makes.passes, 0)).toBe(`Your whole train activates ${passes === 1 ? "once" : "twice"} more, before the foes act.`);
       expect([f.makes.passes * f.makes.alight, wideLine(f.makes)]).toEqual([did("wide"), expect.stringContaining(passes === 1 ? "activates twice now and twice next turn" : "activates 4 times now and twice next turn")]);
     }
   });
@@ -401,7 +401,7 @@ describe("the turn the page shows", () => {
 describe("what one carriage does, in its tooltip", () => {
   const work = (when: "laid" | "pass", ...deals: number[]) => ({ card: 3, flatcar: 1, when, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block: 0, draws: 0, energy: 0 });
   // Regression (played, 2026-12-22): an alight carriage's two activations read "Next turn's pass: 3 … Next turn's pass: 4 …".
-  it("says a pass it activates twice in once, both activations in it", () => {
-    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe("\nAs you end the turn: 2 to Heeler. Next turn's pass: 3 to Heeler, then 4 to Heeler.");
+  it("says a moment it activates twice in once, both activations in it", () => {
+    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe("\nAs you end the turn: 2 to Heeler. As your next turn starts: 3 to Heeler, then 4 to Heeler.");
   });
 });

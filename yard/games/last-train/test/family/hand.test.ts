@@ -206,7 +206,7 @@ describe("what is promised for the next turn", () => {
     const game = gameWith({ salvage_crew: { cost: 0, played: [{ do: "block", n: 14 }, { do: "next", what: "noPass" }] }, headbutt: { coupled: [hits(5)] }, brace: { coupled: [] } });
     // The Drag the gang lays holds the back one.
     const { s, hand } = fightWith(game, { hand: ["salvage_crew"], cars: ["headbutt", "brace"] });
-    expect(inHand(game, s, hand[0]!).text).toMatch(/Your train makes no pass as your next turn starts\./);
+    expect(inHand(game, s, hand[0]!).text).toMatch(/Your train doesn't activate as your next turn starts\./);
     const foe = foeOf(game, s).hp;
     const braked = playsAsSaid(game, s, `play:${hand[0]}`);
     const still = endsAsSaid(game, braked).state;

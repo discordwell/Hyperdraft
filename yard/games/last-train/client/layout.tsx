@@ -214,14 +214,14 @@ export const HAND_X = 150;
  */
 export const SLOT = { w: 134, h: 196, gap: 10 } as const;
 /**
- * The hand's row, as the shell lays it (ui/hand/lay.ts): tickets (ticket.tsx) as wide as the row lets them, their
- * sentences whole while they stand side by side at `whole` or wider, where every card's are read at 14 px on a window 1728
- * wide or more (faces.test.tsx): eight there, six at 1440 and at 1280, five at 1024.
+ * The hand's row, as the shell lays it (ui/hand/lay.ts): tickets (ticket.tsx) as wide as the row lets them, side by side
+ * while each is `whole` wide or more, with room for a name on one line and both its signs: eight on a window 1728 wide, six
+ * at 1440 and at 1280, five at 1024.
  */
 export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 148, covered: 148, gap: 12 };
-/** The five a turn deals stand side by side on the narrowest window too, closer and at the least face: smaller words are read, none are not. */
+/** The five a turn deals stand side by side on the narrowest window too, closer and at the least face. */
 const DEALT = { n: 5, lay: { ...HAND_LAY, whole: FACE_LEAST.w, gap: 6 } } as const;
-/** The places of `n` tickets in a row `room` wide. Those that lie over one another are as narrow as one with its sentence, so that more of each is in sight. */
+/** The places of `n` tickets in a row `room` wide. Those that lie over one another are as narrow as the narrowest that stand side by side, so that more of each is in sight. */
 export function handSpots(n: number, room: number): readonly HandSpot[] {
   const wide = layHand(n, room, HAND_LAY);
   return n <= DEALT.n && wide.some((s) => s.narrow) ? layHand(n, room, DEALT.lay) : wide;

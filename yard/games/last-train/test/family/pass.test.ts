@@ -124,7 +124,7 @@ describe("Emergency Brake: the carriage behind sits out this pass", () => {
   });
 });
 
-describe("Buffalo Gun: deal 18 damage; it sits out the next pass", () => {
+describe("Buffalo Gun: deal 18 damage; it activates every other time", () => {
   const gun: Sides = { coupled: [hits(18), { do: "sitOut", who: "self" }] };
   const game = gameWith({ steam_hammer: gun });
 
@@ -132,9 +132,9 @@ describe("Buffalo Gun: deal 18 damage; it sits out the next pass", () => {
     const { s } = stood(game, { hand: [], cars: ["steam_hammer"] });
     const one = ends(game, s);
     expect(fired(one.events)).toEqual([1]);
-    expect([view(game, one.state).flatcars[0]!.sits, chip(game, one.state, 1)]).toEqual(["rest", "Sits out: the next pass only."]);
+    expect([view(game, one.state).flatcars[0]!.sits, chip(game, one.state, 1)]).toEqual(["rest", "Sits out: the next time only."]);
     const two = ends(game, one.state);
-    expect([fired(two.events), two.said.rests, chip(game, two.state, 1)]).toEqual([[], [1], "Deal 18 damage. It sits out the next pass."]);
+    expect([fired(two.events), two.said.rests, chip(game, two.state, 1)]).toEqual([[], [1], "Deal 18 damage. It activates every other time."]);
     expect(fired(ends(game, two.state).events)).toEqual([1]);
   });
 
@@ -150,7 +150,7 @@ describe("Buffalo Gun: deal 18 damage; it sits out the next pass", () => {
     const { s } = stood(game, { hand: [], cars: ["steam_hammer"], alight: [1] });
     const one = ends(game, s);
     expect([foeHp(game, s) - foeHp(game, one.state), trainIn(one.state, game).resting.length]).toEqual([36, 1]);
-    expect(chip(game, one.state, 1)).toBe("Sits out: the next pass only. Alight: it burns up as this turn ends.");
+    expect(chip(game, one.state, 1)).toBe("Sits out: the next time only. Alight: it burns up as this turn ends.");
   });
 
   it("set off before its own turn, it still has that turn, and misses the next pass's", () => {
@@ -462,10 +462,10 @@ describe("a turn starts and ends", () => {
 // ---- the pass itself -------------------------------------------------------------------------------------------------------
 
 describe("what a fitting makes of the pass", () => {
-  it("alight carriages activate three times each pass, and the page says the number", () => {
+  it("alight carriages activate three times, and the page says the number", () => {
     const game = gameWith({}, bolts({ do: "while", what: "alightTimes", n: 3 }));
     const { s } = stood(game, { hand: [], cars: ["headbutt", "headbutt"], alight: [2], ...PAN });
-    expect(chip(game, s, 2)).toBe("Deal 2 damage. Alight: it activates three times each pass, and burns up as your next turn ends.");
+    expect(chip(game, s, 2)).toBe("Deal 2 damage. Alight: it activates three times, and burns up as your next turn ends.");
     expect(fired(ends(game, s).events)).toEqual([1, 2, 2, 2]);
   });
 
@@ -635,7 +635,7 @@ describe("a foe freezes a carriage", () => {
     const game = gameWith({}, {}, cold);
     const { s, hand } = stood(game, { hand: ["headbutt"], cars: ["headbutt"], energy: 1 });
     expect([view(game, s).named, view(game, lay(game, s, hand[0]!, 2)).named]).toEqual([[1], [2]]);
-    expect(seen(game, s).enemies[0]!.intent).toMatchObject({ text: expect.stringContaining("sit out the next pass") });
+    expect(seen(game, s).enemies[0]!.intent).toMatchObject({ text: expect.stringContaining("sit out once") });
   });
 
   it("an empty train has none to freeze", () => {

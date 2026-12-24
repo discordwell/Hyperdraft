@@ -115,8 +115,8 @@ describe("the hard setting's Ear Tag", () => {
     const text = cardTextAt({ game, combat: null }, EAR_TAG, 0);
     expect(text).not.toContain("nothing takes it out");
     expect(text).toContain("never leaves your deck");
-    // Its lay is on its face too (verifier r2 finding 7): within the card's word budget, and measured to fit (faces.test).
-    expect(text).toMatch(/lay it for \d/);
+    // What coupling it costs is on its face too (verifier r2 finding 7): within the card's word budget, and measured to fit (faces.test).
+    expect(text).toMatch(/Coupled for \d/);
     expect(wordCount(text)).toBeLessThanOrEqual(TARGETS["cards.words"].value);
   });
 });

@@ -480,7 +480,7 @@ describe("the plan's worked encounter by the page's keys", () => {
     expect(laid.fight!.end!.cars.slice(0, 2).map((w) => [w.flatcar, w.card, w.when])).toEqual([[1, SHOVEL, "laid"], [2, HAMMER, "laid"]]);
     expect(laid.legal.map((l) => l.key as string)).toContain(liftKey(SHOVEL));
     expect(engine.name(laid, END as ActionKey)).toBe("End turn");
-    expect(engine.name(laid, layKey({ card: SHOVEL, flatcar: 1 }))).toBe("Lay Coal Shovel on carriage 1");
+    expect(engine.name(laid, layKey({ card: SHOVEL, flatcar: 1 }))).toBe("Couple Coal Shovel on carriage 1");
     expect(engine.name(laid, liftKey(SHOVEL))).toBe("Take Coal Shovel back");
     take(`play:${BR[0]}`);
     // With the Brace paid, a third lay would cost past the energy left: none is offered, and the page shows none left.

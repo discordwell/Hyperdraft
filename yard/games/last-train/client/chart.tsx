@@ -343,7 +343,7 @@ export const FITTING = 30;
 export const mapIsPage = (m: Model): boolean => kindOf(m) === "chart" && giftOver(m) === null;
 
 /** What the deck's sign says, by how many cards the run keeps. */
-const deckTip = (n: number): TipWords => ({ title: `Your deck, ${n} cards`, line: "Every card you own. Each one can be played or laid on a carriage." });
+const deckTip = (n: number): TipWords => ({ title: `Your deck, ${n} cards`, line: "Every card you own. Each can be played or coupled." });
 
 /** The corner of every page of a run (packages/shell/src/ui/Corner.tsx): the deck, and the act's chart, which a start's one fight is not on (start.tsx). A start's own pages have no bar and none of it. */
 export function RunCorner(props: Props) {

@@ -172,7 +172,9 @@ describe("a card in a desk's hand", () => {
       const hand = handOf(n);
       expect(hand).toHaveLength(n);
       for (const { card, seen, heard, signs } of hand) {
-        expect(seen, `${card.name} of ${n}`).toBe(`${card.cost ?? ""}${card.name}${signs.join("")}`);
+        // What coupling costs, where that is another number, stands before the carriage's signs.
+        const [play = "", couple = ""] = signs;
+        expect(seen, `${card.name} of ${n}`).toBe(`${card.cost ?? ""}${esc(card.name)}${play}${layPrice(card.text) ?? ""}${couple}`);
         expect(heard, `${card.name} of ${n}`).toContain(esc(card.text));
       }
       expect(hand[0]!.signs, `Headbutt of ${n}`).toEqual(["6", "2"]);
@@ -185,7 +187,7 @@ describe("a card in a desk's hand", () => {
     const face = { ...faceOf(words), uid: -1 };
     const up = elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box(1728, 934) }, createElement(Card, { face, w: 224, h: 306, zone: "peek", playable: true })))));
     const said = up.find((e) => e.attrs["data-words"] === "rules")!.text;
-    for (const part of cardSides(face.text)!) expect(said).toContain(part.text.trim());
+    for (const part of cardSides(face.text)!) expect(said).toContain(esc(part.text.trim()));
     expect(up.some((e) => "data-card-marks" in e.attrs)).toBe(false);
   });
 });
@@ -218,8 +220,8 @@ describe("the ash pan's explanation", () => {
   });
 });
 
-// A hand of more cards than stand whole, and every hand on a phone, shows each by its name and signs (ticket.tsx).
-describe("the signs on a card too small for its words", () => {
+// Every hand shows each card by its name and signs (ticket.tsx, phone/band.tsx).
+describe("the signs on a card in the hand", () => {
   const playable = Object.values(game.content.cards).filter((d) => d.type !== "junk");
   const words = (id: string, tier = 0): string => viewAt(playable.find((d) => String(d.id) === id)!, tier).text;
   /** Both halves: what coupling costs where it stands there, each sign and its number, in brackets where it waits, and "+" where the corner is folded. */
@@ -305,7 +307,7 @@ describe("the signs on a card too small for its words", () => {
     expect(gives("cowlossus")).toBe("(hit 1) / +");
     expect(gives("barn_dance")).toBe("fire, + / (cows 1)");
     expect(gives("cut_loose")).toBe("hand 1, (energy 1) / for 1, hand 1, +");
-    const names: Readonly<Record<string, RegExp>> = { hit: /damage|\d back/, guard: /Block|hit/, heat: /Heat/, draw: /draw/i, hand: /to your hand|in your hand|comes back|get back/, energy: /energy/, cows: /cow/, fire: /activate/i, highball: /Highball/, exposed: /Flag/, shaken: /Rattle/, light: /alight/i, couple: /couple/i, flatcar: /you lay/, upgrade: /upgraded/ };
+    const names: Readonly<Record<string, RegExp>> = { hit: /damage|\d back/, guard: /Block|hit/, heat: /Heat/, draw: /draw/i, hand: /to your hand|in your hand|comes back|get back/, energy: /energy/, cows: /cow/, fire: /activate/i, highball: /Highball/, exposed: /Flag/, shaken: /Rattle/, light: /alight/i, couple: /couple/i, flatcar: /you couple/, upgrade: /upgraded/ };
     const counts: Readonly<Record<string, RegExp>> = { "1": /\b(?:1|a|an|each|first|next|this|the carriage|back carriage)\b/, "2": /\b(?:2|two|twice|either side)\b/, "3": /\b(?:3|three)\b/ };
     const faults = playable.flatMap((d) =>
       [0, 1].flatMap((tier) =>

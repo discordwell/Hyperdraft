@@ -183,8 +183,8 @@ function namedDo(who: Who, w: Saying, what: string, there: string): Part {
 function sitOutSays(a: ActOf<"sitOut">, w: Saying, prev: { readonly do: string } | null): Part {
   const sits = does(a.who, "sits", "sit");
   // A carriage says it of itself after what it did: "Deal 18 damage. It sits out the next pass."
-  if (a.who === "self") return alone(`${prev === null ? "this carriage" : "it"} sits out the next pass`);
-  return a.who === "behind" && w.place === null ? alone("the carriage behind sits out this pass") : namedDo(a.who, w, `${sits} out this pass`, "to sit out this pass");
+  if (a.who === "self") return alone(`${prev === null ? "this carriage" : "it"} activates every other time`);
+  return a.who === "behind" && w.place === null ? alone("the carriage behind sits out") : namedDo(a.who, w, `${sits} out`, "to sit out");
 }
 
 /** The card of the carriages named: "your front carriage's card", "your two front carriages' cards". */
@@ -361,7 +361,7 @@ export const PASS: Family<
     },
   },
   hears: {
-    pass: { says: () => "a pass starts", opens: (which) => (which.first === undefined ? "as each pass starts" : null), often: 1.2 },
+    pass: { says: () => "your train activates", opens: (which) => (which.first === undefined ? "each time your train activates" : null), often: 1.2 },
     repeat: { says: (which) => `${aCarriage(which.who)} repeats`, often: 1 },
     // A turn starts and ends once, so what it opens with says which only for one of the fight's.
     turnStart: { says: () => "your turn starts", opens: (which) => opensTurn(which, "start"), often: 1 },
@@ -370,7 +370,7 @@ export const PASS: Family<
   holds: {
     twice: {
       stack: "any",
-      says: (a, w) => clause(`${carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")} twice each pass${a.who === "rear" ? ", if it isn't the front one too" : ""}`),
+      says: (a, w) => clause(`${carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")} twice${a.who === "rear" ? ", if it isn't the front one too" : ""}`),
       worth: (a) => howMany(a.who) * ONE_MORE,
     },
     moreCars: {
@@ -387,10 +387,10 @@ export const PASS: Family<
       says: (a) => alone(`a Highball costs ${a.n} energy`),
       worth: () => 2,
     },
-    alightTimes: { stack: "most", says: (a) => alone(`alight carriages activate ${times(a.n)} each pass, not twice`), worth: (a) => (a.n - 2) * ONE_MORE },
+    alightTimes: { stack: "most", says: (a) => alone(`alight carriages activate ${times(a.n)}, not twice`), worth: (a) => (a.n - 2) * ONE_MORE },
     // It pays where a foe climbs aboard, in about a fight of three.
     worksBoarded: { stack: "any", says: () => alone("carriages with a foe aboard activate all the same"), worth: () => ONE_MORE / 3 },
-    morePasses: { stack: "add", says: (a) => alone(`your Highballs make ${more(a.n, "pass", "passes")}`), worth: (a) => a.n * ONE_MORE },
+    morePasses: { stack: "add", says: (a) => alone(`your Highballs activate your train ${times(a.n + 1)}, not once`), worth: (a) => a.n * ONE_MORE },
     mirror: { stack: "add", says: mirrorSays, worth: (a) => a.n * ONE_MORE },
     tuned: { stack: "any", says: tunedSays, worth: (a) => (howMany(a.who) * ONE_MORE) / 2 },
     boxcars: {
