@@ -17,6 +17,7 @@
 // own parts beside it, so the wiring branches at the top of `fightLayout` on `box.form`.
 
 import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
+import { foeHeight, isHeavy, type FoeRoom } from "../foe-heights.ts";
 import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { nameEms } from "../type.ts";
@@ -318,15 +319,10 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const plateW = Math.min(FOE_PLATE_MOST, slot - FOE_GAP);
   const first = from + (to - from - k * slot) / 2 + slot / 2;
   const foeH = Math.round(figRoom * FOE_SHARE);
-  const tallest = figRoom - intentRoom(names);
-  const fits = (full: number, w: number, aspect: number | undefined): number => Math.round(Math.min(full, (w * FOE_SPREAD) / Math.max(0.1, aspect ?? 1)));
   const common = Math.min(slot, (to - from) / Math.max(most, COMMON_PACK));
-  const full = (i: number): number => {
-    const t = shapes.tall?.[i];
-    return Math.min(tallest, t === undefined ? foeH : heroH * t);
-  };
+  const holds: FoeRoom = { tallest: figRoom - intentRoom(names), her: heroH, standIn: foeH };
   const hero = place(HERO, heroX, heroH, HERO_PLATE_W);
-  const figures: Placed[] = [{ ...hero, plate: { ...hero.plate, x: heroPlateX } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
+  const figures: Placed[] = [{ ...hero, plate: { ...hero.plate, x: heroPlateX } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, foeHeight(shapes, i, (isHeavy(shapes, i) ? slot : common) * FOE_SPREAD, holds), plateW))];
   const inner = rimW - slide - 2;
   const apart = waitingApart(told, inner, (k - foes.length) * slot);
   const waiting: Placed[] = Array.from({ length: told }, (_, i) => {
