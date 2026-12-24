@@ -14,7 +14,7 @@ import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
 import type { ActKey, BarRead, Clause, CountKey, Do, Gives, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
-import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
+import { DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { blessingSize, countFlips, holds, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
 import { countedFx, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
@@ -1053,11 +1053,14 @@ export const lineHandChoice = {
   },
 };
 
-/** Health lost to the line's own rules or to a card, no hit: Block does not stop it, and what listens for health lost hears it. What she pays herself (`paid`) is paid with Bail Money behind her as well: free, a price that ends a line would end none. */
-export function loseHealth(es: EncSim, s: LineState, n: number, by: By | null = null, paid = false): void {
+/** The price of a blessing that works on the line (Blood In): the gods', and none of the line's own rules. */
+export const GODS: EffectSource = { src: "module", id: DEBT };
+
+/** Health lost to the line's own rules, to a card or to a blessing, no hit: Block does not stop it, and what listens for health lost hears it. What she pays herself (`paid`) is paid with Bail Money behind her as well: free, a price that ends a line would end none. */
+export function loseHealth(es: EncSim, s: LineState, n: number, by: By | typeof GODS | null = null, paid = false): void {
   if (s.bailed && !paid) return;
   const before = es.run.hp;
-  loseHp(es, PLAYER, n, by === null ? { src: "module", id: LINE } : sourceOf(by));
+  loseHp(es, PLAYER, n, by === null ? { src: "module", id: LINE } : typeof by === "object" ? by : sourceOf(by));
   const lost = before - es.run.hp;
   if (lost > 0) fire(es, s, "hurt", { lost });
 }

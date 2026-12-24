@@ -9,7 +9,7 @@ import { PART_SHOTS } from '../partshots.ts';
 import { GIFT_SHOTS, drawGift } from '../giftshots.ts';
 
 const r = new T.WebGLRenderer({ alpha: false, antialias: false, preserveDrawingBuffer: true });
-/** The gods' gifts by their picture's key (offer.tsx `giftArt`). */
+/** The gods' gifts by their picture's key (shape.tsx `giftArt`). */
 const GIFTS = Object.fromEntries(Object.entries(GIFT_SHOTS).map(([id, shot]) => [`gift_${id}`, shot]));
 /** Her machine as a page with no 3D stands it: whether it has had its card. Its picture is 1.4 times as wide as it is, for the heap under its neck. */
 const MACHINES: Readonly<Record<string, boolean>> = { 'thing.chipper': false, 'thing.chipper_fed': true };
