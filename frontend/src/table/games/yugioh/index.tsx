@@ -175,6 +175,7 @@ export default defineGame<DuelBoard>({
   Intro: Opening,
   lesson,
   wiki: true,
+  strikes: ({ kind, source }, { you }) => kind === 'attack' || (kind === 'no' && !!source && you.monsters.includes(source)), // of one that can do nothing the server says it once (`why_not` in port.py)
   tell,
   beat,
   leaves,

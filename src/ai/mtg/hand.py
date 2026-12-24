@@ -234,6 +234,7 @@ def _sending(game: Any, words: Words, seat: str) -> list[Action]:
     at = dict(P.placed(game, seat))
     out = [_send(game, words, c, t) for c in can for t in aims if at.get(c) != t]
     out += [Action(f"home:{c}", f"Keep {words.card(c)} home", "home", source=c, placement="home") for c in at]
+    out += why.kept_home(game, seat)
     if len(can) - len(at) > 1:
         out.append(Action("send_all", "Attack with everything", "send_all"))
     if at:
