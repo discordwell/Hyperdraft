@@ -60,7 +60,7 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
   const { told, since, panel, room, fit, u } = props;
   // The right edge and height of what it comes out from under: the band, or what stands beside it, the sign of the fight's
   // rule and the list of what the case pays (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
-  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean; readonly right: number } | null>(null);
+  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean; readonly right: number; readonly hangs: number } | null>(null);
   const measure = () => {
     const el = panel.current;
     if (el === null) return;
@@ -72,8 +72,11 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
     const rule = el.querySelector<HTMLElement>("[data-region=says][data-out]");
     const ruled = rule?.dataset["beside"] === "true";
     const full = el.offsetHeight * fit + (rule === null || ruled ? 0 : rule.offsetHeight);
+    // On a phone the rule's sign hangs under the file by itself: the slip starts right of it there.
+    const sign = el.querySelector<HTMLElement>("[data-region=rule-sign][data-apart]");
+    const hangs = sign === null ? 0 : sign.getBoundingClientRect().right;
     const right = keptFrom(room, [...document.querySelectorAll(".fight-kept, [data-region=corner]")].map((e) => e.getBoundingClientRect()));
-    if (edge === null || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5 || edge.ruled !== ruled || Math.abs(edge.right - right) > 0.5) setEdge({ x, h, full, ruled, right });
+    if (edge === null || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5 || edge.ruled !== ruled || Math.abs(edge.right - right) > 0.5 || Math.abs(edge.hangs - hangs) > 0.5) setEdge({ x, h, full, ruled, right, hangs });
   };
   useLayoutEffect(measure);
   useEffect(measure);
@@ -102,7 +105,7 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
       {slips.map((slip, i) => {
         const shown = leaving ? Math.min(out(slip.key), 1 - (stamping / GONE) ** 2) : out(slip.key);
         const box = down
-          ? { left: room.x + SLIP.pad * u, top: room.y + edge.full - 2 + i * SLIP.tall * u, width: SLIP.line * u, height: SLIP.tall * u }
+          ? { left: Math.max(room.x, edge.hangs) + SLIP.pad * u, top: room.y + edge.full - 2 + i * SLIP.tall * u, width: SLIP.line * u, height: SLIP.tall * u }
           : { left: from + i * beside, top: room.y, width: beside, height: edge.h };
         return (
           // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.
