@@ -1,14 +1,14 @@
 {
- "commit": "72ffd5600266d64e9e756354de8bcd16a4efd083",
+ "commit": "9fcde3d27fbdd5380d7bce87a9df670849542980",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T17:59:42Z",
+ "moved": "2026-12-24T21:58:20Z",
  "news": {
-  "said": "Three cards let you pick a card",
-  "at": "2026-12-24T17:59:42Z"
+  "said": "The spiders all attack at once",
+  "at": "2026-12-24T21:58:20Z"
  }
 }
