@@ -591,6 +591,9 @@ function growsBy(o: DelveObs, mark: FireMark): Grows {
  */
 export function laidWords(o: DelveObs, uid: number, said: TipWords | null, phone = false): TipWords {
   if (said === null) return { title: "A laid card", line: "Press it to take it back." };
+  // Laid on a thing, what comes of it there (2026-12-24).
+  const on = o.turn?.laidOn.find((x) => x.uid === uid), thing = on === undefined ? null : o.turn!.course.blocks[on.at]!.stands;
+  if (on !== undefined && thing !== null) return { title: said.title, line: `${isGiven(o, uid) ? "" : `${said.line} `}${laidOnNote(on, thing.name, said.title).line} Press it to take it back to your hand.` };
   const soft = faceSoft(o, uid);
   const hits = soft === null || soft.uid !== uid ? "" : ` ${softWords(soft)}`;
   const short = o.turn?.idle.find((x) => x.uid === uid && x.why === "short");
@@ -653,10 +656,14 @@ const STOPPED_INK = { "--stopped": INK.rose } as CSSProperties;
 const guardsInstead = (o: DelveObs, uid: number): boolean => o.turn?.fires.some((f) => f.uid === uid && f.guards === true) === true;
 const turnsGuard = (o: DelveObs, uid: number): boolean => [...(o.turn?.dealt[uid] ?? []), ...(o.turn?.stopped[uid] ?? [])].some((d) => d.guard === true);
 
+/** Whether a laid card is given to the thing it lies on, and does nothing itself (Heaped Cairn, Anvil, 2026-12-24). */
+const isGiven = (o: DelveObs, uid: number): boolean => o.row.some((l) => l.uid === uid && o.turn?.onThing[uid]?.[l.at]?.given === true);
+
 /** A card as the row on this page works it: its tier, its hits, the Guard it gives and its counts as the forecast's Work fires it. */
 export function rowFace(o: DelveObs, uid: number): Faced | null {
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
   if (c === undefined) return null;
+  if (isGiven(o, uid)) return faceOf(c, uid, o.inner);
   // The tier its last fire is at, as the block's mark says it.
   const tiers = (o.turn?.fires ?? []).filter((f) => f.uid === uid).map((f) => f.tier);
   // A4 r2 (LN446): its hits are the ones the preview's turn end deals (CourseTurn `dealt`), none where it deals none.
@@ -727,13 +734,14 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast), top var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
   const stopped = stoppedOn(o, laid.uid);
   if (isPhone(props.l)) return <PhoneLaid r={whole} tile={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped ?? undefined} raised={raisedTo(o, laid.uid)} style={step} />;
-  const box = laidBox(r);
+  // One that does nothing itself is its picture alone: "Hit 0" stood on a Pick laid on the Anvil.
+  const box = laidBox(r), face = isGiven(o, laid.uid) ? { ...faced.face, first: "", text: "" } : faced.face;
   return (
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} attrs={{ "data-at-once": "" }} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2, ...step }}>
-      <Lying face={faced.face} stopped={stopped} r={r}>
+      <Lying face={face} stopped={stopped} r={r}>
         {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
         <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above" frame={false}>
-          <Card {...laidFace(faced.face, r)} zone={ZONE.block(laid.at)} />
+          <Card {...laidFace(face, r)} zone={ZONE.block(laid.at)} />
         </Peekable>
       </Lying>
     </ActionButton>

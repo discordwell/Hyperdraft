@@ -17,7 +17,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { FoePut, Row, Thing } from "../../test/helpers/foe-fight.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { rowFace } from "../course.tsx";
+import { laidWords, rowFace } from "../course.tsx";
 import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
@@ -425,7 +425,11 @@ describe("a card laid on a thing that stands", () => {
     const laid = go(s, KEY.lay(pick!, 0)), t = engine.observe(laid).turn!;
     expect([t.laidOn, t.idle, t.fires.some((f) => f.uid === pick)]).toEqual([[{ uid: pick, at: 0, does: "heaped", n: 2 }], [], false]);
     expect(page(laid, "desk", null)).toContain("is gone for the fight, and the Heaped Cairn counts as one Cairn more.");
-    expect(engine.observe(go(laid, KEY.move(pick!, 1))).turn!.laidOn).toEqual([{ uid: pick, at: 1, does: "reworked", n: 2 }]);
+    const onAnvil = go(laid, KEY.move(pick!, 1)), o = engine.observe(onAnvil);
+    expect(o.turn!.laidOn).toEqual([{ uid: pick, at: 1, does: "reworked", n: 2 }]);
+    // Its words are the card's own, and no "Hit 0" (seen on the page): it does nothing itself.
+    expect([rowFace(o, pick!)!.face.first, laidWords(o, pick!, rowFace(o, pick!)!.said).line]).toEqual(["Hit 5", "Pick does nothing this turn. It returns next turn, 2 levels higher for the fight. Press it to take it back to your hand."]);
+    expect(page(onAnvil, "desk", null)).not.toContain("Hit 0");
     const other = go(laid, KEY.move(brace!, 0));
     expect(other.row).toEqual([{ uid: brace, at: 0 }]);
   });

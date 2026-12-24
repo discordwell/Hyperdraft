@@ -67,7 +67,7 @@ const FIGURES = {
 
   // Heaped Cairn: many small stones, thrown up in a heap.
   heaped: (m, local) => {
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4-j; i++) m.add([I.slateLight,local,I.stone][(i+2*j)%3]!,6*i+3*j+(i+j)%2,4.6*j,(i+j)%2, 5.4,4.6,7);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4-j; i++) m.add([I.stone,local,I.slate][(i+2*j)%3]!,6*i+3*j+(i+j)%2,4.6*j,(i+j)%2, 5.4,4.6,7);
     m.add(I.stone,-5,0,-1, 4,3,4); m.add(local,25,0,-1, 4,3,4);
   },
   // Digging Cairn: her pick stands in it.
@@ -77,7 +77,7 @@ const FIGURES = {
   },
   // Bounce Back: a prop built out in steps, with points on it.
   buttress: (m) => {
-    for (let i = 0; i < 4; i++) m.add(i%2 ? I.stone : I.slateLight,0,5*i,0, 18-4*i,5,8);
+    for (let i = 0; i < 4; i++) m.add(i%2 ? I.slate : I.stone,0,5*i,0, 18-4*i,5,8);
     for (let i = 0; i < 3; i++) { m.add(I.iron,18-4*i,1+5*i,2, 6,3,3,"steel"); m.add(I.rime,24-4*i,2+5*i,2, 2,1,3,"steel"); }
   },
   // Gatepost: the post, its pins, and the gate on them.
@@ -88,9 +88,9 @@ const FIGURES = {
   },
   // Rebuild: the lowest stones of a wall stand, and the next come up out of the ground to lie on them.
   rebuild: (m) => {
-    for (let i = 0; i < 3; i++) m.add(i%2 ? I.stone : I.slateLight,7.5*i,0,0, 7,5,7);
-    for (const [x, y, a] of [[1,8,8],[12,9,-6]] as const) lean(m,[x,y,0],a,() => m.add(I.slateLight,0,0,0, 8,5,7));
-    lean(m,[8,18,0],-12,() => m.add(I.stone,0,0,0, 7,5,6));
+    for (let i = 0; i < 3; i++) m.add(i%2 ? I.stone : I.slate,7.5*i,0,0, 7,5,7);
+    for (const [x, y, a] of [[1,8,8],[12,9,-6]] as const) lean(m,[x,y,0],a,() => m.add(I.stone,0,0,0, 8,5,7));
+    lean(m,[8,18,0],-12,() => m.add(I.slate,0,0,0, 7,5,6));
     for (const x of [4,11,18]) m.add(I.rime,x,5,1, 1.4,3,1,"glass");
   },
   // Anvil: hot along its face, on its block of oak.
