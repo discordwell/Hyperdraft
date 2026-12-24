@@ -84,7 +84,7 @@ function Under(props: Lies & { readonly phone: boolean; readonly live: boolean; 
     transition: "box-shadow calc(.25s * var(--pace, 1))",
   };
   // Its name, price and picture are above the ink until it is gone.
-  const over = gone ? 104 : 46 * card.under;
+  const over = gone ? 104 : 34 * card.under;
   return (
     <div {...tip} data-inked={card.card} data-lacks={card.lacks} {...(gone ? { "data-inked-gone": "" } : {})} style={style}>
       <Card face={{ ...face, uid: card.card }} w={at.w} h={at.h} brief={phone ? true : "cut"} kindWord={false} tips={false} />
@@ -94,7 +94,7 @@ function Under(props: Lies & { readonly phone: boolean; readonly live: boolean; 
         </svg>
       </span>
       {live && !clear && (
-        <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: phone ? 2 : 8, display: "flex", justifyContent: "center", alignItems: "center", gap: phone ? 1 : 4, color: "var(--paper)", fontSize: phone ? 18 : 30, lineHeight: 1, pointerEvents: "none" }}>
+        <span className="display" style={{ position: "absolute", left: "50%", bottom: phone ? 2 : 7, transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: phone ? 1 : 4, padding: "0 .35em", borderRadius: 99, background: "#0d0a1a", color: "var(--paper)", fontSize: phone ? 18 : 30, lineHeight: 1.1, pointerEvents: "none" }}>
           <Glyph name="strike" size={phone ? 15 : 25} />{card.lacks}
         </span>
       )}
