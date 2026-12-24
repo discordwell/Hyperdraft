@@ -60,8 +60,8 @@ export interface Held {
   long: number;
   /** It hangs on the pointer; otherwise it only shows what would be. */
   pulled: boolean;
-  /** Where it would lie, if it is only shown. */
-  berth?: Berth;
+  /** Over a depth it can go to: the gap that it will get there, with the pointer at `x`. */
+  lies?: (x: number) => Berth;
   /** It has been let go where it may go, and the answer is on its way: it goes there and does not come home first. */
   sent: boolean;
 }
@@ -1084,7 +1084,7 @@ export class Stage {
       let want = 0;
       let k = 60;
       let at = pose ? this.home(pose) : { x: b.x, y: b.y };
-      const dir = b.who === 'you' ? 1 : -1;
+      const dir = b.who === 'you' ? 1 : -1, gap = held?.id === b.id ? held.lies?.(pointer.x) : undefined;
       if (pose) { // the others close the gap once she is gone
         const { depth } = pose.berth;
         if (this.T < this.parts && b.goal?.depth === depth) at = { x: b.goal.x, y: b.goal.y };
@@ -1094,19 +1094,22 @@ export class Stage {
       if (held?.id === b.id) {
         const [lo, hi] = held.between;
         if (b.ghost) {
-          at = held.berth ? this.home({ berth: held.berth }) : { x: clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20), y: held.depth === null ? pointer.y : held.depth === 0 ? m.water + 3 : m.band[held.depth] };
-          if (held.berth) b.long = mix(b.long, held.berth.long, 1 - Math.exp(-dt * 6));
-          if (held.depth !== null) at.y -= m.phone ? 9 : 20; // it hangs over its place until it is let go
+          at = gap ? this.home({ berth: gap }) : { x: clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20), y: pointer.y };
+          if (gap) at.y -= m.phone ? 9 : 20; // it hangs over its place until it is let go
           k = 190;
         } else if (pulls || (held.can.guard && (held.pulled || held.sent))) {
           const a = Math.atan2(pointer.y - at.y, pointer.x - at.x);
           at = held.can.guard ? this.inTheWay(at, pointer) : { x: at.x + Math.cos(a) * 14, y: at.y + Math.sin(a) * 14 * 0.6 };
           want = clamp(a * 0.3, -0.14, 0.14);
+        } else if (gap) { // pulled there it lies there already; a tap shows it on its way
+          const to = this.home({ berth: gap }), far = held.pulled || held.sent ? 1 : 0.4;
+          at = { x: mix(at.x, to.x, far), y: mix(at.y, to.y, far) - (held.pulled ? (m.phone ? 9 : 20) : 0) };
+          k = 190;
         } else if (held.pulled) {
           at.y = clamp(pointer.y, lo === 0 ? m.water : m.band[lo], m.band[hi]);
           at.x += clamp((pointer.x - at.x) * 0.12, -30, 30);
           k = 260;
-        } else if (held.depth !== null) at.y = mix(at.y, held.depth ? m.band[held.depth] : m.water, held.sent ? 1 : 0.4);
+        }
       } else if (pose?.ahead) at.x += this.ahead(b);
       if (b.sinking === null && !this.still) {
         const o = this.torpedoes.find((x) => runsAt(x) && (x.to === b.id || (x.glides !== null && x.stirs.includes(b.id))));
@@ -1152,7 +1155,7 @@ export class Stage {
       if (b.signals !== null && (b.signals += dt) > SIGNALS) b.signals = null;
       if (b.vents) this.vent(b, dt);
       this.leak(b, dt);
-      if (pose) b.long = mix(b.long, pose.berth.long, 1 - Math.exp(-dt * 6));
+      if (gap ?? pose) b.long = mix(b.long, (gap ?? pose!.berth).long, 1 - Math.exp(-dt * 6));
       b.born = Math.min(1, b.born + dt * 2.6);
       b.shake = Math.max(0, b.shake - dt * 1.8);
       b.took = Math.max(0, b.took - dt * 1.9);
