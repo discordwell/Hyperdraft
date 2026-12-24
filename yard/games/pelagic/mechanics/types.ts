@@ -672,13 +672,16 @@ export type Told = ToldOf & { readonly ev: FallEv; readonly n: number };
 export type StingAhead = { readonly follower: number; readonly n: number; readonly sinks: boolean };
 /** What the hunter's ring does as her next turn starts: how many places it leaves her, and who sinks for want of one. */
 export type RingAhead = { readonly places: number; readonly sinks: readonly number[] };
+/** A strike of the hunt's next turn, as it will be shown: `hidden` for one whose number nobody can see. */
+export type NextStrike = { readonly ref: StrikeRef; readonly foe: number; readonly amount: number; readonly flags: readonly string[]; readonly hidden?: true };
 /**
  * One playing of an action on a copy, everything hidden taken out of it: every event in order, and the state after. For
  * END TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the
  * fight is over before it; and `stings`, `ring` and `back`: what comes just past `after`, before she can do anything about it.
  * `back`: who joins her as her next turn starts, by their ids, up to the first card nobody has seen, and the fight as it then stands; null for nobody.
+ * `next`: the strikes the hunt shows once that turn has started, before she has told anybody anything in it.
  */
-export type Playing<S> = { readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly back: { readonly ids: readonly number[]; readonly after: S } | null };
+export type Playing<S> = { readonly next: readonly NextStrike[]; readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly back: { readonly ids: readonly number[]; readonly after: S } | null };
 /**
  * What an action would do, and what it cannot know. `draws`: cards that would be drawn or looked at, the first of them
  * before `told[from]`. `others`, played when first asked for: where there are any, the action played on with other cards on top of the deck, a look

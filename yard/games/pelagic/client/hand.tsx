@@ -20,7 +20,7 @@ import type { Board } from "./board/board.ts";
 import { playingOf } from "./board/board.ts";
 import { live, sentence } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
-import { measureOf } from "./board/measure.ts";
+import { lifeTop, measureOf } from "./board/measure.ts";
 import { boxesOf } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { restOf } from "./board/stand.ts";
@@ -166,7 +166,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   const [hers, three] = [ink.slice(0, 1), ink.slice(1)];
   return [
     ...hers,
-    ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig])),
+    ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig]).map((p) => ({ ...p, rect: over(p.rect, stage.y + lifeTop(u, b.hunter!.boss)) }))),
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
     ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
@@ -178,6 +178,9 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...three,
   ];
 }
+
+/** The part of a box that ends over `foot`: the ring round the hunter lay on its health, on the very number the card would make. */
+const over = (r: Rect, foot: number): Rect => (r.y + r.h <= foot || foot < r.y + r.h / 2 ? r : { ...r, h: foot - r.y });
 
 /** A card that cannot be played now, under a shade: seen before it is tried. Lighter on one she can still ink with. While END TURN plays that is every card, and those she can play light up as her turn starts. */
 function Shade(props: { readonly ink?: boolean }) {
@@ -252,36 +255,8 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through} ${small}`}</style>;
 }
 
-/** The narrowest card in whose top a price of two and a follower's numbers stand side by side, and the narrowest with room there for any price of its own beside its numbers. */
-const [ABREAST, FOOT] = [154, 100];
-/**
- * The names of a hand whose words are kept at `HAND_WORDS`: beside the cost at 18 and then at 16; then on a line of their
- * own under it, at 18, at 16, and at 16 on two. The shell has no title of two lines over 15 (its ui/card/name.ts): it cut
- * every name too long for one. Its steps, which it numbers on the title (`data-fit-name`), are drawn as these, the last at
- * 14 for one long word on a narrow card; goes when the shell has them. None stands on two lines between the cost and a
- * follower's numbers. A card with no room for its words is the yard's narrow face, whose picture lay over those numbers. Regression (the lead's film of 2026-12-23): there "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
- */
-export function Names(props: { readonly w: number; readonly least: number }) {
-  // From nine cards on the two prices of a Young one stand one over the other, as on a phone: side by side they ran into its numbers (2026-12-23).
-  const face = "[data-hand-card] [data-card-spine]", small = "padding: 3px 3px !important; font-size: 14px !important;";
-  // From twelve cards on at 1728 by 934 a price of two colours has no room beside the numbers: those stand over the name, or
-  // at the foot of a card that has none (2026-12-23: in a hand of 25 they hid the price, and with a plus in it they lay on it in one of 12).
-  const corner = props.w >= FOOT ? "" : `${face} > [data-body] { right: 3px !important; top: auto !important; bottom: 68px !important; ${small} }
-${face}:not(:has([data-card-name])) > [data-body] { bottom: 20px !important; }`;
-  const narrow = props.w >= ABREAST ? "" : `${face} > :is([data-body], [data-pearls]) { z-index: 1; } ${corner}`;
-  const prices = props.w < ABREAST ? ":is([data-hand-card], [data-drag-ghost]) [data-cost] { flex-direction: column; align-items: center !important; gap: 1px !important; }" : "";
-  // Cards too narrow for names of that size keep the shell's steps.
-  if (props.least !== HAND_WORDS) return <style>{prices + narrow}</style>;
-  const at = (...steps: readonly number[]): string => `:is([data-hand-card], [data-drag-ghost]) :is(${steps.map((n) => `[data-fit-name='${n}']`).join(", ")})`;
-  return (
-    <style>{`${at(1, 2)} { font-size: 16px; }
-${at(1)} { letter-spacing: inherit !important; }
-${at(2, 7)} { letter-spacing: 0 !important; }
-${at(7, 8)} { white-space: normal !important; }
-${at(8)} { font-size: 14px; letter-spacing: -0.08em !important; }
-${prices}`}</style>
-  );
-}
+/** The narrow faces of a full hand have the two prices of a Young one one under the other, as on a phone: side by side they ran into its numbers (2026-12-23, test/faces.browser.ts). */
+export const NARROW_PRICES = ':is([data-hand-card], [data-drag-ghost]) [data-cost]:is([data-rows="2"], [data-rows="3"]) { flex-direction: column; align-items: center !important; gap: 1px !important; }';
 
 /** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, for a second price beside its numbers, and for two colours and their plus beside them (seven cards), the narrowest that has it with smaller marks (eight), and the narrowest whose longest names need no more than the shell's last step drawn closer (nine). */
 const [ONE_LINE, THREE_ROWS, TWO_PRICES, TWO_COLOURS, TWO_SMALL, LONG_NAMES] = [100, 80, 70, 66, 58, 53];

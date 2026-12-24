@@ -2,6 +2,7 @@
 // defenders move to block them"; "when you drag your fish down you see two green buttons"): over the attack zone it
 // attacks, behind Maren it waits, in a strike's way it guards, over the seabed it eats. The
 // places meet: over a gap the last one stands until another is nearer, so nothing on the stage flinches as she crosses.
+// Over clear water, far from all of them, it is in none, and let go there it goes home.
 
 import type { OrderChoice } from "../shape.tsx";
 import { sameOrder } from "../turn.tsx";

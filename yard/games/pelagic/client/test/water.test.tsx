@@ -19,6 +19,7 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { strikesOn } from "../../mechanics/fall/block.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
@@ -305,6 +306,23 @@ describe("a fish held where it may not act", () => {
     expect(live.said()).toBeNull();
     expect(live.drop()?.order).toEqual(f.order);
     expect(live.said()?.text).toBe(REFUSED.new);
+    live.leave();
+  });
+
+  it("goes home from clear water, whatever place it passed last", () => {
+    // Regression (by finger, 2026-12-24): led over the food and on into clear water, it ate as it was let go there.
+    const s = turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.ready && f.eats))!;
+    const { b: real, u } = at(modelOf(s), boxOf(844, 390, "phone"));
+    const b: Board = { ...real, food: { ...real.food, now: 4 } };
+    live.show(b, u, () => true, (_, place) => place);
+    live.scene!.settle();
+    const f = b.fish.find((x) => !x.fresh && x.view.eats && x.order.kind !== "e")!;
+    live.take(f.id, null, { touch: true, stuck: false });
+    live.carry({ x: u.food.x - 80, y: u.food.y });
+    expect(live.held()).toEqual({ t: "fish", follower: f.id, order: { kind: "e" } });
+    live.carry({ x: u.W - 60, y: u.food.y - 60 });
+    expect(live.held()).toEqual({ t: "fish", follower: f.id, order: f.order });
+    expect(live.drop()?.order).toEqual(f.order);
     live.leave();
   });
 
@@ -809,6 +827,19 @@ describe("where everyone stands", () => {
       expect([row.match(/data-bead=/g)!.length, /data-bead="(\d+)"(?: data-does="\w+")? data-now/.exec(row)?.[1] ?? null, /data-region="grown".*?\+(\d+)/s.exec(html)![1]], `turn ${turn}`).toEqual([last - 1, turn < last ? String(turn) : null, String((w.es.enc.enemies[0]!.statuses as Record<string, number>)["grown"])]);
       w.end();
     }
+  });
+
+  // A stranger, 2026-12-24, had a first turn on which nothing struck and beads that were all alike, and did not see the hard second one coming.
+  it.each(["a1-tiger", "a1-mackerel", "a1-gannets"])("%s: on a turn that has no strikes the next one's stand in the water, as hard as they come, and its bead is empty", (hunt) => {
+    const w = new Water({ hunt, first: "dealt", health: 80 });
+    const page = (): string => { const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false }); return htmlOf(store.getSnapshot().model, store); };
+    const said = (html: string): readonly string[] => [...html.matchAll(/data-next="[^"]*"[^>]*>(\d+)/g)].map((x) => x[1]!);
+    const hard = (html: string, turn: number): string | undefined => new RegExp(`data-bead="${turn}"[^>]*data-hard="(\\d+)"`).exec(html)?.[1];
+    const first = page();
+    w.end();
+    const comes = strikesOn(w.es, w.s, []).map((x) => x.amount);
+    expect([said(first).map(Number).sort(), hard(first, 1), hard(first, 2)]).toEqual([[...comes].sort(), "0", String(comes.reduce((a, b) => a + b, 0))]);
+    expect(said(page())).toEqual([]);
   });
 
   it("says of a kin that grows on a phone what it is, which is its strike: with what it comes to beside it the numbers lay over the whole of it", () => {
