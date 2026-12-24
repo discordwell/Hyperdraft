@@ -50,11 +50,11 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Swarm Surge wakes your whole side at once', at: '2026-12-24T17:38:53Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'At the end you see what their envelopes held', at: '2026-12-24T15:41:28Z' } },
+    news: { said: 'Today’s flag shows the Rate you really pay', at: '2026-12-24T17:55:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
-const SHARED: News = { said: 'Ask the wiki what a sign on the table means', at: '2026-12-24T10:44:00Z' };
+const SHARED: News = { said: 'The wiki says why you cannot attack or play now', at: '2026-12-24T17:09:00Z' };
 const place = (g: CardGame) => (ORDER.indexOf(g.id) + 1 || Infinity); // one that is not in the list yet comes last
 export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a) - place(b) || 0)
   .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));

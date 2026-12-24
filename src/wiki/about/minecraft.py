@@ -315,7 +315,7 @@ WHEN = {
     "Beacon": "Before the second night, on a back square behind the forest or the cave. From then on your folk need no torch. Look out for [Herobrine] and [TNT Blast].",
     "Village Watchtower": "Build it in the column they come through, on the back square, where strikes reach it last. The one with your Bed is a good place.",
     "Iron Door": "On the front square of the column that matters, best the hills before your Bed. Nothing goes past it, however big.",
-    "Strip Mine": "Last in the turn, when your mobs have struck or nothing of theirs can reach you, and when a [Ender Dragon] or a sword becomes payable by it.",
+    "Strip Mine": "Last in the turn, when your mobs have struck or nothing of theirs can reach you, and when an [Ender Dragon] or a sword becomes payable by it.",
     "Find Diamonds": "Early, on the cave. From then on each trip there brings a diamond.",
     "Warden": "When they have three small mobs out and you have none, for yours take 2 as well. Down open hills he breaks a Bed in one strike.",
     "Ender Dragon": "When their walls hold you up, or to finish: few mobs can guard against what flies.",
@@ -421,7 +421,7 @@ ADVICE: tuple[Row, ...] = (
 
 def _twice(name: str) -> Row:
     said = "Yes, each does what it says." if name in SUM else "No. One does it, and the second adds nothing."
-    return (name, f"Do two {name} add up?", said, f"is a second {name} worth it", f"two {name}", f"{name} twice", f"do both {name} count", f"can i stack {name}")
+    return (name, f"Does a second {name} add to the first?", said, f"do two {name} add up", f"is a second {name} worth it", f"two {name}", f"{name} twice", f"do both {name} count", f"can i stack {name}")
 
 
 def _size(card: Card) -> Row:

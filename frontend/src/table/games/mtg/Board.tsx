@@ -494,7 +494,7 @@ function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move
 
 /** A question. Cards you cannot touch where they lie are laid out before you, all of them in view, theirs over yours; beside a
  *  fight or a spell they lie where nobody stands (from `free` on). */
-function Ask({ l, at, free }: { l: Layout; at: ReturnType<typeof askedAt>; free: number }) {
+export function Ask({ l, at, free }: { l: Layout; at: ReturnType<typeof askedAt>; free: number }) {
   const play = usePlay<MagicBoard>(), { foe, you } = l.row;
   return useStays(play.table.yours && play.board.ask && (
     <Question at={at} between={(foe.y + 50 + you.y - (you.tall ?? 0)) / 2}>{asks(play, l, at !== 'middle', free)}</Question>
@@ -536,7 +536,7 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
  * a line and its answers and somebody stands there (the critic, 2026-12-24: it lay over what had just come). Then at a desk between the trees on
  * the right. On a phone over the hand when the answer is a thing on the cloth, and between the two rows when it is a card of the hand or no thing at all,
  * such as "Discard a card" or "Pay 3 life": it never lies on what it asks about. */
-const askedAt = ({ stack, ask, you, foe, combat }: MagicBoard, laid: boolean): 'middle' | 'between' | 'above' | 'aside' => {
+export const askedAt = ({ stack, ask, you, foe, combat }: MagicBoard, laid: boolean): 'middle' | 'between' | 'above' | 'aside' => {
   const calm = !combat?.lanes.length && !stack.length, named = (ask?.options ?? []).flatMap((o) => o.card ?? []), hand = named.some((id) => you.hand.includes(id));
   return calm && (laid || ![...you.creatures, ...foe.creatures].length) ? 'middle' : calm && (hand || !named.length) ? 'between' : hand ? 'above' : 'aside';
 };

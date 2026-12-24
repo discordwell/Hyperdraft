@@ -57,6 +57,44 @@ function ring(box: HTMLElement, clock: HTMLElement, from: string, to: string, as
   fly(box, waves, [0, 1, 2].flatMap((i): Keyframe[] => [{ translate: to, scale: '.72', opacity: 1, offset: i / 3 }, { translate: to, scale: '1.2', opacity: 0, offset: (i + 0.96) / 3 }]), { duration: RINGS_MS, delay: ms, fill: 'none' });
 }
 
+/** The great thumb of a Downgrade: it stops over his head, draws up, comes down on him, stays there as long as he is flat, and is lifted out of the street. */
+function press(box: HTMLElement, thumb: HTMLElement, from: string, x: number, on: number, as: number, ms: number) {
+  const h = thumb.offsetHeight, all = ms + HOLDS + 420, at = (after: number) => (ms + after) / all, over = Math.max(h * 0.5, on - h * 0.62), off = -h;
+  fly(box, thumb, [
+    { translate: from, scale: String(as), rotate: '0deg', opacity: 1, easing: 'cubic-bezier(.3,0,.3,1)' }, { translate: `${x}px ${over}px`, scale: '1.12', rotate: '-9deg', opacity: 1, offset: 0.52 * ms / all, easing: 'ease-out' },
+    { translate: `${x}px ${over - h * 0.16}px`, scale: '1.12 1.18', rotate: '4deg', opacity: 1, offset: 0.82 * ms / all, easing: 'cubic-bezier(.7,0,1,.7)' }, { translate: `${x}px ${on}px`, scale: '1.2 1.02', rotate: '0deg', opacity: 1, offset: at(0), easing: 'ease-out' },
+    { translate: `${x}px ${on + h * 0.05}px`, scale: '1.26 .9', rotate: '0deg', opacity: 1, offset: at(60) }, { translate: `${x}px ${on + h * 0.03}px`, scale: '1.2 .96', rotate: '0deg', opacity: 1, offset: at(HOLDS), easing: 'cubic-bezier(.5,0,.8,.5)' },
+    { translate: `${x}px ${off}px`, scale: '1 1.1', rotate: '-7deg', opacity: 1 },
+  ], { duration: all });
+}
+const HOLDS = 190; // ms: he is flat under it
+
+/** Under the thumb his air goes out of him, and his open places for Debt break off their row one after another and fall: he has no Credit any more. */
+function flattens(box: HTMLElement, it: HTMLElement) {
+  const base = box.getBoundingClientRect(), u = base.width < 700 ? 0.7 : base.width / 1728, pan = it.offsetLeft / base.width - 0.4, theirs = it.dataset.who === 'foe', all = HOLDS + 560, at = (ms: number) => ms / all;
+  say('pressed', { pan, theirs });
+  const places = [...it.querySelectorAll<HTMLElement>('.fi-slip[data-open]:not(.fi-full)')];
+  places.forEach((_, i) => say('snap', { after: (still() ? 0 : SNAPS + i * 70) / 1000, pan, theirs, pitch: -2 * i }));
+  if (still() || typeof it.animate !== 'function') return;
+  it.querySelector('.fi-air')?.animate([
+    { scale: '1' }, { scale: '1.4 .46', offset: at(45) }, { scale: '1.33 .52', offset: at(HOLDS), easing: 'ease-out' }, { scale: '.84 1.16', offset: at(HOLDS + 130), easing: 'ease-in-out' }, { scale: '1.09 .9', offset: at(HOLDS + 270), easing: 'ease-in-out' }, { scale: '.97 1.03', offset: at(HOLDS + 410), easing: 'ease-in-out' }, { scale: '1' },
+  ], { duration: all });
+  it.querySelector('.fi-row')?.animate([{ translate: '0 0' }, { translate: `0 ${9 * u}px`, offset: 0.12, easing: 'ease-out' }, { translate: '0 0' }], { duration: 300 });
+  const street = box.closest<HTMLElement>('.fi');
+  if (street) shakes(street, 0, 1, 6 * u, 0);
+  places.forEach((place, i) => {
+    const r = place.getBoundingClientRect(), falls = place.cloneNode(true) as HTMLElement, way = i % 2 ? 1 : -1, x = r.left - base.left, y = r.top - base.top, wait = SNAPS + i * 70, far = 260 * u;
+    if (!r.width) return;
+    falls.classList.add('fi-now', 'fi-off');
+    falls.style.width = `${r.width}px`;
+    fly(box, falls, [
+      { translate: `${x}px ${y}px`, rotate: '0deg', scale: '1', opacity: 1 }, { translate: `${x}px ${y + 2 * u}px`, rotate: `${way * 16}deg`, scale: '1.3', opacity: 1, offset: 0.16, easing: 'cubic-bezier(.5,0,1,.7)' },
+      { translate: `${x + way * 26 * u}px ${y + far * 0.72}px`, rotate: `${way * 120}deg`, scale: '1.1', opacity: 1, offset: 0.8 }, { translate: `${x + way * 34 * u}px ${y + far}px`, rotate: `${way * 160}deg`, scale: '.9', opacity: 0 },
+    ], { duration: 620, delay: wait });
+  });
+}
+const SNAPS = 90;
+
 const THERE = 0.62; // of its flight: what is thrown has got there, and is pressed flat against it
 /** What is painted on an order goes to what it is for: the scissors to the string, the gavel down on the table, the phone to every debtor. It is there after `ms`; where nothing may move it only shows there.
  *  The clock comes down behind his ear, on the side of `ear`, and rings there until he is up (`useChanges` in Trader.tsx). */
@@ -71,6 +109,7 @@ function hurl(box: HTMLElement, draw: string, start: DOMRect, painted: boolean, 
     const { offsetWidth: w, offsetHeight: h } = it, as = painted && w && h ? Math.min(start.width / w, start.height / h) : 0.9; // as large as it was painted
     const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height / 2 - base.top}px`, x = goal.left + goal.width / 2 - base.left + (rings ? ear * Math.min(goal.width * 0.3, w * 0.62) : 0), y = goal.top + (draw === 'riptide' ? goal.height * 0.8 : rings ? goal.height * 0.12 : Math.min(goal.height * 0.42, 130)) - base.top, to = `${x}px ${y}px`; // water comes to his feet
     if (rings) return ring(box, it, from, to, as, y - h * 0.9, ms);
+    if (draw === 'downgrade' && !still()) return press(box, it, from, x, goal.top - base.top + goal.height * 0.42 - h * 0.5, as, ms); // the tip of it, where the top of him is when he is flat
     fly(box, it, still() ? [{ translate: to, opacity: 0 }, { translate: to, opacity: 1, offset: 0.2 }, { translate: to, opacity: 1, offset: 0.75 }, { translate: to, opacity: 0 }] : [
       { translate: from, scale: String(as), rotate: '0deg', opacity: i ? 0 : 1 }, { translate: from, scale: String(as * 1.14), rotate: '-14deg', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.9,.6)' },
       { translate: to, scale: '1.05', rotate: '10deg', opacity: 1, offset: THERE }, { translate: to, scale: '1.3 .84', rotate: '4deg', opacity: 1, offset: 0.72 }, { translate: to, scale: '1.15', rotate: '0deg', opacity: 0 },
@@ -85,7 +124,7 @@ export function Throws() {
   useLayoutEffect(() => {
     const sprung = beat?.kind === 'spring', draw = String(beat?.thrown ?? '');
     if (!draw || typeof document.body.animate !== 'function') return;
-    const by = (sprung ? beat?.by : coming?.by) === 'foe' ? 'foe' : 'you', ms = Math.max(200, Math.min(sprung ? FLIES_MS : draw === 'after-hours' ? 700 : 480, beatMs)); // he wakes as the clock is there
+    const by = (sprung ? beat?.by : coming?.by) === 'foe' ? 'foe' : 'you', ms = Math.max(200, Math.min(sprung ? FLIES_MS : draw === 'after-hours' ? 700 : draw === 'downgrade' ? 1200 : 480, beatMs)); // he wakes as the clock is there, and is flat as the thumb is
     const lets = () => {
       const card = still() ? undefined : outOfCard(draw, el(`zone:${by}.discard`)), start = card ?? el(by === 'foe' ? 'thing:foe' : 'place:home')?.getBoundingClientRect();
       const goals = list(beat?.at).slice(0, 16).flatMap((id) => el(`thing:${id}`)?.getBoundingClientRect() ?? []);
@@ -96,6 +135,13 @@ export function Throws() {
     if (held && r && lay) held.style.setProperty('--out', `translate(${lay.left + lay.width / 2 - r.left - r.width / 2}px, ${lay.top + lay.height / 2 - r.top - r.height / 2}px)`);
     const timer = setTimeout(lets, Math.max(0, beatMs - ms));
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat && `${coming?.n}.${beats.length}`]);
+  useLayoutEffect(() => {
+    for (const id of list(beat?.cuts)) {
+      const it = el(`thing:${id}`);
+      if (it && own.current) flattens(own.current, it);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat && `${coming?.n}.${beats.length}`]);
   // One that hurts by what is written on it swells and lets fly at them: quills, crumbs, scraps of itself.

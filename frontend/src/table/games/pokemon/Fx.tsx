@@ -67,13 +67,14 @@ export function Fx() {
     const all = timers.current;
     return () => all.forEach(clearTimeout);
   }, []);
-  return <div className="pk-fx" aria-hidden>{on.map((x) => <Happening key={x.key} beat={x.beat} ms={x.ms} />)}</div>;
+  return <div className="pk-fx" aria-hidden>{on.map((x) => <Happening key={x.key} beat={x.beat} ms={x.ms} told={!x.key.startsWith(`${coming?.n}.`)} />)}</div>;
 }
 
 /** The match goes with this Prize card. With less motion theirs is one like any other. */
 const decides = (b: PkBeat) => !!b.last && (b.seat === 'you' || !still());
 
-function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
+/** `told`: the board has gone on, by itself or because somebody pressed. */
+function Happening({ beat, ms, told }: { beat: PkBeat; ms: number; told: boolean }): ReactNode {
   switch (beat.kind) {
     case 'strike': return <Struck beat={beat} strike={beat.aside ? calm(strikeOf(beat.name, beat.type)) : strikeOf(beat.name, beat.type)} ms={ms} />;
     case 'flip': return <Flip beat={beat} />;
@@ -86,7 +87,7 @@ function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
     case 'ko': return <Fall beat={beat} />;
     case 'prize': return decides(beat) ? <Last beat={beat} ms={ms} /> : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': case 'find': case 'recover': case 'discard': return <Passes beat={beat} ms={ms} />;
-    case 'look': case 'mulligan': return <Shown beat={beat} />;
+    case 'look': case 'mulligan': return <Shown beat={beat} told={told} />;
     case 'nothing': return <Nothing beat={beat} />;
     default: return null;
   }
@@ -456,10 +457,10 @@ function Passes({ beat, ms }: { beat: PkBeat; ms: number }) {
 }
 
 /** Cards that nobody took lie open between the two for a moment, a first hand without a Basic where the new one will be held. */
-function Shown({ beat }: { beat: PkBeat }) {
+function Shown({ beat, told }: { beat: PkBeat; told: boolean }) {
   const word = beat.kind === 'mulligan' ? 'No Basic Pokémon: seven new cards' : beat.missed ? 'The top of your deck: nothing to take' : 'The top of your deck';
   return (
-    <div className="pk-shown" data-kind={beat.kind} data-seat={beat.seat}>
+    <div className="pk-shown" data-kind={beat.kind} data-seat={beat.seat} data-told={told ? '' : undefined}>
       <small>{word}</small>
       <div>{beat.arts?.length ? beat.arts.map((a, i) => <Seen key={i} art={a} name={beat.names?.[i]} />) : Array.from({ length: beat.n ?? 1 }, (_, i) => <Back key={i} />)}</div>
     </div>
