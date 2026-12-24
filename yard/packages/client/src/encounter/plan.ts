@@ -49,7 +49,7 @@ export function hookAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView
   const view = enc.mech?.["case"] as CaseView | undefined;
   if (crate?.own === undefined || view?.says === undefined) return enc;
   const { now, mark } = crate.own as unknown as { readonly now: { readonly sign: RuleSign; readonly short: string }; readonly mark: TraitView };
-  if (view.says.sign.who === now.sign.who) return enc;
+  if (view.says.sign.who === now.sign.who && view.says.sign.n === now.sign.n) return enc;
   const enemies = enc.enemies.map((e) => {
     const others = (e.traits ?? []).filter((t) => t.id !== mark.id);
     return { ...e, traits: e.uid === crate.foe ? [...others, mark] : others };
