@@ -45,6 +45,16 @@ export type EntriesFrom = {
   readonly draws?: (pic: Pic) => boolean;
 };
 
+/**
+ * What each renamed thing was called until lately, by its address: what the game's wiki says once for every page that
+ * searches (own.ts `Was`), and what its entries add.
+ */
+export function onceIn({ wiki, own }: { readonly wiki: { readonly own: Pick<WikiOwn, "was"> }; readonly own: Pick<OwnEntries, "once"> }): NonNullable<OwnEntries["once"]> {
+  const { cards = {}, relics = {}, terms = {} } = wiki.own.was ?? {};
+  const at = (kind: "c" | "r" | "t", names: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(names).map(([id, name]) => [`${kind}:${id}`, name]));
+  return { ...at("c", cards), ...at("r", relics), ...at("t", terms), ...own.once };
+}
+
 /** At most so many rows of what goes with a thing, and so many things in each. */
 const ROWS = 3, IN_ROW = 5;
 
@@ -172,11 +182,12 @@ export function buildEntries(from: EntriesFrom): Entries {
     const [goes, odds] = [rowsBy(own.goesToo?.(to), told.pairs.get(to), x.goes, goesWith(to)), seen.get(to)];
     return { ...x, ...(goes.length === 0 ? {} : { goes }), ...(odds === undefined ? {} : { seen: odds }) };
   };
+  const once = onceIn(from);
   /** What every entry may have beside its own: the words a player types for it, what it looks like, what tells it from its namesake. */
   const known = <T extends { readonly id: string; readonly asks?: readonly string[]; readonly looks?: string }>(kind: AnyEntry["kind"], x: T): T => {
     const to = `${kind}:${x.id}` as Address;
     const typed = [...new Set([...(x.asks ?? []), ...(terms.asks?.[to] ?? []), ...(told.asks[to] ?? []), ...(own.asks?.[to] ?? []), ...typedFor(to)])];
-    const [looks, beside] = [[own.looks?.[to] ?? x.looks, own.once?.[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
+    const [looks, beside] = [[own.looks?.[to] ?? x.looks, once[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
     return { ...x, ...(beside === undefined ? {} : { beside }), ...(typed.length === 0 ? {} : { asks: typed }), ...(looks === "" ? {} : { looks }) };
   };
 
