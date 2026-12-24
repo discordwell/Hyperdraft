@@ -206,7 +206,10 @@ When the plates are what brings it down, both say **Down it goes**.
 ## The Town Clock (`a1-clock`, the other boss of Act 1): built
 > **Every trick of hers moves its hand an hour. When her turn ends it strikes, and takes the hour out of her.**
 - **On the stage, before a card:** a black tower before the only gate, its lit face as wide as the tower, one thick hand at
-  one, and the hour written in the middle of it. Under the face an iron man with a hammer stands beside a bell.
+  one, and the hour written in the middle of it. Under the face an iron man with a hammer stands beside a bell. It is the
+  painted tower, cut into the pieces that move (`final/vigil/pieces/town_clock.webp`, `skin/clock.ts`), its shaft shorter than
+  it was painted so that the face is the largest thing there, on a phone too. The square round it is painted whole
+  (`bg.square.webp`, `skin/spots/gate-clock.ts`): she rides the beam that barred the gate.
 - **The rule:** each trick moves the hand one hour, and after twelve comes one. It is never set back: where a turn leaves it,
   the next one begins. From turn 2 it strikes as her turn ends, whether she lands or rides: she loses the hour in health, on
   Regular half of it, and Block doesn't stop it. A card that is no trick moves nothing. A landing that fells it comes first.
@@ -221,9 +224,11 @@ When the plates are what brings it down, both say **Down it goes**.
 - **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
   the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
   because it comes with both.
-- **The strike:** the hammer falls, the bell rings, and the number comes off the dial over the square in a ring. Her health
+- **The strike:** the iron man comes out of his niche, the hammer falls, the bell rings, and the number comes off the dial
+  over the square in a ring. Her health
   goes, with a blow's number and its sound, as it reaches her.
-- **Its end:** it goes over like a tree, its hand running, and lies there with its face dark.
+- **Its end:** it goes over like a tree, its hand running, and lies there with its face dark. On the page after, a print of
+  her riding over it out through the gate hangs beside its name.
 - **There:** 600 health on Hard, the hour through Block. On Regular 281 and half the hour, rounded up.
 - **To make it harder or easier:** its health, which is how many strikes there are; on Hard only up to 600, since the landing
   that fells it is as a rule far bigger than what it has left.
