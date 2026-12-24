@@ -1467,7 +1467,7 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: nu
     );
   if (parts.length === 0) return null;
   return (
-    <span data-end-under={o.payload} className="display" style={{ display: "inline-flex", alignItems: "center", gap: END_ROW.gap, fontSize: row.px, lineHeight: 1, whiteSpace: "nowrap", ...(o.oneHand === undefined ? {} : { flexWrap: "wrap", justifyContent: "center", gap: 3, maxWidth: props.w }) }}>
+    <span data-end-under={o.payload} className="display" style={{ display: "inline-flex", alignItems: "center", gap: END_ROW.gap, fontSize: row.px, lineHeight: 1, whiteSpace: "nowrap", ...(o.oneHand === undefined ? {} : { flexWrap: "wrap", justifyContent: "center", gap: "1px 3px", maxWidth: props.w }) }}>
       {parts}
     </span>
   );
