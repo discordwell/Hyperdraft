@@ -7,9 +7,9 @@ import { game } from "../content/index.ts";
 type Beds = { at(obs: unknown): unknown; bed(page: string, at: unknown): readonly string[] };
 // By its address: the client's types want a page's.
 const { at, bed } = (await import(new URL("../client/audio/beds.ts", import.meta.url).href)) as Beds;
-const PARTS = ["stag", "wallfish", "hornet", "nine", "robber", "victualler", "tongue", "dowager", "nineteen", "hauled"];
+const PARTS = ["stag", "wallfish", "hornet", "nine", "robber", "victualler", "tongue", "dowager", "nineteen", "hauled", "dressed"];
 /** What a boss is heard by for whom no part is written yet: a hard fight's. */
-const HARD = ["chase", "ratchet"], NEW = ["dor", "forty_legs"];
+const HARD = ["chase", "ratchet"], NEW = ["dor", "forty_legs", "upholsterer"];
 
 it("a boss brings a part of its own, and a common fight brings none", () => {
   const roles = game.content.enemies as Readonly<Record<string, { readonly role: string }>>;
