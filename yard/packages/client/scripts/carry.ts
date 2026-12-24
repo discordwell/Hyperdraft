@@ -1,6 +1,6 @@
 // The build carries its own files: every picture, relief, sound and track in public/ goes in under `assets/`, named by
-// its content's hash, and the page is given the tables of them, the opening's in its own script and the rest in one that
-// comes behind it (tables.ts; src/shared/assets/known.ts and rest.ts). The site's server keeps such
+// its content's hash, and the page is given the tables of them, the opening's in its own script and the rest in some that
+// come behind it (tables.ts; src/shared/assets/known.ts and rest.ts). The site's server keeps such
 // names for a year in the browser, and answers `art/<style>/` from a frozen folder of the host's when a build has an
 // `art/<style>/status.json`; so this build has none, and its pictures are the ones the build pressed.
 //
@@ -34,6 +34,11 @@ export type Carried = {
 function under(dir: string, at = ""): string[] {
   return readdirSync(join(dir, at), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? under(dir, `${at}${e.name}/`) : [`${at}${e.name}`]));
 }
+
+/** The scripts the rest of the tables lies in (tables.ts), by their number. */
+const REST_ID = /^\0?yard-rest\/pictures-(\d+)$/;
+/** Whole tables as text the browser parses faster than a script's own objects, and presses as well. */
+const text = (value: unknown): string => `JSON.parse(${JSON.stringify(JSON.stringify(value))})`;
 
 /** What a build of public/ carries. */
 export function carried(dir: string): Carried {
@@ -71,7 +76,7 @@ const TABLES = fileURLToPath(new URL("tables.ts", import.meta.url));
 export function carriesItsFiles(dir: string, out: string): Plugin & { readonly opens: () => readonly string[]; readonly picture: (key: string) => string | null } {
   let it: Carried | null = null;
   const read = (): Carried => (it ??= carried(dir));
-  let cut: { readonly first: Tables; readonly rest: Tables; readonly opens: readonly string[] } | null = null;
+  let cut: { readonly first: Tables; readonly rest: readonly Tables[]; readonly opens: readonly string[] } | null = null;
   const tables = () => {
     const { hashes, manifest, real } = read();
     return (cut ??= JSON.parse(execFileSync(process.execPath, [TABLES], { input: JSON.stringify({ hashes, manifest, real }), encoding: "utf8", maxBuffer: 64 << 20, stdio: ["pipe", "pipe", "inherit"] })) as NonNullable<typeof cut>);
@@ -85,16 +90,17 @@ export function carriesItsFiles(dir: string, out: string): Plugin & { readonly o
     },
     apply: "build",
     config: () => ({ build: { copyPublicDir: false } }),
+    resolveId: { filter: { id: REST_ID }, handler: (id) => `\0${id}` },
+    load: { filter: { id: REST_ID }, handler: (id) => `export default ${text(tables().rest[Number(REST_ID.exec(id)![1])])};` },
     transform: {
       filter: { id: /\/src\/shared\/(?:assets\/(?:carried|known|rest)|wiki\/words)\.ts$/ },
       handler(code, id) {
-        // Whole tables as text the browser parses faster than a script's own objects, and presses as well.
-        const text = (value: unknown): string => `JSON.parse(${JSON.stringify(JSON.stringify(value))})`;
         if (/known\.ts$/.test(id)) return { code: `import { known } from "./tables.ts";\nexport const KNOWN = known(${text(tables().first)});\n`, map: null };
         // The game's words come behind the first scene (app/parts.ts WIKI).
         if (/words\.ts$/.test(id)) return { code: "export const WORDS = null;\n", map: null };
-        const [name, value] = /rest\.ts$/.test(id) ? (["REST", text(tables().rest)] as const) : (["SOUNDS", JSON.stringify(read().sounds)] as const);
-        const re = new RegExp(`(export const ${name}\\b[^=]*= )null;`);
+        const rest = (): string => `() => Promise.all([${tables().rest.map((_, i) => `import("yard-rest/pictures-${i}")`).join(", ")}]).then((all) => all.map((m) => m.default))`;
+        const [name, value] = /rest\.ts$/.test(id) ? (["REST", rest()] as const) : (["SOUNDS", JSON.stringify(read().sounds)] as const);
+        const re = new RegExp(`(export const ${name}\\b.* = )null;`);
         if (!re.test(code)) throw new Error(`${id} has no ${name} to fill`);
         return { code: code.replace(re, (_, head: string) => `${head}${value};`), map: null };
       },

@@ -423,6 +423,17 @@ describe("Act 3's elites", () => {
   });
 });
 
+describe("the Bailiff's writ", () => {
+  it("read on turn 1 leaves him nothing in writing: no tag goes on that turn or later", () => {
+    const relics = Object.keys(noir.content.relics).slice(0, 3) as RelicId[];
+    const BOOKS = { ...PUNCH, id: cardId("test_books"), symbols: ["book", "book"] } as unknown as CardDef;
+    (game.content.cards as unknown as Record<string, CardDef>)[BOOKS.id] = BOOKS;
+    let s = pitch(start("the_bailiff_calls", BOOKS, [], 900, relics), 2);
+    expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
+    for (let t = 0; t < 3; t++, s = act(s, "endTurn:")) expect(observe(game, s).run.relics.filter((r) => r.off === true)).toEqual([]);
+  });
+});
+
 describe("Act 3's rooms", () => {
   const EXHAUST = card("test_exhaust", ["boot"], { cost: 0, keywords: ["exhaust"], effect: [{ op: "block", amount: 1 }] } as unknown as ReturnType<typeof face>);
   const LENS = card("test_lens", ["lens"], { cost: 0, keywords: [], effect: [{ op: "block", amount: 1 }] } as unknown as ReturnType<typeof face>);
