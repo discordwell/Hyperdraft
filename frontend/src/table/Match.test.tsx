@@ -2456,6 +2456,24 @@ describe('a match in the page', () => {
     expect(calls).toEqual(['Now you']);
   });
 
+  // "Your turn" stood a whole second over the middle of the table in every turn of a match (critic-14, 2026-12-24); and where nothing moved any more
+  // it was sometimes not called out at all, because the same words came again before the page had seen them go.
+  it('calls out your turn in full twice, and from the third on in a breath', async () => {
+    const turns = [1, 2, 3].map((turn, n) => step(n, { ...board(), turn }));
+    first = page([turns[0]]);
+    await sit();
+    const stood: string[] = [];
+    for (const next of [turns[1], turns[2], null]) {
+      const plate = (await screen.findByText('Your turn', { selector: '.t-banner span' }, { timeout: 4000 })).parentElement!;
+      stood.push(plate.dataset.brief === undefined ? 'in full' : 'a breath');
+      await waitFor(() => expect(plate).not.toBeInTheDocument(), { timeout: 3000 });
+      if (!next) break;
+      moved = page([next]);
+      fireEvent.click(screen.getByText('End turn'));
+    }
+    expect(stood).toEqual(['in full', 'in full', 'a breath']);
+  });
+
   // Won by 11 to the face, and the last page told of the creature that was blocked beside it (2026-12-22).
   it('tells the blow that won, not the one that fell last', async () => {
     const beats = [

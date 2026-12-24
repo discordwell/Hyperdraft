@@ -9,6 +9,6 @@ it('"Your turn" lies on the line between the halves, not over the creatures whos
   const line = document.body.appendChild(document.createElement('i'));
   line.dataset.seam = '';
   line.getBoundingClientRect = () => new DOMRect(0, 380, 900, 12);
-  render(<Banner words="Your turn" />);
+  render(<Banner call={{ words: 'Your turn', brief: false }} />);
   expect(middle()).toBe(386);
 });
