@@ -27,7 +27,8 @@ import { tips, useTip } from "./Tip.tsx";
  */
 export function undoLine(leads: Leads | null, why: "yet" | "kept" | "boss"): string {
   if (leads !== null) {
-    const { to, before } = leads;
+    // A step's name that is a sentence of its own brings its full stop.
+    const { to } = leads, before = leads.before.replace(/\.$/, "");
     return to === null ? `Back to before ${before}.` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}.`;
   }
   if (why === "boss") return "This is as far back as you can go: the last boss stays beaten.";
@@ -108,8 +109,12 @@ function useWayBack(on: boolean): Pick<HTMLAttributes<HTMLButtonElement>, "onPoi
   };
 }
 
-/** The small arrow, in the button's lower right corner, where it takes no room of the button's: a press on it opens the way back. */
-const ARROW = 14;
+/** The small arrow, in the button's lower right corner, where it takes no room of the button's, or where the game's sheet puts it (`[data-way-arrow]`): a press on it, or this near, opens the way back. */
+const NEAR = { x: 5, y: 7 } as const;
+const onArrow = (e: MouseEvent<HTMLButtonElement>): boolean => {
+  const at = e.currentTarget.querySelector("[data-way-arrow]")?.getBoundingClientRect(), k = e.currentTarget.getBoundingClientRect().width / Math.max(1, e.currentTarget.offsetWidth);
+  return at !== undefined && e.clientX > at.left - NEAR.x * k && e.clientX < at.right + NEAR.x * k && e.clientY > at.top - NEAR.y * k && e.clientY < at.bottom + NEAR.y * k;
+};
 
 function Plain(props: { readonly style?: CSSProperties }) {
   const store = useStore();
@@ -122,9 +127,7 @@ function Plain(props: { readonly style?: CSSProperties }) {
   const tip = useTip({ title: "Undo", line: undoLine(store.undoLeads(), store.nothingToUndo()), key: undoKey(), ...(on ? { opens: "Hold it for the whole way back." } : {}) });
   const click = (e: MouseEvent<HTMLButtonElement>): void => {
     if (opened()) return;
-    const r = e.currentTarget.getBoundingClientRect(), k = r.width / Math.max(1, e.currentTarget.offsetWidth);
-    const small = e.detail > 0 && !phone && r.right - e.clientX < ARROW * k && r.bottom - e.clientY < ARROW * k;
-    if (none || small) open(e.currentTarget);
+    if (none || (e.detail > 0 && !phone && onArrow(e))) open(e.currentTarget);
     else store.send({ kind: "undo" });
   };
   // A finger's hold opens the way back in place of the words, which it says itself; with nothing to go to, the words say why.

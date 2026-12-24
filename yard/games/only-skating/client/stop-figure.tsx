@@ -9,7 +9,7 @@ import { game } from "../content/index.ts";
 import { cutOut, headOf } from "./art.tsx";
 
 /** What the stops that are no fight are, by the glyph of their kind (grid.tsx `mapGlyphs`). */
-const PLACES: Readonly<Record<string, string>> = { shop: "person/mentor", rest: "thing/hang_rest", stash: "thing/hide_gold" };
+export const PLACES: Readonly<Record<string, string>> = { shop: "person/mentor", rest: "thing/hang_rest", stash: "thing/hide_gold" };
 export const HER = "person/player";
 
 /** What says whose fight a stop is. */

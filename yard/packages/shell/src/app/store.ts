@@ -1060,21 +1060,21 @@ export class Store<G extends GameShape> {
   // The way back as a list (ui/WayBack.tsx)
 
   /** The list open now: what it says, and the element it stands by. */
-  private wayOpen: { readonly by: HTMLElement | null; list: WayList } | null = null;
+  private wayOpen: { readonly by: HTMLElement | null; list: WayList; /** The page each moment was, and the step taken from it. */ on: (at: number) => { readonly obs: ObsOf<G>; readonly step: string | null } } | null = null;
   /** The moment of it the page shows while the player points at its line; null for where the run stands. */
   private peeked: { readonly at: number; readonly obs: ObsOf<G>; readonly view: ViewOf<G>; readonly local: LocalOf<G> } | null = null;
 
   /** The list open now, or null. */
-  wayList(): { readonly by: HTMLElement | null; readonly list: WayList } | null {
+  wayList(): Store<G>["wayOpen"] {
     return this.wayOpen;
   }
 
-  private listed(s: Session<G>): WayList {
-    const { moments, at } = s.whole();
+  private listed(s: Session<G>): Pick<NonNullable<Store<G>["wayOpen"]>, "list" | "on"> {
+    const { moments, keys, at } = s.whole();
     const regular = s.difficulty === "regular";
     // On Hard what goes back is a few steps of one place: each has its line.
     const lines = regular ? linesOf(moments.map((o) => stoodAt(this.game, o)), at) : stepLines(s.stepNames(), at);
-    return { lines, at, ends: endsWith(s.begins(), s.difficulty) };
+    return { list: { lines, at, ends: endsWith(s.begins(), s.difficulty) }, on: (i) => ({ obs: moments[i]!, step: keys[i] ?? null }) };
   }
 
   /** Opens the way back by the button pressed (`by`); false where nothing goes back or forward. */
@@ -1084,7 +1084,7 @@ export class Store<G extends GameShape> {
     // What plays stands at its end under it; on Hard a foe's turn is hurried on by the press, as by any other.
     if (this.replayer.busy()) this.skipToEnd();
     this.goOn();
-    this.wayOpen = { by, list: this.listed(s) };
+    this.wayOpen = { by, ...this.listed(s) };
     this.emit();
     return true;
   }
@@ -1147,7 +1147,7 @@ export class Store<G extends GameShape> {
     then();
     this.back = true;
     this.peeked = null;
-    if (this.wayOpen !== null) this.wayOpen = { ...this.wayOpen, list: this.listed(s) };
+    if (this.wayOpen !== null) this.wayOpen = { ...this.wayOpen, ...this.listed(s) };
     this.replayer.reset(s.view());
     this.inertUntil = 0;
     this.show(s.obs());

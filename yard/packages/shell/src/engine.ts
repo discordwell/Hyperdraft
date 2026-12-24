@@ -148,6 +148,8 @@ export type Engine<G extends GameShape> = {
    * difficulty here.
    */
   undoable(action: ActionOf<G>, log: Log<EventOf<G>>, before: StateOf<G>): boolean;
+  /** A step's name as UNDO says it ("Back to turn 3: before Ride on."), for a game whose `name` says what the step costs as well. Absent: `name`. */
+  stepName?(obs: ObsOf<G>, key: ActionKey): string;
   /**
    * How many of the steps undo can take back one press takes, and which of them it is named by (an index of `keys`, the
    * steps' keys from the oldest): for a game with a menu, whose opening and shutting are steps that plan nothing. Absent:

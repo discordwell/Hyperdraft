@@ -182,6 +182,9 @@ ${its} > [data-shield] { grid-area: 1 / 2; z-index: 1; justify-self: start; marg
 ${of}`; };
 /** What ends the turn, each a thing she lays a hand on: her board's tail tips under it, a strip of paper lifts; pressed, both give. */
 const TAILS = `:is([data-tail], ${ON})`, RIDES = `${TAILS}:not(:disabled)`, LANDS = "[data-land] > *";
+/** The paper of the small strips, and the list UNDO opens held, one of them a line. */
+const UNDO_PAPER = "background: var(--paper-of), #e9dfc6 !important; background-blend-mode: multiply !important; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); line-height: 1; transition: transform .12s ease-out;";
+const LIST = '[data-region="way-back"] > .tip';
 const kerb = `
 ${ON} { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; background: var(--tail) 0 0 / 100% 100% no-repeat; clip-path: polygon(2.1% 0, 100% 0, 100% 100%, .4% 100%); color: var(--game-bone); font-family: var(--font-display); letter-spacing: 0; opacity: 1; }
 ${ON}:focus-visible { outline: none; filter: brightness(1.35); }
@@ -224,12 +227,26 @@ ${LANDS} { transition: translate .12s ease-out; }
 [data-land][data-points] > * { translate: 0 -5px; }
 ${RIDES}:active { transform: rotate(1deg) translateY(3px); transition-duration: 0s !important; }
 [data-land]:active > * { translate: 0 2px; transition-duration: 0s; }
-/* UNDO is a strip of paper, there only while there is something to take back. */
-[data-undo] button { background: var(--paper-of), #e9dfc6 !important; background-blend-mode: multiply !important; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); line-height: 1; transition: transform .12s ease-out; }
-[data-undo] button svg { width: var(--sign); height: var(--sign); }
-[data-undo] button:disabled { visibility: hidden; }
-@media (hover: hover) { [data-undo] button:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
-[data-undo] button:active { transform: translateY(2px); }
+/* UNDO is a strip of paper; it is grey only where the way back begins. Its small arrow stands clear of its letters and points where the list opens. */
+[data-undo] button { ${UNDO_PAPER} }
+[data-undo] button svg:first-child { width: var(--sign); height: var(--sign); }
+[data-undo] button:disabled { opacity: 0.55; cursor: default; }
+[data-undo] [data-way-arrow] { width: calc(var(--sign) * .42); height: calc(var(--sign) * .3); rotate: 180deg; }
+[data-undo="row"] [data-way-arrow] { position: static !important; }
+[data-undo="over"] [data-way-arrow] { inset: auto !important; translate: calc(var(--sign) * .95) calc(var(--sign) * -.55); }
+@media (hover: hover) { [data-undo] button:not(:disabled):hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
+[data-undo] button:not(:disabled):active { transform: translateY(2px); }
+/* Its list is a stack of such strips (way-back.tsx), the one she stands on in ink; what it ends with is written on the ink under them. */
+${LIST} { padding: 0 6px !important; border: none !important; background: none !important; box-shadow: none !important; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .75)); scrollbar-width: none; }
+${LIST} > [data-way] { padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+${LIST} > [data-way-where="ahead"] { opacity: 1 !important; }
+${LIST} > [data-way-where="ahead"] > [data-way-strip] { filter: brightness(.66); }
+[data-way-strip] { ${UNDO_PAPER} display: flex; flex: 1; min-width: 0; align-items: center; box-sizing: border-box; padding: 0 14px 0 4px; }
+${LIST} > :nth-child(even) > [data-way-strip] { clip-path: polygon(1% 0,100% 6%,99% 100%,0 95%); }
+${LIST} > [data-way-where="here"] > [data-way-strip] { background: #11151d !important; color: #f1ebd8; }
+@media (hover: hover) { ${LIST} > [data-way]:hover > [data-way-strip] { transform: translateX(5px) rotate(-.6deg); } }
+${LIST} > [data-way]:active > [data-way-strip] { transform: translateY(2px); }
+${LIST} > p { margin: 2px 0 0 !important; padding: 7px 12px 8px !important; background: #11151d; color: #f1ebd8; opacity: 1 !important; clip-path: polygon(.6% 0,100% 3%,99.4% 100%,0 96%); }
 `;
 
 /**

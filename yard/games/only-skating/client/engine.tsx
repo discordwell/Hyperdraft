@@ -22,6 +22,7 @@ import { chanceOf } from "./chance.ts";
 import { NEW_DIARY, diaryAfter } from "./diary.ts";
 import { DOORS } from "./doors.ts";
 import type { Shape, SkateState } from "./shape.tsx";
+import { readHub } from "./shape.tsx";
 import { goesBack, undoable, walk } from "./undo.ts";
 import { traceIn } from "./trace.tsx";
 import { freeInDeck, godsIn, seizedOf, turnIn } from "./turn.tsx";
@@ -60,6 +61,13 @@ const observed = (state: SkateState): Shape["obs"] => readAs.get(state) ?? reads
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
 const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }, profile: Profile): RunSetup => ({ seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
+
+/** A step's name without its price: a landing's sum, what a ride takes, what a god wants for his gift. */
+export function stepName(name: string, key: string): string {
+  if (key.startsWith("endTurn")) return name.split(":")[0]!;
+  const hub = readHub(key);
+  return hub === null ? name : hub.t === "walk" ? "Walk on" : `Take ${name.split(", for ")[0]!}`;
+}
 
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
@@ -104,6 +112,7 @@ export const engine: Engine<Shape> = {
   // A control's words are a player's, never the typed command's ids and arrows (WORDS.md rule 7): an end of the turn by
   // the pack's own name for it, any other by protocol `spokenName`.
   name: (obs, key) => obs.endTurnNames?.[key] ?? spokenName(obs, key as string),
+  stepName: (obs, key) => stepName(obs.endTurnNames?.[key] ?? spokenName(obs, key as string), key as string),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t),

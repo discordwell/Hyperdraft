@@ -341,7 +341,8 @@ export class Session<G extends GameShape> {
 
   /** A step's name, read on the page it was taken on. */
   private stepName(i: number): string {
-    return this.engine.name(this.way.moments[i]!.obs, this.way.steps[i]!.key);
+    const on = this.way.moments[i]!.obs, { key } = this.way.steps[i]!;
+    return this.engine.stepName?.(on, key) ?? this.engine.name(on, key);
   }
 
   /**
@@ -373,13 +374,13 @@ export class Session<G extends GameShape> {
   }
 
   /**
-   * The whole of the way UNDO reaches and the way ahead, the oldest moment first, and which of them the run stands at. All of
-   * it is stepped here first, where a reload left some of it for later.
+   * The whole of the way UNDO reaches and the way ahead, the oldest moment first, the steps between them, and which of them
+   * the run stands at. All of it is stepped here first, where a reload left some of it for later.
    */
-  whole(): { readonly moments: readonly ObsOf<G>[]; readonly at: number } {
+  whole(): { readonly moments: readonly ObsOf<G>[]; readonly keys: readonly ActionKey[]; readonly at: number } {
     this.recall();
     const floor = floorOf(this.way, this.difficulty);
-    return { moments: this.way.moments.slice(floor).map((m) => m.obs), at: this.way.at - floor };
+    return { moments: this.way.moments.slice(floor).map((m) => m.obs), keys: this.way.steps.slice(floor).map((s) => s.key), at: this.way.at - floor };
   }
 
   /** The names of the steps between those moments. */
@@ -413,7 +414,7 @@ export class Session<G extends GameShape> {
   /** The name of the step that going forward takes again now, or null with none ahead. */
   redoName(): string | null {
     const key = this.redoKey();
-    return key === null ? null : this.nameOf(key);
+    return key === null ? null : this.engine.stepName?.(this.now.obs, key) ?? this.nameOf(key);
   }
 
   private redoKey(): ActionKey | null {

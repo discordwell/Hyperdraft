@@ -44,6 +44,7 @@ import { slice } from "./slice.tsx";
 import { meantBy } from "./table.tsx";
 import { upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
+import { WAY, WayStrip, stood } from "./way-back.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads this game's id for the id and the title. */
@@ -153,7 +154,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  // UNDO: where each page of a run stood, and the strips its list is of (way-back.tsx).
   stopGlyphs: () => mapGlyphs(),
+  stood,
+  wayBack: { Line: WayStrip, ...WAY },
   slice,
   // What each moment looks like (beats.tsx), and what it sounds like (heard.ts).
   cues: heard(cues),

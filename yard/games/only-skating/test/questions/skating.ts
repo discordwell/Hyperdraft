@@ -4,6 +4,8 @@
 import { expect } from "vitest";
 import type { GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { legalAction, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
+import type { Taken } from "../../../../packages/shell/src/session/way.ts";
+import { floorOf, stepped, wayFrom } from "../../../../packages/shell/src/session/way.ts";
 import { goesBack, undoable } from "../../client/undo.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
@@ -62,8 +64,15 @@ export const PROOFS: Proofs = {
   },
   "take-it-back": {
     says: "yes",
-    shows: "the client's own rule for Undo: a plain play is taken back, a play that drew and the end of a turn are not; a card bought and the shop left are, the way to the next stop is not",
+    shows: "the shell's own way back on Regular goes over a drawn card and a turn's end, and begins where an act's boss fell; by the client's own rule for Hard a plain play is taken back, a play that drew and the end of a turn are not; a card bought and the shop left are, the way to the next stop is not",
     run: () => {
+      const goes = (difficulty: "regular" | "hard", ...steps: readonly Pick<Taken, "undoable" | "act">[]): number => {
+        const way = steps.reduce((w, s, i) => stepped(w, { key: `${i}` as Taken["key"], fight: false, ...s }, i + 1, difficulty), wayFrom(0));
+        return way.at - floorOf(way, difficulty);
+      };
+      const [play, turn, boss] = [{ undoable: true, act: false }, { undoable: false, act: false }, { undoable: false, act: true }];
+      expect([goes("regular", play, turn, turn, play), goes("hard", play, turn, turn, play)]).toEqual([4, 1]);
+      expect(goes("regular", play, boss, turn, play)).toBe(2);
       const undoes = (s: GameState, key: string): boolean => {
         const did = legalAction(game, s, key)!;
         return undoable(did.action, act(game, s, key).events as unknown as readonly LogEntry[]);
