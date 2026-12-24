@@ -22,7 +22,7 @@ function walked(): Record<string, Set<boolean>> {
       const of = (t: Action["t"]) => legal.find((x) => x.action.t === t);
       const { action } = (at === "fence" && i % 3 > 0 ? (of("buyCard") ?? of("removeCard")) : undefined) ?? (at === "fence" ? of("leaveFence") : undefined) ?? legal[(n + i) % legal.length]!;
       const r = step(game, s, action);
-      if (!r.ok) throw new Error(JSON.stringify(r.reason));
+      if (!r.ok) throw new Error(JSON.stringify(r.rejected));
       // A last stop of an act, and one with a single way on, lead straight into something new.
       const stays = r.state.run.act === s.run.act && [at, "board"].includes(r.state.screen.screen);
       if (at !== "encounter" && (stays || action.t === "travel")) (seen[action.t] ??= new Set()).add(takesBack(game, s, action, r.events));
