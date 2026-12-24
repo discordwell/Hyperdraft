@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncSim, GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
 import { actionId, foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
-import type { Beat, Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
+import type { Beat, Log, MotionLevel, Speed } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { GOES_DOWN, READ_MS } from "../../../../packages/shell/src/stage/timing.ts";
@@ -58,7 +58,7 @@ const skate = (o: Observation): SkateObs => ({ ...o, turn: null, gods: godsOfRun
 type Step = { readonly state: GameState; readonly laid: readonly Laid<Shape>[] };
 
 /** Takes one action by its key and lays its shown log out as the replay does, at Normal speed. */
-function take(s: GameState, key: string, level: MotionLevel = "light"): Step {
+function take(s: GameState, key: string, level: MotionLevel = "light", speed: Speed = "normal"): Step {
   const l = legalAction(game, s, key);
   if (l === null) throw new Error(`${key} is not legal`);
   const r = step(game, s, l.action);
@@ -66,7 +66,7 @@ function take(s: GameState, key: string, level: MotionLevel = "light"): Step {
   const before = observe(game, s);
   const after = observe(game, r.state);
   const shown = playerEvents(r.events, before, after) as unknown as Log<GameEvent>;
-  const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(after), before: skate(before), timing: { level, reach: () => 0 } }, "normal").cues;
+  const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(after), before: skate(before), timing: { level, reach: () => 0 } }, speed).cues;
   return { state: r.state, laid };
 }
 
@@ -213,17 +213,22 @@ describe("a landing", () => {
   });
 
   it("that ends the fight slows everything until he lies, is quiet a moment, and turns the page with nothing of its own added", () => {
-    const won = (level: MotionLevel) => take(edit(game, lineOfThree(level).state, (es) => {
+    const won = (level: MotionLevel, speed?: Speed) => take(edit(game, lineOfThree(level).state, (es) => {
       es.enc.enemies.splice(1);
       es.enc.enemies[0]!.hp = 1;
-    }), "endTurn:land:1", level).laid;
+    }), "endTurn:land:1", level, speed).laid;
     const laid = won("light"), at = (kind: Beat["beat"], from = 0) => laid.find((c) => c.at >= from && c.beats.some((b) => b.beat === kind))!;
     const hit = at("hit"), cut = at("cut");
     expect(beatsOf([hit], "pace").map((b) => b.rate < 1 && b.press === "ends")).toEqual([true]);
     const quiet = at("hold", hit.at + 1);
     expect(beatsOf([quiet], "pace").map((b) => b.rate)).toEqual([1]);
-    expect(beatsOf([quiet], "hold")).toEqual([{ beat: "hold", ms: 300, press: "ends" }]);
-    expect(cut.at).toBe(quiet.at + 300);
+    expect(beatsOf([quiet], "hold").every((b) => b.press === "ends")).toBe(true);
+    // Regression (filmed, 2026-12-24): the page came 160 ms after he was down, and at Fast before he was. He lies there a third of a second, and at Fast a fifth.
+    const fast = won("light", "fast"), i = laid.indexOf(quiet);
+    expect(cut.at - quiet.at).toBeGreaterThanOrEqual(350);
+    expect(cut.at - quiet.at).toBeLessThan(500);
+    expect(fast[laid.indexOf(cut)]!.at - fast[i]!.at).toBeGreaterThanOrEqual(200);
+    expect(fast[laid.indexOf(cut)]!.at - fast[i]!.at).toBeLessThan(300);
     expect(only(beatsOf(laid, "attack"), "attacks").past).toBe(true);
     // Regression (2026-12-23): her hand and the line went off on the blow's own frame, while the eye was on the blow. They stay as long as it is held.
     const ends = endingIn({ ...hit, replay: 1 })!, held = blowPause(only(beatsOf([hit], "hit"), "blows"));
@@ -316,6 +321,24 @@ describe("a landing", () => {
       const goes = laid.find((c) => beatsOf([c], "defeat").some((b) => b.how === "flee"))!;
       expect(goes.at - paid.at, "he walks off under it").toBeLessThan(LET_OFF_MS / 2);
     }
+  });
+
+  // Regression (2026-12-24): a landing in the foes' turn (Kick Out) paid nothing. It is paid as any other, and seen so.
+  it("in the foes' own turn pays the debt under the same line, and his Bailiff walks off before anybody else moves", () => {
+    const owes = fightOf(game, fight("a1-first-boots"), [...STARTER, "kick_out", "hang_on"], { seed: SEED, debt: (r) => owing(r, [blessingOfGod("hands")]) });
+    const s = edit(game, plays(owes, ["kick_out", "hang_on"], ["kick_out", "hang_on"]).state, (es) => {
+      for (const e of es.enc.enemies) e.hp = 90;
+    });
+    const { laid } = take(s, "endTurn:ride");
+    const letGo = only(laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");
+    expect(letGo.beats).toEqual([{ beat: "hold", ms: PAID.after }]);
+    const kicked = only(laid.filter((c) => isMech(c, LINE, LINE_EV.landed)), "landings");
+    expect(kicked.at).toBeLessThan(letGo.at);
+    const goes = only(laid.filter((c) => beatsOf([c], "defeat").some((b) => b.by?.pose === LEAVES)), "Bailiffs walking off");
+    expect(goes.at - letGo.at).toBeGreaterThanOrEqual(0);
+    expect(goes.at - letGo.at, "he walks off under it").toBeLessThan(LET_OFF_MS / 2);
+    const next = laid.find((c) => c.at > letGo.at && c.beats.some((b) => b.beat === "attack"));
+    if (next !== undefined) expect(next.at).toBeGreaterThanOrEqual(goes.at);
   });
 
   it("that ends the fight on the feat itself keeps the page until the gods' line is read", () => {
@@ -469,6 +492,18 @@ describe("a ride and their turn", () => {
     expect(comes.at).toBeGreaterThan(fell.at);
     expect(comes.beats).toContainEqual(expect.objectContaining({ beat: "attack", who: FIG.foe(by.enemy), at: [FIG.hero], hits: 1 }));
     expect(hit.at).toBe(comes.at + comes.dur);
+  });
+
+  // Regression (filmed, 2026-12-24): he came in through the one who was still going over, and struck while she was on her way home, so that he stood over all of her.
+  it("has the next one set out only when the one before him lies, however long his body takes for it", () => {
+    const s0 = edit(game, fightOf(game, fight("a2-larder"), STARTER, { seed: SEED }), (es) => { es.enc.enemies.length = 1; es.enc.enemies[0]!.hp = 1; });
+    standsIn(["brute"]);
+    try {
+      const { laid } = take(plays(s0, ["ollie"], ["ollie"]).state, "endTurn:land:1"), blow = laid.find((c) => beatsOf([c], "hit").length > 0)!;
+      expect(laid.find((c) => beatsOf([c], "arrive").length > 0)!.at).toBeGreaterThanOrEqual(blow.at + blowPause(only(beatsOf([blow], "hit"), "blows")) + fallsFor("brute"));
+    } finally {
+      standsIn([]);
+    }
   });
 
   it("has the Crawler that is called come up out of the ground, once whoever called it has bitten, and keeps the turn no longer than one that walked in", () => {
@@ -949,6 +984,22 @@ describe("a boss", () => {
     expect(beatsOf([blow], "defeat")).toMatchObject([{ who: FIG.foe(1), how: "down", own: BOSS_GOES }]);
     expect(laid.find((c) => c.beats.some((b) => b.beat === "cut"))!.at).toBe(blow.at + BOSS_GOES.ms);
     expect(beatsOf([blow], "hold")).toEqual([{ beat: "hold", ms: BOSS_GOES.ms, press: "ends" }]);
+  });
+
+  // Regression (filmed, 2026-12-24): the Cook had just sat down as the page came, and at Fast his lid still ran.
+  it("whose body takes longer to come down is seen lying before the page turns, at Fast too", () => {
+    standsIn(["cook"]);
+    try {
+      const cook = read(game, fightOf(game, fight("a2-boss"), STARTER, { seed: SEED, act: 2 })).enc.enemies.find((e) => e.enemy === foe("cook"))!;
+      const s = edit(game, lineOfThree().state, (es) => { es.enc.enemies = [{ ...es.enc.enemies[0]!, ...cook, uid: es.enc.enemies[0]!.uid, hp: 1 }]; });
+      for (const [speed, factor] of [["normal", 1], ["fast", 0.5]] as const) {
+        const { laid } = take(s, "endTurn:land:1", "light", speed), blow = laid.find((c) => beatsOf([c], "hit").length > 0)!;
+        const down = blow.at + (blowPause(only(beatsOf([blow], "hit"), "blows")) + fallsFor("cook")) * factor;
+        expect(laid.find((c) => beatsOf([c], "cut").length > 0)!.at - down, speed).toBeGreaterThanOrEqual(200);
+      }
+    } finally {
+      standsIn([]);
+    }
   });
 });
 

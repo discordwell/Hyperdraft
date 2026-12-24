@@ -11,6 +11,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const YARD = resolve(HERE, "../../../../..");
 if (!existsSync(join(YARD, "loops/picture-diff.ts"))) throw new Error(`render: ${YARD} is not yard/`);
 export const ROOT = resolve(YARD, "..");
+/** The keys whose picture is a painting (card.ollie): what is drawn here never takes a painting's file. */
+export const PAINTED: ReadonlySet<string> = new Set(Object.keys(JSON.parse(readFileSync(join(ROOT, "art-runs/yard-only-skating/arrived.json"), "utf8")) as object));
 
 const SOFTWARE: readonly string[] = (() => {
   const text = readFileSync(join(YARD, "loops/picture-diff.ts"), "utf8");

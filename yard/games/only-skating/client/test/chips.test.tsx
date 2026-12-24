@@ -13,16 +13,19 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import type { CardKey } from "../../content/keys.ts";
 import { fight } from "../../content/keys.ts";
 import { edit, endTurn, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
+import { plantHand } from "../../test/helpers/fixture.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
-import { lineChips } from "../fight.tsx";
+import { goesRound, laidChips, lineChips } from "../fight.tsx";
 import client from "../index.tsx";
 import type { LineChip } from "../kerb-line.tsx";
 import { CARD, Stuck, chipWords, lieIn, looseOn, pileOf, piled, splitOf, stuckLay } from "../kerb-line.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { KINDS, mechOf } from "../shape.tsx";
 import { figure } from "../sum.tsx";
+import { numbersOf } from "../would.ts";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 const draw = (part: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, part));
@@ -135,5 +138,22 @@ describe("a sticker's words", () => {
   it("say why a sign of it is grey", () => {
     expect(chipWords(card({ spin: 1 }, { off: { spin: 1 } })).line).toContain("The spin came off the bar as you rode on");
     expect(chipWords(card({ spin: 1 })).line).not.toContain("came off");
+  });
+
+  it("are lit under a card that does something with them: the plain ones Back to Basics has multiplied, those that say Ride under a lap", () => {
+    const held: readonly CardKey[] = ["ollie", "slow_grind", "kickflip", "back_to_basics", "lap_of_honour"], start = plantHand(game, fightOf(game, fight("a1-first-boots"), [...held, ...Array.from({ length: 6 }, () => "ollie")]), held, 9);
+    const s = held.slice(0, 3).reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, start), seen = (x: GameState) => observe(game, x) as unknown as SkateObs;
+    const lit = (k: CardKey) => {
+      const uid = inHand(game, s, k)[0]!, then = numbersOf(seen(play(game, s, uid).state))!.line;
+      return laidChips(mechOf(seen(s))!.line, seen(s), [], then, goesRound(seen(s), uid)).filter((c) => c.lit === true).map((c) => c.name);
+    };
+    expect(lit("back_to_basics")).toEqual(["Ollie"]);
+    expect(lit("lap_of_honour")).toEqual(["Slow Grind"]);
+  });
+
+  it("have the hit Any Second Now counts on it, in the burst it has where riding on is priced", () => {
+    const { o, chips } = laid.find((x) => x.k === "any_second_now+")!, { next } = mechOf(o)!.line.closing;
+    expect(chips.map((c) => c.closes)).toEqual([{ n: next, by: 2 }]);
+    expect(draw(createElement(Stuck, { card: chips[0]! }))).toContain(`data-closing-adds="${next}"`);
   });
 });
