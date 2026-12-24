@@ -17,7 +17,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.scp.thieves import RITE
-from src.engine.scp_core import DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Site
+from src.engine.scp_core import DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Card, Site
 
 SEATS = ("guards", "thieves")
 KIND = {"main": "main", "close": "rez", "door": "break", "last": "choice", "drop": "choice"}
@@ -73,6 +73,33 @@ def card_id(s: Site, c: int, side: int) -> str:
     return "hidden"
 
 
+BREAKS_IN = {"blackout", "sideways"}
+ON_A_CARD = {"oracle", "photograph", "press", "coldtrail", "drill", "relocation"}
+UNSEEN = {"photograph", "press"}
+
+
+def _refused_at(s: Site, card: Card, place: int) -> Optional[str]:
+    """Why this card does not go to this place now, where that is not already said of the card itself."""
+    cell, key = s.cells[place], card.key
+    if key in BREAKS_IN:
+        return s.run_refusal(place) or ("There is no door here to go past" if key == "sideways" and not cell.doors else None)
+    if key == "fire":
+        return None if any(s.cards[d].key != "front" for d in cell.doors) else "There is no door here that can be wrecked"
+    if key == "lockdown":
+        return None if any(d not in s.shut for d in cell.doors) or cell.card < 0 and place != OFFICE else "There is no open door here"
+    if card.kind in (MONSTER, TRAP):
+        return "Cards are laid in the cells, not here" if place == OFFICE else "A card lies here already" if cell.card >= 0 else None
+    if key not in ON_A_CARD:
+        return None
+    if place == OFFICE:
+        return "This goes on a cell, not on the office"
+    if cell.card < 0:
+        return "There is nothing in this cell" if card.side == THIEVES else None  # there it can be laid
+    if key in UNSEEN and cell.card in s.seen:
+        return "You know already what lies here"
+    return "There is no heat here" if key == "coldtrail" and not cell.heat else None
+
+
 class Port:
     def __init__(self, own: bool):
         self.own = own  # the mover's own cards are named
@@ -123,13 +150,14 @@ class Port:
                 why = (f"This costs {card.cost}, and you have {s.money[side]}" if card.cost > s.money[side]
                        else "No actions left" if s.acts < 1 else "There is nothing to use it on")  # the money first: actions come back by themselves
                 out.append(Action(f"no:{c}", card.name, "play", f"k{c}", disabled_reason=why))
+        out += self._not_there(s, side, have)
         if side == GUARDS:
             for p in s.laid():
                 if ("lock", None, f"lock/{p}") not in on and s.cards[s.cells[p].card].kind == MONSTER:
                     cell = s.cells[p]
                     need = s.need(cell.card, p)
                     why = (f"It needs {need} heat and has {cell.heat}" if cell.heat < need else
-                           "It was laid this turn: it must stay a night first" if cell.laid >= s.turn else "No actions left")
+                           "Not in the turn it was laid" if cell.laid >= s.turn else "No actions left")
                     out.append(Action(f"nolock:{p}", f"Lock up {s.cards[cell.card].name} in {place_name(p)}", "lock", placement=f"lock/{p}",
                                       disabled_reason=why))
         else:
@@ -138,6 +166,22 @@ class Port:
                     why = s.run_refusal(p) or "No actions left"
                     out.append(Action(f"norun:{p}", f"Break into {place_name(p)}", "run", placement=f"cell/{p}",
                                       disabled_reason=why))
+        return out
+
+    @staticmethod
+    def _not_there(s: Site, side: int, have: set) -> list[Action]:
+        """Why a card of the hand that can be used does not go to one place or door, for whoever lets go of it there."""
+        out = []
+        for c in s.hand[side]:
+            card = s.cards[c]
+            if f"k{c}" not in have:
+                continue
+            for p in range(len(s.cells)):
+                if why := _refused_at(s, card, p):
+                    out.append(Action(f"no:{c}:at/{p}", card.name, "play", f"k{c}", placement=f"cell/{p}", disabled_reason=why))
+            if card.key == "fire":
+                out += [Action(f"no:{c}:on/{p}", card.name, "play", f"k{c}", (card_id(s, d, side),), disabled_reason="The Front Desk cannot be wrecked")
+                        for p, cell in enumerate(s.cells) for d in cell.doors if s.cards[d].key == "front"]
         return out
 
     # ---------------------------------------------------------------- a move in words and fields
@@ -188,11 +232,11 @@ class Port:
         t = m[2]
         if card.key == "rotation":
             return make(f"{name}: cells {t[0]} and {t[1]}", targets=tuple(card_id(s, s.cells[p].card, side) for p in t), **more)
-        if card.key == "sideways":
+        if card.key == "sideways":  # the door says which place it is
             doors = s.cells[t[0]].doors
             d = doors[len(doors) - 1 - t[1]]
             past = f"door {len(doors) - t[1]}" + ("" if s.hidden_from(side, d) else f", {s.cards[d].name}")  # 1 is met first
-            return make(f"{name}: into {place_name(t[0])}, past {past}", targets=(card_id(s, d, side),), placement=f"cell/{t[0]}", **more)
+            return make(f"{name}: into {place_name(t[0])}, past {past}", targets=(card_id(s, d, side),), **more)
         if card.key in ("injury", "briefcase"):
             does = "burn" if card.key == "injury" else "sell"
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
