@@ -140,7 +140,8 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
 
   const beside = (
     <div data-region="beside">
-      {ending !== null && <button {...ending.button}>{ending.word}</button>}
+      {/* A phone has room for one word of it beside the others. */}
+      {ending !== null && <button {...ending.button}>{phone ? "ENDING" : ending.word}</button>}
       {store.story && !(phone && ending !== null) && (
         <TipButton words={{ title: "The story", line: "Shows how it begins." }} data-control="story" onClick={() => store.openIntro()}>
           THE STORY
