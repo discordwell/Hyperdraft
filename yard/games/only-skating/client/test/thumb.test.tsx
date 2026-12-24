@@ -98,9 +98,9 @@ it("the first tap on a card a fight pays raises it, and only the second takes it
 // A press anywhere on either is the button's: on its word, its price, each sign beside that.
 it.each([["phone", PhoneFight], ["desk", DeskFight]])("a tap anywhere on LAND or RIDE ON presses it, with an explanation open or none (%s)", async (_, Page) => {
   const { on } = await page(position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless"], energy: 1 }), Page as ComponentType<ViewProps<Shape>>);
-  const ends = on.of("button").filter((x) => x["data-action-key"]?.startsWith("endTurn:"));
-  expect(ends.map((x) => x["data-action-key"]!.split(":")[1])).toEqual(expect.arrayContaining(["land", "ride"]));
-  for (const x of ends) expect([x["data-tip-through"], x["data-tap-whole"]], x["data-action-key"]).toEqual(["", ""]);
+  const lands = on.of("button").filter((x) => x["data-land"] !== undefined), ride = on.of("button").filter((x) => x["data-tail"] !== undefined);
+  expect([lands.length > 0, ride.map((x) => x["data-action-key"])]).toEqual([true, ["endTurn:ride"]]);
+  for (const x of [...lands, ...ride]) expect([x["data-tip-through"], x["data-tap-whole"]], x["data-action-key"]).toEqual(["", ""]);
 });
 
 // Regression (played by thumb, 2026-12-24): with an explanation open, a tap on a card only closed it, and the next tap, on

@@ -8,7 +8,7 @@ import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import { numberWord } from "../mechanics/line/say.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { BillPart } from "./bill.ts";
-import { metByBlock, spared, stands } from "./bill.ts";
+import { comesTo, metByBlock, spared, stands } from "./bill.ts";
 import type { Left } from "./costs.ts";
 import { hitOf, leavesAt } from "./line.tsx";
 import type { End, Took } from "./shape.tsx";
@@ -25,6 +25,7 @@ export function partLine(p: BillPart): string {
     case "hangs": return `What was hanging over you lands: ${n}.`;
     case "place": return `This place takes ${n}.`;
     case "strikes": return `You're hit at once for ${n}.`;
+    case "enters": return `Hits you at once for ${n}.`;
     case "asks": return `It takes ${n} health.`;
     case "mends": return `You get ${n} back.`;
     case "block": return `${n} more Block comes with it.`;
@@ -57,22 +58,22 @@ function becomesOf(e: Pick<End, "foe" | "took">, name: Names, his: number): stri
   if (t.falls) return `${who} falls`;
   return t.goes === true ? `${who} is gone` : `${who} stands at ${leavesAt(e, his)}${t.healed === undefined ? "" : ` and heals ${t.healed}`}`;
 }
-/** Many of them, counted: who falls, who is only gone, and what the rest take. */
-function countedOf(took: readonly Took[], more: string): readonly string[] {
-  const falls = took.filter((t) => t.falls && t.up === undefined).length, gone = took.filter((t) => !t.falls && t.goes === true).length;
+/** Many of them, counted: who falls, who is only gone, and what the rest take; one alone in that by his name. */
+function countedOf(took: readonly Took[], more: string, name: Names): readonly string[] {
+  const falls = took.filter((t) => t.falls && t.up === undefined), gone = took.filter((t) => !t.falls && t.goes === true);
   const hit = took.filter((t) => t.up !== undefined || (!t.falls && t.goes !== true && t.hp > 0)), all = hit.map(hitOf), same = all.every((n) => n === all[0]);
-  const many = (n: number, one: string, two: string): readonly string[] => (n === 0 ? [] : [`${n}${more} ${n === 1 ? one : two}`]);
-  return [...many(falls, "falls", "fall"), ...many(gone, "is gone", "are gone"), ...many(hit.length, `takes ${all[0]}`, same ? `take ${all[0]} each` : `take ${all.reduce((a, b) => a + b, 0)} in all`)];
+  const many = (of: readonly Took[], one: string, two: string): readonly string[] => (of.length === 0 ? [] : [of.length === 1 ? `${name(of[0]!.uid)} ${one}` : `${of.length}${more} ${two}`]);
+  return [...many(falls, "falls", "fall"), ...many(gone, "is gone", "are gone"), ...many(hit, `takes ${all[0]}`, same ? `take ${all[0]} each` : `take ${all.reduce((a, b) => a + b, 0)} in all`)];
 }
 /** What it does to them, and the debts it lets go, in one sentence, or "" where it does nothing. */
 function doesLine(e: Pick<End, "foe" | "took" | "gone">, name: Names, his: number | null): string {
   const own = e.foe !== null && his !== null, others = own ? e.took.filter((t) => t.uid !== e.foe) : e.took;
   const names = others.map((t) => name(t.uid)), one = own ? name(e.foe!) : null, apart = others.length <= BY_NAME && new Set(names).size === names.length;
-  const each = (t: Took): string => takesOf(t, (uid) => (name(uid) === one ? "another" : name(uid)));
+  const other: Names = (uid) => (name(uid) === one ? "another" : name(uid)), each = (t: Took): string => takesOf(t, other);
   // Those whom their own turn only heals, by as much, are told in one.
   const healed = (t: Took): number => (t.hp === 0 && !t.falls && t.up === undefined ? (t.healed ?? 0) : 0), alike = (t: Took): readonly Took[] => others.filter((x) => healed(x) > 0 && healed(x) === healed(t));
   const byName = others.flatMap((t) => (alike(t).length < 2 ? [each(t)] : alike(t)[0] === t ? [`their turn heals ${andList(alike(t).map((x) => name(x.uid)))} back up by ${healed(t)}`] : []));
-  const said = [...(own ? [becomesOf(e, name, his)] : []), ...(apart ? byName : countedOf(others, own ? " more" : " of them"))];
+  const said = [...(own ? [becomesOf(e, name, his)] : []), ...(apart ? byName : countedOf(others, own ? " more" : " of them", other))];
   const does = said.length === 0 ? "" : capitalize(andList(said)), gone = e.gone ?? "";
   return does === "" ? gone : gone === "" ? `${does}.` : `${does}, and ${gone.charAt(0).toLowerCase()}${gone.slice(1)}`;
 }
@@ -149,7 +150,7 @@ export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gon
 
 /** What each cause is in the sum: after its number. */
 const SUM: { readonly [K in BillPart["why"]]?: (p: BillPart, e: Pick<End, "cards">) => string } = {
-  closes: () => "as they close in", falls: () => "for the wipe-out", hangs: () => "that was hanging over you", place: (_, e) => (e.cards === undefined ? "to this place" : `from the ${e.cards.landed === 1 ? "card" : `${numberWord(e.cards.landed)} cards`} you land${e.cards.hand === 0 ? "" : ` and the ${numberWord(e.cards.hand)} in your hand`}`), strikes: () => "hit back at once", asks: (p) => `to ${p.name ?? "one of them"}`,
+  closes: () => "as they close in", falls: () => "for the wipe-out", hangs: () => "that was hanging over you", place: (_, e) => (e.cards === undefined ? "to this place" : `from the ${e.cards.landed === 1 ? "card" : `${numberWord(e.cards.landed)} cards`} you land${e.cards.hand === 0 ? "" : ` and the ${numberWord(e.cards.hand)} in your hand`}`), strikes: () => "hit back at once", enters: () => "as the next one steps in", asks: (p) => `to ${p.name ?? "one of them"}`,
 };
 /** What the number on the splash is made of, in one sentence that adds up to it; null where nothing takes anything. Where a move of theirs is hidden, what is known of it. */
 export function sumLine(e: Pick<End, "after" | "bill" | "cards">, block: number): string | null {
@@ -163,8 +164,8 @@ export function sumLine(e: Pick<End, "after" | "bill" | "cards">, block: number)
   if (takes.length === 1 && less.length === 0) return `All of it${takes[0]!.replace(/^\d+/, "")}.`;
   return `${andList(takes)}${less.length === 0 ? "" : `, less ${andList(less)}`}.`;
 }
-/** What stands over the sum: the number on the splash. */
-export const sumTitle = (e: Pick<End, "after" | "gains" | "own">): string => (e.gains !== undefined ? `You get ${e.gains} back` : e.after === null ? `You take ${e.own ?? 0} or more` : e.after.takes === 0 ? "You take nothing" : `You take ${e.after.takes}`);
+/** What stands over the sum: the number on the splash, all of it where that is more than she has (costs.ts `comesOf`). */
+export const sumTitle = (e: Pick<End, "after" | "bill" | "gains" | "own">, block: number): string => (e.gains !== undefined ? `You get ${e.gains} back` : e.after === null ? `You take ${e.own ?? 0} or more` : e.after.takes === 0 ? "You take nothing" : `You take ${Math.max(e.after.takes, comesTo(e.bill, block))}`);
 
 /**
  * What a foe's words say of his bar where RIDE ON has scraped it: LAND's strip under a bar says whose it is, and that end is

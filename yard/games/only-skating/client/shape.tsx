@@ -126,8 +126,8 @@ export type End = {
   readonly goesOn?: boolean;
   /** A landing: the tricks in it, where it is the longest line of the run and the golden hand comes for it (`LandPrice.longest`). */
   readonly longest?: number;
-  /** A landing on what goes over one after another (Suet's pots): how many go (`Landing.pours`). */
-  readonly pours?: number;
+  /** A landing on the place's thing: what that gives each of them (`n`) `of` what the line comes to; and of what goes over one after another (Suet's pots), how many go (`Landing.pours`). */
+  readonly gives?: { readonly n: number; readonly of: number; readonly pours?: number };
   /** The debts its feats let go, a ride's where the line lands as they hit her (`LandPrice.letsGo`, `EndPrice.letsGo`), and the line's sentence for them. */
   readonly letsGo: number;
   readonly gone?: string;
@@ -225,7 +225,7 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
 export type Said = { readonly ev: "letGo" | "bailiff" | "hangs" | "receiver" | "enough"; readonly n: number; /** The Bailiff of a debt let go, who is on his way out while it is said. */ readonly foe?: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
-export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
+export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing; /** On the place's own thing, and not on them. */ readonly thing?: true };
 
 /** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; `ms`: how long he takes for it, where he does it on legs of his own; and when, on which replay's clock. */
 export type Fallen = { readonly uid: number; readonly up: number | null; readonly ms?: number; readonly replay: number; readonly at: number };

@@ -20,6 +20,7 @@ import type { GlyphName } from "./shape.tsx";
 import { Cells } from "./painted.tsx";
 import { INK, cardFrame } from "./skin.tsx";
 import { holds } from "./skin/door.ts";
+import { useSignPx } from "./sign-px.ts";
 import { nameEms } from "./type.ts";
 import { PRICE_TAG } from "./views.tsx";
 import { cardFaceAt } from "./wiki.tsx";
@@ -152,7 +153,7 @@ export function keyAt(c: Signed): { readonly in: "pays" | "ways"; readonly i: nu
 /** The button a price becomes once its thing is taken up: the action it takes, and the word for it ("Dig", "Climb"); `Give` or `Risk` where none is said. */
 export type Keyed = { readonly action: ActionKey; readonly word?: string };
 /** Where it grows to from its sign: over none of the signs beside it. */
-const GROWS = { left: { right: 0, translate: "0 -50%" }, right: { left: 0, translate: "0 -50%" }, both: { left: "50%", translate: "-50% -50%" } } as const satisfies Record<string, CSSProperties>;
+const GROWS = { left: { right: 0, translate: "0 -50%" }, right: { left: 0, translate: "0 -50%" }, both: { left: "50%", translate: "-50% -50%" }, /** Over the price and the road's press after it, and the point its tag ends in, lit under the pointer. */ road: { left: -4, translate: "0 -50%" } } as const satisfies Record<string, CSSProperties>;
 
 /**
  * That button, over the sign it was, and as high at the least. As asked, 2026-12-24: "the sign that hangs on the thing becomes
@@ -160,12 +161,12 @@ const GROWS = { left: { right: 0, translate: "0 -50%" }, right: { left: 0, trans
  * given for it, or the road's arrow, which the button stands for.
  */
 function PayKey(props: { readonly by: Keyed; readonly word: string; readonly grows: keyof typeof GROWS; readonly s: Measures; /** A small card is what it takes. */ readonly card: boolean; /** What it stands for besides its sign, in px. */ readonly over?: number; readonly children: ReactNode }) {
-  const { by, s } = props, phone = useForm() === "phone";
+  const { by, s } = props, phone = useForm() === "phone", sign = useSignPx();
   // On a phone the signs fill their thing's room, and a finger needs a key higher than they are: its word stands over its price there.
   const high = phone && !props.card;
   return (
     <ActionButton pays actionKey={by.action} control="pay" tip={null} style={{ ...KEY, ...GROWS[props.grows], minWidth: `calc(100% + ${props.over ?? 0}px)`, minHeight: phone ? PHONE.tap : "calc(100% + 8px)", padding: `0 ${s.pad}px`, fontSize: s.px, ...(high ? { flexDirection: "column", gap: 1 } : {}) }}>
-      <span className="display" style={{ fontSize: Math.max(13, Math.round(s.px * (high ? 0.68 : 0.72))) }}>{by.word ?? props.word}</span>
+      <span className="display" style={{ fontSize: sign(Math.max(13, Math.round(s.px * (high ? 0.68 : 0.72)))) }}>{by.word ?? props.word}</span>
       {high ? <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>{props.children}</span> : props.children}
     </ActionButton>
   );
@@ -187,7 +188,7 @@ function Line(props: { readonly c: Signed; readonly w: number; readonly s: Measu
             {isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}
           </span>
           {stake?.(highOf(x))}
-          {at?.in === "pays" && at.i === i && <PayKey by={keyed!} word="Give" grows={c.walk ? "right" : "left"} s={s} card={isCard(x)} over={c.walk ? s.gap + roadWide(s.high) : 0}>{isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}</PayKey>}
+          {at?.in === "pays" && at.i === i && <PayKey by={keyed!} word="Give" grows={c.walk ? "road" : "left"} s={s} card={isCard(x)} over={c.walk ? s.gap + roadWide(s.high) + 4 : 0}>{isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}</PayKey>}
         </span>
       ))}
       {c.walk && (

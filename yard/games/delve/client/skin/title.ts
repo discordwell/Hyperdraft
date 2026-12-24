@@ -3,6 +3,7 @@
 
 import type { Painted } from "../../../../packages/shell/src/art/coming.ts";
 import { INK as I } from "../skin.tsx";
+import { LEAVES } from "../her-times.ts";
 import type { Stamp } from "./batch.ts";
 import { tallOf } from "./cast.ts";
 import { SHADE, flat, solid, surface } from "./paint.ts";
@@ -10,6 +11,7 @@ import { standWren, wrenOn } from "./stage.ts";
 import { noise, type Raster } from "./voxels.ts";
 import { entrance, titleHero } from "./world.ts";
 import { REST, between, type Body } from "./wren.ts";
+import { Actor } from "./actor.ts";
 
 /** When it first knocks and how often after that; the blows of one knock, from its first (ms), how long the bars are up at each, and how long ahead its sound is asked for. */
 export const KNOCK = { first: 3200, every: 9000, blows: [0, 340], up: 90, ahead: 150 } as const;
@@ -72,11 +74,14 @@ export class TitleLife {
     return up;
   }
 
-  /** Draws the moment `t` with `stamp` where it is another than the last, after `clear`. `lively` false: she stands. */
-  draw(stamp: Stamp, clear: () => void, t: number, lively: boolean) {
-    const { w, h } = this, since = lively ? knockedFor(t) : null, body = lively ? bodyAt(t) : REST;
+  /** Her way out of it (`LEAVES`), once she has set out. */
+  private way: Actor | null = null;
+
+  /** Draws the moment `t` with `stamp` where it is another than the last, after `clear`. `lively` false: she stands. `left`: how long ago she set out, or null. */
+  draw(stamp: Stamp, clear: () => void, t: number, lively: boolean, left: number | null = null) {
+    const { w, h } = this, since = left ?? (lively ? knockedFor(t) : null), body = lively ? bodyAt(t) : REST;
     const up = since !== null && KNOCK.blows.some(b => since >= b && since < b+KNOCK.up), dust = since !== null && since < KNOCK.blows.at(-1)!+DUST.ms;
-    const key = JSON.stringify([body, up, dust ? Math.floor(since/50) : null]);
+    const key = JSON.stringify([body, up, dust ? Math.floor(since/50) : null, left]);
     if (key === this.shown) return;
     this.shown = key;
     clear();
@@ -87,6 +92,13 @@ export class TitleLife {
       const x = w*titleHero.x-DUST.half+seed%(2*DUST.half), size = 1+(seed>>5)%3;
       stamp(solid(seed%3 ? I.slateLight : I.mist), Math.round(x+(seed>>3)%5*u), Math.round(h*(DUST.from+(seed>>7)%7/100+DUST.falls*u*u)), size, size);
     }
-    standWren(stamp, body, HANDS, ...stands(w, h));
+    const [x, y, view] = stands(w, h);
+    if (left === null) return void standWren(stamp, body, HANDS, x, y, view);
+    if (this.way === null) {
+      const { k } = view, home = x+LEAVES.far*k;
+      this.way = new Actor({ home, tall: tallOf("hero")*k, cell: k, spots: [], foe: () => null, foes: () => [] });
+      this.way.comes(x, 0, LEAVES.ms);
+    }
+    standWren(stamp, this.way.body(Math.min(left, LEAVES.ms)), HANDS, this.way.x(left), y, view);
   }
 }

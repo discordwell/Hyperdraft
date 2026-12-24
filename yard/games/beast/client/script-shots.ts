@@ -11,7 +11,7 @@ import { CLOSES_ON, heldAt, linesAt, sceneAt, turnHold } from "./script-lines.ts
 import type { BeastObs, ClosePart, Model } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 
-/** Where the script stands on the page: the turn whose lines are on, and the line of a scene the replay waits on, or null; `waits`: it waits on the turn's own line, the machine's (script-lines.ts `turnHold`). */
+/** Where the script stands on the page: the turn whose lines are on, and the line of a scene the replay waits on, or null; `waits`: it waits on the turn's own line, the machine's or what is typed on it (script-lines.ts `turnHold`). */
 export type ScriptNow = { readonly turn: number | null; readonly held: { readonly turn: number; readonly line: number; readonly part: ClosePart } | null; readonly waits: boolean };
 
 /** The turn of the last room's script an observation is in, or null. */

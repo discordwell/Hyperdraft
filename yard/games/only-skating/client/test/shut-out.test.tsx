@@ -3,7 +3,7 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/shut-out.test.tsx
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ComponentType } from "react";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -42,7 +42,6 @@ async function page(form: "desk" | "phone", size: { readonly w: number; readonly
   const at = createElement(Page as ComponentType<ViewProps<Shape>>, { box: got.box, model: store.getSnapshot().model, send: (msg) => store.send(msg) });
   return mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: got.box }, at)));
 }
-afterEach(() => vi.unstubAllGlobals());
 
 describe.each(FORMS)("a man who ropes spins off steps in next (%s)", (form, Page, size) => {
   it("her piles and the card that stays say it before, and at LAND that it is so", async () => {

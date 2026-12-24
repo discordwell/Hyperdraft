@@ -7,8 +7,11 @@ import type { Find } from "../../content/digs.ts";
 import type { DigView } from "../event.ts";
 import type { Side, Step } from "../digwalk.ts";
 import { AFTER, FALL, OUT, STIR, WIND, swungOf } from "../dig-times.ts";
+import { COMES } from "../her-times.ts";
 import type { Place } from "../shape.tsx";
 import { GROUND, INK as I } from "../skin.tsx";
+import { comesOnFoot } from "../turns.ts";
+import { Actor } from "./actor.ts";
 import { onGrid } from "./cast.ts";
 import type { CutBlock } from "./digface.ts";
 import { SIDE, cut, findAlone } from "./digface.ts";
@@ -56,6 +59,8 @@ export class DigStage {
   private rocks: { readonly from: number; readonly raster: Raster }[] = [];
   private swing: Swing | null = null;
   private climbs: Climb | null = null;
+  /** Her way over the ground to it, on a page she comes to on foot (../her-times.ts). */
+  private comes: Actor | null = null;
   private right = true;
   private loot: Loot[] = [];
   private chips: Chip[] = [];
@@ -123,8 +128,14 @@ export class DigStage {
       this.goers = [];
       this.drops = [];
       this.right = v.first === null || v.first % v.w >= v.her % v.w;
+      this.comes = null;
+      if (was === null && pace > 0 && v.dug.length === 0 && comesOnFoot()) {
+        this.comes = new Actor({ home: this.mid(v.her).x - STEP_IN, tall: 33 * HER, cell: HER, spots: [], foe: () => null, foes: () => [] });
+        this.comes.comes(-COMES.off, now + COMES.after, COMES.ms);
+      }
       return;
     }
+    this.comes = null;
     const { step } = s, hit = now + s.hit;
     this.swing = { t0: now, step, hit };
     if (step.side === "left") this.right = true;
@@ -227,7 +238,7 @@ export class DigStage {
       ctx.fillText(x.text, X, Y);
     }
     ctx.globalAlpha = 1;
-    return now < this.rocks.at(-1)!.from || this.swing !== null || (this.climbs !== null && now < this.climbs.t0 + 4000) || this.goers.length + this.chips.length + this.loot.length + this.words.length + this.drops.length > 0;
+    return this.comes !== null || now < this.rocks.at(-1)!.from || this.swing !== null || (this.climbs !== null && now < this.climbs.t0 + 4000) || this.goers.length + this.chips.length + this.loot.length + this.words.length + this.drops.length > 0;
   }
 
   private stands(stamp: (image: HTMLCanvasElement, x: number, y: number, w?: number, h?: number, alpha?: number) => void, v: DigView, now: number): void {
@@ -262,14 +273,17 @@ export class DigStage {
       at = { x: at.x + (noise(Math.floor(now / 40)) % 3) - 1, y: at.y - 2 * k };
       body = { ...body, lean: (body.lean ?? 0) - 18 * k, y: -5 * k, shut: 1 };
     }
+    const comes = this.comes?.busy(now) === true ? this.comes : null, right = this.right || comes !== null;
+    if (comes !== null) body = comes.body(now);
+    else this.comes = null;
     const m = new Model();
     wren(m, body, { lead: { kind: "pick" }, off: null });
-    const { raster, x, y } = m.stand(this.right, HER);
-    const near = at.x + (this.right ? -STEP_IN : STEP_IN);
+    const { raster, x, y } = m.stand(right, HER);
+    const near = comes === null ? at.x + (right ? -STEP_IN : STEP_IN) : comes.x(now);
     const dark = shadow("14");
     stamp(dark, near - dark.width / 2, at.y - dark.height * 0.35, dark.width, dark.height, 0.5);
     // Her own corner is her side: her middle is five cells in from it, toward where she faces.
-    stamp(surface(raster), near + (this.right ? -x + 5 * HER : -x - 5 * HER), at.y - y + 1);
+    stamp(surface(raster), near + (right ? -x + 5 * HER : -x - 5 * HER), at.y - y + 1);
   }
 
   /** One that woke: up out of his hollow, and away through the rock at the right. */
