@@ -583,7 +583,7 @@ describe("the bodies out of files", () => {
       const stood = () => {
         const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
-        return { cast, goesOn: (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
+        return { cast, goesOn: (told: Partial<Told>): unknown => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
       };
       const cornersOf = (cast: Cast, joint: string): readonly Vector3[] => {
         settle(cast.root);
