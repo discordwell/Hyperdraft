@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from src.wiki import hints
 from src.wiki.schema import WikiPayload
 
 # Checked before any import, so a request can never make the server import a module it names.
@@ -47,4 +48,4 @@ def get_wiki(game: str, load: Loader = Depends(get_loader)) -> WikiPayload:
     build = load(game)
     if build is None:
         raise HTTPException(status_code=404, detail=f"No wiki for {game} yet.")
-    return build()
+    return build().model_copy(update={"hints": hints.read(game)})

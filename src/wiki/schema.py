@@ -110,6 +110,32 @@ class GlossaryEntry(_Model):
     proof: str
 
 
+class Way(_Model):
+    """A way to win and what it is built on. Cards stand in square brackets, as in every text of `Hints`."""
+
+    name: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+
+
+class Mistake(_Model):
+    wrong: str = Field(min_length=1)
+    instead: str = Field(min_length=1)
+
+
+class Against(_Model):
+    deck: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+
+
+class Hints(_Model):
+    """What helps, not what holds: see `src/wiki/hints`."""
+
+    play: list[str] = Field(min_length=1)
+    ways: list[Way] = Field(min_length=3, max_length=5)
+    mistakes: list[Mistake] = Field(min_length=10, max_length=10)
+    against: list[Against]
+
+
 class WikiPayload(_Model):
     game: str
     title: str
@@ -118,6 +144,7 @@ class WikiPayload(_Model):
     glossary: list[GlossaryEntry]
     cards: list[WikiCard]
     decks: list[WikiDeck]
+    hints: Hints | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> "WikiPayload":

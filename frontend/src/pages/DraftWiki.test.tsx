@@ -159,6 +159,24 @@ describe('DraftWiki', () => {
     expect(screen.getByRole('article', { name: 'Tabby' })).toBeInTheDocument();
   });
 
+  it('opens with how to play and the hints, and a card named in one shows itself when pointed at', async () => {
+    vi.stubGlobal('fetch', respond(200, { ...PAYLOAD, hints: {
+      play: ['You play one cat a round. [Tabby] is a good first one.'],
+      ways: [{ name: 'Fire first', text: 'Play [Ember Jab] early.' }],
+      mistakes: [{ wrong: 'Playing the big cat first.', instead: 'Keep it for the couch.' }],
+      against: [{ deck: 'Fixture Deck', text: 'Hold [Tabby] back.' }],
+    } }));
+    renderWiki();
+    const hints = await screen.findByRole('region', { name: 'Hints' });
+    expect(screen.getByRole('region', { name: 'How to play' })).toHaveTextContent('Tabby is a good first one');
+    expect(hints).toHaveTextContent('Keep it for the couch.');
+    fireEvent.mouseEnter(within(hints).getByRole('link', { name: 'Tabby' }).parentElement!);
+    expect(within(hints).getByRole('tooltip')).toHaveTextContent('Win the trick: draw a card.');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'big cat' } });
+    expect(screen.getByRole('region', { name: 'Hints' })).toHaveTextContent('Playing the big cat first.');
+    expect(screen.queryByRole('region', { name: 'How to play' })).toBeNull();
+  });
+
   it('says in one line that a game has no wiki yet', async () => {
     vi.stubGlobal('fetch', respond(404, { detail: 'No wiki for cats yet.' }));
     renderWiki('/draft/cats/wiki');
