@@ -45,7 +45,7 @@ it("lays one who goes down on the ground he stood on, and the one who stands the
     },
     rim: 0, key: 0, accent: 0,
   } satisfies Cinema;
-  const on: StageScene = scene([{ id: "e1", art: "blob", x: 900, y: 600 }, { id: "e2", art: "brute", x: 1000, y: 600 }]), { h } = on.rect, floor = 590;
+  const on: StageScene = scene([{ id: "e1", art: "blob", x: 900, y: 600 }, { id: "e2", art: "brute" as never, x: 1000, y: 600 }]), { h } = on.rect, floor = 590;
   const props = { scene: { ...on, ground: { floor, raised: [] } }, table: { poses: () => ["idle"], looks: () => ({}) }, clock, replay, motion: () => "full", labels: false, scale: 1, frozen: false, onApi() {}, onPresent() {}, onAway() {} };
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.stubGlobal("devicePixelRatio", 1);

@@ -91,7 +91,7 @@ export interface Cast {
 
 /** One shot this frame, in the units the cast stands in: the stage five high, right and up from its middle. */
 export interface Shot {
-  /** Who shoots (its art key) and how tall it is drawn. */
+  /** Who shoots (its art key) and how tall it is drawn; of what goes over in place of a shot, how tall whom it is for is. */
   readonly art:string;
   readonly tall:number;
   /** The gun's mouth as it left, and whom it is for, at the chest; null with nobody there. */
@@ -101,6 +101,8 @@ export interface Shot {
   readonly ms:number;
   readonly flight:number;
   readonly lasts:number;
+  /** What goes over in place of a shot (game.ts Beat "attack" `sends`), and the ground under who sent it and under whom it is for. */
+  readonly sent?:{readonly what:string; readonly ground:readonly [from:number,to:number]};
 }
 /** How a game's shots are drawn: what leaves the gun, what hangs before it, and what is on its way (game.ts Beat "attack" `flies`). */
 export interface Shots { readonly root:THREE.Object3D; draw(shots:readonly Shot[]):void }
@@ -574,6 +576,11 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     else mouth.copy(figure.group.position).add({x:-.5*figure.group.scale.x,y:.1*figure.group.scale.y,z:0});
     return [mouth.x,mouth.y];
   }
+  /** The end of what the figure standing as `id` strikes with, while it swings that, else its gun's mouth. */
+  function handOf(id:string): readonly [x:number,y:number]|null {
+    const end = cast.get(id)?.tip?.(new THREE.Vector3()) ?? null;
+    return end === null ? mouthOf(id) : [end.x,end.y];
+  }
   function chestOf(id:string): readonly [x:number,y:number]|null {
     const figure = cast.get(id);
     if (!figure) return null;
@@ -715,7 +722,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,lain,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,place,rename,plays,gait,falls,lain,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

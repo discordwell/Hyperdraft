@@ -736,6 +736,9 @@ export type Beat =
    * whom it struck and comes to a stop behind them.
    * `flies`: how long what a shot sends off is on its way, in ms at Normal: it leaves that much before its first blow lands, and
    * the attack takes that much longer; a stage that draws shots (cinema/scene.tsx `Shots`) shows it going. Absent: it lands as it leaves.
+   * `sends`: what goes over to the one it strikes from a sweep, which is struck from where it stands: a word of the game's own
+   * for the stage that draws it (cinema/scene.tsx `Shots`). It leaves as the swing comes round, lands with the blow, and
+   * takes no time of its own.
    * `raises`: it draws back on its own spot this long before it sets out, ms at Normal, and the attack takes that much
    * longer. `overlaps`: nothing after its last blow waits for it to be home, nor for the last of that blow: whoever comes next draws back while it goes.
    * `holds`: after its last blow it stands where it struck, this long at the most (ms), for an attack of its own that is
@@ -745,7 +748,7 @@ export type Beat =
    * `pulls`: it takes hold of whom it strikes: one that answers with its own body is not thrown back but held, pulled to it
    * and let go (`Told.struck` `pulled`).
    */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true }
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly sends?: string; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -790,9 +793,15 @@ export type Beat =
    * or a hit cuts it. `after`: how far into its cue it begins, so one cue can hold several, one after another. `at`: whom
    * the move is aimed at, where no attack follows it. `quick`: it holds up nothing after it (a small thing that goes off
    * by itself, many times a turn). `stays`: once done it stays so, through a skip too, until another move or a hit: whoever
-   * goes down in it for good is never seen up again.
+   * goes down in it for good is never seen up again. `lies`: at its end the figure lies on the ground for good.
    */
   | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean; readonly stays?: true; readonly lies?: true }
+  /**
+   * A thing of the place takes a figure off its balance, with no blow and no number: it reels. `lies`: it goes over where it
+   * stands, lies so long and gets up by itself, ms at Normal. Nothing waits for it, and with motion off it is not shown.
+   * `after`: how far into its cue it begins.
+   */
+  | { readonly beat: "trips"; readonly who: FigureId; readonly after?: number; readonly lies?: number }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /**

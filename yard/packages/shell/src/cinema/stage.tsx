@@ -90,11 +90,12 @@ export function makeStage(style:Cinema) {
     const left = new WeakMap<object,readonly [number,number]>();
     function shotsAt(stamp:number):Flown[] {
       return director.fx.flatMap(fx => {
-        if (fx.kind !== "shot" || stamp < fx.t0 || stamp >= fx.t1) return [];
-        const from = left.get(fx) ?? scene.mouthOf(fx.who), rig = director.rigs.get(fx.who);
+        if ((fx.kind !== "shot" && fx.kind !== "sent") || stamp < fx.t0 || stamp >= fx.t1) return [];
+        const from = left.get(fx) ?? (fx.kind === "sent" ? scene.handOf(fx.who) : scene.mouthOf(fx.who)), rig = director.rigs.get(fx.who);
         if (from === null || rig === undefined) return [];
         left.set(fx,from);
-        return [{art:rig.art,tall:rig.height*5/latest.current.scene.rect.h,from,to:fx.to === null ? null : scene.chestOf(fx.to),ms:stamp-fx.t0,flight:fx.lands-fx.t0,lasts:fx.t1-fx.t0}];
+        const under = director.rigs.get(fx.to ?? fx.who) ?? rig, ground = (r:Rig):number => (latest.current.scene.rect.h/2-director.standsOn(r))*5/latest.current.scene.rect.h;
+        return [{...(fx.kind === "sent" ? {sent:{what:fx.what,ground:[ground(rig),ground(under)] as const}} : {}),art:rig.art,tall:(fx.kind === "sent" ? under : rig).height*5/latest.current.scene.rect.h,from,to:fx.to === null ? null : scene.chestOf(fx.to),ms:stamp-fx.t0,flight:fx.lands-fx.t0,lasts:fx.t1-fx.t0}];
       });
     }
     // Where each blow under way landed: what struck ends there on the first frame of it, and its light stays there.
