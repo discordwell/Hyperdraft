@@ -39,6 +39,7 @@ import { closeUp } from "./places.ts";
 import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor, playCost } from "./family/play.ts";
 import { changesGame } from "./foe-words/bets.ts";
+import { comesBack } from "./foe-words/beside.ts";
 import { encoreAttack } from "./foe-words/bottles.ts";
 import { burst } from "./foe-words/bursts.ts";
 import { keepsAll } from "./foe-words/moon.ts";
@@ -228,6 +229,8 @@ const typed: Mechanic<TrainState, TrainRun> = {
   foes: {
     again: (es, s, foe) => movesAgain(ctxOf(es, s), foe),
     acts: (es, s, foe) => {
+      // As it drops back it makes no move, and what it is to do again is the next it makes.
+      if (comesBack(ctxOf(es, s), foe)) return true;
       beginsMove(ctxOf(es, s), foe);
       return burst(ctxOf(es, s), foe);
     },

@@ -170,7 +170,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   its turn comes it bursts in place of its move: it loses `per` health for each, and they are gone. Each time it has burst
  *   it takes `step` more (foe-words/bursts.ts; Old Bessemer).
  * - `beside`: its train runs beside yours, and only the carriages on your front places can touch it: `n` of them as the fight
- *   starts, one more for each Highball and one less for a turn without (foe-words/beside.ts; the Devil at his table).
+ *   starts, one more for each Highball and one less for a turn without. At half its health it comes back along the whole of
+ *   yours; `back`: it has, on a page (foe-words/beside.ts; the Devil at his table).
  * - `moon`: the moon behind it goes dark, half and full, by the move it shows: a hit on it counts `counts` times, one number
  *   for each move of its order. While it stands, the energy and the cards she does not use are hers in the next turn. `now`:
  *   what a hit counts at the moment, on a page (foe-words/moon.ts; the Devil in the moon).
@@ -201,7 +202,7 @@ export type FoeData = {
   readonly twice?: true;
   readonly mends?: true;
   readonly bursts?: { readonly at: number; readonly step: number; readonly per: number };
-  readonly beside?: { readonly n: number };
+  readonly beside?: { readonly n: number; readonly back?: true };
   readonly moon?: { readonly counts: readonly number[]; readonly now?: number };
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
   readonly bottles?: { readonly rounds: readonly (readonly string[])[]; readonly turns: number };
@@ -642,6 +643,7 @@ export type RoadRun = {
  *   told before the pan is emptied and its health goes. `casts` (foe; n of them): a foe casts copies of your carriages, and
  *   then `cast` (card, flatcar, foe) for each. `gives` (card, flatcar, foe; n): what a copy adds to the foe's next hit.
  *   `melts` (card, flatcar): a copy goes with its carriage. `beside` (n of them): so many of your places are beside the foe's train now.
+ *   `comesBack` (foe; n of them): in place of its move its train comes back along the whole of yours, and all your places are beside it.
  * - `betMet`, `betMissed` (foe; n the bet): a foe's bet is settled, what it costs her or what she hits for told next.
  *   `newGame` (foe; n what she bets now): at two thirds of her health she calls off the bet that stood, and bets on Block.
  * - `flees` (n the foes): every foe left has no hit of its own (`FoeData.flees`), and they leave, told before they go.
@@ -654,7 +656,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "again", "hire", "noHand"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "again", "hire", "noHand"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -852,6 +854,8 @@ export type TrainPort = {
   readonly addFoe: (key: string, hp: number) => number;
   /** A foe is back at the health it came with; what it gained. */
   readonly mend: (foe: number) => number;
+  /** The next move a foe shows is the one at this place of its order, from 0, and its order goes on from there. */
+  readonly goesOnFrom: (foe: number, place: number) => void;
   /** Sends foes off as fled (core `defeatEnemies`): the Town's models when it falls (LN284). */
   readonly sendOff: (foes: readonly number[]) => void;
   /** A public event of the train's, with what it is about (core `emitMech`). */

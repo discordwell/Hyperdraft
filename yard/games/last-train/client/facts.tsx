@@ -75,6 +75,7 @@ export const heldChips = (parts: readonly PartView[], turn: TurnAhead | null, ui
   const town = townWork(turn, uid);
   const act = turn?.acts.find((a) => a.foe === uid) ?? null;
   if (act?.bursts !== undefined) return [{ glyph: "bursts", n: act.bursts, times: 1 }];
+  if (act?.comesBack !== undefined) return [{ glyph: "beside", n: act.comesBack, times: 1 }];
   const bet = act?.bet ?? bets.find((b) => b.foe === uid);
   return asItLands(parts, act).flatMap((p) => {
     if (bet?.waits === true && isBet(p)) return [{ glyph: BET_SIGNS[bet.on], n: bet.n, times: 1 }];

@@ -747,7 +747,7 @@ function foldThrown(v: LtView, e: GameEvent): LtView["thrown"] {
 /** The places beside a foe's own train, once they have changed in this fight. */
 function foldBeside(v: LtView, e: GameEvent): number | null {
   if (e.e === "encounterStarted" || e.e === "encounterEnded") return null;
-  return trainEvent(e) && e.ev === "beside" ? e.n : v.beside;
+  return trainEvent(e) && (e.ev === "beside" || e.ev === "comesBack") ? e.n : v.beside;
 }
 
 /** The furnace that bursts: it is told, its fill goes to it (beats.tsx), and it cracks with the health that costs it. */
@@ -973,7 +973,7 @@ export const engine: Engine<Shape> = {
       return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: there }], STATUSES), cars: { ...v.cars, ...e.cars } };
     }
     const g = e as GameEvent;
-    return { inner: inPieces(foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), runInto(v, g)), ...foldTrain(v, g), pan: foldPan(v.pan, g), riding: foldRiding(v, g), thrown: foldThrown(v, g), burst: foldBurst(v, g), bets: foldBets(v, g), beside: foldBeside(v, g), moon: foldMoon(v, g) };
+    return { inner: inPieces(foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), runInto(v, g)), ...foldTrain(v, g), pan: foldPan(v.pan, g), riding: foldRiding(v, g), thrown: foldThrown(v, g), burst: foldBurst(v, g), bets: foldBets(v, g), beside: foldBeside(v, g), moon: foldMoon(v, g), ...(trainEvent(g) && g.ev === "comesBack" ? { drops: true } : {}) };
   },
   differ: (a, b) => {
     const keys: string[] = (Object.keys(a.inner) as (keyof View)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));

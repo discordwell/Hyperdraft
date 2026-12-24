@@ -1208,7 +1208,8 @@ export function Fight(props: Props) {
       {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} plateOf={plateOf} aimed={phone === null && aims.size > 0 ? sighted : null} count={o.count} riding={ridersOn(trainInFight(o, []).seated, { engine: l.engine, cars: [], caboose: l.caboose })} aboard={o.aboard ?? []} />}
       {aim === null && choice === null && cars.map((f) => (f.coupled === null || f.marked !== null ? null : <CarriageSaid key={f.flatcar} flatcar={f.flatcar} rect={drawnCar(l.cars[f.flatcar - 1]!.box, f.coupled)} words={coupled.get(f.flatcar)!} lift={liftCar(f, l.cars[f.flatcar - 1]!.chip)} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />))}
       {caster !== null && aim === null && choice === null && cars.map((f) => (f.coupled === null || m.view?.riding.copies?.[String(f.coupled.uid)] === undefined ? <NoCopySaid key={f.flatcar} flatcar={f.flatcar} rect={copyRect(l.cars[f.flatcar - 1]!.box, caster)} /> : <CopySaid key={f.flatcar} flatcar={f.flatcar} name={cardName(f.coupled.uid)} rect={copyRect(l.cars[f.flatcar - 1]!.box, caster)} gives={copiesGive === null ? null : (copiesGive[String(f.coupled.uid)] ?? 0)} dealt={m.obs?.fight?.train.flatcars.find((x) => x.card?.uid === f.coupled!.uid)?.copied ?? 0} u={phone === null ? 1 : PHONE.u} />))}
-      {beside !== undefined && v !== null && v.turn > 0 && l.foes.length > 0 && <BesideLight l={l} now={beside} then={turn?.beside ?? null} style={trainIn} />}
+      {/* The turn as it was laid out stands on the page while it plays, so once he has dropped back the light goes by where he is. */}
+      {beside !== undefined && v !== null && v.turn > 0 && l.foes.length > 0 && <BesideLight l={l} now={beside} then={m.shell.busy && turn?.acts.some((a) => a.comesBack === beside) === true ? null : (turn?.beside ?? null)} drops={m.view?.drops === true ? paceOf(m.shell) : null} style={trainIn} />}
       {[...claims].map(([n, { works }]) => (works || l.cars[n - 1] === undefined ? null : <ClaimedCar key={n} flatcar={n} car={l.cars[n - 1]!} />))}
       {l.foes.map((f) => {
         const [e, key] = [foes.get(f.uid), aims.get(f.uid)];
@@ -1244,7 +1245,8 @@ export function Fight(props: Props) {
         const bet = fight?.train.bets.find((b) => b.foe === f.uid);
         const mark = barMarkOf(fight?.foes[String(e.enemy)], e.maxHp, m.view, bet);
         // The turn as it is laid out brings it there; and it is there, as the blows land.
-        const [brings, goes] = mark === null ? [false, false] : bet === undefined ? [turn?.arrives.some((x) => isHouse(x.key)) === true, m.view?.thrown != null] : [(plate.after?.hp ?? plate.hp) <= mark.hp, plate.hp <= mark.hp];
+        const throws = fight?.foes[String(e.enemy)]?.throws !== undefined;
+        const [brings, goes] = mark === null ? [false, false] : throws ? [turn?.arrives.some((x) => isHouse(x.key)) === true, m.view?.thrown != null] : [(plate.after?.hp ?? plate.hp) <= mark.hp, plate.hp <= mark.hp];
         const barred = mark === null ? plate : { ...plate, notch: { hp: mark.hp, drawn: <MarkOnBar mark={mark} lit={!m.shell.busy && brings} goes={goes} u={phone === null ? 1 : PHONE.u} /> } };
         // On a desk its plate takes the press too; on a phone a tap on the plate explains it.
         const sightKey = phone === null ? (aims.get(f.uid) ?? null) : null;
@@ -1253,7 +1255,10 @@ export function Fight(props: Props) {
         // Its second move in the turn as it is shown (foes.ts `movesAgain`), or the move of its next turn, where something lets the player see that.
         const again = turn?.acts.filter((a) => a.foe === f.uid)[1]?.move ?? null;
         const after = fight?.after?.[String(f.uid)];
-        const coming = nextMoves[String(f.uid)] ?? (again !== null || after === undefined ? [] : [after]);
+        // What comes after a plain end of the turn (`after`) is not what comes after this one, where only one of the two has the
+        // Devil drop back in place of his move.
+        const backs = (t: TurnAhead | null): boolean => t?.acts.some((a) => a.foe === f.uid && a.comesBack !== undefined) === true;
+        const coming = nextMoves[String(f.uid)] ?? (again !== null || after === undefined || backs(turn) !== backs(fight?.end ?? null) ? [] : [after]);
         // One that is gone by then has no next turn to show.
         const then: readonly NextMove[] = [...(again === null ? [] : [{ turns: 0, move: again }]), ...(turn?.foes[String(f.uid)]?.falls != null ? [] : coming.map((move, i) => ({ turns: i + 1, move })))];
         const comes = becomes(turn, f.uid, String(e.enemy));

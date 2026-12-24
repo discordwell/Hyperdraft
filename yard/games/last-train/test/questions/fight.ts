@@ -33,7 +33,7 @@ import type { Play, Proofs } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
-import { edit } from "../helpers/train-fixture.ts";
+import { edit, trainIn } from "../helpers/train-fixture.ts";
 import {
   BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, flagged, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
   panIs, sits, spare, strength, strikes, turn,
@@ -1507,6 +1507,20 @@ export const PROOFS: Proofs = {
       { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(), now(car(2, null), car(3, "headbutt"))] },
       { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(":hb"), now(car(2, "headbutt"), car(3, null))] },
     ],
+  },
+  "table-half": {
+    says: "fact",
+    shows: "A Headbutt that takes him to half on turn 1, when his dinner is served, costs him the dinner: ending the turn takes no health off her, and all her places are beside him. The fork, the gravy and then the dinner come on the next three turns, and he drops back no second time.",
+    run: () => {
+      const half = Math.floor(healthOf("devil_table") / 2);
+      const start = edit(buildExampleState(game, fightOf("a3_devil_table", TABLE, [...many("Head", "headbutt", 5), ...spare(25)], { hp: 900 })), (es) => void (es.enc.enemies[0]!.hp = half + HEADBUTT), game);
+      const played = take(start, `play:${Object.values(start.run.deck)[0]!.uid}:e1`).state;
+      const ends = [0, 0, 0, 0].reduce<GameState[]>((xs) => [...xs, take(xs.at(-1)!, "endTurn:").state], [played]);
+      const all = trainIn(start, game).flatcars;
+      expect(ends.map((s) => trainIn(s, game).fight.notes["beside"] ?? PLACES)).toEqual([PLACES, ...[0, 1, 2, 3].map((n) => Math.max(1, all - n))]);
+      const costs = ends.slice(1).map((s, i) => ends[i]!.run.hp - s.run.hp);
+      expect([costs[0], costs[3]! > DINNER * Math.max(1, all - 3)]).toEqual([0, true]);
+    },
   },
   "vulture-bag": {
     says: "fact",

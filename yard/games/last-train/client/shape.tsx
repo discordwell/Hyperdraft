@@ -244,6 +244,8 @@ export type LtView = {
   readonly bets: readonly Pick<Bet, "foe" | "nth" | "on" | "chips">[];
   /** How many of her places are beside a foe's own train (foe-words/beside.ts), once that has changed; null before, and in any other fight. */
   readonly beside: number | null;
+  /** He drops back along her whole train (`TrainEnemyEv` "comesBack") in the step being told now. */
+  readonly drops?: true;
   /** The foe with the moon behind it, and what a hit on it counts by the move it shows (moonlight.ts); null while it shows none. */
   readonly moon: { readonly foe: number; readonly kind: string; readonly light: number | null } | null;
 };

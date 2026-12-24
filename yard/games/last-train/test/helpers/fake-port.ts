@@ -299,6 +299,10 @@ export function fakePort(f: FakeFight): TrainPort {
       f.log.push({ e: "mend", foe, n });
       return n;
     },
+    goesOnFrom: (foe, place) => {
+      const x = f.foes.find((y) => y.uid === foe);
+      if (x !== undefined) x.shown = place;
+    },
     sendOff: (foes) => {
       for (const uid of foes) {
         const x = f.foes.find((y) => y.uid === uid);

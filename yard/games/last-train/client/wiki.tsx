@@ -38,7 +38,7 @@ import { aspectDrawn } from "./staged.tsx";
 import type { Aboard, FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
 import type { HandCard, TrainCard } from "./table.tsx";
-import { HER_CHANGE, encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
+import { HER_CHANGE, HIS_HALF, encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
 
 // ---- cards ---------------------------------------------------------------------------------------------------------
 
@@ -189,9 +189,10 @@ const TITLED: Readonly<Record<string, string>> = {
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
-  // The mark on a boss's bar (table.tsx `barMarkOf`): the house the Company Town's is about, and her own page for the Queen's.
+  // The mark on a boss's bar (table.tsx `barMarkOf`): the house the Company Town's is about, and their own pages for the Queen's and the Devil's.
   [TRAIT_SIGNS.throws.title]: "e:company_house",
   [HER_CHANGE]: "e:riverboat_queen",
+  [HIS_HALF]: "e:devil_table",
   "This turn too": "t:intent",
   "After that": "t:intent",
   Junk: "t:intent",
