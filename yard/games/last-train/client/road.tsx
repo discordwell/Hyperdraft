@@ -4,7 +4,7 @@
 
 import type { RiderKey } from "../content/riders.ts";
 import { hasOwnCar } from "./art.tsx";
-import type { LtObs, RunTrain, Won } from "./shape.tsx";
+import type { LtObs, RunTrain, Spot, Won } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
 /** One of his bills of sale: its picture's name. */
@@ -48,6 +48,21 @@ export function trainInFight(o: LtObs, coupled: readonly { readonly flatcar: num
     bills: coupled.flatMap((c) => (c.card !== null && o.billed?.includes(c.card) === true ? [c.flatcar] : [])),
     seated: trainNow(o).seated.map((s) => (typeof s.seat === "number" ? { ...s, seat: "back" } : s)),
   };
+}
+
+/** A rider where she stands on a train laid out: her feet, how tall she is drawn, and what she is on. */
+export type Riding = { readonly key: RiderKey; readonly feet: Spot["feet"]; readonly height: number; readonly on: Spot };
+/** Where each rider stands, those on the caboose's roof side by side. */
+export function ridersOn(seated: readonly Seated[], l: { readonly engine: Spot; readonly cars: readonly Spot[]; readonly caboose: Spot }): readonly Riding[] {
+  const E = l.engine.box;
+  const back = seated.filter((r) => r.seat === "back").map((r) => r.key);
+  return seated.map(({ key, seat }) => {
+    const height = RIDER_TALL[key] * E.h;
+    if (seat === "front" || seat === "tender") return { key, feet: { x: E.x + OFF_CARS[seat].x * E.w, y: l.engine.feet.y - OFF_CARS[seat].up * E.h }, height, on: l.engine };
+    const on = seat === "back" ? l.caboose : (l.cars[seat - 1] ?? l.caboose);
+    const x = seat === "back" ? on.box.x + (on.box.w * (back.indexOf(key) + 1)) / (back.length + 1) : on.feet.x;
+    return { key, feet: { x, y: on.box.y + SUNK * on.height }, height, on };
+  });
 }
 
 /** The run's train as it stands now; three bare carriages where the page knows of none. */
