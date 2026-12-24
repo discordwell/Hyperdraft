@@ -643,6 +643,8 @@ export type Replay<G extends GameShape> = {
   readonly before?: ObsOf<G> | null;
   /** Its first cue comes this long after its start (ms at Normal), on a stage that stands already: no cut of it is made (a run whose first fight waited under the lesson). */
   readonly after?: number;
+  /** The page stays on what it shows (a lesson's last board, won or lost there): the replay ends where a cut would turn it. */
+  readonly stays?: true;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -1878,8 +1880,9 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   byItself?(play: (a: SoundAsk) => void, now: () => { readonly page: PageKind; readonly at: BedAt; readonly busy: boolean }): void;
   /**
-   * Draws the interface's sounds, the page's drawn beds and then every other sound before the first press, once the page
-   * waits for none of its pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
+   * Makes the page's audio context, asleep until the first press, and draws the interface's sounds, the page's drawn beds
+   * and then every other sound before that press, once the page waits for none of its pictures, so that press neither stalls
+   * nor waits. Absent: all is made and drawn from the first press on.
    */
   readonly early?: boolean;
   /**
