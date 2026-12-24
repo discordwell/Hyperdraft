@@ -20,6 +20,7 @@ import { COMES, feltAt, fliesOut, swungOf } from "../dig-times.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
+import { keepsake } from "../skin/keepsakes.ts";
 
 const FORMS = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
 const SITES = [["seam", 1], ["well", 1], ["chalk", 2], ["table", 3], ["sky", 3]] as const satisfies readonly (readonly [DigKey, 1 | 2 | 3])[];
@@ -134,6 +135,13 @@ describe("a swing", () => {
       expect([at[0]!.sound, at.some((x) => x.after !== undefined)]).toEqual(["course.dug", false]);
     }
     expect([...came].sort()).toEqual(expect.arrayContaining(["gold", "keepsake", "nothing", "ore"]));
+  });
+
+  // Regression (2026-12-24, a swing filmed): the chest itself flew to her, or the covered dish with a square of ground round it, and never what was in it.
+  it("brings a keepsake out of its chest as the keepsake it is", () => {
+    const got = swings.flatMap(([before, after]) => (digPage(before)!.got === digPage(after)!.got ? [] : [digPage(after)!.got!]));
+    expect(got.length).toBeGreaterThan(0);
+    for (const id of got) expect(keepsake(id), id).not.toBeNull();
   });
 
   it("takes what its stones took, the last of it as the last one strikes", () => {

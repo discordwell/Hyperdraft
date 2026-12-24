@@ -15,6 +15,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord } from "../mechanics/course/words.ts";
 import { metalName } from "./bar.tsx";
+import { swungNow } from "./dig-times.ts";
 import type { Gave } from "./event.ts";
 import { Named, namedIn } from "./named.tsx";
 import { Peekable } from "./peek.tsx";
@@ -117,7 +118,7 @@ export function Given(props: { readonly gave: readonly Gave[]; readonly healed: 
 // ---- on its way ----------------------------------------------------------------------------------------------------------
 
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-type Flight = { readonly key: string; readonly thing: { readonly relic: string } | { readonly card: CardView }; readonly from: Box; readonly to: Box; readonly into: Element; readonly own: boolean; readonly wait: number; readonly ms: number };
+type Flight = { readonly key: string; readonly thing: { readonly relic: string } | { readonly card: CardView }; readonly from: Box; readonly to: Box; readonly into: Element; readonly own: boolean; /** Until when it is not seen. */ readonly comes: number; readonly wait: number; readonly ms: number };
 
 /** How long a thing takes to where it is kept, how long it stands first where it can be read, and how long its place there answers it: ms at Normal. A ware's own is stall-times.ts `WARE`. */
 const FLY = { ms: 620, read: 500, dug: 1100, lands: 260 } as const;
@@ -161,8 +162,8 @@ function seen(el: Element | null): el is Element {
   return top !== null && (el.contains(top) || top.contains(el));
 }
 
-/** The flights of what was just given, from where it stands on the page to where it is kept; none while the page does not show it. */
-function flights(given: GivenNow, o: DelveObs, host: HTMLElement, pace: number): readonly Flight[] {
+/** The flights of what was just given, from where it stands on the page to where it is kept; none while the page does not show it. `comes`: when a thing dug out is in her hands (dig-times.ts), ms at Normal. */
+function flights(given: GivenNow, o: DelveObs, host: HTMLElement, pace: number, comes: number): readonly Flight[] {
   const boxOf = boxIn(host);
   const flight = (key: string, thing: Flight["thing"], from: Element | null, own: Element | null, else_: Element | null): Flight[] => {
     const into = seen(own) ? own : else_;
@@ -171,7 +172,7 @@ function flights(given: GivenNow, o: DelveObs, host: HTMLElement, pace: number):
     // A card flies as a card, whatever stood for it on the page.
     const h = "card" in thing ? (at.w * CARD.h) / CARD.w : at.h;
     const [wait, ms] = from.closest("[data-stock]") !== null ? [WARE.waits, WARE.goes] : [from.closest("[data-dig-got]") !== null ? FLY.dug : FLY.read, FLY.ms];
-    return [{ key, thing, from: { ...at, y: at.y + (at.h - h) / 2, h }, to: boxOf(into), into, own: into === own, wait: wait * pace, ms: ms * pace }];
+    return [{ key, thing, from: { ...at, y: at.y + (at.h - h) / 2, h }, to: boxOf(into), into, own: into === own, comes: comes * pace, wait: wait * pace, ms: ms * pace }];
   };
   return [
     ...given.relics.flatMap((r) => flight(r, { relic: r }, first(FROM.relic(r)), document.querySelector(is("data-relic", r)), document.querySelector("[data-keepsakes]"))),
@@ -203,6 +204,7 @@ function Flying(props: { readonly f: Flight; readonly o: DelveObs; readonly over
       ],
       { duration: f.ms, delay: f.wait, fill: "both" },
     ));
+    const comes = f.comes > 0 ? hurried(el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: f.comes })) : null;
     const waits = f.own ? hurried(f.into.animate([{ opacity: 0 }, { opacity: 0 }], { duration: f.ms + f.wait })) : null;
     flies.onfinish = () => {
       f.into.animate([{ transform: "scale(1)" }, { transform: `scale(${f.own ? 1.1 : 1.3})`, offset: 0.35 }, { transform: "scale(1)" }], { duration: FLY.lands, easing: "ease-out" });
@@ -210,6 +212,7 @@ function Flying(props: { readonly f: Flight; readonly o: DelveObs; readonly over
     };
     return () => {
       flies.cancel();
+      comes?.cancel();
       waits?.cancel();
     };
   }, [f]);
@@ -242,7 +245,7 @@ export function Flights(props: { readonly model: Model }): ReactNode {
     if (given === null || o === null || flown.has(given)) return;
     const host = wholePage();
     if (host === null || pace === 0) return;
-    const all = flights(given, o, host, pace);
+    const all = flights(given, o, host, pace, swungNow(props.model)?.has ?? 0);
     if (all.length === 0) return;
     flown.add(given);
     setAir({ host, all });

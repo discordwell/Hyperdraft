@@ -67,7 +67,9 @@ export function swungNow(m: Pick<Model, "swung" | "shown" | "obs">): Swung | nul
 }
 
 /** What of it flies from the block to her purse or her tin. */
-export const fliesOut = (s: Swung): Extract<Sign, { readonly k: "gold" | "ore" }> | null => (s.gets?.k === "gold" || s.gets?.k === "ore" ? s.gets as Extract<Sign, { readonly k: "gold" | "ore" }> : null);
+export function fliesOut({ gets }: Swung): { readonly k: "gold"; readonly n: number } | Extract<Sign, { readonly k: "ore" }> | null {
+  return gets === null ? null : gets.k === "ore" ? gets : gets.k === "gold" ? { k: "gold", n: gets.n } : null;
+}
 /** When her plate says what it did to her health: with the last blow on her, or once what mends her is in her hands. */
 export const feltAt = (s: Swung): number => s.hurts.at(-1)?.at ?? (s.gets?.k === "hp" ? s.has : 0);
 

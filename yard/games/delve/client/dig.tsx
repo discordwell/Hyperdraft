@@ -286,10 +286,12 @@ function FoundCard(props: FoundLook & { readonly card: CardView; readonly o: Del
   return <Found id={card.card} name={card.name} tip={tip} picture={f.face.art ?? ""} size={size} bare={bare} />;
 }
 
+/** Its place is kept, and it is not seen yet. */
+const UNSEEN: CSSProperties = { visibility: "hidden" };
 /** All that was dug out to keep, in the order it came; `comes`, what is still on its way into her hands, has its place and is not seen. */
 function FoundHere(props: FoundLook & { readonly gave: readonly Gave[]; readonly comes: Gave | undefined; readonly o: DelveObs }): ReactNode {
   const { gave, comes, ...look } = props;
-  return gave.map((g, i) => <span key={i} style={{ display: "inline-flex", ...(g === comes ? { visibility: "hidden" } : {}) }}><FoundOne g={g} {...look} /></span>);
+  return gave.map((g, i) => <span key={i} style={{ display: "inline-flex", ...(g === comes ? UNSEEN : {}) }}><FoundOne g={g} {...look} /></span>);
 }
 function FoundOne(props: FoundLook & { readonly g: Gave; readonly o: DelveObs }): ReactNode {
   const { g, o, size, bare } = props;
@@ -376,7 +378,9 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   };
   const her = hersIn(props.box).plate, pad = phone ? PHONE_SLAB.pad : 22, gap = phone ? PHONE_SLAB.gap : 18, small = phoneSlab(l, her), mark = phone ? small.noise : 92;
   const foot = phone ? small.foot : Math.max(l.face.y + l.face.h, her.y + her.h + pad + gap + (ev.gave.length + 1) * (56 + gap));
-  const next = sees.next === null ? null : <InNext who={sees.next} h={phone ? PHONE_SLAB.found : 60} />, found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={phone ? PHONE_SLAB.found : 56} bare={phone} />;
+  // Who woke is seen going before it stands among those who wait. Its place is there from the blow on; on a phone from the press, since what is found stands beside it and flies from there (gave.tsx).
+  const early = come === 2 ? null : swung, waits = early === null ? v.next : early.was.next ?? (phone ? v : sees).next;
+  const next = waits === null ? null : <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={waits} h={phone ? PHONE_SLAB.found : 60} /></span>, found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={phone ? PHONE_SLAB.found : 56} bare={phone} />;
   const way = (
     <span onClickCapture={climbs} style={{ ...edgeOf(place), display: "inline-flex" }}>
       <ActionButton actionKey={out} tip={outTip} moveOn="leave" label={`${outWords.title}. ${outWords.line}`} attrs={{ "data-place-spot": "" }} style={{ ...CARD_BUTTON, display: "flex", alignItems: "center", minHeight: phone ? TAP : 0, opacity: 1 }}>

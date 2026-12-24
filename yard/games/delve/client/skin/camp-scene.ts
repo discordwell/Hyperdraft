@@ -25,8 +25,9 @@ const FROM_HOOK = 17, FROM_BED = 24;
 /** Up at the hook with both hands, and with the pan down before her. */
 const REACHES: Body = { ...REST, yaw: 58, look: 66, lean: 8, nod: -10, y: 2, hx: 15, hy: 32, hz: -1, gx: 13, gy: 27, gz: -6, fx: 4, ft: 14, bx: -3, bt: 28 };
 const HOLDS: Body = { ...REST, yaw: 40, look: 34, lean: -4, nod: 4, hx: 13, hy: 21, hz: -2, gx: 10, gy: 16, gz: -7, fx: 2, bx: -2 };
-/** On her back, as she goes into a bed (nights.ts). */
-const LIES: Body = { ...REST, roll: -82, yaw: 30, look: 30, fx: 5, bx: 3, fy: 3, by: 2, hx: 12, hy: 21, gx: -11, gy: 20, s1: -30, s2: 30, shut: 1 };
+/** On her back along the bedroll, her feet the lower. She turns about her hips: they are on it once where she stands is so far under it. */
+const SINKS = 20;
+const LIES: Body = { ...REST, roll: -72, yaw: 30, look: 30, fx: 5, bx: 3, fy: 3, by: 2, hx: 12, hy: 21, gx: -11, gy: 20, s1: -30, s2: 30, shut: 1 };
 /** How dark the night over the camp is, and how long it takes to go. */
 const NIGHT = { deep: .86, goes: 240 } as const;
 
@@ -86,7 +87,7 @@ export class CampScene {
     const { by, lies, ends } = DUG[this.does as "slept" | "bitten"], { bed } = this.spots, u = part(t, by, lies);
     if (t < ends) {
       const body = u === 0 ? this.actor.body(t) : between(REST, { ...LIES, shut: u > .7 ? 1 : 0 }, both(clamp(u*1.15)));
-      const x = this.actor.x(t)+FROM_BED*u, y = this.floor+(bed.y-this.floor)*u-14*Math.sin(Math.PI*u);
+      const x = this.actor.x(t)+FROM_BED*u, y = this.floor+(bed.y+SINKS-this.floor)*u-14*Math.sin(Math.PI*u);
       standWren(stamp, body, BARE, x, y, { unit: 1, k: 1 }, 0, 1, u === 0 ? undefined : this.floor);
     }
     const dark = t < ends ? part(t, lies, ends-60) : 1-part(t, ends, ends+NIGHT.goes);

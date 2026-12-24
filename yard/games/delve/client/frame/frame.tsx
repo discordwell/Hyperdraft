@@ -153,7 +153,7 @@ function Ores({ all, phone, h, back }: { readonly all: readonly OreHeld[]; reado
 type Hangs = { readonly id: string; readonly name: string; readonly does: string; /** One of the King's keepers' things: its loop is gold. */ readonly kit: boolean };
 /** The picture of what hangs there, as large as `w` by `h` holds it. */
 function Hung({ id, w, h }: { readonly id: string; readonly w: number; readonly h: number }) {
-  const art = keepsake(id.replace(/^delve_/, ""));
+  const art = keepsake(id);
   return art === null ? <Art artKey={keepsakeArt(id)} w={w - 4} h={h} fit="contain" /> : <Cells of={art} cell={Math.min(h / art.h, w / art.w)} />;
 }
 /** A keepsake on its loop of leather; what makes it stir (keeps.tsx) swings it by that. */

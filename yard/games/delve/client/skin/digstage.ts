@@ -11,7 +11,7 @@ import type { Place } from "../shape.tsx";
 import { GROUND, INK as I } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import type { CutBlock } from "./digface.ts";
-import { SIDE, cut } from "./digface.ts";
+import { SIDE, cut, findAlone } from "./digface.ts";
 import type { MotionName } from "./motions.ts";
 import { MOTIONS, poseAt } from "./motions.ts";
 import { keepsake } from "./keepsakes.ts";
@@ -293,8 +293,7 @@ const once = (key: string, make: () => Raster): Raster => {
   made.set(key, had);
   return had;
 };
-/** One of the site's finds by itself: its block's picture without the rock. */
-const findOf = (is: Find["is"]): Raster => once(is, () => cut({ place: "fell", w: 1, h: 1, blocks: [{ kind: "find", is, open: false, near: true }], lamp: null, ledge: null, wide: SIDE, high: SIDE, left: 0, foot: 0, over: 0 }));
+const findOf = (is: Find["is"]): Raster => once(is, () => findAlone(is));
 /** A loose stone in the air. */
 const boulder = (place: Place): Raster => once(`boulder/${place}`, () => { const r = new Raster(18, 16); r.box(1, 1, 0, 15, 13, 8, GROUND[place].course, "rock", 0, 3); return r; });
 
