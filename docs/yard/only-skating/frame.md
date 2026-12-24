@@ -210,7 +210,9 @@ page's foot, and the tail at the right, which is RIDE ON.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
 - Where a strip gets too narrow it loses the word LAND before it loses the part beside its price; nothing over a foe lies on another's number.
 
-**Over a foe** stands his splash, and beside it at most two of his other deeds in ink. The rest is under the pointer.
+**Over a foe** stands his splash, and beside it at most two of his other deeds in ink. The rest is under the pointer. On a phone it
+stands beside his head where the page's corner leaves no room over it. A card that stands whole over a phone's hand lies under LAND: it is lifted for
+what that says.
 
 ## The numbers
 
