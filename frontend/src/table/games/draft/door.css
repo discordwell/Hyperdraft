@@ -33,3 +33,4 @@
   .t-table[data-game=draft] .dr-door-ways .t-ways > .t-button { min-width: 0; min-height: 48px; padding-inline: 18px; font-size: 18px; } .dr-door-ways { gap: 8px 12px; } .t-table[data-game=draft] .t-door { gap: 6px; }
   .dr-door[data-aside] { position: absolute; top: 134px; right: 24px; z-index: 1; } .dr-door[data-aside] .dr-door-packs { padding: 0; } .dr-door[data-aside] .dr-wrap { width: 34px; margin-right: -8px; }
 }
+@media (max-width: 380px) { .t-table[data-game=draft] :is(.t-door-nav, .t-door-head h1) { left: 16px; } } /* the button beside the way back ended at the window's edge */
