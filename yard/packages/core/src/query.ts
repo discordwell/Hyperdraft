@@ -3,12 +3,12 @@
 // case's steps beat by beat (rule 183).
 
 import type { BeatDef, CardDef, CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
-import type { CardUid, CaseId, EnemyId, EnemyUid, StepKey } from "./ids.ts";
+import type { CaseId, EnemyId, EnemyUid, StepKey } from "./ids.ts";
 import type { CardSymbol } from "./symbols.ts";
 import { idivCeil } from "./math.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Effect, Op, StepRef, Trigger } from "./ops.ts";
-import type { CaseProgress, EncounterState, GameState, RunState, StepState } from "./state.ts";
+import type { CaseProgress, GameState, RunState, StepState } from "./state.ts";
 
 /** Every operation in an effect, depth first, with those inside `if`, `delay` and a rewritten step's on-fill effect. */
 export function opsIn(effect: Effect): Op[] {
@@ -170,9 +170,4 @@ export function windowsLit(def: CaseDef, progress: { readonly beats: readonly { 
   if (def.windows === undefined) return [];
   const filled = new Set(progress.beats.flatMap((b) => b.steps.filter((s) => s.filled).map((s) => s.key)));
   return def.windows.map((key) => !filled.has(key));
-}
-
-/** The card that comes along to the next case if this one closes now (content `lastComesAlong`): the last of the deck you played, while it is in the deck. */
-export function comesAlong(run: Pick<RunState, "deck">, enc: Pick<EncounterState, "lastPlayed">): CardUid | null {
-  return enc.lastPlayed !== undefined && run.deck[enc.lastPlayed] !== undefined ? enc.lastPlayed : null;
 }

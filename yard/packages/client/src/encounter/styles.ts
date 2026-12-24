@@ -4,7 +4,7 @@
 // motion of a game event comes from the effects layer on the replay's clock.
 
 import { PAYS } from "../shared/layout/encounter.ts";
-import { TURNED } from "../shared/timeline/durations.ts";
+import { LAID, TURNED } from "../shared/timeline/durations.ts";
 import { asText, asTextOf } from "../shared/theme/text.ts";
 import { RAISED_K } from "../shared/layout/encounter.ts";
 
@@ -25,17 +25,13 @@ export const ENCOUNTER_CSS = `
 button.enc-block { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; background-size: 102.5% auto; background-repeat: no-repeat; container-type: size; }
 button.enc-block:hover { filter: none; translate: 0 -2px; }
 button.enc-loose { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; font-family: var(--font-display); color: var(--slip-ink); line-height: 1; }
-button.enc-loose[data-pile-count="0"]:not([data-face-up]) { visibility: hidden; }
+button.enc-loose[data-pile-count="0"] { visibility: hidden; }
 button.enc-loose > i { position: absolute; inset: 0; background: var(--slip); border: 2px solid var(--sym-lit-ink); border-radius: 5px; box-shadow: 2px 3px 0 color-mix(in srgb, var(--paper-shade) 40%, transparent); }
 button.enc-loose > i:nth-of-type(1) { rotate: -13deg; translate: -5px 3px; }
 button.enc-loose > i:nth-of-type(2) { rotate: 9deg; translate: 3px 2px; }
 button.enc-loose > i:nth-of-type(3) { rotate: -3deg; }
 button.enc-loose > span { position: relative; display: grid; justify-items: center; gap: 1px; --cut: var(--slip); }
 button.enc-loose:hover > i { background: var(--slip-lit); }
-/* The card played last, face up on the pile while the next press closes the case: turned over as it comes to lie there. */
-button.enc-loose > .enc-played-last { position: absolute; right: -4px; bottom: -2px; z-index: 1; rotate: 3deg; text-align: left; font-weight: inherit; animation: enc-turns-up calc(200ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
-@keyframes enc-turns-up { from { scale: 0 1; } }
-button.enc-loose > span[data-under] { position: absolute; right: -8px; bottom: -8px; z-index: 2; }
 /* A case no lead card named: its name over the first frame as the hand is dealt (BUILD-WORDS W3), on a band of ink
    across the stage so it reads on any picture. A cut in and a cut out, as every hover here is. */
 .case-name { display: flex; justify-content: center; z-index: var(--z-flight); }
@@ -52,6 +48,18 @@ button.enc-loose > span[data-under] { position: absolute; right: -8px; bottom: -
 @keyframes boss-table { from { opacity: 0; } }
 [data-comes="steps"] > :is([data-region="backdrop"], .boss-comes) { animation: boss-steps calc(780ms * var(--pace)) linear; }
 @keyframes boss-steps { 0% { translate: 0 0; } 4% { translate: 0 4px; } 14%, 33.3% { translate: 0 0; } 37% { translate: 0 7px; } 48%, 66.6% { translate: 0 0; } 70% { translate: 0 12px; } 84% { translate: 0 0; } }
+/* He walks into a case: outside it nothing of his is there but the block of cards he came with; then the table is laid under
+   his walk, each thing from the edge it lies nearest, and what is said is said once he stands. */
+[data-comes="away"] > :not([data-region="backdrop"], .enc-leaves[data-by="left"]),
+[data-comes="away"] > .enc-leaves > :not([data-region="left-column"]),
+[data-comes="away"] [data-region="left-column"] > :not([data-region="piles"]),
+[data-comes="laid"] > .enc-say { visibility: hidden !important; opacity: 0; }
+[data-comes="laid"] :is(.enc-case, .enc-leaves:not([data-by="left"]), [data-region="left-column"] > :not([data-region="piles"]), .enc-leaves > [data-region="in-play"], [data-region="player-plate"], [data-region="his-health"], [data-region="run-bar"]) { animation: enc-laid calc(${LAID.each}ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1) calc((${LAID.after}ms + var(--nth, 0) * ${LAID.apart}ms) * var(--pace)) backwards; }
+[data-comes="laid"] :is(.enc-case, [data-region="run-bar"]) { --off: 0 -240px; }
+[data-comes="laid"] :is([data-region="player-plate"], .enc-leaves[data-by="bottom"]) { --off: 0 420px; --nth: 1; }
+[data-comes="laid"] :is([data-region="left-column"] > *, [data-region="in-play"], [data-region="his-health"]) { --off: -240px 0; --nth: 2; }
+[data-comes="laid"] .enc-leaves[data-by="right"] { --nth: 3; }
+@keyframes enc-laid { from { translate: var(--off); } }
 /* As a fight ends what lies on the table slides off it by the nearest edge, one after another, slow first (fx.ts
    getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
 [data-along] { --walk: 0px; translate: var(--walk); transition: opacity calc(90ms * var(--pace)); }
@@ -145,7 +153,7 @@ button.enc-block { --tick: 1.05; }
 .enc-slip[data-beside] > .enc-says { padding: 0.5em 0.7em 0.5em 0.9em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); }
 .enc-slip[data-out] > .enc-says { transform: none; visibility: visible; transition: transform calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* It is back under the file before the file comes out into the middle, as the case ends. */
-[data-ends] .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
+:is([data-ends], [data-comes="laid"]) .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
 /* What it folds into (RuleSign.tsx): a tab of the same paper, out from under the file's end. Only what is out from under it shows. */
 .enc-sign { position: absolute; z-index: -1; left: 100%; top: calc(8 * var(--u)); transform-origin: 0 0; clip-path: inset(-12px -12px -12px 0); }
 .enc-sign[data-under] { left: auto; right: 0; top: 100%; transform-origin: 100% 0; clip-path: inset(0 -12px -12px -12px); }

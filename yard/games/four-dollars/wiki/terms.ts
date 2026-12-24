@@ -410,7 +410,7 @@ export const terms: GameTerms = {
       kind: "term",
       glyph: "deck",
       forms: ["decks?"],
-      short: "All the cards you have. All of it but the card that comes along is shuffled into your draw pile as a case starts.",
+      short: "All the cards you have. The whole of it is shuffled into your draw pile as a case starts.",
       page: [`You start with ${noir.content.starterDeck.length} cards.`, "When a case closes you may add one. The shop sells more.", "The shop also takes one out, for money.", "Click it on the bar to see every card in it."],
     }),
     row({
@@ -854,7 +854,7 @@ export const terms: GameTerms = {
       page: [
         `Leads go cold a day sooner. Each act has ${eco.hard.elites} hard cases, and you must follow the first.`,
         "Waves come a turn sooner.",
-        `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and almost everybody else has more too.`,
+        `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and in Act 3 so has almost everybody.`,
         "From Act 2 on enemies hit harder, and most steps ask for more symbols.",
         `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's coming. Closing a hard case or a boss's does.`,
         `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
