@@ -300,7 +300,19 @@ export class Stage {
   offBough(id: string, picked: boolean): void {
     if (this.fruits.opens(id, this.now)) return this.glassBursts(this.p(id), "box");
     const q = this.view === null ? undefined : thingOf(this.view, id); if (q === undefined || !isFruit(q) || this.o.calm) return;
-    this.fruits.taken(id, picked, this.now); if (picked) { this.glassBursts(this.p(id), q.of ?? "box"); /* the bough springs back up without it */ if (q.by != null) this.shake(q.by, 0.6); }
+    if (picked) this.picks(q, this.p(id)); else this.fruits.taken(id, false, this.now);
+  }
+  /** A hand of hers picks one: its glass bursts, and the bough springs back up without it. */
+  private picks(q: Thing, p: Spot): void { this.fruits.taken(q.id, true, this.now); this.glassBursts(p, q.of ?? "box"); if (q.by != null) this.shake(q.by, 0.6); }
+  /** What was in a fruit she picked goes from there to where it belongs (asked for so, 2026-12-24). `quiet`: the act takes no time and is on the board at once, so the pick itself is shown here, from the board before it. */
+  private picked(was: Fight, to: Fight, events: readonly Ev[], quiet: boolean): void {
+    for (const q of was.things) {
+      const by = isFruit(q) ? events.find((e) => e.t === "grab" && (e.to ?? e.id) === q.id) : undefined, now = thingOf(to, q.id); if (by === undefined || (now !== undefined && isFruit(now))) continue;
+      const p = this.p(q.id), hand = by.arm == null ? undefined : this.pos.get(by.arm);
+      if (quiet) this.picks(q, p);
+      if (q.of === "drop" && events.some((e) => e.t === "drink")) this.owed = { ...p, at: this.now };
+      if (q.of === "fist" && hand !== undefined) this.add({ k: "say", x: hand.x, y: hand.y - 60 * this.z, text: `+${q.n}`, color: C.good, from: this.now, life: 1 });
+    }
   }
   /** The glass of a fruit bursts: shards of it, and of what was in it a cloud in its colour. */
   private glassBursts({ x, y }: Spot, of: string): void { const { now, z } = this, seed = now * 5 + x; this.add({ k: "bits", x, y, n: 20, color: "#cfeac0", from: now, life: 0.8, seed }); this.add({ k: "bits", x, y, n: 14, color: of === "drop" ? "#d8324a" : of === "fist" ? "#ecdcc0" : "#e08a3c", from: now, life: 0.6, seed: seed + 3 }); this.add({ k: "ring", x, y, r: 78 * z, color: "rgba(206,240,176,.6)", from: now, life: 0.4 }); }
@@ -504,6 +516,7 @@ export class Stage {
       const over = s.played.events.some((e) => e.t === "won") ? "won" : s.played.events.some((e) => e.t === "lost") ? "lost" : null;
       this.tells(s, was.see, over === null || to.over !== null ? to : { ...to, over });
       if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "batter", "block", "blank", "lob"].includes(e.t)).length });
+      if (!this.o.calm) this.picked(was.see, to, s.played.events, this.playing.ms === 0);
       this.view = clone(this.playing.ms > 0 ? was.see : s.see);
       if (this.playing.ms === 0) { for (const g of gifts(s.played.events)) this.gives(g); for (const e of s.played.events) { this.voice(e); if (e.t === "putoff") this.putsOff(e); } this.playing = null; }
     } else {
@@ -2051,8 +2064,7 @@ export class Stage {
     // What grows on its way to a hand is heard as the hand has it (`grows`).
     if (e.t !== "grow" || !this.owes(e.id ?? "")) this.o.say(e);
     // It has been brought there: now it closes, and what it holds feels that (`clasped`).
-    if ((e.t === "grab" || e.t === "pass") && !this.o.calm) { const { arm, id, to } = e, hand = e.t === "pass" ? id : arm, on = to ?? id; if (hand != null && on != null) this.clasps.closes(hand, on, this.now);
-      /* the blood in a fruit runs from there into hers */ const got = on == null || this.view === null ? undefined : thingOf(this.view, on); if (got !== undefined && isFruit(got) && got.of === "drop") this.owed = { ...this.p(got.id), at: this.now }; }
+    if ((e.t === "grab" || e.t === "pass") && !this.o.calm) { const { arm, id, to } = e, hand = e.t === "pass" ? id : arm, on = to ?? id; if (hand != null && on != null) this.clasps.closes(hand, on, this.now); }
   }
   /** The fight as it is felt: a hand that is still closing does not hold yet, so the ring and the catch wait for its fingers. */
   private felt(v: Fight): Fight {
