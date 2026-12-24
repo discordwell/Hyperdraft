@@ -121,7 +121,7 @@ describe("the run page's view of the act ahead (LN22, B5.27)", () => {
         const drawn = tagsWith(markup, "data-stop", id);
         expect(drawn.length, `${id} at ${w}x${h}`).toBeGreaterThan(0);
         expect(drawn.map((t) => attrOf(t, "data-stop-kind")), id).toContain(kind);
-        const word = kind === LAST_STOP && board.run.act === 3 ? "Your last fight" : (map.kinds[kind] ?? kind);
+        const word = map.kinds[kind] ?? kind;
         expect(drawn.some((t) => (attrOf(t, "data-tip") ?? "").includes(word) || (attrOf(t, "aria-label") ?? "").includes(word)), `${id} says ${word}`).toBe(true);
       }
       for (const [a, b] of ahead.paths) expect(tagsWith(markup, "data-path", `${a}>${b}`).length, `${a}>${b} at ${w}x${h}`).toBe(1);
