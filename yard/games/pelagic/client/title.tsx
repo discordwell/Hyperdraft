@@ -21,6 +21,7 @@ import { DEEP, drawing } from "./later.tsx";
 import { useReady } from "./scenes.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART } from "./shape.tsx";
+import { TRIAL, isTrial } from "./trying.ts";
 
 // ---- the page ------------------------------------------------------------------------------------------------------------
 
@@ -127,11 +128,19 @@ export function Title(props: ViewProps<Shape>) {
       <div data-title-words={box.form ?? "desk"} onPointerOver={onControl} onPointerLeave={gone} onFocus={onControl} onBlur={gone} onClick={onPick} style={{ position: "absolute", top: 0, bottom: 0, ...place.words, ...DRAWN_NAME }}>
         {screen === "newRun" ? <Begin /> : <ShellTitle more={<LastRuns phone={box.form === "phone"} />} />}
       </div>
+      {browser && isTrial() && <Trial />}
     </>
   );
 }
 
 const HARD = "difficulty-hard";
+
+/** The bosses to open directly, where the address asks for them (trying.ts). */
+function Trial() {
+  const { it } = useLater(TRIAL);
+  useEffect(() => void TRIAL.want(), []);
+  return it === null ? null : <it.Bosses />;
+}
 
 /** How many of the last runs are told, and what the ones that nothing ended are said to have come to. */
 const TOLD = { desk: 3, phone: 1 } as const;
