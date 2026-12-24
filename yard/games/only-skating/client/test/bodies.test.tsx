@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bone, Object3D } from "three";
-import { Group, Quaternion, Texture, TextureLoader, Vector3 } from "three";
+import { Box3, Group, Quaternion, Texture, TextureLoader, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
@@ -717,10 +717,22 @@ describe("the bodies out of files", () => {
           return { cast, goesOn: (told: Partial<Told>): void => { cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }); settle(cast.root); } };
         };
         const at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3()), turn = (cast: Cast, name: string): Quaternion => cast.root.getObjectByName(name)!.getWorldQuaternion(new Quaternion());
+        /** How many corners of what he carries are inside his planks, a hand's breadth in: they are nearly a box in their own joint's axes (the captain's great bell is a few corners inside it as he only stands; the shaft was nearly six hundred). */
+        const inPlanks = (cast: Cast): number => {
+          const back = cast.root.getObjectByName("body")!.matrixWorld.clone().invert(), planks = new Box3(), all = meshesOf(cast.root), p = new Vector3();
+          const each = (which: (name: string) => boolean, does: () => void): void => { for (const m of all) for (let i = 0; i < m.geometry.getAttribute("position").count; i++) if (which(holderOf(m, i))) { cornerOf(m, i, p).applyMatrix4(back); does(); } };
+          each((n) => n === "body", () => planks.expandByPoint(p));
+          planks.expandByScalar(-0.03);
+          let n = 0;
+          each((n) => n === "weapon", () => { if (planks.containsPoint(p)) n++; });
+          return n;
+        };
         /** The middle of the two bells his hammer is made of, by their clappers. */
         const bells = (cast: Cast): Vector3 => at(cast, "hang-clap1").add(at(cast, "hang-clap-1")).multiplyScalar(0.5);
         const { cast, goesOn } = stood(), before = [undefined, "club", "wall", "turn"].map((ready) => {
           for (let i = 0; i < 40; i++) goesOn(ready === undefined ? {} : { ready });
+          // Regression (seen 2026-12-24): as he waited with his hammer up, its shaft went in at his planks and came out between his legs.
+          expect(inPlanks(cast), `${foe} has it before him, ${ready}, ${runs}`).toBeLessThan(60);
           return [bells(cast), at(cast, "fist1"), at(cast, "crown")];
         });
         for (const [i, a] of before.entries()) for (const b of before.slice(i + 1)) expect(Math.max(...a.map((p, k) => p.distanceTo(b[k]!))), `${foe}, ${runs}`).toBeGreaterThan(0.12);

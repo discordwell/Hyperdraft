@@ -116,7 +116,7 @@ export const hints: Hints = {
     // ---- Act 1 ----
     watchman: `Have enough Shell on for the whole Charge. It is ${hits("watchman", "charge")} the first time and ${beast("watchman").grows["charge"]!} more each time after. Then it lies on its back for a turn and cannot smell you. Moult and hit it then, because it is Cracked too.`,
     trapjaw: "When it shows Jaws, put on Shell before your first attack, because that attack sets off the bite. On the turns when it stings you can hit it freely.",
-    corpse_carrier: `Knock the bodies off with cheap attacks, or with one that hits several times. Keep ${card("crusher")} until they are gone.`,
+    corpse_carrier: `Knock the bodies off with cheap attacks, or with one that hits several times, and keep ${card("crusher")} until they are gone. Or kill the others first: it drops the bodies by itself, but have more Shell on for its next stab.`,
     bombardier: "Hit it as often as you like on the turn it Refills. On a turn when it shows Spray, one hard hit is better than several small ones.",
     sexton: `${sextons} With other foes, kill the Sexton first and nobody is buried.`,
     sexton_hen: sextons,

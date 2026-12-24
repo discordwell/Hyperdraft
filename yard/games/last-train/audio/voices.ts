@@ -228,7 +228,7 @@ export const VOICES = {
     s.chain(s.noise(0, 0.5), s.filter("bandpass", 1900, 0.8, { to: 3400, at: 0, until: 0.24 }), s.swell(0, 0.22, 0, 0.26, 0.4));
     chuff(s, 0.24, 0.22, 0.6);
   }),
-  // The small one off the end of the line: a rubber horn, and an engine that will not.
+  // A motor van: a rubber horn, and an engine that will not.
   "voice.motor": fx(420, -5, (s) => {
     throat(s, { at: 0, pitch: [[0, 210], [0.02, 262], [0.12, 236]], loud: [[0, 0], [0.012, 1], [0.08, 0.7], [0.12, 0]], hollows: [[560, 4, 1], [1150, 5, 0.7]], buzz: "square" });
     for (let i = 0; i < 6; i++) s.burst({ at: s.vary(0.13 + 0.042 * i, 0.03), dur: 0.026, type: "bandpass", freq: s.between(420, 700), q: 1, attack: 0.001, peak: 0.8 });
@@ -254,7 +254,7 @@ export const VOICES = {
       s.burst({ at, dur: 0.03, type: "bandpass", freq: 900, q: 0.8, attack: 0.001, peak: 0.16 + 0.05 * i });
     }
   }),
-  // The turntable is a gramophone: its spring, its needle, its horn.
+  // A gramophone: its spring, its needle, its horn.
   "voice.horn": fx(820, -5, (s) => {
     s.chain(s.noise(0, 0.75), s.filter("bandpass", 2600, 1.4), s.swell(0, 0.02, 0.4, 0.3, 0.16));
     for (const at of [0.03, 0.11, 0.2]) knock(s, s.vary(at, 0.1), 3000, 0.4, 0.004);

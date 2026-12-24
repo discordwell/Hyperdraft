@@ -97,7 +97,7 @@ export const ACT2_FOES = {
   // grown: 190; 17, 14, 12
   turntable: {
     name: "The Turntable", role: "elite", hp: 180, data: { at: "ahead" },
-    cycle: [move("Skip a Groove", "club", [hit(21)], 1), move("Turn the Tables", "club", [word("turn"), hit(18)], 1), move("Slow Number", "club", [drag(2), hit(15), block(10)])],
+    cycle: [move("Round Again", "club", [hit(21)], 1), move("Turn the Tables", "club", [word("turn"), hit(18)], 1), move("Slow Turn", "club", [drag(2), hit(15), block(10)])],
   },
   // ---- the boss ----
   // Its move is one word to the train (mechanics/train/foe-words/first.ts `town`): every turn it shells Daisy and the back

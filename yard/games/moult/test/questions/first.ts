@@ -656,7 +656,7 @@ export const PROOFS: Proofs = {
     },
   },
   "corpse-no-damage": {
-    says: "fact", shows: "The Crusher and two Cuts each knock one body off and take no health; the next Cut does all its damage. Left alone it stabs twice and then sticks one more on, and does so again three turns later.",
+    says: "fact", shows: "The Crusher and two Cuts each knock one body off and take no health; the next Cut does all its damage. Nobody touched, it stabs twice and then sticks one more on, and does so again three turns later. The Bombardier dead, it has none, hits harder for each it had, and the first Cut does all its damage.",
     run() {
       const { n } = ruleOf("corpse_carrier", "bodies"), p = Play.at("a1_heap", "crusher cut cut plate four", { shows: ["refills", "stab"] });
       expect(p.mark("corpse_carrier", "Bodies")?.n).toBe(n);
@@ -667,6 +667,9 @@ export const PROOFS: Proofs = {
       expect(took).toEqual([...Array.from({ length: n }, () => 0), CUT]);
       const left = Play.at("a1_heap", FULL, { shows: ["refills", "stab"], hp: 900 }), bodies = Array.from({ length: 7 }, () => { const on = left.mark("corpse_carrier", "Bodies")!.n; left.end(); return on; });
       expect(bodies).toEqual([n, n, n, n + 1, n + 1, n + 1, n + 2]);
+      const { each } = ruleOf("corpse_carrier", "bodies"), last = Play.at("a1_heap", FULL, { shows: ["spray", "sticks"], hp: 900 }).weak("bombardier").play("cut", "bombardier");
+      expect([last.mark("corpse_carrier", "Bodies"), last.foe("corpse_carrier").statuses.grit, dealt(last, "corpse_carrier", () => last.play("cut", "corpse_carrier"))]).toEqual([undefined, n * each, CUT]);
+      expect(Array.from({ length: 4 }, () => { const on = last.shows("corpse_carrier"); last.end(); return on; })).toEqual(["without", "stab", "stab", "without"]);
     },
   },
   "ked-drinks": {

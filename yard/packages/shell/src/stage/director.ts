@@ -448,8 +448,9 @@ export type Rig = {
   dark: boolean;
   /** With no keyline round it (`StageFigure.bare`). */
   bare: boolean;
-  /** What it will strike with next (StageFigure.ready), or null; and the blow it had given last as that was said, for it stands ready only until it has struck. */
+  /** What it will strike with next (StageFigure.ready), or null; and the blow it had given last as that was said, for it stands ready only until it has struck, unless it has no other way to stand (`staysReady`). */
   ready: string | null;
+  staysReady: boolean;
   readyFrom: Rig["swung"];
   /** How it stands in the fight (StageFigure.mood), or null. */
   mood: Readonly<Record<string, number>> | null;
@@ -720,6 +721,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     dark: false,
     bare: false,
     ready: null,
+    staysReady: false,
     readyFrom: null,
     mood: null,
     shows: null,
@@ -1091,6 +1093,7 @@ export class Director {
     r.bare = f.bare === true;
     if (r.ready !== (f.ready ?? null)) r.readyFrom = r.swung;
     r.ready = f.ready ?? null;
+    r.staysReady = f.staysReady === true;
     r.mood = f.mood ?? null;
     r.shows = f.shows ?? null;
     r.overThem = f.over === true;
@@ -2603,7 +2606,7 @@ export class Director {
   toldOf(r: Rig, t: number): Told | null {
     const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
     const over = r.standsOver === null ? (r.overThem ? 1 : null) : t <= r.standsOver ? null : ease.inOut(Math.min(1, (t - r.standsOver) / LOOKS_DOWN));
-    const ready = r.swung !== null && r.swung !== r.readyFrom && t >= r.swung.blow ? null : r.ready;
+    const ready = !r.staysReady && r.swung !== null && r.swung !== r.readyFrom && t >= r.swung.blow ? null : r.ready;
     const body = ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(ready === null ? {} : { ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };
     if (this.reduced && r.struck !== null && this.heldIn(r, t)) return { struck: { ms: STILL.ms, toward: r.struck.toward, hard: Math.max(STILL.hard, r.struck.hard), big: r.struck.big, flash: false }, walked: null, ...body };
     if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };

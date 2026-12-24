@@ -46,6 +46,7 @@ ${puffs("lt-idles-back", -1)}
 [data-ware]:is([aria-pressed="true"], :focus-visible) [data-ticket] [data-glow] { opacity: 1; }
 @media (hover: hover) { [data-ware]:hover:not(:disabled) [data-ticket] [data-glow] { opacity: 1; } }
 [data-ware]:is(:hover, :focus-visible, [aria-pressed="true"]) { z-index: 2; }
+[data-picking] [data-ware][aria-pressed="false"]:not(:hover, :focus-visible) > [data-forward] { filter: brightness(.5); }
 [data-ware]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
 /* Her goods roll off as they stood, though none can be pressed (theme/css.ts draws a control that takes no press faint). */
 [data-goods][inert] button { opacity: 1; }
