@@ -20,7 +20,7 @@ import type { Board } from "./board/board.ts";
 import { playingOf } from "./board/board.ts";
 import { live, sentence } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
-import { measureOf } from "./board/measure.ts";
+import { lifeTop, measureOf } from "./board/measure.ts";
 import { boxesOf } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { restOf } from "./board/stand.ts";
@@ -164,7 +164,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   const named = new Set(view?.aims.followers ?? []);
   return [
     ...ink,
-    ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig])),
+    ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig]).map((p) => ({ ...p, rect: over(p.rect, stage.y + lifeTop(u, b.hunter!.boss)) }))),
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
     ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
@@ -175,6 +175,9 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...o.spent.map((c): Place => ({ name: DROP.card(c.uid), says: c.name, rect: c.rect })),
   ];
 }
+
+/** The part of a box that ends over `foot`: the ring round the hunter lay on its health, on the very number the card would make. */
+const over = (r: Rect, foot: number): Rect => (r.y + r.h <= foot || foot < r.y + r.h / 2 ? r : { ...r, h: foot - r.y });
 
 /** A card that cannot be played now, under a shade: seen before it is tried. Lighter on one she can still ink with. While END TURN plays that is every card, and those she can play light up as her turn starts. */
 function Shade(props: { readonly ink?: boolean }) {
