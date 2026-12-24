@@ -84,7 +84,7 @@ export const steps = (): readonly Step<State>[] => [
   },
   {
     over: "Let go", state: position({ hands: ["palm"], ships: [{ kind: "picket", hull: 13 }], on: { a0: ["f1", 1] } }), moves: /^drop:a0$/, given: (s) => hand(s, "a0")?.on === null,
-    asks: (s) => `This hand is tired, with ${hand(s, "a0")?.grip} left of ${PALM}. Drag it back down, and it lets go.`, then: ["It does nothing more this turn. End the turn."],
+    asks: (s) => `This hand is tired, with ${hand(s, "a0")?.grip} left of ${PALM}. Pull it off the ship, and it lets go.`, then: ["It does nothing more this turn. End the turn."],
     good: (s) => hand(s, "a0")?.grip === PALM, answer: `It is back with all ${PALM}. A hand that lets go comes back fresh.`,
   },
 ];
