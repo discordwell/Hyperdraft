@@ -142,7 +142,7 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
   sleeps: ({ own, rule }) =>
     own.until === null && own.wakes === null ? null
     : own.wakes !== null ? { left: [its("wakes")], right: [its("strike")], lit: true, now: `This wakes it, and it strikes from turn ${own.wakes}.` }
-    : { left: [its("wait")], right: [its("life", { n: plus(rule.fat) })], lit: true, now: `A hit of ${rule.from} or more wakes it, or turn ${rule.until}.` },
+    : { left: [its("wait")], right: [its("life", { n: plus(rule.fat) }), its("strike", { n: plus(rule.harder) })], lit: true, now: `A hit of ${rule.from} or more wakes it, or turn ${rule.until}.` },
   // ---- what ends the hunt
   leaves: ({ b, n, to, rule, h }) => {
     const meal = h.eats === null ? actsOf(h)[b.turn]?.evs.get("eat") : undefined;

@@ -70,8 +70,6 @@ const rest = (called: string): Move => ({ does: "rest", n: 0, called });
 /** After its strikes it goes up to breathe, and the hunt is won: the last turn of one that is out of breath. */
 const air: Move = { does: "air", n: 0 };
 const rested = (called: string): Turn => [rest(called)];
-/** A turn it sleeps through, which leaves each of its strikes 2 harder. */
-const sleep: Turn = [rest("Sleep"), grow(2)];
 
 // ---- the kin ------------------------------------------------------------------------------------------------------------
 
@@ -278,8 +276,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(8), light(6), heavy(11)]], easier: { health: 75, strike: 4 } },
   // When to wake it: her floor grows while it sleeps, and so does the seal. (Its strikes grow not at all on turn 1.)
   "a2-seal": { name: "Hooded Seal", health: 54,
-    own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 15, says: "Each turn it sleeps, it gains 15 health and strikes 2 harder." },
-    turns: [sleep, sleep, sleep, sleep, sleep, sleep, sleep],
+    own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 15, harder: 2, says: "Each turn it sleeps, it gains 15 health and strikes 2 harder." },
+    turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
     awake: [[heavy(16), light(9), light(6)], [light(11), light(8), light(7)], [heavy(17), light(10), light(7)], [light(12), light(9), light(8)]],
     frenzy: [[light(12), heavy(15), light(7)]], easier: { health: 75, strike: 5 } },
   // Many hits, of any size: eleven of 4 end it.

@@ -32,7 +32,7 @@ export const HELPS: Readonly<Partial<Record<FightKey, string>>> = {
   "a2-first-lamp": "Every card you ink here is one more strike at you next turn. Don't ink, except on the turn you win or when it stops something worse.",
   "a2-first-teeth": "Each follower that strikes it takes as much damage as there are strikers: two of them take 2 each, six take 6 each. Send two or three strong ones and let the small ones guard.",
   "a2-first-cold": "It eats its own dead and strikes once more a turn for each. So don't sink its squid. Put guards before them that are too weak to sink them, such as ghosts, use no Heat ink, and strike the hunter.",
-  "a2-seal": "While it sleeps the seal does nothing, and it sleeps until turn 5 or until one hit takes 3 or more from it. Use those turns to cast followers and feed them, then wake it with all of them at once. But each turn it sleeps gives it 15 health.",
+  "a2-seal": "While it sleeps the seal does nothing, and it sleeps until turn 5 or until one hit takes 3 or more from it. Use those turns to cast followers and feed them, then wake it with all of them at once. But each turn it sleeps gives it 15 health and makes each of its strikes 2 harder.",
   "a2-oarfish": "No hit takes more than 4 health from it, so a giant does no more here than a follower with 4 power. Send as many as you can. One that strikes several times, such as Frilled Shark, counts each time.",
   "a2-cookies": "They bite your biggest follower, and it stays that much smaller until it leaves your floor. Put a guard before each of them. A ghost or a fry is enough.",
   "a2-blackfish": "It is strongest on turns 2 and 5 and weaker on each turn after. Keep your guards at home on those two, and send everybody on turns 4 and 7, when it is weakest.",
