@@ -251,7 +251,7 @@ export const beasts3: EnemyDef[] = [
     put: COMES_DOWN,
     rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }, { is: "strikesFirst", but: ["tumbles", "tumbles_king"] }],
   }),
-  beast("loy_cast", "Loy in your cast", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
+  beast("loy_cast", "Loy in your old shell", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
   beast("loy_open", "Perkin Loy", {
     acts, hp: 215, role: "boss",
     moves: [move("runs", "Runs", null, does("runs"))],
@@ -264,7 +264,7 @@ export const beasts3: EnemyDef[] = [
   // Card for card: the same shell, and Loy in it from the start.
   beast("loy_you", "Loy in your old shell", {
     acts, hp: 1500, role: "boss",
-    // Two at the least: a relic that has the first hit of a turn miss (Oiled Silk) made doing nothing safe for as long as she liked.
+    // Two at the least: a relic that has the first hit of a turn miss (Slippery Silk) made doing nothing safe for as long as she liked.
     moves: [move("follows", "Card for card", "hatchet", strikes(17, 2), does("dons", 12))],
     rules: [{ is: "follows" }, { is: "steps" }], grows: { follows: 3 },
   }),
@@ -287,7 +287,7 @@ export const beasts3: EnemyDef[] = [
 /** What Loy asks of her as her squire: a card in her hand for the length of that fight. */
 const TAKES = 8;
 export const left3: CardDef[] = [
-  card(OFFER, "Hand It to Loy", "special", 0, () => [own("gives", TAKES)], "Loy takes #0 Shell off you. Gain 1 energy.", { needs: () => ({ is: atLeast(worn, TAKES), why: `You have less than ${TAKES} Shell.` }) }),
+  card(OFFER, "Give Loy Some Shell", "special", 0, () => [own("gives", TAKES)], "Loy takes #0 Shell off you. Gain 1 energy.", { needs: () => ({ is: atLeast(worn, TAKES), why: `You have less than ${TAKES} Shell.` }) }),
 ];
 
 /**
@@ -297,19 +297,20 @@ export const left3: CardDef[] = [
  */
 /**
  * She has her deck as she walks into this act, and four in five of its ordinary rooms are met before stop 7 (`DEEP`), so here somebody more
- * comes from the third stop on. 2026-12-24: in runs by hand 13 of 20 rooms cost nothing. Who comes was tried on the decks that lose least here,
- * until nearly half of them lost something in a room and hardly any died; no foe has a number raised. Vinegar and Stall are as they were:
- * as many lose something there already.
+ * comes from the fourth stop on. 2026-12-24: in runs by hand 13 of 20 rooms cost nothing. Who comes was tried on the decks that lose least here,
+ * until a third to a half of them lost something in a room and hardly any died; no foe has a number raised. The third stop costs three decks in
+ * four something as it is, and whoever came in there killed. Vinegar and Stall are as they were at every stop: enough lose something there.
  */
-const SOON = 3;
+const SOON = 4;
 
 export const fights3: CaseDef[] = [
   fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"),
   or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"),
   or(fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"), "vinegaroon", "taster@forks"),
-  // Here and in the next room the Doorhead opens to a hit of 20 or more, and the Gentleman drinks the Might that makes it one.
+  // The Doorhead opens to a hit of 20 or more, and the Gentleman drinks the Might that makes it one.
   late(fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"), SOON, { comes: ["seam_louse"], after: 1 }),
-  late(or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"), SOON, { comes: ["seam_louse"], after: 1 }),
+  // She waits for the door to open and keeps her Shell for the shot, and all that while the Barber-Surgeon takes her limbs.
+  late(or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"), SOON, { comes: ["barber_surgeon"], after: 1 }),
   // The axe wants thick Shell and the razor a quick end; a moult, or thick Shell, brings the Petitioner on to her arm.
   late(fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"), SOON, { comes: ["petitioner"], after: 1 }),
   // She may not touch the one, and has to be quick with the other: the Courser is not to be killed before it has run.

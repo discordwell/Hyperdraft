@@ -1,4 +1,4 @@
-// From the middle of an act on, in the King from its third stop on, on Hard, somebody more comes into an ordinary room, as turn 2 ends or as turn 1 does. A stranger with a
+// From the middle of an act on, in the King from its fourth stop on, on Hard, somebody more comes into an ordinary room, as turn 2 ends or as turn 1 does. A stranger with a
 // deck killed whole rooms on turn one and wrote that Hard gets too easy from there (2026-12-23). The sign at the edge says how many and when.
 
 import { describe, expect, it } from "vitest";

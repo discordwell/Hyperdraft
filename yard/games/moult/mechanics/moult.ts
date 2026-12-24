@@ -29,7 +29,7 @@ export type Fight = {
   old: number; oldShed: number;
   /** The Shell that made 1 Might in the last moult, where that was a tight one (`tightPer`): what comes to it after is paid as it was. */
   tightShed?: number | null;
-  /** Of the Shell on her, how much gives no Might for the rest of this turn: what has paid once (Skin and All), and what is lent (Borrowed Cuirass). */
+  /** Of the Shell on her, how much gives no Might for the rest of this turn: what has paid once (Have It Both Ways), and what is lent (Borrowed Breastplate). */
   idle: number;
   /** A foe has sprayed her this turn: of what she wears as it ends nothing is old in the next. */
   wet: boolean;
@@ -64,7 +64,7 @@ export type Fight = {
   again: number; twice: number;
   /** The next card, attack or not, happens so many times more. What a blow that lands more than once came to when it was first worked out. */
   anyAgain: number; size: number;
-  /** For each Milk Claws in play, how many attacks yet to come hit once more since she moulted. */
+  /** For each New Claws in play, how many attacks yet to come hit once more since she moulted. */
   milk: number[];
   /** Attacks played Soft this turn; how many times the card being played lands. */
   softAttacks: number; swings: number;
@@ -72,7 +72,7 @@ export type Fight = {
   lacked: number;
   /** The card being played ends her turn; her hand and her energy stay; the energy that comes with her. */
   ending: boolean; staying: boolean; carry: number;
-  /** The next card costs nothing (Tilting Oil). The hurdle: 0 unused, 1 foes do half this turn, 2 used. */
+  /** The next card costs nothing (Oil for New Joints). The hurdle: 0 unused, 1 foes do half this turn, 2 used. */
   oil: boolean; wedge: 0 | 1 | 2;
   /** Shell the card being played has cost her. */
   dropped: number; stuffed: number;
@@ -113,7 +113,7 @@ export type Fight = {
   putOff: CardUid | null;
   /** Foes shut in a cast, the Shell it has left, and whether she may hit them. */
   shut: { readonly foe: EnemyUid; hp: number; readonly of: number; readonly open: boolean }[];
-  /** Cards still to be played by Clear the Slab, and how many times each. */
+  /** Cards still to be played by Play Them All, and how many times each. */
   slab: { readonly cards: CardUid[]; readonly times: number; readonly lies: readonly CardUid[] } | null; slabbed: CardUid | null;
   queue: Event[]; reacting: boolean; now: Event | null;
 };
@@ -309,7 +309,7 @@ function climbs(es: EncSim, ev: Does, n = 1): void {
 /** What lets her moult as often as she likes, by the health it asks for each past the turn's own. */
 const oftens = (es: EncSim): number[] => [...rules(es, "often"), ...inHandSides(es).flatMap((side) => side.splits ?? [])];
 /** The turn's own moults she has left, and what the next one costs her: energy, and health once those are gone. Without a
- *  price a turn need not end: Already Split beside Stomach Stone (2026-12-23, test/endless.test.ts). */
+ *  price a turn need not end: Comes Off Easy beside Spare Shell (2026-12-23, test/endless.test.ts). */
 const ownMoults = (es: EncSim, s: Fight): number => Math.max(0, 1 + sum(es, "moults") - s.own);
 export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") || oftens(es).length > 0 ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
 const moultHealth = (es: EncSim, s: Fight): number => (ownMoults(es, s) > 0 ? sum(es, "strained") : Math.min(...oftens(es)));
@@ -442,11 +442,11 @@ function onCast(es: EncSim, s: Fight, amount: number): number {
   if (s.stand === null) return amount;
   const took = Math.min(s.stand.hp, amount);
   s.stand.hp -= took;
-  emitMech(es, MOULT, "castHit", took, () => `The cast takes ${took}.`);
+  emitMech(es, MOULT, "castHit", took, () => `The old shell takes ${took}.`);
   if (s.stand.hp > 0) return 0;
   s.stand = null;
   s.roped = 0;
-  emitMech(es, MOULT, "castBroken", 1, () => "The cast goes to pieces.");
+  emitMech(es, MOULT, "castBroken", 1, () => "The old shell goes to pieces.");
   later(es, s, "castBroken");
   later(es, s, "gone");
   return holdsRule(es, "stout") ? 0 : amount - took;
@@ -552,7 +552,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     if (s.cast <= 0) return;
     const hp = Math.max(1, Math.floor(s.cast * n));
     s.cast = 0;
-    standUp(es, s, hp, `The cast stands in front of you, ${hp} Shell in it.`);
+    standUp(es, s, hp, `The old shell stands in front of you, ${hp} Shell in it.`);
   },
   drag: (es, s, n) => standUp(es, s, n, `A dead beast's shell stands in front of you, ${n} Shell in it.`),
   dragAll(es, s, n) {
@@ -786,7 +786,7 @@ const met = (es: EncSim, need: Need, card: CardUid): boolean => ("cond" in need.
 
 /** A card's cost with nothing paid in Shell, while this is on. */
 let inEnergy = false;
-/** The energy she lacks for a card, that Shell pays (Pay in Plate). */
+/** The energy she lacks for a card, that Shell pays (Pay in Shell). */
 function lacks(es: EncSim, card: CardUid, face: CardFace, has: number): number {
   inEnergy = true;
   try {
@@ -873,7 +873,7 @@ export function asHeld<T>(es: EncSim, pull: () => T): T {
   turnState.attacksPlayed = Math.max(1, attacksPlayed ?? 0);
   try { return pull(); } finally { if (attacksPlayed === undefined) delete turnState.attacksPlayed; else turnState.attacksPlayed = attacksPlayed; }
 }
-/** Plays the next of the cards Clear the Slab has taken up, each at the first foe it can be aimed at. */
+/** Plays the next of the cards Play Them All has taken up, each at the first foe it can be aimed at. */
 function nextOfSlab(es: EncSim, s: Fight): void {
   while (s.slab !== null) {
     const uid = s.slab.cards.shift();
@@ -929,7 +929,7 @@ export const RULES = [
   { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back, once a turn. ${DOUBLE}` },
   { id: "moult.smell", text: "Foes smell a moult. One that was not going to attack goes for you instead." },
   { id: "moult.limb", text: "You draw one card fewer each turn for each limb lost. A moult grows them all back. You start with four and never lose the last." },
-  { id: "moult.cast", text: "The cast is the last shell you shed. Cards use it. A cast that stands in front of you takes the hits before you do. With one behind you and one in front, cards use the one behind you first." },
+  { id: "moult.cast", text: "Your old shell is the last one you shed. Cards use it. One that stands in front of you takes the hits before you do. With one behind you and one in front, cards use the one behind you first." },
 ] as const;
 
 const PAYLOAD = "moult";
@@ -1022,9 +1022,9 @@ const mechanic: Mechanic<Fight & Json> = {
     traits: (es, s, foe) => {
       const cast = shutOf(s, foe);
       return [
-        ...(s.busy.includes(foe) ? [{ id: "busy", name: "Eating", says: `It is eating and makes no move this turn.${cannotSmell(es, enemyByUid(es, foe)!) ? "" : " A moult calls it off."} Next turn it takes nothing to eat.` }] : sated(s, foe) ? [{ id: "sated", name: "Has eaten", says: "It ate last turn, so this turn it takes no limb and no cast." }] : []),
+        ...(s.busy.includes(foe) ? [{ id: "busy", name: "Eating", says: `It is eating and makes no move this turn.${cannotSmell(es, enemyByUid(es, foe)!) ? "" : " A moult calls it off."} Next turn it takes nothing to eat.` }] : sated(s, foe) ? [{ id: "sated", name: "Has eaten", says: "It ate last turn, so this turn it takes no limb and no old shell." }] : []),
         ...waiting(s, foe),
-        ...(cast === null ? [] : [{ id: "shutIn", name: "Shut in", says: `It hits the cast it is shut in until the cast breaks.${cast.open ? "" : " Nothing hits it."}`, n: cast.hp }]),
+        ...(cast === null ? [] : [{ id: "shutIn", name: "Shut in", says: `It hits the old shell it is shut in until it breaks.${cast.open ? "" : " Nothing hits it."}`, n: cast.hp }]),
         ...(s.front?.foe === foe ? [{ id: "inFront", name: "Held in front", says: s.front.both ? "This turn the others hit it, and it hits them." : "This turn the others hit it and not you." }] : []),
         ...(s.turned.some((t) => t.foe === foe) ? [{ id: "turned", name: "Between its own legs", says: "This turn its hits land on itself." }] : []),
       ];
@@ -1042,7 +1042,7 @@ const mechanic: Mechanic<Fight & Json> = {
     const cast = shutOf(s, from);
     if (cast !== null) {
       cast.hp -= hit.amount;
-      emitMech(es, MOULT, "castHit", hit.amount, () => `It hits the cast it is shut in for ${hit.amount}.`, foe);
+      emitMech(es, MOULT, "castHit", hit.amount, () => `It hits the old shell it is shut in for ${hit.amount}.`, foe);
       if (cast.hp <= 0) {
         s.shut = s.shut.filter((x) => x !== cast);
         emitMech(es, MOULT, "castBroken", 1, () => "It is out.", foe);
@@ -1254,7 +1254,7 @@ const mechanic: Mechanic<Fight & Json> = {
   narrate: (view) => {
     const v = view as unknown as MoultView;
     return [
-      `Shell ${v.shell} of ${v.holds}${v.lost > 0 ? `, ${v.lost} ${v.lost === 1 ? "limb" : "limbs"} lost` : ""}${v.cast > 0 ? `, a cast of ${v.cast} lies there` : ""}${v.stand === null ? "" : `, a cast stands in front with ${v.stand.hp}`}${v.slip > 0 ? `, the next ${v.slip} hits miss` : ""}`,
+      `Shell ${v.shell} of ${v.holds}${v.lost > 0 ? `, ${v.lost} ${v.lost === 1 ? "limb" : "limbs"} lost` : ""}${v.cast > 0 ? `, an old shell of ${v.cast} lies there` : ""}${v.stand === null ? "" : `, an old shell stands in front with ${v.stand.hp}`}${v.slip > 0 ? `, the next ${v.slip} hits miss` : ""}`,
       v.moult.why ?? `A moult now: ${v.moult.might} Might for ${v.shell} Shell${v.moult.smells.length > 0 ? `; ${v.moult.smells.length} will smell it` : ""}`,
     ];
   },
