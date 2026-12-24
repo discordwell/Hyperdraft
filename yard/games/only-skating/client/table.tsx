@@ -30,7 +30,7 @@ import { FOES, foe, looksLike } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, type ManagementView } from "../mechanics/types.ts";
 import { KIND_WORD } from "../mechanics/line/words.ts";
-import { THIRD } from "../mechanics/line/cardop.ts";
+import { toThird } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { NO_PART } from "../mechanics/line/spot-verbs.ts";
@@ -918,8 +918,8 @@ export function presentedHand(m: Presented): { readonly hand: readonly HandCard[
  */
 function counting(f: CardFace, tricks: number): CardFace {
   const def = game.content.cards[f.id as keyof typeof game.content.cards];
-  if (def === undefined || !(cardFxOf(def)?.fx.flat() ?? []).some((x) => x.on === "third")) return f;
-  return { ...f, title: `${faceTitle(f)} ${tricks % THIRD}/${THIRD}`, upgraded: false };
+  const far = def === undefined ? null : toThird(cardFxOf(def)?.fx.flat() ?? [], tricks);
+  return far === null ? f : { ...f, title: `${faceTitle(f)} ${far.has}/${far.asks}`, upgraded: false };
 }
 
 /** A card's line data, or null where it has none or the line cannot read it yet. */

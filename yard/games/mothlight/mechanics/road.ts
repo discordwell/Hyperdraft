@@ -556,14 +556,14 @@ export const energyBy = (waiting: readonly Waiting[]): number => waiting.reduce(
 
 /**
  * The road as a fight closes, the lantern's new count known: what waited in it is spent, what was seen is kept, and a beacon's act is drawn into the way.
- * `theirs`: under Stolen Light, the Flame of the foe that fell last.
+ * `flame`: under Stolen Light, the Flame a win leaves for the next one.
  */
-export function closeFight(es: EncSim, r: Json | null, litNow: number, theirs = 0): Road {
+export function closeFight(es: EncSim, r: Json | null, litNow: number, flame = 0): Road {
   const run = es.run;
   const road = roadIn(r);
   const spent = new Set(waitingIn(es, r));
   const omens = road.omens.flatMap(omen => (!spent.has(omen) ? [omen] : typeof omen.fights === "number" && omen.fights > 1 ? [{ ...omen, fights: omen.fights - 1 }] : []));
-  if (theirs > 0) omens.push({ fights: 1, you: { flame: theirs }, from: "Stolen Light", act: run.act });
+  if (flame > 0) omens.push({ fights: 1, you: { flame }, from: "Stolen Light", act: run.act });
   const map = run.map;
   const way = map !== undefined && atBeacon(es) && es.enc.outcome === "victory" ? [...road.way.filter(w => w.act !== map.act), { act: map.act, stops: wayOf(map) }] : road.way;
   return { ...road, seen: shown(run, r), omens, way, best: Math.max(road.best, litNow) };
