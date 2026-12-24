@@ -1564,6 +1564,9 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
   );
 }
 
+/** An end's words where the player has them larger: as large as stand in `w`, the key's own width, and never under `px`. */
+const wordsMost = (words: string, px: number, w: number): number => Math.max(px, Math.floor(w / widthOf(words, 1, "loud")));
+
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
 function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly free: number; readonly lit: boolean; readonly waits: Awaited; readonly hp: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly disabled: boolean }) {
   const o = props.o;
@@ -1574,7 +1577,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | un
       <FreeCards n={props.free} />
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
         <EndFace size={props.disc} lit={props.lit} />
-        <span className="display" style={LABEL}>
+        <span className="display" style={{ ...LABEL, fontSize: `min(var(--fs-lg), ${wordsMost(END_TURN_WORDS, LOUD_FS.lg, props.w - 14)}px)` }}>
           {END_TURN_WORDS}
         </span>
       </ActionButton>
@@ -1593,13 +1596,11 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
   const waits = useAwaited(props.waits);
   const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held), key: HOLD_KEY });
   const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
-  // Its words where the player has them larger: as large as stand inside its frame.
-  const most = Math.max(LOUD_FS.md, Math.floor((props.w - 16) / widthOf(HOLD_WORDS, 1, "loud")));
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", ...HOLDS }}>
         <Glyph name="hold" size={icon} />
-        <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: `min(var(--fs-md), ${most}px)`, flex: "none" }}>
+        <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: `min(var(--fs-md), ${wordsMost(HOLD_WORDS, LOUD_FS.md, props.w - 16)}px)`, flex: "none" }}>
           {HOLD_WORDS}
         </span>
       </ActionButton>

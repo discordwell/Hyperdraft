@@ -118,12 +118,12 @@ function CardSign(props: { readonly kind: "held" | "coming" | "stops"; readonly 
   );
 }
 
-const LINES = Object.values(TERMS).map((t) => [t.gives.line, t.takes.line].map((line) => widthOf(line, 1) * SPARE));
+const LONGEST = Math.max(...Object.values(TERMS).flatMap((t) => [t.gives.line, t.takes.line]).map((line) => widthOf(line, 1) * SPARE));
 /**
  * His lines' size on a phone's paper, which has no room for a second row of one: the player's, as far as the longest of
- * them all stands in one row of it, or the longest two beside each other where it lies low (`cqw`: the paper's inside).
+ * them all stands in one row of it (`cqw`: the paper's inside). One that lies low has two rows, its sides beside each other.
  */
-const onPhone = (low: boolean): string => `max(12px, min(${asText(12)}, (100cqw - ${low ? 6 : 0}px) / ${Math.max(...LINES.map(([a, b]) => (low ? a! + b! : Math.max(a!, b!)))).toFixed(2)}))`;
+const ON_PHONE = `max(12px, min(${asText(12)}, 100cqw / ${LONGEST.toFixed(2)}))`;
 
 /** A row of contracts on a desk, or one: `h` px tall, and taller where larger words stand in two rows. */
 export const useContractH = (h: number): CSSProperties => (useLarger() ? { minHeight: h } : { height: h });
@@ -140,7 +140,7 @@ function TermRow(props: { readonly term: Term; readonly side: "gives" | "takes";
         <span style={{ marginRight: phone ? 1 : 3 }}>{side === "gives" ? "+" : "−"}</span>
         {term.signs.map(sign)}
       </span>
-      <span style={{ fontSize: phone ? onPhone(low) : "var(--fs-md)", lineHeight: 1.2, whiteSpace: larger && !phone ? "normal" : "nowrap" }}>{term.line}</span>
+      <span style={{ fontSize: low ? asText(12) : phone ? ON_PHONE : "var(--fs-md)", lineHeight: 1.2, ...(larger && (low || !phone) ? { whiteSpace: "normal", textWrap: "balance" } : { whiteSpace: "nowrap" }) }}>{term.line}</span>
     </span>
   );
 }

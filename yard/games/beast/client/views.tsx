@@ -1589,6 +1589,8 @@ function Ending(props: Dressed) {
   const rows = Math.max(SCENE_ROWS, ...pages.map((p) => p.lines.length));
   // Regression (every size of page, 2026-12-24): with the words at their largest the last of them stood under the ways on.
   const said = captionRow(useTextPx()(CAPTION_PX)), belowPicture = endingFoot(rows, said), contractH = useContractH(CONTRACT_H);
+  // On a phone the contract is higher by what a second row of its larger lines takes.
+  const line = useTextPx()(12), lowH = PHONE_CONTRACT.h + (line > 12 ? Math.ceil((2 * line - 12) * 1.2) : 0);
   // The end card says no line of the story: that the run is won stands where the lines stand. Regression (G2 r2 p0, the
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
@@ -1624,7 +1626,7 @@ function Ending(props: Dressed) {
   // On a phone the picture has the whole of its window's height, or all of it over the tape's foot.
   const footed = phone && tape !== null ? PHONE_TAPE_FOOT : 0, picture = { ...rect, h: rect.h - footed };
   // What his block's card may take of it: on a phone it ends over a contract that lies under it.
-  const pinnable = { ...picture, h: picture.h - (phone && fresh !== null && tape === null ? PHONE_CONTRACT.h + PHONE_BLOCK.pad : 0) };
+  const pinnable = { ...picture, h: picture.h - (phone && fresh !== null && tape === null ? lowH + PHONE_BLOCK.pad : 0) };
   // Those that are drawn: a card too small for all of them says how many more, and nothing is heard of those.
   const cells = o === null ? 0 : backIn ? whoIsIn(o.block).length : blocked ? blockFit(o.block.length, pinnedH(phone, pinnable, belowPicture)).shown : 0;
   // His block stands under the last thing he says too, so its doors light up from there; the line waits for the last page.
@@ -1640,7 +1642,7 @@ function Ending(props: Dressed) {
       {blocked && <PinnedBlock block={o.block} rect={pinnable} foot={belowPicture} lit={lit} />}
       {fresh !== null && !asked && (
         // Over the tape's room, whose empty cage and whose dark at its foot lay over it on a phone (2026-12-23).
-        <HandedContract key="contract" deal={fresh} send={props.send} low={phone} style={{ zIndex: 3, ...(phone ? { right: (tape === null ? 0 : PHONE_BLOCK.w + PHONE_BLOCK.pad) + PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, width: PHONE_CONTRACT.w, maxWidth: `calc(100% - ${2 * PHONE_BLOCK.pad}px)`, height: PHONE_CONTRACT.h } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, ...contractH }) }} />
+        <HandedContract key="contract" deal={fresh} send={props.send} low={phone} style={{ zIndex: 3, ...(phone ? { right: (tape === null ? 0 : PHONE_BLOCK.w + PHONE_BLOCK.pad) + PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, width: PHONE_CONTRACT.w, maxWidth: `calc(100% - ${2 * PHONE_BLOCK.pad}px)`, height: lowH } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, ...contractH }) }} />
       )}
     </>
   );

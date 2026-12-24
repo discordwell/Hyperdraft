@@ -28,7 +28,7 @@ import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { StartButton, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
-import type { ViewProps } from "../../../packages/shell/src/game.ts";
+import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -52,7 +52,9 @@ import { Broadcast } from "./skin/site.tsx";
 import { Breathes } from "./title-breath.tsx";
 import { Ways } from "./title-ways.tsx";
 import { HIM, TITLE_LINES, TITLE_TOP, phoneTitleLayout, titleKeyW } from "./phone/pages.tsx";
-import { FOOT, SIDE, TAP } from "./phone/rect.tsx";
+import { FOOT, SIDE, TAP, wrap } from "./phone/rect.tsx";
+import { ON_HARD } from "./hard.ts";
+import { DESK } from "./title-ways-css.ts";
 
 /**
  * Each quiet control's tooltip, as the shell's title page says them (B5.4-tip-every-control, LN160). Regression
@@ -165,12 +167,32 @@ export function UprightCover() {
   );
 }
 
+/** Where the keys at the desk's head end, and the least the name shrinks to under them. */
+const KEYS_END = 60, NAME_LEAST = 40;
+
+/**
+ * A desk's title with larger words: his name gives of its size (`px`) what the lines under it take, and stands clear of the
+ * keys over it; `foot`: how high the ways to begin stand, over all that is said under them. Regression (1024 by 768,
+ * 2026-12-24): EVERYBODY stood under SETTINGS.
+ */
+export function largerTitle({ w, h }: Size, need: { readonly title: string; readonly hook: string; readonly px: number; readonly edge: number; readonly ran: boolean; readonly saved: boolean; readonly said: string | null; readonly notice: string | null }, textPx: (px: number) => number): { readonly px: number; readonly foot: number } {
+  const [says, hook, small] = [textPx(DESK.says), textPx(20), textPx(14)] as [number, number, number], inner = w - 2 * need.edge, col = Math.min(COLUMN.most, w * COLUMN.share);
+  const rows = (text: string, px: number, room: number, leading: number): number => wrap(text, px, room).lines * px * leading;
+  const wide = need.saved ? DESK.wider : 1, one = (Math.min(DESK.row, inner) - (need.saved ? 3 : 2) * DESK.gap) / (need.saved ? DESK.wider + 3 : 3);
+  const foot = Math.max(WAYS_FOOT + WAYS_MORE * (textPx(1) - 1), Math.ceil(9 + rows(ON_HARD, says, one, 1.3) + (need.notice === null ? 0 : 4 + rows(need.notice, small, inner, 1.25)) + 14));
+  const under = foot + (one * wide) / 2 + DESK.word + 4 + OVER_WAYS + rows(need.hook, hook, Math.min(col, 32 * hook), 1.3) + 12 + (need.ran ? 52 : 0) + (need.said === null ? 0 : rows(need.said, textPx(16), col, 1.35) + 12);
+  const tall = (px: number): number => wrap(need.title, px, col, "display").lines * px * 0.94 + 12 + CHALKED.marginTop + Math.min(CHALKED.fontSize, px * 0.52);
+  let px = need.px;
+  while (px > NAME_LEAST && KEYS_END + tall(px) + under > h) px--;
+  return { px, foot };
+}
+
 /** A key at the page's head, quieter than the ways to begin. */
 const keyStyle = (word: string, desk: boolean): CSSProperties => (desk ? { minHeight: 40, padding: "0 12px", fontSize: "var(--fs-md)" } : { width: titleKeyW(word), minHeight: TAP, padding: 0, fontSize: 16, whiteSpace: "nowrap" });
 
 /** The title: his ways to begin, or the first page of a run on Hard with his sponsors' contracts; one component for both, so the hall and him in it go on from the one to the other. */
 export function Cover(props: ViewProps<Shape>) {
-  const store = useStore(), textPx = useTextPx();
+  const store = useStore(), textPx = useTextPx(), larger = useLarger();
   const snap = useSnap();
   const moves = levelOf(snap.shell.settings.motion) !== "off";
   // The page opened at the last fight's own address lays out three decks for it in the title's place (gate.ts).
@@ -209,7 +231,9 @@ export function Cover(props: ViewProps<Shape>) {
   const longest = Math.max(...words.title.split(" ").map(across));
   const aroundHim = W / 2 - H * 0.13 - asideAt(W, H) / 2 - edge;
   // A low window's gives some of its size to what stands under it, a narrow one's leaves the sign over his door free.
-  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.24 - 76, (aroundHim - H * 0.035) / longest));
+  const usual = Math.floor(Math.min(H * 0.24 - 76, (aroundHim - H * 0.035) / longest));
+  const roomy = desk && larger ? largerTitle(props.box.size, { title: words.title, hook: words.hook ?? "", px: usual, edge, ran: finished, saved: starts.onward !== null, said: save.kind === "stale" ? save.said : null, notice: fresh ? RECORD_NOTICE : null }, textPx) : null;
+  const titleSize = phone?.titlePx ?? roomy?.px ?? usual;
   // The gate's heading on its one line keeps left of his raised hand as the name does.
   const gateSize = desk ? `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)` : 22;
   const gatePaper: CSSProperties = desk ? { position: "absolute", left: edge, bottom: foot, gap: 14, color: LETTERS } : { position: "absolute", left: SIDE, bottom: FOOT, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
@@ -233,8 +257,8 @@ export function Cover(props: ViewProps<Shape>) {
       ) : atGate !== null ? (
         <GateCard at={atGate} paper={gatePaper} name={{ ...NAME, fontSize: gateSize }} phone={!desk} send={props.send} onTitle={() => (leaveGate(), setAtGate(null))} />
       ) : (
-        <div data-region="cover" style={{ position: "absolute", inset: 0, color: LETTERS }}>
-          <div className="col" style={{ position: "absolute", left: edge, right: edge, gap: 0, ...(desk ? { bottom: `calc(${WAYS_FOOT}px + ${WAYS_MORE}px * var(--text-more, 0))` } : { top: 0, bottom: phone!.foot, justifyContent: "space-between" }) }}>
+        <div data-region="cover" style={{ position: "absolute", inset: 0, color: LETTERS, ...(phone !== null && phone.more < textPx(1) - 1 ? { "--text-more": phone.more } : {}) }}>
+          <div className="col" style={{ position: "absolute", left: edge, right: edge, gap: 0, ...(desk ? { bottom: roomy?.foot ?? `calc(${WAYS_FOOT}px + ${WAYS_MORE}px * var(--text-more, 0))` } : { top: 0, bottom: phone!.foot, justifyContent: "space-between" }) }}>
             <div className="col" data-region="cover-words" style={{ width: columnW, gap: desk ? 12 : 4, ...(desk ? { marginBottom: OVER_WAYS } : { paddingTop: TITLE_TOP }) }}>
               <h1 className="display" style={{ ...NAME, fontSize: titleSize, ...(desk ? { textWrap: "balance" } : { whiteSpace: "nowrap" }) }}>
                 {words.title}
