@@ -334,8 +334,6 @@
 /* ---- the phone */
 @media (max-width: 699px), (max-height: 479px) {
   .t-table[data-game=depths] .t-float, .dp-took b { font-size: 42px; -webkit-text-stroke-width: 7px; }
-  .dp-door-boat { left: 25%; top: 77%; width: 40%; } /* above the bar */
-  .dp-door-boat[data-dark] { left: 78%; top: 74.5%; width: 30%; }
   .dp-tags { gap: 3px; }
   .dp-foe { --s: 23px; right: 10px; top: 45px; gap: 11px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; }
