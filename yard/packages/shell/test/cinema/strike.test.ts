@@ -138,6 +138,12 @@ describe("a body takes a blow", () => {
     for (const all of [light!, heavy!]) expect(Math.abs(low(all))).toBeLessThan(0.03);
   });
 
+  // Seen on film, 2026-12-23: struck for a third of his health, an Attendant stood like a post. The stage's bend is small for a small blow, and it was made smaller here twice more.
+  it("is seen to take the smallest blow, as little as the stage bends him by it", () => {
+    const cast = striker("chop"), rests = seen(cast, null), all = told(cast, { struck: struck(0.375) }, 0.35);
+    expect(across(all["head"]!)[1] - across(rests["head"]!)[1]).toBeGreaterThan(0.05);
+  });
+
   it("goes down from where the blow has bent him, and lies there with his legs on the floor too", () => {
     const cast = striker("chop"), bent = told(cast, { struck: struck(1) }, 1);
     expect(far(bent, told(cast, { struck: struck(1), felled: { ms: 0, left: 1 } }, 1))).toBeLessThan(0.02);

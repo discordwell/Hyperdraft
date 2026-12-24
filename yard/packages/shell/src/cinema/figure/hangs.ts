@@ -8,8 +8,9 @@ import type { Hangs } from "./joints.ts";
 
 /** How much of the way he goes a coat that lies on his legs is left behind by, of what a thing that hangs free is. */
 const LEFT = 0.3;
-/** How far off his legs such a coat is ever blown, rad: his boots stay by its hem however fast he goes. And how far a thing that hangs free ever swings out: a coil on his shoulder never comes up before his face. */
-const BLOWN = 0.12, SWUNG = 0.7;
+/** How far off his legs such a coat is ever blown, rad: his boots stay by its hem however fast he goes. How far a thing that hangs free ever swings out; and one that hangs on his trunk and lies against him, as a coil on his shoulder does: it has weight, and never stands off his back like a wing. */
+const BLOWN = 0.12, SWUNG = 0.7, LAIN = 0.3;
+const TRUNK = /^(body|chest)$/;
 /** And one that goes with his thighs, out before him: going home backwards he would show nothing but the dark inside of it. Behind him it flies as it will. */
 const FLARES = 0.12;
 /** Reckoned in steps of so many seconds; and after a gap longer than this it is found hanging still. */
@@ -107,7 +108,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
           const far = out.length() || 1;
           out.multiplyScalar(long / far);
           goes.addScaledVector(out, -goes.dot(out) / (long * long));
-          const most = it.leg !== null ? BLOWN : it.thigh === null ? SWUNG : from.subVectors(out, to).dot(front.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(turn))) > 0 ? FLARES : Number.POSITIVE_INFINITY, off = out.angleTo(to);
+          const most = it.leg !== null ? BLOWN : it.thigh === null ? (it.pin === null && TRUNK.test(by.on) ? LAIN : SWUNG) : from.subVectors(out, to).dot(front.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(turn))) > 0 ? FLARES : Number.POSITIVE_INFINITY, off = out.angleTo(to);
           if (off > most) {
             out.lerpVectors(to, out, most / off).setLength(long);
             goes.set(0, 0, 0);

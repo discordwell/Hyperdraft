@@ -129,9 +129,8 @@ ${CARD}:not(:has(> [data-card-marks])) .card-window:has(~ .card-text > div:empty
 /* Its strip is the card's foot, and holds the number whole: one that hangs over it stands cut on the card's edge. */
 ${CARD}:not(:has(> [data-card-marks])) .card-bar:has(~ .card-text > div:empty) { min-height: calc(var(--points-high, 0px) + 1.5cqw); }
 ${CARD} .card-text:has(> div:empty) { flex: none !important; padding: 0 0 2cqw !important; }
-/* The names of a row on one line, at one height over the cards' feet: one that is fixed, or held, has its face further in. */
+/* The names of a row on one line, at one height over the cards' feet: one that is fixed has its face further in. */
 ${LINED} { --in: 0cqw; --pad: 0cqw; }
-${LINED}[data-selected="true"] { --in: 1.4cqw; }
 ${LINED}[data-upgraded] { --in: 2.4cqw; --pad: 1.7cqw; }
 ${LINED} .card-window { flex: 1 1 0 !important; height: auto !important; min-height: 0; }
 ${LINED} .card-bar { flex: none !important; box-sizing: border-box; height: var(--strip); min-height: 0 !important; padding-block: 0 !important; }
