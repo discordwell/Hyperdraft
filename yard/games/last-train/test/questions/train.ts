@@ -30,7 +30,7 @@ import { bites, foe, hits, idle, scene } from "../helpers/scene.ts";
 import { drag, hit } from "../../content/foes/rows.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
 import { edit } from "../helpers/train-fixture.ts";
-import { BLAST, STRIKE, aim, ashEvents, blast, blow, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
+import { BLAST, STRIKE, aim, ashEvents, blast, blow, bolted, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
 const t = trainTuning(game);
 const ENERGY = game.content.economy.energy;
@@ -1290,7 +1290,7 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "On Hard each Hound has gained its Strength after a Highball, and after Wide open, and nothing after a plain end of the turn. On Regular a Highball gives them none.",
     plays: ([["hard", ":hb"], ["hard", ":wo"], ["hard", ""], ["regular", ":hb"]] as const).map(([difficulty, call]): Play => ({
-      setup: fightOf("a3_hounds", { HoundA: 1, HoundB: 2, HoundC: 3 }, spares(15), { difficulty }),
+      setup: fightOf("a3_hounds", { HoundA: 1, HoundB: 2, HoundC: 3 }, spares(15), { difficulty, ...bolted("cab_lantern") }),
       script: [
         end(`{Spare1}@1${call}`),
         now(...["HoundA", "HoundB", "HoundC"].map((unit) => ({ check: "status", unit, status: "grit", is: difficulty === "hard" && call !== "" ? HARD.hound.data.riled! : 0 }) as const)),
