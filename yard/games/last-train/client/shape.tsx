@@ -45,6 +45,14 @@ export const layKey = (l: Lay): ActionKey => layPayload(l) as ActionKey;
 /** A laid card taken back to the hand: `lift:12`. */
 export const liftKey = (card: number): ActionKey => liftPayload(card) as ActionKey;
 
+/** A coupled carriage moved to another place, as the train's own act names it: `move:12@3`. What lets it be moved is the train's to say (`legal`). */
+export const movePayload = (m: Lay): string => `move:${m.card}@${m.flatcar}`;
+/** The carriage an act moves, by its card, and where to; null for any other. */
+export function moveOf(a: LtAction): Lay | null {
+  const m = a.t === "inner" && a.action.t === "mech" && a.action.id === TRAIN ? /^move:([1-9]\d*)@([1-9]\d*)$/.exec(a.action.payload) : null;
+  return m === null ? null : { card: Number(m[1]), flatcar: Number(m[2]) };
+}
+
 /** The fight a start waits at, opened (content/starts.ts): `open:slag`. */
 export const openKey = (id: StartId): ActionKey => `open:${id}` as ActionKey;
 
@@ -166,6 +174,8 @@ export type FightObs = {
   readonly decoy?: number;
   /** The carriage a foe means by "your third carriage", where that is not no. 3: the third loaded one, or the back one of fewer. */
   readonly third?: number;
+  /** The loaded carriages that have taken a card this turn and take no other, while something lets a card go onto a loaded one; absent where none has. */
+  readonly took?: readonly number[];
   /** What each kind of foe standing has of its own, with this fight's numbers: whoever it calls in comes with the health said here. */
   readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */

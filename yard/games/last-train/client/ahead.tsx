@@ -25,6 +25,8 @@ import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
 import { givenBy } from "../mechanics/train/forecast.ts";
+import type { Marks } from "../mechanics/train/marks.ts";
+import { NO_MARKS } from "../mechanics/train/marks.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
@@ -47,13 +49,15 @@ export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readon
 
 /** What the cards of the hand would do played now, by their uid: those alone whose words turn on how things stand. */
 export type PlaysIn = ReadonlyMap<number, readonly Does[]>;
-/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, and the notches there is no longer the energy for once a card is played or laid. */
-type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[] };
-const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; now?: PlaysIn }>();
+/** A card held where it would be coupled (`on`, a carriage), or anywhere else, where it would be played: on a foe, or on none yet. */
+export type HeldAt = { readonly card: number; readonly on: number | null; readonly foe: number | null };
+/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, the notches there is no longer the energy for once a card is played or laid, what a card held is about (marks.ts), and why it would do nothing played now (idle.ts). */
+type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[]; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null };
+const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; now?: PlaysIn }>();
 
 /** Keeps the engine's readers beside the fight they read (engine.tsx `fightOf`): the page holds no state of the engine's. */
 export function keepAhead(fight: FightObs, readers: Readers): void {
-  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map() });
+  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map(), marked: new Map(), idles: new Map() });
 }
 
 const NO_PLAYS: PlaysIn = new Map();
@@ -90,6 +94,24 @@ export function shutBy(fight: FightObs, keys: readonly ActionKey[]): readonly Pu
     return shut;
   });
   return (["highball", "wide"] as const).filter((n) => fight[n] !== null && by.every((shut) => shut.includes(n)));
+}
+
+/** What of `had` a reader is asked for once. */
+function once<K, V>(had: Map<K, V>, key: K, read: () => V): V {
+  if (!had.has(key)) had.set(key, read());
+  return had.get(key)!;
+}
+
+/** What a card held is about: the carriages, the foes and the empty places its line changes, let go where it is. */
+export function marksWith(fight: FightObs | null, at: HeldAt): Marks {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? NO_MARKS : once(r.marked, `${at.card}|${at.on ?? ""}|${at.foe ?? ""}`, () => r.marks(at));
+}
+
+/** Why a card of the hand would do nothing played now, in a sentence; null where it does something. */
+export function idleOf(fight: FightObs | null, card: number): string | null {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? null : once(r.idles, card, () => r.idle(card));
 }
 
 /** What another end of this turn would do: a card held over a carriage or a foe, before it is let go. Null for one the train refuses. */

@@ -34,7 +34,7 @@ import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import { ART, DROP, FIG, cardKind, isHouse, isTakes, liftKey, pageObs, troubleOf } from "./shape.tsx";
+import { ART, DROP, FIG, cardKind, isHouse, isTakes, liftKey, moveOf, pageObs, troubleOf } from "./shape.tsx";
 
 export const HERO: FigureId = FIG.hero;
 export const enemyId = FIG.foe;
@@ -200,7 +200,7 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
  * Regression (a player's run, 2026-12-22): three Headbutts dropped on the carriage under the Brand Inspector went back to
  * the hand with no word why.
  */
-export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf>; /** It is played on the open ground too. */ readonly ground?: boolean }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string): readonly Place[] {
+export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf>; /** It is played on the open ground too. */ readonly ground?: boolean }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string, /** The carriages that have taken a card this turn (shape.tsx `FightObs.took`). */ took: readonly number[] = []): readonly Place[] {
   const phone = isPhoneLayout(l);
   const near = phone ? SLIP.phone : SLIP.desk;
   // A card stands over the finger that carries it, so on a phone the sky over a carriage is the carriage's: with the finger
@@ -214,7 +214,7 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
       // Slid up on a phone, a card hangs before the train: over a carriage that is full it is as good as over the ground.
       if (phone && held.ground === true && on !== undefined && !over) return [];
       const line = over ? `Couple ${held.name} here, and ${on ?? "its card"} comes back to your hand.` : `Couple ${held.name} here.`;
-      return [{ ...d, rect: sky(d.rect), says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
+      return [{ ...d, rect: sky(d.rect), says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: took.includes(car.flatcar) ? "1 CARD A TURN" : "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];
@@ -765,6 +765,16 @@ export const laidAs = (h: HandCard): TrainCard => {
 /** The flatcars a hand card can be laid on now. */
 export function laysOf(legal: readonly Legal<Shape>[], card: number): readonly { readonly key: ActionKey; readonly flatcar: number; readonly over?: true }[] {
   return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar, ...(l.action.over === true ? { over: true as const } : {}) }] : []));
+}
+
+/** The coupled carriages that can be moved now, each by its card, with every place that takes it and the act that moves it there. */
+export function movesOf(legal: readonly Legal<Shape>[]): ReadonlyMap<number, ReadonlyMap<number, ActionKey>> {
+  const out = new Map<number, Map<number, ActionKey>>();
+  for (const l of legal) {
+    const move = moveOf(l.action);
+    if (move !== null) out.set(move.card, (out.get(move.card) ?? new Map<number, ActionKey>()).set(move.flatcar, l.key));
+  }
+  return out;
 }
 
 /** The Cinder on top of the ash pan, where a card of the hand is named by its uid: picked up, held and thrown as one of those is (fling.tsx). */
