@@ -167,8 +167,11 @@ ${WORDS_CSS}
 .lead-shut { font-family: var(--font-body); font-size: ${asText(15)}; line-height: 1.25; }
 .lead-foot { flex: none; display: flex; align-items: center; gap: 8px; }
 .lead-foot:empty { display: none; }
-.lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; }
-.lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); }
+.lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; container-type: inline-size; }
+.lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding-inline: min(12px, 6cqi); font-size: min(var(--fs-xl), 34cqi); }
+/* Two ways to follow it stand side by side, each its sign and the word; in a narrow card the sign alone. */
+.lead-go[data-split] button { gap: 4px; padding-inline: 4px; font-size: min(var(--fs-xl), 12cqi); }
+@container (max-width: 150px) { .lead-go[data-split] .lead-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }
 .more-leads { position: absolute; z-index: 5; display: flex; justify-content: flex-end; gap: 6px; }
 .more-leads button { min-height: 0; height: 100%; padding: 0 10px; font-size: var(--fs-md); }
@@ -448,6 +451,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .study-head { flex: none; flex-direction: column; width: 88px; padding: 8px 6px; gap: 10px; border-bottom: none; border-left: var(--stroke-hair) solid var(--paper); }
 [data-form="phone"] .remove-dialog { display: grid; grid-template: "list head" auto "list foot" 1fr / minmax(0, 1fr) 80px; gap: 8px; padding: 6px; }
 [data-form="phone"] .study-head :is(.count-pips, .day-mark) { flex-wrap: wrap; justify-content: center; white-space: normal; text-align: center; }
+[data-form="phone"] .study-head .day-mark .fact { flex: 0 1 auto; min-width: 0; }
 [data-form="phone"] .remove-dialog > .card-room-list { grid-area: list; }
 [data-form="phone"] .remove-head { grid-area: head; flex-direction: column; }
 [data-form="phone"] .remove-foot { grid-area: foot; flex-direction: column; min-height: 0; }

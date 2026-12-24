@@ -315,7 +315,8 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
 /**
  * What whoever brought it says, as many whole lines as the card has room for and one at least; the rest under the pointer
  * or a finger. The card's words are as large as he has them where all of them stand on it so, else at the largest size
- * under it at which they do; where they do at none, at the largest that leaves the name and one line their room. Regression (2026-12-23): on a phone the words and the case's name lay in a box that scrolled, and nothing
+ * under it at which they do; where they do at none, at the largest that leaves the name and one line their room; and
+ * where not a line of them has any, none is drawn over what stands under them. Regression (2026-12-23): on a phone the words and the case's name lay in a box that scrolled, and nothing
  * showed that it did.
  */
 function Speech(props: { readonly says: string; readonly by: string | undefined; readonly onCut: (cut: boolean) => void }) {
@@ -335,11 +336,14 @@ function Speech(props: { readonly says: string; readonly by: string | undefined;
     const tried = (fits: () => boolean) => sizes.some((more) => (at(more), fits()));
     const fit = () => {
       text.style.webkitLineClamp = "none";
+      el.style.display = "";
       if (!tried(() => stands() && !isCut())) tried(stands);
       const line = Number.parseFloat(getComputedStyle(text).lineHeight);
       const cut = isCut();
       if (cut) text.style.webkitLineClamp = `${Math.max(1, Math.floor((el.clientHeight + 2) / line))}`;
-      onCut(cut);
+      const room = stands();
+      if (!room) el.style.display = "none";
+      onCut(cut || !room);
     };
     fit();
     if (typeof ResizeObserver === "undefined") return;
@@ -407,7 +411,7 @@ function RouteButton(props: { readonly name: string; readonly other: string; rea
   return (
     <ActionButton actionKey={props.actionKey} onPressed={props.onPressed} tip={tip} moveOn="follow">
       {props.hint !== null && <Glyph glyph={{ set: "symbol", name: props.hint }} size={20} />}
-      FOLLOW
+      <span className="lead-word">FOLLOW</span>
     </ActionButton>
   );
 }

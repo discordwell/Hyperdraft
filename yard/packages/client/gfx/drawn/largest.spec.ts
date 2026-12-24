@@ -10,11 +10,11 @@ import { newRun, seed } from "@yard/core";
 import { hooks, leadsCut, watchErrors } from "../../e2e/helpers.ts";
 
 const PHONE = { hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 } as const;
-/** Each with the sizes a lead's card has in the case file there: three leads, and on a phone four. */
+/** Each with the sizes a lead's card has in the case file there: three leads, and on a phone four and five. */
 const SCREENS = [
   ["1728 by 934", { viewport: { width: 1728, height: 934 } }, [{ w: 390, h: 670 }]],
   ["1280 by 720", { viewport: { width: 1280, height: 720 } }, [{ w: 325, h: 540 }]],
-  ["a phone", PHONE, [{ w: 224, h: 262 }, { w: 168, h: 262 }]],
+  ["a phone", PHONE, [{ w: 224, h: 262 }, { w: 168, h: 262 }, { w: 130, h: 262 }]],
 ] as const;
 /** So many at a time, that no test takes minutes. */
 const batches = <T>(all: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(all.length / n) }, (_, i) => all.slice(i * n, (i + 1) * n));
