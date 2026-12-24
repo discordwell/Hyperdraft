@@ -558,7 +558,7 @@ export function nameStyle(w: number, h: number, phone: boolean): string {
 /**
  * The page behind NEW RUN under the same name (2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge", "REGULAR
  * and HARD as two stone blocks, the chosen one pressed in and lit in yellow, START the yellow block NEW RUN was, at the same
- * place, BACK small beside or under it"). The choice stands where the title's sentence did, and START under as much room as
+ * place, BACK small beside or under it"; 2026-12-24, as asked: the other is "the same block, unlit", which looks pressable). The choice stands where the title's sentence did, and START under as much room as
  * the sentence takes: the sentence itself, unseen, keeps it. What the page has to say stands under BACK. With the wagers laid
  * out the name and the choice stand where they stood, and a phone has no room for the name over them (its page has none then).
  */
@@ -566,11 +566,13 @@ export function newRunStyle(w: number, h: number, phone: boolean, sentence: stri
   // A phone's title stands in the middle of the room under the name: its sentence 86 px, its buttons in one row or in two.
   const under = titleLine(h, phone), side = phone ? PHONE.edge : 0, line = under + (phone ? Math.round((h-PHONE.edge-under-96-(w/2-2*side < 424 ? 100 : 48))/2) : 0);
   const page = ".mine-title [data-region=new-run]:has(>h2)", back = `${page}>.row:has(>[data-control=back])`, laid = `${page}:has([data-region=deals])`;
-  const block = ".mine-title [data-region=new-run] button[data-setting^=difficulty-]", face = GROUND.fell.course, down = phone ? 3 : 4, edge = phone ? 5 : 8;
+  const block = ".mine-title [data-region=new-run] button[data-setting^=difficulty-]", face = GROUND.fell.strata[1]![0], down = phone ? 3 : 4, edge = phone ? 5 : 8;
+  // What Hard does hangs from HARD's own left edge, in the room to its right (2026-12-24, as asked: "under HARD's own button and nowhere else").
+  const wide = phone ? 104 : 150, gap = 10, hard = phone ? side+wide+gap : w/4+gap/2, says = Math.min(phone ? 290 : 330, w-hard-2*side);
   return `
-  ${block}{min-width:${phone ? 104 : 150}px!important;min-height:${phone ? 44 : 60}px;font-size:${phone ? 15 : 21}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${edge}px!important;background:${face}!important;color:${I.key}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 3px 0 ${tone(face, 2)},inset 0 -${edge}px 0 ${tone(face, -4)},0 ${down}px 0 ${I.key}!important}
+  ${block}{min-width:${wide}px!important;min-height:${phone ? 44 : 60}px;font-size:${phone ? 15 : 21}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${edge}px!important;background:${face}!important;color:${I.paper}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 3px 0 ${tone(face, 4)},inset 0 -${edge}px 0 ${tone(face, -4)},0 ${down}px 0 ${I.key}!important}
   ${block}:is(:hover,:focus-visible){background:${tone(face, 2)}!important}
-  ${block}[data-selected=true]{translate:0 ${down}px;padding-bottom:0!important;background:${GROUND.fell.strata[1]![0]}!important;color:${I.flame}!important;box-shadow:inset 0 0 0 ${phone ? 3 : 4}px ${I.work},0 0 ${phone ? 12 : 22}px ${I.workDeep}!important}
+  ${block}[data-selected=true]{translate:0 ${down}px;padding-bottom:0!important;background:${face}!important;color:${I.flame}!important;box-shadow:inset 0 0 0 ${phone ? 3 : 4}px ${I.work},0 0 ${phone ? 12 : 22}px ${I.workDeep}!important}
   ${block}[data-selected=true]:not(:focus-visible){outline:none!important}
   ${page}{isolation:isolate;justify-content:flex-start!important;padding-top:${line}px!important${phone ? ";align-items:flex-start!important;gap:10px!important" : ""}}
   ${page}::before{content:${JSON.stringify(sentence)};visibility:hidden;text-align:center;font-size:${phone ? "var(--fs-md)" : "var(--fs-lg)"};line-height:${phone ? 1.35 : 1.55};max-width:${phone ? 300 : 380}px}
@@ -578,9 +580,9 @@ export function newRunStyle(w: number, h: number, phone: boolean, sentence: stri
   ${page}>*{order:2}
   ${back}{order:1;flex-direction:${phone ? "row-reverse" : "column-reverse"};align-items:${phone ? "center" : "stretch"};gap:${phone ? 8 : 10}px!important;${phone ? "" : "min-width:240px;margin-top:12px"}}
   ${phone ? `${page}>:not(.row,h2){margin-top:-6px!important}\n  ${back}>[data-control=start]{min-width:121px!important}` : `${back}>[data-control=back]{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}`}
-  .mine-title [data-region=hard-says]{position:absolute;margin:0;left:${side}px;top:${line+(phone ? 51 : 76)}px;width:${w/2-2*side}px;box-sizing:border-box;${phone ? "font-size:13px;line-height:1.25" : `padding:0 ${Math.round(w/4-210)}px;text-align:center;font-size:18px;line-height:1.35`};text-wrap:balance;text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
-  .mine-title [data-region=hard-says] b{color:${I.flame};letter-spacing:.08em}
-  .mine-title:has([data-region=deals]) [data-region=hard-says]{display:none}
+  ${page} [data-does]{position:relative}
+  ${page} [data-does]>p{position:absolute;margin:0;left:0;top:calc(100% + ${phone ? 7 : 16}px);width:${says}px;${phone ? "font-size:13px;line-height:1.25" : "font-size:18px;line-height:1.35"};text-wrap:balance;text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
+  ${laid} [data-does]>p{display:none}
   ${laid}::before{content:"";height:${phone ? 44 : 62}px}
   ${laid}>.row:has(>[data-control=back]){order:3;margin-top:0}
 `;
