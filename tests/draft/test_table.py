@@ -62,6 +62,72 @@ def test_an_attack_goes_on_with_the_goblin_that_has_to_join_it():
     assert {t.game.g.obj[i].card.name for i in t.game.g.att} == {"Legion Warboss", "Attended Knight", "Goblin"}
 
 
+def _aspirant(*others: str, **kw) -> Table:
+    """Luminarch Aspirant asks at the beginning of combat who gets her counter."""
+    return Table(Scene(mine=("Luminarch Aspirant", "Soul Warden", *others), colours="WR", **kw))
+
+
+def test_the_attack_you_pressed_goes_on_once_the_counter_lies():
+    """critic-12b: "Attack with 1", on whom, "Attack with 1": it had to be said twice every turn."""
+    t = _aspirant(their_life=20)
+    aspirant, warden = t.named("Luminarch Aspirant"), t.named("Soul Warden")
+    t.do(f"send:{aspirant}")
+    t.do("go:attack")
+    assert t.game.g.ask.kind == "target"
+    t.do(write(("pick", aspirant)))
+    assert t.game.g.life[1] == 18 and t.game.g.obj[aspirant].plus == 1 and t.game.g.step == "main2"
+
+    t = _aspirant("Legion Warboss")     # who has to come along does
+    t.do(f"send:{warden}")
+    t.do("go:attack")
+    while t.game.g.ask.kind == "target":
+        t.do(write(("pick", warden)))
+    assert t.game.g.life[1] == 20 - 2 - 1 and t.game.g.obj[t.named("Goblin")].tapped
+
+
+def test_the_turn_you_ended_ends_once_the_counter_lies():
+    """critic-12b: "End turn", on whom, "No attack", "End turn"."""
+    t = _aspirant()
+    warden, turn = t.named("Soul Warden"), t.game.g.turn
+    t.do("go:end")
+    assert t.game.g.ask.kind == "target"
+    # Pointing at her shows what the counter does, and not their next turn.
+    look = fork(t.game)
+    look.g.quiet = 0
+    assert GAME.hand.apply(look, next(a for a in t.moves().values() if a.id == write(("pick", warden)))).ok
+    assert look.g.turn == turn and look.g.obj[warden].plus == 1
+    t.do(write(("pick", warden)))
+    assert t.game.g.turn == turn + 1 and t.game.g.obj[warden].plus == 1 and t.game.g.life[1] == 20
+
+
+def test_an_attack_is_looked_at_again_where_they_did_something_in_between():
+    """The other side answers the counter with a spell: what was pressed was pressed at another table."""
+    t = _aspirant(their_hand=("Lightning Bolt",), their_lands=0)
+    g = t.game.g
+    for _ in range(2):
+        oid = D.new_id(g)
+        g.obj[oid] = D.Obj(oid, D.card_named("Mountain"), 1, "bf")
+        g.bf.append(oid)
+    aspirant, warden = t.named("Luminarch Aspirant"), t.named("Soul Warden")
+    t.do("send_all")
+    t.do("go:attack")
+    t.do(write(("pick", aspirant)))
+    assert g.ask.seat == 1 and g.ask.kind == "respond"
+    bolt = next(a for a in PORT.legal(t.game, PORT.decision(t.game)) if a.kind == "cast" and a.targets == (warden,))
+    assert GAME.port.apply(t.game, bolt).ok
+    while g.ask.seat == 1:
+        assert GAME.port.apply(t.game, PORT.legal(t.game, PORT.decision(t.game))[0]).ok
+    assert g.ask.kind == "attack" and not g.att
+    assert [lane["attacker"] for lane in t.fight["lanes"]] == [aspirant]
+
+
+def test_going_to_combat_first_waits_for_the_attack():
+    t = _aspirant()
+    t.do("go:combat")
+    t.do(write(("pick", t.named("Soul Warden"))))
+    assert t.game.g.ask.kind == "attack" and not t.game.placed
+
+
 def test_a_card_they_lose_by_chance_is_shown_and_not_to_be_taken_back():
     """Hypnotic Specter's hit named a card of their hand, and the attack could be taken back."""
     t = Table(Scene(mine=("Hypnotic Specter",), their_hand=["Island", "Swamp"], colours="B"))
@@ -79,8 +145,9 @@ def test_a_choice_still_open_is_a_range_and_not_a_promise():
     lanes = {t.board["cards"][lane["attacker"]]["name"]: lane for lane in t.fight["lanes"]}
     assert (lanes["Looter il-Kor"]["through"], lanes["Looter il-Kor"]["most"]) == (1, 2)
     assert t.fight["result"]["foe"] == 17 and "between" not in t.fight["result"], "whoever gets it, three come through"
-    t.do("go:attack")
+    t.do("go:combat")
     t.do(f'["pick","{t.named("Looter il-Kor")}"]')
+    t.do("send_all")
     lanes = {t.board["cards"][lane["attacker"]]["name"]: lane for lane in t.fight["lanes"]}
     assert lanes["Looter il-Kor"]["through"] == 2 and "most" not in lanes["Looter il-Kor"]
 
