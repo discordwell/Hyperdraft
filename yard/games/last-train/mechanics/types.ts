@@ -20,6 +20,7 @@
 
 import type { Json, Tuning } from "../../../packages/core/src/index.ts";
 import type { Act, ByTier, CarName, Hears, Rule, StandingName, Till } from "./language.ts";
+import type { Doing } from "./train/acts.ts";
 
 export * from "./language.ts";
 
@@ -265,9 +266,10 @@ export type Whistle = { readonly lays: readonly Lay[]; readonly lever: Lever };
  * A card laid in the turn and told to the fight at once (train/lays.ts, the act `lay:<card>@<flatcar>`): it has left the
  * hand and is paid for, and couples as the turn ends. Taking it back (`lift:<card>`) gives back the energy it took
  * (`paid`), or a use of each rule that made it free (`free`, by key), and puts it where it stood in the hand (`from`, from
- * 0). `read`: a card played since has counted the cards laid, so it stays laid.
+ * 0). `read`: a card played since has counted the cards laid, so it stays laid. `lines`: how often it does its Play line
+ * before it couples, and the uses of the rules that have it do so (`by`, by key), given back with it; absent where nothing does.
  */
-export type Laid = { readonly card: number; readonly flatcar: number; readonly paid: number; readonly free: readonly string[]; readonly from: number; read?: true };
+export type Laid = { readonly card: number; readonly flatcar: number; readonly paid: number; readonly free: readonly string[]; readonly from: number; readonly lines?: { readonly n: number; readonly by: readonly string[] }; read?: true };
 
 /** A rule a card played (or an answer) has left, by the card that left it, 0 for a fitting: until when it lasts, and how often it still answers or counts. `key`: its own, for what it has been asked. */
 export type Lasting = { readonly key: string; readonly by: number; readonly rule: Rule; readonly till: Till; left?: number };
@@ -314,7 +316,8 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  *   any laid card does.
  * - `boilers`: Runaway Boiler clauses to pay at the whistle. `highballed`: the highballs of this turn, the whistle's and a
  *   hand's, those that throw nothing among them.
- * - `aimed`: the player has moved the sight this turn.
+ * - `aimed`: the player has moved the sight this turn. `moved`: a carriage has been moved (the act `move:`), true once one has
+ *   activated by it; absent until one is.
  * - `ending`: the step the turn's end is in (`EndStep`), from the whistle's start through the foes' turn, or null before
  *   it. While it is set, a card a train act draws and energy it gives go to `TrainState.next`, for they would go with the
  *   hand. They are drawn cards all the same.
@@ -356,6 +359,7 @@ export type TurnTally = {
   lineup: number[] | null;
   newest: number | null;
   aimed: boolean;
+  moved?: boolean;
   ending: EndStep | null;
   counted: boolean;
   stops: boolean;
@@ -443,6 +447,7 @@ export type Promised = { draw: number; energy: number; block: number; hand: numb
  * - `lastRun`: the damage each car dealt in the last whole run, by card uid as text (the Devil's Reach reads the most).
  *   `lastBlock`: the Block each gained in it (a Vulture's hook reads the most); absent before the fight's first, and in a
  *   fight saved before it was kept, until its next.
+ * - `lined`: the cards whose carriage has done its Play line since it last coupled; absent for none.
  * - `berthsDone`: the Berths' cards were coupled this fight (LN284: after the first draw).
  * - `holds`: under fork F4's arm `hold` only, the Hold each car has left, by flatcar (set to `hold` as it couples).
  * - `blind`: on a reading of the turn ahead only (forecast.ts): the cards that came off the draw pile in it, into the hand or
@@ -475,6 +480,7 @@ export type TrainState = {
   fight: FightTally;
   lastRun: Record<string, number>;
   lastBlock?: Record<string, number>;
+  lined?: number[];
   berthsDone: boolean;
   blind?: number[];
 };
@@ -574,6 +580,9 @@ export type RoadRun = {
  *
  * Those of the grown pool, each told where its word is done:
  * - `lay` and `lift` (card, flatcar; n the energy): a card is laid on a carriage in the turn, or taken back.
+ * - `line` (card, flatcar): the card of a carriage is about to do its Play line, one laid and still to couple or one that
+ *   has just been destroyed; what it does follows. `lined` (card, flatcar; n the damage it dealt): it has done it. Quiet.
+ * - `moved` (card, flatcar; n the place it came from): you moved a carriage. What stood there, or was laid there, is where it came from.
  * - `out` (card, flatcar): the fire on a carriage goes out. `rest` (card, flatcar): a carriage misses its turn in the pass.
  * - `returned` (card): a card of the train is back in the hand.
  * - `laterBlock` (n): Block promised for the next turn, told once a turn's end, its whole, as `later` is. `eased` (n): so
@@ -601,7 +610,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -800,7 +809,16 @@ export type TrainCtx = {
   readonly data: (key: string) => CardData | null;
   /** A foe kind's train data, by its key (the Drovers' smoke, the Town's model). */
   readonly foe: (key: string) => FoeData | null;
+  /** On a reading alone, set on its own copy of the fight: who is told of what is done there as it is done (`Sees`). */
+  sees?: Sees;
 };
+
+/**
+ * What a reading is told of a fight's copy as cards and carriages do what they do: each act as it comes to be done, and the
+ * doing of it (`does`, which the reader calls), one inside another where an act sets another off; and each hit that lands
+ * on a foe, by the act then under way. `line`: a carriage's card is about to do its Play line, once over.
+ */
+export type Sees = { readonly act: (act: Act, d: Doing, does: () => void) => void; readonly hit?: (foe: number) => void; readonly line?: (card: number, flatcar: number) => void };
 
 /** Held to plain JSON at compile time: a state type that is not fails here. */
 export type IsJson<T extends Json> = T;

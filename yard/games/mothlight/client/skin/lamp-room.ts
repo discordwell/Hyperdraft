@@ -33,7 +33,7 @@ export const lampRoomStyle = `
 .room-pick:focus-visible>i:not(.room-glow){filter:drop-shadow(0 0 5px #ffe2a0)}
 .room-pick>b{position:absolute;left:calc(50% - .8px);top:0;width:1.6px;background:#7f6049}
 .room-pick>i{position:absolute;display:block}
-.room-pick>.room-glow{border-radius:50%;background:radial-gradient(closest-side,var(--paper-lit),transparent);mix-blend-mode:screen;opacity:0;transition:opacity .2s}
+.room-pick>.room-glow{pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,var(--paper-lit),transparent);mix-blend-mode:screen;opacity:0;transition:opacity .2s}
 .room-pick>.room-lit{opacity:0;transition:opacity .2s}
 .room-pick:is(:hover,:focus-visible) .room-glow{opacity:.3}
 .room-pick[aria-checked=true] .room-glow{opacity:.75}

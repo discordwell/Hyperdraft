@@ -69,6 +69,9 @@ function worksAt(ctx: TrainCtx, card: number, printed: 0 | 1): 0 | 1 {
   return all.some(({ acts, flatcar, card }) => acts.some((a) => a.do === "while" && a.what === "tuned" && carriages(ctx, a.who, { flatcar, card, sharedHerd }).includes(mine))) ? 1 : 0;
 }
 
+/** The tier a coupled card's carriage works at now; a dead one's is no tier's, and nothing reads it. */
+export const worksAtNow = (ctx: TrainCtx, card: number): 0 | 1 => worksAt(ctx, card, dataOfCard(ctx, card)?.tier ?? 0);
+
 /**
  * What a card's carriage does each time it activates, hears and holds, in order; null for a dead carriage. A card coupled
  * off the draw pile, or drawn first, in a reading of the turn ahead does nothing (types.ts `blind`): nobody knows which it will be.

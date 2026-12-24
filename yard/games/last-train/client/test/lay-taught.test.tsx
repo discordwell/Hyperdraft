@@ -21,10 +21,10 @@ import { CARD_KEYS, card, fight } from "../../content/keys.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { cardTextAt, legalActions, relicText, step } from "../../../../packages/core/src/index.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
+import { idleNow } from "../../mechanics/train/idle.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
-import { handCinders, handLine, playsHighball, playsOnCarriages, whereTip } from "../fight.tsx";
+import { handCinders, handLine, playsHighball, whereTip } from "../fight.tsx";
 import { SIGN_SAYS } from "../foe-signs.ts";
-import { IDLE_LINE } from "../words.tsx";
 import { deadCar, flatcarCards, laysOf, presentedHand } from "../table.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { drawnAt, frameOf } from "./page-at.tsx";
@@ -162,20 +162,22 @@ describe("a card that works on carriages, played before any is coupled", () => {
   // Regression (a player's run, 2026-12-23): Kerosene+ was played on eight cards laid and not coupled yet, and went to the
   // discard pile without a word.
   it("says it does nothing, where the engine then does nothing", () => {
+    const IDLE = "No carriage is coupled yet, so played now it does nothing.";
     const idle: string[] = [];
     for (const key of CARD_KEYS)
       for (const tier of [0, 1] as const) {
-        if (!playsOnCarriages(key, tier)) continue;
         const s = first(key, tier);
-        const play = legalActions(game, s).find((a) => a.action.t === "play");
-        if (play === undefined) continue;
+        const play = legalActions(game, s).flatMap((a) => (a.action.t === "play" ? [a.action] : []))[0];
+        const why = play === undefined ? null : idleNow(game, s, play.card);
+        if (play === undefined || why === null) continue;
         idle.push(key);
-        const r = step(game, s, play.action);
+        expect(why).toBe(IDLE);
+        const r = step(game, s, play);
         if (!r.ok) throw new Error(r.rejected.reason);
         expect(stands(r.state), `${key} at tier ${tier}`).toEqual(stands(s));
       }
     expect(idle).toContain("kerosene");
-    expect(handLine({ plays: 1, target: null, lays: 1, highball: false, coupled: 0, aimed: false, idle: true })).toContain(IDLE_LINE);
+    expect(handLine({ plays: 1, target: null, lays: 1, highball: false, coupled: 0, aimed: false, idle: IDLE })).toContain(IDLE);
   });
 });
 

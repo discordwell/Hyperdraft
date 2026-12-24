@@ -124,12 +124,12 @@ export async function mounted(node: ReactNode) {
     if (!stopped) body.hears.get(type)?.(e);
   });
   return {
-    /** The mouse goes onto the first element with this attribute, or off the page where there is none. */
-    point: async (attr: string, value = "") => {
+    /** The mouse goes onto the first element with this attribute, or off the page where there is none. `how`: what else the browser says of it. */
+    point: async (attr: string, value = "", how: object = {}) => {
       const from = under;
       under = body.all().find((k) => k.attrs.get(attr) === value) ?? null;
-      await fire("pointerout", from, under);
-      if (from === null) await fire("pointerover", under, null);
+      await fire("pointerout", from, under, how);
+      if (from === null) await fire("pointerover", under, null, how);
     },
     /** It clicks where it is, `how`: what else the browser says of it. */
     click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),

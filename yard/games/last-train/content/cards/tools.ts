@@ -83,8 +83,21 @@ export const TOOLS_CARDS = {
       [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 13 }], else: [{ do: "hit", n: 7 }] }],
     ],
   },
+  // Laid, it does both halves of its card in one turn: the Play line first, before it stands (lays.ts `doesBothLines`).
+  milk_it: {
+    name: "Milk It", rarity: "common", cost: [0, 0], paint: "jade",
+    played: [
+      [{ do: "while", what: "bothLines", n: 1, till: "turnEnd", uses: 1 }],
+      [{ do: "while", what: "bothLines", n: 1, till: "turnEnd", uses: 2 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "bothLines", n: 1, first: 1 }],
+      [{ do: "while", what: "bothLines", n: 1, first: 2 }],
+    ],
+  },
+  // Milk It has its place in the offers since 24 December 2026.
   axle_grease: {
-    name: "Axle Grease", rarity: "common", cost: [0, 0], paint: "bone",
+    name: "Axle Grease", rarity: "special", cost: [0, 0], paint: "bone",
     played: [
       [{ do: "while", what: "freeLays", till: "turnEnd", uses: 2 }],
       [{ do: "while", what: "freeLays", till: "turnEnd", uses: 3 }],

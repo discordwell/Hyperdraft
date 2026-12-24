@@ -35,6 +35,8 @@
 // - The energy and the cards the runs bring at the plays they add to the hand (`extraPlays`), whose damage is the
 //   train's and whose Block counts with the train's: those a pass gives, and those kept as a turn ended (`next`), which
 //   are there as the next one starts.
+// - The Play line a train has the first card laid each turn do (Milk It), at one more of the hand's plays a turn while a
+//   flatcar is free.
 // - A Flagged foe takes the game's more of every hit while the Flag lasts.
 // - Block at the share of the foes' hits the train's Block meets (`blockShare`: the next turn's against the shown hits
 //   and a later turn's against their hits on average, alike), of the price the leaf charges for what the runs leave of
@@ -63,6 +65,7 @@ import { enemyOpApply, settleFoes } from "./foes.ts";
 import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
 import { noteBlockLeft } from "./hits.ts";
+import { holding } from "./holds.ts";
 import { laysCost, openFlatcars } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
 import { ctxOf } from "./port.ts";
@@ -388,6 +391,12 @@ function endOf(c: Copy, leaf: Leaf, turn: Ran, back: readonly number[], hits: nu
   c.at.left = Math.max(0, Math.floor(blockOf(turn, leaf.hand) + leaf.hand.plays * leaf.hand.block - hits));
 }
 
+/**
+ * The plays a train adds by doing the Play lines of the first cards laid each turn (language.ts `bothLines`): one of the
+ * hand's on average for each, while a flatcar is free for the one that turn lays.
+ */
+const linesAdd = (c: Copy, leaf: Leaf, k: number): number => (freeOf(c.s) > k ? Math.min(leaf.hand.plays, holding(c.ctx, "bothLines", 0)) : 0);
+
 /** A turn's Block from a run: its own, and the added plays' (`extraPlays`) at the hand's Block a play. */
 const blockOf = (r: Ran, h: HandRates): number => r.block + extraPlays(h, r.energy, r.draws) * h.block;
 
@@ -442,7 +451,7 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
     const fixed = Math.min(c.s.heat, leaf.hand.spend);
     const blasted = (c.s.heat - fixed) * Math.min(1, leaf.hand.blast);
     c.s.heat -= fixed + blasted;
-    dealt += handHit(extraPlays(leaf.hand, turn.energy, turn.draws) * leaf.hand.dmg + fixed * leaf.hand.perHeat + blasted * leaf.hand.blastPer);
+    dealt += handHit((extraPlays(leaf.hand, turn.energy, turn.draws) + linesAdd(c, leaf, k)) * leaf.hand.dmg + fixed * leaf.hand.perHeat + blasted * leaf.hand.blastPer);
     handHit(leaf.hand.plays * leaf.hand.dmg);
     settleFoes(c.ctx);
     // The foes the hand felled are its own: what the train does past them is told apart.
@@ -474,7 +483,7 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   const guard = (k: number): number => {
     const { turn, back } = passOf(steady, leaf, k);
     endOf(steady, leaf, turn, back, hitsOn(k));
-    return blockOf(turn, leaf.hand);
+    return blockOf(turn, leaf.hand) + linesAdd(steady, leaf, k) * leaf.hand.block;
   };
   const next = foes.length === 0 ? 0 : blockShare(guard(0), leaf.hits, leaf.typicalHits);
   const later = foes.length === 0 ? 0 : blockShare(guard(1), 0, leaf.typicalHits);
