@@ -48,6 +48,9 @@ const CSS = `
 [data-lore-facts] { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-weight: 650; }
 [data-lore-rule] { margin: 0 0 10px; font-size: 20px; line-height: 1.3; text-wrap: balance; }
 [data-lore-rule] > [data-sign] { display: flex !important; width: max-content; margin: 0 0 8px; }
+[data-lore-helps] { margin: 0 0 10px; }
+[data-lore-helps] > h3 { margin: 0 0 3px; }
+[data-lore-helps] > p { margin: 0; }
 [data-lore-under] { clear: both; padding-top: 6px; }
 [data-lore-under] section { max-width: 720px; }
 [data-lore-under] section > h3 { margin: 14px 0 3px; }
