@@ -19,7 +19,7 @@ import { STEP } from "./lives.ts";
 import { cellsOf, surface, written } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { HIS_HALL } from "./places/hall.ts";
-import { groundBy, groundKey, groundLater } from "./grounds.ts";
+import { groundBy, groundKey, groundLater, groundSoon } from "./grounds.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
 import { drawLies, rock, type Lies, type Rock } from "./rock.ts";

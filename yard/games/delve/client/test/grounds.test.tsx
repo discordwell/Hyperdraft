@@ -88,7 +88,7 @@ describe("what is painted while the map stands", () => {
   /** The run with every stop that is open from here one of a kind, and each other event behind her where `event` is one. */
   const all = (kind: string, event: string | null): DelveState => {
     const met = event === null ? [] : EVENTS.filter((e) => e.id !== event).map((e) => ({ act: 0, stop: "", event: e.id, on: true }));
-    const mech = { ...s.inner.run.mech, [COURSE]: { ...(s.inner.run.mech?.[COURSE] as object | undefined), met } } as typeof s.inner.run.mech;
+    const mech = { ...s.inner.run.mech, [COURSE]: { ...(s.inner.run.mech?.[COURSE] as object | undefined), met } } as NonNullable<typeof s.inner.run.mech>;
     return { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech, map: { ...map, stops: map.stops.map((x) => (next.includes(x) ? { ...x, kind: kind as typeof x.kind } : x)) } } } };
   };
   const kinds = Object.entries(game.content.map!.kinds).flatMap(([kind, { does }]): (readonly [string, string | null])[] => (does.does === "event" ? EVENTS.filter((e) => e.acts.includes(s.inner.run.act as 1)).map((e) => [kind, e.id] as const) : [[kind, null]]));

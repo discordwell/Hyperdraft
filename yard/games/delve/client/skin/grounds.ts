@@ -7,8 +7,9 @@
 
 import type { Drawn, Size } from "../../../../packages/shell/src/game.ts";
 import type { Ground, Hour } from "../plan.ts";
+import type { Lighting } from "../skin.tsx";
 import { groundKey, paintGround, painterOf, unpacked, type Cells, type Painter } from "./ground.ts";
-import { surface, type Lighting } from "./paint.ts";
+import { surface } from "./paint.ts";
 import { askGround } from "./stills.ts";
 import { BLOCK } from "./rooms.ts";
 import { cached, type Raster } from "./voxels.ts";
