@@ -106,6 +106,19 @@ describe("a coach's note", () => {
     }
   });
 
+  // Regression (2026-12-24, the map on a phone, on film): the line to the first pin was drawn along the shop's frame, 4 px
+  // off it, and read as a line to the shop.
+  it("draws its line along nothing beside its thing: there is room between them, or it stands elsewhere", () => {
+    const pin = { x: 136, y: 90, w: 112, h: 78 };
+    const shop = { x: 200, y: 173, w: 84, h: 44 };
+    const keep = [shop, { x: 12, y: 0, w: 110, h: 118 }, { x: 240, y: 52, w: 72, h: 38 }, { x: 260, y: 96, w: 300, h: 70 }, { x: 0, y: 0, w: 844, h: 56 }];
+    const at = placeNote(pin, { w: 232, h: 54 }, keep, { x: 12, y: 12, w: 820, h: 366 })!;
+    expect(cross(at.note, shop)).toBe(false);
+    const [top, foot] = [Math.min(at.from.y, at.to.y), Math.max(at.from.y, at.to.y)];
+    const beside = top < shop.y + shop.h && foot > shop.y;
+    if (beside) for (const x of [at.from.x, at.to.x]) expect(x < shop.x - 5 || x > shop.x + shop.w + 5, JSON.stringify(at)).toBe(true);
+  });
+
   // Regression (2026-12-24, an act played by a finger): a long note with no room gave way to a short one, was then taken to be as small
   // as that one, had room again, was drawn and had none, without end, and React took the whole page down.
   it("keeps the size it was drawn at when another note stands there, so a note without room stays away", () => {

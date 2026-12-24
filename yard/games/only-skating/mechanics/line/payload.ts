@@ -487,11 +487,12 @@ const aimed = (es: EncSim, s: LineState, foe: EnemyUid): EnemyUid | null => (sta
  * The fight as a landing on `foe` (or on the thing in the row: null) finds it, for what is said of one before it is done:
  * the Block that comes first may put a grind on the bar (It's All a Ledge), take health off them (Gravel Rash) or be points
  * on the line (No Pads). It is the fight itself where nothing she has out answers Block, for nothing else a landing reads
- * goes by it, and where that Block wins it (`won`): then nothing is landed.
+ * goes by it, where her turn goes on after it (Double Set: no Block comes before that one), and where that Block wins it
+ * (`won`): then nothing is landed.
  */
 export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, foe: Foe): { readonly es: EncSim; readonly s: LineState; readonly foe: Foe | EnemyUid; readonly won: boolean } {
   const as = { es, s, foe, won: false };
-  if (!listens(es, s, "blockGained") && standing_(es, s, "blockPoints") === 0) return as;
+  if (landsFree(es, s) || (!listens(es, s, "blockGained") && standing_(es, s, "blockPoints") === 0)) return as;
   const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), line = lineOf(at);
   if (line === null) return as;
   guardsUp(at, line);

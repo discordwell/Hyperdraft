@@ -293,7 +293,7 @@ export class ActorView {
   /** The figure's pixels per texture pixel: its idle drawn at the scene's height for it. */
   private scaleOf(r: Rig): number {
     const idle = this.idle;
-    return idle === null ? 0 : r.height / Math.max(1, idle.bottom - idle.top);
+    return idle === null ? 0 : (r.height * r.drawn) / Math.max(1, idle.bottom - idle.top);
   }
 
   /**

@@ -842,6 +842,8 @@ export type EndPrice = {
   readonly collectors?: readonly { readonly foe: number; readonly n: number }[];
   /** Its next move's hits after that, as it will show them. */
   readonly nextBlow?: Blow;
+  /** Those who make the move they show now again in their next turn, by uid. */
+  readonly again?: readonly number[];
   /** The spot's trick, where this ride does it. */
   readonly trick?: SpotDid;
   /** What stands over some of them in place of the hit they show, as this ride would have it. */
@@ -978,8 +980,8 @@ export type LineView = {
   readonly company: { readonly meals: readonly { readonly name: string | null; readonly bar: BarRead }[]; readonly feeds: boolean; readonly goes: boolean; readonly before: number; readonly stamped: readonly number[]; readonly fresh: readonly number[]; readonly waits: (Waits & { readonly name: string; readonly full: boolean }) | null; readonly takes: number | null };
   /** What a landing that beats the one before it makes of the line: its last trick, and the card, its first, that turns into a free copy of it; null where there is none, or nobody to stamp it. */
   readonly beats: { readonly last: string; readonly first: { readonly uid: number; readonly name: string } } | null;
-  /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, how many there are where they aren't as many as now, and whether that is every turn or each time the move comes round. */
-  readonly grows: readonly { readonly uid: number; readonly to: number; readonly times?: number; readonly every: boolean }[];
+  /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, how many there are where they aren't as many as now, whether that is every turn or each time the move comes round, and whether it comes in his next turn (`soon`). */
+  readonly grows: readonly { readonly uid: number; readonly to: number; readonly times?: number; readonly every: boolean; readonly soon: boolean }[];
   /** What each foe owes her under the Hit List: what it has hit her for since she last landed on it. */
   readonly owes: readonly Owes[];
   /** What is off the first card she plays this turn and off no other: `first` energy off whichever it is (Up the Sleeve), and the whole of the first grind trick (`grind`, Wax). `full`: what each card in her hand costs once that is spent, where it is more than now. */

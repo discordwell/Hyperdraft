@@ -249,7 +249,7 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
     // What she took from it hangs at its top corner.
     let hung = s.x + s.w - B;
     for (const id of o.got.slice(0, 2)) {
-      const pic = keepsake(id.replace(/^delve_/, ""), Math.min(1, s.h / 78));
+      const pic = keepsake(id, Math.min(1, s.h / 78));
       if (pic === null) continue;
       hung -= pic.w + 2;
       const y = s.y + s.h - pic.h - 7;

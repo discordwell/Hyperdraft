@@ -40,6 +40,9 @@ import { CONTROL, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, ultimatesOn 
 import { FRAMED_EDGE } from "./skin.tsx";
 import { ClosingHit, figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
 import type { Extra, Tally } from "./tally.ts";
+import { game } from "../content/index.ts";
+import { handAt } from "../mechanics/line/hand.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import { tallyOf } from "./tally.ts";
 import type { Takes as Taken } from "./takes.tsx";
 import { NOT_YET, TakesSlot, takenAs } from "./takes.tsx";
@@ -363,13 +366,13 @@ function useKnock(cards: number): { readonly current: HTMLDivElement | null } {
   return row;
 }
 
-/** The line in words, for a finger that holds it and for whoever hears the page: what it comes to, what is in it and what can be done with it. */
-export function lineWords(v: LineView, cards: readonly LineChip[], tally: Tally, lands: boolean, each: boolean): TipWords {
+/** The line in words, for a finger that holds it and for whoever hears the page: what it comes to, what is in it and what can be done with it. `coin`: what landing it gives her for being her longest. */
+export function lineWords(v: LineView, cards: readonly LineChip[], tally: Tally, lands: boolean, each: boolean, coin = 0): TipWords {
   if (v.cards.length === 0) return { title: "Your line", line: "Every card you play goes in here. Nothing hits until you land it." };
   const how = `${lands ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}${ultimateWords(v.bar)}`;
   const named = !each ? "" : ` In it: ${cards.filter((c) => c.comes !== true).map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${KINDS.some((k) => (c.off?.[k] ?? 0) > 0) ? ` (${kindsSaid(c.off!, "the")} came off the bar as you rode on)` : ""}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ")}.`;
   const loses = cards.find((c) => c.loses !== undefined)?.loses?.says;
-  return { title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${each && v.times.n !== 1 ? ` The ×${figure(v.times.n)} is ${partsSaid(v.times.parts)}.` : ""}${named}${!each || loses === undefined ? "" : ` ${loses}`}${!each || v.counter === null ? "" : ` ${v.counter}`} ${how}` };
+  return { title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${coin === 0 ? "" : ` It is your longest line yet: landing it gives you ${coin} coin.`}${each && v.times.n !== 1 ? ` The ×${figure(v.times.n)} is ${partsSaid(v.times.parts)}.` : ""}${named}${!each || loses === undefined ? "" : ` ${loses}`}${!each || v.counter === null ? "" : ` ${v.counter}`} ${how}` };
 }
 
 /** Dark under what lies on the stone. */
@@ -390,7 +393,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const takes = Math.max(totalOf(then?.total ?? tally.total, bar, ground).wide, sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground)) + 12;
   const { pile, rest } = piled(cards, long, ground, takes), piles = pile.length > 0 ? 1 : 0, n = held + piles + rest.length;
   const { step, seen } = lieIn(n + (waits ? 1 : 0), long, ground, takes), next = lieIn(n + 1, long, ground, takes);
-  const terms = useTerms(), words = lineWords(v, cards, tally, ends.size > 0, phone);
+  const terms = useTerms(), best = turn?.ends.find((e) => e.longest !== undefined)?.longest, words = lineWords(v, cards, tally, ends.size > 0, phone, best === undefined ? 0 : (handAt(lineTuning(game), best)?.coin ?? 0));
   const tip = useTip({ ...words, ...(terms?.byId.has(TERM.line) === true ? { more: { label: "More", go: () => openWiki(termPage(TERM.line)) } } : {}) });
   const air = inAir(v, cards, null, phone, k);
   const lift = (e: ReactPointerEvent<HTMLDivElement>) => {

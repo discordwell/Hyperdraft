@@ -1,11 +1,11 @@
-// What the player meets next is fetched behind the page (art/ahead.ts): nearest first, one at a time, only while the page
+// What the player meets next is fetched behind the page (art/ahead.ts): nearest first, a few at a time, only while the page
 // itself waits for no picture. Regression (the owner's line, 60 to 90 KB a second, 2026-12-22): the first scene and hand of a
 // game stood empty for 14 seconds, every picture asked for as the fight opened.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fetching } from "../src/art/ahead.ts";
 import { AGAIN_MS } from "../src/art/again.ts";
-import { Ahead, comesNext, plainOrder } from "../src/art/ahead.ts";
+import { Ahead, LANES, comesNext, plainOrder } from "../src/art/ahead.ts";
 import { LOOK_MS, QUIET_LOOKS, TURN_MS, askFor, awaited, forgetComing, hasCome, hasLanded, inTurn, quiet } from "../src/art/coming.ts";
 import type { CardFace, GameClient, GameShape } from "../src/game.ts";
 import { loadFigures } from "../src/stage/actors.ts";
@@ -54,19 +54,23 @@ afterEach(() => {
 });
 
 describe("the pictures that come next", () => {
-  it("come one at a time, nearest first, passing over one that is here", async () => {
+  // Regression (measured on a line of 130 KB a second and 350 ms, 2026-12-24): they came one at a time, and the line stood
+  // idle for the way there and back before each, half of all its time.
+  it("come a few at a time, nearest first, passing over one that is here", async () => {
     const l = line();
     l.here.add("b");
-    new Ahead(l.deps).next(() => ["a", null, "b", "c", "a", "d"]);
+    new Ahead(l.deps).next(() => ["a", null, "b", "c", "a", "d", "e", "f"]);
     await looks(QUIET_LOOKS);
-    expect(l.asked).toEqual(["a"]);
-    await looks(5);
-    expect(l.asked).toEqual(["a"]);
-    await l.lands("a");
-    expect(l.asked).toEqual(["a", "c"]);
-    await l.lands("c");
-    await l.lands("d");
     expect(l.asked).toEqual(["a", "c", "d"]);
+    expect(l.asked).toHaveLength(LANES);
+    await looks(5);
+    expect(l.asked).toHaveLength(LANES);
+    await l.lands("c");
+    expect(l.asked).toEqual(["a", "c", "d", "e"]);
+    for (const u of ["a", "d", "e", "f"]) await l.lands(u);
+    await looks(1);
+    expect(l.asked).toEqual(["a", "c", "d", "e", "f"]);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("wait while the page waits for a picture of its own, and until it has been quiet a moment", async () => {
@@ -88,26 +92,50 @@ describe("the pictures that come next", () => {
     await looks(QUIET_LOOKS);
     l.page(["hand"]);
     await looks(1);
-    expect(l.letGo).toEqual(["a"]);
+    expect(l.letGo).toEqual(["a", "b"]);
     await looks(10);
-    expect(l.asked).toEqual(["a"]);
+    expect(l.asked).toEqual(["a", "b"]);
     l.page([]);
     await looks(QUIET_LOOKS);
-    expect(l.asked).toEqual(["a", "a"]);
+    expect(l.asked).toEqual(["a", "b", "a", "b"]);
   });
 
-  it("do not let go of the very picture the page now waits for", async () => {
+  it("do not let go of the very picture the page now waits for, and give it the line", async () => {
     const l = line();
     new Ahead(l.deps).next(() => ["a", "b"]);
     await looks(QUIET_LOOKS);
     l.page(["a"]);
     await looks(10);
-    expect(l.letGo).toEqual([]);
-    expect(l.asked).toEqual(["a"]);
+    expect(l.letGo).toEqual(["b"]);
+    expect(l.asked).toEqual(["a", "b"]);
     // It lands for both: the next is asked for once the page waits for nothing.
     l.page([]);
     await l.lands("a");
-    expect(l.asked).toEqual(["a", "b"]);
+    expect(l.asked).toEqual(["a", "b", "b"]);
+  });
+
+  // Regression (2026-12-24): the stage's 250 KB were asked for as the story's first picture was, and that came three seconds later.
+  it("come up to those named first, whoever waits for them has the line then, and the others follow", async () => {
+    const l = line(), a = new Ahead(l.deps), said = vi.fn();
+    let story: readonly string[] = ["road", "door"];
+    a.next(() => ["hero", "road", "door", "card"]);
+    void a.first(() => story).then(said);
+    await looks(QUIET_LOOKS);
+    expect(l.asked).toEqual(["road", "door"]);
+    await l.lands("road");
+    await looks(5);
+    expect([l.asked, said.mock.calls.length]).toEqual([["road", "door"], 0]);
+    await l.lands("door");
+    await looks(1);
+    expect(said).toHaveBeenCalledOnce();
+    await looks(QUIET_LOOKS);
+    expect(l.asked).toEqual(["road", "door", "hero", "card"]);
+    // He skips it: there is none left to come. Nor is one that is not in the order, or does not come.
+    story = ["gate"];
+    a.next(() => ["gate", "lost"]);
+    const skips = a.first(() => story);
+    story = [];
+    await Promise.all([looks(1), skips, a.first(() => ["elsewhere"])]);
   });
 
   it("follow the run: a new order counts from the next picture", async () => {
@@ -117,13 +145,13 @@ describe("the pictures that come next", () => {
     await looks(QUIET_LOOKS);
     a.next(() => ["act2.a", "act1.b"]);
     await l.lands("act1.a");
-    expect(l.asked).toEqual(["act1.a", "act2.a"]);
+    expect(l.asked).toEqual(["act1.a", "act1.b", "act2.a"]);
   });
 
   it("ask again for one that does not come, each time later, pass it over after the third, and stop looking when every other is here", async () => {
     const l = line();
     const a = new Ahead(l.deps);
-    a.next(() => ["gone", "b"]);
+    a.next(() => ["gone"]);
     await looks(QUIET_LOOKS);
     for (const [n, ms] of AGAIN_MS.slice(0, 3).entries()) {
       expect(l.asked).toEqual(Array.from({ length: n + 1 }, () => "gone"));
@@ -132,6 +160,8 @@ describe("the pictures that come next", () => {
       expect(l.asked).toHaveLength(n + 1);
       await vi.advanceTimersByTimeAsync(1);
     }
+    a.next(() => ["gone", "b"]);
+    await looks(QUIET_LOOKS);
     await l.lands("b");
     await looks(5);
     expect(l.asked).toEqual(["gone", "gone", "gone", "b"]);
@@ -151,12 +181,13 @@ describe("the pictures that come next", () => {
     const l = line();
     new Ahead(l.deps).next(() => ["a", "b", "c", "d"]);
     await looks(QUIET_LOOKS);
-    await l.lands("a", false);
-    await vi.advanceTimersByTimeAsync(AGAIN_MS[0]!);
-    await l.lands("a", false);
-    await vi.advanceTimersByTimeAsync(AGAIN_MS[1]!);
+    // All that were on their way are lost with it, and it is one rest.
+    for (const ms of [AGAIN_MS[0]!, AGAIN_MS[1]!]) {
+      for (const u of ["a", "b", "c"]) await l.lands(u, false);
+      await vi.advanceTimersByTimeAsync(ms);
+    }
     for (const u of ["a", "b", "c", "d"]) await l.lands(u);
-    expect(l.asked).toEqual(["a", "a", "a", "b", "c", "d"]);
+    expect(l.asked).toEqual(["a", "b", "c", "a", "b", "c", "a", "b", "c", "d"]);
   });
 });
 
@@ -259,19 +290,21 @@ describe("a picture the page stands without", () => {
   it("leaves room between two for what is asked for though nobody waits for it yet", async () => {
     const l = line(), ahead = new Ahead(l.deps), said: string[] = [];
     await ahead.between().then(() => said.push("none on its way"));
-    ahead.next(() => ["painting", "card"]);
+    ahead.next(() => ["painting", "foe", "card", "trophy"]);
     await looks(QUIET_LOOKS);
-    void ahead.between().then(() => said.push("the painting is here"));
+    void ahead.between().then(() => said.push("the three are here"));
     await looks(3);
-    expect([l.asked, said]).toEqual([["painting"], ["none on its way"]]);
-    await l.lands("painting");
-    expect([l.asked, l.letGo, said]).toEqual([["painting"], [], ["none on its way", "the painting is here"]]);
+    for (const u of ["painting", "foe"]) await l.lands(u);
+    // None is begun behind them.
+    expect([l.asked, said]).toEqual([["painting", "foe", "card"], ["none on its way"]]);
+    await l.lands("card");
+    expect([l.asked, l.letGo, said]).toEqual([["painting", "foe", "card"], [], ["none on its way", "the three are here"]]);
     l.page(["the wiki"]);
     await looks(QUIET_LOOKS + 1);
-    expect(l.asked).toEqual(["painting"]);
+    expect(l.asked).toHaveLength(3);
     l.page([]);
     await looks(QUIET_LOOKS + 1);
-    expect(l.asked).toEqual(["painting", "card"]);
+    expect(l.asked).toEqual(["painting", "foe", "card", "trophy"]);
   });
 
   it("holds nobody up once the one on its way is let go", async () => {
@@ -309,6 +342,9 @@ describe("a game that gives no order of its own", () => {
     const [near, intro, card] = [["https://here/hero.webp"], "panel/road.webp", "card/ram.webp"];
     expect(comesNext(game, null, ["c:ram"], near)).toEqual([...near, intro, "card/jab.webp", card]);
     expect(comesNext(game, {}, ["c:ram"], near)).toEqual([card]);
+    // The story he is about to see comes before the game's own, on a title and in a run it stands over.
+    expect(comesNext(game, null, ["c:ram"], near, [intro])).toEqual([...near, intro, intro, "card/jab.webp", card]);
+    expect(comesNext(game, {}, ["c:ram"], near, ["panel/door.webp"])).toEqual(["panel/door.webp", card]);
     const own = { ...game, nextPictures: (obs: unknown) => [obs === null ? "deck.webp" : "offer.webp"] };
     expect(comesNext(own, null, ["c:ram"], near)).toEqual([...near, "deck.webp"]);
     expect(comesNext(own, {}, ["c:ram"], near)).toEqual(["offer.webp"]);

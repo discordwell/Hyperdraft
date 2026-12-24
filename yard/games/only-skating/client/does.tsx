@@ -11,7 +11,7 @@ import { useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipOpts, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UNREAD_GLYPH, UNREAD_TIP } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
-import { BlowSplash, Deed, DeedSign, Plaster, Splash, WOULD_LINE, deedWide, figureOf, seenStar, u } from "./cost.tsx";
+import { BlowSplash, Deed, DeedSign, PALE, Plaster, Splash, WOULD_LINE, deedWide, figureOf, seenStar, u } from "./cost.tsx";
 import type { Over, Seen } from "./costs.ts";
 import { HITS, IF_SHE_RIDES } from "./foe-signs.ts";
 
@@ -60,7 +60,7 @@ type Beside = { readonly glyph: string; readonly says: string; readonly tip: str
 function With(props: Beside & { readonly h: number }) {
   const title = useGlyphTitle(props.glyph), tip = useOwn({ title, line: props.tip });
   return (
-    <Deed h={props.h} attrs={{ ...tip, "data-blow-does": props.glyph, "data-blow-does-n": props.says, role: "img", "aria-label": `${title}. ${props.tip}` }} style={{ opacity: props.pale === true ? 0.6 : undefined }}>
+    <Deed h={props.h} attrs={{ ...tip, "data-blow-does": props.glyph, "data-blow-does-n": props.says, role: "img", "aria-label": `${title}. ${props.tip}` }} style={{ opacity: props.pale === true ? PALE : undefined }}>
       <DeedSign name={props.glyph} />
       {props.says !== "" && <span style={props.would === true ? WOULD_LINE : undefined}>{props.says}</span>}
     </Deed>
@@ -106,7 +106,7 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   // Whose turn is the next doesn't hit her yet: what he will hit her for stands beside that, so that she knows it before she rides.
   const next: Beside[] = i.unread || blow !== undefined || spares === undefined || turnsOff(spares) > 1 || hit?.later !== true ? [] : [{ glyph: "grows", says: String(hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0)), tip: hit.tip }];
   const about: Beside[] = blow === undefined || i.unread ? next : [
-    ...(hit?.glyph === "hit_coin" ? [{ glyph: "gold", says: "", tip: hit.tip }] : []),
+    ...(hit?.glyph === "hit_coin" ? [{ glyph: "coin_less", says: "", tip: hit.tip }] : []),
     ...(penance === undefined ? [] : [{ glyph: "trick", says: "", tip: penance.tip }]),
     // Nothing in her line, and the Mummer has nothing to double yet.
     ...(hit?.glyph === "cue" && hit.later === true && ride === undefined ? [{ glyph: "ride", says: "×2", tip: hit.tip, pale: true }] : []),

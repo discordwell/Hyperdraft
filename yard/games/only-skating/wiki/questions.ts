@@ -218,7 +218,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "red-splash",
       q: "What does the red splash over a foe mean?",
-      a: "It's how hard he hits you if you land now, before your Block. Struck through, he doesn't hit you this turn. A number with an arrow is how hard he hits next time.",
+      a: "It's how hard he hits you if you land now, before your Block. Struck through, he doesn't hit you this turn. A number with an arrow is how hard he hits next turn.",
       also: [
         "What is the red splash?", "What does the red number mean?", "What is the red number over his head?", "What is the number over a foe's head?", "What does the red star mean?", "What do the signs over his head mean?", "What are the numbers over their heads?", "What are the numbers above the enemies?", "What do the signs over the foes mean?", "What are the icons over the foes?", "What does the arrow over a foe mean?",
         "What does the crossed out splash mean?", "Why is the splash crossed out?", "How much will he hit me for?", "How hard will he hit me?", "How much damage will I take?", "What will he do next?", "What is he going to do?", "How do I see what a foe will do?",
@@ -391,7 +391,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "number-on-land",
       q: "Is the number on LAND my damage?",
-      a: "No. It's the health you lose this turn if you land, with your Block taken off already. What the landing does to a foe is on his health bar: the number there is what he's left with.",
+      a: "No. It's the health you lose this turn if you land, with your Block taken off already. What the landing does to a foe is on his health bar: the number there is what he's left with. Point at LAND and every bar shows what that one landing does, whoever else falls with him too.",
       also: ["What is the red number on the LAND button?", "Why does LAND say 7 when my line is 20?", "Does LAND show how much I hit for?", "What does the number on LAND mean?", "Why is the number on LAND so small?", "Where do I see how hard I hit?", "Why does LAND have a minus on it?"],
     },
     {
@@ -1824,7 +1824,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "bailiff-hits-harder",
       q: "Why does the Bailiff hit harder every turn?",
       a: "His hit doubles each turn he stands. Knock him out and he's gone until the next fight. Pay the debt and he's gone for good.",
-      also: ["Why did the Bailiff's hit double?", "Why does the Bailiff hit so hard?", "Why does the Bailiff's hit go up?", "Why did the Bailiff hit me for so much?", "The Bailiff hits twice as hard now, why?"],
+      also: ["Why did the Bailiff's hit double?", "Why does the Bailiff hit so hard?", "Why does the Bailiff's hit go up?", "Why did the Bailiff hit me for so much?", "The Bailiff hits twice as hard now, why?", "What does the Bailiff do?", "What does the Carver's Bailiff do?", "What does the Scab's Bailiff do?", "What does the Catch's Bailiff do?", "What does the Kick's Bailiff do?"],
     },
   ],
 };

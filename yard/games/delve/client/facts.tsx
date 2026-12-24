@@ -559,18 +559,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     // peek leaving the laid card where it is (L143).
     const laid = lay(s, "Drystone Wall", 0);
     push(FRAME.fightPeek, laid, [`${PEEK_TAG}:${cardNamed(laid, "Pick")}`]);
-    // G2: the first-time hints as a player meets them: the first fight with two cards laid, where the one to press Work
-    // stands; and the turn after that Work, with nothing dug yet, where the one to dig the face stands. Each frame's save
-    // is the page drawn (hints.tsx `hintNow` reads the hints to lay and to press Work from the row and the turn). Pressed
-    // on the page from the first turn's save, the dig's page drew the new hand's lays, which its save did not hold, and
-    // page.says-true read 16 claims as no legal action (the G2 gate; G2 integrator, 2026-12-12).
-    const walled = press(s, KEY.lay(cardNamed(s, "Drystone Wall"), 0));
-    push(FRAME.hintFight, lay(walled, "Pick", 1));
-    const worked = press(walled, KEY.work);
-    const c = courseOf(worked);
-    if (!inFight(worked) || c === null || c.dug !== 0) throw new Missed("the first Work with a wall alone ended the fight or dug");
-    if (c.seam.ore <= 0 || !c.reach.some((r) => (r.after ?? []).length === 0)) throw new Missed("after the first Work no card in the hand digs the face alone");
-    push(FRAME.hintDig, worked);
   });
   // Hard: the first hand that holds Hard's Rubble, where the player first meets it.
   moment("the opening on Hard", () => {

@@ -103,7 +103,7 @@ export function Pile(props: { readonly form: Form; readonly x: number; readonly 
               <span key={i} aria-hidden="true" style={{ ...card, ...(top === null ? { translate: `${u(-2.5 * under)} ${u(3 * under)}` } : { rotate: `${[-6, 4, -1][i + 3 - lies]}deg` }), ...(up && top === null ? { background: BACK } : {}), ...(up && props.lit === true ? { outline: `${u(3)} solid var(--game-spin)` } : {}) }}>
                 {up && top !== null && <CardPicture of={top} w={z.card} h={Math.round(z.high * 0.61)} />}
                 {up && top !== null && <span style={{ position: "absolute", inset: 0, background: STRIP }} />}
-                {up && top === null && <Glyph name="skate" style={{ position: "absolute", left: "50%", top: u(z.sign * 0.16), width: u(z.sign), height: u(z.sign), marginLeft: u(-z.sign / 2), color: "#a9b8c8" }} />}
+                {up && top === null && <Glyph name="trick" style={{ position: "absolute", left: "50%", top: u(z.sign * 0.16), width: u(z.sign), height: u(z.sign), marginLeft: u(-z.sign / 2), color: "#a9b8c8" }} />}
               </span>
             );
           })}

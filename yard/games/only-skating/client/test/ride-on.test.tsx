@@ -11,7 +11,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { cloneState, gameForRun, legalActions, redrawOtherwise, step } from "../../../../packages/core/src/index.ts";
+import { cloneState, gameForRun, legalActions, observe, redrawOtherwise, step } from "../../../../packages/core/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
@@ -24,11 +24,15 @@ import type { DebtRun, LineState } from "../../mechanics/types.ts";
 import { LINE, LINE_EV } from "../../mechanics/types.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
 import { debtIn, edit, endTurn as endTurnIn, fightOf, flat, inHand, play, read } from "../../test/helpers/fight.ts";
-import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
+import { lineFor, spotFight, tricksFor, unhurt, viewOf as turnView } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { comesTo } from "../bill.ts";
-import { costsOf, leftsOf } from "../costs.ts";
+import type { SeenPart } from "../costs.ts";
+import { costsOf, isAll, leftsOf } from "../costs.ts";
+import { PartSign } from "../cost.tsx";
+import { COSTS } from "../skin/palette.ts";
+import { intentOf } from "../table.tsx";
 import { LandMark } from "../land.tsx";
 import { afterLine, landLine, partLine, rideLine, sumLine } from "../bill-words.ts";
 import { engine } from "../engine.tsx";
@@ -231,6 +235,18 @@ describe("RIDE ON's number", () => {
     expect(rideLine(rideOf(at(1, true))!, String, 60)).toContain("Tearing loose takes 2 Grip and you have 1, so you wipe out.");
   });
 
+  // Regression (2026-12-24, three readers new to the page): the bolt and its number were read as a price of energy, and the 1 of
+  // her Grip as the number of the man who closes in beside it.
+  it("wears the clock before the energy her next turn begins with, and a minus on the Grip that keeps her on", () => {
+    const at = (grip: number): GameState => edit(game, fightOf(game, fight("a1-example"), STARTER), (es) => {
+      es.enc.player.block = 0;
+      Object.assign(es.enc.mech![LINE] as unknown as LineState, { ...TRICKED, closing: 2, grip });
+    });
+    const signs = (s: GameState, why: string): readonly string[] => [...(new RegExp(`data-part="${why}".*?(?=data-part=|$)`, "s").exec(page(s))?.[0] ?? "").matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!);
+    expect(signs(at(0), "energy")).toEqual(["turns", "energy"]);
+    expect(face(at(2)).numbers).toContain("−1");
+  });
+
   // Regression (2026-12-24, somebody new at the Prizefighter): four falls in one turn took four energy of the next, and nothing on RIDE ON or on LAND showed it.
   it("shows by every end what falls off a card leave of the next turn's energy, and nothing where it is what every turn has", () => {
     const falls = "hospital_flip";
@@ -260,16 +276,17 @@ describe("RIDE ON's number", () => {
     for (const line of signs) expect(said).toContain(line);
   });
 
-  // The lead, looking at the Town Clock (2026-12-24): one number stood on the button twice, with the place's sign and without.
-  it("says what the place takes once where that is all of it, and by itself where a hit takes some too", () => {
+  // One number stands on the button once: a sign alone beside the price has none (`isAll`). Beside one that has its number it has its own.
+  it("says by the place's sign what the place takes, wherever another sign stands beside it", () => {
     const clock = (block: number): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty: "hard", hp: 60 }), 60), (es) => {
       es.enc.turn = 2;
       es.enc.player.block = block;
     });
     const [held, open] = [clock(50), clock(0)], n = rideOf(held)!.after!.takes;
     expect(n).toBeGreaterThan(0);
-    expect([face(held).price, face(held).numbers.filter((x) => x === String(n))]).toEqual([`−${n}`, []]);
-    expect(face(held).parts).toContain(`place ${n}`);
+    expect(face(held).price).toBe(`−${n}`);
+    expect(face(held).parts.length).toBeGreaterThan(1);
+    expect([face(held).parts, face(held).numbers]).toEqual([expect.arrayContaining([`place ${n}`]), expect.arrayContaining([String(n)])]);
     expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
     expect(face(open).numbers).toContain(String(n));
   });
@@ -288,6 +305,38 @@ describe("LAND on a phone", () => {
   });
 });
 
+describe("what stands beside a price", () => {
+  const part = (why: "asks" | "grip" | "energy", n: number): SeenPart => ({ key: why, part: { why, n, ...(why === "asks" ? { name: "Rail Burn" } : {}) }, n, pale: false, would: false });
+  // Regressions (2026-12-24, somebody who added up nineteen turns from the page): the Grip a ride costs was a mint number, as what
+  // she gains is; and beside another sign Rail Burn's had no number, for being all of the price.
+  it("is a cost with its minus where it is a Grip, and has its number where another stands beside it", () => {
+    const [burn, grip] = [part("asks", 4), part("grip", 1)], drawn = inPage(createElement(PartSign, { part: grip, h: 20, thing: null }));
+    expect(drawn).toContain("\u22121");
+    expect(drawn).not.toContain(COSTS.hers);
+    expect([isAll(burn, { n: 4, fatal: false }, [burn]), isAll(burn, { n: 4, fatal: false }, [burn, grip])]).toEqual([true, false]);
+  });
+});
+
+describe("what a foe's next turn is said to be", () => {
+  const first = (s: GameState, enemy: string) => {
+    const enc = observe(game, s).screen as Extract<ReturnType<typeof observe>["screen"], { readonly view: "encounter" }>, e = enc.enemies.find((x) => (x.enemy as string) === enemy)!;
+    return intentOf(e, enc)!.chips;
+  };
+  // Regression (2026-12-24, somebody new at Suet the Cook): the arrow with 11 beside his cleaver was taken for next turn's blow, and is three turns off.
+  it("has no sign of a harder hit that isn't in it, whose number is in the hit's own words", () => {
+    const chips = first(spotFight("a2-boss"), "cook"), { grows } = turnView(spotFight("a2-boss"));
+    expect(grows.map((g) => g.soon)).toEqual([false]);
+    expect(chips.map((c) => c.glyph)).not.toContain("grows");
+    expect(chips[0]!.tip).toContain(`The next Cleaver does ${grows[0]!.to}.`);
+  });
+  // Regression (the same): a Greedygut nobody had hurt said only what he bites for, and healed 3 of the landing.
+  it("says what he heals if he is hurt by then, once she has a line to hurt him with", () => {
+    const bites = edit(game, spotFight("a2-larder"), (es) => void es.enc.enemies.forEach((e) => (e.intent = { ...e.intent!, action: game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.name === "Take a Bite")!.id }))), says = (s: GameState): string => first(s, "brute")[0]!.tip;
+    expect(says(bites)).not.toContain("Heals");
+    expect(says(lineFor(bites, 20))).toMatch(/Heals itself for \d+, if hurt by then\.$/);
+  });
+});
+
 describe("a gift of the gods that a landing pays for", () => {
   // Regression (2026-12-24, seen on the page): Blood In takes 1 as she lands, wherever she is, and it stood in the place's sign as the place's.
   it("stands on the strip under the gift's name, and not in the place's sign", () => {
@@ -297,7 +346,7 @@ describe("a gift of the gods that a landing pays for", () => {
     expect(c.strips.get(landing.key)!.map((p) => p.part)).toContainEqual(expect.objectContaining({ why: "asks", name: blessingDef(id).name, god: blessingDef(id).god, n: 1 }));
     // Under the pointer too (2026-12-24, somebody new: "many landings cost 1 health and LAND does not say what for").
     expect(sumLine(landing, read(game, s).enc.player.block)).toContain(`1 to ${blessingDef(id).name}`);
-    expect(partLine(landing.bill.parts.find((p) => p.why === "asks")!)).toBe(`${blessingDef(id).name} takes 1.`);
+    expect(partLine(landing.bill.parts.find((p) => p.why === "asks")!)).toBe("It takes 1 health.");
   });
 });
 

@@ -92,6 +92,35 @@ describe("Dot Pruitt", () => {
     expect(enc(s).enemies.map((e) => e.hp)).toEqual([100]);
   });
 
+  // Regression (2026-12-24): the rooms were told of nobody who would get up again. The game broke as Mrs. Abernathy's
+  // doorman went down with the glass in his hand, the lamp of the Breakwater Light stayed on nobody, and no sack fell.
+  it("a room hears of every man who goes down, whether he gets up or not", () => {
+    const tries = (g: Game, s: GameState, a: Action): GameState | null => { const r = step(g, s, a); return r.ok && r.state.screen.screen === "encounter" ? r.state : null; };
+    /** The man goes down on this turn, given his answer first or not. */
+    const down = (g: Game, id: string, turn: number, uid: number, given: boolean): GameState | null => {
+      let s = start(g, { case: id, deck: Array<string>(20).fill("jab"), hp: 900 });
+      for (let i = 1; i < turn; i++) s = end(g, s);
+      const met = given ? tries(g, s, { t: "answer", enemy: uid, card: enc(s).piles.hand[0]!.uid } as unknown as Action) : s;
+      if (met === null) return null;
+      s = edit(met, (x) => { enc(x).player.energy = 9; for (const e of enc(x).enemies) if (e.uid === uid) { e.hp = 1; e.block = 0; } });
+      return tries(g, s, { t: "play", card: enc(s).piles.hand[0]!.uid, target: uid } as Action);
+    };
+    const odd: string[] = [];
+    let fell = 0;
+    for (const c of Object.values(shipped.content.cases).filter((x) => x.mech !== undefined)) for (const turn of [1, 2]) for (const given of [false, true]) for (const uid of [1, 2, 3, 4, 5]) {
+      const [a, b] = [down(pack, c.id, turn, uid, given), down(game, c.id, turn, uid, given)];
+      if (a === null || b === null) continue;
+      fell++;
+      observe(game, b);
+      // Whoever comes once the room is clear comes later here, where nobody is out of it for good.
+      const both = enc(a).enemies.filter((e) => enc(b).enemies.some((x) => x.uid === e.uid)).map((e) => e.uid);
+      const [x, y] = [a, b].map((s) => JSON.stringify([enc(s).mech, enc(s).enemies.filter((e) => both.includes(e.uid)).map((e) => [e.uid, e.intent?.action])]));
+      if (x !== y) odd.push(`${c.id} ${uid} on turn ${turn}: ${x} but ${y}`);
+    }
+    expect(odd).toEqual([]);
+    expect(fell).toBeGreaterThan(50);
+  });
+
   it("a step of two symbols or more asks half as much again, the page says so, and no page offers to close it by fighting", () => {
     expect([sizes(start(pack, { case: "verify_quiet", deck: HITS })), sizes(start(game, { case: "verify_quiet", deck: HITS }))]).toEqual([[3, 1], [5, 1]]);
     const o = observe(game, start(game, { case: "verify_quiet", deck: HITS })).screen;
