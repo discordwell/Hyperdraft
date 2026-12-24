@@ -14,6 +14,7 @@ import { GLASSHOUSE } from "./glasshouse.ts";
 import { HARROW, OFF } from "./harrow.ts";
 import { Bench, away, body, seedOf } from "./kit.ts";
 import { MUSTER } from "./muster.ts";
+import { MEETS, OFTEN, PIECES, TEARS } from "./often.ts";
 import { EATEN, HANGS, ORCHARD, PICKED } from "./orchard.ts";
 import { CUT, PAGE } from "./page.ts";
 import { PLACES } from "./places.ts";
@@ -24,7 +25,7 @@ import { STRIKES, TAKING } from "./strikes.ts";
 import { THEM } from "./them.ts";
 
 /** In the order they are told in. */
-export const TABLES = { PAGE, FLESH, STRIKES, TAKING, THEM, BITES, HARROW, MUSTER, CAPSTAN, ORCHARD, GLASSHOUSE, APPEAL, SENTENCE, HOLD, PLACES, DEEDS, SIGNALS } as const satisfies Readonly<Record<string, Readonly<Record<string, Drawn>>>>;
+export const TABLES = { PAGE, FLESH, STRIKES, TAKING, THEM, BITES, HARROW, MUSTER, CAPSTAN, ORCHARD, GLASSHOUSE, APPEAL, SENTENCE, HOLD, OFTEN, PLACES, DEEDS, SIGNALS } as const satisfies Readonly<Record<string, Readonly<Record<string, Drawn>>>>;
 const DRAWN = Object.assign({}, ...Object.values(TABLES)) as Readonly<Record<string, Drawn>>;
 
 const BEDS = {
@@ -51,7 +52,7 @@ const BEDS = {
 export const NUMBERS = {
   SOUNDS: Object.fromEntries(Object.entries(TABLES).map(([name, table]) => [name, Object.fromEntries(Object.entries(table as Readonly<Record<string, Drawn>>).map(([id, d]) => [id, [d.bus, d.takes, d.ms, d.level] as const]))])),
   BEDS: Object.fromEntries(Object.entries(BEDS).map(([id, { secs }]) => [id, secs])),
-  AT: { ahead: AHEAD, cut: CUT, eaten: EATEN, hangs: HANGS, off: OFF, opened: OPENED, picked: PICKED, push: PUSH },
+  AT: { ahead: AHEAD, cut: CUT, eaten: EATEN, hangs: HANGS, meets: MEETS, off: OFF, opened: OPENED, picked: PICKED, pieces: PIECES, push: PUSH, tears: TEARS },
   RATE, TAIL,
 } as const;
 

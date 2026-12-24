@@ -4,7 +4,7 @@ import type { People } from "../peoples.ts";
 import type { Weapon } from "../weapons.ts";
 import { SOUNDS } from "./numbers.ts";
 
-export type Bite = Exclude<keyof typeof SOUNDS.BITES, "grip.look" | "squeeze.look" | "letGo.look">;
+export type Bite = Exclude<keyof typeof SOUNDS.BITES, "letGo.look">;
 
 /** With which sound each strikes there, or takes something: by their ids in the rules. Whoever has no picture of its own stands as a Raider, and bites as one. */
 const BY: Readonly<Record<string, Bite>> = {

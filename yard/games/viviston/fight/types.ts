@@ -312,6 +312,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   keepsHold?(c: C, a: Hand, n: N, id: string): boolean;
   /** A foe it holds stands in front of this rib though it is not caught. */
   stands?(c: C, a: Hand, n: N, id: string, rib: number): boolean;
+  /** The ship it holds is dragged along her as it is put from one bay before another: at every bay on the way all hands on it squeeze, and then lose so much grip. null: it is just put there. Of several hands that would, the first one does. */
+  hauls?(c: C, a: Hand, n: N, id: string): number | null;
   /** What it holds stands in front of this rib as well, if nothing else does. */
   covers?(c: C, a: Hand, n: N, id: string, rib: number): boolean;
   /** false: this cannot stand at this rib. */
@@ -406,6 +408,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   foeFires?(c: C, a: W, n: N, f: SeenFoe, act: Act): void;
   /** A caught foe's turn to act, which it does not. */
   idles?(c: C, a: W, n: N, f: SeenFoe): void;
+  /** The ship it holds is being dragged, by the hand `by`, and is before a bay on the way (`f.rib`): the hands on it have squeezed there, and have not lost their grip for it yet. `nth`: 0 at the first bay. */
+  hauled?(c: C, a: Hand, n: N, f: SeenFoe, by: string, nth: number): void;
   /** Every foe has acted; no hand has tired yet. */
   foesDone?(c: C, a: W, n: N): void;
   /** What it holds was hit. */

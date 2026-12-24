@@ -11,7 +11,7 @@ import { named, without } from "./without.ts";
 import { actText, tell, type Told } from "./words.ts";
 
 /** A bay where something may stand: what the words of her hands give for it there, by the hand, and the caught ships that would come loose. */
-export type Seating = { readonly rib: number; readonly gives: readonly { readonly arm: string; readonly says: string; /** It gives nothing there, and says why: the ship would be loose after the turn. */ readonly ends: boolean }[]; readonly loose: readonly string[] };
+export type Seating = { readonly rib: number; readonly gives: readonly { readonly arm: string; readonly says: string; /** It gives nothing there, and says why: the ship would be loose after the turn. */ readonly ends: boolean }[]; readonly loose: readonly string[]; /** The ship is dragged there, past the bays between, and has been squeezed also where it then comes loose. */ readonly drags: boolean };
 /** What stands on the board, asked of the rules. */
 export type Asked = {
   /** The grip of a hand on what it holds, or on this one of several, with everything that adds to it. */
@@ -95,7 +95,7 @@ export function door(book: FightBook): Door {
         weakest: () => f.weakest()?.id ?? null,
         front: (rib) => f.front(rib)?.id ?? null,
         keeps: () => s.things.filter((x) => (x.kind === "crate" || x.kind === "wreck") && pays(s, x) > 0).map((x) => x.id),
-        seats: (id) => seats(k, s, id).map(({ rib, gains, loose }) => ({ rib, gives: gains.map((g) => ({ arm: g.arm, says: fill(g.text, g.n), ends: g.ends })), loose })),
+        seats: (id) => seats(k, s, id).map(({ rib, gains, loose, drags }) => ({ rib, gives: gains.map((g) => ({ arm: g.arm, says: fill(g.text, g.n), ends: g.ends })), loose, drags })),
         bays: (id) => { const a = f.hand(id); return a ? f.baysOf(a) : []; },
         tell: (id) => tell(k, s, id),
       };

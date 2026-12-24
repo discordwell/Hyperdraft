@@ -19,7 +19,7 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-head { position: absolute; display: flex; align-items: baseline; gap: 16px; } .pl-head h1 { font-size: 34px; white-space: nowrap; } .pl-head > span { font-family: var(--font-display); font-style: italic; font-size: 17px; white-space: nowrap; text-shadow: 0 0 3px rgb(248 244 236 / .7), 0 0 9px rgb(248 244 236 / .6); }
 .pl-says { margin: 0 0 0 12px; font-family: var(--font-display); font-style: italic; font-size: 19px; line-height: 1.25; }
 
-.pl-ways { position: absolute; inset: 0; } .pl-ways path { fill: none; }
+.pl-ways { position: absolute; inset: 0; /* What lies under them, the city and the ship before it, can be pointed at. */ pointer-events: none; } .pl-ways path { fill: none; }
 .pl-ways .under { stroke: rgb(248 244 236 / .42); stroke-width: 6; stroke-linecap: round; }
 .pl-ways .way { stroke: rgb(42 22 32 / .6); stroke-width: 1.8; stroke-dasharray: 1.5 5.5; stroke-linecap: round; }
 .pl-ways .day { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; opacity: .74; }

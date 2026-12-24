@@ -7,7 +7,7 @@ type Size = readonly [sheet: number, tall: number, wide: number];
 const SIZES: readonly (readonly [RegExp, Size])[] = [
   // She lies on every page, and what the first chart shows is on her sheet.
   [/^bays-sperm(-bare|-closed)?$/, [0, 96, 4.4]], [/^bays-sperm-doors$/, [0, 60, 6.6]], [/^box-\d$/, [0, 30, 3]],
-  [/^corrigan$/, [0, 200, 1]], [/^corrigan-rings$/, [0, 230, 1]], [/^moon-/, [0, 32, 1]], [/^city-far$/, [0, 88, 2]], [/^stop-/, [0, 40, 3]],
+  [/^corrigan$/, [0, 200, 1]], [/^corrigan-rings$/, [0, 230, 1]], [/^moon-/, [0, 32, 1]], [/^city-far$/, [0, 88, 2]], [/^(absolute|appeal|sentence)-page$/, [0, 40, 4.6]], [/^stop-/, [0, 40, 3]],
   [/^(harrow|muster-whole|capstan-(over|jaw|beak|body))$/, [0, 60, 4]], [/^((ship|jaw|beak)-\d|snatcher-page|slick|lurker|catcher)$/, [0, 42, 5]],
   // The fights of the first act, her bare hands, and the parts of whoever begins.
   [/^(bare|hold-thumb$|hand-(hold|rest|lies|hang|tired)$)/, [1, 70, 2]], [/^(arm|fight|hang)-(great-arm|sling|suture)$/, [1, 76, 2]],

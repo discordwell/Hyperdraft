@@ -1,8 +1,8 @@
 // The picture of Viviston on one canvas: small beside its number in the bar, larger at the end of the way on the map. It shows how many of its lights are left and which ones those are, and each as it goes out (asked for so, 2026-12-24).
 import { pace } from '../../client/move/pace.ts';
-import { type Turning, burns, lampAt, windowAt } from './burns.ts';
+import { type Turning, burns, hitAt, lampAt, windowAt } from './burns.ts';
 import type { Nearness, Rect } from '../../client/berths.ts';
-import { CITY, type Light, type Spot, burning, comes, dark, has, lamp, nearIn, sharper, sheetOf, unlit } from './draw.ts';
+import { CITY, type Light, type Spot, burning, comes, dark, has, hit, lamp, nearIn, sharper, sheetOf, unlit } from './draw.ts';
 import { staysOf } from './order.ts';
 
 /** So far the glow of its outermost lights goes over its edge, in a city 1000 wide. */
@@ -86,6 +86,7 @@ export class CityCanvas {
       const inner = nearIn(near, q);
       lay(g, q, { near, px, fine, of }, (one) => (turn === null ? at : does(q, turn, windowAt(turn, inner.get(one)!))));
       lamp(g, q, px, near, turn === null ? at : does(q, turn, lampAt(turn)));
+      if (turn !== null) hit(g, q, px, near, hitAt(turn));
     }
     if (hails > 0) for (const q of burn) if (this.at[q] === 1) lamp(g, q, px, near, 1 + 1.5 * hails);
     if (over === undefined) this.shade = null;

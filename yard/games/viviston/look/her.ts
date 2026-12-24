@@ -17,6 +17,7 @@ import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, 
 import { LIFTS, plateOver } from './closed.ts';
 import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
 import { AFTER, doors, grownAt, GULPS, gulpedAt, knockedAt, knocksFor, lasts, type Now, nowAt, settles, shades } from './doors.ts';
+import { dips } from './hauled.ts';
 import { HER as CRANES, rests as hangs } from './cranes.ts';
 import { craneOf, edgeOf, onto } from './standing.ts';
 import { FEET, footAt, palmOf, restOf } from './stand.ts';
@@ -324,10 +325,12 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const surge = (t: number): number => runs.far * surges(t - runs.at, runs.lead);
   /** How hard what her hands hold pulls at her. */
   let pulled = 0;
+  /** What was set down on her last: when, and how far she goes down under it. */
+  let load = { t: -9, deep: 0 };
   /** Where the page has shifted her just now: a slow heave, and the swing of a blow; dead, she drifts off from the eye (asked for so, 2026-12-23), smaller, and a little turned. */
   const shift = (): Spot & { readonly s: number; readonly turn: number } => { if (still) return { x: 0, y: 0, s: 1, turn: 0 }; const t = performance.now() / 1000, age = t - blow.t, hit = blow.push === undefined && age < 1.4 ? Math.min(26, 5 + blow.harm) * Math.exp(-age * 4) * Math.sin(age * 15 + 0.4) : 0, falls = moves === null || open ? 0 : settles(t - moves), gone = dead === 'goes' || dead === 'lies' ? drifts(null, t - died, dead === 'lies' || left !== null ? 0 : 1, false) : null, u = innerWidth / 1728, /* a blunt blow pushes all of her away from it, at once, and she comes back, the slower the heavier it was (asked for so, 2026-12-23) */ shoved = blow.push === undefined || age > 6 * blow.push.back ? 0 : u * Math.min(22, 6 + 0.8 * blow.harm) * (1 - Math.exp(-age / 0.02)) * Math.exp(-age / blow.push.back);
     if (gone !== null && (dead === 'lies' || left !== null)) { const since = left === null ? 99 : (t - left.t) / 0.8, yet = (1 + since) * Math.exp(-since), [mx, my] = middle(); return { x: (gone.aside ?? 0) * u * (1 - yet) + ((left?.x ?? mx) - mx) * yet, y: gone.down * u * (1 - yet) + ((left?.y ?? my) - my) * yet, s: 1 + ((left?.long ?? F.w * k) / (F.w * k) - 1) * yet, turn: gone.tilt }; }
-    return { x: hit * 0.3 + shoved * (blow.push?.x ?? 0) + 9 * pulled * u + surge(t) + (gone?.aside ?? 0) * u, y: hit + shoved * (blow.push?.y ?? 0) + falls - 13 * pulled * u + (gone?.down ?? 0) * u + (view?.is === 'whole' && gone === null ? 2.5 * Math.sin(/* from where her picture lay */ seenFor() * 0.7) : 0), s: 1 / (1 + (gone?.far ?? 0)), turn: gone?.tilt ?? 0.011 * pulled }; };
+    return { x: hit * 0.3 + shoved * (blow.push?.x ?? 0) + 9 * pulled * u + surge(t) + (gone?.aside ?? 0) * u, y: hit + shoved * (blow.push?.y ?? 0) + load.deep * u * dips(t - load.t) + falls - 13 * pulled * u + (gone?.down ?? 0) * u + (view?.is === 'whole' && gone === null ? 2.5 * Math.sin(/* from where her picture lay */ seenFor() * 0.7) : 0), s: 1 / (1 + (gone?.far ?? 0)), turn: gone?.tilt ?? 0.011 * pulled }; };
   /** Where a place of the window is that goes with her: she turns and shrinks about her middle. */
   const moved = (x: number, y: number, { s, turn, ...o }: ReturnType<typeof shift>): Spot => { const [mx, my] = middle(), c = s * Math.cos(turn), z = s * Math.sin(turn); return { x: mx + o.x + (x - mx) * c - (y - my) * z, y: my + o.y + (x - mx) * z + (y - my) * c }; };
   const middle = (): readonly [number, number] => [ox + (F.w / 2) * k, oy + (F.h / 2) * k];
@@ -400,6 +403,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
       if (what.gapes !== undefined || what.lamps !== undefined) { gapes = what.gapes ?? gapes; lamps = what.lamps ?? lamps; if (view !== null && eases === 0) eases = requestAnimationFrame(ease); if (Object.keys(what).every((q) => q === 'gapes' || q === 'lamps')) return; }
       if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') { died = t; left = null; } else if (dead !== 'goes') { died = -99; left = null; } dead = what.dead; for (const c of sheets) if (c !== glow) dims(c, dead, still); if (eye !== null) dims(eye.canvas, dead, still); eyes?.dead(dead ?? null); goes(wants); }
+      if (what.dips !== undefined) { load = { t: performance.now() / 1000, deep: what.dips }; if (Object.keys(what).length === 1) return; }
       if (what.swallows !== undefined) knocks(what.swallows, 0, performance.now() / 1000, what.swallows.lead);
       if (what.runs !== undefined) { const { lead, far } = what.runs; runs = { at: performance.now() / 1000 + lead, lead, far }; if (Object.keys(what).length === 1) return; }
       if (what.struck !== undefined) { if (what.struck !== null) { const { at, harm, room = 9, push } = what.struck, t = performance.now() / 1000; blow = { t, harm, ...(push === undefined ? {} : { push: { ...push, back: Math.min(0.09 + 0.012 * harm, Math.max(0.05, room / 4)) } }) }; if (push !== undefined) knocks(at, harm, t); eyes?.struck(what.struck.at, what.struck.harm); } if (Object.keys(what).length === 1) return; }
