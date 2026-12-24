@@ -766,19 +766,35 @@ describe("Gloves", () => {
   const pack = (w: Water, text = ""): readonly unknown[] => endAhead(w.es, text)!.pack.map((x) => [x.her, x.him !== null]);
 
   it("his pack bites whoever bled this turn, even him, and circles while neither has; the plan says which", () => {
-    const w = new Water({ hunt: "boss-1b", floor: ["sperm-whale", "sperm-whale"] });
-    const [a, b] = w.s.followers.map((f) => f.id) as [number, number];
-    expect([comes(w).length, w.kin.length]).toEqual([2, 1]);
-    const guards = strikesOn(w.es, w.s, []).flatMap((x) => (typeof x.ref === "string" ? [x.ref] : [])).map((ref, i) => `${[a, b][i]!}:g>${ref}`).join(",");
+    const w = new Water({ hunt: "boss-1b", floor: ["sperm-whale", "sperm-whale", "sperm-whale"] });
+    const ids = w.s.followers.map((f) => f.id);
+    const a = ids[0]!;
+    expect([comes(w).length, w.kin.length]).toEqual([3, 1]);
+    const guards = strikesOn(w.es, w.s, []).flatMap((x) => (typeof x.ref === "string" ? [x.ref] : [])).map((ref, i) => `${ids[i]!}:g>${ref}`).join(",");
     // Nothing of his gets through: a guard's hurt is not her blood.
     expect([pack(w, ""), pack(w, guards), pack(w, `${a}:s`)]).toEqual([[[true, false]], [[false, false]], [[true, true]]]);
-    const calm = new Water({ hunt: "boss-1b", floor: ["sperm-whale", "sperm-whale"] });
+    const calm = new Water({ hunt: "boss-1b", floor: ["sperm-whale", "sperm-whale", "sperm-whale"] });
     const heard = saidAs(calm, () => calm.take({ t: "endTurn", payload: guards }));
     expect([calm.hurt, calm.dealt, heard.some((x) => /circles: neither of you bled/.test(x))]).toEqual([0, 0, true]);
     // He bleeds: the bite of his own takes health off him beside her strike.
     const strike = w.s.followers[0]!.power;
     w.take({ t: "endTurn", payload: `${a}:s` });
     expect(w.dealt).toBe(strike + 2);
+  });
+
+  // Regression (the players' count, 2026-12-24: 4.3 health before 19 decks, nothing before nine of them): two strikes a turn, and
+  // the two ghosts of one ink stopped both, so that he bled nobody and his pack bit only him.
+  it.each([["Regular", {}], ["Hard", { hard: true }]] as const)("one ink does not stop him: on %s he strikes once more than it makes ghosts, and his pack has her blood from turn 2 on", (_, how) => {
+    const w = new Water({ hunt: "boss-1b", floor: ["ghost", "ghost"], ...how });
+    for (let turn = w.es.enc.turn; turn <= 5; turn++) {
+      const [x, y] = w.s.followers.filter((f) => f.key === "ghost").map((f) => f.id) as [number, number];
+      const stopped = strikesOn(w.es, w.s, []).flatMap((s) => (typeof s.ref === "string" ? [s] : [])).sort((p, q) => q.amount - p.amount).slice(0, 2);
+      const text = stopped.map((s, i) => `${[x, y][i]!}:g>${s.ref}`).join(",");
+      expect([turn, pack(w, text)[0]]).toEqual([turn, [true, false]]);
+      w.take({ t: "endTurn", payload: "" });
+      w.s.followers = new Water({ floor: ["ghost", "ghost"] }).s.followers;
+      w.state.run.hp = w.state.run.maxHp;
+    }
   });
 
   it("at his mark he cannot stop bleeding: more of his pack come, they bite him in every turn from then on, and her only if she has bled", () => {
