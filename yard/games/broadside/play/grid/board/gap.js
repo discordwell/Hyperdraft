@@ -18,12 +18,12 @@ const FILE = 128, SLOW = 8, LAG = 230, ALL = 430 // the freighters behind her: f
 const SEEN = `uniform float uSeen; vec3 seen(vec3 c){ return mix(${vec(INK.space)}, c, uSeen); }`
 
 /** Boxes in one geometry, each with its tone: [x, y, z, long, high, wide, tone], and at its front end so much narrower: thin. */
-function boxes(list) {
+export function boxes(list) {
   const P = [], N = [], K = []; for (const [x, y, z, l, h, w, tone, thin = 1] of list) { const b = new T.BoxGeometry(l, h, w).toNonIndexed(), p = b.attributes.position; for (let i = 0; i < p.count; i++) if (p.getX(i) > 0) p.setZ(i, p.getZ(i) * thin); b.computeVertexNormals(); const n = b.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); N.push(n.getX(i), n.getY(i), n.getZ(i)); K.push(tone) } b.dispose() }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('tone', new T.Float32BufferAttribute(K, 1)); return g
 }
 /** One freighter, as long as 1, bow to +x, as it is in the pictures (../pieces/places.js, freighter): pale, and drawn so that one knows a ship by it where it is no longer than a word: a bow that narrows, two dark holds, and behind them its bridge with the lamp on it. tone 2: what its engine gives. */
-const FREIGHTER = [[0.38, 0, 0, 0.24, 0.20, 0.44, 1, 0.3], [0, -0.03, 0, 0.58, 0.14, 0.44, 1], [0.15, 0.06, 0, 0.17, 0.08, 0.22, 0.5], [-0.07, 0.06, 0, 0.17, 0.08, 0.22, 0.5], [-0.32, 0.08, 0, 0.22, 0.32, 0.44, 1], [-0.45, 0, 0, 0.08, 0.14, 0.24, 0.45], [-0.64, 0, 0, 0.30, 0.02, 0.13, 2]], LAMP = -0.31
+export const FREIGHTER = [[0.38, 0, 0, 0.24, 0.20, 0.44, 1, 0.3], [0, -0.03, 0, 0.58, 0.14, 0.44, 1], [0.15, 0.06, 0, 0.17, 0.08, 0.22, 0.5], [-0.07, 0.06, 0, 0.17, 0.08, 0.22, 0.5], [-0.32, 0.08, 0, 0.22, 0.32, 0.44, 1], [-0.45, 0, 0, 0.08, 0.14, 0.24, 0.45], [-0.64, 0, 0, 0.30, 0.02, 0.13, 2]], LAMP = -0.31
 
 /** The point of a line that lies nearest: how far away, where, by how much of the line, and which way the line goes there. */
 function nearest(line, x, z) {
