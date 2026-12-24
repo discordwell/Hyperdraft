@@ -104,8 +104,7 @@ export function pageDrawn(page: { readonly id: string }): { readonly sign: React
   return picture === null ? null : { sign: <EventPicture of={picture} /> };
 }
 function EventPicture(props: { readonly of: string }) {
-  // As wide as leaves THE STEAKHOUSE its room beside it, the longest word a name of theirs has.
-  const w = useForm() === "phone" ? 190 : 272;
+  const w = useForm() === "phone" ? 190 : 300;
   const h = Math.round((w * 9) / 16);
   return (
     <span data-wiki-picture={props.of} style={{ float: "right", margin: "0 0 8px 14px", width: w, height: h, borderRadius: 6, overflow: "hidden", border: "2px solid var(--game-ink-plum)" }}>

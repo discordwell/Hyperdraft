@@ -142,7 +142,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const health = cap(healthSaid(game));
   type Draft = Omit<AskPage, "links" | "makes" | "reads"> & { readonly extra: readonly string[]; readonly refs?: { readonly makes: readonly Ref[]; readonly reads: readonly Ref[] } };
   const foeDraft = (d: EnemyDef): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: foeText(game, d, health, own), extra: [] });
-  const ruleDraft = (r: Pick<OwnPage, "id" | "title" | "text" | "event" | "act" | "gets">): Draft => ({ id: ownPage(r), kind: "rule", title: r.title, text: r.text, extra: [], ...(r.event === true ? { act: r.act ?? 1 } : {}), ...(r.gets === undefined ? {} : { gets: r.gets }) });
+  const ruleDraft = (r: Pick<OwnPage, "id" | "title" | "text" | "event">): Draft => ({ id: ownPage(r), kind: "rule", title: r.title, text: r.text, extra: [] });
   const drafts: Draft[] = [
     ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map(cardLine).join("\n"), extra: [] })),
@@ -183,19 +183,18 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     const things = (xs: readonly string[]) => xs.filter((x) => !x.startsWith("u:"));
     const ruled = makes.filter((x) => x.startsWith("u:")).map((x) => titles.get(x)!);
     const answers = questions[d.id] ?? [];
-    const others = [...(asks[d.id] ?? []), ...(d.gets ?? [])];
     const lines = [
       ...d.text.split("\n"),
       ...answers.map(questionLine),
       ...(things(makes).length > 0 ? [`Makes it: ${listed(things(makes))}.`] : []),
       ...(ruled.length > 0 ? [`Made by the rule${ruled.length > 1 ? "s" : ""} ${and(ruled)}.`] : []),
       ...(reads.length > 0 ? [`Reads it: ${listed(reads)}.`] : []),
-      ...(others.length === 0 ? [] : [`${OTHER_WORDS}${others.join(", ")}.`]),
+      ...(asks[d.id] === undefined ? [] : [`${OTHER_WORDS}${asks[d.id]!.join(", ")}.`]),
     ].filter((x) => x !== "");
     // A line said once: a page's first line is its popout, which a game's page may say again.
     const text = lines.filter((x, i) => lines.indexOf(x) === i).join("\n");
     const links = [...new Set([...d.extra, ...makes, ...reads, ...said([d.short ?? "", d.text, ...answers.map(questionLine)].join("\n"), among)])].filter((x) => x !== d.id && linked(x));
-    return { id: d.id, kind: d.kind, title: d.title, ...(d.short === undefined ? {} : { short: d.short }), text, links, ...(d.refs === undefined ? {} : { makes, reads }), ...(d.gets === undefined ? {} : { gets: d.gets }), ...(d.act === undefined ? {} : { act: d.act }), ...(answers.length === 0 ? {} : { questions: answers }) };
+    return { id: d.id, kind: d.kind, title: d.title, ...(d.short === undefined ? {} : { short: d.short }), text, links, ...(d.refs === undefined ? {} : { makes, reads }), ...(answers.length === 0 ? {} : { questions: answers }) };
   };
   const pages = drafts.map((d) => pageFrom(d));
   // A page held back may name what a run that has come to its act has met: the file's pages and the foes held back with

@@ -92,11 +92,9 @@ export type GameTerms = {
 /**
  * A page of a game's own words, found by its title and by the words a player brings for it (`asks`). Its first line is its
  * answer. `act`: the act it tells of, where the wiki holds that act back (`LaterPage`); absent, it is open from the start.
- * `event`: it tells of what can stand at a stop of the road, and is `v:<id>` where every other is `u:<id>`. `gets`: what one
- * gets there, in a player's words ("heal", "remove a card"). They name what is got and not the page: an answer about it
- * lists the page beside its own words.
+ * `event`: it tells of what can stand at a stop of the road, and is `v:<id>` where every other is `u:<id>`.
  */
-export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[]; readonly act?: number; readonly event?: true; readonly gets?: readonly string[] };
+export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[]; readonly act?: number; readonly event?: true };
 /** The page of a game's own words, by the name the wiki opens it by. */
 export const ownPage = (p: Pick<OwnPage, "id" | "event">): string => `${p.event === true ? "v" : "u"}:${p.id}`;
 
@@ -208,9 +206,6 @@ export type AskPage = {
   readonly reads?: readonly string[];
   /** The words a player brings for it (`GameTerms.asks`): in the file they are its text's last line, `OTHER_WORDS`. */
   readonly asks?: readonly string[];
-  /** Of what can stand at a stop of the road (`OwnPage.event`): what one gets there, in a player's words, which the file says in that line too; and the act it stands in. */
-  readonly gets?: readonly string[];
-  readonly act?: number;
   /** The questions it answers (`GameTerms.questions`): in the file each is a line of its text too (`questionLine`). */
   readonly questions?: readonly Question[];
 };

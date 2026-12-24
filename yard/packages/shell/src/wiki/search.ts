@@ -22,9 +22,8 @@ import { questionAsked, questionChosen, questionsFitting, saysLittle } from "./q
  * the answer, whose words are its page's own and all that was asked, so no model is asked for another. `fits`: the game's own question it fits best, whose
  * answer this is, and a second that fits about as well, whose answer stands beside it; each is drawn under its own words. `named`: the question says its page's name, or a player's word for it, and does not only share words with its text. `held`: the
  * page it names, which the file holds back until a run has come to its act: the answer is that and a press that opens it.
- * `road`: the pages of what stands on the road and gives what it asks for, each a row under the answer.
  */
-export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string; readonly asked?: string; readonly fits?: readonly Answered[]; readonly named?: boolean; readonly held?: string; readonly road?: readonly string[] };
+export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string; readonly asked?: string; readonly fits?: readonly Answered[]; readonly named?: boolean; readonly held?: string };
 
 /**
  * Words a question is made of that say nothing of what it asks about, and the words of asking itself ("say only the
@@ -38,12 +37,8 @@ const tokensOf = (s: string): string[] => [...new Set((s.toLowerCase().match(/[\
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const whole = (s: string): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])${escape(s)}(?![\\p{L}\\p{N}])`, "iu");
 
-/** Whether a page tells of what can stand at a stop of the road (registry.ts `OwnPage.event`). */
-const onRoad = (p: AskPage): boolean => p.id.startsWith("v:");
-
-/** A page's whole title as a question says it, in any case; that of a foe, or of what stands on the road, without its "The" too, and a foe's one or several ("the heelers"). */
-const titleSaid = (p: AskPage): RegExp => (p.kind === "foe" ? new RegExp(`(?<![\\p{L}\\p{N}])${escape(bareName(p))}s?(?![\\p{L}\\p{N}])`, "iu") : whole(onRoad(p) ? bareName(p) : p.title));
-const bareName = (p: AskPage): string => p.title.replace(/^The /u, "");
+/** A page's whole title as a question says it, in any case; a foe's without its "The" too, one or several ("the heelers"). */
+const titleSaid = (p: AskPage): RegExp => (p.kind === "foe" ? new RegExp(`(?<![\\p{L}\\p{N}])${escape(p.title.replace(/^The /u, ""))}s?(?![\\p{L}\\p{N}])`, "iu") : whole(p.title));
 const saysTitle = (q: string, p: AskPage): boolean => titleSaid(p).test(q);
 
 /** How a term is found in a question: its forms as the registry reads them, in any case; or its title, plural or not. */
@@ -423,7 +418,7 @@ const MOST_TYPED = 8;
 
 /**
  * The pages by what is typed so far: a title that is it, one that begins with it, one with a word that does, then those a
- * player has such a word for, or for what one gets there. A rule named as a word of the game is gives way to the word's page.
+ * player has such a word for. A rule named as a word of the game is gives way to the word's page.
  */
 export function pagesTyped(typed: string, pages: readonly AskPage[]): AskPage[] {
   const bare = (s: string): string => s.trim().toLowerCase().replace(/^the\s+/u, "");
@@ -435,7 +430,7 @@ export function pagesTyped(typed: string, pages: readonly AskPage[]): AskPage[] 
     if (t === q) return 0;
     if (t.startsWith(q)) return 1;
     if (inWord.test(t)) return 2;
-    return [...(p.asks ?? []), ...(p.gets ?? [])].some((a) => bare(a).startsWith(q)) ? 3 : 4;
+    return (p.asks ?? []).some((a) => bare(a).startsWith(q)) ? 3 : 4;
   };
   const words = new Set(pages.filter((p) => p.kind === "term").map((p) => bare(p.title)));
   return pages
@@ -528,81 +523,21 @@ function figureAsked(q: string, foes: readonly AskPage[]): AskPage | null {
   return figure !== undefined && whole(figure).test(q) ? foe : null;
 }
 
-/** The most pages of the road an answer lists. */
-const MOST_ROAD = 8;
-/** A word less its ending, a plural's first: "fittings" and "fitting" are one. */
-const rootOf = (w: string): string => stemOf(w.replace(/s$/u, ""));
-/** The words that ask what a thing is. */
-const WHAT_IT_IS = /(?<![\p{L}\p{N}])(what|whats|means?|meaning|explain|define|definition|describe|works?|working)(?![\p{L}\p{N}])/iu;
-
-/**
- * The pages of what stands on the road where one gets what a question asks for (`AskPage.gets`), those of the `act` it is
- * asked in first: "heal", "where can I remove a card". One that says more asks something else ("does a rare card cost
- * more"), and so does one of what the word means ("what is a fitting").
- * Regression (2026-12-24): "heal", asked with a milk bar ahead on the map that heals, was answered with the station
- * alone; and "upgrade a card" with one event of an act gone by, in place of what an upgrade is.
- */
-function roadAsked<P extends AskPage>(q: string, pages: readonly P[], terms: CompiledTerms | null, act: number): readonly P[] {
-  const words = q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  const said = new Set(words.map(rootOf));
-  const got = new Set<string>();
-  const there = pages.filter((p) => {
-    const ways = (p.gets ?? []).map((g) => tokensOf(g).map(rootOf)).filter((g) => g.length > 0 && g.every((w) => said.has(w)));
-    for (const w of ways.flat()) got.add(w);
-    return ways.length > 0;
-  });
-  if (there.length === 0) return [];
-  const rest = words.filter((w) => !got.has(rootOf(w)));
-  if (!saysLittle(rest.join(" ")) || namedSpans(q, pages, terms).length > 0) return [];
-  if (WHAT_IT_IS.test(q) && meaningAsked(q, pages, terms) !== null) return [];
-  return [...there.filter((p) => p.act === act), ...there.filter((p) => p.act !== act)].slice(0, MOST_ROAD);
-}
-
-/** Whether a question says a word a player has for a page. */
-const callsBy = (q: string, p: AskPage): boolean => (p.asks ?? []).some((w) => whole(w).test(q));
-/**
- * Whether a question says a page's name and little beside it, and no open page's that is as long. A player's word for a
- * page is a name too, but for what stands on the road: a choice there may be any word ("Sell").
- */
-const callsHeld = (q: string, p: AskPage, open: readonly AskPage[], terms: CompiledTerms | null): boolean =>
-  (saysTitle(q, p) || (!onRoad(p) && callsBy(q, p))) && littleBeside(q, p, open, terms) && !open.some((o) => saysTitle(q, o) && bareName(o).length >= bareName(p).length);
-
-/** What is said of a page the file holds back: where it waits, and no more. */
-const heldAnswer = (p: LaterPage): Answer => ({
-  answer: p.title.endsWith(`Act ${p.act}`) ? `The page opens when you get to Act ${p.act}.` : `${p.title} waits in Act ${p.act}. The page opens when you get there.`,
-  pages: [], named: true, held: p.id,
-});
-
 /** The most pages a guess links. */
 const MOST_GUESSED = 3;
 
 /**
- * What the wiki says to a question, with no model: its best page's words and the pages they rest on, and under them what
- * stands on the road and gives what it asks for (`roadAsked`; `act`: the one the player's run stands in).
- */
-export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerms | null, termsGiven?: GameTerms, act = 1): Answer {
-  const given = file?.pages ?? (termsGiven === undefined ? [] : termPages(termsGiven));
-  const said = answerWords(q, given, file?.later ?? [], terms);
-  const road = roadAsked(q, given, terms, act).map((p) => p.id).filter((id) => !said.pages.includes(id));
-  if (road.length === 0) return said;
-  return said.named === true || said.fits !== undefined ? { ...said, road } : { answer: "You can get that at these stops.", pages: [], named: true, road };
-}
-
-/**
- * The words that answer a question. One that names no open page and one held back is told where that one waits, and no
- * more: Panel.tsx has the press that opens it.
+ * What the wiki says to a question, with no model: its best page's words and the pages they rest on. A question that
+ * names no open page and one held back is told where that one waits, and no more: Panel.tsx has the press that opens it.
  * Regression (2026-12-22): "how much HP does Alderman Ashworth have" was told what HP is, and "what does the drowned
  * miner do" what the Miner does.
  */
-function answerWords(q: string, given: readonly AskPage[], later: readonly LaterPage[], terms: CompiledTerms | null): Answer {
+export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerms | null, termsGiven?: GameTerms): Answer {
+  const given = file?.pages ?? (termsGiven === undefined ? [] : termPages(termsGiven));
   const own = questionChosen(q, given) ?? (meaningAsked(q, given, terms) === null ? questionAsked(q, given, terms) : null);
   if (own !== null) return { answer: own.question.a, pages: [own.page], asked: own.question.q, named: true };
   const pages = withNicks(given, terms);
-  const held = later.filter((p) => p.unsaid !== true);
-  // Regression (2026-12-24): "the auction", which waits in Act 3 as a foe may, was told that the rules say nothing on it,
-  // and "hello again", another, what a repeat is.
-  const called = held.find((p) => callsHeld(q, p, given, terms));
-  if (called !== undefined) return heldAnswer(called);
+  const held = (file?.later ?? []).filter((p) => p.unsaid !== true);
   const foes = foesAsked(q, [...pages, ...held]);
   const waits = held.find((p) => foes.includes(p));
   const figure = figureAsked(q, foes);
@@ -619,10 +554,7 @@ function answerWords(q: string, given: readonly AskPage[], later: readonly Later
     if (about === undefined) return { ...said, named: true };
     return { answer: `${said.answer}\n${firstLine(about).startsWith(about.title) ? "" : `${about.title}: `}${firstLine(about)}`, pages: [...new Set([page.id, about.id, ...said.pages])].slice(0, MOST_LINKS), named: true };
   }
-  if (waits !== undefined) return heldAnswer(waits);
-  // Who stands there, or what one gets there, where nothing open is or gives it.
-  const there = held.find((p) => callsBy(q, p) && littleBeside(q, p, pages, terms)) ?? (roadAsked(q, pages, terms, 0).length === 0 ? roadAsked(q, held, terms, 0)[0] : undefined);
-  if (there !== undefined) return heldAnswer(there);
+  if (waits !== undefined) return { answer: `${waits.title} waits in Act ${waits.act}. The page opens when you get there.`, pages: [], named: true, held: waits.id };
   if (best === undefined) return { answer: "The rules say nothing on that. Try a word from a card.", pages: [] };
   // Regression (2026-12-22, 199 questions in players' words, three games): of 15 answered from a page that only shares
   // words with them, 2 were answered right and the rest told something else as the answer ("how do I win" with what the
@@ -675,5 +607,5 @@ function answerOf(q: string, best: AskPage, pages: readonly AskPage[], terms: Co
     return { answer: `${firstLine(best)}${made}`, pages: links.slice(0, MOST_LINKS) };
   }
   const links = [best.id, ...best.links].filter((id, i, all) => all.indexOf(id) === i && byId.has(id));
-  return { answer: best.kind === "foe" || onRoad(best) ? foeLines(best) : firstLine(best), pages: links.slice(0, MOST_LINKS) };
+  return { answer: best.kind === "foe" ? foeLines(best) : firstLine(best), pages: links.slice(0, MOST_LINKS) };
 }

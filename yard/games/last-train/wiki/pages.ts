@@ -52,7 +52,6 @@ const rider = (k: RiderKey): OwnPage => {
 const event = (h: Happening): OwnPage => ({
   ...pages(h.key, h.name, [h.where, ...(h.says === null ? [] : [`${h.says.by}: "${h.says.text}"`]), ...h.ways.map(wayLine), h.note], h.asks, h.act),
   event: true,
-  gets: h.gets,
 });
 
 export const PAGES: readonly OwnPage[] = [

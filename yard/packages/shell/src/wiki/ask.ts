@@ -23,12 +23,11 @@ const isPage = (p: unknown): p is AskPage => {
   return typeof o === "object" && o !== null && typeof o.id === "string" && typeof o.title === "string" && typeof o.text === "string" && Array.isArray(o.links);
 };
 
-/** A page with the words a player brings for it taken out of its text (its last line, `OTHER_WORDS`), into `asks`, but for those of what one gets there (`gets`). */
+/** A page with the words a player brings for it taken out of its text (its last line, `OTHER_WORDS`), into `asks`. */
 function withAsks(p: AskPage): AskPage {
   const at = p.text.lastIndexOf("\n") + 1;
   if (!p.text.startsWith(OTHER_WORDS, at)) return p;
-  const said = p.text.slice(at + OTHER_WORDS.length).replace(/\.$/, "").split(", ");
-  return { ...p, text: p.text.slice(0, Math.max(0, at - 1)), asks: said.filter((w) => p.gets?.includes(w) !== true) };
+  return { ...p, text: p.text.slice(0, Math.max(0, at - 1)), asks: p.text.slice(at + OTHER_WORDS.length).replace(/\.$/, "").split(", ") };
 }
 
 /** A page with the questions it answers taken out of its text, where the file says each as a line (`questionLine`). */
