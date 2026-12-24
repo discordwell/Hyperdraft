@@ -199,11 +199,11 @@ button.enc-block { --tick: 1.05; }
 }
 .enc-zone {
   position: absolute; pointer-events: none; border: var(--stroke-heavy) dashed var(--paper);
-  display: flex; align-items: flex-start; justify-content: center; z-index: var(--z-preview);
+  display: flex; align-items: flex-start; justify-content: center;
 }
 /* The room, for a card that names nobody: its frame comes in as the card is lifted, in the red of what is played on
-   somebody, heavier where the play fells one of them, and whole once the card is over it. The ring on the one it will hit
-   closes on him. */
+   somebody, heavier where the play fells one of them, and whole once the card is over it. It lies on the floor's own
+   layer, as the rings do, so that no number is under it. The ring on the one it will hit closes on him. */
 .enc-zone-play { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, 22px; border-color: var(--aim-ring); outline: 2px solid var(--aim-halo); }
 .enc-zone-play[data-strong="true"] { box-shadow: inset 0 0 0 4px var(--aim-halo), inset 0 0 0 9px var(--aim-ring); }
 @keyframes enc-zone-in { from { transform: translate(var(--from)); } }

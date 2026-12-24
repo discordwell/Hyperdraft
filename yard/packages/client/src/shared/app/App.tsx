@@ -39,7 +39,6 @@ import { Front } from "../../run/Title.tsx";
 import { LeaveTutorial } from "../../run/teach/Leave.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
-import { wantPages } from "../wiki/pages.ts";
 import { wiki } from "../wiki/store.ts";
 
 /**
@@ -139,9 +138,6 @@ function Page(props: { readonly frame: Frame; readonly run: ReturnType<typeof BE
   }
 }
 
-/** How long after the page first draws its wiki's file is read. */
-const PAGES_AFTER_MS = 1000;
-
 export function App() {
   const store = useStore();
   const snap = useSnap();
@@ -151,7 +147,8 @@ export function App() {
   const asking = useRef(false);
   asking.current = ask !== null;
   const swallowClick = useRef(false);
-  // The game's wiki open over the page leaves everything under it as it stood, out of reach until it closes.
+  // The wiki open over the page leaves everything under it as it stood, a step back and out of reach until it closes (wiki/Frame.tsx).
+  const under = useRef<HTMLDivElement>(null);
   const wikiAsked = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   const wikiPart = useLater(WIKI, wikiAsked);
   const wikiOpen = wikiAsked && wikiPart !== null;
@@ -160,16 +157,6 @@ export function App() {
   }, [wikiOpen]);
   // Drawn again when the page learns of the pictures behind the opening's (parts.ts PICTURES).
   useSyncExternalStore(onLearnt, timesLearnt, timesLearnt);
-  // Its pages are read once what is on screen and the scene behind it have come, so a click on a word finds its page; one
-  // made before asks for them itself.
-  useEffect(() => {
-    let live = true;
-    const t = setTimeout(() => void ahead.settled().then(() => live && wantPages()), PAGES_AFTER_MS);
-    return () => {
-      live = false;
-      clearTimeout(t);
-    };
-  }, []);
   /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -319,7 +306,7 @@ export function App() {
   };
   return (
     <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on} open={snap.screen === "title" || snap.screen === "tellers"}>
-      <div inert={wikiOpen} data-opening={snap.prologue === null ? undefined : "true"} style={{ display: "contents" }}>
+      <div ref={under} inert={wikiOpen} data-region="under" data-opening={snap.prologue === null ? undefined : "true"} style={{ position: "absolute", inset: 0 }}>
       <Screen frame={f} />
       {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
       {snap.prologue !== null && (opening !== null && (stands || !freezes) ? <opening.Prologue p={snap.prologue} /> : (
@@ -331,7 +318,6 @@ export function App() {
       {fight !== null && snap.actCard !== null && snap.seam === null && <fight.ActCard card={snap.actCard} />}
       {/* Rule 186 between two acts: the heal, the act's card, then the opening; any cutscene over all. */}
       {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}
-      <Corner />
       {snap.screen !== "encounter" && <Undo frame={f} />}
       {snap.wayOpen && <WayBack frame={f} />}
       {run !== null && <run.Drawers kind={snap.drawer} />}
@@ -340,7 +326,8 @@ export function App() {
       {run !== null && snap.screen !== "encounter" && <run.Stamped />}
       {run !== null && <run.GoThere frame={f} />}
       </div>
-      {wikiPart !== null && <wikiPart.WikiLayer />}
+      <Corner over={wikiOpen ? wikiPart.Z.corner : null} />
+      {wikiPart !== null && <wikiPart.WikiLayer under={under} />}
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
       <TipLayer height={f.size.h} />
       <No />

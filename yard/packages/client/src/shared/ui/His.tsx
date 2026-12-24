@@ -36,10 +36,11 @@ function useToday(obs: Observation | undefined): { readonly run: RunView; readon
   const shown = obs ?? snap.shown ?? snap.obs;
   const coming = useAir("purse");
   const onWay = useAir("deck");
+  const heals = useAir("heart");
   if (shown === null) return null;
   const view = obs === undefined ? snap.view : null;
   const run = shown.run;
-  return { run, hp: view?.hp ?? run.hp, gold: view?.gold ?? run.gold, deck: view?.deck.length ?? run.deck.length, coming, onWay };
+  return { run, hp: (view?.hp ?? run.hp) - heals, gold: view?.gold ?? run.gold, deck: view?.deck.length ?? run.deck.length, coming, onWay };
 }
 
 /** The act's days as boxes to fill, today's in red pencil, the last one's dark; their words a tooltip. */

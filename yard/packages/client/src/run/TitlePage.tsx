@@ -7,7 +7,7 @@
 //
 // owner 2026-12-02, brand.md: HYPERDRAFT is written in capitals.
 
-import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { Difficulty } from "@yard/core";
 // By its file, for the package brings the whole game's protocol with it.
@@ -24,8 +24,10 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Past } from "../shared/session/past.ts";
 import { DIFFICULTY_NAME, streakWords } from "../shared/session/past.ts";
 import { shade } from "./front.ts";
-import type { Asked, GivesUp, TitleRun } from "./starts.ts";
-import { STANDS_MS, litOf, pressStart } from "./starts.ts";
+import type { Asking } from "../../../shell/src/app/starts.ts";
+import { TUTORIAL_TIP, difficultyLine, pressOn } from "../../../shell/src/app/starts.ts";
+import type { TitleRun } from "./starts.ts";
+import { litOf } from "./starts.ts";
 import { InARow } from "./Streak.tsx";
 import { TITLE_TINY } from "./title-still.gen.ts";
 import TITLE_STILL from "./title-still.webp";
@@ -126,8 +128,8 @@ export function TitleBlock(props: { readonly size?: number | undefined }) {
 /** A row of the page's choices at a desk: `first`, the yellow bar; any other, a dark one the yellow slides over under the pointer; `small`, bare letters. */
 export const frontChoice = (first: boolean, small = false) => ({ className: "front-choice", "data-first": first ? "" : undefined, "data-small": small ? "" : undefined });
 
-function MenuButton(props: { readonly control: Press; readonly pressed: boolean; readonly onClick: (e: MouseEvent) => void; readonly primary?: boolean; readonly tip?: TipWords | undefined; /** The question it has turned into. */ readonly asks?: GivesUp | null; readonly onOver?: (over: boolean) => void; readonly children: ReactNode; readonly after?: ReactNode }) {
-  const { asks = null, onOver, tip: words } = props;
+function MenuButton(props: { readonly control: Press; readonly pressed: boolean; readonly onClick: (e: MouseEvent) => void; readonly primary?: boolean; readonly tip?: TipWords | undefined; /** The question it has turned into. */ readonly asks?: string | null; readonly children: ReactNode; readonly after?: ReactNode }) {
+  const { asks = null, tip: words } = props;
   // The question says all there is to say.
   const tip = useTip({ ...(words ?? { title: "", line: "" }), ...(asks === null ? {} : { only: null }) });
   // On a phone each row is a tap tall (TITLE_PHONE.row), its words on one line.
@@ -144,24 +146,14 @@ function MenuButton(props: { readonly control: Press; readonly pressed: boolean;
       onClick={props.onClick}
       // Held down, a key is one press and not many.
       onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}
-      {...(onOver === undefined ? {} : ({
-        onPointerEnter: (e) => {
-          if (words !== undefined) tip.onPointerEnter(e);
-          if (e.pointerType === "mouse") onOver(true);
-        },
-        onPointerLeave: (e) => {
-          if (words !== undefined) tip.onPointerLeave(e);
-          onOver(false);
-        },
-      } satisfies ButtonHTMLAttributes<HTMLButtonElement>))}
       {...(phone
         ? { className: asks !== null ? "front-asked" : first ? "spot-fill" : undefined, style: { display: "flex", alignItems: "center", gap: 14, textAlign: "left", padding: "0 16px", fontSize: "var(--fs-xl)", borderColor: first && asks === null ? "var(--spot)" : undefined, flex: "none", minHeight: TITLE_PHONE.row } }
         : frontChoice(first))}
     >
       {asks !== null ? (
-        <span className="front-asks">
-          {asks.asks}
-          {asks.costs !== null && <span>{asks.costs}</span>}
+        <span className="front-asks" role="status">
+          {asks.slice(0, asks.indexOf(". ") + 2)}
+          <span>{asks.slice(asks.indexOf(". ") + 2)}</span>
         </span>
       ) : (
         <>
@@ -182,8 +174,8 @@ export type TitleFacts = {
   readonly past: Past;
   /** Nobody has played in this browser (starts.ts `neverPlayed`). */
   readonly fresh: boolean;
-  /** What a new run gives up, or null with no run in the save: then REGULAR and HARD begin at one press. */
-  readonly givesUp: GivesUp | null;
+  /** What REGULAR and HARD ask first, or null with no run in the save: then they begin at one press. */
+  readonly givesUp: string | null;
   /** Whether it says that runs are recorded: until this browser has begun one. */
   readonly records: boolean;
   /** What Hard does; nothing before the game has come. */
@@ -212,20 +204,13 @@ export function TitlePage(props: TitleFacts & { readonly still: boolean; readonl
 }
 
 /** The question that stands, kept beside the page: the game's title takes the place of the first script's under it. */
-let kept: Asked | null = null;
+let kept: Asking | null = null;
 
-/** How far UNDO goes on REGULAR: the owner's clause, 2026-12-24, word for word ("undo as far back as the last boss"). */
-const REGULAR_UNDO = "Undo as far back as the last boss.";
-
-/**
- * Which of REGULAR and HARD has turned into the question, and how it turns back: by a press anywhere else, by Escape, and
- * by itself after a few seconds with the pointer elsewhere.
- */
+/** Which of REGULAR and HARD has turned into the question, and how it turns back: by a press anywhere else, and by Escape. */
 function useQuestion() {
   const [asked, set] = useState(kept);
-  const [over, setOver] = useState<Difficulty | null>(null);
-  const ask = (a: Asked | null) => set((kept = a));
-  const what = asked?.what ?? null;
+  const ask = (a: Asking | null) => set((kept = a));
+  const what = asked?.on ?? null;
   useEffect(() => {
     if (what === null) return;
     const elsewhere = (e: Event) => {
@@ -243,22 +228,18 @@ function useQuestion() {
       window.removeEventListener("keydown", key, true);
     };
   }, [what]);
-  useEffect(() => {
-    if (asked === null || over === asked.what) return;
-    const t = setTimeout(() => ask(null), STANDS_MS);
-    return () => clearTimeout(t);
-  }, [asked, over]);
-  return { asked, ask, onOver: (d: Difficulty) => (is: boolean) => setOver(is ? d : null) };
+  return { asked, ask };
 }
 
 /** What the title offers. */
 export function TitleMenu(props: TitleFacts) {
   const { run, past, givesUp } = props;
-  const { asked, ask, onOver } = useQuestion();
+  const { asked, ask } = useQuestion();
   // A finished run's save opens its summary, not the run (owner 2026-12-02, BRIEF §5: no continue after a loss).
   const over = run?.over ?? null;
   const phone = useFrameNow()?.form === "phone";
-  const lit = litOf(props);
+  // While a button asks, it alone is lit.
+  const lit = asked?.on ?? litOf(props);
   const press = (what: Press) => {
     ask(null);
     props.press(what);
@@ -266,11 +247,10 @@ export function TitleMenu(props: TitleFacts) {
   const button = (control: Press) => ({ control, pressed: props.pressed === control, primary: lit === control, onClick: () => press(control) });
   const start = (d: Difficulty) => ({
     ...button(d),
-    asks: asked?.what === d ? givesUp : null,
-    onOver: onOver(d),
+    asks: asked?.on === d ? givesUp : null,
     onClick: (e: MouseEvent) => {
-      const now = pressStart(asked, d, givesUp !== null, performance.now(), e.detail);
-      if (now === "begins") press(d);
+      const now = pressOn(asked, d, e.timeStamp, givesUp !== null);
+      if (now === "begin") press(d);
       else ask(now);
     },
     after: <InARow n={past.streaks[d].now} />,
@@ -303,13 +283,15 @@ export function TitleMenu(props: TitleFacts) {
           click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as
           a tutorial that you can click on". One press on REGULAR or HARD and the run begins; only over a saved run does
           the button first ask, in its own place, what is given up. */}
-      <MenuButton {...start("regular")} tip={tip("regular", REGULAR_UNDO)}>
+      <MenuButton {...start("regular")} tip={tip("regular", difficultyLine({}, "regular"))}>
         REGULAR
       </MenuButton>
       <MenuButton {...start("hard")} tip={tip("hard", props.hard ?? "")}>
         HARD
       </MenuButton>
-      <MenuButton {...button("tutorial")}>TUTORIAL</MenuButton>
+      <MenuButton {...button("tutorial")} tip={TUTORIAL_TIP}>
+        TUTORIAL
+      </MenuButton>
       <div className="row front-small" style={{ gap: phone ? 10 : undefined, flexWrap: "nowrap" }}>
         {run !== null && over !== null && (
           <SmallButton {...button("continue")} tip={{ title: "The last run", line: `${over === "won" ? "Won" : "Lost"} on day ${run.day} of Act ${run.act}.` }}>

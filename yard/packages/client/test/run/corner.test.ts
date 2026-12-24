@@ -32,7 +32,7 @@ function page(store: Store, frame: Frame = frameAt(1728, 934)): string {
   const layers = [
     createElement(Screen, { key: "screen", frame }),
     createElement(Beats, { key: "beats", beat: beatOf(s.seam, s.cutscene), next: () => undefined }),
-    createElement(Corner, { key: "corner" }),
+    createElement(Corner, { key: "corner", over: null }),
     createElement(Drawers, { key: "drawers", kind: s.drawer }),
   ];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(FrameContext.Provider, { value: frame }, ...layers)));

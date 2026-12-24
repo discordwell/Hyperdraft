@@ -131,7 +131,7 @@ export function Front() {
   const run: TitleRun | null = state === null ? null : { act: state.run.act, day: state.run.day, hp: state.run.hp, maxHp: state.run.maxHp, hard: state.run.difficulty === "hard", over: state.screen.screen === "over" ? state.screen.result : null };
   const note = save.kind === "stale" ? { rows: 1, node: <div className="serif small">This save was made by a different version of the game.</div> } : save.kind === "otherVariant" ? { rows: 2, node: <OtherVariant saved={save.saved} /> } : null;
   const slot = slotEnvelope(save), open = slot !== null && slot.state.screen.screen !== "over" ? slot.state.run : null;
-  const givesUp = open !== null ? givesUpOf(open, store.givesUp()) : save.kind === "stale" ? givesUpOf(null, null) : null;
+  const givesUp = open !== null ? givesUpOf(open, store.givesUp()?.ends ?? 0) : save.kind === "stale" ? givesUpOf(null, 0) : null;
   const hard = useMemo(() => hardDoes(store.pageGame.content), [store]);
   const facts = { run, past, fresh: firstTime(snap), givesUp, records: store.recordNotice, hard, press: (what: Press) => pressTitle(store, what), pressed: coming, note };
   const size = usePhoneTitleSize(facts);

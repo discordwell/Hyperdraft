@@ -39,7 +39,7 @@ export function placeOf(at: Landing): DOMRect | null {
   return new DOMRect(last.right, last.top, last.width, last.height);
 }
 
-const PLACE: { readonly [L in Landing]: string } = { deck: "[data-control=deck]", purse: "[data-gold]", shelf: ".relic-shelf" };
+const PLACE: { readonly [L in Landing]: string } = { deck: "[data-control=deck]", purse: "[data-gold]", shelf: ".relic-shelf", heart: ".leaf-hp" };
 
 /** How much larger the page is drawn than it is laid out. */
 const zoomOf = (layer: HTMLElement): number => layer.getBoundingClientRect().width / layer.offsetWidth || 1;

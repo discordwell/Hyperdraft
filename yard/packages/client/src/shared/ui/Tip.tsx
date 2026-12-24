@@ -95,12 +95,10 @@ export type TipPages = {
   /** The page of the term a title names, or null. */
   readonly named: (title: string) => string | null;
   readonly has: (page: string) => boolean;
-  /** Reads the wiki's file, if it is not read yet. */
-  readonly want: () => void;
 };
 
 /** The wiki's own (wiki/pages.ts hands them in): the title's first script draws tooltips and carries nothing of the game. */
-let pages: TipPages = { named: () => null, has: () => false, want: () => {} };
+let pages: TipPages = { named: () => null, has: () => false };
 export const setTipPages = (p: TipPages): void => void (pages = p);
 
 /** The wiki page of what some words explain, whether or not the game holds it yet (its cards' come with the wiki's file). */
@@ -462,7 +460,6 @@ export class Tips {
       if (was?.pinned !== true) looked(peekLook(words.card));
     } else if (was === null) looked(tipLook(words.title !== "" ? words.title : (words.extra?.key ?? "")));
     if (was === null || !pinned) this.inner = [];
-    if (pinned) pages.want();
     if (pinned && this.fingerDown !== null) this.heldPress = this.fingerDown;
     const input = by ?? was?.by ?? (pinned ? "touch" : undefined);
     this.open = { id, words, el, pinned, ...(from === undefined ? {} : { from }), ...(input === undefined ? {} : { by: input }), depth: 1 };
