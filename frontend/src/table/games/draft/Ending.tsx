@@ -7,7 +7,8 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import type { EndingProps } from '../../module';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
-import { COLOURS, MagicFace, landColour, type Colour, type MagicBoard } from '../../magic';
+import type { Step } from '../../types';
+import { COLOURS, MagicFace, landColour, lastSaid, type Colour, type MagicBoard } from '../../magic';
 import { Die, Disc, Lamp, Pane, Person } from './car';
 import { faceOf } from './match';
 import './ending.css';
@@ -51,7 +52,7 @@ function Windows({ words, won, seen, countries }: { words: string; won: boolean;
 }
 
 export function Ending({ won, words, cause, told, did, record, again, decks, back, seen, board, table }: EndingProps<MagicBoard>) {
-  const { decks: played } = table.page!, card = did?.card.name && did.card.art ? did : null, disc = useRef<HTMLSpanElement>(null);
+  const { decks: played } = table.page!, card = did?.card.name && did.card.art ? did : null, line = lastSaid(table.steps as Step<MagicBoard>[], won) ?? told, disc = useRef<HTMLSpanElement>(null);
   // "Again against Claude the Great" is much for a disc.
   useLayoutEffect(() => { disc.current!.toggleAttribute('data-long', disc.current!.textContent!.length > 20); });
   return (
@@ -64,7 +65,7 @@ export function Ending({ won, words, cause, told, did, record, again, decks, bac
         </div>
         <div className="dc-end-foot">
           {card && <span className="dc-end-did"><MagicFace id={card.id} card={card.card} size="hand" /></span>}
-          <div className="dc-end-why"><p>{cause}</p>{told && <p>{told}</p>}{record}</div>
+          <div className="dc-end-why"><p>{cause}</p>{line && <p>{line}</p>}{record}</div>
           <span className="dc-end-go" ref={disc}><Disc green />{again}</span>
           <span className="dc-end-small">{decks}{back}</span>
         </div>

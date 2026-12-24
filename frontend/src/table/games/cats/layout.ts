@@ -71,6 +71,8 @@ export interface Layout {
   tag: number;
   basket: { x: number; y: number; w: number };
   tools: Area;
+  /** The end of a match (last-count.ts): the heads of the houses on the sill (their feet), how large they are, and how high the plate is that each has before it; beside them, on the lawn, stands who won. */
+  tally: Record<Who, { x: number; y: number }> & { u: number; plate: number; words: Area };
 }
 
 const scaled = (v: unknown, s: number, key = ''): unknown =>
@@ -150,6 +152,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     tag: 25,
     basket: { x: X(118), y: H - 18, w: 158 },
     tools: { x: X(1388), y: H - 138, w: 316, h: 126 },
+    tally: { foe: { x: X(776), y: 424 + more * 0.45 }, you: { x: X(980), y: 424 + more * 0.45 }, u: 1.95, plate: 74, words: { x: X(152), y: 310, w: 510, h: 102 + more * 0.45 } },
   };
 }
 
@@ -214,6 +217,7 @@ function small(H: number): Omit<Layout, 's'> {
     tag: 15,
     basket: { x: 44, y: H - 8, w: 68 },
     tools: { x: 92, y: H - 52, w: 292, h: 46 },
+    tally: { foe: { x: 231, y: sill - 1 }, you: { x: 321, y: sill - 1 }, u: 1.02, plate: 38, words: { x: 18, y: 160, w: 160, h: sill - 166 } },
   };
 }
 

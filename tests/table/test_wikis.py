@@ -51,6 +51,7 @@ def test_the_hints_are_found_as_questions_and_a_cost_in_signs_has_a_number():
     asks = {a["q"]: a for a in made["asks"]}
     assert "mulligan" in asks["How does a match begin?"]["also"] and "draw 7 new ones" in asks["How does a match begin?"]["a"]
     assert asks["Spending Get Lost on the first small creature?"]["on"] == "c:get-lost"
+    assert asks["Can I take a move back?"]["on"] == "u:turn"  # the table's own answer, in every game
     cards = {c["name"]: c["tiers"][0] for c in made["cards"]}
     assert cards["Shock"]["worth"] == 1 and "worth" not in cards["Mountain"]
     assert entries._worth("{X}{R/G}{2}") == 3 and entries._worth("1 wood, 2 stone") == 3 and entries._worth("4") is None

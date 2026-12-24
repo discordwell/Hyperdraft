@@ -32,6 +32,7 @@ export declare const ATTR: {
     readonly points: "data-points";
     readonly cardUid: "data-card-uid";
     readonly cardZone: "data-card-zone";
+    readonly facesAhead: "data-faces-ahead";
     readonly zone: "data-zone";
     readonly dragGhost: "data-drag-ghost";
     readonly arrow: "data-arrow";
