@@ -58,6 +58,8 @@ export interface Card {
   haunt?: Haunt;
   grows_into?: string[];
   needs?: Need[];
+  /** Of a charm in the hand that aims at nobody: which of your creatures it does something to now. */
+  acts_on?: string[];
   /** In play only, from here on. */
   full_health?: number;
   lights?: Light[];
