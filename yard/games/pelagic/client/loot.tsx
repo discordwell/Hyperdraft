@@ -7,6 +7,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { LootView } from "../mechanics/fall/observe.ts";
 import type { Board } from "./board/board.ts";
 import type { Fate } from "./board/fate.ts";
+import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { hunterSize } from "./board/stand.ts";
 import { printedFaceOf } from "./cards.tsx";
@@ -39,7 +40,7 @@ export function lootNow(m: Pick<Model, "obs" | "shown" | "view">): readonly Loot
   return [...known.values()].filter((x) => lie === undefined || lie.some((uid) => (uid as number) === x.card));
 }
 
-/** The cards he has. By a plan that brings him to his mark they lean to her, lit: they are hers again. */
+/** The cards he has, which go with him where he strikes (pins.ts `loot`). By a plan that brings him to his mark they lean to her, lit: they are hers again. */
 export function Loot(props: { readonly loot: readonly LootView[]; readonly board: Board; readonly u: Measure; readonly stage: Rect }) {
   const { loot, board, u, stage } = props;
   const thief = thiefOf(board);
@@ -50,7 +51,9 @@ export function Loot(props: { readonly loot: readonly LootView[]; readonly board
     <div data-region="loot" data-drops={thief.drops ? "" : undefined} role="group" aria-label={loot.length === 0 ? "He has none of your cards" : `He has ${loot.map((x) => x.name).join(", ")}`}>
       {/* Where a card goes to that he takes, before he has any. */}
       <span data-zone={ZONE.loot} aria-hidden="true" style={{ position: "absolute", left: first.x, top: first.y, width: last.x + last.w - first.x, height: first.h, pointerEvents: "none" }} />
-      {loot.map((x, i) => <Taken key={x.card} card={x} at={at[i]!} drops={thief.drops} />)}
+      <div ref={live.pin("loot")} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, zIndex: 3 }}>
+        {loot.map((x, i) => <Taken key={x.card} card={x} at={at[i]!} drops={thief.drops} />)}
+      </div>
     </div>
   );
 }

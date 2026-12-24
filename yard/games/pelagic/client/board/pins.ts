@@ -17,7 +17,7 @@ import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import type { LaneWay } from "./stand.ts";
 import { swiftPins, swiftWays } from "./swift.ts";
-import { TIRED, atItsSide, byHunter, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, roomy, seenOf, struckAt } from "./stand.ts";
+import { TIRED, atItsSide, byHunter, den, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, roomy, seenOf, struckAt } from "./stand.ts";
 import type { LaneNow, Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
@@ -110,6 +110,16 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
     }
     const M = body("hero");
     if (M !== null) out.set("squeeze", { ...coil(M), fade: M.fade });
+  }
+  // What he has taken goes with him where he goes for her, and is still while he only breathes.
+  if (b.hunter?.fate?.word === "steals") {
+    const c = body(b.hunter.fig);
+    const home = den(b, m);
+    if (c !== null) {
+      const [x, y] = [c.x - home.x, c.y - home.y];
+      const far = Math.max(0, 1 - 14 / (Math.hypot(x, y) || 1));
+      out.set("loot", { x: x * far, y: y * far, fade: c.fade });
+    }
   }
   const blocking = b.kin.flatMap((k) => (k.holds === null ? [] : (out.get(`plate:${k.fig}`) ?? [])));
   for (const f of b.fish) {
