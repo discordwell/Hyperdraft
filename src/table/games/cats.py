@@ -86,7 +86,8 @@ class Cats(TableGame):
     def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
         """What the move did, in order: ``leads``, ``meets`` (the answer sits down beside the lead), ``fight``, ``lies``,
         ``moves``, ``leaves``, ``returns``, ``visits``, ``points``, ``sick``, ``well``, ``picks``, ``again``, ``draws``.
-        Sides read "you" and "foe"; a cat led unseen is not named. ``set`` holds what each changed on the board.
+        Sides read "you" and "foe"; a cat led unseen is not named. ``moves`` and ``leaves`` name the cat whose doing it is
+        (``sent_by``), and what it does (``does``: "drives"). ``set`` holds what each changed on the board.
         ``gains`` are the points of a house that rose by ``COUNTED`` or more, by the cats they come from; from several cats
         they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``."""
         me, out, was, stood = SEATS.index(seat), [], self._drawn(before, seat), before
@@ -96,7 +97,7 @@ class Cats(TableGame):
             beat = {k: v for k, v in event.items() if k not in ("then", "among")}
             hidden = beat["kind"] == "leads" and beat["unseen"] and beat["side"] != me and not after.seen[me] >> beat["cat"] & 1
             for key, value in event.items():
-                if key in ("cat", "lead", "answer") and value is not None:
+                if key in ("cat", "lead", "answer", "sent_by") and value is not None:
                     beat[key] = None if hidden else cat_id(value)
                 elif key in ("side", "to_side", "winner"):
                     beat[key] = WHO[value != me]

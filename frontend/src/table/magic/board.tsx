@@ -603,11 +603,12 @@ function asideOf(play: Play<MagicBoard>, rows: Record<Who, InRow>, now: Combat, 
 
 function Half({ who, fight, held, row, spots }: { who: Who; fight: Combat | null; held: string | null; row: InRow; spots: Spot[] | null }) {
   const stands = (i: number) => (spots ? { 'data-side': spots[i].side, style: { '--off': spots[i].off, '--line': spots[i].line } as CSSProperties } : {});
+  const falls = fight?.result; // of what the fight sets off, someone beside it may fall
   const cards = (
     <>
       {row.bunches.map(({ cards: [first, ...more], what }, i) => (what === 'creature' ? (
         <span key={first.id} className="mx-bunch" {...stands(i)}>
-          {[first, ...more].map((c, nth) => <Creature key={c.id} id={c.id} ghost={c.ghost} same={nth > 0} mark={who === 'foe' ? couldOf(fight, held, c.id) : undefined} />)}
+          {[first, ...more].map((c, nth) => <Creature key={c.id} id={c.id} ghost={c.ghost} same={nth > 0} doom={falls?.dies.includes(c.id)} maybe={falls?.maybe?.includes(c.id)} mark={who === 'foe' ? couldOf(fight, held, c.id) : undefined} />)}
         </span>
       ) : <span key={first.id} className="mx-bunch" {...stands(i)}><Standing {...first} /></span>))}
       {row.comes.map((c, i) => <span key={c.name} className="mx-comes" title={`${c.name} comes with this fight`} {...stands(row.bunches.length + i)}><Painting art={drawn(c.art)} width={120} /><b>+{c.n > 1 && `${c.n} `}{c.name}</b></span>)}
@@ -637,11 +638,11 @@ function fallen(fight: Combat | null, beats: readonly Beat[], flying: readonly H
   if (!fight || !blows.length) return fight;
   const landed = blows.filter((h) => !flying.some(([by, to]) => by === h[0] && to === h[1]));
   const spent = new Set(landed.map(([by]) => by));
-  return { ...fight, result: fight.result && { ...fight.result, comes: undefined }, lanes: fight.lanes.map((l) => ({ ...l, maybe: undefined, ...(spent.has(l.attacker) ? { through: 0, most: 0 } : {}) })) };
+  return { ...fight, result: fight.result && { ...fight.result, comes: undefined, maybe: undefined }, lanes: fight.lanes.map((l) => ({ ...l, maybe: undefined, ...(spent.has(l.attacker) ? { through: 0, most: 0 } : {}) })) };
 }
 
 /** Who falls is not foreseen where nobody is asked (`useForetold`). */
-const untold = (told: boolean, fight: Combat | null): Combat | null => (told || !fight ? fight : { ...fight, lanes: fight.lanes.map((l) => ({ ...l, dies: false, kills: [], maybe: undefined })) });
+const untold = (told: boolean, fight: Combat | null): Combat | null => (told || !fight ? fight : { ...fight, result: fight.result && { ...fight.result, dies: [], maybe: undefined }, lanes: fight.lanes.map((l) => ({ ...l, dies: false, kills: [], maybe: undefined })) });
 
 function Table({ board, table }: BoardProps<MagicBoard>) {
   const { name: dress, Ground, Tells } = useContext(Worn);

@@ -8,7 +8,7 @@ import { table as server } from './api';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
-import { recordOf } from './record';
+import { countMatch, recordOf } from './record';
 import { Controls, Hand, MoveButton, Place, Stat, Thing, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -1666,6 +1666,29 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
+  // The draft, 24 December 2026: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
+  it.each([['is let go of', 'drag'], ['is clicked', 'click']])('what is aimed at keeps the place it had before what is foreseen moved it: %s', async (_, how) => {
+    await sit();
+    const imp = screen.getByLabelText('Imp'), floor = document.querySelector('.t-board')!;
+    const lifted = () => imp.dataset.fate === 'dies';
+    imp.getBoundingClientRect = () => new DOMRect(0, lifted() ? 56 : 100, 100, 200);
+    document.elementFromPoint = (x, y) => { const r = imp.getBoundingClientRect(); return x <= r.right && y >= r.top && y <= r.bottom ? imp : y > 400 ? screen.getByLabelText('Bolt') : floor; };
+    const bolt = screen.getByLabelText('Bolt');
+    point('pointerdown', bolt, 10, 420);
+    if (how === 'click') point('pointerup', bolt, 10, 420);
+    point('pointermove', window, 40, 350);
+    point('pointermove', window, 50, 290);
+    await waitFor(() => expect(lifted()).toBe(true));
+    for (const y of [289, 288, 290, 285]) {
+      point('pointermove', window, 50, y);
+      await new Promise((done) => { setTimeout(done, 30); });
+      expect(lifted()).toBe(true);
+    }
+    if (how === 'click') point('pointerdown', floor, 50, 285);
+    point('pointerup', how === 'click' ? floor : window, 50, 285);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
   it('what a held thing cannot be aimed at says why, held over it and let go there', async () => {
     first = page([step(0, board({}, { units: ['imp', 'wall'] }))], {
       moves: [move('bolt-wall', { source: 'bolt', targets: ['wall'] }), move('bolt-imp', { source: 'bolt', targets: ['imp'], why_not: 'Wall stands in the way' }), MOVES[2]],
@@ -2001,11 +2024,12 @@ describe('a match in the page', () => {
   });
 
   it('a match given up is a loss in your record, and it is there at the end of the match', async () => {
+    countMatch({ ...page([step(1, board())], { turn: null, moves: [], over: { won: true, cause: 'life', turns: 5 } }), id: 'earlier' }); // the record stands on the last page from the second match on
     await sit();
     moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], { turn: null, moves: [], over: { won: false, cause: 'conceded', turns: 3 } });
     for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
     expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
-    expect(recordOf('small').matches.hard).toMatchObject({ played: 1, lost: 1 });
+    expect(recordOf('small').matches.hard).toMatchObject({ played: 2, lost: 1 });
   });
 
   it('says over the board that the match goes on under cards that have changed', async () => {

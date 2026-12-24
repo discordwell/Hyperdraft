@@ -2,8 +2,8 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
-import type { Play } from '../../here';
 import type { Move, Who } from '../../types';
+import { useChosen } from './chosen';
 import { Evolving, useEvolves } from './Evolve';
 import { Ground } from './Ground';
 import { LaidOn, useLaid } from './lay';
@@ -131,7 +131,7 @@ export const ready = (a: Strike | undefined): boolean => !!a?.paid && !a.cannot;
 /** Where a press on a box of the card began. */
 interface Press { x: number; y: number; touch: boolean }
 const PULLED = 8; // px a finger or mouse may wander in a press
-const AGAIN_MS = 350; // a double click is one press
+export const AGAIN_MS = 350; // a double click is one press
 const SHORT_MS = 400; // held longer, it is read
 const far = (f: Press, e: { clientX: number; clientY: number }) => Math.hypot(e.clientX - f.x, e.clientY - f.y) >= PULLED;
 /** The frame goes on with a press as if it had begun on the Pokémon `mon` itself: these are what it then hears. */
@@ -141,6 +141,14 @@ function onPokemon(mon: HTMLElement | null, f: Press, e: { pointerId: number; po
   say('pointerdown', f.x, f.y);
   if (how === 'pull') say('pointermove', e.clientX, e.clientY);
   else say('pointerup', f.x, f.y);
+}
+
+/** Taken up as by a press on it, whatever stands for it elsewhere was pressed. */
+export function takeUp(mon: HTMLElement | null, touch: boolean) {
+  const r = mon?.getBoundingClientRect();
+  if (!r) return;
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  onPokemon(mon, { x, y, touch }, { pointerId: 1, pointerType: touch ? 'touch' : 'mouse', clientX: x, clientY: y }, 'tap');
 }
 
 /**
@@ -195,16 +203,14 @@ function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
  */
 function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike; was?: Strike; target: string | null; by: string; says: string }) {
   const play = usePlay<PokemonBoard>();
-  const { rest, make, bind, aimed, el, note } = play;
+  const { rest, make, bind, aimed, el, note } = play, { chosen, at: since, choose } = useChosen(), mine = chosen === move;
   const own = useRef<HTMLDivElement | null>(null);
-  const [set, setSet] = useState(0); // when it was aimed by a click: it stays so when the pointer leaves
   const [pulled, setPulled] = useState<{ x: number; y: number; over: boolean } | null>(null);
   const from = useRef<Press | null>(null);
   const off = move.why_not !== null;
   const last = useRef(move);
   last.current = move;
   useEffect(() => () => rest(null, last.current), [rest]);
-  useEffect(() => { if (aimed !== move) setSet(0); }, [aimed, move]);
   const at = (key: string, e: ReactPointerEvent, near: number) => {
     const r = el(key)?.getBoundingClientRect();
     return !!r && e.clientX > r.left - near && e.clientX < r.right + near && e.clientY > r.top - near && e.clientY < r.bottom + near;
@@ -225,8 +231,8 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
       className="pk-strike" data-own-touch="" data-move={move.id} data-say={says} role="button" tabIndex={0} aria-disabled={off || undefined} aria-label={a.name}
       data-aimed={aimed === move ? '' : undefined} data-pulled={pulled ? '' : undefined} data-over={pulled?.over ? '' : undefined}
       style={pulled ? { transform: `translate(${pulled.x}px, ${pulled.y}px)` } : undefined}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && !off && aimed?.kind !== 'ability' && rest(move)}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && !from.current && !set && rest(null, move)}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && !off && !chosen && rest(move)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && !from.current && !mine && rest(null, move)}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
@@ -253,17 +259,14 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
           // A finger on an attack that cannot be made means the Pokémon: it is taken up, and shows where it can go.
           if (f.touch && play.table.moves.some((m) => m.source === by && m.why_not === null && m.kind !== 'attack')) onPokemon(el(`thing:${by}`), f, e, 'tap');
           refuse();
-        } else if (set) {
-          if (performance.now() - set > AGAIN_MS) make(move);
-        } else {
+        } else if (!mine) {
           note(null);
-          rest(move);
-          setSet(performance.now());
-        }
+          choose(move);
+        } else if (performance.now() - since > AGAIN_MS) make(move);
       }}
       onPointerCancel={() => { from.current = null; setPulled(null); rest(null); }}
       onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
-      onBlur={() => rest(null, move)}
+      onBlur={() => !mine && rest(null, move)}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
@@ -273,7 +276,7 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
       }}
     >
       <StrikeFace a={a} was={was} />
-      {set > 0 && aimed === move && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
+      {mine && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
     </div>
   );
 }
@@ -302,39 +305,22 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
   );
 }
 
-/** The Active's Ability that is pointed out and not used yet: the big button uses it, and so does a second touch on its box. */
-export function abilityAimed({ aimed, hold, sent }: Pick<Play, 'aimed' | 'hold' | 'sent'>): Move | null {
-  return aimed?.kind === 'ability' && !aimed.targets.length && !hold && !sent ? aimed : null;
-}
-
 /**
  * The box of an Ability that goes nowhere (or cannot be used now), on the Active's card. A press points it out: what it would do
  * shows, and the big button uses it, or a second press here. It is never used by a pull: that pulls the Pokémon.
  */
 function AbilityPlate({ move, by, label, says, children, ...state }: { move: Move; by: string; label: string; says: string; children: ReactNode; className: string }) {
-  const { rest, make, bind, aimed, el, note, table: { moves } } = usePlay<PokemonBoard>();
+  const { rest, make, bind, el, note, table: { moves } } = usePlay<PokemonBoard>(), { chosen, at: since, choose } = useChosen();
   const own = useRef<HTMLDivElement | null>(null);
   const from = useRef<Press | null>(null);
-  const [set, setSet] = useState(0);
-  const off = move.why_not !== null, pointed = aimed === move;
+  const off = move.why_not !== null, pointed = chosen === move;
   const last = useRef(move);
   last.current = move;
   useEffect(() => () => rest(null, last.current), [rest]);
-  useEffect(() => {
-    if (!pointed) return;
-    const away = (e: Event) => (e instanceof KeyboardEvent ? e.key === 'Escape' : !own.current?.contains(e.target as Node) && !(e.target as Element).closest?.('.pk-use')) && rest(null, move);
-    window.addEventListener('pointerdown', away, true);
-    window.addEventListener('keydown', away, true);
-    return () => {
-      window.removeEventListener('pointerdown', away, true);
-      window.removeEventListener('keydown', away, true);
-    };
-  }, [pointed, move, rest]);
   const refuse = () => note(move.why_not!, `move:${move.id}`);
   const point = () => {
     note(null); // why the one beside it cannot be used
-    rest(move);
-    setSet(performance.now());
+    choose(move);
   };
   return (
     <div
@@ -362,7 +348,7 @@ function AbilityPlate({ move, by, label, says, children, ...state }: { move: Mov
           if (f.touch && moves.some((m) => m.source === by && m.why_not === null)) onPokemon(el(`thing:${by}`), f, e, 'tap');
           refuse();
         } else if (!pointed) point();
-        else if (performance.now() - set > AGAIN_MS) make(move);
+        else if (performance.now() - since > AGAIN_MS) make(move);
       }}
       onPointerCancel={() => { from.current = null; }}
       onKeyDown={(e) => {

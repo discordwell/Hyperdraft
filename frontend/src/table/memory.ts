@@ -74,6 +74,7 @@ export interface Picked {
 }
 /** What was played last at a game's door. */
 export const lastPicked = (game: string): Picked | undefined => read<Record<string, Picked>>(PICKED, {})[game];
+export const anyPicked = (): boolean => Object.keys(read<Record<string, Picked>>(PICKED, {})).length > 0;
 export const keepPicked = (game: string, picked: Picked): void => write(PICKED, { ...read<Record<string, Picked>>(PICKED, {}), [game]: picked });
 
 export const readPace = (): Pace => {

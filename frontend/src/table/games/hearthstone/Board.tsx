@@ -14,6 +14,7 @@ import { Kiln, Stones, at } from './Hearth';
 import { layout, type Layout } from './layout';
 import { Wall } from './Light';
 import { Lit, Pane, Scale, useScale } from './Pane';
+import { UsePower } from './Power';
 import { Effects, Mark } from './signs';
 import { disc, field, scaleOf, standing } from './stage';
 import { Hero, Minion, Piles } from './Units';
@@ -126,6 +127,20 @@ function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now:
   return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
 }
 
+/** Your mana with the stone you hold taken back: told from the moment it is taken up, for once it is over the hand its price is what one looks at. */
+function useLeft({ you }: Hearthstone): number | null {
+  const { hold, sent, table } = usePlay<Hearthstone>(), [left, setLeft] = useState<{ of: string; mana: number } | null>(null);
+  const move = !sent && hold?.source != null && you.hearth.includes(hold.source) ? table.moves.find((m) => m.kind === 'take' && m.source === hold.source && m.why_not === null) : undefined;
+  useEffect(() => {
+    if (!move) return;
+    let live = true;
+    void table.look(move).then((seen) => live && seen.ok && setLeft({ of: move.id, mana: seen.board.you.mana }));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [move?.id]);
+  return move && left?.of === move.id ? left.mana : null;
+}
+
 /** Dust in the light, over whose turn it is: where each begins, its size, how far it drifts and in how many seconds. */
 const MOTES = [[6, 18, 4, 260, 120, 23], [21, 62, 3, 180, -90, 31], [36, 34, 5, 300, 70, 27], [52, 74, 4, 240, -110, 29], [68, 30, 5, 190, 90, 25], [84, 58, 4, 160, -110, 33]] as const;
 function Motes() {
@@ -149,7 +164,7 @@ function InHand({ board, table, phone, kept }: BoardProps<Hearthstone> & { phone
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
   const { zone, preview, sent, table: { coming } } = usePlay<Hearthstone>();
-  const doing = useDoing();
+  const doing = useDoing(), left = useLeft(board);
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
   const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
   const then = preview?.board as Hearthstone | undefined;
@@ -173,7 +188,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
       {(['foe', 'you'] as const).map((who) => (
         <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} data-next={board.active === who ? undefined : ''} data-say={manaSays(board[who], who, board.active === who)}
           aria-label={`${who === 'you' ? 'Your' : 'Their'} mana ${board.active === who ? `left: ${board[who].mana}` : `next turn: ${board[who].mana_next_turn}`}`}>
-          <Gem kind="mana" of={mana(who)} floats={false} />
+          <Gem kind="mana" of={mana(who)} floats={false} would={who === 'you' ? left : null} />
         </span>
       ))}
       {(['foe', 'you'] as const).map((who) => <Piles key={who} who={who} side={board[who]} layout={l} />)}
@@ -183,7 +198,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
           <InHand board={board} table={table} phone={l.phone} kept={kept} />
         </Place>
       )}
-      <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls /></div>
+      <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls><UsePower /></Controls></div>
       <Ask board={board} />
       <Blows l={l} />
       {then?.answers && !sent && !coming && <Springs answers={then.answers} phone={l.phone} />}
