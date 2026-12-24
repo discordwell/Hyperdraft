@@ -33,6 +33,8 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
+import { notchesBehind } from "../mechanics/course/foes/foe.ts";
+import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
@@ -444,15 +446,15 @@ function cracksOpen(act: Block<DelveEvent>, bite: ReadonlyMap<number, number>, a
     return off ? [hit] : [{ beat: "own", move: CRACKS_OPEN, who: foeFigure(foe), n, ms: gapesAfter(n) + HOLD.gape }, { ...hit, after: gapesAfter(n) }];
   });
 }
-/** The parts The King's bar is in, whichever way he comes. */
-const PARTS: Readonly<Record<string, number>> = { [VILLAIN]: KING.parts, [HOUSED]: HOUSE.parts, [GILDED]: GOLD.parts };
-/** How many notches of The King's bar an event takes him past, `loses` of his health in all; 0 for any other foe. */
+/** The parts The King's bar is in, whichever way he comes, and The Geode's. */
+const PARTS: Readonly<Record<string, number>> = { [VILLAIN]: KING.parts, [HOUSED]: HOUSE.parts, [GILDED]: GOLD.parts, delve_geode: GEODE.parts };
+/** How many notches of such a bar an event takes it past, `loses` of its health in all; 0 for any other foe. */
 function notchesPast(e: Of<"hp">, loses: number, at: At): number {
   const he = e.unit.unit === "enemy" ? asShown(e.unit.uid as unknown as number, at) : undefined;
   const parts = PARTS[he?.enemy ?? ""];
   if (he === undefined || loses <= 0 || parts === undefined) return 0;
-  const from = e.after - e.delta, behind = (hp: number): number => Array.from({ length: parts - 1 }, (_, i) => i + 1).filter((i) => hp * parts <= he.maxHp * i).length;
-  return behind(from - loses) - behind(from);
+  const from = e.after - e.delta;
+  return notchesBehind(from - loses, he.maxHp, parts) - notchesBehind(from, he.maxHp, parts);
 }
 /** A notch of his bar breaks as his health falls past it, and his rows stir (2026-12-23: a man came in two seconds later, and nothing tied the two together). */
 const pastNotch = (e: Of<"hp">, loses: number, at: At): readonly Beat[] =>

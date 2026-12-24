@@ -12,7 +12,7 @@ import type { FoeFight, FoePut, Row, Thing } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, nextTurn } from "./helpers/foe-fight.ts";
 
 const ROOM = fightsIn("boss").find((f) => f.foes.includes("geode"))!;
-const FULL = 700, ORE = ROOM.seam.ore, EACH = GEODE.throws[1], DEEP = GEODE.deep, FULLER = GEODE.fuller;
+const FULL = 800, ORE = ROOM.seam!.ore, EACH = GEODE.throws[1], DEEP = GEODE.deep[1];
 /** What its lid snaps for after it has shut so many times. */
 const snap = (shut: number): number => GEODE.snaps[1] + shut * GEODE.harder[1];
 const pick: Thing = { kind: "pick", tier: 2 }, mattock: Thing = { kind: "mattock", tier: 2 };
@@ -24,13 +24,25 @@ const oreIn = (t: Turn): number => courseIn(t.next).seam.ore;
 const health = (f: FoeFight, t: Turn): number => read(t.next, game).enc.enemies.find((e) => (e.uid as number) === f.foes[0])!.hp;
 
 describe("The Geode", () => {
-  it("throws all it holds and snaps shut at a turn that does nothing, a little harder and with more ore in it each time", () => {
+  it("throws all it holds and snaps shut at a turn that does nothing, a little harder each time", () => {
     let f = fight([]);
     for (const shut of [0, 1, 2]) {
-      const t = asShown(f), ore = ORE + shut * FULLER;
-      expect([t.lost, kinds(t), oreIn(t)]).toEqual([EACH * ore + snap(shut), ["fills"], ore + FULLER]);
+      const t = asShown(f);
+      expect([t.lost, kinds(t), oreIn(t)]).toEqual([EACH * ORE + snap(shut), ["fills"], ORE]);
       f = nextTurn(f, edit(t.next, (es) => void (es.run.hp = es.run.maxHp = 200), game), []);
     }
+  });
+
+  it("grows one more ore for good at each notch its health comes past, from the next time it shuts", () => {
+    // What three ore dug take brings it to its first notch, or leaves it one health over it.
+    const NOTCH = FULL - FULL / GEODE.parts;
+    const at = (over: number): FoeFight => fight([pick], {}, (es, c) => void ([es.enc.enemies[0]!.hp, c.seam.ore] = [NOTCH + 3 * DEEP + over, 4]));
+    expect(oreIn(asShown(at(1)))).toBe(ORE);
+    const f = at(0), past = asShown(f);
+    expect(oreIn(past)).toBe(ORE + 1);
+    // It has more in it each time from then on, and no more for the same notch.
+    const again = asShown(nextTurn(f, edit(past.next, (es) => void (es.run.hp = es.run.maxHp = 200), game), []));
+    expect(oreIn(again)).toBe(ORE + 1);
   });
 
   it("is dug from every block, and stands open for each hit after its last ore", () => {
@@ -81,10 +93,10 @@ describe("The Geode", () => {
   it("stays as it is when it loses its move: what is left stays in it, and empty it stays open", () => {
     const left = asShown(fight([pick], { stilled: true }, filled(6)));
     expect([left.lost, kinds(left), oreIn(left)]).toEqual([0, [], 3]);
-    const f = fight([pick], { stilled: true }), open = asShown(f);
+    const f = fight([pick], { stilled: true, full: 10 * FULL }), open = asShown(f);
     expect([open.lost, kinds(open), oreIn(open)]).toEqual([0, ["empties"], 0]);
     const next = nextTurn(f, open.next, ["drive"]), t = asShown(next);
-    expect([t.hits.length, kinds(t), oreIn(t)]).toEqual([1, ["fills"], ORE + FULLER]);
+    expect([t.hits.length, kinds(t), oreIn(t)]).toEqual([1, ["fills"], ORE]);
   });
 
   it("digs with a wide digger once, from wherever it lies", () => {

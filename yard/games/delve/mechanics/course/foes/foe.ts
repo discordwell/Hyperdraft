@@ -69,6 +69,9 @@ export type FoeCtx = {
   readonly stone: (block: number) => boolean;
 };
 
+/** How many of the notches of a health bar in `parts` its health is at or under. */
+export const notchesBehind = (hp: number, maxHp: number, parts: number): number => Array.from({ length: parts - 1 }, (_, i) => i + 1).filter((i) => hp * parts <= maxHp * i).length;
+
 /** Whether a foe with a move to make has fallen to her Work: not to what strikes back or bites in the foes' turn. The one time a last act is due (`Foe.falls`). */
 export const inHerWork = (x: FoeCtx): boolean => x.es.enc.phase === "player" && x.move !== null;
 

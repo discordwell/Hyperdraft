@@ -16,6 +16,8 @@ import type { DropTarget } from "../../../packages/shell/src/ui/drag.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Rect, Size, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" with { type: "json" };
 import { game } from "../content/index.ts";
+import { notchesBehind } from "../mechanics/course/foes/foe.ts";
+import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
 import { BADGER } from "../content/act1/foes.ts";
@@ -119,6 +121,17 @@ function oreTold(m: Pick<Model, "obs" | "shown" | "view">, o: DelveObs): { reado
   if (turn === null) return { left, goes: 0 };
   const dug = Object.values(turn.dug).flat().reduce((a, n) => a + n, 0), knocked = turn.after.signs.reduce((a, s) => a + (s.kind === "knocks" ? (s.n ?? 1) : 0), 0);
   return { left, goes: Math.max(0, dug + knocked - (began - left)) };
+}
+/**
+ * What The Geode grows by for the notches of its bar this turn takes it past: how much, and the share of its bar where the last
+ * of them stands. Before the press as the row is laid; from there on (`live`) as far as its health has come.
+ * Null with none, and once it has shut on it. `e`: it as the turn began; `hp`: its health on the page.
+ */
+export function growsOf(m: Pick<Model, "obs" | "shown" | "view">, o: DelveObs, e: Pick<EnemyView, "hp" | "maxHp">, hp: number): { readonly n: number; readonly share: number; readonly live: boolean } | null {
+  if (foesDid(m).some((s) => s.kind === "fills")) return null;
+  const behind = (at: number): number => notchesBehind(at, e.maxHp, GEODE.parts), was = behind(e.hp), live = (m.view?.fired ?? 0) > 0 || m.view?.worked === encounterOf(o.inner)?.turn;
+  const now = live ? behind(hp) : (o.turn?.after.signs.find((s) => s.kind === "fills")?.n ?? 0) - (courseOf(o)?.seam.start ?? 0);
+  return now <= was ? null : { n: now - was, share: 1 - now / GEODE.parts, live };
 }
 /** What a foe does only while the Work runs: the Hound's head is back up and the shell open as it ends. */
 const OF_THE_WORK: ReadonlySet<FoeSign["kind"]> = new Set<FoeSign["kind"]>(["bite", "stops"]);
@@ -1518,11 +1531,11 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
 }
 
 /**
- * The Lake Serpent's coils, or the King's notches or the Badger's, as the health bar is cut at them; and with one who waits with this boss
+ * The Lake Serpent's coils, or the notches of the King, the Badger or the Geode, as the health bar is cut at them; and with one who waits with this boss
  * the notch at which he steps in front of him, "the same notch as The King's" (as asked, 2026-12-23), whose lowest it is.
  */
 export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, low?: number): { readonly part?: number } =>
-  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinghouse" ? { part: max / HOUSE.parts } : f?.ask === "kinggold" ? { part: max / GOLD.parts } : f?.ask === "badger" ? { part: max / BADGER.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
+  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinghouse" ? { part: max / HOUSE.parts } : f?.ask === "kinggold" ? { part: max / GOLD.parts } : f?.ask === "badger" ? { part: max / BADGER.parts } : f?.ask === "geode" ? { part: max / GEODE.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };

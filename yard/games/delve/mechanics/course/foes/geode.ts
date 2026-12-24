@@ -6,19 +6,25 @@
 // come last. Each ore she digs goes deep and is hers, and is as loud as any. A hit on the shut stone knocks one ore out,
 // which nobody has and nobody hears. Each ore left in it is one hit at her, over her walls. Cracks bite it shut or open.
 //
-// Its ore is few and heavy, one more each time it shuts: a pack that stands here digs all of a plain seam with one
-// Mattock, so at 6 ore and two more each turn 24 packs from the Mason's door went home with 44 in the middle of them, and
-// it never struck one. So its lid snaps shut on her every turn too, a plain blow, a little harder each time.
+// It holds little ore, and each is heavy: a pack that stands here digs all of a plain seam with one Mattock. Its health
+// bar has notches, and at each it comes past it grows one more ore for good, in it the next time it shuts (as asked,
+// 2026-12-24). So a pack that strikes hard finds more in it sooner, a weak one is not buried, and digging it empty is
+// always right. With the same growth each turn for all, 72 packs from the Mason's door on Hard paid 12 to 18 health where
+// he takes 27, and as many died: a strong one emptied it every turn and paid nothing. With more for one she had dug
+// empty, the wise thing was to leave an ore in it. Its lid snaps shut on her every turn too, a plain blow, harder each
+// time, so that nobody stands and waits.
 
 import type { Foe, FoeCtx } from "./foe.ts";
+import { notchesBehind } from "./foe.ts";
 
 /** Its moves by name (content/act2/foes.ts): with ore left in it, it throws that and snaps shut; with none it only snaps shut. */
 export const GEODE_MOVES = { throws: "Throw", shuts: "Snap" } as const;
 /**
  * What each ore it `throws` strikes for, what its lid `snaps` for the first time and how much `harder` each time after,
- * Regular and Hard; the health each ore she digs takes, `deep`; and how much `fuller` of ore it is each time.
+ * and the health each ore she digs takes, `deep`: Regular and Hard. Its bar is in
+ * `parts`: one more ore at each notch.
  */
-export const GEODE = { throws: [7, 10], snaps: [17, 26], harder: [2, 4], deep: 15, fuller: 1 } as const;
+export const GEODE = { throws: [8, 12], snaps: [13, 20], harder: [5, 8], deep: [18, 34], parts: 8, fuller: 0 } as const;
 
 const on = (hard: boolean): 0 | 1 => (hard ? 1 : 0);
 /** The times it has shut since it came. */
@@ -42,11 +48,11 @@ export const geode: Foe = {
   // 2026-12-24, as asked: this sentence word for word.
   brief: () => "While there is ore in it, it is shut. Dig it empty and your hits go in; what is left in it flies at you.",
   more: [
-    `Each ore you dig takes ${GEODE.deep} of its health and is yours when you win. Ore that a hit knocks out is lost, and makes no noise.`,
+    `Each ore you dig takes ${GEODE.deep[0]} of its health, or ${GEODE.deep[1]} on Hard, and is yours when you win. Ore that a hit knocks out is lost, and makes no noise.`,
     "It opens in the middle of your Work, as the last ore goes. Every hit after that goes in, so lay what digs to the left and your biggest hit to the right.",
     `As its turn comes it throws what is left, one hit of ${GEODE.throws[0]} for each ore, or of ${GEODE.throws[1]} on Hard. They fly over your walls, and only your Guard meets them.`,
     `Then its lid snaps shut on you, for ${GEODE.snaps[0]}, or ${GEODE.snaps[1]} on Hard, and ${GEODE.harder[0]} or ${GEODE.harder[1]} harder each time. Your walls meet that, and what a wall strikes back goes in.`,
-    `Each time it shuts there is ${GEODE.fuller} more ore in it than the time before.`,
+    `Its health bar has ${GEODE.parts - 1} notches. For each one it has come past there is one more ore in it, from the next time it shuts.`,
     "Cracks bite it shut or open.",
     "When it loses its move, it stays as it is: what is left stays in it, and empty it stays open for your next turn.",
   ],
@@ -65,16 +71,17 @@ export const geode: Foe = {
   },
   dug: (x, { card }, n) => {
     opens(x, card);
-    x.wounds(GEODE.deep * n, card);
+    x.wounds(GEODE.deep[on(x.hard)] * n, card);
   },
   ends: turnsTo,
   blow: (x, as) => (as.flags?.includes("reach") === true ? { amount: as.amount, times: x.c.seam.ore } : { amount: as.amount + GEODE.harder[on(x.hard)] * times(x), times: as.times }),
   after: (x) => {
-    const shut = times(x) + 1, full = x.c.seam.start + GEODE.fuller * shut;
+    const shut = times(x) + 1, { hp, maxHp } = x.es.enc.enemies.find((e) => e.uid === x.foe)!, full = x.c.seam.start + notchesBehind(hp, maxHp, GEODE.parts) + GEODE.fuller * shut;
     x.me.own = { shut };
     x.c.seam.ore = full;
     x.sign("fills", { foe: x.foe }, full);
   },
-  // Its moves in the content are one ore, and its lid as it is the first time.
-  blows: (x) => GEODE.throws[on(x.hard)] * (Math.max(1, x.c.seam.ore) - 1) + GEODE.harder[on(x.hard)] * times(x),
+  // Its moves in the content are one ore, and its lid as it is the first time. Of the ore in it a quarter is still there as it
+  // throws (72 fights, 2026-12-24). Counted whole, the test player feared more ore than it met, and struck it no more.
+  blows: (x) => (GEODE.throws[on(x.hard)] * (Math.max(1, x.c.seam.ore) - 1)) / 4 + GEODE.harder[on(x.hard)] * times(x),
 };

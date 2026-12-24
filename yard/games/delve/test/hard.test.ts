@@ -69,7 +69,7 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   maren: {},
   // One for each ore left in it, one more of them each turn, and its lid a little harder each turn.
   geode: {
-    Throw: (n, rise, on, turn) => (n === onEither(GEODE.throws, on) ? (STONE.seam.ore + (turn - 1) * GEODE.fuller) * (n + rise) : n + rise + (turn - 1) * onEither(GEODE.harder, on)),
+    Throw: (n, rise, on, turn) => (n === onEither(GEODE.throws, on) ? STONE.seam!.ore * (n + rise) : n + rise + (turn - 1) * onEither(GEODE.harder, on)),
     Snap: (n, rise, on, turn) => n + rise + (turn - 1) * onEither(GEODE.harder, on),
   },
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).

@@ -24,11 +24,12 @@ import { sceneOf } from "../table.tsx";
 
 const BOXES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 const ROOM = fightsIn("boss").find((f) => f.foes.includes("geode"))!.id, [, EACH] = GEODE.throws, [, SNAP] = GEODE.snaps;
+const FULL = 800;
 const pick: Thing = { kind: "pick", tier: 2 };
 
 /** The Geode on Hard with `ore` in it, and the row of the hand's cards laid. */
-function fight(row: Row, ore: number): { readonly state: DelveState; readonly uids: readonly (number | null)[] } {
-  const f = foeFight([{ key: "geode", full: 700 }], row, { hard: true, room: ROOM, before: (_, c) => void (c.seam.ore = ore) });
+function fight(row: Row, ore: number, hp = FULL): { readonly state: DelveState; readonly uids: readonly (number | null)[] } {
+  const f = foeFight([{ key: "geode", full: FULL, hp }], row, { hard: true, room: ROOM, before: (_, c) => void (c.seam.ore = ore) });
   let s: DelveState = { inner: f.s, row: [] };
   for (const pair of f.payload.split(",").filter(Boolean)) {
     const [uid, at] = pair.split("@").map(Number) as [number, number];
@@ -53,6 +54,7 @@ function seen(state: DelveState, form: keyof typeof BOXES) {
     head: [...mine.matchAll(/data-chip-glyph="([^"]*)" data-chip-n="([^"]*)"/g)].map((m) => m[2]),
     body: sceneOf(store.getSnapshot().model, b.box)!.figures.find((f) => f.art.includes("geode"))!.art.split("+")[1],
     seam: page.includes('data-seam-row="'),
+    notch: /data-at-notch="ore"[^>]*aria-label="(\d+) more ore/.exec(page)?.[1],
   };
 }
 
@@ -65,6 +67,11 @@ describe.each(["desk", "phone"] as const)("The Geode on a %s", (form) => {
     const first = seen(fight([pick, pick, "drive", "drive"], 6).state, form), last = seen(fight(["drive", "drive", pick, pick], 6).state, form);
     expect(first).toMatchObject({ signs: ["empties"], stopped: 0, body: "ore-6-0" });
     expect(last).toMatchObject({ signs: ["knocks−1", "knocks−1", "empties"], stopped: 2, body: "ore-6-0" });
+  });
+
+  it("shows at its notch the ore it will grow by, for a row that takes its health past one, and nothing for one that does not", () => {
+    const at = (over: number) => seen(fight([pick], 3, FULL - FULL / GEODE.parts + 3 * GEODE.deep[1] + over).state, form).notch;
+    expect([at(0), at(1)]).toEqual(["1", undefined]);
   });
 
   it("turns pale the ore the row takes, and counts what is left over its head", () => {
