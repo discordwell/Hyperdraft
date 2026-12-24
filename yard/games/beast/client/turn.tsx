@@ -5,7 +5,7 @@
 // `mech` events) beside the cage's forecast, and a card's preview is the pack's step of it on a copy, read through the
 // cage's own view. What is shown is what happens (synthesis 2.4, 2.6). Reads the state; writes nothing.
 
-import type { CardUid, EnemyUid, EnemyView, EventBlock, Game, GameEvent, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EnemyUid, EnemyView, EventBlock, Game, GameEvent, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, endTurnPlan, forecastTurn, observe, observeMech, planOf, runTurnEnd, step } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
@@ -159,6 +159,25 @@ export function endsOf(game: Game, state: GameState, o: Observation, cage: CageV
 /** The words that give a thing, as Fright, all its move would hit for (mechanics/cage/ops/aims.ts). */
 const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack"]);
 
+/** A card's face at its tier, or null for one never played. */
+function faceIn(game: Game, state: GameState, card: number): CardFace | null {
+  const held = state.run.deck[card as CardUid];
+  const def = held === undefined ? undefined : game.content.cards[held.card];
+  return def === undefined || def.type === "junk" ? null : held!.tier > 0 ? def.upgraded : def.base;
+}
+
+/**
+ * The ends that lose the dare a card takes, once it lies there (`PlayPreview.ends`): what they cost stood under END TURN
+ * only when the card was down and could not be taken back (a first-time player lost 7 health so, 2026-12-24).
+ */
+function losesDare(game: Game, state: GameState, card: number, r: { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }): Pick<PlayPreview, "ends"> {
+  if (faceIn(game, state, card)?.effect.some((op) => op.op === "mech" && op.id === DARE) !== true) return {};
+  const after = chosen(game, r).state, o = observe(game, after);
+  const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as unknown as CageView | undefined) : undefined;
+  const ends = cage === undefined ? [] : endsOf(game, after, o, cage).filter((e) => e.dare.lost.length > 0);
+  return ends.length === 0 ? {} : { ends };
+}
+
 /**
  * The state a play is tried on, and the things whose move it would give away (2026-12-22). A card that turns a thing's
  * move into Fright is tried with each hidden move as one that hits for none, so nothing the page shows before the play
@@ -166,9 +185,7 @@ const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack"]);
  * is tried with no card left to come up, so holding one never shows that the next is Buffering.
  */
 function triedOn(game: Game, state: GameState, card: number, cage: CageView | undefined): { readonly state: GameState; readonly unseen: ReadonlySet<number> } {
-  const held = state.run.deck[card as CardUid];
-  const def = held === undefined ? undefined : game.content.cards[held.card];
-  const face = def === undefined || def.type === "junk" ? null : held!.tier > 0 ? def.upgraded : def.base;
+  const face = faceIn(game, state, card);
   const unseen = new Set(face?.effect.some((op) => op.op === "mech" && GIVES_BACK.has(op.ev)) === true ? (cage?.things ?? []).filter((x) => x.marks.some((m) => m.id === "hiding")).map((x) => x.uid) : []);
   const blind = holdsOne(game);
   if (unseen.size === 0 && !blind) return { state, unseen };
@@ -307,6 +324,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     out[l.key as string] = {
       ...numbersOf(r.state, cage, next),
       ...(strikes === null ? {} : { hp: end!.state.run.hp, strikes }),
+      ...losesDare(game, state, l.action.card, r),
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
       shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => !cage.things.some((t) => t.uid === u)),
       does,
