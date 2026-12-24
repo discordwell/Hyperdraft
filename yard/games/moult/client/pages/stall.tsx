@@ -108,8 +108,8 @@ const paintOf = (w: Ware): "on" | "off" => (w.k === null ? "off" : "on");
 /** One of the wares, all of it the press that buys it, or on a phone the press that shows it. */
 function Has(props: { readonly ware: Ware; readonly onSee: ((id: string) => void) | undefined; readonly className: string; readonly style?: CSSProperties; readonly children: ReactNode }): ReactNode {
   const { ware: w, onSee } = props, store = useStore(), better = w.face?.upgraded === false;
-  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? w.says : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
-  if (onSee !== undefined) return <button type="button" className={`${props.className} m-ware`} style={props.style} data-see={w.k ?? undefined} data-gone={w.gone ? "" : undefined} aria-label={w.gone ? "Sold" : w.name} aria-description={w.says} disabled={w.gone} onClick={() => onSee(w.id)}>{props.children}</button>;
+  const tip = useTipOn({ title: (w.k === null || onSee !== undefined ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? w.says : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
+  if (onSee !== undefined) return <button type="button" {...(w.gone ? {} : tip)} className={`${props.className} m-ware`} style={props.style} data-see={w.k ?? undefined} data-gone={w.gone ? "" : undefined} aria-label={w.gone ? "Sold" : w.name} aria-description={w.says} disabled={w.gone} onClick={() => onSee(w.id)}>{props.children}</button>;
   return <ActionButton actionKey={w.k} tip={w.gone ? null : tip} className={props.className} style={props.style} {...(w.why === undefined ? {} : { reason: w.why })} attrs={w.gone ? { "data-gone": "" } : {}}>{props.children}</ActionButton>;
 }
 

@@ -1,0 +1,44 @@
+[
+ {
+  "out": "../book/foe/loy-squire/rest.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/person/loy.png",
+   "../book/person/loy-head.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND and THIRD reference pictures are Perkin Loy as he is now, forty-five. Here he is eleven years younger, thirty-four, somebody's squire: keep the face, only fewer creases and fuller sandy hair, a small thin man with a mild, attentive, clean-shaven face, that of a good servant who is listening. A plain linen shirt with the sleeves rolled up, grey hose, bare feet, a long brown leather apron with two straps and a buckle in its pocket. No armour and no gauntlet. He faces LEFT, the whole figure in the picture. He holds out both hands, palms up and a little apart, as one waits to have a heavy thing laid into them, and looks at whoever stands before him. A boathook, a long pole with an iron hook, leans in the crook of his right elbow. Where it lives on the page: beside the words, his two hands at their edge. From where one looks: from in front and a little to one side, at the height of his eyes. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/loy-squire/hook.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/loy-squire/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same person: keep the face, age, hair, clothes, build and colours exactly, drawn by the same hand at the same scale. Only the pose and the view are new. Facing LEFT. He has the boathook in both hands and pulls back with his whole weight, the pole level and pointing to the left, the iron hook at its far end quite free, his heels braced, his face as attentive as before. Where it lives on the page: along the lower line, the pole running in under the words. From where one looks: level and from the side: the pole is the longest line in the picture. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/loy-dressed/rest.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/loy-squire/rest.png",
+   "../book/foe/loy-hers.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same person: keep the face, age, hair, clothes, build and colours exactly, drawn by the same hand at the same scale. Only the pose and the view are new. The THIRD picture shows the shell the pieces come from. Facing LEFT, the whole figure in the picture. Over shirt and apron he has buckled on pieces of a big woman's shell, one after the other as he was handed them: a breastplate much too wide for him, one huge round shoulder, a thigh plate worn on the shin, a forearm with an open claw as long as his leg on the right arm. All of it is hard grown shell in the forms of fluted plate, ultramarine with ochre edges, never cloth; straps hang loose. He stands wide so as not to fall over, and tries the claw by opening it. Where it lives on the page: filling the outer third of the page from top to foot. From where one looks: from low down, so that the plates look as large as they are and his head small above them. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/loy-dressed/blow.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/loy-dressed/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same person: keep the face, age, hair, clothes, build and colours exactly, drawn by the same hand at the same scale. Only the pose and the view are new. Facing LEFT. He throws himself forward with everything he has on, off his feet, the great claw first and shut, the plates flying out behind him on their straps. Where it lives on the page: coming across the page from the outer edge, the claw in the middle of the words. From where one looks: from in front and to the left of him: the claw is nearest and largest, the small face looks over it. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ }
+]

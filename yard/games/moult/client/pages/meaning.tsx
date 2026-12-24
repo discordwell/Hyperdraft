@@ -4,10 +4,12 @@
 import type { ReactNode } from "react";
 import type { TipExtra, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import { termsUsed } from "../../../../packages/wiki/src/registry.ts";
+import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { RULES } from "../pack.tsx";
+import { nameOf } from "./entry.tsx";
 
 /** The words nobody has to look up on every relic. */
 const KNOWN = new Set(["energy"]);
@@ -16,10 +18,7 @@ const KNOWN = new Set(["energy"]);
 const A_FOES = /\b(?:past Shell|all the Shell off|foes? wears? \d+ Shell)\b/gi;
 
 type Term = ReturnType<typeof termsUsed>[number];
-function useUsed(said: readonly string[]): readonly Term[] {
-  const terms = useTerms();
-  return terms === null ? [] : termsUsed(terms, ...said.map((x) => x.replace(A_FOES, ";"))).filter((t) => !KNOWN.has(t.id));
-}
+const termsIn = (said: readonly string[]): readonly Term[] => termsUsed(RULES, ...said.map((x) => x.replace(A_FOES, ";"))).filter((t) => !KNOWN.has(t.id));
 type Said = { readonly id: string; readonly name: string; readonly says: ReactNode };
 const listed = (all: readonly Said[], key: string): TipExtra | undefined => all.length === 0 ? undefined : {
   key, node: <dl className="m-means">{all.map((t) => <div key={t.id}><dt>{t.name}</dt><dd>{t.says}</dd></div>)}</dl>,
@@ -41,13 +40,16 @@ export const rulesOf = (own: readonly { readonly glyph: string; readonly number:
 };
 
 /** The meanings of the game's words in these sentences, to stand under a tooltip's own line; none where they have none. */
-export const useMeanings = (...said: readonly string[]): Meant | undefined => meant(useUsed(said));
+export const useMeanings = (...said: readonly string[]): Meant | undefined => meant(termsIn(said));
 
 /** A tooltip of those meanings alone, for what says everything else itself; null where there is nothing to explain. */
 export function useTipOfWords(said: string): ReturnType<typeof useTip> | null {
-  const [first, ...rest] = useUsed([said]), tip = useTip({ title: first?.name ?? "", line: first?.short ?? "", extra: meant(rest) });
+  const [first, ...rest] = termsIn([said]), tip = useTip({ title: first?.name ?? "", line: first?.short ?? "", extra: meant(rest) });
   return first === undefined ? null : tip;
 }
 
 /** A tooltip with the meanings of what `said` says under it. */
 export const useTipOn = (words: TipWords, said: string, opts: Parameters<typeof useTip>[1] = {}): ReturnType<typeof useTip> => useTip({ ...words, extra: useMeanings(said) }, opts);
+
+/** What a card on a page says to a right click or a finger held on it, as one in the hand does: what its words mean, and what it is made better, which the shell reads off its face (ui/card/faces.ts). Pointed at, it opens nothing: the page shows it in its own way. */
+export const useTipOfCard = (face: CardFace, opts: Parameters<typeof useTip>[1] = {}): ReturnType<typeof useTip> => useTipOn({ title: nameOf(face), line: "", held: "" }, face.text, { hovers: false, ...opts });
