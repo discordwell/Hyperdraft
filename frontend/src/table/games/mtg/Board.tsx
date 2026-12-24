@@ -33,7 +33,7 @@ import { crownOf } from './cloth/plants';
 import { standsIn } from './comings';
 import { dyesOf, manaOf, sizeOf } from './cut';
 import { laidDown } from './returns';
-import { amid, banners, abreast, outside, cluster, inTwo, layout, line, rows, under, type Body, type Layout, type Spot, type Taken } from './layout';
+import { amid, banners, abreast, outside, cluster, drawnUp, inTwo, joins, layout, line, rows, shifted, under, type Body, type Layout, type Spot, type Taken } from './layout';
 
 const SIDES = ['foe', 'you'] as const;
 const DESK = layout(1728, 894);
@@ -108,19 +108,21 @@ interface Stand {
   fights: boolean;
 }
 
-/** As it is for good: nobody changes places for what lasts a turn. A land gives way to whoever is as strong. */
-const mightOf = (card: Card | undefined): number => (card?.base ?? [card?.power ?? 0, card?.toughness ?? 0]).reduce((sum: number, n) => sum + (n ?? 0), 0) + 2 * (card?.counters?.['+1/+1'] ?? 0) - (has(card, 'Land') ? 1 : 0);
+const bodyOf = (id: string, card: Card | undefined, l: Layout, mine: boolean): Body => {
+  const { w, h } = sizeOf(card), air = card?.keywords?.includes('flying') ? (l.phone ? 14 : 28) : 0;
+  return { ids: [id], w, h: h + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78 };
+};
 /** Tokens of one kind stand one behind the other. */
 function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Body[] {
   const out: Body[] = [], piles = new Map<string, Body>();
   for (const id of ids) {
-    const card = board.cards[id], { w, h: own } = sizeOf(card), air = card?.keywords?.includes('flying') ? (l.phone ? 14 : 28) : 0;
+    const card = board.cards[id];
     const like = card?.token ? `${card.name} ${card.power}/${card.toughness} ${!!card.tapped} ${!!card.sick}` : null, there = like === null ? undefined : piles.get(like);
     if (there && there.ids.length < 6) {
       there.ids.push(id);
       continue;
     }
-    const body = { ids: [id], w, h: own + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78, might: mightOf(card) };
+    const body = bodyOf(id, card, l, mine);
     out.push(body);
     if (like) piles.set(like, body);
   }
@@ -150,21 +152,35 @@ interface Lane {
   foot: number;
 }
 type Mode = 'calm' | 'short' | 'full';
-const RANK = 0.72; // smaller than this, as a part of its row's scale, one rank is no longer the better way to stand
 
 /** While you lay out an attack whoever goes steps forward out of the row, as large as it stood there, and everybody else stays. Null: too many for that. */
-function stepping(l: Layout, home: Body[], going: Body[], all: string[]): { spots: [string, Spot][]; lanes: Lane[] } | null {
-  const { wide } = l, row = l.row.you, list = [...home, ...going].sort((a, b) => all.indexOf(a.ids[0]) - all.indexOf(b.ids[0]));
-  const one = wide && line(list, row, 10, 0);
-  if (!wide || !one || (list.length > 3 && one.k < row.k * RANK)) return null;
-  const at = new Map(one.spots), out = new Set(going.map((b) => b.ids[0]));
+function stepping(l: Layout, home: Body[], going: Body[], at: Homes[Who]): { spots: [string, Spot][]; lanes: Lane[] } | null {
+  const { wide } = l, spots = [...home, ...going].flatMap((b) => b.ids.flatMap((id) => { const spot = at.get(id); return spot ? [[id, spot] as [string, Spot]] : []; })), close = spots.some(([, s]) => s.close);
+  if (!wide && !close) return null;
+  const out = new Set(going.map((b) => b.ids[0])), steps = l.phone ? 16 : close ? 34 : wide!.steps;
   return {
-    spots: one.spots.map(([id, spot]) => [id, out.has(id) ? { ...spot, y: spot.y - wide.steps, z: 22 } : spot]),
-    lanes: going.map((b) => { const { x, k, room = 0 } = at.get(b.ids[0])!; return { x, w: Math.min(list.length > 1 ? room : Infinity, Math.max(150, (b.w + 24) * k)), top: l.lane.short[0], foot: wide.foot }; }),
+    spots: spots.map(([id, spot]) => [id, out.has(id) ? { ...spot, y: spot.y - steps, z: close ? spot.z : 22 } : spot]),
+    lanes: going.map((b) => { const { x, y, k, room = 0 } = at.get(b.ids[0])!; return { x, w: close ? room * 0.46 : Math.min(spots.length > 1 ? room : Infinity, Math.max(150, (b.w + 24) * k)), top: l.lane.short[0], foot: close ? y + 4 : wide!.foot }; }),
   };
 }
 
-function useStands(l: Layout, fight: Combat | null, mode: Mode): { stands: Stand[]; lanes: Lane[] } {
+type Homes = Record<Who, ReadonlyMap<string, Spot>>;
+/** The place of everybody as long as nobody fights. They are drawn up as a turn begins, and while it lasts nobody moves because somebody comes or goes. */
+function useHomes(l: Layout): Homes {
+  const { board } = usePlay<MagicBoard>(), turn = `${board.turn} ${board.active}`;
+  const draw = (was: Homes | null): Homes => {
+    const of = (who: Who) => drawnUp(bodies(board, [...board[who].creatures, ...board[who].others.filter((id) => isWalker(board.cards[id]))], l, who === 'you'), l.row[who], l.phone ? 2 : 5, was && was[who]);
+    return { you: of('you'), foe: of('foe') };
+  };
+  const [now, setNow] = useState(() => ({ board, l, turn, homes: draw(null) }));
+  if (now.board === board && now.l === l) return now.homes;
+  const homes = draw(now.l === l && now.turn === turn ? now.homes : null);
+  setNow({ board, l, turn, homes });
+  return homes;
+}
+
+/** `l`: where the rows are now; `at`: everybody's place in the rows of `base`. */
+function useStands(l: Layout, fight: Combat | null, mode: Mode, at: Homes, base: Layout): { stands: Stand[]; lanes: Lane[] } {
   const { board, zone, card } = usePlay<MagicBoard>();
   const fighting = fight?.lanes ?? [], out = new Set(fighting.flatMap((lane) => [lane.attacker, ...lane.blockers])), { wide } = l;
   const stands: Stand[] = [], by = fight?.by ?? 'you', foeUp = by === 'foe', short = mode === 'short';
@@ -178,21 +194,23 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode): { stands: Stand
   let stepped = false;
   for (const who of SIDES) {
     const every = calm(who), all = every.filter((c) => !out.has(c.id)), home = homes[who], row = mode === 'full' ? l.aside[who] : l.row[who];
-    const steps = short && who === 'you' ? stepping(l, home, fighting.flatMap((lane) => bodies(board, [lane.attacker], l, true)), every.map((c) => c.id)) : null;
+    const own: Homes[Who] = l === base ? at[who] : new Map([...at[who]].map(([id, spot]) => [id, shifted(spot, base.row[who], l.row[who])]));
+    const steps = short && who === 'you' ? stepping(l, home, fighting.flatMap((lane) => bodies(board, [lane.attacker], l, true)), own) : null;
     if (steps) {
       stepped = true;
       ({ lanes } = steps);
     }
     const beside = mode === 'full' && wide && lanes.length ? outside(home, l.row[who], wide, lanes[0].x - lanes[0].w / 2 - 14, lanes[lanes.length - 1].x + lanes[lanes.length - 1].w / 2 + 14, row.k * 1.15) : null;
-    const placed = steps?.spots ?? beside ?? rows(home, short && who === 'you' ? { ...row, k: l.phone ? row.k * 0.78 : l.aside.you.k, few: undefined } : row, mode === 'full' ? 0 : l.phone ? 2 : 5), many = new Map(home.map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
+    const stay = (k = 1) => home.flatMap((b) => b.ids.flatMap((id) => { const spot = own.get(id); return spot ? [[id, { ...spot, k: spot.k * k }] as [string, Spot]] : []; }));
+    const placed = steps?.spots ?? beside ?? (mode === 'full' ? rows(home, row, 0) : stay(short && who === 'you' ? 0.78 : 1)), many = new Map(home.map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
     for (const [id, spot] of placed) stands.push({ id, who, ghost: false, spot, count: out.has(id) ? 1 : many.get(id) ?? 0, fights: out.has(id) });
-    // What a card in the hand would bring stands at the end of the row, and nothing moves for it yet.
-    const half = (id: string, k: number) => (sizeOf(card(id)).w * k) / 2, mid = (row.x0 + row.x1) / 2;
-    let end = placed.reduce((far, [id, s]) => Math.max(far, s.x - mid + half(id, s.k) * 0.9), placed.length ? 0 : -1);
+    // What a card in the hand would bring stands where it will, and nothing moves for it.
+    const there = new Map(placed), near = home.flatMap((b) => { const spot = there.get(b.ids[b.ids.length - 1]); return spot ? [[b, spot] as [Body, Spot]] : []; });
     for (const c of all.filter((g) => g.ghost)) {
-      const { h } = sizeOf(card(c.id)), k = Math.min(placed[0]?.[1].k ?? row.few ?? row.k, Math.max(row.k, (row.tall ?? row.y) / h)), broad = half(c.id, k) * 0.9, x = mid + (end < 0 ? 0 : end + broad);
-      end = Math.max(end, 0) + broad * 2;
-      stands.push({ id: c.id, who, ghost: true, spot: { x: Math.min(row.x1, Math.max(row.x0, x)), y: row.y, k, z: 30 }, count: 1, fights: false });
+      const b = bodyOf(c.id, card(c.id), l, who === 'you'), alone = rows([b], row, 0)[0][1], end = near.reduce((far, [o, s]) => Math.max(far, s.x + (o.w * s.k) / 2), 0);
+      const spot = !near.length ? alone : joins(b, near, row) ?? { ...alone, k: Math.min(alone.k, ...near.map(([, s]) => s.k)), x: Math.min(row.x1, end) };
+      near.push([b, spot]);
+      stands.push({ id: c.id, who, ghost: true, spot: { ...spot, z: 30 }, count: 1, fights: false });
     }
   }
   if (!stepped) fighting.forEach((lane, i) => {
@@ -207,11 +225,11 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode): { stands: Stand
 
 /** While they hold a card up nobody stands under it. */
 function useStandsClear(own: { current: HTMLElement | null }, l: Layout, fight: Combat | null, mode: Mode): ReturnType<typeof useStands> {
-  const { card } = usePlay<MagicBoard>(), over = useHeldUp(), box = over && own.current?.getBoundingClientRect(), stood = useStands(l, fight, mode);
+  const { card } = usePlay<MagicBoard>(), over = useHeldUp(), box = over && own.current?.getBoundingClientRect(), at = useHomes(l), stood = useStands(l, fight, mode, at, l);
   const headsOf = (who: Who) => stood.stands.filter((s) => s.who === who).reduce((least, { id, spot: { x, y, k } }) => ({ left: Math.min(least.left, x - Math.max(44, (sizeOf(card(id)).w * k) / 2)), top: Math.min(least.top, y - sizeOf(card(id)).h * k) }), { left: Infinity, top: Infinity });
-  const at = (px: number, from: number) => (px - from) / l.u;
-  const room = over && box ? under(l, { left: at(over.left, box.left), right: at(over.left + over.width, box.left), top: at(over.top, box.top), foot: at(over.top + over.height, box.top) }, { you: headsOf('you'), foe: headsOf('foe') }) : l;
-  const clear = useStands(room, fight, mode);
+  const by = (px: number, from: number) => (px - from) / l.u;
+  const room = over && box ? under(l, { left: by(over.left, box.left), right: by(over.left + over.width, box.left), top: by(over.top, box.top), foot: by(over.top + over.height, box.top) }, { you: headsOf('you'), foe: headsOf('foe') }) : l;
+  const clear = useStands(room, fight, mode, at, l);
   return room === l ? stood : clear;
 }
 

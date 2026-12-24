@@ -38,6 +38,8 @@
 .ty-drawn { overflow: visible; } .ty-round { position: absolute; inset: 0; } .ty-round .t-painting { border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--u) * 5) #8a3a3f; }
 .ty-fig .ty-tuft { inset: auto; left: 50%; bottom: calc(var(--u) * -14); transform: translateX(-50%); }
 .ty-fig[data-air] .ty-lift { transform: translateY(calc(var(--u) * -28)); }
+/* In a crowd each is touched where it is seen, and by its numbers. */
+.ty-fig[data-close] { pointer-events: none; } .ty-touch { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .ty-touch > * { fill: #0000; stroke: #0000; pointer-events: all; } .ty-tag[data-thing] { pointer-events: auto; }
 .ty-cloud { position: absolute; left: 4%; width: 92%; bottom: calc(var(--u) * -10); }
 .ty-fig:is([data-tapped], [data-pays]) .ty-lift { transform: rotate(11deg); }
 .ty-fig:is([data-tapped], [data-pays])[data-air] .ty-lift { transform: translateY(calc(var(--u) * -28)) rotate(11deg); }
@@ -340,6 +342,8 @@
   .ty-banner[data-slim] { background: linear-gradient(90deg, var(--ink) 0 1px, var(--gold) 1px 3px, var(--ink) 3px 4px, transparent 4px calc(100% - 4px), var(--ink) calc(100% - 4px) calc(100% - 3px), var(--gold) calc(100% - 3px) calc(100% - 1px), var(--ink) calc(100% - 1px)), var(--b); }
   .ty .ty-chosen { right: calc(var(--u) * -4); top: calc(var(--u) * -6); width: calc(var(--u) * 27); font-size: calc(var(--u) * 19); line-height: calc(var(--u) * 27); }
   .ty .mx-under > span { width: calc(var(--u) * 21); margin-right: calc(var(--u) * -9); } .ty-shield > .mx-under { right: calc(var(--u) * 7); top: calc(var(--u) * -17); } .ty-lift > .mx-under { left: calc(var(--u) * -6); }
+  /* Where many stand 10/12 is no wider than the place it has. */
+  .ty-plate[data-close] .ty-pt { min-width: calc(var(--u) * 38); padding: 0 calc(var(--u) * 2); font-size: min(calc(var(--u) * 24), calc(var(--u) * var(--room) / (var(--digits) * .5 + .45))); }
   .ty-more { font-size: calc(var(--u) * 14); min-width: calc(var(--u) * 20); } .ty-snail { width: calc(var(--u) * 28); height: calc(var(--u) * 19); } .ty-count { font-size: calc(var(--u) * 19); }
   .ty-leaves { padding: calc(var(--u) * 3); gap: calc(var(--u) * 3); font-size: calc(var(--u) * 16); } .ty-leaves > svg { width: calc(var(--u) * 14); height: calc(var(--u) * 14); } .ty-tag:has(.ty-will) .ty-leaves { bottom: calc(100% + var(--u) * 28); }
   .ty-offer .t-again { font-size: calc(var(--u) * 13); }

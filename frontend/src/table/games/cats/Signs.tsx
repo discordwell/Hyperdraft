@@ -3,7 +3,7 @@
  * enamel is points, a ticket is what a move would bring: green when that is good for you, red when it is not, and torn in two
  * where it hangs on who wins. A sick bowl's enamel turns the colour of moss.
  */
-import { Fragment, type CSSProperties } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { usePlay, useSeen } from '../../kit';
 import { answeredSays, beatsOf, betAt, betOf, between, outcomes, rivalsSay, signed, takes, ticketSays, usually, wayOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
@@ -89,12 +89,33 @@ export function useChange(path: string, late = 0): number | null | undefined {
 /** Green floats up from a number when its change is good for you: their gain is not. */
 const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 
-/** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. `up`: so far over it is the upper edge of the place, px. `told`: what it gains is told by the cats that bring it. */
-export function PlaceSign({ who, house, told, late, place, size, over, up, style }: { who: Who; house: House; told?: boolean; late?: number; place: PlaceName; size: number; over: PlaceName | null; up?: number; style?: CSSProperties }) {
+/** Half of a cat that hangs from a finger, and of a ticket beside it, in the 390 of a phone. */
+const HANGS = 62;
+/** On a phone the cat that is carried hangs over the place, and over what it would bring: that stands at the end of the place where she is not, px
+ * from its sign (`ends`: the left and the right one). On the couch, where the sign is in the middle, it is the left arm; elsewhere where it
+ * always is, at the right, until she comes there. Null: where it always is. */
+function useClear(on: boolean, place: PlaceName, ends: readonly [number, number] | undefined, k: number): { own: RefObject<HTMLSpanElement>; aside: number | null } {
+  const { pointer } = usePlay<CatsBoard>(), own = useRef<HTMLSpanElement>(null), [aside, stand] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!on || !ends) return stand(null);
+    const [left, right] = ends, clear = () => {
+      const x = pointer.current.x - own.current!.getBoundingClientRect().left, by = (end: number) => Math.abs(x - end) < HANGS * k;
+      stand(place === 'couch' ? (by(left) ? right : left) : by(right) ? left : null);
+    };
+    clear();
+    window.addEventListener('pointermove', clear);
+    return () => window.removeEventListener('pointermove', clear);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, place, ends?.[0], ends?.[1], k]);
+  return { own, aside };
+}
+
+/** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. `up`: so far over it is the upper edge of the place, px. `ends`: where the place ends on a phone (`useClear`). `told`: what it gains is told by the cats that bring it. */
+export function PlaceSign({ who, house, told, late, place, size, over, up, ends, k = 1, style }: { who: Who; house: House; told?: boolean; late?: number; place: PlaceName; size: number; over: PlaceName | null; up?: number; ends?: readonly [number, number]; k?: number; style?: CSSProperties }) {
   const { board, bind, preview, hold, by } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
   const better = useChange(`${who}.couch_better`, late), points = useChange(`${who}.points.${place}`, late);
   const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null;
-  const said = useSaid(`${who}_${place}`);
+  const said = useSaid(`${who}_${place}`), { own, aside } = useClear(over === place && by === 'drag', place, ends, k);
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
   // One number: the points it brings this house, and where it brings none, how much better the couch gets. For a cat you lead it is what you can count on, and what their answer brings them; against a blanket, what the place brings whoever of the two wins the trick.
   const counted = (all: Answered) => {
@@ -106,7 +127,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, up, style
     return by[1] ? <Ticket by={by} who={who} kind={kind} say={ticketSays({ by, who, kind, if: bet?.won && bet.lost ? who : null, mostly: true })}>{usually(by)}</Ticket> : null;
   };
   return (
-    <span className="cats-sign" data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} data-over={up && over === place && by === 'drag' ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, ...style } as CSSProperties}>
+    <span ref={own} className="cats-sign" data-aside={aside === null ? undefined : ''} data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} data-over={up && over === place && by === 'drag' ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, '--aside': `${aside ?? 0}px`, ...style } as CSSProperties}>
       {couch && (
         <span ref={bind(`stat:${who}.couch_better`)} data-late={late} data-good={goodFor(who)} className="cats-brass" {...said}>
           <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>

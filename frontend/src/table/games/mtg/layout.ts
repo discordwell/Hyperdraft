@@ -50,6 +50,8 @@ export interface Row {
   tall?: number;
   /** From, to, when there are more than find room. */
   crowd?: [number, number];
+  /** Of two ranks, how tall one behind may be. */
+  back?: number;
 }
 
 function desk(w: number, h: number): Layout {
@@ -62,7 +64,7 @@ function desk(w: number, h: number): Layout {
     life: { foe: { x: 22, y: 12, s: 1 }, you: { x: 22, y: H - 436, s: 1 } },
     piles: { foe: { y: 22, w: 62 }, you: { y: H - 372, w: 62 } },
     backs: { x: mid, y: 0, w: 50 },
-    row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348 } },
+    row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348, back: 158 } },
     aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 166, rise: 0, k: 0.5, crowd: [58, W - 326] } },
     lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, few: 1.2, tall: 214, short: [290, 520, 474] },
     wide: { x0: 262, x1: W - 184, steps: 66, foot: 596, free: 240, few: 1.45 },
@@ -82,8 +84,8 @@ function phone(w: number, h: number): Layout {
     life: { foe: { x: 2, y: 0, s: 0.47 }, you: { x: 2, y: H - 244, s: 0.47 } },
     piles: { foe: { y: 44, w: 24 }, you: { y: H - 234, w: 24 } },
     backs: { x: 352, y: 0, w: 22 },
-    row: { foe: { x0: 6, x1: 384, y: at(240), rise: 92 * f, k: 0.48 * k, few: 0.72 * k, tall: 150 * f }, you: { x0: 6, x1: 384, y: at(531), rise: 104 * f, k: 0.54 * k, few: 0.78 * k, tall: 150 * f } },
-    aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k, crowd: [6, 384] }, you: { x0: 6, x1: 384, y: at(546), rise: 78 * f, k: 0.36 * k } },
+    row: { foe: { x0: 6, x1: 384, y: at(240), rise: 92 * f, k: 0.48 * k, few: 0.72 * k, tall: 150 * f, back: 82 * f }, you: { x0: 6, x1: 384, y: at(531), rise: 104 * f, k: 0.54 * k, few: 0.78 * k, tall: 150 * f } },
+    aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k, crowd: [6, 384] }, you: { x0: 6, x1: 384, y: at(546), rise: 78 * f, k: 0.36 * k, back: 80 * f } },
     lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, few: 0.66 * k, tall: 116 * f, short: [at(256), at(384), at(362)], deep: { foot: at(404), foe: at(232), you: at(366), tall: 84 * f } },
     stack: { x: 195, y: at(334), k: 0.54 },
     hand: { x: 195, y: H - 54, card: 90, low: 0 },
@@ -133,9 +135,7 @@ export interface Body {
   /** What its numbers and signs need, at least; and the numbers alone, where they stand so close that the signs go under them. */
   tag: number;
   bare: number;
-  /** How strong it is: of two ranks the strong stand in front. */
-  might: number;
-}
+  }
 export interface Spot extends Foot {
   k: number;
   z: number;
@@ -143,12 +143,22 @@ export interface Spot extends Foot {
   room?: number;
   /** The signs are under its numbers and not beside them. */
   bare?: boolean;
+  /** One of a crowd: others stand before it and behind it, and it is touched where it is seen. */
+  close?: boolean;
+  /** Of a pile, who stands in front. */
+  lead?: string;
 }
 
 /** How close they stand, as a part of their width with the cloth they are sewn on: apart, or at the worst one a little before the other. */
 const APART = 1.08, SQUEEZE = 0.8, CLOTH = 20;
 const BEHIND = 17;
 const HEM = 8; // the cloth round a head
+
+/** What each of a pile takes, the one in front last. */
+const spread = (b: Body, spot: Spot): [string, Spot][] => b.ids.map((id, n) => {
+  const back = b.ids.length - 1 - n;
+  return [id, { ...spot, x: spot.x + (n - (b.ids.length - 1) / 2) * BEHIND, y: spot.y - back * 5, z: spot.z - back * 0.1, ...(b.ids.length > 1 && { lead: b.ids[b.ids.length - 1] }) }];
+});
 
 /** Side by side in the order they came, so that nobody changes places when one leaves. */
 export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }: Row, z: number, step: number): { k: number; spots: [string, Spot][] } {
@@ -165,10 +175,7 @@ export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }:
   let x = (x0 + x1) / 2 - (full * fit) / 2;
   list.forEach((b, i) => {
     const w = own(b) * fit;
-    b.ids.forEach((id, n) => {
-      const back = b.ids.length - 1 - n;
-      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k: high(b), z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: list.length > 1 ? w : room, bare }]);
-    });
+    spots.push(...spread(b, { x: x + w / 2, y: y + (i % 2 ? step : 0), k: high(b), z: z + (i % 2) + (b.h < 180 ? 2 : 0), room: list.length > 1 ? w : room, bare }));
     x += w;
   });
   return { k: k * fit, spots };
@@ -177,24 +184,94 @@ export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }:
 /** Whether they stand in two ranks: one rank while they are large in it. */
 const deep = (list: Body[], row: Row, one: number): boolean => list.length > 3 && row.rise > 0 && one <= row.k * 0.72;
 export const inTwo = (list: Body[], row: Row): boolean => deep(list, row, line(list, row, 10, 0).k);
-/** The rank behind steps aside, all of it as far, until each looks out between two of those in front. */
-function aside(far: [string, Spot][], near: readonly number[], { x0, x1 }: Row): [string, Spot][] {
-  const xs = far.map(([, { x }]) => x), left = Math.min(...xs) - x0, right = x1 - Math.max(...xs), edge = 60, clear = (by: number) => Math.min(...xs.map((x) => Math.min(...near.map((n) => Math.abs(x + by - n)))));
-  let best = 0;
-  for (let by = 6; by <= 120; by += 6) for (const to of [by, -by]) if (to < right - edge && -to < left - edge && clear(to) > clear(best) + 4) best = to;
-  return far.map(([id, spot]) => [id, { ...spot, x: spot.x + best }]);
+
+/** One of a crowd: `far` in the rank behind, so far from the next one of its rank. The heads of those in front end where the numbers of those behind stand. */
+function inRank(b: Body, x: number, far: boolean, row: Row, gap: number): Spot {
+  const y = row.y - (far ? row.rise : 0), air = b.air ?? 0, tall = far ? Math.min(row.back ?? row.rise * 1.4, y - HEM) : row.rise * 1.28;
+  return { x, y, k: Math.min(row.k, (tall - air) / (b.h - air), (gap * (far ? 1.16 : 1)) / b.w), z: far ? 8 : 16, room: gap, close: true };
 }
-/** One rank, or two when that leaves them larger: the strong in front, and what is small, and a land that has got up, behind them (the critic, 2026-12-24: a
- *  6/7 was drawn half as large as the 2/2 before it). */
+const edgeOf = ({ x0, x1 }: Row) => (x1 - x0 > 500 ? 70 : 32);
+/** Whose signs go under their numbers, so that nothing written lies on what is written beside it: of a rank with so much between two the widest first, and on a phone all of it. */
+function crammed(rank: Body[], gap: number): ReadonlySet<Body> {
+  const bare = new Set<Body>(), wide = (b: Body | undefined) => (!b ? 0 : bare.has(b) ? b.bare : b.tag);
+  for (const b of [...rank].sort((a, o) => o.tag - a.tag)) {
+    const i = rank.indexOf(b), beside = Math.max(wide(rank[i - 1]), wide(rank[i + 1]));
+    if (b.tag > b.bare && beside && (b.tag + beside) / 2 > gap - 4) bare.add(b);
+  }
+  return bare.size && gap < 90 ? new Set(rank) : bare;
+}
+
+/** A crowd stands as for a photograph, so that all of everybody is seen: whoever flies, and then the tallest, behind and over the others, each between two of
+ *  those in front. One place at the right is free for whoever comes. (Twelve of a side are eight kinds at most, and alike ones as one would be larger; but
+ *  one of them that is tapped or struck would have to step out of it, and everybody would move.) */
+function crowd(list: Body[], row: Row): [string, Spot][] {
+  const up = (b: Body) => (b.air ? 1000 : 0) + b.h, behind = new Set([...list].sort((a, b) => up(b) - up(a) || list.indexOf(a) - list.indexOf(b)).slice(0, Math.floor(list.length / 2)));
+  const edge = edgeOf(row), step = (row.x1 - row.x0 - 2 * edge) / list.length, seen = { near: 0, far: 0 }, bare = [true, false].map((far) => crammed(list.filter((b) => behind.has(b) === far), 2 * step));
+  return list.flatMap((b) => {
+    const far = behind.has(b), nth = far ? 2 * seen.far++ + 1 : 2 * seen.near++;
+    return spread(b, { ...inRank(b, row.x0 + edge + nth * step, far, row, 2 * step), bare: bare[far ? 0 : 1].has(b) });
+  });
+}
+
+/** One rank, or two when they would be small in one. */
 export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
   let one = line(list, row, 10, step);
   if (row.crowd && (one.k < row.k || one.spots[0]?.[1].bare)) one = line(list, { ...row, x0: row.crowd[0], x1: row.crowd[1] }, 10, step);
-  if (!deep(list, row, one.k)) return one.spots;
-  const front = new Set([...list].sort((a, b) => b.might - a.might || list.indexOf(a) - list.indexOf(b)).slice(0, Math.floor(list.length / 2)));
-  const near = line(list.filter((b) => front.has(b)), { ...row, k: row.k * 0.84 }, 16, 0);
-  const small = list.filter((b) => !front.has(b)), back = { ...row, x0: row.x0 + 20, x1: row.x1 - 20, y: row.y - row.rise, k: row.k * 0.74, few: undefined, tall: undefined }, each = Math.floor((back.x1 - back.x0) / small.length); // over all of the width
-  const far = line(small.every((b) => b.tag <= each) ? small.map((b) => ({ ...b, tag: each })) : small, back, 8, 0);
-  return [...aside(far.spots, near.spots.map(([, { x }]) => x), row), ...near.spots];
+  return deep(list, row, one.k) ? crowd(list, row) : one.spots;
+}
+
+const isFar = (spot: Foot, row: Row) => row.rise > 0 && spot.y < row.y - row.rise / 2;
+/** Where one more finds a place among those who stand, and nobody moves for it: at the free end, where somebody has gone, or before two larger ones, a little
+ *  smaller. Null: there is none. */
+export function joins(b: Body, stood: readonly (readonly [Body, Spot])[], row: Row): Spot | null {
+  const two = stood.some(([, s]) => isFar(s, row)), k0 = Math.max(...stood.map(([, s]) => s.k)), air = b.air ?? 0, right = Math.max(...stood.map(([o, s]) => s.x + (o.w * s.k) / 2));
+  const gaps = two ? stood.map(([, s]) => s.room ?? 0) : [], gap = Math.max(...gaps, 0), numbers = (o: Body, s: Spot) => (s.bare ? o.bare : o.tag);
+  let best: { cost: number; spot: Spot } | null = null;
+  for (const far of two ? [false, true] : [false]) {
+    const same = stood.filter(([, s]) => two === false || isFar(s, row) === far), other = two ? stood.filter(([, s]) => isFar(s, row) !== far) : [];
+    const full = two ? inRank(b, 0, far, row, gap) : { x: 0, y: row.y, k: Math.min(k0, Math.max(Math.min(k0, row.k), (row.tall ?? row.y) / b.h), (row.y - air - HEM) / (b.h - air)), z: 16 };
+    for (const part of [1, 0.9, 0.8, 0.7, 0.6]) for (const bare of [false, true]) {
+      const k = full.k * part, w = b.w * k, own = bare ? b.bare : b.tag, half = Math.max(own, w * 0.86) / 2;
+      for (let x = row.x0 + half; x <= row.x1 - half + 1; x += 6) {
+        let cost = (1 - part) * 1.2 + (bare && b.bare < b.tag ? 0.2 : 0) + (two && far !== !!b.air ? 0.15 : 0) + (two ? 0 : Math.abs(x - w / 2 - right) * 0.0004), room = 2 * Math.min(x - row.x0, row.x1 - x) + own;
+        for (const [o, s] of same) {
+          const d = Math.abs(x - s.x), needs = (own + numbers(o, s)) / 2 + 2, wide = ((w + o.w * s.k) / 2) * 0.92;
+          if (d < needs) { cost = Infinity; break; }
+          cost += Math.max(0, wide - d) / Math.min(w, o.w * s.k);
+          room = Math.min(room, d);
+        }
+        for (const [, s] of other) cost += Math.max(0, 56 - Math.abs(x - s.x)) * 0.006;
+        if (cost < (best?.cost ?? 0.95)) best = { cost, spot: { ...full, x, k, bare: bare && b.bare < b.tag, room: Math.max(own, room), z: full.z + 1 - part } };
+      }
+    }
+  }
+  return best && best.spot;
+}
+
+/** Everybody where they stood as the turn began, and whoever has come since where there was room for one more; all are drawn up anew without `was`, or where
+ *  there is no room. Who has gone is still in it: taken back, they stand there again. */
+export function drawnUp(list: Body[], row: Row, step: number, was: ReadonlyMap<string, Spot> | null): ReadonlyMap<string, Spot> {
+  const anew = () => new Map(rows(list, row, step)), stood: [Body, Spot][] = [], come: Body[] = [], led = new Set<string>();
+  if (!was) return anew();
+  for (const b of list) {
+    const front = b.ids[b.ids.length - 1], had = [...b.ids].reverse().flatMap((id) => was.get(id) ?? [])[0], lead = had?.lead, spot = (lead && was.get(lead)) || had;
+    const other = !!lead && (led.has(lead) || (!b.ids.includes(lead) && list.some((o) => o.ids.includes(lead)))); // of a pile that has come apart the one in front stays there
+    if (spot && !other && !stood.some(([, s]) => Math.abs(s.x - spot.x) < 20 && Math.abs(s.y - spot.y) < 10)) stood.push([b, { ...spot, lead: undefined, x: spot.x - ((b.ids.length - 1) / 2) * BEHIND }]);
+    else come.push(b);
+    led.add(lead ?? front);
+  }
+  if (!stood.length) return anew();
+  for (const b of come) {
+    const spot = joins(b, stood, row);
+    if (!spot) return anew();
+    stood.push([b, spot]);
+  }
+  return new Map([...was, ...stood.flatMap(([b, spot]) => spread(b, spot))]);
+}
+/** The same places in a row that lies elsewhere for a moment. */
+export function shifted(spot: Spot, from: Row, to: Row): Spot {
+  const wide = (to.x1 - to.x0) / (from.x1 - from.x0);
+  return from === to ? spot : { ...spot, x: to.x0 + (spot.x - from.x0) * wide, y: spot.y + to.y - from.y, k: spot.k * Math.min(1, wide) };
 }
 
 /** The banners of a fight, one for each attacker, given how many block it: with several it is wider. */
