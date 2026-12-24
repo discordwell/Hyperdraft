@@ -1,7 +1,0 @@
-import sys
-from pathlib import Path
-sha, checks = sys.argv[1], sys.argv[2]
-line = f"""PLAYABLE: cards/main {sha}: first lessons in SCP, Finance and Nine Fires, and Magic's spells lie on the table before they happen. New: 1. SCP, Finance and Nine Fires each begin with a first lesson on the real table: one line at a time, you do every step, Skip stands there all the time ("First lesson" on the door brings it back). 2. Magic and the draft: your own spell lies on the table for a moment before it happens, and shows what it really does. 3. Sound: a notch louder as a whole, cards nearer to the blows, and each game's place can be told by ear within five seconds. 4. Clankers: a robot that a card builds drops onto the hall floor with dust and a thud, thrown scrap rattles. Pokemon: a blocked attack glances off a pane of light. Kindling: what has grown stands in the light before it strikes. SCP: a card that burns is lifted out of the hand and the fire goes down it. Depths: what an order launches comes out of its card. 5. Nine Fires: his window breaks only when the last blow is there. Finance: a card held up on a phone no longer covers what it strikes, and Groundhog names the Rate the weather shows. Weak: 6. Magic's three slow decks still win only 42 to 43 of 100 on Hard; new lists were no better. 7. In Minecraft the night comes in parts on a slow machine. ({checks})"""
-p = Path.home()/'coordinator/STATUS.md'; L = p.read_text().split('\n')
-i = next(i for i,l in enumerate(L) if l.startswith('PLAYABLE:')); L[i] = line
-p.write_text('\n'.join(L)); print(len(line))

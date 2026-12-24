@@ -1,7 +1,0 @@
-import sys
-from pathlib import Path
-sha, checks = sys.argv[1], sys.argv[2]
-line = f"""PLAYABLE: cards/main {sha}: the first of the polish: every game is heard now, each with a place and voices of its own. New: 1. Sound: from the first press on the shelf on: a card is lifted, held over its place and laid down with a sound, blows come in three weights, and in Cats, Pokemon, Clankers, Depths, Finance and Minecraft the place itself is heard, quietly; beside the switch: how loud the place is, or off. (The other games have the common voices of paper and wood until theirs are done.) 2. Blows wind up, land and are answered by their size: glass breaks in Nine Fires, parts fly in Clankers, a cat crouches, leaps and throws the loser off, a torpedo leaves and lands, banners tear in Finance. 3. Yu-Gi-Oh!: a card stays where you let it go and comes down with weight. Pokemon: Energy flies to its Pokemon. 4. Kindling: a first lesson on the real table, five short steps, Skip always there. 5. Kindling: Hard could stumble when both fronts fell in the other side's turn (7 of 4800 matches): mended. Weak: 6. Between the shelf, a door and a table a dark page and a pale one still flash by for half a second: at work. 7. Nobody here can listen: the sounds were measured and not heard, so say what grates. ({checks})"""
-p = Path.home()/'coordinator/STATUS.md'; L = p.read_text().split('\n')
-i = next(i for i,l in enumerate(L) if l.startswith('PLAYABLE:')); L[i] = line
-p.write_text('\n'.join(L)); print(len(line))
