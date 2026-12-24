@@ -245,6 +245,12 @@ before. Two are strong decks in Private View, twelve and eleven turns where it w
 counts: it hands a turn that costs health to a search that would rather let a line grow. One of them had 2,700 on the line on
 turn 2, enough for the room, and rode on for six turns.
 
+The same decks again once every later move in Act 3 was at 5 and whoever came later opened on a hard one (above): the Ditch 4.6,
+3.2 and 3.5, 3.2; More Attendants 0.3, 3.1 and 9.9, 3.9; Next in Line 7.4, 2.6 and 6.8, 3.1, the strong ones first. Nobody fell and
+no fight went past seven turns. The three that More Attendants costs a middling deck more are one fight of twelve, 59 health in
+five turns. At Next in Line the front man's hard move counts twice like his others, 45 twice, for the turn she has to fell him:
+these decks did.
+
 ## Tried and not kept
 
 - *Two rooms for three in Act 3's ordinary fights, with half as much health again on everybody.* Meant to pay a big landing, and
