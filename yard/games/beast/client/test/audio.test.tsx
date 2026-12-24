@@ -93,23 +93,11 @@ describe("the beds the Beast asks the browser for", () => {
     }
   }
 
-  it("asks for no bed before the first press, the title's alone on it, and the run's when a run starts", async () => {
+  // Asked for so (2026-12-23): on a first visit the first fight had no music for 4.5 s. The title begins the runs (2026-12-24).
+  it("asks for no bed before the first press, then for the title's and after it for the first fight's, and for no other", async () => {
     const p = title();
     expect(p.store.getSnapshot().shell.screen).toBe("title");
     expect(p.asked()).toEqual([]);
-    p.press();
-    await flush();
-    expect(p.asked()).toEqual(["cell"]);
-    expect(p.world.bedsHeard()).toEqual(["/assets/cell.webm"]);
-    intoRun(p);
-    await flush();
-    expect(p.asked()).toEqual(["cell", DEEP]);
-    expect(p.world.bedsHeard()).toEqual([`/assets/${DEEP}.webm`]);
-  });
-
-  // Asked for so (2026-12-23): on a first visit the first fight had no music for 4.5 s.
-  it("has the first fight's fetched on the title, after its own, and no other", async () => {
-    const p = title();
     p.press();
     await flush();
     expect(p.asked()).toEqual(["cell", DEEP]);

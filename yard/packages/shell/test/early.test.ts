@@ -353,6 +353,8 @@ describe("the page it is written into", () => {
 
   it("starts the app's script itself, fetched meanwhile", async () => {
     const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script>\n<link rel="modulepreload" crossorigin href="./assets/engine-1.js"></head>'), t, () => null);
+    const lettered = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), t, (file) => (file === "/@fs/x/a.woff2" ? "./assets/a-1.woff2" : null));
+    expect([...lettered.matchAll(/<link rel="([a-z]+)"/g)].map((m) => m[1])).toEqual(["preload", "modulepreload"]);
     // After the title: nothing is asked for that would take the line from it.
     expect(page).toMatch(/<script>stand\(\)<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js">\s*<\/body><\/html>$/);
     expect(page.slice(0, page.indexOf("</head>"))).not.toContain("assets/");

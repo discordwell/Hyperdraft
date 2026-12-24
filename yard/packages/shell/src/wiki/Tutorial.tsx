@@ -187,12 +187,13 @@ export function drawn(box: HTMLElement, scale: number, what: string, is: (el: HT
 
 /**
  * Whether the guide's box (`at`) may stay where it was put: one place for each step, chosen as the step begins (as asked,
- * 2026-12-23). It goes only from over what it points at now, and off more of what its words speak about than it was put on
- * (`put`). Regression (filmed, 2026-12-23): as a card was taken up it stood in four places within a second, the rail and a
- * card's clip among them.
+ * 2026-12-23). It goes only from over what it points at now, and off more of what its words speak about than it was put
+ * on (`put`). Regression (filmed, 2026-12-23): as a card was taken up it stood in four places within a second, the rail
+ * and a card's clip among them.
  */
-export const mayStay = (at: Box, t: Box, room: { readonly w: number; readonly h: number }, about: readonly Box[], put: number): boolean =>
-  at.x + at.w <= room.w && at.y + at.h <= room.h && !meets(at, t) && lies(at, about) <= put + 1;
+export function mayStay(at: Box, t: Box, room: { readonly w: number; readonly h: number }, about: readonly Box[], put: number): boolean {
+  return at.x + at.w <= room.w && at.y + at.h <= room.h && !meets(at, t) && lies(at, about) <= put + 1;
+}
 
 /** How long another place must be the best one before the guide's box goes there, in ms. */
 const SETTLES = 300;

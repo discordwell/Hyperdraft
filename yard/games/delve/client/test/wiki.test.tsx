@@ -166,7 +166,7 @@ describe("the wiki's pages of delve's things", () => {
     expect(JSON.stringify(terms.terms)).not.toContain(MOUNTAIN);
     for (const s of tutorial) for (const input of ["mouse", "touch", "keys"] as const) {
       const m = modelAt(firstFight(1), []);
-      const line = s.says({ model: m, obs: m.obs, page: "fight", step: null, input, again: false });
+      const line = s.says({ model: m, obs: m.obs, page: "fight", step: null, input });
       expect(line).not.toContain(MANIFEST.title);
       expect(line).not.toContain(MOUNTAIN);
     }
@@ -294,9 +294,9 @@ function modelAt(s: DelveState, hintsDone: readonly HintId[]): Model {
 }
 
 /** What the guide reads, of a store, by `input`. */
-const seenOf = (store: Store<Shape>, input: TutorialSeen<Shape>["input"] = "mouse", again = false): TutorialSeen<Shape> => {
+const seenOf = (store: Store<Shape>, input: TutorialSeen<Shape>["input"] = "mouse"): TutorialSeen<Shape> => {
   const snap = store.getSnapshot();
-  return { model: snap.model as unknown as Model, obs: snap.obs as Shape["obs"] | null, page: "fight", step: store.lastStep(), input, again };
+  return { model: snap.model as unknown as Model, obs: snap.obs as Shape["obs"] | null, page: "fight", step: store.lastStep(), input };
 };
 
 /** The guide's step shown now from step `at` (its index, or null where none shows), as Tutorial.tsx `Guide` reads it. */
@@ -335,36 +335,10 @@ describe("the first fight's guide", () => {
   // 5). Their device has done the hints, and past the first fight no step has its moment.
   it("shows nothing to a device that has done its steps, nor in any fight but the run's first", () => {
     const m = modelAt(firstFight(1), ["lay", "work", "dig"]);
-    expect(shown({ model: m, obs: m.obs, page: "fight", step: null, input: "mouse", again: false })).toBeNull();
+    expect(shown({ model: m, obs: m.obs, page: "fight", step: null, input: "mouse" })).toBeNull();
     for (const id of ["fell-row", "salt-row", "tor", "hall-row"]) {
       const later = modelAt(frame(id), []);
-      expect(shown({ model: later, obs: later.obs, page: "fight", step: null, input: "touch", again: false }), id).toBeNull();
-    }
-  });
-
-  // Regression (delve-wiki verify, 2026-12-21): Settings' "Show the guide again" brought nothing back on a device that
-  // had done the steps, for each step asked the device's own record.
-  it("asked for again, shows every step to a device that has done them, in a later fight too", () => {
-    for (const s of [firstFight(1), frame("tor")]) {
-      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer });
-      store.setSettings({ speed: "instant" });
-      store.loadFixture(s);
-      const seen = (): TutorialSeen<Shape> => {
-        const now = seenOf(store, "touch", true);
-        return { ...now, model: { ...now.model, hintsDone: ["lay", "work", "dig"] } };
-      };
-      const act = (key: string) => {
-        expect(store.press(key)).toBeNull();
-        store.settleNow();
-      };
-      const lay = () => act((store.obs() as unknown as { readonly legal: readonly { readonly key: string; readonly action: { readonly t: string } }[] }).legal.find((l) => l.action.t === "lay")!.key);
-      expect(tutorial[shown(seen())!]!.id).toBe("lay");
-      expect(tutorial[0]!.says(seen())).toBe("Tap a card, then a block.");
-      lay();
-      lay();
-      expect(tutorial[shown(seen())!]!.id).toBe("work");
-      act(KEY.work);
-      expect([null, "dig"]).toContain(tutorial[shown(seen(), 1) ?? -1]?.id ?? null);
+      expect(shown({ model: later, obs: later.obs, page: "fight", step: null, input: "touch" }), id).toBeNull();
     }
   });
 });

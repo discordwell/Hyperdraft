@@ -85,12 +85,12 @@ function momentOf(id: HintId, o: DelveObs, opening: boolean): Hint | null {
  * The hint the fight's page shows now, or null: the first not done whose moment this is. None while a Work plays, none
  * off a fight's player turn, and none past the run's first fight (screens.json: "Hints inside the first night's fight
  * and the first dig", the first dig being that fight's seam): `lay` and `work` on its first turn, `dig` once a card in
- * the hand can dig. `again`: the player asked for the guide again (Settings), so any fight shows them, done or not.
+ * the hand can dig.
  */
-export function hintNow(m: Pick<Model, "obs" | "shown" | "view" | "hintsDone">, again = false): Hint | null {
+export function hintNow(m: Pick<Model, "obs" | "shown" | "view" | "hintsDone">): Hint | null {
   const o = pageObs(m);
-  if (o === null || o.turn === null || (m.view?.fired ?? 0) > 0 || (!again && !firstFightOf(o.inner))) return null;
-  const done = again ? [] : (m.hintsDone ?? []);
+  if (o === null || o.turn === null || (m.view?.fired ?? 0) > 0 || !firstFightOf(o.inner)) return null;
+  const done = m.hintsDone ?? [];
   const screen = o.inner.screen;
   const opening = screen.view === "encounter" && screen.turn <= 1;
   for (const id of HINT_IDS) {

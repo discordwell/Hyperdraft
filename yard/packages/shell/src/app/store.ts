@@ -1479,14 +1479,14 @@ export class Store<G extends GameShape> {
 
   /** The Tutorial at another position of its own, for one that has several (game.ts `guided.own`): what waits under it waits on. */
   tutorialOn(state: G["state"]): void {
-    this.lay(state, () => true);
+    this.lay(state, () => true, (obs) => this.isFight(obs, null));
     this.guides = true;
   }
 
   /** Whether the Tutorial's fight is over, and its last board stands. */
   guidedOver(): boolean {
     const obs = this.guides ? (this.session?.obs() ?? null) : null;
-    return obs !== null && !this.replayer.busy() && !this.isFight(obs, null);
+    return obs !== null && !this.replayer.busy() && this.offBoard(obs);
   }
 
   /** The first fight of a run on Regular, by a seed that never changes: the first way on is taken until one stands. */
