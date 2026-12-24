@@ -4,7 +4,7 @@
 // cost and numbers stand apart. The same of the four small cards a fight can open on, one to be taken. On a desk its words stand at 16 px wherever the hand keeps them so (client/table.tsx
 // `wordsAt`). With --phone, in the hand of one, the card read over it is held to the same. Then it says how large the words stand and what
 // the pictures keep. Regressions (2026-12-23): with the numbers at the card's top, "Wreckfish" ran 15 px under its own 4/4 in
-// a hand of seven; in a phone's hand of eight All Strike Now had no name; and of four to choose from, "WR" was left of Wreckfish.
+// a hand of seven; in a phone's hand of eight The Shoal Turns had no name; and of four to choose from, "WR" was left of Wreckfish.
 // On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
 //   node games/pelagic/client/test/faces.browser.ts [--url http://127.0.0.1:5301/] [--phone] [--n 7 | --look] [--card wreckfish] [--css "..."] [--shots DIR]
 

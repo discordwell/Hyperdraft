@@ -377,7 +377,7 @@ it("Jawbone gives no Gulp to a ghost, which eats nothing", () => {
 });
 
 // Regression (one of four players at a whole run, 2026-12-23): nothing told a Sword Tip already used from one still to come.
-it("the First Stone's source is any of her deck's, gives its mana on turn 1, and takes nothing from the hand or from what she may lay", () => {
+it("the Manganese Nodule's source is any of her deck's, gives its mana on turn 1, and takes nothing from the hand or from what she may lay", () => {
   const laid = new Set<string>();
   for (let n = 1; n <= 12; n++) {
     const state = fightStart(game, { fight: "a1-mackerel", seed: n, deck: { cards: STARTER_CARDS, keepsakes: ["manganese-heart"], act: 1 } });

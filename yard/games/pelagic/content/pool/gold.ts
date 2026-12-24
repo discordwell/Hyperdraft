@@ -110,7 +110,7 @@ export const GOLD: Cards = {
   }),
 
   "false-bottom": trick({
-    name: "Each One Helps", rarity: "uncommon", step: 2, builds: ["rise", "shoal", "bones"],
+    name: "False Bottom", rarity: "uncommon", step: 2, builds: ["rise", "shoal", "bones"],
     cost: cost(1, "glow", "drift"),
     plain: {
       text: "This fight: when a follower joins, the hunter takes 1 and your biggest grows 1.",
@@ -226,7 +226,7 @@ export const GOLD: Cards = {
   }),
 
   "carve-the-marrow": trick({
-    name: "Twice and Gone", rarity: "uncommon", step: 2, builds: ["bones", "rise"],
+    name: "Carve the Marrow", rarity: "uncommon", step: 2, builds: ["bones", "rise"],
     cost: cost(1, "drift", "heat"),
     plain: {
       text: "Sink a follower. What it does as it joins happens twice.",
@@ -371,7 +371,7 @@ export const GOLD: Cards = {
   }),
 
   upwelling: trick({
-    name: "Up They Go", rarity: "rare", step: 5, builds: ["rise", "ink"],
+    name: "Upwelling", rarity: "rare", step: 5, builds: ["rise", "ink"],
     cost: cost(2, "glow", "drift"),
     plain: {
       text: "Take any number of followers to your hand. For each, gain its cost as mana of any colour.",
