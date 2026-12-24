@@ -3,9 +3,11 @@
 // room the list scrolls and says so. Beside it, in a place that never moves, stands the one pointed at, large (`listLay`
 // gives its size): the page draws it there, since what stands with it is the page's own.
 
-import type { CSSProperties, ReactNode } from "react";
-import { useRef } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { StoreContext } from "../app/context.tsx";
 import type { Size } from "../game.ts";
+import { wiki } from "../wiki/store.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 
 /** A game's sizes for its lists, in design px. */
@@ -42,6 +44,76 @@ export function listLay(room: Size, z: ListSizes, beside: 1 | 2): ListLay {
 
 type Attrs = Readonly<Record<string, string>>;
 
+/** What a press takes up carries this, by its key; the one that is up, `TAKEN_UP`; and what stands beside the list and belongs to it, `WITH_TAKEN`, where a press puts nothing back. */
+const TAKES_UP = "data-takes-up";
+export const TAKEN_UP = "data-taken-up";
+export const WITH_TAKEN = { "data-with-taken": "" } as const;
+
+/** The thing of a page that is taken up, by its key, and what each one's place carries round its control. */
+export type Taken = { readonly up: string | null; readonly on: (key: string) => { readonly [TAKES_UP]: string; readonly [TAKEN_UP]?: string; readonly onClickCapture: (e: MouseEvent<HTMLElement>) => void } };
+
+/**
+ * Whether something the player only looks at lies over the page now: a drawer, or the wiki. What is taken up under it stays up.
+ * Regression (asked for so, 2026-12-24): the map opened to choose by, and put away again, put the card back too.
+ */
+function useCovered(): () => boolean {
+  const store = useContext(StoreContext);
+  return () => wiki.isOpen() || (store !== null && store.getSnapshot().shell.drawer !== null);
+}
+
+/** While something is taken up (`up`), Escape and the other button put it back (`back`) and do nothing else: heard before the page's own keys. */
+export function usePutBack(up: boolean, back: () => void): void {
+  const put = useRef(back);
+  put.current = back;
+  const covered = useCovered();
+  useEffect(() => {
+    if (!up) return;
+    const on = (e: Event) => {
+      if (covered()) return;
+      if (e.type === "keydown" && (e as KeyboardEvent).key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      put.current();
+    };
+    for (const what of ["keydown", "contextmenu"]) window.addEventListener(what, on, { capture: true });
+    return () => ["keydown", "contextmenu"].forEach((what) => window.removeEventListener(what, on, { capture: true }));
+  }, [up]);
+}
+
+/**
+ * For things whose press can't be taken back, an option a game switches on (2026-12-23; a player at a shop: "one press buys at once. I
+ * thought I was only looking"): the first press takes one up, and it stands as it does pointed at once the pointer has gone,
+ * what it costs or does a button; a press on that, or a second one on the thing, does it. A press on another takes that one
+ * up; one anywhere else, Escape and the other button put it back, but for what only opens something to look at (RunBar.tsx
+ * `OPENS_ONLY`) and what is pressed in that (`useCovered`). A step of the game (`now`, its newest observation) lets go of it.
+ */
+export function useTaken(now: unknown): Taken {
+  const [took, setTook] = useState<{ readonly key: string; readonly on: unknown } | null>(null);
+  const up = took !== null && took.on === now ? took.key : null;
+  const covered = useCovered();
+  usePutBack(up !== null, () => setTook(null));
+  useEffect(() => {
+    if (up === null) return;
+    const off = (e: Event) => void ((e.target as Partial<Element> | null)?.closest?.(`[${TAKES_UP}], [data-with-taken], [data-tip-through]`) == null && !covered() && setTook(null));
+    window.addEventListener("click", off, { capture: true });
+    return () => window.removeEventListener("click", off, { capture: true });
+  }, [up]);
+  return {
+    up,
+    on: (key) => ({
+      [TAKES_UP]: key,
+      ...(up === key ? { [TAKEN_UP]: "" } : {}),
+      onClickCapture: (e) => {
+        // What a thing opened over the page is no press on the thing.
+        if (up === key || !e.currentTarget.contains(e.target as Node)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setTook({ key, on: now });
+      },
+    }),
+  };
+}
+
 /** The list itself, `tall` high at the most. `point` is told of the card the pointer or the keys come to, and of none (`rests`) as the pointer leaves the list. */
 export function CardList<T>(props: {
   readonly items: readonly T[];
@@ -56,13 +128,16 @@ export function CardList<T>(props: {
   readonly rests?: boolean;
   /** A list that only shows: a click holds its card large, so that the pointer can cross others on its way there, until another is clicked or the pointer comes back from outside the list (as asked, 2026-12-23). */
   readonly holds?: boolean;
+  /** A list whose press can't be taken back: a press takes a card up first (`useTaken`), by its `keyOf`, but one that can't be taken (`takes`). */
+  readonly taken?: Taken;
+  readonly takes?: (t: T) => boolean;
   /** Attributes of the part that scrolls, of the rows in it, and of a card's place. */
   readonly attrs?: Attrs;
   readonly rows?: Attrs;
   readonly place?: (t: T) => Attrs;
 }) {
   const { items, lay, sizes: z } = props, { ends = ENDS } = z;
-  const list = useRef<HTMLDivElement | null>(null), held = useRef(false);
+  const list = useRef<HTMLDivElement | null>(null), held = useRef(false), up = (props.taken?.up ?? null) !== null;
   const perRow = Math.max(1, Math.min(lay.perRow, items.length));
   const scrolls = Math.ceil(items.length / perRow) * (lay.card.h + z.apart.y) + ends > props.tall;
   return (
@@ -70,7 +145,7 @@ export function CardList<T>(props: {
       <div ref={list} {...props.attrs} {...(props.rests === true ? { onPointerLeave: () => props.point(null) } : {})} {...(props.holds === true ? { onPointerEnter: () => void (held.current = false) } : {})} style={{ padding: `0 ${ends}px ${ends}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
         <div className="row" {...props.rows} style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: `${z.apart.y}px ${z.apart.x}px`, width: perRow * (lay.card.w + z.apart.x) - z.apart.x, paddingTop: z.apart.y }}>
           {items.map((t) => (
-            <span key={props.keyOf(t)} data-list-card="" {...props.place?.(t)} onPointerEnter={() => held.current || props.point(t)} onFocus={() => props.point(t)} {...(props.holds === true ? { onClick: () => (held.current = true, props.point(t)) } : {})} style={PLACE}>
+            <span key={props.keyOf(t)} data-list-card="" {...props.place?.(t)} onPointerEnter={() => held.current || up || props.point(t)} onFocus={() => up || props.point(t)} {...(props.taken !== undefined && props.takes?.(t) !== false ? props.taken.on(props.keyOf(t)) : {})} {...(props.holds === true ? { onClick: () => (held.current = true, props.point(t)) } : {})} style={PLACE}>
               {props.draw(t)}
             </span>
           ))}

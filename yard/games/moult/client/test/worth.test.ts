@@ -41,7 +41,7 @@ describe("the fists on the bar", () => {
     "nothing": {},
     "A Size Too Small+": { mech: { tight: 1, tightPer: 4 } },
     "the Camp Bed": { relics: ["bed"] },
-    "the Butcher's Apron": { relics: ["apron"], things: { lost: 8 } },
+    "the Bloody Apron": { relics: ["apron"], things: { lost: 8 } },
     "the Apron and the Bed": { relics: ["apron", "bed"], things: { lost: 13 } },
     "the Trophy Cord": { relics: ["cord"], trophies: 2 },
     "the Shoehorn": { relics: ["shoehorn"] },

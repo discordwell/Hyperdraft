@@ -82,6 +82,8 @@ export const greedyPolicy: Policy = (r, legal, state, game) => {
     const acts = done < GREEDY_PLAY_CAP && listsMoves(game) ? of("mech") : [];
     if (acts.length > 0) return any(acts);
     const ends = of("endTurn");
+    // A turn that cannot end until a question of the game's is answered (only-skating's crowd, before its last fight).
+    if (ends.length === 0) return any(legal);
     // The end of the turn that commits the most cards (the first game's spend: the most spent).
     const size = (l: LegalAction) => (l.action.t === "endTurn" ? payloadsOf(game).cards(l.action.payload).length : 0);
     const most = Math.max(...ends.map(size));

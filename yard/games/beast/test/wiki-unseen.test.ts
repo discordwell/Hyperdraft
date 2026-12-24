@@ -24,10 +24,10 @@ const COUNT: Readonly<Record<string, string>> = {
   panic: "cage.panic",
   push: "cage.push",
   bars: "cage.bars",
-  // Hype and the big noise are shown only while a card that reads them is in hand (sim share.ts `gatedRoles`), so the
+  // Hype and the turn's Loud are shown only while a card that reads them is in hand (sim share.ts `gatedRoles`), so the
   // cage's own state is read for them.
   hype: "raw.hype",
-  "big-noise": "raw.noise",
+  loud: "raw.noise",
   "creeped-out": "cage.creeped",
   "special-guest": "cage.guest",
   "used-up": "cage.used",
@@ -157,7 +157,7 @@ function setCount(es: EncSim, key: string, uid: EnemyUid, n: number): void {
   ref.def.set!(es, mechState(es, ref.module) as never, n, uid as never);
 }
 
-/** The second thing a step short of its nerve and Spooked, the third fresh; the front one in the cage when `caged`. */
+/** The second thing a step short of its nerve and Jumpy, the third fresh; the front one in the cage when `caged`. */
 const opening = (caged: boolean) => (es: EncSim, c: CageState, [a, b]: readonly EnemyUid[]) => {
   if (caged) cageIt(es, c, a!);
   setFright(es, b!, nerveOf(es, b!) - 1);
@@ -191,7 +191,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
   "card:clear_shelves": cardOn("clear_shelves", 0, false, null),
   "card:give_away": cardOn("give_away", 0, false, null),
   "card:bury_tape": cardOn("bury_tape", 0, false, null),
-  // Final Round shuts the door on the front thing first, then its Loud 1 runs the Spooked thing in past its nerve: read
+  // Force It Shut shuts the door on the front thing first, then its Loud 1 runs the Jumpy thing in past its nerve: read
   // against the same play under Indoor Voice, where a card of Loud 1 makes no noise.
   "card:final_round": () => {
     const played = (tr: readonly TrophyKey[]): Reading => readOf(play(edit(fight(["final_round", "surprise", "duck"], tr), opening(true)), "final_round"));
@@ -200,21 +200,17 @@ const PLAYS: Readonly<Record<string, Play>> = {
   // Loud 1 on what is in the cage.
   "card:prize": cardOn("prize", 0, true, 2),
   "card:across_hall": cardOn("across_hall", 0, true, 2),
-  "card:warehouse": cardOn("warehouse", 0, false, null),
-  // The Front Row: the Hype the card after it gives is Block too.
+  // Bodyguards: the Hype the card after it gives is Block too.
   "card:front_row": () => {
     const s = play(fight(["front_row", "turn_it_up", "duck"]), "front_row");
     return [readOf(s), readOf(play(s, "turn_it_up"))];
   },
-  // The Bullhorn: You Won a House! is Loud 6, not 4: more on the caged thing, and the third runs in.
-  "trophy:bullhorn": trophy("bullhorn", (tr) => {
-    const s = at(fight(["house", "duck"], tr), (es, c, [a, , t], n) => {
-      cageIt(es, c, a!);
-      setFright(es, t!, n - 5);
-    });
-    return readOf(play(s, "house", thingsOf(s)[2]!));
+  // Clearance Sale: a prize used up frightens every loose thing 4, and the third runs in past its nerve.
+  "trophy:clearance": trophy("clearance", (tr) => {
+    const s = at(fight(["prize", "duck"], tr), (es, _c, [, , t], n) => setFright(es, t!, n - 1));
+    return readOf(play(s, "prize", thingsOf(s)[1]!));
   }),
-  // The Stick of Chalk: a door of two heads, then the next card gives the loose thing 3 Fright: it runs in, past its nerve.
+  // The Stick of Chalk: a door, then the next card gives the loose thing 3 Fright: it runs in, past its nerve.
   "trophy:chalk": trophy("chalk", (tr) => {
     const s = at(fight(["surprise", "duck"], tr), (es, c, [a, b, t], n) => {
       cageIt(es, c, a!);
@@ -225,7 +221,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
     const next = dealt(endTurn(s, "press").next, ["duck"]);
     return readOf(play(next, "duck"));
   }),
-  // The Prop Box: Surprise! aimed at a Spooked thing frightens it 2 more, so it runs in.
+  // The Prop Box: Surprise! aimed at a Jumpy thing frightens it 2 more, so it runs in.
   "trophy:prop_box": trophy("prop_box", (tr) => {
     const s = at(fight(["surprise", "duck"], tr), (es, c, [, , t], n) => {
       setFright(es, t!, n - 8);
@@ -233,7 +229,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
     });
     return readOf(play(s, "surprise", thingsOf(s)[2]!));
   }),
-  // Night-Vision Camera: a Duck's landing runs in a thing Creeped Out 3 that was 3 short of its nerve.
+  // Icicles: a Duck's landing runs in a thing Creeped Out 3 that was 3 short of its nerve.
   "trophy:night_vision": trophy("night_vision", (tr) => {
     const s = at(fight(["duck", "surprise"], tr), (es, _c, [, , t], n) => {
       setFright(es, t!, n - 3);
@@ -241,26 +237,17 @@ const PLAYS: Readonly<Record<string, Play>> = {
     });
     return readOf(play(s, "duck"));
   }),
-  // Blackout: the next turn's first card lands Creeped Out 3 twice on a Spooked thing, so it runs in.
-  "trophy:blackout": trophy("blackout", (tr) => {
-    const s = at(fight(["duck", "surprise"], tr), (es, c, [, , t], n) => {
-      setFright(es, t!, n - 5);
-      c.spooked.push(t!);
-      setCount(es, "cage.creeped", t!, 3);
-    });
-    return readOf(play(dealt(endTurn(s, "press").next, ["duck"]), "duck"));
-  }),
-  // Feedback Loop's price: a card of Loud 3 or more lands its noise once more on what is in the cage.
+  // Feedback Loop's price: a card lands its noise once more on what is in the cage.
   "trophy:feedback_loop": trophy("feedback_loop", (tr) => {
     const s = at(fight(["house", "duck"], tr), (es, c, [a]) => cageIt(es, c, a!));
     return readOf(play(s, "house", thingsOf(s)[2]!));
   }),
-  // Feedback Loop: the big noise carries into the next turn.
-  "trophy:feedback_loop:big-noise": trophy("feedback_loop", (tr) => {
+  // Feedback Loop: the turn's Loud lands again as the next starts.
+  "trophy:feedback_loop:loud": trophy("feedback_loop", (tr) => {
     const s = fight(["house", "duck"], tr);
     return readOf(endTurn(play(s, "house", thingsOf(s)[2]!), "press").next);
   }),
-  // The Echo Chamber: half the big noise carries into the next turn.
+  // The Echo Chamber: half the turn's Loud lands again as the next starts.
   "trophy:echo_chamber": trophy("echo_chamber", (tr) => {
     const s = fight(["house", "duck"], tr);
     return readOf(endTurn(play(s, "house", thingsOf(s)[2]!), "press").next);
@@ -297,7 +284,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
     const s = fight(["prize", "duck"], tr);
     return readOf(play(s, "prize", thingsOf(s)[2]!));
   }),
-  // Late Checkout: a held door, two bars short, gives the Block of the health it cost.
+  // Shoulder Pads: a held door, two bars short, gives the Block of the health it cost.
   "trophy:late_checkout": trophy("late_checkout", (tr) => {
     const s = at(fight(["duck", "surprise"], tr), (es, c, [a]) => {
       cageIt(es, c, a!);
@@ -310,13 +297,8 @@ const PLAYS: Readonly<Record<string, Play>> = {
     const s = fight(["duck", "surprise"], tr, { cells: [{ heads: 5, kinds: Array.from({ length: 5 }, () => "beast_moth"), classes: ["safe"], row: 0, hundred: false }] });
     return readOf(s);
   }),
-  // Everything Must Go: a card used up, and the next turn's first drawn card is used up too.
-  "trophy:must_go": trophy("must_go", (tr) => {
-    const s = fight(["prize", "duck"], tr);
-    return readOf(endTurn(play(s, "prize", thingsOf(s)[2]!), "press").next);
-  }),
   "trophy:bedtime": trophy("bedtime", (tr) => readOf(play(fight(["cold_spot", "duck"], tr), "cold_spot"))),
-  // Name Tags: Everybody Back In down, Peekaboo runs the second thing in, and its run-in frightens the third in after it.
+  // Funhouse Mirror: Everybody Back In down, Peekaboo runs the second thing in, and its run-in frightens the third in after it.
   // In the lab, since a Hall Moth would fly in behind the second whatever its Fright.
   "trophy:name_tags": trophy("name_tags", (tr) => {
     const s = at(fight(["pile_in", "peekaboo", "duck"], tr, { caseKey: "a2_lab" }), (es, _c, [, b, t], n) => {

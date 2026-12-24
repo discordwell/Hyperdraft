@@ -62,7 +62,7 @@ it.each([["deck"], [SETTINGS_DRAWER], [CREDITS_DRAWER]])("shuts %s at a press on
   // It lies over the whole page, under the drawer alone, and is no stop of a reader's.
   expect(beside[0]!["aria-hidden"]).toBe("true");
   expect(page.of("div").findIndex((at) => at["data-drawer-beside"] !== undefined)).toBeLessThan(page.of("div").findIndex((at) => at["role"] === "dialog"));
-  await page.press("data-drawer-beside", { detail: 1, clientX: 40, clientY: 200, timeStamp: 5_000 });
+  await page.clicked("data-drawer-beside", { detail: 1, clientX: 40, clientY: 200, timeStamp: 5_000 });
   expect(store.getSnapshot().shell.drawer).toBeNull();
   expect(document.activeElement === (opener as unknown)).toBe(true);
 });

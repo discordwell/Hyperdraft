@@ -25,7 +25,7 @@ export const ringTheBell: Fight = {
   }],
   case: {
     id: CASE, name: "Ring the Bell", act: 1, tier: "normal", street: false,
-    mech: says(`One blow of ${RINGS} rings the bell. A better blow, a better prize: ${TWICE}, then ${TOP}.`, `One blow: ${RINGS}, ${TWICE} or ${TOP}`),
+    mech: says(`One blow of ${RINGS} rings the bell. A better blow, a better prize: ${TWICE}, then ${TOP}.`, `One blow: ${RINGS}, ${TWICE} or ${TOP}`, { pic: "bell", n: RINGS }),
     place: { plate: "bg/case/ring_the_bell", mirror: false, ways: [] },
     opening: null,
     people: [],

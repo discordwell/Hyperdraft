@@ -36,6 +36,6 @@ export const tenCardsRule: RoomRule = {
   },
   observe: (es) => {
     const he = onTheLid(es);
-    return { wild: true, wants: he === undefined ? null : { by: he.uid, cards: fromTheRight(es), says: "He takes this", small: "He takes it" } };
+    return { wild: true, ...(he === undefined ? { short: "Nobody takes your cards now", sign: { off: true } } : {}), wants: he === undefined ? null : { by: he.uid, cards: fromTheRight(es), says: "He takes this" } };
   },
 };

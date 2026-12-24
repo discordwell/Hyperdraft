@@ -8,8 +8,7 @@
 
 import type { CSSProperties } from "react";
 import type { Against, PlateNumbers } from "../mechanics/fall/observe.ts";
-import { blockSaid, bodyWord } from "../mechanics/fall/observe.ts";
-import type { KinView } from "./shape.tsx";
+import { bodyWord } from "../mechanics/fall/observe.ts";
 
 const TONE: Readonly<Record<Against, CSSProperties>> = {
   printed: { background: "var(--paper)", color: "var(--on-paper)" },
@@ -32,22 +31,4 @@ export function BodyNumbers(props: { readonly n: PlateNumbers; readonly size: nu
       </span>
     </span>
   );
-}
-
-// ---- in words ----------------------------------------------------------------------------------------------------------
-
-/** A creature's body in words: "2/3", and where it differs what it was printed and the damage on it. */
-export function bodyLine(c: Pick<KinView, "plate" | "printed" | "damage">): string {
-  const more = [
-    c.plate.powerIs === "printed" && c.plate.toughnessIs === "printed" ? null : `printed ${bodyWord(c.printed)}`,
-    c.damage > 0 ? `${c.damage} damage on it this round` : null,
-  ].filter((x) => x !== null);
-  return `${bodyWord(c.plate)}${more.length === 0 ? "" : ` (${more.join(", ")})`}.`;
-}
-
-/** Whether a kin can block now, and whom it will block and why, in words. `names`: a follower's name by its id. */
-export function kinLine(k: KinView, names: (id: number) => string): string {
-  if (k.tapped) return "It is tapped, so it cannot block this turn.";
-  if (!k.canBlock) return "It cannot block this turn.";
-  return k.blocks === null ? "It is untapped, so it can block." : `It ${blockSaid(k.blocks, names(k.blocks.striker))}.`;
 }

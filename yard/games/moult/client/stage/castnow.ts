@@ -103,6 +103,8 @@ function shared<T>(first: T): { readonly get: () => T; readonly subscribe: (f: (
 export const dry = shared(false);
 /** The Shell the card pointed at would leave her in; null for none. */
 export const would = shared<number | null>(null);
+/** How much of her is painted as she wakes, while End turn is pointed at; null else. */
+export const wakes = shared<number | null>(null);
 /** How a great foe's name stands in the upper border: written, or going again. */
 export const named = shared<"is" | "goes" | null>(null);
 /** What of the Shell she climbs out of is still on her, in the moult that plays; null while none does. */

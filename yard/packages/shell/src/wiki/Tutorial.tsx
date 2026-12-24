@@ -132,6 +132,8 @@ export type Box = { readonly x: number; readonly y: number; readonly w: number; 
 
 export const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const overlap = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+/** How much of `what` a box lies on. */
+const lies = (on: Box, what: readonly Box[]): number => what.reduce((n, c) => n + overlap(on, c), 0);
 
 /** The scale the page's box is drawn at. */
 const scaleOf = (box: HTMLElement): number => (box.offsetWidth === 0 ? 1 : box.getBoundingClientRect().width / box.offsetWidth);
@@ -235,7 +237,18 @@ export function drawn(box: HTMLElement, scale: number, what: string, is: (el: HT
   return out;
 }
 
-/** How long another place must be the best one before the guide's box goes there, in ms, while what it points at stands still. */
+/**
+ * Whether the guide's box (`at`, its Skip at `skip` in it) may stay where it was put: one place for each step, chosen as
+ * the step begins (as asked, 2026-12-23). It goes only from over what it points at now, with its Skip off a live control,
+ * and off more of what its words speak about than it was put on (`put`). Regression (filmed, 2026-12-23): as a card was
+ * taken up it stood in four places within a second, the rail and a card's clip among them.
+ */
+export function mayStay(at: Box, t: Box, skip: Box, room: { readonly w: number; readonly h: number }, controls: readonly Box[], about: readonly Box[], put: number): boolean {
+  const s = { ...skip, x: at.x + skip.x, y: at.y + skip.y };
+  return at.x + at.w <= room.w && at.y + at.h <= room.h && !meets(at, t) && !controls.some((c) => meets(s, c)) && lies(at, about) <= put + 1;
+}
+
+/** How long another place must be the best one before the guide's box goes there, in ms. */
 const SETTLES = 300;
 type Better = { readonly x: number; readonly y: number; readonly since: number };
 
@@ -254,7 +267,7 @@ function Bubble(props: { readonly id: string; readonly at: string; readonly clea
   const ref = useRef<HTMLDivElement>(null);
   // Said aloud by somebody, it is as big as a spoken line (ui/Caption.tsx).
   const spoken = props.by !== undefined;
-  const [place, setPlace] = useState<{ readonly target: Box; readonly x: number; readonly y: number } | null>(null);
+  const [place, setPlace] = useState<{ readonly target: Box; readonly x: number; readonly y: number; /** How much of what its words speak about it was put on. */ readonly on: number } | null>(null);
   const stands = useRef(place), better = useRef<Better | null>(null);
   const put = (p: typeof place) => {
     better.current = null;
@@ -274,12 +287,18 @@ function Bubble(props: { readonly id: string; readonly at: string; readonly clea
     const room = { w: box.offsetWidth, h: box.offsetHeight };
     const s = el.querySelector<HTMLElement>("[data-guide-skip]");
     const skip = s === null ? { x: 0, y: 0, w: 0, h: 0 } : { x: s.offsetLeft, y: s.offsetTop, w: s.offsetWidth, h: s.offsetHeight };
-    const at = guidePlace(t, size, skip, room, liveControls(box, scale), props.clear === undefined ? [] : drawn(box, scale, props.clear));
-    const p = stands.current, still = p !== null && p.target.x === t.x && p.target.y === t.y && p.target.w === t.w && p.target.h === t.h;
-    if (still && p.x === at.x && p.y === at.y) return put(p);
-    // Only what it keeps off moves.
-    if (still && (better.current = waitsFor(better.current, at, performance.now())) !== null) return;
-    put({ target: t, x: at.x, y: at.y });
+    const controls = liveControls(box, scale), about = props.clear === undefined ? [] : drawn(box, scale, props.clear);
+    const p = stands.current;
+    // The ring goes with what it is round.
+    const follows = (q: NonNullable<typeof p>): typeof p => (q.target.x === t.x && q.target.y === t.y && q.target.w === t.w && q.target.h === t.h ? q : { ...q, target: t });
+    if (p !== null && mayStay({ x: p.x, y: p.y, ...size }, t, skip, room, controls, about, p.on)) return put(follows(p));
+    const at = guidePlace(t, size, skip, room, controls, about);
+    if (p !== null && (p.x !== at.x || p.y !== at.y) && (better.current = waitsFor(better.current, at, performance.now())) !== null) {
+      const q = follows(p);
+      if (q !== p) setPlace((stands.current = q));
+      return;
+    }
+    put({ target: t, x: at.x, y: at.y, on: lies({ ...at, ...size }, about) });
   };
   useLayoutEffect(measure);
   // What it points at moves (a card dealt, a window resized): it follows.

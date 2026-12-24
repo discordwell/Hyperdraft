@@ -62,8 +62,12 @@ export type OwnStop = { readonly id: string; readonly name: string; readonly lin
  * order the kit gives, for a game whose module does more on a turn than a move's words say (Pelagic, 2026-12-22: "Strike
  * 4" lands for 5, since the hunter Grew on turn 1, and the page said both). Absent, after them. The enemy's health, its
  * traits and its own rules stand whatever the place.
+ *
+ * `signs`: the pictures the fight's page shows for what the part tells, in their order, over its sentences.
  */
-export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves" };
+export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves"; readonly signs?: readonly OwnSign[] };
+/** One picture of a game's page with its number and what it says: `glyphs`, names of the client's glyph set. */
+export type OwnSign = { readonly glyphs: readonly string[]; readonly n: string; readonly says: string };
 
 /** An enemy's own parts by where they stand on its page. `moves` with none: the kit lists its moves and their order. */
 export function placed(parts: readonly OwnPart[]): { readonly first: readonly OwnPart[]; readonly moves: readonly OwnPart[]; readonly after: readonly OwnPart[] } {
@@ -84,6 +88,9 @@ export type ReadAt = { readonly enc: EncounterState; readonly uid: EnemyUid; rea
  * turn (Delve!'s King's Miner, whose pick strikes in her Work), so its own turn does nothing more.
  */
 export type Readings = Readonly<Record<string, (at: ReadAt) => boolean | "made">>;
+
+/** What things were called before their names of today, by their ids: a card's, a relic's, a glossary entry's (`TermFacts.id`). */
+export type Was = { readonly [K in "cards" | "relics" | "terms"]?: Readonly<Record<string, string>> };
 
 export type WikiOwn = {
   /** The manual, from the model: the game's own title, opening and sections. */
@@ -113,6 +120,8 @@ export type WikiOwn = {
    * delve's LN672: "Delve!"). Absent: in capitals, as the display face sets every other game's.
    */
   readonly titleAsWritten?: boolean;
+  /** The old names the search still finds, each answered with the new one ("Shim: now Step Up"); no page has them (2026-12-24). */
+  readonly was?: Was;
   /**
    * What a fight's page shows that its game keeps in its own module's data, by the case's id: an optional step the
    * module judges, what its cells pay (W1 r1, looker-rules F3: the third game's steps were on no page). None: nothing.

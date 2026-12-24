@@ -23,7 +23,7 @@ import { homes, kinSize } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
-import { lookOf } from "../looking.tsx";
+import { asksOf, lookOf } from "../looking.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
 import { Water } from "../../test/helpers/water.ts";
@@ -97,7 +97,9 @@ describe("a look at her deck", () => {
         const at = `${card} at ${box.form}`;
         const html = page(storeOf(s), box);
         expect(html, `${at}: no box`).not.toMatch(/role="dialog"|data-region="(sort|choice)"/);
-        expect(html, at).toContain(line);
+        const asks = asksOf(lookOf(storeOf(s).getSnapshot().model)!);
+        expect(html, at).toMatch(new RegExp(`data-words="prompt"[^>]*>(<style>.*?</style>)?${asks.title}<`));
+        expect(asks.line, at).toBe(line);
         expect(looked(html).map((c) => c.key).sort(), at).toEqual(keys.map((l) => l.key as string).sort());
         for (const l of keys) {
           const g = gestureFor(client, l.key as string, engine.legal(obs), obs);

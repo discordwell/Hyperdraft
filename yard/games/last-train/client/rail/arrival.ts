@@ -1,0 +1,170 @@
+// How an act's boss gets to his place beside the train (arrival.ts has the times; the page's board and his plates go by
+// the same ones): his smoke rolls in over the caboose, then he comes up from behind it, each in his own way. A train
+// steams up smoothly and passes a hand's breadth ahead before it settles into step; a town on wheels heaves itself on by
+// one turn of its wheels at a time, and hers rattles at each; a rider overtakes and lets himself fall back. It is all how
+// he rides about his place (`Carry`), so a press has him there without a jump.
+
+import type { FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
+import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
+import { aspectOf } from "../art.tsx";
+import type { Comer } from "../arrival.ts";
+import { DRAW } from "../skin.tsx";
+import type { Going } from "./parts.ts";
+import { pool, seed } from "./smoke.ts";
+import type { SmokeAtlas } from "./smoke-atlas.ts";
+
+/** How long a press takes to have him there, ms. */
+const THERE_MS = 170;
+/** Until this share of his way he is behind the page's edge. */
+const SEEN = { train: 0.5, rides: 0.62 } as const;
+/** One who came this evening already is seen from the first. */
+const SHORT_MS = 1500;
+/** Until this share of the time he is still far enough off that his place may move. */
+const SETTLES = 0.5;
+/** The turns of a town's wheels that heave it on, on the beat they are heard at (audio/roll.ts `comes`): when each begins and ends, and how much of the way is left after it. */
+const HEAVES = [
+  { from: 0.53, to: 0.7, left: 0.52 },
+  { from: 0.77, to: 0.9, left: 0.13 },
+  { from: 0.93, to: 1, left: 0 },
+] as const;
+
+const clamp = (u: number): number => Math.max(0, Math.min(1, u));
+const smooth = (u: number): number => clamp(u) ** 2 * (3 - 2 * clamp(u));
+
+/** How much of the way is left at `v` of it, 1 to 0; under 0 he is ahead of his place. */
+function left(how: Comer, v: number): number {
+  switch (how) {
+    case "town": {
+      let from = 1;
+      for (const h of HEAVES) {
+        if (v < h.from) return from;
+        if (v < h.to) return from + (h.left - from) * smooth((v - h.from) / (h.to - h.from));
+        from = h.left;
+      }
+      return 0;
+    }
+    case "rides": {
+      const u = clamp((v - SEEN.rides) / (1 - SEEN.rides));
+      return u < 0.58 ? 1 - 1.16 * (1 - (1 - u / 0.58) ** 2.4) : -0.16 * (1 - smooth((u - 0.58) / 0.42));
+    }
+    default: {
+      const u = clamp((v - SEEN.train) / (1 - SEEN.train));
+      return (1 - u) ** 2.3 - 0.022 * Math.sin(Math.PI * u ** 3);
+    }
+  }
+}
+
+/** A bank of smoke rolling in from behind over the caboose: so many billows, each this long out and back. */
+const BANK = { billows: 11, every: 0.034, lasts: 0.4, from: 0.1 } as const;
+
+type On = { readonly how: Comer; readonly who: ReadonlySet<FigureId>; readonly at: number; readonly ms: number; readonly far: number; ended: { readonly at: number; readonly left: number } | null };
+
+export class Arrival {
+  private on: On | null = null;
+  private readonly smoke: ReturnType<typeof pool>;
+  private readonly atlas: SmokeAtlas;
+  /** Which heave of a town's the train has felt. */
+  private felt = 0;
+
+  constructor(atlas: SmokeAtlas) {
+    this.atlas = atlas;
+    this.smoke = pool(BANK.billows * 2, atlas.soot);
+  }
+
+  /** Drawn over the figures: he comes out from under it. */
+  get front() {
+    return this.smoke.layer;
+  }
+
+  /** The scene stands `foes`; those with `comes` are on their way, and once none has they are there. */
+  place(how: Comer | null, foes: readonly StageFigure[], view: SceneryView, clock: number, moving: boolean): void {
+    const due = foes.filter((f) => f.comes !== undefined);
+    if (how === null || due.length === 0 || !moving) return this.there(clock);
+    const first = Math.min(...due.map((f) => f.feet.x - 0.5 * f.height * aspectOf(f.art)));
+    const who = new Set(due.map((f) => f.id));
+    const far = view.right + 30 - first;
+    // What is his comes to the scene after him, a step of the replay later, and moves his place: it is one coming. He who
+    // is there has come, however long the scene goes on saying so.
+    if (this.on !== null) {
+      if (clock - this.on.at < SETTLES * this.on.ms) this.on = { ...this.on, who, far };
+      return;
+    }
+    this.felt = 0;
+    this.on = { how, who, at: clock, ms: Math.max(...due.map((f) => f.comes!)), far, ended: null };
+  }
+
+  /** He is there now, from wherever he is. */
+  private there(clock: number): void {
+    const { on } = this;
+    if (on === null || on.ended !== null) return;
+    if (clock - on.at < on.ms) on.ended = { at: clock, left: this.leftAt(clock) };
+  }
+
+  clear(): void {
+    this.on = null;
+  }
+
+  private share(clock: number): number {
+    const { at, ms } = this.on!;
+    const v = (clock - at) / ms;
+    // Nobody waits for the smoke of one seen this evening already.
+    return ms < SHORT_MS ? 0.5 + v / 2 : v;
+  }
+
+  private leftAt(clock: number): number {
+    const { on } = this;
+    if (on === null) return 0;
+    if (on.ended !== null) return on.ended.left * (1 - smooth((clock - on.ended.at) / THERE_MS));
+    return clock - on.at >= on.ms ? 0 : left(on.how, this.share(clock));
+  }
+
+  /** Whether `who` is on his way. */
+  comes(who: FigureId, clock: number): boolean {
+    const { on } = this;
+    return on !== null && on.who.has(who) && (on.ended === null ? clock - on.at < on.ms : clock - on.ended.at < THERE_MS);
+  }
+
+  carry(base: Carry, clock: number): Carry {
+    return this.on === null ? base : { ...base, dx: base.dx + this.leftAt(clock) * this.on.far, past: true };
+  }
+
+  /** The heaves of a town's wheels since the last frame: the ground gives under each. */
+  heaved(clock: number): boolean {
+    if (this.on === null || this.on.how !== "town" || this.on.ended !== null) return false;
+    const n = HEAVES.filter((h) => this.share(clock) >= h.from).length;
+    const more = n > this.felt;
+    this.felt = n;
+    return more;
+  }
+
+  draw(g: Going, height: number): void {
+    const { on, smoke } = this;
+    if (on !== null && g.moving && on.ms >= SHORT_MS) {
+      const over = on.ended === null ? 1 : 1 - clamp((g.clock - on.ended.at) / (2 * THERE_MS));
+      const rides = on.how === "rides";
+      const rolls = this.atlas.smoke[g.act];
+      // Dust is of the ground it comes from.
+      smoke.layer.tint = rides ? DRAW.wash : DRAW.white;
+      for (let i = 0; i < BANK.billows; i++) {
+        const u = ((g.clock - on.at) / on.ms - BANK.from - i * BANK.every) / BANK.lasts;
+        if (u <= 0 || u >= 1) continue;
+        // It rolls in with the wind of him behind it, stands, and is left behind with the land.
+        const [a, b] = [seed(i + 71), seed(i + 311)];
+        const reach = (0.12 + 0.14 * a) * height * (rides ? 1.5 : 1.7);
+        const x = g.view.right + 0.09 * height - reach * Math.sin(Math.PI * Math.min(1, 1.12 * u)) + 0.42 * height * Math.max(0, u - 0.6);
+        // A rider's is the dust of the ground, under the rail; a train's stands over the caboose.
+        const y = rides ? g.rail + (0.2 + 0.12 * b) * height - 0.03 * height * u : g.rail - (0.05 + 0.17 * b) * height - 0.08 * height * u;
+        const w = height * (0.14 + 0.13 * u + 0.05 * a) * (rides ? 0.85 : 1);
+        const alpha = Math.min(1, 6 * u) * Math.min(1, 3 * (1 - u)) * over;
+        const roll = rolls[i % 3]!;
+        if (!rides) smoke.put(this.atlas.soot, x + 0.05 * w, y + 0.06 * w, w * 1.08, w * 0.76, alpha, -0.2);
+        smoke.put(roll, x, y, w, w * 0.68, alpha * (rides ? 0.75 : 0.5), 0.3 * (a - 0.5));
+      }
+    }
+    smoke.end();
+  }
+
+  destroy(): void {
+    this.smoke.layer.destroy({ children: true });
+  }
+}

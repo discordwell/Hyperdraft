@@ -159,9 +159,11 @@ function sculpt(parent: THREE.Group, material: THREE.Material, draw: (tools: {
 export type Joints = Readonly<Record<"flight" | "body" | "head" | "eyes" | "scarf" | "arm" | "hand" | "lantern", THREE.Group>> & { readonly wings: readonly THREE.Group[]; readonly feet: readonly THREE.Group[] };
 
 /** `lamp`: where the lantern's flame burns. `light`: how bright it is, and how much of it falls on Pip; 0 is out. */
-export type Pip = { root: THREE.Group; lamp: THREE.Object3D; joints: Joints; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. `fails`: what its wings do about it (falter.ts). */ worn(by: number, eased?: number, fails?: Faltering): void; animate(time: number, attack: number, hit: number): void };
+export type Pip = { root: THREE.Group; lamp: THREE.Object3D; joints: Joints; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** 0 as in the fights; 1: turned to what he looks at far off, his lantern held up to it. */ lift(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. `fails`: what its wings do about it (falter.ts). */ worn(by: number, eased?: number, fails?: Faltering): void; animate(time: number, attack: number, hit: number): void };
 
 const REST: Faltering = { up: 0, sags: 0 };
+/** How far he turns to what he lifts his lantern to, and his head after it, how high his arm goes and how far out from him, in radians. */
+const LIFTS = { turn: .62, looks: .32, nod: .12, up: .95, reach: -.75 };
 
 export function makePip(): Pip {
   const root = new THREE.Group();
@@ -295,6 +297,8 @@ export function makePip(): Pip {
   }
   let swung = 0;
   const swing = (by: number) => { swung = by; };
+  let lifted = 0;
+  const lift = (by: number) => { lifted = by; };
   let tired = 0, glad = 0, wing: Faltering = REST;
   const worn = (by: number, eased = 0, fails = REST) => { tired = by; glad = eased; wing = fails; };
   function animate(time: number, attack: number, hit: number) {
@@ -329,9 +333,15 @@ export function makePip(): Pip {
     arm.rotation.z = -.14+.055*breath*(1-.5*low)+.92*attack-.165*hit-.55*low;
     lamp.rotation.z = -arm.rotation.z + .13*Math.sin(time*4.1) + .96*attack - .29*hit + swung;
     lamp.rotation.y = -body.rotation.y;
+    flight.rotation.y = LIFTS.turn*lifted;
+    arm.rotation.y = LIFTS.reach*lifted;
+    arm.rotation.z += LIFTS.up*lifted;
+    lamp.rotation.z -= LIFTS.up*lifted;
+    head.rotation.y += LIFTS.looks*lifted;
+    head.rotation.x -= LIFTS.nod*lifted;
     glass.color.setScalar((.012 + Math.min(1.25, .35 + .75*burning)*Math.min(1, burning*6))*(1+.04*beat) + 1.2*attack*Math.min(1, burning));
     cloth.emissive.setRGB(.024+.32*hit,.013+.043*hit,.023+.021*hit);
   }
   animate(0,0,0);
-  return {root, lamp: wick, joints: {flight, body, head, eyes, scarf, arm, hand, lantern: lamp, wings, feet}, light, swing, worn, animate};
+  return {root, lamp: wick, joints: {flight, body, head, eyes, scarf, arm, hand, lantern: lamp, wings, feet}, light, swing, lift, worn, animate};
 }

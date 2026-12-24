@@ -35,8 +35,11 @@ const kindOf = (name: string) => BY_NAME.get(name.replace(/ \d+$/, ""));
 /** Who a thing on the board is, by the name it stands under: "Night Guard", or "Night Guard 2" beside another. */
 export const whoIs = (name: string): Who => kindOf(name)?.who ?? "it";
 
-/** What "it" is where it is no thing: its Fright, its panic, or a mark on it. */
-const OTHER = /\b(?:adds to|cashes|fill|for|half of|none of|puts?|takes?) it\b/gi;
+/**
+ * What "it" is where it is no thing: its Fright, its panic, or a mark on it. Regression (played by finger, 2026-12-23): the
+ * Night Guard's words said "Your scares and your noise raise he" and "When he reaches what the thing breaks at".
+ */
+const OTHER = /\b(?:adds to|cashes|fill|for|half of|none of|puts?|raises?|takes?) it\b|\bwhen it reaches what\b/gi;
 /** The words "it" is told after when something is done to it. */
 const DONE_TO = /\b(aim|around|at|behind|calms?|catch|catches|frightens?|from|gives?|hits?|holds?|hugging|in|keeps?|leaves?|makes?|on|past|reaches|runs?|shuts?|stops?|to|with|you cage) it\b/gi;
 

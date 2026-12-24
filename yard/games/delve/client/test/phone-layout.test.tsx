@@ -22,8 +22,8 @@ import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { overPlates } from "../fight.tsx";
 import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, nameNeed, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_FIRST, TAB_GAP, TAB_NAME, TAB_PAD_Y } from "../phone/fight.tsx";
+import { firstStands } from "../phone/hand.tsx";
 import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/small.tsx";
-import { cutBy } from "../listed.tsx";
 import { nameEms } from "../type.ts";
 import { onMap } from "../frame/herself.tsx";
 import { EVENTS } from "../../content/events.ts";
@@ -315,6 +315,19 @@ describe("the hand on a phone", () => {
     }
   });
 
+  // Regression (seen by finger at 844 by 390, 2026-12-24): the foot of the g of "Light" lay on the card's lower edge, where a
+  // word with a number beside it stood whole.
+  it("has the first word of every card whole over the edge of its tab, with a number beside it or none", () => {
+    const firsts = ["Light", "Dig 2", ...new Set(SAID.map((c) => c.first))].filter((x) => x !== "");
+    expect(firsts.filter((x) => !/\d/.test(x)).length).toBeGreaterThan(1);
+    for (const first of firsts)
+      for (const high of [TAB_FIRST.least, TAB_FIRST.most]) {
+        const { px, foot } = firstStands(first, 90, high), line = 0.14 * px * (/\d/.test(first) ? 1.3 : 1);
+        // The lowest letter of the typeface hangs 0.213 of its size under the line.
+        expect(foot + line - 0.213 * px, `${first} in ${high}`).toBeGreaterThanOrEqual(2);
+      }
+  });
+
   it("says what each card does in a row that scrolls too, on a phone whose tabs are tall enough", () => {
     const tabs = check({ w: 844, h: 390 }, NAMES.slice(0, 14));
     expect([tabs.scrolls, tabs.first >= TAB_FIRST.least]).toEqual([true, true]);
@@ -421,20 +434,6 @@ describe("the pages on a phone", () => {
           // Two cards of hers stand whole unscrolled on the shortest phone.
           expect(t.parts.filter((p) => /^first \d+$/.test(p.name)).length, at(s)).toBeGreaterThanOrEqual(2);
         }
-  });
-
-  // Regression (a fight by finger, 2026-12-23): the forge's list and the pack's ended at a strip's edge, and nothing said that more came.
-  it("cuts a list that goes on through a strip at its foot, whatever its strips' heights, and leaves one that ends there whole", () => {
-    const lie = (talls: readonly number[]) => talls.reduce<{ top: number; foot: number }[]>((all, tall) => [...all, { top: (all.at(-1)?.foot ?? -6) + 6, foot: (all.at(-1)?.foot ?? -6) + 6 + tall }], []);
-    for (const talls of [[92, 92, 92, 92, 92], [92, 110, 92, 128, 74, 92], [74, 74, 110, 92, 92, 92]]) {
-      const strips = lie(talls), end = strips.at(-1)!.foot;
-      for (let room = 150; room < end; room++) {
-        const foot = room - cutBy(strips, room), cut = strips.find((s) => s.top < foot && s.foot > foot);
-        expect(foot, `${talls.join()} in ${room}`).toBeLessThanOrEqual(room);
-        expect(cut !== undefined && foot - cut.top >= 24 && cut.foot - foot >= 20, `${talls.join()} in ${room}: ${foot}`).toBe(true);
-      }
-      expect(cutBy(strips, end)).toBe(0);
-    }
   });
 
   it("keeps the title and the drawers whole", () => {

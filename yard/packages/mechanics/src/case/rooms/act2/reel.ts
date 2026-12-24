@@ -53,5 +53,5 @@ export const reelRule: RoomRule<Reel | null> = {
     },
   },
   value: (es, s) => (s?.up === true ? 0 : A_CARD * Math.min(COUNTED, left(es))),
-  observe: (es, s) => (s?.up === true ? { short: "The lights are up", up: true } : { short: `${left(es)} ${left(es) === 1 ? "card" : "cards"} of the picture left` }),
+  observe: (es, s) => (s?.up === true ? { short: "The lights are up", up: true, sign: { off: true } } : { short: `${left(es)} ${left(es) === 1 ? "card" : "cards"} of the picture left`, sign: { n: left(es) } }),
 };

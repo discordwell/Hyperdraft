@@ -2,7 +2,7 @@
 // whole, short, burning or not there, and its move there in a line of short words.
 
 import { expect } from "vitest";
-import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
+import type { Difficulty, GameState, IntentView } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { FightKey, FoeKey } from "../../content/keys.ts";
@@ -39,27 +39,27 @@ export const braces = (k: FightKey, difficulty: Difficulty): GameState =>
   fightStart(game, { caseId: fight(k), deck: Array.from({ length: 12 }, () => ({ card: card("brace"), tier: 0 })), hp: 900, maxHp: 900, flatcars: 5, seed: 1, difficulty });
 
 /** One foe's move as the page tells it: what it does to the train, then each hit and the flatcars that took of it ("9 on 1"). */
-const told = (w: FoeWork | undefined): string =>
+const told = (w: FoeWork): string =>
   [
-    ...(w === undefined || w.boards === null ? [] : [`climbs onto ${w.boards}`]),
-    ...(w === undefined || w.takes === null ? [] : [`takes ${w.takes}`]),
-    ...(w === undefined || w.lights === null ? [] : [`lights ${w.lights}`]),
-    ...(w === undefined || w.rests === null ? [] : [`freezes ${w.rests}`]),
-    ...(w === undefined || w.drag === 0 ? [] : [`${w.drag} Drag`]),
-    ...(w?.turns === true ? ["turns the train"] : []),
-    ...(w === undefined || w.lets === 0 ? [] : [`${w.lets} Heat gone`]),
-    ...(w === undefined || w.robs === 0 ? [] : [`${w.robs} money`]),
-    ...(w?.builds === true ? ["builds"] : []),
-    ...(w?.hits ?? []).map((h) => `${h.amount}${h.cars.length === 0 ? "" : ` on ${h.cars.map((c) => c.flatcar).join(", ")}`}`),
+    ...(w.boards === null ? [] : [`climbs onto ${w.boards}`]),
+    ...(w.takes === null ? [] : [`takes ${w.takes}`]),
+    ...(w.lights === null ? [] : [`lights ${w.lights}`]),
+    ...(w.rests === null ? [] : [`freezes ${w.rests}`]),
+    ...(w.drag === 0 ? [] : [`${w.drag} Drag`]),
+    ...(w.turns ? ["turns the train"] : []),
+    ...(w.lets === 0 ? [] : [`${w.lets} Heat gone`]),
+    ...(w.robs === 0 ? [] : [`${w.robs} money`]),
+    ...(w.builds ? ["builds"] : []),
+    ...w.hits.map((h) => `${h.amount}${h.cars.length === 0 ? "" : ` on ${h.cars.map((c) => c.flatcar).join(", ")}`}`),
   ].join(", ");
 
-/** What the foe `n`th on the board does on turn `turn` of a fight, each turn before it ended on the same train. */
+/** What the foe `n`th on the board does on turn `turn` of a fight, each turn before it ended on the same train; "; " between the two moves of one that makes two. */
 export function does(start: GameState, n: number, turn: number): OnEach {
   return Object.fromEntries(
     (Object.keys(TRAINS) as Train[]).map((train) => {
       let s = withTrain(start, train);
       for (let t = 1; t < turn; t++) s = withTrain(endsAsSaid(game, s).state, train);
-      return [train, told(endsAsSaid(game, s).said.acts.find((a) => a.foe === (encOf(s)!.enemies[n]!.uid as number)))];
+      return [train, endsAsSaid(game, s).said.acts.filter((a) => a.foe === (encOf(s)!.enemies[n]!.uid as number)).map(told).filter((x) => x !== "").join("; ")];
     }),
   ) as OnEach;
 }
@@ -74,8 +74,11 @@ export function landsAsShown(start: GameState, turns: number, but: (k: FoeKey, t
       if (screen.view !== "encounter") throw new Error("the fight is over");
       const { said, state } = endsAsSaid(game, s);
       for (const e of screen.enemies) {
-        const shows = (e.justIn ? [] : (e.intent?.parts ?? [])).flatMap((p) => (p.part === "hit" ? Array.from({ length: p.hits }, () => p.perHit) : []));
-        const lands = said.acts.find((a) => a.foe === (e.uid as number))?.hits.map((h) => h.amount) ?? [];
+        const hits = (i: IntentView | null): number[] => (i?.parts ?? []).flatMap((p) => (p.part === "hit" ? Array.from({ length: p.hits }, () => p.perHit) : []));
+        const acts = said.acts.filter((a) => a.foe === (e.uid as number));
+        // A second move in the turn is shown beside the first, with the Strength that one gives in it.
+        const shows = [e.justIn ? [] : hits(e.intent), ...acts.slice(1).map((a) => hits(a.move))];
+        const lands = acts.length === 0 ? [[]] : acts.map((a) => a.hits.map((h) => h.amount));
         if (!but(e.enemy as unknown as FoeKey, train)) expect([train, turn, e.name, lands]).toEqual([train, turn, e.name, shows]);
       }
       s = withTrain(state, train);

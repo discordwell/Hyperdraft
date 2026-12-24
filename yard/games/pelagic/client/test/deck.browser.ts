@@ -60,14 +60,19 @@ async function took(key: string, what: string): Promise<void> {
   await still(page);
   if ((await mine()) !== JSON.stringify(obs())) fault(what, key, "the page and the copy differ");
 }
-/** Where a hand goes for it: as soon as it stands in the page and has come to rest (the sand of the note comes up from under the page), and no later: what it leaves behind may not lie over it. */
+/** Where a hand goes for it: as soon as it stands in the page and nothing moves it any more (the sand of the note comes up from under the page, those beside one that swims over close up), and no later: what it leaves behind may not lie over it. */
 const middle = async (sel: string): Promise<{ x: number; y: number }> => {
-  for (let was = -1, i = 0; i < 100; i++) {
-    const b = await page.locator(sel).first().boundingBox();
-    // Null on a page that is just being turned.
-    const at = b === null ? null : { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    if (at !== null && at.y === was && at.y < 934) return at;
-    was = at?.y ?? -1;
+  for (let i = 0; i < 300; i++) {
+    // Null on a page that is just being turned: a press in the instant its picture is taken goes nowhere (packages/shell/src/app/turn.ts).
+    const at = await page.evaluate((q) => {
+      const el = document.querySelector(q);
+      const moves = (a: Animation): boolean => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity && (a.effect as KeyframeEffect).target?.contains(el) === true;
+      const { goesFrom, turnFrom } = document.documentElement.dataset;
+      if (el === null || goesFrom !== undefined || turnFrom !== undefined || document.getAnimations().some(moves)) return null;
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    }, sel);
+    if (at !== null && at.y < 934) return at;
     await page.waitForTimeout(16);
   }
   throw new Error(`${sel} never comes to rest in the page`);
@@ -93,7 +98,7 @@ const drag = async (uid: number, row: "home" | "down"): Promise<void> => {
 
 /** The deck's page: a card down and another home by taps, both again by drags, a tap refused, and by the keys alone. */
 async function changeDeck(): Promise<void> {
-  await press('[data-control="gang"]');
+  await press('[data-control="deck"]');
   await see("deck");
   const [back] = home();
   if (back === undefined) return fault("nobody is home to take down");
@@ -124,7 +129,7 @@ async function changeDeck(): Promise<void> {
   await page.keyboard.press("Enter");
   await took(setting("home", back), "keys home");
   await see("deck-keys");
-  await press('[data-control="drawer-close"]');
+  await press('[data-control="deck"]');
 }
 
 /** One step of the run by its key: with the mouse where the page has its gesture, else by the page's hook. */
@@ -191,9 +196,9 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
     }
     // Regression (2026-12-23): those who may stay home come out of her cards, and a quick press on her cards sent one home.
     if (rewards === 1) {
-      const cards = await middle('[data-control="gang"]');
-      for (let i = 0; i < 12 && (await page.locator('[data-control="drawer-close"]').count()) === 0; i++) await page.mouse.click(cards.x, cards.y);
-      await press('[data-control="drawer-close"]');
+      const cards = await middle('[data-control="deck"]');
+      for (let i = 0; i < 12 && (await page.locator('[data-region="drawer-gang"]').count()) === 0; i++) await page.mouse.click(cards.x, cards.y);
+      await press('[data-control="deck"]');
     }
     await took(key, "take a card");
     await see(`taken-${rewards}`);
@@ -213,10 +218,10 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
       await took(setting("down", out), "put back");
       await see("put-back");
       const other = down()[0]!;
-      await press('[data-control="gang"]');
+      await press('[data-control="deck"]');
       await press(card(other));
       await took(setting("home", other), "tap home");
-      await press('[data-control="drawer-close"]');
+      await press('[data-control="deck"]');
     }
     await changeDeck();
     continue;
@@ -243,7 +248,7 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
   }
   for (const key of keys) await make(key);
 }
-await press('[data-control="gang"]');
+await press('[data-control="deck"]');
 await see("the-end");
 console.log("stops", stops, "health", obs().run.hp, "cards down", down().length, "home", home().map(nameOf), "made", made, "said by the page", await page.evaluate(() => (window as unknown as Win).__yard.errors()));
 await browser.close();

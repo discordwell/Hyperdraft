@@ -63,17 +63,15 @@ export function again(store: Store): void {
 /** Whether what follows the last position is a new run, and not the run the lesson was asked for in. */
 export const endsInNewRun = (store: Store): boolean => courses.get(store)?.onward !== "run";
 
-/** The next position; after the last, one press more stands in a run. */
+/**
+ * The next position; after the last, the page that asks how hard, as SKIP and the title lead to it. Regression (a player's
+ * first half hour, 2026-12-23): whoever took the lesson to its end was put on Regular without a word.
+ */
 export function next(store: Store): void {
   const c = courses.get(store);
   if (c === undefined) return;
   if (c.at + 1 < c.lessons.length) return stand(store, { ...c, at: c.at + 1, wrong: 0 });
-  finish(store, c.onward === "run" ? "run" : "title");
-  if (c.onward === "run") return;
-  const { save, past } = store.getSnapshot();
-  // A run that a new one would throw away: the new-run page says so and asks.
-  if (save.kind === "none" || (save.kind === "ok" && save.envelope.state.screen.screen === "over")) store.startRun(past.last[0]?.difficulty ?? "regular");
-  else store.openNewRun();
+  finish(store, c.onward === "run" ? "run" : "newRun");
 }
 
 /** Taken to its end: what it showed is known (run/hub/teaching.ts). */

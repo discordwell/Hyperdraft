@@ -6,7 +6,8 @@
 // holds the small JSON files its code names outside the yard folder, and a build whose run reader still drops a run at an
 // answer its engine takes and does not list reads with the mended one.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testVolume } from "../run/disk.ts";
@@ -198,6 +199,22 @@ describe("a build whose client and run reader have a fault since mended", () => 
       expect(tall).toBe(7);
       expect(readdirSync(join(copy.root, "art-runs/toy"))).toEqual(["final"]);
       expect(readdirSync(join(copy.root, "art-runs/toy/final"))).toEqual(["manifest.json"]);
+    } finally {
+      copy.remove();
+    }
+  });
+
+  // macOS: its temporary folder is a link, and a tool called through one took itself for a mere import and read nothing.
+  it("runs a tool of its own that asks whether it was called, with the scratch folder reached through a link", () => {
+    put(join(repo, "yard/tool.ts"), "if (import.meta.url === `file://${process.argv[1]}`) console.log('called');\n");
+    git(repo, ["add", "-A"]);
+    git(repo, ["commit", "-qm", "a tool"]);
+    mkdirSync(join(root, "real"));
+    symlinkSync(join(root, "real"), join(root, "link"));
+    const copy = copyBuild({ repo, commit: git(repo, ["rev-parse", "--short=8", "HEAD"]).trim(), yard: YARD, scratch: join(root, "link"), floor: 0 });
+    if ("why" in copy) throw new Error(copy.why);
+    try {
+      expect(execFileSync(process.execPath, [join(copy.yard, "tool.ts")], { encoding: "utf8" })).toBe("called\n");
     } finally {
       copy.remove();
     }

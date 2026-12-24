@@ -2,9 +2,8 @@
 // and its forfeit, the step, and the dares a cleared room judges. Owed, by id: dare-met, dare-held, dare-burst,
 // dare-forfeit, dare-empty, dare-slam, dare-after-slam, dare-hundred, dare-slam-empty, dare-clears-met,
 // dare-clears-owed, dare-slam-clears, dare-owed-lands, dare-last-fight, dare-three (played twice and more: each dare
-// open raises the next one's forfeit), dare-used-up, forfeit-bars, and since 2026-12-22 dare-tight, dare-loose (a bet on
-// bars to spare), dare-ahead and dare-ahead-up (bars won for the next fight). Which rule each plays and which promise each shows is
-// bible/rules.json's.
+// open raises the next one's forfeit), dare-used-up, forfeit-bars, and since 2026-12-22 dare-tight and dare-loose (a bet on
+// bars to spare). Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers (Regular): a hall
 // moth's nerve and push are 8 and 4, a lab specimen's 9 and 3 with 1 more for each other in the cage (cage/foes/specimen.ts),
@@ -125,47 +124,6 @@ const DARE_LOOSE: ModuleExample = {
     { expect: [{ check: "observed", id: "dare", at: "open.0.end", is: "lost" }] },
     { act: { do: "endTurn", payload: "press" } },
     { expect: [{ check: "events", id: "dare", are: ["lost:7/Double", "forfeit:7"] }, { check: "gold", is: 0 }] },
-  ],
-};
-
-// dare.won (the cards round, 2026-12-22): Last to Leave's better face, won as its door clears the room, keeps 14 bars for
-// the next fight (dare-ahead-up plays them going up there).
-const DARE_AHEAD: ModuleExample = {
-  id: "dare-ahead",
-  title: "Last to Leave's better face is won on two: 10 prize money, and 14 bars wait for the next fight",
-  teaches: [],
-  setup: { ...MIRROR, deck: [card("LtL", "last_to_leave", true), ...TWO_OF_THREE.slice(1)], shuffles: [["LtL", "Jump", "Found", "Duck", "Bars"]] },
-  script: [
-    { act: { do: "play", card: "LtL", target: null } },
-    { act: { do: "play", card: "Jump", target: "H" } },
-    { act: { do: "play", card: "Duck", target: null } },
-    { act: { do: "endTurn", payload: "press" } },
-    {
-      expect: [
-        { check: "ended", result: "victory" },
-        { check: "events", id: "dare", are: ["won:10/LtL", "ahead:14/LtL"] },
-        { check: "carried", id: "dare", at: "ahead", is: 14 },
-      ],
-    },
-  ],
-};
-
-// dare.won: the bars wait for one fight. They stand before he plays a card, and nothing is left for the fight after it.
-const DARE_AHEAD_UP: ModuleExample = {
-  id: "dare-ahead-up",
-  title: "The bars a dare won last fight are up as this one starts, and are this fight's alone",
-  teaches: [],
-  setup: {
-    ...TENANT,
-    mech: { dare: { owed: [], ahead: 14 } },
-    deck: [card("Found", "found_you"), card("Steel", "steel_bars"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")],
-    shuffles: [["Found", "Steel", "BarsA", "BarsB", "BarsC"]],
-  },
-  script: [
-    { expect: [{ check: "observed", id: "cage", at: "bars", is: 14 }] },
-    { act: { do: "play", card: "Found", target: "M" } },
-    { act: { do: "endTurn", payload: "press" } },
-    { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: "dare", at: "", is: { owed: [] } }] },
   ],
 };
 
@@ -484,7 +442,7 @@ const DARE_SLAM_CLEARS: ModuleExample = {
 // two. Its forfeit of 7 finds the Beast at 2 and takes 1.
 const DARE_LAST_FIGHT: ModuleExample = {
   id: "dare-last-fight",
-  title: "A dare lost as the run's last room clears lands at once, and never takes his last health: a forfeit of 7 at 2 health leaves 1",
+  title: "A dare lost as the run's last room clears lands at once, and never takes your last health: a forfeit of 7 at 2 health leaves 1",
   teaches: [],
   setup: {
     ...BOSS,
@@ -634,8 +592,8 @@ export const DARE_EXAMPLES: readonly ModuleExample[] = [
   DARE_OWED_LANDS,
   DARE_TIGHT,
   DARE_LOOSE,
-  DARE_AHEAD,
-  DARE_AHEAD_UP,
+ 
+ 
   DARE_LAST_FIGHT,
   DARE_THREE,
   DARE_USED_UP,

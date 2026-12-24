@@ -16,7 +16,7 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Slider } from "../../../packages/shell/src/ui/Settings.tsx";
 import type { SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
 import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
-import { focusQuietly } from "../../../packages/shell/src/ui/Tip.tsx";
+import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { asleep, crab, crest, grains, open, sand, shut, snail, star } from "../skin/bed.ts";
 import type { Shape } from "./shape.tsx";
 
@@ -137,21 +137,26 @@ function Lies(props: { readonly row: SettingRow; readonly heard: boolean }) {
   const { row } = props;
   return (
     <section data-lies={row.id}>
-      <h3>{row.title}</h3>
+      <Head row={row} />
       {row.slides !== undefined ? <Loud row={row} slides={row.slides} heard={props.heard} /> : LIES[row.id] === "clam" ? <Clam row={row} /> : <Places row={row} />}
-      {row.note !== undefined && <p>{row.note}</p>}
+      {row.id === "record" && row.note !== undefined && <p>{row.note}</p>}
     </section>
   );
 }
 
-/** A way out: a flat stone with its name on it. */
+/** A setting's name, and under the pointer what it does. What a record holds stands in words: it is asked of the player, not only told. */
+function Head({ row }: { readonly row: SettingRow }) {
+  const tip = useTip({ title: row.title, line: row.note ?? "" });
+  return <h3 {...(row.note === undefined || row.id === "record" ? {} : tip)}>{row.title}</h3>;
+}
+
+/** A way out: a flat stone with its name on it, and the title's a word alone, as on the page a run ends on. */
 function Stone({ way }: { readonly way: SettingWay }) {
   return (
     <span className="bed-way">
       <TipButton words={{ title: way.title, line: way.line }} data-control={way.id} onClick={way.go}>
-        {way.title}
+        {way.id === "to-title" ? "Title" : way.title}
       </TipButton>
-      {way.note !== undefined && <p>{way.note}</p>}
     </span>
   );
 }

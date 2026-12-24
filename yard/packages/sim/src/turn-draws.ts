@@ -74,7 +74,7 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
    */
   const take = (plays: readonly Action[]): string => {
     const replay = (moves: readonly Action[]): EncSim | null => {
-      const es = simIn(game, cloneState(root));
+      const es = simIn(game, cloneState(root, game));
       for (const m of moves) {
         if (!canMake(es, m)) return null;
         makeMove(es, m, counter);
@@ -94,7 +94,7 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
       after = later;
     }
     const { state } = replay(before)!;
-    const es = simIn(game, cloneState(state));
+    const es = simIn(game, cloneState(state, game));
     makeMove(es, draw, counter);
     const key = outcomeKey(es);
     if (!found.has(key)) found.set(key, { plays: [...before, draw], state });
@@ -122,12 +122,12 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
     for (let k = 0; k < samples; k++) {
       const sample = determinize(game, root, mix(salt, k + 1));
       const c: SearchCounter = { steps: 0, cap: steps };
-      const { plans } = searchWide(game, cloneState(sample), { ...params, chanceSamples: 0 }, c, ctx, hints.map((h) => h.plays));
+      const { plans } = searchWide(game, cloneState(sample, game), { ...params, chanceSamples: 0 }, c, ctx, hints.map((h) => h.plays));
       counter.steps += c.steps;
       const drawn = new Set<string>();
       for (const plan of plans) {
         if (drawn.size === FROM_EACH) break;
-        const at = firstDraw(simIn(game, cloneState(sample)), plan.plays, counter);
+        const at = firstDraw(simIn(game, cloneState(sample, game)), plan.plays, counter);
         const line = plan.plays.slice(0, at + 1);
         const word = line.map(actionKey).join();
         if (at < 0 || drawn.has(word)) continue;

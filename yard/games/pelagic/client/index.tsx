@@ -17,8 +17,8 @@
 // The shell's keywords, explanations and in-game wiki (LN2092, LN2094; T7 r2): the game's terms
 // (`GameWords.terms`, its wiki/terms.ts, the gameplay lane's and read unchanged, LN2087) with its things' names read
 // first, so a term's word inside a card's or a foe's name is not marked; a card's face for the wiki's pages
-// (`wiki.cardFace`); and each card's practised face (`upgradesOf`). No popout or wiki page of the game's own, and no
-// handler of the game's own takes a right click.
+// (`wiki.cardFace`), its front and its signs (lore.tsx); and each card's practised face (`upgradesOf`). No popout of the game's
+// own, and no handler of the game's own takes a right click.
 
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
@@ -38,8 +38,9 @@ import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
 import { hadTheGuide } from "./lesson/had.ts";
-import { cues } from "./later.tsx";
+import { cues, meantBy } from "./later.tsx";
 import { lesson } from "./lesson/waters.ts";
+import { lore } from "./lore.tsx";
 import { goesOn, runSaid } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
@@ -85,7 +86,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   turn,
   runSaid,
   goesOn,
-  wiki: { cardFace: (card) => printedFaceOf(card, 0) },
+  wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, ...lore },
   upgradesOf,
   // A look at her deck is drawn in the water by the game's own page (looking.tsx).
   sort: "own",
