@@ -41,6 +41,8 @@ it("draws a number as large as what it says, and the next beside it", () => {
       live.push(at);
     }
     expect(live[1]!.y).toBe(live[0]!.y);
+    // From film, 2026-12-24: two blows of 6 side by side read as "−6−6".
+    expect(Math.abs(live[1]!.x - live[0]!.x) - w).toBeGreaterThan(0.35 * h);
   }
 });
 

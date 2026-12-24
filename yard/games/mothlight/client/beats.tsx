@@ -145,7 +145,8 @@ function signsOf(block: Block<GameEvent>, lead: number): readonly Extract<Beat, 
 /** What adds to a card's blows, each to jump as it does: what it counts and Pip's Flame as Pip draws back, a foe's Exposed as the blow gets there. */
 function addsTo(card: string, foes: readonly FigureId[], lands: number, at: At): readonly Beat[] {
   const fight = at.view.encounter, blow = blowOf(card), on = (what: "exposed" | "bleeding") => fight?.enemies.filter((x) => foes.includes(enemyId(x.uid)) && (x.statuses[what] ?? 0) > 0).map((x) => enemyId(x.uid)) ?? [];
-  const own = [...blow.counts.filter((c) => c !== "bleeding" && (c === "energy" || (fight?.block ?? 0) > 0)).map((c) => [HERO, c] as const), ...(blow.counts.includes("bleeding") ? on("bleeding").map((who) => [who, "bleeding"] as const) : []), ...((fight?.statuses["grit"] ?? 0) > 0 ? [[HERO, "grit"] as const] : [])];
+  const red = (fight?.habits ?? []).some((uid) => cardOf(uid, at) === "moth_red") && on("bleeding").length > 0;
+  const own = [...(red ? [[HERO, "red"] as const] : []), ...blow.counts.filter((c) => c !== "bleeding" && (c === "energy" || (fight?.block ?? 0) > 0)).map((c) => [HERO, c] as const), ...(red || blow.counts.includes("bleeding") ? on("bleeding").map((who) => [who, "bleeding"] as const) : []), ...((fight?.statuses["grit"] ?? 0) > 0 ? [[HERO, "grit"] as const] : [])];
   // One after another, each sooner after the last.
   return [...own.map(([who, what], i): Beat => ({ beat: "own", move: say.adds(what, 30 + 90 * (1 - 0.6 ** i) / 0.4), who, ms: 0 })), ...on("exposed").map((who): Beat => ({ beat: "own", move: say.adds("exposed", Math.max(0, lands - 40)), who, ms: 0 }))];
 }
@@ -316,6 +317,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
     }
     case "mech":
+      if (e.by === "foes" && e.ev === "ebbs" && e.about?.foe !== undefined) return [{ beat: "own", move: say.ebbs(e.n), who: enemyId(e.about.foe), ms: 0 }];
       if (e.by !== "foes" || e.about?.foe === undefined || (e.ev !== "steals" && e.ev !== "buries")) return [];
       // It is under the earth before he takes his spade to you.
       return [{ beat: "own", move: say.takes, who: enemyId(e.about.foe), ms: 0 }, ...(e.ev === "buries" ? [wait(TAKEN_MS + BURIED_MS, at)] : [])];

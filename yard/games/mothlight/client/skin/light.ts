@@ -153,6 +153,8 @@ export const say = {
   helps: (n: number) => `helps:${n}`,
   /** Something one has adds to the blow that is drawn back for, `after` ms from here. */
   adds: (what: Adds["what"], after: number) => `adds:${what}:${Math.round(after)}`,
+  /** `n` of the energy goes to the foe who pulls at it. */
+  ebbs: (n: number) => `ebbs:${n}`,
   /** Health goes with no blow: Bleeding, or a price. */
   bleeds: (n: number) => `bleeds:${n}`,
   /** A foe that burns down is `n` shorter. */
@@ -168,13 +170,15 @@ export function struckOf(move: string): { readonly through: number; readonly hel
   const m = /^struck:(\d+):(\d+):([\d.]+):([\d.]+)$/.exec(move);
   return m === null ? null : { through: Number(m[1]), held: Number(m[2]), share: Number(m[3]), heft: Number(m[4]) };
 }
-/** What can be seen to add to a blow: Flame, the marks on whom it strikes, the Block or the energy a card counts. */
-export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy"; readonly after: number };
+/** What can be seen to add to a blow: Flame, the marks on whom it strikes, the Block or the energy a card counts, and Red Tide in play. */
+export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy" | "red"; readonly after: number };
 /** What `say.adds` said; null for another move. */
 export function addsOf(move: string): Adds | null {
-  const m = /^adds:(grit|exposed|bleeding|block|energy):(\d+)$/.exec(move);
+  const m = /^adds:(grit|exposed|bleeding|block|energy|red):(\d+)$/.exec(move);
   return m === null ? null : { what: m[1] as Adds["what"], after: Number(m[2]) };
 }
+/** What `say.ebbs` said; 0 for another move. */
+export const ebbsOf = (move: string): number => Number(/^ebbs:(\d+)$/.exec(move)?.[1] ?? 0);
 /** What `say.helps` said; 0 for another move. */
 export const helpsOf = (move: string): number => Number(/^helps:(\d+)$/.exec(move)?.[1] ?? 0);
 /** What `say.brings` said; null for another move. */
