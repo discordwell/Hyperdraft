@@ -158,6 +158,7 @@ test('The Halves: a Grapple on the back holds it from the next turn on, for two:
 test('The Halves: the back is he at once when Hit and Run+ breaks the front; its own armor is whole, and the front was a foe broken', () => {
   const s = halved(), back = backOf(s); s.him.lights = 1; s.him.took = { bow: 6, plates: 1, hull: 0 }; s.him.ships = []; s.hand = [{ uid: 'h', id: 'hitrun2' }]; s.ships = []; beside(s, 800, 0, 2); beside(s, 801, 1, 2)
   const next = press(s, 'card:h:me'), { him } = rules.see(next); assert.deepEqual([backOf(next), him.hull, next.him.took], [undefined, back.hull, { hull: 0 }]); assert.equal(next.orders, s.orders - CARDS.hitrun2.cost + 1); assert.deepEqual(him.open, {})
+  const named = press({ ...s, waits: 0, hand: [...s.hand, { uid: 'c', id: 'call' }] }, 'card:c:call1'); assert.ok(rules.see(named).him.called); assert.equal(rules.see(press(named, 'card:h:me')).him.called, undefined, 'the back never swings, so no side of it stays named')
 })
 test('The Halves: No Time to Weld does nothing to the back, whose losses stay anyway', () => { const s = halved(); s.seam = 2; s.foes.find((f) => f.kind === 'half').took = 4; assert.equal(backOf(quiet(s)).open, null) })
 test('The Halves: when the front is gone first he is the back, and the match is won with both gone and not before', () => {

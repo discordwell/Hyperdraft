@@ -6,9 +6,10 @@ import { CARDS, PARTS, plain } from './cards.mjs'
 export const CARRIES = { all: 14, least: 10, hurt: 9, same: 2, help: 1, parts: 2 }
 const K = (id) => CARDS[id], hurts = (id) => !!(K(id).hits || K(id).boards || K(id).brings || K(id).sends) && !K(id).mine && !K(id).leads, flies = (id) => !!K(id).fly && hurts(id), torpedo = (id) => !!K(id).torp, gun = (id) => !!K(id).gun
 /** What lives off other cards comes when he has three of those, and what is not here lives off nobody. */
-const NEEDS = { again: flies, aboard: flies, scramble: flies, lead: flies, rerun: torpedo, hold: gun, roll: gun, tender: (id) => K(id).ship && !K(id).fly }
+const NEEDS = { again: flies, aboard: flies, scramble: flies, lead: flies, rerun: torpedo, hold: gun, roll: gun, tender: (id) => K(id).ship && !K(id).fly, hauler: (id) => torpedo(id) || !!K(id).mine }
 /** What he does not carry, whoever left it, and why. */
 export const NOT = {
+  call: 'he gives his orders first and in the open: she would see it and swing the other way',
   loose: 'what his guns can do next turn (later.mjs) is reckoned with those that lie in his bays',
   ball: 'he has Bow Thrusters: it would sweep in the turn in which he orders the swing, and nobody could get out of its way',
   side: 'where he can lie next turn is drawn from his cards (duel.mjs, also), and a ship that goes sideways is not in it yet',

@@ -14,6 +14,7 @@ import { HANGS, JOINTS, unpack } from "./body-file.ts";
 import type { Lying } from "./lying.ts";
 import { liftAt, lying, yielding } from "./lying.ts";
 import { MADE } from "./made.ts";
+import { untilTold } from "../shared/app/opening-first.ts";
 import { loadRelief } from "./relief.ts";
 import type { Bends, Stride } from "./rig.ts";
 import { goneBack, REELS, smooth } from "./rig.ts";
@@ -81,6 +82,8 @@ async function fetchBlows(): Promise<void> {
   await Promise.resolve();
   await rests;
   await ahead.settled();
+  // Nobody strikes under the run's opening: its pictures go first.
+  await untilTold();
   const rank = (file: string): number => {
     const i = OFTEN.indexOf(file.split(".").slice(2).join("."));
     return i >= 0 ? i : OFTEN.length + (file.startsWith("things/") ? 1 : 0);
@@ -143,7 +146,7 @@ export function loadThing(path: string): Promise<Body | null> {
  * The folds of a resting body's cloth (relief.ts), asked for once everybody stands: until they have come his own round
  * shape is lit without them. A blow's come with its body, which is fetched after everybody's rest as it is.
  */
-export const loadFolds = (file: string): Promise<unknown> => ahead.settled().then(() => loadRelief(file));
+export const loadFolds = (file: string): Promise<unknown> => (isRest(file) ? ahead.settled().then(() => loadRelief(file)) : Promise.resolve());
 
 /** Until it has come he is an outline in the dark. */
 async function fetchBody(file: string, feet: Feet): Promise<Body> {
@@ -287,12 +290,12 @@ const BLOWS = /^(attack\d?|contact|boot|force|low)$/;
 const HURTS = /^(hit|hurt|stagger|defeat)$/;
 
 /**
- * The poses a standing body can do by its joints: anyone's blow, flinch and fall, his giving up (`yield`), whatever else he
+ * The poses a standing body can do by its joints: anyone's blow, flinch and fall, his giving up (`yield`, `beaten`), whatever else he
  * has an act of his own for (`Act`), and on his way down his stagger (`reels`; not one with a fall of his own) and his
  * going down into the painting of him beaten (`goes`: `last`, its body).
  */
 export const canAct = (pose: string, body: Body | null = null, last: Body | null = null): boolean =>
-  /^(attack\d?|hit|defeat|yield)$/.test(pose) || body?.acts[pose] !== undefined || (pose === "reels" ? body !== null && body.acts["defeat"] === undefined : pose === "goes" && (last?.falls ?? null) !== null);
+  /^(attack\d?|hit|defeat|yield|beaten)$/.test(pose) || body?.acts[pose] !== undefined || (pose === "reels" ? body !== null && body.acts["defeat"] === undefined : pose === "goes" && (last?.falls ?? null) !== null);
 
 /** How anyone who faces left strikes and flinches by his joints, where cast/<id>.json has no `acts` of his own for it. How he falls: lying.ts. */
 const ACTS: Readonly<Record<"attack" | "hit", Act>> = {
@@ -320,18 +323,18 @@ export function lyingOf(body: Body, dir: 1 | -1): Lying | null {
   return l;
 }
 
-const gives = new WeakMap<Body, Act>();
+const gives = { yield: new WeakMap<Body, Act>(), beaten: new WeakMap<Body, Act>() } as const;
 
-/** How he stands once the case is lost to him. His arms take their time to sink. */
-function yieldOf(body: Body, dir: 1 | -1): Act {
-  let a = gives.get(body);
-  if (a === undefined) gives.set(body, (a = { lands: yielding(body, dir, body.clasp ? "" : body.arms), takes: 0.35 }));
+/** How he stands once the case is lost to him (`yield`), or as what was laid before him beats him (`beaten`). His arms take their time to sink. */
+function givesUp(body: Body, dir: 1 | -1, pose: keyof typeof gives): Act {
+  let a = gives[pose].get(body);
+  if (a === undefined) gives[pose].set(body, (a = { lands: yielding(body, dir, body.clasp ? "" : body.arms, pose === "yield" ? "stands" : "beaten"), takes: pose === "yield" ? 0.35 : 0.28 }));
   return a;
 }
 
 /** What he does for a pose with no painting: his own, a second blow like his first where he has only one, or anyone's. */
 function actOf(body: Body, pose: string, dir: 1 | -1): Act {
-  const own = body.acts[pose] ?? (pose.startsWith("attack") ? (body.acts["attack"] ?? body.acts["attack1"]) : pose === "defeat" ? lyingOf(body, dir)! : pose === "yield" ? yieldOf(body, dir) : undefined);
+  const own = body.acts[pose] ?? (pose.startsWith("attack") ? (body.acts["attack"] ?? body.acts["attack1"]) : pose === "defeat" ? lyingOf(body, dir)! : pose === "yield" || pose === "beaten" ? givesUp(body, dir, pose) : undefined);
   if (own !== undefined) return own;
   const all = ACTS[pose.startsWith("attack") ? "attack" : "hit"];
   // The pixels are an ordinary man's; a figure twice as tall goes twice as far.
@@ -692,7 +695,8 @@ export function turnsOf(body: Body, m: Move): Pose {
       const l = lyingOf(body, dir);
       const u = down(s);
       const reeled = m.did === "reels";
-      out = sum(sum(rest, act.lands, u), reeled ? reeling(body, dir, 1).turns : actOf(body, "hit", dir).lands, reeled ? 1 - u : 1 - Math.min(1, s / 0.12));
+      const from = reeled ? reeling(body, dir, 1).turns : actOf(body, m.did === "beaten" ? "beaten" : "hit", dir).lands;
+      out = sum(sum(rest, act.lands, u), from, reeled || m.did === "beaten" ? 1 - u : 1 - Math.min(1, s / 0.12));
       // His feet go out from under him, and whatever of him is lowest is on the floor.
       if (l !== null) return limits(body, sum(out, { root: { up: liftAt(l, u) } }), m, null, false);
     }
@@ -766,12 +770,12 @@ export function turnsOf(body: Body, m: Move): Pose {
   return limits(body, out, m, blow || HURTS.test(kind) ? null : m.stride);
 }
 
-/** On his way down on his feet: his stagger, or his going down from there, or from the blow, into the painting of him beaten. */
+/** On his way down on his feet: his stagger, or his going down from there, from his bow, or from the blow, into the painting of him beaten. */
 function falling(body: Body, m: Move, rest: Pose, dir: 1 | -1): Pose {
   const s = Math.max(0, m.since);
   // Out of the blow that felled him, painted or not.
-  const hit = m.was !== null ? carriedOver(m.was, body, "home") : m.did === "hit" ? actOf(body, "hit", dir).lands : {};
-  const left = 1 - ease(s / 0.16);
+  const hit = m.was !== null ? carriedOver(m.was, body, "home") : m.did === "hit" || m.did === "beaten" ? actOf(body, m.did, dir).lands : {};
+  const left = m.did === "beaten" ? 1 - sinking(s) : 1 - ease(s / 0.16);
   const into = m.last ?? null;
   const knees = (dir * (into?.falls?.knees ?? 1)) as 1 | -1;
   if (m.does === "reels" || into === null) {

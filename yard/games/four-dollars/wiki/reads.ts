@@ -114,10 +114,12 @@ export const LIES = given(foe("usher").getsUp, "Usher who gets up").after;
 /** What Victor's Hug hits for against this much Block, and the Block an answer shows it with: two Ducks. */
 export const hug = (block: number): number => ((h) => h.base + h.per * block)(does("victor", "the_hug", "attack"));
 export const GUARD = 2 * DUCK;
-/** The turn from which the Ragman's room pays him, what it pays, and what it shows on turn 1. */
+/** The turn from which the Ragman's room pays him, what it pays then (1 more every turn after), and what it shows on turn 1. */
 export const INTEREST = ((): { readonly from: number; readonly grit: number; readonly first: string } => {
   const loft = room("the_ledger_cage");
-  return { from: loft.opener.length + 1, grit: roomDoes("the_ledger_cage", "interest", "applyStatus").base, first: move(loft, String(loft.opener[0])).name };
+  const from = loft.opener.length + 1;
+  const { base, per } = roomDoes("the_ledger_cage", "interest", "applyStatus");
+  return { from, grit: base + per * from, first: move(loft, String(loft.opener[0])).name };
 })();
 /** What each box of the red track adds to the water at the gate. */
 export const A_BOX = roomDoes("sluice_gate_nine", "the_flood", "damage").per;
@@ -132,6 +134,9 @@ export const BRAKE = given(WHEEL.to, "step after a crash").name;
 
 // ---- the run ------------------------------------------------------------------------------------------------------------
 
+const ERRANDS = given(noir.content.jobs?.kinds[jobId("errand")], "a Crook's Errand");
+/** What a Crook's Errand pays in Act 1, "$45 to $60". */
+export const ERRAND_PAYS = given(ERRANDS.pays?.[0]?.map((w) => (typeof w.gold === "object" ? `$${w.gold.min} to $${w.gold.max}` : null))[0] ?? undefined, "pay of a Crook's Errand");
 export const CASH = given(noir.content.jobs?.kinds[jobId("cash_up_front")], "Cash Up Front");
 /** Act 1's calendar: the day some of its cases first bring one man more. */
 export const MORE_MEN = number(noir.content.acts[0].calendar?.[0]?.from, "a day on Act 1's calendar");

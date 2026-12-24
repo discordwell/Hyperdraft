@@ -200,7 +200,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       relic([cond("turnEnd", { cond: "compare", of: { count: "playedThisTurn", only: "drink" }, atMost: 0 }, [{ op: "addDrunk", n: -1 }])]),
       "At the end of your turn, if you played no Drink card this turn, your Drunk drops by 1.",
     ],
-    ["Iron Liver (V34d)", relic([], [{ mod: "missPaid", extraCost: 1 }]), "Attack cards that will miss cost 1 more energy and hit."],
+    ["Iron Liver (V34d)", relic([], [{ mod: "missPaid", extraCost: 1 }]), "When Drunk would make an Attack miss, it costs 1 more energy and hits instead."],
     [
       "Hair of the Dog (V23, V36)",
       relic([on("drinkPlayed", [{ op: "restoreSymbols" }])]),
@@ -282,7 +282,7 @@ describe("text in combat (rule 47)", () => {
     let s = start(game, { case: "v_post", deck: ["v_combo", "v_boot", "v_boot", "v_boot", "v_boot", "v_boot"] });
     s = play(game, play(game, play(game, s, 2), 3), 4);
     const v = observe(game, s).screen;
-    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toMatch(/^Deal 4 damage 3 times \(once for each .+\)\.$/);
+    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toBe("Deal 4 damage 3 times.");
   });
 });
 

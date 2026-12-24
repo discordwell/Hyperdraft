@@ -13,22 +13,22 @@
 // she is hit at 1 (`payload.ts` reads `landedOn`).
 
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { computeHit, dealHit, defOf, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { computeHit, dealHit, defOf, emitMech, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
-import type { Bar, BlessingId, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
-import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
+import type { Bar, BarRead, BlessingId, Kind, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
+import { KINDS, LINE, LINE_EV, emptyBar, kindsOn } from "../types.ts";
 import { barCounted, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
-import { GODS, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
+import { GODS, keepsOut, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
 import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
-import { beforeBlow, bossesHere, spotCounts, spotMultiplies, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
+import { beforeBlow, bossesHere, spotCounts, spotMultiplies, spotOut, spotRestSkips, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
-import { theirs } from "./spot-verbs.ts";
+import { callOff, lotsLeft, theirs } from "./spot-verbs.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The line's own source in the narration: "loses 25 to the line". */
@@ -114,6 +114,17 @@ export function timesNow(es: EncSim, s: LineState): readonly TimesPart[] {
   const spins = spinsCounted(es, s, bar);
   return timesParts(t, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
 }
+
+/**
+ * The kinds that have their four on this bar, as a landing counts it (`barCounted`, `spinsCounted`): each lands as an
+ * Ultimate, the spins as a 720. The star by the sum, the one on a card that would bring it, and what a landing says of itself go by this.
+ */
+export function foursOf(es: EncSim, s: LineState, bar: BarRead = barCounted(es, s.bar)): readonly Kind[] {
+  const { seven20 } = lineTuning(es.game);
+  return KINDS.filter((k) => (k === "spin" ? spinsCounted(es, s, bar) >= seven20 : bar[k] >= FOUR));
+}
+/** 2026-12-19, LN509 (the owner's number, as mechanics/feats.ts reads it): four of a kind is an Ultimate. */
+const FOUR = 4;
 
 /** What a foe has hit her for since she last landed on it, by the Hit List. */
 export const owedBy = (s: Pick<LineState, "owes">, foe: EnemyUid): number => (s.owes ?? []).find((x) => x.foe === (foe as number))?.n ?? 0;
@@ -214,6 +225,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
   }
 
   const carry = reckon(es, s, foe as EnemyUid | null, deals, falls !== null);
+  const toCome = lotsLeft(es), door = carry.spare === undefined || toCome === 0 ? null : keepsOut(es, s, carry.spare), shuts = Math.min(toCome, door?.shuts ?? 0), endsFight = carry.clears && toCome === shuts;
   const landing: Landing = {
     deals,
     trickPoints: line.tricks,
@@ -227,8 +239,9 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     up: carry.up,
     takes: carry.takes,
     hurts: carry.hurts,
-    endsFight: carry.endsFight,
-    heldLands: carry.endsFight ? 0 : s.held,
+    endsFight,
+    ...(door === null ? {} : { door: { spare: carry.spare!, most: door.most, shuts } }),
+    heldLands: endsFight ? 0 : s.held,
     ...(falls === null ? {} : { pours: falls.pours }),
     ...(carry.putsDown ? { keeps: wouldTake(es, s.cards).length } : {}),
   };
@@ -256,11 +269,11 @@ const inReach = (es: EncSim, s: LineState): EnemyUid[] => es.enc.enemies.map((e)
 /** Those a landing on the thing in the row reaches: whoever any landing does, and where the thing `tips` over them, whoever stood behind it too. */
 const under = (es: EncSim, s: LineState, tips: boolean): EnemyUid[] => (tips ? es.enc.enemies.map((e) => e.uid) : inReach(es, s));
 
-/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5), or it alone where the place says so; one the place has put out of reach is passed over. None for a foe not on the board. */
+/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5), but nobody the place has what is left pass by; one the place has put out of reach is passed over. None for a foe not on the board. */
 export function carryOrder(es: EncSim, s: LineState, at: EnemyUid): EnemyUid[] {
   const uids = inReach(es, s);
   const i = uids.indexOf(at);
-  return i < 0 ? [] : spotStopsAtOne(es, s) ? [at] : [...uids.slice(i), ...uids.slice(0, i)];
+  return i < 0 ? [] : [at, ...[...uids.slice(i + 1), ...uids.slice(0, i)].filter((uid) => !spotRestSkips(es, s, uid as number))];
 }
 
 /** What a hit of `base` from the line is on this foe: core's own reckoning, as `dealHit` makes it. */
@@ -322,14 +335,16 @@ export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number)
 }
 
 /** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on, and where a thing `tips` it comes down on whoever stood behind it too); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
-function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, tips = false): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean; readonly endsFight: boolean; readonly putsDown: boolean } {
+function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, tips = false): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean; readonly spare?: number; readonly putsDown: boolean } {
   const out = heldUp(es)?.uid;
   let putsDown = false;
   const fells: EnemyUid[] = [];
   const up: EnemyUid[] = [];
   const hurts: Record<number, number> = {};
+  const bosses = bossesHere(es, s) as readonly EnemyUid[], over = (): boolean => bosses.length > 0 && bosses.every((uid) => fells.includes(uid) && !up.includes(uid));
   let left = deals;
   let takes = 0;
+  let spare = 0;
   for (const uid of at === null ? under(es, s, tips) : carryOrder(es, s, at)) {
     if (left <= 0) break;
     const r = onFoe(es, s, uid, left);
@@ -340,18 +355,20 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
     if (!r.fells) hurts[uid] = off;
     if (r.fells) {
       fells.push(uid);
-      const back = getsUpWith(es, s, e, fells);
+      // One of them who is up again by then stands as he did.
+      const back = getsUpWith(es, s, e, fells.filter((x) => !up.includes(x)));
       if (back > 0 && !keepsDown(es, s, e)) up.push(uid);
       else takes += back;
     }
+    spare = r.on;
+    // With him down, or the last of two like him, the rest go home, and nothing falls on anybody any more.
+    if (over()) break;
     if (at === null) continue;
     left = r.on;
     if (isVelvet(es, uid)) break;
   }
-  const bosses = bossesHere(es, s) as readonly EnemyUid[];
-  const over = bosses.length > 0 && bosses.every((uid) => fells.includes(uid) && !up.includes(uid));
-  const clears = over || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0);
-  return { fells, up, takes, hurts, clears, endsFight: clears && es.enc.waves.every((w) => w.came > 0), putsDown };
+  const clears = over() || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0);
+  return { fells, up, takes, hurts, clears, ...(clears && at !== null ? { spare: Math.floor(spare) } : {}), putsDown };
 }
 
 /**
@@ -394,6 +411,11 @@ export function landingShares(es: EncSim, s: LineState): { readonly card: CardUi
 export function deal(es: EncSim, s: LineState, foe: number): Landing {
   const l = landingUntold(es, s, foe);
   beforeBlow(es, s, l);
+  const shuts = l.door?.shuts ?? 0;
+  if (shuts > 0) {
+    callOff(es, shuts);
+    emitMech(es, LINE, LINE_EV.shut, shuts, undefined, { foe: foe as EnemyUid });
+  }
   // Blood In's health is its price, paid as she lands and before the hits: a landing that ends the fight pays it too
   // (T5 r7 finding 5; core `loseHp` takes nothing once the fight has an outcome).
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);

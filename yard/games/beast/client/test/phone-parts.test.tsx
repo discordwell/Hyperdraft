@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { STARSTRUCK } from "../../content/keys.ts";
 import { MARKS } from "../../mechanics/cage/words.ts";
+import { asWho } from "../who.ts";
 import type { CageThing } from "../../mechanics/cage/words.ts";
 import { statusWords } from "../cage.tsx";
 import { PILE_OPENS, PILE_TIPS } from "../fight.tsx";
@@ -165,7 +166,7 @@ describe("a sheet's ground", () => {
 });
 
 describe("a thing's chips on a phone", () => {
-  const chair: CageThing = { uid: 1, name: "Office Chair", cls: "safe", nerve: 8, fright: 2, panic: 0, push: 3, inCage: false, out: 0, marks: [MARKS.hiding, MARKS.spooked], family: [] };
+  const chair: CageThing = { uid: 1, name: "Researcher", cls: "safe", nerve: 8, fright: 2, panic: 0, push: 3, inCage: false, out: 0, marks: [MARKS.hiding, MARKS.spooked], family: [] };
 
   // Faults 2 and 3 (the beast-phone verifier, r1): a thing's column listed neither its marks and statuses nor, on a
   // line under 96 px wide, its push.
@@ -173,7 +174,7 @@ describe("a thing's chips on a phone", () => {
     const chips = lineChips(chair, { block: 2, statuses: { [STARSTRUCK]: 1 } as never }, client.words.block, null, null);
     const rows = chipRows(chips);
     expect(rows.map((r) => r.title)).toEqual([chips[0]!.tip.title, "Push: 3", "Hiding", "Jumpy", statusWords(STARSTRUCK, 1).title]);
-    expect(rows[2]!.line).toBe(MARKS.hiding.tip);
+    expect(rows[2]!.line).toBe(asWho("Researcher", MARKS.hiding.tip));
     expect(chips.find((c) => c.key === "push")?.field).toBe("push:e1");
     expect(chips.find((c) => c.key === `status-${STARSTRUCK}`)?.attrs).toEqual({ "data-status-of": "e1", "data-status": "starstruck" });
     expect(lineChips({ ...chair, marks: [] }, null, client.words.block, null, null).map((c) => c.key)).toEqual(["push"]);
@@ -197,7 +198,7 @@ describe("a thing's chips on a phone", () => {
   });
 
   it("tells with a thing itself only the chips that no sign in its column says, once each and never its own words", () => {
-    const own = { title: "Office Chair", line: "Fright 2 of 8." };
+    const own = { title: "Researcher", line: "Fright 2 of 8." };
     const hidden = { title: "Hidden", line: "Its next move is hidden." };
     const push = { title: "Push: 3", line: "It pushes the bars with 3." };
     expect(unsigned(own, [hidden], [push, hidden, own, push])).toEqual([push]);

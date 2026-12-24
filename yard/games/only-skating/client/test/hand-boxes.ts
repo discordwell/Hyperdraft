@@ -1,6 +1,6 @@
 // The boxes a desk's hand is drawn in, on the page: what `stands` (hand-moves.tsx) gives each card, grown and turned as it says.
 import type { Rect } from "../../../../packages/shell/src/game.ts";
-import { cardTop, standsAt } from "../hand-face.tsx";
+import { standsAt } from "../hand-face.tsx";
 import { stands } from "../hand-moves.tsx";
 import type { HandLies } from "../hand-on.ts";
 import type { HandRow, HandRules } from "../hand-row.ts";
@@ -13,11 +13,11 @@ type Lies = Pick<HandLies, "row" | "at" | "way">;
 export const rowOf = (n: number, room: number, rules: HandRules): HandRow => handRowOf(Array.from({ length: n }, (_, i) => i + 1), room, rules);
 export const liesWith = (row: HandRow, at: number): Lies => ({ row, at, way: madeWay(row, at) });
 
-/** A card's box in the row as it is drawn, the lean of one picked up left out. */
+/** A card's box in the row as it is drawn, the lean of one picked up left out: it stands on its place's foot (hand-face.tsx `cardTop`), and grows from there. */
 export function drawnBox(lies: Lies, i: number, up = false, cost: number | null = 1): Rect {
-  const s = stands({ lies, i, h: standsAt(SLOT_MOST.h, cost, lies.at === i), up, away: false }), by = Number(/scale\(([\d.]+)\)/.exec(String(s.transform))?.[1] ?? 1), lift = Number(/translateY\((-?\d+)px\)/.exec(String(s.transform))?.[1] ?? 0);
-  const [x, w, h] = [Number(s.left), Number(s.width), Number(s.height)];
-  return { x: x + (w - w * by) / 2, y: h - h * by + lift, w: w * by, h: h * by };
+  const s = stands({ lies, i, h: SLOT_MOST.h, up, away: false }), by = Number(/scale\(([\d.]+)\)/.exec(String(s.transform))?.[1] ?? 1), lift = Number(/translateY\((-?\d+)px\)/.exec(String(s.transform))?.[1] ?? 0);
+  const [x, w, h] = [Number(s.left), Number(s.width), standsAt(SLOT_MOST.h, cost, lies.at === i)];
+  return { x: x + (w - w * by) / 2, y: SLOT_MOST.h - h * by + lift, w: w * by, h: h * by };
 }
 
 const onPage = (l: Pick<FightLayout, "hand" | "u">, r: Rect): Rect => {
@@ -29,8 +29,4 @@ export const handBoxes = (l: Pick<FightLayout, "hand" | "stage" | "u">, n: numbe
   const lies = liesWith(rowOf(n, handRoom(l), handRules(l)), -1);
   return lies.row.spots.map((_, i) => onPage(l, drawnBox(lies, i)));
 };
-export const lookedAtBox = (l: Pick<FightLayout, "hand" | "stage" | "u">, n: number, i: number, cost: number | null = 1): Rect => {
-  const r = drawnBox(liesWith(rowOf(n, handRoom(l), handRules(l)), i), i, false, cost);
-  // It stands on its place's foot (hand-face.tsx `cardTop`), and grows from there.
-  return onPage(l, { ...r, y: r.y + cardTop(SLOT_MOST.h, cost, true) });
-};
+export const lookedAtBox = (l: Pick<FightLayout, "hand" | "stage" | "u">, n: number, i: number, cost: number | null = 1): Rect => onPage(l, drawnBox(liesWith(rowOf(n, handRoom(l), handRules(l)), i), i, false, cost));

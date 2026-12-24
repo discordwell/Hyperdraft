@@ -39,8 +39,8 @@ export function sceneNow(store: Store, reduced = false): StageScene | null {
   const augie = augieOf(encounter, presented);
   const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
   const row = rowOf(presented);
-  const { layout, lying } = splitRow(encounterLayout(fit.frame, { ...figureCounts(store.game.content, snap.encounter.case.id, row.map((e) => drawnAs(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose }), row);
-  return sceneOf({ layout, presented, lying, enc: encounter, act: snap.obs.run.act, content: store.game.content, reducedMotion: reduced, kindOf, drawnAs, pose: augie.pose, faces: augie.faces, step: augie.step, stage: snap.stage, roomIntent: roomIntentOf(snap, encounter), intents: snap.intents });
+  const { layout, lying } = splitRow(encounterLayout(fit.frame, { ...figureCounts(store.game.content, snap.encounter.case.id, row.map((e) => drawnAs(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose, floor: Math.max(0, ...row.map((e) => snap.knownEnemies.get(e.uid)?.floor ?? 0)) }), row);
+  return sceneOf({ layout, presented, lying, enc: encounter, act: snap.obs.run.act, content: store.game.content, reducedMotion: reduced, kindOf, drawnAs, known: snap.knownEnemies, pose: augie.pose, faces: augie.faces, step: augie.step, stage: snap.stage, roomIntent: roomIntentOf(snap, encounter), intents: snap.intents });
 }
 
 export type Mounted = {
@@ -90,13 +90,14 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
       });
       driver = d;
       // As the stage canvas does: the store times each enemy's act by its step out of the row, and a play by Augie's dash.
-      stageReach(store).set({ step: (uid) => d.director.stepOut(uid), dash: (uid) => d.director.dash(uid), hand: () => null, chest: () => null, struck: () => null, foot: () => null, enters: () => undefined });
+      stageReach(store).set({ step: (uid) => d.director.stepOut(uid), dash: (uid) => d.director.dash(uid), hand: () => null, chest: () => null, face: () => null, struck: () => null, foot: () => null, enters: () => undefined });
       const stops = [
         store.timeline.subscribe((cue) => {
           d.onCue(cue);
           if (!cue.snap) cues.push({ d: cue, t: d.time.of(cue).t });
         }),
         store.timeline.onDrop(() => d.director.anew()),
+        store.timeline.onBack(() => d.director.stepsBack()),
       ];
       unsubscribe = () => stops.forEach((stop) => stop());
     }

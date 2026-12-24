@@ -12,6 +12,7 @@ import { CARD_KEYS, FIGHT_KEYS, FIGHTS, NEWCOMER, STARTER, card, fight, foe } fr
 import { POOL } from "../../mechanics/line/cards.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
+import { debtRunInit } from "../../mechanics/debt/run.ts";
 import { debtRunOf } from "../../mechanics/state.ts";
 import type { Bar, BlessingId, DebtRun, Kind } from "../../mechanics/types.ts";
 import { KINDS, barSize, emptyBar } from "../../mechanics/types.ts";
@@ -569,8 +570,12 @@ export const PROOFS: Proofs = {
   // ---- the place's sign --------------------------------------------------------------------------------------------------------------
   "sign-not-done": {
     says: "fact",
-    shows: "at each spot of Act 1 with a trick that pays, a plain landing that does none of it costs her no more health, coin or cards than with the sign gone, and hits as hard; at the Licensed of Act 2 each landing takes health until she has done what the sign says, and none after; and wherever landing takes health, the sign has its mark",
+    shows: "at each spot of Act 1 with a trick that pays, a plain landing that does none of it costs her no more health, coin or cards than with the sign gone, and hits as hard; at the Licensed of Act 2 each landing takes health until she has done what the sign says, and none after; and wherever landing takes health, the sign has its mark; from turn 2 the Town Clock takes health whether she did a trick or not, and the Reading Room a card that is left in her hand",
     run: () => {
+      const clock = blockIs(rides(at("a1-clock", STARTER, { keep: true })), 900);
+      for (const x of [clock, plays(clock, ["ollie"])]) expect(hp(x) - hp(rides(x))).toBeGreaterThan(0);
+      const room = at("a1-under-hush", STARTER, { keep: true }), gone = (x: GameState): number => read(game, x).enc.piles.exhausted.length;
+      expect(gone(rides(room))).toBe(gone(room) + 1);
       const paying = spotKeys().filter((k) => FIGHTS[k]!.act === 1 && rowOf(k)!.place !== true && rowOf(k)!.pays.length > 0);
       expect(paying.length).toBeGreaterThan(5);
       for (const k of paying) {
@@ -626,12 +631,12 @@ export const PROOFS: Proofs = {
   },
   "who-waits-at-the-gate": {
     says: "fact",
-    shows: "two men sent home, on both settings: either boss of the act stands there with the answer's health off for each, and no other fight's foe has any off",
+    shows: "two men sent home, on both settings: whichever boss of the act stands there with the answer's health off for each, and no other fight's foe has any off",
     run: (a) => {
       for (const difficulty of ["regular", "hard"] as const) {
         const s = fightOf(game, fight("a1-sacks"), STARTER, { difficulty }), i = read(game, s).enc.enemies.findIndex((e) => e.enemy === foe("sergeant"));
         const home = lands(lined(edit(game, s, (es) => void (es.enc.enemies[i]!.hp = 1)), 1), i);
-        for (const boss of ["a1-boss", "a1-clock"]) {
+        for (const boss of ["a1-boss", "a1-clock", "a1-giant"]) {
           const him = (x: GameState): number => Math.max(...foeHp(nextFight(game, x, fight(boss)))), off = him(fightOf(game, fight(AT_PLAIN), STARTER, { difficulty })) - him(home);
           expect(off % 2, boss).toBe(0);
           expect(a, `${boss} ${difficulty}`).toContain(difficulty === "hard" ? `or ${off / 2} on Hard` : `takes ${off / 2} health off him`);
@@ -694,7 +699,7 @@ export const PROOFS: Proofs = {
       expect([alone.screen.screen, foes(alone)]).toEqual(["encounter", [him]]);
       expect(lands(lined(alone, 1, { grind: 4 })).screen.screen).not.toBe("encounter");
       expect(lands(lined(alone, PLENTY * 2)).screen.screen).not.toBe("encounter");
-      for (const [key, boss] of [["a1-boss", "pay_wagon"], ["a1-clock", "town_clock"]] as const) {
+      for (const [key, boss] of [["a1-boss", "pay_wagon"], ["a1-clock", "town_clock"], ["a1-giant", "giant"]] as const) {
         const up = at(key, STARTER, { debt: owing(["grind"]), keep: true }), men = read(game, up).enc.enemies.filter((e) => e.enemy === foe("unpaid")).map((e) => e.uid as number);
         // Nobody before the Wagon, so that a landing reaches it.
         const clear = edit(game, up, (es) => void ((es.enc.enemies = es.enc.enemies.filter((e) => !men.includes(e.uid))), (es.enc.enemies.find((e) => e.enemy === foe(boss))!.hp = 1)));
@@ -740,6 +745,20 @@ export const PROOFS: Proofs = {
       expect(new Set([...his(into), ...his(rides(into))]).size).toBe(2);
       const held = (n: number) => (run: RunState): void => void (run.mech = { ...run.mech, debt: { ...debtRunOf(both.run)!, blessings: Array.from({ length: n }, (_, i) => ({ id: ALL[i]!, god: "spin", act: 1, debt: i + 1 })), owed: [], offer: null, offers: [] } as never });
       expect([godsOffer(atRest(3, 3, held(8))).length, godsOffer(atRest(3, 3, held(7))).length > 0]).toEqual([0, true]);
+    },
+  },
+  "gods-take-health": {
+    says: "fact",
+    shows: "in Act 4's Rest a blessing costs the health the answer says and no debt, and no Bailiff stands in the last fight for it; with six held it is a debt, with a Bailiff there",
+    run: (a) => {
+      const held = (n: number) => (run: RunState): void => void (run.mech = { ...run.mech, debt: { ...debtRunInit(game, run), blessings: Array.from({ length: n }, (_, i) => ({ id: ALL[i]!, god: "spin", act: 1 + Math.floor(i / 2), debt: i + 1 })), nextId: n + 1 } as never });
+      const takes = (n: number): readonly [number, number] => {
+        const s = standsAt(3, 4, makeMap(game, runOf(3, 4), 4).stops.find((x) => x.kind === "rest")!.id, held(n)), after = act(game, s, godsOffer(s)[0]!).state;
+        return [s.run.hp - after.run.hp, debtRunOf(after.run)!.owed.length];
+      };
+      expect([takes(0), takes(5), takes(6)]).toEqual([[10, 0], [10, 0], [0, 1]]);
+      expect(a).toContain("take 10 health for each blessing");
+      expect(a).toContain("all eight");
     },
   },
   "gods-ask-again": {

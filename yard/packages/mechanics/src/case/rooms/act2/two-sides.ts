@@ -4,7 +4,7 @@
 // scene's own move).
 
 import type { ActionId, EncSim, EnemyId, EnemyState, StepKey } from "@yard/core";
-import { enemyByUid, progressSteps, showMove } from "@yard/core";
+import { enemyByUid, lying, progressSteps, showMove } from "@yard/core";
 import { closeNow } from "../../steps.ts";
 import { roomOf } from "../rule.ts";
 import type { RoomRule, RuleSign } from "../rule.ts";
@@ -41,8 +41,8 @@ export const twoSidesRule: RoomRule = {
     move: (es, _s, foe, picked) => swingOf(es, enemyByUid(es, foe)!) ?? picked,
     gone: (es) => {
       const [ours, theirs] = [sidesOf(es)[0]!, sidesOf(es)[0]!.against];
-      // The street is clear, and nobody is left to come: what was still to be done can be done tomorrow.
-      if (up(es, theirs).length === 0 && es.enc.waves.every((w) => w.came > 0)) return closeNow(es);
+      // The street is clear, and nobody is left to come or lies there to get up: what was still to be done can be done tomorrow.
+      if (up(es, theirs).length === 0 && !lying(es).some((d) => theirs.includes(d.enemy.enemy)) && es.enc.waves.every((w) => w.came > 0)) return closeNow(es);
       // Whoever was swinging at him turns to the next. One who is coming for you keeps coming.
       for (const e of es.enc.enemies) {
         const to = swingOf(es, e);

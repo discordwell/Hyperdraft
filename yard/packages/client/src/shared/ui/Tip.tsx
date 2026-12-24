@@ -12,7 +12,8 @@
 //   chip, an intent, a count) opens on a tap; one that acts when tapped (a button, a card, a plate that aims) opens on a
 //   400 ms hold, and its tap acts. The innermost anchor under the finger takes the press, and a finger that moves past a
 //   slop holds nothing.
-// - Held: a finger's always is; a mouse's by a right click on its anchor, the keys' by Shift+F10. Held, it stays as the
+// - Held: a finger's always is; a mouse's by a click on an anchor that only explains and by a right click on any, the keys'
+//   by Shift+F10. Held, it stays as the
 //   pointer leaves, the pointer can go into it, and a word inside it opens its own beside it, three at most
 //   (`Tips.chain`). A click inside opens a page of the wiki: the word's, or that of what it explains.
 // - The next press outside the chain, Escape, the wiki opening and a card lifted close it, and the press does nothing else
@@ -476,11 +477,12 @@ export class Tips {
    * A press while an explanation is held. On the chain it is the chain's (a word, its close mark, its way to the wiki, a
    * scroll). Anywhere else it closes the chain, and it is swallowed: it presses nothing under it, not even its click.
    * Regression (DESIGN 1.1; this Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went through, so
-   * closing a status chip's words pressed END TURN beneath them. Three go on: a finger's tap on another anchor that only
-   * explains opens that one's (reading the statuses of a row is a tap each), a right click holds what it lands on, and a
-   * press off a paper of the office is that of what it lands on (`TipWords.through`). A finger that stays on something
-   * else asks what that is, and its words open in place of these. Regression (somebody new on a phone, 2026-12-24):
-   * thirteen things held one after another said nothing, for the first one's words were open.
+   * closing a status chip's words pressed END TURN beneath them. Four go on: a press on another anchor that only explains
+   * opens that one's (reading the statuses of a row is a press each), a mouse's on a card of the hand lifts it, for that
+   * spends nothing, a right click holds what it lands on, and a press off a paper of the office is that of what it lands
+   * on (`TipWords.through`). A finger that stays on something else asks what that is, and its words open in place of these.
+   * Regression (somebody new on a phone, 2026-12-24): thirteen things held one after another said nothing, for the first
+   * one's words were open.
    */
   private pressWhilePinned(id: number, e: Event): void {
     const t = elementOf(e.target);
@@ -492,7 +494,8 @@ export class Tips {
     if (mouse && button === 2) return;
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
-    if (!again && (open?.words.through === true || (!mouse && anchor !== null && !actsOf(anchor)))) return;
+    if (!again && (open?.words.through === true || (anchor !== null && !actsOf(anchor)))) return;
+    if (mouse && t?.closest("[data-hand-uid]") != null) return;
     e.preventDefault();
     e.stopPropagation();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);
@@ -837,7 +840,7 @@ type TipHandlers = {
   readonly onContextMenu: (e: MouseEvent<HTMLElement>) => void;
   /**
    * A press that opened the tooltip (a hold, or a tap on words alone) is not also a tap: its click goes nowhere. A
-   * mouse's click on an anchor that does nothing else opens its page.
+   * mouse's click on an anchor that does nothing else holds its words.
    */
   readonly onClickCapture: (e: MouseEvent<HTMLElement>) => void;
 };
@@ -913,10 +916,10 @@ function holdOnRightClick(e: MouseEvent<HTMLElement>, held: () => Held | null): 
 const touchOf = (e: PointerEvent<HTMLElement>): TouchAt => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, timeStamp: e.timeStamp });
 
 /**
- * Whether a mouse's click on an anchor goes to its page: the anchor is the innermost under the click, and neither it, nor
+ * Whether a mouse's click on an anchor holds its words: the anchor is the innermost under the click, and neither it, nor
  * what it stands in, nor a part inside it that was clicked acts on the click itself.
  */
-const clickGoesToPage = (el: HTMLElement, target: Element, acts?: boolean): boolean => {
+const clickHolds = (el: HTMLElement, target: Element, acts?: boolean): boolean => {
   if (target.closest("[data-tip]") !== el || actsOf(el, acts)) return false;
   const part = target.closest(ACTING_PART);
   return part === null || part === el || !el.contains(part);
@@ -933,7 +936,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();
   const pressed = useRef(false);
-  /** The pointer of the press under way: a mouse's click on an anchor that does nothing else opens its page. */
+  /** The pointer of the press under way: a mouse's click on an anchor that does nothing else holds its words. */
   const by = useRef("");
   const wordsRef = useRef(words);
   wordsRef.current = words;
@@ -1003,14 +1006,12 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
         return;
       }
       // The owner, 2026-12-19: "hovering over something should bring up a tooltip and clicking should bring up the wiki."
-      if (by.current !== "mouse" || opts.holderClicks === true || !(e.target instanceof Element) || !clickGoesToPage(e.currentTarget, e.target, opts.acts)) return;
-      const to = pageOf(wordsRef.current);
-      // A picture that opens (the card in the office's door) has no page: a click holds it open, as a tap does.
-      if (to === null && wordsRef.current.extra === undefined) return;
+      // Changed for him 2026-12-24: the first click shows the words where they stand, and the page is the second press, on those
+      // words (TipLayer.tsx). Regression: a click on the +1 under a slot threw the player out of the fight into the wiki.
+      if (by.current !== "mouse" || opts.holderClicks === true || !(e.target instanceof Element) || !clickHolds(e.currentTarget, e.target, opts.acts)) return;
       e.stopPropagation();
       e.preventDefault();
-      if (to === null) tips.hold(held(e.currentTarget), "mouse");
-      else tips.wiki(to);
+      if (!tips.carried) tips.hold(held(e.currentTarget), "mouse");
     },
   };
 }

@@ -305,6 +305,23 @@ export const PROOFS: Proofs = {
       const rolls = copy(held); rolls.hand = [{ uid: "r", id: "roll" }]; const over = press(rolls, "his:", "card:r:me"); expect(shuts(over)[4]).toBeNull(); const q = turn(over); expect(shuts(q)).toEqual([null, "boarded", null, null, null, null]); expect(shuts(turn(q))[1]).toBe("taken"); expect(shuts(turn(held))[1]).toBe("taken");
     },
   },
+  "called-ships": {
+    says: "no", shows: "a swing he has sealed, named and not named, with a gun of his that bears on her and a Corvette of his at her side",
+    run() {
+      const s = duel([0, -5, 2]); s.him.bays[0] = gun(); s.him.bays[3] = gun(); const his = out(s, s.him, "corvette", at(s, 0, -2), "me"); s.him.hand = [{ uid: "g", id: "gun" }] as State["hand"]; s.hand = [{ uid: "c", id: "call" }] as State["hand"];
+      const then = (by: number) => turn(s, "his:wheel:1", `card:c:call${by}`), right = then(1), wrong = then(-1); expect([right.him.orders, wrong.him.orders]).toEqual([0, right.him.crew]);
+      const can = (q: State) => rules.legal(rules.turned(q)).map((k) => k.key).filter((k) => k !== "end"); expect(can(wrong).some((k) => k === "fire" || k.startsWith("card:"))).toBe(true); expect(can(right).filter((k) => !k.startsWith("send:"))).toEqual([]); expect(hit(ends(right).events, "me", his).length).toBeGreaterThan(0);
+    },
+  },
+  "called-how-long": {
+    says: "fact", shows: "a side named, three turns in which he goes straight on, and then the swing; the same with the other side named after it; and one in which he swings with his Bow Thrusters, to either side",
+    run() {
+      const s = duel([6, -9, 0]); s.him.parts = ["bowTugs"]; s.hand = ["c", "d"].map((uid) => ({ uid, id: "call" })) as State["hand"]; let q = press(s, "his:", "card:c:call1"); const other = press(q, "card:d:call-1");
+      for (let i = 0; i < 3; i++) { q = turn(q); expect(q.him.orders).toBe(q.him.crew); } expect(turn(q, "his:wheel:1").him.orders).toBe(0); expect(turn(turn(other), "his:wheel:1").him.orders).toBe(s.him.crew);
+      const now = turn(s, "his:"), tugs = rules.legal(rules.turned(now)).map((k) => k.key).filter((k) => k.startsWith("tugs")); expect(tugs.length).toBe(2);
+      const left = tugs.map((k) => press(turn(press(s, "his:", "card:c:call1")), `his:${k}`).him.orders); expect(left.sort()).toEqual([0, s.him.crew]);
+    },
+  },
   "hitrun-once": {
     says: "no", shows: "a Corvette at his side with Hit and Run laid, and the end of that turn; then the same with Again laid before it",
     run() {

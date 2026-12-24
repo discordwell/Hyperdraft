@@ -497,6 +497,37 @@ export const PROOFS: Proofs = {
       expect([lies("bombers", false), lies("bombers", true)]).toEqual([undefined, undefined]);
     },
   },
+  "hauler-ship": {
+    says: "yes", shows: "a Frigate four spaces off his side and a Hauler beside it: a turn without the Hauler, and one in which it is set down at his side; and the turn after",
+    run: () => {
+      const s = press(match([0, 12]), "his:").s; s.speed = s.him.speed = 0; const slow = out(s, s, "frigate", s.him, [0, -6]), h = out(s, s, "hauler", s.him, [0, -7]), [x, y] = cell(s.him, MIDDLE);
+      expect(works(turn(s), slow)).toEqual([]); const set = press(s, `send:${id(h)}:${id(slow)}:c${x + s.ox},${y + s.oy}`).s, r = turn(set);
+      expect(open(set).filter((k) => k.startsWith(`send:${id(slow)}:`))).toEqual([]); expect(works(r, slow).map((e) => [e.to, e.n])).toEqual([["him", num("frigate", "hits")]]); expect(works(turn(r.s), slow).map((e) => e.to)).toEqual(["him"]);
+    },
+  },
+  "hauler-mine": {
+    says: "yes", shows: "a Mine of hers beside his way: a turn in which it stays there, and one in which a Hauler sets it down on that way",
+    run: () => {
+      const s = press(match([0, 12]), "his:").s, m = runs(s, 1, from(s, ...cell(s.him, [4, -3])), 0, "mine"), h = out(s, s, "hauler", s.him, [4, -4]), [x, y] = cell(s.him, [4, 0]);
+      expect(hisHull(s, turn(s))).toBe(0); expect(hisHull(s, turn(s, [`send:${id(h)}:s${m.id}:c${x + s.ox},${y + s.oy}`]))).toBe(num("mine", "hits"));
+    },
+  },
+  "hauler-back": {
+    says: "yes", shows: "a Mine taken along, and then the same Hauler sent somewhere else alone, and with the Mine to another place",
+    run: () => {
+      const s = press(match([0, 12]), "his:").s, m = runs(s, 1, [0, 6], 0, "mine"), h = out(s, s, "hauler", s, [0, 5]), to = (a: At): string => { const [x, y] = cell(s, a); return `c${x + s.ox},${y + s.oy}`; }, lies = (q: State): number[] => { const t = q.torps.find((p) => p.id === m.id)!; return [t.x, t.y]; };
+      const set = press(s, `send:${id(h)}:s${m.id}:${to([3, 6])}`).s; expect(lies(set)).toEqual(cell(s, [3, 6]));
+      expect(lies(press(set, `send:${id(h)}:${to([-2, 5])}`).s)).toEqual(lies(s)); expect(lies(press(set, `send:${id(h)}:s${m.id}:${to([-3, 6])}`).s)).toEqual(cell(s, [-3, 6]));
+    },
+  },
+  "hauler-theirs": {
+    says: "fact", shows: "his torpedo on its way to her: a turn without the card, one with a Hauler, which cannot take it, and with a Hauler+, which sends it back at him",
+    run: () => {
+      const s = press(match([0, 14]), "his:").s; s.speed = s.him.speed = 0; const t = runs(s, 0, [0, 5], 3), [x, y] = cell(s, [0, 7]), key = (h: Small): string => `send:${id(h)}:s${t.id}:c${x + s.ox},${y + s.oy}`; expect(herHull(s, turn(s)) + herHull(s, turn(turn(s).s))).toBeGreaterThan(0);
+      const plain = structuredClone(s), h1 = out(plain, plain, "hauler", plain, [1, 5]); expect(open(plain)).not.toContain(key(h1));
+      const h2 = out(s, s, "hauler2", s, [1, 5]); let q = turn(s, [key(h2)]).s; expect(q.torps[0]?.mine ?? 1).toBe(1); for (let i = 0; i < 2; i++) q = turn(q).s; expect([s.lights - q.lights, s.him.lights - q.him.lights]).toEqual([0, num("torpedo", "hits") - ARMOR]);
+    },
+  },
   "ball-when": {
     says: "fact", shows: "a swing with a Wrecking Ball at her bow: one Gunship lies in the quarter and stays, one lies there and goes, one comes in, and one stays a space farther off",
     run: () => {

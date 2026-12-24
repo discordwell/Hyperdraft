@@ -13,14 +13,18 @@ import type { GameShape, ViewProps } from "../../../../packages/shell/src/game.t
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import { deedWide } from "../cost.tsx";
 import client from "../index.tsx";
 import { NEW_DIARY } from "../diary.ts";
+import { STANDS, kerbLay } from "../kerb-bar.tsx";
 import { route } from "../laid.tsx";
 import { SceneOver } from "../over.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
-import type { Shape } from "../shape.tsx";
+import type { Shape, SkateObs } from "../shape.tsx";
+import { underCorner } from "../margins.ts";
+import { unitOf } from "../unit.ts";
 import { DESK_PAGES } from "../views.tsx";
-import { tailW } from "../way-on.tsx";
+import { tailH, tailW } from "../way-on.tsx";
 
 type Form = "desk" | "phone";
 const boxOf = (form: Form, w: number, h: number) => {
@@ -58,6 +62,18 @@ describe("what she has, on the kerb", () => {
       // The map has no way on but its stops.
       for (const id of PAGES) expect(where(id), id).toEqual(id === "run" ? { ...first, tail: [undefined, undefined, undefined, undefined] } : first);
     });
+
+  // Regression (Act 3's reward pages at 1440 by 900 and 1024 by 768, 2026-12-24): with two or three blessings of each god the marks are wider, and the first parts lay on the last of them.
+  it.each([[1024, 768], [1440, 900], [1728, 934]])("has her parts clear of the gods' marks before them, however many each has, at %d by %d", (w, h) => {
+    const box = boxOf("desk", w, h), k = unitOf(box);
+    for (const [gods, each, owed, parts] of [[3, 2, 0, 10], [3, 3, 1, 10], [4, 2, 1, 14], [1, 1, 0, 1]] as const) {
+      const places = (["spin", "grind", "hands", "flip"] as const).slice(0, gods).flatMap((god) => Array.from({ length: each }, (_, i) => ({ blessing: { id: `${god}${i}`, name: god, god }, dark: false })));
+      const lay = kerbLay(box, { places, owed: Array.from({ length: owed }, () => ({ god: "spin", asks: "" })) } as unknown as SkateObs["gods"], parts);
+      const marks = lay.few ? deedWide(28, gods, each > 1 ? 1 : 0) : gods * deedWide(42 * k, 1, each > 1 ? 1 : 0) + 8 * (gods - 1), debts = owed === 0 ? 0 : deedWide(42 * k, 1, 1) + STANDS.desk.parts.clear * k;
+      expect(lay.from, `${gods} gods, ${each} each, ${owed} owed`).toBeGreaterThan(STANDS.desk.gods * k + debts + marks);
+      expect(lay.from + Math.min(lay.wide, 44 * k), `${gods} gods, ${each} each, ${owed} owed`).toBeLessThanOrEqual(lay.end);
+    }
+  });
 });
 
 describe("what is given for nothing", () => {
@@ -98,14 +114,19 @@ describe("what is given for nothing", () => {
 });
 
 describe("a boss's cards on a phone", () => {
-  it("hang clear of the tail, where there is no room for her board under them", () => {
-    // Regression (2026-12-24, 844 by 390): the tail lay over the last card's words.
+  it("hang clear of the tail, and what is said of the boss takes no room from them", () => {
+    // Regression (2026-12-24, 844 by 390): the tail lay over the last card's words; and a line about the boss over them pushed them out under the page's foot.
     const beaten = (s: GameState): GameState => ({ ...s, diary: { ...NEW_DIARY, won: 60, beaten: { enemy: "prizefighter", name: "the Prizefighter" } } }) as GameState;
-    const html = renderToStaticMarkup(stands("reward", "phone", undefined, beaten).node), at = /data-region="reward"[^>]* style="([^"]*)"/.exec(html)![1]!;
-    expect(html).toContain("Prizefighter is down");
-    const [, right] = /padding:\S+ (\S+?)px/.exec(at)!, cards = [...html.matchAll(/data-raises="[^"]*"[^>]* style="[^"]*?width:(\d+)px/g)].map((m) => Number(m[1]));
-    expect(Number(right)).toBeGreaterThanOrEqual(Math.floor(tailW(BOX.phone)));
-    expect(cards.reduce((n, w) => n + w, 0)).toBeLessThan(844 - Number(right));
+    const html = renderToStaticMarkup(stands("reward", "phone", undefined, beaten).node), page = html.indexOf('data-region="reward"');
+    expect(html.indexOf("Prizefighter is down")).toBeGreaterThan(-1);
+    expect(html.indexOf("Prizefighter is down")).toBeLessThan(page);
+    const right = Number(/data-region="reward"[^>]* style="[^"]*padding:\S+ (\S+?)px/.exec(html)![1]), box = BOX.phone, tail = { over: box.size.h - tailH(box), w: tailW(box) };
+    const cards = [...html.slice(page).matchAll(/display:flow-root;width:([\d.]+)px;height:([\d.]+)px/g)].map((m) => ({ w: Number(m[1]), h: Number(m[2]) }));
+    expect(cards.length).toBe(3);
+    // They end over the tail, or before it.
+    const foot = underCorner(box.size.w, true) + Math.max(...cards.map((c) => c.h));
+    expect(foot <= tail.over || right >= tail.w, `the cards' foot at ${foot}, the tail from ${tail.over}`).toBe(true);
+    expect(cards.reduce((n, c) => n + c.w, 0)).toBeLessThan(box.size.w - right);
   });
 });
 
@@ -127,7 +148,8 @@ describe("a picture of the story", () => {
       expect(html.slice(html.indexOf('data-region="tail"'))).toContain('data-control="scene-continue"');
       const on = await mounted(node), at = store.getSnapshot().model.scene;
       for (const line of said) expect(on.says()).toContain(line);
-      expect(on.of("button")).toHaveLength(1);
+      // UNDO is no way on: it stays in reach on the kerb.
+      expect(on.of("button").filter((x) => x["data-control"] !== "undo")).toHaveLength(1);
       await on.point("data-control", "scene-continue");
       await on.click();
       expect(store.getSnapshot().model.scene).toBe(at + 1);

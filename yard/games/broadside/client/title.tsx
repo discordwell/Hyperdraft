@@ -71,6 +71,8 @@ ${plate(".sa-title button")}
 .sa-title button{--thick:3px}.sa-title .sa-foot button{min-height:44px}
 }
 .sa-title.sa-leaves{pointer-events:none;animation:sa-leaves .3s ease-out forwards}
+/* The shell dims every button of a page that takes no press ([inert], theme/css.ts): here they would all go pale before the words go. */
+.sa-title.sa-leaves button{opacity:1!important}
 @keyframes sa-leaves{to{opacity:0}}
 [data-early] button{opacity:1!important;cursor:pointer}
 [data-early] [data-kept-press]{outline:3px solid var(--game-blue);outline-offset:2px}

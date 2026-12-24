@@ -20,7 +20,7 @@ export function reach(t) {
     for (let y = 20; y < innerHeight; y += 28) for (let x = 20; x < innerWidth; x += 28) if (is([x, y])) return [x, y]
     return null
   }
-  const press = (p) => p && { press: p }, middles = (way) => { const of = way.of && sc.cellOf(way.of); return [...way.pts, ...(of ? [sc.px(sc.flat(of))] : [])] }
+  const press = (p) => p && { press: p }, middles = (way) => { const of = way.from ?? (way.of && sc.cellOf(way.of)); return [...way.pts, ...(of ? [sc.px(sc.flat(of))] : [])] }
   const nobody = (x, y) => !t.held || !t.under(x, y), empty = () => point([], (x, y) => !t.who(x, y) && nobody(x, y))
   function board(key) {
     const [what, id] = key.split(':'), given = button(key === 'end' ? '.tb-end' : `[data-key="${key}"]`); if (given || !['card', 'send'].includes(what)) return press(given)

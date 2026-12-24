@@ -15,7 +15,7 @@ describe("on-fill effects on the case track (rule 138)", () => {
     // Encounter v2 6.6 (batch B4, 2026-12-04): only the one shown as the shell man runs (rule 146).
     ["shell_game_act1", "Watch the shells", "When it fills, the shell man flees."],
     // Encounter v2 6.6 (batch B3, 2026-12-04): talked out, the boy walks, and the other dips stay.
-    ["the_school_on_cable_street", "Talk Stanley out", "When it fills, Stanley Kowalczyk flees and the Professor's Class Is in Session becomes Hesitate."],
+    ["the_school_on_cable_street", "Talk Stanley out", "When it fills, Stanley Kowalczyk flees and the Professor's Class Is in Session becomes Rap the Knuckles."],
     ["the_ledger_cage", "Read out their debts", "When it fills, every Debtor flees and the Ragman fights another way."],
     // Batch B3 (2026-12-04): in Sorkin's Vault he is in the loft until the tickets bring him down, and the read's swaps
     // of his pattern are told all the same, since they hold from the moment it fills.

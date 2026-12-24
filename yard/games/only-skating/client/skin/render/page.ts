@@ -39,13 +39,16 @@ add(`char.player.${TITLE_STILL.pose}`, 'figure', Math.round(640*TITLE_STILL.wide
 // Velvet is the last fight's foe (story 7.4): she hangs at 1 health, where she cannot fall.
 portraits('villain', ['idle','sit','attack','hit','hang']);
 for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless',
-  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','prizefighter','brother','bailiff','pay_wagon','town_clock','receiver']) {
+  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','prizefighter','brother','bailiff','pay_wagon','town_clock','giant','receiver']) {
   portraits(id, ['idle','attack','hit']);
 }
 // T7 r5 fixer (2026-12-20): the twelve parties that drew as the plain figure on the Theatre, once each has a height.
 for (const id of ['provost','marshal','sister','wright','shrine_walker','crawler','swarm_mother','bought','privateer','huntsman','mummer','critic','seer']) {
   if (heights[id] !== undefined) portraits(id, ['idle','attack','hit']);
 }
+// Those who lie on the page after their fight as they fell, each cut out in a window of his own; the picture there has him so before his own place.
+const FELLED: Readonly<Record<string, string>> = { 'felled.pay_wagon': 'pay_wagon', 'felled.giant': 'giant' };
+for (const [id, key] of Object.entries(FELLED)) { const { width, height } = portraitWindow(key, ['defeat'], id); add(id, 'figure', width, height); }
 // The undercity's.
 for (const id of BELOW_IDS) portraits(id, ['idle','attack','hit']);
 // Act 4's two places (story 5.2): the Last Park under its sheet, and the Deep End's old pump room, its one Rest.
@@ -90,7 +93,7 @@ const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 // there, at the stage's detail, on each ground of the proof in turn (sizes.ts CHANGES_AT_FIGHT).
 function changesAtFightSize(s: ReturnType<typeof stage>) {
   const { pitch, grounds, sets } = CHANGES_AT_FIGHT;
-  const H = overlayHeight(s.aspect), k = 5 / H, size = (H - 240) * .329 * heights['player']! * k;
+  const H = overlayHeight(1024 / 768), k = 5 / H, size = (H - 240) * .329 * heights['player']! * k;
   grounds.forEach((colour, row) => {
     const middle = 1.25 - row * 2.5;
     box(s.actors, new T.MeshBasicMaterial({ color: colour }), 0, middle, -3, 10, 2.5, .01);
@@ -112,6 +115,7 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   root.replaceChildren(r.domElement);
   if (id === 'thing.dome') dome(s.actors, 0, -2.2, 0, 11.4);
   else if (id === 'thing.brothers') brothers(s);
+  else if (id in FELLED) portrait(s, FELLED[id]!, 'defeat', id);
   else if (shot.kind === 'figure') portrait(s, id.split('.')[1]!, id.split('.')[2] as Move);
   if (shot.kind === 'place') {
     s.sky.add(makeWorld(id).root);

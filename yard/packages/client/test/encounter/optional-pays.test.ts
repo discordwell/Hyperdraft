@@ -25,7 +25,7 @@ describe("an optional step's pay, of each kind", () => {
   it.each([
     ["gold", "a_truck_off_pier_nine_act1", [["coin", "+10"]], "$10."],
     ["a heal", "coffee_in_the_jungle_act1", [["heal", "+4"]], "You get 4 HP back."],
-    ["a card beside a flag", "the_jungle_under_the_viaduct", [["gift", null], ["clue", null]], "A card. In the casebook: "],
+    ["a card beside a flag", "the_jungle_under_the_viaduct", [["pickOne", null], ["clue", null]], "A card. In the casebook: "],
     ["the hot tip", "rosa_hears_things", [["tip", null]], "Tomorrow brings a lead ringed in red, for one day only."],
     ["gold beside a flag", "ashworth_study", [["coin", "+10"], ["clue", null]], "$10. In the casebook: "],
   ] as const)("%s: its glyphs after the tile, and 'If it fills:' its pay, never that the case never needs it", (_kind, caseId, marks, pay) => {
@@ -63,7 +63,7 @@ describe("an optional step's pay, of each kind", () => {
     const o = firstTurnSession(noir, "the_night_exchange").obs();
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const tab = Object.fromEntries(o.screen.beats.flatMap((b) => b.steps).map((s) => [s.name, tabOf(s.onFillParts).map((t) => `${t.sym} ${t.n ?? ""}`.trim())]));
-    expect([tab["Nell Pacek"], tab["The Ledger's night desk"], tab["Doc Hennessy"], tab["A line cut off in 1921"], tab["Gorski"], tab["Rosa"]]).toEqual([["maxHp +2"], ["upgrade"], ["remove"], ["gift"], ["owed"], ["coin 12"]]);
+    expect([tab["Nell Pacek"], tab["The Ledger's night desk"], tab["Doc Hennessy"], tab["A line cut off in 1921"], tab["Gorski"], tab["Rosa"]]).toEqual([["maxHp +2"], ["upgrade"], ["remove"], ["pickOne"], ["owed"], ["coin 12"]]);
   });
 
   it("draws a reward alike wherever it is paid, and the casebook's clipboard only for what goes into it", () => {
@@ -79,9 +79,26 @@ describe("an optional step's pay, of each kind", () => {
     expect(apart).toEqual([]);
   });
 
+  // Regression (a stranger, 2026-12-24): two cards to take were a card with a spark and a 2, read as two cards made better.
+  it("draws the cards you may keep as cards taken up, and no number beside them, on a job as on a step", () => {
+    const twice = { grant: "more", of: "picks", n: 1 } as const satisfies RewardGrant;
+    expect(grantMark(twice)).toEqual({ sym: "pickTwo", n: null });
+    const drawn = renderToStaticMarkup(createElement(Given, { said: grantText(noir, twice), size: 20 }));
+    expect(drawn).toContain('data-sym="pickTwo"');
+    expect(drawn.replace(/<[^>]+>/g, "")).toBe("");
+  });
+
   it("puts the number of a status a step gives beside its ring", () => {
     const exposed = { part: "status", status: "exposed", stacks: 3, on: "enemies" } as const satisfies PartView;
     expect(tabOf([exposed])).toEqual([{ sym: "exposed", faces: [], n: "3" }]);
+  });
+
+  // Regression (seen on the Mayor's Special, 2026-12-24): what a step does there was nine glyphs long and ran into the next step's.
+  it("says who leaves, and whose moves change, as one glyph with all their faces, so that no tag is much wider than its step", () => {
+    const o = firstTurnSession(noir, "the_mayors_special").obs();
+    if (o.screen.view !== "encounter") throw new Error("not an encounter");
+    const book = tabOf(o.screen.beats[1]!.steps[0]!.onFillParts);
+    expect(book.map((t) => [t.sym, t.faces.length])).toEqual([["flee", 3], ["swap", 1]]);
   });
 
   it("the clue glyph's line is its flag's casebook meaning, and the tip glyph's the story's words", () => {

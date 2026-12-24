@@ -43,9 +43,9 @@ type Way = NonNullable<BoardView["caller"]>["ways"][number];
 /** What an answer costs and brings, in sentences: held, each word of it can be asked in its turn. */
 const saidOf = (w: Way): string => [w.pays === "" ? "" : `Costs ${w.pays}.`, w.gets === "" ? "" : `${capital(w.gets)}.`, w.later ?? ""].filter((s) => s !== "").join(" ");
 
-function Answer(props: { readonly way: Way; readonly given: boolean }) {
+function Answer(props: { readonly way: Way; readonly given: boolean; /** The page of whoever asks. */ readonly page: string | null }) {
   const w = props.way;
-  const tip = useTip({ page: null, title: w.label, line: saidOf(w), only: null });
+  const tip = useTip({ page: props.page, title: w.label, line: saidOf(w), only: null });
   return (
     <ActionButton actionKey={w.key} className={props.given ? "caller-way given" : "caller-way"} tip={tip}>
       <b>{w.label}</b>
@@ -85,7 +85,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         </div>
         <div className="caller-ways" style={{ paddingRight: clear === undefined ? undefined : `calc(${clear}px - var(--caller-side))` }}>
           {ways.map((w) => (
-            <Answer key={w.label} way={w} given={w.key !== null && w.key === given.current} />
+            <Answer key={w.label} way={w} page={pageOfCall(name)} given={w.key !== null && w.key === given.current} />
           ))}
         </div>
       </div>

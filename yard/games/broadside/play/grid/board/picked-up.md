@@ -13,6 +13,7 @@ The owner, 2026-12-24, for every game: "we should show highlights of the accepta
 - A ship: `sc.leads` at the pointer, `sc.lays` where she will lie, `sc.drops` home again (scene.js).
 - A card for a bay or her tube: `tries()` in table.js, `sc.tries` in scene.js, `tried` in `bays()` and `tubed()` of ship.js (A). Its body stands in the bay, what leaves at once lies outside, the thing in the hand is hidden (`.tb-ghost.lies`), and on letting go nothing flies and it is heard once.
 - A card that goes on her (key ends in `:me`) is left out of `tries`: a Barrel Roll starts from what her bays hold now.
+- A Hauler (haul.js): with it in the hand every thing it can take along has a ring, and the spaces it can go to alone are lit as ever. A press on a thing, or letting the Hauler go on it, chooses that thing: then the spaces where it can be set down are lit, and it hangs there in the arms (`sc.tows`). What is chosen lies under the pointer from then on, so it never takes the press itself (`whom()`).
 - Not to lose: held and let go are the same picture; `tries(null)` puts back what was there.
 
 ## 3. Its own middle decides, wherever it was taken

@@ -12,6 +12,7 @@ export const CARDS = {
   // escorts
   corvette: { cost: 1, ship: 1, go: 3, hull: 2, hits: 2 },
   tug: { cost: 1, ship: 1, go: 4, hull: 1, shoves: 2 },
+  hauler: { cost: 1, ship: 1, at: 'once', go: 4, hull: 2, hauls: 1 }, // it leaves its bay at once, goes to one thing and takes it along as far again. 1: a thing of hers, or a block of rubble. 2: a torpedo or a mine of theirs as well, and that is hers then (ships.mjs, things)
   boat: { cost: 1, ship: 1, go: 4, hull: 1, boards: 2, upto: 6 },
   frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1 }, // `great` on a card: lost, it is out of the run until a yard builds it. No card has it since 23 December: it was the third rule on two of them
   tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2, loads: 1 }, // mends: so near it, whoever lies there is whole again, burns no fuel, and has its bombs back
@@ -39,6 +40,7 @@ export const CARDS = {
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
   roll: { cost: 0, order: 'me' }, // her port and her starboard bays change places, with all that lies in them (core.mjs, rolls)
   jettison: { cost: 3, order: 'lanes', hits: 2, within: 3 }, // every other card of the hand flies out of one side of her before the torpedoes run, each brings so much to the first foe within so many spaces (ships.mjs, scraps). It costs every order of a turn: throw everything, do nothing else. (For one order it came on top of a whole turn, half of the time in the turn that ended the match, and that the cards were lost for the fight cost nothing there: 12 of 15 whole runs with it were won, 8 of the same starts without it. With three it is 8 and 8, whether the cards are lost or not. 24 December 2026)
+  call: { cost: 1, order: 'way' }, // she says which way he swings next, whenever that is, and where she is right he has no orders in that turn (duel.mjs, calls). For the turn after this one alone he had an order left for a swing in one turn of three, and it lay in the hand
   hitrun: { cost: 0, order: 'me' }, // her ships work at once and not when the turn ends, and then each can go its whole way once more (ships.mjs, raid)
   seam: { cost: 1, order: 'me', open: 1 }, // open: what is hit this turn is not whole again in the next, and armor that was used up there stays used up (core.mjs, keeps)
   loose: { cost: 0, order: 'gun' }, // a loaded gun leaves its bay at once and is a small ship, `cannon` below: it goes off out there when she fires, and an order loads it again (ships.mjs, unbolts and shotFrom)
@@ -54,7 +56,7 @@ up('bombers', { away: 1, beside: 2 }) // away: once they have struck nothing hit
 up('drones', { covers: 3 }) // so far off they take a shot meant for another ship
 up('lead', { torps: 1 }) // torpedoes that hit it this turn bring 1 more as well
 up('guard', { guards: 2 })
-up('burglar', { free: 1 }) // what it stole costs no order, and lies in her hand until it is laid
+up('hauler', { hauls: 2 }); up('burglar', { free: 1 }) // what it stole costs no order, and lies in her hand until it is laid
 up('corvette', { stops: 1 }) // what it stands beside cannot shoot past it
 up('tug', { pulls: 1 })
 up('boat', { bursts: 4 }) // what it takes blows up: so much to the nearest of theirs
@@ -82,6 +84,7 @@ up('side', { pushes: 1 }) // the other great ship in her way is taken along, and
 up('seal', { opens: 1 }) // what lies in her bays leaves all the same
 up('roll', { reloads: 1 }) // and every empty gun comes round loaded, for no order
 up('jettison', { every: 1 }) // out of every side of her at once, each card out of each. (With one order left to her, for two, it was the card for one order again: 12 of 15 runs)
+up('call', { more: 1 }) // and she has hers twice over
 up('hitrun', { gives: 1 }) // an order for every foe they break
 up('seam', { open: 2 }) // and so on, for as long as something hits there again in every turn
 up('loose', { side: 1 }) // every loaded gun of one side

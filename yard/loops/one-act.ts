@@ -88,12 +88,22 @@ export function stateAfter(e: Engine<GameShape>, w: Walk, n: number): StateOf<Ga
   return s;
 }
 
-/** The save the shell writes of that run after its first `n` keys: its key in the browser's store, and what lies there. */
-export async function saveAfter(client: unknown, w: Walk, n: number): Promise<{ readonly key: string; readonly slot: string }> {
+/** The shell's own session of a run: it takes and takes back what the page's does, in Node. */
+export type KeptSession = {
+  save(): void;
+  act(key: string): { readonly ok: boolean; readonly reason?: string };
+  undo(): boolean;
+  redo(): unknown;
+  undoDepth(): number;
+  obs(): unknown;
+  whole(): { readonly at: number };
+};
+
+/** The shell's session of that run after its first `n` keys, and the save it wrote then. */
+export async function sessionAfter(client: unknown, w: Walk, n: number): Promise<{ readonly session: KeptSession; readonly save: { readonly key: string; readonly slot: string } }> {
   // The shell's session and what words it writes into a save are typed against its pages, whose types this project has not.
   const load = async <T>(path: string): Promise<T> => (await import(join(import.meta.dirname, "../packages/shell/src", path))) as T;
-  type Kept = { save(): void; act(key: string): { readonly ok: boolean; readonly reason?: string } };
-  type SessionOf = { new (game: unknown, state: unknown, init: unknown): Kept; newRun(game: unknown, setup: unknown, init: unknown): Kept };
+  type SessionOf = { new (game: unknown, state: unknown, init: unknown): KeptSession; newRun(game: unknown, setup: unknown, init: unknown): KeptSession };
   type Of = (game: unknown, obs: unknown) => string | null;
   const [{ Session }, { memoryStore }, { standsAt }, { placeOf }] = await Promise.all([
     load<{ readonly Session: SessionOf }>("session/session.ts"),
@@ -112,8 +122,11 @@ export async function saveAfter(client: unknown, w: Walk, n: number): Promise<{ 
   }
   const [slot, another] = [...store.data];
   if (slot === undefined || another !== undefined) throw new Error(`the shell's session wrote ${store.data.size} things, not one save`);
-  return { key: slot[0], slot: slot[1] };
+  return { session: s, save: { key: slot[0], slot: slot[1] } };
 }
+
+/** The save the shell writes of that run after its first `n` keys: its key in the browser's store, and what lies there. */
+export const saveAfter = async (client: unknown, w: Walk, n: number): Promise<{ readonly key: string; readonly slot: string }> => (await sessionAfter(client, w, n)).save;
 
 // ---------------------------------------------------------------------------
 // Kept runs, under the game's cache (not in git): a file a run, its keys.

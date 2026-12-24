@@ -17,7 +17,7 @@ import { landingUntold } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { HALF, NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, justIn, kindOf, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { HALF, NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, justIn, kindOf, leavesDown, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
@@ -68,7 +68,7 @@ const gravy = (hard: boolean): number => (hard ? GRAVY.hard : GRAVY.regular);
 /** The steps left of the stair. */
 const STEPS = 6;
 /** The Crawlers still up after an end of the turn. */
-const upAfter = (at: SpotAt, end: SpotEnd): number[] => kindOf(at.es, "crawler").filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid));
+const upAfter = (at: SpotAt, end: SpotEnd): number[] => kindOf(at.es, "crawler").filter((uid) => !leavesDown(end, uid));
 
 /** The pages of a Privateer's licence: the next one reads his first as he comes in. */
 const PAGES = 2;
@@ -104,7 +104,7 @@ const LETTERS = 3;
 const HE_LEAVES = 40;
 
 /** A Greedygut who has hold of her: the health a landing costs her with him on her jacket. */
-const held = (hard: boolean): number => (hard ? 5 : 3);
+export const heldAt = (hard: boolean): number => (hard ? 5 : 3);
 /**
  * What a ride with the line as it is drags him for, half of what it would land on him for; the health he loses by it, and
  * what he bites her for: a tenth of that health, so never more than a tenth of what he has. Null with nobody's hand on her,
@@ -147,6 +147,11 @@ const letter = (hard: boolean): number => (hard ? 4 : 3);
  * on (`players`, 2026-12-23: 230 health at 63, 439 at 60).
  */
 const onHer = (each: number): number => Math.min(10, Math.floor(each / 10));
+/**
+ * The pots stand and there is nobody for them to fall on. Regression (2026-12-24, somebody's whole evening): both Crawlers were
+ * down before the pots, and the place went on promising half her landing on them.
+ */
+const nobodyInFront = (es: EncSim): boolean => theirs(es).every((uid) => kindOf(es, "brute").includes(uid));
 /** The pots in the row: each of them gets half of what she lands on them. */
 const POTS = { name: "the pots", share: 1 / 2 } as const;
 /** A Greedygut at his dinner. */
@@ -166,14 +171,14 @@ function level(es: EncSim, s: LineState): boolean {
 
 export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   "a2-first-scouts": {
-    says: (h) => `Landing costs ${held(h)} health. Ride on: he takes half the damage, and bites you.`,
-    rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${held(h)} health, unless it wins the fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would have landed on him for. As you drag him he bites you for a ${h ? "tenth" : "twentieth"} of the health he loses by it, though it fells him, and Block doesn't stop the bite. If he still stands he does what he shows. The next one has hold of you as he steps in, and does nothing else that turn.`,
+    says: (h) => `Landing costs ${heldAt(h)} health. Ride on: he takes half the damage, and bites you.`,
+    rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${heldAt(h)} health, unless it wins the fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would have landed on him for. As you drag him he bites you for a ${h ? "tenth" : "twentieth"} of the health he loses by it, though it fells him, and Block doesn't stop the bite. If he still stands he does what he shows. The next one has hold of you as he steps in, and does nothing else that turn.`,
     more: (h) => `You needn't tear loose of him, and you keep the line. The bite is a ${h ? "tenth" : "twentieth"} of the health he loses and goes past Block, and then he does what he shows.`,
     name: "Drag him",
     thing: "furrow",
     sign: (h, at) => {
       const by = at === null ? null : drag(at);
-      return figure(by === null ? null : by.bite, [by === null ? { does: "strikes", n: HALF } : strikes(by.loses), costs(held(h))], { bad: by !== null && by.bite > 0, rests: at !== null && grabber(at.es, at.s) === null });
+      return figure(by === null ? null : by.bite, [by === null ? { does: "strikes", n: HALF } : strikes(by.loses), costs(heldAt(h))], { bad: by !== null && by.bite > 0, rests: at !== null && grabber(at.es, at.s) === null });
     },
     pays: [],
     allFight: true,
@@ -189,7 +194,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       placeCostsHer(at, did.costs!);
       placeHits(at.es, did.foe!, did.takes!.n);
     },
-    landCosts: ({ es, s }) => (grabber(es, s) === null ? null : { n: held(isHard(es)), says: `With him on your jacket: you lose ${held(isHard(es))} health.` }),
+    landCosts: ({ es, s }) => (grabber(es, s) === null ? null : { n: heldAt(isHard(es)), says: `With him on your jacket: you lose ${heldAt(isHard(es))} health.` }),
     opens: ({ es, s }) => lineEnemyOp.apply(es, s, "grab", 1, theirs(es)[0] as EnemyUid),
     arrives: takesHold,
   },
@@ -298,7 +303,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-air": {
     says: "Land four tricks in a row, each worth more than the last: no more come.",
-    rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. 25 coin, and the next one stays up there with him.",
+    rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. It pays you 25 coin, and the next one stays up there with him.",
     more: "Do it once, while both of them stand. Plain cards between them don't count.",
     name: "Four up",
     thing: "floater",
@@ -339,8 +344,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "ride" && end.landing.fells.includes(him)) return null;
       const n = now.n + 1;
       if (n < LETTERS) return { n, step: true, foe: him, says: `Same as his: he does nothing, and that's ${numberWord(n)} of three.` };
-      const { debts, pays } = paysDebts(es, 1, HE_LEAVES);
-      return { n, foe: him, name: "He's out", says: debts > 0 ? "That's three: he's out, and your oldest debt goes with him." : "That's three: he's out.", pays };
+      const paid = paysDebts(es, 1, HE_LEAVES);
+      return { n, foe: him, goes: [him, ...paid.goes], name: "He's out", says: paid.debts > 0 ? "That's three: he's out, and your oldest debt goes with him." : "That's three: he's out.", pays: paid.pays };
     },
     did: ({ es, now }, _, did) => {
       now.n = did.n;
@@ -390,7 +395,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-fees": {
     says: "End a turn with your two biggest kinds equal, and no Privateer hits you.",
-    rule: "All fight: when your turn ends with your two longest kinds the same length, two or more of each, neither Privateer hits you or charges you that turn. The first time, 25 coin.",
+    rule: "All fight: when your turn ends with your two longest kinds the same length, two or more of each, neither Privateer hits you or charges you that turn. The first time, it pays you 25 coin.",
     more: "Two or more of each. No Privateer charges you that turn either.",
     name: "Down the middle",
     thing: "poles",
@@ -402,7 +407,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     allFight: true,
     again: true,
     does: (at, end) => {
-      const left = kindOf(at.es, "privateer").filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid));
+      const left = kindOf(at.es, "privateer").filter((uid) => !leavesDown(end, uid));
       if (!level(at.es, at.s) || left.length === 0) return null;
       return { n: at.now.n + 1, says: "Level: no Privateer touches you.", ...(at.now.n === 0 ? {} : { pays: [] }) };
     },
@@ -423,7 +428,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     does: ({ s, now }, end) => {
       const k = end.t === "land" ? oneKind(s) : null, shelf = SHELVES[now.on.length];
       if (k === null || shelf === undefined) return null;
-      const eats = end.t === "land" && !end.landing.fells.includes(end.foe);
+      const eats = end.t === "land" && !leavesDown(end, end.foe);
       return { n: shelf, says: `All ${KIND_WORD[k].many}: a shelf comes down${eats ? ", and he stops to eat" : ""}.` };
     },
     did: ({ es, now }, end, did) => {
@@ -445,7 +450,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     does: (at, end) => {
       const him = kindOf(at.es, "crater_attendant")[0];
       const eat = upAfter(at, end).length;
-      if (eat === 0 || him === undefined || (end.t !== "ride" && end.landing.fells.includes(him))) return null;
+      if (eat === 0 || him === undefined || leavesDown(end, him)) return null;
       const n = Math.min(STEPS, at.now.n + eat);
       return n < STEPS ? { n, step: true, says: `They eat ${eat === 1 ? "a step" : `${numberWord(eat)} steps`}: ${numberWord(STEPS - n)} left.` } : { n, ends: true, name: "The last step", says: "The last step is gone: the fight is over." };
     },
@@ -486,12 +491,13 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     thing: "pots",
     sign: (_, at) => {
       const each = at === null || at.s.cards.length === 0 ? 0 : landingUntold(at.es, at.s, null, POTS).deals;
-      return figure(null, each === 0 ? [{ does: "strikes", n: HALF }, { does: "costs" }] : [strikes(each), ...(onHer(each) === 0 ? [] : [costs(onHer(each))])]);
+      const on = at !== null && nobodyInFront(at.es) ? [strikes(0)] : null;
+      return figure(null, each === 0 ? [...(on ?? [{ does: "strikes" as const, n: HALF }]), { does: "costs" }] : [...(on ?? [strikes(each)]), ...(onHer(each) === 0 ? [] : [costs(onHer(each))])]);
     },
     allFight: true,
     pays: [{ pays: "tip" }],
     target: POTS,
-    does: (_, end) => (end.t === "thing" ? { n: end.landing.deals, says: `Over go the pots: you lose ${onHer(end.landing.deals)} health, and he's in the open.` } : null),
+    does: (_, end) => (end.t === "thing" ? { n: end.landing.deals, says: `Over go the pots: ${onHer(end.landing.deals) === 0 ? "" : `you lose ${onHer(end.landing.deals)} health, and `}he's in the open.` } : null),
     // Before they come down on the rest: a landing that ends it there is under them too.
     before: ({ es, s }, did) => placeCostsHer({ es, s }, onHer(did.n)),
     shows: ({ es }, uid, picked) => (kindOf(es, "brute").includes(uid) ? BIB_UP : picked),

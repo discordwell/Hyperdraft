@@ -17,6 +17,9 @@ import type { Owned } from "./deck.tsx";
 import { pilesOf } from "./deck.tsx";
 import { EntryFace, INITIAL, LINE, Penwork, TITLE, costsAnew, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
+import type { Grows } from "./grown.ts";
+import { asItIs } from "./grown.ts";
+import { useGrows } from "./grows.ts";
 import { MARGIN } from "./hers.tsx";
 import { useHeld } from "./held.ts";
 import { useTipOfCard } from "./meaning.tsx";
@@ -57,9 +60,9 @@ function highOf({ face, note }: One, laid: Pick<Laid, "colW" | "e" | "mini">): n
   const lines = (note == null ? 0 : 1) + (n <= beside * round ? Math.ceil(n / round) : beside + Math.ceil((n - beside * round) / wide));
   return Math.max(NAME * e + Math.max(lines * LINE * e, mini / 1.5 + 3), (INITIAL + 1.6) * e);
 }
-/** All of them on the leaf, as large as they go; or as small as is still well read, and what is too much runs on. */
-export function layWhole(cards: readonly One[], room: Room, k: number, phone: boolean, foot: number, small: number): Laid {
-  const gap = phone ? 20 : 48 * k, apart = phone ? 10 : 20 * k, [most, least] = phone ? [18, small] : [28 * k, 23.5 * k];
+/** All of them on the leaf, as large as they go; or as small as is still well read, and what is too much runs on. Two columns have room for half of what larger words take, on a desk too. */
+export function layWhole(cards: readonly One[], room: Room, k: number, phone: boolean, foot: number, small: number, grows: Grows = asItIs): Laid {
+  const gap = phone ? 20 : 48 * k, apart = phone ? 10 : 20 * k, [most, least] = (phone ? [18, small] : [28 * k, 23.5 * k]).map((px) => grows(px, true)) as [number, number];
   const long = Math.max(1, ...cards.map(({ face, n }) => nameOf(face).length + (n > 1 ? MANY : 0)));
   const at = (cols: number, e: number, mini: number, runs = false): Laid => { const colW = (room.w - (cols - 1) * gap) / cols; return { cols, colW, gap, apart, e, mini: mini * e, runs, title: Math.min(TITLE, (colW - (INITIAL + BESIDE) * e) / (long * NAMED * e)) }; };
   const high = (l: Laid): number => { let sum = -apart; for (let i = 0; i < cards.length; i += l.cols) sum += apart + Math.max(...cards.slice(i, i + l.cols).map((c) => highOf(c, l))); return sum; };
@@ -71,6 +74,9 @@ export function layWhole(cards: readonly One[], room: Room, k: number, phone: bo
 /** How high the foot is, under a list that runs on, px. */
 const FOOT = 46;
 
+/** The card something was last done to: with that taken back the page opens on it again, not on its first. */
+let lately: number | null = null;
+
 /** `line`: what is said beside its title. `way`: the way out of it, where the page has one of its own. `next`: whether the place says what one is made better. */
 export function Whole(props: { readonly box: Props["box"]; readonly cards: readonly One[]; readonly zone: string; /** Her relics, which change what a card does. */ readonly relics: readonly string[]; readonly title: string; readonly line?: ReactNode; readonly way?: ReactNode; readonly next: Next; readonly deed?: Deed }) {
   const { box, cards, zone, deed } = props, phone = onPhone(box), u = unitOf(box), k = phone ? 0.46 : u, room = roomOf(box);
@@ -80,14 +86,15 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
   const small = Math.max(15.5, 15.1 / box.scale);
   // The letters are reckoned, not measured: where one more line comes of them than there is room for, all of it is laid a little closer.
   const n = cards.length, [fits, setFits] = useState({ n, by: 1 }), by = fits.n === n ? fits.by : 1;
-  const laid = layWhole(cards, { w, h: tall * by }, u, phone, by < 1 ? 0 : FOOT - 8, small);
+  const laid = layWhole(cards, { w, h: tall * by }, u, phone, by < 1 ? 0 : FOOT - 8, small, useGrows());
   const list = useRef<HTMLDivElement>(null), place = useRef<HTMLDivElement>(null), highs = useHighs(list, `${n} ${laid.e} ${laid.cols} ${laid.mini}`);
   useLayoutEffect(() => {
     const el = list.current;
     if (el !== null && !laid.runs && el.scrollHeight > el.clientHeight + 1 && by > 0.7) setFits({ n, by: by - 0.04 });
   });
   const { below, above, on, back, drags } = useRuns(list, laid.runs, highs);
-  const [seen, see] = useState<number | null>(null), [held, hold] = useState<number | null>(null), done = deed?.done ?? null;
+  const [seen, see] = useState(lately), [held, hold] = useState<number | null>(null), done = deed?.done ?? null;
+  useEffect(() => { if (done !== null) lately = done; }, [done]);
   const at = (uid: number | null): One | undefined => cards.find((c) => c.uid === uid), one = at(done) ?? at(held) ?? (phone ? undefined : at(seen) ?? cards[0]), open = phone && one !== undefined;
   // Its edge is level with that of the first in the list.
   const lead = phone ? 0 : laid.apart / 2, free = held === null || done !== null;
@@ -274,5 +281,5 @@ ${DRAWER} > .row:first-child { position: absolute; z-index: 1; right: 10px; top:
 .m-place-at[data-takes] > .m-place > .m-place-all { cursor: pointer; }
 /* The one that stands large is cut out of the list too; held there, by a heavier edge. */
 .m-whole[data-form="desk"] .m-card[data-on] .m-slip, .m-whole[data-form="desk"] .m-of:hover .m-slip, .m-of > .m-card:is(:focus-visible, :active) .m-slip { opacity: 1; } .m-of > .m-card:is([data-held], :focus-visible, :active) .m-slip path { stroke-width: 3; }
-${P} .m-all > header { gap: 18px; padding-bottom: 6px; } ${P} .m-rubric { font-size: 24px; } ${P} .m-kinds { font-size: var(--small); gap: 14px; }
+${P} .m-all > header { gap: 18px; padding-bottom: 6px; } ${P} .m-rubric { font-size: 24px; } ${P} .m-kinds { font-size: var(--small); gap: 14px; } @media (max-width: 760px) { ${P} .m-all > header { gap: 10px; } ${P} .m-kinds { gap: 8px; } ${P} .m-kinds > span { gap: .28em; } }
 `;

@@ -225,7 +225,7 @@ function census(game: Game, state: GameState): string | null {
     ...(piles.resolving === null ? [] : [piles.resolving]),
     ...(state.screen.enc.undealt ?? []),
     ...(state.screen.enc.taken ?? []).map((t) => t.card),
-    ...(pending?.choice.choice === "scryPlace" ? pending.choice.revealed : []),
+    ...(pending?.choice.choice === "scryPlace" ? pending.choice.revealed : pending?.choice.choice === "fromList" ? pending.choice.laid : []),
   ];
   const home = mechSitsOut(game, state.run);
   const deck = Object.values(state.run.deck).filter((c) => c.lifetime !== "favor").map((c) => c.uid).filter((uid) => !home.has(uid) || placed.includes(uid));

@@ -38,6 +38,7 @@ export function shownCardTexts(obs: Observation): string[] {
   if (s.view !== "encounter") return [];
   const cards: CardFaceView[] = [...s.hand, ...s.window, ...s.habits];
   if (s.pending !== null && s.pending.choice === "scryPlace") cards.push(...s.pending.revealed);
+  if (s.pending !== null && s.pending.choice !== "scryPlace" && s.pending.list !== undefined) cards.push(...s.pending.list.cards.map((x) => x.card));
   const names = vocabularyOf(obs);
   return [...cards.map(cardTextKey), ...statusesNoted(s, names.statuses, names.words).map((d) => statusNoteKey(d.id))];
 }
@@ -203,7 +204,9 @@ function step(s: StepView | OptionalStepView, n: string, open: boolean): string 
   // A deed done more than once is counted beside the symbols: "0 of 8, or 1 of 3".
   const deed = s.goals.find((g) => g.goal === "deed");
   const times = deed === undefined || deed.goal !== "deed" || deed.count === 1 ? null : `${deed.done} of ${deed.count}`;
-  const progress = s.filled || (s.size === null && times === null) ? "" : `, ${[...(s.size === null ? [] : [`${s.placed} of ${s.size}`]), ...(times === null ? [] : [times])].join(", or ")}`;
+  // A man's own step that any symbol goes on says in its text how many lie there and how many are missing.
+  const onHim = s.goals.some((g) => g.goal === "symbols" && g.worth !== undefined);
+  const progress = s.filled || onHim || (s.size === null && times === null) ? "" : `, ${[...(s.size === null ? [] : [`${s.placed} of ${s.size}`]), ...(times === null ? [] : [times])].join(", or ")}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
   // Rule 193: the kit's piece the step is worked with; rules 105, 141: what gave it its start.
@@ -285,6 +288,7 @@ function sharedReason(whys: readonly (string | null)[]): string | null {
 function marks(h: HandCardView, v: EncounterView): string {
   const out: string[] = [];
   if (h.miss === "misses") out.push("[misses this turn]");
+  if (h.miss === "sweeps") out.push("[misses this turn: hits all enemies instead]");
   if (h.miss === "paid") out.push(`[marked to miss: +${v.drinking.relief.missPaid} energy to hit]`);
   if (h.health !== undefined) out.push(`[you are short of energy: playing it takes ${h.health} health too]`);
   if (h.deadSymbols.length > 0) out.push(`[dead symbols: ${h.deadSymbols.join(", ")}${v.drinking.relief.deadSpendsWild ? "; spends as 1 wild" : ""}]`);
@@ -374,6 +378,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
     const life = e.untouchable === true ? "" : uses("block") && (e.body === undefined || e.block > 0) ? `${body}, ${blockWord(w)} ${e.block}` : body;
     lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
+    if (e.bribe !== undefined) lines.push(`    Any card spent on it makes it Hesitate (${e.bribe.left} left${e.bribe.open ? "" : ", and you cannot now"})`);
+    if (e.pinned !== undefined) lines.push(`    Pinned on it: Fill ${e.pinned} when it is defeated or you make it flee`);
     if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map(cardLabel).join(", ")}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
@@ -422,7 +428,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const shared = uses("energy") || v.hand.some((h) => h.why === null) ? null : sharedReason(v.hand.map((h) => h.why));
   lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
-  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
+  for (const h of v.hand) lines.push(`  ${card(h)}${h.rule === undefined ? "" : ` [${h.rule}]`}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
   // Said while a draw or two would reach it. Regression (a test player of Mothlight's, 2026-12-23): nothing said that a full hand takes no more.
   if (v.hand.length >= v.handCap - 2) lines.push(`Your hand holds ${v.handCap} cards at most: once it is full nothing more is drawn, and a card made does not reach it.`);
   if (v.rack !== undefined) lines.push("Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...v.rack.map(({ card: f }) => `  ${f.name} [${f.symbols.join(" ")}]: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
@@ -437,6 +443,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). ${w.discardPile ?? "Discard"}: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` ${w.standingPile ?? "Standing"}: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
+  if (v.sleepsOn !== undefined) lines.push(`Use none of your spend limit this turn, and next turn ${twiceSaid(v.sleepsOn === "all")}.`);
+  if (v.twice !== undefined) lines.push(`This turn ${twiceSaid(v.twice === "all")}.`);
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
   const at = v.beats.findIndex((b) => b.state === "open");
   const open = v.beats[at]?.steps.filter((s) => !s.filled) ?? [];
@@ -447,6 +455,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const fate = later ? "held for a later step that needs them, the rest lost" : "lost";
     lines.push(`No open step takes symbols: symbols spent now are ${fate}${optional ? " unless the optional step takes them" : ""}${ruleCited(w, "rule 28")}.`);
   }
+  for (const g of v.given ?? []) lines.push(`${g.n} ${g.n === 1 ? "symbol" : "symbols"} from ${g.name} on the way: on the case with the first card you play, or as this turn ends.`);
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
   // Rule 172: what the next turn reads if you end your turn now.
   if (v.drinking.next !== null) lines.push(`${v.drinking.next.text}${ruleCited(w, "rule 172")}.`);
@@ -466,6 +475,10 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
       // in after the shuffle don't need to be specifically marked. You can just shuffle."
       p.revealed.forEach((c, i) => lines.push(`  ${p.window.length + i + 1}. new: ${card(c)}`));
       lines.push('  Answer once with "scry: keep" and the cards to keep, front first, each by its name and number ("Jab #3") or its number ("#3"), separated by commas; each card you leave out goes to your discard pile. "scry: keep" alone discards them all.');
+    }
+    else if (p.list !== undefined) {
+      lines.push(`${p.list.title}${p.list.cost === undefined ? "" : ` (${p.list.cost})`}:`);
+      p.list.cards.forEach((c, i) => lines.push(`  ${i + 1}. ${card(c.card)}${c.why === null ? "" : ` [not now: ${c.why}]`}`));
     }
     else if (p.tears !== undefined) lines.push(`Take symbols off the case, one at a time: ${p.tears.from.map((x) => `up to ${x.n} off ${v.beats.flatMap((b) => b.steps).find((s) => s.key === x.step)?.name ?? x.step}`).join(", ")}.`);
     else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);
@@ -911,6 +924,9 @@ export function renderIntro(intro: IntroData | undefined): string | null {
 export function endingLine(l: EndingPanel["lines"][number]): string {
   return l.narrated === true ? ` ${l.says}` : ` ${l.name}: “${l.says}”`;
 }
+
+/** What counts twice in the turn after you slept on it (Sleep on It). */
+export const twiceSaid = (all: boolean): string => (all ? "everything you put on the case counts twice" : "each symbol you spend counts twice");
 
 /** Held symbols in rule 1's order, then wilds: "lens, book, 1 wild" (rule 28). */
 export function heldText(symbols: readonly string[], wilds: number): string {

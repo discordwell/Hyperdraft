@@ -1,10 +1,10 @@
-# Everybody Back In: Mobile Task Forces in the ordinary fights, and nine new cards (live since 15:10, 2809dc9fe6), read by 15:31 UTC on 24 December 2026
+# Everybody Back In: three cards that let you pick (live since 17:59, 72ffd56002), read by 18:59 UTC on 24 December 2026
 
-- **Hard is as hard as it was, and asks a deck made with care.** A test player who tries each offered card out in fights before it takes it won 4 of its first 17 runs, and 3 of the same 17 on the build before.
-- **The new enemies fight like the ones they replaced.** Ordinary fights cost the same in every act. The Fox Captain pushes harder for everybody in the cage with him, and with him the Showers cost 4 health where they cost 2.
-- **Two of the nine new cards are strong: Just a Rehearsal and I'll Pay You to Get In.** Two copies of either save 6 to 9 health at a boss of Act 2, and nobody who held them was ended there.
-- **The other seven do nothing against a boss.** They need a crowd. Where there is one, Traffic Jam, Switcheroo and Tug of War save 4 or 5 health. Switcheroo is often in hand with nobody in the cage to swap.
-- **One to One is the hard fight that ends runs in Act 2.** Be through with SCP-914 by turn 5. Whoever is still in there on turn 8 seldom comes out, even with full health.
-- **The bosses are as they were.** In Act 2 SCP-1471 is the dearest. Of the last three doors the Front Gate is.
-- **What to change first:** give Switcheroo and the other crowd cards something to do against one big thing alone.
-- How: seventeen whole runs on Hard. For the cards, two copies of each were laid into fifteen decks these runs had in Act 2, before its three bosses and one ordinary fight; One to One was fought twice by twenty decks and the Showers twice by twenty. The bosses were read on older builds of today. Our player weighs one turn at a time, so it may miss what Foot in the Door and Hold It In are worth. It sees only what a player sees.
+- **Hard is hard here.** The strongest test player won 5 of 20 runs, one that chooses as people do 4 of 20, and a beginner none of 38.
+- **Act 2 is where runs end,** 9 of the strongest player's 15 lost ones and 31 of the beginner's 38. For a beginner it is the ordinary fights: The Quiet Room, Held, Overtime and Lab Four.
+- **The three new cards are worth a place in a deck that goes to O-5.** Two copies of Free Samples save 11 health there, of Lost Episodes 10, of The Big Reveal 6. In a short fight like Overtime they do nothing that can be told apart from no card.
+- **One to One is the hard fight that ends runs in Act 2.** Be through with SCP-914 by turn 5. Whoever is still in there on turn 8 seldom comes out.
+- **Quiet, Please never ends for a deck without Loud cards:** SCP-939 bites only for those. It is being mended.
+- **Just a Rehearsal and I'll Pay You to Get In are the strongest of the older new cards.** Switcheroo is often in hand with nobody in the cage to swap.
+- **What to change first:** the ordinary rooms of Act 2, so that a deck that has just learned the game gets through two or three of them.
+- How: forty whole runs on Hard by the two strong players and forty by the beginner, two of which never ended, on 826ff2068e. For the new cards two copies of each were laid into fifteen decks of these runs, before O-5 and Overtime, each fight dealt twice, on this build. The players see only what a player sees.

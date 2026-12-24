@@ -523,10 +523,15 @@ describe("Act 3's elites", () => {
 
   // A player, 2026-12-23: his step "began at 4 of 5, and nobody says why". It was a relic of his own.
   it("a step that a relic of yours has begun says which one", () => {
-    const steps = (relics: RelicId[]) => { const v = observe(game, start("the_other_mr_sloane", PUNCH, [], 900, relics)).screen; if (v.view !== "encounter") throw new Error("no fight"); return v.beats[0]!.steps.map((x) => [x.placed, x.startedBy, x.startRelic]); };
+    const fresh = (relics: RelicId[]) => start("the_other_mr_sloane", PUNCH, [], 900, relics);
+    const steps = (s: GameState) => seen(s).beats[0]!.steps.map((x) => [x.placed, x.startedBy, x.startRelic]);
     const press = "press_card" as RelicId;
-    expect(steps([press])).toEqual([[1, ["Press Card"], press], [0, undefined, undefined]]);
-    expect(steps([])).toEqual([[0, undefined, undefined], [0, undefined, undefined]]);
+    const none = [0, undefined, undefined];
+    // Which of the two it begins is his to say, so it goes down with the first card he plays.
+    expect([steps(fresh([press])), seen(fresh([press])).given]).toEqual([[none, none], [{ relic: press, name: "Press Card", n: 1 }]]);
+    const first = seen(fresh([press]));
+    expect(steps(act(fresh([press]), `play:${first.hand[0]!.uid}:e${first.enemies[0]!.uid}`))).toEqual([[1, ["Press Card"], press], none]);
+    expect(steps(fresh([]))).toEqual([none, none]);
   });
 
   it("the Bailiff: the newest relic is off, reading the writ brings it back, and with his last tag he leaves with one", () => {
@@ -746,20 +751,27 @@ describe("Act 3's rooms", () => {
     const swings = (x: GameState) => seen(x).enemies.map((e) => (e.intent?.parts.length ?? 0) > 0);
     const sign = (x: GameState) => ((n) => [n.short, n.sign.n])((seen(x).mech as unknown as { case: { now: { short: string; sign: { n: string } } } }).case.now);
     expect(seen(s).enemies.map((e) => e.holds?.map((c) => c.card))).toEqual(Array.from({ length: 5 }, () => [HEAVY.id]));
+    // Regression (the Wake, 2026-12-24): the sign said how many stand up next turn and nobody's row said who. He shows the
+    // blow he comes up with behind what he does now, and one on his feet already shows it once.
+    const rises = (x: GameState) => seen(x).enemies.map((e) => e.next !== undefined);
     expect(sign(s)).toEqual(["Another stands up next turn", "+1"]);
+    expect(rises(s)).toEqual([true, false, false, false, false]);
     // A lens for the second of them.
     s = act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.action.enemy === seen(s).enemies[1]!.uid)!.key);
     expect(seen(s).hand.filter((c) => c.card === HEAVY.id).map((c) => c.cost)).toEqual([0]);
     expect(seen(s).enemies[1]!.answer, "he has nothing more to give").toBeUndefined();
     expect(sign(s)).toEqual(["2 more stand up next turn", "+2"]);
+    expect(rises(s)).toEqual([true, true, false, false, false]);
     s = act(s, "endTurn:");
     expect(s.run.hp).toBe(900);
     expect(swings(s)).toEqual([true, true, false, false, false]);
     // The second of them was the next to stand, and is up.
     expect(sign(s)).toEqual(["Nobody else stands up next turn", "+0"]);
+    expect(rises(s)).toEqual([false, false, false, false, false]);
     s = act(s, "endTurn:");
     expect(swings(s)).toEqual([true, true, false, false, false]);
     expect(sign(s)).toEqual(["Another stands up next turn", "+1"]);
+    expect(rises(s)).toEqual([false, false, true, false, false]);
     s = act(s, "endTurn:");
     expect(swings(s)).toEqual([true, true, true, false, false]);
   });
@@ -974,6 +986,14 @@ describe("Act 3's rooms", () => {
     }
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
     expect(s.run.gold).toBe(150);
+  });
+
+  it("Five at Table: the card The Old One-Two has you spend names one of them dead, over the limit", () => {
+    let s = act(start("five_at_table", noir.content.cards["the_old_one_two" as keyof typeof noir.content.cards] as CardDef), "endTurn:");
+    const limit = seen(s).spendLimit;
+    s = act(s, legalActions(game, s).find((l) => l.action.t === "play")!.key);
+    s = act(s, `chooseCard:${seen(s).hand[0]!.uid}>@e2`);
+    expect([seen(s).enemies.some((e) => e.uid === 2), seen(s).spendLimit]).toEqual([false, limit]);
   });
 });
 

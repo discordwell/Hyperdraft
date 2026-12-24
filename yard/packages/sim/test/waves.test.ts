@@ -242,7 +242,7 @@ describe("rule 177: one wave a turn, on Hard with a soured lead", () => {
     expect(view(s).scene.tell?.text).toBe("1 Ragpicker comes in");
     s = endTurn(s);
     expect(view(s).enemies.map((e) => e.enemy)).toEqual(["ragpicker", "ragpicker"]);
-    expect(view(s).scene.tell?.text).toBe("1 Ragpicker and 1 Mugger come in");
+    expect(view(s).scene.tell?.text).toBe("1 Ragpicker and the Ragman's man come in");
     s = endTurn(s);
     expect(view(s).enemies.map((e) => e.enemy)).toEqual(["ragpicker", "ragpicker", "ragpicker", "mugger"]);
   });

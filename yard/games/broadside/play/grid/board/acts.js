@@ -9,6 +9,7 @@
 //   plates { at }: he has pushed ice onto these cells (../shadow/ends/shuts.mjs)
 //   roll  { id }: a great ship rolls about her own length, and her bays have changed sides
 //   scrap { id, i, from, at, face, stopped }: a great ship throws the ith piece overboard, and what it hits is in `does`; stopped: a gun shoots it down there
+//   haul  { id, to, thing, from, at }: a Hauler goes to a thing, by its id or null for a block of rubble, takes it from one space to another and lies at `to` then; id null: it goes back by itself
 //   sweep { id, by, cells }: the Wrecking Ball of a great ship comes round over these cells, by: the way she has swung; whom it hits is in `does`
 //   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }     dies { id, then, half }: a great ship is lost; then: the half of him that is he from here on; half: it was only that, and he fights on     order { is, text, ... }
 // `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
@@ -50,6 +51,7 @@ export function acts(events, bodies) {
     else if (e.t === 'gone' && e.why === 'home') now = null // it is aboard
     else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece, bay: e.bay, of: e.his ? 'him' : 'me' }) }
     else if (e.t === 'sweep') now = push({ do: 'sweep', id: e.id, by: e.by, cells: e.cells })
+    else if (e.t === 'haul') { const own = !e.back && out.findLast((a) => a.do === 'move' && a.id === e.id), what = { do: 'haul', thing: e.piece?.id ?? null, from: e.from, at: e.at }; if (own) Object.assign(own, what); else push({ ...what, id: e.back ? null : e.id, to: at.get(e.id) }); if (e.piece) at.set(e.piece.id, e.at); now = null }
     else if (e.t === 'roll') { push({ do: 'roll', id: e.id }); now = null }
     else if (e.t === 'scrap') now = push({ do: 'scrap', id: e.id, i: e.i, from: e.from, at: e.at, face: e.face, ...(e.stopped && { stopped: true }) })
     else if (e.t === 'order') { push({ do: 'order', ...e }); now = null }

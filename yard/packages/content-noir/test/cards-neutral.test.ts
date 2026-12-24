@@ -161,8 +161,8 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Big Score", "Your spend limit is 1 higher this case. Exhaust.", "Your spend limit is 1 higher this case. Draw 2 cards. Exhaust."],
     [
       "Desk Job",
-      "Your spend limit is 1 lower. Whenever you spend 2 or more cards and none fits, next turn, draw 3 cards.",
-      "Draw 1 card. Your spend limit is 1 lower. Whenever you spend 2 or more cards and none fits, next turn, draw 3 cards and gain 1 energy.",
+      "Your spend limit is 1 lower. Whenever you spend 2 or more cards (1 at a limit of 1) and none fits, next turn, draw 3 cards.",
+      "Draw 1 card. Your spend limit is 1 lower. Whenever you spend 2 or more cards (1 at a limit of 1) and none fits, next turn, draw 3 cards and gain 1 energy.",
     ],
   ])("%s", (name, text, upgraded) => {
     const def = byName(name);
