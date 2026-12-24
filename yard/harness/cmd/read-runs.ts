@@ -7,19 +7,22 @@
 // It watches folders of run logs. A run is read when its log is new or has grown since it was last read, and it has
 // ended or its log has not changed for ten minutes. The page says how the run ended and where; its health by fight; what
 // was offered, taken and passed; the rests and hard fights; a card held and looked at and never played; a choice still
-// open where the run was left; the longest pauses before a choice (packages/sim/src/run-page.ts). It is written at once,
+// open where the run was left; the longest pauses before a choice; and turn by turn, moves taken back, turns that took
+// long, cards left that could be played, turns in which nothing they could do changed anything for a foe, and the same
+// thing tried again and again (packages/sim/src/run-page.ts). It is written at once,
 // and again as each test player ends its run from the same start on the same build (packages/sim/bin/play-build.ts).
 //
 // Each run is replayed on the build that wrote it, in a scratch copy of its commit (run/on-build.ts), by today's reader
 // laid in that copy (packages/sim/src/run-facts.ts). A commit this repository does not hold is read on another build of the
 // same content when one of the logs names it, and is asked of origin when none does. A run that cannot be read has
-// a page that says why, and is tried again after an hour, then two, then four; so is a test player that did not play.
+// a page that says why, with what its log alone tells of its turns, and is tried again after an hour, then two, then four;
+// so is a test player that did not play. A game whose rules are its own, not the chassis's, has a page of its turns.
 //
 // Anyone can send the site a log, and its header names any commit it likes. With the fetched builds.jsonl (the builds the
 // site served) in a --from folder or beside it, no other build is copied or run, as in `yard runs`; with none, only a
 // commit on a branch of this repository or of its origin is.
 //
-// The folder of pages holds index.md, a page a run, runs/<run>.json (what was read, whole) and rows/ (the test players'
+// The folder of pages holds index.md, turns.md (each run's turns in one line), a page a run, runs/<run>.json (what was read, whole) and rows/ (the test players'
 // rows). A watch that was stopped goes on from there.
 //
 // --from DIR      a folder of run logs (*.jsonl); repeatable. Default: where fetch-runs.sh puts the site's runs
@@ -46,9 +49,11 @@ import type { RunLog } from "../../packages/protocol/src/index.ts";
 import { ID_PATTERN, RunLogError, readRunLog } from "../../packages/protocol/src/index.ts";
 import type { KitRow } from "../../packages/sim/src/kit-row.ts";
 import { readRows } from "../../packages/sim/src/kit-row.ts";
-import type { Facts, PlayedGame, RunFacts } from "../../packages/sim/src/run-facts.ts";
+import type { Facts, OwnFacts, PlayedGame, RunFacts } from "../../packages/sim/src/run-facts.ts";
 import type { Beside } from "../../packages/sim/src/run-page.ts";
-import { runPage, stuck } from "../../packages/sim/src/run-page.ts";
+import { ownPage, runPage, stuck, timeText, turnNumbers, turnSection } from "../../packages/sim/src/run-page.ts";
+import type { TurnsRead } from "../../packages/sim/src/run-turns.ts";
+import { turnsOfLog } from "../../packages/sim/src/run-turns.ts";
 import { measuredAs } from "../../packages/sim/src/strongest.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 import { gitTry, topOf } from "../run/lanes.ts";
@@ -77,8 +82,11 @@ export type Kept = {
   readonly beside: Readonly<Record<string, { readonly row: KitRow } | Missed>>;
 };
 
-/** What reading a run gave: its facts and the commit it was read on, or why there are none and what its log says of it. */
-export type Read = { readonly facts: RunFacts; readonly commit: string } | { readonly why: string; readonly log: Pick<RunLog, "header" | "footer"> };
+/** What reading a run gave: its facts, or its turns alone for a game with rules of its own, and the commit it was read on; or why there are none and what its log says of it. */
+export type Read =
+  | { readonly facts: RunFacts; readonly commit: string }
+  | { readonly own: OwnFacts; readonly commit: string }
+  | { readonly why: string; readonly log: Pick<RunLog, "header" | "footer">; readonly turns?: TurnsRead | null };
 type Played = { readonly row: KitRow } | { readonly why: string };
 /** A test player that did not play a run: why, how many times in a row, and when last. */
 type Missed = { readonly why: string; readonly failed: number; readonly at: string };
@@ -140,8 +148,11 @@ export function isReady({ log: { actions, footer }, changedAt }: Found, before: 
 
 // ---- reading on the build that wrote it --------------------------------------------------------------------------------
 
-/** Today's reader, as it is laid in a build's copy: one folder in the build's sim, nothing of the build's written over. */
-const READER = ["run-facts.ts", "kit-record.ts", "kit-row.ts"];
+/**
+ * Today's reader, as it is laid in a build's copy: one folder in the build's sim, nothing of the build's written over. It is
+ * the reader the command began with: a watch goes on for days, in a tree whose files change under it.
+ */
+const READER = ["run-facts.ts", "run-turns.ts", "kit-record.ts", "kit-row.ts"].map((f) => ({ f, text: readFileSync(join(YARD, "packages/sim/src", f), "utf8") }));
 
 /** The game a log names, by its manifest's id or as the first game's logs do by its pack's export: from the build's manifests, else this tree's. */
 function gameIn(yard: string, name: string): PlayedGame | null {
@@ -155,7 +166,7 @@ function gameIn(yard: string, name: string): PlayedGame | null {
   return null;
 }
 
-type Got = { readonly facts: RunFacts; readonly commit: string } | { readonly why: string };
+type Got = Exclude<Read, { readonly why: string }> | { readonly why: string };
 type Ran = { readonly code: number | null; readonly out: string; readonly err: string };
 const runNode = (args: readonly string[], cwd: string, limitMs: number): Promise<Ran> =>
   new Promise((done) => {
@@ -181,7 +192,7 @@ async function readOnBuild(commit: string, runs: readonly Found[], workers: numb
     const { not } = mendReaders(copy.yard, YARD);
     const at = join(copy.yard, "packages/sim/read");
     mkdirSync(at, { recursive: true });
-    for (const f of READER) copyFileSync(join(YARD, "packages/sim/src", f), join(at, f));
+    for (const { f, text } of READER) writeFileSync(join(at, f), text);
     const queue = [...runs];
     const work = async (): Promise<void> => {
       for (let f = queue.shift(); f !== undefined; f = queue.shift()) {
@@ -207,7 +218,8 @@ function readOf(r: Ran, commit: string, also: string): Got {
   } catch {
     return { why: `the reader ended with no answer (${r.code === null ? "stopped after 15 minutes" : `code ${r.code}`}): ${r.err.trim().split("\n").slice(-3).join(" ")}` };
   }
-  return facts.ok ? { facts: facts.facts, commit } : { why: `${facts.why.split("\n")[0]}${also}` };
+  if (!facts.ok) return { why: `${facts.why.split("\n")[0]}${also}` };
+  return "own" in facts ? { own: facts.own, commit } : { facts: facts.facts, commit };
 }
 
 // ---- the test players --------------------------------------------------------------------------------------------------
@@ -331,14 +343,14 @@ export class Watch {
       ended: footer !== null,
       readAt: at,
       page: before?.page ?? `${(h.startedAt ?? at).slice(0, 16).replace(/[-:]/g, "").replace("T", "-")}-${plain(h.game).replace(/[^\w-]+/g, "-")}-${h.runId.slice(0, 10)}.md`,
-      read: "why" in r ? { why: r.why, log: { header: h, footer } } : r,
+      read: "why" in r ? { why: r.why, log: { header: h, footer }, turns: turnsOfLog(actions) } : r,
       failed: "why" in r ? (before?.failed ?? 0) + 1 : 0,
       // The start is the same however far the run went on: a row that is there stays.
       beside: this.o.again === true ? {} : (before?.beside ?? {}),
     };
     this.keep(k);
     // What this run played says something of a card another left in hand.
-    if (!("why" in r)) for (const x of this.kept.values()) if (x.run !== k.run && !("why" in x.read) && x.read.facts.game === r.facts.game && stuck(x.read.facts).length > 0) this.put(x.page, this.pageOf(x));
+    if ("facts" in r) for (const x of this.kept.values()) if (x.run !== k.run && "facts" in x.read && x.read.facts.game === r.facts.game && stuck(x.read.facts).length > 0) this.put(x.page, this.pageOf(x));
     this.o.say(`${at.slice(0, 16).replace("T", " ")} ${titleOf(k)}: ${join(this.o.out, k.page)}`);
   }
 
@@ -349,7 +361,7 @@ export class Watch {
         const k = this.kept.get(run);
         const id = `${run} ${player}`;
         if (this.playing.size >= this.o.workers) return;
-        if (k === undefined || "why" in k.read || this.playing.has(id)) continue;
+        if (k === undefined || !("facts" in k.read) || this.playing.has(id)) continue;
         const had = k.beside[player];
         if (had !== undefined && ("row" in had || !dueAgain(had.failed, had.at, this.o.now()))) continue;
         const missed = (why: string): Missed => ({ why, failed: (had?.failed ?? 0) + 1, at: new Date(this.o.now()).toISOString() });
@@ -370,18 +382,19 @@ export class Watch {
     this.put(join("runs", `${k.run}.json`), `${JSON.stringify(k)}\n`);
     this.put(k.page, this.pageOf(k));
     const newest = [...this.kept.values()].sort((a, b) => b.page.localeCompare(a.page));
+    this.put("turns.md", turnsPage(newest));
     this.put("index.md", `# Runs read\n\n${newest.map((x) => `- ${(x.startedAt ?? x.readAt).slice(0, 16).replace("T", " ")} [${titleOf(x)}](${x.page})`).join("\n")}\n`);
   }
 
   private pageOf(k: Kept): string {
-    if ("why" in k.read) return unreadPage(k, k.read);
+    if (!("facts" in k.read)) return barePage(k, k.read);
     const { facts } = k.read;
     const beside = [...new Set([...this.o.beside, ...Object.keys(k.beside)])].map((p): Beside => {
       const had = k.beside[p];
       const name = NAMES[p] ?? p;
       return had === undefined ? { name, why: "still to play" } : "row" in had ? { name, row: had.row } : { name, why: `${had.why}${had.failed > 1 ? `, ${had.failed} times` : ""}` };
     });
-    const others = [...this.kept.values()].flatMap((x) => (x.run !== k.run && !("why" in x.read) && x.read.facts.game === facts.game ? [x.read.facts] : []));
+    const others = [...this.kept.values()].flatMap((x) => (x.run !== k.run && "facts" in x.read && x.read.facts.game === facts.game ? [x.read.facts] : []));
     return runPage(facts, beside, k.readAt, others);
   }
 
@@ -393,16 +406,30 @@ export class Watch {
   }
 }
 
-const titleOf = (k: Kept): string => ("why" in k.read ? unreadPage(k, k.read) : runPage(k.read.facts, [], k.readAt)).split("\n")[0]!.replace(/^# /, "");
+const barePage = (k: Kept, read: Exclude<Read, { readonly facts: RunFacts }>): string => ("why" in read ? unreadPage(k, read) : ownPage(read.own, k.readAt));
+const titleOf = (k: Kept): string => ("facts" in k.read ? runPage(k.read.facts, [], k.readAt) : barePage(k, k.read)).split("\n")[0]!.replace(/^# /, "");
+
+/** Every run's turns in one line each, newest first. */
+function turnsPage(newest: readonly Kept[]): string {
+  const rows = newest.flatMap((k): string[] => {
+    const read = "facts" in k.read ? k.read.facts.turns : "own" in k.read ? k.read.own.turns : k.read.turns;
+    if (read === undefined || read === null || read.turns.length === 0) return [];
+    const n = turnNumbers(read);
+    const of = (x: number | null): string => (x === null ? "" : String(x));
+    return [`| [${(k.startedAt ?? k.readAt).slice(0, 16).replace("T", " ")} ${titleOf(k)}](${k.page}) | ${[n.turns, n.usualMs === null ? "" : timeText(n.usualMs), n.back, n.usualMs === null ? "" : n.long, of(n.left), of(n.unmoved), n.again].join(" | ")} |`];
+  });
+  const head = ["Run", "Turns", "Half of them longer than", "Moves taken back", "Turns three times as long", "Turns ended with a card left to play", "Turns in which nothing they could do changed anything for a foe", "The same move taken back more than three times in a turn"];
+  return `# Turn by turn\n\nAn empty place: the run could not be played again, or its log has no times.\n\n| ${head.join(" | ")} |\n|${head.map(() => "---").join("|")}|\n${rows.join("\n")}\n`;
+}
 
 /** A word of a log's own as a page may hold it: a log that did not replay can say anything there. */
 const plain = (said: string | null): string => (said ?? "unknown").replace(/[^\w. -]+/g, " ").trim().slice(0, 40);
 
-/** The page of a run that could not be replayed: why, and what its log says of itself. */
-function unreadPage(k: Kept, { why, log: { header: h, footer } }: Extract<Read, { readonly why: string }>): string {
+/** The page of a run that could not be replayed: why, and what its log says of itself and of its turns. */
+function unreadPage(k: Kept, { why, log: { header: h, footer }, turns }: Extract<Read, { readonly why: string }>): string {
   const s = footer?.summary;
   const says = s === undefined ? "The log has no end." : `Its own log says: ${plain(String(s.result))}${[s.act, s.day, s.hp, s.maxHp].every((n) => typeof n === "number") ? `, Act ${s.act}, day ${s.day}, ${s.hp} of ${s.maxHp} health` : ""}.`;
-  return `# ${plain(h.game)}, ${h.setup.difficulty}: not read\n\nRun ${k.run.slice(0, 10)}, build ${plain(h.build.commit)}, ${k.actions} actions. Tried ${k.readAt.slice(0, 16).replace("T", " ")} UTC.\n\nIt could not be replayed: ${why}.\n\n${says}\n`;
+  return `# ${plain(h.game)}, ${h.setup.difficulty}: not read\n\nRun ${k.run.slice(0, 10)}, build ${plain(h.build.commit)}, ${k.actions} actions. Tried ${k.readAt.slice(0, 16).replace("T", " ")} UTC.\n\nIt could not be replayed: ${why}.\n\n${says}\n${turns === undefined || turns === null ? "" : `\n${turnSection(turns).join("\n")}\n`}`;
 }
 
 /** Whether a folder, or the nearest one above it that exists, is in a git checkout. */

@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { loopOf, withDeals, withNamedTuning } from "@yard/core";
 import type { CardId, Game } from "@yard/core";
+import { noir as harrow } from "@yard/content-noir";
 import { probe1 } from "../../content-probe/src/index.ts";
 import { LoopFinder, applyOverrides, manifestOf } from "../src/index.ts";
 import { endlessLines } from "../src/loops-run.ts";
@@ -69,6 +70,76 @@ describe("a turn without end", () => {
     expect(finder.tell(got)).toMatchObject({ how: "bought", adds: ["1 health", `${59 * 14} damage`, "the boss of act 1 on Hard (98)"] });
     // Two rounds and the third kills her: 42 of 98.
     expect(paid(20).endless(["k13", "k13", "k12"])).toBeNull();
+  });
+});
+
+describe("Harrow, as a run can have it at the end of Act 1", () => {
+  // The starting deck with two of its cards taken out, as many as a run has had out by then, and the two cards that are
+  // made better first; and beside it the sets the search found (2026-12-23) that went round and added something in most
+  // deals. Two of a card the deck has are that one and a copy.
+  const DECK = ["case_file+", "shot_of_rye+", "jab", "jab", "duck", "gumshoe", "snoop", "sweet_talk", "hangover"];
+  const FOUND = [
+    ["case_file+", "cheap_shot+"], ["case_file+", "fire_escape+"], ["case_file+", "loose_lips"], ["case_file+", "spare_no_expense"], ["case_file+", "weed_out+"], ["case_file+", "run_for_it+"],
+    ["three_card_monte+", "connections"], ["night_owl", "night_owl", "lateral_thinking", "cheap_shot+"], ["pick_the_lock", "ace_in_the_hole", "cheap_shot+"],
+    ["pick_the_lock", "pick_the_lock+", "relic two_headed_coin"], ["pick_the_lock", "pick_the_lock+", "connections"], ["pick_the_lock", "pick_the_lock+", "relic matchbook"], ["pick_the_lock", "pick_the_lock+", "run_for_it+"], ["pick_the_lock", "pick_the_lock", "spotter"],
+    ["ace_in_the_hole", "ace_in_the_hole", "relic two_headed_coin"], ["ace_in_the_hole", "ace_in_the_hole", "fire_escape+", "rough_up"], ["ace_in_the_hole+", "ace_in_the_hole+", "loose_lips+", "loose_lips+"], ["ace_in_the_hole", "ace_in_the_hole+", "three_card_monte+", "inside_man"],
+    ["three_card_monte+", "three_card_monte+", "relic matchbook"], ["three_card_monte+", "three_card_monte+", "connections"], ["three_card_monte+", "three_card_monte+", "relic two_headed_coin"],
+    ["loose_thread+", "loose_thread+", "relic two_headed_coin"], ["loose_thread+", "loose_thread+", "lateral_thinking", "relic two_headed_coin"], ["loose_thread+", "loose_thread+", "relic matchbook"], ["loose_thread+", "loose_thread+", "connections"],
+    ["night_owl", "night_owl", "relic two_headed_coin"], ["night_owl", "night_owl", "relic matchbook"], ["night_owl", "night_owl", "connections"],
+    ["clean_slate+", "clean_slate+", "relic two_headed_coin"], ["clean_slate+", "clean_slate+", "relic matchbook"], ["clean_slate+", "clean_slate+", "connections"],
+    // One of each: On a Roll's three cards are behind every lap but the first.
+    ["on_a_roll+", "night_owl", "cheap_shot+"], ["on_a_roll+", "night_owl", "cheap_shot+", "relic two_headed_coin"], ["on_a_roll+", "on_a_roll+", "cheap_shot+"],
+  ];
+  // And decks of five to eight cards: a card that draws one for one goes round in those, and pays with whatever pays for a draw.
+  const pairOf = (card: string, ...beside: string[]): string[] => [card, card, ...beside, "duck"];
+  const THIN = [
+    ...["three_card_monte+", "loose_thread+", "night_owl", "clean_slate+"].flatMap((card) => ["relic two_headed_coin", "relic matchbook", "connections"].map((pays) => pairOf(card, pays))),
+    pairOf("snoop+", "dead_to_rights"), pairOf("snoop+", "relic field_glasses"), ["palm_a_card+", "palm_a_card+", "clipping", "jab"],
+    pairOf("peephole", "long_way_round", "dead_to_rights"), pairOf("spotter", "long_way_round", "relic matchbook"),
+    ["three_card_monte+", "palm_a_card+", "connections", "relic two_headed_coin", "jab", "duck"],
+  ];
+  const thinGoesRound = (game: Game): readonly string[] => {
+    const finder = new LoopFinder(game);
+    // Two measures: with the one, no hand it dealt had a Clean Slate that drew.
+    for (const seed of [1, 2]) finder.measure(seed);
+    return THIN.filter((deck) => finder.endless(deck) !== null).map((deck) => deck.join(" & "));
+  };
+  // Jimmy brings back what was spent last turn, which a turn dealt fresh does not have: these two were.
+  const SPENT = ["inside_man", "bad_alibi+"];
+  const jimmyGoes = (game: Game): boolean => {
+    const finder = new LoopFinder(game);
+    finder.measure(1);
+    // Its measure had nothing to take back either: two cards.
+    finder.feeds.set("jimmy+", 2);
+    const deal = finder.begin.bind(finder);
+    finder.begin = (pieces, seed) => {
+      const s = deal(pieces, seed);
+      if (s === null || s.screen.screen !== "encounter") return s;
+      s.screen.enc.spentLast = Object.values(s.run.deck).filter((c) => SPENT.includes(`${c.card}${c.tier > 0 ? "+" : ""}`)).map((c) => c.uid);
+      return s;
+    };
+    return [7, 8, 9].filter((seed) => finder.endless(["case_file+", "jab", "gumshoe", "snoop", "hangover", "jimmy+", ...SPENT, "spare_no_expense+"], 6, seed, 80) !== null).length >= 2;
+  };
+  const goesRound = (game: Game): readonly string[] => {
+    const finder = new LoopFinder(game);
+    finder.measure(1);
+    // In most deals: a set that needs the one lucky order is no way to play. Two Clean Slates have one, for they Exhaust
+    // four cards of the deck to come round.
+    return FOUND.filter((own) => [7, 8, 9].filter((seed) => finder.endless([...DECK, ...own], 6, seed, 80) !== null).length >= 2).map((own) => own.join(" & "));
+  };
+
+  it("lets no set the search found go round and add something, now that a card which draws itself again for nothing is played once a turn", { timeout: 120_000 }, () => {
+    expect([goesRound(harrow), thinGoesRound(harrow), jimmyGoes(harrow)]).toEqual([[], [], false]);
+  });
+
+  it("would see one: most of them do where those cards come back in their turn", { timeout: 120_000 }, () => {
+    const again = Object.values(harrow.content.cards).flatMap((c) =>
+      c.type === "junk" ? [] : (["base", "upgraded"] as const).flatMap((f) => (c[f].keywords.includes("onceATurn") ? [{ path: ["cards", c.id, f, "keywords"], value: c[f].keywords.filter((k) => k !== "onceATurn") }] : [])));
+    expect(again.length).toBeGreaterThan(0);
+    const before = applyOverrides(harrow, { tuning: [], content: again });
+    expect(goesRound(before).length).toBeGreaterThan(FOUND.length / 2);
+    expect(thinGoesRound(before)).toEqual(THIN.map((deck) => deck.join(" & ")));
+    expect(jimmyGoes(before)).toBe(true);
   });
 });
 

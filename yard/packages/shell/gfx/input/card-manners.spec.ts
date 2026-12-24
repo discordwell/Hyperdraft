@@ -38,11 +38,17 @@ for (const [fault, count] of [["covered", 9], ["cut", 12], ["flat", 5], ["uneven
     expect(said((await mannersOf(page, { counts: [count] })).found)).toContain(fault);
   });
 
-test("a hand that lets go of its card at every save it opens is not said to jump, but not to have been looked at", async ({ page }) => {
+test("a hand that begins anew at every save is judged by a card that draws, played as the game plays it", async ({ page }) => {
   await open(page, "anew", false);
   const read = await mannersOf(page, { counts: [5] });
+  expect([read.found, read.unread]).toEqual([[], []]);
+});
+
+test("where no such card can be played, a hand that begins anew at every save is said not to have been looked at", async ({ page }) => {
+  await open(page, "unplayed", false);
+  const read = await mannersOf(page, { counts: [5] });
   expect(said(read.found)).not.toContain("jumps");
-  expect(read.unread).toEqual(["a card drawn under the pointer: this hand begins anew at every save"]);
+  expect(read.unread).toEqual(["a card drawn under the pointer: this hand lets go of its card as a save is opened, and no card that draws was found to play"]);
 });
 
 for (const fault of ["covered", "wordless", "small", "flat", "wanders", "unmarked", "twice"] as const)

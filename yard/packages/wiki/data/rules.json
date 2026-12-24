@@ -16,7 +16,8 @@
         9,
         10,
         11,
-        151
+        151,
+        196
       ]
     },
     {
@@ -2031,6 +2032,16 @@
       "order": false,
       "terms": [
         "Somebody at the office door"
+      ],
+      "cites": []
+    },
+    {
+      "n": 196,
+      "section": "2.1",
+      "text": "**Once a turn:** after you play this card, it stays in your discard pile until your turn ends, and a shuffle leaves it there.",
+      "order": false,
+      "terms": [
+        "Once a turn"
       ],
       "cites": []
     }

@@ -8,8 +8,8 @@ import type { Actor, EventOf, MarkKind } from "../shared/timeline/cue.ts";
 import type { ScreenKind } from "../shared/app/store.ts";
 import type { Blow } from "../shared/timeline/blows.ts";
 import { goesOn } from "../shared/timeline/blows.ts";
-import { BOSS, CLOSED_AT, HAND_OUT_EVERY, STAMP } from "../shared/timeline/durations.ts";
-import { BOSS_LANDS_MS, FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
+import { BOSS, CLOSED_AT, DARK_EVERY, HAND_OUT_EVERY, QUIET, STAMP } from "../shared/timeline/durations.ts";
+import { BOSS_LANDS_MS, FALL_LANDS_MS, KNEE_MS, STAGGER_AT, weightOf } from "../shared/theme/weight.ts";
 import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
 import type { SoundId } from "./patches.ts";
 import type { Doer } from "./sounds/blows.ts";
@@ -76,6 +76,10 @@ export type SoundCtx = {
   readonly blow?: Blow;
   /** How many are still standing, this one's fall counted. */
   readonly standing: number;
+  /** How many lamps go out on this stamp: over everybody left standing, where the case closes on it (stage/director.ts `lightsOut`). */
+  readonly lamps?: number;
+  /** The blow that ended him has him on his knee already. */
+  readonly knelt?: boolean;
   /** How many events of this kind came at this same moment before this one: a hand that goes together is one flick after another. */
   readonly nth: number;
   /** Whether anything of yours goes by pairs. */
@@ -122,9 +126,13 @@ function hitSounds(e: EventOf<"hit">, c: SoundCtx): readonly Sound[] {
   // Of blows in a row the last is the whole one.
   out.push({ id: `blow.${how}.${h}`, db: loudOf(through) + (him ? 1 : 0) - (goesOn(c.blow) ? 1.5 : 0), detune: lowOf(through), ...(duck == null ? {} : { duck }), ...(c.blow?.fells === "augie" ? { stopMusic: true } : {}) });
   if (through >= DEEP.from) out.push({ id: "blow.deep", db: deepOf(through), detune: lowOf(through) });
+  // A blow that ends him and puts him on one knee: that is heard on the floor under it.
+  if (c.blow?.fells === "augie" && through >= STAGGER_AT) out.push(knee(c));
   if (him) out.push({ id: `hurt.${h}`, db: h === 3 ? Math.min(4, loudOf(through)) : 0, delay: 34 });
   return out;
 }
+
+const knee = (c: SoundCtx): Sound => ({ id: `fall.${c.floor}`, db: -9, delay: KNEE_MS });
 
 function fallSounds(e: EventOf<"defeated">, c: SoundCtx): readonly Sound[] {
   if (e.caged === true || e.taken === true) return one("taken");
@@ -223,7 +231,11 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   symbolsLost: () => one("case.lost"),
   held: (e) => (e.added > 0 ? one("case.held") : none),
   // On the frame the stamp is down (encounter/fx/fx.ts `stampOf`).
-  stepFilled: (e, c) => one("case.stamp", { note: 0, db: e.optional ? -3 : 0, delay: STAMP + 120 * c.nth, duck: { db: -7, holdMs: 220 } }),
+  // Where the case closes on it a lamp's chain is pulled for each man left, the first with the stamp.
+  stepFilled: (e, c) => [
+    ...one("case.stamp", { note: 0, db: e.optional ? -3 : 0, delay: STAMP + 120 * c.nth, duck: { db: -7, holdMs: 220 } }),
+    ...Array.from({ length: Math.min(6, c.lamps ?? 0) }, (_, i): Sound => ({ id: "lamp.off", delay: STAMP + DARK_EVERY * i, detune: -60 * i })),
+  ],
   rewritten: () => one("case.typewriter"),
   // One scratch per box, 200 ms apart.
   meter: (e) => Array.from({ length: Math.min(Math.abs(e.delta), 6) }, (_, i) => ({ id: "pen.scratch" as const, delay: 200 * i })),
@@ -233,8 +245,10 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // Silent: a tick every turn was the sound of a timer (screen look 3, defect 10, 2026-12-05; the owner, 2026-12-04,
   // BRIEF 5.4: "I don't want a timer"). The new hand's cards make their draws.
   turnStarted: "silent",
-  // The best sound in the game: the tune gives way to it, and comes back when it has rung out.
-  encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { note: 0, delay: CLOSED_AT, duck: { db: -22, holdMs: 1900, upMs: 1600 } }) : one("run.lost", { stopMusic: true })),
+  // Won: the best sound in the game, which the tune gives way to until it has rung out, and before it the file sliding out
+  // of its corner. Lost: he goes down on his knee under the rest, if he was not down already.
+  encounterEnded: (e, c) =>
+    e.result === "victory" ? [{ id: "case.closed", note: 0, delay: CLOSED_AT, duck: { db: -22, holdMs: 1900, upMs: 1600 } }, { id: "card.slide", delay: QUIET }] : [{ id: "run.lost", stopMusic: true }, ...(c.knelt === true ? none : [knee(c)])],
   // Paid out, the coins are heard one by one as each lands (`coin`): the till rings with the last of them, and elsewhere
   // it is his hand in his pocket. A closed case's are heard one by one too, as they land in the purse (encounter/fx/fx.ts).
   gold: (e, c) => (e.delta > 0 && c.screen === "encounter" && c.within.includes("reward") ? none : e.delta < 0 && c.screen === "fence" ? one("shop.sold", { delay: 280 + 60 * Math.max(2, Math.min(7, Math.round(-e.delta / 15) - 1)) }) : one("coins", { ...(e.delta < 0 && c.screen === "board" ? { detune: -200 } : {}), db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),

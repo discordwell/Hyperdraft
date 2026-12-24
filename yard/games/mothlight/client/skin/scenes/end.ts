@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { CALLS, HERS_AT, PIPS } from "../../road/home.ts";
 import type { Glow, Maps, Skies } from "../night.ts";
-import { BEAM, LIGHT } from "../night.ts";
+import { BEAM, HORIZON, LIGHT } from "../night.ts";
 import { Clay, dice } from "../paint.ts";
 import type { Pen } from "../pen.ts";
 import { tint } from "../pen.ts";
@@ -38,6 +38,12 @@ const TOWERS = [
 
 /** On a low screen the page's own button lies where the last one's lamp would be. */
 const LOW_X = 0.62;
+
+/** From where it is seen `ms` after it came: how far the eye has drawn back, how high it is on the glass, and the water there. It begins where the fight's water lay, at most as high as a fight has it, and never goes by Pip's feet: on a phone he flies up past the eye. */
+export function seenFrom({ ms, free, water }: Pick<Arrives, "ms" | "free" | "water">): { readonly way: number; readonly eye: number; readonly ground: number } {
+  const way = ramp(ms, 0, DRAWS), E = 2.5 - 5 * free * 0.715;
+  return { way, eye: mix(HORIZON, E, way), ground: mix(Math.min(water, -0.4), E - RISE, way) };
+}
 
 export function makeEnd(maps: Maps): Elsewhere {
   const root = new THREE.Group(), ferry = makeFerry(), rock = makeRock(maps.clouds, maps.ripples), smoke = makeSmoke(maps.fog), wake = makeWake(maps.clouds, maps.ripples);
@@ -111,9 +117,8 @@ export function makeEnd(maps: Maps): Elsewhere {
 
   function comes(f: Arrives): Seen {
     [half, k, ms, feet] = [f.half, f.free / 0.5, f.ms, f.feet];
-    way = ramp(ms, 0, DRAWS);
-    const E = 2.5 - 5 * f.free * 0.715, eye = mix(0.3, E, way);
-    ground = mix(feet.y - 0.09, E - RISE, way);
+    const seen = seenFrom(f), { eye } = seen;
+    ({ way, ground } = seen);
     hers = ramp(ms, HERS_AT, HERS_AT + 260) * (1 + 1.1 * exp(-max(0, ms - HERS_AT - 200) / 380));
     // Her own light goes with her over the water: from her saloon fore and aft, and the lamp at her bow.
     const s = gone(ms / 1000), near = ramp(gone(ms / 1000), 4, 26), glows: Glow[] = [[2.2, 1.15, -2.2], [-2.4, 1.15, -2.2]].map(([x, y, z]) => { const p = aboard(s, v.set(x!, y!, z!).clone()); return { x: p[0], y: p[1] + ground, z: p[2], reach: 3, power: 0.34 * near, color: hue("#ffab4a") }; });
@@ -121,7 +126,7 @@ export function makeEnd(maps: Maps): Elsewhere {
     glows.push({ x: bow[0] - 0.3, y: bow[1] + ground, z: bow[2] + 0.8, reach: 3.4, power: 0.75 * hers, color: hue("#ffc470") });
     return {
       ground, glows, pool: mix(1, 0.34, way), hides: ramp(ms, 250, 1350), lifts: ramp(ms, 900, PIPS), dawn: mix(0.6, 0.03, way),
-      view: { eye, moon: [mix(-0.98, SKIES.at[0], way), mix(1.36 - 0.3, SKIES.at[1] - E, way), mix(0.62, SKIES.size * k, way)], skies: way },
+      view: { eye, moon: [mix(-0.98, SKIES.at[0], way), mix(1.36, SKIES.at[1], way) - eye, mix(0.62, SKIES.size * k, way)], skies: way },
     };
   }
 
@@ -150,7 +155,7 @@ export function makeEnd(maps: Maps): Elsewhere {
           u["way"]!.value.set(sin(a + turn), mix(WAS.up, t.beam.up - (turn === 0 ? 0 : 0.1), went), facing).normalize();
           u["color"]!.value.lerpColors(WAS.color, NOW.color, went);
           u["run"]!.value = mix(WAS.run, t.beam.run, went);
-          shine.power = mix(WAS.power, t.beam.power, went) * (turn === 0 ? 1 : mix(WAS.back, 0.5, went)) * (0.6 + 0.5 * facing) * (1 + 0.8 * call);
+          shine.power = mix(WAS.power, t.beam.power, went) * (turn === 0 ? 1 : mix(WAS.back, 0.5, went)) * (i === 2 ? 1 : ramp(ms, 0, 600)) * (0.6 + 0.5 * facing) * (1 + 0.8 * call);
           u["clock"]!.value = time;
         }
         halo.position.copy(lamp.at).add(v.set(0, 0, 0.5));
@@ -173,7 +178,7 @@ export function makeEnd(maps: Maps): Elsewhere {
       wake.set(go, time, lay, 1);
 
       // It comes up out of the water as the picture begins to draw back.
-      rock.root.position.set(feet.x, feet.y - ground - 1.2 * (1 - ramp(ms, 0, 1400)), 0);
+      rock.root.position.set(feet.x, mix(-1.1, feet.y - ground, ramp(ms, 0, 1400)), 0);
       rock.set(time);
       for (const { mesh, x, d, high, power } of mists) {
         mesh.position.set((x * half * d) / k / EYE + 1.6 * sin(time * 0.05 + d), high * 0.2, EYE - d / k);

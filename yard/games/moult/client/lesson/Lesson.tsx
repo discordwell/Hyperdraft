@@ -10,6 +10,7 @@ import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Model, Shape } from "../engine.tsx";
 import type { Lesson } from "./engine.ts";
 import { PHONE_EDGE, underSlip } from "../pages/frame.ts";
+import { MOULT_ON } from "../pages/tabkeys.ts";
 import { whenRead } from "../pages/whenread.ts";
 import { LOOK, comingAs, lessonOf, readies, startOf } from "./engine.ts";
 import type { Deed } from "./steps.ts";
@@ -105,7 +106,7 @@ function useShut(on: boolean): boolean {
       if ([MOULT_AT, END_AT].some((at) => closed(at) && under.some((el) => el.matches(at)))) setShut((n) => n + 1);
     };
     const key = (e: KeyboardEvent): void => {
-      const at = { e: END_AT, m: MOULT_AT }[e.key.toLowerCase()];
+      const at = { e: END_AT, [MOULT_ON.toLowerCase()]: MOULT_AT }[e.key.toLowerCase()];
       if (at !== undefined && !e.repeat && !e.ctrlKey && !e.metaKey && closed(at)) setShut((n) => n + 1);
     };
     window.addEventListener("pointerdown", press, true);

@@ -2,7 +2,7 @@
 // colour of its kind, a bar of penwork growing out of it down the left, its name, its miniature, and its words. It has no
 // frame. Taken up, it is a slip cut out of the leaf. Laid wide and low here, for entries that stand under one another.
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -75,17 +75,22 @@ export const costsAnew = (face: CardFace): boolean => face.was !== undefined && 
 /** How large its initial is, how high a line of its words, and how large its name is written, in the size of the words. */
 export const INITIAL = 2.35, LINE = 1.17, TITLE = 1.36;
 
-/** `h`: how high it stands; `e`: how large its words are written, px; `k`: how large its penwork is drawn. */
-export function EntryFace(props: { readonly face: CardFace; /** How many alike there are, where that is said. */ readonly n?: number; /** What is written in red under its words. */ readonly note?: string | null; readonly h: number; readonly e: number; readonly k: number; /** Where it stands, for what is told and heard of it. */ readonly zone?: string }): ReactNode {
-  const face = withArt(props.face), el = useRef<HTMLSpanElement>(null);
-  // So that what is held over it shows what it would be made better (packages/shell/src/ui/card/faces.ts).
+/** For what draws a card: so that what is held over it shows what it would be made better (packages/shell/src/ui/card/faces.ts). */
+export function useFace(face: CardFace): RefObject<HTMLSpanElement | null> {
+  const el = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const on = el.current!;
     setCardFace(on, face);
     return () => setCardFace(on, null);
   });
+  return el;
+}
+
+/** `h`: how high it stands; `e`: how large its words are written, px; `k`: how large its penwork is drawn. */
+export function EntryFace(props: { readonly face: CardFace; /** How many alike there are, where that is said. */ readonly n?: number; /** What is written in red under its words. */ readonly note?: string | null; readonly h: number; readonly e: number; readonly k: number; /** Where it stands, for what is told and heard of it. */ readonly zone?: string; /** It is what is said of one of the cards, and none of them itself. */ readonly said?: boolean }): ReactNode {
+  const face = withArt(props.face), el = useFace(face);
   return (
-    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone={props.zone ?? "reward"} data-pick="" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
+    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone={props.zone ?? "reward"} data-pick={props.said === true ? undefined : ""} data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
       <Slip />
       <Initial cost={face.cost} />
       <span className="m-bar"><Penwork h={Math.max(0, props.h - INITIAL * props.e)} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>

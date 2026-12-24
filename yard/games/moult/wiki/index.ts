@@ -11,7 +11,7 @@ import { packWiki } from "../../../packages/wiki/src/pack.ts";
 import { CREDITS } from "../client/credits.ts";
 import { game } from "../content/index.ts";
 import { jarCards } from "../content/potions.ts";
-import { CAST, MAN, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
+import { CAST, DRESSED, MAN, OFFER, OPEN, SHELLS, SQUIRE, YOU, shellsOf } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { LOOK } from "./look.ts";
@@ -34,7 +34,7 @@ const differ: PackWikiData["differ"] = {
     { title: "Your Shell stays on", text: `Shell stops damage, and what is left of it is still there next turn. A shell holds ${TUNING.holds} at first. What goes over is lost.`, rules: ["moult.shell"] },
     { title: "You hit harder by throwing it away", text: `Once a turn, for ${TUNING.cost} energy, you can moult. All your Shell goes, and you gain 1 Might for every ${TUNING.per} of it. Your shell holds ${TUNING.grows} more from then on.`, rules: ["moult.moult"] },
     { title: "Foes smell a moult", text: "A foe that was not going to attack goes for you instead.", rules: ["moult.smell"] },
-    { title: "Limbs come off", text: "You draw a card fewer each turn for each one lost. A moult grows them all back.", rules: ["moult.limb"] },
+    { title: "Limbs come off", text: "You draw a card fewer each turn for each one lost. The first moult of a turn grows them all back.", rules: ["moult.limb"] },
     { title: "The old shell is still there", text: "Cards can stand it up in front of you, push it over on them, or have you eat it.", rules: ["moult.cast"] },
   ],
 };
@@ -56,7 +56,7 @@ export const wikiData: PackWikiData = {
   look: LOOK,
   own: { enemyParts: leafPart },
   // In the game a page of his comes only once he has stood there so.
-  comesBack: { [SHELLS.king]: [...[...SHELLS.second, ...SHELLS.first].map((id) => `loy_${id}`), SHELLS.hers, CAST, OPEN, MAN] },
+  comesBack: { [SHELLS.king]: [...shellsOf(game.content, 2), ...shellsOf(game.content, 1), SHELLS.hers, CAST, OPEN, MAN], [YOU]: [MAN], [SQUIRE]: [DRESSED, MAN] },
 };
 
 /** What a fight leaves is three cards to everybody who has not signed the Dealer's Contract, and that says so itself. */
@@ -73,7 +73,8 @@ const told: typeof game = {
     enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => !LAST.is(id))),
     // A fight that opens in two ways (content/foes/kit.ts `or`) opens here as its slots say, which is what the site reads; the other is told on each foe's page (run.ts `opensPart`).
     // Who comes in later is told with the place (run.ts `laterIn`): the site takes them to come as soon as a room is empty, and at any stop.
-    cases: Object.fromEntries(Object.entries(game.content.cases).filter(([id]) => id !== LAST.fight).map(([id, { mech: _or, hardWaves: _more, ...c }]) => [id, c])),
+    cases: Object.fromEntries(Object.entries(game.content.cases).filter(([id]) => !LAST.fight(id)).map(([id, { mech: _or, hardWaves: _more, ...c }]) => [id, c])),
+    cards: Object.fromEntries(Object.entries(game.content.cards).filter(([id]) => id !== OFFER)),
     people: Object.fromEntries(Object.entries(game.content.people).filter(([id]) => id !== "loy")),
     flags: {},
     // Her jars have their words in the glossary; nobody owes her anything, and there is no page of people.

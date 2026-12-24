@@ -193,7 +193,7 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
   if (i.nothing !== null) return `“${i.text}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses, names.words);
-  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${stoppedBy(i.stop, answer, names.words)}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step, i.second.but)} and it is ${midSentence(i.second.text)} instead`}`;
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answered === true ? " (you have stopped it)" : stoppedBy(i.stop, answer, names.words)}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step, i.second.but)} and it is ${midSentence(i.second.text)} instead`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
@@ -364,8 +364,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const who = foeName(e, everyone, w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
-    const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd, e.answer);
-    const after = e.next === undefined ? "" : `; next turn: ${intent(e.next, false, names)}`;
+    const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd, e.justIn ? e.answerAhead : e.answer);
+    const after = e.next === undefined ? "" : `; next turn: ${intent(e.next, false, names, null, e.answerAhead)}`;
     const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : `${shown}${after}`;
     // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block
     // only with some; one no card can touch, by neither.
@@ -436,7 +436,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
-  if (v.floorOff) lines.push(`No Floor this turn: something already went onto the case${ruleCited(w, "rule 29")}.`);
+  if (v.floorOff) lines.push(`No wild for a bad hand this turn: something already went onto the case${ruleCited(w, "rule 29")}.`);
   const at = v.beats.findIndex((b) => b.state === "open");
   const open = v.beats[at]?.steps.filter((s) => !s.filled) ?? [];
   if (open.length > 0 && open.every((s) => s.size === null)) {
