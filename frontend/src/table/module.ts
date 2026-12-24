@@ -234,12 +234,9 @@ export interface GameModule<B extends Board = Board> {
   asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
-  /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
-   * press more does it, on a phone too. Default: as every way, which a finger points out first. */
-  lone?: (move: Move, board: B) => ReactNode | undefined;
-  /** A thing on the board whose one use is drawn on it, as a hero's power is: touched, it shows what it does, and touched again it does it.
-   * No menu with one line comes up; touched anywhere else, it is put back. */
-  again?: (id: string, board: B) => boolean;
+  /** A thing on the board whose one use is drawn on it, as a hero's power is: pressed, it shows what it does, and pressed again it does it.
+   * No menu with one line comes up; pressed anywhere else, it is put back. `touch`: it is a finger. `play.again` is that use while it is held. */
+  again?: (id: string, board: B, touch: boolean) => boolean;
   /** Of a thing that can do nothing now, and for another reason in each of its ways: the one that is said when it is touched, short, for it
    * stands there alone. Held, it is read with all of them. Default: each way with its reason, a line each. */
   refusal?: (own: readonly Move[]) => string;

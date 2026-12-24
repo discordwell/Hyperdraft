@@ -630,19 +630,16 @@ describe('a match in the page', () => {
     });
   });
 
-  // The Ability of a Benched Pokémon took three touches: the card, the only line of its menu, and that again (2026-12-22).
-  it.each([[undefined, 2], [() => 'Roar: draw a card', 1]])('the only line of a touched thing\'s menu takes one press where the game reads it out, and else two', async (lone, presses) => {
-    vi.mocked(loadGame).mockResolvedValue(defineGame({ ...small, lone } as unknown as Parameters<typeof defineGame>[0]));
+  it('the only line of a touched thing\'s menu is pointed out by a finger and then taken', async () => {
     first = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] }, cards: { ...board().cards, cub: { name: 'Cub' } } }))], { moves: [...MOVES, move('roar', { source: 'cub', kind: 'power', label: 'Roar' })] });
     await sit();
     const touch = (el: HTMLElement) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
     touch(screen.getByLabelText('Cub'));
     const line = await screen.findByRole('button', { name: /^Roar/ });
     await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the touch that brought it up
-    for (let i = 1; i <= presses; i++) {
-      expect(moves()).toEqual([]);
-      touch(line);
-    }
+    touch(line);
+    expect(moves()).toEqual([]);
+    touch(line);
     await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 

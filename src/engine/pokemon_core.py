@@ -655,9 +655,12 @@ class Game:
         _pick_more(self, seat, "", (), pool, low, high, kind, prompt, then, data, stop, where, tuple(more.items()))
 
     def look_through(self, me: int, test: Callable[[Card], bool]) -> list[str]:
-        """The deck's cards that pass, by name: the seat has looked through its deck."""
-        self.shown |= 1 << me
-        self.seats[me].looked = True
+        """The deck's cards that pass, by name: the seat has looked through its deck. Only the first look shows it anything:
+        from then on it knows its Prize cards, and with them what is left in the deck."""
+        s = self.seats[me]
+        if not s.looked:
+            self.shown |= 1 << me
+            s.looked = True
         cards = self.cards
         return sorted((c for c in self.seats[me].deck if test(cards[c])), key=lambda c: (cards[c].name, c))
 
