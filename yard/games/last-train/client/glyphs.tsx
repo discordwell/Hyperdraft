@@ -138,6 +138,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   then: { svg: `${line("M9 8.5C9.5 5 14.5 4 16 7c1.5-3 6-2.3 6 1.5 0 3-2 5-5 7.5", 2)}${fill("M9.5 21.5C4.5 17.5 2 15 2 12.2a3.7 3.7 0 0 1 7.5-1.1 3.7 3.7 0 0 1 7.5 1.1c0 2.8-2.5 5.3-7.5 9.3Z")}`, title: "Fights on" },
 
   // ---- the chart ----
+  // The act's chart itself, as it folds.
+  map: { svg: line("M2.5 6.5l6.3-3 6.4 3 6.3-3v14l-6.3 3-6.4-3-6.3 3ZM8.800 3.500v14M15.200 6.500v14"), title: "Map" },
   elite: { svg: line("M5 5l14 14M19 5L5 19M3 16l5 5M16 3l5 5M8 3L3 8M21 16l-5 5"), title: "Hard fight" },
   // The last stop of the act's line: the buffer stop at the end of the track.
   last: { svg: `${line("M2 20h20M6 20v-8h12v8M4 12h16")}${line("M9 12V8h6v4", 1.8)}`, title: "End of the line" },

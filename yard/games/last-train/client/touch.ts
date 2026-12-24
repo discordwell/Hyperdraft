@@ -26,11 +26,13 @@ import type { HandSound } from "../audio/hand.ts";
 import type { TrainSound } from "../audio/sounds.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { ON_BOARD } from "./board.tsx";
+import { mapIsPage } from "./chart.tsx";
 import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PAID_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import { RIDER_TALL } from "./road.tsx";
+import { ROPED_HEARD } from "./rope.ts";
 import type { Model } from "./shape.tsx";
-import { FALLS_HOME_MS, ZONE } from "./shape.tsx";
+import { CONTROL, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { presentedHand } from "./table.tsx";
 
 type Ask = SoundAsk & { readonly sound: HandSound | TrainSound | SharedSound };
@@ -51,6 +53,9 @@ const SKIPS = ask("hand.skip");
 const PICTURE = ask("hand.slide");
 /** The act's chart closes over a stop's page, or opens on one or on a fight: quicker than it is unrolled over the land a fight was won on (beats.tsx `day`). */
 export const CHART_TURNS = ask("chart.open", { rate: 1.25, gain: -4 });
+
+/** The chart called up over a page is put away: the same paper, quicker and lower. */
+const CHART_AWAY = ask("chart.open", { rate: 1.5, gain: -9 });
 
 /** What the press of each control is heard by, by its action's key or its name: the first that fits. Null: its cue is heard as it lands, or the picture it turns is. */
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
@@ -73,6 +78,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^board-close$/, BOARD_GOES],
   [/^(sound|speed|motion|labels|record|skin)-/, FLAP_TURNS],
   [/^(deck|take-out-open|sell-open)$/, OPENS],
+  [/^map$/, CHART_TURNS],
   [/^drawer-close$/, SHUTS],
   [/^(back|to-title)$/, GOES_BACK],
   [/^(new-run|choose-run|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
@@ -93,7 +99,7 @@ const sinks = (on: Touched, a: Ask | null): boolean => on.kind === "control" && 
 export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls", keyed: "lever:keyed" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: GRIP, [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
 
-/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, its money gets to the bar, a page that stood still closes on the chart, a slip of what is owed is written, the lever goes over as she goes on from an offer, her card lies on a station's reader, a rider lands on the train and says so, the tallest of them lowest. */
+/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, its money gets to the bar, a page that stood still closes on the chart, a slip of what is owed is written, the lever goes over as she goes on from an offer, her card lies on a station's reader, a rider lands on the train and says so, the tallest of them lowest; and the rope of a card that is aimed takes hold, small and quiet, for it does so at every foe it passes. */
 const MOVED: Readonly<Record<string, Ask>> = {
   [COMES_HEARD]: ask("hand.slide", { gain: -7 }),
   [PAID_HEARD]: ask("scrip.in"),
@@ -101,6 +107,7 @@ const MOVED: Readonly<Record<string, Ask>> = {
   [OWED_HEARD]: ask("hand.mark"),
   [PULLED_HEARD]: ask("lever.drop"),
   [TAGGED_HEARD]: ask("hand.tags"),
+  [ROPED_HEARD]: ask("hand.latch", { rate: 1.35, gain: -9 }),
   ...Object.fromEntries((Object.keys(RIDER_TALL) as RiderKey[]).flatMap((key) => {
     const [lands, moo] = aboardHeard(key);
     return [[lands, ask("train.couple", { rate: 0.86, gain: -3 })], [moo, ask("cow.moo", { rate: 0.6 + 0.11 / RIDER_TALL[key], gain: 3, after: 90 })]];
@@ -188,6 +195,8 @@ function changed(from: Model, to: Model): Ask | null {
   if (to.shell.revision !== from.shell.revision) return to.shell.undoDepth < from.shell.undoDepth && to.shell.announce[0]?.startsWith("Taken back") === true ? TAKES_BACK : null;
   if (to.shell.drawer !== from.shell.drawer) {
     const board = ON_BOARD.has(to.shell.drawer ?? from.shell.drawer);
+    if (to.shell.drawer === CONTROL.map) return CHART_TURNS;
+    if (to.shell.drawer === null && from.shell.drawer === CONTROL.map) return CHART_AWAY;
     return to.shell.drawer === null ? (board ? BOARD_GOES : SHUTS) : board ? BOARD_UP : OPENS;
   }
   if (to.removing !== from.removing) return to.removing === undefined ? SHUTS : OPENS;
@@ -236,7 +245,9 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
         return focused() || now() < quiet || (on.kind === "card" && MANY.has(on.zone)) || PASSED.test(on.id) ? null : wander(ask("hand.over"));
       case "down":
       case "press": {
-        const a = on.id === "drawer-close" && ON_BOARD.has(drawer) ? BOARD_GOES : pressed(on);
+        // The sign of a drawer that is open shuts it, and the chart's does nothing where the chart is the page.
+        if (on.id === CONTROL.map && drawer !== CONTROL.map && last !== null && mapIsPage(last)) return null;
+        const a = on.id === "drawer-close" && ON_BOARD.has(drawer) ? BOARD_GOES : on.id === CONTROL.map && drawer === CONTROL.map ? CHART_AWAY : pressed(on);
         if (sinks(on, a) !== (what === "down")) return null;
         return a === PRESS ? wander(a) : a;
       }
