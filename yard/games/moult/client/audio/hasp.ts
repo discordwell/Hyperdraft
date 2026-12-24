@@ -8,6 +8,7 @@
 import type { Desk, Drawn } from "./desk.ts";
 import { BEAT, harmonic, loop, plucked } from "./desk.ts";
 import { hersIn } from "./hanger.ts";
+import type { Body } from "./matter.ts";
 import { horn, plate, swell, timber } from "./matter.ts";
 
 // ---- the house ------------------------------------------------------------------------------------------------------
@@ -224,6 +225,54 @@ async function victualler(d: Desk): Promise<void> {
   for (const at of [0, 0.5, 26, 26.5, 53, 53.5, 54.5]) d.play(ladle, pot, at * BEAT, at === 0 ? 0.36 : 0.24);
 }
 
+/** A wire plucked with a quill close to its end, and a strip of leather laid against it. */
+const quill = (f: number, t: number): Body => Array.from({ length: 14 }, (_, i) => i + 1).map((k) => ({ f: f * k * (1 + 0.0002 * k * k), t: t * k ** -0.4, a: Math.abs(Math.sin(Math.PI * k * 0.14)) * k ** -0.25 }));
+/**
+ * The Upholsterer: a needle, in and out, and nobody in the town keeps time as she does. She takes a length and counts it, and
+ * goes up a wire at each fifth stitch; it is always one of three, fourteen, four or ten, and those are the three amounts she
+ * names. Then the long shears, or the stuff thrown over and pulled straight, or the tacks. Nothing of hers falls beside the beat.
+ */
+async function upholsterer(d: Desk): Promise<void> {
+  const [frame, table] = [d.place({ gain: -3, pan: -0.16, far: -11 }), d.place({ gain: -6, pan: 0.34, far: -9 })];
+  const wires = new Map([2, 9 / 4, 7 / 4].map((n) => [n, d.thing(2.2, (t) => t.strike(0.002, quill(harmonic(n), 1.9), 0.6, 0.0008, 0.2))]));
+  const stitch = new Map<number, readonly [AudioBuffer, AudioBuffer, AudioBuffer]>();
+  /** In, out, and the last one, which is let ring. */
+  const of = (n: number): readonly [AudioBuffer, AudioBuffer, AudioBuffer] => {
+    const had = stitch.get(n), one = (t: number, soft: number): AudioBuffer => d.thing(t + 0.05, (x) => x.strike(0.001, quill(harmonic(n), t), 0.6, soft, 0.2));
+    if (had !== undefined) return had;
+    const all = [one(0.24, 0.0006), one(0.13, 0.0016), one(1.1, 0.0006)] as const;
+    stitch.set(n, all);
+    return all;
+  };
+  const iron = [{ f: 1180, t: 0.03, a: 1 }, { f: 1930, t: 0.02, a: 0.6 }];
+  const shears = d.thing(1, (t) => { t.band(0, 0.62, { f: [700, 1700], q: 1.4, peak: 0.5, rough: 0.8, shape: (u) => u ** 0.6 * swell(u, 0.3, 0.06) }); t.creak(0, 0.6, { slips: [70, 170], body: iron, peak: 0.1, rise: 0.5, fall: 0.1 }); t.strike(0.62, iron, 0.5, 0.0008); t.strike(0.622, timber(260, 0.05), 0.7, 0.0014); });
+  const throws = d.thing(1, (t) => { t.band(0, 0.7, { f: [260, 620], q: 0.7, peak: 0.6, rough: 0.6, shape: (u) => swell(u, 0.55, 0.3) }); t.thump(0.62, 84, 0.16, 0.3); t.band(0.62, 0.12, { f: [800, 400], q: 0.7, peak: 0.4, shape: (u) => 1 - u }); });
+  const [sets, drives] = [d.thing(0.12, (t) => { t.strike(0.001, timber(430, 0.03), 0.5, 0.0008, 0.2); t.strike(0.001, iron, 0.2, 0.0005); }), d.thing(0.3, (t) => { t.strike(0.001, timber(212, 0.09), 1, 0.0014, 0.2); t.strike(0.001, iron, 0.22, 0.0005); t.thump(0.001, 92, 0.1, 0.2); })];
+  await d.rest();
+  const quarter = BEAT / 4;
+  let beat = 0;
+  /** So many stitches from here, two to a beat. */
+  const sews = (many: number, first: number): void => {
+    for (let i = 0; i < many; i++) {
+      const n = first + Math.floor(i / 5), at = (beat + i / 2) * BEAT, last = i === many - 1;
+      d.play(of(last ? first + 3 : n)[last ? 2 : 0], frame, at, i % 5 === 0 || last ? 0.68 : 0.54);
+      if (!last) d.play(of(n)[1], frame, at + quarter, 0.38);
+    }
+    beat += many / 2;
+  };
+  const does = {
+    cuts: (low: number, first: number): void => { d.play(wires.get(low)!, frame, beat * BEAT, 0.46); sews(14, first); d.play(shears, table, (beat + 0.5) * BEAT, 0.36); d.play(shears, table, (beat + 1.5) * BEAT, 0.28, 1.12); beat += 3; },
+    folds: (low: number, first: number): void => { d.play(throws, table, beat * BEAT, 0.36); d.play(wires.get(low)!, frame, (beat + 1) * BEAT, 0.42); beat += 1; sews(4, first); beat += 1; },
+    tacks: (low: number): void => {
+      const edge = d.across(beat * BEAT, 5 * BEAT, -0.5, 0.5, { gain: -3, far: -10 });
+      for (let i = 0; i < 10; i++) { d.play(sets, edge, (beat + i / 2) * BEAT, 0.3); d.play(drives, edge, (beat + i / 2) * BEAT + quarter, i % 5 === 4 ? 0.56 : 0.42); if (i % 5 === 0) d.play(wires.get(low)!, frame, (beat + i / 2) * BEAT, i === 0 ? 0.42 : 0.28); }
+      beat += 6;
+    },
+  } as const;
+  const rounds = d.pass === 0 ? (["cuts", "folds", "tacks", "tacks", "cuts", "folds", "folds", "cuts", "tacks"] as const) : (["cuts", "tacks", "folds", "tacks", "folds", "cuts", "folds", "tacks", "cuts"] as const);
+  for (const [k, what] of rounds.entries()) { const [low, first] = ([[2, 6], [9 / 4, 7], [7 / 4, 5]] as const)[Math.floor(k / 3)]!; does[what](low, first); await d.rest(); }
+}
+
 const over = (id: string, beats: number, tail: number, rate: number, gain: number, lay: (d: Desk) => Promise<void>, passes = 1): Drawn => loop(id, beats, tail, rate, gain, lay, "house", "house", passes);
 const { rub, thin, breath, late } = hersIn("house", "house");
 const LAID = {
@@ -238,5 +287,6 @@ const LAID = {
   nine: over("nine", 51, 4, 11_025, -1, nine, 2),
   robber: over("robber", 54, 3, 11_025, -0.5, robber, 2),
   victualler: over("victualler", 58, 3, 11_025, -3, victualler, 2),
+  upholsterer: over("upholsterer", 60, 3, 11_025, 0, upholsterer, 2),
 } satisfies Record<string, Drawn>;
 export const HASP: Readonly<Record<keyof typeof LAID, Drawn>> = LAID;
