@@ -9,6 +9,7 @@ import { embody } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, holderOf } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { makeCast } from "../skin/cast.ts";
+import { FINE, OPEN, STONE, crackNet } from "../skin/cracks.ts";
 import { given } from "../skin/given.ts";
 import { slam, trickFor } from "../skin/plays.ts";
 import { ROLL, type Stance, comesIn, stanceOf, under, worn } from "../skin/tricks.ts";
@@ -186,7 +187,7 @@ describe("Scuff in the body out of her file", () => {
     draw(stanceOf(trickFor("indy"), 0.5));
     const changed = new Map<string, T.Object3D[]>();
     root.traverse((node) => void (node.name.startsWith("change:") && node.parent instanceof T.Bone && changed.set(node.name, [...(changed.get(node.name) ?? []), node.parent])));
-    expect(Object.fromEntries([...changed].map(([name, on]) => [name, [...new Set(on.map((b) => b.name))].sort()]))).toEqual({ "change:spin": ["fore-1"], "change:grind": ["shin1", "sleeve1"], "change:flip": ["crown"], "change:hands": ["fist-1", "fist1"] });
+    expect(Object.fromEntries([...changed].map(([name, on]) => [name, [...new Set(on.map((b) => b.name))].sort()]))).toEqual({ "change:grind": ["shin1", "sleeve1"], "change:flip": ["crown"], "change:hands": ["fist-1", "fist1"] });
     const skins: T.SkinnedMesh[] = [];
     root.traverse((node) => void (node instanceof T.SkinnedMesh && skins.push(node)));
     const black = skins.find((s) => s.name === "change:hands")!, hers = skins.find((s) => s !== black)!;
@@ -195,5 +196,39 @@ describe("Scuff in the body out of her file", () => {
       return Math.max(...Array.from({ length: skin.geometry.getAttribute("position").count }, (_, i) => (holderOf(skin, i) === finger ? cornerOf(skin, i, p).distanceTo(from) : 0)));
     };
     for (const finger of ["curl0b1", "curl1b1", "thumbb1", "curl0b-1", "curl1b-1", "thumbb-1"]) expect(reach(black, finger) / reach(hers, finger), finger).toBeGreaterThan(1.15);
+    // The cracks lie on the cloth of one arm, from the back of its hand to its shoulder.
+    const cracks = skins.find((s) => s.name === "change:spin")!, on = new Set(Array.from({ length: cracks.geometry.getAttribute("position").count }, (_, i) => holderOf(cracks, i)));
+    expect([...on].filter((name) => name !== "body").sort()).toEqual(["fist-1", "fore-1", "sleeve-1"]);
+    const p = new T.Vector3(), q = new T.Vector3(), cloth = Array.from({ length: hers.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => /^(fist|fore|sleeve)-1$/.test(holderOf(hers, i))).map((i) => cornerOf(hers, i, new T.Vector3()));
+    for (let i = 0; i < cracks.geometry.getAttribute("position").count; i += 40) if (holderOf(cracks, i) !== "body") expect(Math.min(...cloth.map((c) => q.copy(c).distanceTo(cornerOf(cracks, i, p))))).toBeLessThan(0.004);
+  });
+
+  // The owner's side, 24 December 2026 (ADDENDUM-424): a cut lengthwise on an arm reads as somebody who has hurt herself.
+  it("has no change of any god on her that is one long line the way a limb goes: cracks, none of them longer that way than a third of her forearm", () => {
+    const { root, bones } = her(), { data, width: w, height: h } = crackNet().image as { data: Uint8Array; width: number; height: number };
+    given(root, KINDS);
+    // Every line on her is the net's: whatever else a god has put on her is no longer that way than it is broad, or one of her own fingers.
+    const lined: string[] = [];
+    root.traverse((node) => {
+      if (!(node instanceof T.Mesh)) return;
+      for (let on: T.Object3D | null = node; on; on = on.parent) if (on.name.startsWith("change:")) {
+        const { net } = (node.material as T.ShaderMaterial).uniforms;
+        if (net) lined.push(on.name);
+        else if (on.name !== "change:hands") {
+          node.geometry.computeBoundingBox();
+          const size = node.geometry.boundingBox!.getSize(new T.Vector3()).multiply(node.scale);
+          expect(size.y / Math.max(size.x, size.z), on.name).toBeLessThan(1.5);
+        }
+        return;
+      }
+    });
+    expect([...new Set(lined)].sort()).toEqual(["change:grind", "change:spin"]);
+    // How far a crack can be followed along the limb without turning more than a quarter of the way from it to straight across.
+    const far = new Uint16Array(w * h), open = (x: number, y: number): boolean => data[y * w + ((x % w) + w) % w]! < OPEN;
+    let longest = 0;
+    for (let y = 2; y < h; y++) for (let x = 0; x < w; x++) if (open(x, y) && open(x, y - 1)) longest = Math.max(longest, (far[y * w + x] = 2 + Math.max(...[-1, 0, 1].map((d) => far[(y - 2) * w + ((x + d + w) % w)]!))));
+    const forearm = 94 * bones.get("fore-1")!.getWorldPosition(new T.Vector3()).distanceTo(bones.get("fist-1")!.getWorldPosition(new T.Vector3()));
+    expect(longest / FINE, "a crack there is").toBeGreaterThan(1);
+    expect(longest / FINE / STONE, "along the limb, in the stone, where they are largest").toBeLessThan(forearm / 3);
   });
 });

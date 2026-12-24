@@ -680,7 +680,7 @@ export const LINE_EV = {
   enough: "enough",
   /** They closed in after a landing; n: the hit. */
   closedIn: "closedIn",
-  /** Her line did a lap (Lap of Honour); n: how many times over what it says of a ride happens. They close in after it (`rode`). */
+  /** She goes round once (Lap of Honour), and what her line says of a ride happens; n: which time round. They close in after the last (`rode`). */
   lapped: "lapped",
   /** Dead Hang held the closing-in hit; n: held now. */
   held: "held",
