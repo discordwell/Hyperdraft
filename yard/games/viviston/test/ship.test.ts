@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { Bears, allRibs } from "../client/bears.ts";
+import { KINDS } from "../client/her.ts";
 import type { Told } from "../client/ship.ts";
 import { ARMS } from "../content/arms.ts";
 import { CARDS } from "../content/cards.ts";
@@ -20,6 +21,7 @@ type Looks = Readonly<Record<string, { readonly looks: string }>>;
 const all = Object.entries({ ...(CARDS as Looks), ...(PEOPLE as Looks), ...(ARMS as Looks) });
 
 describe("the ship", () => {
+  it("is told of every kind by its name in the first script, which is sent without the drawings", () => { expect([...KINDS].toSorted()).toEqual(Object.keys(MODELS).toSorted()); });
   it("has a kind for every look", () => {
     expect(all.filter(([, c]) => !(c.looks in MODELS)).map(([id, c]) => `${id}: ${c.looks}`)).toEqual([]);
   });

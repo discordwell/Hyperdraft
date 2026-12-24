@@ -51,7 +51,7 @@ vi.mock("../../look/late.ts", async (own) => ({ ...(await own<object>()), theArm
 const presses: ((e: object) => void)[] = []; vi.stubGlobal("window", globalThis); vi.stubGlobal("addEventListener", (_: string, f: (e: object) => void) => presses.push(f));
 const { cameBy } = await import("../move/pace.ts"); vi.unstubAllGlobals();
 const { find, quick } = await import("../../test/quick.ts"), { run } = await import("../../content/index.ts"), { StoreContext } = await import("../../../../packages/shell/src/app/context.tsx"), { DEFAULT_SETTINGS } = await import("../../../../packages/shell/src/game.ts");
-const { fresh } = await import("../local.ts"), { numbers } = await import("../move/numbers.ts"), { Bears } = await import("../bears.ts"), game = (await import("../index.tsx")).default;
+const { fresh } = await import("../local.ts"), { numbers } = await import("../move/numbers.ts"), { Bears } = await import("../bears.ts"), game = (await import("../index.tsx")).default; await (await import("../behind.ts")).restComes();
 vi.spyOn(console, "warn").mockImplementation(() => undefined);
 vi.spyOn(Bears.prototype, "say").mockImplementation(({ open, swings }) => { if (swings === true) played.add("her doors swing"); if (open === true && fights) played.add("her doors stand open in a fight"); });
 let fights = false;

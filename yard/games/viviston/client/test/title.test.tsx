@@ -158,9 +158,9 @@ describe("with a run under way", () => {
     expect([t.run(), all(kept)]).toEqual([null, before]);
   });
 
-  it("opens the tutorial at one press, and the run stays as it is", () => {
+  it("opens the tutorial at one press, also before the rest of the script is here, and the run stays as it is", async () => {
     const { kept, obs } = under(), t = opened(kept), before = all(kept);
-    t.press("tutorial");
+    t.press("tutorial"); await (await import("../behind.ts")).restComes();
     expect([when.lies(), t.run()]).toEqual([true, null]);
     when.leave("skipped");
     expect([when.lies(), all(kept)]).toEqual([false, before]);

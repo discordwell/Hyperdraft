@@ -1,7 +1,7 @@
 // The lesson as it is seen: the fight's own page, and the box with what is to be done, in the manner of the lines that
 // stand on the board.
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext, useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
@@ -22,7 +22,7 @@ import type { Said } from "./lead.ts";
 import { lead } from "./lead.ts";
 import { TAUGHT, steps } from "./steps.ts";
 import { fightOf, table } from "./table.ts";
-import { hear, leave, lies } from "./when.ts";
+import { leave } from "./when.ts";
 
 // The turn is not to be ended while the container is carried anywhere else than before its rib: the button is dark then (asked for so, 2026-12-23).
 // Its box keeps its size, and Leave its place: Leave came to stand where Next had been, and a second press there left the lesson (2026-12-23).
@@ -40,9 +40,6 @@ const CSS = `
 .hf-ask button[data-is="on"] { background: var(--game-wine); color: var(--game-chalk); } .hf-ask button[data-is="skip"] { background: none; box-shadow: inset 0 0 0 1.5px rgba(28,23,16,.42); font-weight: 400; }
 .hf-ask[data-form="phone"] { top: 5px; gap: 0 12px; padding: 5px 8px 6px 13px; font-size: 15px; } .hf-ask[data-form="phone"] p { line-height: 1.1; } .hf-ask[data-form="phone"] h2 { font-size: 17px; } .hf-ask[data-form="phone"] small { font-size: 12px; } .hf-ask[data-form="phone"] button { min-height: 36px; font-size: 15px; padding: 2px 13px 4px; }
 `;
-
-/** Whether the lesson lies on the page now. */
-export const useLesson = (): boolean => useSyncExternalStore(hear, lies, lies);
 
 type Laid = { readonly store: Store<Shape>; readonly n: number };
 
