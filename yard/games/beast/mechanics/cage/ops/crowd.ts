@@ -24,6 +24,8 @@
 // - I'll Pay You to Get In (`payIn` n; 2026-12-24): the thing the card lands on walks in whatever its Fright, for 1 prize
 //   money for every n it still needs once the card is aimed at it (rules.ts `walkPrice`). One that something keeps waiting, or
 //   that asks for more than he has, stays out and is paid nothing.
+// - FREE PIZZA! (`letIn` n, `letInByHeads` n; 2026-12-24): n D-Class come into the room, and n more for each head in the
+//   cage. What they are and what they are left out of is let-in.ts.
 // - Trophies: Velvet Rope (a guest pushes half), Funhouse Mirror (each thing that runs in after another in a turn is a guest;
 //   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Collector's Shelf
 //   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers
@@ -37,6 +39,7 @@ import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/in
 import type { CageState, PoolCardEv, RuleCtx, ScalesCount, ThingView, TrophyKey, Trophies } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
+import { THINGS } from "../../../content/things.ts";
 import { thingDataOf } from "../data.ts";
 import { cagePort } from "../port.ts";
 import { NOBODY_TO_SWAP, countHeads, frightOf, frightenShort, keptOut, lastIn, pushOf, swapOf, walkPrice } from "../rules.ts";
@@ -74,6 +77,11 @@ function stateOf(s: CageState): CrowdState {
   const fam = (s.fam ??= {});
   return (fam.crowd ??= fresh());
 }
+
+/** Why nobody can come for a pizza now. */
+const ONE_HAND_ONLY = "this room is over once you end the turn, so nobody would get here in time";
+const NO_FIGHT = "there is nobody to fight here";
+const NO_PLACE = "the room is full";
 
 /** The mark's name, as its count and One More Thing's list say it: the cards write it out, so what it does is its name (2026-12-23). */
 const GUEST = "counting as 2 in the cage";
@@ -186,6 +194,11 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
   switch (ev) {
     case "scareByLoose":
       return n * kit.loose().length;
+    // All who would come, where that is not the number printed: those for whom the floor has a place.
+    case "letIn":
+      return port.places() < n ? port.places() : null;
+    case "letInByHeads":
+      return Math.min(n * kit.heads(), port.places());
     // The heads this card's own door shut in, for it comes before on the face.
     case "scareByShut":
       return n * stateOf(s).shutIn;
@@ -278,6 +291,15 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       stateOf(s).stampede = (stateOf(s).stampede ?? 0) + n;
       port.emit("crowd:stampede", 0);
       return;
+    // The count is read before the first of them is in; nobody comes for whom the floor has no place.
+    case "letIn":
+    case "letInByHeads": {
+      const wants = ev === "letIn" ? n : n * headsRead(w);
+      if (wants <= 0) return;
+      port.emit("crowd:letsIn", Math.min(wants, port.places()));
+      for (const uid of port.bringIn(wants)) port.emit("arrived", 1, uid);
+      return;
+    }
     // Nobody is paid to stay out: the money goes only where `runIn` then lets it in. It is seen to go first, and then the thing.
     case "payIn": {
       if (aim === undefined) return;
@@ -334,6 +356,9 @@ const runsAt = (who: string, k: number): string => `${who} at least ${k === 50 ?
 /** "second", "third": the play a card is used up on. */
 const ordinal = (k: number): string => ["first", "second", "third", "fourth"][k - 1] ?? `${k}th`;
 
+/** Who comes in for a pizza (FREE PIZZA!). */
+const comers = (k: number): string => `${numberWord(k)} ${THINGS.moth.name} ${k === 1 ? "walks" : "walk"} in`;
+
 const barsNoun = (k: number): string => (k === 1 ? "bar" : "bars");
 
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
@@ -371,6 +396,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     // As asked, 2026-12-24.
     case "payIn":
       return `pay ${who} 1 prize money for every ${num} Fright it still needs to break, and it walks into your cage`;
+    // As asked, 2026-12-24, in these words.
+    case "letIn":
+      return `${comers(k)}. ${k === 1 ? "He brings" : "They bring"} no prize money`;
+    case "letInByHeads":
+      return `${comers(k)} for each thing in the cage. They bring no prize money`;
     case "runAll":
       return runsAt("every loose thing", k);
     case "scareRun":
@@ -414,6 +444,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `${it.charAt(0).toUpperCase()}${it.slice(1)} asks ${n} prize money, more than there is, and stays out.`;
     case "crowd:kept":
       return `Something keeps ${it} waiting, so it isn't paid.`;
+    case "crowd:letsIn":
+      return n === 1 ? `1 ${THINGS.moth.name} comes for the pizza.` : `${n} ${THINGS.moth.name} come for the pizza.`;
     case "crowd:none":
       return "Nothing loose is frightened enough to run in.";
     default:
@@ -444,6 +476,9 @@ const GUESTS = FIGHT.reader;
  * `moneyWorth` at the pack's common card price (content/index.ts: 10), which the trophies' worth reads from the game.
  */
 const MONEY_AT_TEN = 0.5;
+
+/** One more in the room, small and unpaid, in health: what its head is good for, less its push at a door and a hit now and then. */
+const COMER = 3;
 
 /** The prize money n more heads add to a cell of `cell` heads (a cell pays the square of its heads). */
 const moreHeads = (cell: number, n: number): number => (cell + n) * (cell + n) - cell * cell;
@@ -488,6 +523,11 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // On the turns the cage is short: its push on everything, and the hits of what got out.
     case "stampede":
       return (1 - FIGHT.holds) * (fright((n / 100) * CELL * k.push) * FIGHT.loose + FIGHT.hit * CELL);
+    // Each is one more head for a bet, a card that counts and the choice after the fight, and one more push and hit to answer.
+    case "letIn":
+      return COMER * n;
+    case "letInByHeads":
+      return COMER * n * k.caged;
     // All it still needs, about half its nerve as the card is played, less what it asks for that.
     case "payIn":
       return Math.max(0, fright(k.nerve / 2) - MONEY_AT_TEN * walkPrice(k.nerve / 2, n));
@@ -634,11 +674,16 @@ export const crowd: Family = {
     scareByLoose: "loose things",
     scareByGuests: "things that count as 2",
     scareByShut: "things in the cage",
+    letInByHeads: "things in the cage",
     stampede: "the push in the cage",
   } satisfies Partial<Record<PoolCardEv, ScalesCount>>,
   // Bring a Friend's thing, and then its class.
-  joins: (ev, _k, q, last) =>
-    ev === "scareClass" && last.ev === "scare" ? `${last.text}, then every other loose thing of its class ${q(() => "")}` : null,
+  joins: (ev, k, q, last) => {
+    if (ev === "scareClass" && last.ev === "scare") return `${last.text}, then every other loose thing of its class ${q(() => "")}`;
+    // As asked, 2026-12-24: FREE PIZZA!'s better face says who comes in one sentence, and the money after it (words.ts splits the two).
+    if (ev === "letInByHeads" && last.ev === "letIn") return `${last.text}, and ${numberWord(k)} more for each thing in the cage`;
+    return null;
+  },
   line,
   counts,
   value,
@@ -648,7 +693,12 @@ export const crowd: Family = {
     const wild = stampedeNow(s);
     return { fight: on > 0 ? [say("barsOnRun", on)] : [], turn: wild > 0 ? [say("stampede", wild)] : [] };
   },
-  refuse: (ev, { s }) => ((ev === "swap" || ev === "swapNear") && lastIn(s) === null ? NOBODY_TO_SWAP : null),
+  refuse: (ev, { s, port }) => {
+    if (ev === "swap" || ev === "swapNear") return lastIn(s) === null ? NOBODY_TO_SWAP : null;
+    if (ev !== "letIn") return null;
+    // Nobody comes to a room that is over with this hand, nor to the open door of SCP-3125's, where there is no fight.
+    return s.oneHand !== undefined ? ONE_HAND_ONLY : s.gate?.stage === "door" ? NO_FIGHT : port.places() === 0 ? NO_PLACE : null;
+  },
   // Special Guest, for the thing's chip and One More Thing's list (TT-0.4).
   marks: { names: [GUEST], on: (s, th) => (guestsOf(s, th.uid) > 0 ? [GUEST] : []) },
   at: {

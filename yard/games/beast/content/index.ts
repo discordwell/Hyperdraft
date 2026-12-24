@@ -51,6 +51,9 @@ const BUFFERING: JunkCardDef = {
 /** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose!, Tug of War, Foot in the Door, Stampede, Traffic Jam, Hold It In, Just a Rehearsal and I'll Pay You to Get In came in their places, in this order. */
 const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house", "quiet_set", "night_shift", "bet_cant"];
 
+/** Cards that are built and offered nowhere yet. */
+const WAITING: readonly KindKey[] = ["leave_the_light_on"];
+
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
 /** The Beast's health (synthesis 12.5: 70 in every act). */
@@ -164,7 +167,7 @@ const content: Content = {
   economy,
   tuning,
   cards: indexById(CARDS),
-  notOffered: GONE.map(kindId),
+  notOffered: [...GONE, ...WAITING].map(kindId),
   relics: indexById(RELICS),
   // The probe's eight (content/things.ts), which Act 1 and the measured fights keep, and each act's own kinds.
   enemies: indexById([...ENEMIES, ...ACT_ENEMIES]),

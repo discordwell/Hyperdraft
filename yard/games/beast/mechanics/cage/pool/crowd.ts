@@ -32,6 +32,9 @@ export const CROWD_KINDS = {
   // which stays (page.look-alike; the contract's skeleton, A3 r1 p1).
   squeeze_in: { name: "Squeeze In", ...crowd, role: "reader", aimed: false, usedUp: true, rarity: "uncommon", base: face(0, c("barsByPush", 100), c("bars", 3)), upgraded: again(face(0, c("barsByPush", 100), c("bars", 3), c("usedUpOn", 2))) },
   mixed_company: { name: "Mixed Company", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("bars", 3), c("barsByClasses", 6)), upgraded: face(0, c("bars", 3), c("barsByClasses", 9)) },
+  // As asked, 2026-12-24, in these words and under this name: a room of two or of one gets the company a bet and a card that counts ask
+  // for. What it costs is no number: they push, and one left loose hits. Its id is the first idea's, two things at a light.
+  leave_the_light_on: { name: "FREE PIZZA!", ...crowd, role: "maker", aimed: false, usedUp: true, rarity: "uncommon", base: face(0, c("letIn", 2)), upgraded: face(0, c("letIn", 2), c("letInByHeads", 1)) },
   // A3 r2 (judge-bold B21, judge-sameness 1.2): the heads in the cage onto one thing. On the room by the push in the
   // cage it was Shake It Off's act, and at a lone big thing (the Eyes, the boss) the Crowd had no reader of its own count to
   // land there: the round-1 fixer's cause of its clearing no act. Aimed, it lands every head on the thing it is aimed at.

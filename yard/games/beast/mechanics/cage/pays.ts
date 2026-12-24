@@ -7,6 +7,7 @@ import { caseDef } from "../../../../packages/core/src/index.ts";
 import type { CagePort, CageState, RuleCtx, ThingView } from "../types.ts";
 import { ruleCtx } from "./data.ts";
 import { foeStays } from "./foes/index.ts";
+import { isLetIn } from "./let-in.ts";
 import { cagePort } from "./port.ts";
 import { headsIn, headsOf, loose } from "./rules.ts";
 import { cellPay } from "./value.ts";
@@ -15,25 +16,30 @@ import { cellPay } from "./value.ts";
 export type Pay = { readonly least: number; readonly most: number };
 
 export type CagePays = {
-  /** The things in the cage now. */
+  /** The things in the cage now that are paid for. */
   readonly at: number;
   /** What the cage would pay shut with one thing in it, with two, and on to everything loose: `rungs[at - 1]` is what it pays now. */
   readonly rungs: readonly Pay[];
   /** What each cell shut this fight pays, in the order they were shut. */
   readonly shut: readonly number[];
+  /** How many in the room bring no prize money, for a card of his let them in (FREE PIZZA!, 2026-12-24): no rung is theirs. Absent: none. */
+  readonly free?: number;
 };
 
 export function paysOf(s: CageState, port: CagePort, ctx: RuleCtx): CagePays {
   // A one-hand room pays by its own signs (one-hand.ts).
   if (s.oneHand !== undefined) return { at: 0, rungs: [], shut: [] };
-  const all = port.things();
+  // Those a card of his let in bring no money, so they make no rung (FREE PIZZA!).
+  const all = port.things().filter((th) => !isLetIn(s, th.uid));
+  const free = port.things().length - all.length;
   const inside = s.inCage.flatMap((uid) => (foeStays(s, uid) ? [] : all.filter((th) => th.uid === uid)));
   const pay = (things: readonly ThingView[]): number => cellPay({ heads: things.reduce((n, th) => n + headsOf(s, th, ctx), 0) });
+
   const rungs: Pay[] = inside.map((_, k) => {
     const n = pay(inside.slice(0, k + 1));
     return { least: n, most: n };
   });
-  const more = loose(s, port);
+  const more = loose(s, port).filter((th) => !isLetIn(s, th.uid));
   const shut = s.cells.map(cellPay);
   // One head each: any of them makes the same rung.
   if (more.every((th) => headsOf(s, th, ctx) === 1)) {
@@ -41,7 +47,7 @@ export function paysOf(s: CageState, port: CagePort, ctx: RuleCtx): CagePays {
       const n = pay([...inside, ...more.slice(0, k + 1)]);
       rungs.push({ least: n, most: n });
     });
-    return { at: inside.length, rungs, shut };
+    return { at: inside.length, rungs, shut, ...(free === 0 ? {} : { free }) };
   }
   // Each way to add one more of what is loose to the ways before it, so rung k holds every choice of k.
   let ways: readonly (readonly number[])[] = [[]];
@@ -50,7 +56,7 @@ export function paysOf(s: CageState, port: CagePort, ctx: RuleCtx): CagePays {
     const pays = ways.map((w) => pay([...inside, ...w.map((i) => more[i]!)]));
     rungs.push({ least: Math.min(...pays), most: Math.max(...pays) });
   }
-  return { at: inside.length, rungs, shut };
+  return { at: inside.length, rungs, shut, ...(free === 0 ? {} : { free }) };
 }
 
 // The choice he gets is the cage he filled (2026-12-22, own.md): a won fight shows one card more than its fullest cell

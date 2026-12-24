@@ -40,6 +40,7 @@ import { ajarNow, barsWaiting, doorBars } from "./ops/build.ts";
 import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, MadeCard, RuleCtx } from "../types.ts";
 import { cageOps, ruleCtx } from "./data.ts";
+import { isLetIn } from "./let-in.ts";
 import { madeFace, madeSeen } from "./made.ts";
 import { plainWorth } from "./plain.ts";
 import { foeStays } from "./foes/index.ts";
@@ -77,8 +78,11 @@ export function moneyWorth(game: Game): number {
 /** A point of prize money, in health, at the game's own card price, in this fight's game. */
 export const prizeWorth = (es: EncSim): number => moneyWorth(es.game);
 
+/** The heads of a cell that are paid for: all but those of whom his own card let in (FREE PIZZA!, 2026-12-24). */
+export const paidHeads = (cell: Pick<Cell, "heads" | "letIn">): number => cell.heads - (cell.letIn?.heads ?? 0);
+
 /** What a cell pays as the fight is won (12.2, promise 22): the square of its heads. */
-export const cellPay = (cell: Pick<Cell, "heads">): number => cell.heads * cell.heads;
+export const cellPay = (cell: Pick<Cell, "heads" | "letIn">): number => paidHeads(cell) ** 2;
 
 /**
  * The rooms that walked in because a door cleared the one before: each wave that comes only as the room is cleared and
@@ -196,7 +200,8 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: num
   if (waits.length === 0) v += BAR * barsHeld(coming, next);
   else {
     const push = waits.reduce((n, th) => n + pushOf(s, port, ctx, th), 0), up = coming + barsWaiting(s, port, ctx);
-    const heads = waits.reduce((n, th) => n + headsOf(s, th, ctx), 0), beside = next.reduce((n, th) => n + th.runs, 0);
+    const paid = (uid: number): boolean => !isLetIn(s, uid);
+    const heads = waits.reduce((n, th) => n + (paid(th.uid) ? headsOf(s, th, ctx) : 0), 0), beside = next.reduce((n, th, i) => n + (paid(loose[i]!.uid) ? th.runs : 0), 0);
     const holds = push === 0 ? 1 : Math.min(1, up / push);
     v += holds * (FOE_STANDS * waits.length + prize * heads * (heads + 2 * beside)) + BAR * barsHeld(Math.max(0, up - push), next);
   }

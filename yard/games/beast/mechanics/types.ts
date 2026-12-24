@@ -370,7 +370,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   loose thing n for each head this card's own door shut in), `usedUpOn` (the card is used up the nth time it is played).
  *   2026-12-24: `swap` (its thing runs in and what ran in last goes out at half its nerve), `swapNear` (the same, out n short of its nerve),
  *   `stampede` (this turn, a cage that bursts frightens everything n percent of its whole push, to 1 short at most, and what got out makes no move),
- *   `payIn` (its thing walks in for 1 prize money for every n Fright it still needs).
+ *   `payIn` (its thing walks in for 1 prize money for every n Fright it still needs), `letIn` (n D-Class come into the room, who
+ *   bring no prize money), `letInByHeads` (n more for each head in the cage).
  * - build: `spareTurn` (this turn's door leaves the bars it did not need standing), `spareHalf` (those, and n percent of
  *   the bars it did need), `cheapHold` (a held
  *   door this turn costs n a bar), `halfHold` (1 for every n bars), `releaseOne` (the thing in the cage that pushes least
@@ -413,7 +414,7 @@ export const POOL_WORDS = {
   show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "hypeByLoose", "hypeTurn", "hypeMore"],
   volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter", "loudAsTop", "saves"],
   dread: ["creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "doubleTick", "creepLooseByNoise"],
-  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "stampede", "payIn"],
+  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "stampede", "payIn", "letIn", "letInByHeads"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge", "backIfCalm"],
   build: ["spareTurn", "spareHalf", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow", "tug", "ajar", "barsNextByHeads", "jam", "jamLeast"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven"],
@@ -541,7 +542,15 @@ export type TurnMark =
  * was on (`CagePort.row`: a chalk mark a row climbed since, section 5, across the acts' seams), and whether A Hundred Days shut it (its door starts at the
  * hundred). Days are a record: nothing in a fight reads them, and they pay nothing (L76).
  */
-export type Cell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly row: number; readonly hundred: boolean };
+export type Cell = {
+  readonly heads: number;
+  readonly kinds: readonly string[];
+  readonly classes: readonly ThingClass[];
+  readonly row: number;
+  readonly hundred: boolean;
+  /** Whom a card of his own let in (FREE PIZZA!; cage/let-in.ts): their places in `kinds`, and the heads they count, which bring no prize money. Absent: none in it. */
+  readonly letIn?: { readonly at: readonly number[]; readonly heads: number };
+};
 
 /**
  * The probe's powers down for the rest of the fight, each a count (0: not down). The fixer's F4: no power is a switch,
@@ -655,6 +664,8 @@ export type CageState = {
   marks: TurnMark[];
   /** The cells shut this fight, in order. */
   cells: Cell[];
+  /** Whom a card of his own let into this fight, by uid, while they are on the board (FREE PIZZA!; cage/let-in.ts). Absent: nobody. */
+  letIn?: readonly number[];
   /** Dares taken this fight (Crowd Pleaser), told by each dare card's own `dared` operation. */
   dares: number;
   /** Trophies that act once a fight, each true once spent: The Old Padlock's first door, The Padded Cage's first burst. */
@@ -894,6 +905,9 @@ export type CagePort = {
   readonly pay: (n: number) => void;
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
   readonly letOut: (kinds: readonly string[]) => readonly { readonly uid: number; readonly turn: number }[];
+  /** How many more the floor has a place for (cage/let-in.ts), and up to n D-Class come in, as anything that comes in on his turn does (FREE PIZZA!): who. */
+  readonly places: () => number;
+  readonly bringIn: (n: number) => readonly number[];
   /** Half of all a thing has goes into an egg of its own at the end of the row (cage/foes/scp_3199.ts). */
   readonly layEgg: (uid: number) => void;
   /** Every card left in his hand goes in the box, less those that stay in it by their own word (box.ts). */

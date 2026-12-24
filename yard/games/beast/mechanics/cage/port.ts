@@ -15,6 +15,7 @@ import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } fr
 import { CAGE, key } from "../types.ts";
 import { handToBox, inHandAnew, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
+import { COMES, placesLeft } from "./let-in.ts";
 import { remake } from "./made.ts";
 import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
@@ -353,6 +354,11 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       touch(kinds.length > 0);
       return [];
     },
+    places: real.places,
+    bringIn: (n) => {
+      touch(Math.min(n, real.places()) > 0);
+      return [];
+    },
     layEgg: () => touch(true),
     handToBox: () => touch(true),
     fromBox: (uids) => touch(uids.length > 0),
@@ -551,6 +557,17 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       return kinds.map((kind, i) => {
         const id = enemyId(kind);
         return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: last[i]! }), turn: es.enc.turn };
+      });
+    },
+    places: () => placesLeft(es, cage() ?? { cells: [] }),
+    bringIn: (n) => {
+      const s = cage()!;
+      return Array.from({ length: Math.min(n, placesLeft(es, s)) }, () => {
+        const uid = addEnemy(es, COMES, { origin: arrivalOrigin(es, COMES), cast: null, ownStep: null, from: null });
+        s.arrived[String(uid)] = es.enc.turn;
+        s.letIn = [...(s.letIn ?? []), uid];
+        s.written++;
+        return uid;
       });
     },
     layEgg: (uid) => layEgg(es, asUid(uid)),

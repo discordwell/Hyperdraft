@@ -28,6 +28,7 @@ import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
 import type { CageState, GateData, GateStage, GateState } from "../types.ts";
 import { CAGE, key } from "../types.ts";
 import { caseDataOf, keyStepIn } from "./data.ts";
+import { isLetIn } from "./let-in.ts";
 import { cagePort } from "./port.ts";
 import { checkBag } from "./bag.ts";
 import { keyWorth, ringWorth } from "./ring.ts";
@@ -115,10 +116,18 @@ export function gateCleared(es: EncSim, s: CageState): boolean {
 /**
  * After a door, at a turn's end or in the middle of one (Slam the Door, A Hundred Days): once his second form is shut in,
  * everything still loose flees and nothing more comes through the gate. Its going clears the room (`gateCleared`).
+ * Whoever came for a pizza (let-in.ts; 2026-12-24) goes with whoever was shut in at every other stage too, or the chain
+ * would wait for him.
  */
 export function afterDoors(es: EncSim, s: CageState): void {
   const g = gateOf(es);
-  if (g === undefined || s.gate?.stage !== "two" || es.enc.outcome !== null || !shutIn(es, g.risen)) return;
+  if (g === undefined || es.enc.outcome !== null) return;
+  if (es.enc.enemies.length > 0 && es.enc.enemies.every((e) => isLetIn(s, e.uid))) {
+    s.inCage = [];
+    leave(es, es.enc.enemies.map((e) => e.uid));
+    return;
+  }
+  if (s.gate?.stage !== "two" || !shutIn(es, g.risen)) return;
   s.waiting = [];
   s.inCage = [];
   if (es.enc.enemies.length > 0) leave(es, es.enc.enemies.map((e) => e.uid));
@@ -158,7 +167,7 @@ export function gateTurnEndAfter(es: EncSim, s: CageState): void {
   if (s.cells.some((c) => c.kinds.includes(g.spider))) setFlag(es, g.kept as FlagId);
   stageTo(s, "done", s.gate.since);
   // The last in the line goes first, and the one that would have reached him goes last; Ruth is there until they are gone.
-  leave(es, [...spiders.reverse(), ...onBoard(es, g.portal), ...onBoard(es, g.terminal)]);
+  leave(es, [...es.enc.enemies.filter((e) => isLetIn(s, e.uid)).map((e) => e.uid), ...spiders.reverse(), ...onBoard(es, g.portal), ...onBoard(es, g.terminal)]);
 }
 
 /**
@@ -171,7 +180,7 @@ export function gateTurnStart(es: EncSim, s: CageState): void {
   const g = gateOf(es);
   if (g !== undefined && s.gate?.stage === "two") {
     turnKey(es, g, s.gate);
-    takeTurns(es, g, s.gate);
+    takeTurns(es, g, s, s.gate);
   }
   if (g === undefined || s.gate?.stage !== "script" || es.enc.outcome !== null) return;
   const t = scriptTurn(es, s);
@@ -220,11 +229,11 @@ export function inLine(es: EncSim, s: CageState): void {
  * so a turn asks one thing. On the turn between, each of them counts as high as he does: they move half as often as they
  * did, and what comes in has to be felt.
  */
-function takeTurns(es: EncSim, g: GateData, at: GateState): void {
+function takeTurns(es: EncSim, g: GateData, s: CageState, at: GateState): void {
   delete at.hits;
   const him = es.enc.enemies.find((e) => (e.enemy as string) === g.risen);
   if (him?.intent == null || him.intent.hesitate) return;
-  const guests = es.enc.enemies.filter((e) => e.uid !== him.uid);
+  const guests = es.enc.enemies.filter((e) => e.uid !== him.uid && !isLetIn(s, e.uid));
   const move = enemyDef(es.game.content, him.enemy).pattern.actions.find((a) => a.id === him.intent!.action);
   if (move?.effect.some((o) => o.op === "attack") === true) {
     at.hits = true;

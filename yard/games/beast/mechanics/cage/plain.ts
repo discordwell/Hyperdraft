@@ -14,6 +14,7 @@ import { PLAIN, TROPHIES } from "../../content/relics.ts";
 import type { CageRun, CageState, RuleCtx, ThingView, TrophyKey } from "../types.ts";
 import { CAGE } from "../types.ts";
 import type { Family, PointCtx, Points } from "./ops/family.ts";
+import { ownKinds } from "./let-in.ts";
 import { giveCreeped } from "./ops/dread.ts";
 import { famOf } from "./ops/index.ts";
 import { PUTS_BARS } from "./now.ts";
@@ -108,7 +109,7 @@ const giveAll = (on: PlainUse["on"], p: PointCtx, it?: ThingView): void => {
 /** The money each trophy's plain use pays as a fight is won (`close`), and the reward page names it by (index.ts `extra`). */
 export function plainPays(es: EncSim, s: CageState, r: RuleCtx["r"]): readonly { readonly trophy: TrophyKey; readonly n: number }[] {
   const before = new Set(((es.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? []).flatMap((c) => c.kinds));
-  const found = new Set(s.cells.flatMap((c) => c.kinds).filter((x) => !before.has(x))).size;
+  const found = new Set(s.cells.flatMap(ownKinds).filter((x) => !before.has(x))).size;
   const health = peek(s)?.health ?? null;
   const times = (on: PlainUse["on"]): number => (on === "won" || (on === "unhurt" && health !== null && es.run.hp >= health) ? 1 : on === "found" ? found : on === "door" ? s.cells.length : 0);
   return USES.flatMap(([trophy, u]) => (r[trophy] && u.money !== undefined && times(u.on) > 0 ? [{ trophy, n: u.money * times(u.on) }] : []));

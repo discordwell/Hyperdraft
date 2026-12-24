@@ -50,6 +50,7 @@ import { jitteryTitle } from "./ops/marks.ts";
 import { GIVES_HYPE, onCameraNow } from "./ops/show.ts";
 import { keptPays } from "./ops/turn.ts";
 import type { AmountNow, ClauseAt } from "./now.ts";
+import { isLetIn } from "./let-in.ts";
 import { landsNow, onCopy } from "./lands.ts";
 import { FRIGHTENS, countsNow } from "./now.ts";
 import { blowLost, cagePort, comingBlows } from "./port.ts";
@@ -728,8 +729,8 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       continue;
     }
     const text = times === 1 ? clauseOf(op.ev, k, q, who, said) : clauseOf(op.ev, k * times, (noun) => quantity(tc, k * times, noun), who, said);
-    // Conga Line's first sentence holds its number, so what it makes now stands there and not after "do it again".
-    const [first, ...then] = AGAIN.has(op.ev) ? text.split(". ") : [text];
+    // Conga Line's first sentence holds its number, so what it makes now stands there and not after "do it again"; FREE PIZZA!'s too.
+    const [first, ...then] = AGAIN.has(op.ev) || op.ev === "letIn" ? text.split(". ") : [text];
     body.push({ ev: op.ev, text: op.ev === "scareLoose" && others ? first!.replace("every loose thing", "every other loose thing") : first!, op: i, floor: null, ...(then.length === 0 ? {} : { tail: `. ${then.join(". ")}` }) });
   }
   // A dare's own sentence is the longest a card has: a letter less after it (no face longer than 108).
@@ -1630,7 +1631,7 @@ export function cageView(
     if (spooked > 0) marks.push({ ...MARKS.spooked, n: spooked, tip: `Every Loud lands on it ${timesWord(1 + spooked)}, until a door shuts on it.` });
     if (s.prized.includes(th.uid)) marks.push(MARKS.prize);
     if (stoppedNow(s, th.uid)) marks.push(MARKS.stopped);
-    if (s.gate?.hits === true && th.uid !== doorman && !inCage(s, th.uid)) marks.push(MARKS.turn);
+    if (s.gate?.hits === true && th.uid !== doorman && !inCage(s, th.uid) && !isLetIn(s, th.uid)) marks.push(MARKS.turn);
     if (behind.has(th.uid) && !inCage(s, th.uid)) marks.push({ ...MARKS.behind, n: behind.get(th.uid)!, tip: waitsBehind(behind.get(th.uid)!) });
     if (halvedNow(s, th.uid)) marks.push(MARKS.halved);
     else if (hugged?.on === th.uid) marks.push({ ...MARKS.halved, tip: `${names.get(hugged.by) ?? "Another thing"} is hugging it, so it pushes half as hard.` });

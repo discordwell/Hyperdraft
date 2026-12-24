@@ -31,6 +31,7 @@ import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
+import { isLetIn } from "./let-in.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -594,6 +595,7 @@ function forget(s: CageState, uids: readonly number[]): void {
   s.inCage = s.inCage.filter((u) => !uids.includes(u));
   s.spooked = s.spooked.filter((u) => !uids.includes(u));
   s.prized = s.prized.filter((u) => !uids.includes(u));
+  if (s.letIn !== undefined) s.letIn = s.letIn.filter((u) => !uids.includes(u));
   for (const u of uids) {
     delete s.panic[key(u)];
     delete s.cornered[key(u)];
@@ -622,7 +624,7 @@ function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { r
   (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
   s.inCage = s.inCage.filter((u) => u !== uid);
   delete s.panic[key(uid)];
-  s.escaped = (s.escaped ?? 0) + 1;
+  if (!isLetIn(s, uid)) s.escaped = (s.escaped ?? 0) + 1;
   port.sign({ ...by, on: { thing: uid } });
   port.restoreNerve(uid, th.nerve - Math.floor(th.nerve / 2));
   const p = pointCtx(s, port, ctx);
@@ -644,8 +646,9 @@ function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
   // In the things' own turn core tells no one that a thing came in, so they take up their rules here.
   foesEnter(pointCtx(s, port, ctx));
   delete s.opening;
-  for (const { uid, turn } of back) {
+  for (const [i, { uid, turn }] of back.entries()) {
     s.arrived[key(uid)] = turn;
+    if (cell.letIn?.at.includes(i) === true) s.letIn = [...(s.letIn ?? []), uid];
     s.opened = [...(s.opened ?? []), uid];
     port.emit("arrived", 1, uid);
     port.loseNerve(uid, Math.floor((viewOf(port, uid)?.nerve ?? 0) / 2));
@@ -699,7 +702,11 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   if (how.own === null) {
     s.bars = barsLeftBy(s, ctx, how, push, before, pull);
   }
-  const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred };
+  const free = views.filter((th) => isLetIn(s, th.uid));
+  const cell: Cell = {
+    heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred,
+    ...(free.length === 0 ? {} : { letIn: { at: free.map((th) => views.indexOf(th)), heads: free.reduce((n, th) => n + headsOf(s, th, ctx), 0) } }),
+  };
   s.cells.push(cell);
   if (s.oneHand !== undefined) s.oneHand.pushed = Math.max(push, s.oneHand.pushed ?? 0);
   forget(s, who);
@@ -718,7 +725,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   const ones = loose(s, port).filter((th) => th.allOne !== undefined);
   port.cage(views.map((th) => th.uid));
   for (const th of ones) {
-    const lands = frightenShort(s, port, ctx, th.uid, th.allOne! * views.length);
+    const lands = frightenShort(s, port, ctx, th.uid, th.allOne! * (views.length - free.length));
     if (lands > 0) port.emit("allOne", lands, th.uid);
   }
   if (ctx.r.ring_light) addHype(s, port, ctx, ctx.t.ringLight, "ringHype");
@@ -751,7 +758,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   const mark: TurnMark = { kind: "burst", out: out.length };
   s.marks.push(mark);
   s.breaking = [...s.inCage];
-  s.escaped = (s.escaped ?? 0) + out.length;
+  s.escaped = (s.escaped ?? 0) + out.filter((th) => !isLetIn(s, th.uid)).length;
   for (const th of out) {
     const fright = burstFright(th.nerve, ctx.t, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
     port.restoreNerve(th.uid, th.nerve - fright);
