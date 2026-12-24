@@ -138,7 +138,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "body"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "on", "unlaid", "body"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
@@ -154,6 +154,8 @@ function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: stri
   if (v["onBuild"] !== undefined && kind !== "stands" && kind !== "spike") out.push(`${where}.onBuild is on a card that is not built (${String(kind)})`);
   if (v["onFace"] !== undefined && v["digs"] === undefined) out.push(`${where}.onFace is on a card that does not dig`);
   if (v["deep"] !== undefined && (v["deep"] !== true || v["digs"] === undefined)) out.push(`${where}.deep is true on a card that digs, or absent`);
+  if (v["on"] !== undefined && (v["on"] !== "standing" || kind !== "move")) out.push(`${where}.on is "standing" on a move, or absent`);
+  if (v["unlaid"] !== undefined && (v["unlaid"] !== true || kind !== "move")) out.push(`${where}.unlaid is true on a move, or absent`);
   const step = v["forgeStep"];
   if (step !== undefined && !(isInt(step) && step >= 2)) out.push(`${where}.forgeStep is a whole number from 2, or absent`);
   const edgesAs = v["edgesAs"];

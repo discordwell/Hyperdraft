@@ -30,10 +30,10 @@ import { hitWords, levels } from "../who.ts";
 import type { Say } from "../words.ts";
 import { allOps, countWords, leftInHand, onCourse, timesWord } from "./counts.ts";
 import { packOre } from "./dig.ts";
-import { is, reachedDo } from "./family.ts";
+import { is, reachedDo, stub } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
 
-type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk";
+type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair";
 
 // ---- what this family keeps -----------------------------------------------------------------------------------------
 
@@ -490,6 +490,8 @@ export const ROW_OPS: Family<RowOp> = {
     (_op, x) => void x.port.exhaustJunk(),
     () => "throw out the Rubble",
   ),
+  lastJob: stub("P-neutral", "lastJob", { n: is.whole }),
+  pair: stub("P-neutral", "pair", { n: is.whole }),
 };
 
 // ---- the real port ----------------------------------------------------------------------------------------------------

@@ -326,6 +326,8 @@ export type PoolOp =
   | { readonly op: "guardIfDigs"; readonly at: Where; readonly size: Size }
   /** 2026-12-22: while this stands, every card that digs digs `d` times D ore more, D at this thing's own tier (Prospector's Lamp). */
   | { readonly op: "digMore"; readonly d: number }
+  /** 2026-12-24: read from the hand, where its card stays (`CourseCardData.unlaid`): a card that digs does its own ops too, `n` times, so its hit lands beside its ore (Elbow Grease). Copies add. */
+  | { readonly op: "digHits"; readonly n: Whole }
   // ---- the row and the run (family `row`, part P-neutral: S32 to S34, S37, S39's pull, S40, S41, S45) ----
   /** S32: after this Work, everything standing fires once more, `up` tiers higher (absent: none; Long Shift). */
   | { readonly op: "again"; readonly up?: Whole }
@@ -367,6 +369,10 @@ export type PoolOp =
   | { readonly op: "mend"; readonly size: Size }
   /** S45: every junk card in the hand leaves the fight (Clear the Rubble). */
   | { readonly op: "exhaustJunk" }
+  /** 2026-12-24: the thing it is laid on (`CourseCardData.on`) fires `n` times this Work in place of once, and is thrown down after it (One Last Job). */
+  | { readonly op: "lastJob"; readonly n: Whole }
+  /** 2026-12-24: where the cards just left and just right of it are one card, whatever their tiers, both fire `n` times more, once a Work (Both Hands). */
+  | { readonly op: "pair"; readonly n: Whole }
   // ---- the noise (family `noise`, part P-noise: S36, S42, S43) ----
   /**
    * S36: the card there fires once more for each of `count` (Deep Echo: the dark's marks this fight). With `climb`, each
@@ -453,6 +459,10 @@ export type CourseCardData = {
   readonly edgesAs?: number;
   /** 2026-12-22: laid, it comes back to the hand next turn, dug on the face or not (Keld's Heirloom). Family `row`. */
   readonly comesBack?: true;
+  /** 2026-12-24: it is laid on a thing that has stood since before this turn, and on no free block (One Last Job). Absent: on free blocks. Read by row.ts `takes`. */
+  readonly on?: "standing";
+  /** 2026-12-24: it is never laid, and does what it does from the hand (Elbow Grease). */
+  readonly unlaid?: true;
   /** 2026-12-22: it is the body of this foe, by its enemy id: a wall the foes break gets up as it (deals.ts, You Broke It, You Keep It). */
   readonly body?: string;
 };
