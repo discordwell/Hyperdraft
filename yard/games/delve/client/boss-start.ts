@@ -26,6 +26,7 @@ export type BossPage = {
   readonly page: string;
   readonly act: ActNo;
   readonly fight: CaseId;
+  /** Whose figure stands on the page. */
   readonly foe: EnemyId;
   /** The room he waits in, as his fight has it. */
   readonly place: Place;
