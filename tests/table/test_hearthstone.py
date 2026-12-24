@@ -576,6 +576,52 @@ def test_the_sword_counts_the_hero_power(cls, theirs):
     assert board()["threat"] == 0
 
 
+def test_the_sword_counts_what_answers_to_the_blows():
+    """13 stood on the hero, and he died of 20: a Lifesteal blow of the Morning Star heals her side, and Mercy Turned makes a wound
+    of that (a critic's match, 2026-12-24)."""
+    game, me, foe = table("Paladin", "Priest")
+    g = game.core
+    for key in ("retainer", "loyal_hound", "retainer", "sworn_brothers", "sworn_brothers"):
+        stand(game, me, key)
+    for key in ("stone_breaker", "mercy_turned", "morning_star"):
+        stand(game, foe, key)
+    lay(game, foe, *["old_river"] * 5)
+    g.sides[me].life, g.sides[foe].life = 20, 12
+    you = GAME.board(game, "p1")["you"]
+    assert (you["threat"], you["threat_by_power"]) == (7 + 7 + 3 + 4 + 2, 2)
+
+
+@pytest.mark.parametrize("mine, theirs", [("Priest", "Hunter"), ("Shaman", "Paladin"), ("Rogue", "Warrior")])
+def test_nothing_that_stands_there_deals_more_than_the_sword_says(mine, theirs):
+    """Positions out of played matches: whatever attacks, power and answers the other side makes, the hero loses no more than the number
+    that stood on it, on either hero."""
+    rnd, looked = random.Random(5), 0
+    game = deal(mine, theirs, 5)
+    g = game.core
+    bots = [Bot(seat, "regular", random.Random(seat)) for seat in (0, 1)]
+    while not g.over:
+        if g.phase == "main" and g.ask is None and rnd.random() < 0.15:
+            board = GAME.board(game, "p1")
+            for seat, who in enumerate(("you", "foe")):
+                start = g.clone()
+                for s in start.sides:
+                    s.hearth = [x._replace(down=False) for x in s.hearth]  # a trap nobody has seen is no part of the number
+                if start.active == seat:
+                    start.do(Move("end"))
+                if start.over:
+                    continue
+                left = lambda g: g.sides[seat].life + g.sides[seat].armor
+                for _ in range(12):
+                    w = start.clone()
+                    while not w.over and (can := [m for m in w.legal() if m.kind in ("attack", "power", "pick")]):
+                        w.do(rnd.choice(can))
+                    lost = left(start) - left(w)
+                    assert lost <= board[who]["threat"], (g.turn, who)
+                    looked += lost > 0
+        g.do(bots[g.seat].move(g))
+    assert looked > 50
+
+
 def test_the_sword_counts_the_power_only_while_it_can_be_paid():
     game, me, foe = table("Hunter", "Mage")
     g, s = game.core, game.core.sides[me]
