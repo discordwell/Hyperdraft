@@ -24,6 +24,7 @@ import { Shed } from "./shed.tsx";
 import { Station } from "./station.tsx";
 import { Shop } from "./shop.tsx";
 import { StartPage, startPage } from "./start.tsx";
+import { TRIAL, triedNow } from "./trying.ts";
 import { encounterOf, foesOf } from "./table.tsx";
 import { Title } from "./title.tsx";
 import { Ending } from "./ended.tsx";
@@ -109,6 +110,9 @@ export const views: Views<Shape> = {
   rules: RulesBoard,
   route,
   over: (m) => {
+    // A boss opened directly (trying.ts) is followed by no page of a run.
+    const tried = triedNow() === null ? null : TRIAL.now().it, at = pageObs(m)?.inner.screen.view;
+    if (tried !== null && at !== undefined && at !== "encounter" && at !== "board") return { name: "trial", view: tried.AfterTrial };
     const it = giftOver(m) ?? over(m);
     return it === null ? null : { ...it, view: behindIris(it.view) };
   },

@@ -31,6 +31,8 @@ import { ART, DROP } from "../shape.tsx";
 import type { FoePlace, LtState, Shape } from "../shape.tsx";
 import { highballLine, wideLine } from "../words.tsx";
 import { enemyPlate, heroPlate, layoutOfModel } from "../table.tsx";
+import { elements as treeOf } from "./elements.ts";
+import { drawnAt } from "./page-at.tsx";
 
 /** Every element of a page's markup, by its attributes. */
 const elements = (markup: string): { readonly attrs: Readonly<Record<string, string>> }[] =>
@@ -340,6 +342,17 @@ describe("the turn the page shows", () => {
     expect([sightOn(null, [foe(1, 3, "fence_rider")]), sightOn(1, null)]).toEqual([null, 1]);
   });
 
+  // Regression (a stranger's fight, 2026-12-24): in the piles' row, the cards kept for next turn pushed the discard pile's
+  // number under the first card of a hand of six.
+  it("keeps what comes next turn under the draw pile, so that neither pile's count moves for it", () => {
+    const els = treeOf(drawnAt("fight-next-turn", { w: 1728, h: 934 }, "desk").markup);
+    const kept = els.find((e) => e.attrs["data-next-turn"] === "draw")!;
+    const row = els.find((e) => e.kids.some((k) => k.attrs["data-tip"] === "Discard pile"))!;
+    const moves = row.kids.filter((k) => !(k.attrs["style"] ?? "").includes("position:absolute"));
+    expect(kept.parent!.parent).toBe(row);
+    expect(moves.map((k) => k.attrs["data-tip"])).toEqual(["Draw pile", "Discard pile"]);
+  });
+
   it("clicks as it shuts: 100 ms after a press at Normal, 260 ms later from a foe who fell, at once with Motion off", () => {
     const at = (speed: "normal" | "fast" | "instant", motion: "full" | "reduced", fell: boolean) => sightWay({ speed, motion }, fell).clicks;
     expect([at("normal", "full", false), at("normal", "full", true), at("fast", "full", false), at("normal", "reduced", false), at("normal", "reduced", true), at("instant", "full", true)].map(Math.round)).toEqual([100, 360, 63, 0, 260, 0]);
@@ -357,7 +370,7 @@ describe("the turn the page shows", () => {
       const flatcar = f.train.flatcars.find((x) => x.laid?.name === "Headbutt")!.flatcar;
       const did = (lever: "highball" | "wide"): number => f[lever]!.cars.filter((c) => c.when === "highball" && c.flatcar === flatcar).length;
       expect([f.makes.passes, did("highball")]).toEqual([passes, passes]);
-      expect(highballLine(f.makes.passes)).toContain(passes === 1 ? "makes one more pass before" : "makes 2 more passes before");
+      expect(highballLine(f.makes.passes, 0)).toBe(`Your whole train activates ${passes === 1 ? "once" : "twice"} more, before the foes act.`);
       expect([f.makes.passes * f.makes.alight, wideLine(f.makes)]).toEqual([did("wide"), expect.stringContaining(passes === 1 ? "activates twice now and twice next turn" : "activates 4 times now and twice next turn")]);
     }
   });
@@ -401,7 +414,7 @@ describe("the turn the page shows", () => {
 describe("what one carriage does, in its tooltip", () => {
   const work = (when: "laid" | "pass", ...deals: number[]) => ({ card: 3, flatcar: 1, when, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block: 0, draws: 0, energy: 0 });
   // Regression (played, 2026-12-22): an alight carriage's two activations read "Next turn's pass: 3 … Next turn's pass: 4 …".
-  it("says a pass it activates twice in once, both activations in it", () => {
-    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe("\nAs you end the turn: 2 to Heeler. Next turn's pass: 3 to Heeler, then 4 to Heeler.");
+  it("says a moment it activates twice in once, both activations in it", () => {
+    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe("\nAs you end the turn: 2 to Heeler. As your next turn starts: 3 to Heeler, then 4 to Heeler.");
   });
 });
