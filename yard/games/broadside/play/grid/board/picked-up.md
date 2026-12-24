@@ -25,6 +25,8 @@ The owner, 2026-12-24, for every game: "we should show highlights of the accepta
 - `drop` gives an order only when `placeOf` has one; else `nowhere()` says why and the thing goes back (`sc.drops`, `cardsOf`).
 
 ## What proves it: grid/board/held.check.mjs, by name
+
+`node grid/board/held.check.mjs page.html quick` runs the six that every build should pass, in about a minute: a ship is taken up where it is seen, it goes to the part of him it is let go on, and a card goes into its bay.
 - 1: "a bay that is hit next turn has its red dashes", "the box of a ship that is taken up"
 - 2: "a card that is held over its place", "a ship that is held lies already", "one of hers held over a space"
 - 3: "what a finger carries goes", "a finger: any point of a ship", "the mouse: any point of a ship", "goes to that end, taken up"
