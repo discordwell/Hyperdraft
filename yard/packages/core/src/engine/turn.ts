@@ -239,16 +239,16 @@ const NOWHERE: SentTo = {};
  * The spend as an end-turn payload (mechanic.ts): the cards spent as a set, ascending uids joined by commas, each with
  * "@" and the step it was put on, if any, and ":opt" when an open optional step takes symbols first (rule 42): "4,9",
  * "4,9:opt", "4@the_night_gate,9", "". The first game's defining module reads it; the examples' spend form and its tests
- * write it.
+ * write it. `asPut`: in the order given, where the last of them counts (run/off-duty.ts `closerCounts`).
  */
-export function spendPayload(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = NOWHERE): string {
-  const cards = [...spend].sort((a, b) => a - b);
+export function spendPayload(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = NOWHERE, asPut = false): string {
+  const cards = asPut ? [...spend] : [...spend].sort((a, b) => a - b);
   return `${(sent === NOWHERE ? cards : cards.map((c) => (sent[c] === undefined ? c : `${c}@${sent[c]}`))).join(",")}${optionalFirst ? ":opt" : ""}`;
 }
 
 /** The end of the turn with this spend. */
-export function spendAction(spend: readonly CardUid[], optionalFirst = false, sent: SentTo = NOWHERE): Action {
-  return { t: "endTurn", payload: spendPayload(spend, optionalFirst, sent) };
+export function spendAction(spend: readonly CardUid[], optionalFirst = false, sent: SentTo = NOWHERE, asPut = false): Action {
+  return { t: "endTurn", payload: spendPayload(spend, optionalFirst, sent, asPut) };
 }
 
 const UID_TEXT = new RegExp("^[1-9][0-9]{0,8}$");

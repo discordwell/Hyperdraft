@@ -53,7 +53,7 @@ import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
-import { aimOf, clearTags, clearsAll, hpCuts, playAfter, sentOff, statusGhosts } from "./targeting.ts";
+import { aimOf, betteredNext, clearTags, clearsAll, hpCuts, playAfter, sentOff, statusGhosts } from "./targeting.ts";
 import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
@@ -90,7 +90,11 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // What a scry turned up waits until the card that asked for it is in his hand.
   const told = drawn !== null && drawn.enc.pending?.choice === "scryPlace" && fx.scryAhead() ? { ...drawn, enc: { ...drawn.enc, pending: null } } : drawn;
   const laid = told === null || store.game.content.cases[told.enc.case.id]?.faceUp !== "his" ? {} : { laid: plan === null ? stillLaid(currentModel(store), told) : laidBy(plan.plan) };
-  const m = told === null ? null : { ...told, ...laid, ...(plan === null ? {} : { enc: hookAsEnds(told.enc, plan.plan), idle: idleOf(plan) }) };
+  // The card whose play the screen previews: the one being dragged, else the selected one.
+  const previewUid = dragging?.uid ?? snap.selected;
+  const held = told !== null && previewUid !== null && settled ? told.playsOf(previewUid) : [];
+  const better = settled ? betteredNext(session, dragging?.target != null ? held.filter((o) => o.target === dragging.target) : held, plan?.plan ?? null) : null;
+  const m = told === null ? null : { ...told, ...laid, ...(better === null ? {} : { betters: better }), ...(plan === null ? {} : { enc: hookAsEnds(told.enc, plan.plan), idle: idleOf(plan) }) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
@@ -100,9 +104,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     tips.hush(snap.busy ? HUSHED : null);
     return () => tips.hush(null);
   }, [snap.busy]);
-  // The card whose play the screen previews: the one being dragged, else the selected one.
-  const previewUid = dragging?.uid ?? snap.selected;
-  const options = m !== null && previewUid !== null && settled ? m.playsOf(previewUid) : [];
+  const options = held;
   const aim = aimOf(snap.aiming, snap.aimAt, options, m?.pv.enemies ?? []);
   // While aiming, only the target in focus shows its cut (SPEC §6.2: "While a target is pointed at or focused, its
   // preview draws on it"), and while a dragged card is over a target, only that one. Regression (2026-12-03,

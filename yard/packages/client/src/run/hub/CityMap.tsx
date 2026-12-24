@@ -11,7 +11,7 @@
 // glows; after that a name shows only under the pointer (or on focus). A pin ringed in red shows a relic among its pay; a
 // lead's last day is a lit leaf and a curled corner on its tag; a red string joins two pins that lead to one case, or of which you can follow one.
 
-import type { ActNo, AheadPerson, AheadView, BoardView, Content, LeadView, Observation } from "@yard/core";
+import type { ActNo, AheadPerson, AheadView, BoardView, Content, JobView, LeadView, Observation } from "@yard/core";
 import type { City, CityDistrict } from "@yard/content-noir";
 import { DISTRICT_IDS, WALK_IN, centroid, inside, noirCity } from "@yard/content-noir";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -71,12 +71,23 @@ export function TipMark(props: { readonly size: number }) {
   return <Fact sym="tip" tone="spot" size={props.size} focusable={false} tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />;
 }
 
+/** The kind of lead under its pin's marks, and what that changes under the pointer. */
+function PinJob(props: { readonly job: JobView }) {
+  const { name, says } = props.job;
+  const tip = useTip({ page: null, title: name, line: says }, { focusable: false });
+  return (
+    <span {...(says === "" ? {} : tip)} className="pin-job" data-pin-job={props.job.id}>
+      {name}
+    </span>
+  );
+}
+
 /** The pin's small tag: the hint, its last day, the hot tip, the pay, what going cold does (§3.3), as symbols, each with its words under the pointer. */
 function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
   const l = props.lead;
   const pay = l.pays[0];
   // A walk-in is a case like any other and says nothing, here as on its card.
-  const job = l.job === undefined || l.job.id === WALK_IN ? null : l.job.name;
+  const job = l.job === undefined || l.job.id === WALK_IN ? null : l.job;
   return (
     <span className="pin-tag" data-pin-tag={l.lead}>
       <span className="pin-marks">
@@ -91,7 +102,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
         {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} />}
         {l.goesCold.cold === "consequence" && <Fact sym="consequence" tone="hot" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
       </span>
-      {job !== null && <span className="pin-job">{job}</span>}
+      {job !== null && <PinJob job={job} />}
     </span>
   );
 }

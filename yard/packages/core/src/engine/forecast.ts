@@ -65,6 +65,7 @@ import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
 import { isAbout, nobodyComes } from "../run/worn.ts";
 import { caseHere } from "../run/jobs.ts";
+import { betteredByClose } from "../run/off-duty.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -197,6 +198,8 @@ export type TurnForecast = {
   readonly early: { readonly hits: number; readonly pastBlock: number };
   /** Rule 39 (or a pass, rule 181): the encounter is won at the end of your turn, before anyone acts but those who land a last blow (content CaseDef `lastBlows`), whose hits are in `hits`. */
   readonly closes: boolean;
+  /** The card that closing it so makes better for good (run/off-duty.ts `betteredByClose`), or null. */
+  readonly betters: CardUid | null;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn (0 when the encounter ends first). */
@@ -285,6 +288,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let foundOut = false;
   let met = false;
   let closes = false;
+  let betters: CardUid | null = null;
   let bleedNext = 0;
   let lost = 0;
   let meter = es.enc.progress.meter?.filled ?? null;
@@ -415,6 +419,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     // soon as those with a blow ready have landed it (content CaseDef `lastBlows`), unless that lost it: whoever you were
     // to bring home went down in it.
     closes = sim.enc.outcome === "victory" && (!enemyTurn || (sim.enc.closing === true && sim.enc.unpaid !== true));
+    betters = closes ? betteredByClose(sim) : null;
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
     // out, so the watch never met them; the numbers of the move each makes in the turn after are read here, with your
     // Exposed and Shaken dropped as your next turn ends.
@@ -523,6 +528,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     fromHand,
     early,
     closes,
+    betters,
     kept,
     bleedNext,
     meter,
