@@ -8,7 +8,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
-import type { Size } from "../../../../packages/shell/src/game.ts";
+import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
@@ -237,11 +237,17 @@ export function Lip(props: { readonly w: number; readonly rock: Rock; readonly p
   );
 }
 
-/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. On a desk its layers end over where a fight's hand begins, which lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. */
+/**
+ * Where he who waits at the bottom of the run stands on every plan: at the foot of the rock at the right edge, under its last layer, where her lamp comes
+ * down to him (as asked, 2026-12-24: "one fixed place on all three plans, at a desk and on a phone"). A fight's hand lies over it on a desk.
+ */
+export const bottomAt = (s: Size, form: "desk" | "phone"): Rect => (form === "phone" ? { x: s.w - 44, y: s.h - 98, w: 44, h: 48 } : { x: s.w - 60, y: handTop(s) + 4, w: 60, h: 72 });
+
+/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. Its layers end over `bottomAt`; on a desk a fight's hand lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. */
 function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly open: () => void }) {
   const { o, phone, cell } = props, { w: W, h: H } = props.size, form = phone ? "phone" : "desk", tip = useTip(depthWords(o)), { act, row } = runCounts(o);
   const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), cells = (d: number) => Math.round(d / cell);
-  const w = WALL[form], top = (phone ? 1 : 6) + 2 * STONE[form].h - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = phone ? 0 : H - BELT.desk - handTop(props.size) + 6, lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
+  const w = WALL[form], top = (phone ? 1 : 6) + 2 * STONE[form].h - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - bottomAt(props.size, form).y + (phone ? 2 : 10), lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
   return (
     <button type="button" {...tip} {...OPENS_ONLY} data-region="depth" data-control={CONTROL.stats} data-depth={`${act}.${row}`} aria-label={`${depthWords(o).title}. ${depthWords(o).line}`} onClick={props.open} style={{ all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.min(H - BELT[form], props.to) - top - under, cursor: "pointer", zIndex: props.fight && !phone ? 1 : "var(--z-live)" }}>
       <span aria-hidden="true" style={{ position: "absolute", right: 0, top: -under, pointerEvents: "none" }}>
