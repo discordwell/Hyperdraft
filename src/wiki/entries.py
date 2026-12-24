@@ -156,6 +156,12 @@ def _signs_in_words(game: str, signs: list[dict], words: list[dict]) -> list[dic
     return [*once.values()]
 
 
+def meaning(look: str) -> str:
+    """"What does the snail mean?", "What do the two arrows mean?": by the last word before "with", "on" and their like."""
+    thing = re.split(r" (?:with|on|in|by|at|over|under|above|between|through|into|round|while|of)\b", look)[0]
+    return f"What {'do' if re.search('[^su]s$', thing) else 'does'} {look} mean?"
+
+
 def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
     """A sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs.
     The numbers in a sign are examples out of the cards, so they do not count: `{heart 3}` is every heart with one number."""
@@ -168,9 +174,9 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
             continue
         if not says:
             word = by[sign["to"]]
-            word["asks"] = [*word.get("asks", []), *looks, *(f"what does {look} mean" for look in looks)]
+            word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks)]
         else:
-            out.append({"id": f"sign-{slug(key)}", "on": "u:signs", "q": f"What does {looks[0]} mean?", "a": says, "also": looks[1:]})
+            out.append({"id": f"sign-{slug(key)}", "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": looks[1:]})
     return out
 
 

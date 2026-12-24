@@ -10,6 +10,7 @@ A question somebody asks and finds nothing good for goes in here first, and then
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -17,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from src.server.routes.wiki import entries_text
-from src.wiki.entries import LOOKS
+from src.wiki.entries import LOOKS, meaning
 
 FRONT = Path(__file__).resolve().parents[2] / "frontend"
 ASKED = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((Path(__file__).parent / "asked").glob("*.json"))}
@@ -59,5 +60,8 @@ def test_nine_of_ten_questions_find_their_answer_on_top(game, found):
 def test_what_things_look_like_belongs_to_something_the_wiki_has(game):
     wiki, looks = json.loads(entries_text(game)), LOOKS[game]
     told = {x for part in ("asks", "cards", "decks", "words", "pages") for a in wiki[part] for x in (a.get("q", ""), *a.get("asks", []))}
-    assert [key for key, (says, look, *_) in looks["signs"].items() if (f"What does {look} mean?" if says else look) not in told] == [], "no such sign"
+    assert [key for key, (says, look, *_) in looks["signs"].items() if (meaning(look) if says else look) not in told] == [], "no such sign"
+    any_number = lambda sign: re.sub(r"\d+", "3", sign)
+    drawn = {any_number(key) for key in looks["signs"]}
+    assert [s["sign"] for s in wiki["signs"] if not {any_number(s["sign"]), any_number(f"{s['sign']} {s['under']}")} & drawn] == [], "a sign of the table that nobody can ask for"
     assert [address for address, names in looks["called"].items() if not {*names} <= told] == [], "no such entry"

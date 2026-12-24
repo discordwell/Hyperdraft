@@ -37,7 +37,7 @@ export interface Card {
   room?: string;
   /** What it is attached to. */
   on?: string;
-  /** Cards it keeps in exile. */
+  /** Cards it keeps in exile, or counts there. */
   held?: string[];
   /** In exile: who holds it there for as long as they stand, by name; or the step it waits for to come back ("end"). */
   held_by?: string;
@@ -64,6 +64,8 @@ export interface Side {
   others: string[];
   graveyard: string[];
   exile: string[];
+  /** Exiled face down: nobody may look at them. */
+  exile_face_down?: number;
   mana: { total: number } & Partial<Record<Colour, number>>;
   /** Made and not spent yet. */
   pool?: Partial<Record<Colour | 'C', number>>;
@@ -166,6 +168,6 @@ export const cardAt = ({ card, preview }: { card: (id: string) => Card | undefin
 };
 
 /** What lies in exile. */
-export const OUT = 'Out of the match, unless a card brings it back.';
+export const outOfIt = (down = 0): string => `Out of the match, unless a card brings it back.${down ? ` ${down === 1 ? 'One lies' : `${down} lie`} face down: nobody knows which.` : ''}`;
 /** What a graveyard is. */
 export const buriedIn = (who: 'you' | 'foe'): string => (who === 'you' ? 'Your spells lie here once they are used, and your creatures once they die.' : 'Their spells lie here once they are used, and their creatures once they die.');
