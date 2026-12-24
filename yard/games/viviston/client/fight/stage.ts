@@ -1439,9 +1439,14 @@ export class Stage {
   private pile(deck: boolean): Spot { return { x: this.w - (deck ? 176 : 78) * this.z, y: this.h - (this.phone ? 62 : 118 * this.z) }; }
   /** Where this belongs; a ship that draws back before its blow, and the hands on it, are drawn that far from there and are taken there. */
   private met(id: string): Spot | undefined { const h = this.adrift.has(id) ? this.place(id) : this.home.get(id), a = this.out(id); return h === undefined || a === undefined ? h : { x: h.x + a.x, y: h.y + a.y }; }
+  /** Where a free hand is seen that still moves to its place in the row, or comes home to it; null: it is there. As a turn ends a hand that stays with her may have another place, and two that passed each other were taken for one another (found by a finger's test, 2026-12-24). */
+  private seenAt(a: Hand): Spot | null {
+    const at = this.met(a.id), palm = a.on === null && !this.drags(a.id) && this.overBay(a) === null ? this.drawn.get(a.id)?.palm : undefined, up = this.raised.get(a.id); if (at === undefined || palm === undefined) return null;
+    return Math.hypot(palm.x - (up?.x ?? 0) - at.x, palm.y - (up?.y ?? 0) - at.y) > 40 * this.z ? palm : null;
+  }
   /** The free hand whose place in the row this is: all that its arm and its hand take up, and to the middle between it and the next one. What answers is that place and not the raised arm, so that going along goes from one to the next, there and back (asked for so, 2026-12-23). */
   private seated(v: Fight, at: Spot, but: readonly (string | null)[]): string | null {
-    const u = this.u, row = v.arms.flatMap((a) => { const side = this.side(a), foot = this.footOn(side, this.roomOf(a.id), this.among), y = foot === null ? NaN : (at.y - foot.y) / u; return foot === null || a.on !== null || this.overBay(a) !== null || but.includes(a.id) || !(side === "under" ? y > -12 && y < 170 : y > -140 && y < 12) ? [] : [{ id: a.id, off: side === "under" && this.rooms.has(a.id) ? Math.max(0, this.rooms.get(a.id)!.from - at.x, at.x - this.rooms.get(a.id)!.to) : Math.max(0, Math.abs(foot.x + 0.6 * restOf(side, 1, this.phone).x * LONG * u - at.x) - 40 * u) }]; }), near = row.reduce<(typeof row)[number] | null>((best, q) => (best === null || q.off < best.off ? q : best), null);
+    const u = this.u, row = v.arms.flatMap((a) => { const side = this.side(a), foot = this.footOn(side, this.roomOf(a.id), this.among), y = foot === null ? NaN : (at.y - foot.y) / u; return foot === null || a.on !== null || this.overBay(a) !== null || but.includes(a.id) || this.seenAt(a) !== null || !(side === "under" ? y > -12 && y < 170 : y > -140 && y < 12) ? [] : [{ id: a.id, off: side === "under" && this.rooms.has(a.id) ? Math.max(0, this.rooms.get(a.id)!.from - at.x, at.x - this.rooms.get(a.id)!.to) : Math.max(0, Math.abs(foot.x + 0.6 * restOf(side, 1, this.phone).x * LONG * u - at.x) - 40 * u) }]; }), near = row.reduce<(typeof row)[number] | null>((best, q) => (best === null || q.off < best.off ? q : best), null);
     return near !== null && near.off < 12 * u ? near.id : null;
   }
   /** Whose icon or blow is pointed at. It is asked before all else, for it is small and stands before the arms; a press there still takes what lies under it (asked for so, 2026-12-23). */
@@ -1457,7 +1462,9 @@ export class Stage {
     if (v === null) return null;
     let top: string | null = null, near = 1;
     const test = (id: string, r: number, p: Spot | undefined = this.met(id)): void => { if (p === undefined || but.includes(id)) return; const d = Math.hypot(p.x - at.x, p.y - at.y) / r; if (d < near) { near = d; top = id; } };
-    for (const a of v.arms) if (a.on !== null || !this.trial) test(a.id, a.on === null ? 62 * this.z : 38 * this.z); /* or its number, beside its wrist */ if (this.trial) for (const a of v.arms) if (a.on !== null) test(a.id, 20 * this.z, this.onWrist(a) ?? undefined);
+    // As long as a hand is on its way each of them is where it is seen, and the nearest is meant.
+    const moves = this.trial && v.arms.some((a) => this.seenAt(a) !== null);
+    for (const a of v.arms) if (a.on !== null || !this.trial) test(a.id, a.on === null ? 62 * this.z : 38 * this.z); else if (moves && this.overBay(a) === null) test(a.id, 62 * this.z, this.drawn.get(a.id)?.palm); /* or its number, beside its wrist */ if (this.trial) for (const a of v.arms) if (a.on !== null) test(a.id, 20 * this.z, this.onWrist(a) ?? undefined);
     if (this.trial) for (const a of v.arms) if (this.overBay(a) !== null) test(a.id, 36 * this.u);
     if (top === null && this.trial) top = this.seated(v, at, but);
     if (top === null && !this.trial && this.hot !== null && this.raised.has(this.hot)) test(this.hot, 62 * this.z, this.p(this.hot));
