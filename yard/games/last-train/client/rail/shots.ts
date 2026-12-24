@@ -9,8 +9,8 @@ import { SHOT_MS } from "../blow.ts";
 import type { Marks, Pen, Point } from "./marks.ts";
 import { out, over, scrap, star } from "./marks.ts";
 
-/** All that flies on its own: what the train throws, and a ladle's slag. */
-export type Missile = Shot | "slag";
+/** All that flies on its own: what the train throws, a ladle's slag, and the Ice Car's block. */
+export type Missile = Shot | "slag" | "ice";
 
 /** How long the mouth it leaves shows a flash, and how long its streak takes to run in once it has landed. */
 const MOUTH_MS = 60;
@@ -27,6 +27,13 @@ function slag(pen: Pen, r: number, line: number): void {
   pen.dot(-3.9 * r, 0.75 * r, 0.32 * r, DRAW.lamp, line).dot(-2.7 * r, -1.15 * r, 0.26 * r, DRAW.lamp, line);
 }
 
+/** A block of ice out of a pair of tongs, its near face, its top and one side. */
+function ice(pen: Pen, r: number, line: number): void {
+  pen.poly([-r, -0.7 * r, -0.45 * r, -1.15 * r, 1.25 * r, -1.15 * r, 1.25 * r, 0.45 * r, 0.75 * r, 0.95 * r, -r, 0.95 * r], DRAW.steel, line);
+  pen.poly([-0.86 * r, -0.6 * r, 0.7 * r, -0.6 * r, 0.7 * r, 0.82 * r, -0.86 * r, 0.82 * r], DRAW.white);
+  pen.poly([-0.72 * r, -0.72 * r, -0.36 * r, -1.02 * r, 1.05 * r, -1.02 * r, 0.7 * r, -0.72 * r], DRAW.white);
+}
+
 /** The thing itself, heading along x, `n` its size: 0 a scratch's to 3 a crushing blow's. */
 function thing(pen: Pen, kind: Missile, n: Size, k: number): void {
   const line = Math.max(1.5, 3 * k);
@@ -38,6 +45,7 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number): void {
     const r = 10 + 4.2 * n;
     pen.puff([[-4.6 * r, -0.1 * r, r * 0.3], [-3.6 * r, 0.12 * r, r * 0.44], [-2.5 * r, -0.14 * r, r * 0.62], [-1.4 * r, 0.16 * r, r * 0.82], [-0.2 * r, -0.1 * r, r], [0.8 * r, 0.1 * r, r * 0.78]], DRAW.white, line / k);
   } else if (kind === "slag") slag(pen, 9 + 3 * n, line);
+  else if (kind === "ice") ice(pen, 11 + 3 * n, line);
   else if (kind === "shot") {
     for (const [x, y] of [[0, 0], [-16, -11], [-13, 12], [-32, -2], [10, -8]] as const) pen.dot(x, y, 3.6 + n, DRAW.ironDeep, line / k);
   } else {
@@ -48,7 +56,7 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number): void {
 }
 
 /** The ink of the streak behind it, or none behind steam, which is its own. */
-const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, steam: null };
+const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null };
 
 /** What is left where it lands: chips of what was struck, or a breath of steam, going on the way the blow went. */
 function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => Point, turn: number, k: number): void {
@@ -71,7 +79,7 @@ function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => P
     for (let i = 0; i < 1 + n; i++) {
       const a = turn + (i - n / 2) * 0.7;
       const d = (20 + (60 + 16 * n) * out(u)) * k;
-      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), i % 2 === 1 ? DRAW.lamp : kind === "slag" ? DRAW.white : DRAW.steel, 2.5 * k);
+      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), kind === "ice" ? DRAW.white : i % 2 === 1 ? DRAW.lamp : kind === "slag" ? DRAW.white : DRAW.steel, 2.5 * k);
     }
   });
 }
@@ -85,7 +93,7 @@ export function shoot(marks: Marks, o: { readonly kind: Missile; readonly size: 
   if (o.flashed !== true) marks.add(leavesAt - 20, leavesAt + MOUTH_MS, (pen, t) => {
     const a = o.from();
     const u = over(t, leavesAt - 20, MOUTH_MS + 20);
-    pen.at(a.x, a.y, 0, k * (1 - 0.55 * u)).poly(star(17 + 5 * size, 0.42, 7, 0.3), DRAW.lamp, line);
+    pen.at(a.x, a.y, 0, k * (1 - 0.55 * u)).poly(star(17 + 5 * size, 0.42, 7, 0.3), kind === "ice" ? DRAW.white : DRAW.lamp, line);
   });
   marks.add(leavesAt, lands + RUNS_IN_MS, (pen, t) => {
     const [a, b] = [o.from(), o.to()];

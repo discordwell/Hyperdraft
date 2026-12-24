@@ -129,6 +129,18 @@ describe("one the game's own drawing brings to its place", () => {
     expect(skipped.present(3016)).toContain("e2");
   });
 
+  // Regression (films of Last Train, 2026-12-23): the edge that keeps a struck one's drawing on the page held one who was
+  // still behind it, and he stood in the picture for two seconds before he came.
+  it("is held by the stage's edge only once the scenery has brought it in", () => {
+    let past: { readonly past?: true } = { past: true };
+    const d = new Director({ ...tableEnv(), sway: () => ({ dx: 900, dy: 0, turn: 0, breathes: true, value: 1, ...past }) });
+    d.place(scene([{ id: "e1", x: DOOR }]), 0);
+    const r = d.rigs.get("e1")!;
+    expect(d.sampleOf(r, 5000, { now: 0, reduced: false }).past).toBe(true);
+    past = {};
+    expect(d.sampleOf(r, 5000, { now: 0, reduced: false }).past).toBeUndefined();
+  });
+
   it("stands there from the first with the motion off", () => {
     expect(brings(2000, true).d.present(3000)).toContain("e2");
   });

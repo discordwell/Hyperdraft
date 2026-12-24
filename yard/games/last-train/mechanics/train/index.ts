@@ -23,7 +23,7 @@
 // assignable to it); the members are written against the train's own types and cast once, here.
 
 import type { CardFace, CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { cardDef, createCard, defOf, enemyByUid, enemyDef, gainPlace } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, createCard, defOf, enemyByUid, enemyDef, gainPlace, tierMark } from "../../../../packages/core/src/index.ts";
 import type { TrainCtx, TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
 import { BOXCAR } from "../../content/keys.ts";
@@ -108,7 +108,7 @@ function cardsOf(es: EncSim, s: TrainState): Record<string, ObservedCard> {
     const c = es.run.deck[uid as CardUid];
     if (c === undefined) continue;
     const def = defOf(es.game, es.run, uid as CardUid);
-    out[String(uid)] = { name: def.name, key: kindOf(def).key, tier: c.tier };
+    out[String(uid)] = { name: cardLabel({ name: def.name, tierMark: tierMark(es.game, def, c.tier) }), key: kindOf(def).key, tier: c.tier };
   }
   return out;
 }

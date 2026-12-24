@@ -38,6 +38,7 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   "enemy/turntable": [0.4, 0.6],
   "enemy/slag_ladle": [0.42, 0.72],
   "enemy/gun_car": [0.42, 0.72],
+  "enemy/cold_front": [0.2, 0.48],
 };
 const MOUTH = [0.42, 0.36] as const;
 /** What a hook goes out on, where that is no chain of steel: hers is wool. */
