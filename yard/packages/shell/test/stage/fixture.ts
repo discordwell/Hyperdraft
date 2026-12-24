@@ -105,7 +105,7 @@ export type FxEvent =
   | { readonly e: "pace"; readonly rate: number; readonly ends?: true }
   /** Several moves in one cue, each begun `after` its start (the pose beat's own). */
   | { readonly e: "line"; readonly who: FigureId; readonly moves: readonly { readonly pose: string; readonly ms: number; readonly after: number }[] }
-  | { readonly e: "move"; readonly gap?: number; readonly behind?: true; readonly uid: number; readonly from: string; readonly to: string }
+  | { readonly e: "move"; readonly gap?: number; readonly behind?: true; readonly turns?: true; readonly uid: number; readonly from: string; readonly to: string }
   /** The engine's own word on a card, which no beat of the fixture's shows. */
   | { readonly e: "cardMoved"; readonly card: number; readonly from: string; readonly to: string };
 
@@ -186,7 +186,7 @@ export const fixtureCues: CueTable<FxShape> = {
       case "line":
         return e.moves.map((m) => ({ beat: "pose", who: e.who, ...m }) as const);
       case "move":
-        return [{ beat: "card", uid: e.uid, from: e.from, to: e.to, ...(e.gap === undefined ? {} : { gap: e.gap }), ...(e.behind === undefined ? {} : { behind: e.behind }) }];
+        return [{ beat: "card", uid: e.uid, from: e.from, to: e.to, ...(e.gap === undefined ? {} : { gap: e.gap }), ...(e.behind === undefined ? {} : { behind: e.behind }), ...(e.turns === undefined ? {} : { turns: e.turns }) }];
       case "cardMoved":
         return [];
     }

@@ -177,11 +177,13 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
       const glass = arm.joint(-5, -19, 12); glass.rotation.z = -.32
       bottle(glass)
     }
-    moves.push(({ t, strike, recoil, coil, eight, inks = 0, given = 0, waves = 0 }) => {
+    // Swimming she goes head first, and all of them come after her, close together (`leave`).
+    const [tx, ty] = path[path.length - 1]!, after = -Math.PI / 2 + (i - 3.5) * .09 - Math.atan2(ty, tx), trails = Math.atan2(Math.sin(after), Math.cos(after))
+    moves.push(({ t, strike, recoil, coil, leave, eight, inks = 0, given = 0, waves = 0 }) => {
       const at = (ranked[Math.ceil(given)] ??= without(rank, given))[i]!
       const lead = i === 4 || i === 5, [over, tip, wan] = eight?.[at] ?? [0, 0, 0], able = 1-over, a = strike*able, h = recoil*able, c = coil*able
       arm.lies(over, tip, wan)
-      arm.rotation.z = .061 * able * Math.sin(2 * t + i * 2.13) + (lead ? (i === 4 ? .32 : .04) : i === 6 ? .89 : -.31) * a + (i < 4 ? .56 : -.68) * h + (lead ? .35 : 0) * c
+      arm.rotation.z = .061 * able * Math.sin(2 * t + i * 2.13) + (lead ? (i === 4 ? .32 : .04) : i === 6 ? .89 : -.31) * a + (i < 4 ? .56 : -.68) * h + (lead ? .35 : 0) * c + leave * able * (trails + .1 * Math.sin(11 * t + i))
       arm.scale.set(1 + (lead ? .58 : .13) * a - .25 * h, 1 - (lead ? .18 : .03) * a, 1)
       // In a fight it is up over her head (client/board/ink/), and not here too.
       if (i === INKS) arm.visible = inks < .98, arm.scale.multiplyScalar(Math.max(.02, 1 - inks))

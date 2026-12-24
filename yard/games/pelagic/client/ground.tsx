@@ -92,6 +92,7 @@ export function Sand(props: { readonly backdrop: string; readonly cards: readonl
     const each = uids === "" ? [] : uids.split(",").map(Number);
     return `[data-hand-card] [data-aside]::before { content: ""; position: absolute; z-index: -1; pointer-events: none; left: -1px; top: calc(3px + var(--dug)); width: calc(100% + 6px); height: calc(100% + 3px); border-radius: 12px; background: ${hollow}; opacity: 0.5; rotate: var(--lies); transition: opacity 0.09s; }
 [data-hand-card]:has([data-flying]) [data-aside]::before, [data-hand-card]:has([data-flying]) [data-aside]::after { opacity: 0; transition: none; }
+[data-hand-card]:has([data-flying]) [data-shade] { opacity: 0 !important; transition: none !important; }
 ${each.map((uid) => `[data-hand-card='${uid}'] { --lies: ${leanOf(uid).toFixed(2)}deg; }`).join("\n")}
 ${phone ? "" : `[data-hand-card] [data-aside]::after { content: ""; position: absolute; z-index: 2; pointer-events: none; left: ${-HEAP.beside}px; top: calc(100% - ${HEAP.high}px + var(--dug)); width: calc(100% + ${2 * HEAP.beside}px); height: ${HEAP.high + HEAP.below}px; background-size: 100% 100%; }
 ${each.map((uid) => `[data-hand-card='${uid}'] [data-aside]::after { background-image: ${heapOf(uid, heap, lit)}; }`).join("\n")}`}`;
