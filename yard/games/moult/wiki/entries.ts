@@ -9,6 +9,8 @@ import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.
 import { PLATES } from "../client/pages/pictures.ts";
 import { blowCards } from "../content/cards/blows.ts";
 import { castCards } from "../content/cards/casts.ts";
+import type { Way } from "../content/cards/index.ts";
+import { leans } from "../content/cards/index.ts";
 import { limbCards } from "../content/cards/limbs.ts";
 import { moultCards } from "../content/cards/moults.ts";
 import { shellCards } from "../content/cards/shell.ts";
@@ -19,6 +21,7 @@ import { PEOPLE } from "../content/people.ts";
 import { jarCards } from "../content/potions.ts";
 import { OFFER, isLoy } from "../mechanics/beasts/loy.ts";
 import { TUNING } from "../mechanics/moult.ts";
+import { hints } from "./hints.ts";
 import { LAST, said } from "./run.ts";
 import { moveSigns, symbols } from "./signs.ts";
 import { signs } from "./pictures.ts";
@@ -180,6 +183,13 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "cast-for", on: "t:cast", q: "What is the old shell for?", a: "It lies there until a card uses it. Stood up, it takes the hits before you do.", also: ["what does the cast do", "empty shell"] },
 ];
 
+/** The way to win (hints.ts) that each kind of deck is, by what the cards themselves say they serve. */
+const WAY: Readonly<Record<Way, number>> = { long: 0, quick: 1, butter: 2, short: 3, suits: 4 };
+/** For a card that a way to win does not name itself: what the way it serves is built on. */
+const goesOfWay = (to: Address): readonly Row[] => {
+  const id = to.slice(2);
+  return to.startsWith("c:") && !hints.ways.some((w) => w.cards.includes(id)) ? (leans[id] ?? []).map((l) => hints.ways[WAY[l]]!).map((w) => ({ head: `In a deck of the same kind: ${w.name}`, with: w.cards.map((c): Address => `c:${c}`) })) : [];
+};
 /** A relic that only one boss has on it stands with that boss. */
 const goesOfBoss = (to: Address): readonly Row[] => Object.values(content.relics).flatMap((r) => {
   const cases = (r.place as { readonly cases?: readonly string[] } | undefined)?.cases ?? [];
@@ -223,5 +233,5 @@ export const entries: OwnEntries = {
   events, eventKinds, stops,
   questions: QUESTIONS,
   signs: keyOfSigns(),
-  goesToo: goesOfBoss,
+  goesToo: (to) => [...goesOfBoss(to), ...goesOfWay(to)],
 };

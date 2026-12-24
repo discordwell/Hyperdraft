@@ -7,7 +7,7 @@ import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, P
 import { cardLabel, opsIn } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { meantOf } from "../../../packages/wiki/src/meant.ts";
+import { hitsYou, meantOf } from "../../../packages/wiki/src/meant.ts";
 import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import type { Count } from "./engine.tsx";
@@ -478,8 +478,6 @@ export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyVie
   return { chips: [...i.parts.reduce<readonly IntentChip[]>((all, p) => (cuts(p) ? [...all, { ...chipOf(p, i), glyph: "cutsOther", tip: `${i.name}: ${blowOf(p.part === "hit" ? p.perHit : 0, 1)}, past Shell.` }] : isNext(p, traits) ? [...all, ...nextChips(traits)] : withPart(all, p, i)), []), ...passing(i.parts.filter((p) => !cuts(p)), stands), ...later], unread: false };
 }
 
-/** A blow as the wiki's tables of turns say it; one that is drawn back comes next turn. */
-const hitsYou = (n: number, times: number, next: boolean): string => `Hits you for ${n}${times > 1 ? `, ${times === 2 ? "twice" : counted(times, "time")}` : ""}${next ? " next turn" : ""}.`;
 /**
  * What a foe's signs say of its next move, for the wiki's tables of turns: the page's own, with nothing of hers that would
  * change them. What goes by her Shell (the fall when she is thrown, vinegar on it) and what goes by what she has done to it
@@ -499,7 +497,9 @@ export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
   return meantOf(means.chips, name, ({ glyph, n, times, tip }) => {
     const throws = glyph === "winds" && tip.includes("Throws you");
     if (throws || (glyph === "hit" && falls)) return { n: null, say: `${throws ? "Throws you next turn. " : ""}The fall takes health equal to the Shell you wear.` };
-    if (n !== null && (glyph === "hit" || (glyph === "winds" && /damage/.test(tip)))) return { say: `${hitsYou(n, times, glyph === "winds")}${/\. (Gains [1-9].*)$/.exec(tip)?.[1]?.replace(/^/, " ") ?? ""}` };
+    // What is put on beside a blow is nothing where nobody has played a card.
+    if (glyph === "hit" && n !== null) return { say: hitsYou(n, times) };
+    if (glyph === "winds" && n !== null && /damage/.test(tip)) return { say: hitsYou(n, times, true) };
     if (glyph === "pours") return { n: whole(glyph), say: `Takes ${whole(glyph)} of your Shell.` };
     if (glyph === "regrows") return { n: whole(glyph), say: `${whole(glyph)} pairs of legs grow back.` };
     if (glyph === MIGHT || glyph === "guard") return { tone: "quiet" };
