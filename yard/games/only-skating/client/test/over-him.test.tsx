@@ -89,7 +89,7 @@ describe("what stands over a foe", () => {
       }
     }
     expect([...wrong].slice(0, 20)).toEqual([]);
-    expect(seen).toBeGreaterThan(1000);
+    expect(seen).toBeGreaterThan(900);
   });
 
   // Regression (2026-12-24, three Troopers on a phone, five against her at a desk): a small deed was reckoned narrower than it

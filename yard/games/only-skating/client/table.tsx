@@ -42,7 +42,8 @@ import { FOE_STATUS, lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
 import { HITS_BACK, POT } from "../mechanics/line/spots-bosses.ts";
-import type { Over } from "./costs.ts";
+import { barLine } from "./bill-words.ts";
+import type { Left, Over } from "./costs.ts";
 import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { NEXT_FOOT, clearOfNext, nextKept } from "./next-in.tsx";
@@ -596,6 +597,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
         intent: { x, y: clearOfNext(Math.round(Math.max(stage.y + (low.has(f.uid) ? roomUnder(W, f.asks === true, u) : INTENT_ROOM) - OVER_HEAD, head - OVER_HEAD)), f.asks === true, u) },
         land: { x: land, y: Math.round(Math.min(contact, kerb.y) - LAND_HALF) },
         ...(f.asks === true ? { asks: true as const } : {}),
+        ...(bareHead(f.enemy) ? { holds: true as const } : {}),
       };
     }),
     line,
@@ -1146,7 +1148,8 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
   const whole = (k: number): string => (p.hits > 1 ? `${k} damage in all` : `${k} damage`);
   const own = p.hits > 1 ? `${p.perHit} damage, ${p.hits === 2 ? "twice" : `${p.hits} times`}` : `${p.perHit} damage`;
   if (n === 0 && !rides) return NO_HIT;
-  const dmg = n === 0 ? `doesn't hit you if you land, ${whole(rides!)} if you ride`
+  const dmg = over?.ifRides === true && n !== null ? `${whole(n)} if you ride`
+    : n === 0 ? `doesn't hit you if you land, ${whole(rides!)} if you ride`
     : n !== null && rides !== null ? `${whole(n)}, ${rides === 0 ? "none" : rides} if you ride`
     : cue > 0 ? `${whole((p.perHit - cue) * p.hits)}, ${p.perHit * p.hits} if you ride`
     : cues ? `${whole(p.perHit * p.hits)}, ${2 * p.perHit * p.hits} if you ride with a line`
@@ -1232,6 +1235,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   behind_pots: "unreached",
   his_only: "unreached",
   behind_sword: "unreached",
+  weakest: "praised",
   says_hurt: "letter",
   at_front: "first",
   bids_coin: "gold",
@@ -1429,7 +1433,7 @@ const moveSays = (i: IntentView, over: Over | undefined): string => (over?.ride 
  * is a tap's press area, and a narrow plate of the Last Park's crowd wrapped to three rows, its god's mark nested over its
  * Dues (T7 r5, the verifier's finding 1: Dues gave a finger 26.5 by 4) and its landing's ring standing over its intent.
  */
-export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, seized: readonly Seized[] = [], phone = false, over?: Over): PlateModel {
+export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, seized: readonly Seized[] = [], phone = false, over?: Over, left: Left | null = null): PlateModel {
   const p = v?.encounter?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const intent = intentOf(e, enc, over);
@@ -1447,7 +1451,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     owner: "enemy",
     statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, mech, phone)], phone ? god : null),
     intent,
-    tip: `Health ${hp} of ${e.maxHp}.${next}${due === undefined ? "" : ` To pay him: ${due.asks.charAt(0).toLowerCase()}${due.asks.slice(1)}`}${traits === "" ? "" : ` ${traits}`}`,
+    tip: `Health ${hp} of ${e.maxHp}.${barLine(left)}${next}${due === undefined ? "" : ` To pay him: ${due.asks.charAt(0).toLowerCase()}${due.asks.slice(1)}`}${traits === "" ? "" : ` ${traits}`}`,
     page: foePage(e.enemy as string),
   };
 }
