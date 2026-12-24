@@ -465,6 +465,7 @@ export function entryFaults(e: Entries): string[] {
       if (x === undefined) continue;
       leads(where, linksOf(x));
       if (/\[\[|\]\]/.test(bare(x))) out.push(`${where}: a link in it is broken: ${x.slice(0, 60)}`);
+      for (const r of runs(x)) if (r.text === r.to) out.push(`${where}: reads out the address ${r.to}`);
     }
   };
   const words = (where: string, ids: readonly string[] | undefined): void => leads(where, (ids ?? []).map((id) => `t:${id}`));

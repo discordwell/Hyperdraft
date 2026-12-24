@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Entries } from "../src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf, noEntries, pathOf, placeOf, readEntries, runs } from "../src/entries.ts";
+import { markerOf } from "../src/made/mark.ts";
 import { stillSaid, straysOf } from "../src/made/strays.ts";
 
 const tiny: Entries = {
@@ -30,6 +31,16 @@ describe("words with links in them", () => {
     expect(runs("Nothing here.")).toEqual([{ text: "Nothing here." }]);
     expect(bare(t)).toBe("Gain 5 Block, then Low Wall");
     expect(linksOf(`${t} and [[t:block|Block]]`)).toEqual(["t:block", "c:low_wall"]);
+  });
+});
+
+describe("a line written by hand", () => {
+  it("links by a name on a face or by an id, which says the name as it is now; an id that is nobody's stays for the check to find", () => {
+    const wall = { to: "c:low_wall" as const, name: "Low Wall", act: 1 }, crab = { to: "e:crab" as const, name: "Crab", act: 2 };
+    const m = markerOf([], new Map([wall, crab].flatMap((x) => [[x.name, x], [x.to, x]] as const)));
+    expect(m.mark("[Low Wall], [c:low_wall] and [c:no_wall].", undefined, 1)).toBe("[[c:low_wall|Low Wall]], [[c:low_wall|Low Wall]] and [[c:no_wall|c:no_wall]].");
+    expect(m.mark("The [e:crab] comes later, and a [door] is no entry.", undefined, 1)).toBe("The Crab comes later, and a door is no entry.");
+    expect(m.mark("[c:low_wall] on its own page.", "c:low_wall")).toBe("Low Wall on its own page.");
   });
 });
 
