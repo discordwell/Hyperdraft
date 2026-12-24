@@ -17,7 +17,7 @@ import type { Model } from "./shape.tsx";
 import { THING, ZONE } from "./shape.tsx";
 
 /** One card's size in his ink, in px. */
-const SIZE = { desk: { w: 92, h: 128 }, phone: { w: 50, h: 68 } } as const;
+const SIZE = { desk: { w: 132, h: 184 }, phone: { w: 58, h: 78 } } as const;
 /** How long one takes to go under for good, in ms at the common pace. */
 const DROWNS = 620;
 
@@ -83,19 +83,19 @@ function Under(props: Lies & { readonly phone: boolean; readonly live: boolean; 
     boxShadow: clear ? "0 0 0 3px var(--game-glow), 0 0 16px 4px var(--game-glow)" : "0 0 0 2px #0b0916, 0 4px 14px #0b0916",
     transition: "box-shadow calc(.25s * var(--pace, 1))",
   };
-  // Its name and price are above the ink until it is gone.
-  const over = gone ? 100 : 66 * card.under;
+  // Its name, price and picture are above the ink until it is gone.
+  const over = gone ? 104 : 46 * card.under;
   return (
     <div {...tip} data-inked={card.card} data-lacks={card.lacks} {...(gone ? { "data-inked-gone": "" } : {})} style={style}>
-      <Card face={{ ...face, uid: card.card }} w={at.w} h={at.h} brief kindWord={false} />
+      <Card face={{ ...face, uid: card.card }} w={at.w} h={at.h} brief={phone ? true : "cut"} kindWord={false} tips={false} />
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: 8, overflow: "hidden", pointerEvents: "none" }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: `${over}%`, transition: `height calc(${gone ? 260 : 320}ms * var(--pace, 1)) ease-out`, overflow: "visible" }}>
           <path d={TONGUES} fill="#0d0a1a" fillOpacity={0.94} />
         </svg>
       </span>
       {live && !clear && (
-        <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: phone ? 2 : 8, display: "flex", justifyContent: "center", alignItems: "center", gap: phone ? 1 : 4, color: "var(--paper)", fontSize: phone ? 17 : 24, lineHeight: 1, pointerEvents: "none" }}>
-          <Glyph name="strike" size={phone ? 14 : 20} />{card.lacks}
+        <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: phone ? 2 : 8, display: "flex", justifyContent: "center", alignItems: "center", gap: phone ? 1 : 4, color: "var(--paper)", fontSize: phone ? 18 : 30, lineHeight: 1, pointerEvents: "none" }}>
+          <Glyph name="strike" size={phone ? 15 : 25} />{card.lacks}
         </span>
       )}
     </div>

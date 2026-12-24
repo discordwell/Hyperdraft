@@ -78,7 +78,7 @@ export function stepBoss(s: Scene, dt: number): void {
   follow(now, "wild", fate?.word === "sword" && !gone ? turned : 0, 5, dt);
   if (H?.end?.dark !== undefined) now.dark = s.calm ? 0 : lampOf(H.end, s.clock).dark;
   else follow(now, "dark", fate?.word === "mouth" && !gone ? turned : 0, turned > 0.5 ? 16 : 4, dt);
-  follow(now, "blood", fate?.word === "smallest" && !gone ? turned : 0, 3.4, dt);
+  follow(now, "blood", (fate?.word === "smallest" || fate?.word === "inks") && !gone ? turned : 0, 3.4, dt);
 
   stepPack(s, dt);
 
@@ -133,19 +133,19 @@ export function holdsPiece(s: Pick<Scene, "boss" | "board" | "marks">, i: number
 }
 
 /** How far apart the two under his ink stand, from middle to middle, in px. */
-const BESIDE = { desk: 108, phone: 58 } as const;
+const BESIDE = { desk: 144, phone: 64 } as const;
 /** Where the `i`th card under his ink has its middle: out before him over the whale's side of the water, the next to be drawn nearest to her. */
 export function inkedAt(b: Pick<Board, "hunter">, m: Pick<Measure, "hunter" | "k" | "phone">, i: number): Pt {
   const his = hunterSize(b);
   const step = (m.phone ? BESIDE.phone : BESIDE.desk) / m.k;
-  return { x: m.hunter.x - his.w * 0.98 + (i - 0.5) * step, y: m.hunter.y + his.h * 0.42 + 10 * i };
+  return { x: m.hunter.x - his.w * 0.98 + (i - 0.5) * step, y: m.hunter.y - his.h * 0.04 + 8 * i };
 }
 /** His two long arms go out to the cards under his ink, one to the top of each, and hold it there. */
 function holdsUnder(s: Scene, H: Actor, n: number, dt: number): void {
   const { boss: now, board: b, m } = s;
   for (let i = 0; i < Math.max(n, now.arms.length); i++) {
     const at = inkedAt(b, m, i);
-    const to = { x: at.x + 10, y: at.y - (m.phone ? 30 : 58) / m.k };
+    const to = { x: at.x + 10, y: at.y - (m.phone ? 34 : 84) / m.k };
     const q = (now.arms[i] ??= { v: {}, who: H.id, x: to.x, y: to.y, way: 0.1, grabs: false });
     follow(q, "x", to.x, 11, dt);
     follow(q, "y", to.y, 11, dt);
