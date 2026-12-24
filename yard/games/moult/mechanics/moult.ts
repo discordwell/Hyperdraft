@@ -436,15 +436,15 @@ const attacksOf = (es: EncSim, effect: Effect, ctx: EffectCtx): Extract<Op, { re
   effect.flatMap((op) => (op.op === "if" ? attacksOf(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx) : op.op === "attack" ? [attackNow(es, op, ctx)] : []));
 /** Whether the first hit of this foe's move is one that nothing but her Shell stops (beasts/loy.ts `knows`). */
 export const findsHer = (es: EncSim, foe: EnemyUid): boolean => {
-  const e = enemyByUid(es, foe), of = e === null ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules?: readonly { readonly is: string }[] } | undefined);
-  return of?.rules?.some((r) => r.is === "knows") === true;
+  const e = enemyByUid(es, foe), of = e === null ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules?: readonly { readonly is: string; readonly but?: readonly string[] }[] } | undefined);
+  return of?.rules?.some((r) => r.is === "knows" && (e?.intent == null || r.but?.includes(e.intent.action as string) !== true)) === true;
 };
 /** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. `foes`: were these all of them. `past`: without those that no cast in front of her stops. */
 function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.enemies, past = false): number[] {
   const f = hitFactors(es.game.content.tuning);
   let { slip } = s;
   return foes.flatMap((e) => {
-    const elsewhere = shutOf(s, e.uid) !== null || s.turned.some((t) => t.foe === e.uid) || (s.front !== null && (s.front.foe !== e.uid || s.front.both));
+    const shut = shutOf(s, e.uid) !== null, elsewhere = s.turned.some((t) => t.foe === e.uid) || (s.front !== null && (s.front.foe !== e.uid || s.front.both));
     if (elsewhere || e.intent === null || !aboutToAttack(es, e)) return [];
     const ctx: EffectCtx = { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false };
     return attacksOf(es, actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect, ctx).flatMap((op) => {
@@ -452,6 +452,7 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
       return Array.from({ length: Math.max(0, evalAmount(es, op.times, ctx)) }, () => (s.wedge === 1 ? Math.floor(hit / 2) : hit));
     }).filter((_, i) => {
       if (i === 0 && findsHer(es, e.uid)) return !past;
+      if (shut) return false;
       const misses = slip > 0;
       slip = Math.max(0, slip - 1);
       return !misses;
@@ -1089,7 +1090,8 @@ const mechanic: Mechanic<Fight & Json> = {
     const from = hit.source.src === "enemy" ? hit.source.enemy : null;
     const foe = from === null ? undefined : { foe: from };
     const cast = shutOf(s, from);
-    if (cast !== null) {
+    const sure = hit.flags.includes(SURE);
+    if (cast !== null && !sure) {
       cast.hp -= hit.amount;
       emitMech(es, MOULT, "castHit", hit.amount, () => `It hits the old shell it is shut in for ${hit.amount}.`, foe);
       if (cast.hp <= 0) {
@@ -1105,8 +1107,7 @@ const mechanic: Mechanic<Fight & Json> = {
       if (to !== undefined) return { pass: hit.amount, block: true, to };
     }
     const amount = s.wedge === 1 ? Math.floor(hit.amount / 2) : hit.amount;
-    const sure = hit.flags.includes(SURE);
-    if (sure && (s.slip > 0 || s.stand !== null || s.decoys.length > 0 || s.better > 0)) emitMech(es, MOULT, "knows", amount, () => "Loy knows where to hit you.", foe);
+    if (sure && (cast !== null || s.slip > 0 || s.stand !== null || s.decoys.length > 0 || s.better > 0)) emitMech(es, MOULT, "knows", amount, () => "Loy knows where to hit you.", foe);
     if (s.slip > 0 && !sure) {
       s.slip -= 1;
       emitMech(es, MOULT, "missed", amount, () => "It misses.", foe);

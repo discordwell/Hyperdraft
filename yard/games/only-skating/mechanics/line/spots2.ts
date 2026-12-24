@@ -9,6 +9,7 @@ import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { takesHold } from "./arrives.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
+import { barCounted } from "./bar.ts";
 import { lastTrick } from "./effects.ts";
 import { comesTo } from "./grows.ts";
 import { lineEnemyOp } from "./foes.ts";
@@ -151,10 +152,15 @@ const POTS = { name: "the pots", share: 1 / 2 } as const;
 /** A Greedygut at his dinner. */
 const BIB_UP = actionId("brute_2");
 
+/** How many her two longest kinds have, as they are counted. */
+const longest = (es: EncSim, s: LineState): readonly [number, number] => {
+  const bar = barCounted(es, s.bar);
+  return KINDS.map((k) => bar[k]).sort((x, y) => y - x) as unknown as [number, number];
+};
 /** Whether her two longest kinds are level, two or more each. */
 const LEVEL = 2;
-function level(s: LineState): boolean {
-  const [a, b] = KINDS.map((k) => s.bar[k]).sort((x, y) => y - x) as [number, number];
+function level(es: EncSim, s: LineState): boolean {
+  const [a, b] = longest(es, s);
   return a === b && a >= LEVEL;
 }
 
@@ -365,6 +371,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     says: (h) => `Every eighth card you play hits each of them for ${gravy(h)} and you for ${GRAVY.her}.`,
     rule: (h) => `Each eighth card you play here, counted over the turns, boils the pot over at once: ${gravy(h)} to each of them, and ${GRAVY.her} to you, which Block stops.`,
     more: "It counts on from one turn to the next. Block stops what hits you.",
+    passes: "The pot doesn't hit him.",
     name: "Over it boils",
     thing: "lid",
     sign: (h, at) => figure(`${at?.now.n ?? 0}/${LID}`, [strikes(gravy(h)), costs(GRAVY.her)], { awake: at?.now.n === LID - 1 }),
@@ -388,7 +395,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     name: "Down the middle",
     thing: "poles",
     sign: (_, at) => {
-      const [a, b] = at === null ? [0, 0] : (KINDS.map((k) => at.s.bar[k]).sort((x, y) => y - x) as [number, number]);
+      const [a, b] = at === null ? [0, 0] : longest(at.es, at.s);
       return figure(a < LEVEL ? `=${LEVEL}` : a === b ? null : a - b, [SPARES]);
     },
     pays: [{ pays: "coin", n: 25 }],
@@ -396,7 +403,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     again: true,
     does: (at, end) => {
       const left = kindOf(at.es, "privateer").filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid));
-      if (!level(at.s) || left.length === 0) return null;
+      if (!level(at.es, at.s) || left.length === 0) return null;
       return { n: at.now.n + 1, says: "Level: no Privateer touches you.", ...(at.now.n === 0 ? {} : { pays: [] }) };
     },
     did: ({ es, now }, _, did) => {

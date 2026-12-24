@@ -15,7 +15,7 @@ import { wiki } from "./store.ts";
 
 /** The wiki's key, as a keycap says it. A question mark does the same. */
 export const WIKI_KEY = "W";
-const isKey = (key: string): boolean => key.toUpperCase() === WIKI_KEY || key === "?";
+export const isWikiKey = (key: string): boolean => key.toUpperCase() === WIKI_KEY || key === "?";
 
 /** From here on, ms, the key is held: letting it go shuts the wiki again. */
 export const GLANCE_MS = 380;
@@ -39,7 +39,7 @@ export function pointedAt(doc: Document = document): string | null {
  * still, whatever plays there, and goes on after.
  */
 export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { readonly code?: string }): boolean {
-  if (store.game.wiki?.frame === undefined || !isKey(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented === true || typing(e.target)) return false;
+  if (store.game.wiki?.frame === undefined || !isWikiKey(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented === true || typing(e.target)) return false;
   if (drags.get() !== null && drags.get()!.carried !== true) return false;
   e.preventDefault();
   const since = performance.now();
@@ -52,7 +52,7 @@ export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { 
     removeEventListener("blur", over);
   };
   const up = (u: KeyboardEvent): void => {
-    if (e.code !== undefined && u.code !== "" ? u.code !== e.code : !isKey(u.key)) return;
+    if (e.code !== undefined && u.code !== "" ? u.code !== e.code : !isWikiKey(u.key)) return;
     over();
     // Whoever has gone on to another page meanwhile is reading.
     if (performance.now() - since >= GLANCE_MS && wiki.get() === opened) wiki.close();

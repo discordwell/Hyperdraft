@@ -12,7 +12,7 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../../content/keys.ts";
-import { keyOf } from "../../mechanics/cage/foes/index.ts";
+import { keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { FoldedRows, STATUS_GLYPH, ThingLine, asksOf } from "../cage.tsx";
 import { engine } from "../engine.tsx";
@@ -160,7 +160,8 @@ describe("a thing's hover", () => {
     for (const d of Object.values(game.content.enemies) as EnemyDef[]) {
       const { thing, enemy } = alone(d);
       // A prop (a door, the terminal) has no nerve and no line.
-      if (thing === undefined) continue;
+      // One that stays in the cage makes no move, and its hover is the cage's (chained.tsx).
+      if (thing === undefined || staysIn(d.id)) continue;
       seen += 1;
       for (const a of d.pattern.actions) {
         const says = hoverSays({ enemy: d.id as string, stands: figureLine("loose", thing), asks: asksOf(thing) !== "", next: { intent: { ...enemy.intent!, action: a.id } } });

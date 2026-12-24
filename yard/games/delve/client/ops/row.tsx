@@ -15,7 +15,7 @@ const LAST = "→|";
 /** The tiers a card gives beside what it does; nothing for none. */
 const lift = (n: number): string => (n === 0 ? "" : ` ${g("tier")}+${n}`);
 
-/** One op of Pay Dirt's ops after the ore, as its line: a hit, Guard, a hit for a count, or one of this family's. */
+/** One op of Throw Ore's ops after the ore, as its line: a hit, Guard, a hit for a count, or one of this family's. */
 function thenLine(op: CourseOp, tier: number, t: CourseTuning): string {
   switch (op.op) {
     case "hit":

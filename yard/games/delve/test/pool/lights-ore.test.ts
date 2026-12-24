@@ -1,5 +1,5 @@
 // The lights' and the lode's cards of 2026-12-22 (Brace, Dazzle, Glowworm Jar, Night Eyes, Prospector's Lamp, Look for
-// Flaws, Burst the Vein, Dowsing, Tailings Heap; Hard Hat the keepsake), each laid in the pack's own game at every tier,
+// Flaws, Burst the Vein, Behind the Ore, Dirt Heap; Hard Hat the keepsake), each laid in the pack's own game at every tier,
 // wood to a tier past roots-metal, on a fight of test/helpers/pack-fight.ts.
 
 import { describe, expect, it } from "vitest";
@@ -196,7 +196,7 @@ describe("Burst the Vein's price: half the ore of its Work, rounded up, goes up 
   });
 });
 
-describe("Dowsing: Guard D for each ore left in the seam", () => {
+describe("Behind the Ore: Guard D for each ore left in the seam", () => {
   it("counts the ore there as it fires, before the digger on the face", () => {
     expect(at((t) => fight([["dowsing", t], "pick"], { seam: { metal: 0, ore: 9 } }).work("0@0 1@3").guard)).toEqual(at((t) => 9 * D(t)));
     const f = fight(["dowsing", "pick"], { seam: { metal: 0, ore: 9 } }).work("1@3");
@@ -210,7 +210,7 @@ describe("Dowsing: Guard D for each ore left in the seam", () => {
   });
 });
 
-describe("Tailings Heap: after this Work, a wall of M for each ore dug this fight; at 0 it breaks", () => {
+describe("Dirt Heap: after this Work, a wall of M for each ore dug this fight; at 0 it breaks", () => {
   it("stands with what this Work's digger brought, and what was dug before", () => {
     for (const t of TIERS) {
       const f = fight([["tailings", t], "pick"], { seam: RICH }).work("0@0 1@3");
@@ -227,11 +227,12 @@ describe("Tailings Heap: after this Work, a wall of M for each ore dug this figh
   });
 });
 
-describe("Hard Hat: hits from foes in the dark deal 3 less and meet Guard, in every act, and any other hit 1 less", () => {
+describe("Hard Hat: hits from foes in the dark deal 3 less, in every act, and any other hit 1 less", () => {
   const relics = ["delve_hardhat"];
-  it("in the meadow, Guard meets the hit of a foe in the dark", () => {
+  // Until 2026-12-24 a hit from the meadow's dark went past Guard, and the hat alone let her meet it.
+  it("in the meadow, Guard meets the hit of a foe in the dark, hat or none", () => {
     const lost = (held: readonly string[]) => HP - fight(["brace"], { foes: [{}, { hit: 6 }], relics: held }).work("0@0").hp;
-    expect([lost([]), lost(relics)]).toEqual([6, 0]);
+    expect([lost([]), lost(relics)]).toEqual([0, 0]);
   });
   // Regression (from play, 2026-12-22): the Foreman, Act 2's hard fight, offered it, and it worked on the meadow alone.
   it("in each place a hit from the dark deals 3 less than with no hat, and a lit foe's 1 less", () => {

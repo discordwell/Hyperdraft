@@ -126,7 +126,7 @@ describe("the King's Miner lays his pick on her course", () => {
       const f = hall([null, thick]);
       expect(his(f)).toEqual([1, f.uids[1]]);
       const c = courseIn(f.s, game);
-      expect([hasOf(read(f.s, game), c, f.foes[0]!), rowView(read(f.s, game), c).free]).toEqual(["His pick is under your Drystone Wall, which does not meet it.", [true, false, true, true, true, true]]);
+      expect([hasOf(read(f.s, game), c, f.foes[0]!), rowView(read(f.s, game), c).free]).toEqual(["His pick is under your Drystone Wall+++, which does not meet it.", [true, false, true, true, true, true]]);
       const t = asShown(f);
       expect([picks(t), t.lost, courseIn(t.next, game).built.map((b) => b.health >= 60)]).toEqual([[[2, 18]], 18, [true]]);
       expect(asShown(hall([{ kind: "brace", tier: 4 }, thick])).lost, "Guard laid before it").toBe(0);

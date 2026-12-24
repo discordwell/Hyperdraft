@@ -25,6 +25,8 @@ export type Ground = {
   readonly cell: number;
   /** The middle of each block of the course, across the stage. */
   readonly spots: readonly number[];
+  /** The near side of who has the ore of this fight in it, where one has: she digs it there, and there is none at her row's end. */
+  readonly holds?: number;
   /** Where a foe stands, where its near side is and how tall it is, or null once it has gone. */
   foe(id: FigureId): Foe | null;
   /** Every foe that stands, the front one first. */
@@ -136,8 +138,9 @@ export class Actor {
     return { goal, mark: goal+m.back*c };
   }
 
-  /** The rock face at the row's end: the last block's far half. */
+  /** Where she digs: at who holds the ore, or at the rock face at the row's end, the last block's far half. */
   face(): number {
+    if (this.ground.holds !== undefined) return this.ground.holds;
     const s = this.ground.spots, a = s.at(-1) ?? this.ground.home, b = s.at(-2) ?? a-100;
     return a+(a-b)*.32;
   }

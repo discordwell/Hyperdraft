@@ -83,6 +83,111 @@ environment alone). It is told which act the player has reached and says nothing
 While a name is typed, the pages it may be of are listed. An answer is a place of its own: a page opened under it stands alone,
 and the way back leads to the answer. On a phone the box stands in the panel's head, and lets go of the keyboard once asked.
 
+## The frame and its dress
+
+The wiki every game has is one frame, `yard/packages/shell/src/wiki/frame/`, the same in each. A game gives it two things: the
+file of its entries, and a dress. The page the player was on steps back, the light goes down, and what has an entry stays lit.
+
+### What a game gives
+
+| What | Where | What it is for |
+| --- | --- | --- |
+| The entries | `games/<id>/wiki/entries.ts`, or a file `wiki/entries.json` of the game's own making | Everything that is read ([wiki-entries.md](wiki-entries.md)). A game without it keeps the older panel |
+| `say.examples` in it | `entries.ts` | What a player may type: a name, a question. A test holds each to finding something from the first day on |
+| `wiki.frame` | `client/index.tsx` | The dress, fetched with the wiki: `later(async () => (await import("./skin-wiki.tsx")).DRESS)` |
+| `wiki.cardFace` | `client/index.tsx` | A card's face by its id. Without it every card is a plain box of words |
+| `wiki.meant` | `client/index.tsx` | The signs that stand over a foe at this moment. The answer beside a foe opens with them as **Now**, and the turns after it come from the entries. The tables of turns are made with it too |
+| `page` in `useTip(words, { page: "t:land" })` | wherever the game draws a thing | Which entry the thing leads to. This is what lights it; a thing that names no page stays dark |
+
+The dress is one object, `WikiFrame` in `yard/packages/shell/src/game.ts`. Every part may be left out:
+
+| Part | What it is |
+| --- | --- |
+| `css` | The sheet: the properties below, set on `.wk`, and what this game draws otherwise |
+| `Eyes` | What a foe has its eye on, drawn, on its page. It is handed ids of the file's `aims`: Last Train lights those carriages of a small train |
+| `Placed` | A card as it lies once it is played, beside the card on its page. Null for a card that leaves nothing |
+| `bare` | Pages of things that get no name tag on the lit page, for they say their name themselves or are a number the tag would cover: `["t:catch", "t:round"]` |
+
+A dress of ten lines is a whole one. Copy `games/last-train/client/skin-wiki.tsx`, which is mostly properties.
+`games/moult` and `games/pelagic` have longer ones: a painted book, and paper with stones on it.
+
+### What it gets without asking
+
+- the shelf with a tab for each section that has something in it, and the way back to the page
+- the lit page: each thing's name, and a short answer beside what is pointed at
+- the line one types in, which finds by names, by looks and by whole questions
+- the lists of cards with their groups, costs, rarities and what they do; two cards held side by side; the upgraded side
+- a foe's page with its turns on Regular and on Hard, and the act's own place behind it
+- what is still ahead, behind one press
+- an address for every page (`#/foes/<id>`), the keys, and the layout of a phone
+
+Cards, foes, pictures and signs are the ones the game's own pages draw. The letters and the first colours are the skin's.
+
+### The properties
+
+Set them on `.wk`. What each is without a dress stands in `frame/css.ts`.
+
+| Property | What it colours or sets |
+| --- | --- |
+| `--w-leaf` | The ground of a page |
+| `--w-deep` | What lies lower than the page: the shelf, the tray of held cards, the box a step of How to play is drawn in, the patch under a sign |
+| `--w-raise` | What stands a little higher: buttons not chosen, an event's choices, the row of the foe one reads of |
+| `--w-line` | Thin lines and edges |
+| `--w-ink`, `--w-ink-2` | Words on the page, and quieter ones |
+| `--w-paper`, `--w-paper-ink` | What lies over a page, and its words: the line one types in, answers, name tags, what was found |
+| `--w-paper-2` | Lines and quiet fields on that paper |
+| `--w-hot`, `--w-hot-ink` | What is chosen or can be pressed, and the words on it |
+| `--w-bad` | A number that hurts |
+| `--w-badge`, `--w-badge-ink` | The small plates: "Boss", what a choice asks for |
+| `--w-link` | A linked word under the pointer |
+| `--w-veil`, `--w-veil-o` | The dark over the lit page, and how thick it is, from 0 to 1 |
+| `--w-shade` | Shadows, and the dark behind words that stand on a picture |
+| `--w-faint` | The rows of a table |
+| `--w-common`, `--w-starter`, `--w-uncommon`, `--w-rare`, `--w-boss`, `--w-special` | The mark of each rarity |
+| `--w-head`, `--w-head-weight`, `--w-head-case`, `--w-head-space`, `--w-head-line` | The letters of names: face, weight, capitals or not, the space between letters, the height of a line |
+| `--w-k` | How large names are, 1 being the frame's own size. For a face that runs small or wide |
+| `--w-body`, `--w-body-weight` | The letters of what is read |
+| `--w-r`, `--w-lean` | How round corners are, and how far buttons lean |
+
+### What a dress does not do
+
+- **Colours** stand as numbers only in a file named `skin*.tsx`. Several games have a test that holds their client to it.
+- **Letters** are 15 px or larger on a desk and 12 px or larger on a phone.
+- **Marks that begin `data-wk-`** are the frame's. No sheet of a game's own selects by them.
+- **Every rule stands under `.wk`.** The sheet stays on the page beside the game's.
+- **Nothing imports `skin-wiki.tsx`** but the `later` in `index.tsx`: a dress may then draw with heavy parts of the client, and
+  the title does not wait for them (`test/first-script.test.ts`).
+
+### What went wrong before
+
+- The ground of the page is `.wk[data-wiki-ground]` and wants `!important`. The filters over the cards (`.wk-filters`) stay on
+  top while the list goes by under them, so give them the same ground.
+- A rule for `.wk .wk-tab b` also beats the frame's rule for a phone. Say the phone's size again:
+  `[data-form="phone"].wk-root .wk-tab b`.
+- The shelf is 124 px wide on a desk and 74 on a phone, and its longest word is HOW TO PLAY.
+- A game with a light page keeps light words on its pictures: set `--w-ink` anew on `.wk-act` and `.wk-scene`.
+- A patch of colour under `.wk-gl` shows empty where a word has no sign. Name one in `wordSigns` of `entries.ts`.
+- A step of How to play has room for two cards beside its number.
+- Costs that are written in words make a button each over the list of cards. `worth` in `entries.ts` gives them as numbers.
+
+### How to look at it
+
+From `yard/`, with the game's pictures in the checkout:
+
+    node packages/shell/bin/live.ts --game <id> --port 4840
+
+It shows the files as they stand, and a saved file is on the page a second later. Go into a fight and open the wiki. A place put
+after the page's address opens there: `#/foes/<id>`, `#/cards/<id>`, `#/words/<id>`, `#/how`.
+
+Look at 1728 by 934 and at a phone on its side, 750 by 340, with a page of the game's own beside it: the lit fight, a foe, the
+cards and one card, the words, a relic, an event, How to play, and what is found for a question. They are right when the letters,
+the paper and the edges are the game's, nothing is lighter than what the game shows, and no name covers a number. Look at each
+act's foes as well, for each has another picture behind it.
+
+Then, from `yard/packages/shell`, whether the title still waits for nothing of it:
+
+    ../../node_modules/.bin/vitest run --config vitest.config.ts test/first-script.test.ts
+
 ## On a page of the game's own
 
 The rules stand in a panel at the right of a desk and over all of a phone. A game that wants them on a thing of its own gives

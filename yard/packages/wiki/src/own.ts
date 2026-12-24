@@ -91,6 +91,9 @@ export type ReadAt = { readonly enc: EncounterState; readonly uid: EnemyUid; rea
  */
 export type Readings = Readonly<Record<string, (at: ReadAt) => boolean | "made">>;
 
+/** What things were called before their names of today, by their ids: a card's, a relic's, a glossary entry's (`TermFacts.id`). */
+export type Was = { readonly [K in "cards" | "relics" | "terms"]?: Readonly<Record<string, string>> };
+
 export type WikiOwn = {
   /** The manual, from the model: the game's own title, opening and sections. */
   readonly manual: (model: Model) => Manual;
@@ -119,6 +122,8 @@ export type WikiOwn = {
    * delve's LN672: "Delve!"). Absent: in capitals, as the display face sets every other game's.
    */
   readonly titleAsWritten?: boolean;
+  /** The old names the search still finds, each answered with the new one ("Shim: now Step Up"); no page has them (2026-12-24). */
+  readonly was?: Was;
   /**
    * What a fight's page shows that its game keeps in its own module's data, by the case's id: an optional step the
    * module judges, what its cells pay (W1 r1, looker-rules F3: the third game's steps were on no page). None: nothing.

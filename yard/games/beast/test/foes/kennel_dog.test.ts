@@ -57,7 +57,7 @@ describe("the Kennel Dog", () => {
     expect([landed(g), fright(g), g.signs]).toEqual([0, [0, 0], []]);
   });
 
-  it("neither Louder! nor Spooked doubles the barking", () => {
+  it("neither Louder! nor Jumpy doubles the barking", () => {
     const f = foeFight(["kennel_dog", "monitor"], ["encore"], { hard: true, before: (es, c) => void ((c.louder = 1), c.spooked.push(es.enc.enemies[1]!.uid)) });
     expect(fright(playIn(f, 0))).toEqual([3 * 2 + 2, 3 * 2 * 2 + 2]);
   });

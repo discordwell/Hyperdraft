@@ -18,7 +18,8 @@
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { looksLike } from "../content/keys.ts";
+import type { CardKey } from "../content/keys.ts";
+import { LIES_ON, looksLike } from "../content/keys.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
@@ -197,5 +198,8 @@ export const look: Look = {
   figureArt: (enemy) => ART.foe(looksLike(enemy)),
   // A fight stands in its place (shape.tsx `placeOfFight`), drawn by the place's plate; the Theatre's world by its key.
   backdrop: (caseId, act) => ART.plate(act, caseId),
-  cardArt: (card) => (FINALS[`card.${card}`] === undefined ? null : ART.card(card)),
+  cardArt: (card) => {
+    const drawn = FINALS[`card.${card}`] === undefined ? LIES_ON[card as CardKey] : card;
+    return drawn === undefined ? null : ART.card(drawn);
+  },
 };
