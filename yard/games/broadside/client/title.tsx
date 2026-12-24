@@ -57,8 +57,10 @@ ${plate(".sa-title button")}
 .sa-title .sa-foot button{font:600 clamp(16px,1.05vw,18px)/1.1 var(--font-display);padding:8px 14px;min-height:40px;--plate:var(--game-deep);--cut:8px;flex:none}
 .sa-title .sa-say{font-size:clamp(14px,1vw,16px)}
 @media (max-height:480px){
-.sa-title .sa-in{padding:8px 16px;gap:5px}.sa-title h1{font-size:40px}.sa-title :is(.sa-go,.sa-foot){width:510px}
-.sa-title .sa-go small{line-height:1.2}.sa-title .sa-sign{width:130px}
+/* All of it stands clear of the two ships and of the freighters: her bow lies beside Continue, so that is shorter than the row under it. */
+.sa-title .sa-in{padding:6px 16px;gap:5px}.sa-title h1{font-size:40px}.sa-title :is(.sa-go,.sa-foot){width:480px}
+.sa-title .sa-go button{padding-block:6px}.sa-title .sa-go small{line-height:1.2}.sa-title .sa-sign{width:115px}
+.sa-title .sa-go [data-control=continue]{margin-right:40px}.sa-title:has([data-control=continue]) h1{font-size:34px}
 .sa-title .sa-foot button{min-height:44px}
 }
 .sa-title.sa-leaves{pointer-events:none;animation:sa-leaves .3s ease-out forwards}
@@ -112,8 +114,8 @@ const Face = ({ sign, name, line, more = "" }: { readonly sign?: ReactNode; read
   </span>
 );
 
-/** How long the pointer may be away before a way that asks a second time is as it was, in ms. */
-const AWAY_MS = 2500;
+/** How long the pointer may be away before a way that asks a second time is as it was, in ms: it must not go while somebody reads it (the lead, 2026-12-24: "five seconds at least"). */
+const AWAY_MS = 5000;
 
 /**
  * A new run that takes the place of the saved one is asked for twice, in one place: the first press has the button say what is given up, and
@@ -215,7 +217,7 @@ export function Title({ model, send }: ViewProps<Shape>) {
             </button>
           ))}
           <button type="button" className={lit === "tutorial" ? "sa-first" : ""} data-control="tutorial" onClick={() => send({ kind: "start", name: TUTORIAL })}>
-            <Face sign={<Hand />} name="Tutorial" line="Seven short lessons, five minutes." />
+            <Face sign={<Hand />} name="Tutorial" line="Seven lessons, five minutes." />
           </button>
         </div>
         {save.kind === "stale" && <SaveRefused save={save} />}
