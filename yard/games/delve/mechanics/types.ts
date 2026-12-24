@@ -563,7 +563,8 @@ export type CourseState = {
    */
   rime: { n: number; until: number; at?: readonly number[] };
   /** The seam (2.9): its metal, the ore left in it, and its ore at the fight's start. */
-  seam: { readonly metal: Tier; ore: number; readonly start: number };
+  /** `all`: every block is its face, whatever stands on the last one, for the ore is in a foe that lies over them all (2026-12-24, course/foes/geode.ts). */
+  seam: { readonly metal: Tier; ore: number; readonly start: number; all?: true };
   /** The seam's ore dug this fight: what `progress` reads. */
   dug: number;
   /** Ore shaken loose this fight (Struck Lode): ore dug, not the seam's; Burst the Vein counts it, `progress` does not. */
@@ -682,7 +683,12 @@ export type FoeSign = {
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
-    | "opens" | "crumbles";
+    | "opens" | "crumbles"
+    /**
+     * The Geode (2026-12-24): a hit of this card's does the shut stone no harm and knocks `n` ore out of it; this card has the
+     * last ore out, and it falls open; it has shut again, and holds `n`.
+     */
+    | "knocks" | "empties" | "fills";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
@@ -742,6 +748,9 @@ export type AtBlock = {
   readonly times: number;
 };
 
+/** A card or thing of hers, by its uid, on its blocks: the first of them, and how many. */
+export type OnBlocks = { readonly card: number; readonly block: number; readonly width: number };
+
 /** A card laid this Work, by its uid: its first block and how many it lies on. */
 export type LaidAt = { readonly uid: number; readonly at: number; readonly width: number };
 
@@ -761,6 +770,8 @@ export type FoesInWork = {
   readonly fired: (at: AtBlock) => void;
   /** The Work is done with a block, an empty one too. */
   readonly passed: (block: number) => void;
+  /** A card or thing on these blocks has dug `n` ore out of the seam. */
+  readonly dug: (at: OnBlocks, n: number) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
   /** The Work has come to a card or thing under a foe's shield that does not dig there, or under a foe's feet, so it does nothing. */

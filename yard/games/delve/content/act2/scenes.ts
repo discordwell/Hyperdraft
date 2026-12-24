@@ -89,6 +89,12 @@ export const ACT_TWO_SCENES: Scene[] = [
     lines: [say("boss-2", "This stair comes up under your house. I'm nearly done."), say("player", "Let Marl go.")],
     close: n("He falls down his own stair."),
   },
+  // Another of the act's bosses (2026-12-24): a thing of the rock, and nobody's.
+  {
+    key: "a2.boss.geode", act: 2, day: 12, slot: "boss", title: "The Geode", fight: true,
+    opening: n("A boulder full of ore blocks the tunnel, with somebody's pick still stuck in it."),
+    close: n("It falls open and stays open."),
+  },
   // 7.5: the one surprise the story keeps is this picture, not a turn.
   {
     key: "a2.close", act: 2, day: 13, slot: "cutscene", title: "The Door", names: { people: ["boss-2", "surveyor"] },

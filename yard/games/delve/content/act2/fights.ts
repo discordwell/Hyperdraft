@@ -174,6 +174,8 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // The Mason. His seam holds ten where the caves' plain one holds six (2026-12-22, the coordinator: "right if his room shows why (it is
   // a mason's yard: cut stone lying about)"): client/skin/land.ts stands the stone there (`cutStone`), and the scene says it.
   { key: "a2.boss", id: kept(14), slot: "boss", foes: ["maren"], sends: "crawler", seam: { metal: 3, ore: 10 } },
+  // The Geode, alone. Its seam is what it is full of as it comes in (mechanics/course/foes/geode.ts).
+  { key: "a2.boss.geode", id: own("geode"), slot: "boss", undrawn: true, foes: ["geode"], sends: "crawler", seam: { metal: 3, ore: 6 } },
 ];
 
 /** A fight's tier, by its slot. */

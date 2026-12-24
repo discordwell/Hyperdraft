@@ -90,10 +90,11 @@ export function canDig(data: CourseCardData, tier: Tier, t: CourseTuning, metal:
 
 /**
  * Whether the firing card digs in place of its ops (2.9): it digs, its last block is the face (or Follow the Vein to its
- * left has it dig as if there, S25, while the seam holds ore, whatever covers the face), and it reaches the seam's metal.
+ * left has it dig as if there, S25, while the seam holds ore, whatever covers the face; or every block is the face, as the
+ * Geode has it), and it reaches the seam's metal.
  */
 export function digsHere(x: Pick<FireCtx, "s" | "b" | "end" | "tier" | "face" | "w" | "c" | "r">): boolean {
-  const there = x.end === x.face() || (x.b >= 0 && x.w.faceAt[x.b] === true && x.c.seam.ore > 0);
+  const there = x.end === x.face() || (x.b >= 0 && x.c.seam.ore > 0 && (x.w.faceAt[x.b] === true || x.c.seam.all === true));
   return there && canDig(x.s.data, x.tier, x.r.t, x.c.seam.metal, digsOf(x.s.card, x.s.data, heldBy(x.r)));
 }
 
@@ -135,6 +136,7 @@ function take(x: FireCtx, got: number, along: boolean): void {
   c.beyond = oreBeyondOf(c) + (along ? got : past(c.dug) - past(before)) + again * got;
   x.w.ore += got + again * got;
   port.emit(quietHere(x) ? "quiet" : "dug", got, { card: x.s.uid, block: x.b });
+  port.foesAsk?.dug({ card: x.s.uid, block: x.b, width: x.s.width }, got);
   for (const cart of standing) for (const op of x.r.data(cart.card).ops) if (op.op === "oreExtra") packOre(x, stepsAt(op.n, standingTier(cart)) * got, cart.at < 0 ? { card: cart.uid } : { card: cart.uid, block: cart.at });
   for (const lode of standing)
     for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who, lode), () => op.per * got, { block: lode.at });

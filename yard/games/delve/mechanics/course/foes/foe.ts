@@ -9,7 +9,7 @@
 // What a foe leaves on the course for good (a stone) is the course's, not the foe's: `FoeState` goes when it falls.
 
 import type { EncSim, FallenFoe, FoeAttack } from "../../../../../packages/core/src/index.ts";
-import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, LaidAt, Tallied } from "../../types.ts";
+import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, LaidAt, OnBlocks, Tallied } from "../../types.ts";
 
 /** What every hook of a foe is given. */
 export type FoeCtx = {
@@ -57,6 +57,8 @@ export type FoeCtx = {
   readonly strikeWall: (uid: number, amount?: number) => void;
   /** It falls now, whatever health it has left. */
   readonly fall: () => void;
+  /** It loses `n` health to a card of hers that made no hit of it: no Guard meets it, and no status is in it. */
+  readonly wounds: (n: number, card: number) => void;
   /** As it falls it goes over onto another foe, and says so: one hit of all the health it came in with, no status in it, the other's Guard first. */
   readonly topple: (onto: FoeRef) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
@@ -113,6 +115,8 @@ export type Foe = {
   readonly starts?: (x: FoeCtx, laid: readonly LaidAt[]) => void;
   /** The Work comes to a block, before it fires, an empty one too. */
   readonly before?: (x: FoeCtx, at: AtBlock) => void;
+  /** A card or thing of hers has dug `n` ore out of the seam. */
+  readonly dug?: (x: FoeCtx, at: OnBlocks, n: number) => void;
   /** What she is spared as a card of hers breaks a stone it laid: what it would have struck for from there. */
   readonly spares?: (x: FoeCtx) => number;
   /** It stops a hit on any foe, itself or another (true). A stopped hit does nothing at all. */
