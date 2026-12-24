@@ -292,18 +292,22 @@ describe("a game that gives no order of its own", () => {
     art: { picture: (k: string) => (k === "relic/none" ? null : `${k}.webp`), figure: (a: string, p: string) => `${a}.${p}.webp`, standIn: () => () => "" },
     stage: { poses: () => ["idle", "hit"] },
     wiki: { cardFace: (id: string) => (id === "plain" ? null : ({ art: `card/${id}` } as CardFace)) },
+    engine: { profiles: { fresh: null }, newRun: () => ["jab"], observe: (deck: readonly string[]) => holds(...deck) },
   } as unknown as GameClient<GameShape>;
+  const holds = (...deck: readonly string[]) => ({ run: { deck: deck.map((card) => ({ card })) } });
 
-  it("has its introduction's before a run, then its cards', trophies' and foes' by its wiki's pages", () => {
+  // Regression (a first visit measured, 2026-12-24): the cards came in the wiki's order, and the first hand's among the last.
+  it("has its introduction's before a run, then the cards he begins with or carries, then its cards', trophies' and foes' by its wiki's pages", () => {
     const pages = ["t:burn", "c:ram", "c:plain", "r:bell", "r:none", "e:eel", "u:hand"];
     const things = ["card/ram.webp", "relic/bell.webp", null, "enemy/eel.idle.webp", "enemy/eel.hit.webp"];
-    expect(plainOrder(game, false, pages)).toEqual(["panel/road.webp", ...things]);
-    expect(plainOrder(game, true, pages)).toEqual(things);
+    expect(plainOrder(game, null, pages)).toEqual(["panel/road.webp", "card/jab.webp", ...things]);
+    expect(plainOrder(game, holds("jab", "kick", "jab", "plain"), pages)).toEqual(["card/jab.webp", "card/kick.webp", ...things]);
+    expect(plainOrder(game, {}, pages)).toEqual(things);
   });
 
   it("has the title's and the new-run page's before any of them, and none of those once a run is on, as a game with an order of its own", () => {
     const [near, intro, card] = [["https://here/hero.webp"], "panel/road.webp", "card/ram.webp"];
-    expect(comesNext(game, null, ["c:ram"], near)).toEqual([...near, intro, card]);
+    expect(comesNext(game, null, ["c:ram"], near)).toEqual([...near, intro, "card/jab.webp", card]);
     expect(comesNext(game, {}, ["c:ram"], near)).toEqual([card]);
     const own = { ...game, nextPictures: (obs: unknown) => [obs === null ? "deck.webp" : "offer.webp"] };
     expect(comesNext(own, null, ["c:ram"], near)).toEqual([...near, "deck.webp"]);

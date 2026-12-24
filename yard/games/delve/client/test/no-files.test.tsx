@@ -12,7 +12,7 @@ import client from "../index.tsx";
 it("has no picture that is a file", () => {
   const { cards, enemies, relics } = game.content;
   const pages = [...Object.keys(cards).map((id) => `c:${id}`), ...Object.keys(enemies).map((id) => `e:${id}`), ...Object.keys(relics).map((id) => `r:${id}`)];
-  const all = plainOrder(client as unknown as GameClient<GameShape>, false, pages);
+  const all = plainOrder(client as unknown as GameClient<GameShape>, null, pages);
   expect(all.length).toBeGreaterThan(pages.length);
   expect(all.filter((url) => url !== null && !url.startsWith("data:") && !url.startsWith("blob:"))).toEqual([]);
   expect(client.nextPictures!(null)).toEqual([]);
