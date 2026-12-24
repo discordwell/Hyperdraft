@@ -170,6 +170,8 @@ const about = (x: FireCtx) => (x.b < 0 ? { card: x.s.uid } : { card: x.s.uid, bl
 function op<K extends RowOp>(fields: OpHandler<K>["fields"], fire: OpHandler<K>["fire"], words: OpHandler<K>["words"], worth: OpHandler<K>["worth"] = () => 0, scales: OpHandler<K>["scales"] = () => []): OpHandler<K> {
   return { part: "P-neutral", fields, fire, words, worth, scales };
 }
+/** One that holds (family.ts `OpHandler.holds`). */
+const holding = <K extends RowOp>(h: OpHandler<K>): OpHandler<K> => ({ ...h, holds: true });
 
 /** The first blocks of the cards on both sides of the firing card, where they are the same card; null where they are not, or one side is empty. A wall that broke this Work is there no more. */
 function twinsAt(x: Pick<FireCtx, "slots" | "b" | "end" | "c">): readonly [number, number] | null {
@@ -280,7 +282,7 @@ export const ROW_OPS: Family<RowOp> = {
 
   // Counting Stones (2026-12-22): the cards laid to its right, left to right, each once however often the stone or the
   // card fires; its number is the cards counted since the last that fired more, so it carries from Work to Work.
-  countLaid: op<"countLaid">(
+  countLaid: holding(op<"countLaid">(
     { every: is.count, times: is.whole },
     (o, x) => {
       const self = x.self;
@@ -299,7 +301,7 @@ export const ROW_OPS: Family<RowOp> = {
     (o, s) => `every ${nth(o.every)} card you lay after it activates ${timesWord(s.n(o.times))}`,
     // A place's hit for each time more, at a hand of about three cards laid to its right a Work.
     (o, _n, thing, r) => (FOE_HP * r.b.m * (stepsAt(o.times, thing.tier) - 1) * Math.min(3, Math.max(0, r.c.len - thing.at - 1))) / o.every,
-  ),
+  )),
 
   // S34 Set Aside (2026-12-22: "a tier higher for the rest of the fight"): each fire of it takes the same first cards, so a
   // second fire is a second tier for them.
@@ -416,11 +418,11 @@ export const ROW_OPS: Family<RowOp> = {
 
   // Standing Stone (2026-12-22): its fire does nothing; `guardKept` reads it as Wren's next turn starts. The Guard kept is
   // Wren's own by then, which the leaf reads as it stands.
-  halfGuard: op<"halfGuard">(
+  halfGuard: holding(op<"halfGuard">(
     {},
     () => undefined,
     () => "keep half your Guard",
-  ),
+  )),
 
   // Hunker Down (2026-12-22): the Guard Wren holds as it fires, what the cards to its left gave this Work with it.
   doubleGuard: op<"doubleGuard">(
@@ -524,6 +526,7 @@ export const ROW_OPS: Family<RowOp> = {
       const n = stepsAt(o.n, x.s.tier);
       x.w.backs.push({ at: twins[0], n });
       x.w.extra[twins[1]]! += n;
+      x.port.pairs?.(x.s.uid, [x.slots[twins[0]]!.uid, x.slots[twins[1]]!.uid]);
     },
     (o, s) => `if the two cards beside it are the same, both activate ${s.n(o.n) === 1 ? "again" : `${timesWord(s.n(o.n))} more`}`,
   ),

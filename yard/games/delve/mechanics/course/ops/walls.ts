@@ -127,6 +127,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     part: "P-mason",
     fields: { at: is.word("right") },
     fire: () => undefined,
+    holds: true,
     words: (op) => (op.at === "next" ? "no hit passes the next card" : "no hit passes the walls to its right"),
     // What it spares is in the leaf's HP after the foes' turn, through the course's own hit (index.ts).
     worth: () => 0,
@@ -138,6 +139,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     part: "P-mason",
     fields: { at: is.word("right"), size: is.size },
     fire: () => undefined,
+    holds: true,
     words: (op, s) => `each hit on ${op.at === "next" ? "the next card, if it is a wall," : "a wall to its right"} hits back for ${s.n(op.size)}`,
     // At the leaf each foe lands one hit a turn and one wall takes it.
     worth: (op, _n, thing, r) => (wallsAt(op.at, thing, r).length === 0 ? 0 : FOE_HP_AT_LEAF * sizeAt(r.t, op.size, thing.tier) * r.b.foes),
@@ -148,6 +150,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     part: "P-mason",
     fields: {},
     fire: () => undefined,
+    holds: true,
     words: () => "hits with cards beside it, losing half its health",
     // A strike a Work beside it, where there is room for one, at the health it has once it has fired.
     worth: (_op, _n, thing, r) => (freeBeside(r.c, thing) === 0 ? 0 : FOE_HP_AT_LEAF * STRIKES_BESIDE * (thing.health + sizeAt(r.t, r.data(thing.card).wall!.mend, thing.tier))),

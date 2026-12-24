@@ -17,6 +17,7 @@ import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts"
 import { driveHits, foldCounted, foldGives, foldsStanding, temperMore, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
+import { againIdle } from "../mechanics/course/ops/index.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
 import { harmsNone } from "../mechanics/course/deals.ts";
@@ -79,10 +80,13 @@ export function groundOf(game: Game, inner: GameState, row: readonly Laid[]): Gr
   const es = encSim({ game, state: inner, log: createLog(false) });
   const c = courseOf(es);
   const view = rowView(es, c);
-  const width = (uid: number): number => view.hand.find((h) => h.uid === uid)?.width ?? 1;
-  const under = new Set(row.flatMap((l) => Array.from({ length: width(l.uid) }, (_, i) => l.at + i)));
+  const cardOf = (uid: number) => view.hand.find((h) => h.uid === uid);
+  const width = (uid: number): number => cardOf(uid)?.width ?? 1;
+  // A card that goes on what stands lies where it is: what stands there never makes room (2026-12-24, One Last Job).
+  const still = (uid: number): boolean => cardOf(uid)?.on !== undefined;
+  const under = new Set(row.filter((l) => !still(l.uid)).flatMap((l) => Array.from({ length: width(l.uid) }, (_, i) => l.at + i)));
   const stands = (x: number): boolean => c.built.some((b) => b.at >= 0 && b.at <= x && x < b.at + b.width);
-  return { len: view.len, width, closed: (x) => !under.has(x) && (view.free[x] !== true || stands(x)), ...(view.one === true ? { one: true as const } : {}) };
+  return { len: view.len, width, still, closed: (x) => !under.has(x) && (view.free[x] !== true || stands(x)), ...(view.one === true ? { one: true as const } : {}) };
 }
 
 /** The row with `uid` put on block `at` by hand, the others making room (rearrange.ts `putInto`), or null where none is made. */
@@ -352,6 +356,19 @@ function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   return out;
 }
 
+/** Each card laid on a thing that stands and gains nothing by going again (One Last Job, 2026-12-24): all it does is throw it down. */
+function fallsOf(game: Game, inner: GameState, p: Preview | null, row: readonly Laid[]): Idle[] {
+  const dataOf = (uid: number) => ((id) => (id === undefined ? null : cardData(game, id)))(inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card);
+  const over = p === null ? [] : row.filter((l) => dataOf(l.uid)?.on === "standing" && p.fires.some((x) => x.uid === l.uid));
+  if (over.length === 0) return [];
+  const { built } = courseOf(encSim({ game, state: inner, log: createLog(false) }));
+  const rang = flat(p!.events).flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "rang" ? [e.about?.card as unknown as number] : []));
+  return over.flatMap((l) => {
+    const thing = built.find((b) => b.at === l.at), data = thing === undefined ? null : dataOf(thing.uid);
+    return data === null || !againIdle(data, thing!.tier) ? [] : [{ at: l.at, uid: l.uid, why: "falls" as const, rings: rang.filter((uid) => uid === thing!.uid).length > 1 }];
+  });
+}
+
 /**
  * How many foes each card left in the hand would find of the kind it names (types.ts `FoeKind`), by its uid: laid now, on
  * the last block the row leaves it, so past the lights laid before it, or alone where the row leaves it none. A card is
@@ -393,7 +410,14 @@ function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
   // One a foe takes waits in the exhausted pile too, and comes back.
   const held = heldCards(now);
   const gone = hand.filter((h) => screen.enc.piles.exhausted.includes(h.uid) && !held.includes(h.uid as number) && game.content.cards[inner.run.deck[h.uid]!.card]?.type === "junk");
-  return { stay: stay.map((uid) => ({ uid, up: kept(now, uid) - kept(was, uid) })), fires: [...fires.values()], gone: gone.map((h) => h.uid) };
+  // What has a card that dug hit too (Elbow Grease, 2026-12-24): one entry for each card in the hand and the card it does it for.
+  const works = new Map<string, NonNullable<LeftInHand["works"]>[number]>();
+  for (const [k, x] of f.fires.entries()) {
+    if (x.by === undefined) continue;
+    const key = `${x.by}:${x.uid}`;
+    works.set(key, { uid: x.by, to: x.uid, name: cardName(game, inner, x.uid), hits: [...(works.get(key)?.hits ?? []), ...f.dealt.filter((d) => d.fire === k && d.card === x.uid)] });
+  }
+  return { stay: stay.map((uid) => ({ uid, up: kept(now, uid) - kept(was, uid) })), fires: [...fires.values()], gone: gone.map((h) => h.uid), works: [...works.values()] };
 }
 
 /** The ops of a card that acts on the cards left in the hand. */
@@ -607,11 +631,12 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     moves,
     widths,
     fires,
-    idle: [...idleOf(said, fires, row), ...emptyOf(game, inner, said)],
+    idle: [...fallsOf(game, inner, said, row), ...idleOf(said, fires, row), ...emptyOf(game, inner, said)],
     counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     stopped: dealtOf(said, "stopped"),
     lifts: said?.lifts ?? [],
+    pairs: said?.pairs ?? [],
     guards: guardsOf(said),
     dug: dugOf(said),
     lit: said?.lit ?? [],

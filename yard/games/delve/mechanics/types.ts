@@ -1098,6 +1098,8 @@ export type BasePort = {
   readonly stopped?: (card: number, foe: FoeRef, amount: number) => void;
   /** `n` tiers that `by` gives the card or thing `to` in this Work (2026-12-23): the page shows each lifter lifting. Only a watched port has it. */
   readonly lifts?: (by: number, to: number, n: number) => void;
+  /** The two cards that `by` has go again, one on each side of it (2026-12-24, Both Hands). Only a watched port has it. */
+  readonly pairs?: (by: number, twins: readonly [number, number]) => void;
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
   /**

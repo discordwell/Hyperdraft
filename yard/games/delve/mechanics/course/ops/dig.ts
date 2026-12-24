@@ -296,6 +296,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { d: is.count },
     fire: () => undefined,
+    holds: true,
     words: (op, s) => `every dig finds ${op.d * digAt(s.t, s.tier)} more`,
     worth: (op, _n, thing, r) => DIG_SHARE * Math.min(r.c.seam.ore, op.d * digAt(r.t, standingTier(thing))) * r.b.ore,
     scales: () => [],
@@ -305,6 +306,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { n: is.whole },
     fire: () => undefined,
+    holds: true,
     words: (op, s) => `each ore you dig brings ${stepsAt(op.n, s.tier) === 1 ? "one" : stepsAt(op.n, s.tier)} more, silently`,
     worth: (op, _n, thing, r) => stepsAt(op.n, standingTier(thing)) * oreAWork(r.c, r.t) * r.b.ore,
     scales: () => [],
@@ -315,6 +317,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { n: is.whole },
     fire: () => undefined,
+    holds: true,
     words: (op, s) => `your cards count each ore you dig ${timesWord(1 + stepsAt(op.n, s.tier))}`,
     // Priced by the lode's term, which reads the deck for a Burst of the Vein (`lodeTerm`); alone it is worth nothing.
     worth: () => 0,
