@@ -5,6 +5,7 @@ import type { CardSymbol, CardUid, EncSim, EnemyUid, GameEvent, HandCard, SentTo
 import { SCREEN_SEED, activeTriggers, callWave, canPractise, choosable, cloneState, createLog, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, firstStep, giveAnswer, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, progressSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, takersOf, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, shared, spareTake, symbolGoalOf, takeSize, withMade } from "./place.ts";
 import type { Pool, Take, Wish } from "./place.ts";
+import { layGiven } from "./given.ts";
 import { defeatDoneKeys } from "./progress.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
 import type { RoomRule } from "./rooms/rule.ts";
@@ -136,6 +137,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   noteSpent(es, cards);
   enc.turnState.pooledWilds = 0;
   fireAtOnce(es, { on: "turnEnd" });
+  layGiven(es);
   if (enc.outcome !== null) return [];
 
   const block = cards.length > 0;

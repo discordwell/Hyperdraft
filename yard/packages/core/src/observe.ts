@@ -590,6 +590,8 @@ export type EncounterView = {
    * next beat opens. They count toward no step's pips until then.
    */
   readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
+  /** Symbols of a relic's that wait for the first card you play or the turn's end to go on the case; absent with none. */
+  readonly given?: readonly { readonly relic: RelicId; readonly name: string; readonly n: number }[];
   /** The step marked to go first (query.ts `firstStep`); absent with none marked. */
   readonly first?: StepKey;
   /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*") and the same as parts. */
@@ -1759,6 +1761,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     ...((first) => (first === null ? {} : { first }))(firstStep(enc.progress)),
+    ...(enc.progress.given === undefined ? {} : { given: enc.progress.given.map((x) => ({ ...x, name: startName(game, es.run, { relic: x.relic }) })) }),
     optional,
     ...((up) => (up === undefined ? {} : { faceUp: up }))(faceUpNow(es)),
     ...(kase.windows === undefined ? {} : { windows: windowsLit(kase, enc.progress) }),
