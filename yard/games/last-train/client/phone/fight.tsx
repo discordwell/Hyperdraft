@@ -22,6 +22,7 @@
 
 import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
+import { CORNER_ROW } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { LeverPlace } from "../layout.tsx";
 import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, crateRect, isRider, leverPress, leverRows, spread, stature, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
@@ -626,12 +627,12 @@ const barItem = (chars: number, sign = 18): number => sign + 5 + Math.ceil(textW
 
 /**
  * What stands on the bar at a phone's left (the bar's side, three digits of money, the 14 px between items, a day of
- * two digits, "10/12") and right (UNDO, the deck, the rules, the settings), and what each fitting held adds. Regression
+ * two digits, "10/12") and right (UNDO, and the four of the corner, the deck's as wide as its number), and what each fitting held adds. Regression
  * (seen at 750 by 340, 2026-12-22): the right was counted as four taps alone, without the 14 px between them, the bar's
  * side and the deck's wider number, so the opening line lay over UNDO. And (played at 844 by 390, the same day) the left
  * was counted as two taps and 40 px, and a line of two rows cut the day's "2/12".
  */
-export const BAR_PARTS = { money: SIDE + barItem(3, PURSE_SIGN.w) + 14, left: SIDE + barItem(3, PURSE_SIGN.w) + 14 + barItem(5) + GAP, right: 4 * TAP + 3 * 14 + 12 + 18, fitting: TAP + 4 } as const;
+export const BAR_PARTS = { money: SIDE + barItem(3, PURSE_SIGN.w) + 14, left: SIDE + barItem(3, PURSE_SIGN.w) + 14 + barItem(5) + GAP, right: 5 * TAP + 14 + 3 * CORNER_ROW.phone.gap + CORNER_ROW.phone.edge + 18, fitting: TAP + 4 } as const;
 
 /** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
 export function oneBreath(lines: readonly Said[]): readonly Said[] {

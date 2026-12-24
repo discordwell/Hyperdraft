@@ -50,6 +50,8 @@ export const ATTR = {
   zone: "data-zone",
   /** A card dragged: the copy under the pointer. A drop target, by the game's name for it. */
   dragGhost: "data-drag-ghost",
+  /** The arrow of a card that is aimed from its place, by the card's uid: there is no copy under the pointer then. `data-holds` on it: it has hold of a place that takes the card (ui/AimLayer.tsx). */
+  arrow: "data-arrow",
   drop: "data-drop",
   /** Dims cards on purpose during a choice: what stands under it is not covered. */
   veil: "data-veil",

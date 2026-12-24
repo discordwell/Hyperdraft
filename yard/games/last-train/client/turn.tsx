@@ -9,7 +9,7 @@
 
 import { ON_BOARD } from "./board.tsx";
 import { newRunLayout, titleLayout } from "./front.ts";
-import { FIG } from "./shape.tsx";
+import { CONTROL, FIG } from "./shape.tsx";
 
 /** How long each takes, in ms at Normal. A station's two choices stood on the chart itself until it had a page: it opens as fast as they came out there. */
 export const TURNS = { won: 420, opens: 420, station: 240, /** As long as the stage takes to roll her on (stage/director.ts `roll`). */ rolls: 700, leaves: 420, cab: 220 } as const;
@@ -21,6 +21,8 @@ const FRONT: ReadonlySet<string> = new Set(["title", "newRun"]);
 /** The pages a stop opens, from the chart. */
 const stops = (page: string): boolean => page === "run:stop" || page === "reward" || page.startsWith("service:");
 
+/** The act's chart over a page (chart.tsx `MapOver`). */
+const MAP_OVER = `drawer:${CONTROL.map}`;
 const onBoard = (over: string): boolean => over.startsWith("drawer:") && ON_BOARD.has(over.slice("drawer:".length));
 
 /** The turn from one page to another, for `GameClient.turn`: its time, null for a cut, undefined for the shell's own fade. */
@@ -31,6 +33,8 @@ export function turn(from: string, to: string): { readonly ms: number } | null |
   }
   // Steel is not seen through: the board comes up on its posts (rows.tsx), turns its flaps to be another page, and is gone.
   if (onBoard(from) || onBoard(to)) return null;
+  // The chart called up over a page is there with the press, and the page is back with the next.
+  if (from === MAP_OVER || to === MAP_OVER) return null;
   if (FRONT.has(from) && !/^(?:drawer|over):/.test(to)) return { ms: TURNS.leaves };
   // The opening's last painting opens on Daisy, and she stands in the cab behind it.
   if (from === "intro") return { ms: TURNS.cab };

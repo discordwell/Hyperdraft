@@ -16,6 +16,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { swallowAgain, useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
+import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -113,22 +114,8 @@ export function Bench(props: {
   const going = works === undefined ? (things.find((t) => t.uid === picked && t.key !== null) ?? null) : null;
   const at = going === null ? null : L.cards[things.indexOf(going)]!;
   const { back } = props;
-  const shuts = useRef(back?.on);
-  shuts.current = back?.on;
-  const has = useRef(false);
-  has.current = going !== null;
-  // Escape puts the card picked back, then shuts the deck: one listener for as long as it is open.
-  useEffect(() => {
-    if (works !== undefined) return;
-    const shut = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      if (has.current) setPicked(null);
-      else shuts.current?.();
-    };
-    addEventListener("keydown", shut);
-    return () => removeEventListener("keydown", shut);
-  }, []);
+  // Escape puts the card picked back, then shuts the deck.
+  useEscape(() => (going !== null ? setPicked(null) : back?.on?.()), works === undefined);
   // Picked by the keyboard, the button that takes it is the next thing Enter presses; put back, the card is.
   const byKey = useRef(false);
   const was = useRef<number | null>(null);
