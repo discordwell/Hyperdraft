@@ -23,6 +23,7 @@ export const CARD_CSS = `
 [data-card-name] { font-stretch: ${CUT_WIDE.name}; }
 /* The name lies on the painting in the game's cut letters, plum round and under them. */
 [data-ticket] [data-card-name] { -webkit-text-stroke: .27em ${DEEP}; paint-order: stroke fill; stroke-linejoin: round; filter: drop-shadow(0 .1em 0 ${DEEP}); letter-spacing: .01em; text-transform: uppercase; }
+[data-ticket] [data-lay-price] { background: ${DEEP}; color: var(--on-card); box-shadow: inset 0 0 0 .11em ${DEEP}, inset 0 0 0 .22em var(--on-card); }
 [data-ticket] .card-cost { position: relative; background: ${DEEP}; color: var(--on-card); border: none; box-shadow: inset 0 0 0 .11em ${DEEP}, inset 0 0 0 .22em var(--on-card); }
 /* In the hand a price tells what can be done: a lemon disc where it can be paid now, a dim ring where it can't. At rest, before the turn is hers, each is a ring of dim bone. */
 :is([data-ticket], [data-region="sheet"]) [data-price], [data-drag-ghost] .card-cost { background: var(--disc); color: var(--figure); box-shadow: inset 0 0 0 .11em ${DEEP}, inset 0 0 0 .21em var(--ring); transition: background-color 180ms ease-out, color 180ms ease-out; }
