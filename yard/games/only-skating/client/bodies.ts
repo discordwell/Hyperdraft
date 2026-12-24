@@ -84,7 +84,7 @@ export const BODIES = {
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // The one villain: white, stooped, a ruff round his neck and a train over one arm, and in his other hand a rod with a little carved hand to it, which he pushes people off his floor with. He keeps to where he stands, or as good as: the rod is as long as he is. Each of his moves is told by how he has it.
-  lord: { falls: "folds", goes: "shuffles", foot: "foe.step.man", looks: 18, away: 20, top: 1.09, strikes: { blow: "pushes", reach: "pushes", off: "pushes", calls: "snaps" } },
+  lord: { falls: "hands", goes: "shuffles", foot: "foe.step.man", looks: 18, away: 20, top: 1.09, strikes: { blow: "pushes", reach: "pushes", off: "pushes", calls: "snaps" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;

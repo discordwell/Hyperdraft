@@ -71,6 +71,8 @@ const WRECK = 700;
 const GIVES = 700, SITS = 1100, ROLLED = 1420;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
 const HEAP = 480;
+/** One who comes down on his hands: on his knees, and on those. */
+const KNEELS = 250, HANDS = 560;
 
 /** They give under him, he sinks on them, and all that is over them comes down forward. */
 function onKnees(ms: number, own: number): Fallen {
@@ -147,6 +149,16 @@ export const FALLS = {
     at(ms, own) {
       const sits = part(ms, 0, 200 + 20 * own) ** 1.7, sinks = part(ms, 90, LIES) ** 1.6, jars = jar(ms, LIES, 170);
       return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, 210, 130)), trunk: 0.2 * sits + 0.8 * sinks - 0.06 * jars, head: part(ms, 150, LIES + 40) ** 1.5 - 0.1 * jars, hands: soft(part(ms, 60, LIES - 20)) }, spreads: soft(part(ms, 20, 260)), drops: part(ms, 60, 250) ** 1.7 };
+    },
+  },
+  /** One too old to be thrown: his knees give in his long coat, and he comes down over them on to his hands, what he bears whole in the one of them and lying along the floor. */
+  hands: {
+    knocks: [{ at: KNEELS, hard: 0.6 }, { at: HANDS, hard: 0.7 }],
+    rises: RISES.climbs,
+    ends: { hips: { ahead: 0.02, down: 0.2, faces: 58 }, trunk: { bent: 58, turned: 0 }, head: { faces: 44, down: 6 }, front: { ahead: -0.06, up: 0, heel: 70 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: { at: -72, out: 0.94, aside: 0, up: 0 }, holds: -2, other: { at: -84, out: 0.94, aside: 0, up: 0 } },
+    at(ms) {
+      const sits = part(ms, 0, KNEELS) ** 1.6, sinks = part(ms, 120, HANDS) ** 1.5, jars = jar(ms, HANDS, 200);
+      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, KNEELS, 140)), trunk: 0.15 * sits + 0.85 * sinks - 0.06 * jars, head: soft(part(ms, 160, HANDS + 60)) - 0.25 * jars, hands: soft(part(ms, 60, HANDS - 10)) } };
     },
   },
   /** One in a cloak to his shins: his legs give under it, it settles straight down and spreads on the floor, and what is in it goes on down, his head last, nodding over. What he held lies before him. */
