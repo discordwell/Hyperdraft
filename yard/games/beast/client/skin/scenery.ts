@@ -468,6 +468,19 @@ const BUILDS = {
   },
   /** A whistle, its mouthpiece to the back. */
   whistle: (p) => { p.ball(gilt, 0, -3, 6, 7, 7, 7); p.box(gilt, 0, 1, -2, 6.4, 5, 13); p.ball(dark, 0, 2.4, 8, 3, 2.4, 3); p.ring(red, 0, -10, 5, 3, 1); },
+  /** Fur in a spin: from its point on the floor up to where he comes out of it, in rounds that thin out behind them. */
+  whirl: (p) => {
+    const round = (color: number, y: number, far: number, thick: number, from: number, long: number, tilt: number): void => {
+      const at = Array.from({ length: 15 }, (_, k) => { const a = from + (long * k) / 14; return new THREE.Vector3(Math.sin(a) * far, y + Math.sin(a) * far * tilt + k * .5, Math.cos(a) * far * .8); });
+      const line = new THREE.CatmullRomCurve3(at), tube = new THREE.TubeGeometry(line, 48, 1, 12), place = tube.getAttribute("position"), v = new THREE.Vector3();
+      for (let k = 0; k < place.count; k++) { const u = Math.floor(k / 13) / 48, mid = line.getPointAt(u); v.fromBufferAttribute(place, k).sub(mid).multiplyScalar(.2 + thick * Math.sin(PI * u ** .6)).add(mid); place.setXYZ(k, v.x, v.y, v.z); }
+      p.shape(color, tube, 0, 0, 0);
+    };
+    for (let k = 0; k < 9; k++) round([plum, 0x934387, plum, grape][k % 4]!, -64 + k * 7.6, 12 + k * 5.4, 7.4 + k * .5, k * 2.1 - 2.2, 5, k % 2 === 0 ? .12 : -.1);
+    for (let k = 0; k < 5; k++) round([lilac, 0x934387][k % 2]!, -58 + k * 14, 24 + k * 10, 2.4 + k * .3, k * 1.3 - 1.6, 2.4, k % 2 === 0 ? .1 : -.08);
+    // What stands off it, all swept the one way.
+    for (let k = 0; k < 14; k++) { const up = Math.floor(k / 2), side = k % 2 === 0 ? 1 : -1; p.tuft(k % 3 === 0 ? 0x934387 : plum, side * (20 + up * 6.4), -60 + up * 9 + side * 3, 8, 6.5, 24, side > 0 ? -1.15 : 2.0); }
+  },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;

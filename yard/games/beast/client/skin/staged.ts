@@ -870,4 +870,11 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     moths: [{ at: [-0.3, -0.15, 0.36], tall: 0.5, turn: [1.7, 0, 0.55], beat: 0.3 }, { at: [-0.53, -0.13, 0.7], tall: 0.5, turn: [1.7, 0, 0.65], beat: 0.9 }, { at: [-0.77, -0.11, 1.04], tall: 0.5, turn: [1.7, 0, 0.75], beat: 0.5 }],
     things: [{ name: "tug_rope", at: [0, 0, 0] }, { name: "way_out", at: [0.05, 0.2, 0.0], size: 1 }, { name: "whistle", at: [-0.03, 0.15, -0.3], size: 1.5, turn: [0.9] }],
   },
+  // In the door of the cage, in one turn of him: the chair goes out under one arm and somebody comes in under the other.
+  switcheroo: {
+    kind: "bars", tone: 2, eye: { from: [0, 0.16, 3], to: [0, 0.03, 0], sees: 28.5, tips: 0.12 }, middle: [0.5, 0.45], floor: 0.72,
+    him: { at: [0, 0.16, 0], stance: { yaw: 0, jaw: 0.35, eyes: 1.35, near: [50, 0, 30], far: [-50, 0, 30], curl: 0.8 } },
+    others: [{ who: "enemy/beast_a2_scp_049", at: [-0.62, 0.08, 0.05], tall: 0.95, turn: [0.3, 0, 1.45] }, { who: "enemy/office_chair", at: [0.6, 0.06, 0.08], tall: 0.78, turn: [0.5, -0.5, 1.2] }],
+    things: [{ name: "whirl", at: [0, 0.1, 0.05] }, { name: "way_out", at: [0, 0.2, -0.6], size: 1.1 }],
+  },
 };
