@@ -243,7 +243,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
   { key: "a3_gate", scene: "a3-boss", kind: "boss", comes: "queue", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
   // The other two ways he fights, one of the three a run (2026-12-24, asked for so): the same gate, the same first form and
-  // the same door behind him. Until each has its second form of its own, it stands on the first way's.
+  // the same door behind him. What he opens his own to in his second form is ways.ts's.
   { key: "a3_gate_chains", scene: "a3-boss", kind: "boss", comes: "chains", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
   { key: "a3_gate_fire", scene: "a3-boss", kind: "boss", comes: "fire", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
 ];
