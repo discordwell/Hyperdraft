@@ -24,7 +24,7 @@ import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
-import { CHANNEL_LINE, placeOf, route as dressRoute } from "../dress.tsx";
+import { CHANNEL_LINE } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
 import { PILE_TIPS, PRIZE_LINE, pileTip, RestedNote } from "../fight.tsx";
 import { PhoneFinder } from "../finder.tsx";
@@ -896,7 +896,7 @@ export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /**
   );
 }
 
-/** The plan opened over any page on a phone: the act's place and its Route at its head, the plan across under them, looked at. */
+/** The plan opened over any page on a phone, across the drawer, looked at: how far he is stands on it. */
 export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { readonly w: number; readonly h: number } }) {
   const o = pageObs(props.model);
   const map = planOver(o);
@@ -904,28 +904,15 @@ export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { 
   const w = drawerBodyW(props.size);
   const rows = rowsOf(map);
   const span = Math.max(w, rows * (TAP + 6));
-  const h = Math.max(160, props.size.h - TAP - 6 - 4 - lineH(13) - 12);
+  const h = Math.max(160, props.size.h - TAP - 14);
   const plan: Rect = { x: 0, y: 0, w: span, h };
   const geometry = phonePlanGeometry(rows, plan);
-  const g = gameAt(o);
-  const line = dressRoute(o, g);
   // Opened at his row: the plan scrolled so the room he stands in is in sight.
   const at = map.stops.find((s) => s.id === map.at);
   const scroll = at === undefined ? 0 : Math.max(0, Math.min(span - w, geometry.at(at.row ?? 0, 3).x - w / 3));
   return (
     <div data-phone-map="" style={{ width: w }}>
-      <div className="display" style={{ display: "flex", alignItems: "center", gap: 8, height: lineH(13) + 2, fontSize: 13, whiteSpace: "nowrap" }}>
-        <span>{placeOf(o.run.act, g)}</span>
-        <span className="small" style={{ fontSize: 12 }}>
-          {line.word}
-        </span>
-        {line.parts.map((p, i) => (
-          <span key={i} aria-hidden="true" style={{ flex: 1, height: 6, borderRadius: 3, overflow: "hidden", background: "var(--frame-trough, var(--ground))" }}>
-            <span style={{ display: "block", width: `${Math.round(Math.min(1, Math.max(0, p)) * 100)}%`, height: "100%", background: "var(--frame-mark, var(--paper))" }} />
-          </span>
-        ))}
-      </div>
-      <div ref={(el) => void (el !== null && el.scrollLeft === 0 && scroll > 0 && (el.scrollLeft = scroll))} data-plan-scroll="" style={{ position: "relative", width: w, height: h, marginTop: 6, overflowX: "auto", overflowY: "hidden" }}>
+      <div ref={(el) => void (el !== null && el.scrollLeft === 0 && scroll > 0 && (el.scrollLeft = scroll))} data-plan-scroll="" style={{ position: "relative", width: w, height: h, overflowX: "auto", overflowY: "hidden" }}>
         <div style={{ position: "relative", width: span, height: h }}>
           <SitePlan map={map} open={{}} geometry={geometry} act={o.run.act} fighting={o.screen.view === "encounter"} />
         </div>
