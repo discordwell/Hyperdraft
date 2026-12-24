@@ -227,6 +227,9 @@ describe("the bodies out of files", () => {
     const lowest = Math.min(...meshesOf(one!.root).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y)));
     expect(plate).toBeGreaterThan(0.1);
     expect(lowest).toBeGreaterThan(-0.05);
+    // And what it held lies on the floor beside it (2026-12-24: it hung in the air there, as high as the back it lies on had lifted all of it).
+    const chunk = Math.min(...meshesOf(one!.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => holderOf(m, i) === "stone").map((i) => cornerOf(m, i, new Vector3()).y)));
+    expect(Math.abs(chunk)).toBeLessThan(0.03);
     expect(at(one!, "foot4").y).toBeGreaterThan(at(one!, "ring6").y - 0.05);
     const turned = feet.map((name) => one!.root.getObjectByName(name)!.getWorldQuaternion(new Quaternion()));
     turned.forEach((a, i) => turned.slice(i + 1).forEach((b) => expect(a.angleTo(b)).toBeGreaterThan(0.05)));
