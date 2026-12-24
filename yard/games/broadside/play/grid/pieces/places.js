@@ -87,7 +87,7 @@ const PLACES = {
     }
   }, { ahead: [-96, 6, -34], through: [6, 8, 46] }],
   convoy: [[24, 32, 380, 136, [0, 0, 0]], (k) => {
-    const at = [[-104, -52], [4, -6], [104, 42]], all = at.map(([x, z]) => ({ x, z, halves: [1, -1].map((s) => k.thing((a) => { a.put(metal(own(a, hauler(s)), 0, his)); if (s < 0) { for (const j of [-7, 7]) a.flame([-79, 0, j], [-116, 0, j], 6); a.burst([-15, 27, 0], 6, INK.haul) } })) })), box = [...Array(12)].map((_, i) => k.steel((g) => hue(g, i % 3 ? INK.herToo : INK.her).box(0, -5, 0, 17, 10, 11, { bev: 0.7 })))
+    const at = [[-104, -52], [4, -6], [104, 42]], all = at.map(([x, z]) => ({ x, z, halves: [1, -1].map((s) => k.thing((a) => { a.put(metal(own(a, hauler(s)), 0, his)); if (s < 0) { for (const j of [-7, 7]) a.flame([-79, 0, j], [-116, 0, j], 6); a.burst([-15, 27, 0], 9, INK.haul) } })) })), box = [...Array(12)].map((_, i) => k.steel((g) => hue(g, i % 3 ? INK.herToo : INK.her).box(0, -5, 0, 17, 10, 11, { bev: 0.7 })))
     k.rubble(18, [[-250, 250], [-90, -20], [-150, 100]], 7)
     return (q, t) => all.forEach(({ x, z, halves }, i) => {
       const go = Math.max(q.all && clamp((q.all - i * 0.14) / 0.72), i === 2 ? q.one : 0), far = 1 - (1 - go) ** 3, y = Math.sin(t * 0.6 + i * 2) * 1.2; k.burst([x, 4, z], go / 0.7, 92)
@@ -112,9 +112,9 @@ const PLACES = {
   }, { cut: [20, 18, 6] }],
   shut: [[10, 26, 340, 128, [0, 0, 0]], (k, { pic }) => {
     k.stone(8, [-176, 0, 0], 84); k.stone(3, [178, -4, 0], 86, { ice: true }); k.rubble(18, [[-250, 250], [-90, 40], [-160, 90]], 6, (x) => Math.abs(x) > 80)
-    const doors = [-1, 1].map((s) => k.thing((a) => a.put(metal(own(a, gate(s)), 0, his)))), ship = k.of(pic, { lit: 0 }), more = [-56, 0, 54].map((x) => ({ x, g: k.thing((a) => { a.put(metal(own(a, freighter), 0, slabs)); a.burst([-34, 23, 0], 6, INK.haul) }) }))
+    const doors = [-1, 1].map((s) => k.thing((a) => a.put(metal(own(a, gate(s)), 0, his)))), ship = k.of(pic, { lit: 0 }), more = [-56, 0, 54].map((x) => ({ x, g: k.thing((a) => { a.put(metal(own(a, freighter), 0, slabs)); a.burst([-34, 23, 0], 9, INK.haul) }) }))
     return (q, t) => { const go = slowly(clamp(q.open / 0.6)), out = slowly(clamp((q.open - 0.3) / 0.7)); doors.forEach((g, i) => k.puts(g, [(i ? 1 : -1) * 74 * go, 0, 0], (i ? 1 : -1) * 0.25 * go)); k.burst([0, 0, 8], q.open / 0.3, 60)
-      more.forEach(({ x, g }, i) => { const f = slowly(clamp((q.open - 0.26 - 0.1 * i) / 0.5)), way = bow([x, 30, -64], [x * 0.2, 14, -6], [-96 + i * 96, -6, 150], f); k.puts(g, [way[0], way[1] + Math.sin(t + i * 2) * (1 - f), way[2]], PI / 2 + [0.5, 0, -0.5][i] * f, 0.62); g.visible = f < 1 }) // pushed open, they go
+      more.forEach(({ x, g }, i) => { const f = slowly(clamp((q.open - 0.26 - 0.1 * i) / 0.5)), way = bow([x, 24, -52], [x * 0.2, 14, -6], [-96 + i * 96, -6, 150], f); k.puts(g, [way[0], way[1] + Math.sin(t + i * 2) * (1 - f), way[2]], PI / 2 + [0.5, 0, -0.5][i] * f, 0.62); g.visible = f < 1 }) // pushed open, they go
       k.puts(ship, [0, 2, lerp(-70, 76, out)], PI / 2 - 0.7 * out, 1.9); ship.lit = q.open; return ship }
   }, { open: [0, 8, 8] }],
   hangar: [[-24, 36, 370, 158, [0, 8, 30]], (k, { pic }) => {
