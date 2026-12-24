@@ -189,7 +189,7 @@ const IDLE = words("hesitate").line;
 /** One whose move only passes the time: the name of it, where it is known. */
 export const passes = (name: string | null, inLine = false): Chip => {
   const { title, line, ...rest } = words("hesitate");
-  return pause({ ...rest, title: name ?? title, line: inLine ? `${line} He waits in line, and hits once he stands in front.` : line });
+  return pause({ ...rest, title: name ?? title, line: inLine ? "He waits in line, and hits once he stands in front." : line });
 };
 
 /**

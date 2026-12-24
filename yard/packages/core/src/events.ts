@@ -42,7 +42,7 @@ export type GameEvent =
   // Cards
   /** `index` is the position in the destination zone after the move. */
   /** `by`: who takes it, or who had it (zone "taken"). */
-  | { readonly e: "cardMoved"; readonly card: CardUid; readonly from: Zone; readonly to: Zone; readonly index: number; readonly by?: EnemyUid }
+  | { readonly e: "cardMoved"; readonly card: CardUid; readonly from: Zone; readonly to: Zone; readonly index: number; readonly by?: EnemyUid; /** It came along from the case before (content `lastComesAlong`): it lies in the hand as the case begins, and nobody draws it. */ readonly along?: true }
   /** Rule 19: the discard pile became the draw pile in this order, top first. */
   /** `from`: the whole deck as the encounter starts (rule 95), or the discard pile (rule 19). */
   | { readonly e: "shuffled"; readonly from: "deck" | "discard"; readonly order: readonly CardUid[] }
@@ -185,7 +185,7 @@ export type GameEvent =
   | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null; readonly augie: StepKey; readonly opening: Line | null; readonly energy?: number; readonly drunk?: number }
   | { readonly e: "turnStarted"; readonly turn: number }
   /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
-  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number }
+  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number; /** The card that comes along to the next case (content `lastComesAlong`). Absent for none. */ readonly along?: CardUid }
   // The run
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }

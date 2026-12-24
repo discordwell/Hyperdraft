@@ -123,7 +123,11 @@ async function* opened(page: Page, stop: Stop): AsyncGenerator<string> {
 async function* cards(page: Page, where: string, at: string): AsyncGenerator<string> {
   const card = page.locator("[data-region=lead-pop]");
   for (let i = 0; i < (await page.locator(at).count()); i++) {
-    await page.locator(at).nth(i).click({ timeout: 3000 }).catch(() => undefined);
+    const b = await page.locator(at).nth(i).boundingBox();
+    if (b === null) continue;
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    // Two that come to one place are both pressed (2026-12-24: the second of two calls lay over the first).
+    await expect.soft(card, `${where}, a press on job ${i + 1}`).toHaveCount(1, { timeout: 3000 });
     if ((await card.count()) === 0) continue;
     yield `${where}, the card of ${await card.getAttribute("data-lead-pop")}`;
     await page.keyboard.press("Escape");
