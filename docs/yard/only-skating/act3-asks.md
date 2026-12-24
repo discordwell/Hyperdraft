@@ -252,7 +252,8 @@ as they step in (`onIn`).
 2. What a head costs goes by the kind of trick that landing has **most of on the bar** (`mostKind`, as the Plaza reads
    it), parts and wheels included.
 3. Most spins, most grinds, or two kinds level: **8 health** (5), and Block doesn't stop it.
-4. Most hand tricks: **25 coin** (15). What she hasn't got can't be taken.
+4. Most hand tricks: **25 coin** (15), as far as her coin goes. Each one she can't pay in full costs the 8 health (5)
+   in its place, and what is left over of her coin stays hers: with 30 coin two of them cost 25 coin and 8 health.
 5. Most flips: **a card** off her next hand. She always draws one.
 6. The health goes with the landing (`landCosts`). Coin and cards are taken as the next two step in (`takesCoin`,
    `cuts`), once for both of them together.
@@ -262,17 +263,19 @@ as they step in (`onIn`).
 
 | Where | Picture and number | Words |
 |---|---|---|
-| The sentence | | "The landing that clears a room costs you 8 health for each one it fells." |
-| Under it | | "With most hand tricks on the bar you pay 25 coin each instead, with most flips a card each. Block doesn't stop it, and the landing that wins costs nothing." |
-| The sign | `cloth` 2 and a kind: the one the bar has most of, and how many more than of the next. No number while two are level, nor on the map. One mark, what emptying the room would cost with the line as it is, for those who still stand: `costs` −16, or `coin` 50, or `short` 2, and half of that with one left standing. In the colour of a loss while this line would empty the room. In the last room it rests | "−16 of your health", "50 of your coin" or "2 off your next hand" |
-| LAND, it empties the room | health −16, or under the button `cloth` with `coin` 50 or `short` 2; nothing while it leaves somebody up | "It clears the room: you lose 16 health." or "It clears the room: they take 50 coin as they step in." or "Who steps in cuts two cards from your next hand." |
-| NEXT IN | their faces; while hand tricks or flips are ahead `fee` 50 or `shorthanded` 2, for both of them together | "If most of that landing is hand tricks they take 25 coin for each one it fells; if it's flips, a card." |
+| The sentence, on the map and with most spins or grinds or none on the bar | | "The landing that clears a room costs you 8 health for each one it fells." |
+| With most hand tricks | | "The landing that clears a room costs you 25 coin for each one it fells." Where her coin goes only so far: "The landing that clears this room costs you 25 coin and 8 health." |
+| With most flips | | "Clearing a room takes a card off your next hand for each one that falls." |
+| Under it, what the other kinds would cost | | "With most hand tricks on the bar it's 25 coin each, if you can pay; with most flips you draw one card fewer next turn for each. The landing that wins is free." (or "with most spins or grinds it's 8 health each") |
+| The sign | `cloth` 2 and a kind: the one the bar has most of, and how many more than of the next. No number while two are level, nor on the map. One mark, what emptying the room would cost with the line as it is, for those who still stand: `costs` −16, or `coin` 50, or `short` 2, and half of that with one left standing; two marks where she can pay for only one of them, `coin` 25 and `costs` −8. In the colour of a loss while this line would empty the room. In the last room it rests | "−16 of your health", "50 of your coin" or "2 off your next hand" |
+| LAND, it empties the room | health −16, or under the button `cloth` with `coin` 50 or `short` 2; nothing while it leaves somebody up | "It clears the room: you lose 16 health." or "It clears the room: they take 50 coin as they step in." or "Who steps in cuts two cards from your next hand." With 30 coin: "It clears the room: you lose 8 health for the one you can't pay. They take 25 coin as they step in." With none: "It clears the room and you can't pay the coin: you lose 16 health." |
+| NEXT IN | their faces; while hand tricks or flips are ahead `fee` 50 or `shorthanded` 2, for both of them together | "Most of your bar is hand tricks: they take 25 coin for each one that landing fells." (", and you lose 8 health for the one you can't pay") or "Most of your bar is flips: you draw one card fewer next turn for each one that landing fells." |
 | RIDE ON | nothing of the place | |
 
 In the wiki: "The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one
 it fells, and what it costs goes by the kind your bar has most of. Spins, grinds, or two kinds level: 8 health each,
-which Block doesn't stop. Hand tricks: 25 coin each. Flips: a card each off your next hand, but you always draw one.
-Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that
+which Block doesn't stop. Hand tricks: 25 coin each as far as your coin goes, and 8 health for each one you can't pay
+in full. Flips: for each one you draw one card fewer next turn, but never less than one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that
 leaves somebody up costs nothing. Nor does the one that wins the fight."
 
 On the stage the cloth is off the mirror while this line would empty the room.
@@ -296,7 +299,9 @@ felled both for 16, or 357 felled the Framer, the Mummer's 11 went into Block, a
 **What can go wrong.** *Turn 1 clears the room*: that is when it is asked first. *Endless Block* stops none of the
 three, but it makes the slow way cheap. *A deck of one kind* can't choose what it pays with, only for how many: 16
 health in all, or 32. So whoever comes with 16 health or less needs hand tricks or flips, and the map says the price
-before she goes in. *A deck without coin* that lands hand tricks pays nothing: it is poor enough. *A hand with no trick
+before she goes in. *A deck without coin* that lands hand tricks pays
+health, as every price in coin does that she can't meet (`foes.ts` `paysFor`: one health for three coin). A Privateer's
+fee and those who step in at A Long Way for a Bag go by it too. *A hand with no trick
 of the wanted kind* pays health. *A deck that draws eight* feels the cards least, and has paid for the parts that do it.
 *Foes made to hesitate* change nothing: it is no move of theirs. *An Ultimate* is four of a kind on the bar, so it pulls
 the line its way. *A bar with symbols from the start* leans her line before she has played, and the sign says which way
@@ -307,8 +312,8 @@ any other.
 **The test** (`test/spots-hard.test.ts`, "Private View"; the tests of the ×10 go). Lines that fell both of the first
 room, three of one kind and one of another: spins and grinds cost 16 health whatever her Block, hand tricks 50 coin and
 no health, flips no health and two cards of the next hand. Two spins and two flips cost 16 health. A line that fells one
-costs nothing, and the next one, that fells the other, 8 health, 25 coin or a card. With 7 coin in her purse hand tricks
-cost 7. The landing that wins costs nothing. The sign, LAND and NEXT IN say beforehand what then went. Nobody's blow
+costs nothing, and the next one, that fells the other, 8 health, 25 coin or a card. With 0, 24, 25, 30 and 60 coin
+in her purse, for one and for two, what is said before is what goes. The landing that wins costs nothing. The sign, LAND and NEXT IN say beforehand what then went. Nobody's blow
 lands as he steps in. A Cannonball that lands on both pays for both.
 
 ## Scouts (`a2-first-scouts`)

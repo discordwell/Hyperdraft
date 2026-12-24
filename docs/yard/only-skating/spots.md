@@ -1085,7 +1085,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   with his boots in his hand, picks it up and goes, and at the far end he meets two others and turns them round.
 - **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride, her line up or
   empty. The fight is over there and then.
-- **As they step in** each takes 10 coin (6 on Regular): they have come all this way, and nobody was sent home to turn them round.
+- **As they step in** each takes 10 coin (6 on Regular), or 3 health (2) where she can't pay him: they have come all this way, and nobody was sent home to turn them round.
 - **Why:** he was only ever told to fetch the bag, and with nobody in his way and nobody beside him he fetches it, and
   meets the others on the way back.
 - **Pays:** 30 coin, and the four who never come.

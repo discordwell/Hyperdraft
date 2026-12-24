@@ -361,7 +361,7 @@ export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly 
  * What one who steps into the cleared room does as he comes (`line/arrives.ts`), in the word his kind has for it: `n` of it, 0
  * for nothing as the line stands; the kind of trick or the card it is about; what it goes by, and what a landing now would bring,
  * a sentence each. `mark`: its picture and number beside a landing that brings it, and on that card in the line. `paid`: the
- * landing that let them in is paid for with it, once for all of them together, and one who comes in by no landing asks nothing.
+ * landing that let them in is paid for with it, once for all of them together (its button has the picture too), and one who comes in by no landing asks nothing.
  */
 export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle" | "grab" | "throw"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly mark?: SpotMark; readonly paid?: true; readonly asks: string; readonly says: string };
 
