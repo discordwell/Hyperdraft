@@ -17,7 +17,7 @@ import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Sends, useSent } from './Sent';
 import { Burns, useSpent } from './Spent';
-import { emptied } from './sent';
+import { emptied } from './sent-ways';
 import { HallLight } from './Stretch';
 import { known, placeNumber, placesOf, sideOf, type Run, type Scp, type SideName } from './types';
 import { CURTAIN, wayUp } from './tempo';
