@@ -3,6 +3,7 @@
 // step done by the player's own act and aimed at a control both forms draw; a status's tooltip ending on one stop.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/wiki.test.tsx
 
+import { createHash } from "node:crypto";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -33,7 +34,7 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { ownMoves } from "../../test/helpers/foe-fight.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
-import { terms } from "../../wiki/terms.ts";
+import { T, terms } from "../../wiki/terms.ts";
 import { likes, watching } from "../dress.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
@@ -282,10 +283,28 @@ function signOver(markup: string, fig: string): { readonly glyph: string | undef
 }
 const FIVE = (k: KindKey): KindKey[] => Array.from({ length: 5 }, () => k);
 
+/** The signs over a thing as they were drawn when the wiki's words of them were last read. */
+const DIGESTS = { hit: "061ae4e8", winds: "098c77fe", lost: "ca8fc496", mend: "97f28cd8", cut: "15b8886d", call: "220abce3", unread: "737676e6" };
+
 // The client's half of the answers that say what a sign means (wiki/questions.ts): what the page draws for it. What the
 // thing then does, test/wiki-questions.test.ts plays, by the same question's id.
 describe("the signs the answers name, as the pages draw them", () => {
-  it("next-move: a hit's spiky mark has its number, and 2×4 is what two hits of 4 say", () => {
+  // Regression (2026-12-23): the hit's, the wind-up's and three more signs were drawn anew, and the wiki went on for a day
+  // with "a spiky mark", "an hourglass" and "an arrow going up". A sign drawn anew fails here until its words are read again.
+  it("are the signs as they are drawn now", () => {
+    const drawn = (name: keyof typeof glyphs): string => createHash("sha1").update(glyphs[name].svg).digest("hex").slice(0, 8);
+    const signs = ["hit", "winds", "lost", "mend", "cut", "call", "unread"] as const;
+    expect(Object.fromEntries(signs.map((n) => [n, drawn(n)])), "read what t:intent and its questions say of the sign that changed (wiki/terms.ts, wiki/questions.ts), then set its digest here").toEqual(DIGESTS);
+    // The hit's, the wind-up's and the lost move's are one fist: whole, in outline, struck through.
+    const fist = (name: "hit" | "winds" | "lost"): string | undefined => / d="([^"]+)"/.exec(glyphs[name].svg)?.[1];
+    expect([fist("winds"), fist("lost")]).toEqual([fist("hit"), fist("hit")]);
+    const page = terms.terms.find((t) => t.id === T.intent)!.page.join(" ");
+    expect(answerOf("next-move")).toContain("A fist with a number is a hit");
+    expect(answerOf("winds-up")).toContain("the number beside the hollow fist");
+    for (const said of ["two bars with a cross between them cut", "a burst with an arrow down takes that much Fright off", "a fist struck through is a move lost"]) expect(page).toContain(said);
+  });
+
+  it("next-move: a hit's fist has its number, and 2×4 is what two hits of 4 say", () => {
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("third_chair", FIVE("put_up_bars"))))) {
       expect(signOver(markup, "e1"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
       expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "5", times: "1", said: "5" });
@@ -293,7 +312,7 @@ describe("the signs the answers name, as the pages draw them", () => {
     expect(answerOf("next-move")).toContain("2×4 is two hits of 4");
   });
 
-  it("winds-up: the hourglass has beside it what the thing then hits for on the next turn", () => {
+  it("winds-up: the hollow fist has beside it what the thing then hits for on the next turn", () => {
     const s = roomWith("guards", FIVE("put_up_bars"));
     const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
     if (!r.ok) throw new Error("the turn did not end");

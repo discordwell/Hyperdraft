@@ -992,6 +992,9 @@ export function dareSaid(d: EndOffer["dare"]): string[] {
 export type DoorTrophies = Pick<CageView, "padlock"> & { /** What a burst leaves one that gets out with less each time (words.ts `wanedSaid`). */ readonly waned?: string | null };
 const NO_DOOR_TROPHIES: DoorTrophies = { padlock: false };
 
+/** Who moves once the door has done its work: those it shut in make no more moves (2026-12-23: "The door shuts on two. Then they make their moves."). */
+const thenWho = (o: Pick<EndOffer, "does" | "caught">): string => (o.does === "shut" && o.caught.length > 0 ? "Then the rest" : "Then they");
+
 /**
  * What an end does, in sentences, for its control's hover: the door, its price, who it shuts in or lets out, the hits
  * after it and the dares it judges. `held`: The Old Padlock (a door leaves half the bars it did not need), as
@@ -1009,7 +1012,7 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHo
   }
   // The bars that break are in the hits' own split, and under the control with their own words (`DoorUnder`).
   if (o.does === "burst" && o.hits.bars === 0 && breaksLine(o) !== "") out.push(breaksLine(o));
-  if (!o.clears) out.push(hitsLine(o.hits, out.length > 0 ? "Then they" : "They", o.endsRun, o.doors));
+  if (!o.clears) out.push(hitsLine(o.hits, out.length === 0 ? "They" : thenWho(o), o.endsRun, o.doors));
   out.push(...dareSaid(o.dare));
   if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.join(" ");
@@ -1075,7 +1078,7 @@ export function costTip(o: EndOffer): TipWords {
   const title = stop !== null ? (stop === "bars" ? "The bars stop every hit" : "Your Block stops every hit") : o.costs === 0 ? `${what} may take health` : `${what} takes ${o.costs} health${mayBeMore(o) ? " or more" : ""}`;
   const does = doorSaid(o);
   const door = o.payload !== "hold" ? [does].filter((x) => x !== "") : [does.startsWith("The door ") ? `The door takes ${o.takes}, past your Block, and ${does.slice("The door ".length)}` : `The door takes ${o.takes}, past your Block.`];
-  const hits = o.clears || (o.hits.total === 0 && !o.hits.unknown) ? [] : [hitsLine(o.hits, door.length > 0 ? "Then they" : "When the turn ends, they", o.endsRun, o.doors)];
+  const hits = o.clears || (o.hits.total === 0 && !o.hits.unknown) ? [] : [hitsLine(o.hits, door.length === 0 ? "When the turn ends, they" : thenWho(o), o.endsRun, o.doors)];
   return { title, line: [...door, ...hits, ...dareSaid({ won: [], lost: o.dare.lost, owed: [] })].join("\n") };
 }
 

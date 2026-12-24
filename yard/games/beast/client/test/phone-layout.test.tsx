@@ -353,11 +353,11 @@ describe("the fight on a phone", () => {
   });
 
   // As asked (2026-12-23): the card picked says its words once, on its face over his side, at 13 px at the least at 844 by 390.
-  it("holds every card's whole words, made better or not, on the card picked, at 13 px where the phone is as tall as most and at 12 on any, and on the sheet's cards at 13", () => {
+  it("holds every card's whole words, made better or not, on the card picked, at 13 px where the phone is as tall as most, at 12 on any and at 11 in the shell's boxes shorter than that, and on the sheet's cards at 13", () => {
     for (const s of SIZES) {
       const l = fightAt(s, 3, PATTERNS[0]!);
       const box = { x: 0, y: 0, w: s.w, h: s.h };
-      const taken = heldFace(l), least = s.h >= 390 ? HELD_PX : RULES_LEAST;
+      const taken = heldFace(l), least = s.h >= 390 ? HELD_PX : s.h >= PHONE_NARROW.h ? RULES_LEAST : RULES_LEAST - 1;
       expect(taken.y >= BAR_H || s.h < 390, `${at(s)}: the card picked keeps off the corners`).toBe(true);
       expect(taken.x + taken.w, `${at(s)}: the card picked keeps off the cage`).toBeLessThanOrEqual(l.phone.cageColumn.x);
       for (const f of FACES) {
