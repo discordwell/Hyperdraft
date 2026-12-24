@@ -48,16 +48,22 @@ export async function freshPage(page: Page): Promise<string[]> {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await hooks(page, (y) => y.ready());
+  await soundOn(page);
+  return errors;
+}
+
+/** Sound begins with the first press on a page: one beside everything, so that no press of the play goes unheard. */
+export async function soundOn(page: Page): Promise<void> {
   await page.mouse.click(5, 5);
   await page.waitForFunction(() => (window as unknown as { __yardAudio: AudioHooks }).__yardAudio.state().context === "running");
-  return errors;
 }
 
 /** Every check of one settled moment. `told`: how many of the page's own errors were read before and are not asked about again. */
 export async function check(page: Page, copy: Copy, errors: string[], at: string, room9: boolean, told = 0): Promise<void> {
   const obs = copy.obs();
   expect(await hooks(page, (y) => y.observation()), `observation ${at}`).toEqual(obs);
-  expect(await hooks(page, (y) => y.foldOk()), `fold ${at}`).toBe(true);
+  // What the page had counted up by the end of the replay, against what the rules came to; where they part it says at which number (folds.ts asks it of whole runs in Node).
+  expect(await hooks(page, (y) => (y.foldOk() ? null : (y.errors().findLast((e) => e.startsWith("fold mismatch")) ?? "the fold is not what the rules came to"))), `fold ${at}`).toBeNull();
   // A page that is just leaving still stands beside the one that comes, so what differs is read again for a moment.
   await expect(async () => expect(await shown(page, obs), `what the page shows ${at}`).toEqual(expected(obs, room9))).toPass({ timeout: 2000, intervals: [100] });
   expect(errors, `console ${at}`).toEqual([]);

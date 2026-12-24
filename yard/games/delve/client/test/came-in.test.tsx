@@ -124,12 +124,16 @@ describe("a foe that comes in partway through the Work (ADDENDUM 10 item 4)", ()
   });
 
   // Regression (the same notes): "Nothing had said the fight has a second wave."
-  it("says a wave waits before the last foe falls, by a sign and its health, and how many come on the foe whose fall brings them", () => {
+  // As asked, 2026-12-24: no "THEN 20" beside a figure that stands there dark already; pointed at, he says when he comes and with what health.
+  it("says a wave waits before the last foe falls, by its figures and their words, and how many come on the foe whose fall brings them", () => {
     const { s } = theCase();
     const bare: DelveState = { ...s, row: [] };
     const wave = engine.observe(s).turn!.after.came;
     const page = render(bare);
-    wave.forEach((c, k) => expect(page).toMatch(new RegExp(`data-value-of="${valueField.hp(waveFigure(k))}"[^>]*>${c.hp + c.struck}<`)));
+    wave.forEach((c, k) => {
+      expect(page).toMatch(new RegExp(`data-tip-line="It comes in once every foe in the room has fallen[^"]*with ${c.hp + c.struck} health[^"]*"[^>]*data-figure-tip="${waveFigure(k)}"`));
+      expect(page).not.toContain(`data-value-of="${valueField.hp(waveFigure(k))}"`);
+    });
     expect(page).not.toContain("data-after-comes");
     const laid = render(s);
     expect(laid.match(/data-after-comes=/g)).toHaveLength(1);

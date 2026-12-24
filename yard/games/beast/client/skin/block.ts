@@ -8,14 +8,13 @@ import { INK } from "./after_you.ts";
 export const line = (d: string, w = 5): string => stroke(d, INK, w);
 export const inked = (d: string, fill: string, w = 5): string => flat(d, fill) + line(d, w);
 
-const PINK = "#e23aae", PINK_LIT = "#f8aade";
-export const chalk = (d: string, w: number): string => stroke(d, PINK, w) + stroke(d, PINK_LIT, w * 0.28);
+const PINK = "#e23aae";
 
 export const RAIL = "#f2ede1";
 const GREEN = "#b1d4b6", GREEN_LIT = "#c8e6ca", GREEN_HIGH = "#aed3b9", TILE = "#71dcd9", TILE_JOINT = "#3f9fa0", TILE_LIT = "#a5f0ec";
 export const FLOOR_BACK = "#4b7695";
 const FLOOR = "#5c839b", FLOOR_LIT = "#7298ad";
-export const DOOR = "#517b9e", DOOR_LIT = "#7ea3c0", DOOR_SHADE = "#3b5f80", DARK = "#01342e", BAR = "#a7b0b6", BAR_LIT = "#dfe3e2", BAR_SHADE = "#7f8b93";
+export const BAR = "#a7b0b6", BAR_LIT = "#dfe3e2", BAR_SHADE = "#7f8b93";
 
 /** The wall of the block and its floor, whose foot is at `foot`: green gloss over tiles, and the lights on their rods. */
 export function block(foot: number, lamps: readonly number[]): string {
@@ -29,23 +28,6 @@ export function block(foot: number, lamps: readonly number[]): string {
   for (const [x, y, w] of [[90, 60, 300], [700, 120, 360], [1200, 50, 260], [420, 180, 240]] as const) out += flat(`M${x} ${foot + y}h${w}l-30 8h${-w}Z`, FLOOR_LIT);
   for (const x of lamps) out += line(`M${x + 50} 0V40M${x + 250} 0V40`, 5) + inked(box(x, 38, 300, 30), "#fdfefd", 5) + inked(box(x - 4, 34, 26, 38), BAR_SHADE, 4.4) + inked(box(x + 278, 34, 26, 38), BAR_SHADE, 4.4);
   return out;
-}
-
-/** A window of a cell's door, `see` behind its bars. */
-export function barred(x: number, y: number, w: number, h: number, bars: number, see = ""): string {
-  let out = flat(box(x, y, w, h), DARK) + see;
-  for (let i = 1; i <= bars; i++) { const at = x + (w * i) / (bars + 1); out += inked(box(at - 5, y, 10, h), DOOR, 3.6) + flat(box(at - 3, y, 3, h), DOOR_LIT); }
-  return out + line(box(x, y, w, h), 5);
-}
-
-/** A cell's door shut in its frame, from (`x`, `y`) to the floor, his mark on it. */
-export function shutDoor(x: number, y: number, w: number, foot: number, window: string, mark: string): string {
-  const h = foot - y;
-  let out = inked(box(x - 18, y - 18, w + 36, h + 18), DOOR, 6) + flat(box(x - 13, y - 13, w + 26, 6), DOOR_LIT) + flat(box(x + w + 4, y - 6, 9, h), DOOR_SHADE);
-  out += inked(box(x, y, w, h), DOOR, 5) + flat(box(x + 5, y + 5, 7, h - 8), DOOR_LIT) + flat(box(x + w - 14, y + 5, 10, h - 8), DOOR_SHADE);
-  for (const at of [y + h * 0.16, y + h * 0.78]) out += inked(box(x + w - 6, at, 24, 58), BAR_SHADE, 4.4) + line(`M${x + w - 6} ${n(at + 29)}h24`, 3);
-  out += inked(box(x + 16, y + h * 0.57, 34, 52), BAR_SHADE, 4.4) + inked(ellipse(x + 33, y + h * 0.57 + 20, 8, 8), BAR_LIT, 3.4);
-  return out + window + mark;
 }
 
 /** A cage with `inside` in it: its back bars, its floor, its posts, its roof, and his tag. `x`, `y` its top left corner; `inks` its back and its floor; `open`: its front is a gate, swung out to the right. */
@@ -72,7 +54,3 @@ export function tagged([x, y]: Pt, k: number): string {
   const string = "M0 0C-14 20 -6 34 2 40M0 0C14 16 10 34 2 40";
   return `<g transform="translate(${x} ${y}) scale(${k})">${stroke(string, INK, 8) + stroke(string, RAIL, 3.4) + inked(poly([[-26, 50], [-10, 32], [16, 32], [32, 50], [32, 116], [-26, 116]]), PINK, 5) + flat(ellipse(3, 46, 5, 5), RAIL)}</g>`;
 }
-
-/** The edge of a cell's bunk, in its doorway. */
-export const bunkIn = (x: number, y: number, w: number): string =>
-  inked(box(x, y, w, 26), "#e6e1d0", 5) + flat(box(x + 3, y + 14, w - 6, 10), "#a3aca1") + inked(box(x, y + 26, w, 20), DOOR, 5) + inked(box(x + w - 34, y + 46, 16, 86), DOOR, 5);

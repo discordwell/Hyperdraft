@@ -11,6 +11,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { INK } from "../inks.ts";
 import { betterWith, underRelics, withArt } from "../pack.tsx";
 import { EntryFace, INITIAL, Slip, nameOf } from "./entry.tsx";
+import { grown } from "./grown.ts";
 import { useMeanings } from "./meaning.tsx";
 import { useRewrite } from "./rewrite.tsx";
 
@@ -116,7 +117,7 @@ ${A} .m-entry { column-gap: calc(.5 * var(--e)); min-height: calc(${INITIAL + 1.
 :is(${A}, .m-lifted) .m-entry-name { height: auto; min-height: calc(var(--name) * var(--e)); } ${A} .m-entry-name { justify-content: space-between; column-gap: .5em; text-wrap: balance; } ${A} .m-entry-name > i { font-style: normal; font-weight: 600; } ${A} .m-entry-name s { text-decoration: none; }
 /* What is new on it is green; what her relics have changed is red; and what goes has the scribe's dots under it. */
 :is(${A}, .m-lifted) .card-new { background: none; box-shadow: none; color: ${INK.hornDark}; font-weight: 700; } :is(.m-is, .m-anew) .card-new { color: ${INK.verdigris}; }
-.m-place-says { font-size: max(var(--small, 16px), calc(.68 * var(--e))); line-height: 1.22; } .m-place-says:not(:empty) { margin-top: ${k(12)}; } .m-place-says > p { margin: 0 0 ${k(6)}; }
+.m-place-says { font-size: ${grown("max(var(--small, 16px), calc(.68 * var(--e)))")}; line-height: 1.22; } .m-place-says:not(:empty) { margin-top: ${k(12)}; } .m-place-says > p { margin: 0 0 ${k(6)}; }
 .m-place-says .m-means { margin: 0; font-size: inherit; line-height: inherit; gap: ${k(5)}; }
 .m-ask { flex: none; padding-top: ${k(12)}; }
 /* Before a card is held the button has no colour yet; what it says is read all the same. */

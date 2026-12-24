@@ -26,7 +26,7 @@ export const P = {
   chalk: 0x858780, tile: 0x476373, dome: 0x424b5d,
 };
 /** The undercity on the map: a hole torn in the street, lit from below, with its cords and its worn lip. */
-export const POCKET = { lamp: "#7d1f26", dim: "#30121a", dark: "#0a0c10", rim: "#05060a", cord: "#6d3440", cordFar: "#43232c", shade: "#000000", lip: "#b9a37a" };
+export const POCKET = { lamp: "#7d1f26", dim: "#30121a", dark: "#0a0c10", rim: "#05060a", cord: "#6d3440", cordFar: "#43232c", shade: "#000000", lip: "#b9a37a", down: "#c9303f" };
 /** The red of a sign that forbids something: the undercity's people hang them. */
 export const SIGN_RED = "#ec5a45";
 /** The red of their health (the owner's sheet, 2026-12-24). */
@@ -44,4 +44,15 @@ export const COSTS = {
   hers: "#7cdcbc", hersDeep: "#0f5949", pad: "#dff6ee", outline: "#0d1118",
   bone: "#f1ebd8", ink: "#171b25", sheet: "#e9dfc6", steel: "#8797a6", grey: "#a9b8c8", slate: "#33465a",
   times: "#f2da85", gods: "#ceacff", shade: "9,11,16",
+} as const;
+/** The inks of the act's map (the owner's sheet, 2026-12-24, section 11): roads, the ways open now, the way down, a base and its edge, what stands behind her. The act's paper: at its light, over most of it, at its corners, and along a fold. */
+export const MAP = {
+  road: "#1c160d", open: "#14110c", down: "#8d1322", under: "#cdbf9c", name: "#17120b",
+  top: "#3b414b", side: "#1c2027", edge: "#0c0e12", shade: "20,14,4", dent: "30,22,10",
+  sheet: {
+    1: ["#efe5c8", "#dccfab", "#a99a75", "255,246,214"],
+    2: ["#e9e5cf", "#cfcbb0", "#94937a", "250,248,226"],
+    3: ["#e6e8e6", "#c9d0d1", "#8d989e", "244,250,252"],
+    4: ["#e9e3ee", "#cbc3d4", "#8d8598", "250,244,255"],
+  } as Readonly<Record<number, readonly [string, string, string, string]>>,
 } as const;

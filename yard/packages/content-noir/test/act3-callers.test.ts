@@ -6,6 +6,7 @@ import type { Game, GameState, RelicId } from "@yard/core";
 import { buildExampleState, caseId, caseSteps, leadId, legalActions, observe, relicId } from "@yard/core";
 import { SAL_MASKED } from "../src/act3/enemies.ts";
 import { SAL_TAKEN } from "../src/act3/flags.ts";
+import { end, noir as real, start } from "./verify/helpers.ts";
 import { CLEAR, act, fight, list, morningsOf, noir, says, seen, waves, won } from "./callers-kit.ts";
 
 const morning = morningsOf(3, leadId("a3_65_the_client_wants_to_go"));
@@ -24,6 +25,17 @@ describe("callers in Act 3", () => {
   it("the black cloth holds the first to come in back a turn, in every case", () => {
     const [plain, later] = [fight("the_midnight_reading", []), fight("the_midnight_reading", ["black_cloth"])].map(waves);
     expect(later).toEqual(plain!.map((t, i) => (i === 0 ? (t as number) + 1 : t)));
+  });
+
+  it("but not whoever somebody calls, as it says: the Recorder's Lamplighter is there the turn after he finds your page", () => {
+    const [plain, cloth] = [[], ["black_cloth"]].map((relics) => {
+      const s = start(real, { case: "every_death_in_harrow", deck: Array<string>(12).fill("duck"), hp: 900, difficulty: "hard", relics });
+      expect(seen(s).enemies[0]!.intent?.action).toBe("finds_your_page");
+      return { due: waves(s), comes: seen(end(real, s)).enemies.length - seen(s).enemies.length };
+    });
+    expect(cloth!.due).not.toEqual(plain!.due);
+    expect([plain!.comes, cloth!.comes]).toEqual([1, 1]);
+    expect(says(fight("the_midnight_reading", ["black_cloth"]), "black_cloth")).toContain("but not if somebody calls them");
   });
 
   it("with your light out nobody new comes in and no intent is shown; it goes after the case", () => {

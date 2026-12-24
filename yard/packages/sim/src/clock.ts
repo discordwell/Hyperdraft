@@ -18,6 +18,7 @@
 
 import type { EncSim, EnemyUid } from "@yard/core";
 import * as core from "@yard/core";
+import { healthLeft } from "./health-left.ts";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { simOf } from "./model.ts";
 
@@ -98,9 +99,9 @@ function leftAt(es: EncSim, last: readonly EnemyUid[]): Left {
   const { enemies, progress } = es.enc;
   // Two who are one man (EnemyDef.shares) are not there to be beaten.
   const must = enemies.filter((e) => (last.length > 0 ? last.includes(e.uid) : !sharesHealth(es, e)));
-  const foes = new Map(must.map((e) => [e.uid, Math.max(0, e.hp + e.block / 2 - (e.statuses.bleeding ?? 0))]));
+  const foes = new Map(must.map((e) => [e.uid, Math.max(0, healthLeft(progress, e) + e.block / 2 - (e.statuses.bleeding ?? 0))]));
   if (last.length > 0) return { foes, symbols: 0 };
-  const asked = core.progressSteps(progress).reduce((n, s) => n + (s.filled ? 0 : s.def.goals.reduce((m, g) => (g.goal === "symbols" ? Math.max(0, g.count - s.placed) : m), 0)), 0);
+  const asked = core.progressSteps(progress).reduce((n, s) => n + (s.filled ? 0 : s.def.goals.reduce((m, g) => (g.goal === "symbols" && g.worth === undefined ? Math.max(0, g.count - s.placed) : m), 0)), 0);
   return { foes, symbols: SYMBOL * Math.max(0, asked - progress.held.symbols.length - progress.held.wilds) };
 }
 

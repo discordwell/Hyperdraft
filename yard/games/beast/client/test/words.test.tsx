@@ -154,7 +154,7 @@ describe("the client's words", () => {
     expect(voice.words.length).toBeGreaterThan(0);
     // The words on a thing's push name its class, so the one tip that says what a class is names all three.
     const classes: readonly string[] = Object.values(CLASS_NAME);
-    for (const w of OWN_WORDS) expect([w.where, periodWordsIn(voice, w.text).filter((x) => w.where !== "keyword class" || !classes.includes(x))]).toEqual([w.where, []]);
+    for (const w of OWN_WORDS.filter((x) => x.where !== "credit")) expect([w.where, periodWordsIn(voice, w.text).filter((x) => w.where !== "keyword class" || !classes.includes(x))]).toEqual([w.where, []]);
     for (const [k, line] of Object.entries(words.keywords)) expect([k, /^[A-Z].*\.$/.test(line)]).toEqual([k, true]);
   });
 
@@ -164,7 +164,8 @@ describe("the client's words", () => {
       .filter((f) => f.endsWith(".json"))
       .flatMap((f) => (JSON.parse(readFileSync(join(dir, f), "utf8")) as { readonly rows: readonly { readonly id: string; readonly match: readonly string[] }[] }).rows);
     expect(rows.length).toBeGreaterThan(0);
-    const strings = [...OWN_WORDS.map((w) => w.text), ...introLines.flatMap((l) => [l.text, l.by ?? ""]), INTRO.who, INTRO.doing];
+    // A credit names whose work it is, by that work's own title.
+    const strings = [...OWN_WORDS.filter((w) => w.where !== "credit").map((w) => w.text), ...introLines.flatMap((l) => [l.text, l.by ?? ""]), INTRO.who, INTRO.doing];
     const hits = strings.flatMap((s) => rows.flatMap((r) => r.match.filter((m) => m.trim() !== "" && normalise(s).includes(normalise(m))).map((m) => `${r.id} "${m}" in "${s}"`)));
     expect(hits).toEqual([]);
   });

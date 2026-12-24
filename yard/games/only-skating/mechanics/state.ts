@@ -58,6 +58,8 @@ export function bailiffsStanding(es: EncSim): readonly BailiffOn[] {
   const on = new Set(es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number));
   return d.standing.filter((b) => on.has(b.uid));
 }
+/** The Bailiffs, by uid, who leave as these debts are let go. */
+export const bailiffsOf = (es: EncSim, debts: readonly number[]): readonly number[] => (debtOf(es)?.standing ?? []).filter((b) => debts.includes(b.debt)).map((b) => b.uid);
 
 /**
  * What `feats.ts` `settle` reads in this fight, for a bar: the act, the seen rule, the feats seen, and the debts a feat may

@@ -617,10 +617,14 @@ const IN_PLAY_H = 30;
 /** Where a line is said with `n` Styles in play: in their row's place (`r`), or under it. */
 export const saidUnder = (r: Rect, n: number, h: number): Rect => ({ ...r, y: n === 0 ? r.y : r.y + IN_PLAY_H + GAP, h });
 
-/** How the desk's hand lies in the layout's `hand` (hand-row.ts); one looked at grows as high as the landing signs hang (land.tsx). */
-export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: 14, lap: 24, grows: 1.2, large: 206 };
+/** How the desk's hand lies in the layout's `hand` (hand-row.ts); one looked at stands from under the landing signs to the page's end (`HAND_HEAD`). */
+export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: 14, lap: 24, grows: 1.15, large: 198 };
 /** A px of the page as drawn, on the page 900 high its cards were laid out on. */
 const SEEN = 900 / 934;
+/** How high LAND hangs from its line, its price with it (land.tsx). */
+const LAND_HIGH = 50;
+/** Where a card looked at has its head, in px of the row from its top: right under LAND's foot. As large as `HAND_ROW` has it, it ends at the page's end. */
+export const HAND_HEAD = (LINES.land + LAND_HIGH - LINES.hand) * SEEN;
 /** How large her hand is drawn on a page `u` px of the drawn one: as it is laid out, on a page 900 high. */
 export const handScale = (l: Pick<FightLayout, "u">): number => l.u / SEEN;
 /** The same in a fight's layout, about the page's middle, and how wide its row is, both in px of a card as it is laid out. */
@@ -1235,13 +1239,15 @@ const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mec
 /** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he will hit for at its front. */
 const inLineChips = (t: FoeTrait): IntentChip[] => [{ glyph: "spares" as const, n: null, times: 1, tip: `${t.name}. ${t.says}` }, ...(t.n === undefined ? [] : [{ glyph: "hit" as const, n: t.n, times: 1, tip: `${t.name}. ${t.says}`, later: true as const }])];
 
-/** Beside a hit that grows by itself: what it will be the next time, unless something is done about it. */
-const growsChip = (g: FightMech["line"]["grows"][number], times: number): IntentChip => ({
-  glyph: "grows",
-  n: g.to,
-  times: g.times ?? times,
-  tip: g.times === undefined ? `Harder every ${g.every ? "turn" : "time"}: ${g.to} next.` : `Ride on now, and its next turn hits you ${g.times === 1 ? "" : `${g.times} times `}for ${g.to}.`,
-});
+/**
+ * Of a hit that grows by itself: what it will be the next time, unless something is done about it. It stands beside the hit where that is in his next
+ * turn, and else in the hit's own words: regression (2026-12-24), the Cook's next cleaver, three turns off, was taken for next turn's blow.
+ */
+const growsChip = (g: FightMech["line"]["grows"][number], times: number, move: string): IntentChip => {
+  const so = times > 1 ? `, ${times === 2 ? "twice" : `${times} times`}` : "";
+  const tip = g.times !== undefined ? `Ride on now, and its next turn hits you ${g.times === 1 ? "" : `${g.times} times `}for ${g.to}.` : g.soon ? `Harder every ${g.every ? "turn" : "time"}: ${so === "" ? `${g.to} next` : `next time ${g.to} damage${so}`}.` : `The next ${move} does ${g.to}${so}.`;
+  return { glyph: "grows", n: g.to, times: g.times ?? times, tip };
+};
 
 /** One of Old No's signs makes no move of its own: what stands over it is what a trick of its kind costs her. Undefined for anybody else. */
 const banOf = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">) => (enc.mech as Partial<FightMech> | undefined)?.line?.management.bans.find((b) => b.uid === (e.uid as number));
@@ -1264,13 +1270,19 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
     return stands.length === 0 ? null : { chips: stands, unread: false };
   }
   const i = e.intent;
-  const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;
+  // What this one takes, not what is taken: of two Framers the first has it all.
+  const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collectors?.reduce((n, c) => n + (c.foe === (e.uid as number) ? c.n : 0), 0) ?? 0;
   const grows = (enc.mech as Partial<FightMech> | undefined)?.line?.grows?.find((g) => g.uid === (e.uid as number));
   const does = partsOf(i), first = does.findIndex((p) => p.part === "hit");
   // What he will do in place of his hit if she rides on now, by the ride's own copy, beside that hit: a man she stops goes for the Pay Wagon.
   const sign = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.signs?.find((s) => s.foe === (e.uid as number));
   if (sign !== undefined) return { chips: [...standsChips(e, enc), ...i.parts.flatMap((p) => (p.part === "hit" ? [chipOf(p, i, e, over, spare)] : [])), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
-  const stands = standsChips(e, enc), chips = [...stands, ...(i.hesitate ? [LOST_CHIP] : []), ...does.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, e, over, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
+  // Nobody is hurt yet, and with a line up somebody may be before he gets to it: what he then takes back of it is said with the rest of the move.
+  const heals = i.parts.some((p) => (p.part === "mend" || p.part === "heal") && givesNothing(p)) && ((enc.mech as Partial<FightMech> | undefined)?.line?.cards.length ?? 0) > 0 ? mendsBy(e, i.name)?.say.replace(/\.$/, ", if hurt by then.") : undefined;
+  const stands = standsChips(e, enc), chips = [...stands, ...(i.hesitate ? [LOST_CHIP] : []), ...does.flatMap((p, k) => {
+    const his = callsNobody(p) ? [] : [chipOf(p, i, e, over, spare)].map((c) => (heals === undefined || k !== 0 ? c : { ...c, tip: `${c.tip} ${heals}` })), next = grows === undefined || p.part !== "hit" || k !== first ? null : growsChip(grows, p.hits, i.name);
+    return next === null ? his : grows!.soon ? [...his, next] : his.map((c) => ({ ...c, tip: `${c.tip} ${next.tip}` }));
+  })];
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10). How he stands there is so already.
   if (!e.justIn) return { chips: sparesOnce(chips), unread: false };
@@ -1407,8 +1419,11 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   };
 }
 
-/** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, which the map says of him too; anybody else by his name, his own where two of a kind have one each. */
-export const whoHeIs = (e: Pick<EnemyView, "enemy" | "name" | "cast">): string => (partyOf(e.enemy as string) === "keepers" && weightOf(e.enemy as string) !== "boss" ? `${castName("boss-3")}'s ${e.name}` : (e.cast ?? e.name));
+/** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, and so a giant of the Cook's where the act ends on him (`cooks`, stop-figure.tsx `endsOnTheCook`), which the map says of them too; anybody else by his name, his own where two of a kind have one each. */
+export function whoHeIs(e: Pick<EnemyView, "enemy" | "name" | "cast">, cooks: boolean): string {
+  const party = weightOf(e.enemy as string) === "boss" ? null : partyOf(e.enemy as string);
+  return party === "keepers" ? `${castName("boss-3")}'s ${e.name}` : party === "brutes" && cooks ? `The Cook's ${e.name}` : (e.cast ?? e.name);
+}
 
 /**
  * A foe's wiki page (the wiki's `e:<foe id>`): a click on its plate or its figure opens it (LN496; T7 r5 p1, looker-rules

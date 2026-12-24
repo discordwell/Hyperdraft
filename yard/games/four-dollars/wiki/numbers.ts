@@ -1,7 +1,7 @@
 // The numbers and names the terms, their questions and their proofs say, read from the pack (content-noir's economy and
 // tuning) and the engine, so none is typed twice.
 
-import { RACK, RULE_FACTORS, dollars, goldRange } from "../../../packages/core/src/index.ts";
+import { RACK, RULE_FACTORS, caseId, dollars, goldRange } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 
 export { noir };
@@ -17,6 +17,10 @@ export const lastWave = has(tune.lastWaveGrows, "last wave that grows");
 
 /** Rule 118: a soured lead's days. The engine keeps the number to itself; test/wiki-questions.test.ts reads it off a board. */
 export const SOUR_DAYS = 2;
+/** The same on Hard, where every lead is open that much shorter, and a day at the least (rule 131). */
+export const SOUR_DAYS_HARD = Math.max(1, SOUR_DAYS - eco.hard.leadLifespan);
+/** How many cards fewer a soured lead offers: what its take adds to a case's own reward (core `offerSlots`), whatever relics do to the two. */
+export const SOUR_FEWER = 2;
 
 const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
 
@@ -29,6 +33,9 @@ export const HARD_BETWEEN = pct(eco.bossHealMissing.hard);
 export const HARD_HP = pct(eco.hard.eliteBossHp - 10000);
 /** The act from which, on Hard, whoever shows a blow as an ordinary case closes lands it first. */
 export const LAST_BLOWS = Math.min(...Object.values(noir.content.cases).filter((c) => c.lastBlows === true).map((c) => c.act));
+
+/** How much of a man's health a symbol put on him is worth, where any goes on him in the end. */
+export const ON_HIM = has(noir.content.cases[caseId("captain_royce")]?.beats.flatMap((b) => b.steps).flatMap((s) => s.goals).flatMap((g) => (g.goal === "defeat" && g.symbolWorth !== undefined ? [g.symbolWorth] : []))[0], "worth of a symbol on the man himself");
 
 /** The Drunk at which an Attack starts to miss, and at which symbols start to die. */
 export const MISS_FROM = tune.missByDrunk.findIndex((x) => x > 0);
@@ -50,6 +57,9 @@ export const pays = (tier: "normal" | "elite" | "boss"): string => {
   return dollars({ min: lo, max: hi });
 };
 
+/** How many acts a run has. */
+export const ACTS = noir.content.acts.length;
+
 /** The last day a lead can be followed in an act with no late case. */
 export const LAST_FREE = eco.daysPerAct - 1;
 
@@ -70,6 +80,6 @@ const growsIn = (tier: "normal" | "elite"): { readonly acts: string; readonly un
   const acts = noir.content.acts.map((a) => a.act).filter((act) => all.filter((c) => c.act === act).every((c) => c.grows !== undefined));
   return { acts: `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(", ").replace(/, (?=\d$)/, " and ")}`, until: Math.max(...all.filter((c) => acts.includes(c.act)).map((c) => c.grows!.days[1])) };
 };
-/** Where an elite has less health the earlier you go, and where everybody in an ordinary case does. */
+/** Where the man of a hard case has less health the earlier you go, and where everybody in an ordinary case does. */
 export const ELITES_GROW = growsIn("elite");
 export const CASES_GROW = growsIn("normal");

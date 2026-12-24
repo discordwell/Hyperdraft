@@ -41,12 +41,12 @@ const SIZES: readonly (readonly [number, number])[] = [
 /** A clock that never moves: a page drawn once, with nothing playing. */
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
 
-/** The page a state opens on, at a window's size, as markup. */
-export function renderState<G extends GameShape>(client: GameClient<G>, state: StateOf<G>, size: readonly [number, number]): string {
+/** The page a state opens on, at a window's size, as markup; `form`: as on a phone. */
+export function renderState<G extends GameShape>(client: GameClient<G>, state: StateOf<G>, size: readonly [number, number], form?: "phone"): string {
   const store = new Store<G>({ randomSeed: () => 1, strict: false, game: client, clock: still, storage: null, replayer: createReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
-  const b = boxFor({ w: size[0], h: size[1] });
+  const b = boxFor({ w: size[0], h: size[1] }, form);
   if (!b.ok) throw new Error(`no box at ${size[0]} by ${size[1]}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }

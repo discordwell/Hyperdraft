@@ -26,7 +26,7 @@ import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
-import { beforeBlow, bossesHere, spotCounts, spotMultiplies, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
+import { beforeBlow, bossesHere, spotCounts, spotMultiplies, spotOut, spotRestSkips, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
 import { theirs } from "./spot-verbs.ts";
 import { lineTuning } from "./tuning.ts";
@@ -256,11 +256,11 @@ const inReach = (es: EncSim, s: LineState): EnemyUid[] => es.enc.enemies.map((e)
 /** Those a landing on the thing in the row reaches: whoever any landing does, and where the thing `tips` over them, whoever stood behind it too. */
 const under = (es: EncSim, s: LineState, tips: boolean): EnemyUid[] => (tips ? es.enc.enemies.map((e) => e.uid) : inReach(es, s));
 
-/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5), or it alone where the place says so; one the place has put out of reach is passed over. None for a foe not on the board. */
+/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5), but nobody the place has what is left pass by; one the place has put out of reach is passed over. None for a foe not on the board. */
 export function carryOrder(es: EncSim, s: LineState, at: EnemyUid): EnemyUid[] {
   const uids = inReach(es, s);
   const i = uids.indexOf(at);
-  return i < 0 ? [] : spotStopsAtOne(es, s) ? [at] : [...uids.slice(i), ...uids.slice(0, i)];
+  return i < 0 ? [] : [at, ...[...uids.slice(i + 1), ...uids.slice(0, i)].filter((uid) => !spotRestSkips(es, s, uid as number))];
 }
 
 /** What a hit of `base` from the line is on this foe: core's own reckoning, as `dealHit` makes it. */
@@ -328,6 +328,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
   const fells: EnemyUid[] = [];
   const up: EnemyUid[] = [];
   const hurts: Record<number, number> = {};
+  const bosses = bossesHere(es, s) as readonly EnemyUid[], over = (): boolean => bosses.length > 0 && bosses.every((uid) => fells.includes(uid) && !up.includes(uid));
   let left = deals;
   let takes = 0;
   for (const uid of at === null ? under(es, s, tips) : carryOrder(es, s, at)) {
@@ -340,17 +341,18 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
     if (!r.fells) hurts[uid] = off;
     if (r.fells) {
       fells.push(uid);
-      const back = getsUpWith(es, s, e, fells);
+      // One of them who is up again by then stands as he did.
+      const back = getsUpWith(es, s, e, fells.filter((x) => !up.includes(x)));
       if (back > 0 && !keepsDown(es, s, e)) up.push(uid);
       else takes += back;
     }
+    // With him down, or the last of two like him, the rest go home, and nothing falls on anybody any more.
+    if (over()) break;
     if (at === null) continue;
     left = r.on;
     if (isVelvet(es, uid)) break;
   }
-  const bosses = bossesHere(es, s) as readonly EnemyUid[];
-  const over = bosses.length > 0 && bosses.every((uid) => fells.includes(uid) && !up.includes(uid));
-  const clears = over || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0);
+  const clears = over() || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0);
   return { fells, up, takes, hurts, clears, endsFight: clears && es.enc.waves.every((w) => w.came > 0), putsDown };
 }
 
