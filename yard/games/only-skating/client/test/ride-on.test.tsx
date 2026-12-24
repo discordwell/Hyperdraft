@@ -48,9 +48,9 @@ import { turnOf } from "../turn.tsx";
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 const inPage = (what: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, what));
 /** The tail on the page for a state. */
-function page(s: GameState): string {
+function page(s: GameState, parts?: readonly SeenPart[]): string {
   const turn = turnOf(s), block = read(gameOf(s), s).enc.player.block, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
-  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
+  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
 }
 /** What is written on it. */
 function face(s: GameState): { readonly price: string; readonly parts: readonly string[]; /** Written under the price. */ readonly numbers: readonly string[] } {
@@ -341,6 +341,12 @@ describe("what stands beside a price", () => {
     expect(drawn).toContain("\u22121");
     expect(drawn).not.toContain(COSTS.hers);
     expect([isAll(burn, { n: 4, fatal: false }, [burn]), isAll(burn, { n: 4, fatal: false }, [burn, grip])]).toEqual([true, false]);
+  });
+
+  // Regression (2026-12-24, seen on the page): a number in no splash stood last on RIDE ON, and the tail's rim went through it.
+  it("ends in a splash on RIDE ON, where the tail is round", () => {
+    const m = page(fightOf(game, fight("a1-example"), STARTER), [part("asks", 4), part("grip", 1)]);
+    expect([...m.matchAll(/data-part="(\w+)"/g)].map((x) => x[1])).toEqual(["grip", "asks"]);
   });
 });
 
