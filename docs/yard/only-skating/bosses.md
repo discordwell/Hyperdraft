@@ -103,8 +103,9 @@ one goes below it.
 2. `content/act3.ts`: his moves and his health under `lord_deep` (`name: castName("boss-3")`), and his room in `ROOMS3`.
 3. `mechanics/line/spots-bosses.ts`: his row in `BOSS_SPOTS`, `boss: "lord_deep"`, with a `thing` no other way of his has: it is
    how the map tells them apart.
-4. `node games/only-skating/client/skin/render/wiki.ts new` for the place's page. Kinds, a hall, chalk and sounds of its own are
-   his where `SPOT_KINDS`, `client/spots.ts`, `CHALKED` and `BOSS_MOVES` have a row for `a3-deep`, and `a3-boss`'s or none else.
+4. `node games/only-skating/client/skin/render/wiki.ts new` for the place's page.
+5. If he needs them: kinds (`SPOT_KINDS`, act1.ts) and a hall (`client/spots.ts`) of his own; with no row for `a3-deep` both are
+   `a3-boss`'s. The chalk (`CHALKED`) and the sounds of his blows (`BOSS_MOVES`) are nobody's until there is a row.
 
 Whatever counts the bosses reads the list: the deal, the map, the door, the wiki, the counting players and the tests.
 
