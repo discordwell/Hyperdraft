@@ -1,13 +1,9 @@
-// Dr. Gears (2026-12-22): he takes one point at a time, so while he is loose his turn is laid out by turns, a
-// card he aims and then one he doesn't. Turned round twice the same day: everyone waited for it, which cost more than it
-// gave, and then it went in last, which changed no turn at all for somebody who knew it.
+// Dr. Gears (2026-12-22): he takes one point at a time. No room deals him since 2026-12-24 (SCP-9404 has his rule); he is here for the
+// runs saved with him in them.
 
 import type { Foe } from "./foe.ts";
+import { notTwoAimed } from "./hider.ts";
 
-/** `own.aimed`: 1 while the last card he played this turn was one he aims. */
-const said = (aimed: boolean) => ({ aimed: aimed ? 1 : 0 });
-
-/** Why an aimed card cannot be played now, said after "cannot play:" and on the card's hover. */
 export const NOT_TWICE = "Dr. Gears takes one thing at a time: play a card you don't aim first";
 
 export const head: Foe = {
@@ -17,10 +13,5 @@ export const head: Foe = {
     "Your turn's first card can be either.",
     "Once he's in the cage you can aim any card.",
   ],
-  enters: (x) => void (x.me.own = said(false)),
-  starts: (x) => void (x.me.own = said(false)),
-  done: (x, { card }) => {
-    if (card !== null) x.me.own = said(card.aimed);
-  },
-  shuts: (x, card) => (!x.inside && card.aimed && x.me.own?.["aimed"] === 1 ? NOT_TWICE : null),
+  ...notTwoAimed(NOT_TWICE),
 };

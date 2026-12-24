@@ -1,9 +1,10 @@
-// The kinds that are in the pack and in no room yet (2026-12-24): fourteen numbers whose rooms are being dealt. The acts'
-// tests hold this list to be exactly the kinds no room deals, so whoever deals one takes it off here; empty, the list goes.
+// The kinds that are in the pack and in no room (2026-12-24): the people whose places numbers of the wiki took, kept for the runs saved
+// with them in a fight, and whichever number's room is not dealt yet. The acts' tests hold this list to be exactly the kinds no
+// room deals, so whoever deals one takes it off here.
 
 export const NOT_YET: readonly string[] = [
   "beast_squonk",
-  ...["robot", "brass", "ink", "grub", "hawk", "hider", "snake"].map((k) => `beast_a2_${k}`),
+  ...["clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "white"].map((k) => `beast_a2_${k}`),
   ...["squid", "corgi", "goat", "gator", "truck", "crab"].map((k) => `beast_a3_${k}`),
 ];
 /** Those of them an act has, by their ids. */

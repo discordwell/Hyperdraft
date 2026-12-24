@@ -38,6 +38,7 @@ import { actOneThingId } from "../content/act1/things.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { CORNERED, BAG, COUNTED, thingId } from "../content/keys.ts";
+import { firstOf } from "../content/units.ts";
 import { loudSaid } from "../mechanics/cage/words.ts";
 import type { CageEvent, GateWay } from "../mechanics/types.ts";
 import { CAGE, DARE, GATE_WAYS } from "../mechanics/types.ts";
@@ -356,7 +357,7 @@ function entersBeats(e: Of<"arrived">, cue: EventCue, at: At, out: boolean): rea
 /** What each lesser-known number comes for him with, by its enemy id. */
 const OWN_COMES: Readonly<Record<string, BeastSound>> = { ...FRY_COMES, ...SCPS_COMES };
 /** What it is heard as when it comes for him: a voice of its own (audio/fry.ts, audio/scps.ts), its kind of body's, else a growl. */
-const comesAs = (uid: number, at: At): BeastSound => OWN_COMES[(standing(uid, at)?.def?.id as string | undefined) ?? ""] ?? COMES_SOUND[heardBy(uid, at) ?? ""] ?? "thing.lunge";
+const comesAs = (uid: number, at: At): BeastSound => OWN_COMES[firstOf((standing(uid, at)?.def?.id as string | undefined) ?? "")] ?? COMES_SOUND[heardBy(uid, at) ?? ""] ?? "thing.lunge";
 
 /** The thing whose act a cue is in; null outside a thing's act. */
 function actsIn(cue: EventCue, at: At): number | null {

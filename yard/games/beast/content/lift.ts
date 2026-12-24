@@ -20,4 +20,4 @@ const lift = (bars: number, dreams: number, [first, second, top]: readonly [numb
 });
 
 export const SERVICE_LIFT = lift(6, 3, [4, 9, 14]);
-export const GOODS_LIFT = lift(12, 6, [5, 16, 25]);
+export const GOODS_LIFT = lift(8, 6, [4, 11, 17]);

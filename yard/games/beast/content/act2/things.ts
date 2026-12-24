@@ -58,7 +58,7 @@ import { hitOf, waitOf } from "../things.ts";
 /** Act 2's kinds, by key: the enemy id is `beast_a2_<key>`. */
 export const ACT_TWO_THING_KEYS = [
   "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "vents", "white", "quiet", "scp_914", "copy", "scp_049", "patient", "scp_106", "director", "scp_1471", "scp_3199", "gull", "suit",
-  "robot", "brass", "ink", "grub", "hawk", "hider", "snake",
+  "robot", "brass", "ink", "grub", "hawk", "hider", "snake", "balloons", "chair", "third_chair",
 ] as const;
 export type ActTwoThingKey = (typeof ACT_TWO_THING_KEYS)[number];
 export const actTwoThingId = (k: ActTwoThingKey): EnemyId => enemyId(`${PREFIX}a2_${k}`);
@@ -251,6 +251,11 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   hawk: { name: "SCP-4384", role: "regular", nerve: 12, push: 4, cls: "euclid", moves: [hit("Screech", "reach", 2, 3), hit("Thunderclap", "reach", 8)], waits: "Put Its Head on One Side" },
   // SCP-9404: 7, 11. Never alone in a room: it needs somebody to stand behind.
   hider: { name: "SCP-9404", role: "regular", nerve: 18, push: 7, cls: "keter", moves: [hit("One Claw Round the Corner", "reach", 7), hit("Out from Behind", "reach", 11)], waits: "Breathe on Your Neck" },
+  // Met in another act first (content/units.ts `firstOf`), here at this act's size. SCP-4743: 3, 4.
+  balloons: { name: "SCP-4743", role: "regular", nerve: 9, push: 2, cls: "euclid", moves: [hit("Static Shock", "reach", 3), hit("Rub Your Hair", "reach", 2, 2)], waits: "Drift Behind You" },
+  // The Researcher: 6, 7. And the Fox Breacher: 10, 12, and his ram for each door shut without him.
+  chair: { name: "Researcher", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Throw the Files", "club", 6), hit("Swing a Binder", "club", 7)] },
+  third_chair: { name: "Fox Breacher", role: "regular", nerve: 21, push: 7, cls: "euclid", moves: [hit("Elbow, Elbow", "club", 5, 2), hit("Swing the Ram", "club", 12)], waits: "Take a Run-up" },
   // SCP-8647: 10, 9, and once a fight 6 with the last cell opened. The Fire Eater's numbers.
   snake: { name: "SCP-8647", role: "regular", nerve: 21, push: 4, cls: "keter", moves: [hit("Slam, Slam", "club", 5, 2), hit("Every Door at Once", "club", 9)], waits: "Rattle Every Handle", apart: [{ ...hit("Come Unlocked", "club", 6), cage: { ev: "burn", n: 1 } }] },
 };

@@ -294,15 +294,17 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   });
 
   // 2026-12-23: every way runs through these two rows, and each was one fight in every run.
-  it.each([1, 2, 3] as const)("stands one of three rooms on the middle row and on the last guard post's of Act %i, each met by about a third of the runs, and none of them anywhere else", (at) => {
+  // 2026-12-24: Heart to Heart is a fourth last guard post of Act 2, where it had followed Lab Four.
+  it.each([1, 2, 3] as const)("stands one of three rooms on the middle row and one of three or four on the last guard post's of Act %i, each met by its share of the runs, and none of them anywhere else", (at) => {
     const maps = MAPS.filter(([, , act]) => act === at).map(([, m]) => m);
     const pools = kindPools(game, at, PLAN);
     for (const [row, kind] of [[5, "middle"], [9, "post"]] as const) {
-      expect(pools.get(kind)!).toHaveLength(3);
+      const rooms = pools.get(kind)!;
+      expect(rooms).toHaveLength(at === 2 && kind === "post" ? 4 : 3);
       const met = maps.map((m) => rowOf(m, row)[0]!.case!);
-      for (const c of pools.get(kind)!) expect(met.filter((x) => x === c).length / maps.length, c).toBeGreaterThan(0.2);
+      for (const c of rooms) expect(met.filter((x) => x === c).length / maps.length, c).toBeGreaterThan(0.6 / rooms.length);
       const elsewhere = new Set(maps.flatMap((m) => m.stops.filter((s) => s.row !== row).map((s) => s.case)));
-      for (const c of pools.get(kind)!) expect(elsewhere.has(c), c).toBe(false);
+      for (const c of rooms) expect(elsewhere.has(c), c).toBe(false);
     }
   });
 

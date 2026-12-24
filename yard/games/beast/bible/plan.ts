@@ -217,8 +217,9 @@ export const plan: Plan = {
     // 2026-12-24: and SCP-939 and SCP-2006, the other bosses of Act 1; SCP-1471 and SCP-3199, the others of Act 2; the Doorman with the chains and with the fire, and SCP-2317, in Act 3.
     // 2026-12-24: and the Fox Captain, in Act 1.
     // 2026-12-24, the small fry: ten numbers and SCP-6409's pins, and their twelve rooms.
-    // 2026-12-24: and fourteen numbers more, one in Act 1, seven in Act 2 and six in Act 3. No room of the plan holds them yet.
-    enemies: 8 + 10 + 16 + 19 + 2 + 2 + 3 + 1 + 11 + 14,
+    // 2026-12-24: and fourteen numbers more, one in Act 1, seven in Act 2 and six in Act 3.
+    // 2026-12-24: and the Researcher, the Fox Breacher and SCP-4743 at Act 2's size, and three of Nine-Tailed Fox at Act 3's.
+    enemies: 8 + 10 + 16 + 19 + 2 + 2 + 3 + 1 + 11 + 14 + 6,
     // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
     // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
     // Copy Room in one.

@@ -59,6 +59,7 @@ import { BOSSES_LATER } from "./acts.ts";
 import { RISEN } from "../content/act3/index.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
 import { game as pack } from "../content/index.ts";
+import { firstOf } from "../content/units.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { story } from "../bible/story.ts";
@@ -1131,8 +1132,8 @@ const STYLE_HEIGHT: Readonly<Record<string, number>> = {
 };
 
 export const look: Look = {
-  figureArt: (enemy) => {
-    const key = enemy.startsWith("beast_") ? enemy.slice("beast_".length) : enemy;
+  figureArt: (id) => {
+    const enemy = firstOf(id), key = enemy.startsWith("beast_") ? enemy.slice("beast_".length) : enemy;
     const own = (THING_ART as Readonly<Record<string, string>>)[key] ?? STYLE_ART[key];
     return own !== undefined ? `enemy/${own}` : (stoodIn(enemy) ?? `enemy/${enemy}`);
   },
