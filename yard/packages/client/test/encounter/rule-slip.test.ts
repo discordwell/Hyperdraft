@@ -1,5 +1,5 @@
 import { beforeAll, expect, it } from "vitest";
-import type { CaseId } from "@yard/core";
+import type { CardUid, CaseId } from "@yard/core";
 import type { CaseRoom } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
 import { chipBox, faceBox } from "../../src/encounter/LineBubble.tsx";
@@ -61,7 +61,7 @@ it("nobody who is still to come stands on the case's file on a phone, in any cas
   for (const id of Object.keys(noir.content.cases))
     for (const hard of [false, true]) {
       const { store, clock } = testStore();
-      store.load(firstTurnSession(noir, id, { hard }));
+      store.load(firstTurnSession(noir, id, hard ? { hard } : {}));
       clock.advance(400);
       const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
       const plan = store.currentSession()!.plan([], false);
@@ -84,7 +84,7 @@ it.each([[1728, 934], [1440, 900]])("on a desk no room's move and nobody who is 
     const at = encounterModel(store.getSnapshot(), frameAt(w, h), noir.content)!;
     const plan = store.currentSession()!.plan([], false);
     for (const n of [2, 4]) {
-      const m = { ...at, pv: { ...at.pv, habits: at.pv.hand.slice(0, 1).concat([9001, 9002, 9003, 9004]).slice(0, n) } };
+      const m = { ...at, pv: { ...at.pv, habits: ([9001, 9002, 9003, 9004] as CardUid[]).slice(0, n) } };
       const ways = waysAt(m, noir.content, plan === null ? null : { plan, staged: false }, []);
       rows += ways.length;
       if (ways.some((x) => habitsAt(m).some((r) => overlaps(r, x)))) on.push(`${id}, ${n}`);

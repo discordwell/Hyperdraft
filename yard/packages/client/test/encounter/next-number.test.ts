@@ -9,7 +9,7 @@ import type { EncounterView, GameState, IntentView, PartView } from "@yard/core"
 import { endTurnPlan, legalActions, observe, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { intentChips, nextTurnChips } from "../../src/encounter/chips.ts";
-import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { firstTurnSession, firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 
 type Hit = Extract<PartView, { part: "hit" }>;
 const encOf = (s: GameState): EncounterView | null => {
@@ -27,7 +27,7 @@ it("is the number he shows as that turn comes, or the least of it with a plus, o
   let least = 0;
   for (const kase of Object.values(noir.content.cases))
     for (const hard of [false, true]) {
-      const first = firstTurnSession(noir, kase.id, { hard }).state;
+      const first = firstTurnState(noir, kase.id, hard ? { hard } : {});
       let s: GameState = { ...first, run: { ...first.run, hp: 9000, maxHp: 9000 } };
       for (let turn = 0; turn < TURNS; turn++) {
         const end = legalActions(noir, s).find((l) => l.action.t === "endTurn");

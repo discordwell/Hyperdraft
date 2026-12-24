@@ -119,7 +119,7 @@ describe("a fight's page", () => {
     expect(deeds.filter((d) => d.pic === undefined && /[a-z]/i.test(d.mark)).map((d) => d.mark)).toEqual([]);
     for (const d of deeds) if (d.pic !== undefined) expect(() => ruleDrawing(d.pic!.pic), d.mark).not.toThrow();
     // The word itself is on no tile.
-    expect(textsOf(render(begun("the_back_room_at_dunphys"), frameAt(1728, 934))).filter((s) => /^pot$/i.test(s))).toEqual([]);
+    expect(textsOf(render(begun("the_back_room_at_dunphys"), frameAt(1728, 934))).filter((s) => /^pot$/i.test(s.text))).toEqual([]);
   });
 
   it.each(PAGES)("has no sentence on it that is not a card's, a name or the story's, on %s", (_, frame) => {
