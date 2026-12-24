@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { NUMBERS } from '../content/numbers.ts';
 import { Quarters } from '../client/city.tsx';
+import { CITY } from './city/draw.ts';
 import { staysOf } from './city/order.ts';
 import { calm, under } from '../client/her-layer.tsx';
 import { opening, pace } from '../client/move/pace.ts';
@@ -91,7 +92,7 @@ export function CrossingPage(props: Props) {
         <div className="lk-cross" data-past={past} data-ends={act}>
           <div className="lk-cross-page" style={lies}>
             {act === 1 ? <Plain box={laid} on={on} of={lightsMax} drawn={obs.city} lit={lights} comes={lights + more} past={past} /> : <div className="lk-ahead"><Night box={laid} />
-              <Quarters s={city.w / 1000} shown={laid.scale} near="middle" of={lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } })} style={{ left: city.x - city.w / 2, top: city.y - city.w * 0.287 }} />
+              <Quarters s={city.w / 1000} shown={laid.scale} near="middle" of={lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } })} style={{ left: city.x - city.w / 2, top: city.y - (city.w * CITY) / 2 }} />
             </div>}
             {(BEHIND[lastBoss(obs) ?? ''] ?? []).map((p, i) => <i key={i} className="lk-piece" style={{ left: p.at[0], top: p.at[1], '--turn': `${p.turn}deg`, '--by': `${p.by}deg` } as CSSProperties}><Wreck {...p} k={laid.scale} /></i>)}
           </div>
