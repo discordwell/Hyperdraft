@@ -523,7 +523,8 @@ const ghost: Build = (kit) => {
     // Each way it is held takes its share of what the one before it leaves.
     let left = 1;
     const takes = (k: Held, share: number): void => { at[k] = left * clamp(share); left -= at[k]; };
-    takes('sits', kit.stands('huddles', time));
+    // In the cage it stays down as it shoves too. Regression (seen in a fight, 2026-12-24): it stood up to, with the prize's tag over both its eyes.
+    takes('sits', max(kit.stands('huddles', time), kit.wears('shoves', time)));
     takes('bored', kit.stands('seen_it', time));
     takes('pulls', pulls);
     takes('leaps', blow?.off === true ? step(.4, .85, a) : 0);

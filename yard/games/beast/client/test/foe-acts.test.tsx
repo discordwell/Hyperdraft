@@ -366,6 +366,19 @@ describe("how a thing stands while its rule holds it so", () => {
     }
   });
 
+  // Regression (seen in a fight, 2026-12-24): with too few bars it stood up in the cage to shove, and the prize's tag hung over both its eyes.
+  it("keeps SCP-2006 down in the cage, its head under the prize's tag, whether it sits there or shoves at the bars", () => {
+    const top = (so: Stance | null): number => {
+      const it = makeCast(so === null ? "enemy/beast_scp_2006" : stanced("enemy/beast_scp_2006", so)), box = new THREE.Box3();
+      for (let t = 0; t < 2; t += 0.05) { it.root.position.set(0, 0, 0); it.root.rotation.set(0, 0, 0); it.root.scale.set(1, 1, 1); it.animate(t, 0, 0); }
+      it.root.updateMatrixWorld(true);
+      it.root.traverseVisible((x) => { if (x instanceof THREE.Mesh) { x.geometry.computeBoundingBox(); box.union(x.geometry.boundingBox.clone().applyMatrix4(x.matrixWorld)); } });
+      return box.max.y - box.min.y;
+    };
+    const stands = top(null);
+    expect([top("huddles") < 0.8 * stands, top("shoves") < 0.8 * stands]).toEqual([true, true]);
+  });
+
   // 2026-12-22: the Doorman stands another way every turn, and the shell built his whole figure anew for each: a frame or
   // more lost as his turn ended, and his limbs jumped from one stance to the next.
   it("goes from one stance to the next as the same figure, with no jump, and ends as one built so", () => {
