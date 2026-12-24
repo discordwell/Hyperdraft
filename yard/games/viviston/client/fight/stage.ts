@@ -1019,7 +1019,7 @@ export class Stage {
       else if (!held && fell !== null) at.set(q.id, fell);
       else if (isFruit(q) && !held && q.by != null) at.set(q.id, this.fruits.hangs(q, this.hulls?.bears?.(q.by) ?? [], at.get(q.by) ?? this.p(q.by), this.z, this.now, this.passed, this.o.calm, (x) => [0, 60, 120, 180, 240, 300].map((by) => herBack.at(x + by * this.u)).find((y) => y !== null) ?? null, this.entry === null || this.entry.bears(ageOf(q), this.now)));
       else if (held) { const p = this.berth(v, q.id, taken); taken.push(p); at.set(q.id, p); }
-      else { const n = this.adrift.get(q.id) ?? 0; at.set(q.id, { x: this.w - 96 * this.z - (this.phone ? 90 : 150 * this.z) * (n % 2), y: this.bar + (230 + 150 * Math.floor(n / 2)) * this.k + (this.o.calm ? 0 : 8 * this.k * Math.sin(this.now * 0.9 + (n + 1) * 2)) }); }
+      else { const n = this.adrift.get(q.id) ?? 0; at.set(q.id, { /* on a phone under what the city says, and beside her head (asked for so, 2026-12-24) */ x: this.phone ? this.w - 58 - 70 * (n % 2) : this.w - 96 * this.z - 150 * this.z * (n % 2), y: this.bar + (this.phone ? 230 * this.k + 26 + 62 * Math.floor(n / 2) : (230 + 150 * Math.floor(n / 2)) * this.k) + (this.o.calm ? 0 : 8 * this.k * Math.sin(this.now * 0.9 + (n + 1) * 2)) }); }
     }
     for (const { id, rack } of this.sets.values()) { const p = at.has(id) ? this.o.her.place(`cubicle:${rack}`) : null; if (p !== null) at.set(id, { x: p.x, y: p.y }); }
     for (const [id, { until, x, y }] of this.waits) if (until <= this.now || !at.has(id) || this.drags(id)) this.waits.delete(id); else at.set(id, { x, y });
