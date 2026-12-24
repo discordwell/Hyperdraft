@@ -14,8 +14,8 @@ import { PartsContext, StoreContext } from "./app/context.tsx";
 import { doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
-import { behindTitle } from "./app/later.ts";
-import { keepStills } from "./art/coming.ts";
+import { behind, behindTitle } from "./app/later.ts";
+import { keepStills, quiet } from "./art/coming.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
 import { Store } from "./app/store.ts";
@@ -205,6 +205,8 @@ const stageFirst = stagePart(game.stage);
 const thenOthers: readonly Later<unknown>[] = [game.views.part ?? null, PANEL].filter((p) => p !== null);
 if (hooks) installHooks(store, clock, () => Promise.all([ready, named, stageFirst?.want(), ...thenOthers.map((p) => p.want())]).then(() => undefined), audio);
 
+/** ms after which a title he is still on has the rules fetched too: he may well open them next. */
+const TITLE_STOOD = 2000;
 /** He has gone on from the title: its pictures are waited for no more, and the stage is what he waits for now. */
 const goneOn = new Promise<void>((on) => {
   const look = () => {
@@ -276,4 +278,15 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
+  // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
+  // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.
+  const stageHere = behind(stageFirst === null ? [] : [stageFirst], () => Promise.race([quiet(), goneOn]));
+  const near = (): void => {
+    void PANEL.want();
+    wantPages();
+    game.wiki?.near?.();
+  };
+  const toRules = (e: Event): void => void (e.target instanceof Element && e.target.closest('[data-control="rules"]') !== null && near());
+  for (const kind of ["pointerover", "focusin"]) addEventListener(kind, toRules, { passive: true });
+  void Promise.race([goneOn.then(() => false), Promise.all([stageHere, new Promise((ok) => setTimeout(ok, TITLE_STOOD))]).then(() => true)]).then((there) => there && near());
 });

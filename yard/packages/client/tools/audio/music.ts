@@ -21,10 +21,10 @@ import { BED_IDS } from "../../src/audio/beds.ts";
 import type { AudioFile } from "../../src/audio/files.ts";
 import { AUDIO_MANIFEST } from "../../src/audio/manifest.gen.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
+import { RATE, limit } from "./limit.ts";
 import { ebur128, seconds as probeSeconds } from "./measure.ts";
 import { CACHE_DIR, CREDITS_FILE, MANIFEST_FILE, MUSIC_DIR, writeIndex } from "./paths.ts";
 
-const RATE = 48_000;
 /** A generic browser string: OpenGameArt refuses clients without one (audio.md notes). Nothing here names the user. */
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 /** Gain leaves this much under -1 dBTP before encoding, because a lossy codec lifts true peak a little. */
@@ -230,54 +230,6 @@ export function bakeLoop(x: Float32Array, ch: number, start: number, len: number
     for (let c = 0; c < ch; c++) out[i * ch + c] = x[(start + i) * ch + c]! * fin + x[(start + len + i) * ch + c]! * fout;
   }
   return out;
-}
-
-/**
- * A look-ahead peak limiter in place: no sample passes `ceilingDb` dBFS (sample
- * peak, with the codec headroom standing in for the inter-sample margin). The
- * gain is the minimum required over the next `look` frames, averaged over
- * `look` frames so it ramps down before a peak instead of stepping, and it
- * recovers over about 80 ms. Returns the most it reduced, in dB.
- */
-export function limit(x: Float32Array, ch: number, ceilingDb: number): number {
-  const c = 10 ** (ceilingDb / 20);
-  const frames = x.length / ch;
-  const look = Math.round(0.005 * RATE);
-  const need = new Float32Array(frames);
-  for (let f = 0; f < frames; f++) {
-    let p = 0;
-    for (let k = 0; k < ch; k++) p = Math.max(p, Math.abs(x[f * ch + k]!));
-    need[f] = p > c ? c / p : 1;
-  }
-  // h[f]: the least gain needed over [f, f + look) (a sliding minimum, by a monotonic queue), recovering toward 1 after a peak.
-  const h = new Float32Array(frames);
-  const rel = 1 - Math.exp(-1 / (0.08 * RATE));
-  const q = new Int32Array(frames + look);
-  let qh = 0;
-  let qt = 0;
-  let held = 1;
-  for (let f = 0; f < frames + look - 1; f++) {
-    if (f < frames) {
-      while (qt > qh && need[q[qt - 1]!]! >= need[f]!) qt--;
-      q[qt++] = f;
-    }
-    const start = f - look + 1;
-    if (start < 0) continue;
-    while (q[qh]! < start) qh++;
-    held = Math.min(need[q[qh]!]!, held + (1 - held) * rel);
-    h[start] = held;
-  }
-  // g[f], the average of h over [f - look + 1, f], is never above need[f] (each of those h covers f), and has no step.
-  let sum = 0;
-  let most = 1;
-  for (let f = 0; f < frames; f++) {
-    sum += h[f]!;
-    if (f >= look) sum -= h[f - look]!;
-    const g = sum / Math.min(f + 1, look);
-    most = Math.min(most, g);
-    for (let k = 0; k < ch; k++) x[f * ch + k]! *= g;
-  }
-  return most < 1 ? -20 * Math.log10(most) : 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -583,4 +535,4 @@ async function main(): Promise<void> {
   if (problems.length > 0 && !ensure) process.exitCode = 1;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main();
+if (import.meta.main) await main();

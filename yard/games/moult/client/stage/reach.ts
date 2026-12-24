@@ -4,7 +4,7 @@
 // SHED, BARE and PLATED below measure the pictures as this file is loaded: the painted ones have to be there by then.
 import "./bestiary.ts";
 import { beastOf } from "./beasts.ts";
-import { reachOf as whole, standIn } from "./outline.ts";
+import { reachOf as whole, standIn, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
 
 const PAINTED: Readonly<Record<string, readonly [before: number, behind: number]>> = { "long-legs": [0.62, 0.8], "sabre-wasp": [0.78, 1.45], "death-watch": [0.75, 0.75], blackbeetle: [1.1, 0.95], "kings-leg": [0.1, 0.27], /** In her cast his great claw hangs behind him. */ squire: [0.55, 0.49] };
@@ -28,6 +28,20 @@ export function risesOf(foe: string): number {
   const rest = `foe/${foe.replaceAll("_", "-")}/rest`, painted = PICTURES[rest], p = painted ?? standIn(rest), hangs = beastOf(foe).hangs;
   // One painted smaller than its kind stands (the first Dowager) has its number over its own head.
   return hangs === undefined ? Math.max(painted === undefined ? 1 : 0.7, p.tall * p.foot[1]) : 1.03 + hangs;
+}
+
+/** How high one stands that the page has not laid out yet (table.tsx `layoutOf`): `her` height, his feet from the stage's top, and what the foes have of its width. */
+export const tallAs = (foe: string, her: number, feet: number, room: number): number => ((reach) => loomsBy(foe) * Math.min(her * tallOf(foe), feet - 52, room / (reach[0] + reach[1])))(reachOf(foe));
+/** What the foes have of a stage so wide. */
+export const roomOf = (wide: number): number => wide * 0.59 - 34;
+/** The empty shell of a boss, the one that Loy wears as well. */
+export const emptyShell = (foe: string): string => `foe/${foe.replace(/^loy_/, "").replaceAll("_", "-")}/empty`;
+/** Where the shell he runs for stands: a way off behind him, shares of the stage's height; and how small it looks from here. */
+export const AWAY = { x: 0.52, y: 0.05, tall: 0.36 } as const;
+/** All of that shell as it is drawn, from its left end to its right and from its top to its foot, for a Loy whose feet are at `x` and `y` on the stage. */
+export function awayAt(foe: string, her: number, x: number, y: number, room: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+  const p = PICTURES[emptyShell(foe)] ?? standIn(emptyShell(foe)), tall = AWAY.tall * tallAs(foe, her, y, room) * p.tall, wide = (p.w / p.h) * tall;
+  return { x: x + AWAY.x * y - wide * p.foot[0], y: y + AWAY.y * y - tall * p.foot[1], w: wide, h: tall };
 }
 
 /** The ground that is hers and her casts': from the picture's border to where the first of the foes begins. */
@@ -59,3 +73,14 @@ export function standsAt(her: Her, hers: Hers, size: number, plated: number, lie
 }
 /** Where she climbs out of her shell: at her place, or as far before it as she needs ground behind her for it. */
 export const opensAt = (her: Her, hers: Hers): number => Math.max(her.x, hers.from + 0.9 * her.tall);
+
+/** The hurdle's width, a share of her height, and how high it is for its width; where its feet are, over hers. */
+const HURDLE = { wide: 0.5, high: 0.66, back: 0.02 } as const;
+/**
+ * Where the hurdle stands: on the free ground before her bare feet, or before the cast she has stood up there. It stands
+ * behind everybody, so that it hides nobody; where they leave less ground than it needs, as far behind her as behind the first foe.
+ */
+export function hurdleAt(her: Her & { readonly y: number }, hers: Hers, lies: boolean, stands: boolean): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+  const mine = stands ? castsAt(her, hers).stands + SHED[1] * CAST.large * her.tall : standsAt(her, hers, her.tall, 0, lies ? 1 : 0, 0) + BARE[1] * her.tall, w = HURDLE.wide * her.tall, h = w * HURDLE.high;
+  return { x: Math.min(mine, Math.max(mine - w / 2, (mine + hers.to - w) / 2)), y: her.y - HURDLE.back * her.tall - h, w, h };
+}

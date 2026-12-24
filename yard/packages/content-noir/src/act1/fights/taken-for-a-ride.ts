@@ -30,7 +30,7 @@ export const takenForARide: Fight = {
   case: {
     id: CASE, name: "Taken for a Ride", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`Grab the wheel: ${HURTS} to everyone in the car. That's you as well. Your Block counts.`, `The wheel: ${HURTS} to all, and you`, {
+    mech: says(`Grab the wheel: ${HURTS} to everyone in the car. That's you as well. Your Block counts.`, `The wheel: ${HURTS} to all, and you`, { pic: "wheel", n: HURTS }, {
       rule: { id: "the_wheel", driver: LESTER, hurts: HURTS, step: TALK, to: rewritten("Get to the brake", [symbols(4, "boot", "key")]) },
     }),
     // Turned round: the driver sits at the front, on the right.

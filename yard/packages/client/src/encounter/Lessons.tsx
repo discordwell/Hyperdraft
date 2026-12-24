@@ -137,7 +137,7 @@ const Layer = (props: { readonly name: string; readonly t: number; readonly chil
   </div>
 );
 
-/** The Hunch's beats, in ms: the cards rise and slide to the slots; each kind lights; it is named; the wilds go to the step. */
+/** The Hunch's beats, in ms: the cards rise and slide to the slots; each kind lights; it is named, where a card of yours says the word; the wilds go to the step. */
 export const HUNCH_BEATS = { rise: 400, slide: 1200, kinds: 1400, each: 280, named: 2700, wilds: 3400, land: 4300, gone: 5000 } as const;
 
 type HunchPlan = { readonly cards: readonly Card[]; readonly kinds: readonly SymId[]; readonly wilds: number; readonly speaks: Box | null; readonly tile: Box | null; readonly row: Box };
@@ -194,7 +194,7 @@ function HunchLesson(props: Lesson) {
         const pop = span(t, B.kinds + i * B.each, B.kinds + i * B.each + 200);
         return pop === 0 ? null : <Token key={k} sym={CARD_SYMBOL[k]} at={kindAt(i)} scale={pop} opacity={1 - span(t, B.named + 200, B.wilds)} />;
       })}
-      {named && <Name at={{ ...p.row, y: p.row.y - 8 }}>HUNCH</Name>}
+      {named && p.speaks !== null && <Name at={{ ...p.row, y: p.row.y - 8 }}>HUNCH</Name>}
       {t >= B.named + 200 && Array.from({ length: p.wilds }, (_, i) => <Token key={i} sym="wild" at={wildAt(i)} scale={span(t, B.named + 200, B.wilds)} opacity={fade} />)}
     </Layer>
   );

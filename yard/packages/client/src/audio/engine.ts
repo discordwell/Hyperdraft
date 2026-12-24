@@ -6,6 +6,7 @@
 
 import type { Settings, Volumes } from "../shared/session/save.ts";
 import { ahead } from "../shared/assets/ahead.ts";
+import { AGAIN_MS, again, bytes } from "../shared/assets/retry.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import type { AirId } from "./airs.ts";
 import type { BedId, Beds } from "./beds.ts";
@@ -189,9 +190,12 @@ class BedLayer {
       const start = (el: HTMLAudioElement) => {
         cur.el = el;
         el.playbackRate = 2 ** (this.cents / 1200);
+        if (el.error !== null) el.load();
         el.play().then(
           () => fadeIn(ctx.currentTime),
           (e: unknown) => {
+            // A file that did not come is asked for again below.
+            if (el.error !== null) return;
             cur.error = String(e);
             this.engine.noteBedError(id, cur.error);
           },
@@ -204,7 +208,15 @@ class BedLayer {
         el.loop = true;
         el.preload = "auto";
         el.preservesPitch = false;
+        let times = 0;
         el.addEventListener("error", () => {
+          const ms = AGAIN_MS[times++];
+          if (ms !== undefined) {
+            setTimeout(() => {
+              if (this.current === cur && !this.stopped) start(el);
+            }, ms);
+            return;
+          }
           cur.error = `media error ${el.error?.code ?? "?"}`;
           this.engine.noteBedError(id, cur.error);
         });
@@ -350,7 +362,7 @@ export class AudioEngine {
     this.format = probe.canPlayType(BED_TYPES.webm) !== "" ? "webm" : "m4a";
     void ctx.resume();
     void this.takes
-      .open(async () => (await import("./patches.ts")).PATCHES)
+      .open(async () => (await again(() => import("./patches.ts"))).PATCHES)
       .then(() => this.takes.all(OFTEN))
       .catch((e: unknown) => this.noteError(`sounds: ${String(e)}`));
     void audioIndex().then((j) => {
@@ -410,7 +422,7 @@ export class AudioEngine {
   air(id: AirId): Promise<AudioBuffer | null> {
     let p = this.airs.get(id);
     this.airs.delete(id);
-    p ??= import("./airs.ts").then((m) => m.drawAir((channels, length, rate) => new OfflineAudioContext(channels, length, rate), id)).catch((e: unknown) => {
+    p ??= again(() => import("./airs.ts")).then((m) => m.drawAir((channels, length, rate) => new OfflineAudioContext(channels, length, rate), id)).catch((e: unknown) => {
       this.noteError(`${id}: ${String(e)}`);
       return null;
     });
@@ -458,8 +470,7 @@ export class AudioEngine {
     if (ctx === null) return Promise.resolve({ ok: false, error: "no context" });
     let p = this.buffers.get(url);
     if (p === undefined) {
-      p = fetch(url)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: HTTP ${r.status}`))))
+      p = bytes(url)
         .then((b) => ctx.decodeAudioData(b))
         .then((buf): Loaded => ({ ok: true, buf }))
         .catch((e: unknown): Loaded => ({ ok: false, error: String(e) }));

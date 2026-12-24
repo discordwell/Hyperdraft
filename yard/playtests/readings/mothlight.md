@@ -1,9 +1,10 @@
-# Mothlight: Hard as it is out since 15:36 UTC on 23 December 2026 (458f07617), beside the Hard out at 14:12 UTC, read by 15:29 UTC
+# Mothlight: the build whose first rooms grow through Act 1 (498e2284c6, out since 23:25 UTC on 23 December 2026), read by 23:59 UTC
 
-- **A strong human who plans ahead still wins about one run in three.** Our strongest test player won 7 of 20 runs. On the same 20 starts it won 6 before the changes.
-- **Somebody who plays quickly now does about as well.** The player that thinks only of the turn before it won 11 of 30, from 3. On the 20 starts both played it won 6 and the strongest 7, so on this Hard we can no longer measure what planning four turns ahead is worth.
-- **A person's habits still cost most of that.** With a person's choices of road, rests and cards laid on it, the quick player won 3 of 30, from 1.
-- **The three changes do what they were made for.** Candlemas costs 15.8 health a meeting and ended 2 of 8. Locked Doors costs 17.4 and ended 3 of 10. The bosses of Act 2 ended 6 of 57 meetings, from 13 of 64.
-- **What is left is Act 3's boss.** The Last Beacon costs 28.3 health and ended 4 of 12, The Swallowed Lamp costs 27.8 and ended 3 of 15. The Light That Walks was met once, so nothing is known of it here.
-- **What to change first:** nothing has to move for the strong player. If thinking ahead should pay more again, take back the 1 health after each fight before any room is made harder.
-- How: 80 runs on Hard by three players that see only what a player sees, 20 by the strongest and 30 by each of the others, from the same starts as the reading before. Rooms are counted over all three.
+- **A strong human who keeps the lantern lit wins about one run in three on Hard.** A new test player that does so won 7 of 20, so 18 to 57 in 100. By the bolder way, with fewer ordinary rooms and more hard ones, it won 5 of the same 20.
+- **Take the light when it comes, but do not wait for it.** The same player, made to hold back the last blow until it has 1 energy left, comes to the first beacon with 4 lights instead of 2. It pays for them with a little health in every fight and won 2 runs where the other won 6, on the same 18 starts. That is a hint and not yet proof. So the choice between the light and the health is a real one.
+- **The first act's rooms no longer fall over in one turn.** With the lantern kept, 3 of 77 ordinary fights there ended on turn 1. They last just under three turns and take about 3 health.
+- **Nobody dies in Act 1.** All 58 runs came through it, even those that waited for the light.
+- **What ends runs:** Act 2's and Act 3's ordinary rooms, four each in 20 runs, and Act 2's beacon, three: The Organ Loft, The Two Choirs and The Bell Tower once each. Act 3's rooms take about 10 health each.
+- **The six new hard rooms** were read on the build before this one. Gulls' Roost has been made harder since; it takes 9 health where it took 6.
+- **What to change first:** nothing in the rules of the light. If Hard is to bite sooner, the place is late in Act 1: its beacon takes 11 health and has ended no run.
+- How: 58 whole runs on Hard on this build, all opened with Twin Flint: 20, 20 and 18 from the same starts. The player sees only what a player sees. Regular was not played.

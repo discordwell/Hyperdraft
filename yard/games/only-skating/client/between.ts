@@ -5,3 +5,4 @@
 export { PhoneFight } from "./phone/fight.tsx";
 export { PHONE_PAGES } from "./phone/pages.tsx";
 export { DESK_PAGES } from "./views.tsx";
+export { drawerRoom } from "./card-drawers.tsx";

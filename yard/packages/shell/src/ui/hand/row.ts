@@ -36,8 +36,10 @@ const end = (row: readonly Strip[], i: number): number => row[i]!.x + inSight(ro
 /** What stands between a card and the one after it: nothing where they overlap. */
 const between = (row: readonly Strip[], i: number): number => Math.max(0, row[i + 1]!.x - end(row, i));
 
+/** From where to where across the row. */
+type Span = { readonly from: number; readonly to: number };
 /** From where to where a card's place answers the pointer: what the next one leaves in sight of it, and half way over to each neighbour. */
-export function answers(row: readonly Strip[], i: number): { readonly from: number; readonly to: number } {
+export function answers(row: readonly Strip[], i: number): Span {
   return { from: i === 0 ? row[i]!.x : end(row, i - 1) + between(row, i - 1) / 2, to: end(row, i) + (i === row.length - 1 ? 0 : between(row, i) / 2) };
 }
 
@@ -146,9 +148,10 @@ const fits = (steps: readonly number[], room: number, least: number): number => 
  * gives its place to the one after it; after the last one nobody moves. Those after it close up where one went; where one
  * comes and there is no room for it they show less, all alike, then the one that comes last stands narrower, then the
  * card under the pointer, which is raised, lies under the next one as far as the pointer. Only where all that is not
- * enough does the whole row give way, and it says how far (`off`), so that the pointer is still on the same card. The row
- * opens no wider and none that was there changes its size while the pointer is in it. With the pointer on none, or none of
- * its cards left, the row is `now`.
+ * enough does the whole row give way, and it says how far (`off`), so that the pointer is still on the same card. In a hand
+ * whose cards cannot be covered (`gives` 1) it gives way as soon as there is no room, and all stand as in `now`; else the
+ * row opens no wider and none that was there changes its size while the pointer is in it. With the pointer on none, or none
+ * of its cards left, the row is `now`.
  */
 export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { room, wide, gives = GIVES }: Keeps): Row<S> {
   const at = x + (was.off ?? 0);
@@ -171,7 +174,8 @@ export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { ro
     // One that comes is as the others are, and so is one that stood narrower.
     const anew = alike && (had === undefined || had.full !== undefined) && "narrow" in widest;
     const spot = { ...fresh, ...(had === undefined ? {} : shapeOf(had)), ...(alike ? { w: full } : {}), ...(anew ? { narrow: widest.narrow } : {}) };
-    return { spot, step: j >= 0 && i < a ? pitch(was.spots, j) : alike ? step : pitch(now.spots, i) };
+    // One that keeps its size keeps its step with it, where the next may not lie over it.
+    return { spot, step: j >= 0 && (i < a || (!alike && gives >= 1)) ? pitch(was.spots, j) : alike ? step : pitch(now.spots, i) };
   });
   const place = next === undefined ? was.uids.indexOf(kept) : under;
   const [before, after] = [cards.slice(0, a).map((c) => c.step), cards.slice(a + 1, last).map((c) => c.step)];
@@ -205,15 +209,30 @@ export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { ro
   // One that lies under a last one that stands narrower ends where the row does: of two drawn at once the first was seen past
   // its end, and so was the card pointed at, once the pointer had gone on to its neighbour (2026-12-23).
   const stop = Math.round(xs[last]!) + cards[last]!.spot.w;
-  const spots = withSight(
-    cards.map(({ spot }, i) => {
-      const x = Math.round(xs[i]!);
-      return { ...(gives < 1 ? narrower(spot, stop - x) : spot), x };
-    }),
-  );
-  if (next === undefined || placeAt(spots, at) === a) return { uids: now.uids, spots, off: was.off ?? 0 };
-  const [start, over] = [spots[a]!.x, spots[a]!.x + inSight(spots, a)];
-  return { uids: now.uids, spots, off: (at < start ? start + IN : over - IN) - x };
+  // Cards that cannot be covered, and have no room as they were, take the places they have in the row laid anew
+  // (a film, 2026-12-23: three drawn covered the names of five).
+  const laidAnew = gives >= 1 && (width > all || Math.min(left, right) < 1);
+  const spots = laidAnew
+    ? now.spots
+    : withSight(
+        cards.map(({ spot }, i) => {
+          const x = Math.round(xs[i]!);
+          return { ...(gives < 1 ? narrower(spot, stop - x) : spot), x };
+        }),
+      );
+  return { uids: now.uids, spots, off: (next === undefined ? at : within(at, answers(was.spots, under), answers(spots, a))) - x };
+}
+
+/**
+ * Where in a place the pointer is taken to be that was at `at` in the place it `had`: as deep in it from either end as it was,
+ * or a quarter of the way through, and nowhere else than it is where that is so.
+ * Regression (2026-12-23): in the middle of a hand of five one more was drawn, and the pointer was at the very end of its
+ * card's new place: a px on, and the next card was up.
+ */
+function within(at: number, had: Span, has: Span): number {
+  const quarter = (has.to - has.from) / 4;
+  const [left, right] = [Math.min(quarter, at - had.from), Math.min(quarter, had.to - at)];
+  return at < has.from + left ? has.from + Math.max(IN, left) : at > has.to - right ? has.to - Math.max(IN, right) : at;
 }
 
 /** What a place says of its card's shape, for one that comes to stand as the others do: as wide as the card is. */

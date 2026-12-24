@@ -32,7 +32,8 @@ import { PageCard } from "./pick.tsx";
 import { EndingPage } from "./end.tsx";
 import type { CloseUp } from "./closer.tsx";
 import type { Listed } from "./card-list.tsx";
-import { CardList, DrawerList, LISTED, Large } from "./card-list.tsx";
+import { DeckDrawer, DiscardDrawer, DrawDrawer } from "./card-drawers.tsx";
+import { CardList, LISTED, Large } from "./card-list.tsx";
 import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, mapGlyphs, readsOf, stopsOpen } from "./grid.tsx";
 import { Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
@@ -722,10 +723,5 @@ function Ending(props: Props) {
   );
 }
 
-/** The deck drawer: every card she owns, each showing its upgrades when its explanation is held (LN528). */
-function Deck(props: Props) {
-  return <DrawerList zone={ZONE.deck} cards={(props.model.obs?.run.deck ?? []).map((c) => ({ uid: c.uid, face: faceOf(c) }))} room={{ w: 340, h: props.box.size.h * 0.6 }} style={{ marginTop: 8 }} />;
-}
-
 /** The desk's pages between two fights, by the views' names (laid.tsx, which asks for this file once the first fight stands). */
-export const DESK_PAGES: PagesBetween = { run: Run, reward: Reward, rest: RestStop, fence: Shop, study: Fix, ending: Ending, deck: Deck, map: MapDrawer };
+export const DESK_PAGES: PagesBetween = { run: Run, reward: Reward, rest: RestStop, fence: Shop, study: Fix, ending: Ending, deck: DeckDrawer, draw: DrawDrawer, discard: DiscardDrawer, map: MapDrawer };

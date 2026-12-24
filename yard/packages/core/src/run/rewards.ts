@@ -312,15 +312,16 @@ export function nearestRarity(left: readonly RewardCard[], wanted: RewardRarity)
 
 function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], tier: OfferPlace["tier"]): CardOffer[] {
   const eco = game.content.economy;
-  const pool = mechOfferCards(game, run, rewardCards(game));
+  const cards = rewardCards(game);
   // The defining module's weight on each card (Mechanic.offerWeight; ask T3-weights), read from the run as it stands now.
   const weigh = mechOfferWeight(game, run);
   const out: CardOffer[] = [];
   slots.forEach((slot, i) => {
     const n = ROLLS_PER_CARD * i;
     const at: OfferPlace = { place: i, of: slots.length, tier, roll: (k, below) => rollBelow(run.seed, key, PLACE_ROLLS + k, below) };
-    const weight = new Map(weigh === null ? [] : pool.map((c) => [c.id, weigh(c.id, at)] as const));
     const laid = out.map((o) => o.card);
+    const pool = mechOfferCards(game, run, cards, laid);
+    const weight = new Map(weigh === null ? [] : pool.map((c) => [c.id, weigh(c.id, at)] as const));
     const all = ofUse(game, deckCards(run), laid, pool.filter((c) => !laid.includes(c.id)));
     // A card that weighs 0 does not stand here, unless every one does.
     const may = all.filter((c) => weight.get(c.id) !== 0);

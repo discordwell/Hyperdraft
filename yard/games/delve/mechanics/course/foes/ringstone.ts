@@ -9,7 +9,7 @@ export const ringstone: Foe = {
   more: [
     "It goes as the hit lands, so a card that hits twice hits two of them. A hit that only takes its Guard sends it too, and so does one from a thing that stands on your course.",
     "One hit on every foe moves none of them. Cracks are no hit, and what you strike back with in the foes' turn moves none.",
-    "A hit on the farthest foe finds the Stone at the back, and it stays there.",
+    "A hit on the last foe finds the Stone at the back, and it stays there.",
   ],
   landed: ({ es, c, foe, me, sign }, hit) => {
     if (hit.sweeps === true) return;

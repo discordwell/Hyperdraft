@@ -14,6 +14,6 @@ export function carried(left, first, its) {
   for (const id of first) if (hurts(id) && many(hurts) < CARRIES.hurt && of(id) < CARRIES.same) deck.push(id)
   for (const id of cards) if (!hurts(id) && deck.length < CARRIES.all && of(id) < CARRIES.help && works(id)) deck.push(id)
   for (const id of first) if (deck.length < CARRIES.least) deck.push(id)
-  const parts = [...new Set([...own.parts, ...news.filter((id) => PARTS[id])])]
+  const parts = [...new Set([...own.parts, ...news.filter((id) => PARTS[id] && !its.later?.parts.includes(id) /* that one he gets when his sentence says it */)])]
   return { deck: [...own.cards, ...deck], parts: [...new Set([...parts, ...its.parts])].slice(0, Math.max(parts.length, CARRIES.parts + own.parts.length)) }
 }

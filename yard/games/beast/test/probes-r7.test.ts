@@ -205,9 +205,9 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   it("F11: Fright past a thing's nerve is told as panic, and nothing says it pushes in the cage before it runs in", () => {
     const s = ed(handOf(packFight([...STARTER, "jump_scare"]), ["jump_scare"]), (es) => void (es.enc.enemies[0]!.hp = 2));
     const { lines } = playKind(s, "jump_scare");
-    const past = lines.findIndex((l) => /Fright past its nerve/.test(l));
+    const past = lines.findIndex((l) => /Fright more than it breaks at/.test(l));
     // T5 r8, looker-first-timer F7: the panic is said with its total.
-    expect(lines[past]).toMatch(/takes \d+ Fright past its nerve: panic \d+\.$/);
+    expect(lines[past]).toMatch(/takes \d+ Fright more than it breaks at: extra push \d+\.$/);
     expect(lines.filter((l) => /harder in the cage/.test(l))).toEqual([]);
   });
 

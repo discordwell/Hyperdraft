@@ -32,7 +32,7 @@ const diver: EnemyDef = {
 export const air: Fight = {
   kase: {
     id: AIR, name: "Air", act: 2, tier: "normal", street: false,
-    mech: says(`${TANK} energy, and it doesn't refill. From turn ${THINS}, every turn takes some too. Going up takes a turn.`, `${TANK} energy for the whole dive`, { rule: { id: "tank", energy: TANK, up: FIRST_DECK, thins: THINS } }),
+    mech: says(`${TANK} energy, and it doesn't refill. From turn ${THINS}, every turn takes some too. Going up takes a turn.`, `${TANK} energy for the whole dive`, { pic: "diving_dress" }, { rule: { id: "tank", energy: TANK, up: FIRST_DECK, thins: THINS } }),
     place: { plate: "bg/case/air", mirror: false, ways: [] },
     opening: null,
     people: [],

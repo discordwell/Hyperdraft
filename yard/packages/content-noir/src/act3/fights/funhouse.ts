@@ -31,7 +31,7 @@ const people: readonly EnemyDef[] = [
 export const funhouse: Fight = {
   kase: {
     id: CASE, name: "The Funhouse", act: 3, tier: "normal", street: false,
-    mech: says("As every third turn ends, you change places with him: his health is yours, and yours is his.", "Every third turn, health swaps", { rule: { id: "trade", who: GLASS, every: EVERY } }),
+    mech: says("As every third turn ends, you change places with him: his health is yours, and yours is his.", "Every third turn, health swaps", { pic: "swap" }, { rule: { id: "trade", who: GLASS, every: EVERY } }),
     place: { plate: "bg/case/the_funhouse", mirror: false, ways: [] },
     opening: null,
     people: [],

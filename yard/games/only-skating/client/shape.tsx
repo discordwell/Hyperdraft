@@ -478,6 +478,9 @@ export const ZONE = {
   hand: "hand",
   draw: "draw",
   discard: "discard",
+  /** The same piles opened in their drawers. */
+  inDraw: "in-draw",
+  inDiscard: "in-discard",
   exhausted: "exhausted",
   deck: "deck",
   reward: "reward",
@@ -505,6 +508,8 @@ export const CONTROL = {
   feed: "feed",
   line: "line",
   deck: "deck",
+  draw: "draw-pile",
+  discard: "discard-pile",
   map: "map",
   toTitle: "to-title",
   newRun: "new-run",
@@ -512,6 +517,9 @@ export const CONTROL = {
   settings: "settings",
   credits: "credits",
 } as const;
+
+/** Its drawers by name (`Views.drawers`). */
+export const DRAWER = { deck: "deck", draw: "draw", discard: "discard", map: "map" } as const;
 
 /** The selectors the gesture table and the tests find a thing by. */
 export const SEL = {
@@ -641,8 +649,8 @@ export const composeTag = (name: Composed): string => `compose:${name}`;
  */
 export const FORMS_LAID = ["desk", "phone"] as const satisfies readonly Form[];
 
-/** The pages between two fights and the two drawers, by the names laid.tsx asks for them by: the desk's (views.tsx `DESK_PAGES`) and a phone's (phone/pages.tsx `PHONE_PAGES`). */
-export type PagesBetween = Readonly<Record<"run" | "reward" | "rest" | "fence" | "study" | "ending" | "deck" | "map", PageView<Shape>>>;
+/** The pages between two fights and the drawers, by the names laid.tsx asks for them by: the desk's (views.tsx `DESK_PAGES`) and a phone's (phone/pages.tsx `PHONE_PAGES`). */
+export type PagesBetween = Readonly<Record<"run" | "reward" | "rest" | "fence" | "study" | "ending" | "deck" | "draw" | "discard" | "map", PageView<Shape>>>;
 
 /**
  * The game's terms by id (yard/games/only-skating/wiki/terms.ts `terms`, handed to the shell as `words.terms`; LN496,

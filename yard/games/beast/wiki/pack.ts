@@ -96,7 +96,7 @@ export const hardMore: readonly string[] = (() => {
   const blows = [...new Set(harder.map(blowIn))].sort((a, b) => a - b).map(String);
   const doors = cases.filter((c) => c.hardWaves !== undefined);
   return [
-    ...(nerveMore === 0 ? [] : [`Many things of Acts 2 and 3 have more nerve too, up to ${nerveMore}%.`]),
+    ...(nerveMore === 0 ? [] : [`Many things of Acts 2 and 3 take more Fright to break too, up to ${nerveMore}% more.`]),
     ...pushes.map((n) => `In the fights of ${acts(cases.filter((c) => hardPushIn(game, c, 1) === n))}, each thing that pushes the bars pushes ${n} harder. It doesn't at the front gate, or in a room one hand long.`),
     ...(harder.length === 0 ? [] : [`In most fights of ${acts(harder)}, each move that hits you hits harder from turn two on, by ${listedOr(blows)}, shared out over its hits. At the front gate only the Doorman's do.`]),
     ...(doors.length === 0 ? [] : [`In some fights of ${acts(doors)} one more stands at the door from turn one, with what it first hits for over it. It comes in as turn two starts, or as soon as the others are shut in.`]),

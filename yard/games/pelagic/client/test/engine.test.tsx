@@ -184,7 +184,7 @@ describe("the legal actions", () => {
     for (const s of turns) {
       const over = overLimit(engine, s);
       const t = engine.observe(over).turn;
-      if (t === null || t.spend === null || t.spend.open) continue;
+      if (t === null || t.spend === null || t.spend.open || t.end.why !== null) continue;
       const won = winsOf(t.outcome, theHunter(quiet(over.inner)));
       wins[won ? "yes" : "no"]++;
       expect(t.end.key).toBe(won ? KEY.endTurn(t.draft) : KEY.spendOpen);
