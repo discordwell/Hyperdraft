@@ -39,7 +39,7 @@ import { signsPinned } from "./signs.tsx";
 import { FOE_STATUS, lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
-import { POT } from "../mechanics/line/spots-bosses.ts";
+import { HITS_BACK, POT } from "../mechanics/line/spots-bosses.ts";
 import type { Over } from "./costs.ts";
 import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -658,8 +658,10 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
 /** The foes of a page as a layout stands them, each with how many chips its plate starts from (its statuses, and what a boss's own rule puts there), and whether it is he who asks a debt back. */
 export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
   const mech = enc.mech as Partial<FightMech> | undefined, rules = mech?.line?.management, owed = mech?.debt?.owed ?? [];
+  // Whoever stands as his place has him stand (the Prizefighter) holds his head by the same share.
+  const stands = mech?.line?.spot.trick?.things ?? {}, head = (e: EnemyView): number => headAt(e.enemy as string, stands);
   const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
-  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(headAt(e) < 1 ? { head: headAt(e) } : {}) }));
+  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(head(e) < 1 ? { head: head(e) } : {}) }));
 }
 
 /**
@@ -1117,7 +1119,7 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
 }
 
 /** The traits that size a hit and have no sign of their own beside it (`growsChip`, `STANDS`): what the blow says of him besides itself, and the rest is on his plate and in the wiki. */
-const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_home"]);
+const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_home", HITS_BACK]);
 /**
  * A foe's traits as a person reads them ("The Levy: its hits are 1 more for each other Trooper standing."), or "" for a
  * foe with none. Core gives each foe its kind's traits from the first turn (rule 188, `EnemyView.traits`), and a hit

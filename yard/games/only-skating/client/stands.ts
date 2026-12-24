@@ -1,7 +1,10 @@
-// How a foe stands who stands up straighter as he is hurt: the Prizefighter (skin/prizefighter.ts draws him by it, and
-// the page keeps what is over his head over his head).
+// How a foe stands whose place says how far up he is: the Prizefighter, by the blow he is about to hit her with
+// (skin/prizefighter.ts draws him by it, and the page keeps what is over his head over his head).
 
-/** How far up he is with `share` of his health gone: 0 bent over, 1, and 2 upright. Most of the way at each third, and a little between them. */
+/** The things of his place (mechanics/line/spots-bosses.ts) that he is drawn by, as shares: how much of the most he can hit her for his blow is now, and how much of his health is gone. */
+export const HIS = { blow: "fists", hurt: "hurt" } as const;
+
+/** How far up he is with `share` of his blow there: 0 loose, 1 in his guard, and 2 with both fists up. Most of the way at each third, and a little between them. */
 export function upAt(share: number): number {
   const thirds = share * 3, n = Math.min(2, Math.floor(thirds + 1e-6));
   return Math.min(2, n + 0.22 * (thirds - n));
@@ -13,9 +16,9 @@ const HEAD = [0.84, 0.92, 1] as const;
 /** How high his head is once he is upright, as a share of the height the layout has him drawn at (table.tsx `crestOf`); 1 for everybody else who is drawn in code. */
 export const uprightOf = (figure: string): number => (figure === "prizefighter" ? 1.1 : 1);
 
-/** How high a foe holds his head at the health he has, as a share of that: 1 for everybody else. */
-export function headAt(e: { readonly enemy: string; readonly hp: number; readonly maxHp: number }): number {
-  if (e.enemy !== "prizefighter") return 1;
-  const s = upAt(1 - e.hp / Math.max(1, e.maxHp)), n = Math.min(1, Math.floor(s));
+/** How high a foe holds his head as the things of the place are, as a share of that: 1 for everybody else. */
+export function headAt(enemy: string, things: Readonly<Record<string, number>>): number {
+  if (enemy !== "prizefighter") return 1;
+  const s = upAt(things[HIS.blow] ?? 0), n = Math.min(1, Math.floor(s));
   return HEAD[n]! + (HEAD[n + 1]! - HEAD[n]!) * (s - n);
 }

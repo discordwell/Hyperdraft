@@ -61,9 +61,9 @@ function missaid(turn: LineTurn, hp: number, block: number): readonly string[] {
   if (e === undefined || e.after === null || e.after.bail !== undefined || e.after.takes >= hp) return [];
   const c = costsOf(turn, null, null, { hp, block }, null), said = rideLines(e, hp, block), n = (is: RegExp): number => Number(is.exec(said.join("\n"))?.[1] ?? 0);
   const hits = n(/^They hit you for (\d+)\.$/m), held = n(/^Your Block takes (?:all )?(\d+)\.$/m), over = [...c.blows.values()].reduce((sum, b) => sum + Number(its(b, e).n), 0);
-  const parts = c.tail.reduce((sum, p) => sum + (SIGN[p.part.why] ?? 1) * Number(p.n), 0), is = e.after.takes - (e.gains ?? 0);
+  const parts = c.tail.filter((p) => p.part.why !== "energy").reduce((sum, p) => sum + (SIGN[p.part.why] ?? 1) * Number(p.n), 0), is = e.after.takes - (e.gains ?? 0);
   return [
-    ...c.tail.filter((p) => !said.includes(partLine(p.part)) || (p.n !== 0 && !partLine(p.part).includes(String(p.n))) || (p.part.energy !== undefined && !partLine(p.part).includes(`${p.part.energy} energy`))).map((p) => `RIDE ON has ${p.part.why} ${p.n}, and its words don't: ${said.join(" ")}`),
+    ...c.tail.filter((p) => !said.includes(partLine(p.part)) || (p.n !== 0 && !partLine(p.part).includes(String(p.n)))).map((p) => `RIDE ON has ${p.part.why} ${p.n}, and its words don't: ${said.join(" ")}`),
     ...(hits === over ? [] : [`${over} stands over the foes, and the words say ${hits}`]),
     ...(hits + parts - held === is ? [] : [`it takes ${is}, and the words come to ${hits + parts - held}: ${said.join(" ")}`]),
   ];

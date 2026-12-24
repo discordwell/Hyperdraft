@@ -224,7 +224,7 @@ export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own coun
 export type PlacePaid = { readonly place: string; readonly pays: readonly SpotPay[]; readonly here: number | null; readonly cards: number };
 
 /** A foe drawing back for the blow his sign promises, as it happens (slice.tsx `onCue`; answers.tsx): who, and when, on which replay's clock. */
-export type Draws = { readonly foe: number; readonly replay: number; readonly at: number };
+export type Draws = { readonly foe: number; readonly replay: number; readonly at: number; /** Everybody who has struck in this turn of theirs, him with them: what stands over their heads is done, till they show the next. */ readonly struck: readonly number[] };
 
 /** A foe taking a card of her next hand, as it happens (slice.tsx `onCue`; lifted.tsx): who, and when, on which replay's clock. */
 export type Lifted = { readonly foe: number; /** How many go at once. */ readonly n: number; readonly replay: number; readonly at: number };

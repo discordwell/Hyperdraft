@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { asked } from '../spot-play.ts';
-import { upAt } from '../stands.ts';
+import { HIS, upAt } from '../stands.ts';
 import { batches } from './batches.ts';
 import { both, box, egg, group, loft, ring, rod, v, weather, type Pt } from './materials.ts';
 import { blend, bent, mix, treads, type Move, type Steps } from './poses.ts';
@@ -8,9 +8,9 @@ import { P } from './palette.ts';
 
 /**
  * The Prizefighter, whom she fights in Act 2 in his runs: a bare-knuckle pugilist of the old kind, half as high again as
- * anybody, in long tights and a belt with one round plate. Whole, he stands bent over with his taped fists hanging at his
- * knees. With every third of his health he stands up straighter and lifts them, and he hits another way: a jab, a hook,
- * then both fists at once. His fists, his hair and the belt's plate are the light things on him, so that is what is read
+ * anybody, in long tights and a belt with one round plate. While his blow is small he stands bent over with his taped fists
+ * hanging at his knees. With every third it grows by he stands up straighter and lifts them, and he hits another way: a jab,
+ * a hook, then both fists at once. His fists, his hair and the belt's plate are the light things on him, so that is what is read
  * of him at any size. 100 units is a tall person's height; he faces the skater, to the left.
  */
 const TALL = 149;
@@ -21,7 +21,7 @@ const DYE = { skin: 0x7a6252, tights: 0x2b2728, sash: 0x7a2c29, hair: 0xd8cfc0, 
 
 /** One way he stands: his hips, how far his back and then his chest are bent over them and turned, his head on them, and where his fists are, the near one first. */
 type Stand = { readonly hips: Pt; readonly back: number; readonly chest: number; readonly turn: number; readonly head: number; readonly fists: readonly [Pt, Pt]; readonly feet: readonly [number, number] };
-/** At rest, by how many thirds of his health are gone. */
+/** At rest, by how many thirds of the most he can hit her for his blow is. */
 const STANDS: readonly [Stand, Stand, Stand] = [
   { hips: [15, 58, 0], back: .58, chest: .5, turn: -.62, head: -.74, fists: [[-43, 27, 16], [4, 25, 28]], feet: [-17, 25] },
   { hips: [10, 65, 0], back: .3, chest: .22, turn: -.7, head: -.34, fists: [[-46, 82, 20], [-16, 72, 32]], feet: [-22, 27] },
@@ -139,7 +139,7 @@ export function prizefighter(key: string) {
   /** How far up he stands now, and when that was. He gets up over a moment, and is there at once on a stage that stands still. */
   let stood = Number.NaN, at = 0;
   const stands = (t: number): number => {
-    const f = asked.get('fists'), to = upAt(f !== undefined && 'at' in f ? f.at : 0), by = t-at;
+    const f = asked.get(HIS.blow), to = upAt(f !== undefined && 'at' in f ? f.at : 0), by = t-at;
     stood = Number.isNaN(stood) || t === 0 || by < 0 || by > 1 ? to : stood+(to-stood)*(1-Math.exp(-by*5));
     at = t;
     return stood;

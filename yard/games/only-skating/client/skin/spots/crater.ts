@@ -7,7 +7,8 @@ import * as T from 'three';
 import { box, cord, egg, loft, plate, ring, rod, type Pt } from '../materials.ts';
 import { chain } from '../monuments.ts';
 import { P } from '../palette.ts';
-import type { Kit, SpotSet } from '../spot.ts';
+import { follows, type Kit, type SpotSet } from '../spot.ts';
+import { HIS, upAt } from '../../stands.ts';
 import { fetchPainted, pane } from '../painted.ts';
 import { halo, leaned, push, sheet, turned, words, type Clock, type Group } from '../front-parts.ts';
 
@@ -17,18 +18,24 @@ import { halo, leaned, push, sheet, turned, words, type Clock, type Group } from
  */
 const RING = { url: Object.values(import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/bg.ring.webp', { query: '?url', import: 'default', eager: true }))[0]!, wide: 1400, high: 788, stands: [701, 520], unit: .98 } as const;
 
-/** Hangs it where the Attendants were, opened sideways with the stage so that its rim is where the boards from hers come down, and one lamp over it with everybody's smoke in the light. */
-function ringed(k: Kit, clock: Clock): void {
+/**
+ * Hangs it where the Attendants were, opened sideways with the stage so that its rim is where the boards from hers come down,
+ * and one lamp over it with everybody's smoke in the light. The lamp burns up with him: low while he stands loose, all of it
+ * on him with both his fists up.
+ */
+function ringed(k: Kit, clock: Clock): ReturnType<typeof follows> {
   const { url, wide, high, stands: [across, down], unit } = RING, him = .745;
   // The men bob: what is over the ropes, and nothing under them.
   pane(k.back(3.25), url, wide*unit, high*unit, [(him-.5)*2180+(wide/2-across)*unit, k.y(k.floor)+(down-high/2)*unit, 0], clock, `
     p.y+=.0036*sin(time*1.9+p.x*46.)*smoothstep(.575,.625,p.y)*(1.-smoothstep(.72,.8,p.y));`);
   const over = k.pin(him, -.02, 1.2) as Group;
   rod(over, P.iron, [0, 60, 0], [0, -30, 0], 5); loft(over, P.shadow, [[-86, 128, 128], [-78, 126, 126], [-46, 62, 62], [-30, 20, 20], [-20, 14, 14]], 1, 0, 0, 20); loft(over, P.wick, [[-84, 116, 116], [-82, 116, 116]], 1, 0, 0, 20);
-  sheet(k.pin(him, .4, .5), 1240, 860, [0, 0, 0], clock, true, `
+  const cone = sheet(k.pin(him, .4, .5), 1240, 860, [0, 0, 0], clock, true, `
     float down=1.-st.y, wide=.16+down*.62, in_=1.-smoothstep(wide*.72,wide,abs(q.x)), haze=.7+.5*puff(vec2(q.x*1.1,st.y*.9-time*.025));
-    c=vec3(1.,.8,.48); a=in_*haze*(.34*(1.-down*.62)+.16*exp(-down*9.));`).renderOrder = 1;
-  halo(over, 230, [0, -84, 60], '1.,.84,.5', clock, .8);
+    c=vec3(1.,.8,.48); a=push*in_*haze*(.34*(1.-down*.62)+.16*exp(-down*9.));`);
+  cone.renderOrder = 1;
+  const bulb = halo(over, 230, [0, -84, 60], '1.,.84,.5', clock, .8);
+  return follows(1.6, (up) => { push(cone, .55+.5*up); push(bulb, .7+.4*up); });
 }
 
 const set: SpotSet = {
@@ -114,7 +121,7 @@ const set: SpotSet = {
       // A plinth, waiting for something else of his.
       const h = y(p.y)-walk; box(deck, P.stone, x(p.x), walk+h/2-3, -16, 344, h-6, 26); box(deck, P.pewter, x(p.x), y(p.y)-4, -13, 366, 8, 30); box(deck, P.stone, x(p.x), walk+6, -13, 366, 12, 30); box(deck, P.brass, x(p.x), walk+h*.5, -1, 60, 14, 3);
     }
-    if (fights) ringed(k, clock);
+    const lit = fights ? ringed(k, clock) : null;
     // Stanchions with a rope, and two crates for the parts that came off, both labelled.
     const show = k.back(.9);
     if (!fights) for (let i = 0; i<6; i++) { const a = 60+i*200; loft(show, P.rubbed, [[-196, 24, 24], [-190, 22, 22], [-186, 5, 5], [-84, 5, 5], [-80, 10, 10], [-70, 5, 5]], 1, 0, 0, 8).position.set(a, 0, 0); if (i<5) cord(show, 0x6d2a30, [[a, -90, 0], [a+66, -124, 0], [a+134, -124, 0], [a+200, -90, 0]], 6); }
@@ -132,8 +139,8 @@ const set: SpotSet = {
     const pose = (): void => { links.forEach((g) => { g.position.y = -(far*4)%1*28*2.02; }); drum.rotation.x = far*15; weight.position.y = 470-far*300; push(up, 1+far*.8); };
     pose();
     return {
-      play: { chains: (t) => { far = t; pose(); crumbs.forEach(({ g, y: at, late }) => { const s = Math.max(0, (t*3)%1*1.5-late), on = t>0 && t<1 && s>0; g.visible = on || t === 0; g.position.y = at-(on ? 900*s*s : 0); }); } },
-      idle(time) { clock.value = time; drip.position.y = -186-(time === 0 ? 0 : (time*90)%52); },
+      play: { chains: (t) => { far = t; pose(); crumbs.forEach(({ g, y: at, late }) => { const s = Math.max(0, (t*3)%1*1.5-late), on = t>0 && t<1 && s>0; g.visible = on || t === 0; g.position.y = at-(on ? 900*s*s : 0); }); }, ...(lit === null ? {} : { [HIS.blow]: (at: number) => lit.to(upAt(at)) }) },
+      idle(time) { clock.value = time; lit?.idle(time); drip.position.y = -186-(time === 0 ? 0 : (time*90)%52); },
     };
   },
 };
