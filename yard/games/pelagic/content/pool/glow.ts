@@ -218,7 +218,7 @@ export const GLOW: Cards = {
   }),
 
   barreleye: follower({
-    name: "Barreleye", animal: "barreleye", rarity: "uncommon", step: 3, builds: ["shoal"],
+    name: "Barreleye", animal: "barreleye", rarity: "uncommon", step: 1, builds: ["shoal"],
     cost: cost(2, "glow"), body: [2, 3],
     plain: {
       text: "Every second strike of yours in a turn draws you a card.",

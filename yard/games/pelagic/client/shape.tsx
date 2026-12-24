@@ -385,7 +385,7 @@ export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly tu
 /** An act that begins on a picture: the first begins on the introduction. */
 export type ActBegun = 2 | 3;
 
-/** A card given to one of Maren's arms: `colour` is the one she picked for a card that has none; `places`, on the last of them, whose places the ghosts of all take on a full floor. */
+/** A card given to one of Maren's arms, one that counts as several to each of theirs: `colour` is the one she picked for a card that has none; `places`, on the last of them, whose places the ghosts of all take on a full floor. */
 export type InkCard = { readonly card: number; readonly colour?: Colour; readonly places?: readonly number[] };
 
 /**

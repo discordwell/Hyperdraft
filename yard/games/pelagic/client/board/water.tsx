@@ -1063,6 +1063,8 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
           <span style={BAIT_AT}><Bait n={b.playing || lane.hidden ? 0 : b.bait.each * lane.reaches} size={props.small} of={String(lane.ref)} /></span>
         </span>
       )}
+      {/* A kin's strike says no number of its own where its plate does, and still says its food. Regression (the lead, 2026-12-24): with Chum kept the hunter's 5 showed +5 and the squid's 2 nothing. */}
+      {!says && lane.comes && !lane.hidden && !b.playing && !fallen(b) && <span style={{ ...stop, pointerEvents: "none", transform: placed(from, k) }}><Bait n={b.bait.each * lane.reaches} size={props.small} of={String(lane.ref)} /></span>}
       {props.math && !lane.hidden && !b.playing && lane.comes && lane.bites === null && (
         <span {...lands} style={{ ...stop, transform: placed(end, k) }}>
           <Tag size={props.small} tone={lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(lane.ref)} attrs={WORKING}>{lane.reaches > 0 ? `−${lane.reaches}` : "0"}</Tag>

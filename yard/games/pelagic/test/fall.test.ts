@@ -159,6 +159,15 @@ describe("the floor", () => {
     expect(does.filter((x) => x.startsWith("in=")).length).toBe(6);
     expect(does.filter((x) => /^ink:.*d;in=/.test(x)).length).toBe(6);
   });
+  it("the bots are given a Cuttlefish alone in each colour, and practised in each mix of them", () => {
+    const inks = (hand: readonly string[]): readonly string[] => {
+      const w = new Water({ hand, fight: { inks: 1 } });
+      return legalActions(w.game, w.state).flatMap(({ action: a }) => (a.t === "mech" && a.payload.startsWith("ink:") ? [a.payload.replace(/c\d+/g, "c")] : []));
+    };
+    expect(inks(["cuttlefish"])).toEqual(["ink:cg", "ink:cd", "ink:ch"]);
+    expect(inks(["cuttlefish+"])).toEqual(["ink:cg", "ink:cgd", "ink:cgh", "ink:cd", "ink:cdh", "ink:ch"]);
+    expect(inks(["krill", "cuttlefish"])).toEqual(["ink:cg", "ink:c.cg", "ink:cd", "ink:c.cd", "ink:ch", "ink:c.ch"]);
+  });
   it("the one a card was let go on makes room for it though all of them leave and join again before that", () => {
     // Regression (a stranger's whole run, 2026-12-24): "the Moray I dropped on the little Wreckfish is dead and the Wreckfish lives."
     const w = at({ floor: ["big^2", "wee", ...FULL.slice(2)], hand: ["caller"] }).cast("caller", { on: "big" });

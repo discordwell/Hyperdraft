@@ -26,7 +26,7 @@ import type { NextFree } from "./mana.ts";
 import { CAST, blindNext, costFree, costNow, dryness, eachRise, laysEach, laysNow, manaNow, nextFree, spentOn, uncast } from "./mana.ts";
 import { BLIND, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
-import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, wantsPlace, youngAsked } from "./play.ts";
+import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, fillsInk, inkTakes, riseProblem, wantsPlace, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
 import { bearerId } from "./queue.ts";
 import { countsRead } from "./scales.ts";
@@ -280,6 +280,8 @@ export type HandView = {
   readonly trades: boolean;
   /** What it would do as an ink, by its colours; empty: she picks one. */
   readonly clouds: readonly Colour[];
+  /** In the ink it counts as every card still missing (Cuttlefish), all in one colour (1) or each in its own (2); 0 for any other. */
+  readonly fills: 0 | 1 | 2;
   /** On a full floor, those of hers one of whose places it must take: it is let go on that one. */
   readonly places: readonly number[];
   /** Who would sink to make room if she played it now, whole and young where she can do both, beside the one whose place it takes: followers, itself, or one that it brings; nobody while there is a place. */
@@ -624,7 +626,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   if (inst === undefined) return null;
   const name = cardNamed(es, Number(uid));
   const fc = cardOf(game, inst.card);
-  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, rooms: 0, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, trades: false, clouds: cloudsOf(es, uid), places: [], room: [], counts: [] };
+  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, rooms: 0, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, trades: false, clouds: cloudsOf(es, uid), fills: 0, places: [], room: [], counts: [] };
   const face = faceAt(fc, inst.tier);
   const need = face.keywords.find((k) => k.kw === "young");
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
@@ -646,6 +648,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     aims: aimsOf(es, s, face.ask, legal({ way: "whole" })),
     trades: face.rule.some((line) => line.includes("trade(")),
     clouds: cloudsOf(es, uid),
+    fills: fillsInk(es, s, Number(uid)),
     places: wantsPlace(es, s, uid, fc, { way: "whole" }) || (need !== undefined && wantsPlace(es, s, uid, fc, { way: "young" })) ? s.followers.map((f) => f.id) : [],
     room: roomFor(es, s, uid),
     counts: countSaid(face.text) !== null ? [] : nowOf(es, s, countsRead(game, face.rule), Number(uid), null),

@@ -1019,6 +1019,27 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // The next trick this turn happens once more for each trick before it. (Scraps, and Same Again.)
     practised: [[{ hand: ["scraps", "same-again+", "nip"] }, (w) => w.cast("scraps").cast("same-again+").cast("nip", { at: "hunter" }), { dealt: 3 * 2 }]],
   },
+  cuttlefish: {
+    // In the ink, it counts as every card still missing.
+    plain: [
+      [{ hand: ["cuttlefish"], fight: { inks: 2 } }, (w) => w.ink("cuttlefish:d"), { floor: ["ghost 0/3", "ghost 0/3", "ghost 0/3"], hand: [], spent: ["cuttlefish"], also: (w) => expect(w.s.ledger.fight).toMatchObject({ inks: 3, inkcards: 3 }) }],
+      [{ hand: ["grouper", "cuttlefish", "nip"], fight: { inks: 2 } }, (w) => w.ink("grouper", "cuttlefish:h"), { floor: ["ghost 0/3"], dealt: 2, hand: ["nip"] }],
+      // One colour for all of it, and nothing after it: another of its kind neither.
+      [{ hand: ["cuttlefish"], fight: { inks: 1 } }, (w) => expect(() => w.ink("cuttlefish:gd")).toThrow(/refused/), { hand: ["cuttlefish"] }],
+      [{ hand: ["cuttlefish", "cuttlefish+", "krill"], fight: { inks: 1 } }, (w) => { for (const last of ["krill", "cuttlefish+:g"]) expect(() => w.ink("cuttlefish:g", last)).toThrow(/refused/); }, {}],
+      // On a full floor she says whose places its ghosts take, one for each.
+      [{ floor: ["wreckfish", "wreckfish", "wreckfish", "wreckfish", "krill"], hand: ["cuttlefish"], fight: { inks: 1 } }, (w) => { expect(() => w.ink("cuttlefish:d")).toThrow(/refused/); w.ink("cuttlefish:d@krill"); }, { floor: ["wreckfish 4/4", "wreckfish 4/4", "wreckfish 4/4", "wreckfish 4/4", "ghost 0/3", "ghost 0/3"] }],
+    ],
+    // In the ink, it counts as every card still missing, each in the colour you pick.
+    practised: [
+      [{ hand: ["cuttlefish+"], fight: { inks: 2 } }, (w) => w.ink("cuttlefish+:gdh"), { floor: ["ghost 0/3"], dealt: 1, hand: [], also: (w) => expect(w.mark("hunter", "dazzled")).toBe(1) }],
+      // Two of them for the third ink: one is enough, and the other waits for the fourth.
+      [{ hand: ["cuttlefish+", "cuttlefish+"], fight: { inks: 2 } }, (w) => { w.ink("cuttlefish+:hhh"); expect(w.hand).toEqual(["cuttlefish+"]); w.end().ink("cuttlefish+:hhhh"); }, { dealt: 3 + 4 }],
+      // Every ink twice, and Black Water counts what it stood for.
+      [{ floor: ["vampire-squid"], hand: ["cuttlefish+", "black-water+"], fight: { inks: 2 } }, (w) => w.ink("cuttlefish+:hhg").cast("black-water+"), { dealt: 4 + 9, also: (w) => expect(w.mark("hunter", "dazzled")).toBe(2) }],
+      [{ hand: ["cuttlefish+"], fight: { inks: 2 } }, (w) => expect(() => w.ink("cuttlefish+:gd")).toThrow(/refused/), { hand: ["cuttlefish+"] }],
+    ],
+  },
   "black-water": {
     // The hunter takes 3 for each time you inked this fight.
     plain: [
