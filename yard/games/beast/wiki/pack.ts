@@ -41,7 +41,7 @@ export const burstShare = share(cage.burstBps);
 /** How many cards the last boss lets in free. */
 export const bagFree = freeCards(game)!;
 /** What a cell of so many things pays (the cage's own `cellPay`). */
-export const cellOf = (heads: number): number => cellPay({ heads, classes: Array.from({ length: heads }, () => "safe" as const) }, false);
+export const cellOf = (heads: number): number => cellPay({ heads });
 /** The sizes of dare the pack's cards bet on, each once, the least first. */
 export const dareSizes: readonly number[] = [
   ...new Set(

@@ -5,8 +5,8 @@
 //
 // - Special Guest (`guest` on it): in the cage the thing counts one more head, and never two, at its door, in its cell
 //   (the prize money's square), in a dare's heads and in every heads reader, through the cage's `heads` point; it pushes
-//   as itself. It stays on the thing until the thing is caged, through a burst too. `scareByGuests` and `creepByGuests`
-//   read how many stand on the board, loose or caged.
+//   as itself. It stays on the thing until the thing is caged, through a burst too. `scareByGuests` reads how
+//   many stand on the board, loose or caged.
 // - The heads readers (`blockByHeads`, `hypeByHeads`, `barsByHeads`): n for each head in the cage.
 // - Help Me Out (`barsOnRun`, a power): each thing that runs in puts up n percent of its push as bars; copies add.
 // - Peer Pressure (`scareByHeads`, aimed; A3 r2, judge-bold B21 and judge-sameness 1.2): its thing n for each head in the
@@ -42,7 +42,6 @@ import { BAR, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import { numberWord } from "../words.ts";
 import type { Family, PushTold, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
-import { familyOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.crowd`), plain JSON. */
 export type CrowdState = {
@@ -181,8 +180,7 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
       return n * stateOf(s).shutIn;
     // Its card makes its thing a guest first: one more, unless the thing is one. Where some of what is loose are guests
     // and some are not, the count is the target's, and the aim's preview says it.
-    case "scareByGuests":
-    case "creepByGuests": {
+    case "scareByGuests": {
       const loose = kit.loose();
       const already = loose.filter((th) => guestsOf(s, th.uid) > 0).length;
       return already > 0 && already < loose.length ? null : n * (guestsHere(s, port) + (already > 0 ? 0 : 1));
@@ -240,10 +238,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "scareByGuests":
       if (aim !== undefined) kit.frighten(aim.uid, n * guestsHere(s, port));
-      return;
-    case "creepByGuests":
-      // The Dread's own word gives it, so its stack credits the card and ticks as any other.
-      familyOf("creep")!.apply("creep", { ...w, n: n * guestsHere(s, port) });
       return;
     case "scareByShut":
       kit.frightenLoose(n * stateOf(s).shutIn);
@@ -342,8 +336,6 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `frighten every loose thing ${num} for each loose thing`;
     case "scareByGuests":
       return `frighten ${who} ${num} for each thing that counts as more than 1 in the cage`;
-    case "creepByGuests":
-      return `give ${who} ${q((n) => (n === 1 ? "Chill" : "Chills"))} for each thing that counts as more than 1 in the cage`;
     case "scareByShut":
       return `frighten every loose thing ${num} for each thing shut in`;
     case "usedUpOn":
@@ -390,8 +382,6 @@ const RUNNERS = FIGHT.doors * CELL;
 const SAME_CLASS = 0.5;
 /** A row's second side: a thing stands on both sides of its target in a room of three or more. */
 const BOTH = 1.4;
-/** The times Creeped Out lands before its thing is caged (ops/dread.ts prices its own stacks at the same). */
-const TICKS = 2;
 /** Special Guests a fight takes, in a deck that holds a maker (Plus One, the reader's share of decks). */
 const GUESTS = FIGHT.reader;
 /**
@@ -445,8 +435,6 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // The guest its own card makes, and those a deck that makes them has out already.
     case "scareByGuests":
       return fright(n * (1 + GUESTS));
-    case "creepByGuests":
-      return fright(n * (1 + GUESTS) * TICKS);
     case "scareByShut":
       return fright(n * CELL * FIGHT.later) * FIGHT.loose;
     // A second play in a long fight is what the word gives; what it takes is every play after.
@@ -579,12 +567,11 @@ export const crowd: Family = {
     passBoth: "its Fright",
     scareByLoose: "loose things",
     scareByGuests: "things that count as 2",
-    creepByGuests: "things that count as 2",
     scareByShut: "things in the cage",
   } satisfies Partial<Record<PoolCardEv, ScalesCount>>,
-  // Fire Drill's floor of Fright, and the loose things it has just named; Bring a Friend's thing, and then its class.
-  joins: (ev, k, q, last) =>
-    ev === "runAll" && last.ev === "scareLoose" ? `${last.text}. ${runsAt("Each", k)}` : ev === "scareClass" && last.ev === "scare" ? `${last.text}, then every loose thing of its class ${q(() => "")}` : null,
+  // Bring a Friend's thing, and then its class.
+  joins: (ev, _k, q, last) =>
+    ev === "scareClass" && last.ev === "scare" ? `${last.text}, then every loose thing of its class ${q(() => "")}` : null,
   line,
   counts,
   value,

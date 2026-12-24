@@ -317,7 +317,7 @@ describe("the cage's parts on a fight", () => {
   it("draw a dare on a clean break with no head count, and never call it one that cannot be won", () => {
     const s = play(fightWithHand([["surprise", 5], ["dont_flinch", 5]], { dont_flinch: 1 }), "dont_flinch");
     const { markup, t } = parts(s);
-    expect(t.dare.open[0]).toMatchObject({ now: "open", pays: 10, forfeit: 7, clean: { perHead: 0 } });
+    expect(t.dare.open[0]).toMatchObject({ now: "open", pays: 10, forfeit: 7, clean: true });
     expect(markup).not.toContain(`data-value-of="${VALUE.dareBet(0)}"`);
     const chip = walk(markup).elements.find((a) => a["data-dare"] === "0")!;
     expect(chip["data-tip"]).toBe("Dare: the next door shuts on a calm cage");
@@ -825,12 +825,13 @@ describe("a thing's push chip", () => {
   // its panic", and its page that it pushes 5: the trophy's 2 had no name. Each part of any thing's push is said by what
   // gives it.
   it("says each part of the push by what gives it", () => {
+    const bare = viewOf(foeFight(["lab_rat"], ["knitted"])).things[0]!;
+    expect(pushOfLine(bare), "with no trophy").not.toContain("of its own");
     const f = foeFight(["lab_rat"], ["knitted"], { trophies: ["found_footage", "seekers_lamp"] });
     const [rat] = f.things;
-    expect(pushOfLine(viewOf(f).things[0]!), "before").not.toContain("of its own");
     const x = viewOf({ ...f, s: play(f.s, "knitted", rat) }).things[0]!;
     const own = x.push - x.pushed!.reduce((a, p) => a + p.n, 0);
-    expect(own, "its page's number").toBe(viewOf(f).things[0]!.push);
+    expect(own, "its page's number").toBe(bare.push);
     expect(pushOfLine(x)).toMatch(new RegExp(`with ${x.push}: ${own} of its own, \\d+ from .+ and \\d+ from .+\\.`));
     expect(pushOfLine(x)).toContain("from Found Footage");
     const g = foeFight(["rats"], ["duck"]);

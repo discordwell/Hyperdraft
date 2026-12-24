@@ -3,7 +3,7 @@
 // played on the pack through the engine and read as the text game narrates it. Each fails on the lane's head b7bf2483c
 // for the reason its name gives.
 
-import { CAGE_POOL, CAGE_TUNING } from "../mechanics/cage/tuning.ts";
+import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { caseId, economyValue, legalActions, observe, panelsOf, step, moduleRelicText } from "../../../packages/core/src/index.ts";
@@ -93,22 +93,22 @@ describe("T5 r9: the defects this round's lookers found", () => {
 
   // Looker-rules 3 (LN139, LN297, LN296): The Bullhorn lifted the first loud card of any size, the starter's own Surprise!
   // every turn, a big card for Party Popper: with Popper and no card taken a run won 164 of 200.
-  // A3 r1 (synthesis 3, B14): every big card as printed, and a card aimed after one; never a Surprise! before one.
-  it("R3: The Bullhorn lifts a big card, never the starter's Surprise! before one", () => {
-    const s = handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"], fight: "monitor" }), ["surprise", "jump_scare"]);
+  // 2026-12-24: every Loud is 1 more, which leaves the starter's Surprise! under Party Popper's 3.
+  it("R3: The Bullhorn makes every loud card 1 louder, the starter's Surprise! still under Loud 3, and a quiet card stays quiet", () => {
+    const s = handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"], fight: "monitor" }), ["surprise", "jump_scare", "put_up_bars"]);
     const first = playKind(s, "surprise");
-    expect(first.lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
+    expect(first.lines).toContain(`The Bullhorn: this card is Loud ${1 + CAGE_TUNING.bullhorn}.`);
+    expect(1 + CAGE_TUNING.bullhorn).toBeLessThan(CAGE_TUNING.bigLoud);
+    expect(playKind(s, "put_up_bars").lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
     expect(playKind(first.state, "jump_scare").lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`As each fight starts, every loose thing takes 6 Fright. Cards printed Loud 3 or more get Loud +${CAGE_TUNING.bullhorn}. Price: after one, cards you aim get Loud +${CAGE_POOL.bullhornAimed} that turn.`);
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`Every Loud is ${CAGE_TUNING.bullhorn} more. Price: in the cage too.`);
   });
 
-  // A3 r2 (judge-true-text TT-1): The Bullhorn read the Loud the families had lifted, so Up to Eleven made Hello,
-  // Everybody! (printed Loud 2) a card it lifted, where its words say "printed".
-  it("The Bullhorn lifts only a card of Loud 3 or more as printed: not a card Up to Eleven made big", () => {
+  it("The Bullhorn's 1 comes on top of what Up to Eleven gives a card", () => {
     const s = handOf(packFight([...STARTER, "eleven"], { relics: ["bullhorn"] }), ["eleven", "hello"]);
     const lifted = playKind(s, "eleven");
     expect(lifted.lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
-    expect(playKind(lifted.state, "hello").lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
+    expect(playKind(lifted.state, "hello").lines).toContain(`The Bullhorn: this card is Loud ${2 + 3 + CAGE_TUNING.bullhorn}.`);
   });
 
   // Looker-rules 5 (LN319, LN77): Ruth read one card's page at a Rest, and on Hard, where nothing heals between fights,
