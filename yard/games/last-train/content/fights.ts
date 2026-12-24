@@ -11,17 +11,19 @@
 // Core's act still names leads (rules 106 to 122): each act names its fights' leads as the lead board did, and a run on
 // the chart reads none of them.
 
-import type { ActDef, CaseDef, CaseId, EnemySlot, LeadDef, LeadId, LeadKind, NonEmpty } from "../../../packages/core/src/index.ts";
+import type { ActDef, BossDef, CaseDef, CaseId, EnemySlot, LeadDef, LeadId, LeadKind, NonEmpty } from "../../../packages/core/src/index.ts";
 import { leadId } from "../../../packages/core/src/index.ts";
 import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import type { CaseData, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { FightKind, FightRow } from "./fights/rows.ts";
+import type { FightRow } from "./fights/rows.ts";
 import type { ActNo, FightKey, FoeKey } from "./keys.ts";
 import { startOf } from "./foes.ts";
-import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, fight, foe } from "./keys.ts";
+import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, fight, fightsOf, foe } from "./keys.ts";
 import { seamsOf } from "./seams.ts";
+
+export { fightsOf };
 
 /** The foes in each fight's room, in board order. */
 export const ROOMS = Object.fromEntries(FIGHT_KEYS.map((key) => [key, FIGHTS[key].room.map((f) => (typeof f === "string" ? f : f.foe))])) as unknown as Readonly<Record<FightKey, NonEmpty<FoeKey>>>;
@@ -100,18 +102,17 @@ function lead(key: FightKey, kind: LeadKind): LeadDef {
 const ACT_NAMES: Readonly<Record<ActNo, string>> = { 1: "The Low Country", 2: "The Steerworks", 3: "Over the Moon" };
 const ACT_NOS: readonly ActNo[] = [1, 2, 3];
 
-/** An act's dealt fights of a kind, in their order. */
-export const fightsOf = (act: ActNo, kind: FightKind): readonly FightKey[] => FIGHT_KEYS.filter((k) => FIGHTS[k].act === act && FIGHTS[k].kind === kind);
-
 /** An act as the lead board had it: its first plain fight is its pool, its second its midpoint. `hard` is null for an act with no hard fight. */
-type Board = { readonly act: ActNo; readonly name: string; readonly open: readonly FightKey[]; readonly pool: FightKey; readonly midpoint: FightKey; readonly hard: FightKey | null; readonly boss: FightKey };
+type Board = { readonly act: ActNo; readonly name: string; readonly open: readonly FightKey[]; readonly pool: FightKey; readonly midpoint: FightKey; readonly hard: FightKey | null; readonly bosses: readonly FightKey[] };
 const BOARDS: readonly Board[] = ACT_NOS.map((act): Board => {
   const [pool, midpoint] = fightsOf(act, "plain");
-  return { act, name: ACT_NAMES[act], open: fightsOf(act, "open"), pool: pool!, midpoint: midpoint!, hard: fightsOf(act, "hard")[0] ?? null, boss: fightsOf(act, "boss")[0]! };
+  return { act, name: ACT_NAMES[act], open: fightsOf(act, "open"), pool: pool!, midpoint: midpoint!, hard: fightsOf(act, "hard")[0] ?? null, bosses: fightsOf(act, "boss") };
 });
 
 /** Every lead of the three acts: each act's pool lead, midpoint, hard fight's lead and street lead. */
 export const LEADS: readonly LeadDef[] = BOARDS.flatMap((b) => [lead(b.pool, "pool"), lead(b.midpoint, "midpoint"), ...(b.hard === null ? [] : [lead(b.hard, "elite")]), ...b.open.map((key) => lead(key, "street"))]);
+
+const bossOf = (key: FightKey): BossDef => ({ variants: [], fallback: fight(key) });
 
 /** The three acts, each with the scenes the story plays at its seams (seams.ts). */
 export const ACTS: NonEmpty<ActDef> = BOARDS.map(
@@ -120,7 +121,8 @@ export const ACTS: NonEmpty<ActDef> = BOARDS.map(
     act: b.act,
     name: b.name,
     coldOpens: b.open.map(fight) as unknown as NonEmpty<CaseId>,
-    boss: { variants: [], fallback: fight(b.boss) },
+    boss: bossOf(b.bosses[0]!),
+    ...(b.bosses.length === 1 ? {} : { others: { bosses: b.bosses.slice(1).map(bossOf) } }),
     midpoint: leadOf(b.midpoint),
     elites: [leadOf(b.hard ?? b.pool)],
     pool: [leadOf(b.pool)],

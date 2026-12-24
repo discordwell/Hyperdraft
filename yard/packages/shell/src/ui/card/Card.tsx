@@ -26,11 +26,11 @@ import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
 import { EXPLANATION, ExplainContext } from "../explain.ts";
 import { cardPage } from "../../wiki/pages.ts";
 import { useTerms } from "../../wiki/terms.ts";
-import type { NowRun } from "./diff.ts";
-import { newIn } from "./diff.ts";
+import type { Change, NowRun } from "./diff.ts";
+import { changeIn, newIn } from "./diff.ts";
 import { setCardFace, wordsOf } from "./faces.ts";
-import type { Keyword, TextPart } from "./keywords.ts";
-import { glyphGroups, textParts } from "./keywords.ts";
+import type { Keyword, TextPart, WordSource } from "./keywords.ts";
+import { glyphGroups, textParts, wordsMarked } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
 import { BriefFace, LOW } from "./Brief.tsx";
 import type { Marked } from "./rarity.tsx";
@@ -391,45 +391,80 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   );
 }
 
-/** Rules text with each keyword bold and each glyph drawn; with Names on, each glyph's name as `names` says. */
 /** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
 export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
   return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
 }
 
-export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: Tipped; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined }) {
-  const { was, ...rest } = props;
-  // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn. A number and the word
-  // after it stay on one line, as they do unmarked (keywords.ts `wordParts`), and so does a run of glyphs marked in part.
-  if (was !== undefined && was !== rest.text) {
-    const runs = newIn(was, rest.text);
-    const piece = (p: NowRun[number], i: number) => {
-      const words = <PlainRules key={i} {...rest} text={p.text} />;
-      return p.fresh ? <mark key={i} className="card-new">{words}</mark> : words;
-    };
-    return (
-      <>
-        {runs.map((run, i) => (
-          <Fragment key={i}>
-            {i > 0 && (/\d$/.test(runs[i - 1]!.at(-1)!.text) && !run[0]!.text.startsWith("{") ? "\u00a0" : " ")}
-            {run.length === 1 ? run.map(piece) : <span style={{ whiteSpace: "nowrap" }}>{run.map(piece)}</span>}
-          </Fragment>
-        ))}
-      </>
-    );
-  }
+/** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says; in its parts where the game's cards have them (`CardSlots.sides`). */
+export function RulesText(props: RulesProps) {
+  const sides = useStore().skin.card?.sides;
+  const now = sides?.(props.text) ?? null;
+  if (now === null) return <SaidRules {...props} />;
+  const before = props.was === undefined ? null : (sides?.(props.was) ?? null);
+  return (
+    <>
+      {now.map((s, i) => (
+        <div key={i} data-side={i}>
+          <span data-side-name="">
+            <PlainRules {...props} text={s.name} />
+          </span>
+          <span style={{ fontSize: 0 }}>{s.mark}</span>
+          <SaidRules {...props} text={s.text.trimEnd()} was={before === null ? props.was : before[i]?.text.trimEnd()} />
+          {/* What parts it from the next in the card's words, for whoever hears or copies them. */}
+          {/\s$/.test(s.text) && " "}
+        </div>
+      ))}
+    </>
+  );
+}
+
+type RulesProps = { readonly text: string; readonly size: number; readonly tips: Tipped; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined; /** Each change is written where it is (`CardFace.was.inPlace`). */ readonly inPlace?: boolean };
+
+function SaidRules(props: RulesProps) {
+  const { was, inPlace, ...rest } = props;
+  if (inPlace === true && was !== undefined && was !== rest.text) return <ChangedRules {...rest} was={was} />;
+  // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn.
+  if (was !== undefined && was !== rest.text) return <NewRules {...rest} was={was} />;
   return <PlainRules {...rest} />;
 }
 
+/** The words with each change in its place: what it was, and what it is now after an arrow; words added stand alone in the new ink, words gone are struck through. */
+function ChangedRules(props: { readonly text: string; readonly was: string; readonly size: number; readonly tips: Tipped; readonly names?: NamesOnFace | undefined }) {
+  const { was, ...rest } = props;
+  const piece = (c: Change, i: number) => {
+    if ("text" in c) return <PlainRules key={i} {...rest} text={c.text} />;
+    const number = /^\d+$/.test(c.now) && c.was.length <= 4;
+    const old = c.was === "" ? null : <span className="card-was" data-gone={c.now === "" ? "" : undefined}><PlainRules {...rest} tips={false} text={c.was} /></span>;
+    const now = c.now === "" ? null : <mark className="card-new"><PlainRules {...rest} text={c.now} /></mark>;
+    return (
+      <span key={i} data-change={number ? "number" : "words"} style={c.was.length + c.now.length <= 16 ? { whiteSpace: "nowrap" } : undefined}>
+        {old}
+        {old !== null && now !== null && <span className="card-to" aria-label="now">{ARROW}</span>}
+        {now}
+      </span>
+    );
+  };
+  return (
+    <>
+      {changeIn(was, rest.text).map((run, i) => (
+        <Fragment key={i}>
+          {i > 0 && " "}
+          {run.length === 1 ? run.map(piece) : <span style={{ whiteSpace: run.some((c) => !("text" in c) && c.now.length > 16) ? undefined : "nowrap" }}>{run.map(piece)}</span>}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+/** Between what a thing was and what it is now. */
+const ARROW = "\u25b8";
+
 function PlainRules(props: { readonly text: string; readonly size: number; readonly tips: Tipped; readonly names?: NamesOnFace | undefined }) {
-  const store = useStore();
   const labels = useSnap().shell.settings.labels ? (props.names ?? "under") : null;
   const part = (p: TextPart, i: number | string): ReactNode =>
     p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <TextGlyph key={i} name={p.name} size={props.size} labels={labels} />;
-  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break). A game's terms mark
-  // its words where it gives them (ui/Words.tsx), else its keywords.
-  const terms = useTerms();
-  const out: ReactNode[] = glyphGroups(textParts(props.text, terms ?? store.game.words.keywords)).map((p, i) =>
+  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break).
+  const out: ReactNode[] = glyphGroups(textParts(props.text, useWordSource())).map((p, i) =>
     p.t === "group" ? (
       <span key={i} data-glyph-group="" style={{ whiteSpace: "nowrap" }}>
         {p.parts.map((q, j) => part(q, `${i}.${j}`))}
@@ -439,6 +474,36 @@ function PlainRules(props: { readonly text: string; readonly size: number; reado
     ),
   );
   return <>{out}</>;
+}
+
+/** What marks the words of a card: the game's terms where it gives them (ui/Words.tsx), else its keywords. */
+function useWordSource(): WordSource {
+  const { words } = useStore().game;
+  return useTerms() ?? words.keywords;
+}
+
+/**
+ * The words with those `was` did not have marked, a term by its whole name. A number and the word after it stay on one
+ * line, as they do unmarked (keywords.ts `wordParts`), and so does a run of glyphs marked in part.
+ */
+function NewRules(props: { readonly text: string; readonly was: string; readonly size: number; readonly tips: Tipped; readonly names?: NamesOnFace | undefined }) {
+  const { was, ...rest } = props;
+  const source = useWordSource();
+  const runs = newIn(was, rest.text, (text) => wordsMarked(text, source));
+  const piece = (p: NowRun[number], i: number) => {
+    const words = <PlainRules key={i} {...rest} text={p.text} />;
+    return p.fresh ? <mark key={i} className="card-new">{words}</mark> : words;
+  };
+  return (
+    <>
+      {runs.map((run, i) => (
+        <Fragment key={i}>
+          {i > 0 && (/\d$/.test(runs[i - 1]!.at(-1)!.text) && !run[0]!.text.startsWith("{") ? "\u00a0" : " ")}
+          {run.length === 1 ? run.map(piece) : <span style={{ whiteSpace: "nowrap" }}>{run.map(piece)}</span>}
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 export function CardBack(props: { readonly w: number; readonly h: number }) {
@@ -980,7 +1045,63 @@ const fits = new Kept<Fit>(1500), measures = new Kept<unknown>(3000);
 /** Makes a measure of the face as it is drawn now, or finds the one made already. */
 type Once = <T>(what: string, measure: () => T) => T;
 
+/** A card: the shell's face, or the game's own (`CardSlots.whole`) in the same element. */
 export function Card(props: CardProps) {
+  const whole = useStore().skin.card?.whole;
+  if (whole === undefined || props.faceDown === true) return <ShellCard {...props} />;
+  const { face, w, h } = props;
+  const narrow = props.spine === true || props.brief === true;
+  return <OwnCard {...props} drawn={whole({ face, w, h, zone: props.zone ?? null, narrow, inSight: props.inSight ?? w, playable: props.playable !== false, selected: props.selected === true, tips: props.tips === true, says: props.says ?? null, readAt: props.readAt ?? 0, onCut: props.onCut })} />;
+}
+
+function OwnCard(props: CardProps & { readonly drawn: ReactNode }) {
+  const phone = useForm() === "phone";
+  const flying = useFlying(props.face.uid);
+  const thing = useCardThing(props.face, props, phone ? marked(props.face.rarity) : null);
+  return (
+    <CardBox card={props} thing={thing} flying={flying}>
+      {props.drawn}
+    </CardBox>
+  );
+}
+
+/** A card's element, whatever is drawn in it: what the page reads of the card, its explanation, its presses and its flight. */
+function CardBox(props: { readonly card: CardProps; readonly thing: ReturnType<typeof useCardThing>; readonly flying: boolean; readonly names?: "after" | undefined; readonly children: ReactNode }) {
+  const { face: f, w, h, ...card } = props.card;
+  const { ref, on } = props.thing;
+  return (
+    <div
+      className="card"
+      data-card={f.title}
+      data-card-uid={f.uid}
+      data-card-zone={card.zone}
+      data-read={card.read === true ? "" : undefined}
+      data-card-kind={f.kind}
+      data-names={props.names}
+      data-rarity={f.rarity}
+      data-upgraded={f.upgraded ? "true" : undefined}
+      data-tier={f.tier}
+      data-selected={card.selected === true ? "true" : undefined}
+      data-flying={props.flying ? "" : undefined}
+      ref={ref}
+      data-thing={on === null || f.id === undefined ? undefined : `c:${f.id}`}
+      onPointerDown={on === null ? card.onPointerDown : on.onPointerDown}
+      onPointerEnter={on?.onPointerEnter}
+      onPointerLeave={on?.onPointerLeave}
+      onPointerMove={on?.onPointerMove}
+      onPointerUp={on?.onPointerUp}
+      onPointerCancel={on?.onPointerCancel}
+      onClickCapture={on?.onClickCapture}
+      onContextMenu={on?.onContextMenu}
+      onClick={card.onClick}
+      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(card.onPointerDown === undefined ? {} : DRAGGED), ...card.style, ...(props.flying ? { visibility: "hidden" } : {}) }}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+function ShellCard(props: CardProps) {
   const f = props.face;
   const store = useStore();
   const flying = useFlying(f.uid);
@@ -1123,7 +1244,7 @@ export function Card(props: CardProps) {
   const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
   // The claim rides on the mark that shows it, the skin's own mark or the shell's; a card with no cost carries it by itself.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
-  const cost =
+  const costNow =
     slots?.cost !== undefined ? (
       props.says === null || props.says === undefined ? (
         slots.cost(f, at)
@@ -1137,6 +1258,17 @@ export function Card(props: CardProps) {
     ) : f.cost === null ? null : (
       <span className="card-cost display" {...says} data-playable={knocked ? "false" : "true"} data-new={f.was !== undefined && f.was.cost !== f.cost ? "" : undefined} aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}>
         {f.cost}
+      </span>
+    );
+  // A cost that is another, written in its place: the mark it had, small, and the one it has now.
+  const cost =
+    f.was?.inPlace !== true || f.was.cost === f.cost ? costNow : (
+      <span data-change="cost" style={{ display: "inline-flex", alignItems: "center", flex: "none", gap: 1 }}>
+        <span className="card-was card-cost display" style={{ width: Math.round(disc * 0.8), height: Math.round(disc * 0.8), fontSize: narrow ? 14 : 16 }}>
+          {f.was.cost}
+        </span>
+        <span className="card-to" aria-label="now">{ARROW}</span>
+        {costNow}
       </span>
     );
   // The title on a row of its own under the cost (name.ts `phoneNameSteps`): the whole width, clear of the rarity mark
@@ -1156,32 +1288,7 @@ export function Card(props: CardProps) {
   const beside = lay?.at === "beside" ? lay.picture + SPINE_PICTURE.gap : 0;
   const above = lay?.at === "above" ? lay.picture + SPINE_PICTURE.gap : 0;
   return (
-    <div
-      className="card"
-      data-card={f.title}
-      data-card-uid={f.uid}
-      data-card-zone={props.zone}
-      data-read={props.read === true ? "" : undefined}
-      data-card-kind={f.kind}
-      data-names={labels && now.names === "after" ? "after" : undefined}
-      data-rarity={f.rarity}
-      data-upgraded={f.upgraded ? "true" : undefined}
-      data-tier={f.tier}
-      data-selected={props.selected === true ? "true" : undefined}
-      data-flying={flying ? "" : undefined}
-      ref={thing.ref}
-      data-thing={thing.on === null || f.id === undefined ? undefined : `c:${f.id}`}
-      onPointerDown={thing.on === null ? props.onPointerDown : thing.on.onPointerDown}
-      onPointerEnter={thing.on?.onPointerEnter}
-      onPointerLeave={thing.on?.onPointerLeave}
-      onPointerMove={thing.on?.onPointerMove}
-      onPointerUp={thing.on?.onPointerUp}
-      onPointerCancel={thing.on?.onPointerCancel}
-      onClickCapture={thing.on?.onClickCapture}
-      onContextMenu={thing.on?.onContextMenu}
-      onClick={props.onClick}
-      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(props.onPointerDown === undefined ? {} : DRAGGED), ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
-    >
+    <CardBox card={props} thing={thing} flying={flying} names={labels && now.names === "after" ? "after" : undefined}>
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
         <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: stroke }} />
         {f.upgraded && <path d={framePath(w - 2 * inset, h - 2 * inset, 1.5, Math.max(1, radius - inset + 1))} transform={`translate(${inset} ${inset})`} style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
@@ -1221,7 +1328,7 @@ export function Card(props: CardProps) {
             <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(lastFoot === 0 ? {} : { marginBottom: -lastFoot, paddingBottom: lastFoot }), ...(props.wordsClear === undefined ? {} : { marginLeft: props.wordsClear[0], marginRight: props.wordsClear[1] }), ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
                 {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} stopped={f.stopped === true} size={said.px} tips={props.tips ?? false} />}
-                {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} size={said.px} tips={props.tips ?? false} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips ?? false} names={now.names} was={f.was?.text} />}
+                {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} size={said.px} tips={props.tips ?? false} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips ?? false} names={now.names} was={f.was?.text} inPlace={f.was?.inPlace === true} />}
               </div>
             </div>
           </div>
@@ -1247,6 +1354,6 @@ export function Card(props: CardProps) {
           <Glyph name={f.glyph} size={disc} />
         </span>
       )}
-    </div>
+    </CardBox>
   );
 }

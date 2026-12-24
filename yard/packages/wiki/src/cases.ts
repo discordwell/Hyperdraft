@@ -261,7 +261,7 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
 }
 
 /** What must be so for whoever a slot names to be there, as a clause that cites no rule: "only if you have the King's horn", "from day 5"; null for one who always is. */
-function slotOnly(game: Game, slot: EnemySlot): string | null {
+export function slotOnly(game: Game, slot: EnemySlot): string | null {
   const of = [
     ...(slot.ifFlag === undefined ? [] : [slotWhen(game, slot.ifFlag)]),
     ...(slot.ifFists === undefined ? [] : [`only if you have closed ${slot.ifFists} ordinary ${wordsOf(game).fight}s by beating everybody`]),

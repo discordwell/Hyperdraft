@@ -193,7 +193,7 @@ export function makeStage(style:Cinema) {
       const current = latest.current;
       director.travels = current.scene.travels ?? null;
       // Nobody comes into a scene it begins on quiet, or in a fight long under way; one that falls quiet later plays out what was under way.
-      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears);
+      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears,current.jump ?? null);
       if (current.frozen && !current.holding?.()) director.snap();
       draw();
     };
@@ -243,7 +243,7 @@ export function makeStage(style:Cinema) {
       easels.back(on,latest.current.form === "phone",scene.own());
     };
   },[failed,backdrop]);
-  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears]);
+  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears,props.jump]);
   if (failed) return <StandardStage {...props} />;
   return <div ref={whole} data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h+(props.scene.below ?? 0),overflow:"hidden",transformOrigin:"0 0"}}>
     <div ref={flash} style={{position:"absolute",inset:0,opacity:0,background:FLASH_LIGHT}} />

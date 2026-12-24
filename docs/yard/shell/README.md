@@ -26,8 +26,10 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | Where the run he left stands, under CONTINUE | nothing, or `goesOn`; `<GoesOn>` in the button of a title the game draws itself | [pages.md](pages.md) |
 | A bar, an ending or a map of the game's own, with the shell's buttons in it | `<SettingsButton>`, `<RulesButton>` and `<AgainButton>` with its drawing inside, `useCourse` for the plotted way | `src/ui/RunBar.tsx`, `Again.tsx`, `RunMap.tsx` |
 | The settings on a thing of the game's own: a lamp room, a tape deck | `views.settings`, hung with the rows and ways of `useSettings()` | [pages.md](pages.md) |
+| The credits and the rules on it as well | `views.credits`, `views.rules`, `wiki.lettered` | [pages.md](pages.md), [wiki.md](wiki.md) |
 | The title and the new-run page before the script has come | nothing, while the page can be drawn in Node | [pages.md](pages.md) |
 | A new run on the newest build, in a tab he left open too | nothing | [pages.md](pages.md) |
+| A page that threw says so and goes on in the run by one press | nothing | [pages.md](pages.md) |
 | Pictures no larger than they are drawn, fetched before they are needed | `sent` and `nextPictures`, or nothing | [pages.md](pages.md) |
 | Nine sounds and a track in a game with none of its own | `audio` | [sound.md](sound.md) |
 | A figure that makes a move of its own | `animate` and `plays` on the stage's cast | [moves.md](moves.md) |
@@ -35,6 +37,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | The plates and intents of those who close up after it, on their way with them | nothing; `useAlong` and `data-goes-with` for a part of the game's own | [moves.md](moves.md) |
 | One page fades into the next, the page that comes live at once; a turn in the game's own manner | nothing, or `turn` and the game's own sheet | [turns.md](turns.md) |
 | A run goes on in the next build, in the middle of a fight too; one no build can open yet is set aside, not written over | `anyBuild` in the pack, `migrateSave` in the engine; a higher `schema` when the state's shape changes | `src/engine.ts` |
+| A turn that has ended comes back whole, for a first lesson: hand, piles, foes and all, and neither the save nor the record says it was played | `holds` on the slice, and a control that sends `turnBack` | `src/game.ts` |
 | UNDO as a word, Command+Z, play again in one press, Escape shuts what is open | nothing | |
 
 Rules that hold for every game:

@@ -1048,7 +1048,7 @@ export const terms: GameTerms = {
         "Drag it onto a foe, or press it and then press the foe. One that needs no foe goes on the sea.",
         "It costs the energy in its corner. When you have played what you want, press End turn.",
         "A foe's next move is shown over its head.",
-        "The first steps can be played again: Play the lesson, in Settings.",
+        "The first steps can be played again: press Tutorial, on the first page or in Settings.",
       ].join("\n"),
       asks: ["the lesson", "the tutorial", "how do I start", "play a card", "use a card", "playing a card", "play cards", "target a foe", "choose a target", "pick a target"],
     },

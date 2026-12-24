@@ -4,16 +4,19 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect } from "vitest";
+import { relicText } from "../../../../packages/core/src/index.ts";
 import type { GameShape, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { hasCorner } from "../../../../packages/shell/src/app/corner.ts";
 import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { INTRO_TAG, introScreenOf } from "../../../../packages/shell/src/page.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { frames } from "../facts.tsx";
@@ -103,13 +106,14 @@ export function redraw(store: Store<Shape>, size: Size, form: Form = "phone"): {
   return { markup, model: store.getSnapshot().model as unknown as Model, box };
 }
 
-/** The page a store is at now with what stands over it (`Views.over`: an act seam, a water stop's note), on a box of `form`. */
+/** The page a store is at now with the corner and what stands over it (`Views.over`: an act seam, a water stop's note), on a box of `form`. */
 export function redrawOver(store: Store<Shape>, size: Size, form: Form = "phone"): string {
   const box = boxAt(size, form);
-  const model = store.getSnapshot().model as unknown as Model;
+  const snap = store.getSnapshot();
+  const model = snap.model as unknown as Model;
   const over = client.views.over?.(model) ?? null;
   const send = sendOf(store as unknown as Store<GameShape>);
-  const layers = [createElement(Page, { key: "page", box }), over === null ? null : createElement(over.view, { key: "over", box, model, send })];
+  const layers = [createElement(Page, { key: "page", box }), over === null ? null : createElement(over.view, { key: "over", box, model, send }), hasCorner(client.views, snap) ? createElement(CornerLayer, { key: "corner", box, fight: model.obs?.inner.screen.view === "encounter", panel: over === null ? null : over.bar === true ? "bar" : "covers", inert: false }) : null];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, ...layers)));
 }
 
@@ -134,3 +138,5 @@ export const esc = (x: string): string => x.replace(/&/g, "&amp;").replace(/'/g,
 
 export const attr = (tag: string, name: string): string | undefined => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
 
+/** Every fitting there is, as its plate says it. */
+export const FITTINGS = Object.values(game.content.relics).map((def) => ({ name: def.name, text: relicText({ game, combat: null }, def) }));

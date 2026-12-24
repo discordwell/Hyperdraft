@@ -1,10 +1,9 @@
-# HOLD FAST: Hard as it is out on 24 December 2026 (aea5863874, live since 04:13 UTC), read by 04:14 UTC
+# HOLD FAST: Hard with the new worths of the parts (5d3559daa9; the live build of 06:00 plays the same but for one ship of Act 2, which is easier), read by 06:04 UTC on 24 December 2026
 
-- **Hard is a little under an even chance for a strong player who goes by looks:** 20 of 48 runs won. One who knows what each part is worth won 41 of 48.
-- **Every boss of Act 2 asks something now.** The Glasshouse, The Orchard and The Winter Garden each take a little over 20 blood from a deck chosen by looks, and each ends some of them. The Orchard used to cost most decks nothing.
-- **The Glasshouse is all or nothing.** A pane must break in one turn or it is whole again. Most decks pay nothing for it or a great deal, and a few fight it for fifteen turns and more.
-- **Act 1's three bosses end nobody who goes by looks. In Act 3 every boss ends runs:** Absolute costs the most blood, and Appeal the least but ends more decks than the others.
-- **Peregrine is the first ship that asks for a part.** With the first hands alone it is lost to in one fight of four or five. Chain Stopper, Hauling Hook, Storing Tendon or Bone Plate answers it. The chart says so before one gets there.
-- **Overdrive pays whoever builds on it, and Long Lance pays where several ships stand in a row.** Its way that hits them again as it returns is the better of the two.
-- **What to change first:** nothing in the bosses. The way of Long Lance that takes wrecks along is hardly better than the plain part, and its lead is on that.
-- How: whole runs on Hard by the game's own test players and every boss of an act before the same decks, on 39463e8897; the live build has Peregrine, Overdrive and Long Lance besides, each counted apart in some 80 fights.
+- **Hard is a little under an even chance for a strong player who goes by looks:** 21 of 48 runs won. One who knows what each part is worth won 46 of 48.
+- **Whoever knows the worths builds the same deck nearly every time.** 34 of 47 such decks hold Parting Blow, Twin Lance, Squeeze Engine and Chain Stopper together. Decks chosen by looks are as different from each other as before.
+- **Two Parting Blows and two Twin Lances are all a deck needs of them.** Without either it loses 13 of 105 hard fights and bosses, with two of each 3, with four of each 2. The two parts do the same job: four of one kind alone are nearly as good.
+- **Bulging Forearm is the part that still pays by the fourth copy.** Squeeze Engine adds nothing to these decks.
+- **The three bosses of Act 2 ask about the same:** 17 to 22 blood from a deck chosen by looks, and each ends three or four of some forty. In Act 3 Absolute costs the most, 34, and has become the hard one for whoever knows the worths too.
+- **What to change first:** what a second and third copy of Parting Blow counts, so that the good decks part again. Nothing in the parts themselves.
+- How: 48 whole runs on Hard by each of the game's own two test players. Then the decks of the one who knows the worths, with no copy to four copies of a part in place of plain Palms, in up to 105 hard fights and bosses of Acts 2 and 3.

@@ -32,7 +32,7 @@ describe("a reload on a run's ending", () => {
     for (let seed = 1; seed <= 40 && (ends.won === undefined || ends.lost === undefined); seed++) {
       const storage = memoryStore();
       const { store, clock } = testStore({ storage, speed: "instant" });
-      store.newRun("regular", { seed });
+      store.newRun("hard", { seed });
       const got = playOut(store, clock, seed, seed % 2 === 0 ? "greedy" : "random");
       if (got === null || ends[got] !== undefined) continue;
       const again = testStore({ storage, speed: "instant" }).store;

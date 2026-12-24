@@ -21,8 +21,9 @@
 // (`GameClient.needs`): it stands on the glass as it did, `data-waits` on the page's root for the game's sheet, and then the turn begins.
 //
 // Until the browser has its picture the page that goes is the one on the glass, so React goes on reading the store as that
-// page had it (`Store.page`), whatever comes meanwhile; presses and keys go nowhere (`Store.turning` "goes"), and the page's
-// clock stands, so the page that comes begins at its beginning however long it took to draw.
+// page had it (`Store.page`), whatever comes meanwhile; keys go nowhere (`Store.turning` "goes"), a press is kept for the page
+// that comes where it was meant for it (ui/kept-press.ts), and the page's clock stands, so the page that comes begins at its
+// beginning however long it took to draw.
 
 import { flushSync } from "react-dom";
 import { letGo } from "../art/coming.ts";
@@ -30,6 +31,7 @@ import type { GameClient, GameShape, Speed, Views } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
 import { speedFactor } from "../stage/timing.ts";
 import { lastPress } from "../ui/click.ts";
+import { byHand } from "../ui/kept-press.ts";
 import { notBegun, seenFirst } from "../ui/seen-first.ts";
 import type { Snapshot, Store } from "./store.ts";
 
@@ -59,6 +61,15 @@ export function turnOf(game: Pick<GameClient<GameShape>, "turn">, from: Stands, 
   const ms = (own === undefined ? (from.page === to.page ? TURN_MS.over : TURN_MS.page) : (own?.ms ?? 0)) * speedFactor[speed];
   return ms > 0 ? { from: a, to: b, ms } : null;
 }
+
+/**
+ * The turn to a page one goes back to (game.ts `ShellState.jump`): a short plain fade, which no game's sheet dresses. A door
+ * that opens or a train that leaves is what the step did, and the step is taken back.
+ */
+export const backTurn = (game: Pick<GameClient<GameShape>, "turn">, speed: Speed): ReturnType<typeof turnOf> => {
+  const ms = TURN_MS.over * speedFactor[speed];
+  return game.turn === false || ms === 0 ? null : { from: "back", to: "back", ms };
+};
 
 /** What the browser does for a turn. */
 export type TurnWorld = {
@@ -186,6 +197,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     if (store.turning !== null) world!.dress(null);
     unseen = mine;
     store.turning = "goes";
+    store.turnedBy = byHand(lastPress(), performance.now());
     const go = clock.stand();
     const change = () => {
       if (!goes || mine !== turns) return;
@@ -265,10 +277,11 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     const next = read();
     const { settings } = next.snap.shell;
     const other = shown.stands.page !== next.stands.page || shown.stands.over !== next.stands.over;
+    const jumps = (shown.snap.shell.jump ?? 0) !== (next.snap.shell.jump ?? 0);
     // What lies over a page is something to read meanwhile.
     const here = !other || next.stands.over !== null || listeners.size === 0 || clock.frozen() ? null : (needs?.(next.stands.page, next.snap.obs) ?? null);
     if (here !== null) return wait(here);
-    const how = world === null || cuts || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
+    const how = world === null || cuts || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : jumps ? backTurn(store.game as unknown as GameClient<GameShape>, settings.speed) : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
     if (how !== null) return turn(how);
     shown = next;
     tell();

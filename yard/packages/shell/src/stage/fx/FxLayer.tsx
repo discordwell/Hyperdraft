@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { DrawnAt, FigureId, GlyphSet, Travelled } from "../../game.ts";
 import { CardBack } from "../../ui/card/Card.tsx";
 import type { Effects, Item } from "./fx.ts";
-import type { NumberLook } from "./numbers.ts";
+import type { NumberLook, StampLook } from "./numbers.ts";
 import { ON_BODY, ease, poseAt } from "./fx.ts";
 
 export type FxLayerProps = {
@@ -16,6 +16,8 @@ export type FxLayerProps = {
   readonly glyphs: GlyphSet;
   /** The game's own picture of a number (`GameClient.numbers`). */
   readonly numbers?: Pick<NumberLook, "Draw">;
+  /** The game's own picture of a status gained (`GameClient.stamps`). */
+  readonly stamps?: Pick<StampLook, "Draw">;
   /** How far the picture they lie on has gone (game.ts `StageApi.travelled`): they go with it. */
   readonly travelled?: () => Travelled | null;
   /** Where a figure is drawn now (game.ts `StageApi.drawnAt`). */
@@ -136,6 +138,10 @@ export function FxLayer(props: FxLayerProps) {
           );
         }
         if (t < it.from) return null;
+        if (it.kind === "stamp" && it.own !== undefined && props.stamps !== undefined) {
+          const { who, delta, pace } = it.own, { Draw } = props.stamps;
+          return <Draw key={it.id} who={who} glyph={it.glyph} delta={delta} age={(t - it.from) / pace} left={(it.until - t) / pace} />;
+        }
         if (it.kind === "piece") {
           const w = Math.min(1, (t - it.from) / Math.max(1, it.until - it.from)), size = 24;
           return (

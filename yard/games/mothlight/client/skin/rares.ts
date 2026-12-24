@@ -302,7 +302,7 @@ export const OWNS: Readonly<Record<string, Own>> = {
       lasts: 460,
     },
   },
-  // Moth Swarm: all of them.
+  // Firefly Swarm: all of them.
   moth_swarm: { gift(c, ms) { flock(c, ms, 30, 1.15); } },
   // Dawn Chorus: a line of them against the light; then a streak of morning for every card that comes.
   moth_chorus: {

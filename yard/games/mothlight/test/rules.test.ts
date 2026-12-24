@@ -166,7 +166,7 @@ describe("1. Lights", () => {
     const pair = ["Moth Dance", "Daybreak", "Flying Cinders", "Tinderbox"];
     expect(bare(1)(...pair, "Ash Moths")).toEqual([...pair, "Ash Moths"]);
     expect(bare(1, "ashmoths+")(...pair, "Ash Moths", "Open the Jar")).toEqual(["Ash Moths", "Open the Jar"]);
-    expect(bare(1, "dance")("Ash Moths", "Open the Jar", "Moth Swarm", "Tinderbox")).toEqual(["Tinderbox"]);
+    expect(bare(1, "dance")("Ash Moths", "Open the Jar", "Firefly Swarm", "Tinderbox")).toEqual(["Tinderbox"]);
     expect(bare(2, "ashmoths")(...pair)).toEqual(pair);
   });
 
@@ -185,7 +185,7 @@ describe("1. Lights", () => {
     const all = rewardCards(game);
     const offered = mechOfferCards(game, run, all);
     const cards = all.filter((c) => !offered.includes(c)).map((c) => c.name);
-    expect(cards.sort()).toEqual(["Cover the Lamp", "Lightkeeper"]);
+    expect(cards.sort()).toEqual(["Lightkeeper", "Shelter the Lamp"]);
     const pool = (relics: string[]) => relicPool(game, fight(FILL, { relics }).run, ["common", "uncommon", "rare", "boss"]);
     expect(pool(["jar"]).filter((r) => !pool(["dark"]).includes(r)).map((r) => game.content.relics[r]!.name).sort())
       .toEqual(["Dark Lantern", "Lamplighter's Fee", "North Star", "Porch Lamp", "Reading Lamp", "Warm Stone"]);
@@ -457,10 +457,10 @@ describe("6. Costs that change", () => {
     enc(set).player.block = 15;
     expect(costs(set, "Shellback")).toBe(0);
     const low = fight(["low", "sunrise+", "foam+", "fold", "fold"]);
-    expect(costs(low, "Low Water")).toBe(0);
+    expect(costs(low, "Deep Water")).toBe(0);
     enc(low).piles.exhausted.push(...enc(low).piles.hand.splice(3).map((h) => h.uid));
     expect(costs(low, "Daybreak")).toBe(2);
-    expect(costs(fight(["low", ...FILL]), "Low Water")).toBe(1);
+    expect(costs(fight(["low", ...FILL]), "Deep Water")).toBe(1);
   });
 
   it("makes everything free with Burn the Boats, and a free card is one for which 0 was paid", () => {

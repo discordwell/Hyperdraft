@@ -29,11 +29,11 @@ function pairRows(pairs: NonNullable<Hints["pairs"]>, isRelic: (id: string) => b
   return out;
 }
 
-/** The group most of a plan's cards are in, where more than half of them are. */
+/** The group most of a plan's cards are in, where more than half of them are, and more than one. */
 function groupMost(cards: readonly string[], groupOf: OwnEntries["groupOf"]): string | undefined {
   const n = new Map<string, number>();
   for (const g of cards.map((id) => groupOf?.(id))) if (g !== undefined) n.set(g, (n.get(g) ?? 0) + 1);
-  return [...n].find(([, k]) => 2 * k > cards.length)?.[0];
+  return [...n].find(([, k]) => k > 1 && 2 * k > cards.length)?.[0];
 }
 
 export type Told = { readonly plans: readonly Plan[]; readonly mistakes: readonly Mistake[]; readonly play: readonly Step[]; readonly helps: Readonly<Record<string, string>>; readonly pairs: ReadonlyMap<Address, readonly Row[]>; readonly asks: Readonly<Record<string, readonly string[]>> };

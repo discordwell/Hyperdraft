@@ -39,7 +39,7 @@ export const WORKS_CARDS = {
       [{ do: "block", n: 2, per: "ownRepeats", plus: 2 }],
       [{ do: "block", n: 3, per: "ownRepeats", plus: 3 }],
     ],
-    own: { coupled: "Gain {block.plus} Block, and {block} more for each time it has repeated this turn." },
+    own: { coupled: "Gain {block.plus} Block, plus {block} for each time it has repeated this turn." },
   },
   governor: {
     name: "Governor", rarity: "uncommon", cost: [1, 1], paint: "jade",
@@ -51,7 +51,7 @@ export const WORKS_CARDS = {
       [{ do: "on", hears: "repeat", first: 1, then: [{ do: "energy", n: 1 }] }],
       [{ do: "on", hears: "repeat", first: 1, then: [{ do: "energy", n: 1 }, { do: "draw", n: 1 }] }],
     ],
-    own: { coupled: ["The first repeat each turn gives you {energy} energy.", "The first repeat each turn gives you {energy} energy and {draw|cards}."] },
+    own: { coupled: ["The first repeat each turn gives you {energy} energy.", "The first repeat each turn gives you {energy} energy and draws you {draw|cards}."] },
   },
   overtime: {
     name: "Overtime", rarity: "uncommon", cost: [1, 1], paint: "bone",
@@ -68,12 +68,12 @@ export const WORKS_CARDS = {
   friction: {
     name: "Friction", rarity: "uncommon", cost: [1, 1], paint: "lemon",
     played: [
-      [{ do: "heat", n: 3, per: "repeatsTurn", plus: 3 }],
-      [{ do: "heat", n: 4, per: "repeatsTurn", plus: 4 }],
+      [{ do: "hit", n: 7 }, { do: "heat", n: 3, per: "repeatsTurn" }],
+      [{ do: "hit", n: 10 }, { do: "heat", n: 4, per: "repeatsTurn" }],
     ],
     coupled: [
-      [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 2, per: "itsFires" }] }],
-      [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 3, per: "itsFires" }] }],
+      [{ do: "hit", n: 2 }, { do: "on", hears: "repeat", then: [{ do: "heat", n: 4 }] }],
+      [{ do: "hit", n: 3 }, { do: "on", hears: "repeat", then: [{ do: "heat", n: 6 }] }],
     ],
   },
   crankshaft: {
@@ -109,5 +109,21 @@ export const WORKS_CARDS = {
       [{ do: "on", hears: "repeat", then: [{ do: "draw", n: 1 }] }],
       [{ do: "on", hears: "repeat", then: [{ do: "draw", n: 1 }] }],
     ],
+  },
+  // Laying a card is not playing one.
+  asleep_at_the_switch: {
+    name: "Asleep at the Switch", rarity: "rare", cost: [2, 2], paint: "bone",
+    played: [
+      [{ do: "on", hears: "turnEnd", uses: 2, till: "fight", then: [{ do: "activate", who: "all" }] }],
+      [{ do: "on", hears: "turnEnd", uses: 3, till: "fight", then: [{ do: "activate", who: "all" }] }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "turnEnd", then: [{ do: "if", when: { count: "cardsPlayed" }, then: [], else: [{ do: "activate", who: "all" }] }] }],
+      [{ do: "on", hears: "turnEnd", then: [{ do: "if", when: { count: "cardsPlayed", least: 2 }, then: [], else: [{ do: "activate", who: "all" }] }] }],
+    ],
+    own: {
+      played: "For {on.uses|word} turns, every carriage activates as your turn ends.",
+      coupled: ["Every carriage activates as your turn ends, unless you've played a card.", "Every carriage activates as your turn ends, unless you've played {if.least|word} cards."],
+    },
   },
 } satisfies CardRows;

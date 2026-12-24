@@ -134,7 +134,7 @@ export const beasts2: EnemyDef[] = [
 
 /** What the beasts put in her deck. */
 export const left2: CardDef[] = [
-  { type: "junk", id: cardId(GRUB), name: "Grub", rarity: "special", leaves: "encounter", says: `When you draw it, it bites for ${GRUB_BITES}, past Shell. Moult with it in your hand and it goes out with the old shell.` },
+  { type: "junk", id: cardId(GRUB), name: "Grub in Your Shell", rarity: "special", leaves: "encounter", says: `When you draw it, it bites for ${GRUB_BITES}, past Shell. Moult with it in your hand and it goes out with the old shell.` },
 ];
 
 /**

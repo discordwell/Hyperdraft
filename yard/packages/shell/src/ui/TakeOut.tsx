@@ -7,7 +7,7 @@
 // removal names the ways in: `TAKE_OUT.open`, then `TAKE_OUT.pick(uid)`.
 
 import type { MouseEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useDesignBox, useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
 import type { ActionKey, CardFace, Size } from "../game.ts";
@@ -19,6 +19,7 @@ import type { ListSizes } from "./CardList.tsx";
 import { CardList, listLay, usePutBack } from "./CardList.tsx";
 import { Card } from "./card/Card.tsx";
 import { swallowAgain, useOpenedByPress } from "./click.ts";
+import { useEscape } from "./escape.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { TAP_WHOLE, useTip } from "./Tip.tsx";
@@ -148,22 +149,9 @@ export function TakeOut(props: {
   const [pointed, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const { onBack } = props;
-  const shutBy = useRef(onBack);
   const store = useStore(), twice = props.twice === true, putBack = () => setPicked(null);
   usePutBack(twice && picked !== null, putBack);
-  useLayoutEffect(() => void (shutBy.current = onBack));
-  // One listener for as long as the deck is open. Regression (a shop's deck, chromium 1440x900, 2026-12-22): added
-  // anew at each draw of a page that gives a new `onBack`, it was taken off in the middle of an Escape, by the draw the
-  // page's own keys make (app/keys.ts), and the deck stayed open (gfx/input/take-out.spec.ts).
-  useEffect(() => {
-    const shut = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      shutBy.current();
-    };
-    addEventListener("keydown", shut);
-    return () => removeEventListener("keydown", shut);
-  }, []);
+  useEscape(onBack);
   // The press that opened the deck may be the first of two quick ones: the second picks no card and shuts nothing.
   useOpenedByPress();
   const outside = (e: MouseEvent<HTMLDivElement>) => {
