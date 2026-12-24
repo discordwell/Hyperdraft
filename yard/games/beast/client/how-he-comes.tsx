@@ -4,7 +4,6 @@
 // nothing until it is pointed at. Its place is `placeOnLine`'s on a desk's map page and `placeOnPlan`'s on a phone's.
 
 import type { ReactNode } from "react";
-import type { Game } from "../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
@@ -37,8 +36,8 @@ export function placeOnLine(size: Size): Rect {
 }
 
 /** In the lower right corner of the plan as `geometry` lays it (plan-lies.ts): under its last two rooms, which stand in the middle. */
-export function placeOnPlan(map: MapFacts, geometry: PlanGeometry, g: Game): Rect | null {
-  const { paper, rooms } = sheetOf(map, geometry, g);
+export function placeOnPlan(map: MapFacts, geometry: PlanGeometry): Rect | null {
+  const { paper, rooms } = sheetOf(map, geometry);
   const last = lastRooms(map).flatMap((s) => rooms.get(s.id)?.box ?? []);
   if (last.length === 0) return null;
   const right = paper.w - AIR, foot = paper.h - AIR;

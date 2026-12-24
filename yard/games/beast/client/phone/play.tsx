@@ -108,6 +108,8 @@ import { ScriptOver, inCut, GateSays } from "../script-stage.tsx";
 import { holdsOne } from "../../mechanics/cage/deals.ts";
 import { deckSays } from "../bag.tsx";
 import { foePage, thingAttr, thingPage } from "../wiki.tsx";
+import { enamel } from "../enamel.tsx";
+import { MAIN_KEY } from "../keys.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -465,7 +467,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         <>
           <ChoicePrompt choice={b.choice} spot={l.choice} oneRow />
           {b.done !== null && (
-            <ActionButton actionKey={b.done} moveOn="done" control="done-choosing" style={{ ...box(l.done), fontSize: 18 }}>
+            <ActionButton actionKey={b.done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...box(l.done), fontSize: 18 }}>
               DONE
             </ActionButton>
           )}
@@ -580,7 +582,7 @@ function PileItem(props: { readonly pile: "draw" | "discard"; readonly words: Ti
   const opens = (props.n !== undefined && props.n > 0) || (props.pile === "discard" && (out.length > 0 || used > 0));
   const tip = useSaid(props.pile === "discard" ? discardWords(out, used, opens, words, props.usedWords) : { title: words.title, line: `${words.line}${opens ? ` ${PILE_OPENS}` : ""}` });
   return (
-    <button type="button" {...tip} {...(opens ? OPENS_ONLY : {})} data-zone={ZONE[props.pile]} data-control={props.pile === "draw" ? CONTROL.draw : CONTROL.discard} aria-label={props.n === undefined ? words.title : `${words.title}: ${props.n}`} onClick={() => opens && props.open()} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minHeight: TAP, minWidth: props.pile === "discard" ? 58 : TAP + 8, padding: "0 4px", border: "none", fontSize: 15, position: "relative", ...props.style }}>
+    <button type="button" {...tip} {...(opens ? OPENS_ONLY : {})} data-zone={ZONE[props.pile]} data-control={props.pile === "draw" ? CONTROL.draw : CONTROL.discard} aria-label={props.n === undefined ? words.title : `${words.title}: ${props.n}`} onClick={() => opens && props.open()} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minHeight: TAP, minWidth: props.pile === "discard" ? 58 : TAP + 8, padding: "0 4px", ...(opens ? {} : { border: "none", background: "transparent" }), fontSize: 15, position: "relative", ...props.style }}>
       <Glyph name={props.pile} size={20} />
       {props.n === undefined ? null : <span data-value-of={VALUE[props.pile]}>{props.n}</span>}
       {props.pile === "discard" && out.length > 0 && (
@@ -680,7 +682,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
   const then = ghost === null ? null : Math.max(0, Math.min(1, ghost / Math.max(1, x.nerve)));
   return (
     <>
-    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), boxSizing: "border-box", display: "flex", alignItems: "center", gap: 4, padding: "0 5px", borderRadius: 10, background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
+    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), ...enamel(true), display: "flex", alignItems: "center", gap: 4, padding: "0 5px", zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
       <span {...tip} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, flex: 1, minWidth: 0 }}>
         <span className="display" style={{ fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", display: "flex", alignItems: "baseline", gap: 2 }}>
           <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>
@@ -690,7 +692,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
           {ghost !== null && <Ghost n={ghost} style={{ fontSize: 11, ...(lit ? EXACT : {}) }} />}
           {pv?.atLeast === true && <span style={{ fontSize: 11 }}>+</span>}
         </span>
-        <span aria-hidden="true" style={{ ...filled(up), position: "relative", display: "block", height: 5, borderRadius: 3, background: "var(--hp-trough)", boxShadow: "0 0 0 1px var(--plate-frame)", overflow: "hidden" }}>
+        <span aria-hidden="true" style={{ ...filled(up), position: "relative", display: "block", height: 5, background: "var(--hp-trough)", boxShadow: "0 0 0 1px var(--plate-frame)", overflow: "hidden" }}>
           {then !== null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${then * 100}%`, background: "var(--focus)", opacity: 0.55 }} />}
           <Fill share={share} ink="var(--hp-fright)" />
           <LandsOn thing={x} />
@@ -699,7 +701,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
         </span>
       </span>
       {gateInLine(props.box.w, x, ghost) && (
-        <span {...tip} data-gate={lit ? "lit" : ""} aria-hidden="true" style={{ display: "inline-flex", flex: "none", borderRadius: 4, lineHeight: 0, ...(lit ? EXACT : {}) }}>
+        <span {...tip} data-gate={lit ? "lit" : ""} aria-hidden="true" style={{ display: "inline-flex", flex: "none", lineHeight: 0, ...(lit ? EXACT : {}) }}>
           <Glyph name="into" size={GATE.px} />
         </span>
       )}
@@ -719,7 +721,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
       {x.inCage && <StampsOver figure={fig} />}
     </div>
     {folded.length > 0 && (
-      <MoreSigns figure={fig} name={x.name} page={props.page} signs={folded} size={12} style={{ position: "absolute", left: props.box.x + props.box.w - TAP + 6, top: props.box.y - TAP + 12, width: TAP, height: TAP, boxSizing: "border-box", padding: "0 6px 4px 0", alignItems: "flex-end", justifyContent: "flex-end", zIndex: Z_MORE, opacity: arrived ? 1 : 0, ...(props.held ? { pointerEvents: "none" } : {}) }} pill={{ padding: "2px 5px", borderRadius: 9, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--chip-frame)" }} />
+      <MoreSigns figure={fig} name={x.name} page={props.page} signs={folded} size={12} style={{ position: "absolute", left: props.box.x + props.box.w - TAP + 6, top: props.box.y - TAP + 12, width: TAP, height: TAP, boxSizing: "border-box", padding: "0 6px 4px 0", alignItems: "flex-end", justifyContent: "flex-end", zIndex: Z_MORE, opacity: arrived ? 1 : 0, ...(props.held ? { pointerEvents: "none" } : {}) }} pill={{ padding: "2px 5px", borderRadius: 3, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--chip-frame)" }} />
     )}
     </>
   );
@@ -1245,6 +1247,8 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
   const face = END_FACE[o.payload];
   const waits = useAwaited(props.waits ?? null);
   const tip = useTip(o.payload === "enter" ? ENTER_TIP : { title: o.name, line: props.atDoor || waits ? "" : endLine(o, undefined, props.noHold) });
+  // At the open door it is going in that carries on (cage.tsx `DoorChoices`), and on every other turn its end.
+  const main = props.atDoor === true ? o.payload === "enter" : o.payload === "press";
   const tall = props.r.h >= 80;
   // END TURN under HOLD DOOR has its marks on a line of the button's whole width: up to four stand there, and beside the
   // disc the price ran out of the button (2026-12-22).
@@ -1266,7 +1270,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
     </>
   );
   return (
-    <ActionButton actionKey={o.key} moveOn={face.moveOn} control={face.control} tip={tip} style={{ ...box(props.r), display: "flex", flexDirection: tall || under ? "column" : "row", alignItems: "center", justifyContent: "center", gap: under ? 2 : tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", textTransform: "none" }}>
+    <ActionButton actionKey={o.key} moveOn={face.moveOn} control={face.control} tip={tip} {...(main ? { attrs: MAIN_KEY } : {})} style={{ ...box(props.r), display: "flex", flexDirection: tall || under ? "column" : "row", alignItems: "center", justifyContent: "center", gap: under ? 2 : tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", textTransform: "none" }}>
       {under ? <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{named}</span> : named}
       {under && (sinks === null ? marks : <span style={{ display: "flex", alignItems: "center", gap: 5, maxWidth: "100%" }}>{marks}{sinks}</span>)}
     </ActionButton>

@@ -70,6 +70,7 @@ import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, corners, handSides } from "./corners.ts";
+import { PLATE_FOOT } from "./enamel.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 
 export { HERO };
@@ -850,7 +851,8 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     things.push({ figure: inGap.stand.id, box: boxOf(inGap.stand, size(inGap.uid).reach), uid: inGap.uid, stand: "cage" });
   }
   const plateW = Math.min(cage.w - 8, PLATE_W);
-  const plate: Rect = { x: Math.round(cage.x + (cage.w - plateW) / 2), y: ground + UNDER_FEET, w: Math.round(plateW), h: PILL_H };
+  // Its foot on one line with the things' own.
+  const plate: Rect = { x: Math.round(cage.x + (cage.w - plateW) / 2), y: ground + UNDER_FEET + PLATE_H + extra - PLATE_FOOT - PILL_H, w: Math.round(plateW), h: PILL_H };
   // By his plate, right of his camera on the floor (a count never stands over the dress's drawing).
   const camera = cameraSpot(win, ground, hero);
   const fallen = column === 0 ? [] : fallenLaid(i.fallen, { ground, tall: heroH, right: to + GAP / 2, standing: [cage, ...homes] });

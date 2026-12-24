@@ -559,7 +559,6 @@ export const drawerBodyW = (size: Size): number => drawerPanel(size).w - 2 * 12 
 
 /** A drawer's needs: which drawer, and how many of what it lists. */
 export type DrawerNeeds =
-  | { readonly kind: "map"; readonly rows: number; readonly perRow: readonly number[] }
   | { readonly kind: "videos"; readonly videos: number }
   | { readonly kind: "video"; readonly acts: number; readonly caught: number }
   | { readonly kind: "book"; readonly pages: number };
@@ -593,9 +592,9 @@ function flowIn(body: Rect): { row(h: number): Rect | null; readonly cut: () => 
 
 /**
  * A drawer on a phone (the shell's sheet at the right, its title and close mark at the top; a strip of the page left in
- * sight, which a tap shuts it on): the plan across, its head the act's place and the Route; the past videos a row each;
- * a past video's sheets, its plan and what it caught; the Site's book a page a row. Rows past the drawer's foot scroll in
- * it (`scrolls`). The deck and the piles are lists of cards (`saidTabs`).
+ * sight, which a tap shuts it on): the past videos a row each; a past video's sheets, its plan and what it caught; the
+ * Site's book a page a row. Rows past the drawer's foot scroll in it (`scrolls`). The map's is its plan alone
+ * (`phonePlanOver`); the deck and the piles are lists of cards (`saidTabs`).
  */
 export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { readonly scrolls: boolean } {
   const panel = drawerPanel(size);
@@ -605,10 +604,6 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
   parts.push(part("close", "control", { x: panel.x + panel.w - SIDE - TAP, y: 0, w: TAP, h: TAP }, L));
   const body: Rect = { x: panel.x + SIDE, y: TAP + GAP, w: panel.w - 2 * SIDE, h: size.h - FOOT - TAP - GAP };
   const f = flowIn(body);
-  const words = (name: string, px: number): void => {
-    const r = f.row(lineH(px) + 2);
-    if (r !== null) parts.push(part(name, "words", r, { ...L, px }));
-  };
   const list = (prefix: string, n: number, kind: "control" | "explain"): void => {
     for (let k = 0; k < n; k++) {
       const r = f.row(LIST_ROW);
@@ -617,19 +612,6 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
     }
   };
   switch (need.kind) {
-    case "map": {
-      words("head", 13);
-      const top = f.row(0);
-      if (top === null) break;
-      const plan: Rect = { ...body, y: top.y, h: body.y + body.h - top.y };
-      parts.push(part("plan", "area", plan, L));
-      // Twelve rows a finger wide need more than the drawer's width at every phone: the plan scrolls across in it, opened
-      // at his row.
-      const shown = Math.min(need.rows, Math.floor(plan.w / (ROOM.least + GAP)));
-      const g = phonePlanGeometry(shown, plan);
-      for (let r = 0; r < shown; r++) columnsOf(need.perRow[r] ?? 1).forEach((col, k) => parts.push(part(`room ${r + 1}.${k + 1}`, "explain", g.at(r, col), { in: "plan", layer: 1 })));
-      return { size, parts, scrolls: shown < need.rows };
-    }
     case "videos":
       list("video", need.videos, "control");
       break;
@@ -637,11 +619,9 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
       const head = f.row(TAP);
       if (head !== null) {
         parts.push(part("back", "control", { x: head.x, y: head.y, w: TAP, h: TAP }, L));
-        parts.push(part("video words", "words", { x: head.x + TAP + GAP, y: head.y, w: head.w - TAP - GAP, h: TAP }, { ...L, px: 13 }));
-      }
-      if (need.acts > 1) {
-        const r = f.row(TAP);
-        if (r !== null) for (let k = 0; k < need.acts; k++) parts.push(part(`sheet ${k + 1}`, "control", { x: r.x + k * (72 + GAP), y: r.y, w: 72, h: TAP }, { ...L, px: 13 }));
+        const tabs = need.acts > 1 ? need.acts * (TAP + GAP) : 0;
+        parts.push(part("video words", "words", { x: head.x + TAP + GAP, y: head.y, w: head.w - TAP - GAP - tabs, h: TAP }, { ...L, px: 13 }));
+        if (tabs > 0) for (let k = 0; k < need.acts; k++) parts.push(part(`sheet ${k + 1}`, "control", { x: head.x + head.w - (need.acts - k) * (TAP + GAP) + GAP, y: head.y, w: TAP, h: TAP }, { ...L, px: 13 }));
       }
       const plan = f.row(PAST_PLAN_H);
       if (plan !== null) parts.push(part("past plan", "picture", plan, L));

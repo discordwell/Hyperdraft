@@ -272,7 +272,7 @@ export function pastRoomLine(s: MapStopFacts, shut: boolean, endedHere: boolean)
   return [named, what, left].filter((x) => x !== "").join(" ");
 }
 
-function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; readonly glyph: GlyphName; readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly unit: number; readonly shut: boolean; readonly endedHere: boolean }) {
+function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; readonly glyph: GlyphName; readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly unit: number; readonly shut: boolean; readonly endedHere: boolean; readonly whole: boolean }) {
   const s = props.stop;
   const b = props.box, u = props.unit;
   const tip = useTip({ title: props.word, line: pastRoomLine(s, props.shut, props.endedHere) });
@@ -281,7 +281,7 @@ function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; r
   const look: CSSProperties = { position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, display: "grid", placeItems: "center", boxSizing: "border-box", borderRadius: 2, background: taken ? INK.sheet : INK.shut, color: taken ? INK.pencil : INK.faded, border: `${Math.round(2 * u)}px solid ${taken ? INK.print : INK.faded}` };
   return (
     <>
-      <div {...tip} role="img" aria-label={props.word} data-past-room={s.id} style={look}>
+      <div {...(props.whole ? {} : tip)} role="img" aria-label={props.word} data-past-room={s.id} style={look}>
         <Glyph name={props.glyph} size={Math.max(12, Math.round(Math.min(b.w, b.h) * 0.7))} title={props.word} />
       </div>
       {/* His chalk on the door: one tally on a room he went through and shut, as the run page marks it (grid.tsx). */}
@@ -301,10 +301,10 @@ function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; r
  * tally on every door he shut, and his arrow by each hard room he walked past. A picture: nothing on it is pressed, and
  * nothing carries the run page's stop or path attributes.
  */
-export function PastPlan(props: { readonly plan: KeptPlan; readonly result: PastVideo["result"]; readonly last: boolean; readonly geometry: PlanGeometry; readonly game?: Game }) {
+export function PastPlan(props: { readonly plan: KeptPlan; readonly result: PastVideo["result"]; readonly last: boolean; readonly geometry: PlanGeometry; readonly game?: Game; /** One press reads all of it (a phone): nothing on it tells of itself. */ readonly whole?: boolean }) {
   const { map, act } = props.plan;
   const g = props.game ?? gameAt(null);
-  const sheet = sheetOf(map, props.geometry, g), lines = corridorsOf(map, sheet);
+  const sheet = sheetOf(map, props.geometry), lines = corridorsOf(map, sheet);
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
   const walked = (a: string, b: string): boolean => byId.get(a)?.been === "taken" && byId.get(b)?.been === "taken";
   const glyphs = mapGlyphs(g, act);
@@ -321,10 +321,10 @@ export function PastPlan(props: { readonly plan: KeptPlan; readonly result: Past
         if (room === undefined) return null;
         const shut = doorShut(s, props.plan, props.result, props.last);
         const endedHere = props.last && props.result === "lost" && map.at === s.id;
-        return <PastRoom key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "fight"} box={room.box} unit={sheet.unit} shut={shut} endedHere={endedHere} />;
+        return <PastRoom key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "fight"} box={room.box} unit={sheet.unit} shut={shut} endedHere={endedHere} whole={props.whole === true} />;
       })}
       {/* The boss's page stays pinned over the last stop, as it hung on the wall. */}
-      <BossSlip map={map} sheet={sheet} g={g} kase={g.content.cases[props.plan.last as CaseId] ?? planLast(map, g, act)} />
+      <BossSlip map={map} sheet={sheet} g={g} kase={g.content.cases[props.plan.last as CaseId] ?? planLast(map, g, act)} whole={props.whole === true} />
     </div>
   );
 }
@@ -346,7 +346,8 @@ function Press(props: { readonly words: { readonly title: string; readonly line:
   );
 }
 
-const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", height: 24, padding: "0 9px", borderRadius: 12, whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: "var(--fs-sm)" };
+/** What a video says of itself beside its number: read, so it has no frame. */
+const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", height: 24, whiteSpace: "nowrap", fontSize: "var(--fs-sm)" };
 
 /** A video's picture: the last of it, his cell with one mark on the wall on a win, his cell locked on a loss (screens.json "Death and victory"). */
 const lastPicture = (v: PastVideo): string => (v.result === "won" ? ART.endCard : ART.lost);
@@ -426,6 +427,17 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
   const rows = plan === null ? 0 : rowsOf(plan.map);
   const geometry = phone ? phonePlanGeometry(rows, { x: 0, y: 0, w, h: PAST_PLAN_H }) : deskPlanGeometry(rows, { w, h: props.box.size.h - VIDEO_HEAD }, { side: 4, top: 48 });
   const of = plan === null ? null : { plan, result: v.result, last: at === v.plans.length - 1, geometry, game: g };
+  // A tab for each act's sheet, where the video reached more than one: a page of one plan offers no choice of it. On a
+  // phone they stand at the end of the video's own line, and the plan has the height of theirs.
+  const acts = v.plans.length > 1 && (
+    <div className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", ...(phone ? { marginLeft: "auto" } : {}) }}>
+      {v.plans.map((p, i) => (
+        <Press key={p.act} words={HISTORY_TIPS.sheet(p.act, placeOf(p.act))} control={`sheet-${p.act}`} selected={i === at} label={`Act ${p.act}`} onClick={() => show(i)} style={{ minWidth: phone ? TAP : 40 }}>
+          {p.act}
+        </Press>
+      ))}
+    </div>
+  );
   return (
     <div className="col" data-past-video={v.n} style={{ gap: 10, marginTop: 8, width: w }}>
       <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
@@ -439,17 +451,9 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
         <span style={CHIP}>{ENDED[v.result]}</span>
         <span style={CHIP}>{SETTING[v.difficulty]}</span>
         {deal !== null && <DealTag deal={deal} size={30} named={false} />}
+        {phone && acts}
       </div>
-      {/* A tab for each act's sheet, where the video reached more than one: a page of one plan offers no choice of it. */}
-      {v.plans.length > 1 && (
-        <div className="row" style={{ gap: 6, alignItems: "center" }}>
-          {v.plans.map((p, i) => (
-            <Press key={p.act} words={HISTORY_TIPS.sheet(p.act, placeOf(p.act))} control={`sheet-${p.act}`} selected={i === at} label={`Act ${p.act}`} onClick={() => show(i)} style={{ minWidth: phone ? TAP : 40 }}>
-              {p.act}
-            </Press>
-          ))}
-        </div>
-      )}
+      {!phone && acts}
       {of !== null && (
         <div style={{ position: "relative", height: geometry.paper.y + geometry.paper.h + 8, flex: "none" }}>
           {phone ? <PhonePastPlan {...of} title={HISTORY_TIPS.sheet(of.plan.act, placeOf(of.plan.act)).title} /> : <PastPlan {...of} />}

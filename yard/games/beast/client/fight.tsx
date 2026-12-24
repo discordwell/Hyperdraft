@@ -72,7 +72,7 @@ import { BonusSign, CagePay, CellPay, CountPay, bonusWon } from "./pay.tsx";
 import { Mores, RungTag, idleSign, sleeps } from "./one-hand.tsx";
 import { Twice } from "./twice.tsx";
 import type { Dress, Said } from "./dress.tsx";
-import { DRESS, INKS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
+import { DRESS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { ChainedBody, ChainedSpot, Chains, chainedNow, chainedSays } from "./chained.tsx";
@@ -95,6 +95,7 @@ import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, useRead, withoutLoud } from "./skin.tsx";
+import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { inFront } from "./skin/front.ts";
@@ -498,11 +499,13 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
   const field = VALUE[props.pile];
   const style: CSSProperties = { ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)", ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: "var(--fs-lg)" } : {}), ...props.style };
   const label = props.n === null ? words.title : `${words.title}: ${props.n}`;
+  // Two keys stand one under the other in the piles' rows, and with NAMES on each has its name under it.
+  const tall = props.rect.h - (useSnap().shell.settings.labels ? 15 : 4);
   const body = (
     // The name stands under the glyph and its count together, so it never pushes the count out of the piles' column.
     <NamedUnder glyph={props.pile} name={PILE_NAMES[props.pile]}>
-      <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-        <Glyph name={props.pile} size={props.pile === "draw" || props.pile === "discard" ? 26 : 22} />
+      <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6, ...(opens === undefined ? {} : { ...PILE_KEY, height: tall, fontSize: Math.min(24, tall - 8) }) }}>
+        <Glyph name={props.pile} size={opens !== undefined ? Math.min(24, tall - 8) : props.pile === "draw" || props.pile === "discard" ? 26 : 22} />
         {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={field}>{props.n}</span>}
       </span>
     </NamedUnder>
@@ -519,6 +522,9 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
     </button>
   );
 }
+
+/** A pile that opens is a key (keys.ts); one with nothing in it is only read. */
+const PILE_KEY: CSSProperties = { ...KEY_FACE, gap: 4, padding: "0 6px 0 4px", boxSizing: "border-box", lineHeight: 1 };
 
 /** How far up the picture its floor goes into the dark under the hand, in design px. */
 const FLOOR_MELTS = 44;
@@ -555,7 +561,7 @@ export function ChoicePrompt(props: { readonly choice: HandChoice; readonly spot
   return (
     <>
       {/* On a phone it stands over the room's picture, whose lamps and signs showed through its letters. */}
-      {oneRow && <span aria-hidden="true" style={{ ...at(props.spot), pointerEvents: "none", background: `linear-gradient(90deg, transparent 12%, ${PALETTE.caption} 34%, ${PALETTE.caption} 66%, transparent 88%)` }} />}
+      {oneRow && <span aria-hidden="true" style={{ ...at(props.spot), pointerEvents: "none", background: `linear-gradient(90deg, transparent 12%, ${GLASS} 34%, ${GLASS} 66%, transparent 88%)` }} />}
       <PickPrompt choice={props.choice} spot={props.spot} oneRow={oneRow} />
     </>
   );
@@ -2437,7 +2443,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <>
           <ChoicePrompt choice={choice} spot={l.choice} />
           {done !== null && (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ ...at(l.done), fontSize: "var(--fs-xl)" }}>
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...at(l.done), fontSize: "var(--fs-xl)" }}>
               DONE
             </ActionButton>
           )}
@@ -2448,8 +2454,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {choice === null && (
         dealt && shownTurn !== null && m.told?.gate !== "leaves" && <Ends ends={endsNow(shownTurn, m.legal)} waits={awaited(m, enc.case.id as string, things)} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other", endsNow(shownTurn, m.legal))} box={l.ends} send={send} disabled={false} />
       )}
-      {/* At END TURN's right hand, a disc of its make (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
-      <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, borderRadius: "50%", background: INKS.steel, color: "var(--chip)", border: "3px solid var(--chip)" }} />
+      {/* At END TURN's right hand (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
+      <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, minWidth: 0 }} />
       <DragLayer
         // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23).
         // Over what it can't go to it is grey (asked 2026-12-23).

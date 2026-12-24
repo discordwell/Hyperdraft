@@ -22,8 +22,9 @@ import { Battery } from "./battery.tsx";
 import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { CAMERA_TIPS, CHAPTER_NARROW, placeOf } from "./dress.tsx";
+import { KEY_FACE } from "./keys.ts";
 import { ANGLE, HEAD, NOT_SAVING, ROW, SHADE, corners, headOf, lineRoom } from "./corners.ts";
-import { BAR_GAP, BAR_ITEM, NUB, rightCorner } from "./phone/bar.tsx";
+import { BAR_GAP, BAR_ITEM, rightCorner } from "./phone/bar.tsx";
 import type { phoneBar } from "./phone/bar.tsx";
 import { CONTROL, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -76,7 +77,10 @@ let counted: number | null = null;
 /** How long the drums roll, in ms at Normal. */
 const ROLLS = 420;
 
-/** His money on the drums of the tape's counter, which roll as it changes: with the first coin, where coins are on their way to it. */
+/** How wide a digit stands, of its size. */
+const DIGIT = 0.64;
+
+/** His money on the tape's counter, whose digits roll as it changes: with the first coin, where coins are on their way to it. It is read and never pressed, so it has no frame. */
 export function TapeCounter(props: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean; readonly rect: Rect }) {
   const tip = useTip(props.tip);
   const { gold, rect } = props;
@@ -90,12 +94,11 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
     show(gold);
   }, [gold, waits]);
   const digits = String(moves || waits ? shown : gold);
-  const drums = Math.max(3, digits.length), w = Math.min(24, (rect.w - 44) / drums), h = rect.h - 12;
-  const px = Math.min(24, w * 1.15), em = Math.min(w, px * 0.64);
+  const h = rect.h - 8, px = Math.min(26, h, (rect.w - 40) / (digits.length * DIGIT)), em = px * DIGIT;
   return (
-    <span {...tip} {...(waits ? { [ATTR.valueWaits]: "" } : {})} role="img" aria-label={`Prize money ${gold}`} className="display" style={{ ...at(rect), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 5px 0 9px", borderRadius: 8, background: PALETTE.deep, border: `2px solid ${PALETTE.paper}`, color: PALETTE.highlight, zIndex: "var(--z-live)" }}>
+    <span {...tip} {...(waits ? { [ATTR.valueWaits]: "" } : {})} role="img" aria-label={`Prize money ${gold}`} className="display" style={{ ...at(rect), boxSizing: "border-box", display: "flex", alignItems: "center", gap: 7, padding: "0 4px", color: PALETTE.paper, filter: `drop-shadow(0 0 2px ${PALETTE.glass}) drop-shadow(0 0 3px ${PALETTE.glass})`, zIndex: "var(--z-live)" }}>
       <Glyph name="prize" size={24} />
-      <span style={{ position: "relative", width: drums * w, height: h, overflow: "hidden", borderRadius: 3, background: `linear-gradient(${PALETTE.steel}, ${PALETTE.paper} 28%, ${PALETTE.paper} 72%, ${PALETTE.steel})`, color: PALETTE.ink, fontSize: px, lineHeight: `${h}px`, fontWeight: 700, letterSpacing: 0 }}>
+      <span style={{ position: "relative", width: digits.length * em, height: h, overflow: "hidden", fontSize: px, lineHeight: `${h}px`, fontWeight: 700, letterSpacing: 0 }}>
         {/* One number, its digits close together: with a line between them "20" was read as a 2 and a 0 (a first look, 2026-12-23). */}
         <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", justifyContent: "center" }}>
           {[...digits].map((d, i) => (
@@ -129,17 +132,17 @@ export function Tapes(props: { /** The deck's sign on a phone; on a desk the cor
   const reach = props.reach ?? 0;
   const spine = (y: number, dx: number, ink: string) => (
     <g transform={`translate(${dx} ${y})`}>
-      <rect x="1" y="1" width={rect.w - 10} height="13" rx="2.5" style={{ fill: PALETTE.ink, stroke: PALETTE.paper }} strokeWidth="1.5" />
-      <rect x="9" y="4" width={rect.w - 44} height="7" rx="1" style={{ fill: ink }} />
+      <rect x="1" y="1" width={rect.w - 10} height="13" style={{ fill: PALETTE.glass, stroke: PALETTE.paper }} strokeWidth="1.5" />
+      <rect x="9" y="4" width={rect.w - 44} height="7" style={{ fill: ink }} />
     </g>
   );
   return (
     <button type="button" {...tip} {...OPENS_ONLY} data-control={props.control} aria-label={props.label} onClick={props.open} className="display" style={{ ...at({ ...rect, y: rect.y - reach, h: rect.h + 2 * reach }), padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: PALETTE.paper, zIndex: "var(--z-live)" }}>
-      {/* The front one is as teal as every other thing one presses: with a paper label it was not taken for a button (a first look, 2026-12-23). */}
+      {/* The front one is a key as every other (keys.ts): with a paper label it was not taken for a button (a first look, 2026-12-23). */}
       <svg aria-hidden="true" width={rect.w} height={rect.h} style={{ position: "absolute", left: 0, top: reach, overflow: "visible" }}>
         {spine(-6, 7, PALETTE.chalk)}
         {spine(-1, 2, PALETTE.door)}
-        <rect x="1" y="6" width={rect.w - 2} height={rect.h - 7} rx="4" style={{ fill: PALETTE.teal, stroke: PALETTE.paper }} strokeWidth="2" />
+        <rect x="1" y="6" width={rect.w - 2} height={rect.h - 7} style={{ fill: PALETTE.glass, stroke: PALETTE.paper }} strokeWidth="2" />
       </svg>
       <span style={{ position: "absolute", left: 3, right: 3, top: reach + 10, height: rect.h - 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: props.px ?? 19, lineHeight: 1, letterSpacing: 0, fontWeight: 700 }}>
         {props.then === undefined ? (
@@ -176,8 +179,8 @@ export function RouteLine(props: { readonly word: string; readonly parts: readon
   );
 }
 
-/** A key of the camera: a square one, as large as a finger. */
-export const KEY: CSSProperties = { width: 44, height: 40, minHeight: 0, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 9, border: `2px solid ${PALETTE.paper}`, fontSize: 22, fontWeight: 700 };
+/** A key of the camera (keys.ts): a square one, as large as a finger. */
+export const KEY: CSSProperties = { ...KEY_FACE, width: 44, height: 40, minHeight: 0, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700 };
 
 /**
  * The lesson's sentence keeps clear of his health, which stands in the corner in a lesson too (asked for so, 2026-12-23:
@@ -309,7 +312,7 @@ export function PhoneFinder(props: {
         </div>
         <div style={{ ...spot(right.first), justifyContent: "flex-end" }}>{props.first}</div>
         <span data-battery="" style={{ pointerEvents: "auto" }}>
-          <Battery plate={props.plate} rect={{ ...drawn(right.health, 44), w: right.health.w - NUB }} u={PHONE.u} />
+          <Battery plate={props.plate} rect={drawn(right.health, 44)} u={PHONE.u} />
         </span>
       </span>
     </div>

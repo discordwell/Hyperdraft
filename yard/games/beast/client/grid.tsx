@@ -319,7 +319,7 @@ function useBossPage(g: Game, kase: CaseDef | undefined): BossPage | null {
  * the first of what his kind does; the rest is on his wiki page, a press away. Regression (seen on the pages, 2026-12-22):
  * O-5's page and the Grey Man's showed a plain shape with two eyes, long after both were drawn as figures.
  */
-export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet; readonly g: Game; /** The act's last fight. */ readonly kase: CaseDef | undefined }) {
+export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet; readonly g: Game; /** The act's last fight. */ readonly kase: CaseDef | undefined; /** The plan is read whole by one press, and the page tells nothing of itself. */ readonly whole?: boolean }) {
   const { g, kase, sheet } = props;
   const phone = useForm() === "phone";
   const page = useBossPage(g, kase);
@@ -334,7 +334,7 @@ export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet;
   const { still, figure } = page;
   const picture = still === "waiting" ? null : still === "none" ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.standIn(figure)({ w: at.w - 8, h: at.picture }))}` : still.url;
   return (
-    <div {...tip} {...(thing === null ? {} : { "data-thing": thing })} data-boss-page={page.title} role="img" aria-label={title} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, boxSizing: "border-box", background: PALETTE.paper, color: PALETTE.ink, border: `1px solid ${PALETTE.steelDark}`, transform: "rotate(-4deg)", zIndex: 1 }}>
+    <div {...(props.whole === true ? {} : { ...tip, ...(thing === null ? {} : { "data-thing": thing }) })} data-boss-page={page.title} role="img" aria-label={title} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, boxSizing: "border-box", background: PALETTE.paper, color: PALETTE.ink, border: `1px solid ${PALETTE.steelDark}`, transform: "rotate(-4deg)", zIndex: 1 }}>
       <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: phone ? 1 : 2, width: phone ? 6 : 9, height: phone ? 6 : 9, marginLeft: phone ? -3 : -5, boxSizing: "border-box", borderRadius: "50%", background: PALETTE.tile, border: `1.5px solid ${PALETTE.ink}` }} />
       <span aria-hidden="true" className="display" style={{ position: "absolute", left: 0, right: 0, top: 9, textAlign: "center", fontSize: at.px, lineHeight: 1.05, letterSpacing: 0, whiteSpace: "nowrap" }}>
         {titleLines(page.title).map((l) => <span key={l} style={{ display: "block" }}>{l}</span>)}
@@ -797,7 +797,7 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
   const { map } = props;
   const phone = useForm() === "phone";
   const g = props.game ?? planGame(map);
-  const sheet = sheetOf(map, props.geometry, g), { rooms, unit: u, paper } = sheet;
+  const sheet = sheetOf(map, props.geometry), { rooms, unit: u, paper } = sheet;
   const glyphs = mapGlyphs(g, props.act), last = planLast(map, g, props.act);
   const [course, toggle] = useCourse(map);
   // Under a mouse the ways through a room are lit; a finger's hold has the room's words alone.
