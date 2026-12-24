@@ -60,7 +60,7 @@ describe("P-trader: Tansy's own cards, as the skeleton decides them", () => {
 });
 
 describe("P-trader: what each does in a Work", () => {
-  // Through-Stone and Claim Cairn are played in test/pool/walls-stones.test.ts (2026-12-22).
+  // Cairn Wall and Digging Cairn are played in test/pool/walls-stones.test.ts (2026-12-22).
   it("Cairn Hammer hits once for M, and once more for M for each Cairn standing", () => {
     const none = workOnce([lay(1, "cairnhammer" as KindKey, 0)], { foes: [{ hp: 999 }] });
     const two = workOnce([lay(3, "cairnhammer" as KindKey, 2)], { foes: [{ hp: 999 }], cards: [cairn], course: { built: [built(1, cairn, 0), built(2, cairn, 1)] } });
@@ -76,7 +76,7 @@ describe("P-trader: what each does in a Work", () => {
     expect(c.built.find((b) => b.uid === 1)!.health).toBe(10 + M() + M());
   });
 
-  it("Burnished Mallet blinds the lit foes only: none with no light, every one with a light standing", () => {
+  it("Shiny Mallet blinds the lit foes only: none with no light, every one with a light standing", () => {
     const lamp = inline("lamp", { kind: "stands", beside: true, ops: [{ op: "light" }] });
     const blinds = (r: ReturnType<typeof workOnce>) => callsOf(r.f.calls, "pool").filter((c) => c.verb === "status");
     const dark = workOnce([lay(1, "mallet" as KindKey, 0)], { place: "hall", foes: [{ hp: 999 }, { hp: 999 }] });

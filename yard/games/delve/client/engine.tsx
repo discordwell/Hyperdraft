@@ -7,13 +7,13 @@
 // `step` are deterministic.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, SCHEMA, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, makeMap, mapView, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, cardLabel, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, makeMap, mapView, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
-import { KING_STARTS } from "./king.ts";
+import { BOSS_STARTS } from "./boss-start.ts";
 import { pieceOf } from "../content/kit.ts";
 import { kingAhead, waitingAt } from "../mechanics/course/hard-rooms.ts";
 import { THE_BOSS, bossFoe, grewView, waitsView } from "../mechanics/noise/index.ts";
@@ -28,6 +28,7 @@ import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Built, CourseRun, CourseState, FoeSign } from "../mechanics/types.ts";
 import { eventPage } from "./event.ts";
+import { goesBack } from "./goes-back.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
 import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, LeftEvent, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent } from "./shape.tsx";
@@ -195,7 +196,7 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
 // ---- the names and lines -------------------------------------------------------------------------------------------
 
 const handName = (o: DelveObs, uid: number): string =>
-  (o.inner.screen.view === "encounter" ? o.inner.screen.hand.find((h) => h.uid === uid)?.name : undefined) ?? "a card";
+  (o.inner.screen.view === "encounter" ? o.inner.screen.hand.flatMap((h) => (h.uid === uid ? [cardLabel(h)] : []))[0] : undefined) ?? "a card";
 
 /** An action's name, read from its key, so a key no longer offered is still named (a step's, after it). */
 function nameOf(o: DelveObs, key: ActionKey): string {
@@ -210,8 +211,8 @@ function nameOf(o: DelveObs, key: ActionKey): string {
 }
 
 /**
- * A pack's action by its name in the game's words: a card by its name, never its number or a "+" for any tier above
- * the first (WORDS.md rule 7; the pages unit's open item 2: "take Sledge+", "Raise Mattock #3 to level 2"); the way
+ * A pack's action by its name in the game's words: a card by its name and its pluses, never its number (WORDS.md rule 7;
+ * the pages unit's open item 2: "Raise Mattock #3 to level 2"); the way
  * on by the grid's own words (T7 integrator, 2026-12-09). Each control's name is its aria-label and the live region's.
  */
 function innerName(o: Observation, key: ActionKey): string {
@@ -222,7 +223,7 @@ function innerName(o: Observation, key: ActionKey): string {
   switch (a.t) {
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((c) => c.card === a.card) : undefined;
-      return offer === undefined ? "Take the card" : `Take ${offer.name}${offer.partner === undefined ? "" : ` and ${offer.partner.name}`}`;
+      return offer === undefined ? "Take the card" : `Take ${cardLabel(offer)}${offer.partner === undefined ? "" : ` and ${cardLabel(offer.partner)}`}`;
     }
     case "skipCard":
       return "Skip the card";
@@ -231,8 +232,9 @@ function innerName(o: Observation, key: ActionKey): string {
       // "Hard fight: 30 gold, a card and 3 bluesilver ore" (A1 r2, 2026-12-12, LN162).
       const stop = o.run.map?.stops.find((x) => x.id === a.stop);
       const word = stop === undefined ? "Go on" : (o.run.map?.kinds[stop.kind] ?? stop.kind);
-      const pays = stop === undefined || stop.says === "" ? word : `${word}: ${stop.says}`;
-      return stop?.name === undefined ? pays : `${stop.name}. ${pays}`;
+      const says = stop === undefined || stop.says === "" ? null : stop.says;
+      // Its name first and all else after the colon, where UNDO's words end ("before The Thaw").
+      return stop?.name !== undefined ? `${stop.name}: ${word.toLowerCase()}${says === null ? "" : `, ${says}`}` : says === null ? word : `${word}: ${says}`;
     }
     case "mech": {
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => (h.key as string) === key) : undefined;
@@ -249,9 +251,17 @@ function innerName(o: Observation, key: ActionKey): string {
   }
 }
 
-/** A protocol name with its numbers and tier marks taken out: "Raise Pick (level 1) #2 to level 2" is "Raise Pick (level 1) to level 2". */
+/** What she did by a step on the map: a stop's name there says what the stop holds. */
+function didOf(o: DelveObs, key: ActionKey): Did | null {
+  const map = o.inner.run.map, stop = key.startsWith("travel:") ? map?.stops.find((x) => `travel:${x.id}` === key) : undefined;
+  if (map === undefined || stop === undefined) return null;
+  const to = stop.name ?? `the ${(map.kinds[stop.kind] ?? stop.kind).toLowerCase()}`;
+  return { do: `go to ${to}`, did: `went to ${to}`, done: `gone to ${to}` };
+}
+
+/** A protocol name with its numbers taken out: "Raise Pick+ #2 to level 3" is "Raise Pick+ to level 3". */
 const plain = (name: string): string => {
-  const s = name.replace(/ \[[^\]]*\]$/, "").replace(/\+? #\d+/g, "").replace(/(\w)\+(?=[\s,)]|$)/g, "$1");
+  const s = name.replace(/ \[[^\]]*\]$/, "").replace(/ #\d+/g, "");
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
@@ -379,7 +389,7 @@ function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
   const s = state.screen;
   const last = s.screen === "reward" && s.queue.length + s.later.length <= 1;
-  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, loud: d.loud, wait: d.wait, more: d.more, made: d.made, left: d.left, steps: d.steps, own: d.own, boss: THE_BOSS, ...(d.made === 0 ? grewOf(g, state) : {}) } };
+  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, wait: d.wait, more: d.more, made: d.made, left: d.left, own: d.own, boss: THE_BOSS, ...(d.made === 0 ? grewOf(g, state) : {}) } };
 }
 
 /** The ore a plain fight chosen on the map pays beyond what is dug in it (course/forge.ts `plainPay`), as the pages draw and say it; null for any other fight. */
@@ -589,24 +599,60 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   return made;
 }
 
+/** Whether `whatIf` has the answer already, so that asking it takes no time. */
+export const isReckoned = (o: DelveObs, key: ActionKey): boolean => ((at) => at === undefined || at.ifs.has(key))(seen.get(o));
+
+/** Every place on the course a card of this turn can be put, by the key that puts it there: what a hand may ask `whatIf` as it picks a card up. */
+export const placesNext = (o: DelveObs): readonly ActionKey[] =>
+  o.turn === null ? [] : [...Object.values(o.turn.spots), ...Object.values(o.turn.moves)].flatMap((all) => all.flatMap((s) => (s !== null && "key" in s ? [s.key] : [])));
+
 /**
- * The pages behind the ways on from here that offer cards as they open, each stepped only when it is called: their
- * pictures are drawn before the player goes (offered.tsx). Of the map's stops only a stall does, and a reward's choice
- * may go straight on to hers. Nothing is saved or recorded.
+ * What the ways on from the page she stands at come to, as they were looked behind: the press that takes one has its step
+ * and its page made, which took it 20 to 100 ms (2026-12-23). Of one page alone, the last looked from.
  */
-export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+let looked: { readonly from: DelveState; readonly steps: Map<ActionKey, ReturnType<typeof stepOf>> } | null = null;
+const lookedAt = new WeakMap<DelveState, DelveObs>();
+
+/** A way on from a page, looked behind before she takes it, in two pieces: its step, and the page that leads to, null where there is none. Nothing is saved or recorded. */
+export type WayOn = { readonly step: () => void; readonly page: () => DelveObs | null };
+function wayOn(from: DelveState, { key, action }: Legal<Shape>): WayOn {
+  const step = () => {
+    if (looked?.from !== from) looked = { from, steps: new Map() };
+    const r = looked.steps.get(key) ?? stepOf(from, action);
+    looked.steps.set(key, r);
+    return r;
+  };
+  const page = () => {
+    const r = step();
+    if (!r.ok) return null;
+    const o = lookedAt.get(r.state) ?? observed(r.state, "all");
+    lookedAt.set(r.state, o);
+    return o;
+  };
+  return { step, page };
+}
+
+/**
+ * The ways on from here to a page that is no map: what it shows first is drawn before the player goes (offered.tsx). They
+ * are the map's open stops, and a reward's choice may go straight on to a stall or to the next fight.
+ */
+export function pagesNext(o: DelveObs): readonly WayOn[] {
   const s = seen.get(o)?.state;
   if (s === undefined) return [];
-  const kinds = gameOf(s).content.map?.kinds, stops = s.inner.run.map?.stops ?? [];
-  const offers = ({ action: a }: Legal<Shape>): boolean => {
-    if (a.t !== "inner") return false;
-    if (a.action.t === "skipCard") return (o.next ?? null) === null;
-    const { action } = a, stop = action.t === "travel" ? stops.find((x) => x.id === action.stop) : undefined;
-    return stop !== undefined && kinds?.[stop.kind]?.does.does === "fence";
-  };
-  return o.legal.filter(offers).map((l) => () => {
-    const r = stepOf(s, l.action);
-    return r.ok ? engine.observe(r.state) : null;
+  const leads = ({ action: a }: Legal<Shape>): boolean => a.t === "inner" && (a.action.t === "travel" || a.action.t === "skipCard");
+  return o.legal.filter(leads).map((l) => wayOn(s, l));
+}
+
+export type TurnOn = WayOn & { readonly card: number | null };
+/** The ways on from a fight's turn at rest, looked behind while she thinks: each card of the hand laid on the first block that takes it, which is `card`, and the Work of the row as it lies. */
+export function turnsNext(o: DelveObs): readonly TurnOn[] {
+  const s = seen.get(o)?.state, lays = new Set<number>();
+  if (s === undefined || o.turn === null) return [];
+  return o.legal.flatMap((l): readonly TurnOn[] => {
+    if (l.action.t === "work") return [{ ...wayOn(s, l), card: null }];
+    if (l.action.t !== "lay" || lays.has(l.action.card)) return [];
+    lays.add(l.action.card);
+    return [{ ...wayOn(s, l), card: l.action.card }];
   });
 }
 
@@ -614,24 +660,23 @@ export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
 export const onMap = (o: DelveObs): boolean => o.inner.screen.view === "board" && o.event === undefined && o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "travel");
 
 /**
- * The act's map behind the ways on from here, each way stepped only when it is called; null where one leads elsewhere, to
- * another page of the same reward. Its rock is painted before the page comes (offered.tsx). None from the map itself, whose
+ * The ways on from here to the act's map; the page is null where one leads elsewhere, to another page of the same reward. Its rock is painted before the page comes (offered.tsx). None from the map itself, whose
  * ways lead off it, or from a fight.
  */
-export function mapsNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+export function mapsNext(o: DelveObs): readonly WayOn[] {
   const s = seen.get(o)?.state, view = o.inner.screen.view;
   if (s === undefined || view === "encounter" || view === "over" || onMap(o)) return [];
   // What leaves a page before what is taken there, and that before what is done there.
   const last = ({ action: a }: Legal<Shape>): number => (a.t !== "inner" ? 2 : /^(skip|leave)/.test(a.action.t) ? 0 : a.action.t.startsWith("take") ? 1 : 2);
-  return [...o.legal].sort((a, b) => last(a) - last(b)).map((l) => () => {
-    const r = stepOf(s, l.action), next = r.ok ? engine.observe(r.state) : null;
-    return next !== null && onMap(next) ? next : null;
+  return [...o.legal].sort((a, b) => last(a) - last(b)).map((l) => {
+    const { step, page } = wayOn(s, l), map = () => { const next = page(); return next !== null && onMap(next) ? next : null; };
+    return { step, page: map };
   });
 }
 
-/** What an event takes out of the seam: her cards' digs and a Digger's, less what a card finds in it or the Mason's Break shakes loose. */
+/** What an event takes out of the seam: her cards' digs and a Digger's, what a hit knocks out of the Geode, less what a card finds in it or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
-  if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
+  if (sign !== null) return sign.kind === "digs" || sign.kind === "knocks" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
   if (e.e !== "mech" || e.by !== COURSE) return 0;
   return e.ev === "dug" || e.ev === "quiet" ? e.n : e.ev === "seamed" ? -e.n : 0;
 }
@@ -667,8 +712,8 @@ export const engine: Engine<Shape> = {
   contentHash: headHash,
   variants: VARIANTS,
   deals: dealTable(game),
-  // The lesson's boards (client/lesson.ts), each opened by its step's name, and the last fight with three packs (client/king.ts).
-  starts: { ...Object.fromEntries(LESSON_STEPS.map((step) => [lessonStart(step), (of: number): DelveState => ({ inner: lessonBoard(step, of), row: [] })])), ...KING_STARTS },
+  // The lesson's boards (client/lesson.ts), each opened by its step's name, and a boss with three packs (client/boss-start.ts).
+  starts: { ...Object.fromEntries(LESSON_STEPS.map((step) => [lessonStart(step), (of: number): DelveState => ({ inner: lessonBoard(step, of), row: [] })])), ...BOSS_STARTS },
   // A run any earlier build saved goes on, under the variant or the deal it was taken with, where this build still has
   // all it names and can play it on. Until 2026-12-22 a table here listed the hashes of the builds that had been hosted,
   // and a run of any other was refused.
@@ -687,10 +732,12 @@ export const engine: Engine<Shape> = {
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
   variantOf: (s) => s.inner.run.tuning ?? null,
-  observe: (s) => observed(s, "all"),
+  observe: (s) => lookedAt.get(s) ?? observed(s, "all"),
   counted: (s) => observed(s, "forecast"),
   legal: (o) => o.legal,
   step: (s, key) => {
+    const known = looked?.from === s ? looked.steps.get(key) : undefined;
+    if (known !== undefined) return known;
     const a = actionOf(s, key);
     return a === null ? { ok: false, reason: REFUSED } : stepOf(s, a);
   },
@@ -746,14 +793,16 @@ export const engine: Engine<Shape> = {
   },
   shown: shownOf,
   name: nameOf,
+  did: didOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [
     ...linesOf(log, before, after),
     ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
   ],
   own: (a) => a.t === "lay" || a.t === "lift" || a.t === "move" || (a.t === "inner" && OWN.has(a.action.t)),
-  // A lay, a lift and a move show nothing hidden; the Work deals the next hand, so it is never taken back.
-  undoable: (a) => a.t === "lay" || a.t === "lift" || a.t === "move",
+  // A lay, a lift and a move show nothing hidden; the Work deals the next hand, so it is never taken back. Between fights,
+  // goes-back.ts.
+  undoable: (a, _, before) => (a.t !== "inner" ? a.t !== "work" : goesBack(gameOf(before), before.inner, a.action, (x) => observed({ inner: x, row: [] }, "all"))),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

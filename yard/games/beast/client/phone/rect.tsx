@@ -10,10 +10,10 @@
 //   PHONE_SHORT is beast's own: the shell's phone form draws boxes down to 712 by 300 at scale 1 (layout/screens.ts
 //     `FORMS.phone` on the shell-box unit's branch: Chrome under its toolbar on a Pixel), shorter than DESIGN 1.2's 340,
 //     and the tests hold every page there too;
-//   EM is delve's, and stands further above beast's faces: the display face is DIN Alternate, narrower than delve's
-//     rounded capitals.
+//   how wide words stand is read out of the font files (letters.ts), not guessed for their face.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import { SPARE, meanOf, widthOf } from "../letters.ts";
 
 /** The smallest and the largest phone box the arrangement is drawn for (DESIGN 1.2: narrow to wide, landscape). */
 export const PHONE_NARROW: Size = { w: 660, h: 340 };
@@ -31,6 +31,8 @@ export const PHONE_SIZES: readonly Size[] = [
 
 /** The least side of anything a finger presses (DESIGN 1.1: 44 CSS px). */
 export const TAP = 44;
+/** The size of the words on the ending's buttons. */
+export const ENDING_BUTTON_PX = 17;
 /** The least text on a phone, and the least rules text (DESIGN 1.1). */
 export const TEXT_LEAST = 11;
 export const RULES_LEAST = 12;
@@ -41,7 +43,7 @@ export const RULES_LEAST = 12;
  * (2026-12-23): in phone/pages.tsx it was read before it was there, where fight.tsx was loaded first (cover-still.test,
  * dress.test).
  */
-export const SAID_TAB = { least: 250, name: 14, words: 15, side: 8, count: 44 } as const;
+export const SAID_TAB = { least: 250, name: 18, words: 15, side: 8, count: 44 } as const;
 
 /** The room kept at the box's left and right edges, where a phone's corners round and a notch may stand. */
 export const SIDE = 12;
@@ -64,33 +66,30 @@ export const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w - 0.001 && b
 /** A box's smaller side. */
 export const least = (r: Rect): number => Math.min(r.w, r.h);
 
-/**
- * A letter's width as a share of the type's size, generous: the display face is set in capitals (DIN Alternate, its
- * tracking included), the body face in Avenir Next or its fallbacks (skin.tsx `fonts`). The wireframes' browser
- * measures what a fallback face really takes, and these stand above it.
- */
-export const EM = { display: 0.74, body: 0.56, digits: 0.62 } as const;
-export type Face = keyof typeof EM;
+/** A face of a phone's page: the loud one in capitals, the plain one, and the loud one's figures. */
+export type Face = "display" | "body" | "digits";
+const cutOf = (face: Face) => (face === "body" ? "plain" : "loud");
+/** A letter's width as a share of the type's size, with what a page keeps over it, where only the letters' number is known. */
+const EACH: Readonly<Record<Face, number>> = { display: meanOf("loud") * SPARE, body: meanOf("plain") * SPARE, digits: widthOf("0", 1, "loud") * SPARE };
 
-/** How wide `chars` letters stand at `px` in `face`. */
-export const textW = (chars: number, px: number, face: Face = "body"): number => chars * px * EM[face];
+/** How wide `words` stand at `px` in `face`: the words themselves, or how many letters of them. */
+export const textW = (words: string | number, px: number, face: Face = "body"): number => (typeof words === "number" ? words * px * EACH[face] : widthOf(words, px, cutOf(face)) * SPARE);
 
 /**
  * The lines `text` takes in `w` at `px`, broken at spaces as a browser breaks them, and whether every word fits a line
  * (a word wider than the line would be cut: never allowed).
  */
 export function wrap(text: string, px: number, w: number, face: Face = "body"): { readonly lines: number; readonly fits: boolean } {
-  const per = Math.floor(w / (px * EM[face]));
-  if (per <= 0) return { lines: Infinity, fits: false };
-  let lines = 0;
-  let used = -1;
-  let fits = true;
+  if (w <= 0) return { lines: Infinity, fits: false };
+  const space = textW(" ", px, face);
+  let lines = 0, used = -1, fits = true;
   for (const word of text.split(/\s+/).filter((x) => x !== "")) {
-    if (word.length > per) fits = false;
-    if (used >= 0 && used + 1 + word.length <= per) used += 1 + word.length;
+    const at = textW(word, px, face);
+    if (at > w) fits = false;
+    if (used >= 0 && used + space + at <= w) used += space + at;
     else {
       lines++;
-      used = word.length;
+      used = at;
     }
   }
   return { lines: Math.max(1, lines), fits };

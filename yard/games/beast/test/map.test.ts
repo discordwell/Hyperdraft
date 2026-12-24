@@ -15,7 +15,7 @@ import { story } from "../bible/story.ts";
 import type { ThingKey } from "../content/keys.ts";
 import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";
 import { ACT_ONE, SHUT_IN } from "../content/act1/index.ts";
-import { RUTH_HELD } from "../content/act2/index.ts";
+import { RUTH_HELD, SHUT_IN as SHUT_IN_TWO } from "../content/act2/index.ts";
 import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
 import { ONE_HAND_SAYS } from "../content/said.ts";
@@ -168,14 +168,14 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
     }
   });
 
-  it("keeps Hard, Rest, Shop and Stores rooms off the bible's rows 2 and 3, and Unknown rooms off its row 1", () => {
+  it("keeps Hard, Rest, Shop and Lockers rooms off the bible's rows 2 and 3, and Unknown rooms off its row 1", () => {
     for (const [n, map] of MAPS) {
       for (const r of [1, 2]) for (const s of rowOf(map, r)) expect(["hard", "rest", "shop", "stores"], `seed ${n} ${s.id}`).not.toContain(s.kind);
       for (const s of rowOf(map, 0)) expect(s.kind, `seed ${n} ${s.id}`).not.toBe("odd");
     }
   });
 
-  it("never puts two Hard, Rest, Shop or Stores rooms in a row along a path", () => {
+  it("never puts two Hard, Rest, Shop or Lockers rooms in a row along a path", () => {
     for (const [n, map] of MAPS) {
       const byId = new Map(map.stops.map((s) => [s.id, s]));
       for (const s of map.stops) if (["hard", "rest", "shop", "stores"].includes(s.kind)) for (const t of s.to) expect(byId.get(t)!.kind, `seed ${n} ${s.id}>${t}`).not.toBe(s.kind);
@@ -234,7 +234,7 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
     const words = Object.fromEntries(Object.entries(PLAN.kinds).map(([k, d]) => [k, d.word]));
     // The last guard post is worded Fight, as the cold open and the middle room are; its room is named on the plan (ask
     // T7-post-word: "Guard post" is the trade's talk, on the voice page's list, and a word the key does not have).
-    expect(words).toEqual({ fight: "Fight", hard: "Hard fight", odd: "Unknown", stores: "Stores", rest: "Rest", shop: "Shop", open: "Fight", middle: "Fight", post: "Fight" });
+    expect(words).toEqual({ fight: "Fight", hard: "Hard fight", odd: "Unknown", stores: "Lockers", rest: "Rest", shop: "Shop", open: "Fight", middle: "Fight", post: "Fight" });
     expect([PLAN.last.word, PLAN.unknown]).toEqual(["Boss", "Unknown"]);
     expect(Object.entries(PLAN.kinds).filter(([, d]) => d.hidden === true).map(([k]) => k)).toEqual(["odd"]);
     // T5 r8, looker-first-timer F6: a choice of two (LN319).
@@ -316,7 +316,7 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
       return g === undefined ? [] : [g.won, g.kept];
     });
     expect(new Set(gate).size).toBe(2);
-    expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...Object.values(SHUT_IN).map((x) => x!.flag), ...new Set(gate)].sort());
+    expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...[...Object.values(SHUT_IN), ...Object.values(SHUT_IN_TWO)].map((x) => x!.flag), ...new Set(gate)].sort());
   });
 });
 
@@ -358,7 +358,7 @@ describe("the acts' cases", () => {
       expect(comes === undefined || comes === "queue" ? c.name : c.name.split(":")[0], p.key).toBe(title);
       expect(c.told, p.key).toBeUndefined();
       if (oneHand.has(c.id)) expect(c.opening, p.key).toEqual({ who: HOST, says: ONE_HAND_SAYS });
-      else if (p.kind === "boss" && comes === undefined && SHUT_IN[p.key] === undefined) {
+      else if (p.kind === "boss" && comes === undefined && SHUT_IN[p.key] === undefined && SHUT_IN_TWO[p.key] === undefined) {
         expect(c.opening?.who, p.key).toEqual({ by: "enemy", enemy: c.enemies[0]!.enemy });
         said.push(c.opening!.says);
       } else expect(c.opening, p.key).toBeNull();

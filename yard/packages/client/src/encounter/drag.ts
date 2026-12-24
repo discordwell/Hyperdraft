@@ -111,7 +111,8 @@ export function hitTest(m: EncounterModel, places: Places, x: number, y: number,
   const [slot, room] = [places.get(SLOT)?.goes, places.get(ROOM)?.goes];
   if (inside(l.clip, x, y)) return slot ?? NOWHERE;
   if (room !== undefined && inside(l.stage, x, y)) return room;
-  if (on.length > 0) return NOWHERE;
+  // Over a man's head and above the room's frame, a card for the room goes to it as it does beside him.
+  if (on.length > 0 && room === undefined) return NOWHERE;
   const near = [
     ...page.map(({ goes, r }) => ({ goes, far: beside(r, x, y), middle: 0 })),
     ...men,
@@ -143,9 +144,10 @@ export function placeTakes(m: EncounterModel, places: Places, place: { readonly 
 /**
  * Which of its places the card goes to with its middle at `client` (window pixels), a box or a step first: they stand
  * before what is behind them. `near`: a card let go a little beside a place is caught by it; a raised one under the
- * mouse goes only to what it points at.
+ * mouse goes only to what it points at. Carried out of the window it goes home from there, however near a place is.
  */
 export function under(m: EncounterModel, places: Places, client: Point, near = true): Goes | typeof NOWHERE {
+  if (typeof window !== "undefined" && (client.x < 0 || client.y < 0 || client.x > window.innerWidth || client.y > window.innerHeight)) return NOWHERE;
   let best: { readonly takes: Goes | typeof NOWHERE; readonly far: number } | null = null;
   const page: Spotted[] = [];
   for (const el of document.querySelectorAll<HTMLElement>(PLACES)) {

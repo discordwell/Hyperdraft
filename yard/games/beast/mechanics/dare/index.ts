@@ -368,15 +368,18 @@ export type DareView = {
 /**
  * What the door at this turn's end does to a dare still open, as the cage forecasts it (promise 10; T5 r7, looker-screen
  * S6: the screen said the door shuts on one beside two dares on three, and not that it loses both): `won` or `lost` by
- * a door that shuts, `burst` lost by a burst, `held` won if he holds the door and lost if he lets the cage burst; null
- * where no door shuts as the turn ends (an empty cage judges nothing).
+ * a door that shuts, `burst` lost by a burst, `held` won if he holds the door and lost if he lets the cage burst,
+ * `open` lost if he lets it burst and still open if he holds it; null where no door shuts as the turn ends (an empty cage
+ * judges nothing).
  */
-export type DareEnd = "won" | "lost" | "burst" | "held" | "either" | null;
+export type DareEnd = "won" | "lost" | "burst" | "held" | "either" | "open" | null;
 
 /** A dare's fate at this turn's end, from the cage's forecast (`endForecast`) and the panic in it. */
 function dareEnd(es: EncSim, d: OpenDare): DareEnd {
   const f = endForecast(es);
-  if (f === null || f.press === "none") return null;
+  // A door that shuts on nobody judges no dare (cage/rules.ts `door`): SCP-2317 stays in (2026-12-24), or all of them slipped it.
+  if (f === null || f.press === "none" || f.press === "holds" || (f.press === "shut" && f.heads === 0)) return null;
+  if (f.heads === 0) return f.hold === null ? "burst" : "open";
   if (d.tight === true) return f.press === "shut" ? (f.spare <= d.bet ? "won" : "lost") : f.hold === null ? "burst" : "either";
   const met = d.clean === undefined ? f.heads >= d.bet : panicNow(es) === 0;
   if (f.press === "shut") return met ? "won" : "lost";
@@ -410,6 +413,7 @@ const END_SAID: Readonly<Record<Exclude<DareEnd, null>, string>> = {
   burst: "The cage bursts at this turn's end, and loses it.",
   held: "Hold the door at this turn's end and it is won; let the cage burst and it is lost.",
   either: "The turn's end loses it either way: a held door shuts on too few, and a burst loses it too.",
+  open: "Let the cage burst at this turn's end and it is lost; hold the door and it stays open.",
 };
 
 /** What the two ends say of a dare on a clean break, where a door loses it by the panic in the cage. */

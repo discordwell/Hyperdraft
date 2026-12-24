@@ -5808,3 +5808,31 @@ Of HOLD FAST's events:
   a production line. Nothing of any other game goes into it; every creature is its own.
 - Another take on building a machine, not Last Train's: four small fights around four ideas first,
   then he says which one is the heart.
+
+### 5.150 The battleship: see what is coming (2026-12-24)
+
+> I find the battleship game a bit confusing; visually it can be kinda hard to see what's coming up
+
+- What will happen as the turn ends stands on the board, at the place where it happens, with its
+  number: what hits her, from where, how hard; where both great ships will lie. What is dangerous
+  now is the first thing the eye finds; everything of his in one red is no information.
+- It is measured: newcomers predict each turn before they end it, and are scored, before and after.
+
+### 5.151 The Beast: a new body, and enemies that belong to the Foundation (2026-12-24)
+
+> the beast animations are good and yeah it's more polished I just never really liked the main character design. Like it's a parody of Mr. Beast that's kind of the whole point. I find the kinda chunky goofy looking dude to be a bit ugly. And the enemies are kinda stupid. moths? chairs? I guess like the guys with the nets are fine but they should be more like MTF task force.
+
+- He reads as the video star first and as an anomaly second, never as a likeness of anybody real. The
+  animations stay.
+- Ordinary foes are Mobile Task Force units in squads, each with one job one sees, and well-known
+  SCPs. No insects, no furniture.
+
+### 5.152 Request 21 once more: not for children, and an engine is not a machine (2026-12-24)
+
+> all the [creature game] vibes are off. This is like something for kids! I don't want to say "darker and edgeier" but the whole "here is an assembly line" and "here are some wheels" concepts both suck. an engine doesn't have to be literal. It can be about [creatures] who have various abilities and then I combo them together.
+
+- The first try (round pastel animals, cardboard boxes, office jokes, a belt, running wheels) is set
+  aside on works/main. It starts over from a team whose abilities set each other off; that chain is
+  the engine. No machinery is drawn.
+- For grown-ups: creatures one wants to own, real gear, a world that means it, dry lines.
+- For every game: the tone is tried with one picture before anything is built on it.

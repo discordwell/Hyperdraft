@@ -297,7 +297,9 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
   if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0 && (favor || !playsAlone(es, face))) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
-    return favor ? "there is nobody here he can take" : "it needs a target, and none can be aimed at now";
+    if (favor) return "there is nobody here he can take";
+    // The game's own reason first: "No foe has any Block." says more than that nobody can be aimed at (mothlight's Moth-Eaten, 2026-12-24).
+    return mechRefusal(es, uid, face) ?? "it needs a target, and none can be aimed at now";
   }
   if (favor && enc.tier === "boss" && face.effect.some((op) => op.op === "getOut")) return "nobody can get you out of this one";
   return mechRefusal(es, uid, face);
