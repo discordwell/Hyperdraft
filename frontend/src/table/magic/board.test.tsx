@@ -106,6 +106,22 @@ describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
   });
 });
 
+// Seen on 24 December 2026: Hired Claw took one as they attacked, and at the question who blocks the life after the attack was missing.
+describe.each(['draft', 'mtg'])('%s, when a part of what an attack costs has come true before you are asked', (game) => {
+  it('what it will leave you still stands beside your life', async () => {
+    const cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) }, lanes = [{ attacker: 'titan', at: 'p1', blockers: [], dies: false, kills: [], through: 6 }];
+    const attack = (life: number, ask: MagicBoard['ask']) => board({ stack: [], ask, you: side('p1', { life, creatures: ['seer'] }), foe: side('p2', { creatures: ['titan'] }), cards, combat: { by: 'foe', stage: 'attacked', lanes, result: { you: 13, foe: 20, dies: [] }, could: [] } });
+    const text = () => document.querySelector(game === 'mtg' ? '.ty-life[data-who=you] .ty-num' : '.mx-player[data-who=you] .mx-life')!.textContent;
+    await sit(game, attack(20, null), [], 'foe');
+    expect(text()).toBe('2013');
+    now = { ...page(game, attack(19, { kind: 'block', prompt: '', source: null, options: [], picked: [] }), [{ ...PASS, id: 'block', kind: 'block', label: 'No blocks' }]), last: 1 };
+    now.steps = [{ ...now.steps[0], n: 1, by: 'foe', kind: 'resolve', label: "Hired Claw's ability: 1 damage to you" }];
+    await waitFor(() => expect(text()).toBe('1913'), { timeout: 4000 });
+    await new Promise((done) => { setTimeout(done, 1500); });
+    expect(text()).toBe('1913');
+  });
+});
+
 // The critic, 2026-12-23: a card cracked 650 ms before the blow that broke it, in a block that was theirs to choose.
 describe.each(['draft', 'mtg'])('%s, when they block', (game) => {
   const lanes = [{ attacker: 'seer', at: 'p2', blockers: ['titan'], dies: true, kills: [], through: 0 }], cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) };
@@ -214,14 +230,14 @@ describe('the draft', () => {
     await sit('draft', first, [keep, fresh], 'you', false);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('You begin, and draw no card on that turn.')).toBeInTheDocument();
-    expect(screen.getByText(/^Send creatures forward/)).toBeInTheDocument();
+    expect(screen.getByText(/^Drag your creatures/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keep this hand' })).toHaveClass('t-end');
     expect(screen.getByRole('button', { name: /^New hand/ }).closest('.mx-buttons')).not.toBeNull();
     expect(introSeen('draft')).toBe(false);
     now = { ...now, last: 1, steps: [{ ...now.steps[0], n: 1, by: 'you', kind: 'keep', label: 'Keep this hand', board: board({ active: 'you', stack: [], ask: null }) }], moves: [PASS] };
     fireEvent.click(screen.getByRole('button', { name: 'Keep this hand' }));
     await waitFor(() => expect(introSeen('draft')).toBe(true), { timeout: 4000 });
-    expect(screen.queryByText(/^Send creatures forward/)).toBeNull();
+    expect(screen.queryByText(/^Drag your creatures/)).toBeNull();
   });
 
   it.each(['you', 'foe'] as const)('lights the lamp of whoever begins while the first hand is asked about: %s', async (active) => {

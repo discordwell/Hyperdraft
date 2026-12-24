@@ -65,8 +65,8 @@ export default defineGame<CatsBoard>({
   plain: Object.keys(rules.words), // they are in most sentences: one that is held open says them, one after another
   calmDeck: true,
   intro: [
-    { title: 'Play a cat for a place', text: 'One leads: a cat, for a place. The other answers. The bigger number takes both cats home to that place. A tie goes to the lead.', picture: <TrickPicture /> },
-    { title: 'Mind the patch, and the bowl', text: `Its patch says what kind a cat is, and the signs under it what it does: point at them, or hold a finger on them. A bowl feeds ${rules.holds} cats; with one more, all of them are sick.`, picture: <HousePicture /> },
+    { title: 'Play a cat for a place', text: 'One of you plays a cat and says for which place. The other answers with a cat. The bigger number wins, and both cats go to live at that place in the winner’s house.', picture: <TrickPicture /> },
+    { title: 'What each place is good for', text: `Cats on your couch make your other cats better. A cat in the sunbeam gives you ${rules.sunbeam} points, a cat at the bowl ${rules.bowl}. But the bowl feeds only ${rules.holds}: with one more, all of them are sick and cost you points.`, picture: <HousePicture /> },
   ],
   lesson,
   Picture: DoorPicture,
