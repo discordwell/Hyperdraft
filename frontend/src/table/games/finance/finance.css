@@ -183,7 +183,7 @@
 .fi-trader[data-ghost] > *, .fi[data-pulls] .fi-trader[data-held] > * { pointer-events: none !important; }
 .fi .fi-trader::after { display: none; }
 /* Balloons may stand before each other, their numbers never: the bodies are laid at --z, every row above all of them. */
-.fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-struck], :focus-visible) { z-index: 24; }
+.fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-does], [data-struck], :focus-visible) { z-index: 24; }
 .fi-body { position: absolute; z-index: var(--z); left: 0; right: 0; top: 0; height: var(--h); animation: fi-sway 5s steps(20) var(--sway) infinite alternate; transform-origin: 50% 160%; pointer-events: none; }
 /* Whoever of theirs strikes, or steps in between, turns to you. */
 .fi-body { transition: scale .2s ease-in-out, translate .2s ease-in-out; } .fi-trader[data-turned] .fi-body { scale: -1 1; }
@@ -217,7 +217,7 @@ button.fi-pin { cursor: pointer; }
 .fi-sign { display: grid; place-items: center; width: calc(24 * var(--u)); aspect-ratio: 1; border-radius: 50%; background: var(--cream); box-shadow: 0 1px 3px rgb(20 10 40 / .5); }
 .fi-sign svg { width: 72%; fill: none; stroke: var(--ink-dark); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .fi-name { position: absolute; left: 50%; top: calc(100% + 2px); z-index: 5; padding: 2px 9px 3px; border-radius: 6px; background: var(--ink-dark); color: var(--cream); font: 700 calc(15 * var(--u)) / 1.15 var(--t-display); white-space: nowrap; opacity: 0; transform: translateX(-50%); pointer-events: none; transition: opacity .1s; }
-:is(.fi-trader, .fi-kept):is(:hover, [data-aimed], [data-held], [data-acting], :focus-visible) > .fi-name { opacity: 1; }
+:is(.fi-trader, .fi-kept):is(:hover, [data-aimed], [data-held], [data-acting], [data-does], :focus-visible) > .fi-name { opacity: 1; }
 /* What has struck it was too much: it bursts in a moment, and its numbers go before it does. */
 .fi-trader[data-goes] :is(.fi-row, .fi-signs, .fi-doomed) { opacity: 0; transition: opacity .1s .13s; }
 .fi-trader[data-goes] .fi-air { animation: fi-goes .09s linear infinite alternate; }

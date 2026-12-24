@@ -188,6 +188,22 @@ export function Dues({ stood, burst, taken }: { stood: MutableRefObject<Map<stri
   return <div ref={own} className="fi-dues" aria-hidden><span hidden><Slip /></span><span hidden><Star /></span><i className="fi-blaze" hidden /></div>;
 }
 
+/** Whoever does something by his own text, and not by striking, is seen to: he draws in and swells, in the moment it is done. */
+export function Acts() {
+  const { table: { beat, beats, coming }, el } = usePlay<FinanceBoard>();
+  useLayoutEffect(() => {
+    if (still()) return;
+    list(beat?.doers).forEach((id, i) => {
+      const it = el(`thing:${id}`), air = it?.querySelector<HTMLElement>(':scope .fi-air, :scope > .fi-fitted'), grows = beat?.targets?.includes(id);
+      if (typeof air?.animate !== 'function') return;
+      it!.animate([{ zIndex: 30 }, { zIndex: 30 }], { duration: 420 });
+      if (!grows) air.animate([{ scale: '1', rotate: '0deg', easing: 'ease-out' }, { scale: '1.1 .84', rotate: '3deg', offset: 0.2, easing: 'cubic-bezier(.4,0,.3,1)' }, { scale: '1.2 1.26', rotate: '-7deg', offset: 0.5, easing: 'ease-in-out' }, { scale: '.97 .98', rotate: '1deg', offset: 0.82, easing: 'ease-in-out' }, { scale: '1', rotate: '0deg' }], { duration: 440, delay: i * 70 });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat && `${coming?.n}.${beats.length}`]);
+  return null;
+}
+
 /** Its string is left hanging in the air, and falls. */
 export function letsGo(box: HTMLElement, { x, y }: { x: number; y: number }, tall: number, u: number, wait: number) {
   const string = document.createElement('i');

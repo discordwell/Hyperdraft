@@ -138,11 +138,11 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
 
 /** A card that stays beside the floor: a machine on a plank, or an order in its envelope. */
 export function Kept({ id, ghost, order = false }: { id: string; ghost: boolean; order?: boolean }) {
-  const card = drawn(usePlay<FinanceBoard>().card(id));
+  const { card: find, table: { beat } } = usePlay<FinanceBoard>(), card = drawn(find(id));
   if (!card) return null;
   const known = order && !card.face_down;
   return (
-    <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-used={card.used_this_turn ? '' : undefined}>
+    <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-does={list(beat?.doers).includes(id) ? '' : undefined} data-used={card.used_this_turn ? '' : undefined}>
       <Fitted name={order ? 'face-down' : card.draw} />
       {known && <span className="fi-inside"><Fitted name={card.draw} /></span>}
       {!!card.holds_cash && <Coin><Stat of={`${id}.holds_cash`} /></Coin>}
