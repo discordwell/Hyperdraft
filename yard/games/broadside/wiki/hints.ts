@@ -89,8 +89,8 @@ export const hints: Hints = {
     chaser: "Nothing of hers shoots backward, so send a Corvette and a flight back to it in the same turn.", // rules: its size. foes.md: whoever keeps all ships beside her pays three hull, who does not none
     // ---- the captains of act 1
     "match.headlong": "Swing toward him in the turn in which he has ordered his own swing, for whoever swings away then is rammed all the same.", // turn one: in turn three 2.3 toward, 4.8 away, 4.6 straight on
-    "match.fuse": "His Corvettes and his Frigate cost you more than his torpedoes do, and they go for your stern, so break those first.", // plans: Corvettes 1.0, the Frigate 1.0, torpedoes 0.6; at her stern 1.8 of 3.1
-    "match.fullside": "He turns his bow to you as he comes round, and a torpedo that waits for that hits him there.", // plans: 7.0 of his 11 go at his bow, and torpedoes take 5.5
+    "match.fuse": "Break both his Drones in the first two turns, and your flights are free for his torpedoes.", // COUNTS 24 Dec 13:45: both gone by then, he costs 0.2 from there on, none gone 2.3; torpedoes 0.7 of 1.7, the Drones 0.5
+    "match.fullside": "Break both his Drones in the first two turns, before they come behind you, and then see to his guns.", // COUNTS 24 Dec 13:45: both gone by then, he costs 0.8 from there on, none gone 2.3
     "match.interceptor": "Corvettes and torpedoes do the most to him, and his flights strike at your stern, so keep a ship there.", // plans: Corvettes 2.2, torpedoes 1.8, guns 1.0; at her stern 1.4 of 2.5
     "match.heldfire": "He goes slowly across your way, so torpedoes find his long side: send them while he crosses.", // rules: he wishes to be slow. plans: torpedoes 4.9 of his 6, most of it at his sides
     "match.sealed": "Bow meets bow in about the third turn, and most of it is decided there, so have your ships out and a torpedo ready by then.", // plans: in 32 of 60 matches the third turn is her worst, and in it he loses 2.6 of his 6
