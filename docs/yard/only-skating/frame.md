@@ -46,8 +46,8 @@ number to watch: those four stand together at the top right (The corner, below).
   tricks as small stickers (from 300); its points; the counts, all as now. From the right end inwards: her parts, 46 px round.
 - Stone, y 590 to 694, **the left half is hers**: health 64 (x 30, digits 60 px high), its plasters (114 to 300), coin (330),
   her debts and her blessings after it. Block and every mark on her stand under the plasters.
-- **The right half is theirs**: each foe's health and bar under his feet, his marks beside it over the bar, and right below, as wide
-  as his part, LAND: what the line deals him, what that leaves him, what it costs her.
+- **The right half is theirs**: each foe's health and bar under his feet, his marks beside it over the bar, and right below LAND,
+  a strip of paper with what landing on him costs her (What a turn costs her, below).
 - The stage keeps its 694 px and moves up by the strip's 40, so nobody is drawn larger or smaller. The kerb lies over its lower part, as
   plates and line do now; 8 px less of it are seen.
 
@@ -167,6 +167,51 @@ this page takes them over. No kerb: she has nothing any more.
 
 **A win keeps its page.** Nothing of his stands on it.
 
+## What a turn costs her
+
+Drawn on 24 December 2026 and built the same day at a desk and on a phone. Her hand lies on her board: grip, the ply along the
+page's foot, and the tail at the right, which is RIDE ON.
+
+**The law.** A player can add up both ways to end a turn with what stands on the page.
+
+- **RIDE ON** is the blows over the foes, plus the parts on the tail, less her Block.
+- **LAND** is the blows of those left standing, plus the price in the place's sign and on that strip, less her Block.
+
+`client/bill.ts` reads the bill of each end off the end itself, played out. `client/costs.ts` says which number stands where.
+`client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/test/bill.test.tsx` plays many random turns of every fight and adds up both.
+
+| What costs or gives | Where it stands | How |
+| --- | --- | --- |
+| Their blows | over each foe | a red splash: all his blows of the turn together, before her Block |
+| A move nobody has seen | over him, and on both controls | a splash with "?", a price of "−?" |
+| They close in; she falls off; what Dead Hang holds back comes down | on the tail | its sign and a small splash |
+| The place, when she rides on | on the tail | the place's own thing and a small splash |
+| The place, when she lands | in the place's sign where it is the same for every landing, else on that strip | a plaster and a splash; on a strip the thing |
+| A hit back by the place or by the man she lands on | on that strip | the sign of a hit |
+| A card or a part of hers that asks for it | on the tail, or on that strip | its picture, round |
+| A Grip that keeps her on | on the tail | the fist in her mint, and how many |
+| Block that comes only with the end | on the tail, or on that strip | a mint shield and + |
+| Block it costs her before their blows | the same | a shield and − |
+| Health she gets back | the same | a whole plaster and +; the price is then green |
+
+**How the numbers behave**
+
+- At rest the splashes are the ride's. While an end is pointed at, every number is that end's: a foe who falls loses his blow, one who would ride away
+  strikes, and the other end's own price lies pale. With a card looked at, held or dragged, every number is what it would be after that card, underlined.
+- **Pale is what she does not lose.** Where her Block holds everything it meets, those splashes keep their numbers and lie at 35 %.
+- One number stands on a control once. A part that is the whole price has its sign beside the price and no number of its own.
+- A strip has room for one part beside its price: the largest. The others are under the pointer. The tail has all of its own.
+- What a landing asks that is no health (coin, cards of her next hand, a card or a Fix for good) stands on the strip in ink. It stands in the place of the
+  plaster where the landing takes no health.
+- An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
+  says how much Block she is short of. Bail Money says "0 → n".
+- A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
+  who falls has the sign of it on his bar.
+- While she cannot ride there is red and white tape over the tail with the sign of why.
+- Where a strip gets too narrow it loses the word LAND before it loses the part beside its price; nothing over a foe lies on another's number.
+
+**Over a foe** stands his splash, and beside it at most two of his other deeds in ink. The rest is under the pointer.
+
 ## The numbers
 
 The starting numbers are Slay the Spire's by intent ("for now", `content/index.ts`). What may change today is how one is written.
@@ -254,8 +299,6 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
     (Steeze, Let It Ride) stands there by its picture where it adds the most, the others together behind it, and under the pointer each has its name.
   - The sum ends where the foes' half of the stone begins. A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that
     takes them is; a plain card's are bone and stand after it, since they are added when the rest is multiplied.
-  - RIDE ON says one number, all the health riding takes, and a line under the pointer for each thing it is made of. What they close in with is one of those
-    lines and has no sign of its own.
   - The crowd's sign and her board's stand on the iron after the counts, and her parts lie over each other where these leave them little room.
   - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
     her plasters, the marks on her over the iron. Of the kinds and Grip only what is above nought stands on the iron. What a debt asks stands on
@@ -264,24 +307,19 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - The multiplier grows and shines with its worth, from the size of the points after it at ×1 to the height of the iron from ×8 on (`timesLook` in
     `client/line.tsx`), so that a line worth landing is seen without reading it.
   - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
-  - A LAND that would do nothing to anybody is grey and has no word on its edge. A trick a foe has roped off has its picture out in the hand, with the
+  - A trick a foe has roped off has its picture out in the hand, with the
     rope's sign on it.
-  - LAND stood at a foe's feet and hid him from the knee down. It stands on the stone under the number it changes (`landRect` in `client/line.tsx`), and
-    hangs a little over the stone's foot. The words Ultimate, the trick's name and the best line hang under it. Where a foe's part is under 180 px
-    wide, the sign has three rows and his number is a size smaller. On a phone the stone is one tap high: LAND takes the bar's place beside the
-    number, and his marks and those words stand at his feet, left and right of his boots. Where a crowd's parts have no 62 px
-    for it beside the number (five on a phone), it lies over the number and says that health itself; at their feet the signs hid the Pay Wagon's men up to
-    their hats. While a card held can be played on a foe, a press on his LAND plays the card on him: his part is ringed for it, and
-    a landing pressed by mistake can't be taken back. The sign is dimmed then, without its mint edge, so that it does not look like something to press.
-    Where a narrow sign has no room for the heart and the health he has before the arrow, the heart goes: "→ 0" beside a heart read as if his health were missing.
-  - A crowd's parts of the stone are 118 px wide and not 158, so that each one's health and LAND stand under his own boots.
+  - LAND stood at a foe's feet and hid him from the knee down. It hangs over the stone's foot under the number it changes, on a desk and on a phone.
+    While a card held can be played on a foe, a press on his LAND plays the card on him: his part is ringed for it, and
+    a landing pressed by mistake can't be taken back. The strip is dimmed then, so that it does not look like something to press.
+  - A crowd's parts of the stone are narrower than a few foes' (`roomUnder` in `client/table.tsx`), so that each one's health and LAND stand under his own boots.
     What is left between him and it he steps most of the way after, as far as nobody comes to stand in another (`stepped` in `client/table.tsx`).
 - **The grid** (2026-12-23) is `client/margins.ts`: one margin for every edge of every page (26 px; 16 under 1300 wide; 12 on a phone), one top line, and
   where the wall ends. The hand lies about the page's middle however few cards it is, a foe's number with his red bar beside it under his own, and all
   of them at one height; what is stuck to him stands over the bar and takes nothing from it. The sum is not
   on the page while no card is on the line. `client/test/margins.test.tsx` holds the edges and the middles.
 - **What an end of the turn does is seen before it is pressed.** With the pointer on RIDE ON the line shows what Decay leaves of it, the cards that go stand
-  grey, and a foe who loses his turn wears that sign alone. On a LAND, a hit that runs on is seen on the next man's own number.
+  grey, and a foe who loses his turn has a struck splash. On a LAND, a hit that runs on is seen on the next man's own number.
 - **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight-land.jpg` a fight of Act 1 and `frame/built-fight.jpg` the same moment
   while LAND still stood at their feet, `frame/built-fight-act-3.jpg` one of Act 3 with seven tricks in the line and seven parts.
 

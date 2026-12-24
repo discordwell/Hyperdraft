@@ -733,7 +733,8 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // slice.tsx     `slice: Slice<Shape>`, `cancel`
 // table.tsx     `sceneOf: SceneOf` (the phone's layout on a phone box), `layoutOf: LayoutOf`, `intentOf` (the intent chips
 //               facts.tsx holds) and the fight's plates
-// line.tsx      `Line` (the line under her feet: the bar, Grip, the counter), `LandMark` (a foe's landing), `SkateMark`, `Sticker`
+// line.tsx      `Line` (the line under her feet: the bar, Grip, the counter)
+// land.tsx      `LandMark` (a foe's landing), `SkateMark`; tail.tsx `RideOn`; cost.tsx what a turn costs her, drawn; does.tsx what a foe will do
 // fight.tsx     `Fight: View<Shape>`, `fightKeys: Keys`
 // gestures.tsx  `gestures: Gestures<Shape>`, the gesture table in its header
 // turn.tsx      also `upgradesOf: UpgradesOf` and `upgradeFaces`, the shell's `GameClient.upgradesOf` (T7 r5)

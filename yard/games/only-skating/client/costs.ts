@@ -1,6 +1,6 @@
 // What the page says an end of the turn costs her, as it stands there now: over each foe what his blows come to, on the way
 // on what riding adds, in the place's sign what landing adds. RIDE ON and LAND are read off the same numbers, so they add up
-// (bill.ts, and docs/yard/only-skating/frame.md, section 5). Pure: cost.tsx draws it.
+// (bill.ts, and docs/yard/only-skating/frame.md, "What a turn costs her"). Pure: cost.tsx draws it.
 //
 // The numbers are those of the way on. While an end is pointed at they are that end's: a blow that counts double when she
 // rides says its single number over a landing, whoever falls loses his, and what the other end alone adds lies pale.

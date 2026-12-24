@@ -1,4 +1,4 @@
-// What a foe is about to do, over his head (docs/yard/only-skating/frame.md, section 5; the owner's sheet, 2026-12-24): the
+// What a foe is about to do, over his head (docs/yard/only-skating/frame.md, "What a turn costs her"; the owner's sheet, 2026-12-24): the
 // splash carries what his blows come to for her this turn, one number however many there are; what else he does stands
 // beside it, a sign and its number each, two at most. The rest, and how the number is made, is under the pointer on him.
 

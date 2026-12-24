@@ -1,4 +1,4 @@
-// What costs her, drawn (docs/yard/only-skating/frame.md, section 5; the owner's sheet, 2026-12-24): a red splash with a
+// What costs her, drawn (docs/yard/only-skating/frame.md, "What a turn costs her"; the owner's sheet, 2026-12-24): a red splash with a
 // number is health she loses, the splash on her plaster with a minus is a price, a sign and its number in bone on ink is
 // what else somebody does, and paper is what is read or pressed. Each is drawn at any size: `Splash`, `Price`, `Deed`,
 // `Strip`, and the signs of a bill's parts (`PartSign`). The numbers come from costs.ts.

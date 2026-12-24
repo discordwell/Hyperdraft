@@ -37,7 +37,7 @@ import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { cardMarks, placeIn } from "../table.tsx";
+import { cardMarks, foesLaid, laidFoes, placeIn } from "../table.tsx";
 
 /** Half a pile's width on the grip, in px of the page as drawn (grip.tsx). */
 const PILE_HALF = 22;
@@ -454,7 +454,7 @@ describe("the stage on a phone", () => {
         const box = phoneBox(w, h);
         const scene = client.views.stage(m, box)!;
         const l: FightLayout = phoneLayoutFor(m, box)!;
-        expect({ ...l, foes: l.foes.map(({ asks: _, ...f }) => f) }, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e, i) => ({ uid: e.uid as number, enemy: e.enemy as string, ...(l.foes[i]!.asks === undefined ? {} : { asks: l.foes[i]!.asks }) })), placeIn(enc!)));
+        expect(l, `${w}x${h}`).toEqual(phoneLayoutOf(box, foesLaid(laidFoes(m)!), placeIn(enc!)));
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
         for (const fig of scene.figures) {
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;

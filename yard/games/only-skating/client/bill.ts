@@ -1,5 +1,5 @@
 // What an end of the turn takes of her, cause by cause, as the page says it: over each foe what his blows come to, on the
-// button what else comes, and nothing twice (docs/yard/only-skating/frame.md, section 5). So anybody can add it up:
+// button what else comes, and nothing twice (docs/yard/only-skating/frame.md, "What a turn costs her"). So anybody can add it up:
 //
 //   what an end takes = the blows over the foes + the other parts − her Block.
 //

@@ -1,4 +1,4 @@
-// The landing on a foe (docs/yard/only-skating/frame.md, section 5; the owner's sheet, 2026-12-24): a strip of paper under
+// The landing on a foe (docs/yard/only-skating/frame.md, "What a turn costs her"; the owner's sheet, 2026-12-24): a strip of paper under
 // his health with one word and one price, there only while she has a line to land. What it does to him is scraped off his
 // bar over it (`Scrape`), and all of his column takes the press (fight.tsx). What it costs her adds up from what stands on
 // the page: the blows of those it leaves standing, the price in the place's sign, less her Block.

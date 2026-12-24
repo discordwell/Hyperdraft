@@ -9,12 +9,12 @@
 //   (hand-slim.tsx, table.tsx `cardMarks`). A phone's card is too small for its words at the phone's 12 px (Handplant's
 //   74 letters at 83 px wide), so its whole face stands over the hand while it is pressed or up, the others aside, and a
 //   hold opens its words;
-// - the line (phone/line.tsx) dragged onto a foe lands it there; a tap on a foe's landing ring lands too;
-// - a tap on the kicktail rides (or stays on); UNDO stands over it;
+// - the line (phone/line.tsx) dragged onto a foe lands it there; a tap on a foe's strip lands too;
+// - a tap on her board's tail rides on; UNDO stands at the hand's other end;
 // - a hold opens words on anything, and the lift after it plays nothing (the shell's anchors, ui/Tip.tsx).
 //
 // The run bar is the phone's (phone/bar.tsx): her health is her plate's. A choice from the hand the engine waits on says
-// so in the bar's middle, never over the hand, and DONE takes the kicktail's place (L100).
+// so in the bar's middle, never over the hand, and the tail is DONE while it waits (L100).
 
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { FoeTrait } from "../../../../packages/core/src/index.ts";

@@ -175,8 +175,9 @@ describe("a landing's button", () => {
     const paid = (kind: Kind, points: number): readonly unknown[] => {
       const s = tricksFor(five, [[points, kind], [points, kind], [points, kind], [points, kind === "hands" ? "spin" : "hands"]]);
       return lands(s).map((e) => {
-        const asks = /data-land-asks="(\w+)".*?>([^<]*)<\/span><\/span>/.exec(strip(s, e));
-        return [drawn(s, e), ...(asks === null ? [""] : [asks[1]!, asks[2]!])];
+        // What it asks that is no health stands in the place of a price of none.
+        const html = strip(s, e), asks = /data-land-asks="(\w+)".*?>([^<]*)<\/span><\/span>/.exec(html);
+        return [asks !== null && !html.includes("data-price") && e.after?.takes === 0 ? 0 : drawn(s, e), ...(asks === null ? [""] : [asks[1]!, asks[2]!])];
       });
     };
     const all = (x: readonly unknown[]): readonly unknown[] => Array.from({ length: 5 }, () => x);
