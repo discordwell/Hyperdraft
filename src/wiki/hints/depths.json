@@ -80,7 +80,9 @@
    "also": [
     "which depth is best",
     "where do i put my boat",
-    "how deep should i launch"
+    "how deep should i launch",
+    "should i just stay at the bottom the whole game",
+    "stay deep all the time"
    ]
   },
   {
@@ -115,7 +117,8 @@
    "answer": "On finding a boat that you can hit this turn. Keep 1 to dive with a boat they have found.",
    "also": [
     "what should i spend sonar on",
-    "save sonar"
+    "save sonar",
+    "use the sonar for looking or keep it for diving"
    ]
   },
   {

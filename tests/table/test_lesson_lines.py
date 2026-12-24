@@ -163,6 +163,8 @@ SAYS: dict[str, Says] = {
         "An attack needs all its Energy first, so give {you.active} one more.": lambda o: o.all("energy") and "attack" not in o.kinds,
         "You took a Prize card for the Knock Out, and with six of them you win.": lambda o: o.you["prizes_taken"] >= 1,
         "A Knock Out gives you a Prize card, and with six of them you win.": lambda o: o.you["prizes_taken"] == 0,
+        "Choose who begins, because whoever does cannot attack at once.": lambda o: {m.label for m in o.lit} == {"Go first", "Go second"},
+        "Give the Energy you found to a Pokémon on your Bench.": lambda o: o.all("pick") and all(set(m.targets) <= {*o.you["bench"]} for m in o.lit),
         "Take two, and they come straight to your Bench.": lambda o: o.board["ask"]["source"] == "Tandem Unit",
     },
     "depths": {
