@@ -53,14 +53,22 @@ const WORDS: Readonly<Record<Ending | "apart", { readonly from: number; readonly
   deals: { from: 0.335, to: 0.978, title: [104, 38] },
 };
 
-/** The run's end on a page of either form. While the story's pictures lie over it, its words are not said yet. */
+/** The run's end on a page of either form. While the story's pictures lie over it, it is the place and the kerb alone. */
 export function EndingPage(props: ViewProps<Shape>) {
   const { model: m, box, send } = props, o = pageObs(m);
   const offers = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
   useNextRun();
   usePaceVars();
-  if (o?.screen.view !== "over" || m.scene < overPictures(m).length) return null;
+  if (o?.screen.view !== "over") return null;
   const as = endingAs(o), at = laidEnd(m, as, box);
+  if (m.scene < overPictures(m).length) {
+    return (
+      <div data-region="ending-page" style={{ position: "absolute", inset: 0 }}>
+        <Place at={at} box={box} />
+        <Kerb box={box} />
+      </div>
+    );
+  }
   return (
     <div data-region={as === "deals" && offers ? "won-page" : "ending-page"} data-ended={as} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <Ground at={at} as={as} box={box} />
@@ -74,12 +82,18 @@ export function EndingPage(props: ViewProps<Shape>) {
 
 // ---- what stands behind it -------------------------------------------------------------------------------------------------
 
-/** What lies between the stage and the words: after a loss the dark the fight ended in, after a win only as much of it as the words need. Where no stage is here yet, the place alone. */
+/** The place, where no stage is here yet. */
+function Place(props: { readonly at: Laid; readonly box: DesignBox }) {
+  const { w, h } = props.box.size;
+  return useStore().hasStage ? null : <Art artKey={PLATE[props.at.place]} w={w} h={h} fit="cover" style={{ position: "absolute", inset: 0 }} />;
+}
+
+/** What lies between the stage and the words: after a loss the dark the fight ended in, after a win only as much of it as the words need. */
 function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: DesignBox }) {
-  const { at, as, box } = props, { w, h } = box.size, from = WORDS[as].from * 100;
+  const { at, as, box } = props, from = WORDS[as].from * 100;
   return (
     <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-      {!useStore().hasStage && <Art artKey={PLATE[at.place]} w={w} h={h} fit="cover" style={{ position: "absolute", inset: 0 }} />}
+      <Place at={at} box={box} />
       {as === "lost" ? <Dark at={at} box={box} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to right, transparent ${from - 14}%, rgb(8 8 18 / .74) ${from + 6}%)` }} />}
     </div>
   );
@@ -253,13 +267,22 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
 
 // ---- its foot ----------------------------------------------------------------------------------------------------------------
 
-/** Her board with the run's cards on it over the kerb's left end, and the ways on over its right one. */
-function Foot(props: { readonly o: SkateObs; readonly as: Ending; readonly offers: boolean; readonly box: DesignBox; readonly send: Send<Shape> }) {
-  const { o, box, send, offers } = props, { w, h } = box.size, phone = box.form === "phone", { iron, stone } = KERB[phone ? "phone" : "desk"];
-  const edge = marginOf(w, phone), wide = Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH)), last = o.run.difficulty;
+function Kerb(props: { readonly box: DesignBox; readonly children?: ReactNode }) {
+  const { w, h } = props.box.size, { iron, stone } = KERB[props.box.form === "phone" ? "phone" : "desk"];
   return (
     <div data-region="ends-foot" style={{ position: "absolute", left: 0, top: h - iron - stone, width: w, height: iron + stone }}>
       <KerbStone iron={iron} stone={stone} />
+      {props.children}
+    </div>
+  );
+}
+
+/** Her board with the run's cards on it over the kerb's left end, and the ways on over its right one. */
+function Foot(props: { readonly o: SkateObs; readonly as: Ending; readonly offers: boolean; readonly box: DesignBox; readonly send: Send<Shape> }) {
+  const { o, box, send, offers } = props, { w } = box.size, phone = box.form === "phone", { iron, stone } = KERB[phone ? "phone" : "desk"];
+  const edge = marginOf(w, phone), wide = Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH)), last = o.run.difficulty;
+  return (
+    <Kerb box={box}>
       <HerBoard deck={o.run.deck as unknown as readonly Owned[]} wide={wide} next={null} style={{ position: "absolute", left: edge, bottom: phone ? 3 : 7, rotate: "-0.6deg" }} />
       <div data-row="ways" style={{ position: "absolute", right: edge + (phone ? 0 : 14), top: iron, height: stone }}>
         {(last === "hard" ? (["hard", "regular"] as const) : (["regular", "hard"] as const)).map((way) => (
@@ -269,7 +292,7 @@ function Foot(props: { readonly o: SkateObs; readonly as: Ending; readonly offer
           TITLE
         </TipButton>
       </div>
-    </div>
+    </Kerb>
   );
 }
 

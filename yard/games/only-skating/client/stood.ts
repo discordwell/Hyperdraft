@@ -80,11 +80,12 @@ export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, endi
   const lies = ending === "lost", [back, fore] = TAKES[lies ? "lies" : "stands"], from = hero.feet.x - back * hero.height;
   const to = Math.max(hero.feet.x + fore * hero.height, him === null ? 0 : him.feet.x + TAKES.stands[1] * him.height);
   const apart = him !== null && him.feet.x - TAKES.stands[0] * him.height - hero.feet.x > W * APART;
-  const { x, wide, tall, most } = STANDS[apart ? "apart" : ending], crown = him === null ? hero.height * (lies ? 0.6 : 1) : him.height * (topOf(look.figureArt(him.enemy)) ?? 1);
-  const k = Math.max(1, Math.min(most, (H * tall) / crown, (W * wide) / (to - from))), w = W / k, h = H / k;
+  // He may stand lower than she, on the floor before what she rode on.
+  const low = Math.max(hero.feet.y, him?.feet.y ?? 0), top = Math.min(hero.feet.y - hero.height * (lies ? 0.6 : 1), him === null ? low : him.feet.y - him.height * (topOf(look.figureArt(him.enemy)) ?? 1));
+  const { x, wide, tall, most } = STANDS[apart ? "apart" : ending], k = Math.max(1, Math.min(most, (H * tall) / (low - top), (W * wide) / (to - from))), w = W / k, h = H / k;
   const foot = H - (box.form === "phone" ? PHONE_KERB_H : KERB_H) - H * OVER_KERB;
-  // Never past the picture's edge, above her or to her left.
-  return { l, place, hero, him, apart, last, part: { x: Math.max(0, (from + to) / 2 - x * w), y: Math.max(0, hero.feet.y - foot / k), w, h } };
+  // Never past the picture's edge.
+  return { l, place, hero, him, apart, last, part: { x: Math.min(W - w, Math.max(0, (from + to) / 2 - x * w)), y: Math.max(0, low - foot / k), w, h } };
 }
 
 /** Where he stands who felled her: where the fight's last picture has him, or as that would have him: over her, but for one that has no legs. */
