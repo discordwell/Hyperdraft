@@ -20,6 +20,8 @@ export type Limb = {
   readonly pin: At;
   /** What is seen where it was, while it is away, where more than the leaf is behind it: a colour, or what is painted so far to the right of here, and so far down. */
   readonly ink?: string | At;
+  /** So much of what is painted round it is cut out with it, in pixels of the picture: for one that lies on painted ground and leaves it. */
+  readonly margin?: number;
   readonly lives?: Move;
 };
 export type Limbs = Readonly<Record<string, Limb>>;
@@ -73,7 +75,8 @@ export function Lively(props: { readonly of: string; /** How wide it is for its 
         <>
           {all.map(([id, l]) => typeof l.ink === "string" ? <div key={`ink ${id}`} style={{ clipPath: cutTo(h, l.cut), background: l.ink }} />
             : l.ink !== undefined && <div key={`ink ${id}`} style={{ clipPath: cutTo(h, l.cut) }}><img src={url} alt="" draggable={false} style={{ transform: `translate(${(-100 * l.ink[0]) / W}%, ${(-100 * l.ink[1]) / h}%)` }} /></div>)}
-          <div style={{ clipPath: left(all.map(([, l]) => l.cut), h) }}><img src={url} alt="" draggable={false} decoding="sync" /></div>
+          {/* One cut with a margin has a sheet of its own to be cut out of: where two in one sheet lie over each other by a hair, what lies there is left (the lid under a waiter's hand, 2026-12-24). */}
+          {all.reduce<ReactNode>((sheet, [id, l]) => (l.margin === undefined ? sheet : <div key={id} style={{ clipPath: left([l.cut], h) }}>{sheet}</div>), <div style={{ clipPath: left(all.flatMap(([, l]) => (l.margin === undefined ? [l.cut] : [])), h) }}><img src={url} alt="" draggable={false} decoding="sync" /></div>)}
           {all.map(([id, l]) => <Jointed key={id} url={url} h={h} u={w / W} limb={l} does={props.does?.[id]} since={props.since ?? 0} />)}
         </>
       )}

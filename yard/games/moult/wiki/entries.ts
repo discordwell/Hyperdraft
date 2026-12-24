@@ -24,6 +24,7 @@ import { DRAGS } from "../mechanics/beasts.ts";
 import { OFFER, isLoy } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
+import { DRAWN } from "./drawn.ts";
 import { hints } from "./hints.ts";
 import { once } from "./once.ts";
 import { LAST, said } from "./run.ts";
@@ -209,6 +210,7 @@ const when: OwnEntries["when"] = (fight, foe) => {
 };
 
 export const entries: OwnEntries = {
+  signLooks: DRAWN,
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "pearls",
     acts: content.acts.map((a, i) => ({ name: a.name, ground: ["ground/hanger-wood", "ground/hasp-street", "ground/king-stairs"][i]! })),
