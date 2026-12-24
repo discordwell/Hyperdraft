@@ -37,7 +37,11 @@ export function wayStands(box: DesignBox, at: Sides | null): CSSProperties {
   if (at === null) return { right: EDGE, top: EDGE, width, maxHeight: most(h - 2 * EDGE, tall) };
   const { left, right, top, bottom } = at, mid = (top + bottom) / 2, up = mid > h / 2, room = (up ? top : h - bottom) - GAP - EDGE;
   const beside = right > w / 2 ? left - GAP - width : right + GAP;
-  if (room < FEW * tall && beside >= EDGE && beside + width <= w - EDGE) return { left: beside, top: mid, transform: "translateY(-50%)", width, maxHeight: most(2 * (Math.min(mid, h - mid) - EDGE), tall) };
+  if (room < FEW * tall && beside >= EDGE && beside + width <= w - EDGE) {
+    // Half as high as it may be, both ways from the button's middle; a shorter list stands in the middle of that.
+    const half = Math.min(mid, h - mid) - EDGE;
+    return { left: beside, top: mid - half, bottom: h - mid - half, height: "fit-content", marginBlock: "auto", width, maxHeight: most(2 * half, tall) };
+  }
   const x = Math.min(Math.max(EDGE, right > w / 2 ? right - width : left), w - width - EDGE);
   return up ? { left: x, bottom: h - top + GAP, width, maxHeight: most(room, tall) } : { left: x, top: bottom + GAP, width, maxHeight: most(room, tall) };
 }

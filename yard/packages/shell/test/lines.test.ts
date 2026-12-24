@@ -31,10 +31,13 @@ describe("where the list stands", () => {
   // Regression (seen on a phone, 2026-12-24): over a button at half the page's height it showed two lines and a half of nine.
   it("is beside a button at half the height of a low page, with the page's height for its lines, on either side", () => {
     const right = wayStands(phone, by(800, 177, 44, 44)), left = wayStands(phone, by(12, 205, 48, 77));
-    expect([right, left]).toMatchObject([{ left: 530, top: 199, transform: "translateY(-50%)" }, { left: 66, top: 243.5 }]);
-    for (const s of [right, left]) expect(Number(s.maxHeight)).toBeGreaterThan(5 * 44);
-    // It stays on the page whole.
-    for (const s of [right, left]) expect([Number(s.top) - Number(s.maxHeight) / 2 >= 8, Number(s.top) + Number(s.maxHeight) / 2 <= 382, Number(s.left) + Number(s.width) <= 836]).toEqual([true, true, true]);
+    expect([right.left, left.left]).toEqual([530, 66]);
+    for (const [s, mid] of [[right, 199], [left, 243.5]] as const) {
+      expect(Number(s.maxHeight)).toBeGreaterThan(5 * 44);
+      // Level with the button, and on the page whole.
+      const [top, bottom] = [Number(s.top), 390 - Number(s.bottom)];
+      expect([(top + bottom) / 2, bottom - top >= Number(s.maxHeight), top >= 8, bottom <= 382, Number(s.left) + Number(s.width) <= 836]).toEqual([mid, true, true, true, true]);
+    }
   });
 });
 
