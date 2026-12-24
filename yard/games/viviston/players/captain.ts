@@ -36,14 +36,14 @@ const roomFor = (s: RunState): number => 1 - 1.7 * Math.min(1, grafted(s) / 10);
 const AGAIN = 0.3;
 /**
  * Parts of which the second is worth much less than the first: how much less, from the second on. (Asked for so, 2026-12-24.
- * Measured in whole decks, the first, second, third and fourth copy: Parting Blow 4.3, 0.0, 0.9, 0.5; Bulging Forearm 2.9, 1.1,
+ * Measured in whole decks, the first, second, third and fourth copy: Parting Blow 4.3, 0.0, 0.9, 0.5; Good Riddance 2.9, 1.1,
  * 1.7, 1.5; Twin Lance beside four Parting Blows nothing, and alone as good as they are.) Those of one `kin` do the same work,
  * so each is one more copy of the other: a deck has the one or the other, and two captains need not end with the same.
  */
 const SECOND: Readonly<Record<string, { readonly kin: string; readonly less: number }>> = {
   sorryGun: { kin: "parting", less: 3.5 },
   looseOne: { kin: "parting", less: 3.5 },
-  goodRiddance: { kin: "forearm", less: 1.5 },
+  goodRiddance: { kin: "riddance", less: 1.5 },
 };
 /** What a copy is worth less for those like it that the deck has already. */
 function again(s: Pick<RunState, "deck">, c: Pick<CardInDeck, "id"> & { readonly uid?: string }): number {

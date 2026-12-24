@@ -29,7 +29,7 @@ vi.mock("../ship.ts", async () => ({ KINDS: (await import("../../ship/kinds.ts")
 vi.mock("../her-layer.tsx", async (own) => ({ ...(await own<object>()), Her: () => null }));
 vi.mock("../water.tsx", () => ({ Water: () => null }));
 vi.mock("../greets.tsx", () => ({ Greets: () => null }));
-vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLeaves: () => ({ leaves: false, go: (what: () => void) => what() }) }));
+vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLeaves: () => ({ leaves: null, go: (_: unknown, what: () => void) => what() }) }));
 
 const { Title } = await import("../title.tsx");
 let when: typeof When;
@@ -45,13 +45,15 @@ function opened(kept = memoryStore()) {
   const clock = new ManualClock(), store = new Store<Shape>({ game, clock, storage: kept, strict: true, randomSeed: () => 7, replayer: fakeReplayer }), box = boxFor({ w: 1728, h: 934 }, "desk", true);
   if (!box.ok) throw new Error("no desk");
   store.setSettings({ speed: "instant" });
+  let drawn = "";
   const ways = (): readonly { readonly control: string; readonly lit: boolean; readonly says: string }[] => {
     does.clear();
-    const html = renderToStaticMarkup(<StoreContext.Provider value={store as unknown as Store<GameShape>}><Title box={box.box} model={store.getSnapshot().model} send={(m) => void store.send(m)} /></StoreContext.Provider>);
+    const html = drawn = renderToStaticMarkup(<StoreContext.Provider value={store as unknown as Store<GameShape>}><Title box={box.box} model={store.getSnapshot().model} send={(m) => void store.send(m)} /></StoreContext.Provider>);
     return [...html.matchAll(/<button[^>]*class="([^"]*hf-start[^"]*)"[^>]*data-control="([^"]+)"[^>]*>(.*?)<\/button>/g)].map(([, worn, control, inside]) => ({ control: control as string, lit: (worn as string).includes("hf-go"), says: (inside as string).replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() }));
   };
   return {
     store, kept, ways,
+    steels: () => { ways(); return Object.fromEntries([...drawn.matchAll(/data-control="([^"]+)"[^>]*><i class="hf-steel" data-steel="([a-z]+)"/g)].map(([, control, of]) => [control, of])); },
     lit: () => ways().filter((w) => w.lit).map((w) => w.control),
     says: (control: string) => ways().find((w) => w.control === control)?.says,
     press: (control: string) => { ways(); does.get(control)?.({ detail: 0, clientX: 0, clientY: 0, timeStamp: 0 }); },
@@ -72,6 +74,26 @@ function under() {
 
 // The page as the script draws it, and not the build.
 beforeEach(async () => { vi.stubEnv("SSR", false); when = await import("../lesson/when.ts"); });
+
+/** The title as the build writes it into the page, before any script has come. */
+function early(): string {
+  vi.stubEnv("SSR", true);
+  const { store } = opened(), box = boxFor({ w: 1728, h: 934 }, "desk", true); if (!box.ok) throw new Error("no desk");
+  return renderToStaticMarkup(<StoreContext.Provider value={store as unknown as Store<GameShape>}><Title box={box.box} model={store.getSnapshot().model} send={() => null} /></StoreContext.Provider>);
+}
+
+describe("the containers that the ways to start are painted on", () => {
+  it("are there with the first words: their steel is in the page itself, and nothing of it is fetched", () => {
+    const page = early(), sheet = page.slice(page.indexOf("<style>"), page.indexOf("</style>")), used = [...page.matchAll(/class="hf-steel" data-steel="([a-z]+)"/g)].map(([, of]) => of);
+    expect(used).toEqual(["blue", "red", "green"]);
+    for (const of of [...used, "rust"]) expect(sheet).toMatch(new RegExp(`\\[data-steel="${of}"\\] \\{ --steel: url\\((?:"|&quot;)data:image/webp;base64,`));
+  });
+
+  it("have one colour each, so that none is taken for another", () => {
+    const { store, kept } = opened(); store.newRun("regular"); const [way] = [...store.getSnapshot().model.legal]; store.send({ kind: "act", key: way as never });
+    expect(opened(kept).steels()).toEqual({ continue: "rust", "new-regular": "blue", "new-hard": "red", tutorial: "green" });
+  });
+});
 
 describe("with no run under way", () => {
   it("one press on Regular or Hard is the run", () => {

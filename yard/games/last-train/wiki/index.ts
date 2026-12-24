@@ -21,6 +21,9 @@
 import { fileURLToPath } from "node:url";
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
 import type { ComesBack, PackWikiData } from "../../../packages/wiki/src/pack.ts";
+import type { Manual } from "../../../packages/wiki/src/manual.ts";
+import { enemiesSection, packManual } from "../../../packages/wiki/src/manual.ts";
+import type { Model } from "../../../packages/wiki/src/model.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import { CREDITS } from "../client/credits.ts";
@@ -85,6 +88,16 @@ const COMES_BACK: ComesBack = Object.fromEntries(
 const PLATE: Readonly<Record<number, string>> = { 1: "bg/low_country/line", 2: "bg/steerworks/flats", 3: "bg/over_the_moon/trestles" };
 const PICTURES: Readonly<Record<string, string>> = Object.fromEntries(Object.values(game.content.cases).flatMap((c) => (PLATE[c.act] === undefined ? [] : [[c.place.plate, PLATE[c.act]!]])));
 
+/**
+ * The game's manual: every pack's, but that only the foes of its hard fights and its boss are told whole. With what each
+ * of Act 1's does it was 12,086 words, over the 12,000 the owner asked for (2026-12-03).
+ */
+const manual = (model: Model): Manual => {
+  const whole = packManual(model);
+  const foes = enemiesSection(model, "What the foes of a hard fight and the bosses do, with rough odds where it is random. Every foe shows its next move over its head, and its own page has them all.", false);
+  return { ...whole, sections: whole.sections.map((s) => (s.id === foes.id ? foes : s)) };
+};
+
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
   comesBack: COMES_BACK,
@@ -96,7 +109,7 @@ export const wikiData: PackWikiData = {
       "Foes show what they will do before they act. Block takes a hit before you do, and what is left of it goes when your next turn starts.",
       `After a fight you heal ${eco.healAfterCase.regular} health (${eco.healAfterCase.hard} on Hard), take some money, and take one of ${numberWord(eco.offerSize ?? 0)} cards or skip them.`,
       "Fittings are this game's relics: each one changes a rule for the rest of the run. You find them in hard fights, at a Wreck and in the shop.",
-      "There are three acts. Each is a map of stops with a boss at its end. A stop is a fight, a hard fight, a Pick-up, a Wreck, Water, a Shop or an Unknown. If you lose all your health the run is over.",
+      "There are three acts. Each is a map of stops with a boss at its end. A stop is a fight, a hard fight, a Pick-up, a Wreck, a Station, a Shop or an Unknown. If you lose all your health the run is over.",
     ],
     different: [
       {
@@ -126,12 +139,12 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Highball",
-        text: `For ${t.highball} energy as you end your turn, the train makes one more pass, past the Drag. It throws a Cinder into your next hand for every ${numberWord(ash.per)} carriages that activated. A Cinder can't be played, and one still in your hand as your turn ends burns you for ${ash.burn}.`,
-        rules: rules("train.highball", "ash.throw", "ash.burn"),
+        text: `For ${t.highball} energy as you end your turn, the train makes one more pass, past the Drag. It drops a Cinder into your ash pan for every carriage that activated, and they come back when you shuffle. A Cinder can't be played, and one still in your hand as your turn ends burns you for ${ash.burn}.`,
+        rules: rules("train.highball", "ash.throw", "ash.shuffle", "ash.burn"),
       },
       {
         title: "Wide open",
-        text: `For ${t.wideOpen} energy more, your whole train is set alight before that pass. An alight carriage activates twice in every pass. As your next turn ends it burns up: it is destroyed, and deals ${t.burnUp} damage to every foe.`,
+        text: `For ${t.wideOpen} energy more, your whole train is set alight before that pass. An alight carriage activates twice in every pass. As your next turn ends it burns up: it is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
         rules: rules("train.wide", "train.alight"),
       },
       {
@@ -175,5 +188,5 @@ export const wikiData: PackWikiData = {
   hitGlyph,
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts).
   credits: CREDITS,
-  own: { caseParts: fightParts, enemyParts: foeParts, runParts: runParts(), stops: STOPS },
+  own: { caseParts: fightParts, enemyParts: foeParts, runParts: runParts(), stops: STOPS, manual },
 };

@@ -26,6 +26,8 @@ export const TRAIN_TUNING: TrainTuning = {
   // 3.7, 14 decision 6, fork F4; LN285 builds Hold as the other arm (the T3 referee's finding 4).
   carHit: "loose",
   hold: 10,
+  // Two of the Devil's take a Cowlossus of 30 off the train, and four one of 50.
+  wreck: 15,
   // 10.1, 14 decision 7, fork F6. T5 r2 (2026-12-15): 1 Strength a card on the hook, from 3. Beside the ramp of 1 a move,
   // 3 a card made the engine's hits climb about 2.5 a turn, and the hook, not the engine's health, killed the starter: at
   // 3 the measuring player beat the Hangman Express in 17 of 80 bare runs, at engine health 60 in 14, at 1 in 51; at 2

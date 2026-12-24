@@ -20,7 +20,7 @@ import { begin, comes, isDue, isNext, leave } from "../lesson/way.ts";
 
 const engine = withLesson(plain);
 /** All that is seen: what End turn costs her, and how she wakes, is counted when it is asked. */
-const told = (o: unknown) => ({ ...(o as Tried), ends: (o as Tried).ends?.(null), wakes: (o as Tried).wakes?.() });
+const told = (o: unknown) => ({ ...(o as Tried), ends: (o as Tried).ends?.(null), wakes: (o as Tried).wakes?.(), after: null });
 type Seen = { readonly state: GameState; readonly o: Observation; readonly lesson: Lesson };
 type Way = { readonly keys: readonly string[]; readonly seen: readonly Seen[]; readonly end: Ends };
 
@@ -132,7 +132,7 @@ describe("the lesson", () => {
     }
   });
 
-  it("4: Topple does the 20 in the empty shell and 4 for her Might", () => {
+  it("4: Push It Over does the 20 in the empty shell and 4 for her Might", () => {
     for (const w of right(4)) {
       const [start, after] = w.seen as [Seen, Seen];
       expect((enc(start).mech!["moult"] as unknown as { readonly cast: number }).cast).toBe(20);

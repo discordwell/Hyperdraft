@@ -288,11 +288,11 @@ export const SIGNALS = {
   blanketBack: {
     after: "asleep",
     back: { when: "act", at: ["fight", "hard"], who: "The sentry", line: "The sentry you left food and blankets." },
-    picture: "A Raider with its engines turned low, and a young Melk at the hatch.",
-    says: ["The Melk sentry you left food and blankets now guards the way ahead.", "He does not want to fight you."],
+    picture: "A young Melk asleep at his post in two blankets, and behind him a row of ships standing on their tails.",
+    says: ["The Melk sentry you left food and blankets now guards the way ahead.", "He is asleep again, in your blankets."],
     choices: [
-      { id: "dark", label: "Rest a day until he looks away", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "heal", n: 10 }] },
-      { id: "coat", label: "Buy his spare lance for a container", price: [{ v: "pay", n: 1 }], gain: [{ v: "card", id: "niceGun" }] },
+      { id: "dark", label: "Rest a day, then slip past him", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "heal", n: 10 }] },
+      { id: "coat", label: "Leave a container for his spare lance", price: [{ v: "pay", n: 1 }], gain: [{ v: "card", id: "niceGun" }] },
     ],
   },
   armBack: {

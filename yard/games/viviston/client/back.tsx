@@ -15,7 +15,7 @@ type Whose = { readonly person: string } | { readonly src: () => string; readonl
 const WHOSE = {
   /* the arm you paid for: she herself is pale (chosen by the lead, 2026-12-24) */ maudBack: { src: () => url("who-maud"), round: [0.29, 0.61, 0.46] }, wilfWrites: { person: "wilf" }, wilfBack: { person: "wilf" }, usherAgain: { person: "usher" }, usherLast: { person: "usher" },
   armBack: { src: () => url("whole-dock-master"), round: [0.415, 0.2, 0.44] },
-  supperPaid: { src: () => url("box-knocked"), round: [0.79, 0.196, 0.39] },
+  supperPaid: { src: () => url("box-supper"), round: [0.86, 0.163, 0.32] },
   blanketBack: { src: () => url("who-sentry"), round: [0.435, 0.185, 0.42] },
   register: { src: () => url("who-teacher"), round: [0.452, 0.178, 0.27] },
 } as const satisfies Readonly<Record<BackId, Whose>>;
