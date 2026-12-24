@@ -196,18 +196,18 @@ ${OVER}:active { transform: translateY(2px); }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
 [data-region="fight"] .plate > button { background: none !important; }
 [data-region="fight"] [data-aimed] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
-/* The lesson's words stand where neither she nor what they speak of is, at every step (two eyes, 2026-12-24: over her they hid the trick they asked for).
-   On a desk that is the wall under her, between her health and the first foe's: from the stone's edge (table.tsx \`LINES.stone\`) to the tray. */
-[data-region="lesson"][data-form="desk"] { top: 60%; left: 22.5%; transform: none; max-width: 22%; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 4px 6px 6px 14px; }
-/* On a phone the wall has no room for them: they hang from the page's top beside her, before the foes begin. */
+/* The lesson's words stand where neither she nor what they speak of is, at every step (two eyes, 2026-12-24: over her they hid the trick they asked for,
+   and on the wall under her the line they speak of). They hang from the page's top between her and the first foe, and are away while she lands, for the sum climbs there. */
+[data-region="lesson"][data-form="desk"] { left: 29.5%; transform: none; max-width: 15.5%; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 4px 6px 8px 14px; }
 [data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 23%; transform: none; max-width: 25%; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 0 4px 5px 10px; }
 [data-region="lesson"]:is([data-form="desk"], :not([data-low][data-waits])) > p { order: 1; flex: 1 0 100%; }
+body:has([data-region="fight"][data-lands]) [data-region="lesson"] { visibility: hidden; }
 /* The step that asks her to read the place's sentence, which hangs over both, has them on her tray, whose cards are still to come. */
-[data-region="lesson"][data-form="desk"][data-low][data-waits] { top: auto; bottom: 8%; max-width: 41%; }
-/* While a card is up the stage is one place to play it (fight.tsx StageTake), her words over it too: a thumb beside SKIP ended the lesson (played by thumb, 2026-12-24). Once a step is played its one button goes on, with no SKIP under the same thumb. */
+[data-region="lesson"][data-form="desk"][data-low][data-waits] { top: auto; bottom: 8%; left: 22.5%; max-width: 41%; }
+/* While a card is up the stage is one place to play it (fight.tsx StageTake), her words over it too: a thumb beside SKIP ended the lesson (played by thumb, 2026-12-24). Once a step is played its one button goes on, with no SKIP beside it. */
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] { pointer-events: none; }
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opacity: 0.4; }
-[data-region="lesson"][data-form="phone"][data-good] [data-is="skip"] { display: none; }
+[data-region="lesson"][data-good] [data-is="skip"] { display: none; }
 /* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). */
 [data-region="fight"] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { transition: opacity 120ms linear; }
 [data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; }

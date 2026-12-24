@@ -61,25 +61,23 @@ describe("the lesson", () => {
 
   // Regression (two eyes, 2026-12-24): her words lay over her as she jumped, and over the place's sentence that they asked for.
   it("has its words clear of her, of the foes and of a place's sentence, at every step and size", () => {
+    const rule = (selector: string): string => SHEET.split("\n").find((x) => x.startsWith(`[data-region="lesson"]${selector} {`))!;
     /** A rule's shares of the page, as the sheet has them. */
-    const at = (selector: string, of: string): number => Number(new RegExp(`${of}: ([\\d.]+)%`).exec(SHEET.split("\n").find((x) => x.startsWith(`[data-region="lesson"]${selector} {`))!)![1]) / 100;
-    const desk = `[data-form="desk"]`, phone = `[data-form="phone"]:not([data-low][data-waits])`;
+    const at = (selector: string, of: string): number => Number(new RegExp(`${of}: ([\\d.]+)%`).exec(rule(selector))![1]) / 100;
+    // How far her arms go as she rides, in her heights, and half a foe's sign, to the side of where he shows it.
+    const forms = { desk: { of: `[data-form="desk"]`, arms: 0.75, sign: 40 }, phone: { of: `[data-form="phone"]:not([data-low][data-waits])`, arms: 0.75, sign: 28 } };
+    // They hang from the page's top: on the wall under her they lay over the line that they speak of.
+    for (const { of } of Object.values(forms)) expect(rule(of)).not.toMatch(/\b(top|bottom):/);
     for (const [w, h, form] of [[1728, 934, "desk"], [1280, 720, "desk"], [1024, 768, "desk"], [844, 390, "phone"], [712, 300, "phone"], [932, 430, "phone"]] as const) {
       const got = boxFor({ w, h }, form);
       if (!got.ok) throw new Error(`${w}x${h} draws no box`);
-      const { size } = got.box;
+      const { of, arms, sign } = forms[form], left = at(of, "left") * got.box.size.w, right = left + at(of, "max-width") * got.box.size.w;
       for (const [i, l] of six.entries()) {
-        const { kerb, hero, foes } = layoutFor(got.box, encounterOf(l.state.obs)!), says = `step ${i + 1} at ${w} by ${h}`;
+        const { hero, foes } = layoutFor(got.box, encounterOf(l.state.obs)!), says = `step ${i + 1} at ${w} by ${h}`;
         // What the place asks is read at the page's top: the words stand low, on the tray, till it is done.
         if (mechOf(l.state.obs)!.line.spot.trick !== null) { expect(l.low, says).toBe(true); continue; }
-        if (form === "desk") {
-          expect(at(desk, "top") * size.h, says).toBeGreaterThanOrEqual(kerb.y + kerb.iron);
-          expect((at(desk, "left") + at(desk, "max-width")) * size.w, says).toBeLessThanOrEqual(Math.min(...foes.map((f) => f.plate.x)));
-        } else {
-          expect(at(phone, "left") * size.w, says).toBeGreaterThanOrEqual(hero.feet.x + hero.height * 0.32);
-          // Half a foe's sign to the side of where he shows it.
-          expect((at(phone, "left") + at(phone, "max-width")) * size.w, says).toBeLessThanOrEqual(Math.min(...foes.map((f) => f.intent.x)) - 28);
-        }
+        expect(left, says).toBeGreaterThanOrEqual(hero.feet.x + hero.height * arms);
+        expect(right, says).toBeLessThanOrEqual(Math.min(...foes.map((f) => f.intent.x)) - sign);
       }
     }
     expect(six.filter((l) => l.low === true)).toHaveLength(1);

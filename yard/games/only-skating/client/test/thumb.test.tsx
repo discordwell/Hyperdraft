@@ -56,7 +56,7 @@ it("the lesson's words on a phone take no press while a card is up, and SKIP doe
   const says = (selector: string) => SHEET.split("\n").find((x) => x.startsWith(`${selector} {`))?.slice(selector.length);
   const box = `[data-region="lesson"][data-form="phone"]`;
   expect(says(`body:has([data-peek-of]) ${box}`)).toContain("pointer-events: none");
-  expect(says(`${box}[data-good] [data-is="skip"]`)).toContain("display: none");
+  expect(says(`[data-region="lesson"][data-good] [data-is="skip"]`)).toContain("display: none");
 });
 
 // Regression (2026-12-24): what is chosen at a stop can be taken back, and so a finger held on one to ask took it as it lifted.
