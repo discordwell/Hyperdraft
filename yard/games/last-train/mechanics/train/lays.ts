@@ -60,17 +60,20 @@ const backForNothing = (ctx: TrainCtx, card: number): boolean => ctx.s.turn.retu
 /**
  * What laying this card costs now: the cost printed on it and never under `layFloor` (a Cinder's, too), or nothing for one
  * that a `freeBack` lays, or while a `freeLays` has a use left. `nth`: how many lays that take a use of that are made
- * before it. What makes a play cheaper is no part of it.
+ * before it, `gone`: the carriages those took the place of. What makes a play cheaper is no part of it.
  */
-export const layCost = (ctx: TrainCtx, card: number, nth = 0): number => (backForNothing(ctx, card) || nth < usesLeft(ctx, "freeLays") ? 0 : Math.max(ctx.port.cost(card), ctx.t.layFloor));
+export const layCost = (ctx: TrainCtx, card: number, nth = 0, gone?: ReadonlySet<number>): number => (backForNothing(ctx, card) || nth < usesLeft(ctx, "freeLays", gone) ? 0 : Math.max(ctx.port.cost(card), ctx.t.layFloor));
 
-/** What laying these cards costs, one after the other. */
-export function laysCost(ctx: TrainCtx, cards: readonly number[]): number {
+/** What making these lays costs, one after the other: one over a loaded carriage takes with it what that carriage laid for nothing. */
+export function laysCost(ctx: TrainCtx, lays: readonly Lay[]): number {
+  const gone = new Set<number>();
   let nth = 0;
   let n = 0;
-  for (const card of cards) {
-    n += layCost(ctx, card, nth);
+  for (const { card, flatcar } of lays) {
+    n += layCost(ctx, card, nth, gone);
     if (!backForNothing(ctx, card)) nth += 1;
+    const on = ctx.s.cars[at(flatcar)];
+    if (on !== undefined) gone.add(on);
   }
   return n;
 }
