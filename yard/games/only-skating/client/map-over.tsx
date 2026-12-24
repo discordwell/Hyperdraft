@@ -11,9 +11,11 @@
 import type { ReactNode } from "react";
 import type { DesignBox, MapFacts, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useOffered } from "../../../packages/shell/src/ui/Offered.tsx";
+import { walkedIn } from "./diary.ts";
 import { type Reads, layerOf, readsOf } from "./grid.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { MapOffers, offersLay } from "./map-offers.tsx";
+import { RoadOfRun } from "./road.tsx";
 import { type Shape, pageObs } from "./shape.tsx";
 import { Wall } from "./wall.tsx";
 
@@ -28,7 +30,16 @@ type Drawn = { readonly map: MapFacts; readonly open: Readonly<Record<string, ne
 export function MapOver(props: ViewProps<Shape> & { readonly children: (map: Drawn) => ReactNode }) {
   const m = props.model, o = pageObs(m), map = layerOf(m).map, faces = useOffered();
   if (o === null || map === undefined) return null;
-  const room = mapRoom(props.box), kerb = kerbOf(props.box), lay = offersLay(faces.length, room.h, props.box.form === "phone"), left = lay?.w ?? 0;
+  const room = mapRoom(props.box), walked = o.screen.view === "over" ? (o.diary?.walked ?? []) : [];
+  // A run that has ended has its whole road here, once it went past its first act.
+  if (o.screen.view === "over" && walked.length > 0)
+    return (
+      <div style={{ position: "relative", width: room.w, height: room.h, background: "var(--back)" }}>
+        <Wall {...room} />
+        <div style={{ position: "absolute", inset: 0 }}><RoadOfRun acts={[...walked, walkedIn(o.run)]} lost={o.screen.result !== "won"} reads={readsOf(o.run, m.came)} kinds={map.kinds} room={room} /></div>
+      </div>
+    );
+  const kerb = kerbOf(props.box), lay = offersLay(faces.length, room.h, props.box.form === "phone"), left = lay?.w ?? 0;
   return (
     <>
       <div style={{ position: "relative", width: room.w, height: room.h, background: "var(--back)" }}>
