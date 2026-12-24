@@ -50,6 +50,7 @@ import { Lashes, lashes } from "./lash.ts";
 import { Lost } from "./lost.ts";
 import type { Point } from "./marks.ts";
 import { Marks, thud } from "./marks.ts";
+import { MOUTHS } from "./mouths.ts";
 import { Outlines } from "./outline.ts";
 import type { Going, Standing } from "./parts.ts";
 import { CRUISE, FULL_ENGINE, NOBODY, aboardIn, saltOf } from "./parts.ts";
@@ -281,7 +282,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   /** Where a shot leaves the train, and where a blow from there meets a foe: on his body, where the shell's star bursts. */
   const muzzle = (id: FigureId): Point => {
     const s = figure(id);
-    return s === null ? { x: 0, y: 0 } : { x: s.x, y: s.y - (id === FIG.hero ? 0.55 : 0.5) * s.h };
+    if (s === null) return { x: 0, y: 0 };
+    const [x, up] = MOUTHS[cardOn(s.art) ?? ""] ?? [0, id === FIG.hero ? 0.55 : 0.5];
+    return { x: s.x + x * s.w, y: s.y - up * s.h };
   };
   const met = (id: FigureId): Point => {
     const s = figure(id) ?? inPlace(id);
