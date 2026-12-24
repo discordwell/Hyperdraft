@@ -113,7 +113,7 @@ export const coatHooks = part({
     },
   },
   own: {
-    name: "Second Cast", grip: 2, text: "Slipping off a ship, it grabs the next to the right, and no new hand is missing.",
+    name: "Second Cast", grip: 2, text: "When it slips, it grabs the next ship to the right, and costs no new hand.",
     on: {
       letGo: (c, a, _n, l) => {
         // Alone, a foe would be caught for good (the lead, 2026-12-22).
