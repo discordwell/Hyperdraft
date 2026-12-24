@@ -2251,7 +2251,7 @@ export type GameClient<G extends GameShape> = {
   /** One of the engine's `starts` that the page opens on where its address names none: a trial, whose keys lie apart (`storageKey`). */
   readonly opensOn?: string;
   /**
-   * Whether its phone pages draw their scenery out to the window's edges: the box then says what lies past it
+   * Whether its pages draw their scenery out to the window's edges, a phone's and those in a tall desk window: the box then says what lies past it
    * (`DesignBox.bleed`) and does not clip. Absent: the box is clipped, and the page's ground stands round it.
    */
   readonly bleeds?: boolean;

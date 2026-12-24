@@ -29,6 +29,7 @@ export const ICONS = {
   ram: { name: 'Ram', says: 'A bow goes into the other great ship, past any armor. Whoever rams lies still for a turn.' },
   blocked: { name: 'Way blocked', says: 'Somebody lies right before this bay. What is in it stays there until the way is free.' },
   shut: { name: 'Held shut', says: 'A small ship of his lies at this bay. Nothing goes in and nothing comes out.' },
+  load: { name: 'Load', says: 'A gun that has fired is loaded again, for one order.' },
   sleeps: { name: 'Asleep', says: 'Nothing goes into this bay and nothing comes out of it, and a gun in it is silent. It is awake when these turns are over.' },
   waits: { name: 'Waits', says: 'As many small ships are out as can be. This one goes by itself when there is room.' },
   early: { name: 'Lost before it fires', says: 'This gun is hit before her guns fire, and is lost.' },
@@ -42,7 +43,11 @@ export const ICONS = {
   idle: { name: 'Nothing to do', says: 'This ship can do nothing to that one.' },
   rock: { name: 'Rubble', says: 'Blocks of rock and ice. No shot and no torpedo goes through it.' },
   ices: { name: 'Ice', says: 'Plates of ice he pushes in between the two great ships when this turn ends. None comes where a great ship has gone.' },
-  arm: { name: 'Arm', says: 'Small ships of hers under an arm are crushed as he goes. So much on one side of him in one turn, or her bow in it, breaks the arm off there.' },
+  arm: { name: 'Arm', says: 'As he goes, an arm crushes small ships of hers and takes 2 hull of her, once a turn. So much on one side of him in one turn, or her bow in it, breaks the arm off there.' },
+  winds: { name: 'Draws the cable in', says: 'Whenever a turn ends, the cable draws both ships one space nearer to each other, until they lie side by side.' },
+  halves: { name: 'Breaks in two', says: 'At so much hull he breaks in two, and the blow that does it ends there. Both halves go on fighting.' },
+  half: { name: 'His back', says: 'So much hull has the half that broke off. The match is won when both halves are gone.' },
+  charge: { name: 'Runs', says: 'When these turns are over his back runs down the marked spaces and rams the first great ship there, his own front too. Her bow takes it best.' },
   falls: { name: 'Falls', says: 'When the turn ends, everything but him comes so many spaces nearer to him: she, her ships and every torpedo, his too.' },
   // between two fights
   captain: { name: 'Captain', says: 'A match against one ship as large as hers.' },
@@ -79,7 +84,6 @@ const WORDS = {
   small: { name: 'Small ship', word: /\bsmall ships?\b/i, says: 'Whatever is laid on a bay and goes out.' },
   great: { name: 'Great ship', word: /\bgreat ships?\b/i, says: 'She, or the captain across from her.' },
   stern: { name: 'Stern', word: /\bstern\b/i, says: 'Her end with the engines.' },
-  load: { name: 'Load', says: 'A gun that has fired is loaded again, for one order.' },
   fire: { name: 'Fire', word: /\bFire\b/, says: 'Every loaded gun of hers goes off when the turn ends, at the first foe that comes past it.' },
   bow: { name: 'Bow', word: /\bbow\b/i, says: 'Her end that goes ahead.' },
   cover: { name: 'Cover', word: /\bCover\b/, says: 'A quiet stop on the map, for mending and refitting.' },
@@ -98,7 +102,7 @@ export const small = (id, his = false) => `<i class="ic-small" data-small="${his
 export const told = (id, { n = null, turns = null, says = '', more = '', name = '', cap = '' } = {}) => [['icon', id], ['cap', cap], ['n', n], ['turns', turns], ['says', says], ['more', more], ['name', name]].filter(([, v]) => v !== null && v !== '').map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')
 
 /** The first word in this text that has no sign, and so nothing one could point at. A box holds one or two plain sentences, and a word that is a sign is explained where that sign stands (the lead, 2026-12-23: "and not by a second and third paragraph in the same box"). */
-export const word = (text) => Object.keys(WORDS).map((id) => [text.search(WORDS[id].word), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null
+export const word = (text) => Object.keys(WORDS).filter((id) => WORDS[id].word /* Load has none: it was found in every text, and stood under every box */).map((id) => [text.search(WORDS[id].word), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null
 const under = (id) => id ? `<p class="also"><b>${esc(WORDS[id].name)}.</b> ${esc(WORDS[id].says)}</p>` : ''
 /** What the signs that stand on a thing say in the box of that thing: a line each. */
 export const saysOf = (all) => all.map(({ id, says }) => `<p class="does">${drawn(id)} ${named(says || ICONS[id].says)}</p>`).join('')
