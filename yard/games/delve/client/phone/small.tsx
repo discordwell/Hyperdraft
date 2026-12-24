@@ -27,13 +27,17 @@ export function smallName(title: string, w: number): number {
   return SMALL.nameLeast;
 }
 
+/** Its words, on a low page one thing after another. */
+const runOn = (text: string, low: boolean): string => (low ? text.replaceAll("\n", " ") : text);
+
 /**
  * How tall a card stands as a small one `w` wide, reckoned with the generous letters of rect.tsx. `low`: on a page too low
- * for it, the first thing it does stands on its name's line where both fit, and it keeps less round its words.
+ * for it, the first thing it does stands on its name's line where both fit, its words run on in one paragraph, and it
+ * keeps less round them.
  */
 export function smallTall(face: Said, w: number, low = false): number {
   const room = roomIn(w), px = smallName(face.title, w), first = face.first ?? "";
-  const lines = face.text === "" ? 0 : face.text.split("\n").reduce((n, s) => n + wrap(s, SMALL.words, room).lines, 0);
+  const lines = face.text === "" ? 0 : runOn(face.text, low).split("\n").reduce((n, s) => n + wrap(s, SMALL.words, room).lines, 0);
   // A number in the first thing is 1.62 times its letters.
   const top = first === "" ? 0 : first.split("\n").reduce((n, s) => n + wrap(s, SMALL.first * 1.15, room).lines * SMALL.first * (/\d/.test(s) ? 1.5 : 1.05), 0);
   const name = nameLines(face.title, room, px) * px * 1.1, words = lines * SMALL.words * SMALL.line;
@@ -56,7 +60,7 @@ export function SmallCard(props: { readonly face: CardFace; readonly w: number; 
       <div className="card-text" data-words="rules" data-worded="" data-broken="" style={{ marginTop: low ? 0 : SMALL.gap, fontSize: SMALL.words, lineHeight: SMALL.line, "--first": `${SMALL.first}px` } as CSSProperties}>
         <div>
           {low ? <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: SMALL.beside }}>{name}{first}</div> : first}
-          <RestSaid first={low ? "" : (face.first ?? "")} rest={face.text} lines={Infinity} was={face.was?.text} size={SMALL.words} tips={false} names="after" />
+          <RestSaid first={low ? "" : (face.first ?? "")} rest={runOn(face.text, low)} lines={Infinity} was={face.was === undefined ? undefined : runOn(face.was.text, low)} size={SMALL.words} tips={false} names="after" />
         </div>
       </div>
       {face.pinned !== undefined && <span style={{ position: "absolute", left: -SMALL.frame, top: -SMALL.frame }}>{notches?.(face.pinned, 80, { form: "phone", w })}</span>}

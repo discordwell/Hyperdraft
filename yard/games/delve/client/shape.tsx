@@ -197,11 +197,7 @@ export type Next = {
  * What Guard does, where a player meets it: the keyword's words and Wren's tag when the row gives her Guard (T7 r7 fixer,
  * 2026-12-10, looker-first-timer F4: nothing said what Guard does).
  */
-const GUARD_DOES = "Guard takes a hit before your walls and your health do.";
-export const GUARD_LINE = `${GUARD_DOES} It's gone at the start of your next turn.`;
-
-/** What Guard does where some of it stays to her next turn (2026-12-22, Standing Stone). */
-export const guardKeptLine = (kept: number): string => `${GUARD_DOES} You start your next turn with ${kept} of it.`;
+export const GUARD_LINE = "Guard takes a hit before your walls and your health do. It's gone at the start of your next turn.";
 
 /** An act's number as a word, as an opening and a line say it ("Act two"). */
 export const ORDINAL: readonly string[] = ["", "one", "two", "three", "four", "five"];

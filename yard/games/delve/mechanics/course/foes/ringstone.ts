@@ -6,6 +6,7 @@ import type { Foe } from "./foe.ts";
 
 export const ringstone: Foe = {
   says: () => "A stone you strike goes to the back of the ring. The next one faces you.",
+  brief: () => "A stone you strike goes to the back of the ring, and the next one faces you.",
   more: [
     "It goes as the hit lands, so a card that hits twice hits two of them. A hit that only takes its Guard sends it too, and so does one from a thing that stands on your blocks.",
     "One hit on every foe moves none of them. Cracks are no hit, and what you strike back with in the foes' turn moves none.",

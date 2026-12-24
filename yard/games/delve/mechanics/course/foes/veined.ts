@@ -18,7 +18,7 @@ export const veined: Foe = {
     "Felled from any other block, by Cracks or in the foes' turn, it falls to dust with its ore.",
     "The ore is beyond the seam's own, and makes no noise.",
   ],
-  has: (me) => ((me.n ?? 0) === 0 ? null : pebble.says(false)),
+  has: (me) => ((me.n ?? 0) === 0 ? null : pebble.brief!(false)),
   enters: (x) => {
     pebble.enters!(x);
     x.me.n = VEIN;

@@ -23,7 +23,7 @@ import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { rowOf } from "../../mechanics/course/row.ts";
-import { NEXT_TITLE, darkActing, darkWords, nextLine } from "../fight.tsx";
+import { NEXT_TITLE, darkActing, nextLine } from "../fight.tsx";
 import client from "../index.tsx";
 import type { DelveState, Laid, Shape } from "../shape.tsx";
 import { HERO, VALUE, foeFigure } from "../shape.tsx";
@@ -160,7 +160,7 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     expect(page).toContain(`data-value-of="${VALUE.afterHp(HERO)}">${real}<`);
     expect(page).not.toContain(`data-value-of="${VALUE.afterHp(HERO)}">${once}<`);
     expect(page).toContain(`aria-label="${NEXT_TITLE}: ${real} health. `);
-    expect(page).toContain(html("Then the foes' hits take 1 of your health."));
+    expect(page).toContain(html("The foes' hits take 1."));
   });
 
   // Regression (a stranger, 2026-12-23): "→≤69 I read as lose 1; a foe in the dark took 11."
@@ -173,10 +173,10 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     const tag = new RegExp(`<span[^>]*aria-label="${NEXT_TITLE}\\. ([^"]*)"[^>]*>(.*?data-after-dark="${HERO}".*?)</svg>`, "s").exec(page)!;
     expect(tag[2]!.replace(/<[^>]*>/g, "")).toBe("→");
     expect(page).not.toContain(`data-value-of="${VALUE.afterHp(HERO)}"`);
-    expect(tag[1]).toBe(html(darkWords(hidden, o!.run.hp - turnOf(game, s.inner, s.row)!.after.hero.next)));
-    expect([darkWords(1, 9), darkWords(2, 9), darkWords(1, 0)]).toEqual(["You lose at least 9. A foe in the dark hides the rest.", "You lose at least 9. 2 foes in the dark hide the rest.", "A foe in the dark hides what you lose."]);
+    expect(tag[1]).toBe(html(nextLine(turnOf(game, s.inner, s.row)!.after.hero, false, hidden)));
     const h = { hp: 60, block: 0, snapped: 0, struck: 8, hits: 8, next: 52, kept: 0 };
-    expect(nextLine(h, false)).toMatch(/^52 health when your next turn starts\./);
+    expect([nextLine(h, false), nextLine(h, false, 1), nextLine(h, false, 2)]).toEqual(["The foes' hits take 8.", "The foes' hits take 8. More if the one in the dark hits you.", "The foes' hits take 8. More if the 2 in the dark hit you."]);
+    expect(nextLine({ ...h, struck: 0, hits: 0, next: 60 }, false, 1)).toBe("The one in the dark may hit you.");
   });
 
   // Regression (a stranger, 2026-12-23): "Boss: hit of 22, wall of 16, and the sign said I lose 12. The rest was "Snaps
