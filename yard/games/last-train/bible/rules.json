@@ -236,7 +236,7 @@
     {
       "id": "train.end",
       "by": "train",
-      "text": "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it. Coupled and hooked cards go back into your deck.",
+      "text": "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it, but a house it threw has to be beaten or run into. Coupled and hooked cards go back into your deck.",
       "kind": "behaviour",
       "examples": [
         "town-falls",
