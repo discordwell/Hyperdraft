@@ -9,7 +9,7 @@ import { fight, foe } from "../content/keys.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
 import type { Landing } from "../mechanics/types.ts";
-import { CLOCK, COLLECTION, GUN, LORD, PLANK, POT, PUNCH } from "../mechanics/line/spots-bosses.ts";
+import { CLOCK, COLLECTION, GUN, HAMMERS, LORD, PLANK, POT, PUNCH, writtenAt } from "../mechanics/line/spots-bosses.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { hitsOn } from "./helpers/proof.ts";
@@ -98,6 +98,57 @@ describe("the Town Clock", () => {
     const s = having(at(12, 2), 0, 2000);
     expect([viewOf(s).lands[0]!.landing.endsFight, viewOf(s).lands[0]!.landing.trick]).toEqual([true, undefined]);
     expect(endTurn(game, s, `land:${one(s, "town_clock").uid}`).state.run.hp).toBeGreaterThanOrEqual(s.run.hp);
+  });
+});
+
+describe("the Giant at the Gate", () => {
+  const he = (s: GameState) => one(s, "giant");
+  /** What each hammer weighs, the one for a landing first. */
+  const hammers = (s: GameState) => viewOf(s).spot.trick!.on;
+  /** Her turn ended so with nothing to stop him, and what it took off her. */
+  const ends = (s: GameState, by: "land" | "ride"): { readonly s: GameState; readonly took: number } => {
+    const at = edit(game, having(s, 0, by === "land" ? 1 : 0), (es) => void ((es.enc.player.block = 0), (es.run.hp = 90)));
+    const after = endTurn(game, at, by === "land" ? `land:${he(at).uid}` : "ride").state;
+    return { s: after, took: 90 - after.run.hp };
+  };
+
+  it("hits her once with the hammer her turn ends on; that one is heavier from then on and the other lighter, never under what it began at", () => {
+    for (const [d, difficulty] of [[0, "regular"], [1, "hard"]] as const) {
+      const [least, by] = [HAMMERS.least[d], HAMMERS.by[d]];
+      let s = start("a1-giant", difficulty), now: readonly number[] = [least, least];
+      expect(hammers(s)).toEqual(now);
+      for (const end of ["land", "land", "ride", "ride", "ride", "land"] as const) {
+        const hit = end === "land" ? 0 : 1, turn = ends(s, end);
+        expect(turn.took, `${difficulty}, ${end} at ${now.join("/")}`).toBe(now[hit]);
+        now = now.map((n, i) => (i === hit ? n + by : Math.max(least, n - by)));
+        expect(hammers(turn.s), difficulty).toEqual(now);
+        s = turn.s;
+      }
+    }
+  });
+  it("has the number of each on its own button before she presses it, with whatever halves his blow, and nobody closes in", () => {
+    const none = ends(ends(start("a1-giant"), "land").s, "ride").s, s = edit(game, having(none, 0, 1), (es) => void (es.enc.player.block = 0));
+    expect(hammers(s)).toEqual([8, 16]);
+    const { lands, closing } = viewOf(s), { ride } = viewOf(none);
+    expect([lands[0]!.landing.trick?.mark, lands[0]!.landing.trick?.says, ride.takes, closing.next]).toEqual([{ does: "harder", n: "8", most: true }, "Then the left hammer hits you for 8.", 16, 0]);
+    const dealt = plantHand(game, fightOf(game, fight("a1-giant"), ["hush_money", ...Array.from({ length: 11 }, () => "brace")], { hp: 90, difficulty: "hard" }), ["hush_money"]);
+    const paid = edit(game, play(game, edit(game, having(dealt, 0, 1), (es) => void (es.run.gold = 50)), inHand(game, dealt, "hush_money")[0]!).state, (es) => void (es.enc.player.block = 0));
+    const half = HAMMERS.least[1] / 2;
+    expect([viewOf(paid).lands[0]!.landing.trick?.n, hitsOn(paid)]).toEqual([half, [half]]);
+    expect(viewOf(paid).spot.trick!.things).toMatchObject({ weighs_lands: writtenAt(half), weighs_rides: writtenAt(half) });
+  });
+  it("is stopped by Block, and the hammer that met it is heavier all the same", () => {
+    const after = endTurn(game, having(start("a1-giant"), 8), "ride").state;
+    expect([after.run.hp, hammers(after)]).toEqual([90, [8, 16]]);
+  });
+  it("leaves both as they are on a turn he loses", () => {
+    const still = edit(game, start("a1-giant"), (es) => void (es.enc.enemies[0]!.intent!.hesitate = true)), after = endTurn(game, still, "ride").state;
+    expect([after.run.hp, hammers(after)]).toEqual([90, [8, 8]]);
+  });
+  it("does nothing more once a landing has felled him, and says so", () => {
+    const s = having(start("a1-giant"), 0, 2000);
+    expect([viewOf(s).lands[0]!.landing.endsFight, viewOf(s).lands[0]!.landing.trick]).toEqual([true, undefined]);
+    expect(endTurn(game, s, `land:${he(s).uid}`).state.run.hp).toBe(90);
   });
 });
 
@@ -206,6 +257,15 @@ describe("Lord Alabaster", () => {
     expect([says.n, says.says]).toEqual([4, "4 marks on his floor: you lose 4 health, and he loses 320."]);
     const after = ride(s);
     expect([s.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([4, FLOOR[0] - 320, 4]);
+  });
+  // Regression (2026-12-24, somebody who added up nineteen turns): one mark lay there, a mark costs her 1 each turn, and nothing was taken, since each
+  // Attendant rubs one out first: the sign says what is left to pay for, and that is what the turn then takes.
+  it("has its sign say what the marks will cost her once they have been rubbed out, nothing among it", () => {
+    for (let n = 0; n <= 5; n++) {
+      const s = marked(having(start("a3-boss"), 500), n), trick = viewOf(s).spot.trick!, cost = trick.sign.marks.find((m) => m.does === "costs")?.n, takes = s.run.hp - ride(s).run.hp;
+      expect(cost, `${n} marks`).toBe(n === 0 ? undefined : takes === 0 ? "0" : `\u2212${takes}`);
+      expect(trick.note?.includes("rub") ?? false, `${n} marks`).toBe(n > 0);
+    }
   });
   // Regression (2026-12-24, a player): "Call an Attendant: no Gallery Attendants arrive and 7 damage."
   it("says nothing of a call that nobody answers, while both of them stand, and says who comes once one is down", () => {
@@ -596,6 +656,27 @@ describe("the Two Brothers", () => {
       const { trick } = landOn(s, on).landing;
       expect([trick?.says, trick?.mark], `${left} ${right}, ${points} on ${on}`).toEqual([says, { does: "harder", n: `${n}`, most: true }]);
       expect(90 - landed(s, on).run.hp, `${left} ${right}, ${points} on ${on}`).toBe(n);
+    }
+  });
+  // The lead's rule (2026-12-24): a Bailiff took a landing of his own, and a deck with a debt lost most of its health to him.
+  it("lets what is left of a landing go on into every Bailiff and never into a brother, whomever it is on, as LAND says before it, on the first turn and the next", () => {
+    for (const gods of [["grind"], ["grind", "flip"]] as const) {
+      const owed = gods.map((god, i) => ({ id: i + 1, god, blessing: null, act: 2 as const, from: "stash" as const }));
+      const first = fightOf(game, fight("a2-plank"), Array.from({ length: 12 }, () => "brace"), { hp: 90, difficulty: "hard", act: 2, debt: (r) => ({ ...r, owed, nextId: gods.length + 1 }) });
+      for (const s0 of [first, ride(having(first, 400))]) {
+        const s = edit(game, having(s0, 400, 5000), (es) => es.enc.enemies.forEach((e) => void (e.block = 0)));
+        const [left, right] = foes(s, "brother"), bailiffs = read(game, s).enc.enemies.filter((e) => e.enemy !== foe("brother")).map((e) => e.uid as number);
+        expect(bailiffs.length, `${gods}`).toBe(gods.length);
+        for (const [on, falls] of [[left!, [left!.uid, ...bailiffs]], [right!, [right!.uid, ...bailiffs]], ...bailiffs.map((uid) => [{ uid }, bailiffs] as const)] as const) {
+          const says = viewOf(s).lands.find((l) => l.foe === on.uid)!, after = endTurn(game, s, `land:${on.uid}`).state;
+          expect([...says.landing.fells].sort(), `${gods} on ${on.uid}`).toEqual([...falls].sort());
+          expect(read(game, after).enc.enemies.filter((e) => e.hp > 0).map((e) => [e.uid, e.hp]), `${gods} on ${on.uid}`).toEqual([left!, right!].filter((b) => !(falls as readonly number[]).includes(b.uid as number)).map((b) => [b.uid, b.hp]));
+        }
+        // No more of it goes on than is left: a brother just felled leaves the Bailiff what is over.
+        const short = having(edit(game, s, (es) => { const l = es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>; l.cards.length = 0; l.plainPoints = 0; }), 400, left!.hp + 5);
+        const hit = viewOf(short).lands.find((l) => l.foe === left!.uid)!.landing;
+        expect([hit.fells, hit.hurts[bailiffs[0]!]]).toEqual([[left!.uid], 5]);
+      }
     }
   });
   it("is over when both are down and not with the first of them, however large the landing, and the one that fells the last costs nothing", () => {

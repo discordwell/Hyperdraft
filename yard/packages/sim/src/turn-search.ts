@@ -24,6 +24,7 @@ import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "
 import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechChoicePick, mechHabitWorth, mechStepPick, mechTurnsLeft, openBeatIndex, openSteps, payloadsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
 import { clocked } from "./clock.ts";
 import type { EvalWeights, LeafContext } from "./eval.ts";
+import { healthLeft } from "./health-left.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowReader } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
 import { canMake, listsMoves, sameMove, turnMoves } from "./moves.ts";
@@ -304,7 +305,7 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
       const sim = simOf(game, state);
       endTurnThroughEnemyTurn(sim, payload);
       counter.steps++;
-      leaf = { outcome: sim.enc.outcome, hp: sim.run.hp, foes: sim.enc.enemies.reduce((a, e) => a + w.enemyHp * (e.hp + 0.5 * e.block) + w.enemyAlive, 0) };
+      leaf = { outcome: sim.enc.outcome, hp: sim.run.hp, foes: sim.enc.enemies.reduce((a, e) => a + w.enemyHp * (healthLeft(sim.enc.progress, e) + 0.5 * e.block) + w.enemyAlive, 0) };
       scored.set(payload, leaf);
       value.set(payload, evaluate(sim, w, ctx));
       lastSim = sim;
@@ -686,7 +687,7 @@ function killCanWin(es: EncSim): boolean {
 export function leftToKill(es: EncSim): number {
   if (!killCanWin(es)) return Infinity;
   const { enemies, progress, tier } = es.enc;
-  const stands = (e: (typeof enemies)[number]): number => e.hp + e.block;
+  const stands = (e: (typeof enemies)[number]): number => healthLeft(progress, e) + e.block;
   const steps = progress.beats.flatMap((b) => b.steps.filter((s) => !s.filled));
   const named = steps.length === 0 ? Infinity : steps.reduce((sum, s) => sum + Math.min(...s.def.goals.flatMap((g) => (g.goal === "defeat" ? enemies.filter((e) => (typeof g.enemy === "object" ? e.cast === g.enemy.cast : e.enemy === g.enemy)).map(stands) : []))), 0);
   const room = tier === "normal" ? enemies.reduce((sum, e) => sum + stands(e), 0) : Infinity;

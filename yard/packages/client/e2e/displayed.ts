@@ -26,6 +26,8 @@ export type Shown = {
     readonly heart: number | null;
     /** Each enemy's chips that it draws, as "symbol:number:hits", and whether its row is marked just in (rule 54). */
     readonly intents: readonly { readonly uid: number; readonly justIn: boolean; readonly chips: readonly string[] }[];
+    /** What each does in the turn after, small and grey behind that, where he shows it already (IntentChips.tsx `Ahead`). */
+    readonly ahead: readonly { readonly uid: number; readonly action: string; readonly chips: readonly string[] }[];
     readonly spendLimit: number;
     readonly steps: readonly { readonly key: string; readonly filled: boolean }[];
     /** A scry's new cards as its panel counts them, or null with no scry open (the panel shows every card at once). */
@@ -85,6 +87,8 @@ function readPage(page: Page): Promise<Shown> {
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     const all = (css: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(css)];
     const num = (el: Element | null | undefined, attr: string): number => Number(el?.getAttribute(attr) ?? Number.NaN);
+    const chips = (row: ParentNode): HTMLElement[] => all("[data-chip-sym]", row);
+    const said = (c: HTMLElement): string => `${c.dataset["chipSym"]}:${c.dataset["chipN"] ?? ""}:${c.dataset["chipHits"] ?? ""}`;
     const screen = document.body.dataset["screen"] ?? "";
     const out: Record<string, unknown> = {
       screen,
@@ -104,7 +108,8 @@ function readPage(page: Page): Promise<Shown> {
         block: plate?.querySelector("[data-block]") == null ? 0 : num(plate.querySelector("[data-block]"), "data-block"),
         heart: plate?.querySelector("[data-heart-tag]") == null ? null : num(plate.querySelector("[data-heart-tag]"), "data-heart-tag"),
         // Not the rows at the door: who comes in next turn, a foe the board does not hold yet (WayChips, `data-arrival-of`).
-        intents: all("[data-intent-of]:not([data-arrival-of])").map((row) => ({ uid: num(row, "data-intent-of"), justIn: row.dataset["justIn"] === "true" && row.querySelector("[data-just-in-mark]") !== null, chips: all("[data-chip-sym]", row).map((c) => `${c.dataset["chipSym"]}:${c.dataset["chipN"] ?? ""}:${c.dataset["chipHits"] ?? ""}`) })),
+        intents: all("[data-intent-of]:not([data-arrival-of])").map((row) => ({ uid: num(row, "data-intent-of"), justIn: row.dataset["justIn"] === "true" && row.querySelector("[data-just-in-mark]") !== null, chips: chips(row).filter((c) => c.closest("[data-ahead]") === null).map(said) })),
+        ahead: all("[data-ahead-of]").map((e) => ({ uid: num(e, "data-ahead-of"), action: e.dataset["ahead"]!, chips: chips(e).map(said) })),
         // The spend limit is the number of slots (ui-v2 D19): open or holding a staged card, and one a card would close.
         spendLimit: all(".enc-clip-place:not([data-opens])").length || all('[data-slot]:not([data-preview="true"]), [data-slot][data-cracked="true"]').length,
         steps: all("[data-step-key]:not([data-optional])").map((e) => ({ key: e.dataset["stepKey"]!, filled: e.dataset["filled"] === "true" })),
@@ -134,6 +139,10 @@ function readPage(page: Page): Promise<Shown> {
   });
 }
 
+type Fight = Extract<Observation["screen"], { readonly view: "encounter" }>;
+const contextOf = (s: Fight, e: Fight["enemies"][number]) => ({ actor: e.statuses, you: s.statuses, meter: s.meter, steps: s.beats.flatMap((b) => b.steps) });
+const said = (chips: readonly Chip[]): string[] => chips.map((c) => `${c.sym}:${c.n ?? ""}:${c.hit?.hits ?? ""}`);
+
 /** What the page should show for an observation. `room9`: a lost run shows Room 9 before its summary. */
 export function expected(o: Observation, room9: boolean): Shown {
   const s = o.screen;
@@ -157,12 +166,13 @@ export function expected(o: Observation, room9: boolean): Shown {
           block: s.block,
           heart: s.incoming.total === 0 && s.incoming.early === undefined && s.incoming.lost <= 0 && s.incoming.unknown.length === 0 ? null : Math.max(0, s.incoming.lost),
           intents: s.enemies.flatMap((e) => {
-            const ctx = { actor: e.statuses, you: s.statuses, meter: s.meter, steps: s.beats.flatMap((b) => b.steps) };
+            const ctx = contextOf(s, e);
             // What he does instead if you make him stands beside his move (SecondMove.tsx), of one who acts this turn.
             const second = e.intent?.second === undefined || e.justIn ? [] : intentChips({ action: "second" as never, name: e.intent.second.name, text: e.intent.second.text, hesitate: false, nothing: null, parts: e.intent.second.parts }, ctx);
             const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : [...intentChips(e.intent, ctx), ...second];
-            return chips.length === 0 ? [] : [{ uid: e.uid, justIn: e.justIn, chips: chips.map((c) => `${c.sym}:${c.n ?? ""}:${c.hit?.hits ?? ""}`) }];
+            return chips.length === 0 ? [] : [{ uid: e.uid, justIn: e.justIn, chips: said(chips) }];
           }),
+          ahead: s.intentsHidden ? [] : s.enemies.flatMap((e) => (e.next === undefined || e.justIn ? [] : [{ uid: e.uid, action: e.next.action, chips: said(intentChips(e.next, contextOf(s, e))) }])),
           // More of them than are counted lie in one place (SpendClip.tsx `Slips`), which is one slot open.
           spendLimit: s.spendLimit > 6 ? 1 : s.spendLimit,
           steps: s.beats.flatMap((b) => b.steps).map((x) => ({ key: x.key, filled: x.filled })),
@@ -177,7 +187,7 @@ export function expected(o: Observation, room9: boolean): Shown {
     case "reward":
       // A page of a draft is one press for all that is picked on it, so none of its things carries a key of its own.
       if (s.choice.choice !== "thing" && s.choice.draft !== undefined) return { screen, ...run, keys: [], offers: [], relicOffers: [], draft: { lies: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : s.choice.options.map((r) => r.relic), picks: s.choice.picks ?? 1, after: s.choice.draft.after } };
-      return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "bossRelic" || s.choice.choice === "eliteRelic" ? s.choice.options.map((r) => r.relic) : [] };
+      return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "card" || s.choice.choice === "thing" ? [] : s.choice.options.map((r) => r.relic) };
     case "fence":
       return {
         screen,

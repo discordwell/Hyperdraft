@@ -143,7 +143,14 @@ export function ruleOf(enemy: string): readonly string[] {
   if (foe === undefined) return [];
   if (foe.puts !== undefined && foe.puts.says === undefined) return foe.more ?? [];
   const [regular, hard] = [foe.says(false), foe.says(true)];
-  return [...(regular === hard ? [regular] : [`On Regular: ${regular}`, `On Hard: ${hard}`]), ...(foe.more ?? [])];
+  return [...(regular === hard ? [regular] : [`On Regular: ${regular}`, `On Hard: ${hard}`]), ...(foe.more ?? []), ...(foe.onHard === undefined ? [] : [`On Hard: ${foe.onHard}`])];
+}
+
+/** What of a kind's own rule is another on Hard, as it is there, a sentence or two a line; none for a kind that is the same. */
+export function onHardOf(enemy: string): readonly string[] {
+  const foe = FOES[keyOf(enemy)];
+  if (foe === undefined) return [];
+  return [...(foe.says(true) === foe.says(false) ? [] : [foe.says(true)]), ...(foe.onHard === undefined ? [] : [foe.onHard])];
 }
 
 /** What a screen sees of what a thing holds; null for one that asks nothing. */

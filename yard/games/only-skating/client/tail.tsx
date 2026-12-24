@@ -15,13 +15,11 @@ import { Deed, partWide, useThing } from "./cost.tsx";
 import type { Comes, Priced, SeenPart } from "./costs.ts";
 import { isAll } from "./costs.ts";
 import { rideLine } from "./bill-words.ts";
-import { isPrice, markOf } from "./land.tsx";
 import { Claim, LAND, RIDE_ON, claimsOf } from "./line.tsx";
 import type { End, GlyphName, Kind, LineTurn } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 import { PartTold, PriceTold } from "./told.tsx";
 import { u } from "./unit.ts";
-import type { EndNumbers } from "./would.ts";
 
 type Form = "desk" | "phone";
 /** The grip and the wood under it, as far as the tail's joint; `y`: how far under the floor's own top the grip begins. */
@@ -40,13 +38,13 @@ export function Board(props: { readonly form: Form }) {
 
 /** Where things stand on the tail, in the px it was drawn in: its word, the price, what is most of that, and the tape; `two`: the price and its parts where those take two rows. */
 const ON = {
-  desk: { w: 236, h: 262, right: -4, top: 674, word: { x: 48, w: 156, y: 40, f: 45 }, price: { x: 48, w: 156, y: 95, h: 82, f: 54 }, parts: { x: 48, w: 148, y: 184, h: 34, gap: 10, least: 0.9 }, tape: { x: 6, right: 14, y: 96, h: 30 }, why: { y: 144, h: 42 }, two: { price: { x: 48, w: 156, y: 90, h: 76, f: 50 }, parts: 173 } },
-  phone: { w: 124, h: 138, right: -2, top: 253, word: { x: 24, w: 84, y: 20, f: 27 }, price: { x: 20, w: 88, y: 49, h: 46, f: 31 }, parts: { x: 27, w: 82, y: 99, h: 20, gap: 4, least: 0.9 }, tape: { x: 4, right: 8, y: 51, h: 17 }, why: { y: 74, h: 26 }, two: { price: { x: 20, w: 88, y: 46, h: 38, f: 26 }, parts: 88 } },
+  desk: { w: 236, h: 262, right: -4, top: 674, word: { x: 48, w: 156, y: 40, f: 45 }, price: { x: 48, w: 156, y: 95, h: 82, f: 54 }, parts: { x: 48, w: 148, y: 184, h: 34, gap: 16, least: 0.9 }, tape: { x: 6, right: 14, y: 96, h: 30 }, why: { y: 144, h: 42 }, two: { price: { x: 48, w: 156, y: 90, h: 76, f: 50 }, parts: 173 } },
+  phone: { w: 124, h: 138, right: -2, top: 253, word: { x: 24, w: 84, y: 20, f: 27 }, price: { x: 20, w: 88, y: 49, h: 46, f: 31 }, parts: { x: 27, w: 82, y: 99, h: 20, gap: 8, least: 0.9 }, tape: { x: 4, right: 8, y: 51, h: 17 }, why: { y: 74, h: 26 }, two: { price: { x: 20, w: 88, y: 46, h: 38, f: 26 }, parts: 88 } },
 } as const;
 
 /** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
 function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number; /** Under so much of their size they lie in two rows. */ readonly least: number }, comes: Comes | null = null): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
-  const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes)), z.gap * (row.length - 1));
+  const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes, parts)), z.gap * (row.length - 1));
   const one = Math.min(1, z.w / Math.max(1, wide(parts)));
   if (one >= z.least || parts.length < 2) return { rows: [parts], h: z.h * one };
   // The wider of them above, since the tail's round end takes of the lower one.
@@ -57,7 +55,7 @@ function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h
 const centred = (at: { readonly x: number; readonly w: number; readonly y: number }): CSSProperties => ({ position: "absolute", left: u(at.x), width: u(at.w), top: u(at.y), display: "flex", alignItems: "center", justifyContent: "center" });
 
 /** The tail with a word on it and what that costs her. `cannot`: it takes no press now; `why`: the tape over it says so, and what for. */
-function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; /** The end it is the price of. */ readonly of?: End | null; readonly block?: number; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly thing?: string | null; /** Beside the place's own sign: the number the fight is about, as this end leaves it (LAND has it too). */ readonly stays?: string | undefined; readonly why?: ReactNode; readonly children?: ReactNode }) {
+function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; /** The end it is the price of. */ readonly of?: End | null; readonly block?: number; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly thing?: string | null; readonly why?: ReactNode; readonly children?: ReactNode }) {
   const z = ON[props.form], { word, cannot, comes = null, parts = [] } = props, laid = partsIn(parts, z.parts, comes);
   const two = laid.rows.length > 1, price = two ? z.two.price : z.price, partsAt = { ...z.parts, y: two ? z.two.parts : z.parts.y };
   return (
@@ -74,7 +72,7 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
         <span data-ride-parts="" style={{ ...centred(partsAt), flexDirection: "column", minHeight: u(z.parts.h), gap: u(1) }}>
           {laid.rows.map((row, r) => (
             <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h) }}>
-              {row.map((p, i) => <PartTold key={p.key} part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes)} stays={p.part.why === "place" ? props.stays : undefined} />)}
+              {row.map((p, i) => <PartTold key={p.key} part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} />)}
             </span>
           ))}
         </span>
@@ -99,8 +97,6 @@ type RideOnProps = {
   readonly name: (uid: number) => string;
   /** What the ride comes to. */
   readonly price: Priced | undefined;
-  /** With the card looked at. */
-  readonly then?: EndNumbers | null | undefined;
   /** What stands on it besides its price (costs.ts `Costs.tail`). */
   readonly parts: readonly SeenPart[];
   /** The place's own thing. */
@@ -157,11 +153,10 @@ export function RideOn(props: RideOnProps) {
         <TailFace form={props.form} word={RIDE_ON} cannot />
       </span>
     );
-  const priced = quiet ? null : end, price = priced === null ? undefined : props.price, mark = priced === null ? undefined : markOf(priced, props.then);
-  const stays = mark === undefined || mark.asks || isPrice(mark, price?.comes) ? undefined : mark.n;
+  const priced = quiet ? null : end, price = priced === null ? undefined : props.price;
   return (
     <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", ...(off === null ? { [TAP_WHOLE]: "" } : {}), ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
-      <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} of={priced} block={props.block} would={price?.would === true} parts={props.parts} thing={props.thing} stays={stays} {...(off === null ? {} : { why: (
+      <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} of={priced} block={props.block} would={price?.would === true} parts={props.parts} thing={props.thing} {...(off === null ? {} : { why: (
         props.offSign === null ? null : (
           <span id={whyId} data-off-sign={props.offSign} role="img" aria-label={off} style={{ ...centred({ x: z.price.x, w: z.price.w, y: z.why.y }) }}>
             <Deed h={z.why.h}><Glyph name={props.offSign} style={{ width: "1.1em", height: "1.1em" }} /></Deed>

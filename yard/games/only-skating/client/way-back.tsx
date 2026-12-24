@@ -74,13 +74,16 @@ function Known(props: { readonly line: WayLine<Shape>["line"]; readonly obs: Ska
   );
 }
 
+/** What a thing cost, at the end of a step's name ("bought Showboat for 37"): it is left off a strip, which has no room for it. */
+const PRICE = / for \d+$/;
+
 /** One strip: who or what it was, the words, and her health there. */
 export function WayStrip({ line, obs, step }: WayLine<Shape>) {
   const z = Z[useForm()];
   return (
     <span data-way-strip="" className="display" style={{ ["--paper-of" as string]: useThing("paper"), height: z.h - 4, fontSize: z.f }}>
       <span aria-hidden="true" style={{ display: "flex", flex: "none", alignItems: "center", justifyContent: "center", width: z.side }}><Known line={line} obs={obs} step={step} /></span>
-      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{line.name}</span>
+      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{line.name.replace(PRICE, "")}</span>
       <span aria-hidden="true" data-way-health={obs.run.hp} style={{ display: "inline-flex", flex: "none", alignItems: "center", gap: 3, fontSize: z.hp }}><Glyph name="health" style={{ width: "1em", height: "1em" }} />{obs.run.hp}</span>
     </span>
   );

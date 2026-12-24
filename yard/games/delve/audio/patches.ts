@@ -255,6 +255,22 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     grit(s, 0, 0.72, 90, 250, 2400, [-14, -1]);
     for (const [at, f] of [[0.1, 120], [0.22, 150], [0.38, 110]] as const) knock(s, at, f, 0.09, 0.5);
   }),
+  // Her palm on a stone that has stood for her: a soft slap of skin, and the block dull under it.
+  "pat.stone": fx(170, -4, (s) => {
+    s.burst({ at: 0, dur: 0.026, type: "bandpass", freq: s.vary(820, 0.08), q: 1.2, attack: 0.0018, peak: 0.6 });
+    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: s.vary(430, 0.08), q: 0.8, attack: 0.002, peak: 0.8 });
+    s.tone({ type: "triangle", freq: s.vary(182, 0.05), to: 128, at: 0, dur: 0.09, attack: 0.002, peak: 0.8 });
+    s.modal(0.002, [{ f: s.vary(330, 0.04), decay: 0.05, amp: 0.25 }]);
+  }),
+  // Grease rubbed into the crook of an arm: two thick, wet strokes, the second a little higher, and each lets go with a smack.
+  "grease.rubs": fx(250, -10, (s) => {
+    for (const [at, f, a] of [[0, 1, 0.85], [0.115, 1.22, 1]] as const) {
+      s.chain(s.noise(at, 0.09), s.filter("bandpass", s.vary(420 * f, 0.06), 3.2, { to: 1250 * f, at, until: at + 0.075 }), s.swell(at, 0.05, 0.012, 0.022, a));
+      s.chain(s.noise(at, 0.08), s.filter("bandpass", 2100 * f, 1.4, { to: 3300 * f, at, until: at + 0.075 }), s.swell(at, 0.055, 0.004, 0.018, a * 0.16));
+      for (let i = 0; i < 5; i++) s.tone({ type: "sine", freq: s.vary(340 * f + 90 * i, 0.12), to: 900 * f + 120 * i, at: at + 0.012 * i + s.between(0, 0.006), dur: 0.024, attack: 0.004, peak: a * 0.3 });
+      s.tone({ type: "sine", freq: s.vary(520 * f, 0.05), to: 1500 * f, at: at + 0.07, dur: 0.03, attack: 0.002, peak: a * 0.6 });
+    }
+  }),
   // Laid over on a full course: tipped, sliding off its block.
   "course.cleared": fx(380, -4, (s) => {
     knock(s, 0, 240, 0.06);

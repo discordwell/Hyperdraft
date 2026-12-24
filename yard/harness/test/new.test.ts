@@ -22,7 +22,8 @@ import { refusal, titleOf, writeGame } from "../cmd/new.ts";
 import { worldOf } from "../run/own.ts";
 import { emptyYard } from "./empty-yard.ts";
 
-const LAMPS = { id: "relit-lamps", title: "The Lamps", sentence: `a keeper sails out to relight the "last" lamps` };
+/** Its title is words the shell has no use for: "The Lamps" was said of light in its comments, and the name was refused. */
+const LAMPS = { id: "relit-lamps", title: "Relit Lamps", sentence: `a keeper sails out to relight the "last" lamps` };
 
 const GROUND = { ...LAMPS, ground: true };
 
@@ -32,7 +33,7 @@ describe("yard new", () => {
     writeGame(yard, LAMPS);
     const dir = join(yard, "games/relit-lamps");
     const said = `A keeper sails out to relight the "last" lamps.`;
-    expect(JSON.parse(readFileSync(join(dir, "game.json"), "utf8"))).toMatchObject({ id: "relit-lamps", title: "The Lamps", hook: said });
+    expect(JSON.parse(readFileSync(join(dir, "game.json"), "utf8"))).toMatchObject({ id: "relit-lamps", title: "Relit Lamps", hook: said });
     const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
     expect(files.filter((f) => /first-door|First door/.test(readFileSync(f, "utf8")))).toEqual([]);
     const { game } = (await import(pathToFileURL(join(dir, "content/index.ts")).href)) as { readonly game: Game };
@@ -106,14 +107,14 @@ describe("yard new --ground", () => {
     writeGame(yard, GROUND);
     const dir = join(yard, "games/relit-lamps");
     const said = `A keeper sails out to relight the "last" lamps.`;
-    expect(JSON.parse(readFileSync(join(dir, "game.json"), "utf8"))).toMatchObject({ id: "relit-lamps", title: "The Lamps", hook: said, rules: "own" });
+    expect(JSON.parse(readFileSync(join(dir, "game.json"), "utf8"))).toMatchObject({ id: "relit-lamps", title: "Relit Lamps", hook: said, rules: "own" });
     const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
     expect(files.filter((f) => /second-door|Low Cellar/.test(readFileSync(f, "utf8")))).toEqual([]);
     expect(worldOf(readFileSync(join(dir, "own.md"), "utf8"))).toBe(LAMPS.sentence);
     const from = async (file: string): Promise<unknown> => import(pathToFileURL(join(dir, file)).href);
     const pack = (await from("content/index.ts")) as { readonly OPENING: readonly string[]; readonly game: unknown; readonly ask: { readonly game: string; readonly title: string } };
     expect(pack.OPENING[0]).toBe(said);
-    expect(pack.ask).toMatchObject({ game: "relit-lamps", title: "The Lamps" });
+    expect(pack.ask).toMatchObject({ game: "relit-lamps", title: "Relit Lamps" });
 
     const { content: book, rules: run } = packOf(pack.game)!;
     const forecast = (s: RunState): number | null => (s.place.at === "fight" && s.asks.length === 0 ? book.door.health(book.door.forecast(s.place.fight)).you : null);

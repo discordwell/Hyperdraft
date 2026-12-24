@@ -185,9 +185,9 @@ export function useHandOn() {
     },
     /**
      * A finger went down on `uid`: slid along the hand each card comes up as it reaches it, as under a mouse, and out of
-     * the row by its top it takes the one that is up with it, by `lift`. A finger that stays on its card is a tap.
+     * the row by its top it takes the one that is up with it, by `lift`, in the air from that move on. A finger that stays on its card is a tap.
      */
-    along: (event: globalThis.PointerEvent, uid: number, lift: (uid: number, event: Lifts) => void): void => {
+    along: (event: globalThis.PointerEvent, uid: number, lift: (uid: number, event: Lifts, now: globalThis.PointerEvent) => void): void => {
       const row = zone.current;
       if (row === null) return;
       readByFinger({
@@ -206,7 +206,7 @@ export function useHandOn() {
           setLook({ uid: to });
           const over = new AbortController(), gone = () => (over.abort(), setLook((now) => (now.uid === to ? { uid: null } : now)));
           for (const end of ["pointerup", "pointercancel"] as const) window.addEventListener(end, gone, { signal: over.signal });
-          lift(to, { button: 0, isPrimary: true, pointerId: at.pointerId, pointerType: at.pointerType, clientX: at.clientX, clientY: at.clientY, target: at.target });
+          lift(to, { button: 0, isPrimary: true, pointerId: at.pointerId, pointerType: at.pointerType, clientX: at.clientX, clientY: at.clientY, target: at.target }, at);
         },
       });
     },

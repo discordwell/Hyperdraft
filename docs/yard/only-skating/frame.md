@@ -79,7 +79,7 @@ then, by its god's mark.
 
 **The map over a page.** The act's map lies over the whole page down to the kerb, where the map's own page has it (`views.full`, `client/map-over.tsx`), only looked at:
 her stop, the ways open next lit, the boss at the end, everything saying what it is. The sign, M, Escape or a press on the kerb put it away, and the page
-is as it was. A fight's kerb is higher up, so there the map brings the length of stone it ends on; on every other page it lays stone over what of the page's tail lies on the kerb.
+is as it was. A fight's kerb is higher up, so there the map brings the length of stone it ends on; on every other page the tail, which stands up over the kerb, is put away while the map is open (way-on.tsx `Tail`).
 
 **The map is paper** (2026-12-24; the owner's sheet, section 11). `client/paper-map.tsx` draws the sheet and the bases, `client/grid.tsx` lays the act out on it.
 
@@ -89,6 +89,8 @@ is as it was. A fight's kerb is higher up, so there the map brings the length of
 - The piece under the corner's four signs is torn out, so they stand on the dark wall as on every page.
 - Whoever stands at a stop stands on a black base. Its rim says what the stop is: bone where she can go now, verdigris where she is or was, red round a hard fight.
   A hard fight she can go to has both. A stop she went past is grey print and its base a dashed line.
+- Every base lies whole on the paper, the boss's and the lowest row's too, with some 30 px of it (of a page 1728 wide) to be seen beside and under it. Who stands on a base may
+  reach over the edge. `test/paper-map.test.ts` measures it.
 - The roads are ink: dashes where she can go now, dots ahead, her colour cased in ink behind her, dark red down the hole. In the undercity's pocket the dots are light.
 - Nothing on it moves but who is pointed at, who is picked up by a finger, and her as she rides along a road.
 
@@ -211,13 +213,14 @@ While one of them hides his move, RIDE ON's number is "?", and so is the one in 
 | Their blows | over each foe | a red splash: all his blows of the turn together as a landing lets them through, before her Block |
 | What riding makes of his blow | beside that splash | the ride sign and ×2, ×0, +3 or −1; where a landing leaves nothing of it, a struck splash and the ride's number |
 | A move nobody has seen | over him, and on both controls | a splash with "?", a price of "−?" |
-| They close in; she falls off; what Dead Hang holds back comes down | on the tail | its sign and a small splash; beside a fall the energy her next turn is short of |
+| They close in; she falls off; what Dead Hang holds back comes down | on the tail | its sign and a small splash |
+| What falls leave of her next turn's energy | on the tail, and after the word on every LAND it is true of | the clock of that turn, the bolt and how much she begins with; where a strip has no room for it the price goes without its plaster, and then the bolt without the clock |
 | The place, when she rides on | on the tail | the place's own thing and a small splash |
 | The place, when she lands | in the place's sign where it is the same for every landing, else on that strip | a plaster and a splash; on a strip the thing |
 | A hit back by the place or by the man she lands on | on that strip | the sign of a hit |
 | A card or a part of hers that asks for it | on the tail, or on that strip | its picture, round |
 | A blessing that asks for it | on that strip | its god's sign, in the violet it has on the kerb |
-| A Grip that keeps her on | on the tail | the fist in her mint, and how many |
+| A Grip that keeps her on | on the tail | she on her board, a minus and how many |
 | Block that comes only with the end | on the tail, or on that strip | a mint shield and + |
 | Block it costs her before their blows | the same | a shield and − |
 | Health she gets back | the same | a whole plaster and +; the price is then green |
@@ -229,7 +232,7 @@ While one of them hides his move, RIDE ON's number is "?", and so is the one in 
   the other end has of its own lies pale. Whoever doesn't strike by it keeps his splash, pale: no sign goes from under the pointer.
   With a card looked at, held or dragged, every number is what it would be after that card, underlined.
 - **Pale is what she does not lose.** Where her Block holds everything it meets, those splashes keep their numbers and lie at 35 %.
-- One number stands on a control once. A part that is the whole price has its sign beside the price and no number of its own.
+- One number stands on a control once. A part that is the whole price and stands there alone has its sign beside the price and no number of its own.
 - A strip has room for one part beside its price: the largest. The others are under the pointer. The tail has all that riding adds, and nothing a
   landing costs; while a landing is pointed at, all of it lies pale.
 - What a landing asks that is no health (coin, cards of her next hand, a card or a Fix for good) stands on the strip in ink. It stands in the place of the
@@ -250,7 +253,7 @@ While one of them hides his move, RIDE ON's number is "?", and so is the one in 
 sign there answers in its own words, two sentences for a blow: what it takes by each end ("5 damage, 10 if you ride"), and what sizes it. What
 comes to nothing (Health for one who isn't hurt) has no sign beside what does something, and never a 0. On a phone it
 stands beside his head where the page's corner leaves no room over it. A card that stands whole over a phone's hand lies under LAND: it is lifted for
-what that says.
+what that says, and no LAND that lies on it takes a press. A desk's stands with its head under LAND's foot and reaches to the page's end (`HAND_HEAD`).
 
 ## An explanation
 

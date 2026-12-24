@@ -10,6 +10,7 @@ import { bailiffsOf, bailiffsStanding, debtsOwed } from "../state.ts";
 import type { ActMark, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
+import { justBlown } from "./ride.ts";
 import { numberWord } from "./say.ts";
 
 /** An end of her turn as a spot is asked about it, with the line still up: a landing on somebody, one on the thing in the row, or a ride. `comes`: what each of them still up hits her for once she has landed, by uid, where the row asks (`asksAfter`). */
@@ -51,8 +52,8 @@ export const bad = (says: string): BadNews => ({ bad: says });
 /** Two marks many rows have: he does not hit her, and the fight is over. */
 export const SPARES: SpotMark = { does: "spares" };
 export const OVER: SpotMark = { does: "over" };
-/** What it costs her, always with its minus; and what it hits them for. */
-export const costs = (n: number): SpotMark => ({ does: "costs", n: `\u2212${n}` });
+/** What it costs her, with its minus where that is anything; and what it hits them for. */
+export const costs = (n: number): SpotMark => ({ does: "costs", n: n === 0 ? "0" : `\u2212${n}` });
 /** Half of what her landing comes to. */
 export const HALF = "1/2";
 export const strikes = (n: number): SpotMark => ({ does: "strikes", n: `${n}` });
@@ -164,8 +165,8 @@ export type SpotRow = {
   readonly swings?: (at: SpotAt, landing: Landing | null) => SpotBlow | null;
   /** What each of them does besides, once the others have had their turn: to her hand, her line, her Block or her coin (`arrives.ts`). Asked like `swings`; null for one who only hits. */
   readonly arrives?: (at: SpotAt, landing: Landing | null) => SpotArrival | null;
-  /** A landing here stops at the one it is on, whatever is left of it. */
-  readonly stopsAtOne?: true;
+  /** Whom what is left of a landing never goes on into here: it passes him by, and goes on into whoever is next. */
+  readonly restSkips?: (at: SpotAt, uid: number) => boolean;
   /** The kind of trick whose next one scores nothing here, or null. */
   readonly stops?: (at: SpotAt) => Kind | null;
   /** Here riding on out of somebody's hands costs nothing: he comes along. */
@@ -312,9 +313,9 @@ export const moved = (es: EncSim, n: number, at: number, says: () => string, foe
   if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotMoved, n, says, { own: { at, ...(thing === undefined ? {} : { thing }) } satisfies SpotMoved, ...(foe === undefined ? {} : { foe: foe as EnemyUid }) });
 };
 
-/** He does nothing this turn: the move he shows is lost; and it is his again. */
+/** He does nothing this turn: the move he shows is lost; and it is his again, but for one the Provost's Whistle has taken. */
 export const waits = (es: EncSim, uid: number): boolean => hesitate(es, uid as EnemyUid);
-export const wakes = (es: EncSim, uid: number): boolean => resume(es, uid as EnemyUid);
+export const wakes = (es: EncSim, uid: number): boolean => !justBlown(es) && resume(es, uid as EnemyUid);
 /** Whether he has a move to make this turn: he isn't just in, and hasn't lost it; and whether it is this one. */
 export const acts = (es: EncSim, uid: number): boolean => {
   const e = enemyByUid(es, uid as EnemyUid);

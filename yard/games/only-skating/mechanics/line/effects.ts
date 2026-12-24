@@ -252,10 +252,13 @@ function handBut(es: EncSim, by: By): readonly CardUid[] {
 
 const purseOf = (c: Clause): PurseRow => PURSES[c.purse ?? "grip"];
 
-/** What a clause would take of its purse now: 0 for one with no price, null where she holds too little of it. All of it is never less than what one of its steps takes. */
-export function priceNow(es: EncSim, s: LineState, by: By, c: Clause): number | null {
+/**
+ * What a clause would take of its purse now: 0 for one with no price, null where she holds too little of it. All of it is never less than
+ * what one of its steps takes. `first`: what the card brings or costs her before it asks, of a card still in her hand.
+ */
+export function priceNow(es: EncSim, s: LineState, by: By, c: Clause, first: Partial<Record<Purse, number>> = {}): number | null {
   if (c.spend === undefined) return 0;
-  const held = purseOf(c).held(es, s, by);
+  const held = purseOf(c).held(es, s, by) + (first[c.purse ?? "grip"] ?? 0);
   const need = c.spend === "all" ? Math.max(1, held, ...c.do.map((d) => d.every ?? 1)) : c.spend;
   return held < need ? null : need;
 }
@@ -1262,10 +1265,10 @@ export function clauseWords(c: Clause, style: boolean): string {
 // ---- the preview, the price and the wiki ---------------------------------------------------------------------------------------
 
 /**
- * What a card in hand would count to if it were played now ("(12 now)"), its own `print` on the bar and its own `block`
- * gained: its first counted play clause, or null for a card with none. Reads; writes nothing.
+ * What a card in hand would count to if it were played now ("(12 now)"), its own `print` on the bar, its own `block`
+ * gained and its `cost` paid: its first counted play clause, or null for a card with none. Reads; writes nothing.
  */
-export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, block: number): { readonly n: number; readonly d: Do; readonly c: Clause } | null {
+export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, block: number, cost: number): { readonly n: number; readonly d: Do; readonly c: Clause } | null {
   for (const c of clausesOf(es, by)) {
     // What is so while it lies in the line, and grows with their next hit: the number it would stand at.
     const near = c.on === "while" ? c.do.find((x) => x.act === "closingTimes") : undefined;
@@ -1276,7 +1279,7 @@ export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, blo
     for (const k of KINDS) bar[k] += print[k];
     const grip = s.grip + print.hands;
     const after: LineState = { ...s, bar, grip, flipsThisTurn: (s.flipsThisTurn ?? 0) + print.flip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
-    const spent = priceNow(es, after, by, c);
+    const spent = priceNow(es, after, by, c, { block, energy: -cost });
     const n = spent === null ? 0 : amountOf(d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
     return { n: wornAct(d.act, n, shareNext(es, s, by)), d, c };
   }

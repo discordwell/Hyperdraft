@@ -150,7 +150,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   const take = useCallback(() => (up.stays === undefined && up.rest === undefined ? onLeave("taken") : setTaken(true)), [onLeave, up.rest, up.stays]);
   const tip = useTip({ title: "Back", line: "Nothing is spent." });
   const h = props.room.h - foot - 2 * pad - (up.says === undefined ? 0 : (at.says + at.gap) * k), room = { w: props.room.w - 2 * pad - beyond, h: Math.min(at.card, h) };
-  const over: CSSProperties = { position: "absolute", left: 0, right: 0, top: 0, bottom: foot, zIndex: 3, color: "var(--on-back)", ...LETTER, ...(leaves === null ? {} : { pointerEvents: "none" }) };
+  const over: CSSProperties = { position: "absolute", left: 0, right: 0, top: 0, bottom: foot, zIndex: 3, color: "var(--on-back)", ...LETTER, pointerEvents: leaves === null ? "auto" : "none" };
   // What stands round its picture comes and goes with the dark over the page.
   const fades: CSSProperties = { animation: "closer-comes var(--way) linear", ...(leaves === null ? {} : { opacity: 0, transition: "opacity var(--let-go) linear" }) };
   const beside = (e: { readonly target: EventTarget; readonly currentTarget: EventTarget }): void => {
