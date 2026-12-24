@@ -52,7 +52,7 @@ import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { FALL, HAULS_MS } from "./hung-at.ts";
-import { flightOf, hurts, joltOf, liftsOf, pullsHer, JUMPS_OUT, sentBy, shakesHer, volley, withOf } from "./blows.ts";
+import { HELD, JUMPS_OUT, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
@@ -218,6 +218,15 @@ const foesIn = (o: Observation | null | undefined) => (o?.screen.view === "encou
 function velvetIn(at: At): number | null {
   const v = foesIn(at.before ?? at.obs).find((x) => foeLineOf(playedBy(at.before ?? at.obs), x.enemy)?.role === "velvet");
   return v === undefined ? null : (v.uid as number);
+}
+
+type Stands = { readonly uid: number; readonly hp: number };
+/** Velvet stopped at 1: held up by her collar, she goes over to nobody. */
+const heldUp = (x: Stands, at: At): boolean => x.uid === velvetIn(at) && x.hp <= lineTuning(playedBy(at.before ?? at.obs)).velvetFloor;
+/** Who puts his boot in as she comes by: whoever stands in front, and the next one after him for one who is held up where she is. */
+function bootOf(foes: readonly Stands[], at: At): Stands | undefined {
+  const up = foes.filter((x) => x.hp > 0);
+  return up.find((x) => !heldUp(x, at)) ?? up[0];
 }
 
 /** Whether foe `uid` is the last boss, before the step or after it. */
@@ -836,7 +845,7 @@ function theirTurn(at: At): Theirs {
   const hers = of("endTurn")?.children ?? [], i = hers.findIndex((x) => !isBlock(x) && (isMech(x, LINE, LINE_EV.rode) || isMech(x, LINE, LINE_EV.closedIn)));
   const hit = i < 0 ? undefined : hers[i + 1], gone = hers.slice(0, Math.max(0, i)).flatMap((x) => (isBlock(x) || x.e !== "defeated" ? [] : [x.enemy as number]));
   const booted = hit !== undefined && !isBlock(hit) && isHerHit(hit) ? hit : null;
-  const boots = booted === null ? null : ((foesIn(at.before).find((x) => x.hp > 0 && !gone.includes(x.uid as number))?.uid as number | undefined) ?? null);
+  const boots = booted === null ? null : (bootOf(foesIn(at.before).filter((x) => !gone.includes(x.uid)), at)?.uid ?? null);
   const stays = boots !== null && first !== null && comes(first) && actorOf(first, [turn], at) === boots, last = acts.findLast(comes) ?? null;
   return {
     boots, stays, first, last, bails: last === null && (at.log ?? []).flatMap(flat).some((e) => isMech(e, LINE, LINE_EV.wipedOut)),
@@ -1058,16 +1067,18 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.rode:
     case LINE_EV.closedIn: {
       // Whoever stands in front puts his boot into her as she comes by, and is back in his place for his own turn.
-      const front = closesIn(cue) ? (at.view.encounter?.enemies.find((x) => x.hp > 0)?.uid as number | undefined) : undefined;
-      if (front === undefined) return [hold(HOLD.ride, at.level)];
-      const enemy = foesIn(at.before ?? at.obs).find((x) => x.uid === front)?.enemy as string;
+      const boots = closesIn(cue) ? bootOf(at.view.encounter?.enemies ?? [], at) : undefined, front = boots?.uid;
+      if (boots === undefined || front === undefined) return [hold(HOLD.ride, at.level)];
+      const enemy = foesIn(at.before ?? at.obs).find((x) => x.uid === front)?.enemy as string, held = heldUp(boots, at);
+      // With nobody but the one who hangs there, what has hold of her reaches out for it.
+      const does = held ? ({ with: HELD, sends: "cord" } as const) : ({ with: BOOT } as const);
       // With nothing moving he stands with his boot out for as long as its number stands.
-      if (at.level === "off") return [hold(HOLD.ride, at.level), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: staysPut(enemy) ? "sweep" : "blow", weight: "small", with: BOOT }];
+      if (at.level === "off") return [hold(HOLD.ride, at.level), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: held || staysPut(enemy) ? "sweep" : "blow", weight: "small", ...does }];
       if (isSign(enemy)) return whips(front, at);
       const theirs = theirTurn(at), stays = theirs.boots === front && theirs.stays, { list, i } = placeOf(cue);
       const met = list.slice(i + 1, i + 2).filter((x): x is GameEvent => !isBlock(x));
-      const put = staysPut(enemy);
-      return [...guardsHer(met, at, theirs.guards), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: put ? "sweep" : "blow", weight: "small", with: BOOT, ...(put ? {} : { raises: COMES.boot }), ...(stays ? { holds: COMES.stands } : { home: COMES.home, ...(theirs.bails ? {} : { overlaps: true as const }) }) }];
+      const put = held || staysPut(enemy);
+      return [...guardsHer(met, at, theirs.guards), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: put ? "sweep" : "blow", weight: "small", ...does, ...(put ? {} : { raises: COMES.boot }), ...(stays ? { holds: COMES.stands } : { home: COMES.home, ...(theirs.bails ? {} : { overlaps: true as const }) }) }];
     }
     case LINE_EV.lapped:
       // The card sent her off on the first of them (`playBeats`); what it gives comes once she is back, and then they close in.

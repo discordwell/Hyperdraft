@@ -73,11 +73,11 @@ it("the first of two cards fixed and taken back is not up again", async () => {
 
 // Regression (2026-12-24): with everything at a stop taken back, Regular's UNDO went from the kerb to a second place, up
 // beside the deck, where the shell puts one on a page that has none.
-it("UNDO has one place, on the kerb, and is nowhere with nothing to take back", async () => {
+it("UNDO has one place, on the kerb, whatever there is to take back", async () => {
   const at = atShop(), p = await page({ ...at, run: { ...at.run, gold: 900 } });
   await p.does(legal(p.store, "buyCard").key);
   expect(p.undos()).toEqual({ buttons: 1, onKerb: 1 });
   await p.undo();
   expect(p.store.getSnapshot().shell.undoDepth).toBe(0);
-  expect(p.undos()).toEqual({ buttons: 0, onKerb: 0 });
+  expect(p.undos()).toEqual({ buttons: 1, onKerb: 1 });
 });
