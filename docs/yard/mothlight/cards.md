@@ -295,8 +295,8 @@ Used by the upgraded Leave a Light On, by Strike a Match, Burn Both Ends, White 
 | How you win | Lights for the next fight |
 | --- | --- |
 | You hold the Dark Lantern | None |
-| Your energy counts as 1 | One more than you have now |
-| You hold an upgraded Leave a Light On and have energy left | As many as you have now |
+| Your energy counts as 1, or you hold an upgraded Leave a Light On and have energy left | One more than you have now |
+| A Bow Wave wins the fight as it starts | As many as you have now |
 | You hold Lamplighter's Fee, have a light and have a button | As many as you have now, and you pay 1 button |
 | None of these | None |
 
