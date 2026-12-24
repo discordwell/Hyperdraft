@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Controls, Hand, Thing, usePlay } from '../table/kit';
+import { Controls, Hand, Pile, Thing, usePlay } from '../table/kit';
 import MatchPage from '../table/Match';
 import { markIntro } from '../table/memory';
 import { defineGame, loadGame } from '../table/module';
@@ -15,13 +15,14 @@ vi.mock('../table/module', async (real) => ({ ...(await real<object>()), loadGam
 const Table = () => (
   <div>
     {usePlay().zone('foe.units').map((u) => <Thing key={u.id} id={u.id} />)}
+    <Pile of="you.graveyard" label="Your graveyard" />
     <Hand />
     <Controls />
   </div>
 );
 const small = defineGame({
   id: 'small', name: 'Small', line: '', theme: {}, Board: Table, Face: ({ card }) => <i>{card?.name}</i>, wiki: true, intro: [{ title: '1', text: '', picture: null }, { title: '2', text: '', picture: null }],
-  about: (card) => ({ name: card.name, wiki: `card-src-cards-${card.name.toLowerCase()}` }),
+  about: (card) => ({ name: card.name, wiki: card.hidden ? undefined : `card-src-cards-${card.name.toLowerCase()}` }),
 });
 const card = (id: string, name: string, text: string) => ({ id, name, kind: 'Spell', tiers: [{ cost: '1', worth: 1, text: [{ text }] }] });
 const ENTRIES = {
@@ -29,12 +30,16 @@ const ENTRIES = {
   cards: [card('bolt', 'Bolt', '2 damage to a creature.'), card('imp', 'Imp', 'It bites.'), card('rock', 'Rock', 'It lies there.')],
   words: [{ id: 'bite', name: 'Bite', short: 'Damage without a card.' }],
   pages: [{ id: 'start', name: 'The start', text: ['You draw 4 cards.'] }],
-  asks: [{ id: 'start', on: 'u:start', q: 'How does a match begin?', a: 'You draw 4 cards.', also: ['mulligan'] }],
+  asks: [
+    { id: 'start', on: 'u:start', q: 'How does a match begin?', a: 'You draw 4 cards.', also: ['mulligan'] },
+    { id: 'pay', on: 'u:start', q: 'Why can’t I play this card?', a: 'A card costs what its corner says.' },
+  ],
 };
-const board = { turn: 3, you: { hand: ['bolt', 'rock'] }, foe: { units: ['imp'] }, cards: { bolt: { name: 'Bolt' }, rock: { name: 'Rock' }, imp: { name: 'Imp' } } } as unknown as Board;
+const board = { turn: 3, you: { hand: ['bolt', 'rock'], graveyard: ['bolt2', 'hidden', 'imp2'] }, foe: { units: ['imp'] }, cards: { bolt: { name: 'Bolt' }, bolt2: { name: 'Bolt' }, rock: { name: 'Rock' }, imp: { name: 'Imp' }, imp2: { name: 'Imp' }, hidden: { name: 'Face down', hidden: true } } } as unknown as Board;
 const end = { id: 'end', label: 'End turn', kind: 'end_turn', source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] } as Move;
+const dear = { ...end, id: 'rock', label: 'Play Rock', kind: 'play', source: 'rock', why_not: 'You need 1 more coin' } as Move;
 const match = {
-  id: 'm1', game: 'small', level: 'hard', decks: { you: { id: 'a', name: 'Alpha' }, foe: { id: 'b', name: 'Beta' } }, last: 0, turn: 'you', ask: 'main', moves: [end], undo: { can: false, why: 'Nothing to undo' },
+  id: 'm1', game: 'small', level: 'hard', decks: { you: { id: 'a', name: 'Alpha' }, foe: { id: 'b', name: 'Beta' } }, last: 0, turn: 'you', ask: 'main', moves: [end, dear], undo: { can: false, why: 'Nothing to undo' },
   over: null, watch: false, moving: 'you', guest: null, steps: [{ n: 0, by: null, kind: 'deal', label: '', source: null, targets: [], placement: null, board, beats: [], undoes: null }],
 } as unknown as Page;
 
@@ -115,10 +120,18 @@ describe('over a match', () => {
       expect(all.length).toBeGreaterThan(0);
       return all;
     });
-    expect([...ways].sort()).toEqual(['c:bolt', 'c:imp', 'c:rock']);
+    expect([...ways].sort()).toEqual(['c:bolt', 'c:imp', 'c:imp', 'c:rock']); // theirs, and the one on top of your graveyard
     fireEvent.click(screen.getByText('As a list'));
     await waitFor(() => expect(document.querySelector('.wk-nowpage')).not.toBeNull());
-    expect([...document.querySelectorAll('.wk-nowpage .wk-cardbox')].map((el) => el.getAttribute('data-wk-to')).sort()).toEqual(['c:bolt', 'c:imp', 'c:rock']);
+    const parts = [...document.querySelectorAll('.wk-nowpage section')].map((part) => [part.querySelector('h2 span')?.textContent, [...part.querySelectorAll('[data-wk-to]')].map((el) => el.getAttribute('data-wk-to'))]);
+    expect(parts).toEqual([['Your hand', ['c:bolt', 'c:rock']], ['Theirs', ['c:imp']], ['Your graveyard', ['c:imp', 'c:bolt']]]);
+  });
+
+  it.each(['why can’t I play Rock', 'why can’t I play this card'])('says why it cannot be done now over the rule: %s', async (line) => {
+    await sit();
+    fireEvent.change(document.querySelector('.wk-q')!, { target: { value: line } });
+    await waitFor(() => expect(document.querySelector('.wk-reasons')?.textContent).toContain('Rock: You need 1 more coin.'));
+    expect(document.querySelector('.wk-hits')?.textContent).toContain('A card costs what its corner says.');
   });
 
   it('knows where the numbers stand on a thing, so that no name is written over one', () => {
