@@ -8,6 +8,9 @@
 // - It is not the second of two quick ones: made where he turned the page, it was meant for what stood there (again.ts).
 // - It came down on no other control of the page that goes, which he had before his eyes. The same control on both is.
 // - The page that comes does not begin with a replay that a press hurries on.
+// But UNDO takes every press (app/App.tsx): one made on it while the page that goes is a picture is a press of the next
+// page's UNDO, wherever that stands, whatever turned the page and whatever plays there that it can take back. Regression
+// (`yard playable`, 2026-12-24): pressed half a second after a card was taken, as the page turned, it took nothing back.
 // However long that page takes, the last press made is what he waits for. It is a click like any other from there on: what a
 // page holds back from a press (ui/settle.ts) it holds back from this one.
 
@@ -31,6 +34,8 @@ const nameOf = (el: Element | null): string | null => {
   return on === null ? null : on.closest("[data-action-key], [data-card-uid]") !== null ? "" : (on.getAttribute("data-control") ?? "");
 };
 
+const UNDO = "undo";
+
 /** What it reads of the store (app/store.ts). */
 export type Pages = {
   readonly turning: "goes" | "comes" | null;
@@ -38,10 +43,13 @@ export type Pages = {
   readonly waits: boolean;
   readonly page: { readonly follow: (fn: () => void) => () => void };
   interceptsInput(): boolean;
+  /** Whether UNDO takes back what plays. */
+  undoesNow(): boolean;
 };
 /** The page's part of it. */
-export type PressWorld = { readonly under: (x: number, y: number) => Element | null; readonly next: (then: () => void) => void };
-const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0) };
+export type PressWorld = { readonly under: (x: number, y: number) => Element | null; /** The UNDO of the page as it is now, which stands there under the picture too; none under what lies over the page. */ readonly undo: () => Element | null; readonly next: (then: () => void) => void };
+const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), undo: () => [...document.querySelectorAll(`[data-control="${UNDO}"]:not(:disabled)`)].find((el) => el.closest("[inert]") === null) ?? null, next: (then) => void setTimeout(then, 0) };
+const isOn = (el: Element | null, p: PressAt): boolean => ((r) => r !== undefined && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom)(el?.getBoundingClientRect());
 
 const given = new WeakSet<Event>();
 /** Whether a click is a kept press's: the page swallows the browser's own click of that press, and not this one. */
@@ -54,6 +62,11 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
     const k = kept;
     if (k === null || !k.up || store.turning === "goes") return;
     kept = null;
+    if (k.on === UNDO) {
+      const undo = world.undo();
+      if (undo !== null && (!store.interceptsInput() || store.undoesNow())) clickFor(undo, { clientX: k.at.x, clientY: k.at.y }, (click) => given.add(click));
+      return;
+    }
     const el = world.under(k.at.x, k.at.y);
     // What the page that comes begins with waits under what a sign opens (app/App.tsx `PageStands`).
     if (el?.closest("[data-opens-over]") == null && (k.sign || store.interceptsInput())) return;
@@ -66,10 +79,14 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
     const last = kept;
     kept = null;
     if (store.turning !== "goes" || store.waits || e.button !== 0 || !e.isPrimary) return;
+    const seen = nameOf(e.target instanceof Element ? e.target : null);
+    // On the page itself, which is no picture yet, UNDO has taken it.
+    if (seen === UNDO) return;
+    if (seen === null && isOn(world.undo(), at)) return void (kept = { id: e.pointerId, at, on: UNDO, sign: false, up: false });
     if (by !== null && isAgain(by, at, at.at)) return;
     // The second of two quick ones is the first's.
     if (last !== null && isAgain(last.at, at)) return void (kept = { ...last, id: e.pointerId, up: false });
-    kept = { id: e.pointerId, at, on: nameOf(e.target instanceof Element ? e.target : null), sign: by === null, up: false };
+    kept = { id: e.pointerId, at, on: seen, sign: by === null, up: false };
   };
   const up = (e: PointerEvent): void => {
     if (kept === null || kept.id !== e.pointerId) return;
