@@ -56,6 +56,7 @@ import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf } from "./blows.ts";
 import { hangsInAir, topOf, whoseBody } from "./bodies.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
+import type { MarkOn } from "./marks.tsx";
 import { notThingGlyph, thingGlyph } from "./place-marks.ts";
 import type { Span } from "./spans.ts";
 import { NO_HIT } from "../mechanics/line/spots.ts";
@@ -1007,9 +1008,9 @@ export function statusChips(s: Statuses): StatusChip[] {
 const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
 
 /** What the undercity's people are doing to her, as marks of hers (line/habits.ts `managementNow`). */
-export function managementChips(v: ManagementView): StatusChip[] {
+export function managementChips(v: ManagementView): MarkOn[] {
   return [
-    ...(v.worms > 0 ? [{ glyph: "worms", n: v.worms, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
+    ...(v.worms > 0 ? [{ glyph: "spin", title: "Worms", n: v.worms, minus: true as const, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
     ...(v.hush === null ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `Shh: ${v.hush.next ? "your next trick scores nothing." : `trick number ${v.hush.nth} each turn scores nothing.`}` }]),
     ...(v.long === null ? [] : [{ glyph: "trick", n: v.long.left, tip: `Too long: ${longSays(v.long)}` }]),
   ];
@@ -1239,7 +1240,7 @@ const growsChip = (g: FightMech["line"]["grows"][number], times: number): Intent
   glyph: "grows",
   n: g.to,
   times: g.times ?? times,
-  tip: g.times === undefined ? `Harder every ${g.every ? "turn" : "time"}: ${g.to} next.` : `Ride on now, and its next turn hits you ${g.times === 1 ? "" : `${g.times} times `}for ${g.to}.`,
+  tip: g.times === undefined ? `Harder every ${g.every ? "turn" : "time"}: ${times > 1 ? `next time ${g.to} damage, ${times === 2 ? "twice" : `${times} times`}` : `${g.to} next`}.` : `Ride on now, and its next turn hits you ${g.times === 1 ? "" : `${g.times} times `}for ${g.to}.`,
 });
 
 /** One of Old No's signs makes no move of its own: what stands over it is what a trick of its kind costs her. Undefined for anybody else. */
@@ -1263,7 +1264,8 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
     return stands.length === 0 ? null : { chips: stands, unread: false };
   }
   const i = e.intent;
-  const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;
+  // What this one takes, not what is taken: of two Framers the first has it all.
+  const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collectors?.reduce((n, c) => n + (c.foe === (e.uid as number) ? c.n : 0), 0) ?? 0;
   const grows = (enc.mech as Partial<FightMech> | undefined)?.line?.grows?.find((g) => g.uid === (e.uid as number));
   const does = partsOf(i), first = does.findIndex((p) => p.part === "hit");
   // What he will do in place of his hit if she rides on now, by the ride's own copy, beside that hit: a man she stops goes for the Pay Wagon.
@@ -1311,8 +1313,10 @@ export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
     const more = /^[^,;]*?damage(?:, (?:twice|\d+ times))?(?:, ([^;]*))?(?:; (.*))?$/.exec(tip.slice(name.length + 2).replace(rules, "").replace(/\.$/, ""));
     // How hard a Bailiff's hook is counts in its number already.
     const words = [more?.[1], ...(more?.[2]?.split("; ") ?? [])].filter((x) => x !== undefined && !x.endsWith("as hard")) as string[];
-    return { hurts: "you", tone: "hurts", say: [hitsYou(n, times), ...words.map((x) => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`)].join(" ") };
-  });
+    // Who has just come in hits her a turn later, and the tip begins with when (`comesNext`): nothing of it is taken in this one.
+    const blow = e.justIn === true ? tip.slice(0, tip.indexOf(". ") + 1 || undefined) : hitsYou(n, times);
+    return { ...(e.justIn === true ? {} : { hurts: "you", tone: "hurts" }), say: [blow, ...words.map((x) => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`)].join(" ") };
+  }).map((m) => (e.justIn === true && HITS.has(m.glyph) ? { ...m, glyph: "grows", n: (m.n ?? 0) * m.times, times: 1 } : m));
 }
 
 /** One sign says that he doesn't hit her, for however many reasons: the one that names no turn he will hit on, or else the first. */

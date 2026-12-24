@@ -21,7 +21,7 @@ import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { heardIn } from "./heard.ts";
 import { CREDITS } from "./credits.ts";
-import { engine } from "./engine.tsx";
+import { engine, tutorialBegins } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { stamps } from "./gains.tsx";
@@ -36,7 +36,6 @@ import { sent } from "./sent.ts";
 import { numbers } from "./numbers.tsx";
 import type { Shape } from "./shape.tsx";
 import { nightLine } from "./skin.tsx";
-import { Lettered } from "./rows.tsx";
 import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
 import { BillOn } from "./marks.tsx";
@@ -57,8 +56,6 @@ const id = env["VITE_YARD_GAME"] ?? "last-train";
 const worn = { ...nightLine, card: { sides: cardSides, whole: TicketFace, pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
 const skin: SkinSet = { skins: [worn], pick: () => worn };
 
-const HARD = hardLine(game.content.economy, game.content.cards[game.content.hardJunk]?.name ?? null);
-
 export const client: GameClient<Shape> = {
   id,
   ns: namespaceOf(id),
@@ -73,12 +70,9 @@ export const client: GameClient<Shape> = {
     block: BLOCK_WORDS,
     kinds: KINDS,
     credits: CREDITS,
-    hard: HARD,
-    // What each is stands beside its word, for nobody has to point at it (the owner's local agent, 2026-12-23).
-    starts: { hard: HARD, tutorial: "The first fight, step by step." },
+    hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk] !== undefined),
+    regular: "Easier fights, good for a first run.",
   },
-  // The Tutorial (2026-12-24, the owner: "a tutorial that you can click on"): the first fight of a run that is the same for everybody, and the lesson's six steps in it.
-  guided: { msg: { t: "lesson" } },
   engine,
   skin,
   art,
@@ -92,11 +86,14 @@ export const client: GameClient<Shape> = {
   numbers,
   stamps,
   gestures,
+  // 2026-12-24, the owner: "as well as a tutorial that you can click on": the first fight with its lesson (lesson.ts), and a way
+  // out of it on its page at every moment (fight.tsx).
+  guided: { begins: () => tutorialBegins(), own: true },
   frames,
   facts,
   audio,
   // `frame`: the wiki every game is to have, in Last Train's dress, which comes with it.
-  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }), frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
+  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,

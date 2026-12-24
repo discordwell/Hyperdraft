@@ -52,8 +52,8 @@ export const DECK_WORDS = {
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
   back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back.`,
   grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
-  /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23). And one kind of those who may, `n` of them going down. */
-  insteadOf: "instead of",
+  /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23), and another, asked with "instead of" alone, why so few were offered and once a Wreckfish only (2026-12-24): those she took on the way are not asked. And one kind of those who may, `n` of them going down. */
+  insteadOf: ["instead of one", "you began with?"],
   /** The rest of those who may stay home, where a low window has no room for them all. */
   more: "More",
   kind: (name: string, n: number) => (n === 1 ? name : `${name} ×${n}`),
@@ -201,7 +201,7 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) 
     <div key={`${uids(out)}:${uids(back)}:${uids(grew)}`} role="status" data-region="went" style={{ position: "absolute", bottom: 0, height: high, minWidth: wide, boxSizing: "border-box", zIndex: 4, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "stretch", gap: phone ? 12 : 4, color: "var(--ink)", fontFamily: "var(--font-display)", pointerEvents: "none", animation: `pg-bank .36s cubic-bezier(.2,.8,.3,1) ${after}ms backwards`, ...place }}>
       <style>{"@keyframes pg-bank{from{transform:translateY(110%)}}@keyframes pg-swim{from{translate:-110% 0;opacity:0}}"}</style>
       <Bank o={o} w={wide} h={high} open={map} />
-      {back.length > 0 && <span style={word}>{DECK_WORDS.back(back.map(called), o.run.act, o.deck!.least)}</span>}
+      {back.length > 0 && <span style={word}>{DECK_WORDS.back(back.map(called), props.m.local.went!.act, props.m.local.went!.least)}</span>}
       {grew.map((c) => {
         const body = faceOf(c, c.uid).head?.body;
         return body == null ? null : <span key={c.uid} style={word}>{DECK_WORDS.grew(called(c), bodyWord(body))}</span>;

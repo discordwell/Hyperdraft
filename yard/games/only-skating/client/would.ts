@@ -2,16 +2,16 @@
 // own step, and the copy is read as the page reads the fight (engine.tsx `observe`: every end of the turn stepped too), so
 // a number shown before is the number shown after. Nothing here reckons.
 //
-// The copy knows no more than she does: how the cards nobody has seen lie is drawn again. Where a card draws or asks her
-// to choose, it is played once for each kind of card that could be on top and for each answer she could give, and what
-// does not come the same in all of them is `UNSURE`.
+// The copy knows no more than she does: how the cards nobody has seen lie is drawn again, and a move somebody hides is
+// made up. Where a card draws or asks her to choose, it is played once for each kind of card that could be on top and for
+// each answer she could give, and what does not come the same in all of them is `UNSURE`.
 //
 // All of a hand is worked out behind the page, a few ms at a time, once the fight stands as it is (`ahead`): by the time
 // the pointer is over a card its numbers are there.
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import type { GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
-import { SCREEN_SEED, cloneState, gameForRun, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyUid, Game, GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cloneState, createLog, encSim, gameForRun, intentHidden, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
 import type { Bill, BillPart, Blow } from "./bill.ts";
@@ -119,6 +119,22 @@ function common(a: Json, b: Json): Json {
 /** Whether a step showed her a card nobody had seen, or put the piles in an order nobody knows. */
 const turnedUp = (log: readonly LogEntry[]): boolean => log.some((x) => ("block" in x ? turnedUp(x.children) : x.e === "shuffled" || (x.e === "cardMoved" && x.from === "unseen")));
 
+/** The foes who hide their moves from her now. */
+const hiding = (g: Game, state: GameState): readonly EnemyUid[] => {
+  const es = encSim({ game: g, state, log: createLog(false) });
+  return es.enc.enemies.filter((e) => intentHidden(es, e.uid)).map((e) => e.uid);
+};
+/** A copy with those moves made up, and nothing on it of the ones they have: none at all, or the heaviest hit each of them knows. What is not the same with both is not hers to know. */
+function madeUp(g: Game, copy: GameState, who: readonly EnemyUid[], heavy: boolean): void {
+  if (copy.screen.screen !== "encounter") return;
+  for (const e of copy.screen.enc.enemies) {
+    if (!who.includes(e.uid) || e.intent === null) continue;
+    const hit = (a: ActionDef): number => Math.max(-1, ...a.effect.flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount] : [])));
+    const [top] = [...(g.content.enemies[e.enemy]?.pattern.actions ?? [])].sort((a, b) => hit(b) - hit(a));
+    e.intent = heavy && top !== undefined ? { ...e.intent, action: top.id } : null;
+  }
+}
+
 /** The most ways one card is played: more kinds of card than this on top of her pile are taken evenly. */
 const WAYS = 12;
 
@@ -155,7 +171,11 @@ export function* playing(state: GameState, key: string): Generator<undefined, Nu
     deal(copy);
     return step(g, copy, play.action);
   };
-  const first = dealt((copy) => redrawPiles(copy, SCREEN_SEED));
+  const hides = hiding(g, state);
+  const first = dealt((copy) => {
+    redrawPiles(copy, SCREEN_SEED);
+    madeUp(g, copy, hides, false);
+  });
   if (!first.ok) return null;
   const ways = turnedUp(first.events) ? waysUnseen(state) : 0;
   let left = WAYS;
@@ -163,6 +183,14 @@ export function* playing(state: GameState, key: string): Generator<undefined, Nu
     if (!meet(s)) return null;
     yield;
     if (--left <= 0) break;
+  }
+  if (hides.length > 0) {
+    const r = dealt((copy) => {
+      redrawPiles(copy, SCREEN_SEED);
+      madeUp(g, copy, hides, true);
+    });
+    if (r.ok) for (const s of answered(r.state)) if (!meet(s)) return null;
+    yield;
   }
   for (let i = 0; i < Math.min(ways, WAYS); i++) {
     const r = dealt((copy) => redrawOtherwise(copy, Math.floor((i * ways) / Math.min(ways, WAYS))));

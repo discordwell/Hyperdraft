@@ -18,7 +18,6 @@ function midway(name: string): GameState {
   e.piles.unseen = e.piles.unseen.filter((u) => u !== 6);
   e.player.energy = 6;
   e.player.block = 24;
-  if (name.startsWith("eaten")) for (const foe of e.enemies) foe.block = 5;
   return s;
 }
 

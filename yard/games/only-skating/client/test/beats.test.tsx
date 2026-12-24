@@ -44,7 +44,8 @@ import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
 import { BOOT, LEAVES } from "../skin/below/names.ts";
 import { BOSS_GOES, inLine, trickFor } from "../skin/plays.ts";
 import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
-import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
+import { landLine } from "../bill-words.ts";
+import { claimsOf, leavesAt, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
 
@@ -61,7 +62,8 @@ const skate = (o: Observation): SkateObs => ({ ...o, turn: null, gods: godsOfRun
 type Step = { readonly state: GameState; readonly laid: readonly Laid<Shape>[] };
 
 /** Takes one action by its key and lays its shown log out as the replay does, at Normal speed. */
-function take(s: GameState, key: string, level: MotionLevel = "light", speed: Speed = "normal"): Step {
+/** `flies`: how long a played card is on its way to whom it acts on, as the page has it; without it no card goes there. */
+function take(s: GameState, key: string, level: MotionLevel = "light", speed: Speed = "normal", flies: number | null = null): Step {
   const l = legalAction(game, s, key);
   if (l === null) throw new Error(`${key} is not legal`);
   const r = step(game, s, l.action);
@@ -69,7 +71,7 @@ function take(s: GameState, key: string, level: MotionLevel = "light", speed: Sp
   const before = observe(game, s);
   const after = observe(game, r.state);
   const shown = playerEvents(r.events, before, after) as unknown as Log<GameEvent>;
-  const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(after), before: skate(before), timing: { level, reach: () => 0 } }, speed).cues;
+  const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(after), before: skate(before), timing: { level, reach: () => 0, ...(flies === null ? {} : { plays: () => flies }) } }, speed).cues;
   return { state: r.state, laid };
 }
 
@@ -206,10 +208,12 @@ describe("a card played", () => {
     for (const tier of [0, 1]) {
       const on = plays(fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED }), ["slow_grind", "lap_of_honour"], ["slow_grind"]).state;
       const s = edit(game, on, (es) => void Object.values(es.run.deck).filter((c) => (c.card as string) === "lap_of_honour").forEach((c) => Object.assign(c, { tier })));
-      const { laid } = take(s, `play:${handUid(s, "lap_of_honour")}`), long = trickFor("lap_of_honour").ms;
+      const { laid } = take(s, `play:${handUid(s, "lap_of_honour")}`, "light", "normal", 200), long = trickFor("lap_of_honour").ms;
       const sets = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who === FIG.hero && b.pose === "lap_of_honour" ? [c.at] : [])));
       const blow = laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who !== FIG.hero))!;
       expect(sets, `tier ${tier}`).toHaveLength(tier + 1);
+      const card = laid.find((c) => c.plays !== undefined)!;
+      expect(card.at + card.plays!.leaves, "the card is gone from her hand before she is back").toBeLessThan(sets[0]! + long / 2);
       expect(blow.at - sets.at(-1)!, "they step up to her once she is back").toBeGreaterThanOrEqual(long * 0.9);
       if (tier === 1) expect(sets[1]! - sets[0]!, "and she goes again once she is back").toBeGreaterThanOrEqual(long * 0.9);
     }
@@ -983,7 +987,7 @@ describe("a boss who gets back up", () => {
     const end = turnOf(s)!.ends.find((e) => e.foe === him)!;
     const full = read(game, s).enc.enemies.find((e) => e.uid === him)!.maxHp;
     expect([leavesAt(end, full), upAt(end)]).toEqual([0, Math.ceil(full / 2)]);
-    expect(tookWords(end.took, () => "He")).toBe(`He takes ${full}, falls and gets back up with ${Math.ceil(full / 2)}`);
+    expect(landLine(end, () => "He", full, s.run.hp)).toContain(`He falls and gets back up with ${Math.ceil(full / 2)}.`);
     // What the page claims of his health is no plain loss, so it claims none.
     expect(claimsOf(end).some((c) => c.what === "hits")).toBe(false);
   });

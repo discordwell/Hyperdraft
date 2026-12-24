@@ -634,6 +634,8 @@ function playBeats(block: Block<GameEvent>, at: At): readonly Beat[] {
   const trick = moved !== undefined && joinsLine(block, moved.card);
   // The card leaves her hand on the press itself, and the trick begins with it (`ontoLine`).
   if (moved !== undefined && goesOnLine(block, moved.card)) return [];
+  // One that sends her round goes to her first, and she is off with it (`LINE_EV.lapped`).
+  if (block.children.some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.lapped))) return [];
   const pose = card === null ? ({ beat: "pose", who: HERO, pose: AS.card } as const) : move(cardSlug(card), trick ? AS.trick : AS.card);
   if (block.children.some((x) => !isBlock(x) && cardLanding(x) !== null)) return trick ? [] : [pose, hold("ms" in pose ? pose.ms * 0.8 : HOLD.line, at.level)];
   const hits = flat(block).filter(isFoeHit).map((e) => FIG.foe(e.target.uid));
@@ -1116,8 +1118,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [...guardsHer(met, at, theirs.guards), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: put ? "sweep" : "blow", weight: "small", ...does, ...(put ? {} : { raises: COMES.boot }), ...(stays ? { holds: COMES.stands } : { home: COMES.home, ...(theirs.bails ? {} : { overlaps: true as const }) }) }];
     }
     case LINE_EV.lapped:
-      // The card itself sent her off on the first of them (`playBeats`).
-      return at.level === "off" ? [] : [...(e.n > 1 ? [move(LAP_CARD, AS.card)] : []), hold(Math.round(trickFor(LAP_CARD).ms * BACK_ROUND), at.level)];
+      // The mark is what each time round does, and the card's own effect: it goes from her hand to her and on to its pile, and does not wait there for the hit they answer with.
+      return [stamp(HERO, "ride"), ...(at.level === "off" ? [] : [move(LAP_CARD, AS.card), hold(Math.round(trickFor(LAP_CARD).ms * BACK_ROUND), at.level)])];
     case LINE_EV.fired:
       // The Wood Chipper chews (chipper.tsx) before anything comes out of it.
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];

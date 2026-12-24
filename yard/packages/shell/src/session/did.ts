@@ -8,7 +8,7 @@ import type { ActionKey, Did, Engine, GameShape, ObsOf } from "../engine.ts";
 /** The verbs names begin with that end in "ed" once done. */
 const REGULAR: ReadonlySet<string> = new Set(
   (
-    "add aim answer ask attack balance bargain beg block bolt burn bury call carry change charge chop claim climb close collect cook copy count cover crack crawl crush cure dance dare discard donate drag drain dress " +
+    "add aim answer ask attack balance bargain beg block bolt burn bury call carry change charge chop claim climb close collect cook copy count couple cover crack crawl crush cure dance dare discard donate drag drain dress " +
     "drop dry duck dump empty end enter exhaust file finish fire fish fix flip fold follow free gather grab guard guess hand haul heal help highball hire hum hurry ignore ink join jump kick kill knock land launch " +
     "lean leap learn lick lift listen load lock look lower mark melt mend mind mix move name offer open pack paint park pass peel pick place plant play plug polish pour practise press promise pull push raise reach " +
     "refuse release remove repair rescue rest return rip risk rob roll row sail save scrape search shout shove shuffle sift sign skip smash smell sort spare stay step stop store strap strip stuff swallow swap talk " +

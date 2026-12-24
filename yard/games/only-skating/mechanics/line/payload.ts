@@ -9,10 +9,10 @@
 // same (2.1; LN652).
 
 import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { addBlock, capitalize, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold } from "../../../../packages/core/src/index.ts";
+import { addBlock, capitalize, cloneState, createLog, defeatEnemies, emitMech, encSim, enemyByUid, enemyDef, gainGold } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { featsOn, settle } from "../feats.ts";
-import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
+import { blessingWorks, blessingsHeld, debtsOwed, featsInput, lineOf } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState, LineView } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
@@ -21,7 +21,7 @@ import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
-import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
+import { fire, lastTrick, listens, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
@@ -76,7 +76,7 @@ export const landsOnThing = (es: EncSim, s: LineState): ThingNow | null => {
  */
 export const onlyStayed = (s: LineState): boolean => holdsCard(s) && s.cards.every((c) => c.kept === true);
 /** Why such a line does not land yet: it takes a card that goes into the line, and many a card goes into none. */
-export const PLAY_FIRST = "Put a card in the line first.";
+export const PLAY_FIRST = "Put another card in the line first.";
 /** Why the line does not land now, whoever she would land it on, or null. */
 export const landRefusal = (es: EncSim, s: LineState): string | null => (crowdAsks(es, s) ? ANSWER_FIRST : !holdsCard(s) ? "Your line is empty: there is nothing to land. Ride on to stay on." : mustRide(es, s) ? RIDE_FIRST : onlyStayed(s) ? PLAY_FIRST : null);
 
@@ -467,6 +467,30 @@ function skateWith(es: EncSim, s: LineState, velvet: EnemyUid): void {
 /** The payload a turn ended on, or null for one the line did not list or take (the engine checks `problem` first). */
 const payloadOf = (end: TurnEnd): LinePayload | null => parsePayload(end.payload);
 
+/** The Block that comes before the end itself: On Guard's for the Grip she has, then Spare Pads' where she'd end the turn with none. */
+function guardsUp(es: EncSim, s: LineState): void {
+  if (blessingWorks(es, "foresight")) addBlock(es, { unit: "player" }, s.grip * blessingSize(es, "foresight", "block", 0));
+  if (es.enc.player.block <= 0 && holds(es, "wire_pads")) partBlock(es, "wire_pads", lineTuning(es.game).parts.wirePads);
+}
+
+/** Who a landing aimed at `foe` is on: him, or the first she may land on where that Block has just felled him (Gravel Rash); null with nobody left. */
+const aimed = (es: EncSim, s: LineState, foe: EnemyUid): EnemyUid | null => (standing(es, foe as number) ? foe : es.enc.outcome === null ? (landable(es, s)[0] ?? null) : null);
+
+/**
+ * The fight as a landing on `foe` (or on the thing in the row: null) finds it, for what is said of one before it is done:
+ * the Block that comes first may put a grind on the bar (It's All a Ledge) or take health off them (Gravel Rash). It is the
+ * fight itself where nothing she has out answers Block, for nothing else a landing reads goes by it.
+ */
+export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, foe: Foe): { readonly es: EncSim; readonly s: LineState; readonly foe: Foe | EnemyUid } {
+  const as = { es, s, foe };
+  if (!listens(es, s, "blockGained")) return as;
+  const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), line = lineOf(at);
+  if (line === null) return as;
+  guardsUp(at, line);
+  const on = foe === null ? foe : aimed(at, line, foe);
+  return at.enc.outcome !== null || (foe !== null && on === null) ? as : { es: at, s: line, foe: on as Foe | EnemyUid };
+}
+
 /**
  * The turn's end (see the header). A landing deals (`landing.ts` `deal`) after `landed` and each `ultimate`, brings the
  * Receiver when Velvet is hit at 1 (promise 31), pays Dead Hang's held hit if a foe stands, gives Marble Bearings' and
@@ -479,14 +503,14 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.tookOnRide = false;
   s.scratched = false;
   const p = payloadOf(end);
-  if (blessingWorks(es, "foresight")) addBlock(es, { unit: "player" }, s.grip * blessingSize(es, "foresight", "block", 0));
-  if (es.enc.player.block <= 0 && holds(es, "wire_pads")) partBlock(es, "wire_pads", lineTuning(es.game).parts.wirePads);
-  if (p !== null && ((p.t === "land" && holdsCard(s) && standing(es, p.foe)) || (p.t === "thing" && holdsCard(s) && landsOnThing(es, s) !== null))) {
-    if (p.t === "land") landOn(es, s, p.foe as EnemyUid);
+  guardsUp(es, s);
+  const aim = p?.t === "land" && holdsCard(s) ? aimed(es, s, p.foe as EnemyUid) : null;
+  if (aim !== null || (p?.t === "thing" && holdsCard(s) && landsOnThing(es, s) !== null)) {
+    if (aim !== null) landOn(es, s, aim);
     else landOnThing(es, s);
     if (es.enc.outcome === null) closeInAnyway(es, s);
   } else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
-  else rideOn(es, s);
+  else if (es.enc.outcome === null) rideOn(es, s);
   if (es.enc.outcome === null) spotTurnEnds(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   if (es.enc.outcome !== "loss") takesLeft(es, s);

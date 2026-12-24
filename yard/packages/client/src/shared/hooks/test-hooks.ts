@@ -5,6 +5,7 @@
 
 import type { CityDistrict } from "@yard/content-noir";
 import type { CardUid, GameState, Observation } from "@yard/core";
+import { gameForRun } from "@yard/core";
 import type { ActCard, Store } from "../app/store.ts";
 import type { CutsceneId, SeamPhase } from "../app/seam.ts";
 import type { BrowserClock } from "../timeline/clock.ts";
@@ -189,7 +190,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       // With `save`, as a run the player continues: written to the slot and resumed, so a reload keeps it.
       const slot = opts.save === true ? browserStore() : null;
       if (slot !== null) {
-        writeSave(slot, envelopeOf(store.pageGame, save, [], NEW_CLIENT_PROFILE, null));
+        writeSave(slot, envelopeOf(gameForRun(store.pageGame, save.run), save, [], NEW_CLIENT_PROFILE, null));
         store.toTitle();
         if (!store.continueRun()) throw new Error("the save did not load");
       } else store.load(saveSession(store.pageGame, save));
