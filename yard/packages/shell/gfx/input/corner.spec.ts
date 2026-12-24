@@ -23,8 +23,8 @@ const revision = (page: Page) => page.evaluate(() => (window as unknown as Win).
 const over = (page: Page) => page.evaluate(() => document.body.dataset["pageOver"]?.replace(/^drawer:/, "") ?? null);
 
 /** Every page of a run the game scripts, one of each kind, its last page left out; skips a game without the corner. */
-async function pages(page: Page, only?: RegExp) {
-  await page.goto("index.html?hooks=1&motion=off&nowebgl=1");
+async function pages(page: Page, only?: RegExp, more = "&motion=off") {
+  await page.goto(`index.html?hooks=1${more}&nowebgl=1`);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   const kinds = new Map<string, Awaited<ReturnType<typeof pageFrames>>[number]>();
   for (const f of await pageFrames(page)) {
@@ -38,15 +38,16 @@ async function load(page: Page, save: unknown) {
   await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s as never), save);
   await settled(page);
 }
-/** Opens the first page of a run of that kind that has the map's sign live. */
-async function withMap(page: Page, only: RegExp) {
-  for (const [, f] of await pages(page, only)) {
+/** Opens the first page of a run of that kind that has the map's sign live, and says what it was opened from. */
+async function withMap(page: Page, only: RegExp, more?: string): Promise<unknown> {
+  for (const [, f] of await pages(page, only, more)) {
     await load(page, f.save);
     // A page under a scene of its own says the scene is over it, whatever is called up.
     if ((await over(page)) !== null) continue;
-    if ((await sign(page, "map").count()) > 0 && (await sign(page, "map").getAttribute("aria-pressed")) === null) return;
+    if ((await sign(page, "map").count()) > 0 && (await sign(page, "map").getAttribute("aria-pressed")) === null) return f.save;
   }
   test.skip(true, "the game has no such page under the shell's corner with a map to call up");
+  return null;
 }
 
 test("the four signs stand at the top right of every page of a run, in one order", async ({ page }) => {
@@ -136,4 +137,28 @@ test("a card of the hand that is up stays up under the map, and the press on its
   await sign(page, "map").click();
   await settled(page);
   expect([await over(page), await cardsUp(page), await revision(page)]).toEqual([null, up, at]);
+});
+
+// Regression (somebody who opened the map over every page, 2026-12-24): the press on its sign ran the foes' turn to its end, and
+// the blows and the health they took were never seen (test/stands-still.test.tsx holds the rest of it).
+test("the foes' turn stands still under the map and the deck, and goes on from there", async ({ page }) => {
+  const save = await withMap(page, /fight/, ""), busy = () => page.evaluate(() => document.body.dataset["busy"] === "true");
+  for (const name of ["map", "deck"]) {
+    await load(page, save);
+    const ends = await page.evaluate(() => {
+      const y = (window as unknown as Win).__yard, end = y.legal().find((l) => l.key.startsWith("endTurn"));
+      if (end !== undefined) void y.act(end.key);
+      return end !== undefined;
+    });
+    test.skip(!ends, "no turn of this fight can be ended");
+    await expect.poll(busy).toBe(true);
+    await sign(page, name).click();
+    await page.mouse.move(2, 460);
+    expect(await over(page), name).toBe(name);
+    // Longer than any foes' turn plays.
+    await page.waitForTimeout(6000);
+    expect(await busy(), `under the ${name}`).toBe(true);
+    await sign(page, name).click();
+    await expect.poll(busy, { timeout: 20_000 }).toBe(false);
+  }
 });
