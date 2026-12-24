@@ -1,0 +1,111 @@
+{
+ "how": "Six rooms for fights that stand in another fight's room today, the most met first. `what` is the thing, `where` is where it stands on the screen, `hand` is the key picture to send first, for the way it is painted and for nothing else in it. The rooms are painted as all our rooms are: the upper two fifths in one clear flat ground colour with the light and the focal point in it, and from 42% of the height down one wide band of a second, deeper colour, plain and unlit, where people stand. No text, letters or numbers in any picture, and no people in the rooms (the hats on the balcony of the first one are the one exception).",
+ "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then the row's `what` and `where`, with the picture `hand` first. `for` and `note` are for whoever sends or judges. Five of the six rows are those of 2026-12-23-ten.json, word for word: they were asked for then and never painted, and this list stands in that one's place for the rooms.",
+ "who_judges": "For whoever judges a picture, never for the hand. Lay it small beside its `hand`: the band has to be as plain and as dark, or the people do not stand out from it. The first look has to say where one is: a boxing ring, a private dining room, the front of a trolley, a bar somebody has been at with a hatchet, a yard with a furnace, the stairs of a station.",
+ "left_as_they_are": "Right as they are, looked at one by one: The Man on the Flagpole has its own roof already (bg.case.day_twenty); Strand at My Door is the landing of The Bailiff Comes Up, with its mirror; Ashworth's gate is the picture of Act 3, which is that gate; Grudge Night is the Anchor; the ten forms of the Ashworth House are one chamber. Not asked for, since no measured run came to them: The Raid Wagon, Rye on the Trolley, Rye Under the Bread (their rows stand in 2026-12-23-ten.json), and the six street fights of Act 3 that are the same places as in Act 1.",
+ "subjects": [
+  {
+   "key": "bg.case.down_in_the_third",
+   "what": "A small smoky fight hall on a Saturday night in 1931, seen from inside the ring. One big square ring lamp with a green tin shade hangs at the upper left, the one light source, and throws a hard clear cream light across the smoke. In the middle, above the band, a balcony with a rail of iron bars full of people, painted only as one row of plain dark hats and caps with no faces; in the middle of the rail hangs a very big plain round clock without numbers, one hand pointing to the right; the clock is the focal point. Three thick white ropes run from side to side low in the band, and at the right a padded ring post with a stool and a tin bucket beside it, all unlit, in the band's own shade. The ground colour is a strong clear sulphur yellow: the lit smoke and the hall's wall above the band. The band below is a rich, saturated ultramarine blue at middle depth, plainly blue, never near black. The ring's canvas runs straight across the bottom in the band's blue. No words, no numbers.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane.",
+   "cut_out": false,
+   "hand": "bg.case.soldier_dace",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Down in the Third (Act 1): a boxer is paid to fall in the third round. Today it borrows the training gym of Soldier Dace, a later fight."
+  },
+  {
+   "key": "bg.case.bennys_envelope",
+   "what": "A private dining room upstairs in a grand speakeasy, late at night in 1931. A lamp with a pleated red silk shade on a wall bracket at the upper left is the one light source, throwing a clear cream light across the wallpaper. In the middle of the back wall, above the band, a huge gilt birdcage as tall as a man hangs from the ceiling, its little door open and nobody in it; it is the focal point. At the right, an archway with a heavy curtain drawn half aside and two steps up to it, dark behind; somebody will stand on the steps. Low along the back of the band, a round table laid with a white cloth painted in the band's own shade, one plate, one fat plain envelope leaning on a glass, and four empty chairs, all unlit. The ground colour is a strong clear peacock blue: the patterned wallpaper above the band. The band below is a rich, saturated deep burgundy at middle depth, plainly wine red, never near black. A carpet runs straight across the bottom in the band's burgundy. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane. The curtained archway is at 88% of the width, its floor 8% of the height above the others' floor.",
+   "cut_out": false,
+   "hand": "bg.case.last_call_at_the_gilded_bell",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Benny's Envelope (Act 2, a hard case): policemen come for their weekly money and Benny waits on the steps. Today it borrows the bar room of Last Call at the Gilded Bell."
+  },
+  {
+   "key": "bg.case.the_last_car_up_the_hill_act3",
+   "what": "The front end of a night trolley climbing a steep hill in 1931, seen from inside, from the aisle, looking straight ahead the way it goes. The trolley's front wall runs straight across the whole picture. The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the curved ceiling and the window frames. Above the band, three wide windows stand side by side in the front wall. Through the middle one, the widest, two pale rails run straight up a steep dark hillside, closer and closer together, to one large house at the very top with a single lit window; the rails and the house are the focal point. The left and the right window show only the plain dark hillside. Over the middle window a small round brass bell hangs from the ceiling with a cord. At the right, a narrow folding door with two tall panes, its top above the band. Below the windows the front wall is plain wood with one upright brass handle in the middle, unlit, in the band's own shade. The ground colour is a strong clear seafoam green: the enamelled ceiling and the window frames. The hillside in the windows is deep plum. The band below is a rich, saturated deep mulberry plum at middle depth, plainly plum, never near black. A ribbed wooden floor runs straight across the bottom in the band's plum. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane. Somebody stands by himself at 8% of the width, so the left edge stays plain. The rails and the house stand between 40% and 60% of the width and between 10% and 38% of the height, above everybody's heads.",
+   "cut_out": false,
+   "hand": "bg.case.the_bailiff_comes_up",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Last Car Up the Hill (Act 3): everybody is on the car when you get on, and you keep the marked man on it until it is up the Hill. Today it borrows the street of Dips on the Trolley, an Act 1 fight, and the car is seen from outside.",
+   "note": "The Midnight Incline is the inside of a cable car in this same light, seen from the side, with a row of windows and hanging straps: here one looks ahead, there are no straps and no long bench, and the way up is what one sees. `hand` is sent for the light and the two colours; its stair, its door and its mirror are not wanted."
+  },
+  {
+   "key": "bg.case.mrs_abernathy_goes_in",
+   "what": "The hidden back bar of a waterfront tavern, one low room behind a false wall, at night in 1931. A bare bulb in a white tin shade at the upper left is the one light source and throws a clear cream light along the top shelf. In the middle of the back wall, above the band, a very wide old bar mirror in a carved frame with one hatchet stuck in it and long cracks running out from the blade; it reflects nothing. It is the focal point. On both sides of it are shelves of plain bottles, half of them broken off at the neck. Below, a short zinc counter runs along the back of the band with one round-bellied glass standing alone on it, dark, in the band's own shade. At the right, a narrow iron door with a round peephole, its top above the band. The ground colour is a strong clear coral pink: the plaster above the band. The band below is a rich, saturated deep emerald green at middle depth, plainly green, never near black. Bare wet boards run straight across the bottom in the band's green. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane.",
+   "cut_out": false,
+   "hand": "bg.case.closing_time_at_the_anchor",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Mrs. Abernathy Goes In (Act 1): an old lady with a hatchet goes for whoever holds the drink. Today it borrows the Anchor's own front room."
+  },
+  {
+   "key": "bg.case.four_pieces_of_a_letter",
+   "what": "The yard behind a big hotel at night in 1931, where the ash cans stand. A lamp in an iron cage over the hotel's back door at the upper left is the one light source, throwing a clear cream light down the brick. In the middle, above the band, the open mouth of a tall brick furnace with an iron door swung back, its fire one flat plain shape of red and yellow that lights nothing else, and a few scraps of burning paper going up from it into its chimney; it is the focal point. Left of it a fire escape zigzags up the hotel's back wall past dark windows with drawn blinds; right of it a high board fence with washing lines above it. Along the back of the band stand five dented ash cans with lids and a coal shovel, unlit, in the band's own shade. The ground colour is a strong clear periwinkle: the painted brick above the band. The band below is a rich, saturated deep maroon at middle depth, plainly red-brown, never near black. Cobbles run straight across the bottom in the band's maroon. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane. The furnace's mouth is at about 55% of the width and 30% of the height.",
+   "cut_out": false,
+   "hand": "bg.case.the_ice_house",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Four Pieces of a Letter (Act 1): the letter is torn in four and a janitor burns the trash, and with it your cards. Today it has only the street of Lantern Row."
+  },
+  {
+   "key": "bg.case.five_on_the_stairs",
+   "what": "The iron stairs of an elevated railway station, seen from the side, at night in 1931, in a dry wind. A station lamp with a flat iron shade at the upper left is the one light source, throwing a clear warm-white light on the nearest treads. One long iron stair, no wider than one man, climbs from the lower left to the upper right through the whole picture, above and behind the band, its open treads and its thin rail black against the sky; it is the focal point. At its top, at the upper right, a small station hut with a pointed roof. At the far left, a tall iron gate shut with a chain, its top above the band. Behind the stair, the underside of the tracks and one tenement wall with a row of dark windows. Low in the band, iron columns and the foot of the stair, unlit. The ground colour is a strong clear turquoise: the night sky. The band below is a rich, saturated oxblood red at middle depth, plainly red, never near black. Paving runs straight across the bottom in the band's red. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane. The chained gate stands at about 10% of the width.",
+   "cut_out": false,
+   "hand": "bg.case.twelve_dollars_and_a_watch",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Five on the Stairs (Act 1): five men come at you one behind the other, and only the front one can reach you. Today it borrows the street of Twelve Dollars and a Watch, turned round."
+  }
+ ]
+}

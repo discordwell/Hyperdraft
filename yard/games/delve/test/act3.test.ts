@@ -123,7 +123,7 @@ describe("act three: the King threatens on his own turns (ask T5-king-idles; LN4
 
 describe("act three: the King's fight ends with him (ask A3-arrivals-long)", () => {
   it("his rank leaves the moment he falls, so the fight is won with a miner he called still standing", () => {
-    // One of his turns alone, so one has come to him; then a Sledge that strikes every foe fells him alone.
+    // One of his turns alone, so one has come to him; then a Sledgehammer that strikes every foe fells him alone.
     const sledges = Array.from({ length: 10 }, () => ({ card: kindId("sledge"), upgraded: true }));
     let s = kingAlone([], sledges);
     s = pass(s);

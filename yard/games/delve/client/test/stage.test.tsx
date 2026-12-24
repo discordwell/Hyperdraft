@@ -9,6 +9,7 @@ import { game } from "../../content/index.ts";
 import { courseIn } from "../../test/helpers/course-fixture.ts";
 import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts";
 import { Effects } from "../../../../packages/shell/src/stage/fx/fx.ts";
+import { fightsIn } from "../../content/act2/fights.ts";
 import { stage as table } from "../art.tsx";
 import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
@@ -17,7 +18,7 @@ import { GOLD } from "../../content/act3/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
 import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "../house-moves.ts";
-import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, handSinksAfter, COMES_UP, TUNNELS, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
@@ -29,6 +30,8 @@ import { FightStage } from "../skin/stage.ts";
 import { layoutOfModel, sceneOf } from "../table.tsx";
 
 const STEP = 10;
+/** The room The Geode lies in. */
+const GEODES = fightsIn("boss").find((x) => x.foes.includes("geode"))!.id;
 
 /** Plays the Work of `s` through and calls `at` every `STEP` ms of it. */
 function played(s: DelveState, at: (stage: FightStage, t: number) => void) {
@@ -194,6 +197,24 @@ describe("the Great Digger as it comes up", () => {
     expect(seen.some((c) => c.beats.some((b) => b.beat === "own" && b.move === COMES_UP))).toBe(true);
     expect(gap).toBeGreaterThanOrEqual(0);
     expect(gap).toBeLessThan(400);
+  });
+});
+
+describe("the Badger as he is woken", () => {
+  it("goes down at his own place, and is at the block of the card that woke him before he strikes, clear of Wren", () => {
+    const f = foeFight([{ key: "badger", move: "Sleep" }], ["pick", null, null, null], { meadow: true, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, asleep: { heals: 10, turns: 3, woken: 0 } }) });
+    const who = foeFigure(f.foes[0]!), offs: number[] = [];
+    let gap = Infinity;
+    const { seen } = played({ inner: f.s, row: [{ uid: f.uids[0]! as unknown as number, at: 0 }] }, (stage) => {
+      const { rigs } = stage.driver.director, he = rigs.get(who)!, wren = rigs.get(HERO)!, off = stage.foes.off(who, stage.driver.time.now()).x;
+      offs.push(off);
+      if (off < -100) gap = Math.min(gap, he.slot.final() + off - wren.slot.final() - (he.height * figureAspect(he.art) + wren.height * figureAspect(wren.art)) * .45);
+    });
+    expect(seen.some((c) => c.beats.some((b) => b.beat === "own" && b.move === TUNNELS))).toBe(true);
+    // He walks no part of the way there: under the ground he is seen nowhere between.
+    const at = offs.findIndex((x) => x < -100);
+    expect(offs.slice(0, at).every((x) => x === 0)).toBe(true);
+    expect(gap).toBeGreaterThanOrEqual(0);
   });
 });
 
@@ -423,9 +444,55 @@ describe("The Great Tor's fight", () => {
   });
 });
 
+describe("The Geode's fight", () => {
+  // 2026-12-24, as asked: heavy, before the next hit goes into the bowl, and no more than about 300 ms.
+  it("drops The Geode's lid open as its last ore goes, before her next hit", () => {
+    const f = foeFight([{ key: "geode" }], [{ kind: "pick", tier: 2 }, "drive"], { hard: true, len: 5, room: GEODES });
+    const beats = played(lay(f), () => {}).seen.flatMap((c) => c.beats), at = (is: (b: (typeof beats)[number]) => boolean) => beats.findIndex(is);
+    const lid = at((b) => b.beat === "own" && b.move === GEODE_OPENS), dug = at((b) => b.beat === "hit"), her = beats.findLastIndex((b) => b.beat === "hit" && b.who === foeFigure(f.foes[0]!));
+    expect([lid >= 0, her > lid, dug >= 0]).toEqual([true, true, true]);
+    expect((beats[lid] as { readonly ms: number }).ms).toBeLessThanOrEqual(300);
+  });
+
+  // 2026-12-24, as asked: "what is left in it flies at you", and then its lid.
+  it.each([["with ore left in it", 3, [GEODE_THROWS, GEODE_SNAPS, GEODE_FILLS], [3, 1]], ["dug empty", 0, [GEODE_SNAPS, GEODE_FILLS], [1]]] as const)("has The Geode %s strike with what it has, each ore gone from it as it flies, and fill again", (_, ore, moves, strikes) => {
+    const f = foeFight([{ key: "geode" }], [null, null, null, null, null], { hard: true, len: 5, room: GEODES, before: (es, c) => void ((c.seam.ore = ore), (es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp)) }), it = foeFigure(f.foes[0]!), held: string[] = [];
+    const { seen } = played({ inner: f.s, row: [] }, (stage) => {
+      const { director, time } = stage.driver, now = stage.boss.art(director.rigs.get(it)!.art, time.now()).split("+")[1]!;
+      if (held.at(-1) !== now) held.push(now);
+    });
+    const beats = seen.flatMap((c) => c.beats);
+    expect(beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("geode-") ? [b.move] : []))).toEqual(moves);
+    expect(beats.flatMap((b) => (b.beat === "attack" && b.who === it ? [b.hits] : []))).toEqual(strikes);
+    expect(beats.filter((b) => b.beat === "hit" && b.who === HERO)).toHaveLength(ore + 1);
+    // Down to none as they fly, shut once it is down on her, and up again one by one, none of them pale: no row takes them yet.
+    expect(held).toEqual([...(ore === 0 ? ["open"] : ["ore-3-3", "ore-2-2", "ore-1-1", "ore-0-0"]), "shut", "ore-1-1", "ore-2-2", "ore-3-3"]);
+  });
+  // The ore is in the stone, and there is none at her row's end.
+  it("has Wren dig at the stone itself", () => {
+    const f = foeFight([{ key: "geode" }], [{ kind: "pick", tier: 2 }], { hard: true, len: 5, room: GEODES }), it = foeFigure(f.foes[0]!);
+    let nearest = Infinity;
+    played(lay(f), (st) => {
+      const { actor, driver } = st, foe = actor.ground.foe(it), r = actor.played.at(-1);
+      if (foe !== null && r !== undefined && r.plan.digs > 0) nearest = Math.min(nearest, Math.abs(foe.near - actor.x(driver.time.now())));
+    });
+    // Within the reach of what she holds.
+    expect(nearest).toBeLessThan(26 * 9);
+  });
+  it("has The Geode's lid fly off it as it is felled, in three seconds at most", () => {
+    const f = foeFight([{ key: "geode" }], ["pick"], { hard: true, len: 5, room: GEODES, before: (es, c) => void ((c.seam.ore = 0), (es.enc.enemies[0]!.hp = 2)) });
+    let down = false;
+    const { seen } = played(lay(f), (st) => void (down ||= st.boss.down(foeFigure(f.foes[0]!))));
+    const fell = seen.filter((c) => c.beats.some((b) => b.beat === "own" && b.move === BOSS_FALLS)), over = seen[seen.findLastIndex((c) => c.beats.some((b) => b.beat === "defeat")) + 1]!;
+    expect([down, fell.length]).toEqual([true, 1]);
+    expect(over.t - fell[0]!.t).toBeLessThanOrEqual(3000);
+  });
+});
+
+const GEODE_ROOM = fightsIn("boss").find((f) => f.foes.includes("geode"))!.id;
 // 2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"; "and his fall", of the others.
 describe("A boss's fall", () => {
-  it.each([["stowe", "hallminer"], ["maren", "watch"], ["tor", "wolf"], ["badger", "wolf"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
+  it.each([["stowe", "hallminer"], ["maren", "watch"], ["tor", "wolf"], ["adder", "wolf"], ["badger", "wolf"], ["toad", "wolf"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
     const f = foeFight([{ key, hp: 2 }, { key: other }], [null, null, null, null, "pick"], { lit: true, len: 5 }), boss = foeFigure(f.foes[0]!);
     let down = false;
     // His fight's music ends with the blow that fells him, once, and not before.
@@ -444,6 +511,15 @@ describe("A boss's fall", () => {
     expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "over" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
+  });
+
+  // Regression (its end played, 2026-12-24): dug empty to its death, no blow fells it, and it lay there from one frame to the next.
+  it("comes to the Geode too as the ore that was its last is dug out of it", () => {
+    const f = foeFight([{ key: "geode", hp: 2 }, { key: "wolf" }], [{ kind: "pick", tier: 2 }], { lit: true, room: GEODE_ROOM, before: (_, c) => void (c.seam.ore = 1) }), boss = foeFigure(f.foes[0]!);
+    let down = Infinity;
+    const { seen } = played(lay(f), (st, t) => void (down = st.boss.down(boss) ? Math.min(down, t) : down)), over = seen.find((c) => c.beats.some((b) => b.beat === "defeat"))!;
+    expect(seen.flatMap((c) => c.beats).filter((b) => b.beat === "own" && b.move === BOSS_FALLS)).toHaveLength(1);
+    expect(down).toBeLessThanOrEqual(over.t + 2 * STEP);
   });
 });
 

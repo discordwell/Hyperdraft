@@ -200,7 +200,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.
     // A run that is won ends in one sound, its own (`run.won`), and one lost to a blow stops at the fight's own picture: his desk fell in that (beats.tsx `fallsBeats`).
-    page: (from, to, o, m) => (from === "fight" && o?.screen.view === "over" && (o.screen.result === "won" || (m !== null && tapeNow(m) !== null)) ? null : turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost")),
+    // A page come back to by UNDO is not heard to open, and nothing on it is heard again.
+    page: (from, to, o, m) => (m?.shell.back === true || (from === "fight" && o?.screen.view === "over" && (o.screen.result === "won" || (m !== null && tapeNow(m) !== null))) ? null : turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost")),
     over: (from, to, o) => {
       // The opening's first picture comes as its page does, and is heard with it.
       if (to === "intro:0") return null;
@@ -223,6 +224,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       return lastDoor(m.won?.shown) === "boss" ? 80 : m.told?.won === true ? HUM : 20;
     },
     model: (from, to) => {
+      if (to.shell.back === true && from.obs !== to.obs) return null;
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       // As the page goes, not at the press: it stands until the card he took is in his deck (stops.ts `keeps`; 2026-12-23).
       if (rewardPart(from.shown ?? from.obs) === "card" && rewardPart(to.shown ?? to.obs) === "trophy") return TURN_SOUND.swing;
@@ -233,8 +235,9 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and
     // the browser fetched all seven beds (about 15 MB) before the run had played one.
     loads: "wanted",
-    // The bed of the fight behind START is fetched while the run is set up, and nothing on the title (asked for so, 2026-12-23).
-    fetches: (page) => (page === "newRun" ? [bedFor("fight", { act: 1, boss: false })].filter((id) => beds[id] !== undefined) : []),
+    // The bed of a run's first fight is fetched on the page the run is started from, once that page's own plays: on a first
+    // visit that fight had no music for 4.5 s (asked for so, 2026-12-23). Since 2026-12-24 the title starts the runs.
+    fetches: (page) => (page === "title" || page === "newRun" ? [bedFor("fight", { act: 1, boss: false })].filter((id) => beds[id] !== undefined) : []),
   };
 }
 

@@ -1,4 +1,4 @@
-// The pool's mason cards (A3 r1; part P-mason): the mason road (synthesis 8.2): Raise the Fold reads the walls
+// The pool's mason cards (A3 r1; part P-mason): the mason road (synthesis 8.2): Ring Wall reads the walls
 // standing, from the second. Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the course's ops at
 // draft numbers, its identity (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts,
 // which test/pool/contract.test.ts holds it to). The contract seat moved the kinds T3 and T5 built here from kinds.ts
@@ -18,7 +18,7 @@ export const MASON_KINDS = {
   // course of walls with nothing laid hits for nothing, and the price of the walls' blows is the blocks kept free between
   // them. 2026-12-23: a card mends the wall to its right or has the one to its left hit, and only between two walls both.
   fold: {
-    name: "Raise the Fold", width: 1, type: "skill", rarity: "rare",
+    name: "Ring Wall", width: 1, type: "skill", rarity: "rare",
     course: { kind: "spike", arch: "mason", ops: [{ op: "foldMend", who: "front", count: "wall", from: 2 }], wall: { health: s(2), mend: s(1) }, spike: { grows: 0, ring: "ring" } },
   },
   // The road's payoff with no Fold (2026-12-22: each wall thrown hits for the health of them all,
@@ -28,7 +28,7 @@ export const MASON_KINDS = {
   // A low wall that is never lost: at no health it lies flat on its block and stands again when it next fires (S16).
   // 2026-12-22: and the wall a strike is laid beside, for its health: of 44 runs of wall decks none of the 20 with no Fold
   // won, since a deck's strikes knew nothing of its walls. It gives back at most two for each health it gains, so what
-  // makes it hit hard is the health heaped on it (Staggered Stones, Raise a Course), and it stands lower for the foes.
+  // makes it hit hard is the health heaped on it (Wall on Wall, Raise a Course), and it stands lower for the foes.
   turf: {
     name: "Turf Wall", width: 1, type: "skill", rarity: "common",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1), mend: s(1), fall: "flat" } },
@@ -36,7 +36,7 @@ export const MASON_KINDS = {
   // The wall that answers a foe that hits hard: each foe whose hit it takes is Blinded 1 (S16 `bites`). It strikes as the
   // Turf Wall does (2026-12-22), so a strike between the two takes from both.
   hurdle: {
-    name: "Gate Hurdle", width: 1, type: "skill", rarity: "uncommon",
+    name: "Swinging Gate", width: 1, type: "skill", rarity: "uncommon",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
   },
   // The big wall: Wren gains Guard equal to each health it gains, so a card laid to its left under the Fold guards as it mends
@@ -50,7 +50,7 @@ export const MASON_KINDS = {
   },
   // Not a wall: each hit a wall to its right takes hits that foe back (2026-12-22; it gave those walls health), so a deck
   // of walls hurts what strikes it, with no Fold.
-  buttress: { name: "Buttress", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "hitBack", at: "right", size: s(2) }] } },
+  buttress: { name: "Bounce Back", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "hitBack", at: "right", size: s(2) }] } },
   // Not a wall: the answer to a foe that batters or reaches (S19). Its walls take a battering hit as a plain one and meet
   // a hit that reaches past walls, and gain a little at every Work, so it does something where no foe does either.
   gatepost: { name: "Gatepost", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "mason", ops: [{ op: "mendWalls", at: "right", size: d(1) }, { op: "unbatter", at: "right" }] } },
@@ -60,15 +60,15 @@ export const MASON_KINDS = {
   // Every wall standing gains 2M at the card's own tier (S17). The decided draft read each wall's own mend ("own", M at
   // stone); a size at its own tier says one number on the face and rises at the forge, and it is doubled
   // for the block it takes from a wall (results/A3/r1/p1/author-5-p-mason.md, decisions). A common since 2026-12-22: it is
-  // what a Turf Wall's hits are paid from, and 6 of 39 wall decks with no Fold held it or Staggered Stones.
+  // what a Turf Wall's hits are paid from, and 6 of 39 wall decks with no Fold held it or Wall on Wall.
   raisecourse: { name: "Build Higher", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "mendWalls", at: "all", size: s(2) }] } },
   // The mason's blow at common (S18; 2026-12-22: it was Behind the Wall and gave Guard for the wall's health): the walls
   // that would have held, for a hit now. One wall is worth a little more than a strike in its place; each wall more,
-  // and a Raise a Course or Staggered Stones before it, and it climbs.
+  // and a Raise a Course or Wall on Wall before it, and it climbs.
   behindwall: { name: "Rob the Walls", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "robWalls", who: "front", size: s(1) }] } },
   // Each wall after the first gains the health of the one before it, left to right (2026-12-22; it fired the walls to its
   // right again): the order the walls stand in is the sum.
-  staggered: { name: "Staggered Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "stagger", size: s(1) }] } },
+  staggered: { name: "Wall on Wall", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "stagger", size: s(1) }] } },
   // Blinded 1 on every foe for each wall standing (S2, family `status`).
   penin: { name: "Pen Them In", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "wall", per: s(0, 1) }, { op: "status", who: "every", status: "blinded", stacks: [0, 0, 1, 2, 3] }] } },
 } as const satisfies Record<string, Kind>;

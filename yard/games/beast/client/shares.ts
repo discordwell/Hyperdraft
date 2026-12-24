@@ -183,6 +183,12 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
  * across the whole box, so with a guard in it the Clerk stood behind the open gate, outside.
  */
 export const CAGE_BODY = 0.8;
+/**
+ * How much further off the cage stands, in his heights, in the room where SCP-2317 comes to stand in it: a hand's breadth,
+ * and it stands there all fight (asked for so, 2026-12-24). Regression (the first picture of it): the hand he holds out
+ * lay over the eye it watches him with.
+ */
+export const HAND_ON = 0.16;
 
 /** How far a cell round one thing alone reaches either side of it (table.tsx `cellBox`), by how far the thing does, in its heights. */
 export const cellReach = (reach: number): number => Math.max(0.4, Math.min(0.7, Math.max(0.3, reach) + 0.05));
@@ -246,6 +252,9 @@ export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | 
 
 /** As many of SCP-3199's smallest stand side by side in the cage, and how far up those behind them stand, in their own heights. */
 const IN_ONE_LINE = 4, BEHIND_UP = 0.5;
+
+/** How far a thing in the cage lies to either side of its place, in its heights: as far as its box (`half`) at the least, but for one `alone` in there as tall as out of it. */
+export const halfIn = (of: { readonly reach: number; readonly lies?: { readonly reach: number; readonly whole?: true } }, half: number, alone: boolean): number => (of.lies?.whole === true && alone ? of.lies.reach : Math.max(half, of.lies?.reach ?? of.reach));
 
 /**
  * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More than four of

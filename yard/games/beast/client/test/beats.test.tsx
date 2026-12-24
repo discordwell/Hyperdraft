@@ -440,6 +440,12 @@ describe("beast's cue table on the cage", () => {
       const { b, c } = own[0]!, lands = b.lands === undefined ? c.at + FOE_LEAD : c.at + c.dur;
       expect(Math.abs(lands - blow.c.at), `${how}: its arms are down as the blow lands`).toBeLessThan(40);
       expect(c.at + b.dipFor! - blow.c.at, how).toBeGreaterThan(1500);
+      // "Short, then it is far away again", and it takes no step for it: its arms are up till what follows the blow is told.
+      let told: CageTold | null = null, over: number | null = null;
+      for (const cue of laid) if (((told = toldAfter(told, cue)), told?.blowOver === true)) over ??= cue.at;
+      expect(all(laid, "attack"), how).toEqual([]);
+      const pose = all(laid, "pose").find(({ b }) => b.pose === "strikes")!;
+      expect([over! > blow.c.at + 300, over! < pose.c.at + pose.b.ms!], `${how}: ${over}`).toEqual([true, true]);
     }
   });
 

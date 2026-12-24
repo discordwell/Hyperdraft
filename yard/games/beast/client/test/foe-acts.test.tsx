@@ -65,7 +65,9 @@ describe("a thing's own acts", () => {
       const { ms } = foeActOf(name)!;
       expect([off(name, 0), off(name, ms)].map((x) => x < 0.02), name).toEqual([true, true]);
       const body = Math.max(...[0.5, 0.75, 1, 1.15].map((k) => off(name, k * FOE_LEAD)));
-      expect(body, name).toBeGreaterThan(0.05);
+      // SCP-1471 takes no step for its blow, as asked (2026-12-24): only its arms and its jaw are seen.
+      if (name === "strikes") expect([body, foeActOf(name)!.at(FOE_LEAD, null).attack], name).toEqual([0, 1]);
+      else expect(body, name).toBeGreaterThan(0.05);
       expect(ms, name).toBeGreaterThan(FOE_LEAD);
     }
   });

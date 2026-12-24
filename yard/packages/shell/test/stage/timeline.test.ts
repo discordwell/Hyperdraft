@@ -79,6 +79,20 @@ describe("the layout", () => {
     }
   });
 
+  // Regression (a foe that throws and then steps in to strike, 2026-12-24): the last thing it threw was counted among the
+  // blows of the attack that began as it landed, so the first attack was told of one blow too few.
+  it("tells each of two attacks its own blows where the second begins as the first's last blow lands", () => {
+    const log = act("e1", "hero", { hits: 3, amount: 6 }), hits = log.flatMap((x) => ("children" in x ? x.children : [x])).filter((x) => !("children" in x) && x.e === "hurt");
+    const twice: typeof fixtureCues = {
+      ...fixtureCues,
+      beats: (cue, at) => fixtureCues.beats(cue, at).map((b) => (b.beat === "attack" ? { ...b, hits: 2 } : b)).concat(cue.t === "event" && cue.event === hits[1] ? [{ beat: "attack", who: "e1", at: ["hero"], hits: 1, swing: "blow", weight: "medium" }] : []),
+    };
+    const { cues } = layoutReplay<FxShape>(V, { shown: log, panels: [] }, { engine: fixtureEngine, cues: twice, obs: V, timing: { level: "light", reach: () => 0 } }, "normal");
+    expect(hits).toHaveLength(3);
+    const lands = cues.filter((c) => c.beats.some((b) => b.beat === "hit")).map((c) => c.at);
+    expect(cues.flatMap((c) => (c.beats.some((b) => b.beat === "attack") ? [c.blows?.["e1"]?.map((b) => b.at)] : []))).toEqual([lands.slice(0, 2), lands.slice(2)]);
+  });
+
   it("lays an attack's wind-up by its weight and a step out where its blow cannot reach, and ends its cue on its first blow", () => {
     for (const [who, lead] of [["e1", ACT_LEAD.medium], ["e2", ACT_LEAD.heavy]] as const) {
       const near = lay(act(who, "hero"));
@@ -231,6 +245,19 @@ describe("the replayer", () => {
     expect(r.progress()).toBeNull();
     expect(settled).toEqual([{ replay: 1, foldOk: true, mismatch: null }]);
     expect(got.every((d) => !d.snap)).toBe(true);
+  });
+
+  // Regression (2026-12-24): a game that pays a fight won on the fight's own page shows no cut as it ends, so the board that
+  // was to stay was folded past the end, and nobody stood on it. Here the hero's guard is what comes after the fight.
+  it.each([["turns the page", "won"], ["is told by nothing the page shows", "hp"]] as const)("ends a replay whose page stays before the event the fight is over by, where that %s", (_, by) => {
+    const { clock, r, got, settled } = make();
+    const over: FxEvent = by === "won" ? { e: "won" } : { e: "hp", who: "e1", hp: 0 };
+    const log: Log<FxEvent> = [...act("hero", "e1", { amount: 6 }), over, { e: "hp", who: "hero", hp: 1 }];
+    r.play({ shown: log, expected: endOf(log), kind: "own", panels: [], stays: (e) => e === over });
+    for (let i = 0; i < 400 && r.busy(); i++) clock.advance(16);
+    expect(settled).toEqual([{ replay: 1, foldOk: true, mismatch: null }]);
+    expect(r.view()).toEqual(endOf(act("hero", "e1", { amount: 6 })));
+    expect(got.some((d) => d.cue.t === "event" && d.cue.event === over)).toBe(false);
   });
 
   it("plays the rest at 4 times speed on a first skip and jumps to the end, as snaps, on a second", () => {

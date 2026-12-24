@@ -1,17 +1,20 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page, one
 // at a time, so a story picture is there as its scene opens on a line of 60 to 90 KB a second; 2026-12-22): before a run
-// the introduction's; the cards of the deck; who stands on the act's map; the act's scenes in the order the map plays
+// the introduction's; the kerb every page stands on; the cards of the deck; the foes' heads; who stands on the act's map; the act's scenes in the order the map plays
 // them, with the plate its pages stand on; the cards a win or the shop may offer; each later act's scenes; and at the end
 // every other picture a page draws. A figure's poses beside its idle are the flat stage's alone (`?nowebgl`), so they are
 // never fetched ahead.
 
 import type { ShellState } from "../../../packages/shell/src/game.ts";
+import type { Condition } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { CUT_OUTS, FINAL_NAMES, art } from "./art.tsx";
+import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf } from "./art.tsx";
 import { INTRO } from "./intro.ts";
+import { KERB_PIECES } from "./kerb.tsx";
 import type { SkateObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
-import { standsAt } from "./stop-figure.tsx";
+import { bossFoe, standsAt } from "./stop-figure.tsx";
 
 type Picture = string | null;
 
@@ -23,25 +26,45 @@ const OFFERED = ["common", "uncommon", "rare"] as const;
 const card = (id: string): Picture => art.picture(ART.card(id));
 const final = (name: string): Picture => art.picture(name);
 
-/** The pictures of an act's story, in the order it is played, and its plate. */
-const storyOf = (act: number): readonly Picture[] => [
-  ...SCENES.slice(0, 2).map((s) => final(`scene.a${act}-${s}`)),
-  art.picture(ART.plate(act)),
-  ...SCENES.slice(2).map((s) => final(`scene.a${act}-${s}`)),
-  ...FINAL_NAMES.filter((n) => n.startsWith(`scene.a${act}-`)).map(final),
-];
+/** The scenes that play only where one boss was dealt, or another was (bible/story.ts `his`): what each asks, by its picture. */
+const ASKS: ReadonlyMap<string, readonly Condition[]> = new Map(
+  [...(game.content.map?.scenes ?? []).map((s) => s.panels), ...game.content.acts.flatMap((a) => [a.opening ?? [], a.closing ?? []])]
+    .flat(2)
+    .map((p) => [p.panel.replace("/", "."), p.when]),
+);
+/** Who waits at the end of an act, as the page knows it: this act's and those the map tells ahead. */
+const dealtAt = (o: SkateObs | null, act: number): string | undefined => (o?.run.act === act ? o.run.map?.stops.find((s) => s.kind === LAST_STOP)?.case : o?.run.map?.bosses?.find((b) => b.act === act)?.case);
+/** Whether a scene's picture may be this run's, who was dealt `boss` for its act: another boss's never is. */
+const mayPlay = (name: string, boss: string | undefined): boolean => boss === undefined || (ASKS.get(name) ?? []).every((c) => c.cond !== "boss" || (c.case === boss) === c.is);
 
-/** Whoever stands on an act's map, and what its other stops are. */
-const mapOf = (act: number): readonly Picture[] => [
-  ...["shop", "rest", "stash"].map((kind) => standsAt({}, kind)),
-  ...Object.values(game.content.cases).filter((c) => c.act === act).map((c) => standsAt(c, "fight")),
-].map((who) => (who === null ? null : art.picture(who.art)));
+/** The pictures of an act's story, in the order it is played, and its plate. */
+function storyOf(act: number, boss: string | undefined): readonly Picture[] {
+  const played = (scenes: readonly string[]): readonly Picture[] =>
+    scenes.flatMap((s) => [`scene.a${act}-${s}`, `scene.a${act}-${s}-any`]).filter((n) => FINAL_NAMES.includes(n) && mayPlay(n, boss)).map(final);
+  return [
+    ...played(SCENES.slice(0, 2)),
+    art.picture(ART.plate(act)),
+    ...played(SCENES.slice(2)),
+    ...FINAL_NAMES.filter((n) => n.startsWith(`scene.a${act}-`) && mayPlay(n, boss)).map(final),
+  ];
+}
+
+/** Whoever stands on an act's map, and what its other stops are: of the bosses, those this run was dealt. */
+const mapOf = (act: number, o: SkateObs | null): readonly Picture[] => [
+  ...[dealtAt(o, act), ...(o?.run.map?.bosses ?? []).map((b) => String(b.case))].map((kase) => (kase === undefined ? null : bossFoe(kase))).map((who) => (who === null ? null : art.picture(cutOut(who)))),
+  ...[
+    ...["shop", "rest", "stash"].map((kind) => standsAt({}, kind)),
+    ...Object.values(game.content.cases).filter((c) => c.act === act && (c.tier !== "boss" || o === null)).map((c) => standsAt(c, "fight")),
+  ].map((who) => (who === null ? null : art.picture(who.art))),
+];
 
 /** What the page's store says of the story: whether it was told here before, and where the page stands (app/store.ts). */
 type Told = { readonly story: boolean; getSnapshot(): { readonly shell: Pick<ShellState, "intro" | "introAt" | "screen"> } };
-let told: Told | null = null;
-/** The title gives its store (cover.tsx): a run opens with the story only for somebody who has not had it. Null: a page with no title. */
-export const storyFrom = (store: Told | null): void => void (told = store);
+let told: Told | null = null, isNew = false;
+/** The title gives its store (cover.tsx): a run opens with the story only for somebody who has not had it, and TUTORIAL is lit for one who has `never` played. Null: a page with no title. */
+export const storyFrom = (store: Told | null, never = false): void => void ([told, isNew] = [store, never]);
+/** Whether nobody has played here, so that the tutorial is what comes first (first.ts). */
+export const neverPlayed = (): boolean => isNew;
 
 /** The pictures of the introduction still before her, in its order: the one that stands there now is the page's own. */
 function storyLeft(before: boolean): readonly Picture[] {
@@ -57,21 +80,36 @@ const cardsOf = (o: SkateObs | null): readonly Picture[] => [...new Set(o === nu
 /** The pictures of these cards, each once. */
 export const picturesOf = (cards: readonly { readonly card: string }[]): readonly string[] => [...new Set(cards.map((c) => card(String(c.card))))].filter((url): url is string => url !== null);
 
-/** The pictures of a new run's first minute as she comes to them: what of the story is before her, and her first cards. */
-export const firstPictures = (): { readonly story: readonly Picture[]; readonly cards: readonly Picture[] } => ({ story: storyLeft(true), cards: cardsOf(null) });
+/** The heads of these foes, by which a fight says who comes next and whom a ride hurts (stop-figure.tsx `FoeSign`), each once. */
+export const headsOf = (foes: readonly string[]): readonly string[] => [...new Set(foes.map((f) => art.picture(headOf(f))))].filter((url): url is string => url !== null);
+
+/** What an act's map is drawn with: its plate, the dome, and whoever may stand on it. */
+const pageOf = (act: number, o: SkateObs | null): readonly Picture[] => [art.picture(ART.plate(act)), art.picture("thing/dome"), ...mapOf(act, o)];
+
+/** The kerb at the foot of a fight and of every page after it, half of what a first fight brings: it came in under the cards. */
+const kerb = (): readonly Picture[] => KERB_PIECES.map((name) => art.picture(name));
+
+/** The pictures of a new run's first minute as she comes to them: the map, where her run opens on it (every one after her very first), what of the story is before her, and what her first fight is drawn with. */
+export const firstPictures = (): { readonly map: readonly Picture[]; readonly story: readonly Picture[]; readonly fight: readonly Picture[] } => ({
+  map: told?.story === true ? pageOf(1, null) : [],
+  story: storyLeft(true),
+  fight: [...kerb(), ...cardsOf(null)],
+});
 
 export function nextPictures(o: SkateObs | null): readonly Picture[] {
   const act = o?.run.act ?? 1;
   const cards = Object.values(game.content.cards);
-  const later = game.content.acts.map((a) => a.act).filter((a) => a > act);
+  const later = game.content.acts.map((a) => a.act).filter((a) => a > act), boss = dealtAt(o, act);
   const list = [
     ...storyLeft(o === null),
+    ...kerb(),
     ...cardsOf(o),
-    ...mapOf(act),
-    ...storyOf(act),
+    ...CUT_OUTS.filter((n) => n.startsWith("sign/")).map(final),
+    ...pageOf(act, o),
+    ...storyOf(act, boss),
     ...OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => card(String(c.id)))),
     ...Object.keys(game.content.relics).map((id) => art.picture(ART.part(id))),
-    ...later.flatMap(storyOf),
+    ...later.flatMap((a) => storyOf(a, dealtAt(o, a))),
     ...FINAL_NAMES.filter((n) => !n.startsWith("char.") || n.endsWith(".idle")).map(final),
     ...CUT_OUTS.map(final),
   ];

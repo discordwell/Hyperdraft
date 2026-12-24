@@ -21,6 +21,7 @@ import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
@@ -85,11 +86,11 @@ const SLAB: CSSProperties = { boxSizing: "border-box", borderRadius: "var(--radi
 // ---- the bar ------------------------------------------------------------------------------------------------------------
 
 /** What the bar between fights holds now (phone/bar.tsx `BarNeeds`). */
-export function barNeedsOf(o: BeastObs, unsaved = false): BarNeeds {
+export function barNeedsOf(o: BeastObs, unsaved = false, undo = false): BarNeeds {
   const g = gameAt(o);
   const behind = behindCount(g, o);
   const owed = owedNow(o);
-  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, cells: (o.block ?? []).length > 0, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
+  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, cells: (o.block ?? []).length > 0, undo, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
 }
 
 /** The corners on a phone between fights: health, prize money, the deck, and what the run holds now (phone/bar.tsx). */
@@ -104,7 +105,7 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
   const gold = useMoney(m) ?? o.run.gold;
   const deck = useDeckSays(useDeckNow(m, o));
   const hp = m.view?.hp ?? o.run.hp;
-  const bar = phoneBar(props.box.size, barNeedsOf(o, m.shell.saveError !== null));
+  const bar = phoneBar(props.box.size, barNeedsOf(o, m.shell.saveError !== null, undoStands(m)));
   const folds = new Set(bar.folds);
   return (
     <>
@@ -125,7 +126,7 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
             {!folds.has("owed") && <OwedItem o={o} />}
           </>
         }
-        first={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
+        cells={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
       />
     </>
   );

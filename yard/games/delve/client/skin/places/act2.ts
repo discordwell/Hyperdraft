@@ -15,6 +15,7 @@ import { masons } from "./masons.ts";
 import { moss } from "./moss.ts";
 import { ore } from "./ore.ts";
 import { raft } from "./raft.ts";
+import { road } from "./road.ts";
 import { ropes } from "./ropes.ts";
 import { scaffold } from "./scaffold.ts";
 import { shaft } from "./shaft.ts";
@@ -41,4 +42,5 @@ export const STAIR: Readonly<Record<string, PlaceArt>> = {
   delve_a2_iron: ore,
   delve_a2_scaffold: scaffold,
   delve_a2_foreman: breaking,
+  delve_a2_geode: road,
 };

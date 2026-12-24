@@ -39,7 +39,7 @@ const laid = (g: Game): CardDef[] => Object.values(g.content.cards).filter((c) =
 const ownOps = (g: Game): CardDef[] => laid(g).filter((c) => !(cardData(g, c.id)?.ops ?? []).some((o) => isPoolOp(o)));
 
 /**
- * What section 3's kinds grow with (16.0 item 7; LN57): Drive Home the Cairns, Raise the Fold the drystone walls, Temper
+ * What section 3's kinds grow with (16.0 item 7; LN57): Drive Home the Cairns, Ring Wall the drystone walls, Temper
  * (2026-12-23: the Works it has stood) and Struck Lode the turns, Burst the Vein the ore, Topple the walls' health, and nothing
  * for every other kind.
  */
@@ -82,7 +82,7 @@ function disagreements(g: Game, scales: Scales): string[] {
 }
 
 describe("scales: what each course card grows with (LN57; round 5's three counts)", () => {
-  it("the course cards T3 and T5 built that the pool left on the course's own ops: Drive Home the Cairns, Raise the Fold the drystone walls, Temper the turns, Topple the walls' health, Struck Lode the turns, every other card nothing", () => {
+  it("the course cards T3 and T5 built that the pool left on the course's own ops: Drive Home the Cairns, Ring Wall the drystone walls, Temper the turns, Topple the walls' health, Struck Lode the turns, every other card nothing", () => {
     expect(laid(game).map((c) => c.id).sort()).toEqual((Object.keys(KINDS) as KindKey[]).map(kindId).sort());
     // A3 r1 (the contract seat, 2026-12-12; P-roads): the kinds T3 and T5 built, less Hone, Burst the Vein and Light the
     // Room, which the pool moved onto its own ops; each pool card's counts are held by its part's own test
@@ -142,9 +142,9 @@ describe("scales: what each course card grows with (LN57; round 5's three counts
     expect(disagreements(game, old)).toEqual(["Temper: reads turns", "Temper: states course:edges laid this Work, which no card's data reads"]);
   });
 
-  it("break: Raise the Fold stated as growing with the turns (round 4's Fold), caught by the agreement example", () => {
+  it("break: Ring Wall stated as growing with the turns (round 4's Fold), caught by the agreement example", () => {
     const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.wall ? SCALES.turns : w));
-    expect(disagreements(game, old)).toEqual(["Raise the Fold: reads course:drystone walls standing on the course", "Raise the Fold: states turns, which no card's data reads"]);
+    expect(disagreements(game, old)).toEqual(["Ring Wall: reads course:drystone walls standing on the course", "Ring Wall: states turns, which no card's data reads"]);
   });
 });
 

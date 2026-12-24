@@ -20,7 +20,8 @@ import { playedBy, standsOf } from "../flight.tsx";
 import client from "../index.tsx";
 import { beakOf } from "../outcome.tsx";
 import { say } from "../skin/light.ts";
-import { enemyId, presentedHand } from "../table.tsx";
+import { playAt, playsOf } from "../phone/plays.tsx";
+import { HERO, enemyId, presentedHand } from "../table.tsx";
 import { enc, fight as room } from "../../test/table.ts";
 
 const storeOf = (s: Shape["state"], aim: number | null = null): Store<Shape> => {
@@ -79,6 +80,21 @@ describe("a card of the hand", () => {
     const foe = (client.engine.observe(sole.s).screen as { readonly enemies: readonly { readonly name: string }[] }).enemies[0]!.name;
     expect(next(drawn(storeOf(sole.s, sole.uid)))).toBe(`Click ${foe}.`);
     for (const h of [free, sole, several]) expect(next(drawn(storeOf(h.s))), h.frame).toBeNull();
+  });
+
+  // The owner, 2026-12-24: a card that needs a foe stays in the hand, one arrow goes from it to the pointer, and let go
+  // anywhere but on a foe it "lies as before". A foe alone took it from all over the water.
+  it("for a foe is let go on that foe alone, on a phone as well, and its arrow lies under every number of the page", () => {
+    for (const h of [sole, several]) {
+      const plays = playsOf(client.engine.legal(client.engine.observe(h.s)), h.uid);
+      expect(plays.map((x) => playAt(plays, enemyId(x.target!)))).toEqual(plays.map((x) => x.key));
+      for (const at of ["stage", HERO, null]) expect(playAt(plays, at), `${h.frame}: ${at}`).toBeNull();
+    }
+    const plays = playsOf(client.engine.legal(client.engine.observe(free.s)), free.uid);
+    for (const at of ["stage", HERO]) expect(playAt(plays, at)).toBe(free.ways[0]!.key);
+    const m = drawn(storeOf(several.s, several.uid)), arrow = m.indexOf("data-arrow-in=");
+    expect(arrow).toBeGreaterThan(0);
+    expect(m.slice(0, arrow)).not.toMatch(/data-(plate-of|intent-of|status)=/);
   });
 
   it("names every card of a hand of ten, and shows the whole face of one with its rules", () => {

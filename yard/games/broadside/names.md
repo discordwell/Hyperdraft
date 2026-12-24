@@ -4,6 +4,8 @@ Everything here is in space: a ring of ice around a giant planet, and a ship wit
 
 Port and starboard stay: they are her sides, whichever way she points.
 
+**When a name is changed** (24 December 2026): only when it points the wrong way, or when hardly anybody knows the word and the picture does not show it either. A name shows an object or a deed and is no rules text: what the thing does stands below it. The real words of this world stay.
+
 **How a sentence is written** (the owner, 23 December 2026, for every game: "It feels like you're trying too hard to compress too much"). It holds for a card, a stop, a boss, a line of the wiki and what is sent to him.
 
 1. Say how it plays: whoever has read it knows what happens in a turn.

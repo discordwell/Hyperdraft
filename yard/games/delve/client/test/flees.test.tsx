@@ -20,7 +20,7 @@ const act = (s: GameState, action: Action) => {
   return r;
 };
 
-/** The Great Tor's fight with a wolf that waited for her standing in front of him, and Sledges, which strike every foe, in hand. */
+/** The Great Tor's fight with a wolf that waited for her standing in front of him, and Sledgehammers, which strike every foe, in hand. */
 function beside(wolf: number): GameState {
   const caseId = fightId(7);
   const deck = Array.from({ length: 10 }, () => ({ card: kindId("sledge"), upgraded: true }));

@@ -73,7 +73,7 @@ function compose(on: Sheets, { shot, face, pixels }: Take): void {
   ground.behind(pen, shot, x(shot.face[0]), [x(first[0]), first[1] * HIGH]);
   if (shot.crowd === "beyond") ground.before?.(pen);
   drawMarks(pen, shot.marks, true, face);
-  if (round !== null) pen.drawImage(edge.canvas, 0, 0);
+  if (round !== null) pen.drawImage(edge.canvas, 0, 0, WIDE, HIGH);
   pen.drawImage(from, 0, 0, WIDE, HIGH);
   if (shot.crowd === "before") ground.before?.(pen);
   drawMarks(pen, shot.marks, false, face);

@@ -18,6 +18,7 @@ import { FAR_EVERY, SOUNDS, beatSound, bedFor, busOf, farSound, minersFor, pageS
 import { MINERS, drawMiners, type MinersId } from "../audio/miners.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
+import { cameBack } from "./lively.ts";
 import { saidNow } from "./no.ts";
 import { bossNears, climbing, musicAfter, takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Model, Shape } from "./shape.tsx";
@@ -99,12 +100,14 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     beat: (b) => (b.beat === "hit" || b.beat === "status" || b.beat === "defeat" ? null : beatSound(b)),
     page: (from, to, _, model) => {
       if (from === "fight") musicAfter();
+      // A page come back to by UNDO is not heard to open, and nothing on it is heard again.
+      if (model !== null && cameBack(model)) return null;
       const act = from === "run" && to === "fight" && model !== null ? bossAct(model) : null;
       // Once the page has asked for his music.
       if (act !== null) queueMicrotask(() => bossNears(act));
       return (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to)));
     },
-    model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
+    model: (from, to) => (cameBack(to) ? null : (dugOnSounds(from, to) ?? nextDealtSounds(from, to))),
     touch: (what, on) => asked(what === "refused" && saidNow() === "purse" ? "ui.purse" : what === "over" && lastStop(on.id) ? touchSound(what, on, true) : touchSound(what, on)),
     blow: { sound: "hit.foe" },
     at: (o) => {
