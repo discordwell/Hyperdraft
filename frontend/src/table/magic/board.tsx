@@ -14,6 +14,7 @@ import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Que
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { still } from '../kit/motion';
+import { standsBeside } from './beside';
 import { Blows, standsIn } from './Blows';
 import { InAir, clockOf, metIn, useAir, useFallen, useFlying, useForetold } from './clock';
 import { Face } from './face';
@@ -207,18 +208,19 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
   const [least, most] = fight?.result?.between?.[who] ?? [fight?.result?.[who], fight?.result?.[who]];
   // A move weighed in a fight is told with its blows: the life a ninja's coming gives them is a part of how that fight ends.
   const whole = fightOf(preview?.board as MagicBoard | undefined)?.result, change = whole ? null : preview?.change(`${who}.life`);
-  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !change ? { least, most, asked: !!board.ask /* told anew then: a part of it may have come true already */ } : null, 0), after = will ?? went;
-  const to = typeof change?.to === 'number' ? change.to : null, says = lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && fight);
+  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !change ? { least, most, asked: !!board.ask /* told anew then: a part of it may have come true already */ } : null, 0);
+  const to = typeof change?.to === 'number' ? change.to : null, dies = to !== null && to <= 0 && side.life > 0; // a spell that wins is told like a blow that does (the critic, 2026-12-24: "-1" beside the die read "d1")
+  const after = will ?? went ?? (dies ? { least: to!, most: to! } : null), says = lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && !dies ? fight : null);
   const waits = board.ask?.kind === 'mulligan' ? board.active === who : who === 'you' && table.yours; // before the first turn, who begins
   return (
     <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name} data-say={says}>
       {Portrait && <Portrait who={who} name={name} deck={table.page!.decks[who].id} waits={waits} />}
       <span className="mx-who">{name}</span>
       <span className="mx-life" data-say={says}>
-        <Here.Provider value={(whole ? { ...play, preview: { ...preview!, change: () => null } } : play) as unknown as Play}><Life
+        <Here.Provider value={(whole || dies ? { ...play, preview: { ...preview!, change: () => null } } : play) as unknown as Play}><Life
           who={who} broken={side.life <= 0 && !coming} now={<span ref={play.bind(`stat:${who}.life`)} data-above="" data-late={felt}><Stat of={`${who}.life`} label="Life" held late={felt} floats={false} /></span>}
           after={after && (
-            <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
+            <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will || dies ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
               {after.least <= 0 ? <Skull /> : after.least}{after.most > Math.max(0, after.least) && <><i>–</i>{after.most}</>}
             </em>
           )}
@@ -466,15 +468,23 @@ export function Uses() {
   const source = hold && (!hold.picked.length || chosen) ? hold.source : null;
   const names = chosen ? [chosen] : [...asked.spots.keys()].filter((s) => s.startsWith('place:use:')).map((s) => s.slice(6));
   const all = [...new Set(table.moves.flatMap((m) => (m.placement?.startsWith('use:') ? [m.placement] : [])))];
-  const shown = source !== null && names.length > 0;
+  const shown = source !== null && names.length > 0, fights = asked.spots.has('place:front');
+  /** Where it first stood for this card: it stays there while the card goes. */
+  const stood = useRef<{ of: string; left: number; top: number } | null>(null);
   useLayoutEffect(() => {
-    const own = box.current;
-    const at = source === null ? null : el(`thing:${source}`)?.getBoundingClientRect();
-    if (!own || !at || !shown) return;
-    const wide = own.offsetWidth;
+    const own = box.current, at = source === null ? null : el(`thing:${source}`)?.getBoundingClientRect();
+    if (!shown || !source) stood.current = null;
+    if (!own || !at || !shown || stood.current?.of === source) return;
+    const hand = el(`thing:${source}`)!.closest<HTMLElement>('[data-hand]'), of = hand?.getBoundingClientRect(), lies = hand ? [...hand.querySelectorAll('[data-thing]')].map((e) => e.getBoundingClientRect().bottom) : [];
+    const spot = standsBeside({
+      card: at, label: { width: own.offsetWidth, height: own.offsetHeight }, fights, row: el('place:home')?.getBoundingClientRect() ?? null, window: { width: window.innerWidth, height: window.innerHeight },
+      hand: of ? new DOMRect(of.left, of.top, of.width, Math.max(of.bottom, ...lies) - of.top) : null,
+      buttons: [...own.parentElement!.querySelectorAll('.t-controls .t-button, .mx-beside .t-button, .ty-beside .t-button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width),
+    });
     const home = own.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
-    own.style.left = `${Math.min(Math.max(6, at.left + at.width / 2 - wide / 2), window.innerWidth - wide - 6) - home.left}px`;
-    own.style.top = `${Math.max(6, at.top - home.top - own.offsetHeight - 12)}px`;
+    stood.current = { of: source, ...spot };
+    own.style.left = `${spot.left - home.left}px`;
+    own.style.top = `${spot.top - home.top}px`;
   });
   return (
     <div ref={box} className="mx-uses" data-open={shown ? '' : undefined}>

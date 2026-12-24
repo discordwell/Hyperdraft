@@ -92,6 +92,8 @@ export function takenAt(beat: Beat | null | undefined, beatMs: number, at: (id: 
 
 /** What an order throws has got there after this long at the usual pace. */
 export const FLIES_MS = 350;
+/** The thumb of a Downgrade: it hangs over his head by then, and comes down on it. */
+export const PRESSES_MS = 520;
 /** All others are painted looking to the right. */
 export const LOOKS_LEFT = /^(hedgehog|bear-cub)$/;
 
