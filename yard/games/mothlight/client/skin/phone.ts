@@ -113,7 +113,7 @@ const CSS = `
 .ph-ask { display: grid; place-items: center; text-align: center; font-size: 16px; color: rgb(${LAMP}); }
 
 /* A card read before it is taken */
-.ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 240ms linear; }
+.ph-sheet { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 240ms linear; }
 @keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
 .ph-read { flex: none; }
 [data-form="phone"] .card-kind { font-size: ${WORDS} !important; }
@@ -158,6 +158,7 @@ const CSS = `
 .ph-aboard::-webkit-scrollbar { display: none; }
 .shore:has(> .ph-aboard) > .shore-page { pointer-events: none; }
 .shore:has(> .ph-aboard) .shore-foot > * { pointer-events: auto; }
+.shore[data-region="fence"][data-sea]::before { background: none; }
 /* Dark under the buttons; and under the strip, once a card has gone behind it. */
 .ph-aboard-veils { position: absolute; left: ${-PAST}px; right: ${-PAST}px; top: 0; bottom: 0; pointer-events: none; }
 .ph-aboard-veils::before, .ph-aboard-veils::after { content: ""; position: absolute; left: 0; right: 0; }
@@ -266,7 +267,9 @@ const CSS = `
 [data-form="phone"] .harbour nav button { min-height: ${TAP}; }
 /* With runs behind Pip the name went over the glass's top edge (2026-12-23): how the last ones went stands beside their row. */
 [data-form="phone"] .harbour .title-side { gap: 8px; padding-bottom: 0; }
-[data-form="phone"] .harbour .before { grid-auto-flow: column; align-items: center; min-height: 0; gap: 14px; white-space: nowrap; }
+[data-form="phone"] .harbour .before { grid-auto-flow: column; justify-content: start; align-items: center; min-height: 0; gap: 0 14px; }
+[data-form="phone"] .harbour .before p { text-wrap: nowrap !important; }
+[data-form="phone"] .harbour .before [data-region="record-notice"] { grid-row: 2; grid-column: 1 / -1; }
 /* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
 [data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
 [data-form="phone"] :is([data-region="page-rules"], .left-corner) button { min-width: 64px; min-height: 48px; }
@@ -274,7 +277,7 @@ const CSS = `
 /* The shell's own layers, out to the window's edges */
 [data-form="phone"] [data-wiki-scrim] { ${OVER("var(--ground)")} }
 [data-form="phone"] [data-control="rules"]:not(.string-quay *) { min-width: 48px !important; min-height: 48px !important; }
-[data-form="phone"] [data-region^="drawer-"] { box-shadow: ${PAST}px 0 0 var(--ink), 0 ${PAST}px 0 var(--ink), 0 -${PAST}px 0 var(--ink), ${PAST}px ${PAST}px 0 var(--ink), ${PAST}px -${PAST}px 0 var(--ink), -8px 0 24px var(--shadow) !important; border-radius: 0; border-left-color: transparent !important; }
+[data-form="phone"] [data-region^="drawer-"]:not([data-spread]) { box-shadow: ${PAST}px 0 0 var(--ink), 0 ${PAST}px 0 var(--ink), 0 -${PAST}px 0 var(--ink), ${PAST}px ${PAST}px 0 var(--ink), ${PAST}px -${PAST}px 0 var(--ink), -8px 0 24px var(--shadow) !important; border-radius: 0; border-left-color: transparent !important; }
 
 /* What a press says */
 /* What the words of a card mean, beside the card: its rule is there to read. */

@@ -62,12 +62,26 @@ describe("the session's run", () => {
   });
   it("takes back an order of a turn, and none once the turn has ended", () => {
     const s = Session.fixture<Shape>(game, inFight, engine.profiles.fresh);
-    const order = engine.legal(inFight).find((l) => { const r = engine.step(inFight, l.key); return r.ok && engine.undoable(r.action, r.log); })!;
+    const order = engine.legal(inFight).find((l) => { const r = engine.step(inFight, l.key); return r.ok && engine.undoable(r.action, r.log, inFight); })!;
     s.act(order.key);
     expect(s.undo()).toBe(true);
     expect(s.obs()).toEqual(inFight);
     s.act("end");
     expect(s.undoDepth()).toBe(0);
+  });
+  it("leaves the ship that was lost to the next run, and one that was saved before that has none", () => {
+    const { state, keys } = played((s) => s.end === "lost");
+    const store = memoryStore();
+    const s = Session.newRun<Shape>(game, { seed: 7, difficulty: "hard", variant: null }, { mode: "run", store, profile: engine.profiles.parse(null) });
+    expect(s.obs().lost).toBeUndefined();
+    for (const key of keys) expect(s.act(key).ok, key).toBe(true);
+    const kept = readSlot<Shape>(store, now);
+    const profile = engine.profiles.parse(kept.kind === "ok" ? copy(kept.envelope.profile) : null);
+    expect(profile.lost).toEqual({ deck: state.deck, parts: state.parts });
+    const next = Session.newRun<Shape>(game, { seed: 8, difficulty: "hard", variant: null }, { mode: "run", store, profile });
+    expect(next.obs().lost?.parts).toEqual(state.parts);
+    expect(next.obs().lost?.deck.length).toBeGreaterThan(0);
+    expect(engine.profiles.parse({ lost: { deck: 3 } })).toEqual({ lost: null });
   });
   it("refuses a key that is not legal", () => {
     expect(engine.step(inFight, "nothing" as ActionKey).ok).toBe(false);
@@ -134,7 +148,7 @@ describe("a match against a captain", () => {
     expect(s.match!.keys.filter((k) => k.startsWith("his:")).length).toBe(2);
     expect(run.replay(copy(s.match!)).map((b) => copy(b.state))).toEqual(stood);
     const r = engine.step(began, his(began) as ActionKey);
-    expect(r.ok && engine.undoable(r.action, r.log)).toBe(false);
+    expect(r.ok && engine.undoable(r.action, r.log, began)).toBe(false);
   });
   it("is recorded as away, neither won nor lost, when he gets away", () => {
     let s: Run = { ...began, hull: began.of, fight: { ...began.fight, turn: 40, lights: began.of } as Run["fight"] };

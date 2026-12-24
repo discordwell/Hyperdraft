@@ -18,6 +18,8 @@ export type Host = {
   /** The next run, as hard as this one. */
   again(): void;
   menu(): void;
+  /** The wiki, over the page: the sign in the corner opens it (play/grid/board/corner.js). */
+  wiki(): void;
   /** Whether sound is on; and the page's own key for it. */
   loud(): boolean;
   sound(on: boolean): void;
@@ -26,6 +28,8 @@ export type Host = {
   saved(): Run | null;
   /** Whether the title stands: no run is open. */
   front(): boolean;
+  /** Whether one boss was opened by itself (engine.ts, `starts`): no run of the player's, and nothing of it is kept. */
+  trial(): boolean;
   /** The first page is drawn, and the picture of it may go. */
   stands(): void;
 };

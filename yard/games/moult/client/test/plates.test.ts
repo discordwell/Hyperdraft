@@ -39,7 +39,9 @@ describe.each([["desk", 1366, 768], ["desk", 1440, 810], ["desk", 1728, 934], ["
         expect(r.w, `${name}: its health and a bar`).toBeGreaterThan(measure(`${p.hp}`, by.health, "pen") + measure(`/${p.maxHp}`, by.most, "pen") + (row.length > 4 ? 6 : by.bar));
         const lone = measure(name, by.name, "pen") + by.sets[0]!.apart + measure(`${p.hp}`, by.health, "pen") + measure(`/${p.maxHp}`, by.most, "pen") + by.bar;
         // Three grubs had no room for their names, and the Sexton before them had none either on a line three times as long as it (2026-12-23).
-        if (f.id !== HERO) expect(is.named, `${name}: its name on a line of ${r.w} that needs ${lone}`).toBe(r.w >= Math.floor(lone));
+        // The bars are shorter where that gives everybody a name.
+        if (f.id !== HERO && !is.named) expect(r.w, `${name}: no name on a line that has room for it`).toBeLessThan(Math.floor(lone));
+        if (is.named) expect(r.w, `${name}: its name on a line too short for it`).toBeGreaterThanOrEqual(Math.floor(lone - by.bar / 2));
         const next = row[i + 1];
         if (next !== undefined) {
           expect(r.x + r.w, `${name}: apart from ${told.get(next.id)!.name}`).toBeLessThan(next.plate.x);
@@ -55,4 +57,12 @@ it.each([0, 1, 3, 4, 6])("has room for %i things on her", (n) => {
   const signs = Array.from({ length: n }, (_, i) => ({ key: `${i}`, number: i % 2 === 0 ? 18 : 0 })), at = signsIn(signs, 120, PHONE);
   expect(at.sign).toBeGreaterThanOrEqual(24);
   expect(at.rows).toBe(n === 0 ? 0 : n < 4 ? 1 : 2);
+});
+
+// The first two of three Victualler's Men had their names and the third had none (2026-12-24).
+it("names each of three men on a desk", () => {
+  const at = boxFor({ w: 1728, h: 934 }, "desk", client.fillsWindow), enc = encounterOf(rooms.find((r) => r.id === "a2_men")!.seen[0]!)!;
+  if (!at.ok) throw new Error("no box");
+  const l = withSigns(layoutOf(at.box, enc, enc.enemies), new Map<FigureId, Told>(enc.enemies.map((e) => [enemyId(e.uid), { plate: enemyPlate(e, null, false, undefined, enc), name: e.name, foe: true }])), measure, false);
+  expect(enc.enemies.map((e) => l.written!.get(enemyId(e.uid))!.named)).toEqual([true, true, true]);
 });

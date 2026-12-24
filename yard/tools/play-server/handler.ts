@@ -8,7 +8,9 @@
 // footer's count, or a footer that counts fewer actions than the run holds, is refused whole (409) and nothing of it is
 // appended (the site check, 2026-12-08: lines after a footer were appended, and the reader then read the run as still
 // in play). The run's own actions up to the footer's count may still arrive after it: beacons sent together can land
-// out of order, and refusing them would cut a whole run at a hole.
+// out of order, and refusing them would cut a whole run at a hole. One thing opens a run again: its player went back into
+// it (UNDO on the page of a lost run), and the action right after the footer's count says to where (RunLogAction.back).
+// Its lines then follow like any others, a second footer too; the first stays in the file, and the reader takes the last.
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { appendFile, mkdir, readFile } from "node:fs/promises";
@@ -70,14 +72,14 @@ async function heldLines(file: string): Promise<{ readonly lines: RunLogLine[]; 
 export type RunlogResult = { readonly status: number; readonly body: { readonly ok: boolean; readonly appended?: number; readonly error?: string } };
 
 /**
- * Why the lines `fresh` cannot join a run that holds `held`, or null: the run's footer (held, or the first in `fresh`)
- * counts fewer actions than an action held or arriving.
+ * Why the lines `fresh` cannot join a run that holds `held`, or null: an action is numbered past one of the run's ends, and
+ * the action right after that end does not say the run was gone back into (RunLogAction.back).
  */
 export function pastTheEnd(held: readonly RunLogLine[], fresh: readonly RunLogLine[]): string | null {
-  const end = held.find((l) => l.t === "end") ?? fresh.find((l) => l.t === "end");
-  if (end === undefined || end.t !== "end") return null;
-  const last = Math.max(0, ...[...held, ...fresh].map((l) => (l.t === "act" ? l.n : 0)));
-  return last > end.n ? `the run ended at action ${end.n}: nothing is taken past its footer (action ${last})` : null;
+  const lines = [...held, ...fresh];
+  const last = Math.max(0, ...lines.map((l) => (l.t === "act" ? l.n : 0)));
+  const end = lines.find((e) => e.t === "end" && last > e.n && !lines.some((a) => a.t === "act" && a.n === e.n + 1 && a.back !== undefined));
+  return end?.t === "end" ? `the run ended at action ${end.n}: nothing is taken past its footer (action ${last}) unless the run was gone back into` : null;
 }
 
 /** Takes one chunk's body for the folder `dir`: what to answer. Exported for a host that is not node:http. */

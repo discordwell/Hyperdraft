@@ -14,6 +14,7 @@ import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/gam
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { crewRow, cubicleWide, harderCard, lightsCard } from "./bar.ts";
 import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import { FourSigns } from "./corner.tsx";
@@ -155,7 +156,10 @@ export function Undo() {
   const store = useStore();
   const depth = useSnap().shell.undoDepth;
   // That there is nothing to undo, and why, is said when one points at it; the button itself is dull then (asked for so, 2026-12-23).
-  const tip = useTip({ ...UNDO.can, line: depth > 0 ? UNDO.can.line : `${UNDO[store.nothingToUndo()]}.`, key: "Ctrl+Z" });
+  // What one press takes back (asked for so, 2026-12-24), for it can go back over a page or a fight.
+  const last = store.undoName();
+  const tip = useTip({ ...UNDO.can, line: depth === 0 ? `${UNDO[store.nothingToUndo()]}.` : last === null || last === "" ? UNDO.can.line : UNDO.names(last), key: "Ctrl+Z" });
+  useOwnUndo();
   return (
     <button type="button" className="hf-undo" {...tip} data-control="undo" disabled={depth === 0} onClick={() => { point.leave(); store.send({ kind: "undo" }); }}>
       <Mark name="undo" size={18} /><b>{UNDO.word}</b>

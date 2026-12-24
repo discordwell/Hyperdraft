@@ -65,7 +65,7 @@ export const BAR = {
 
 /** A name in the middle of a sentence. */
 const amid = (name: string): string => name.replace(/^(An?|The) /, (x) => x.toLowerCase());
-export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", can: { title: "Undo", line: "Takes back the last thing you did." } } as const;
+export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", boss: "The last boss stays beaten", can: { title: "Undo", line: "Takes back the last thing you did." }, names: (last: string): string => `Takes back: ${last}.` } as const;
 
 export const WHY: Readonly<Record<No, string>> = {
   racks: "No cubicle is free.",

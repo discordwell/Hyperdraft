@@ -1,12 +1,13 @@
 // The title and the tutorial by hand, on the game as it is built: with a mouse on a desk and a finger on a phone. Somebody new plays the tutorial through and begins a run; then, with that run under way, a button that
 // asks for its second press is turned back by a press beside it, the tutorial is left in its third step, and the run lies as it lay (asked for so, 2026-12-24). From yard/, after
-// `node harness/bin/yard.ts shelf-build --game viviston --out DIR`: node games/viviston/client/test/title.mjs DIR [folder for pictures] [Mbit of the line] [desk|phone]
+// `node harness/bin/yard.ts shelf-build --game viviston --out DIR`: node games/viviston/client/test/title.mjs DIR [folder for pictures] [Mbit of the line] [desk|phone] [learn|run]
+// The last names one half of it: the tutorial played through, or all that comes after that.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join } from "node:path";
 
-const [SITE, PICTURES, MBIT = "0", ONLY] = process.argv.slice(2), here = (p) => new URL(p, import.meta.url);
+const [SITE, PICTURES, MBIT = "0", ONLY, HALF] = process.argv.slice(2), here = (p) => new URL(p, import.meta.url);
 const { chromium } = createRequire(here("../../../../packages/shell/package.json"))("@playwright/test");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png", ".json": "application/json", ".svg": "image/svg+xml" };
 const srv = createServer((q, r) => {
@@ -29,7 +30,7 @@ try {
     const finger = (type, at) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === null ? [] : [{ x: at[0], y: at[1], radiusX: 11, radiusY: 14 }] });
     const pressAt = async (x, y) => { if (touch) return p.touchscreen.tap(x, y); await p.mouse.move(x, y, { steps: 4 }); await p.mouse.down(); await p.waitForTimeout(50); await p.mouse.up(); };
     const press = async (css) => { const r = await p.locator(css).first().boundingBox(); await pressAt(r.x + r.width / 2, r.y + r.height / 2); };
-    const on = (control) => `[data-control="${control}"]`, kept = () => p.evaluate(() => localStorage.getItem("yard.viviston.save"));
+    const on = (control) => `[data-control="${control}"]`, /* but for how much of its record has been sent, which goes on by itself */ kept = () => p.evaluate(() => { const run = JSON.parse(localStorage.getItem("yard.viviston.save")); if (run !== null) delete run.rec; return run === null ? null : JSON.stringify(run); });
     const ways = () => p.evaluate(() => [...document.querySelectorAll(".hf-start")].map((e) => ({ is: e.dataset.control, lit: e.classList.contains("hf-go"), asks: e.dataset.sure === "", says: e.innerText.replace(/\s+/g, " ").trim() })));
     const lit = async () => (await ways()).filter((w) => w.lit).map((w) => w.is).join(), asks = async () => (await ways()).filter((w) => w.asks).map((w) => w.says).join();
     const title = async () => { await p.waitForSelector(".hf-start"); await p.waitForFunction(() => document.querySelector('canvas[data-cranes="here"]') !== null); await p.waitForTimeout(600); };
@@ -61,8 +62,11 @@ try {
 
     await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForSelector(".hf-start"); await picture("first"); await title(); await picture("new");
     check("somebody new finds the tutorial lit, and it has not opened", (await lit()) === "tutorial" && (await p.locator(".hf-ask").count()) === 0);
-    await learns(6, "learns"); await title(); await picture("learnt");
-    check("after it Regular is lit, and no run was kept", (await lit()) === "new-regular" && (await kept()) === null);
+    if (HALF !== "run") {
+      await learns(6, "learns"); await title(); await picture("learnt");
+      check("after it Regular is lit, and no run was kept", (await lit()) === "new-regular" && (await kept()) === null);
+    }
+    if (HALF === "learn") { await c.close(); continue; }
     await press(on("new-hard")); await p.waitForSelector(".pl-stop"); await p.waitForTimeout(2500);
     check("one press on Hard is the run, and nothing lies over it", (await p.locator(".hf-ask").count()) === 0); await picture("run");
     const run = await kept(); check("it is kept", run !== null);
@@ -74,8 +78,9 @@ try {
     }
     await learns(2, "leaves"); await press('.hf-ask [data-is="skip"]'); await title(); await picture("left");
     check("the tutorial is left in its third step, and the run lies as it lay", (await kept()) === run && (await lit()) === "continue");
-    await press(on("new-regular")); await p.waitForTimeout(600); await press(on("new-regular")); await p.waitForSelector(".pl-stop"); await p.waitForTimeout(1500);
-    check("the second press begins", (await kept()) !== run && (await p.locator(".hf-start").count()) === 0);
+    await press(on("new-regular")); await p.waitForTimeout(600); await press(on("new-regular")); await p.waitForSelector(".pl-stop");
+    let other = false; for (let i = 0; i < 20 && !other; i++) { await p.waitForTimeout(500); other = (await kept()) !== run && (await p.locator(".hf-start").count()) === 0; }
+    check("the second press begins", other);
     await c.close();
   }
 } finally { await b.close(); srv.close(); }
