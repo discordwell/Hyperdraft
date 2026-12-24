@@ -1483,7 +1483,8 @@ export class Stage {
   /** Let go of anywhere near a ship, a hand reaches the last bit by herself. Not as low as her hands lie: there it is put down again. */
   private reached(): Move | undefined {
     const { grab, mouse } = this; if (grab === null || grab.hand === null || grab.id !== grab.hand || !grab.moved || mouse.y > (this.o.her.under(mouse.x)?.y ?? this.home.get(`slot${grab.hand}`)?.y ?? Infinity) - 60 * this.k) return undefined;
-    const own = handOf(this.view as Fight, grab.hand)?.on ?? null, f = this.hullAt(mouse, REACHES * this.k, (q) => q.id === own || this.takesHold(q) !== undefined); return f === null || f.id === own ? undefined : this.takesHold(f);
+    const own = handOf(this.view as Fight, grab.hand)?.on ?? null, /* on a ship that cannot be held it is that one that is meant, and it says why not */ on = this.hullAt(mouse, 0); if (on !== null && on.id !== own && this.takesHold(on) === undefined) return undefined;
+    const f = this.hullAt(mouse, REACHES * this.k, (q) => q.id === own || this.takesHold(q) !== undefined); return f === null || f.id === own ? undefined : this.takesHold(f);
   }
   /** Where each mark stood when the drag began: until it is over only what they say changes, and never their place (asked for so by the lead, 2026-12-22). */
   private kept: ReadonlyMap<string, Spot> = new Map();
