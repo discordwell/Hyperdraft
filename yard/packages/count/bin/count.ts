@@ -7,7 +7,8 @@
 //                                    each offer, and with cards chosen by what they save
 //   cards  --game X [--card a,b]     what each card saves, by act and kind of fight; with names, those alone are counted, on
 //                                    fights of their own (--fights 2000), and of two it is said where the one is better;
-//                                    --beside c,d gives those to every deck first: what a card is worth to a deck of that kind
+//                                    --beside c,d gives those to every deck first: what a card is worth to a deck of that kind;
+//                                    --again 1 deals other hands: what is found twice is so
 //   levers --game X                  what harder hits, thicker foes and foes that come later cost each of those decks
 //   draws  --cards 20 [--pieces 2] [--draws 3 --each 2 --cost 1]   how soon a deck brings its pieces together
 //
@@ -37,7 +38,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const { values: v, positionals: [what] } = parseArgs({
     args: [...argv], allowPositionals: true,
     options: {
-      game: { type: "string" }, rounds: { type: "string", default: "3" }, runs: { type: "string", default: "60" }, card: { type: "string" }, fights: { type: "string", default: "2000" }, beside: { type: "string" }, threads: { type: "string" }, careful: { type: "boolean", default: false },
+      game: { type: "string" }, rounds: { type: "string", default: "3" }, runs: { type: "string", default: "60" }, card: { type: "string" }, fights: { type: "string", default: "2000" }, beside: { type: "string" }, again: { type: "string", default: "0" }, threads: { type: "string" }, careful: { type: "boolean", default: false },
       cards: { type: "string" }, pieces: { type: "string", default: "2" }, draws: { type: "string", default: "0" }, each: { type: "string", default: "2" }, cost: { type: "string", default: "1" }, out: { type: "string" },
     },
   });
@@ -61,7 +62,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const threads = new Threads(v.threads === undefined ? usual() : Number(v.threads));
   const care = v.careful ? CAREFUL : QUICK;
   try {
-    const told = what === "learn" ? await learn(threads, game, Number(v.rounds)) : what === "decks" ? await decks(threads, game, Number(v.runs), care) : what === "cards" ? await these(threads, game, v.card!.split(","), Number(v.fights), care, v.beside?.split(",")) : await levers(threads, game, care);
+    const told = what === "learn" ? await learn(threads, game, Number(v.rounds)) : what === "decks" ? await decks(threads, game, Number(v.runs), care) : what === "cards" ? await these(threads, game, v.card!.split(","), Number(v.fights), care, v.beside?.split(","), Number(v.again)) : await levers(threads, game, care);
     if (v.out !== undefined) writeFileSync(v.out, JSON.stringify(told));
   } finally {
     await threads.end();
@@ -111,12 +112,20 @@ async function decks(threads: Threads, game: string, runs: number, care: Care): 
     const f = far(await runsOf(threads, game, worth, care, seeds(RUNS, runs), who));
     // A game with rules of its own cannot be gone on with past a loss: there the runs as they are must tell.
     const own = manifestOf(game).rules === "own";
-    const on = own ? [] : (await runsOf(threads, game, worth, care, seeds(ON, Math.ceil(runs / 3)), { on: true, ...who })).flatMap((r) => r.met);
-    const costs = [1, 2, 3, 4].map((a) => mean(on.flatMap((m) => (m.act === a ? [m.cost] : []))));
-    told[by] = { ...f, costs, met: on };
-    console.log(`  ${name.padEnd(26)} ${farSaid(f)}${own ? "" : `; health a fight, going on past every loss, by act ${costs.filter((c) => !Number.isNaN(c)).map(whole).join(" / ")}`}`);
+    const on = own ? [] : (await runsOf(threads, game, worth, care, seeds(ON, Math.ceil(runs / 3)), { on: true, ...who })).map((r) => r.met);
+    const costs = [1, 2, 3, 4].map((a) => mean(on.flat().flatMap((m) => (m.act === a ? [m.cost] : []))));
+    const [lucky, unlucky] = quarters(on);
+    told[by] = { ...f, costs, lucky, unlucky, runs: on };
+    console.log(`  ${name.padEnd(26)} ${farSaid(f)}${own ? "" : `; health a fight, going on past every loss, by act ${costs.filter((c) => !Number.isNaN(c)).map(whole).join(" / ")}; in Act 3 the luckiest quarter of runs ${whole(lucky)}, the unluckiest ${whole(unlucky)}`}`);
   }
   return told;
+}
+
+/** What an ordinary fight of Act 3 cost the luckiest quarter of runs and the unluckiest: how far those in which the deck came together stand from the others. */
+function quarters(runs: readonly Ran["met"][]): readonly [number, number] {
+  const costs = runs.map((met) => mean(met.flatMap((m) => (m.act === 3 && m.tier !== "boss" ? [m.cost] : [])))).filter((c) => !Number.isNaN(c)).sort((a, b) => a - b);
+  const n = Math.max(1, Math.round(costs.length / 4));
+  return [mean(costs.slice(0, n)), mean(costs.slice(-n))];
 }
 
 const known = (game: string): { readonly worth: ReturnType<typeof recall>["worth"]; readonly plan: Plan } => {
@@ -130,11 +139,11 @@ const known = (game: string): { readonly worth: ReturnType<typeof recall>["worth
 const share = (s: Said | undefined): string => (s === undefined ? "".padStart(9) : `${(s.saves * 100).toFixed(0).padStart(5)} ±${(s.give * 100).toFixed(0).padEnd(2)}`);
 
 /** Some cards alone, counted on fights of their own: every card in one fight of so many that a few minutes tell them apart. */
-async function these(threads: Threads, game: string, names: readonly string[], fights: number, care: Care, beside?: readonly string[]): Promise<unknown> {
+async function these(threads: Threads, game: string, names: readonly string[], fights: number, care: Care, beside?: readonly string[], again = 0): Promise<unknown> {
   const { worth, boards: all } = recall(game);
   const boards = all.filter((b) => b.state !== null);
   const each = Math.max(1, Math.round(fights / boards.length));
-  const parts = await threads.many("tries", boards.map((board, at) => ({ game, worth, care, board, at, from: FIGHTS + 500_000, fights: each, only: names, beside })));
+  const parts = await threads.many("tries", boards.map((board, at) => ({ game, worth, care, board, at, from: FIGHTS + 500_000 * (again + 1), fights: each, only: names, beside })));
   const trials = parts.flatMap((p) => p.trials);
   const w = worths(trials, boards);
   cards(game, w);
@@ -157,7 +166,7 @@ function apart(w: Worths, [one, other]: readonly [string, string]): void {
 function cards(game: string, worths: Worths): void {
   const rows = Object.entries(worths.by).sort(([, a], [, b]) => b.all.saves - a.all.saves);
   const [acts, tiers] = [Object.keys(rows[0]![1].acts).map(Number), Object.keys(rows[0]![1].tiers)];
-  console.log(`${game}: of every 100 health a fight would cost, one of these in the deck saves so many (${worths.fights} fights). * is an artifact, + the better side; a starter's line says what one more is worth, so one less is the same turned round.`);
+  console.log(`${game}: of every 100 health a fight would cost, one of these in the deck saves so many (${worths.fights} fights). * is an artifact, + the better side; a starter's line says what one more is worth, so one less is the same turned round. How far its cards differ from each other: about ${(worths.differ * 100).toFixed(0)}.`);
   console.log(`  a fight costs: ${Object.entries(worths.cost).map(([k, c]) => `${k} ${whole(c)}`).join(", ")}`);
   console.log(`  ${"".padEnd(26)}${"all".padStart(5)}      ${acts.map((a) => `Act ${a}`.padEnd(10)).join("")}${tiers.map((t) => t.padEnd(10)).join("")}`);
   for (const [n, x] of rows) console.log(`  ${n.padEnd(24)}${share(x.all)} ${acts.map((a) => share(x.acts[a])).join(" ")} ${tiers.map((t) => share(x.tiers[t])).join(" ")}`);

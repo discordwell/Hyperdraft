@@ -8,7 +8,7 @@ is still a run: not "click to win" beside "cannot win one fight".
 
 ## 1. For the designer
 
-**Ten things.** The numbers behind them were counted from 3,139 public runs of Slay the Spire 2, or from ours.
+**Eleven things.** The numbers behind them were counted from 3,139 public runs of Slay the Spire 2, or from ours.
 
 1. **The foes ask first.** Three energy stay three energy; what a winner's turn deals grows from 11 to 60. That gap is what a deck is for. Write down
    what each act asks a turn, then the cards.
@@ -26,7 +26,10 @@ is still a run: not "click to win" beside "cannot win one fight".
 8. **Who does not pop off** meets the same last act with half the deck. What helps him and not the other: health back between acts, one certain offer before
    each boss, more places a combination can begin. What hits both alike: harder blows, thicker foes.
 9. **One thing that is attack and defence at once,** or a card good in both, beats two cards. Price it as both.
-10. **The deck matters, or the cards are decoration.** Before a pool is widened: does a chosen deck go further than the one a run starts with? (Page two, first question.)
+10. **The deck matters, or the cards are decoration.** Before a pool is widened: does a chosen deck go further than the one a run starts with, and does it matter which card one takes?
+    In five of our games one card differs from another by 2 to 10 of every 100 health a fight costs.
+11. **A card for later** has to be made. In two of our games a player that chose for the last act took the same as one that chose for the next fight, since what was good later was good now.
+    The choice is there where a card costs something at once and pays when the deck is grown.
 
 **To begin with.** Not a target: the tester sets the final ones.
 
@@ -53,7 +56,9 @@ fight door ([`packages/count`](../../yard/packages/count/README.md)).
 | Does it get to know the game? | `pnpm yard count learn` | A game it does not come to play better has nothing in it to learn, or hides it |
 | **Does the deck matter?** | `pnpm yard count decks` | The starting deck, any card and chosen cards fare alike: the fights are over too soon for a deck to show, or ask nothing of it |
 | When is this card better than that one? And in a deck of one kind? | `pnpm yard count cards --card a,b`, with `--beside c,d` | One is better everywhere (raise the other's own idea), or neither ever tells |
+| Does it matter which card one takes? | `pnpm yard count cards`, its first line | Cards that differ by less than 4 of 100: they are near-copies, or the player cannot use them |
 | What is always right, what never? | `pnpm yard count cards` | The top of the table in every column; the bottom in every column |
+| What becomes of a run in which nothing came together? | `pnpm yard count decks`, its last two numbers | The unluckiest quarter of chosen decks pays in Act 3 as much as the starting deck does |
 | Whom does a change hurt? | `pnpm yard count levers` | It takes more from the starting deck than from the chosen one |
 | How soon do two cards meet? | `pnpm yard count draws --cards 20 --draws 3` | |
 | Is there a turn without end? | `pnpm sim:loops` | Its pieces are in one deck by Act 1 |
