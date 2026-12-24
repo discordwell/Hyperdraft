@@ -90,17 +90,19 @@ it("draws one who does nothing as the pause, whatever the reason, and over one w
 // Regression (a reader, 2026-12-24): at Dutch Albrecht's Funeral four men's "+1" and "if you hit him" chips ran into one
 // another in one row, his 3x1 in letters 11 px high.
 it("a man's row too long for his place stands in two lines before it is drawn smaller", () => {
+  const at = (own: number, tail: number, w: number, lids: readonly { x: number; y: number; w: number; h: number }[] = []) => rowFit({ own, tail, high: 80 }, 6, { x: 400, w, foot: 200 }, 24, lids);
   // Dutch's men have 179 each: "+1" is 78 wide and what your hit makes of it 96 to 108.
-  expect(rowFit(78, 108, 6, 179, 24)).toEqual({ lines: 2, natural: 108, k: 1 });
-  expect(rowFit(72, 96, 6, 179, 24)).toEqual({ lines: 2, natural: 96, k: 1 });
-  // One line where it keeps clear of the next man's, or nothing follows his chips; two lines too long are drawn smaller, never under 0.6.
-  expect(rowFit(78, 108, 6, 245, 24)).toEqual({ lines: 1, natural: 192, k: 1 });
-  expect(rowFit(200, 0, 6, 145, 24)).toEqual({ lines: 1, natural: 200, k: 0.725 });
-  expect(rowFit(200, 320, 6, 100, 24)).toEqual({ lines: 2, natural: 320, k: 0.6 });
-  // On a phone the case's file ends in the first man's place: his second line keeps right of it, or he has one line.
-  expect(rowFit(62, 86, 5, 88, 19, 69)).toEqual({ lines: 2, natural: 86, k: 69 / 86 });
-  expect(rowFit(62, 86, 5, 88, 19, 40)).toEqual({ lines: 1, natural: 153, k: 0.6 });
-  expect(rowFit(62, 86, 5, 88, 19, null).lines).toBe(1);
+  expect(at(78, 108, 179)).toEqual({ lines: 2, natural: 108, k: 1, from: 400 });
+  expect(at(72, 96, 179)).toEqual({ lines: 2, natural: 96, k: 1, from: 400 });
+  // One line where it keeps clear of the next man's, or nothing follows his chips; two lines too long are drawn smaller.
+  expect(at(78, 108, 245)).toEqual({ lines: 1, natural: 192, k: 1, from: 400 });
+  expect(at(200, 0, 145)).toEqual({ lines: 1, natural: 200, k: 0.725, from: 400 });
+  expect(at(100, 160, 100)).toEqual({ lines: 2, natural: 160, k: 0.625, from: 400 });
+  // Where the case's file ends in his place his second line stands right of it, or under it, or he has one line: whichever is largest.
+  const file = (to: number, foot: number) => [{ x: 0, y: 0, w: to, h: foot }];
+  expect(at(62, 86, 88, file(410, 160))).toEqual({ lines: 2, natural: 86, k: 72 / 86, from: 416 });
+  expect(at(62, 86, 88, file(460, 130))).toEqual({ lines: 2, natural: 86, k: 70 / 80, from: 400 });
+  expect(at(62, 86, 88, file(460, 160))).toEqual({ lines: 1, natural: 154, k: 88 / 154, from: 400 });
 });
 
 describe("an intent's chips", () => {

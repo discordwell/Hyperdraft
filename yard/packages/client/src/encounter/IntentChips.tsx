@@ -24,6 +24,8 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
+import type { Rect } from "../shared/layout/screens.ts";
+import { overlaps } from "../shared/layout/screens.ts";
 import { EnemyFace } from "../shared/ui/Face.tsx";
 import { StatusChip, Sym, SymChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
@@ -50,24 +52,37 @@ import { answerFor } from "./answer.ts";
 import { dragOf } from "./drag.ts";
 import { AHEAD } from "./ways.ts";
 
-/** The chips' gap in a row, and the smallest a row is drawn to fit its stretch, at u = 1. */
+/** The chips' gap in a row, at u = 1. */
 const GAP = 6;
-const MIN_FIT = 0.6;
+/** The smallest a row is drawn to fit its stretch: a move's number is 12 px high then on a phone. The first man's one line stops at `SPILLS`: past that it runs out over the clear stage before him. */
+const MIN_FIT = 0.45;
+export const SPILLS = 0.6;
 /** What stays clear in a stretch beside a row of chips with a tail, at u = 1, so that it is not read as one with the next man's; where one line leaves less, they stand in two. */
 const APART = 24;
 
+/** A row as it is measured at its full size: what he does now, what follows it (the slot of what stops him, his other move, the turn after), and how high the two stand over one another. */
+export type RowSize = { readonly own: number; readonly tail: number; readonly high: number };
+
 /**
- * How a row of chips goes into a stretch `w` wide: what he does now `own` wide, and what follows it (the slot of what
- * stops him, his other move, the turn after) `tail` wide. In one line where that leaves `apart` clear, else with the
- * tail in a line of its own over his chips, and only then smaller. `high`: how wide a second line may be, null for none. Regression (a reader, 2026-12-24): at Dutch
- * Albrecht's Funeral four men's rows ran into one another, 3x1 in letters 11 px high.
+ * How a row of chips goes into its stretch of the lane: in one line where that leaves `apart` clear, else the way it is
+ * drawn largest: its tail in a line of its own over his chips, under whatever hangs over the stretch (`lids`: the case's
+ * file, the buttons) or right of it, or all in one line, smaller, but no smaller than `spills`. `from`: where the stretch it
+ * was given begins. It is no wider than that, so nobody's row lies on the next man's. Regressions (2026-12-24): at Dutch Albrecht's
+ * Funeral four men's rows ran into one another, 3x1 in letters 11 px high; on a phone, with five men at Lindauer's, the
+ * box that stops the Doorway lay under the next man's 17, and a finger there read his blow.
  */
-export function rowFit(own: number, tail: number, gap: number, w: number, apart: number, high: number | null = w): { readonly lines: 1 | 2; readonly natural: number; readonly k: number } {
-  const at = (natural: number) => Math.max(MIN_FIT, Math.min(1, w / Math.max(1, natural)));
-  const one = tail > 0 ? own + gap + tail : own;
-  const two = Math.max(own, tail);
-  if (tail === 0 || one + apart <= w || high === null || (high < w && high / two < at(one))) return { lines: 1, natural: one, k: at(one) };
-  return { lines: 2, natural: two, k: high < w ? Math.min(1, high / two) : at(two) };
+export function rowFit(row: RowSize, gap: number, slot: { readonly x: number; readonly w: number; readonly foot: number }, apart: number, lids: readonly Rect[] = [], spills = 0): { readonly lines: 1 | 2; readonly natural: number; readonly k: number; readonly from: number } {
+  const { own, tail } = row, end = slot.x + slot.w;
+  const one = tail > 0 ? own + gap + tail : own, two = Math.max(own, tail, 1);
+  const single = { lines: 1 as const, natural: one, k: Math.max(spills, slot.w / Math.max(1, one)), from: slot.x };
+  const over = lids.filter((r) => r.x < end && r.x + r.w > slot.x && r.y < slot.foot);
+  const double = (from: number) => {
+    const lid = Math.max(-Infinity, ...over.filter((r) => r.x + r.w > from).map((r) => r.y + r.h));
+    return { lines: 2 as const, natural: two, k: Math.min(1, (end - from) / two, (slot.foot - lid) / row.high), from };
+  };
+  const ways = tail === 0 || one + apart <= slot.w ? [] : [slot.x, ...over.map((r) => r.x + r.w + gap).filter((x) => x < end)].map(double);
+  const best = [...ways, single].reduce((a, b) => (Math.min(1, b.k) > Math.min(1, a.k) + 1e-6 ? b : a));
+  return { ...best, k: Math.max(MIN_FIT, Math.min(1, best.k)) };
 }
 
 /** The intent an enemy shows now: the one the replay has presented, else the newest observation's. */
@@ -211,10 +226,12 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
 /** What a row of chips carries besides its chips: its data attributes, accessible name and handlers. */
 type RowProps = { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onPointerEnter" | "onClick">;
 
-/** The case band's panel and its on-fill tabs, in page pixels: where a big head's chips may not stand over it. */
-function bandRects(): DOMRect[] {
-  if (typeof document === "undefined") return [];
-  return [...document.querySelectorAll("[data-band], [data-band] .enc-tab")].map((e) => e.getBoundingClientRect());
+/** The case band's panel and its on-fill tabs, in the layout's pixels: where a big head's chips may not stand over it, nor a row's second line. */
+function bandRects(el: HTMLElement): Rect[] {
+  const stage = el.offsetParent;
+  if (!(stage instanceof HTMLElement) || stage.offsetWidth === 0) return [];
+  const at = stage.getBoundingClientRect(), k = at.width / stage.offsetWidth;
+  return [...document.querySelectorAll("[data-band], [data-band] .enc-tab")].map((e) => e.getBoundingClientRect()).map((r) => ({ x: (r.left - at.left) / k, y: (r.top - at.top) / k, w: r.width / k, h: r.height / k }));
 }
 
 /**
@@ -241,33 +258,26 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : `tail${props.tailKey ?? ""}|`}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
   const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number; readonly lines: 1 | 2 } | null>(null);
   const own = useRef<HTMLSpanElement>(null), behind = useRef<HTMLSpanElement>(null);
-  // Where a second line would stand on the case's file, the row keeps right of it (`from`), or to one line where that
-  // leaves it too little.
-  const [low, setLow] = useState<{ readonly key: string; readonly from: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;
     if (el === null) return;
-    const mine = own.current?.offsetWidth ?? el.offsetWidth, tail = behind.current?.offsetWidth ?? 0;
-    // A row at a door is placed by its one line's height (ways.ts).
-    const past = low?.key === key ? low.from : null;
-    const { lines, natural, k } = rowFit(mine, tail, GAP * u, slot.w, APART * u, props.door === true ? null : past === null ? slot.w : slot.x + slot.w - past);
+    const mine = own.current, tail = behind.current;
+    const band = bandRects(el), gap = GAP * u, first = m.layout.chips[0]?.x === props.slot.x;
+    const size = { own: mine?.offsetWidth ?? el.offsetWidth, tail: tail?.offsetWidth ?? 0, high: (mine?.offsetHeight ?? 0) + gap + (tail?.offsetHeight ?? 0) };
+    // A row at a door is placed by its one line's height (ways.ts), whatever follows in it.
+    const { lines, natural, k, from } = rowFit(props.door === true && size.tail > 0 ? { own: size.own + gap + size.tail, tail: 0, high: size.high } : size, gap, slot, APART * u, [...band, m.layout.runBar], first ? SPILLS : 0);
     const w = natural * k;
     // The first man's row, too long even at its smallest, runs out over the clear stage before him, not under the next man's.
-    const spills = w > slot.w && m.layout.chips[0]?.x === props.slot.x;
-    const left = slot.align === "end" || spills || (lines === 2 && past !== null) ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
+    const spills = w > slot.w && first;
+    const left = slot.align === "end" || spills ? slot.w - w : slot.align === "start" ? from - slot.x : Math.max(from - slot.x, Math.min(slot.w - w, slot.over - slot.x - w / 2));
     if (fit === null || fit.key !== key || fit.lines !== lines || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) {
       setFit({ key, left, k, lines });
       return;
     }
-    if (lines === 2 && past === null) {
-      const r = el.getBoundingClientRect();
-      const on = bandRects().filter((b) => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom);
-      if (on.length > 0) setLow({ key, from: Math.max(...on.map((b) => b.right)) + GAP * u });
-    }
     // Placed over a big head: beside it instead when the band's panel or a tab stands there.
     if (props.slot.beside !== undefined && aside !== over) {
-      const r = el.getBoundingClientRect();
-      if (bandRects().some((b) => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom)) setAside(over);
+      const at = { x: slot.x + left, y: slot.foot - el.offsetHeight * k, w, h: el.offsetHeight * k };
+      if (band.some((b) => overlaps(b, at))) setAside(over);
     }
   });
   const placed = fit !== null && fit.key === key;
@@ -291,7 +301,8 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         ...(placed ? tapScale(fit.k) : {}),
         transformOrigin: placed && fit.k < 1 ? "0 100%" : "50% 100%",
         visibility: placed ? "visible" : "hidden",
-        zIndex: props.door === true ? 1 : "var(--z-live)",
+        // One with a box to press in it over the next man's, whose chips are pressed a little beside themselves too (TapPad.tsx).
+        zIndex: props.door === true ? 1 : props.tail === undefined ? "var(--z-live)" : "calc(var(--z-live) + 1)",
         cursor: props.cursor,
       }}
     >
