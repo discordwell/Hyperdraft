@@ -87,6 +87,8 @@ export type Frame = {
   readonly home: string;
   /** The last fight, where it was lost and the game can say why (lookback/): which it was, null where nobody knows, and the button that asks. */
   readonly lost?: { readonly fight: string | null; readonly Button: ComponentType } | null;
+  /** The game's Tutorial, in a game that has one here: what its button says, what it is, and what opens it. */
+  readonly tutorial?: { readonly title: string; readonly line: string; readonly open: () => void };
 };
 export const FrameContext = createContext<Frame | null>(null);
 export function useFrame(): Frame {
