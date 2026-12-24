@@ -459,7 +459,7 @@ export const POWER_EVS: readonly CageCardEv[] = [
  *
  * `swing` (the Hard tuning, 2026-12-22; the Doorman): said after a move's hits, where none of them got past his Block or
  * his bars the door swings back on the thing, and it takes n Fright; at the last of its nerve the door shuts on it
- * (index.ts `swing`). `burn` (the Masked Man, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
+ * (index.ts `swing`). `burn` (the Fire Eater, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
  * blow a turn later still. `throws` (the Doorman at the Chains, 2026-12-24): the lock that sprang open as this turn started
  * hits him for n, whatever else has made the thing's hits harder or softer (foes/scp_2317.ts `throwLock`). `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an

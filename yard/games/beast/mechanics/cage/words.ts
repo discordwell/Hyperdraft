@@ -81,7 +81,7 @@ export function numberWord(n: number): string {
   return `${ONES[Math.floor(n / 100)]!} hundred${rest === 0 ? "" : ` and ${numberWord(rest)}`}`;
 }
 
-/** "Chair 1", "Chair 1 and Night Guard 3", "Chair 1, Chair 2 and Night Guard 3". */
+/** "Chair 1", "Chair 1 and Site Security 3", "Chair 1, Chair 2 and Site Security 3". */
 export function nameList(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
 }
@@ -883,7 +883,7 @@ const PUSH_HALVED = "However many cards or things halve a thing's push, it is ha
 /** One rule an entry, as section 2 says it (13.1 `rules`), at the cage's draft numbers. */
 export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.nerve", text: "A thing breaks once its Fright reaches the number shown on it, and runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, a thing gets out some other way, or a thing's own rule or move takes it off." },
-  // Each thing's push is its own (`ThingData.push`): Drain Hands (Euclid) push as hard as a Hall Moth (Safe).
+  // Each thing's push is its own (`ThingData.push`): Fox Shield (Euclid) push as hard as a D-Class (Safe).
   { id: "cage.push", text: `Once in the cage, a thing pushes the bars with its own push, shown on it, whatever its class. Some push harder or softer for what you do or for who is in there with them, and it says how on them. ${PUSH_HALVED}` },
   { id: "cage.panic", text: "Fright past what a thing breaks at is extra push: in the cage every point of it pushes the bars one harder. A thing with none is calm. Calming the cage takes it off: Duck leaves each thing half its extra push, rounded down, and any other calm leaves none on what it calms." },
   // The owner, 2026-12-22: "adding a card that's kind of mid is a cost" (bag.ts).
@@ -1144,10 +1144,10 @@ export function cageTell(ev: MechEvent, words: Words): string | null {
 }
 
 /**
- * A thing by its name as the Enemies list names it: with its number beside another of its name ("Hall Moth 2"), and
- * under the game's `foeNumbers: "twins"` alone without one ("Night Guard"). "thing 2" once it is off the board. The
+ * A thing by its name as the Enemies list names it: with its number beside another of its name ("D-Class 2"), and
+ * under the game's `foeNumbers: "twins"` alone without one ("Site Security"). "thing 2" once it is off the board. The
  * number is its place among those of its name, from 1. Regression (a first-time player, 2026-12-22): it was its place
- * among all that came, so two moths beside SCP-173 were Hall Moth 2 and Hall Moth 3, and there was no Hall Moth 1.
+ * among all that came, so two moths beside SCP-173 were D-Class 2 and D-Class 3, and there was no D-Class 1.
  */
 export function thingName(es: EncSim, uid: number): string {
   // Those on the board and those shut in this fight, as core's `foeName` counts twins (T5 r7, looker-screen S5 and
@@ -1168,9 +1168,9 @@ export function thingName(es: EncSim, uid: number): string {
 }
 
 /**
- * An event's words with the thing it is about named ("Hall Moth 1 runs into the cage."), for the port's `say` (core
+ * An event's words with the thing it is about named ("D-Class 1 runs into the cage."), for the port's `say` (core
  * `emitMech`), which can read the board where `tell` cannot. A count a card raised is told with its new total, as
- * Block is ("You put up 6 bars, to 12.", "The Thing up the Flagpole counts your cards, and the cage takes 3 panic, to 5.").
+ * Block is ("You put up 6 bars, to 12.", "SCP-076-2 counts your cards, and the cage takes 3 panic, to 5.").
  */
 export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: number): string | null {
   const line = cageLine(ev, n, foe === undefined ? [] : [thingName(es, foe)]);
@@ -1802,7 +1802,7 @@ export function familyMarks(es: EncSim, s: CageState): ReadonlyMap<number, reado
 const CLASS_NAMES: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
 /**
- * One thing's line: "Hall Moth 1 (Safe): Fright 11 of nerve 8, 3 past it; in the cage, pushing 7. Jumpy: every Loud
+ * One thing's line: "D-Class 1 (Safe): Fright 11 of nerve 8, 3 past it; in the cage, pushing 7. Jumpy: every Loud
  * number lands on it twice." Its whole nerve is the cage's word (2.1); the chassis's row says the nerve it has left.
  */
 function thingLine(x: CageThing): string {
@@ -1902,7 +1902,19 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, what it asks and pays, or where it stands.
   if (v.step !== undefined) lines.push(`  ${stepLine(v.step)}`);
   if (v.oneHand !== undefined) lines.push(...oneHandLines(v.oneHand, name));
-  return lines;
+  return asListed(lines, v.things);
+}
+
+/**
+ * Lines with each of several of a name numbered as the text game's own list and its commands number it, by its uid.
+ * Regression (found in a playthrough, 2026-12-24): the list had Little Bear 2 and 3 and the cage's lines Little Bear 1
+ * and 2, so "Little Bear 2" was two of them.
+ */
+function asListed(lines: readonly string[], things: CageView["things"]): readonly string[] {
+  const listed = new Map(things.filter((x) => / \d+$/.test(x.name)).map((x) => [x.name, x.name.replace(/\d+$/, String(x.uid))]));
+  if (listed.size === 0) return lines;
+  const any = new RegExp(`(?:${[...listed.keys()].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?!\\d)`, "g");
+  return lines.map((line) => line.replace(any, (n) => listed.get(n)!));
 }
 
 /** What a rung of a one-hand room pays, in words. */
@@ -1937,7 +1949,7 @@ function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
   const now = (r: RungView): string => (r.now === "got" ? " Yours." : r.now === "held" ? " Yours if the door shuts." : "");
   return [
     `  One hand, and the room is over.${v.asleep.length === 0 ? "" : ` Asleep, and hitting nobody unless a card of yours frightens them: ${nameList(v.asleep.map(name))}.`}`,
-    ...(v.behind.length === 0 ? [] : [`  Awake, but only the hardest of those left outside hits you: ${nameList(v.behind.map(name))}.`]),
+    ...(v.behind.length === 0 ? [] : [`  Awake: ${nameList(v.behind.map(name))}. Of those left outside, only the one that hits hardest hits you.`]),
     ...v.rungs.map((r) => {
       const asks = r.push !== undefined ? `Shut the door on a push of ${r.push}` : r.heads === undefined ? (r.on === null || r.on === undefined ? "Shut in" : `Shut in ${name(r.on)}`) : `Shut in ${numberWord(r.heads)}`;
       return `  ${asks}: ${rungPays(r)}.${now(r)}`;

@@ -1,4 +1,4 @@
-// The Thing in Gold (2026-12-22): it grants a wish a turn. The first card he plays comes back to his hand, and playing it
+// SCP-738 (2026-12-22): he grants a wish a turn. The first card he plays comes back to his hand, and playing it
 // again is what makes it hit harder, so the question is which card is worth having twice, and how often.
 
 import type { FoeState } from "../../types.ts";
@@ -14,14 +14,14 @@ const grown = (me: FoeState): number => me.own?.["hits"] ?? 0;
 
 export const gold: Foe = {
   // The critic's words, asked for as they stand (2026-12-22).
-  says: (hard) => `It hands back your first card each turn. Play that card again and the thing hits ${harder(hard)} harder.`,
+  says: (hard) => `He hands back your first card each turn. Play it again, and he hits ${harder(hard)} harder all fight.`,
   more: [
-    "The card comes back as it is done, with all it did. Leave it in your hand and the thing hits no harder.",
-    "Each of its hits grows, each time you play that card again, and stays grown for the fight, after it gets out of the cage too.",
+    "The card comes back as it is done, with all it did. Leave it in your hand and he hits no harder.",
+    "Each of his hits grows, each time you play that card again, and stays grown for the fight, after he gets out of the cage too.",
     "The second time you play it, it goes to your discard pile as usual.",
     "A card used up as you play it does not come back, and your next card does not in its place.",
-    "It hands nothing back from inside the cage, so the card that makes it run in does not come back. Nothing you play makes it hit harder in there.",
-    "Two of them hand back one card a turn between them, and only the one that did hits harder for it.",
+    "He hands nothing back from inside the cage, so the card that makes him run in does not come back. Nothing you play makes him hit harder in there.",
+    "Two of them hand back one card a turn between them, and only the one who did hits harder for it.",
   ],
   at: {
     turnStart: ({ me }) => {

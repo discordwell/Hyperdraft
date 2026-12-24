@@ -87,7 +87,7 @@ export type EndOffer = {
   /** The things the door shuts in as one cell, and the things a burst lets out (each Cornered once more). By uid. */
   readonly caught: readonly number[];
   readonly out: readonly number[];
-  /** Those of `caught` and `out` that are loose now and walk into the cage by themselves before the door is judged (the Thing in the Wall). By uid. */
+  /** Those of `caught` and `out` that are loose now and walk into the cage by themselves before the door is judged (SCP-650). By uid. */
   readonly walksIn: readonly number[];
   /** How many get out of the door as it shuts, by a rule of their own (mechanics/cage/foes `slips`). */
   readonly slips: number;
@@ -132,7 +132,7 @@ export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">)
 
 /**
  * What the cage's plate counts against the push: the bars the door is judged on, with what the loose things pull for under
- * Tug of War (`CageView.pull`, 2026-12-24), and fewer than are up while the Thing in the Old Wing is in the cage
+ * Tug of War (`CageView.pull`, 2026-12-24), and fewer than are up while SCP-4975 is in the cage
  * (`CageView.counted`).
  */
 export const barsDrawn = (c: Pick<CageView, "bars" | "counted" | "pull">): number => Math.min(c.bars + (c.pull ?? 0), c.counted?.inside === true ? c.counted.bars : Infinity);
@@ -268,7 +268,7 @@ export type CageTurn = {
   readonly signs: readonly FoeSign[];
   /** The thing whose antimemetic field takes his cards, by its uid, and whether the next card he plays costs him one of his hand, and the Block a card it takes is worth to him; null with none (cage/field.ts `fieldAhead`). */
   readonly field: { readonly by: number; readonly next: boolean; readonly block: number } | null;
-  /** The Fright a Typewriter's noise would give each thing as the turn ends, by uid: his loudest card's, landing once more (foes/typewriter.ts). None without one. */
+  /** The Fright a Sound Man's noise would give each thing as the turn ends, by uid: his loudest card's, landing once more (foes/typewriter.ts). None without one. */
   readonly typed: Readonly<Record<string, number>>;
   /** The Fright each thing would stand at once the cage has burst as the turn ends now, by uid (Stampede, 2026-12-24); none where the bars hold. */
   readonly tramples: Readonly<Record<string, number>>;
@@ -367,7 +367,7 @@ export type Healer = "rest" | "acts" | { readonly bonus: string } | "other";
 /** A heal the page says over the page it came to (`Local.rest`): how much, and what healed him. */
 export type Healed = { readonly heal: number; readonly by: Healer };
 
-/** A card left in his hand that a Clerk has cut him for, and for how much, all of them together. */
+/** A card left in his hand that Law's Left Hand has cut him for, and for how much, all of them together. */
 export type WasCut = { readonly card: number; readonly n: number };
 
 /**
@@ -404,7 +404,7 @@ export type Local = {
   readonly rest: Healed | null;
   readonly scene: number;
   readonly told: CageTold | null;
-  /** The cards left in his hand that a Clerk has cut him for as the turn ends, by uid, each with what he cut (2026-12-22); absent: none. */
+  /** The cards left in his hand that Law's Left Hand has cut him for as the turn ends, by uid, each with what he cut (2026-12-22); absent: none. */
   readonly cuts?: readonly WasCut[];
   /** The act seam the last step told (seam.ts `seamOf`), drawn before the row's scenes; null or absent: none. */
   readonly seam?: Seam | null;
@@ -917,7 +917,7 @@ export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { cre
  * The art run's id of each thing of the pack (`char.<id>.<pose>` in art-runs/yard-beast/final/gloss), by its content key
  * (content/keys.ts `THING_KEYS`): its content id, `beast_<key>`, since G1 (2026-12-17) moved the art tables' rows and
  * the kept pictures to the pool's ids. The 3D cast reads the key behind `beast_` (client/skin/cast.ts `aliases`). The
- * Night Guard is the kept office guard's pictures (packet section 7).
+ * Site Security is the kept office guard's pictures (packet section 7).
  */
 export const THING_ART = {
   moth: "beast_moth",
@@ -1104,7 +1104,7 @@ export type ThingLineProps = {
  * its offer's `name`, its label chip "End turn"; while the pack offers `hold`, a second control beside it
  * (`CONTROL.holdDoor`) with its own name and price. Each anchors a tooltip; the hits after each are under it.
  */
-export type EndsProps = { readonly ends: readonly EndOffer[]; /** Those that lose the dare the card in the air takes, as they would then be (`PlayPreview.ends`). */ readonly then?: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
+export type EndsProps = { readonly ends: readonly EndOffer[]; /** The health he has as the page shows it. */ readonly hp: number; /** Told which of their keys is pointed at. */ readonly point?: (on: EndOffer["payload"] | null) => void; /** Those that lose the dare the card in the air takes, as they would then be (`PlayPreview.ends`). */ readonly then?: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the turn's Loud on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };

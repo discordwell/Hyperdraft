@@ -11,6 +11,7 @@ import { LAST_STOP, NEW_PROFILE, SCHEMA, cardLabel, contentHash, dealTable, figh
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import { stopLine } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { game } from "../content/index.ts";
 import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { BOSS_STARTS } from "./boss-start.ts";
@@ -345,8 +346,8 @@ function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
 function headsOf(g: Game, state: GameState): Pick<DelveObs, "heads" | "king"> {
   const { map } = state.run;
   if (map === undefined) return {};
-  const king = kingAhead(g, state.run);
-  return { ...(king === null ? {} : { king }), heads: Object.fromEntries(map.stops.flatMap((s) => {
+  const king = kingAhead(g, state.run), beaten = state.screen.screen === "over" && state.screen.result === "won";
+  return { ...(king === null ? {} : { king: beaten ? { ...king, says: stopLine({ been: "taken" }) } : king }), heads: Object.fromEntries(map.stops.flatMap((s) => {
     const who = waitingAt(g, state.run, s);
     return who === null ? [] : [[s.id, who] as const];
   })) };
@@ -454,7 +455,7 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
 
 /** On the run's last page, her way through it; on every other, her way through the act, which its map shows. */
 const digSeen = (g: Game, state: GameState): Pick<DelveObs, "dig" | "dug"> =>
-  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : { dug: dugHere(g, state.run) };
+  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : { dug: dugHere(g, state.run, state.screen.screen === "encounter" ? state.screen.enc : null) };
 
 /** The foes that stand on a page, from the left. */
 const standingOn = (o: Observation): readonly number[] => (o.screen.view === "encounter" ? o.screen.enemies.map((e) => e.uid as unknown as number) : []);

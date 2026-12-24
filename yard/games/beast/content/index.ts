@@ -247,7 +247,7 @@ const words: Partial<Words> = {
   statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" },
   // LN229 (ask T7-health-forms): what a thing loses to a scare, where its row's label is "Fright left to break".
   healthLost: "Fright to break",
-  // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.
+  // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "D-Class 1 mends 4, to 4." as healing.
   foeRecovers: "gets back",
   // Promise 14 (T5 r5, LN255): the shop never takes the last of each kept card, and its page says why.
   keptWhy: "one of each stays in every deck, because every cage needs bars, a calm and a noise",
