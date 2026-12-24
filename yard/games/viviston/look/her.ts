@@ -1,6 +1,7 @@
 // Her, as she is painted: one picture whose openings are cut through, and behind them what she carries. She is drawn anew when something new is told, and stays; what moves her is the page, that shifts the picture.
 import type { Answers, Her, Part, Told, View } from '../client/ship.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
+import { type Dent, dented as withDents } from '../client/fight/bends.ts';
 import { gold } from '../client/fight/gold.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { shortened } from '../client/short.ts';
@@ -85,7 +86,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let empties = true, view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
   /** The racks whose containers are in the picture of her. */ let shows: ReadonlySet<number> = new Set();
-  let sinks: Readonly<Record<string, number>> = {}, golden: Readonly<Record<string, number>> = {}, blow: { readonly t: number; readonly harm: number; /** A blunt one: that way it pushed her, and for so many seconds she comes back. */ readonly push?: Spot & { readonly back: number } } = { t: -9, harm: 0 }, /* since when she drifts off, and where she was seen last, and when, before the page after it: from there she goes on, slower and slower, to where she lies (asked for so, 2026-12-23) */ died = -99, left: (Spot & { readonly long: number; readonly t: number }) | null = null; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
+  let sinks: Readonly<Record<string, number>> = {}, golden: Readonly<Record<string, number>> = {}, dented: Readonly<Record<string, readonly Dent[]>> = {}, blow: { readonly t: number; readonly harm: number; /** A blunt one: that way it pushed her, and for so many seconds she comes back. */ readonly push?: Spot & { readonly back: number } } = { t: -9, harm: 0 }, /* since when she drifts off, and where she was seen last, and when, before the page after it: from there she goes on, slower and slower, to where she lies (asked for so, 2026-12-23) */ died = -99, left: (Spot & { readonly long: number; readonly t: number }) | null = null; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
   F.wounds.forEach(({ x, y }, i) => places.set(`rib:${i}`, { x, y, r: 30 }));
   const ribs = F.wounds.map(({ x }) => (F.bays === undefined ? lights(bright, x) : { get picture() { return rims(x); }, left: x - LAMP.r }));
   // What her skin is where an arm grows out of it, as she is lit.
@@ -186,6 +187,13 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const unheard = new Set<string>(), touches = (id: string): void => { if (closed(id).in > 0 && unheard.delete(id)) { sound.sits({ after: joined.has(id) ? 1000 * TOUCHES : 0 }); /* and its machine, which waited for it */ if (closes === 0) closes = requestAnimationFrame(close); } };
   const woken = (n: string, trio: readonly Part[]): number => { const now = performance.now() / 1000; if (trio.some((q) => fresh.has(q.id))) { for (const q of trio) fresh.delete(q.id); if (!woke.has(n)) sound.bay(machineOf(trio.map((q) => q.what ?? ''))); if (!still) woke.set(n, now); } const since = woke.get(n); if (since === undefined) return 1; const how = clamp((now - since) / WAKES); if (how >= 1) woke.delete(n); else if (closes === 0) closes = requestAnimationFrame(close); return how; };
   if (!still && F.bays !== undefined) addEventListener('pointerdown', () => { if (joined.size + lifting.size > 0) { joined.clear(); lifting.clear(); void anew(); } }, { capture: true });
+  /** The picture of this container as it stands there: one that held a blow is dented (asked for so, 2026-12-24). */
+  const boxOf = (id: string): HTMLImageElement | HTMLCanvasElement => {
+    const n = paintNumber(boxPaint(Number(id.slice(4)), racks)), im = boxes[n] ?? boxes[0]!, dents = dented[id]; if (dents === undefined || F.bays === undefined) return im;
+    const { wide, high } = F.bays.box, of = `${n} ${JSON.stringify(dents)}`, had = bent.get(id); if (had?.of === of) return had.picture;
+    const picture = withDents(wide, high, (g) => g.drawImage(im, -wide / 2, -high / 2, wide, high), dents); bent.set(id, { of, picture }); return picture;
+  };
+  const bent = new Map<string, { readonly of: string; readonly picture: HTMLCanvasElement }>();
   /** What she carries, in her open hold. */
   function inside(b: CanvasRenderingContext2D, bays: Bays): void {
     const all = standing(bays), lit = (id: string): number => parts.find((q) => q.id === id)?.lit ?? 0, those = seated();
@@ -206,7 +214,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     });
     b.restore();
     for (let i = 0; i < cradlesOf(racks); i++) cradle(b, cradleAt(bays, BAYS * IN_BAY + i), makeOf(i), gum);
-    stow(b, stowed().map((rack): Stowed => { const id = `box:${rack}`, paint = boxPaint(rack, racks), far = golden[id]; return { at: all.get(rack)!, picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint, lit: lit(id), ...(far === undefined ? {} : { gold: far }) }; }));
+    stow(b, stowed().map((rack): Stowed => { const id = `box:${rack}`, paint = boxPaint(rack, racks), far = golden[id]; return { at: all.get(rack)!, picture: boxOf(id), paint, lit: lit(id), ...(far === undefined ? {} : { gold: far }) }; }));
   }
   /** The halves of her bays that are drawn as machines, by their bay and whether it is the lower one. */
   let machines: ReadonlySet<string> = new Set();
@@ -267,7 +275,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     if (glow.width !== canvas.width || glow.height !== canvas.height) { glow.width = canvas.width; glow.height = canvas.height; }
     const d = canvas.width / Math.max(1, w); r.setTransform(1, 0, 0, 1, 0, 0); r.clearRect(0, 0, glow.width, glow.height); r.setTransform(k * d, 0, 0, k * d, ox * d, oy * d);
     let held = false;
-    for (const [id, n] of lit) { const p = id.startsWith('box:') ? places.get(id) : undefined; if (p === undefined) continue; held = true; r.globalAlpha = n; const [a, b] = p.half!; r.drawImage(boxes[paintNumber(boxPaint(Number(id.slice(4)), racks))] ?? boxes[0]!, p.x - a + 1, p.y - b + 1, 2 * a - 2, 2 * b - 2); r.fillStyle = 'rgba(255,222,160,.30)'; r.fillRect(p.x - a + 1, p.y - b + 1, 2 * a - 2, 2 * b - 2); r.strokeStyle = '#ffd27a'; r.lineWidth = 4; r.strokeRect(p.x - a + 3, p.y - b + 3, 2 * a - 6, 2 * b - 6); }
+    for (const [id, n] of lit) { const p = id.startsWith('box:') ? places.get(id) : undefined; if (p === undefined) continue; held = true; r.globalAlpha = n; const [a, b] = p.half!; r.drawImage(boxOf(id), p.x - a + 1, p.y - b + 1, 2 * a - 2, 2 * b - 2); r.fillStyle = 'rgba(255,222,160,.30)'; r.fillRect(p.x - a + 1, p.y - b + 1, 2 * a - 2, 2 * b - 2); r.strokeStyle = '#ffd27a'; r.lineWidth = 4; r.strokeRect(p.x - a + 3, p.y - b + 3, 2 * a - 6, 2 * b - 6); }
     if (held) { r.globalAlpha = 1; r.globalCompositeOperation = 'destination-out'; r.drawImage(bright, 0, 0, F.w, F.h); r.globalCompositeOperation = 'source-over'; }
     for (const [id, n] of lit) { const rib = id.startsWith('rib:') ? ribs[Number(id.slice(4))] : undefined; if (rib !== undefined) { r.globalAlpha = n; r.drawImage(rib.picture, rib.left, 0); } }
   }
@@ -363,7 +371,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       if (what.view !== undefined) { if (dead === 'goes' && view !== null) { const o = shift(), [mx, my] = middle(); left = { x: mx + o.x, y: my + o.y, long: F.w * k * o.s, t: performance.now() / 1000 }; } view = what.view; }
       if (what.parts !== undefined) { const had = new Set(parts.map((q) => q.id)), /* one that an arm carries over is out of sight until it is set in, and has no movement of its own */ news = F.bays === undefined || had.size === 0 || !seen() ? [] : what.parts.filter((q) => q.seat !== undefined && q.id !== MAYBE && !away(q) && !had.has(q.id));
         if (/* when many have come, it is another page or another run */ news.length <= SEATS) for (const { id } of news) { if (!still) joined.set(id, performance.now() / 1000); fresh.add(id); unheard.add(id); }
-        parts = what.parts; if (joined.size > 0 && closes === 0) closes = requestAnimationFrame(close); } if (what.golden !== undefined) golden = what.golden; if (what.sinks !== undefined) sinks = what.sinks; if (what.racks !== undefined) empties = what.racks;
+        parts = what.parts; if (joined.size > 0 && closes === 0) closes = requestAnimationFrame(close); } if (what.golden !== undefined) golden = what.golden; if (what.dented !== undefined) dented = what.dented; if (what.sinks !== undefined) sinks = what.sinks; if (what.racks !== undefined) empties = what.racks;
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
       if (what.gapes !== undefined || what.lamps !== undefined) { gapes = what.gapes ?? gapes; lamps = what.lamps ?? lamps; if (view !== null && eases === 0) eases = requestAnimationFrame(ease); if (Object.keys(what).every((q) => q === 'gapes' || q === 'lamps')) return; }
       if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') { died = t; left = null; } else if (dead !== 'goes') { died = -99; left = null; } dead = what.dead; for (const c of sheets) if (c !== glow) dims(c, dead, still); if (eye !== null) dims(eye.canvas, dead, still); eyes?.dead(dead ?? null); goes(wants); }
