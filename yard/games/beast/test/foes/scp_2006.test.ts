@@ -63,11 +63,12 @@ describe("SCP-2006", () => {
     expect(again).toBeLessThan(first!);
   });
 
-  // Held apart: a card that gives Chills too, for the first of them frighten it at once and in full.
+  // Held apart: a card that gives Chills too, for the first of them frighten it at once and in full, and Biggest Giveaway
+  // Ever, which gives more for every card used up from then on, itself the first.
   it.each([0, 1])("gets what the card in the hand says from every card of the pool that it has seen (made better: %s)", (tier) => {
     const off: string[] = [];
     let held = 0;
-    for (const k of KIND_KEYS) {
+    for (const k of KIND_KEYS.filter((x) => x !== "giveaway")) {
       const f = knowing(fight([[k, tier], "duck", "duck"], { bars: 6, before: (_es, c) => void Object.assign(c, { hype: 5, noise: 7, drawn: 2 }) }), k);
       const def = f.game.content.cards[kindId(k)]!;
       const g = plays(f, 0);
