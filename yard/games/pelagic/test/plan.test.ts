@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { coreDeal, corePlan, unplanned } from "../../../packages/wiki/src/plan/core.ts";
 import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
 import { held, rolls } from "../../../packages/wiki/src/plan/held.ts";
+import { contrast } from "../../../packages/wiki/src/plan/look.ts";
 import { planFaults, usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
 import { game } from "../content/index.ts";
 import { FIGHT_SPECS } from "../content/fights.ts";
@@ -15,7 +16,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { unknownPool } from "../mechanics/fall/gang.ts";
 import { marks } from "../skin/marks.ts";
 import { wikiData } from "../wiki/index.ts";
-import { PLANNED, own } from "../wiki/plan.ts";
+import { PLANNED, css, own } from "../wiki/plan.ts";
 
 const source: PlanSource = { game, foldsFrom: wikiData.foldsFrom!, wiki: { title: "Pelagic" }, art: { card: (id) => `card/${id}`, relic: (id) => `relic/${id}` } };
 const plan = corePlan(source, own);
@@ -28,6 +29,12 @@ describe("the plan of a run", () => {
     expect(planFaults(plan)).toEqual([]);
     const undrawn = Object.entries(SLICE_KEEPSAKES).flatMap(([k, r]) => (FIGHTS.some((f) => f.key === r.of && f.undrawn === true) ? [`r:${idOf(k)}`] : []));
     expect(unplanned(source, plan).sort()).toEqual([...KIN.flatMap((k) => [1, 2, 3].map((act) => `c:${idOf(k)}_${act}`)), ...undrawn].sort());
+  });
+
+  // Regression (2026-12-24, seen in a build): pale letters on the wiki's pale paper.
+  it("can be read on the paper of the game's own wiki", () => {
+    const inWiki = Object.fromEntries([.../:root\.pl-in \{([^}]*)\}/.exec(css)![1]!.matchAll(/--pl-(\w+): (#\w{6});/g)].map(([, name, colour]) => [name!, colour!]));
+    for (const letters of ["ink", "soft", "hard"]) expect([letters, contrast(inWiki[letters]!, inWiki["paper"]!) >= 4.5]).toEqual([letters, true]);
   });
 
   it("marks each stop as the slope does", () => {
