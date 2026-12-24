@@ -79,6 +79,8 @@ export const isOpen = (w: Waits | undefined, at: Reached): boolean =>
 type Entry = {
   readonly id: string;
   readonly name: string;
+  /** What tells it from another of the same name, said beside it: "of the Ferry Job". */
+  readonly beside?: string;
   readonly waits?: Waits;
   /** What a player would type for it before they know the game's own word. Nothing shows them; the search finds by them. */
   readonly asks?: readonly string[];
