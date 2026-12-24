@@ -7,12 +7,13 @@ import { blank, encodePng } from "../../../../tools/art/built/png.ts";
 import { INK, ramp } from "../skin.tsx";
 import { cover } from "../skin/cover.ts";
 
-it("is a whole picture with Wren's face in it", () => {
-  const r = cover(), lips = new Set(ramp(INK.lips)), mouth = r.pixels.flatMap((ink, i) => (lips.has(ink) ? [i % r.w] : []));
+it("is a whole picture with her lamp lit in its left third, and the windows of her house in the middle one", () => {
+  const r = cover(), lamps = new Set(ramp(INK.lamp).slice(8)), third = [0, 0, 0];
+  r.pixels.forEach((ink, i) => lamps.has(ink) && third[Math.floor(((i % r.w) * 3) / r.w)]!++);
   expect([r.w, r.h]).toEqual([240, 150]);
   expect(r.pixels.every(Boolean)).toBe(true);
-  expect(mouth.length).toBeGreaterThan(0);
-  expect(Math.max(...mouth)).toBeLessThan(r.w / 2);
+  expect(third[0]).toBeGreaterThan(20);
+  expect(third[1]).toBeGreaterThan(50);
   const file = process.env["COVER"];
   if (file === undefined) return;
   const u = 5, image = blank(r.w * u, r.h * u);
