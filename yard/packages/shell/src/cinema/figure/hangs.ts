@@ -44,7 +44,9 @@ type Hung = {
   readonly was: THREE.Vector3;
 };
 
-const DOWN = new THREE.Vector3(0, -1, 0);
+const DOWN = new THREE.Vector3(0, -1, 0), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+/** How much of its drift is to and from the one who looks. */
+const DEEP = 0.8;
 
 /**
  * `model`: the figure as its file has it, standing; `turned`: the node that turns it about its upright. Answers with what
@@ -57,7 +59,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
     const upright = model.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
     const side = name.replace(/^[a-z]+/, ""), hip = model.getObjectByName(`leg${side}`) ?? null, knee = model.getObjectByName(`shin${side}`) ?? null, ankle = model.getObjectByName(`shoe${side}`) ?? null, thigh = by.thigh === undefined ? null : hip;
     const leg = by.leg === undefined || hip === null || knee === null || ankle === null ? null : { hip, knee, ankle, rest: model.worldToLocal(ankle.getWorldPosition(new THREE.Vector3())).sub(model.worldToLocal(hip.getWorldPosition(new THREE.Vector3()))).normalize() };
-    const stands = thigh === null && leg === null && DOWN.angleTo(new THREE.Vector3(...tip)) > THREE.MathUtils.degToRad(STANDS);
+    const stands = thigh === null && leg === null && (by.drift !== undefined || DOWN.angleTo(new THREE.Vector3(...tip)) > THREE.MathUtils.degToRad(STANDS));
     return [{ bone, by, stands, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, pin: by.door === undefined ? null : new THREE.Vector3(0, 1, 0).applyQuaternion(upright.clone().invert()), leg, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
   });
   if (things.length === 0) return null;
@@ -93,6 +95,10 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
         hangs.premultiply(turn.setFromUnitVectors(way, DOWN));
       } else hangs.copy(above).multiply(turn.identity().slerp(it.thigh.bone.quaternion.clone().multiply(it.thigh.rest), by.thigh! * (1 - spreads))).multiply(it.rest);
       to.copy(it.end).multiplyScalar(bone.getWorldScale(size).y).applyQuaternion(hangs);
+      if (by.drift !== undefined && time !== 0) {
+        const [turned, every, starts] = by.drift, at_ = ((time / every + starts) * 2 * Math.PI), much = THREE.MathUtils.degToRad(turned);
+        to.applyAxisAngle(Z, much * Math.sin(at_)).applyAxisAngle(X, DEEP * much * Math.sin(at_ * 0.73 + 1.1));
+      }
       const long = to.length();
       if (still || out.lengthSq() === 0) {
         out.copy(to);

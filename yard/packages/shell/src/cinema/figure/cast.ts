@@ -17,6 +17,9 @@ import { copyOf, LYING_LIT } from "./copy.ts";
 import { crawler } from "./crawl.ts";
 import type { Fall, Fallen, Falls } from "./falls.ts";
 import { FALLS } from "./falls.ts";
+import type { Made } from "./faces.ts";
+import { BLINKS, FELLED_FACE, STRUCK_FACE, blinkAt, facesOf } from "./faces.ts";
+import { fingersOf } from "./fingers.ts";
 import { hanging } from "./hangs.ts";
 import { jawsOf } from "./hinge.ts";
 import type { Apart } from "./joints.ts";
@@ -197,6 +200,10 @@ function apartAt(goes: Apart, by: number): readonly [number, number, number, num
 const LIGHT = 0.45, HEAVY = 1.6, MUCH = 1.4;
 /** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down; and how much more light it is in than he who lies there. */
 const FLIES = { out: 1.1, up: 1.5, down: 9, lit: 2 } as const;
+/** How far off the floor the board of one who hangs in the air is at its lowest, in his heights, and how long until it is down on that as he falls, ms; and how far it runs on from under him, in his heights. */
+const FLOATS = { over: 0.03, down: 150, runs: 0.16 } as const;
+/** How soon in a blow he makes the face for it. */
+const MAKES = 0.25;
 /** How long he takes to stand ready for what he will do next, s. */
 const READIES_S = 0.32;
 /** How near to where it is to land a blow is brought, in his heights, and in how many goes at the most. */
@@ -268,13 +275,14 @@ export function stand(figure: Figure, as: Stands): Cast {
   const blowOf = (by: Swing | null | undefined, using: string | null | undefined): Blow | null => (strikes === undefined ? null : BLOWS[(using != null ? strikes[using] : undefined) ?? (by != null ? strikes[by] : undefined) ?? strikes.blow]);
   settle(root);
   const jaws = jawsOf(model, root, faces, figure.hinge), loose = figure.loose.flatMap((hinge) => jawsOf(model, root, faces, hinge) ?? []);
+  const fingers = fingersOf(model, figure.curls), makes = facesOf(model, figure.faces.all, figure.tall, -THREE.MathUtils.degToRad(as.turn));
   const arms = [...new Set(meshesOf(model).filter(isWeapon).flatMap((m) => (m instanceof THREE.SkinnedMesh ? [m.skeleton.bones[(m.geometry as THREE.BufferGeometry).getAttribute("skinIndex").getX(0)]!.name] : [])))].filter((name) => name !== jaws?.bone.name);
   const still = { at: 0, weight: 0 };
   show(0, { at: 0.9999, weight: 1 }, 0, still);
   const muzzle = mouthOf(root, faces);
   show(0, still, 0, still);
   bones.keep();
-  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, jaws, bears: figure.bears, loose }, bones.hold, () => lowest() - rests);
+  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, jaws, bears: figure.bears, loose, rides: figure.rides, pocket: figure.pocket, fingers }, bones.hold, () => lowest() - rests);
   // Without knees to sit down on, one who settles in a heap goes over whole.
   const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined), asked: Fall = FALLS[as.falls], falls: Fall = asked.ends !== undefined && (body === null || !kneed) ? FALLS.fold : asked;
   // What he lifts off the floor to stand ready with leaves no shadow lying where it was.
@@ -312,6 +320,8 @@ export function stand(figure: Figure, as: Stands): Cast {
     return by;
   }
   const rests = lowest();
+  // The board he hangs in the air on, where it is as he stands.
+  const board = ((bone) => (bone === undefined ? null : { bone, stood: standsOf(bone, root) }))(figure.rides === null ? undefined : model.getObjectByName(figure.rides));
   let lies = 0;
   /** How big the blow was that he took last. */
   let big = 0.5;
@@ -371,6 +381,14 @@ export function stand(figure: Figure, as: Stands): Cast {
     }
   }
 
+  /** The board is no part of what he lies on: flat on its wheels, it runs on a little from where his feet were. */
+  function runsOn(ms: number, left: number): void {
+    if (board === null || ms <= 0) return;
+    const { bone, stood } = board, k = soft(clamp(ms / FLOATS.down)) * left, now = standsOf(bone, root), to = stood.at.clone().add(at.set(faces * FLOATS.runs * as.height * (1 - Math.exp(-ms / 220)), 0, 0));
+    put(bone, now.turn.slerp(stood.turn, k), root);
+    move(bone, now.at.lerp(to, k), root);
+  }
+
   /** How what he held lay on the floor. */
   let lay: THREE.Quaternion | null = null;
   /** `rise`: as he gets up again, how much of his weight is on the hand under him, how far his feet carry him, and how much of what he held still lies there, 0 to 1. */
@@ -400,6 +418,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (fallen.drops) drops(fallen.drops * left);
       lay = fallen.drops && dropped ? standsOf(dropped.bone, root).turn.clone() : null;
     } else if (fallen.drops && rise.lays > 0) drops(rise.lays, lay);
+    runsOn(ms, left);
     comesApart(ms / (falls.apart ?? falls.knocks.at(-1)!.at), left);
     lies = Math.min(1, fallen.over / 1.3 + 0.8 * clamp(fallen.pitch)) * left * -faces;
   }
@@ -456,8 +475,9 @@ export function stand(figure: Figure, as: Stands): Cast {
   const copies = as.copies === undefined ? null : copier(kind.among, n, own, as.copies), idles = as.idles === undefined ? null : idler(kind.turns, n, own, as.idles);
   function readies(next: string | undefined, time: number, does: Does): void {
     const asked = next === undefined ? null : blowOf(null, next), blow = asked?.waits === undefined ? null : asked, last = waits.far === 0 ? blow : waits.blow;
-    const most = time === 0 ? 1 : Math.max(0, time - waits.at) / READIES_S, to = does === "stands" && blow !== null && blow === last ? 1 : 0;
-    waits = { at: time, blow: last, far: does === "done" ? 0 : does === "strikes" ? waits.far : waits.far + THREE.MathUtils.clamp(to - waits.far, -most, most) };
+    const his = blow !== null && blow === last, keeps = his && blow.waits?.keeps === true;
+    const most = time === 0 ? 1 : Math.max(0, time - waits.at) / READIES_S, to = his && (does === "stands" || keeps) ? 1 : 0, nears = waits.far + THREE.MathUtils.clamp(to - waits.far, -most, most);
+    waits = { at: time, blow: last, far: keeps ? nears : does === "done" ? 0 : does === "strikes" ? waits.far : nears };
   }
 
   /** Out of every blow and every stride, as the clips have it. */
@@ -554,7 +574,9 @@ export function stand(figure: Figure, as: Stands): Cast {
       for (const arm of arms) bones.turn(arm, X, holds * calm);
       const breath = figure.clips.idle === undefined && !felled ? breathes(time, calm) : 0;
       stands();
-      if ((jaws && calm > 0 && !felled) || figure.bears !== null) {
+      fingers?.(1, 0);
+      fingers?.(-1, 0);
+      if ((jaws && calm > 0 && !felled) || figure.bears !== null || (figure.pocket !== null && !felled)) {
         settle(root);
         body?.holdsOn();
       }
@@ -565,7 +587,8 @@ export function stand(figure: Figure, as: Stands): Cast {
         const turned = soft(clamp(Math.min(steps.at, steps.of - steps.at) * 1.6)), lean = stride.lean * (backs ? -0.35 : 1);
         round.rotation.y = flees ? THREE.MathUtils.lerp(round.rotation.y, -faces * THREE.MathUtils.degToRad(as.away ?? 50), turned) : round.rotation.y * (1 + goes.turns * (backs ? 0.4 : 1) * turned);
         up = body?.steps ? 0 : stride.up * as.height * (backs ? 0.25 : 1);
-        if (figure.clips.walk === undefined && body?.steps) {
+        if (figure.rides !== null) over.rotation.z = steps.way * stride.lean;
+        else if (figure.clips.walk === undefined && body?.steps) {
           model.rotation.set(lean, 0.5 * stride.twist, 0);
           bones.turn("crown", X, -0.6 * lean);
           model.position.y -= stride.gives * figure.tall;
@@ -582,10 +605,17 @@ export function stand(figure: Figure, as: Stands): Cast {
         }
         over.position.y += up;
       }
-      if (swing && blow) body!.strikes(blow, swing, 1 - (stride?.on ?? 0), { far: soft(waits.far), breath, copies: copied });
+      if (figure.hover !== null) {
+        const { rise, every } = figure.hover, over_ = (FLOATS.over + rise + rise * (time === 0 ? 0 : Math.sin((time / every + own) * 2 * Math.PI))) * as.height * (felled ? 1 - soft(clamp(felled.ms / FLOATS.down)) * felled.left : 1);
+        up += over_;
+        over.position.y += over_;
+      }
+      // On a board all of him is the blow's, however he is carried.
+      const his = figure.rides === null ? 1 - (stride?.on ?? 0) : 1;
+      if (swing && blow) body!.strikes(blow, swing, his, { far: soft(waits.far), breath, copies: copied });
       // It is only shown in a blow: there as it lands, as far as it is in that pose.
       else if (body && !felled && told?.shoots && attack > 0) body.strikes(blowOf(null, null)!, { at: 1, left: attack, held: 1 }, 1);
-      else if (body && !felled && (waits.far > 0 || copied !== null)) body.strikes(waits.far > 0 && waits.blow ? waits.blow : blowOf(null, null)!, { at: 0, left: 1 }, 1 - (stride?.on ?? 0), { far: soft(waits.far), breath, copies: copied });
+      else if (body && (waits.far > 0 || copied !== null) && (!felled || waits.blow?.waits?.keeps === true)) body.strikes(waits.far > 0 && waits.blow ? waits.blow : blowOf(null, null)!, { at: 0, left: 1 }, his, { far: soft(waits.far), breath, copies: copied });
       const lift = (copied?.lift ?? 0) * as.height;
       up += lift;
       over.position.y += lift;
@@ -600,11 +630,21 @@ export function stand(figure: Figure, as: Stands): Cast {
         bones.drop("body", (fallen.into ?? 0) * felled.left * figure.tall);
         const { legs: sits, trunk: bent, head, hands } = fallen.sinks, k = felled.left;
         body.sinks(falls.ends, { legs: sits * k, trunk: bent * k, head: head * k, hands: hands * k }, far);
-      } else if (body && far > 0) body.takes(far);
+      } else if (body && far > 0) body.takes(far, waits.blow?.waits?.keeps ? { blow: waits.blow, far: soft(waits.far) } : null);
       if (felled) fall(fallen!, Math.min(LYING_MS, felled.ms), left, rise && { props: THREE.MathUtils.lerp(rise.from.props, rise.to.props, rise.by), feet: soft(clamp(felled.up! * 4)), lays: THREE.MathUtils.lerp(rise.from.lays, rise.to.lays, rise.by) });
       behind.value = THREE.MathUtils.lerp(1, LYING_LIT, clamp(Math.abs(lies)));
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
+      if (makes) {
+        const ready = waits.blow, hurt = felled ? 0 : clamp(1.6 * hit), made = new Map<string, number>(), more = (name: string | undefined, much: number): void => void (name !== undefined && made.set(name, Math.max(made.get(name) ?? 0, much * (1 - hurt))));
+        if (felled) more(FELLED_FACE, felled.left);
+        else {
+          more(blow?.face, swing ? clamp(swing.at / MAKES) * swing.left : 0);
+          more(ready?.waits?.face ?? ready?.face, soft(waits.far));
+          if (figure.faces.blinks !== null) more(BLINKS, blinkAt(time, figure.faces.blinks, own));
+        }
+        makes([...made, [STRUCK_FACE, hurt] satisfies Made]);
+      }
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y, felled ? (fallen!.spreads ?? 0) * left : 0, felled ? (fallen!.shuts ?? 0) * left : 0);
       return [0, up];
     },

@@ -154,6 +154,15 @@ export const FALLS = {
       return { ...UP, sinks: { legs: sits * (1 - 0.06 * jars), trunk: 0.25 * sits + 0.75 * sinks, head: part(ms, 190 + 30 * own, HEAP) ** 1.6 - 0.12 * jar(ms, HEAP, 200), hands: soft(part(ms, 40, 260)) }, into: 0.13 * sinks, spreads: soft(part(ms, 20, 240)), drops: part(ms, 60, 250) ** 1.7 };
     },
   },
+  /** One who was held up in the air, let go of: down through her knees with nothing in her to break it, and back over her heels on to the floor. The board is out from under her. */
+  dropped: {
+    knocks: [{ at: 150, hard: 0.4 }, { at: LIES, hard: 0.9 }],
+    feet: 0,
+    at(ms, own) {
+      const knees = part(ms, 0, 150) ** 1.6, down = part(ms, 110, LIES) ** 1.9, jars = jar(ms, LIES, 170);
+      return { ...UP, over: 1.52 * down - 0.05 * jars, round: 0.3 * Math.sqrt(down), knees: -0.5 * knees * (1 - 0.9 * down), shins: 1.1 * knees * (1 - 0.85 * down), chest: 0.3 * knees * (1 - down) + 0.05 * jars, crown: 0.5 * soft(part(ms, 0, 160)) * (1 - down) - 0.12 * down + 0.1 * jars };
+    },
+  },
   /** For one on many legs (crawl.ts): flung over on to its back, where it rocks, its legs still running, and shuts over its belly. `over`: how far round it is, 1 on its back; `close`: how far it is shut. */
   rolls: {
     knocks: [{ at: 210, hard: 0.35 }, { at: LIES, hard: 0.25 }],

@@ -20,8 +20,8 @@ type ByItself = {
   /** How it goes down (the shell's cinema/figure/falls.ts) and how it goes on its feet (steps.ts beside it). */
   readonly falls: Falls;
   readonly goes: GoesBy;
-  /** Its foot on the stones, as it is heard (audio/patches.ts). */
-  readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron" | "foe.step.many";
+  /** Its foot on the stones, as it is heard (audio/patches.ts); null for one whose feet touch none. */
+  readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron" | "foe.step.many" | null;
   /** What he wears, as it is heard with a blow that strikes him; and what of it is heard last of all as he lies. */
   readonly plate?: "foe.plate";
   readonly lies?: "foe.door";
@@ -77,6 +77,8 @@ export const BODIES = {
   framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.13, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
+  // She hangs in the air on her board, one hand in her pocket: it is out of there only where she no longer holds herself up (`hauled`: at 1, what has hold of her has her by the collar). She goes over the floor without a step.
+  velvet: { falls: "dropped", goes: "glides", foot: null, top: 1.09, strikes: { blow: "pushes", fist: "pushes", reach: "proffers", offer: "proffers", held: "hauled", [BOOT]: "pushes" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
@@ -97,7 +99,7 @@ export type Wears = {
   /** What he does otherwise than others in it, and how he goes and is heard to. */
   readonly strikes?: Partial<Strikes>;
   readonly goes?: GoesBy;
-  readonly foot?: ByItself["foot"];
+  readonly foot?: NonNullable<ByItself["foot"]>;
   /** How far out its rear rings stand, as a share of what its file has (the shell's cinema/figure/crawl.ts): it has eaten its fill. */
   readonly swells?: number;
   /** How high all of him stands, where that is not what others in it do (`ByItself.top`). */
@@ -132,6 +134,7 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   oathless: { body: "oathless", tall: 1, reach: { left: 0.33, right: 0.52 } },
   // His own crown is as high as he was drawn; the frame stands over it.
   framer: { body: "framer", tall: 1 },
+  velvet: { body: "velvet", tall: 1 },
   crawler: { body: "crawler", tall: 1.06 },
   // The same creature that has eaten: more than twice as big, the rings behind its neck pushed apart, pale as what is stretched, and slow.
   swarm_mother: { body: "crawler", tall: 1, swells: 1.6, goes: "hauls", foot: "foe.step.heavy", dust: { color: 0xd9cbbd, much: 0.3 }, top: 1.07 },
@@ -182,9 +185,9 @@ export const wornBy = (foe: string): Pick<ByItself, "plate" | "lies"> => {
 };
 
 /** What is heard of one who gets up again by himself, and when, ms at Normal: his hand and his knee on the stones; and how long he takes for it. Null for one the stage tips up. */
-export const risesFor = (foe: string): { readonly foot: ByItself["foot"]; readonly sets: readonly number[]; readonly ms: number } | null => {
+export const risesFor = (foe: string): { readonly foot: NonNullable<ByItself["foot"]>; readonly sets: readonly number[]; readonly ms: number } | null => {
   const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null, rise = row === null || row.posed ? undefined : riseFrom(row.falls);
-  return row === null || row.posed || rise === undefined ? null : { foot: row.foot, sets: rise.keys.slice(1, 3).map((key) => key.at * rise.ms), ms: rise.ms };
+  return row === null || row.posed || rise === undefined || row.foot === null ? null : { foot: row.foot, sets: rise.keys.slice(1, 3).map((key) => key.at * rise.ms), ms: rise.ms };
 };
 
 type Fights = Readonly<Record<string, { readonly act: number; readonly tier: string; readonly name: string }>>;
