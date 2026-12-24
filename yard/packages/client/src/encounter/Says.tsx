@@ -12,6 +12,7 @@ import { useSnap } from "../shared/app/context.tsx";
 import { paced } from "../shared/app/pace.ts";
 import { CHIP_H, PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
+import { faceUpAt } from "./FaceUp.tsx";
 import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, signWords } from "./RuleSign.tsx";
@@ -23,8 +24,8 @@ const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefi
 /** Where the slip lies, once out: under the file or, where that is over somebody's face, beside it; in the page's pixels from the file's corner. */
 type Lies = { readonly beside: boolean; readonly x: number; readonly y: number; readonly w: number };
 
-/** The narrowest slip under the file that comes over nobody's face and nobody's signs; else one beside it, as tall as the file; where none is clear, the one that covers least of them. */
-function lies(m: EncounterModel, letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): Lies {
+/** The narrowest slip under the file that comes over nobody's face, nobody's signs and no card on the table; else one beside it, as tall as the file, else one further along its foot; where none is clear, the one that covers least of them. */
+export function slipAt(m: EncounterModel, letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): Lies {
   const { u, band, backdrop, augie, chips, phone } = m.layout;
   const stands = (feet: { readonly x: number }, up: number, h: number): Rect => faceBox(feet.x, up, h);
   const him = speakerHead(m, { who: { by: "augie" } });
@@ -38,6 +39,7 @@ function lies(m: EncounterModel, letters: number, size: number, file: { readonly
     ...m.layout.enemyFeet.map((f, i) => stands(f, m.layout.floor - m.layout.enemyDrawn[i]!, m.layout.enemyDrawn[i]!)),
     ...chips.map((c) => chipBox(c, u)),
     // And who comes next, over the heads that wait: at Lindauer's that sign lay on the rule's own words (2026-12-23).
+    ...faceUpAt(m).map((c) => c.rect),
     ...(waiting.length === 0 ? [] : placeWays(m, [standSpec(m, waiting, null, 1)]).map((s): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u }))),
   ];
   const covers = (l: Lies): number => {
@@ -49,11 +51,14 @@ function lies(m: EncounterModel, letters: number, size: number, file: { readonly
   const least = Math.min(SLIP.widths[0] * u, backdrop.w - 2 * (band.x + x));
   const from = Math.max(least, Math.min(file.w - 2 * x, SLIP.widths[2] * u));
   const under = [from, ...SLIP.widths.map((w) => w * u).filter((w) => w > from && band.x + x + w < backdrop.w - band.x - x)].map((w): Lies => ({ beside: false, x, y: file.h, w }));
+  // Or from further along the file's foot, right of a head that stands under it: tall men at a table (2026-12-23: over both Sloanes).
+  const past = faces.map((f) => f.x + f.w + SLIP.in * u - band.x).filter((at) => at > x && at < file.w - SLIP.widths[0] * u * 0.5);
+  const along = past.flatMap((at) => SLIP.widths.map((w) => w * u).filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w })));
   // As many rows as the file is tall.
   const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
   const wide = (Math.ceil(letters / rows) * SLIP.wide + 2 * SLIP.side + 2) * size;
   const beside: Lies[] = phone === true || band.x + file.w + wide > m.layout.runBar.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide }];
-  return [...under, ...beside].reduce((best, l) => (covers(l) < covers(best) - 1 ? l : best));
+  return [...under, ...beside, ...along].reduce((best, l) => (covers(l) < covers(best) - 1 ? l : best));
 }
 
 /** How long the slip takes to go back under the file, as styles.ts .enc-says has it. */
@@ -126,7 +131,7 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   const kept = useRef<{ readonly key: string; readonly out: boolean; readonly at: Lies } | null>(null);
   const key = [slip?.line, drawn?.w, drawn?.h, u, m.layout.backdrop.w].join();
   const was = kept.current?.out === true;
-  if (slip !== null && !(was && (!slip.out || kept.current?.key === key))) kept.current = { key, out: slip.out, at: lies(m, slip.line.length, size, drawn ?? band, top) };
+  if (slip !== null && !(was && (!slip.out || kept.current?.key === key))) kept.current = { key, out: slip.out, at: slipAt(m, slip.line.length, size, drawn ?? band, top) };
   const at = slip?.there === true ? (kept.current?.at ?? null) : null;
   const down = slip?.out === true && drawn !== null && at?.beside === false ? drawn.slip / fit : 0;
   const words = slip === null || slip.out || slip.waits ? null : signWords(m);

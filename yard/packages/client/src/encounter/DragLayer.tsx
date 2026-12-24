@@ -19,7 +19,7 @@ import { aimedFace } from "../shared/ui/card/words.ts";
 import { paced } from "../shared/app/pace.ts";
 import { CARRIED, Carry, PARK_MS } from "./carry.ts";
 import type { DragBack, DragState } from "./drag.ts";
-import { BACK_MS, dragOf } from "./drag.ts";
+import { BACK_MS, dragOf, stopsHim } from "./drag.ts";
 import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -112,7 +112,7 @@ function Carried(props: { readonly m: EncounterModel; readonly d: DragState; rea
   );
 }
 
-/** Over a man whose move the card stops: said on his chest, as SPEND is beside the case, so that it is not taken for a play. */
+/** Over a man whose move the card stops: said on his chest, as SPEND is beside the case, so that it is not taken for a play. A blow stops him in his slot alone, and there the slot lights, not he. */
 function StopLabel(props: { readonly m: EncounterModel; readonly uid: number }) {
   const { m, uid } = props;
   const i = m.pv.enemies.findIndex((e) => e.uid === uid);
@@ -138,7 +138,7 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
     return slot === undefined ? null : <Back m={m} back={back} home={back.from === "hand" ? slot : { ...slot, w: m.layout.card.w, h: m.layout.card.h }} reduced={props.reduced} />;
   }
   const l = m.layout;
-  const face = aimedFace(m.faceOf(d.uid), d.zone === "answer" ? null : d.target);
+  const face = aimedFace(m.faceOf(d.uid), stopsHim(d.zone) ? null : d.target);
   const options = m.playsOf(d.uid);
   const targeted = options.some((o) => o.target !== null);
   const canSpend = d.from === "hand" && props.spendable.has(d.uid);
@@ -152,12 +152,14 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
     <div data-region="drag" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
       {!targeted && (
         <div className="enc-zone enc-zone-play" data-zone="play" data-hot={d.zone === "play" ? "true" : undefined} style={at({ x: l.stage.x + 8, y: l.stage.y + 8, w: l.stage.w - 16, h: l.stage.h - 16 })}>
-          <span className="enc-zone-label" data-no-play={options.length === 0 ? "true" : undefined}>
-            PLAY ▲{options.length === 0 && <Strike />}
-          </span>
+          {!stopsHim(d.zone) && (
+            <span className="enc-zone-label" data-no-play={options.length === 0 ? "true" : undefined}>
+              PLAY ▲{options.length === 0 && <Strike />}
+            </span>
+          )}
         </div>
       )}
-      {d.zone === "answer" && d.target !== null && <StopLabel m={m} uid={d.target} />}
+      {stopsHim(d.zone) && !targeted && d.target !== null && <StopLabel m={m} uid={d.target} />}
       {canSpend && (
         <>
           <div className="enc-zone enc-zone-band" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at(frame)} />

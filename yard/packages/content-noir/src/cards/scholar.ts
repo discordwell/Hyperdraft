@@ -80,7 +80,7 @@ export const scholarCards: readonly CardDef[] = [
   {
     id: cardId("loose_thread"), name: "Loose Thread", rarity: "uncommon", archetype: "scholar", type: "skill", symbols: ["boot", "lips", "key"],
     base: { ...face(1, [draw(1)]), spent: nextTurn(draw(2)) },
-    upgraded: { ...face(0, [draw(1)]), spent: nextTurn(draw(2)) },
+    upgraded: { ...face(0, [draw(1)], ["onceATurn"]), spent: nextTurn(draw(2)) },
   },
   {
     id: cardId("method"), name: "Method", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["wild"],
