@@ -294,8 +294,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   weightOther?(c: C, a: Hand, n: N, w: number, id: string, to: string): number;
   /** It takes the wreck of a foe its throw breaks along, and what it weighs grows by that. */
   gathers?(c: C, a: Hand, n: N, id: string, f: SeenFoe): boolean;
-  /** What it throws loses nothing by a ship while there is another behind it, and hits that one so much harder than the last. undefined: it is a throw as any other. */
-  pierces?(c: C, a: Hand, n: N, id: string): number | undefined;
+  /** true: what it throws loses nothing by a ship while it flies on to another. */
+  pierces?(c: C, a: Hand, n: N, id: string): boolean;
   /** Where what is left of its throw flies next, `done` being those it has hit. */
   fliesOn?(c: C, a: Hand, n: N, id: string, done: readonly string[]): string | null;
   /**

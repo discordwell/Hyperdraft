@@ -15,7 +15,7 @@ import type { Stage } from "./stage.ts";
 import { FALLS, HANGS, LIES, LIFTS, RESTS } from "./blocks.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
-const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, lost: DEATH.over, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
+const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, lost: DEATH.over, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140, back: 620 };
 const MOST = 2900;
 /** After the last thing, until the page goes on. */
 const TAIL = 260;
@@ -261,7 +261,8 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
   /** What it takes off the ship it hits. */
   const harm = (): number => later.find((q) => q.e.t === "hurt" && q.e.id === e.to)?.e.n ?? 0;
   switch (e.t) {
-    case "throw": s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e))); break;
+    case "throw": s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e)), later.some((q) => q.e.t === "back" && q.e.id === id)); break;
+    case "back": s.comesBack(id, takes / 1000); break;
     case "strike": if (s.her.rests === true && e.arm != null) s.flings(e.arm, e.to ?? "", takes / 1000, harm()); /* on trial her fist is drawn back and swung as what she throws is */ else lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
     // One of the hands on it: it has begun to close; and then it has taken its part.

@@ -436,24 +436,25 @@ export const bigLoudOne = part({
   },
 });
 
+/** Whom a Long Lance hits next on the way out; undefined: nobody is left to the right, or it is on its way back. */
+const onward = (c: C, id: string, done: readonly string[]): string | undefined => (c.thing(id) && new Set(done).size === done.length ? behind(c, done.at(-1) ?? null)?.id : undefined);
 export const longNose = part({
-  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 6, places: 2, n: { more: 7, less: 1 },
-  // One throw at the whole row, harder with each ship it goes through (asked for so, 2026-12-24).
-  text: "Can throw what it grabs at once, through every ship to the right, each {more} harder than the last.",
+  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 4, places: 1, n: {},
+  // The throw goes through the whole row and costs nothing, so that throwing pays; one place, for two weighed more than the throw (asked for so, 2026-12-24).
+  text: "Can throw what it grabs at once, through every ship to the right. It comes back whole to this hand.",
   job: "one throw through the whole row",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
-    pierces: (c, _a, n, id) => (c.thing(id) ? n.more : undefined),
-    fliesOn: (c, _a, _n, id, done) => (c.thing(id) ? behind(c, done.at(-1) ?? null)?.id : undefined) ?? null,
+    pierces: (c, _a, _n, id) => c.thing(id) !== undefined,
+    fliesOn: (c, _a, _n, id, done) => onward(c, id, done) ?? null,
+    comesBack: (c, _a, _n, id) => (c.thing(id) ? "whole" : undefined),
   },
   own: {
-    name: "Comes Round", grip: 7, text: "Then it comes back to this hand, {less} smaller for each ship.",
-    on: {
-      comesBack: (c, _a, _n, id) => (c.thing(id) ? "whole" : undefined),
-      threw: (c, a, n, t) => { const x = c.thing(t.id); if (x && c.held(a).includes(x.id)) c.grow(x, -n.less * t.hit.length, a.id); },
-    },
+    name: "Comes Round", grip: 5, text: "On its way back it hits every ship again.",
+    // With nobody left to the right it goes from the last one it hit back to the first.
+    on: { fliesOn: (c, _a, _n, id, done) => { const row = [...new Set(done)]; return onward(c, id, done) ?? (c.thing(id) ? row.toReversed()[done.length - row.length] : undefined) ?? null; } },
   },
-  metal: { name: "Gathers Wrecks", grip: 7, text: "The throw takes each wreck along, and grows by its number.", on: { gathers: () => true } },
+  metal: { name: "Gathers Wrecks", grip: 5, text: "The throw takes each wreck along, and grows by its number.", on: { gathers: () => true } },
 });
 
 /** This shoots at the weakest foe, and stays. */

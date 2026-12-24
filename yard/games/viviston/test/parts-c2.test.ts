@@ -183,8 +183,8 @@ describe("Hull Iron", () => {
   it("thrown by a Stoop it lands late, and is larger all the same; back in the hand of a Long Lance it is larger at once", () => {
     const s = board({ hand: ["paperweight:0", "bigLoudOne", "palm"], foes: [{}] });
     expect([hull(round(s), "f2"), lies(round(s))?.n]).toEqual([100 - first, first + more]);
-    const t = board({ hand: ["paperweight:0", "longNose+own"], foes: [{}] }), id = lies(t)?.id;
-    expect(lies(press(t, `grab:a1:${id}`, `throw:${id}:f2`))?.n).toBe(first + more - 1);
+    const t = board({ hand: ["paperweight:0", "longNose"], foes: [{}] }), id = lies(t)?.id;
+    expect(lies(press(t, `grab:a1:${id}`, `throw:${id}:f2`))?.n).toBe(first + more);
   });
   it("larger for each ship it hits: three, thrown by a Long Lance or by a Stoop that breaks up", () => {
     const by = (hand: string): number | undefined => lies(round(board({ hand: ["paperweight:0", hand], foes: [{}, {}, {}] })))?.n;
