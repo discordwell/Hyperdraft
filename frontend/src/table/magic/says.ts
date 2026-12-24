@@ -1,5 +1,5 @@
 /** What the signs of both tables say under the pointer and a held finger: one or two plain sentences, with the number the rules have worked out. */
-import type { Who } from '../types';
+import type { Move, Who } from '../types';
 import type { Fate } from '../kit/compare';
 import type { Card, Combat, Lane, MagicBoard } from './shape';
 
@@ -56,3 +56,30 @@ export function speedSays(speed: number, who: Who): string {
   const [turns, whose, lose] = who === 'you' ? ['your', 'your', 'they lose'] : ['their', 'their', 'you lose'];
   return speed >= 4 ? 'Speed 4, the most. What says “Max speed” works now.' : `Speed ${speed} of 4. It goes up once in each of ${turns} turns in which ${lose} life. At 4 what says “Max speed” on ${whose} cards works.`;
 }
+
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+const things = (n: string | number, one: string): string => `${COUNT[Number(n)] ?? n} ${one}${Number(n) === 1 ? '' : 's'}`;
+
+/** What an answer that is a word and no card does, for who points at "Scry 2" (the critic, 2026-12-24: "the button says nothing under the pointer").
+ * `some`: of several to be chosen, one is already. */
+export function answerSays({ label }: Pick<Move, 'label'>, board: MagicBoard, some = false): string {
+  const asks = board.cards[board.ask?.source ?? '']?.name ?? '', said = label.replace(`${asks}: `, ''), it = asks || 'It';
+  const found = (like: RegExp, says: (n: string) => string) => { const m = like.exec(said); return m && says(m[1]); };
+  return found(/^Scry (\d+)$/, (n) => `Look at the top ${things(n, 'card')} of your library. Leave each there or put it on the bottom.`)
+    ?? found(/^Gain (\d+) life$/, (n) => `Your life goes from ${board.you.life} to ${board.you.life + Number(n)}.`)
+    ?? found(/^(\w+) \+1\/\+1 counters?$/, (n) => `${it} gets ${n.toLowerCase()} +1/+1 counter${n === 'One' ? '' : 's'}. They stay on it.`)
+    ?? found(/^(\w+) Servos$/, (n) => `${n} Servos come to your side: artifact creatures with 1 power and 1 toughness.`)
+    ?? found(/^0 Myr tapped$/, () => 'All your Myr stay as they are, and can block.')
+    ?? found(/^(\d+) Myr tapped$/, (n) => `${things(n, 'Myr').replace(/s$/, '').replace(/^./, (c) => c.toUpperCase())} ${n === '1' ? 'is' : 'are'} tapped. ${it} gets +${n}/+0 this turn and deals ${n} damage to them at once.`)
+    ?? found(/^a Treasure instead$/, () => 'You get a Treasure. Give it up when you need one mana of any color.')
+    ?? found(/^Keep the library as it is$/, () => 'You find no land, and the card you know stays on top.')
+    ?? found(/^don't$/, () => 'You do without it, and the match goes on.')
+    ?? found(/^no more$/i, () => (some ? 'That was all: it happens to those you have chosen.' : 'You choose nothing, and nothing happens.'))
+    ?? `${said[0].toUpperCase()}${said.slice(1)}.`;
+}
+
+/** Where a card that was looked at goes, under each of its buttons: one card alone, or two. */
+export const layingSays = {
+  top: 'It is the next card you draw.', bottom: 'It goes under your library, and your next draw is another card.', grave: 'It goes to your graveyard, and your next draw is another card.',
+  neither: 'Both go under your library, and your next draw is another card.', both: 'They are the next two cards you draw.', one: 'It is the next card you draw. The other goes under your library.', first: 'It is the next card you draw, and the other comes after it.',
+} as const;
