@@ -5676,3 +5676,28 @@ deckbuilder I know":
 
 - The order stands in `frontend/src/shelf/order.ts`: large the best finished, small the
   newest, one that is in no list last.
+
+### 5.141 The wiki's frame, and "Why did I lose?" (2026-12-24)
+
+Of the first of two designs for one wiki in every game: "yeah, solid". It is the frame.
+
+- One presses the book, the fight steps back, the light goes down, and everything that has
+  an entry stays lit with its name. One points at a thing and its answer stands beside it,
+  or simply types. Deeper in, the fight is a small framed picture, and pressing it puts one
+  back. The frame is the same everywhere; a game brings its letters, colours, cards and
+  pictures.
+- After a lost run one can ask the game what went wrong, and it says it exactly: it replays
+  the last fight, lets the quick strong player play on from each turn with the cards still
+  to come shuffled anew, finds the one turn that decided it and the smallest change that
+  would have won, and says that in four lines with the two numbers. It runs in the player's
+  own browser and sends nothing anywhere. Last Train first.
+- What follows for every preview: a dearer way out shows when a cheaper one already does the
+  same, and a change of place that silences something of the player's shows before it comes.
+
+### 5.142 A fight must last until the deck is seen (2026-12-24)
+
+- Counted on Put It Down's rebuilt fight: starting deck, picks at random and a strong
+  player's picks climb 81, 86 and 91 times of 96. A fight was over in two turns, so no deck
+  was ever seen. Where the three rows of 5.136 lie together, look first at how many turns a
+  fight takes, then at whether anything asks for a card that the player's hand alone cannot
+  answer. More health is not the answer to either.
