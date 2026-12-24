@@ -907,6 +907,9 @@ export function fireText(card: string, block: number, tier: number, times: numbe
 export const actText = (card: string, block: number, tier: number, byTier: boolean): string =>
   `After this Work, ${block === FROM_HAND ? "from your hand" : block < 0 ? "beside the blocks" : `block ${block + 1}`}: ${card}${byTier ? `, at ${levelName(tier)}` : ""}.`;
 
+/** The line of a card that dug and does what it does elsewhere too, by a card in the hand (port.ts `acts`). */
+export const stillText = (card: string, block: number, by: string): string => `Block ${block + 1}: ${card} still hits, by ${by}.`;
+
 /**
  * The ladder, said once on the fight's screen: the word a fire's line ends on (T5 r4 looker-rules R6), and the cards in
  * the hand or on the course whose numbers do not grow with it. T5 r6 (F5): it said every card's numbers grow, and False

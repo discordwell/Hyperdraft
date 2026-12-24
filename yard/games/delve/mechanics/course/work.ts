@@ -39,7 +39,7 @@ import { trodden } from "./foes/steps.ts";
 import { breakStones } from "./foes/stones.ts";
 import { countOf, guardsNow, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
-import { burnOre, dig, digsAnywhere, digsHere, faceOps, isDigger, oreBeyondOf, oreDugOf, shakeLoose } from "./ops/dig.ts";
+import { burnOre, dig, digsAnywhere, digsHere, faceOps, hitsWithDig, isDigger, oreBeyondOf, oreDugOf, shakeLoose } from "./ops/dig.ts";
 import { setOn } from "./age.ts";
 import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, HitGives, Placed, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
@@ -628,7 +628,15 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     // Drill's Cracks), as its ops would.
     if (digsHere(at(null, false))) {
       dig(at(null, false));
-      return s.under === true ? undefined : fireOps(faceOps(s.data), at(null, false), null, b, end, tier);
+      if (s.under === true) return;
+      fireOps(faceOps(s.data), at(null, false), null, b, end, tier);
+      // Elbow Grease (2026-12-24): it digs, and does what the dig is in place of too.
+      for (const by of hitsWithDig(x)) {
+        if (port.over()) return;
+        port.acts(b, s.uid, tier, times, by);
+        fireOps(s.data.ops, at(null, false), null, b, end, tier);
+      }
+      return;
     }
     if (s.under === true) return fireOps(s.data.ops.filter(digsAnywhere), at(s.built, false), s.built, b, end, tier);
     let fresh = false;

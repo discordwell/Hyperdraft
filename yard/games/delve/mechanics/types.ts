@@ -1088,9 +1088,10 @@ export type BasePort = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
   /**
    * What a card does after this Work begins (2026-12-22): the card `card` of block `at`, for its `times`th fire, at the
-   * tier of that fire. It is no fire more. What it deals until the next `acts` or `fired` is that fire's.
+   * tier of that fire. It is no fire more. What it deals until the next `acts` or `fired` is that fire's. With `by`, the
+   * card in the hand that has a card which dug do so within its own fire (2026-12-24, Elbow Grease).
    */
-  readonly acts: (at: number, card: number, tier: number, times: number) => void;
+  readonly acts: (at: number, card: number, tier: number, times: number, by?: number) => void;
   /** What the card firing now, or acting after this Work, read of a count, or how many foes it found of a kind it names (2026-12-22): the page's laid face shows it. A port that shows nothing has none. */
   readonly counts?: (card: number, count: Count | FoeKind, n: number) => void;
   /** A hit of a card that a foe let do nothing, and its size (2026-12-23): the page's laid face keeps its number. A port that shows nothing has none. */
@@ -1161,7 +1162,7 @@ export const COURSE_EVENTS = {
   beside: "a thing built this Work moved beside the course after it and holds no block now (n: 1); the screen shows it go (LN87)",
   stoned: "a foe turned to stone: it lost its next move (n: 1)",
   fired: "a card fired in its block (n: the tier it fired at); the narration's line for each fire, heard by no one",
-  acted: "a card did what it does after this Work, once the whole row had fired (n: the tier of the fire it is for; about: the card and its block)",
+  acted: "a card did what it does after this Work, once the whole row had fired, or, having dug, what it does on any other block (n: the tier of the fire it is for; about: the card and its block, `own.by` the card in the hand that has it do so)",
   nothing: "a card's word for the next block found nothing there, so it did nothing (n: 1)",
   alone: "a card's word for every block to its right found no card it changes there, so it did nothing (n: the cards to its right, 0 when none)",
   unfired: "the fight ended in the Work with laid cards to the right still to fire, which do not (n: how many)",

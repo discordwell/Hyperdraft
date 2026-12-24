@@ -13,7 +13,7 @@ import { namesIn, namesNow } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
 import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
-import { actText, edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
+import { actText, edgeNames, fireText, noiseWords, stillText, tellAbout, tiered } from "./words.ts";
 
 /** A card of the run by its name, with a + for each raise of its own ("Drive Home+"; core `cardLabel`), whatever level a Work lifts it to. */
 export function ownName(game: Game, deck: RunState["deck"], card: number): string {
@@ -96,7 +96,7 @@ function leaveHand(es: EncSim, card: number): void {
  */
 export type WorkWatch = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
-  readonly acts: (at: number, card: number, tier: number, times: number) => void;
+  readonly acts: (at: number, card: number, tier: number, times: number, by?: number) => void;
   readonly hitting: (card: number, foe: number, deal: () => void, piece?: number) => void;
   readonly stopped: (card: number, foe: number, amount: number) => void;
   readonly lifts: NonNullable<WorkPort["lifts"]>;
@@ -203,9 +203,10 @@ export function coursePort(es: EncSim): WorkPort {
         { card: card as CardUid, block: at },
       );
     },
-    acts: (at, card, tier, times) => {
-      watch?.acts(at, card, tier, times);
-      emitMech(es, COURSE, "acted", tier, () => actText(cardName(es, card), at, tier, byTier(es, card)), { card: card as CardUid, block: at });
+    acts: (at, card, tier, times, by) => {
+      watch?.acts(at, card, tier, times, by);
+      const say = (): string => (by === undefined ? actText(cardName(es, card), at, tier, byTier(es, card)) : stillText(cardName(es, card), at, cardName(es, by)));
+      emitMech(es, COURSE, "acted", tier, say, { card: card as CardUid, block: at, ...(by === undefined ? {} : { own: { by } }) });
     },
     over: () => es.enc.outcome !== null,
     // A3 r1 S38: what fells a foe now, its health and its Guard (a hit's overflow carries what passes it).

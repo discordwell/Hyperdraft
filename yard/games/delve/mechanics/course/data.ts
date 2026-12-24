@@ -341,6 +341,7 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
       const id = es.run.deck[uid as CardUid]?.card;
       if (id === undefined || !held(uid)) return null;
       const def = es.game.content.cards[id];
+      if (cardData(es.game, id)?.unlaid === true) return "you never lay it. It works from your hand";
       if (def?.type === "junk") return wordsOf(es.game).junkRefused ?? `${cardName(es, uid)} is never laid`;
       return t.dead.includes(id) || cardData(es.game, id) === null ? `${cardName(es, uid)} is never laid` : null;
     },

@@ -29,9 +29,9 @@
 import type { RelicId } from "../../../../../packages/core/src/index.ts";
 import type { About, CourseCardData, CourseOp, CourseState, CourseTuning, Tier, WorkRules } from "../../types.ts";
 import { placeIndex } from "../../types.ts";
-import { timesWord, works } from "./counts.ts";
-import type { Family, FireCtx } from "./family.ts";
-import { is, stub } from "./family.ts";
+import { leftInHand, timesWord, works } from "./counts.ts";
+import type { Family, FireCtx, WorkCtx } from "./family.ts";
+import { is } from "./family.ts";
 import { atPoint, keepsakeId } from "../keepsakes.ts";
 import { digAt, reachesSeam, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 
@@ -106,6 +106,10 @@ export const isDigger = (card: string, data: CourseCardData, r: WorkRules): bool
 
 /** The ops a digger fires as it digs (S31: Rock Drill's), after its dig; the Work fires them as a card's ops. */
 export const faceOps = (data: CourseCardData): readonly CourseOp[] => data.onFace ?? [];
+
+/** The cards left in the hand by which a card that digs does what it does on any other block too, one entry for each time (`digHits`, Elbow Grease). */
+export const hitsWithDig = (x: Pick<WorkCtx, "port" | "w" | "r">): readonly number[] =>
+  leftInHand(x).flatMap((h) => (h.junk ? [] : x.r.data(h.card).ops.flatMap((op) => (op.op === "digHits" ? new Array<number>(stepsAt(op.n, h.tier)).fill(h.uid) : []))));
 
 /** Whether a Muffle to its left quiets the firing card's digs this Work (`muffle`, work.ts). */
 const quietHere = (x: FireCtx): boolean => x.b >= 0 && x.w.quiet[x.b] === true;
@@ -316,7 +320,15 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     worth: () => 0,
     scales: () => [],
   },
-  digHits: stub("P-lode", "digHits", { n: is.whole }),
+  // Elbow Grease (2026-12-24): read from the hand as a card digs (`hitsWithDig`, work.ts `fire`), and never fired.
+  digHits: {
+    part: "P-lode",
+    fields: { n: is.whole },
+    fire: () => undefined,
+    words: (op, s) => `you can't lay it. While it's in your hand, a card that digs still hits${s.n(op.n) === 1 ? "" : `, and hits ${timesWord(s.n(op.n))}`}`,
+    worth: () => 0,
+    scales: () => [],
+  },
 };
 
 /**
