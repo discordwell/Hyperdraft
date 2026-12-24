@@ -118,16 +118,32 @@ function Carried(props: { readonly m: EncounterModel; readonly d: DragState; rea
   );
 }
 
+/** A raised card stays up in his hand, and lies in the place the mouse points at as one carried there does: a press puts it there. */
+function Lying(props: { readonly m: EncounterModel; readonly held: Held; readonly lies: Place }) {
+  const { m, held, lies } = props;
+  const { w, h } = m.layout.card;
+  const face = aimedFace(m.faceOf(held.uid), held.zone === "play" ? held.target : null);
+  return face === null ? null : (
+    <div data-lying={held.uid} data-lies={placeOf(held)} style={{ position: "absolute", left: 0, top: 0, transform: `translate(${lies.x - w / 2}px, ${lies.y - h / 2}px) scale(${lies.k})`, pointerEvents: "none", zIndex: "var(--z-flight)", boxShadow: "var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
+      <Card face={face} act={m.act} w={w} h={h} trueSize typeWord={false} paired={paired(m, held.uid)} textFloor={floor(m)} />
+    </div>
+  );
+}
+
 export function DragLayer(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
   const d = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const back = useSyncExternalStore(drag.subscribe, drag.getBack, drag.getBack);
+  const over = useSyncExternalStore(drag.subscribe, drag.getOver, drag.getOver);
   const { m } = props;
   const slotOf = (uid: CardUid): number => ((i) => (i < 0 ? snap.staging.spend.length : i))(snap.staging.spend.indexOf(uid));
   if (d === null) {
-    if (back === null) return null;
+    if (back === null) {
+      const lies = over === null || over.uid !== snap.selected ? null : liesAt(m, over, slotOf(over.uid));
+      return lies === null ? null : <Lying m={m} held={over!} lies={lies} />;
+    }
     const home = back.from === "hand" ? handPlaces(store).of(m).get(back.uid) : m.layout.clipSlots[slotOf(back.uid)];
     return <Back key={back.id} m={m} back={back} home={home ?? back.home} reduced={props.reduced} />;
   }
