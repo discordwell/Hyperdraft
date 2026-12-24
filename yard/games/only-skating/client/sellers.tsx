@@ -11,6 +11,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { cellStyle, picStyle, useLit } from "./cell.tsx";
@@ -77,7 +78,7 @@ export function Person(props: { readonly who: Omit<(typeof HOME_PEOPLE)[keyof ty
 /** How high the strip along the tray's top edge is. */
 const TRAY_HEAD = { desk: 40, phone: 22 } as const;
 /** What the page measures, in its own room over the kerb: what stays bare under the tray, the tray's height on a desk and the most of the page it takes, and the page's edge; and on a phone, the strip Wheels stands in. */
-const DESK = { way: 34, tray: 356 + TRAY_HEAD.desk, edge: 28, most: 1240 } as const;
+const DESK = { way: 34, tray: 412 + TRAY_HEAD.desk, edge: 28, most: 1240 } as const;
 const HAND = { way: 6, edge: 8, seller: 92 } as const;
 
 /** The first parts in Wheels's tray, one of them hers, and the way past them. */
@@ -110,22 +111,20 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
               <Person who={HOME_PEOPLE.wheels} x={phone ? HAND.seller * 0.52 : left + wide * 0.54} feet={phone ? h - 14 : top + 6} h={phone ? Math.round(h * 0.86) : top - 10} />
             </div>
             <div data-region="options" style={{ position: "absolute", left, top, width: wide, height: high, display: "flex", flexDirection: "column", borderRadius: "var(--radius)", boxSizing: "border-box", overflow: "hidden", ...TRAY }}>
-              <TrayHead phone={phone} ink="var(--game-iron-edge)">{ONE_FREE}</TrayHead>
+              <TrayHead phone={phone} ink="var(--game-iron-edge)"><Free phone={phone} /></TrayHead>
               <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: phone ? "column" : "row" }}>
                 <Parts parts={parts} keep={keep} fit={fit} wide={wide / parts.length} phone={phone} onLook={look} />
               </div>
             </div>
           </div>
-          <Tail>
-            <WayOut leave={leave} />
-          </Tail>
+          <WayOut leave={leave} />
         </>
       )}
     />
   );
 }
 
-/** The strip along a tray's top edge: how many of its things she may take, and what for. Its words stand in the tray, never over whoever is behind it. */
+/** The strip along a tray's top edge: what one of its things costs her. It stands in the tray, never over whoever is behind it. */
 function TrayHead(props: { readonly phone: boolean; readonly ink: string; readonly children: ReactNode }) {
   const { phone } = props;
   return (
@@ -135,12 +134,17 @@ function TrayHead(props: { readonly phone: boolean; readonly ink: string; readon
   );
 }
 
-const TRAY: CSSProperties = { background: "linear-gradient(color-mix(in srgb, var(--game-slate) 92%, transparent), color-mix(in srgb, var(--ink) 94%, transparent))", border: "var(--stroke-hair) solid color-mix(in srgb, var(--game-iron-edge) 45%, transparent)", borderTop: "4px solid var(--game-iron-edge)", boxShadow: "0 10px 30px color-mix(in srgb, var(--ink) 80%, transparent)" };
+/** What one of them costs where they are given away. */
+function Free(props: { readonly phone: boolean }) {
+  const tip = useTip({ title: "0 coin", line: "Take one of them. It costs you nothing." });
+  return (
+    <span {...tip} role="img" aria-label="0 coin" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      <Glyph name="gold" size={props.phone ? 16 : 26} /> 0
+    </span>
+  );
+}
 
-/** On the head of Wheels's tray: one of what is in it is hers, for nothing. */
-const ONE_FREE = "Take one. It's free.";
-/** On the head of a prize of several parts. */
-const ONE = "Take one.";
+const TRAY: CSSProperties = { background: "linear-gradient(color-mix(in srgb, var(--game-slate) 92%, transparent), color-mix(in srgb, var(--ink) 94%, transparent))", border: "var(--stroke-hair) solid color-mix(in srgb, var(--game-iron-edge) 45%, transparent)", borderTop: "4px solid var(--game-iron-edge)", boxShadow: "0 10px 30px color-mix(in srgb, var(--ink) 80%, transparent)" };
 
 const TILL_THE_END = "It works for the rest of the run.";
 
@@ -158,7 +162,6 @@ export function PrizeTray(props: Omit<PartsProps, "wide" | "onLook"> & { readonl
   const { wide, ...rest } = props, n = props.parts.length, { gap } = HUNG[props.phone ? "phone" : "desk"];
   return (
     <div data-region="options" className="col" style={{ width: wide, flexShrink: 0, alignItems: "center", gap: props.phone ? 6 : 10 }}>
-      {n > 1 && <span className="display" style={{ fontSize: props.phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1, textShadow: "0 2px 0 var(--game-ink)" }}>{ONE}</span>}
       <div style={{ display: "flex", width: "100%", gap }}>
         <Parts {...rest} hung wide={(wide - gap * (n - 1)) / n} />
       </div>
@@ -182,7 +185,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
   const [on, lit] = useLit(onLit);
   const k = props.keep(p.relic);
   const small = phone || props.wide < 220;
-  const px = phone ? 60 : small ? 104 : 160;
+  const px = phone ? 76 : small ? 104 : 210;
   const style: CSSProperties = { ...BARE, flex: 1, minWidth: 0, color: "inherit", display: "flex", flexDirection: phone ? "row" : "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 10 : 8, padding: phone ? "2px 8px" : "16px 14px 10px", textTransform: "none", whiteSpace: "normal", textAlign: phone ? "left" : "center", transition: "filter 120ms", ...(back ? { filter: "brightness(0.5)" } : {}) };
   const said = useTip({ title: `Take ${p.name}`, line: TILL_THE_END }, { page: `r:${p.relic}` });
   if (props.hung === true) {
@@ -215,7 +218,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
         <Art artKey={ART.part(p.relic)} w={px} h={px} fit="contain" />
       </span>
       <span style={{ display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center", gap: phone ? 1 : 6, minWidth: 0 }}>
-        <span className="display" style={{ fontSize: small ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1, color: on ? "var(--hot)" : "inherit" }}>
+        <span className="display" style={{ fontSize: small ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.1, color: on ? "var(--hot)" : "inherit" }}>
           {p.name}
         </span>{" "}
         <span data-words="rules" style={{ fontSize: small ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: phone ? 1.2 : 1.3 }}>
@@ -244,8 +247,10 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
 function WayOut(props: { readonly leave: ActionKey | null }) {
   const tip = useTip({ title: "Walk on", line: "Take none of them." });
   return (
-    <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave">
-      Walk on
-    </ActionButton>
+    <Tail small>
+      <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave">
+        Walk on
+      </ActionButton>
+    </Tail>
   );
 }

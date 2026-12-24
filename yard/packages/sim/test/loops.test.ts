@@ -1,17 +1,14 @@
 // The search for turns without end (src/loops.ts), with the limit on cards a turn lifted: a turn counts if it goes on at
 // no cost and adds something each time round, and it is shrunk to the pieces that make it.
 
-import { afterAll, describe, expect, it } from "vitest";
-import { compareRiskWrites, loopOf } from "@yard/core";
+import { describe, expect, it } from "vitest";
+import { loopOf, withDeals, withNamedTuning } from "@yard/core";
 import type { CardId, Game } from "@yard/core";
 import { noir as harrow } from "@yard/content-noir";
 import { probe1 } from "../../content-probe/src/index.ts";
 import { LoopFinder, applyOverrides, manifestOf } from "../src/index.ts";
 import { endlessLines } from "../src/loops-run.ts";
 import { noir } from "./fixtures/first-game.ts";
-
-// The finder turns this check off to play faster, for everything run in the same process after it.
-afterAll(() => compareRiskWrites(true));
 
 /**
  * The game as it was before the loop ruling: neither card Exhausts, and Black
@@ -52,6 +49,28 @@ describe("a turn without end", () => {
     expect(endless(free, "k13", "k13")).toBeNull();
     expect(endless(free, "k13", "k13", "k12")).toEqual(["k12", "k13", "k13"]);
   });
+
+  // Harrow's Jimmy, found by hand, 2026-12-23: the search had begun every turn with nothing spent before it.
+  it("is one that lives on two cards spent the turn before", () => {
+    const back = applyOverrides(probe1, { tuning: [], content: [{ path: ["cards", "k13", "base"], value: { cost: 0, keywords: [], effect: [{ op: "takeBack", free: true }] } }] });
+    expect(back.content.cards["k12" as CardId]).toMatchObject({ base: { cost: 1 } });
+    expect(endless(back, "k13", "b_look", "k12")).toEqual(["b_look", "k12", "k13"]);
+    expect(endless(back, "b_look", "k12")).toBeNull();
+  });
+
+  // Found by hand in Only Skating, 2026-12-23: the search had left out every round that costs health.
+  it("is told where each round costs health and the damage is enough for the first boss before the health is gone, and not where it is too little", () => {
+    const paid = (health: number): LoopFinder => new LoopFinder(applyOverrides(probe1, { tuning: [], content: [
+      ...["k13", "k12"].map((c) => ({ path: ["cards", c, "base", "cost"], value: 0 })),
+      { path: ["cards", "k12", "base", "effect"], value: [{ op: "damage", amount: 14, times: 1, target: { sel: "chosen" } }, { op: "damage", amount: health, times: 1, target: { sel: "player" } }] },
+    ] }));
+    const finder = paid(1);
+    expect([probe1.content.economy.maxHp, finder.bosses]).toEqual([60, [{ act: 1, hp: 98 }]]);
+    const got = finder.shrink(finder.endless(["k13", "k13", "k12"])!)!;
+    expect(finder.tell(got)).toMatchObject({ how: "bought", adds: ["1 health", `${59 * 14} damage`, "the boss of act 1 on Hard (98)"] });
+    // Two rounds and the third kills her: 42 of 98.
+    expect(paid(20).endless(["k13", "k13", "k12"])).toBeNull();
+  });
 });
 
 describe("Harrow, as a run can have it at the end of Act 1", () => {
@@ -71,6 +90,22 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
     // One of each: On a Roll's three cards are behind every lap but the first.
     ["on_a_roll+", "night_owl", "cheap_shot+"], ["on_a_roll+", "night_owl", "cheap_shot+", "relic two_headed_coin"], ["on_a_roll+", "on_a_roll+", "cheap_shot+"],
   ];
+  // And decks of five to eight cards: a card that draws one for one goes round in those, and pays with whatever pays for a draw.
+  const pairOf = (card: string, ...beside: string[]): string[] => [card, card, ...beside, "duck"];
+  const THIN = [
+    ...["three_card_monte+", "loose_thread+", "night_owl", "clean_slate+"].flatMap((card) => ["relic two_headed_coin", "relic matchbook", "connections"].map((pays) => pairOf(card, pays))),
+    pairOf("snoop+", "dead_to_rights"), pairOf("snoop+", "relic field_glasses"), ["palm_a_card+", "palm_a_card+", "clipping", "jab"],
+    pairOf("peephole", "long_way_round", "dead_to_rights"), pairOf("spotter", "long_way_round", "relic matchbook"),
+    ["three_card_monte+", "palm_a_card+", "connections", "relic two_headed_coin", "jab", "duck"],
+    // Of these a count of the rules said that they go round for ever (2026-12-24), and beside most of a starting deck some do.
+    ...[["case_file+", "case_file+", "cheap_shot+"], ["pick_the_lock", "pick_the_lock", "cheap_shot+"], ["ace_in_the_hole+", "ace_in_the_hole+", "loose_lips+", "loose_lips+"]].map((own) => [...own, "jab", "jab", "duck"]),
+  ];
+  const thinGoesRound = (game: Game): readonly string[] => {
+    const finder = new LoopFinder(game);
+    // Two measures: with the one, no hand it dealt had a Clean Slate that drew.
+    for (const seed of [1, 2]) finder.measure(seed);
+    return THIN.filter((deck) => finder.endless(deck) !== null).map((deck) => deck.join(" & "));
+  };
   // Jimmy brings back what was spent last turn, which a turn dealt fresh does not have: these two were.
   const SPENT = ["inside_man", "bad_alibi+"];
   const jimmyGoes = (game: Game): boolean => {
@@ -95,8 +130,8 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
     return FOUND.filter((own) => [7, 8, 9].filter((seed) => finder.endless([...DECK, ...own], 6, seed, 80) !== null).length >= 2).map((own) => own.join(" & "));
   };
 
-  it("lets no set the search found go round and add something, now that a card which draws more than itself for nothing is played once a turn", { timeout: 120_000 }, () => {
-    expect([goesRound(harrow), jimmyGoes(harrow)]).toEqual([[], false]);
+  it("lets no set the search found go round and add something, now that a card which draws itself again for nothing is played once a turn", { timeout: 120_000 }, () => {
+    expect([goesRound(harrow), thinGoesRound(harrow), jimmyGoes(harrow)]).toEqual([[], [], false]);
   });
 
   it("would see one: most of them do where those cards come back in their turn", { timeout: 120_000 }, () => {
@@ -105,6 +140,7 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
     expect(again.length).toBeGreaterThan(0);
     const before = applyOverrides(harrow, { tuning: [], content: again });
     expect(goesRound(before).length).toBeGreaterThan(FOUND.length / 2);
+    expect(thinGoesRound(before)).toEqual(THIN.map((deck) => deck.join(" & ")));
     expect(jimmyGoes(before)).toBe(true);
   });
 });
@@ -136,6 +172,15 @@ describe("the search", () => {
     expect(found(applyOverrides(pack, { tuning: [], content: [{ path: ["cards", drawer.id, "upgraded", "effect"], value: [{ op: "block", amount: 9 }] }] }))).toContainEqual([giver.id, drawer.id].sort());
     const mended = applyOverrides(pack, { tuning: [], content: ["base", "upgraded"].map((f) => ({ path: ["cards", giver.id, f, "keywords"], value: ["exhaust"] })) });
     expect(found(mended)).toEqual([]);
+  });
+
+  it("tries nothing that a deal leaves out of every offer", { timeout: 60_000 }, () => {
+    const tunings = withDeals({ base: pack.content, list: [{ name: "as-written", title: "As written", about: "", sets: {} }] }, { without: { name: "Without", face: "One card less.", sets: {}, leaves: [giver.id] } });
+    const finder = new LoopFinder(withNamedTuning({ ...pack, tunings }, "deal-without"));
+    finder.measure(1);
+    const feeds = [...finder.feeds.keys()].map((p) => p.replace("+", ""));
+    expect(feeds).toContain(drawer.id);
+    expect(feeds).not.toContain(giver.id);
   });
 
   it("says of a game with rules of its own that it is not looked at", async () => {

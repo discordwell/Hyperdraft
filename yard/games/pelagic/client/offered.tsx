@@ -7,19 +7,15 @@ import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { Rect, Settings } from "../../../packages/shell/src/game.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
 import { homes, kinSize } from "./board/stand.ts";
+import { paceOf } from "./pace.ts";
 import { CONTROL } from "./shape.tsx";
 
 /** How long a thing takes to come and to go, and how long after each other several set out, in ms at Normal. */
 const MS = { comes: 250, goes: 190, apart: 55 } as const;
-
-/** By how much every time here is multiplied: by the speed; 0 with motion off, where things are there and are gone. */
-export const paceOf = (s: Pick<Settings, "motion" | "speed">): number => (levelOf(s.motion) === "off" ? 0 : speedFactor[s.speed]);
 
 /**
  * Where `n` things of a size stand: in the open water between the food's number and those of the strikes, or the first of the
@@ -69,12 +65,22 @@ export function swim(el: HTMLElement, home: Rect, from: Rect, to: Rect, o: { rea
 const SAID = { desk: { h: 29, size: 16, gap: 12 }, phone: { h: 24, size: 14, gap: 4 } } as const;
 export const saidRoom = (phone: boolean): number => SAID[phone ? "phone" : "desk"].h + SAID[phone ? "phone" : "desk"].gap;
 
-/** Its words, their middle at `x` and their top at `y`. */
-export function Said(props: { readonly x: number; readonly y: number; readonly phone: boolean; readonly pace: number; readonly tip?: Parameters<typeof useTip>[0]; readonly children: ReactNode }) {
+/** Where words with their top at `y` end at the latest: before the first of the kin that swim as high, and its numbers. */
+export function saidEnd(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, y: number): number {
+  const at = homes(b, u);
+  const [top, foot] = [(y - stage.y) / u.k, (y + SAID[u.phone ? "phone" : "desk"].h - stage.y) / u.k];
+  const met = b.kin.map((k) => ({ p: at.get(k.uid)!, s: kinSize(k) })).filter(({ p, s }) => p.y - s.h / 2 < foot && p.y + s.h / 2 + PLATE_UNDER > top);
+  return Math.min(Infinity, ...met.map(({ p, s }) => stage.x + (p.x - s.w / 2) * u.k - 14));
+}
+/** How far a kin's numbers hang under it. */
+const PLATE_UNDER = 34;
+
+/** Its words, their middle at `x`, or as far left of that as they need to end at `end`, and their top at `y`. */
+export function Said(props: { readonly x: number; readonly y: number; readonly end?: number; readonly phone: boolean; readonly pace: number; readonly tip?: Parameters<typeof useTip>[0]; readonly children: ReactNode }) {
   const s = SAID[props.phone ? "phone" : "desk"];
   const tip = useTip(props.tip ?? { title: "", line: "" });
   return (
-    <div role="status" data-words="prompt" className="display" {...(props.tip === undefined ? {} : tip)} style={{ position: "absolute", left: props.x, top: props.y, height: s.h, transform: "translateX(-50%)", zIndex: "calc(var(--z-live) + 1)", padding: "0 14px", boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 99, fontSize: s.size, lineHeight: `${s.h - 3}px`, whiteSpace: "nowrap", ...(props.tip === undefined ? { pointerEvents: "none" } : {}), ...(props.pace === 0 ? {} : { animation: `pg-said ${comesMs(props.pace)}ms ease-out both` }) }}>
+    <div role="status" data-words="prompt" className="display" {...(props.tip === undefined ? {} : tip)} style={{ position: "absolute", left: props.x, top: props.y, height: s.h, transform: props.end === undefined || props.end === Infinity ? "translateX(-50%)" : `translateX(min(-50%, calc(${props.end - props.x}px - 100%)))`, zIndex: "calc(var(--z-live) + 1)", padding: "0 14px", boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 99, fontSize: s.size, lineHeight: `${s.h - 3}px`, whiteSpace: "nowrap", ...(props.tip === undefined ? { pointerEvents: "none" } : {}), ...(props.pace === 0 ? {} : { animation: `pg-said ${comesMs(props.pace)}ms ease-out both` }) }}>
       <style>{"@keyframes pg-said{from{opacity:0;translate:0 8px}}"}</style>
       {props.children}
     </div>
@@ -96,8 +102,8 @@ export const comesMs = (pace: number): number => MS.comes * pace;
 export const goesMs = (pace: number): number => MS.goes * pace;
 export const apartMs = (pace: number): number => MS.apart * pace;
 
-/** A thing offered comes to its place (`shows`, the i-th), or lands where it went: heard as it touches (audio/touch.ts `LANDS`). */
-export const landed = (what: "shows" | "hand" | "draw" | "spent" | "pool", i = 0): void => sayTouch("back", { kind: "control", id: `${what === "shows" ? `shows:${i}` : `lands:${what}`}` });
+/** A thing offered comes to its place (`shows`, the i-th), a drop of mana falls into the cup (`drips`, the i-th), or a thing lands where it went: heard as it touches (audio/touch.ts `LANDS`). */
+export const landed = (what: "shows" | "drips" | "hand" | "draw" | "spent" | "pool", i = 0): void => sayTouch("back", { kind: "control", id: what === "shows" || what === "drips" ? `${what}:${i}` : `lands:${what}` });
 
 // ---- on their way ------------------------------------------------------------------------------------------------------
 

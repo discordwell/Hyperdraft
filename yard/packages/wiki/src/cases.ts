@@ -239,7 +239,7 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const flags = w.enemies.flatMap((s) => (s.ifFlag === undefined ? [] : [`the ${enemyName(game, s.enemy)} ${slotWhen(game, s.ifFlag)}`]));
     const fists = w.enemies.flatMap((s) => (s.ifFists === undefined ? [] : [s.ifFists]));
     if (fists.length > 0) flags.push(`${fists.length === 1 ? "" : "each "}only if you have closed ${andList(fists.map(String)).replace(" and ", " or ")} ordinary cases by beating everybody`);
-    const cap = w.upTo === undefined ? "" : `, none once ${w.upTo} of its kind stand (rule 55)`;
+    const cap = w.upTo === undefined ? "" : `, none once ${w.upTo} of its kind ${w.upTo === 1 ? "stands" : "stand"} (rule 55)`;
     // Rule 182's growth, where the game has one (Tuning.lastWaveGrows; Her Mark 5): what repeats with no step filled grows.
     const grows = game.content.tuning.lastWaveGrows;
     const stronger = grows === undefined || (grows.grit <= 0 && grows.healthBps <= 10000) ? "" : ", stronger each time no step has filled in between";
@@ -384,8 +384,11 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const rules = actRulesOf(game, c.act)!;
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
-  if (act !== undefined && bossesOf(act).some((b) => casesOfBoss(b).includes(c.id))) {
-    out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.`);
+  const bosses = act === undefined ? [] : bossesOf(act);
+  if (bosses.some((b) => casesOfBoss(b).includes(c.id))) {
+    // An act with several deals a run one of them (core run/deal.ts `pile`).
+    const dealt = bosses.length === 1 ? "" : ` The act has ${bosses.length}, and a run meets one of them: one you have not met yet, or the one you met longest ago.`;
+    out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.${dealt}`);
   }
   const pooled = new Set(Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])));
   const through = rules.spacing?.through ?? {};

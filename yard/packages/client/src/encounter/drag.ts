@@ -24,13 +24,16 @@ import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 import { tips } from "../shared/ui/Tip.tsx";
 import { plainWhy } from "./why.ts";
-import { answerKey, answerTakes, answersHim } from "./answer.ts";
+import { aimed, answerKey, answerTakes, answersHim } from "./answer.ts";
 import { openSteps } from "./beats.ts";
 import { optionalTakes, stepTakes } from "./optional.ts";
 import { paced } from "../shared/app/pace.ts";
 
-/** Where a dragged card would go: played, into the pitch tray, there with the optional step first (CaseBand.tsx), or to the enemy whose move it answers, on his slot (AnswerSlot.tsx) or on him. */
-export type Zone = "play" | "spend" | "optional" | "answer";
+/** Where a dragged card would go: played, into the pitch tray, there with the optional step first (CaseBand.tsx), or to the enemy whose move it answers, on his slot (AnswerSlot.tsx) or on him: the move of this turn, or (`ahead`) the one he shows for the next. */
+export type Zone = "play" | "spend" | "optional" | "answer" | "ahead";
+
+/** Whether a card let go there stops somebody. */
+export const stopsHim = (zone: Zone | null | undefined): zone is "answer" | "ahead" => zone === "answer" || zone === "ahead";
 
 export type DragState = {
   readonly uid: CardUid;
@@ -89,11 +92,12 @@ export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: nu
   const targets = new Set(options.flatMap((o) => (o.target === null ? [] : [o.target])));
   for (let i = 0; i < m.pv.enemies.length; i++) {
     const uid = m.pv.enemies[i]!.uid;
-    const answers = card !== null && answersHim(m, uid, card);
-    if (!targets.has(uid) && !answers) continue;
+    // This turn's move before the next one's, where it would stop either.
+    const answers: Zone | null = card === null ? null : answersHim(m, uid, card) ? "answer" : answersHim(m, uid, card, true) ? "ahead" : null;
+    if (!targets.has(uid) && answers === null) continue;
     const c = l.chips[i];
     const chips = c === undefined ? undefined : { x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u };
-    for (const r of [l.enemyPlates[i], l.enemySlots[i], chips]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: answers ? "answer" : "play", target: uid };
+    for (const r of [l.enemyPlates[i], l.enemySlots[i], chips]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: answers ?? "play", target: uid };
   }
   for (const d of m.lying) if (targets.has(d.uid as EnemyUid) && (inside(d.plate, x, y, SLOP) || inside(d.slot, x, y, SLOP))) return { zone: "play", target: d.uid };
   if (inside(l.endTurn, x, y)) return { zone: null, target: null };
@@ -103,8 +107,13 @@ export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: nu
   return { zone: null, target: null };
 }
 
-/** How near an answer slot or the optional step a card let go still lands in it, on the glass. */
+/**
+ * How near an answer slot or the optional step a card let go still lands in it, on the glass. A card that is aimed has a
+ * wider way in where the slot takes it, for beside it the same card is a blow. Regression (a player, 2026-12-23): a Jab
+ * meant for his boot slot hit him.
+ */
 const ANSWER_SLOP = 10;
+const AIMED_SLOP = 26;
 
 /** The places on the page that take a card, each marked with whose or which it is. */
 const PLACES = "[data-answer-of], [data-control=optional-first], [data-step-key]";
@@ -114,9 +123,12 @@ const PLACES = "[data-answer-of], [data-control=optional-first], [data-step-key]
  * at whoever the place stands beside, nor spent where it was not carried. Regression (a player, 2026-12-23): a Jab let go
  * on a mourner's lips slot in the Wake hit him for 6.
  */
-export function placeTakes(m: EncounterModel, uid: CardUid, place: { readonly answerOf?: string | undefined; readonly stepKey?: string | undefined }): { readonly zone: Zone | null; readonly target: number | null; readonly step?: StepKey } {
+export function placeTakes(m: EncounterModel, uid: CardUid, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly stepKey?: string | undefined }): { readonly zone: Zone | null; readonly target: number | null; readonly step?: StepKey } {
   const none = { zone: null, target: null };
-  if (place.answerOf !== undefined) return answerTakes(m, Number(place.answerOf), uid) ? { zone: "answer", target: Number(place.answerOf) } : none;
+  if (place.answerOf !== undefined) {
+    const [target, ahead] = [Number(place.answerOf), place.answerLater !== undefined];
+    return answerTakes(m, target, uid, ahead) ? { zone: ahead ? "ahead" : "answer", target } : none;
+  }
   if (place.stepKey !== undefined) {
     const step = openSteps(m.enc.beats).find((s) => s.key === place.stepKey)?.key;
     return stepTakes(m, place.stepKey, uid) ? { zone: "spend", target: null, ...(step === undefined ? {} : { step }) } : none;
@@ -126,11 +138,19 @@ export function placeTakes(m: EncounterModel, uid: CardUid, place: { readonly an
 
 /** What lies under a pointer at `client`, a place first: an answer slot stands in an enemy's row, inside the stretch that plays on him, and a step in the band, which stages. */
 function under(m: EncounterModel, uid: CardUid, client: { readonly x: number; readonly y: number }): ReturnType<typeof placeTakes> {
+  let best: { readonly takes: ReturnType<typeof placeTakes>; readonly far: number } | null = null;
   for (const el of document.querySelectorAll<HTMLElement>(PLACES)) {
-    const { answerOf, stepKey } = el.dataset;
+    const { answerOf, answerLater, stepKey } = el.dataset;
     const r = el.getBoundingClientRect();
-    if (inside({ x: r.left, y: r.top, w: r.width, h: r.height }, client.x, client.y, stepKey === undefined ? ANSWER_SLOP : 0)) return placeTakes(m, uid, { answerOf, stepKey });
+    const box = { x: r.left, y: r.top, w: r.width, h: r.height };
+    if (!inside(box, client.x, client.y, stepKey === undefined ? AIMED_SLOP : 0)) continue;
+    const takes = placeTakes(m, uid, { answerOf, answerLater, stepKey });
+    if (stepKey === undefined && !(stopsHim(takes.zone) && aimed(m, uid)) && !inside(box, client.x, client.y, ANSWER_SLOP)) continue;
+    // Of two slots side by side, the nearer.
+    const far = Math.hypot(client.x - r.left - r.width / 2, client.y - r.top - r.height / 2);
+    if (best === null || far < best.far) best = { takes, far };
   }
+  if (best !== null) return best.takes;
   const p = designPoint(client.x, client.y);
   return hitTest(m, m.playsOf(uid), p.x, p.y, uid);
 }
@@ -295,9 +315,9 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
     else store.stage(s.uid, s.step ?? null);
     return store.getSnapshot().staging.spend.includes(s.uid) ? "staged" : "refused";
   }
-  if (s.zone === "answer") {
+  if (stopsHim(s.zone)) {
     if (s.from === "clip") store.unstage(s.uid);
-    return store.press(answerKey(s.target!, s.uid)) === null ? "played" : "refused";
+    return store.press(answerKey(s.target!, s.uid, s.zone === "ahead")) === null ? "played" : "refused";
   }
   const options = m.playsOf(s.uid);
   const face = m.faceOf(s.uid);

@@ -60,6 +60,20 @@ These are far fewer than thirty, and they do not show that Hard is where it shou
 
 So few runs cannot show whether either makes a run harder to win, and no hit was raised with them. The strongest stands near half. A person's habits stand near half too, and a third is wanted. In the ordinary cases of Act 2 the strongest lost 5.8 health a fight before and 7.7 with the last blow (31 fights each), and in those of Act 3 14.5 and 13.0 (24 each). Seventy fights of Act 3 were then played on the same boards without and with the newcomers' tricks and the three men at it on turn 1: 10.9 health a fight without, 10.6 with, one fight lost of the seventy. They change what you do in a turn and not what a fight costs.
 
+**The Last Rally, 2026-12-23.** The strongest player on the same boards each time, on Hard, each fight begun as that run came to it: twelve strong decks and twelve middling ones, 43 to 87 health. Health lost a fight; no fight was lost.
+
+| The Last Rally with | Strong decks | Middling decks |
+| --- | --- | --- |
+| No last blow | 2.3 | 3.7 |
+| The last blow | 5.0 | 7.6 |
+| None from somebody who showed none as your turn began | 2.4 | 5.9 |
+| And the Torpedo of turn 2 coming in with his drum to load (`hardAtIt`) | 3.1 | 3.3 |
+| And one Torpedo at a time, and the second Union Man a move ahead of the first (`upTo: 1`, `skip: 1`): **as it stands** | 2.1 | 7.2 |
+| Instead of that, the last men no sooner than on Regular, tried and left out | -0.5 | not counted |
+| Instead of that, everybody who comes in getting ready first, tried and left out | not counted | -0.1 |
+
+With the hall of the fourth row the average was right and the worst turn was not: a deck that had put nobody down met all seven at once, and they swung for 90 on turn 3 (two Picket Signs, two Torpedoes' bursts, the Dick and the Goon). As it stands an untouched hall swings for 32 on turn 2, for 36 on turn 3 or 57 to 62 when the last men are in by then, and for 25 to 45 on turn 4. No second Torpedo comes in while the first stands; whoever has put him down meets the second with his gun up. A middling deck with no attack in its hand on that turn 3 was played on by hand against 62: 31 lost, 28 left, and it could block most of turn 4. What the middling decks lose now they lose mostly on turn 2, to the Miner and the second Union Man together. Both rules count on Regular too. So look at the worst turn of a room beside its average (what comes if nobody is down yet), and keep it at about 60 or less before turn 4.
+
 What each hard case of Act 3 takes from the strongest now, on six boards each: The Bailiff Calls 0, The Undertaker 1, The Other Mr. Sloane 6, The Quiet House 8, The Athenaeum Choir 9, Every Death in Harrow 14, Ashworth's Mirrors 15, The Croupier 29. The first two were the ones to give more to, and the Croupier the one to leave alone.
 
 What the tricks of 2026-12-23 (the box, the Habit, the drink with its energy, the page, the lamp a turn later, Matron Pruce up sooner) cost the strongest, each room beside itself on the same boards, before and after: The Bailiff Calls 2.8 and 0 (6 boards), The Undertaker 8.0 and 11.1 (8), The Quiet House 6.8 and 5.2 in a turn less (5), Every Death in Harrow 9.8 and 10.2 (4), and The Croupier has the 3 Drunk he had and gives an energy with them, which is not measured (5 Drunk took 32.9 and 4 took 29.4, where the old room took 25.2, on eleven boards); of the ordinary cases The Midnight Reading 5.0 and 2.5 (8) and The Steward's Report 1.2 and 0.5 (11). They change what you decide, and hardly what a fight costs. The Steward's Report is still a walk for a strong deck: it beats everybody there in ten fights of twelve, so who comes in with a step seldom meets it. The strongest stopped the drink 5 times of 10 at 4 Drunk and 7 of 10 at 5. In Every Death it stopped 1 move of 13, page and lamp together, and with the page at 2 less energy 1 of 15, where the room took 14.3 and not 10.8 (twelve boards). It never stopped Crale's nail (0 of 11).

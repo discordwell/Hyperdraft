@@ -64,6 +64,10 @@ export type BotSpec = {
   readonly bossC3?: { readonly width: number; readonly rollouts: number; readonly horizon: number };
   /** EVAL_WEIGHTS overrides by dotted path ("enemyHp", "enemyStatus.grit"). */
   readonly eval?: Readonly<Record<string, number>>;
+  /** EvalWeights.wish: what a win is worth for each of a number a module shows. */
+  readonly wish?: Readonly<Record<string, number>>;
+  /** EvalWeights.unless: what a win is worth less where such a number is 0. */
+  readonly unless?: Readonly<Record<string, number>>;
   /** Run policy weight overrides by name (policy/run-policy.json's `weights`). */
   readonly run?: Readonly<Record<string, number>>;
   /** A run policy table to play by in place of the default (a file `pnpm sim:fit` wrote). */
@@ -141,7 +145,7 @@ export function botOptions(spec: BotSpec, game?: Game): BotOptions {
   const table = tableOf(spec, game);
   return {
     ...BOT_DEFAULTS,
-    t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
+    t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: { ...withNumbers(EVAL_WEIGHTS, spec.eval), wish: spec.wish ?? {}, unless: spec.unless ?? {} } },
     run: { weights: withNumbers(spec.line === undefined ? table.weights : { ...table.weights, ...LINE_WEIGHTS }, spec.run), rates: table.rates, ...(spec.policy === undefined ? { deckOverrides: spec.run ?? {} } : {}), ...(spec.removesNone === true ? { removesNone: true } : {}), ...(table.readsDeck === true ? { readsDeck: true } : {}) },
     variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []), upgradeFirst: new Set(spec.upgradeFirst ?? []), ...(spec.line === undefined ? {} : { line: spec.line }) },
   };

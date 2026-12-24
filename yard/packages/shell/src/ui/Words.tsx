@@ -93,6 +93,9 @@ function installWordsCss(): void {
   document.head.appendChild(el);
 }
 
+/** A word a card's face sets bold, since what it means has to be learned (`GameTerm.learned`; card/style.ts). */
+const learned = (term: CompiledTerm): { readonly "data-learned"?: "" } => (term.learned === true ? { "data-learned": "" } : {});
+
 /** What a term's tip says: its short words, and under them the mark a card wears for it (game.ts `CardSlots.term`). */
 function termWords(term: CompiledTerm, slots: CardSlots | undefined): TipWords {
   const node = slots?.term?.(term.id) ?? null;
@@ -114,16 +117,16 @@ export function TermWord(props: { readonly text: string; readonly term: Compiled
     );
   if (way === "mark")
     return (
-      <span className="kw" data-keyword={props.term.name} data-term={props.term.id}>
+      <span className="kw" data-keyword={props.term.name} data-term={props.term.id} {...learned(props.term)}>
         {props.text}
       </span>
     );
   // Inside an explanation: held, it goes on in (rule 3); only shown, it is marked and does nothing (no pointer reaches it).
   if (at !== null)
     return at.held ? (
-      <InWord text={props.text} words={words} page={page} depth={at.depth} term={props.term.id} />
+      <InWord text={props.text} words={words} page={page} depth={at.depth} term={props.term.id} learned={props.term.learned} />
     ) : (
-      <span className="kw" data-keyword={props.term.name} data-term={props.term.id}>
+      <span className="kw" data-keyword={props.term.name} data-term={props.term.id} {...learned(props.term)}>
         {props.text}
       </span>
     );
@@ -133,9 +136,22 @@ export function TermWord(props: { readonly text: string; readonly term: Compiled
 function TipTerm(props: { readonly text: string; readonly term: CompiledTerm; readonly words: TipWords }) {
   // Its page is read from its mark (`data-term`; Tip.tsx `pageOfOpen`): a mouse's click on it goes there where it stands
   // in nothing that acts (Tip.tsx `clickGoesToPage`, rule 6), and its held popout has a way there (rule 4).
-  const tip = wordOnPage(useTip(props.words, { focusable: false }));
+  const el = useRef<HTMLElement | null>(null);
+  // On a raised card of the hand it stands beside the card. Regression (two strangers, 2026-12-23): with ten cards held it
+  // lay over the raised card's own cost and name.
+  const { ref, ...tip } = wordOnPage(useTip(props.words, { focusable: false, anchor: () => el.current?.closest<HTMLElement>("[data-raised]") ?? null }));
   return (
-    <span className="kw" data-keyword={props.term.name} data-term={props.term.id} {...tip}>
+    <span
+      className="kw"
+      data-keyword={props.term.name}
+      data-term={props.term.id}
+      {...learned(props.term)}
+      {...tip}
+      ref={(at) => {
+        el.current = at;
+        ref(at);
+      }}
+    >
       {props.text}
     </span>
   );
@@ -169,7 +185,7 @@ const taps = new WeakMap<Element, () => void>();
  * focus, opens it in its place; a click, a second tap on it once open, or Enter opens its page (`page`), where the build
  * holds one. On the deepest level it opens nothing more, and still goes to its page.
  */
-export function InWord(props: { readonly text: string; readonly words: TipWords; readonly page: string | null; readonly depth: number; readonly term?: string | undefined; readonly keyword?: string | undefined; readonly chip?: { readonly finger: boolean } | undefined }) {
+export function InWord(props: { readonly text: string; readonly words: TipWords; readonly page: string | null; readonly depth: number; readonly term?: string | undefined; readonly keyword?: string | undefined; readonly learned?: true | undefined; readonly chip?: { readonly finger: boolean } | undefined }) {
   installWordsCss();
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();
@@ -197,6 +213,7 @@ export function InWord(props: { readonly text: string; readonly words: TipWords;
       data-in-open={open ? "" : undefined}
       data-keyword={props.keyword ?? props.words.title}
       data-term={props.term}
+      data-learned={props.learned === true ? "" : undefined}
       data-in-page={props.page ?? undefined}
       data-tip-term={props.chip !== undefined ? props.term : undefined}
       tabIndex={0}

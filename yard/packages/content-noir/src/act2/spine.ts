@@ -8,7 +8,7 @@ import { CHAIRMAN, COMPANY_GUARD, DOT, DUNNE, NELL, SHIFT_BOSS, STRAND, STRIKERS
 import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
 import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, says, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
-import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
+import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, RELOAD, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
 
 export const SECTION_FOUR = caseId("section_four");
 export const DOWN_NUMBER_NINE = caseId("down_number_nine");
@@ -134,11 +134,15 @@ export const unionHallTheLastRally: CaseDef = {
   people: [{ who: DUNNE, at: 0.34 }],
   // Rule 185: from day 5 a second Union Man stands in the first wave and another Goon comes with the squad; from day 9 a
   // Torpedo comes on turn 2.
-  enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), later(SPECIAL_POLICE, PICKET_CAPTAIN)],
+  // The second Union Man is a move ahead of the first, so there is one Picket Sign on turn 2 and one on turn 3, not two at once.
+  enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), { ...later(SPECIAL_POLICE, PICKET_CAPTAIN), skip: 1 }],
   waves: [
-    wave([later(STRIKE_BROKEN, TORPEDO)], 2),
+    // On Hard he puts the drum in first, so turn 2 is the hall's own and turn 3 is his.
+    wave([{ ...later(STRIKE_BROKEN, TORPEDO), hardAtIt: RELOAD.id }], 2),
+    // One drum in the hall at a time: whoever has put the first Torpedo down gets the second, gun up, and whoever has not
+    // gets no second burst on top of his.
     // Lint 8 (a wave on its own): a Precinct Dick, not section 5's Goon, beside the Torpedo; a Goon's Grab under a Spray shows 34.
-    wave([slot(TORPEDO), slot(PRECINCT_DICK), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: BACK_DOORS }),
+    wave([slot(TORPEDO), slot(PRECINCT_DICK), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, 1, { via: BACK_DOORS }),
   ],
   scene: { name: "The Union Hall", pattern: null },
   beats: [

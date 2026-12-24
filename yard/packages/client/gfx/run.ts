@@ -274,4 +274,4 @@ export function summarize(r: PassResult): boolean {
   return failing === 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.exit(summarize(await pass(process.argv.slice(2))) ? 0 : 1);
+if (import.meta.main) process.exit(summarize(await pass(process.argv.slice(2))) ? 0 : 1);

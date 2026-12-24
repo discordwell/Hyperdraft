@@ -1,0 +1,95 @@
+// Everybody in a fight stands whole inside its picture, on a desk and on a phone, in every fight there is and in a full
+// row of each thing. Regression (seen by the coordinator on 18 pictures, 2026-12-23): a thing leans back to the right
+// before its blow, the layout knew only how wide it is at rest, and the last one of every full row was cut by the edge. From yard/:
+//   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/whole-row.test.tsx
+
+import { describe, expect, it } from "vitest";
+import type { CaseId } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { figureFeet, look } from "../art.tsx";
+import { DRESS } from "../dress.tsx";
+import client from "../index.tsx";
+import type { Model, Shape } from "../shape.tsx";
+import { HERO } from "../shape.tsx";
+import type { Stance } from "../skin/foe-acts.ts";
+import { DOORMAN_READY, READY, stanced } from "../skin/foe-acts.ts";
+import { SIDE_DOOR } from "../skin/names.ts";
+import { CAST_RIGHT } from "../skin/reach.ts";
+import { fightLayout, sceneWith } from "../table.tsx";
+import { drawnOf } from "./drawn.ts";
+
+const SIZES = [[1728, 934, "desk"], [1440, 900, "desk"], [844, 390, "phone"], [667, 331, "phone"]] as const;
+const BOXES = SIZES.map(([w, h, form]) => {
+  const b = boxFor({ w, h }, form, client.fillsWindow);
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  return { size: `${w}x${h}`, box: b.box };
+});
+
+function modelOf(state: unknown): Model {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(state as Shape["state"]);
+  store.settleNow();
+  return store.getSnapshot().model as Model;
+}
+
+/** Who is drawn past an edge of the picture, by how many px, and whose plate or next move is not at its feet and inside it. */
+function cut(name: string, m: Model): readonly string[] {
+  return BOXES.flatMap(({ size, box }) => {
+    const scene = sceneWith(DRESS)(m, box)!, l = fightLayout(DRESS, m, box)!;
+    const { w } = scene.rect;
+    // The side door as it swings open too, for whoever waits at it.
+    const bodies = scene.figures.flatMap((f) => (f.art === SIDE_DOOR ? [f.art, stanced(f.art, "let_in")] : [f.art]).flatMap((art) => {
+      const { left, right, up } = drawnOf(art);
+      const past = Math.max(left * f.height - f.feet.x, f.feet.x + right * f.height - w, up * f.height - f.feet.y);
+      return past > 0.5 ? [`${name}, ${size}: ${art} by ${Math.round(past)}`] : [];
+    }));
+    const signs = l.things.filter((t) => t.stand === "loose").flatMap((t) => {
+      const s = l.stands.get(t.figure)!, line = l.lines.get(t.uid)!;
+      const inside = line.x >= l.stage.x && line.x + line.w <= l.stage.x + w && s.intent.x > l.stage.x && s.intent.x < l.stage.x + w && s.intent.y > l.stage.y;
+      return inside ? [] : [`${name}, ${size}: the signs of ${t.figure}`];
+    });
+    return [...bodies, ...signs];
+  });
+}
+
+describe("everybody in a fight", () => {
+  it("stands whole inside the picture in every fight as it begins, Regular and Hard", () => {
+    const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
+    const fights = Object.keys(game.content.cases).flatMap((id) => (["regular", "hard"] as const).map((difficulty) => ({ id, difficulty })));
+    expect(fights.length).toBeGreaterThan(100);
+    expect(fights.flatMap(({ id, difficulty }) => cut(`${id} on ${difficulty}`, modelOf(encounterState(game, { caseId: id as CaseId, difficulty, soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 5))))).toEqual([]);
+  }, 120_000);
+
+  it("stands whole inside it with one to six of each thing in the row, all loose or the first in the open cage", () => {
+    const rows = Object.keys(FOES).flatMap((key) => [1, 2, 3, 4, 5, 6].flatMap((n) => [false, true].map((first) => ({ key, n, first }))));
+    expect(rows.flatMap(({ key, n, first }) => cut(`${n} of ${key}${first ? ", one in the cage" : ""}`, modelOf(foeFight(Array.from({ length: n }, (_, k) => (first && k === 0 ? { key, in: true as const } : key)), ["duck"]).s)))).toEqual([]);
+  }, 120_000);
+});
+
+/** How a thing stands in the row by its own rule (table.tsx `stanceOf`), beside how it stands before a blow (`READY`). */
+const BY_RULE: Readonly<Record<string, readonly Stance[]>> = {
+  hands: ["holds"], clerk: ["snaps"], copy: ["apes"], vents: ["hides"], kennel_dog: ["listens"], head: ["order"], big_moth: ["leans"], spider: ["thins"],
+  scp_096: ["sobs", "seen"], scp_173: ["watched"], scp_035: ["fell"], scp_049: ["writes"], scp_106: ["in_wall"], scp_914: ["ajar", "gapes", "fine", "veryFine", "rough", "coarse"],
+  gate_one: Object.values(DOORMAN_READY), gate_two: Object.values(DOORMAN_READY),
+};
+
+describe("the room a figure leaning back is given", () => {
+  // The line to write in skin/reach.ts for a figure whose shape or stance changed, or a new one, is in the failure.
+  it("is as far right as it is drawn, however it stands", () => {
+    const measured = Object.keys(game.content.enemies).map((id) => {
+      const art = look.figureArt(id), ready = READY[keyOf(id)] ?? [];
+      const ways = [...(typeof ready === "string" ? [ready] : Object.values(ready)), ...(BY_RULE[keyOf(id)] ?? [])];
+      const right = Math.max(...[art, ...ways.map((so) => stanced(art, so)), stanced(art, ...ways.slice(0, 2))].map((key) => drawnOf(key).right));
+      return [art, Math.ceil((right - figureFeet(art)) * 100) / 100] as const;
+    });
+    expect(CAST_RIGHT).toEqual(Object.fromEntries(measured));
+    expect(CAST_RIGHT[HERO]).toBeUndefined();
+  });
+});

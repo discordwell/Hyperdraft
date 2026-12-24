@@ -1,0 +1,1 @@
+Fourteen pictures before and after their eye was moved, each card in its own outline as high as the hand draws it, small and large; `drafts.jpg` is drafts that still wear Scuff's old body, and the finished pictures are taken when the new one is in.

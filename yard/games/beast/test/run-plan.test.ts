@@ -54,7 +54,7 @@ describe("the plan of a run", () => {
     expect(open).toContain(`The last boss counts your deck, ${game.content.cards[game.content.hardJunk]!.name} too on Hard: for each card over ${freeCards(game)}, each of its hits lands 1 harder.`);
     const powers = Object.values(game.content.cards).filter((c) => cardDataOf(game, c)?.power === true);
     expect(powers.length).toBeGreaterThan(0);
-    for (const c of powers) expect(cardTextAt({ game, combat: null }, c, 0), c.name).toMatch(/^This fight, /);
+    for (const c of powers) expect(cardTextAt({ game, combat: null }, c, 0), c.name).toMatch(/(?:^|\. )This fight, /);
     expect(plan.acts.at(-1)!.hidden!.flatMap((h) => h.lines).join(" ")).toContain('A card at work is one you played that says "This fight".');
     expect(open).not.toContain("card at work");
   });

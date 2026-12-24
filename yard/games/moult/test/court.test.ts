@@ -83,6 +83,14 @@ describe("Courser", () => {
     expect([sees(looking(0, 15)), runs(looking(0, 15))]).toEqual([false, [[9, 3]]]);
   });
 
+  // 2026-12-23: where both look at once, the bite of the first took her under 15 as the foes moved, and the second then said 54 for a run of 27.
+  it("says of the run it draws back what then comes, when another has bitten into her Shell first", () => {
+    const both = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => facing("a3_coursers", ["cut", "cut", "cut"], 15, n)).find((state) => enc(state).enemies.every((e) => e.intent!.action === ("looks" as never)))!;
+    const said = seen(both).enemies.map((e) => e.intent!.parts.flatMap((p) => (p.part === "mech" ? [p.n] : [])));
+    expect(said).toEqual([[27], [27]]);
+    expect(seen(ended(both)).enemies.map((e) => e.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit * p.hits] : [])))).toEqual(said);
+  });
+
   it("looks away from one hit of 20, and from no two of 19", () => {
     const hard = cut(looking(14)), short = cut(cut(looking(13)));
     expect([sees(hard), runs(hard)]).toEqual([false, [[9, 3]]]);
@@ -94,13 +102,19 @@ describe("Doorhead", () => {
   /** It is about to butt, and so much Might is on her: a Cut is 6 and it, a Swing 5 and it. */
   const start = (might: number) => {
     const state = facing("a3_embrasure", ["cut", "swing", "four", "cut", "cut"], 60), door = foes(state, "doorhead")[0]!;
-    door.cursor.taken += 1;
     door.block = 0;
-    door.intent = { ...door.intent!, action: "butts" as never };
     enc(state).player.statuses.grit = might;
     return state;
   };
   const shows = (state: GameState) => foes(state, "doorhead")[0]!.intent!.action;
+
+  it("stands open as she walks in, in both its rooms, with 13 to come three times", () => {
+    for (const room of ["a3_embrasure", "a3_passage"]) {
+      const state = facing(room, ["cut"], 90), blow = (s: GameState) => seen(s).enemies[0]!.intent!.parts.flatMap((part) => (part.part === "hit" ? [[part.perHit, part.hits]] : []));
+      expect([shows(state), blow(state), canHit(state, enc(state).enemies[1]!.uid)], room).toEqual(["butts", [[13, 3]], true]);
+      expect(shows(ended(state)), room).toBe("shut");
+    }
+  });
 
   it("shuts at one hit of 20: 25 Shell, no blow, and nobody behind it can be hit until its next move", () => {
     const state = start(14), [door] = foes(state, "doorhead"), [gunner] = foes(state, "master_gunner");
@@ -129,7 +143,7 @@ describe("Doorhead", () => {
     const strikes = (state: GameState) => seen(state).enemies.map((e) => e.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0));
     // Seed 8: the Gunner has one in the claw already.
     const first = facing("a3_embrasure", ["cut"], 60, 8);
-    expect([said(first), strikes(first)]).toEqual([[39, 60], [0, 0]]);
+    expect([said(first), strikes(first)]).toEqual([[0, 60], [39, 0]]);
     for (let state = first, turn = 1; turn < 7; turn++) {
       Object.assign(state.run, { hp: 900, maxHp: 900 });
       foes(state, "master_gunner")[0]!.statuses.shaken = turn === 4 ? 2 : 0;

@@ -59,12 +59,14 @@ export function ThrownCards(props: { readonly flung: Flung | null; readonly deck
         if (from === null || t >= lands[i]!) return null;
         // Those it holds stand fanned in its hand until each goes; hers leave the hand where they lie.
         if (t < set && mine) return null;
+        // By a number of its own: the page hides a card while it is on its way to its pile, and those of the landing still are
+        // (2026-12-23: they struck her unseen).
         const u = Math.max(0, (t - set) / THROWN.fly), eased = u * (0.35 + 0.65 * u);
         const spread = t < set ? i - (flung.landed.length - 1) / 2 : 0;
         const up = Math.min(1, t / THROWN.back);
         return (
           <span key={`${uid}:${i}`} style={{ position: "absolute", left: from.x + spread * fan + (to.x - from.x) * eased, top: from.y + (to.y - from.y) * eased - Math.sin(u * Math.PI) * h * (mine ? 0.5 : 0.25), width: w, height: h, opacity: mine ? 1 : up, transform: `translate(-50%, -50%) rotate(${Math.round(u > 0 ? (mine ? 1 : -1) * 420 * eased : 7 * spread)}deg) scale(${(0.62 + 0.38 * Math.min(1, u * 3)) * (1 - 0.35 * u * u)})` }}>
-            {card === undefined ? <span style={{ display: "block", width: w, height: h, borderRadius: h / 13, background: "var(--paper)", border: `${h / 40}px solid var(--ink)` }} /> : <Card kindWord={false} face={faceOf(card, uid)} w={w} h={h} />}
+            {card === undefined ? <span style={{ display: "block", width: w, height: h, borderRadius: h / 13, background: "var(--paper)", border: `${h / 40}px solid var(--ink)` }} /> : <Card kindWord={false} face={{ ...faceOf(card, uid), uid: -uid }} w={w} h={h} />}
           </span>
         );
       })}

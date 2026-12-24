@@ -60,6 +60,21 @@ describe("how a hand lies", () => {
         }
   });
 
+  // Asked by a lead (2026-12-23) whose whole cards are half as wide again as its covered ones: a covered one that wide leaves less of each in sight.
+  it("draws covered cards as narrow as the game says, whole ones as before, and more of each is in sight", () => {
+    const [wide, own] = [{ h: 306, w: 228, whole: 148, gap: 12 }, { h: 306, w: 228, whole: 148, gap: 12, covered: 148 }];
+    for (const room of [800, 1052, 1277])
+      for (const n of [3, 5, 8, 10, 12]) {
+        const [a, b] = [layHand(n, room, wide), layHand(n, room, own)];
+        if (!a[0]!.narrow) expect(b).toEqual(a);
+        else {
+          expect(b[0]!.w, `${n} in ${room}`).toBeLessThanOrEqual(148);
+          expect(b[0]!.inSight, `${n} in ${room}`).toBeGreaterThanOrEqual(a[0]!.inSight);
+        }
+      }
+    expect([layHand(8, 1052, wide)[0]!.inSight, layHand(8, 1052, own)[0]!.inSight]).toEqual([100, 113]);
+  });
+
   it("keeps the width for the cards where a raised one is shown over the row", () => {
     expect(layHand(8, 700, { ...LAY, w: 130, raised: 0 })[0]!.inSight).toBe(81);
   });
@@ -181,8 +196,9 @@ describe("a raised card", () => {
     const row = [0, 1, 2, 3].map((i) => ({ x: i * 100, w: 100 }));
     const { x, w, by } = goAside(row, 1, 220, within(400));
     // Larger than in the row, and no more than that.
-    expect([Math.round(x), w]).toEqual([93, 120]);
-    expect(row.map((s, i) => Math.round(s.x + by[i]!))).toEqual([0, 100, 213, 307]);
+    expect([Math.round(x), w]).toEqual([90, 120]);
+    // The last one lies under nobody, so it cannot show less: it stands whole at the row's end.
+    expect(row.map((s, i) => Math.round(s.x + by[i]!))).toEqual([0, 100, 210, 300]);
   });
 });
 
@@ -269,15 +285,65 @@ describe("the card under the pointer while cards come and go", () => {
     }
   });
 
-  it("is laid as wide as the others again, that card, once the pointer has gone or the next one comes", () => {
+  // Told by a lead (2026-12-23): of two drawn at once the first stood whole under the last one, and was seen 92 px past the
+  // row's end; and with one drawn, the last one was 4 px past it while the card pointed at was raised.
+  it("has no card past the row's end, however many come at once, at rest and beside the raised one", () => {
+    const six: Row<HandSpot> = { uids: uids(6), spots: Array.from({ length: 6 }, (_, i) => ({ x: 49 + i * 182, y: 0, w: 172, h: 218, narrow: false, inSight: 172 })) };
+    const hands = [{ room: 1180, was: six }, ...ROOMS.flatMap((room) => [3, 5, 6, 7, 8, 10].map((n) => ({ room, was: lay(room, uids(n)) })))];
+    for (const { room, was } of hands)
+      for (const more of [1, 2, 3])
+        each(was.uids, (uid, at) => {
+          for (const x of points(was, at)) {
+            const now = kept(was, room, uids(was.uids.length + more), x);
+            const says = `${more} to ${was.uids.length} in ${room}: on ${at} at ${Math.round(x)}`;
+            expect(under(now, x), says).toBe(uid);
+            for (const s of now.spots.slice(at + 1)) expect(s.x + s.w, says).toBeLessThanOrEqual(room);
+            const { by } = goAside(now.spots, at, RAISED.w, within(room));
+            each(now.spots, (s, i) => {
+              if (i === at) return;
+              expect(s.x + by[i]!, says).toBeGreaterThanOrEqual(-0.5);
+              expect(s.x + by[i]! + s.w, says).toBeLessThanOrEqual(room + (i < at ? s.w - s.inSight : 0) + 0.5);
+            });
+          }
+        });
+  });
+
+  // Told by a lead (2026-12-23): where the last one had come narrower, the card pointed at reached 26 px out past it once the
+  // pointer had gone on to its neighbour, and past the row's end.
+  it("has none out past a last one that stands narrower, and each comes up as large as it would whole", () => {
+    let narrow = 0;
+    for (const room of [660, ...ROOMS])
+      for (const n of [5, 6, 8, 9, 11]) {
+        const was = lay(room, uids(n));
+        each(was.uids, (_, at) => {
+          for (const x of points(was, at)) {
+            const now = kept(was, room, uids(n + 1), x), end = now.spots.at(-1)!;
+            if (end.full !== undefined) narrow++;
+            const says = `one to ${n} in ${room}: on ${at} at ${Math.round(x)}`;
+            each(now.spots, (s, i) => {
+              expect(s.x + s.w, says).toBeLessThanOrEqual(end.x + end.w);
+              expect(s.full ?? s.w, says).toBe(was.spots[0]!.w);
+              const { w, by } = goAside(now.spots, i, RAISED.w, within(room));
+              expect(w, `${says}, ${i} up`).toBeGreaterThanOrEqual(1.2 * was.spots[0]!.w);
+              each(now.spots, (o, k) => k > i && expect(o.x + by[k]! + o.w, `${says}, ${i} up`).toBeLessThanOrEqual(room + 0.5));
+            });
+          }
+        });
+      }
+    expect(narrow).toBeGreaterThan(100);
+  });
+
+  it("is laid as wide as the others again, that card, once the pointer has gone, and as wide as the row has room for when the next one comes", () => {
     const was = lay(1277, uids(9));
     const x = was.spots[7]!.x + 60;
     const one = kept(was, 1277, uids(10), x);
     expect(one.spots.at(-1)).toMatchObject({ narrow: true });
     expect(one.spots.at(-1)!.w).toBeLessThan(167);
     const two = kept(one, 1277, uids(11), x);
-    expect(two.spots[9]!.w).toBe(167);
+    expect(two.spots[9]!.w).toBeGreaterThan(two.spots[9]!.inSight);
+    expect(two.spots[9]!.x + two.spots[9]!.w).toBe(two.spots[10]!.x + two.spots[10]!.w);
     expect(under(two, x)).toBe(8);
+    expect(kept(two, 1277, uids(11), -20).spots.map((s) => s.w)).toEqual(uids(11).map(() => 167));
   });
 
   it("gives its place to the next one when it is played itself, and to nobody when it was the last", () => {
@@ -340,6 +406,32 @@ describe("the card under the pointer while cards come and go", () => {
         expect(now.spots.map((s) => s.w)).toEqual([1, 2, 3, 4, 5, 6].map((u) => wide.get(u)));
         expect(now.spots.slice(0, 5).map((s) => s.x)).toEqual(hand.spots.map((s) => s.x));
       }
+  });
+
+  // Regression (2026-12-23): in a hand that stands in the middle of its room the middle of the third of five cards is the end
+  // of the third of six, so one was drawn, the mouse stirred by a px, and the next card was up.
+  it("has the pointer as deep in it as it was, or a quarter of the way through its place, so that it takes more than a stir to leave it", () => {
+    const deep = (was: Row<Strip>, now: Row<Strip>, x: number, says: string): void => {
+      const uid = under(was, x)!, [had, has] = [answers(was.spots, was.uids.indexOf(uid)), answers(now.spots, now.uids.indexOf(uid))];
+      const [at, quarter] = [x + (now.off ?? 0), (has.to - has.from) / 4];
+      expect(at - has.from, says).toBeGreaterThanOrEqual(Math.min(quarter, x - had.from) - 1e-6);
+      expect(has.to - at, says).toBeGreaterThanOrEqual(Math.min(quarter, had.to - x) - 1e-6);
+    };
+    // Cards that cannot be covered, side by side about the middle of 1000 px.
+    const side = (n: number): Row<Strip> => {
+      const step = Math.min(204, 1010 / n);
+      return { uids: uids(n), spots: uids(n).map((_, i) => ({ x: Math.round(500 + (i - n / 2) * step), w: Math.round(step - 22) })) };
+    };
+    const five = stays(side(5), side(6), 500, { room: { ...within(1000), tight: 11 }, wide: 236, gives: 1 });
+    expect(five.spots).toEqual(side(6).spots);
+    for (const x of [500, 501, 510, 490]) expect(under(five, x), `at ${x}`).toBe(3);
+    for (const n of [3, 5, 6, 7, 8])
+      for (const more of [1, 2, 3])
+        each(uids(n), (_, at) => {
+          for (const x of points(side(n), at)) deep(side(n), stays(side(n), side(n + more), x, { room: { ...within(1000), tight: 11 }, wide: 236, gives: 1 }), x, `${more} to ${n}, on ${at} at ${Math.round(x)}`);
+        });
+    for (const room of ROOMS)
+      for (const n of [5, 7, 8, 9, 11]) each(uids(n), (_, at) => points(lay(room, uids(n)), at).forEach((x) => deep(lay(room, uids(n)), kept(lay(room, uids(n)), room, uids(n + 1), x), x, `one to ${n} in ${room}, on ${at} at ${Math.round(x)}`)));
   });
 
   it("is laid anew when nothing of it is left, or the pointer is on none of it", () => {
