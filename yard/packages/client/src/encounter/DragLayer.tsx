@@ -4,7 +4,7 @@
 // (EncounterScreen). Let go anywhere else it springs back to where it was taken from. The places themselves are marked
 // by what they are (AimLayer, CaseBand, AnswerSlot, SpendClip), all from one list (places.ts).
 
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { CardFaceView, CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -12,13 +12,15 @@ import { Card } from "../shared/ui/card/Card.tsx";
 import { aimedFace } from "../shared/ui/card/words.ts";
 import { paced } from "../shared/app/pace.ts";
 import type { Place } from "./carry.ts";
-import { AIR, CARRIED, Carry, SETTLE_MS } from "./carry.ts";
+import { AIR, CARRIED, SETTLE_MS } from "./carry.ts";
 import type { DragBack, DragState } from "./drag.ts";
 import { BACK_MS, dragOf, drawnRect } from "./drag.ts";
 import type { Held } from "./places.ts";
 import { stopsHim } from "./places.ts";
 import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel } from "./model.ts";
+import type { Belongs } from "./useCarried.ts";
+import { useCarried } from "./useCarried.ts";
 
 /** Whether a card is Paired as it lies in the hand: lifted out of it, it looks as it did there. */
 const paired = (m: EncounterModel, uid: number): boolean => m.hand.some((h) => h.uid === uid && h.paired);
@@ -96,40 +98,34 @@ function Back(props: { readonly m: EncounterModel; readonly back: DragBack; read
   );
 }
 
-/** The card in the air, or lying in the place it is over (carry.ts). It follows the pointer by itself, frame by frame, and the page is drawn again only as the place changes. */
+/** The card in the air, or lying in the place it is over. The page is drawn again only as the place changes (useCarried.ts). */
 function Carried(props: { readonly m: EncounterModel; readonly d: DragState; readonly face: CardFaceView; readonly lies: Place | null }) {
-  const store = useStore();
-  const { m, d } = props;
-  const box = useRef<HTMLDivElement>(null);
+  const drag = dragOf(useStore());
+  const { m, d, lies } = props;
   const { w, h } = m.layout.card;
-  const carry = useRef<Carry | null>(null);
-  if (carry.current === null) carry.current = new Carry({ ...middle(d.took), k: d.took.h / h }, store.clock.now());
-  const latest = useRef(props);
-  latest.current = props;
-  const draw = () => {
-    const { lies, m: now, d: at } = latest.current;
-    const drag = dragOf(store);
-    const p = drag.get() ?? at;
-    const { hand, u } = now.layout;
+  const belongs = (): Belongs => {
+    if (lies !== null) return { to: lies, where: placeOf(d), slide: paced(SETTLE_MS) };
+    const p = drag.get() ?? d;
+    const { hand, u } = m.layout;
     const over = p.y > hand.y - 12 * u && p.x > hand.x - 12 * u && p.x < hand.x + hand.w + 12 * u;
-    const to = lies ?? { x: p.x, y: p.y, k: over ? CARRIED.k : CARRIED.away };
-    const s = carry.current!.step(to, lies !== null ? placeOf(at) : over ? AIR.hand : AIR.away, store.clock.now(), paced(lies === null ? CARRIED.ms : SETTLE_MS));
-    drag.drawn = { r: { x: s.x - (w * s.k) / 2, y: s.y - (h * s.k) / 2, w: w * s.k, h: h * s.k }, rot: s.lean, k: s.k };
-    if (box.current !== null) box.current.style.transform = `translate(${s.x - w / 2}px, ${s.y - h / 2}px) rotate(${s.lean}deg) scale(${s.k})`;
+    return { to: { x: p.x, y: p.y, k: over ? CARRIED.k : CARRIED.away }, where: over ? AIR.hand : AIR.away, slide: paced(CARRIED.ms) };
   };
-  useLayoutEffect(draw);
-  useLayoutEffect(() => {
-    let on = true;
-    store.clock.loop(() => {
-      if (on) draw();
-      return on;
-    });
-    return () => void (on = false);
-    // One loop for as long as the card is held; it reads the newest place.
-  }, []);
+  const box = useCarried(m.layout.card, d.took, belongs, (s) => void (drag.drawn = { r: { x: s.x - (w * s.k) / 2, y: s.y - (h * s.k) / 2, w: w * s.k, h: h * s.k }, rot: s.lean, k: s.k }));
   return (
     <div ref={box} data-dragged={d.uid} data-lies={props.lies === null ? undefined : placeOf(d)} style={{ position: "absolute", left: 0, top: 0, boxShadow: "var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
       <Card face={props.face} act={m.act} w={w} h={h} trueSize typeWord={false} paired={paired(m, d.uid)} textFloor={floor(m)} />
+    </div>
+  );
+}
+
+/** A raised card stays up in his hand, and lies in the place the mouse points at as one carried there does: a press puts it there. */
+function Lying(props: { readonly m: EncounterModel; readonly held: Held; readonly lies: Place }) {
+  const { m, held, lies } = props;
+  const { w, h } = m.layout.card;
+  const face = aimedFace(m.faceOf(held.uid), held.zone === "play" ? held.target : null);
+  return face === null ? null : (
+    <div data-lying={held.uid} data-lies={placeOf(held)} style={{ position: "absolute", left: 0, top: 0, transform: `translate(${lies.x - w / 2}px, ${lies.y - h / 2}px) scale(${lies.k})`, pointerEvents: "none", zIndex: "var(--z-flight)", boxShadow: "var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
+      <Card face={face} act={m.act} w={w} h={h} trueSize typeWord={false} paired={paired(m, held.uid)} textFloor={floor(m)} />
     </div>
   );
 }
@@ -140,10 +136,14 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly reduced:
   const drag = dragOf(store);
   const d = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const back = useSyncExternalStore(drag.subscribe, drag.getBack, drag.getBack);
+  const over = useSyncExternalStore(drag.subscribe, drag.getOver, drag.getOver);
   const { m } = props;
   const slotOf = (uid: CardUid): number => ((i) => (i < 0 ? snap.staging.spend.length : i))(snap.staging.spend.indexOf(uid));
   if (d === null) {
-    if (back === null) return null;
+    if (back === null) {
+      const lies = over === null || over.uid !== snap.selected ? null : liesAt(m, over, slotOf(over.uid));
+      return lies === null ? null : <Lying m={m} held={over!} lies={lies} />;
+    }
     const home = back.from === "hand" ? handPlaces(store).of(m).get(back.uid) : m.layout.clipSlots[slotOf(back.uid)];
     return <Back key={back.id} m={m} back={back} home={home ?? back.home} reduced={props.reduced} />;
   }

@@ -171,6 +171,8 @@ export type Snapshot = {
   /** The newest narration lines, for the polite live region. */
   readonly announce: readonly string[];
   readonly mode: Session["mode"] | null;
+  /** The run began at a start the address names (`openStart`): every way to begin another from its end leads there again (`askFor`), so its end offers only that. */
+  readonly fromStart: boolean;
   /** The key a lesson marks as the next to press (session.ts `Guide`), or null. */
   readonly suggested: string | null;
   readonly undoDepth: number;
@@ -539,6 +541,7 @@ export class Store {
       noes: this.noes,
       announce: this.announce,
       mode: this.session?.mode ?? null,
+      fromStart: this.started !== null,
       suggested: this.session?.suggested() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       undoTakes: this.session?.undoTakes() ?? null,
