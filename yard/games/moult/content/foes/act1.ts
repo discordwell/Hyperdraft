@@ -2,7 +2,7 @@
 // notes. Numbers are Hard's.
 
 import type { CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { beast, cracks, does, fall, fight, grows, late, move, or, past, plates, strikes, winds } from "./kit.ts";
+import { ball, beast, cracks, does, fall, fight, grows, late, move, or, past, plates, strikes, winds } from "./kit.ts";
 
 export const beasts1: EnemyDef[] = [
   // ---- ordinary ----
@@ -120,6 +120,13 @@ export const beasts1: EnemyDef[] = [
     lunge: move("lunge", "Darts in", "bite", strikes(10, 2)),
     rules: [{ is: "limbs" }, { is: "strikesFirst", name: "Not before its turn", deed: "it has stung you or carried you off", till: ["sting", "carries"] }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
   }),
+  beast("dor", "The Dor", {
+    hp: 360, role: "boss",
+    moves: [move("rolls", "Rolls the ball back", null, does("rolls")), move("butts", "Butts you, and rolls", "club", strikes(15), does("rolls"))],
+    put: [move("over", "Rolls the ball over you", "club", ball()), move("butts_over", "Butts you, and rolls the ball over you", "club", strikes(15), ball())],
+    order: { cycle: ["rolls", "butts", "butts"] },
+    rules: [{ is: "ball", far: 60, from: 30, back: 40, heavy: 30, more: 8, over: { rolls: "over", butts: "butts_over" } }], grows: { butts: 5, butts_over: 5 },
+  }),
 ];
 
 /** From this stop on she has a deck, and on Hard somebody more comes into the wood's ordinary rooms, or they open otherwise (`late`). 2026-12-23: 24 of 25 rooms there cost a knowing hand nothing. */
@@ -155,4 +162,5 @@ export const fights1: CaseDef[] = [
   fight(1, "a1_stag", "The Stag", "boss", "stag"),
   fight(1, "a1_wallfish", "The Wallfish", "boss", "wallfish"),
   fight(1, "a1_hornet", "The Hornet", "boss", "hornet"),
+  fight(1, "a1_dor", "The Dor", "boss", "dor"),
 ];

@@ -97,7 +97,8 @@ export function at(obs: ObsOf<Shape>): BedAt {
     act: obs.run.act, boss: boss !== undefined,
     part: pack({
       worn: s.block <= 0 ? 0 : s.block < 8 ? 1 : s.block < 20 ? 2 : 3, hurt, won: false, told: false, loy: LOY.findIndex(([id]) => id === boss?.enemy) + 1,
-      hard: s.enemies.some((e) => roleOf(e.enemy) === "elite"), late: boss !== undefined && boss.hp * 2 <= boss.maxHp, boss: boss === undefined ? ahead(obs) : figureOf(boss.enemy),
+      // A boss with no part of his own yet is heard as a hard fight is.
+      hard: s.enemies.some((e) => roleOf(e.enemy) === "elite" || (roleOf(e.enemy) === "boss" && figureOf(e.enemy) === 0)), late: boss !== undefined && boss.hp * 2 <= boss.maxHp, boss: boss === undefined ? ahead(obs) : figureOf(boss.enemy),
     }),
   };
 }
