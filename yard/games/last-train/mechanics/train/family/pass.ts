@@ -339,7 +339,7 @@ export const PASS: Family<
       grows: SCALE_COUNTS.cars,
     },
     full: {
-      reads: (ctx) => (Object.keys(loadedCars(ctx)).length >= ctx.s.flatcars ? 1 : 0),
+      reads: (ctx) => (Object.keys(loadedCars(ctx)).length + (ctx.s.shut?.length ?? 0) >= ctx.s.flatcars ? 1 : 0),
       each: null,
       asks: () => "if every carriage is loaded",
       mean: 0.4,

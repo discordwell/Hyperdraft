@@ -576,7 +576,7 @@ describe("Long Siding: two empty boxcars ride at the back in every fight", () =>
     const last = keys(game, s).length;
     const box = trainIn(s, game).cars[String(last)]!;
     const { state, events } = ends(game, s);
-    expect([cars(events, "loose"), keys(game, state)[0], keys(game, state)[last - 1], keys(game, state)[last - 2]]).toEqual([[last], "headbutt", null, "boxcar"]);
+    expect([cars(events, "loose"), keys(game, state)]).toEqual([[last], keys(game, s).slice(0, -1)]);
     const { hand, discard } = encOf(game, state).piles;
     expect([hand.map((h) => h.uid as number), discard as readonly number[], trainIn(state, game).hook].some((pile) => pile.includes(box))).toBe(false);
     // Said as the carriage it is, never as a card of hers.
@@ -586,6 +586,23 @@ describe("Long Siding: two empty boxcars ride at the back in every fight", () =>
     // Both gone, the next hit is for a carriage of hers.
     const two = ends(game, state).state;
     expect([keys(game, two).includes("boxcar"), cars(ends(game, two).events, "loose")]).toEqual([false, [1]]);
+  });
+
+  it("one that goes from ahead of the other takes its place with it: the one behind moves up", () => {
+    const game = gameWith({}, bolts(siding), foes(onCar(8, "car:front" satisfies Mark), hit(1)));
+    const { s } = begun(game);
+    const { state, events } = ends(game, s);
+    const own = keys(game, s).length - 2;
+    expect([cars(events, "loose"), cars(events, "closeUp"), keys(game, state)]).toEqual([[own + 1], [own + 1], [...Array.from({ length: own }, () => null), "boxcar"]]);
+  });
+
+  it("her own card can destroy one, and no card is laid or couples where it was, with Swing Coupling neither while it stands", () => {
+    const game = gameWith({ coal_shovel: { cost: 0, played: [{ do: "destroy", who: "rear" }, { do: "couple", from: "hand", n: "all" }] } }, bolts(siding, { do: "while", what: "swingLay" }));
+    const { s, hand } = begun(game, ["headbutt"], ["coal_shovel", "headbutt", "headbutt", "headbutt"]);
+    const own = keys(game, s).length - 2;
+    const places = (x: GameState, card: number): number[] => keys(game, x).flatMap((_, i) => (legalAction(game, x, `mech:train:lay:${card}@${i + 1}`) === null ? [] : [i + 1]));
+    expect(places(s, hand[1]!)).toEqual(Array.from({ length: own }, (_, i) => i + 1));
+    expect(keys(game, playsAsSaid(game, s, `play:${hand[0]!}`))).toEqual([...Array.from({ length: own }, () => "headbutt"), "boxcar"]);
   });
 
   it("a hook takes one and has no card for it", () => {

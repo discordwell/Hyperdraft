@@ -33,6 +33,7 @@ import { namerOf, parsePayload, trainPayloads } from "./payload.ts";
 import { aimMenu, aimPayload, aimProblem, aimedAt, setAim } from "./aim.ts";
 import { FLING_TYPED, fling, flingMenu, flingPayload, flingProblem, flungAt } from "./fling.ts";
 import { lay, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem } from "./lays.ts";
+import { closeUp } from "./places.ts";
 import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor } from "./family/play.ts";
 import { foesCar } from "./foe-words/cars.ts";
@@ -191,6 +192,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
       const ctx = ctxOf(es, s);
       playCard(ctx, played.card, played.target);
       settleFoes(ctx);
+      closeUp(ctx);
     },
     text: () => "does what its words say",
   },
@@ -265,6 +267,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
       else if (flung !== null) fling(ctx, flung);
       else if (foe !== null) setAim(ctx, foe);
       else throw new Error(`the train takes no act "${payload}" inside a turn`);
+      closeUp(ctx);
     },
   },
   standing: (es, s) => Object.values(loadedCars(ctxOf(es, s))) as CardUid[],

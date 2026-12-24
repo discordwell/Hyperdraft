@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { mapView, relicView } from "../../../packages/core/src/index.ts";
+import { legalAction, legalActions, mapView, relicView, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { FittingKey } from "../content/keys.ts";
 import { fitting } from "../content/keys.ts";
@@ -38,6 +38,23 @@ describe("the count of the train", () => {
         expect([fittings, backCar, fightTrain(inFight(s, "a1_gate")).flatcars]).toEqual([fittings, backCar, count(s).has]);
       }
     }
+  });
+});
+
+// Regression (2026-12-24): a boxcar's place stayed on the train when the boxcar was destroyed, so with Long Siding a train of
+// five could hold a card on a sixth and a seventh once the Heelers had been at it.
+describe("Long Siding's boxcars, destroyed in a fight", () => {
+  it("leave no place for a card: five carriages stay five", () => {
+    let s = inFight(withTrain({ flatcars: 5 }, ["long_siding"]), "a1_heelers");
+    const seen: [number, number][] = [];
+    for (let turn = 1; turn <= 4; turn++) {
+      const places = legalActions(game, s).flatMap((l) => /^endTurn:\d+@(\d+)$/.exec(l.key)?.[1] ?? []).map(Number);
+      seen.push([fightTrain(s).flatcars, Math.max(...places)]);
+      const r = step(game, s, legalAction(game, s, "endTurn:")!.action, { events: false });
+      if (!r.ok) throw new Error("the turn does not end");
+      s = r.state;
+    }
+    expect(seen).toEqual([[7, 5], [7, 5], [6, 5], [5, 5]]);
   });
 });
 

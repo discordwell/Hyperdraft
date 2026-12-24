@@ -469,6 +469,9 @@ function swapped(r: Readonly<Record<string, number>>, a: string, b: string): Rec
 /** `r` with each place counted from the other end of a train of `last` places. */
 const turnedRound = (r: Readonly<Record<string, number>>, last: number): Record<string, number> => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(last + 1 - Number(k)), v]));
 
+/** `r` with the place `gone`, on which nothing stands, taken out: each behind it a place further up. */
+const movedUp = (r: Readonly<Record<string, number>>, gone: number): Record<string, number> => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(Number(k) > gone ? Number(k) - 1 : Number(k)), v]));
+
 function foldPan(pan: number, e: GameEvent): number {
   if (e.e === "mech" && e.by === ASH) return e.ev === "dropped" ? pan + e.n : e.ev === "tipped" || e.ev === "out" ? pan - e.n : pan;
   return clearsLays(e) && e.e !== "turnStarted" ? 0 : pan;
@@ -512,6 +515,9 @@ function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | 
     // The train is turned end for end: carriage 1 is where the last place was, which the event names.
     case "turned":
       return { cars: turnedRound(cars, n), boarders: turnedRound(boarders, n), lays };
+    // A boxcar's place is gone (mechanics/train/places.ts `closeUp`): each one behind it moves up.
+    case "closeUp":
+      return { cars: movedUp(cars, n), boarders: movedUp(boarders, n), lays: lays.map((l) => (l.flatcar > n ? { ...l, flatcar: l.flatcar - 1 } : l)) };
     // A Coupling Rod's swap (acts.ts `swapCars`): the two cars, and a boarder riding either, change flatcars. Regression
     // (A1 r1 integrator): with no swap told the fold kept each car on its old flatcar, and the replay ended on a mismatch.
     case "swap":
