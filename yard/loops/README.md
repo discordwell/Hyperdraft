@@ -341,6 +341,11 @@ limit, its motion, undo and a save continued).
 - **Planted.** Three faults, one run each, must be caught: a view that shows one more than the engine's number, a
   fight's control that moves the game on taking no press, and a recorder that leaves one action out (`--no-plants`,
   `--plants-only`).
+- **One act alone**, before a landing that touches it:
+  `node loops/whole.ts --game <id> --from-act 3 --only hard:1024x768 --flat [--seed N]`, on a build made first. The copy plays
+  alone up to the act, the page takes the run up there by CONTINUE and is held in step to the act's end, with a line for every
+  action in a file; it stops itself after 14 minutes and says how to go on (`--from-action`). By a finger on a phone's page:
+  `--only regular:844x390 --touch`. The head of `loops/whole.ts` has the rest.
 - **Its record** is `loops/.cache/<id>/full/record.json` (B5.13-record): each run, its replay and each plant, of the
   build under the root.
 

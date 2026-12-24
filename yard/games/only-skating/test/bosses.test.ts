@@ -260,6 +260,8 @@ describe("Lord Alabaster", () => {
     expect([land.goesOn, land.words.includes("9 marks on his floor: you lose 9 health. Then he has them filled in.")]).toEqual([true, true]);
     const on = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
     expect([s.run.hp - on.run.hp, lord(on).hp, marks(on), read(game, on).enc.turn]).toEqual([9, FLOOR[1], 0, 1]);
+    // The badge on his plate counts the floors his words do (2026-12-24, a player: it said 2 while they said one more).
+    expect([s0, on].map((x) => [viewOf(x).management.getsUp.find((f) => f.uid === lord(x).uid)?.times, viewOf(x).unreached[0]?.name])).toEqual([[2, "Not on a Clean Floor"], [1, "Not on a Clean Floor"]]);
     // The page has the reason where LAND would stand, and a trick is a mark on the new floor.
     const kicked = play(game, on, inHand(game, on, "kickflip")[0]!).state;
     expect([marks(kicked), viewOf(kicked).lands]).toEqual([1, []]);
@@ -367,6 +369,11 @@ describe("Lord Alabaster, The Collection", () => {
 describe("Suet the Cook", () => {
   const cook = (s: GameState) => one(s, "cook");
   const heat = (s: GameState) => viewOf(s).spot.trick!.chalked[0] ?? null;
+  /** His move as his sign has it. */
+  const blowsShown = (s: GameState) => {
+    const his = (observe(game, s).screen as unknown as { enemies: { enemy: string; intent: { name: string; parts: { part: string; hits?: number; perHit?: number }[] } }[] }).enemies.filter((e) => e.enemy === foe("cook"));
+    return his.map(({ intent }) => ({ name: intent.name, ...(intent.parts.find((p) => p.part === "hit") as { hits: number; perHit: number }) }));
+  };
   /** As many of his pots tipped, one a turn, each by a landing of just its heat. */
   const tipped = (s0: GameState, times: number): GameState => {
     let s = s0;
@@ -378,11 +385,11 @@ describe("Suet the Cook", () => {
     expect(heat(s)).toBe(150);
     expect(viewOf(having(s, 0, 149)).thing).toBeNull();
     expect(viewOf(having(s, 0, 149)).lands.map((l) => l.foe)).toEqual(foes(s, "brute").map((e) => e.uid));
-    const full = having(s, 200, 5000);
+    const full = having(s, 200, 369);
     expect([viewOf(full).thing!.each, viewOf(full).thing!.words.includes("It splashes: you lose 1 health.")]).toEqual([150, true]);
     // Regression (2026-12-23, a person on Hard): "= 1580. ×1.6: 2528. The pot's 150 on each: 379200": what the landing came to was multiplied by the heat.
     expect(viewOf(full).thing!.words).toMatch(/The pot's 150 on each\. /);
-    expect(viewOf(full).thing!.words.match(/\d+/g)!.map(Number).filter((n) => n > 5000 * 150 / 2)).toEqual([]);
+    expect(viewOf(full).thing!.words.match(/\d+/g)!.map(Number).filter((n) => n > 369)).toEqual([]);
     const after = endTurn(game, full, "thing").state;
     expect([cook(after).hp, after.run.hp]).toEqual([cook(s).hp - 150, 90 - 1]);
   });
@@ -394,7 +401,7 @@ describe("Suet the Cook", () => {
     expect(after.run.hp).toBe(90 - 1 - (POT.swing[1] + Math.round(4 * LEVEL[2].boss.hit) - viewOf(s).closing.next));
   });
   it("comes down on Suet behind it as well, and says so before it does: whom it fells, and that it ends the fight", () => {
-    const s = edit(game, having(start("a2-boss"), 200, 5000), (es) => {
+    const s = edit(game, having(start("a2-boss"), 200, 200), (es) => {
       es.enc.enemies.find((e) => e.enemy === foe("cook"))!.hp = heat(start("a2-boss"))!;
       (es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).held = 9;
     });
@@ -402,6 +409,27 @@ describe("Suet the Cook", () => {
     expect([landing.fells, landing.endsFight, landing.heldLands]).toEqual([[...foes(s, "brute"), cook(s)].map((e) => e.uid), true, 0]);
     expect(words).toContain("Suet the Cook");
     expect(endTurn(game, s, "thing").state.run.lastEncounter?.result).toBe("victory");
+  });
+  it("goes on into each next pot a landing has the heat for, and he has that much and no more: the button says all of it, and it is what happens", () => {
+    const [one_, two, three, four] = [150, 370, 660, 1020];
+    for (const [points, pots, falls] of [[two - 1, 1, one_], [two, 2, two], [four - 1, 3, three], [four, 4, four], [1500, 4, four]] as const) {
+      const s = having(start("a2-boss"), 200, points), thing = viewOf(s).thing!, after = endTurn(game, s, "thing").state;
+      expect([thing.each, thing.landing.hurts[cook(s).uid]], `${points}`).toEqual([falls, falls]);
+      expect([cook(s).hp - cook(after).hp, 90 - after.run.hp, heat(after)], `${points}`).toEqual([falls, Math.floor(falls / 100), pots === 4 ? null : POT.heat[1] + pots * POT.more[1]]);
+    }
+  });
+  it("leaves him nothing to cook: from then on he swings his cleaver every turn, twice, and harder each time, as his sign has it", () => {
+    let s = endTurn(game, having(start("a2-boss"), 200, 1020), "thing").state;
+    const hits: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const [blow] = blowsShown(s);
+      expect([blow!.name, blow!.hits]).toEqual(["Cleaver", 2]);
+      const next = ride(having(s, 0));
+      expect(s.run.hp - next.run.hp).toBe(2 * blow!.perHit);
+      hits.push(blow!.perHit);
+      s = edit(game, next, (es) => void (es.run.hp = 90));
+    }
+    expect([hits[1]! > hits[0]!, hits[2]! > hits[1]!]).toEqual([true, true]);
   });
   it("gets hotter for each turn she leaves it", () => {
     expect(heat(ride(having(start("a2-boss"), 99)))).toBe(POT.heat[1] + POT.grows[1]);
