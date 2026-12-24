@@ -12,12 +12,12 @@ const words = (xs: readonly string[]): number => xs.reduce((n, x) => n + x.split
 describe("the IN PLAY rail's names at rest", () => {
   const habits = ["The Long Con", "Airtight Case", "Rainy Day Fund", "Bad Temper+", "Night Shift"];
 
-  it("folds into +N MORE as the hand grows, so the fight stays within its words at rest (expert hard 1056108, action 816)", () => {
+  it("folds into +N as the hand grows, so the fight stays within its words at rest (expert hard 1056108, action 816)", () => {
     const hand = ["Throw Him Out", "Fire Escape", "Fire Escape", "Jab", "Index Cards", "Brass Tacks", "Throw Him Out"];
     const n = railShown(habits, hand, ["The signature"], true);
     expect(n).toBe(2);
-    // ACT HARD, the step's name, MORE, END TURN; the hand's names; the named Habits.
-    expect(1 + 1 + 2 + 1 + 2 + words(hand) + words(habits.slice(0, n))).toBeLessThanOrEqual(MAX_AT_REST);
+    // ACT HARD, the step's name, END TURN; the hand's names; the named Habits.
+    expect(1 + 1 + 2 + 2 + words(hand) + words(habits.slice(0, n))).toBeLessThanOrEqual(MAX_AT_REST);
   });
 
   it("names up to four with a short hand, and always one", () => {

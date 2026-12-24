@@ -50,7 +50,7 @@ describe("taking a blow", () => {
   });
 
   it("goes the way it was struck over however it stood, and stone does not go", () => {
-    const x = (key: string, toward: 1 | -1): number => { const f = makeCast(key); f.root.position.set(0, 0, 0); f.animate(1, 0, 0.6, null, { struck: { ms: 80, toward, hard: 0.4, flash: false }, walked: null }); return f.root.position.x; };
+    const x = (key: string, toward: 1 | -1): number => { const f = makeCast(key); f.root.position.set(0, 0, 0); f.animate(1, 0, 0.6, null, { struck: { ms: 80, toward, hard: 0.4, big: 0.4, flash: false }, walked: null }); return f.root.position.x; };
     expect(x("enemy/beast_guard", 1)).toBeGreaterThan(0.1);
     expect(x("enemy/beast_guard", -1)).toBeLessThan(-0.1);
     expect(kindOf("scp_173")).toBe("stone");

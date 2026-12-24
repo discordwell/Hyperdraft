@@ -13,7 +13,7 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_OFFER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { wrap } from "./phone/rect.tsx";
 import type { Lamp } from "./machine.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
@@ -23,7 +23,8 @@ import type { NameSet } from "./reads.ts";
 import { LEAD, nameIn, nameSize, wordsSize } from "./reads.ts";
 import type { Shape } from "./shape.tsx";
 import { liesIn } from "./skin/pictures.ts";
-import { HOLDS, PALETTE, useRead } from "./skin.tsx";
+import { HOLDS, InDeckSign, PALETTE, useRead } from "./skin.tsx";
+import { offeredFace } from "./in-deck.ts";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
 import { OWN_SHELF, Price, UNSEEN, notNow } from "./views.tsx";
@@ -63,16 +64,17 @@ export function traysOf(s: FenceView, legal: readonly Legal<Shape>[]): readonly 
 /**
  * A thing on a tray, which explains itself: its name, and the game's words on it, a line each (as asked, 2026-12-24; the
  * tray's button said "Buy Broken Heater with Going Live, for 15" there, which its cards and its tag say already).
- * `bare`: its own words are not on its face, and stand first. A press on it is the tray's.
+ * `bare`: its own words are not on its face, and stand first. `beside`: others lie beside it, and no words lie on any of
+ * them (the shell's `TIP_OFFER`). A press on it is the tray's.
  */
-export function Explained(props: { readonly t: TrayThing; readonly o: Observation; readonly bare?: boolean; readonly style?: CSSProperties; readonly children: ReactNode }) {
+export function Explained(props: { readonly t: TrayThing; readonly o: Observation; readonly bare?: boolean; readonly beside?: boolean; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const { t } = props;
   const text = t.on === "card" ? faceOf(t.card, t.uid, props.o).text : t.text;
   const words = wordsExplained(text);
   const line = props.bare === true || words === "" ? [text, words].filter((x) => x !== "").join("\n") : words;
   const tip = useTip({ title: thingName(t), line }, { focusable: false, acts: true, page: t.on === "card" ? `c:${t.card.card as string}` : trophyPage(t.relic) });
   return (
-    <span {...tip} data-moved={t.on} style={{ display: "block", ...props.style }}>
+    <span {...tip} {...(props.beside === true ? TIP_OFFER : {})} data-moved={t.on} style={{ display: "block", ...props.style }}>
       {props.children}
     </span>
   );
@@ -192,11 +194,11 @@ function SoldTray(props: { readonly what: string; readonly size: { readonly widt
 /** A thing as it lies on a tray: a card's whole face, or a trophy's. */
 function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number }) {
   const { t, w, h } = props;
-  if (t.on === "trophy") return <TrophyFace t={t} o={props.o} w={w} h={h} />;
+  if (t.on === "trophy") return <TrophyFace t={t} o={props.o} w={w} h={h} beside />;
   return (
-    <Explained t={t} o={props.o}>
+    <Explained t={t} o={props.o} beside>
       <RaisedFace card={t.card} uid={t.uid} o={props.o} w={w} h={h}>
-        <Card face={faceOf(t.card, t.uid, props.o)} w={w} h={h} zone="shop" tips />
+        <Card face={offeredFace(t.card, t.uid, props.o)} w={w} h={h} zone="shop" tips />
       </RaisedFace>
     </Explained>
   );
@@ -224,11 +226,11 @@ export function trophyFace(t: { readonly name: string; readonly text: string }, 
 }
 
 /** A trophy drawn as large as the card beside it: its name, its picture, what it does. */
-export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on: "trophy" }>; readonly o: Observation; readonly w: number; readonly h: number }) {
+export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on: "trophy" }>; readonly o: Observation; readonly w: number; readonly h: number; readonly beside?: boolean }) {
   const { t, w, h } = props;
   const s = trophyFace(t, w, h, useRead()(0));
   return (
-    <Explained t={t} o={props.o} bare={s.text === null}>
+    <Explained t={t} o={props.o} beside={props.beside === true} bare={s.text === null}>
       <span data-trophy-of={t.relic} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", gap: 4, padding: "6px 8px", borderRadius: "var(--radius-card)", background: "var(--card)", color: "var(--on-card)", border: "var(--stroke) solid var(--card-frame)", overflow: "hidden" }}>
         <span className="display" data-trophy-name="" style={{ fontSize: s.name.px, letterSpacing: `${s.name.track}em`, lineHeight: 1.15, whiteSpace: "nowrap", flex: "none" }}>
           {t.name}
@@ -260,15 +262,16 @@ const MINI_NAME = 16;
 /** A thing on a tray too small for its words: its picture over its name. Its words are a tap away, on the tray's sheet. */
 export function MiniThing(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number }) {
   const { t, w, h } = props;
-  const face = t.on === "card" ? faceOf(t.card, t.uid, props.o) : null;
+  const face = t.on === "card" ? offeredFace(t.card, t.uid, props.o) : null;
   const picture = useCardPicture(t.on === "card" ? (t.card.card as string) : null);
   const name = miniName(thingName(t), w);
   const pic = Math.max(0, h - name.h - 8);
   return (
     <span data-mini={t.on} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", padding: 2, borderRadius: 5, background: "var(--card)", color: "var(--on-card)", border: `2px solid ${PALETTE.ink}`, overflow: "hidden" }}>
       {pic >= 16 && (
-        <span style={{ height: pic, flex: "none", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 2, background: face === null ? "transparent" : PALETTE.deep, color: PALETTE.paper }}>
+        <span style={{ position: "relative", height: pic, flex: "none", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 2, background: face === null ? "transparent" : PALETTE.deep, color: PALETTE.paper }}>
           {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : picture !== null ? <span style={{ width: w - 8, height: pic }}><Art artKey={picture} w={w - 8} h={pic} fit="cover" style={{ objectPosition: liesIn(picture, w - 8, pic) }} /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
+          {face?.inDeck !== undefined && <InDeckSign on={face.inDeck} style={{ position: "absolute", left: 1, bottom: 1 }} />}
         </span>
       )}
       <span className="display" style={{ flex: 1, display: "grid", placeItems: "center", fontSize: name.size, lineHeight: 1.2, whiteSpace: "nowrap" }}>

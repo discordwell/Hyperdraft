@@ -5,6 +5,7 @@ import type { Effect } from "../ops.ts";
 import type { EncSim } from "../rules.ts";
 import type { EffectCtx, EnemyState } from "../state.ts";
 import { attackNow } from "../ops/attack.ts";
+import { hisHits } from "../ops/playsYours.ts";
 import { statusTableOf } from "../statuses.ts";
 import { foeDeals } from "../mechanic.ts";
 import { computeHit, hitFactors, isAttack } from "./damage.ts";
@@ -18,6 +19,7 @@ export type Blow = { readonly amount: number; readonly times: number; readonly f
 export function attacksIn(es: EncSim, effect: Effect, ctx: EffectCtx): Blow[] {
   return effect.flatMap((op) => {
     if (op.op === "if") return attacksIn(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx);
+    if (op.op === "playsYours") return [...hisHits(es, op)];
     if (op.op !== "attack") return [];
     const now = attackNow(es, op, ctx);
     return [{ amount: evalAmount(es, now.amount, ctx), times: evalAmount(es, now.times, ctx), ...(now.flags === undefined ? {} : { flags: now.flags }) }];

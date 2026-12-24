@@ -25,6 +25,7 @@ import { OFFER, isLoy } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { hints } from "./hints.ts";
+import { once } from "./once.ts";
 import { LAST, said } from "./run.ts";
 import { moveSigns, symbols } from "./signs.ts";
 import { signs } from "./pictures.ts";
@@ -159,8 +160,10 @@ const SIGN_LINES: Readonly<Record<string, string>> = {
   orderNext: "What nobody may do next turn.",
   again: "It strikes once more on the turn it says, if the Sac lives.",
 };
-/** The foe a sign at the feet belongs to, where it is the rule of few. */
-function ruleOf(sign: string): Pick<SignEntry, "to"> {
+/** Whose a sign is: the relic's that has its name, else the foe's whose rule it is, where few have that rule. */
+function ruleOf(sign: string, name: string): Pick<SignEntry, "to"> {
+  const relic = Object.values(content.relics).find((r) => r.name === name);
+  if (relic !== undefined) return { to: `r:${relic.id}` };
   const its = Object.values(content.enemies).filter((d) => !LAST.is(d.id) && (d.traits ?? []).some((t) => t.id === sign));
   return its.length === 0 || its.length > 4 ? {} : { to: `e:${its[0]!.id}` };
 }
@@ -169,7 +172,7 @@ function keyOfSigns(): readonly SignEntry[] {
   const moves = Object.entries(moveSigns()).flatMap(([sign, g]) => ("line" in g && typeof g.line === "string" ? [{ sign, name: g.title, line: g.line }] : []));
   const all = [...moves, ...symbols().map((s) => ({ sign: s.glyph!, name: s.name, line: s.short }))].map((s) => ({ ...s, line: SIGN_LINES[s.sign] ?? s.line }));
   const had = new Set<string>();
-  return all.filter((s) => { const as = `${signs.paintOf(s.sign)} ${s.name}`; return !had.has(as) && had.add(as) !== undefined; }).map((s) => ({ ...s, ...ruleOf(s.sign) }));
+  return all.filter((s) => { const as = `${signs.paintOf(s.sign)} ${s.name}`; return !had.has(as) && had.add(as) !== undefined; }).map((s) => ({ ...s, ...ruleOf(s.sign, s.name) }));
 }
 
 // ---- questions ------------------------------------------------------------------------------------------------------
@@ -190,7 +193,7 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "shell-start", on: "t:holds", q: "Why do I have Shell on before I have played a card?", a: `You walk into every fight with ${wears} on.`, also: ["how much shell do I start with"] },
   { id: "shell-past", on: "t:holds", q: "Why did I lose health with Shell on?", a: "The blow was bigger than your Shell, or it was one that Shell doesn't stop. [[t:bleeding|Leaking]] goes past it, and so do the bites of a few foes. The sign over the foe says so.", also: ["shell did not block", "does shell stop everything", "damage through shell"] },
   { id: "moult-when", on: "t:moult", q: "When should I moult?", a: "Wait a turn if the foes will leave your Shell on you, for then it gives twice as much. Moult now if they are about to knock it off.", also: ["should I moult now or wait", "best time to moult", "moult every turn"] },
-  { id: "moult-first", on: "t:moult", q: "Should I attack first or moult first?", a: "Moult first. The [[t:grit|Might]] it gives counts only for the hits you make after it.", also: ["order of moult and attack"] },
+  { id: "moult-first", on: "t:moult", q: "Should I attack first or moult first?", a: "Moult first, most of the time. The [[t:grit|Might]] it gives counts only for the hits you make after it. But a hit that kills now may save you a turn, and your Shell keeps for a bigger moult.", also: ["order of moult and attack"] },
   { id: "moult-after", on: "t:moult", q: "What stops the blows after I have moulted?", a: "Not much, until you put on new [[t:holds|Shell]]. [r:wedge], which you start with, halves them once a fight. Keep a card that gives Shell, or moult on a turn when little is coming.", also: ["I die after moulting", "naked after a moult", "is moulting dangerous"] },
   { id: "might-stays", on: "t:grit", q: "Does Might wear off?", a: "No. It stays until the fight is over. In the next fight you begin without it.", also: ["how long does might last", "do I keep might"] },
   { id: "might-each", on: "t:grit", q: "Does Might count for every hit of a card that hits twice?", a: "Yes. Each hit does that much more, so cards with many small hits gain most from it.", also: ["might with several hits"] },
@@ -250,7 +253,7 @@ export const entries: OwnEntries = {
   },
   sections: {
     how: { pic: "page/her" }, cards: { pic: "c:crusher" }, foes: { pic: "e:stag" }, relics: { pic: "r:stone" }, events: { pic: "event/scales" }, words: { pic: "glyph:moult" },
-    hints: { line: "Decks that win often mix two of these.", pic: "e:watchman" }, plan: { pic: "glyph:map" },
+    hints: { line: "Decks that win often mix two of these.", pic: "e:watchman" },
   },
   how: HOW,
   plain: PLAIN,
@@ -273,7 +276,7 @@ export const entries: OwnEntries = {
   foes: FOES,
   aims: { limbs: "your limbs", cast: "your old shell", shell: "your Shell", hand: "your cards", relics: "your relics" },
   unsaid: Object.keys(content.enemies).filter((id) => LAST.is(id)),
-  when,
+  when, once,
   events, eventKinds, stops,
   questions: QUESTIONS,
   signs: keyOfSigns(),

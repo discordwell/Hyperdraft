@@ -225,7 +225,7 @@ export function Finder(props: {
   const bar = props.dress?.bar(o);
   const where = placeOf(act, gameAt(o));
   const variant = o.run.tuning?.name ?? null;
-  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved });
+  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved }, props.live ? 4 : 5);
   return (
     <div data-region="run-bar" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: BAR_ROOM, pointerEvents: "none" }}>
       <style>{deskLesson(size.w)}</style>
@@ -277,8 +277,10 @@ export function PhoneFinder(props: {
   readonly held: ReactNode;
   /** The run's deal or tuning by name, or null for a plain run. */
   readonly variant: string | null;
-  /** UNDO in a fight, his cells between fights. */
-  readonly first: ReactNode;
+  /** UNDO in a fight; between fights the corner has it (run-corner.tsx). */
+  readonly undo?: ReactNode;
+  /** His cells, between fights. */
+  readonly cells?: ReactNode;
 }) {
   const { size } = props;
   const folds = new Set(props.bar.folds);
@@ -286,7 +288,7 @@ export function PhoneFinder(props: {
   /** A drawn thing `h` high in the middle of its place, which is a finger high. */
   const drawn = (r: Rect, h: number): Rect => ({ ...r, y: (r.h - h) / 2, h });
   const right = rightCorner(size.w);
-  const deck = rect("deck");
+  const deck = rect("deck"), cells = props.bar.parts.find((p) => p.name === "cells");
   const unsaved = useSnap().shell.saveError !== null && !folds.has("unsaved");
   const spot = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: 0, width: r.w, height: r.h, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "auto", color: PALETTE.paper });
   return (
@@ -310,7 +312,8 @@ export function PhoneFinder(props: {
           {!folds.has("variant") && <VariantMark name={props.variant} named={false} />}
           {unsaved && <span style={{ width: BAR_ITEM.unsaved, ...HOLDS, fontSize: 11, lineHeight: "13px" }}>{NOT_SAVING}</span>}
         </div>
-        <div style={{ ...spot(right.first), justifyContent: "flex-end" }}>{props.first}</div>
+        {props.undo !== undefined && <div style={{ ...spot(right.undo), justifyContent: "flex-end" }}>{props.undo}</div>}
+        {cells !== undefined && <div style={{ ...spot(cells.r), justifyContent: "flex-end" }}>{props.cells}</div>}
         <span data-battery="" style={{ pointerEvents: "auto" }}>
           <Battery plate={props.plate} rect={drawn(right.health, 44)} u={PHONE.u} />
         </span>

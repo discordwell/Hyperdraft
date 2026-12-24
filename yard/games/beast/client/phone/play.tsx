@@ -42,7 +42,7 @@ import { useSnap, useStore } from "../../../../packages/shell/src/app/context.ts
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { look } from "../art.tsx";
 import { Card, useCardPicture } from "../pictured.tsx";
-import { mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
+import { mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, IN_THE_AIR, daresLost, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ } from "../skin.tsx";
 import { healthPx } from "../battery.tsx";
@@ -88,7 +88,7 @@ import { BAR_ITEM, phoneBar } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
 import type { Door } from "../door.tsx";
 import { CageBars, Slammed, filled, rising, useRises } from "../door.tsx";
-import { ChainedBody, Chains, chainedBox, chainedNow, chainedSays } from "../chained.tsx";
+import { ChainedBody, Chains, cageBow, chainedBox, chainedNow, chainedSays } from "../chained.tsx";
 import type { Tally } from "../pay.tsx";
 import { BonusSign, CagePay, CountPay, bonusWon, payRows } from "../pay.tsx";
 import { Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
@@ -311,7 +311,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const signsNow = b.shownTurn?.signs ?? [], signsThen = endsHeld(b.heldPlays, signsNow);
   const hero = l.stands.get(HERO)!;
   const cut = fightCut(m, l);
-  const chained = chainedNow(b.m, b.cage);
+  const chained = chainedNow(b.m, b.cage), beside = insideOf(l).length > 0;
   const backdrop = look.backdrop(b.enc.case.id as string, b.cage?.gate?.stage);
   const sheetCard = inHand(sheet);
   const heldCard = inHand(heldOn);
@@ -379,7 +379,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
         <ShutCells m={m} l={l} enemyOf={b.enemyOf} g={b.played} theatre={b.theatre} cage={b.dealt ? b.cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={b.tally} burns={endingOf("burns", signsThen, signsNow)} />
       </div>
-      {chained !== null && <ChainedBody x={chained} cage={l.cage} top={BAR_H} strains={b.tight} beside={insideOf(l).length > 0} />}
+      {chained !== null && !b.theatre && <ChainedBody x={chained} cage={l.cage} top={BAR_H} strains={b.tight} beside={beside} />}
       <div style={{ ...box(l.cage), zIndex: 1, pointerEvents: "none", ...(door === "there" ? { opacity: 0 } : {}) }}>
         {shutting ? (
           <>
@@ -392,17 +392,17 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           <CageBars size={{ w: l.cage.w, h: l.cage.h }} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} tight={b.tight} burst={b.burst} {...rodsOf(b.cage)} more={b.cage === null ? 0 : barsMore(b.cage, b.preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} attrs={{ "data-open-cage": String(b.inCage) }} />
         )}
       </div>
-      {chained !== null && !shutting && door !== "there" && (
+      {chained !== null && chained.goes !== true && !shutting && door !== "there" && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
-          <Chains x={chained} cage={l.cage} top={BAR_H} u={0.8} />
+          <Chains x={chained} cage={l.cage} top={BAR_H} u={0.8} theatre={b.theatre} beside={beside} bow={cageBow(b.tight, b.burst)} />
         </div>
       )}
       {b.theatre && <InFront stage={l.stage} />}
       <HisLights m={m} l={l} />
       {b.dealt && b.cage !== null && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
-          {!shutting && door !== "there" && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} tight={b.tight} burst={b.burst} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}
-          {b.cage.step !== undefined && (bonusWon(m) || (!shutting && door !== "there")) && <BonusSign step={b.cage.step} won={bonusWon(m)} rect={l.cage} tight={b.tight} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}
+          {!shutting && door !== "there" && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} tight={b.tight} burst={b.burst} gate={chained !== null} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}
+          {b.cage.step !== undefined && (bonusWon(m) || (!shutting && door !== "there")) && <BonusSign step={b.cage.step} won={bonusWon(m)} rect={l.cage} tight={b.tight} gate={chained !== null} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}
           {!shutting && door !== "there" && b.cage.oneHand !== undefined && <RungTag room={b.cage.oneHand} plays={b.heldPlays} rect={l.cage} />}
           {b.cage.oneHand !== undefined && <Mores cage={b.cage} turn={b.shownTurn} plays={b.heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} />}
           <OfferFan offer={b.cage.offer} preview={b.preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf: b.enemyOf, g: b.played }, on))} />
@@ -471,7 +471,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <Tabs bits={b} aim={aim} reading={reading} tap={tap} read={readHeld} sheet={(h) => setSheet(h.uid)} drag={dragFrom} />
       {b.choice !== null ? (
         <>
-          <ChoicePrompt choice={b.choice} spot={l.choice} oneRow />
+          <ChoicePrompt choice={b.choice} none={m.obs?.withNone ?? null} spot={l.choice} oneRow />
           {b.done !== null && (
             <ActionButton actionKey={b.done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...box(l.done), fontSize: 24 }}>
               DONE
@@ -480,7 +480,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </>
       ) : (
         b.dealt &&
-        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} waits={awaited(m, b.enc.case.id as string, b.things)} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other", ends)} l={l} held={aim !== null} />
+        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} then={daresLost(b.heldPlays)} waits={awaited(m, b.enc.case.id as string, b.things)} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other", ends)} l={l} held={aim !== null} />
       )}
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} small={b.small} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} u={0.5} />
@@ -559,7 +559,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
             {!bar.folds.includes("behind") && <LeftBehind o={o} />}
           </>
         }
-        first={<UndoButton style={{ minHeight: TAP, width: BAR_ITEM.undo, padding: "0 6px", ...unlessCome(come, "undo") }} />}
+        undo={<UndoButton style={{ minHeight: TAP, width: BAR_ITEM.undo, padding: "0 6px", ...unlessCome(come, "undo") }} />}
       />
       <div className="display" style={{ ...box({ ...l.piles.draw, w: l.piles.discard.x + l.piles.discard.w - l.piles.draw.x }), display: "flex", alignItems: "center", gap: 4, zIndex: "var(--z-live)" }}>{piles}</div>
     </>
@@ -767,7 +767,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage });
   // What stands in the cage for good is read where it stands, over the cage too.
   const chained = chainedNow(b.m, b.cage), stood = l.phone.cageColumn;
-  const high = chained === null ? 0 : Math.max(0, stood.y - Math.max(l.phone.caption.y + l.phone.caption.h, chainedBox(l.cage, BAR_H, chained).y));
+  const high = chained === null ? 0 : Math.max(0, stood.y - Math.max(l.phone.caption.y + l.phone.caption.h, chainedBox(l.cage, BAR_H, chained, insideOf(l).length > 0).y));
   cols.push({ id: "cage", r: { ...stood, y: stood.y - high, h: stood.h + high }, words: free === null ? chained !== null ? chainedSays(chained) : { title: "The cage", line: "A thing runs in the moment it breaks, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, rows: free === null ? [...(b.cage === null ? [] : payRows(b.cage.pays, b.cage.step)), ...rungRows(b.cage), ...(b.cage?.offer === undefined ? [] : [offerTip(b.cage.offer.cards)])] : [], page: free !== null ? null : chained === null ? thingPage("The cage") : foePage(b.things.find((e) => (e.uid as unknown as number) === chained.uid)?.enemy as string ?? "") });
   for (const t of l.things) {
     const col = props.thingCol(t.uid);
@@ -1231,11 +1231,12 @@ function FightSheet(props: { readonly bits: PhoneFightBits; readonly card: HandC
  * finger finds it; the words of each mark are in its own hold.
  * Regression (2026-12-22): a phone drew END TURN alone at the open door, so SCP-3125's room could not be entered on one.
  */
-function PhoneEnds(props: { readonly ends: CageTurn["ends"]; /** Whom what the end costs waits for (quiet.ts). */ readonly waits: Awaited; /** Why the door is not his to hold (cage.tsx `heldOffLine`). */ readonly noHold: string | null; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit: boolean; readonly l: PhoneFightLayout; /** A card is picked: a column's hover stays off these. */ readonly held: boolean }) {
+function PhoneEnds(props: { readonly ends: CageTurn["ends"]; /** The ends that lose the dare the card in the air takes (cage.tsx `daresLost`). */ readonly then: CageTurn["ends"]; /** Whom what the end costs waits for (quiet.ts). */ readonly waits: Awaited; /** Why the door is not his to hold (cage.tsx `heldOffLine`). */ readonly noHold: string | null; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit: boolean; readonly l: PhoneFightLayout; /** A card is picked: a column's hover stays off these. */ readonly held: boolean }) {
   const press = props.ends.find((x) => x.payload === "press") ?? null;
   const over = props.ends.find((x) => x.payload === "hold") ?? props.ends.find((x) => x.payload === "enter") ?? null;
   const gate = useEndGate();
   if (press === null && over === null) return null;
+  const then = (o: CageTurn["ends"][number]) => props.then.find((x) => x.payload === o.payload);
   const { top, bottom } = props.l.phone.split;
   const whole = props.l.ends;
   if (press !== null && over?.payload === "enter") {
@@ -1250,8 +1251,8 @@ function PhoneEnds(props: { readonly ends: CageTurn["ends"]; /** Whom what the e
   }
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} {...(props.held ? { "data-tip-clear": "" } : {})} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
-      {over !== null && <EndButton o={over} noHold={null} free={0} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
-      {press !== null && <EndButton o={press} waits={props.waits} noHold={props.noHold} free={props.free} lit={props.lit} r={over === null ? { x: 0, y: 0, w: whole.w, h: whole.h } : { x: bottom.x - whole.x, y: bottom.y - whole.y, w: bottom.w, h: bottom.h }} />}
+      {over !== null && <EndButton o={over} then={then(over)} noHold={null} free={0} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
+      {press !== null && <EndButton o={press} then={then(press)} waits={props.waits} noHold={props.noHold} free={props.free} lit={props.lit} r={over === null ? { x: 0, y: 0, w: whole.w, h: whole.h } : { x: bottom.x - whole.x, y: bottom.y - whole.y, w: bottom.w, h: bottom.h }} />}
     </div>
   );
 }
@@ -1263,7 +1264,7 @@ const END_FACE = {
   enter: { moveOn: "go-in", control: CONTROL.goIn, word: GO_IN_WORDS, glyph: "gate" },
 } as const;
 
-function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits?: Awaited; /** At the open door of SCP-3125's room: END TURN walks away. */ readonly atDoor?: true; readonly noHold: string | null; readonly free: number; readonly lit?: boolean; readonly r: Rect }) {
+function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly then?: CageTurn["ends"][number] | undefined; readonly waits?: Awaited; /** At the open door of SCP-3125's room: END TURN walks away. */ readonly atDoor?: true; readonly noHold: string | null; readonly free: number; readonly lit?: boolean; readonly r: Rect }) {
   const o = props.o;
   const face = END_FACE[o.payload];
   const waits = useAwaited(props.waits ?? null);
@@ -1275,7 +1276,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
   // disc the price ran out of the button (2026-12-22).
   const under = !tall && face.glyph === null && props.atDoor !== true;
   const disc = Math.min(tall ? 44 : 32, props.r.h - (under ? 20 : 12));
-  const marks = o.payload === "enter" || props.atDoor || waits ? null : <EndMarks o={o} w={props.r.w - 12 - (tall || under ? 0 : 32) - (o.sinks === undefined || tall ? 0 : 27)} />;
+  const marks = o.payload === "enter" || props.atDoor || waits ? null : <EndMarks o={o} then={props.then} w={props.r.w - 12 - (tall || under ? 0 : 32) - (o.sinks === undefined || tall ? 0 : 27)} />;
   const sinks = o.payload === "enter" || o.sinks === undefined ? null : <SinksTab name={o.sinks.name} w={props.r.w - 12} narrow={!tall} />;
   const named = (
     <>
@@ -1306,11 +1307,11 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
  * shield alone, and none of it was read at once.
  * Regression (2026-12-22): a phone's END TURN said "10" where five of it broke bars and 5 reached him.
  */
-function EndMarks(props: { readonly o: CageTurn["ends"][number]; /** The width its row has. */ readonly w: number }) {
-  const o = props.o;
+function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly then: CageTurn["ends"][number] | undefined; /** The width its row has. */ readonly w: number }) {
+  const o = props.o, priced = props.then ?? o;
   const row = endRow(props.w, {
     broken: o.clears ? 0 : o.hits.bars,
-    price: pricedEnd(o) ? `−${o.costs > 0 ? o.costs : ""}${mayBeMore(o) ? (o.costs > 0 ? "+?" : "?") : ""} HEALTH` : "",
+    price: pricedEnd(priced) ? `−${priced.costs > 0 ? priced.costs : ""}${mayBeMore(priced) ? (priced.costs > 0 ? "+?" : "?") : ""} HEALTH` : "",
     rare: (o.doors !== null && o.doors.swings > 0 ? 1 : 0) + (o.doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0),
   });
   const parts: ReactNode[] = [];
@@ -1329,10 +1330,10 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; /** The width i
     );
   if (o.doors?.back === true) parts.push(<Glyph key="comes-back" name="key" size={12} />);
   if (o.endsRun) parts.push(<Glyph key="run-ends" name="runEnds" size={14} />);
-  if (pricedEnd(o))
+  if (pricedEnd(priced))
     parts.push(
-      <span key="costs" data-costs={o.payload} style={{ display: "inline-flex", alignItems: "center" }}>
-        <EndCostWords o={o} />
+      <span key="costs" data-costs={o.payload} data-preview={props.then === undefined ? undefined : ""} style={{ display: "inline-flex", alignItems: "center", ...(props.then === undefined ? {} : IN_THE_AIR) }}>
+        <EndCostWords o={priced} then={props.then !== undefined} />
       </span>,
     );
   if (parts.length === 0) return null;

@@ -24,7 +24,7 @@ import type { DigKey } from "./digs.ts";
  * - `hp`: health lost (below 0) or healed (above 0, no more than is missing);
  * - `gold`: gold paid (below 0) or found;
  * - `ore`: ore of the act's own metal (its seam's), paid or found;
- * - `raise`: raises the forge owes for nothing (Keld's Commission's `free`), each one tier, as the act's ore could pay;
+ * - `raise`: raises the forge owes for nothing (Keld's Favour's `free`), each one tier, as the act's ore could pay;
  * - `card`: a card made, at the tier an offer of the act would bring it (core `offerTier`);
  * - `picked`: a card of hers it takes (mechanics/course/changes.ts `pickedOut`): the second best she took or bought,
  *   never one she started with. A starter is no price: a run pays the trader to be rid of one (2026-12-23, a fresh player

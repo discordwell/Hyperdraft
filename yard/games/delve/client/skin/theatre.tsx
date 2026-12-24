@@ -106,12 +106,12 @@ const mine: Painting = (() => {
  */
 const LAID: CSSProperties = { objectFit: "cover", objectPosition: `${100*titleHero.x}% ${100*titleHero.y}%` };
 
-/** The title's scene. Until the page's script has come and paints it, the page shows it as the build painted it (the YARD kit, 2026-12-22: half the title was plain blue for nine seconds on the owner's line). */
-export function Descent() {
+/** The title's scene. Until the page's script has come and paints it, the page shows it as the build painted it (the YARD kit, 2026-12-22: half the title was plain blue for nine seconds on the owner's line). `empty`: without Wren before the gate, where the wagers lie over her place. */
+export function Descent({ empty = false }: { readonly empty?: boolean }) {
   const early = useEarlyPainting("title", () => titleStill(MINE.w, MINE.h), titleHero);
   return <>
     <Scenery scene="title" paints={mine} of={MINE} wears={{ ...LAID, ...early }} />
-    <AtTheGate />
+    {!empty && <AtTheGate />}
   </>;
 }
 
@@ -178,7 +178,7 @@ export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly
 export type Strikes = { readonly of: object; readonly lead: number };
 
 /** The room a fight was won in, as it stays (../slabs.tsx): the fight's own painting `high` px of the page, the rock over it, and who lies before it. */
-export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly high: number; readonly rock: Rock; readonly lies: Lies | null; /** She goes out by the dark way, over so long (ms). */ readonly out: number | null; /** How long till her blow opens the rock, as the page comes and for a second choice on it (ms). */ readonly breaks: { readonly first: number; readonly next: number } };
+export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly high: number; readonly rock: Rock; readonly lies: Lies | null; /** She goes out by the dark way, over so long (ms). */ readonly out: number | null; /** How long till her blow opens the rock, as the page comes and for a second choice on it (ms); null where she has struck it already. */ readonly breaks: { readonly first: number; readonly next: number } | null };
 /** With Wren in it (digs.ts), under the page's own things. */
 export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; readonly won: WonPaint; /** What is offered: another choice, another blow. */ readonly offers: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made), struck = useRef<object | null>(props.strikes?.of ?? null);
@@ -204,7 +204,8 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
       behind(paint(null), p.won, p.room, !p.lively || scene.open(performance.now()));
       scene.draw(paint(null), paint, performance.now(), p, !p.lively);
     }
-    if (latest.current.lively) scene.breaks(performance.now(), latest.current.won.breaks.first);
+    const { lively, won: { breaks } } = latest.current;
+    if (lively && breaks !== null) scene.breaks(performance.now(), breaks.first);
     stage.current = { scene, draw, slow };
     draw();
     const resize = new ResizeObserver(draw);
@@ -224,10 +225,10 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
       stage.current = null;
     };
   }, [home, face, hole, wide, rows, form]);
-  const offered = useRef(props.offers), { out } = props.won;
+  const offered = useRef(props.offers), { out, breaks } = props.won;
   useLayoutEffect(() => {
     const s = stage.current;
-    if (props.offers !== offered.current && props.lively) s?.scene.breaks(performance.now(), props.won.breaks.next);
+    if (props.offers !== offered.current && props.lively && breaks !== null) s?.scene.breaks(performance.now(), breaks.next);
     offered.current = props.offers;
     if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.ore, props.ink);
     dug.current = props.made;
@@ -540,13 +541,13 @@ export function Theatre(props: StageProps) {
 }
 
 /** A picture of the page's rules, written into the page: before the script it is the build's own small copy of it, which has the same cells (as a drawing the name was 85 kB of the page, 2026-12-23). */
-const inRules = (key: string, paints: () => Raster): (() => string) => {
+export const inRules = (key: string, paints: () => Raster): (() => string) => {
   let made: string | null = null;
   return () => `url("${paintedStill(key, () => cellsOf(paints())) ?? (made ??= written(paints()))}")`;
 };
 /** The name as the page stands it, there before the script and the same after it; and its lantern's light. */
 const NAMED = inRules("name", name), FLICKERS = inRules("lantern", () => lantern().looks);
-/** Where the name stands: in the place of the title's words for it, and of the page's behind NEW RUN. */
+/** Where the name stands: in the place of the title's words for it, and of the wagers' page's. */
 const NAME_AT = ":is(.mine-title [data-region=title] h1,.mine-title [data-region=new-run]>h2)";
 /**
  * The lantern by the name flickers as every lamp here does (2026-12-23, as asked: "something small in it lives from the first
@@ -564,7 +565,7 @@ export function lanternCss(): string {
 }
 const rounded = (x: number): number => Math.round(x*1e3)/1e3;
 /** How far down the title's page what is written under the name begins, px. */
-const titleLine = (h: number, phone: boolean) => phone ? Math.round(h*.4) : Math.round(h/2)-136;
+export const titleLine = (h: number, phone: boolean) => phone ? Math.round(h*.4) : Math.round(h/2)-136;
 /**
  * The name in the place of the title's words for it, on a page `w` by `h` (2026-12-23, as asked: "DELVE! in yellow blocks",
  * "standing on the floor in her cellar, lit by the lamps from one side"). The words stay in the page for whoever has it read
@@ -575,89 +576,29 @@ export function nameStyle(w: number, h: number, phone: boolean): string {
   const line = titleLine(h, phone), half = w/2;
   const cell = Math.min(h/ROWS, half/NAME.w, (line-4)/NAME.line), wide = NAME.w*cell;
   return `
-  .mine-title [data-region=title]{isolation:isolate;justify-content:flex-start!important;padding-top:${line}px!important}
-  .mine-title [data-words=story]{text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
+  .mine-title [data-region=title]{isolation:isolate}
   ${NAME_AT}::after{background-image:${FLICKERS()}}
   ${NAME_AT}{position:absolute;z-index:-1;left:${phone ? 0 : half/2-wide/2}px;top:${line-NAME.line*cell}px;width:${wide}px;height:${NAME.h*cell}px;margin:0;overflow:hidden;color:transparent;text-shadow:none;background:${NAMED()} 0 0/100% 100% no-repeat;image-rendering:pixelated}
 `;
 }
 
 /**
- * The page behind NEW RUN under the same name (2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge", "REGULAR
- * and HARD as two stone blocks, the chosen one pressed in and lit in yellow, START the yellow block NEW RUN was, at the same
- * place, BACK small beside or under it"; 2026-12-24, as asked: the other is "the same block, unlit", which looks pressable). The choice stands where the title's sentence did, and START under as much room as
- * the sentence takes: the sentence itself, unseen, keeps it. What the page has to say stands under BACK. With the wagers laid
- * out the name and the choice stand where they stood, and a phone has no room for the name over them (its page has none then).
+ * The wagers' page (title.tsx `WagersPage`) under the same name in the same place, on a desk: a phone has no room for it
+ * over them, and its page has none.
  */
-export function newRunStyle(w: number, h: number, phone: boolean, sentence: string): string {
-  // A phone's title stands in the middle of the room under the name: its sentence 86 px, its buttons in one row or in two.
-  const under = titleLine(h, phone), side = phone ? PHONE.edge : 0, line = under + (phone ? Math.round((h-PHONE.edge-under-96-(w/2-2*side < 424 ? 100 : 48))/2) : 0);
-  const page = ".mine-title [data-region=new-run]:has(>h2)", back = `${page}>.row:has(>[data-control=back])`, laid = `${page}:has([data-region=deals])`;
-  const block = ".mine-title [data-region=new-run] button[data-setting^=difficulty-]", face = GROUND.fell.strata[1]![0], down = phone ? 3 : 4, edge = phone ? 5 : 8;
-  // What Hard does hangs from HARD's own left edge, in the room to its right (2026-12-24, as asked: "under HARD's own button and nowhere else"),
-  // on a desk in two lines, which stand clear of START and of the lamps from 1280 wide on.
-  const wide = phone ? 104 : 150, gap = 10, hard = phone ? side+wide+gap : w/4+gap/2, says = phone ? Math.min(290, w-hard-2*side) : Math.min(400, w/2-hard);
-  return `
-  ${block}{min-width:${wide}px!important;min-height:${phone ? 44 : 60}px;font-size:${phone ? 15 : 21}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${edge}px!important;background:${face}!important;color:${I.paper}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 3px 0 ${tone(face, 4)},inset 0 -${edge}px 0 ${tone(face, -4)},0 ${down}px 0 ${I.key}!important}
-  ${block}:is(:hover,:focus-visible){background:${tone(face, 2)}!important}
-  ${block}[data-selected=true]{translate:0 ${down}px;padding-bottom:0!important;background:${face}!important;color:${I.flame}!important;box-shadow:inset 0 0 0 ${phone ? 3 : 4}px ${I.work},0 0 ${phone ? 12 : 22}px ${I.workDeep}!important}
-  ${block}[data-selected=true]:not(:focus-visible){outline:none!important}
-  ${page}{isolation:isolate;justify-content:flex-start!important;padding-top:${line}px!important${phone ? ";align-items:flex-start!important;gap:10px!important" : ""}}
-  ${page}::before{content:${JSON.stringify(sentence)};visibility:hidden;text-align:center;font-size:${phone ? "var(--fs-md)" : "var(--fs-lg)"};line-height:${phone ? 1.35 : 1.55};max-width:${phone ? 300 : 380}px}
-  ${page}>[aria-label=Difficulty]{position:absolute;left:${side}px;top:${line}px;width:${w/2-side}px;justify-content:${phone ? "flex-start" : "center"}}
-  ${page}>*{order:2}
-  ${back}{order:1;flex-direction:${phone ? "row-reverse" : "column-reverse"};align-items:${phone ? "center" : "stretch"};gap:${phone ? 8 : 10}px!important;${phone ? "" : "min-width:240px;margin-top:12px"}}
-  ${phone ? `${page}>:not(.row,h2){margin-top:-6px!important}\n  ${back}>[data-control=start]{min-width:121px!important}` : `${back}>[data-control=back]{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}`}
-  ${page} [data-does]{position:relative}
-  ${page} [data-does]>p{position:absolute;margin:0;left:0;top:calc(100% + ${phone ? 7 : 16}px);width:${says}px;${phone ? "font-size:13px;line-height:1.25" : "font-size:17px;line-height:1.35"};text-wrap:balance;text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
-  ${laid} [data-does]>p{display:none}
-  ${laid}::before{content:"";height:${phone ? 44 : 62}px}
-  ${laid}>.row:has(>[data-control=back]){order:3;margin-top:0}
+export const wagersStyle = (h: number, phone: boolean): string => phone ? "" : `
+  .mine-title [data-region=new-run]:has(>h2){isolation:isolate;justify-content:flex-start!important;padding-top:${titleLine(h, phone)}px!important}
 `;
-}
 
-/** The one large button of the title and of the page behind NEW RUN, a block of WORK's yellow, and the title's others, smaller (2026-12-23, as asked). */
-export const FIRST = ":is(.mine-title [data-region=title]>.col>button:first-child,.mine-title [data-region=new-run]>.row>button[data-control=start])", OTHERS = ".mine-title [data-region=title]>.col>button:not(:first-child)";
-export const firstStyle = (phone: boolean): string => `
-  ${FIRST}{min-height:${phone ? 48 : 74}px;background:${I.work}!important;color:${I.key}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 -${phone ? 5 : 9}px 0 ${I.workDeep},0 4px 0 ${I.key};font-size:${phone ? 17 : 26}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${phone ? 5 : 9}px!important}
-  ${FIRST}:hover,${FIRST}:focus-visible{background:${I.flame}!important}
-  ${FIRST}:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 ${I.workDeep},0 0 0 ${I.key}}
-  ${FIRST} [data-region=goes-on]{display:block;text-transform:none;font-size:${phone ? 12 : 16}px;font-weight:600;letter-spacing:.02em}
-${phone ? "" : `  ${OTHERS}{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}
-`}`;
-
-export const mineStyle = `
+/** What stands over the mine's entrance, on the title and the wagers' page. A hover lights a button only where a pointer rests: on a phone a finger's tap left one lit. */
+export const mineStyle = (phone: boolean): string => {
+  const button = ".mine-title button:not([data-deal])", lit = `{background:${I.oak}!important}`;
+  return `
   .mine-title{position:absolute;inset:0;background:${I.coal};color:${I.paper}}
-  .mine-title h1{font:400 70px/1 var(--font-display)!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 5px ${I.bark}}
-  .mine-title [data-words=story]{line-height:1.55;max-width:380px!important}
-  .mine-title button:not([data-deal]){background:${I.peat}!important;border:2px solid ${I.brass}!important;border-radius:0!important;color:${I.paper}!important;letter-spacing:.14em}
-  .mine-title button:not([data-deal]):hover,.mine-title button:not([data-deal]):focus-visible{background:${I.oak}!important}
-  .mine-title h2{font:400 48px/1 var(--font-display)!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 4px ${I.bark}}
-  .mine-title button[data-selected=true]{background:${I.oak}!important;border-color:${I.gold}!important}
-  .mine-title .small{line-height:1.55;text-shadow:0 2px ${I.bark}}
-  /* The wagers laid out take the whole of the entrance: the page's words stand over its left half without them. */
+  ${button}{background:${I.peat}!important;border:2px solid ${I.brass}!important;border-radius:0!important;color:${I.paper}!important;letter-spacing:.08em}
+  ${phone ? `${button}:focus-visible${lit}` : `${button}:is(:hover,:focus-visible)${lit}`}
+  .mine-title :is(p,.small){margin:0;text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal};text-wrap:balance}
+  /* The wagers laid out take the whole of the entrance. */
   .mine-title>div:has([data-region=deals]){right:0!important}
 `;
-
-/**
- * The title's style on a phone (views.tsx `AtTheEntrance`): the desk's, its buttons lit by a hover only where a pointer
- * rests (a finger's tap left one lit), and its words and buttons at a phone's sizes. The desk's is the lane's own,
- * unchanged. Regression (delve-merge, 2026-12-20): the phone's rules were written into the desk's style too, and the
- * desk's title markup was no longer the lane's.
- */
-export const minePhoneStyle = mineStyle.replace(
-  `  .mine-title button:not([data-deal]):hover,.mine-title button:not([data-deal]):focus-visible{background:${I.oak}!important}\n`,
-  `  .mine-title button:not([data-deal]):focus-visible{background:${I.oak}!important}
-  @media (hover:hover){.mine-title button:not([data-deal]):hover{background:${I.oak}!important}}
-`,
-) + `  [data-form="phone"] .mine-title h1{font-size:32px!important;letter-spacing:.02em;text-shadow:0 2px ${I.bark}}
-  [data-form="phone"] .mine-title h2{font-size:26px!important;letter-spacing:.02em;text-shadow:0 2px ${I.bark}}
-  [data-form="phone"] .mine-title [data-words=story]{font-size:13px;line-height:1.35;max-width:300px!important}
-  [data-form="phone"] .mine-title [data-region=title]{flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:10px!important}
-  [data-form="phone"] .mine-title [data-region=title]>.col{flex:none!important;gap:6px!important}
-  [data-form="phone"] .mine-title [data-region=title]>.col:nth-child(2){flex-direction:row!important;flex-wrap:wrap!important;min-width:0!important;width:max-content;max-width:none!important;gap:8px!important}
-  [data-form="phone"] .mine-title button:not([data-deal]){min-width:0!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.08em}
-  /* The shortest phone has no room for his last runs beside a save that was not loaded: the save's line is the one he needs. */
-  @media (max-height:330px){[data-form="phone"] .mine-title [data-region=title]:has([data-save-stale]) [data-region=past]{display:none}
-    [data-form="phone"] .mine-title [data-region=title]{gap:6px!important}}
-`;
+};

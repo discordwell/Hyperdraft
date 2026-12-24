@@ -87,7 +87,7 @@ describe("the one sign of a foe's rule", () => {
     for (const hard of [false, true]) {
       const { s, uid } = alone(key, hard), o = engine.observe(s), e = encounterOf(o.inner)!.enemies.find((x) => (x.uid as unknown as number) === uid)!;
       const f = courseOf(o)!.foes.find((x) => x.uid === uid)!;
-      const own = ruleSign(f, { hard, elite: false, hp: e.hp, max: e.maxHp, ring: 2, signs: [] });
+      const own = ruleSign(f, { hard, elite: false, hp: e.hp, max: e.maxHp, ring: 2, ore: 3, signs: [] });
       if (own === null) continue;
       expect(own.tip.line.split(/(?<=[.!?])\s+/).length, own.tip.line).toBeLessThanOrEqual(2);
       expect(own.tip.line, key).not.toBe("");
@@ -118,6 +118,22 @@ describe("the one sign of a foe's rule", () => {
     for (const size of [DESK, ...PHONES]) {
       expect(plateOf(page(bare, size), uid), `${size.w}`).toMatch(/data-rule="stuck"[^]*>0\/3</);
       expect(plateOf(page(lay(bare, drive, 3), size), uid), `${size.w}`).toMatch(/data-sign="sticks" data-sign-n="1\/3"/);
+    }
+  });
+
+  // As asked (2026-12-24): "The count stands on him while he sleeps ... "1/3", and before the press what this Work makes of it."
+  it("counts on the Badger asleep the noise he has heard, and what the row as laid makes of it", () => {
+    const f = foeFight([{ key: "badger", full: 400, hp: 260, move: "Sleep" }], ["fold", "pick", null, null], { meadow: true, lit: true, len: 4, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, asleep: { heals: 10, turns: 3, woken: 0, heard: 1 } }) });
+    const bare: DelveState = { inner: f.s, row: [] }, uid = f.foes[0]!, [fold, pick] = f.uids as unknown as number[];
+    for (const size of [DESK, ...PHONES]) {
+      const on = (s: DelveState) => { const plate = plateOf(page(s, size), uid); return [...plate.matchAll(/data-(?:rule|sign)="([^"]*)"/g)].map((m) => [m[1], />(\d\/\d)</.exec(plate.slice(m.index))?.[1]]); };
+      expect(on(bare), `${size.w}`).toEqual([["noise", "1/3"]]);
+      expect(on(lay(bare, fold!, 1)), `${size.w}`).toEqual([["stirs", "2/3"]]);
+      // Its glyph is rose, and so is the ground of a sign.
+      expect(plateOf(page(lay(bare, fold!, 1), size), uid), `${size.w}`).toMatch(/data-sign="stirs"[^>]*--noise-ink:currentColor/);
+      expect(on(lay(bare, pick!, 3)), `${size.w}`).toEqual([["stirs", "3/3"]]);
+      // A hit wakes him whatever he has heard, and what he heard is said no more: he stood up through his whole blow with "1/3" on him.
+      expect(on(lay(bare, pick!, 1)), `${size.w}`).toEqual([["wakes", undefined]]);
     }
   });
 });

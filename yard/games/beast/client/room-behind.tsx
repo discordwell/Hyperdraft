@@ -56,8 +56,8 @@ export function wonModel(m: Model): Model | null {
   return won == null || won.view === null || (at?.view === "reward" && at.opening === true) ? null : { ...m, ...won, aim: null, cuts: [] };
 }
 
-/** Whether this is the first page after a fight just won, its pay still being told. */
-export const justPaid = (m: Model): boolean => m.won != null && m.won.obs === m.obs;
+/** Whether this is the first page after a fight just won, its pay still being told; not where he came back to it by UNDO. */
+export const justPaid = (m: Model): boolean => m.won != null && m.won.obs === m.obs && m.shell.back !== true;
 
 /** What the stage stands on a page (`Views.stage`): the fight, and quiet under what it pays the room it was won in. */
 export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): CagedScene | null {
@@ -196,7 +196,7 @@ export function RoomBehind(props: { readonly model: Model; readonly dress: Dress
     // Its own layer, so nothing in it comes over the page; the stage is under it, where the shade's blur reads it.
     <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={scene === null ? BEHIND : { ...BEHIND, ...litBy(scene.backdrop) }}>
       {won !== null && <RoomWon won={won} dress={dress} box={box} />}
-      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} ground={scene?.backdrop} comes={won !== null && moves} frozen={won !== null && view === "reward"} />
+      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} ground={scene?.backdrop} comes={won !== null && moves && props.model.shell.back !== true} frozen={won !== null && view === "reward"} />
     </div>
   );
 }

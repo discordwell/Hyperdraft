@@ -7,14 +7,14 @@ import { FIG } from "./shape.tsx";
 
 type At = { readonly x: number; readonly y: number };
 
-/** She stands so high to a stop's size, her board this share down her picture (final/vigil/char.player.grind: 3 by 4). */
-const TALL = 2.9, BOARD = 0.93;
+/** Her picture is so high to a stop's size, and so wide to its height; the middle of her wheels in it, as shares (final/vigil/char.player.grind). */
+const TALL = 2.9, WIDE = 1040 / 1200, WHEELS = { x: 0.46, y: 0.942 } as const;
 
 /** Her on her way over the map's own page. `size`: a stop's. `ink`: her line's. */
 export function Ride(props: { readonly from: At; readonly to: At; readonly size: number; readonly line: number; readonly ink: string }) {
   const { from, to } = props;
   const store = useStore();
-  const h = Math.round(props.size * TALL), w = Math.round(h * 0.75);
+  const h = Math.round(props.size * TALL), w = Math.round(h * WIDE);
   const url = store.game.art.figure(FIG.hero, "grind") ?? store.game.art.figure(FIG.hero, "idle");
   const slope = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
   return (
@@ -23,7 +23,7 @@ export function Ride(props: { readonly from: At; readonly to: At; readonly size:
         <line data-rides-line="" x1={from.x} y1={from.y} x2={to.x} y2={to.y} pathLength={1} strokeDasharray={1} stroke={props.ink} strokeWidth={props.line} strokeLinecap="round" />
       </svg>
       <div data-rides="" style={{ position: "absolute", left: from.x, top: from.y, width: 0, height: 0, ["--dx" as string]: `${to.x - from.x}px`, ["--dy" as string]: `${to.y - from.y}px` }}>
-        {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: -w / 2, top: -h * BOARD, width: w, height: h, maxWidth: "none", transformOrigin: `50% ${BOARD * 100}%`, rotate: `${slope}deg` }} />}
+        {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: -w * WHEELS.x, top: -h * WHEELS.y, width: w, height: h, maxWidth: "none", transformOrigin: `${WHEELS.x * 100}% ${WHEELS.y * 100}%`, rotate: `${slope}deg` }} />}
       </div>
     </div>
   );

@@ -183,6 +183,12 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
  * across the whole box, so with a guard in it the Clerk stood behind the open gate, outside.
  */
 export const CAGE_BODY = 0.8;
+/**
+ * How much further off the cage stands, in his heights, in the room where SCP-2317 comes to stand in it: a hand's breadth,
+ * and it stands there all fight (asked for so, 2026-12-24). Regression (the first picture of it): the hand he holds out
+ * lay over the eye it watches him with.
+ */
+export const HAND_ON = 0.16;
 
 /** How far a cell round one thing alone reaches either side of it (table.tsx `cellBox`), by how far the thing does, in its heights. */
 export const cellReach = (reach: number): number => Math.max(0.4, Math.min(0.7, Math.max(0.3, reach) + 0.05));

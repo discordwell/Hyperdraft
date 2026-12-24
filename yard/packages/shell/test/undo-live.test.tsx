@@ -7,7 +7,7 @@
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { UndoButton } from "../src/ui/UndoButton.tsx";
+import { UndoButton, undoStands } from "../src/ui/UndoButton.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -36,18 +36,17 @@ describe("UNDO while a replay plays", () => {
     expect(store.getSnapshot().shell.busy).toBe(false);
   });
 
-  it("during a replay the player did not start, a press on it skips that replay and takes nothing back", () => {
-    // A play the engine counts as not the player's own: its replay is skipped by a press, as the foe's turn is.
-    const { store } = testStore({ speed: "normal", game: { ...tiny, engine: { ...tiny.engine, own: () => false } } });
-    store.newRun("hard", { seed: 1, mode: "fixture" });
-    expect(store.press(play(store))).toBeNull();
-    expect(store.getSnapshot().shell.replayKind).toBe("other");
-    expect(live(undoTag(store)), "drawn live, never flipping as the replay ends").toBe(true);
-    expect(store.send({ kind: "undo" })).toBe("skipped");
-    expect(store.getSnapshot().shell.undoDepth, "nothing taken back").toBe(1);
-    store.skipToEnd();
-    expect(store.send({ kind: "undo" })).toBeNull();
-    expect(store.getSnapshot().shell.undoDepth).toBe(0);
+  it("during a replay the player did not start, a press on it takes back what can be taken back, and else skips that replay", () => {
+    // A play the engine counts as not the player's own: a thing bought. The foe's turn on Hard cannot be taken back.
+    for (const undoable of [true, false]) {
+      const { store } = testStore({ speed: "normal", game: { ...tiny, engine: { ...tiny.engine, own: () => false, undoable: () => undoable } } });
+      store.newRun("hard", { seed: 1, mode: "fixture" });
+      expect(store.press(play(store))).toBeNull();
+      expect(store.getSnapshot().shell.replayKind).toBe("other");
+      expect(live(undoTag(store)), "drawn live where it takes something back").toBe(undoable);
+      expect(store.send({ kind: "undo" })).toBe(undoable ? null : "skipped");
+      expect(store.getSnapshot().shell.undoDepth).toBe(0);
+    }
   });
 
   it("the page it leaves is drawn by whoever takes the card home, where there is one", () => {
@@ -63,5 +62,26 @@ describe("UNDO while a replay plays", () => {
     expect(store.press(play(store))).toBeNull();
     expect(store.send({ kind: "undo" })).toBeNull();
     expect(depths).toEqual([1, 0]);
+  });
+});
+
+// Regression (2026-12-24, both of the first games): on Hard, where UNDO stands only while something goes back, it came up on
+// a page as one left it, for as long as the card taken there flew. A page that goes keeps the controls it had.
+describe("UNDO on Hard, on a page a step leaves", () => {
+  /** Whether it stands before the step, while the page it was taken on stands still, and after. */
+  const stands = (leaves: boolean): readonly boolean[] => {
+    const { store } = testStore({ speed: "normal", game: { ...tiny, views: { ...tiny.views, route: (m) => ({ view: "reward", ...(leaves ? { part: `${(m.shown ?? m.obs)?.hand.length}` } : {}) }) } } });
+    store.newRun("hard", { seed: 3, mode: "fixture" });
+    const now = (): boolean => undoStands(store.getSnapshot()), was = now();
+    expect(store.press(play(store))).toBeNull();
+    expect(store.getSnapshot().shell.busy).toBe(true);
+    const meanwhile = now();
+    store.settleNow();
+    return [was, meanwhile, now()];
+  };
+
+  it("comes with the next page, and at once on a page that stays", () => {
+    expect(stands(true)).toEqual([false, false, true]);
+    expect(stands(false)).toEqual([false, true, true]);
   });
 });

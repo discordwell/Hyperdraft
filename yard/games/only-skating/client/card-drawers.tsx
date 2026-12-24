@@ -6,6 +6,7 @@ import type { ComponentType } from "react";
 import type { DesignBox, View, ViewProps } from "../../../packages/shell/src/game.ts";
 import { CardList, drawerListW, pilesOf } from "./card-list.tsx";
 import type { Listed } from "./card-list.tsx";
+import { cornerSizes } from "./margins.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { DRAWER, ZONE } from "./shape.tsx";
 import { byKind, faceOf, pileOf } from "./table.tsx";
@@ -27,9 +28,12 @@ function cardsIn(of: Of): View<Shape> {
   return function CardsIn(props: ViewProps<Shape>) {
     const cards = HOLDS[of].cards(props.model), { size } = props.box, w = roomOf(cards, props.box);
     return (
+      <>
+      <style>{headOf(of, props.box)}</style>
       <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
         <CardList cards={cards} zone={HOLDS[of].zone} room={{ w: w - DRAWER_EDGES, h: size.h - DRAWER_HEAD }} />
       </div>
+      </>
     );
   } as ComponentType<ViewProps<Shape>>;
 }
@@ -42,9 +46,15 @@ const DRAWER_EDGES = 28, DRAWER_HEAD = 76;
 /** The page beside it, a finger wide at the least. */
 const BESIDE = { desk: 96, phone: 48 } as const;
 
+/** What the signs at the page's corner (corner.tsx), which stand over an open drawer, take of its head from the right. */
+const signsOver = (box: DesignBox): number => box.size.w - cornerSizes(box.size.w, box.form === "phone").x;
+/** On a desk too a drawer has the page's whole height, its head in one row with them and ending before them (the shell hangs it under them there). `HEAD`: the least its name and its mark take. */
+const headOf = (of: Of, box: DesignBox): string => `[data-form="desk"] [data-region="drawer-${of}"] { top: 0 !important; } [data-form="desk"] [data-region="drawer-${of}"] > .row:first-child { padding-right: ${Math.round(signsOver(box))}px; }`;
+const HEAD = 190;
+
 function roomOf(cards: readonly Listed[], box: DesignBox): number {
   const phone = box.form === "phone";
-  return DRAWER_EDGES + drawerListW(pilesOf(cards).length, { w: box.size.w - DRAWER_EDGES - (phone ? BESIDE.phone : BESIDE.desk), h: box.size.h - DRAWER_HEAD }, phone);
+  return Math.max(HEAD + signsOver(box), DRAWER_EDGES + drawerListW(pilesOf(cards).length, { w: box.size.w - DRAWER_EDGES - (phone ? BESIDE.phone : BESIDE.desk), h: box.size.h - DRAWER_HEAD }, phone));
 }
-/** The room each of them asks of the shell (game.ts `Views.drawerRoom`); the map has the shell's own. */
+/** The room each of them asks of the shell (game.ts `Views.drawerRoom`); the map lies over the page whole (map-over.tsx). */
 export const drawerRoom = (name: string, m: Model, box: DesignBox): number | null => (holds(name) === null ? null : roomOf(holds(name)!.cards(m), box));

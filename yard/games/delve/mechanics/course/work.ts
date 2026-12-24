@@ -83,7 +83,7 @@ function reach(at: Where, end: number, len: number): number[] {
 
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
 
-/** Raise the Fold's op on a card, if it has one. */
+/** Ring Wall's op on a card, if it has one. */
 const foldOf = (d: CourseCardData): FoldOp | undefined => d.ops.find((op): op is FoldOp => op.op === "foldMend");
 
 /** Whether a card is a Temper: it lifts edges by the edges laid (`edgeTier`). */
@@ -185,7 +185,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   };
   let shaded = shadeRow();
   const edges = edgesOn(slots);
-  // The sand of the last Work (Sand the Blocks, 2026-12-22): this Work spends all of it, laid on or not.
+  // The sand of the last Work (Salt the Ice, 2026-12-22): this Work spends all of it, laid on or not.
   const sand = c.sand ?? {};
   delete c.sand;
   /** By block, this Work: tiers gained from the left (`tier`), extra fires (`twice`), digs made quiet (`muffle`). */
@@ -491,7 +491,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
    * A wall's fire (2.5): it stands with its health the first time; after that, in the same Work or a later one, it
    * mends, and a flat wall stands again with what it mends (promise 18). A3 r1 S16: one that `guards` gives Wren Guard
    * equal to each mend, standing again included (Rampart). A wall with
-   * `healthPer` gains `per` for each of its count after the Work it is built in (Tailings Heap: M an ore dug this fight;
+   * `healthPer` gains `per` for each of its count after the Work it is built in (Dirt Heap: M an ore dug this fight;
    * 2026-12-22, the digger on the face fires last), and breaks if it has no health then.
    */
   const wallFires = (w: Built, wall: WallData, tier: Tier, fresh: boolean, fx: FireCtx): void => {
@@ -544,7 +544,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
 
   /**
    * A word for "next" with nothing in the next block does nothing, and the Work says so (promise 3; T5 r3 looker-rules R8:
-   * a Swing Through before an empty block showed as fired, and nothing more).
+   * a Once More before an empty block showed as fired, and nothing more).
    */
   const nextEmpty = (s: Slot, b: number, end: number): void => {
     const word = (op: CourseOp, where: Where): boolean => reaches(op, where) && op.op !== "guardIfDigs" && !idleAt(op, s.tier);
@@ -559,7 +559,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     // no edge to its right (T5 r4 looker-screen S27: a Temper on the last block rang at 12 Works, changed nothing, and no
     // line said so).
     const right = slots.slice(end + 1).filter((x): x is Slot => x !== null && x !== undefined);
-    // Its count is the cards to its right, none of them one it changes, so a Temper before a Swing Through and a Drive
+    // Its count is the cards to its right, none of them one it changes, so a Temper before a Once More and a Drive
     // Home is not said to have nothing to its right (T5 r6 F3).
     const lifts = (at: number): boolean => at > end && (temperAt(s.data) === "right" || at === end + 1);
     if (picks.length === 0 && ((rightWord && right.length === 0) || (isTemper(s.data) && !x.edges.some((edges, at) => lifts(at) && edges > 0)))) port.emit("alone", right.length, { card: s.uid, block: b });
@@ -618,7 +618,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
       later: (act) => void later.push({ at: b, card: s.uid, tier, times, act }),
       fireFromHand,
     });
-    // The face's dig (2.9) is family `dig`'s (ops/dig.ts, A3 r1), and a digger's `onFace` ops fire after it (S31: Plug
+    // The face's dig (2.9) is family `dig`'s (ops/dig.ts, A3 r1), and a digger's `onFace` ops fire after it (S31: Rock
     // Drill's Cracks), as its ops would.
     if (digsHere(at(null, false))) {
       dig(at(null, false));
@@ -880,7 +880,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     b.width = 0;
   }
   c.built.sort((x, y) => x.at - y.at);
-  // Sand the Blocks: its own block, and each nothing stood on or was laid on as this Work fired, a thawed one among them.
+  // Salt the Ice: its own block, and each nothing stood on or was laid on as this Work fired, a thawed one among them.
   if (w.sand > 0) {
     const left = [...w.sandOn, ...emptyBlocks(slots, len)].sort((x, y) => x - y);
     if (left.length > 0) {

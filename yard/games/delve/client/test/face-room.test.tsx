@@ -116,7 +116,7 @@ describe("a raised card of the hand", () => {
 describe("a card's name", () => {
   // As asked, 2026-12-24: "names on one line". On a card of the hand and of a list each stands so at the size the skin gives
   // it, or as near to it as the card is wide; none is cut (reckon.ts `titleOn` throws where no size holds one).
-  it("stands on one line on every card, as large as the card's own size but for the few longest in a full hand", () => {
+  it("stands on one line on every card, as large as the card's own size but for the longest in a full hand", () => {
     const small: Record<string, readonly string[]> = {};
     for (const n of [5, 8, 10, 12]) {
       const size = inHand(n), reads = handReads(DESK.l, n), { name } = reads;
@@ -125,16 +125,11 @@ describe("a card's name", () => {
         if (px < name) small[`${n}`] = [...(small[`${n}`] ?? []), `${c.title} ${px}`];
       }
     }
-    expect(small).toEqual({
-      5: ["Stand Behind the Stones 16"],
-      8: ["Stand Behind the Stones 16"],
-      10: ["Stand Behind the Stones 15"],
-      12: ["Stand Behind the Stones 12.5", "Prospector's Lamp 15"],
-    });
+    expect(small).toEqual({ 12: ["Prospector's Lamp 15"] });
     const under = (px: number, size: { readonly w: number; readonly h: number }) => PRINTED.filter((c) => titleOn(c, size).px * DESK.glass < px).map((c) => `${c.title}${c.plus}`);
     for (const size of [LISTED, offeredAt({ w: 226, h: 281 })]) expect(under(14, size), `on ${size.w}`).toEqual([]);
-    // Laid on one block, the longest names with their pluses are the smallest letters of the game; pointed at, the card stands large.
-    expect(under(11, SMALL_LAYOUT).sort()).toEqual(["Freeze and Thaw++", "Keld's Commission++", "Prospector's Lamp++", "Stand Behind the Stones", "Stand Behind the Stones+", "Stand Behind the Stones++"]);
+    // Laid on one block, the two longest names with their pluses are the smallest letters of the game; pointed at, the card stands large.
+    expect(under(11, SMALL_LAYOUT).sort()).toEqual(["Freeze and Thaw++", "Prospector's Lamp++"]);
     expect(under(9, SMALL_LAYOUT)).toEqual([]);
   });
 });
@@ -162,7 +157,8 @@ describe("the hand at 1728 by 934", () => {
   it("keeps a picture on all but the few cards with the most to say", () => {
     const none = (n: number) => named(PRINTED.filter((c) => c.wide === 1 && dealt(c, n).high === 0));
     expect(none(9)).toEqual(["fold", "lode", "turf", "hurdle", "bar"]);
-    expect(none(12)).toEqual(["turf"]);
+    // The first of them at its last level alone: "right hits 12." keeps its number, which takes a line more.
+    expect(none(12)).toEqual(["fold", "turf"]);
   });
 
   it("laid, every card keeps it, at every window of the grid", () => {

@@ -14,6 +14,7 @@ import { B, DEEP, PLACE, bedsOf, cellsOf, foes, furnish, grid, hollowed, mid, se
 import { fallenLamp } from "./equipment.ts";
 import { keepsake } from "./keepsakes.ts";
 import { fir, house, lampPost } from "./land.ts";
+import { ownSeat } from "./remains.ts";
 import { Raster, noise } from "./voxels.ts";
 
 export type { Seat, Stop } from "./cut.ts";
@@ -234,7 +235,8 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
   for (const [i, s] of seats.entries()) {
     const o = dug.hollows[i]!;
     r.box(s.x, s.y - 2, -1, s.w, 3, DEEP + 1, GROUND[bedAt(f, s.y + 2).place].course, "rock", 0, i);
-    if (kings(o)) seat(r, s);
+    // He has brought his seat with him, or it is empty.
+    if (kings(o)) ownSeat(o.felled) || seat(r, s);
     else if (o.felled.length + o.stood.length === 0) furnish(r, s, o.stop, o.event);
     if (i % 4 === 3) yield;
   }

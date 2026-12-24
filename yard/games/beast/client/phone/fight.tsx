@@ -35,7 +35,7 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cageLeast, cagedLines, halfIn, barsRound, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cageLeast, cagedLines, halfIn, barsRound, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
 import type { NameSet } from "../reads.ts";
@@ -145,7 +145,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const { w: W, h: H } = i.box.size;
   const fx = phoneFx(i.box.size);
   const fy = phoneFy(i.box.size);
-  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H }, { first, health } = rightCorner(W);
+  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H }, { undo, health } = rightCorner(W);
   // The picture goes to the top edge, behind what stands in its corners (corners.ts).
   const win: Rect = { x: 0, y: 0, w: W, h: H };
 
@@ -183,7 +183,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
 
   // The open cage beside him, its plate under it.
   const cageW = Math.round(clamp(W * 0.16, CAGE_W.least, CAGE_W.most));
-  const cageFrom = Math.round(Math.max(heroPlate.x + heroPlate.w, heroX + BOX_HALF * heroH) + GAP);
+  const cageFrom = Math.round(Math.max(heroPlate.x + heroPlate.w, heroX + BOX_HALF * heroH) + GAP + (i.chains === true ? HAND_ON * heroH : 0));
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
@@ -408,7 +408,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     notes: dares,
     hand,
     ends,
-    undo: first,
+    undo,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
     // the hand is its choices; DONE stands over the ends' place, never on it (table.tsx `done`: the click that ended a turn).
     choice: caption,

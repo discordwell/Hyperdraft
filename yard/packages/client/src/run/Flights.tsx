@@ -48,7 +48,7 @@ const zoomOf = (layer: HTMLElement): number => layer.getBoundingClientRect().wid
 function pictureOf(el: HTMLElement, layer: HTMLElement): HTMLElement {
   const zoom = zoomOf(layer);
   const copy = el.cloneNode(true) as HTMLElement;
-  for (const x of [copy, ...copy.querySelectorAll("*")]) for (const a of [...x.attributes]) if (/^(data-(?!card|find|relic-face|tone|fact)|id$|role$|aria-label|tabindex)/.test(a.name)) x.removeAttribute(a.name);
+  for (const x of [copy, ...copy.querySelectorAll("*")]) for (const a of [...x.attributes]) if (/^(data-(?!card|find|relic-face|tone|fact|bar\b)|id$|role$|aria-label|tabindex)/.test(a.name)) x.removeAttribute(a.name);
   const r = el.getBoundingClientRect();
   const o = layer.getBoundingClientRect();
   Object.assign(copy.style, { position: "absolute", margin: "0", left: `${(r.left - o.left) / zoom}px`, top: `${(r.top - o.top) / zoom}px`, width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, animation: "none" });

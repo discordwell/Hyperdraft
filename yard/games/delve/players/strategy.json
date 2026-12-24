@@ -2446,7 +2446,7 @@
    "name": "The Stone Ring",
    "tier": "elite",
    "act": 1,
-   "beats": "Take the stones down one at a time from the front before Face In stacks their Rise; Chisel strikes the farthest. Do not sit behind a growing wall: the reference stalled here twice in 300 runs, laying Shim and Brace for 100 turns.",
+   "beats": "Take the stones down one at a time from the front before Face In stacks their Rise; Chisel strikes the farthest. Do not sit behind a growing wall: the reference stalled here twice in 300 runs, laying Step Up and Brace for 100 turns.",
    "foes": "three Leaning Stones (30 HP each): Face In (6 block, Rise 1), Lean 8, Topple 10 that batters walls",
    "itsTurns": "health taken 116, set-up that came due 42, Block spent 32, answered (bare it took health, a card or money) 18, set-up that never came due 12, a card lost 2",
    "reference": {
@@ -2671,6 +2671,13 @@
    "tier": "boss",
    "act": 2,
    "beats": "Its gas takes one more of the blocks each turn, the last one first. Setting it off (a card that hits or digs there) hits it for twice what it hits Wren for, and spares her the breath that turn. Let it grow for a turn or two while walls and Cairns go up in it, then lay Guard and a wall to the left of the card that sets it off. Its breath passes walls, so hold Guard for the turns between."
+  },
+  {
+   "case": "delve_a2_geode",
+   "name": "The Geode",
+   "tier": "boss",
+   "act": 2,
+   "beats": "Shut while there is ore in it. Lay what digs and the small hits on the left, so that its last ore goes before the biggest hit lands. Each ore left in it flies over the walls, and only Guard meets it. Its Snap batters walls and is harder each turn, so do not wait."
   },
   {
    "case": "delve_fight_306",

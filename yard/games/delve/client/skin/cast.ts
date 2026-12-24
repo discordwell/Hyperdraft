@@ -5,11 +5,13 @@ import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { adder } from "./adder.ts";
 import { kingsHead } from "./kings-head.ts";
-import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
+import { BLOW, FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
 import { gilded } from "./gilded.ts";
+import { poseAt } from "./motions.ts";
 import { ROSE } from "./places/rose.ts";
 import { tool, type Tool } from "./tools.ts";
 import { asleep, badger } from "./badger.ts";
+import { geode, halves } from "./geode.ts";
 import { HOUSE_POSES, ruin, walker } from "./walker.ts";
 import { HANGS, NAPE, braid, face } from "./wren.ts";
 
@@ -30,6 +32,7 @@ const cast: Record<string, Person | Creature> = {
   pebble: animal("stone", I.stone, I.mantle),
   ringstone: animal("stone", I.slateDeep, I.ice),
   tor: animal("stone", I.granite, I.rootsMetal),
+  geode: animal("stone", I.granite, I.lakeIron),
   noonman: person(I.furPale, I.mane, I.mask, "pick"),
   delver: person(I.tile, I.peat, I.furPale, "mattock"),
   delver2: person(I.tile, I.peat, I.furPale, "mattock"),
@@ -73,7 +76,7 @@ export function inksOf(key: string): readonly string[] {
 
 const poses = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
 const unarmed = poses.filter(p => p !== "contact");
-export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "adder", "badger", "toad", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
+export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "adder", "badger", "geode", "toad", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
 
 const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
   person: ["chop", "stand"], stone: ["slam", "stand"], beast: ["bite", "howl"], bear: ["maul", "roar"], thaw: ["gore", "roar"],
@@ -811,19 +814,20 @@ function cloth(m: Model, x: number, y: number, z: number) {
   b(I.gold, x+3.5,y+9,z-1.2, 2,12,1, "steel");
 }
 
-/** The earth a digger went down through, and the haft of its mattock out of it; the King's own has his cloth there too. */
-function heap(m: Model, kings: boolean) {
+/** The earth one went down through. A Great Digger's mattock stands out of it by the haft, and the King's own has his cloth there too; the Badger has his claws and leaves nothing. */
+function heap(m: Model, id: string) {
   const b = m.add.bind(m);
   b(I.peat, -8,0,-3, 30,4,12, "rock", 1);
   b(I.furDeep, -4,4,-1, 21,4,9, "rock");
   b(I.peat, 1,8,1, 11,3,6, "rock", 2);
   b(I.granite, -11,0,-5, 5,3,5, "rock", 2);
   b(I.granite, 18,3,-3, 5,3,5, "rock", 1);
+  if (id === "badger") return;
   about(m, 8,8, -24, () => {
     b(I.oak, 7,6,3, 3,18,3, "grain");
     b(I.copper, 6.5,18,2.5, 4,5,4, "weave", 2);
   });
-  if (kings) cloth(m, 14,2,4);
+  if (id === "delver2") cloth(m, 14,2,4);
 }
 
 /** A whole figure, as part of a model. */
@@ -832,8 +836,9 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   const s = stance(lies ? "hit" : pose, blow, key);
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
-  if (s.doing === "under") return heap(m, id === "delver2");
+  if (s.doing === "under") return heap(m, id);
   if (s.doing === SLEEPS) return asleep(m, about);
+  if (id === "geode" && (pose === "defeat" || pose === "felled")) return halves(m, about);
   // On the stage it walks by itself (king-house.ts); these are its pictures anywhere else, where there is no WebGL too.
   if (p.family === "house") return pose === "defeat" ? ruin(m) : walker(m, HOUSE_POSES[pose]);
   if (id === "kinggold") {
@@ -843,6 +848,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   }
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
   if (id === "badger") badger(m, s, wokenOf(s), about);
+  else if (id === "geode") geode(m, s, about);
   else if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (id === "adder") adder(m, s);
@@ -858,9 +864,17 @@ export function modelOf(key: string, pose: string, blow?: Blow) {
   return m;
 }
 
+/** The Geode in a picture that does not move, each a moment of what it does on the stage (foes.ts): rocked back with its lid wide, on her with it shut, struck, and on its way home. */
+const STOPS: Readonly<Record<string, readonly [blow: BlowName, at: number]>> = { attack: ["snap", .34], contact: ["snap", .5], hit: ["rock", .14], recover: ["snap", .76] };
+/** A figure as its pictures have it, where the stage does not move it itself. */
+function pictured(key: string, pose: string) {
+  const stop = nameOf(key) === "geode" ? STOPS[pose] : undefined;
+  return modelOf(key, pose, stop === undefined ? undefined : poseAt(BLOW[stop[0]], stop[1], 0, STILL));
+}
+
 const projection = cached(64, name => {
   const [key, pose] = name.split(":");
-  return modelOf(key!, pose!).project(key === "hero");
+  return pictured(key!, pose!).project(key === "hero");
 });
 export const figure = (key: string, pose = "idle") => projection(`${key}:${pose}`);
 /** How many cells a figure stands: every pose of it, and all it does, is drawn at the size this gives. */
@@ -874,6 +888,6 @@ export function figureAspect(key: string) {
 // of whole cells, then sample the skin in that grid. Never stretch a pose.
 const fitted = cached(120, name => {
   const [key, pose, height] = name.split(":");
-  return modelOf(key!, pose!).project(key === "hero", Number(height)/tallOf(key!));
+  return pictured(key!, pose!).project(key === "hero", Number(height)/tallOf(key!));
 });
 export const onGrid = (key: string, pose: string, cells: number) => fitted(`${key}:${pose}:${cells}`);
