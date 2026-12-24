@@ -200,7 +200,7 @@ describe("a card's Loud mark", () => {
       for (const face of [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]) {
         const { text } = readsAt(face, hand.w, hand.h)!, mark = face.loud !== null ? `Loud ${face.loud}.` : "Quiet.";
         if (text !== face.text) left += 1;
-        // Lights Out says nothing else, and Free Samples counts its Loud: both keep their words.
+        // Scream in the Dark says nothing else, and Free Samples counts its Loud: both keep their words.
         if (text !== face.text) expect(`${text} ${mark}`, face.title).toBe(face.text);
         if (face.text !== "") expect(text, face.title).not.toBe("");
         expect(readsAt(face, LIST.large.most, 374)!.text, face.title).toBe(text);
@@ -210,7 +210,7 @@ describe("a card's Loud mark", () => {
 
   it("goes with a number that is another now, and leaves a Loud that counts in the words", () => {
     const face = (text: string, loud: number | null, quiet = false): BeastFace => ({ ...(cardFace(kindId("encore")) as BeastFace), text, loud, quiet });
-    const said = (f: BeastFace): string => readsAt(f, hand.w, hand.h)!.text;
+    const said = (f: BeastFace): string => readsAt(f, hand.w, hand.h)!.text!;
     expect(said(face("Draw a card. Loud 3 (5 now).", 5))).toBe("Draw a card.");
     expect(said(face("Draw a card. Loud 3 (quiet now).", null, true))).toBe("Draw a card.");
     expect(said(face("Draw a card. Quiet (Loud 2 now).", 2))).toBe("Draw a card.");

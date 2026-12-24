@@ -65,7 +65,8 @@ export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const [plain, hard] = key === undefined ? [null, null] : [spotSays(key, false), spotSays(key, true)];
   const its = [...itsBailiffs(caseId, game), ...itsSigns(caseId, game)];
   if (plain === null || hard === null) return its;
-  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`])] }];
+  const { passes } = rowOf(key!)!;
+  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`]), ...(passes === undefined ? [] : [`A Bailiff who comes for a debt is not one of them. ${passes}`])] }];
 }
 
 /** The health of a god's Bailiff, which the debt sets (mechanics/debt/bailiff.ts): in a fight that has him in its room, and where he comes for a debt. */

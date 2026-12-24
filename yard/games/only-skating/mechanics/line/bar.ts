@@ -122,11 +122,11 @@ export function spinTimes(t: LineTuning, spin: number, spinSpot: boolean): numbe
   return spin < t.seven20 ? 1 + c.step * spin : c.at720 + c.past * (spin - t.seven20);
 }
 
-/** What a kind's first trick on the bar brings beside itself as a landing counts it: Grip Tape Halo's one, or nothing. */
+/** What a kind's first trick on the bar brings beside itself as the bar is counted: Grip Tape Halo's one, or nothing. */
 export const withFirst = (es: EncSim): number => (holds(es, "grip_tape_halo") ? lineTuning(es.game).parts.halo : 0);
 
-/** The bar as a landing counts it: under Grip Tape Halo each kind on it is one more. Decay, Grip and what a card counts read the bar itself. */
-export function barLanded(es: EncSim, bar: BarRead): BarRead {
+/** The bar as it is counted for her good, by a landing, by a ride and by a card: under Grip Tape Halo each kind on it is one more. What is hers to spend or to lose is the bar itself: decay, a card that empties it, a price, and the Grip a hand trick brings. */
+export function barCounted(es: EncSim, bar: BarRead): BarRead {
   const more = withFirst(es);
   if (more === 0) return bar;
   return Object.fromEntries(KINDS.map((k) => [k, bar[k] > 0 ? bar[k] + more : 0])) as Bar;
@@ -165,7 +165,7 @@ export function timesParts(t: LineTuning, bar: BarRead, spins: number, spinSpot:
 /** The whole multiplier on a line's trick points: 1 and its parts. */
 export const timesOf = (parts: readonly TimesPart[]): number => parts.reduce((sum, p) => sum + p.adds, 1);
 
-/** The riding god trick this bar gives a ride (promises 13 to 16): the lead kind's, never the 720's; null with no lead. Fork god-tricks closed on `lead` at T5 r7. */
+/** The riding god trick this bar, as it is counted (`barCounted`), gives a ride (promises 13 to 16): the lead kind's, never the 720's; null with no lead. Fork god-tricks closed on `lead` at T5 r7. */
 export function rideTrickOf(bar: BarRead): Exclude<GodTrick, "seven20"> | null {
   const lead = leadOf(bar);
   if (lead === null || lead === "spin") return null;

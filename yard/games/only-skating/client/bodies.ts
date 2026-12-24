@@ -12,7 +12,8 @@ import type { DebtFoeEv } from "../mechanics/types.ts";
 import { DEBT } from "../mechanics/types.ts";
 import type { SpotId } from "./spots.ts";
 import { spotOf } from "./spots.ts";
-import { BOOT } from "./skin/below/names.ts";
+import { BOOT, endsItself } from "./skin/below/names.ts";
+import { WRECKED } from "./skin/plays.ts";
 
 /** One that moves by itself: by the clips in its file, and by its bones where it has no clip. */
 type ByItself = {
@@ -191,9 +192,10 @@ export const fleesBy = (foe: string): { readonly pose: string; readonly ms: numb
   return row === null || row.posed ? null : (row.flees ?? null);
 };
 
-/** From the end of the blow that fells a foe until he lies on the stones, ms at Normal: as long as his body takes for it. `back`: where he will be up again from it by himself. */
+/** From the end of the blow that fells a foe until he lies on the stones, ms at Normal: as long as his body takes for it, or whoever is drawn here (skin/plays.ts `WRECKED`). `back`: where he will be up again from it by himself. */
 export const fallsFor = (foe: string, back = false): number => {
   const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
+  if (foe in FOES && whoseBody(foe) === null && !endsItself(foe)) return WRECKED.knocks[1];
   return row === null || row.posed ? GOES_DOWN.fall : liesAfter(back ? fallBack(row.falls) : row.falls);
 };
 

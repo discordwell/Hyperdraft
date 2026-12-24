@@ -34,8 +34,8 @@ export type LoyRule =
   | { readonly is: "runs" }
   | { readonly is: "copies"; readonly on: string; readonly times: number }
   | { readonly is: "mended" }
-  /** The first hit of each move of Loy's comes to her whatever she has for it but Shell (moult.ts `findsHer`). */
-  | { readonly is: "knows" }
+  /** The first hit of each move of Loy's comes to her whatever she has for it but Shell (moult.ts `findsHer`). `but`: a shell that comes down is no blow of Loy's. */
+  | { readonly is: "knows"; readonly but?: readonly string[] }
   /** Loy's move hits once more for each attack of hers this turn, and puts Shell on for each other card (`dons`). */
   | { readonly is: "follows" }
   /** Loy puts a card into her hand each turn, by which she hands over Shell for energy, so many times a turn; on turn `on` Loy has it all on (`dressed`). */
@@ -166,13 +166,13 @@ function dresses(a: At): void {
 const waits = (a: At): boolean => a.e.intent?.hesitate === true;
 /** A blow she put off, as it lands next turn. */
 const putOff = (a: At, move: string): readonly Blow[] => a.opens(a.e.enemy as string, move).each.map(({ n, times }) => ({ n: n * 2 ** a.s.waiters.filter((w) => w.foe === a.e.uid).length, times }));
-/** What of his meets the cast in front of her before he can run for it: what he does this turn, and what she has put off. */
+/** What meets the cast in front of her before he can run for it, this turn or put off: a shell that comes down, for his boathook goes past it (`knows`). */
 function before(a: At): number {
-  const off = waits(a) ? putOff(a, comesDown(a.s.beasts.loy) ?? "takes_cast") : [];
+  const falls = comesDown(a.s.beasts.loy), off = waits(a) && falls !== null ? putOff(a, falls) : [];
   return atCast(a.es, a.s, a.e) + off.reduce((sum, { n, times }) => sum + n * times, 0);
 }
-/** The cast he will be in as things stand; out of the King's the boathook is still to come. */
-const goesFor = (a: At): ReturnType<typeof castFor> => castFor(a, before(a) + (comesDown(a.s.beasts.loy) === "tumbles_king" ? a.opens(OPEN, "takes_cast").n : 0));
+/** The cast he will be in as things stand. */
+const goesFor = (a: At): ReturnType<typeof castFor> => castFor(a, before(a));
 /**
  * What he comes with next turn, a turn before it: a shell that was put off, or the first blow out of the shell he gets into.
  * Made to wait as he fell out of Number Nine he showed no blow, and the shell that came down after all was told nowhere (2026-12-23, by hand).
@@ -253,7 +253,7 @@ export const LOY: Table<LoyRule> = {
       // A sign and the Shell he will have, the same as over his head; the sentence is its note (the lead, 2026-12-23).
       const cast = goesFor(a), now = a.s.stand?.hp ?? 0;
       if (cast === null) return [...always, wants, ...nextTurn(a), { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: `${when}.` }];
-      const less = cast.stands && cast.n !== now ? ` Of the ${now} in it now, Loy's own blow takes ${now - cast.n} first.` : "";
+      const less = cast.stands && cast.n !== now ? ` Of the ${now} in it now, the falling shell takes ${now - cast.n} first.` : "";
       return [...always, ...nextTurn(a), { id: "toCast", name: `Runs for ${cast.stands ? "the old shell in front of you" : cast.n > a.s.cast ? "the biggest old shell you left" : "your old shell"}`, n: cast.n, says: `${when}, with ${cast.n} Shell in it.${less}` }];
     },
   },
@@ -272,7 +272,7 @@ export const LOY: Table<LoyRule> = {
   },
   // Hand players, 2026-12-24: five of five beat Loy on Hard with 51 to 72 health left. Every blow of Loy's met a miss, a limb or a cast. The first of a
   // move's hits asks for Shell, and no more than that one: whoever lives by misses gains none at all, and has the rest of the blow to live by.
-  knows: { words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you." } },
+  knows: { words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.", more: () => "Loy hits you with it out of an old shell too, if you have shut Loy in one. You can still feed Loy, turn the blow or put it off." } },
   // n: her attacks this turn; more: her other cards. A jar is none.
   follows: {
     words: {

@@ -143,7 +143,7 @@ describe("the seams between acts", () => {
     const o = client.views.over(store.getSnapshot().model)!;
     const markup = wrap(store, createElement(o.view, { model: store.getSnapshot().model, send: () => undefined, box: box1024 }));
     const picture = tagsWith(markup, "data-art").find((x) => x.value.startsWith("scene/"));
-    expect(picture?.tag).toMatch(/object-position:50% 10%/);
+    expect(picture?.tag).toMatch(/object-position:50% 0%/);
   });
 });
 

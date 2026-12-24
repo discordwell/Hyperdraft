@@ -20,6 +20,7 @@ import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { useEscape } from "./escape.ts";
 import { kerbH } from "./kerb.tsx";
+import { useLiesOver } from "./over-page.ts";
 import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
 import { PageCard } from "./pick.tsx";
@@ -408,10 +409,11 @@ export function WithCloser(props: { readonly room: Pick<Rect, "w" | "h">; readon
   useEffect(() => {
     if (past) setAt(null);
   }, [past]);
-  const up = at === null || past ? null : props.find(at.key);
+  const up = at === null || past ? null : props.find(at.key), lies = up !== null && !leaving;
+  useLiesOver(lies);
   return (
     <>
-      <div inert={up !== null && !leaving} style={{ display: "contents" }}>
+      <div inert={lies} style={{ display: "contents" }}>
         {props.page(look, up === null ? null : at!.key)}
       </div>
       {up !== null && <Closer key={at!.key} up={up} name={CLOSER.at(at!.key)} room={props.room} zone={props.zone} leaves={at!.leaves} onLeave={leave} />}

@@ -138,7 +138,7 @@ export function RideOn(props: RideOnProps) {
   const trick = props.lead === null ? null : RIDE_TRICK(props.lead);
   const took = end === null ? "" : tookWords(end.took, props.name);
   const line = off ?? (end === null ? "Ends your turn." : [...(took === "" ? [] : [`${capitalize(took)}.`]), ...rideLines(end, hp, props.block), ...(trick === null || end.words.includes(trick) ? [] : [`${trick} covers it.`])].join("\n"));
-  const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" });
+  const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" }, { page: "t:ride" });
   const asks = useTip({ title: choosing?.says ?? "", line: choosing === null ? "" : choosing.done === null ? `Choose ${choosing.left} from your hand.` : `Choose up to ${choosing.left} more from your hand, or press here.` });
   if (choosing !== null)
     return (

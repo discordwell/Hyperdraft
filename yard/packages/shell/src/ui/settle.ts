@@ -23,6 +23,10 @@
 // However late it comes, while he has pressed nothing else. Regression (2026-12-23, the Beast played by mouse): the
 // trophies after a card reward came 533 ms after the press that took the card, past a limit of 500 on this rule, so they
 // were held as if they had come by themselves, and took no press until 1194 ms after it.
+//
+// A key that opens or shuts something over the page is such a press too, and one with no place, so nothing has come up
+// under it. Regression (2026-12-24, both games that have this rule on a desk): the map or the deck put away by its key, or
+// by Escape, after a card was played, a click on the button that ends the turn did nothing for half a second.
 
 /** An element as the rule reads it: itself and what it stands in. */
 export type Standing = { readonly parentElement: Standing | null };
@@ -34,6 +38,8 @@ export class Settling {
   private taken: object | null = null;
   /** When he last pressed something that is not a card of his hand (`EXEMPT`); null where his last press was one. */
   private opened: number | null = null;
+  /** That press was a key's: it has no place that anything could come up under. */
+  private keyed = false;
 
   private readonly ms: number;
 
@@ -49,6 +55,13 @@ export class Settling {
   /** He pressed the page at `at`; `hand`: a card of his hand, or where one picked up can go. */
   pressed(at: number, hand: boolean): void {
     this.opened = hand ? null : at;
+    this.keyed = false;
+  }
+
+  /** A key pressed at `at` opened or shut what lies over the page. */
+  keyedAt(at: number): void {
+    this.opened = at;
+    this.keyed = true;
   }
 
   /** Whether `control`, and all it stands in, has stood in the open long enough at `at`; `under`: his last press was where it stands now. */
@@ -56,7 +69,7 @@ export class Settling {
     for (let x: Standing | null = control; x !== null; x = x.parentElement) {
       const since = this.since.get(x);
       if (since === undefined || at - since.at >= this.ms) continue;
-      if (!under && since.at <= at && this.opened !== null && since.by >= this.opened) continue;
+      if ((!under || this.keyed) && since.at <= at && this.opened !== null && since.by >= this.opened) continue;
       return false;
     }
     return true;
@@ -105,6 +118,21 @@ export function watchSettling(root: Element, s: Settling): () => void {
   });
   seen.observe(root, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["inert", "data-action-key"] });
   return () => seen.disconnect();
+}
+
+/**
+ * Tells `s` of each key that opens or shuts something over the page, until the returned stop is called: `over` names what
+ * lies there now, and is asked before anyone has heard the key and again once all have.
+ */
+export function watchKeys(on: EventTarget, over: () => string | null, s: Settling): () => void {
+  const key = (e: Event) => {
+    const was = over();
+    setTimeout(() => {
+      if (over() !== was) s.keyedAt(e.timeStamp);
+    }, 0);
+  };
+  on.addEventListener("keydown", key, { capture: true });
+  return () => on.removeEventListener("keydown", key, { capture: true });
 }
 
 /** Whether every such control under `root` takes a press at `at`: what a press made by a test waits for (page.ts `ShellHooks.pressable`). */

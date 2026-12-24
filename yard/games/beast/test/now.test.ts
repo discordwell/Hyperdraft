@@ -1,22 +1,25 @@
 // The number a count makes now, on a card's face (the cards round, 2026-12-22; mechanics/cage/now.ts): what the card in
 // the hand says is what playing it then gives, for every card of the pack at both faces; it says no number off the hand,
-// or where the count adds none to the amount printed.
+// or where the count adds none to the amount printed. A card's Fright is held to its play in lands.test.ts.
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardUid, EnemyUid, GameState, Op } from "../../../packages/core/src/index.ts";
-import { cardTextAt, observe, partsNow } from "../../../packages/core/src/index.ts";
+import { cardTextAt, observe, partsNow, toExhausted } from "../../../packages/core/src/index.ts";
+import { mayUse } from "../mechanics/cage/box.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
+import { FRIGHTENS } from "../mechanics/cage/now.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import { applyCardEv, frightOf, kitOf } from "../mechanics/cage/rules.ts";
 import { ruleCtx } from "../mechanics/cage/data.ts";
-import { cageAmounts } from "../mechanics/cage/words.ts";
+import { cageAmounts, cageCardText } from "../mechanics/cage/words.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
 import { turn } from "../mechanics/cage/ops/turn.ts";
+import { trophyId } from "../content/keys.ts";
 import { PLAIN } from "../content/relics.ts";
 import type { CageCardEv, CageState, TrophyKey } from "../mechanics/types.ts";
-import { CAGE } from "../mechanics/types.ts";
+import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
 import { edit, fightOf, fixture, inHand, play, putIn, read, thingAt, toHand } from "./helpers/cage-fixture.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
 
@@ -67,6 +70,28 @@ describe("the number a count makes now is on the card's face", () => {
   });
 });
 
+describe("off the fight a card says what it prints", () => {
+  // Regression (2026-12-24): on an offer and in the shop Lights Down Low read "Gain 2 Hype (2 now)" and Lean In Hard "Put
+  // up 6 bars (6 now)": bars and Hype with no count were read there as a count.
+  it.each([["no trophy", []], ...TROPHY_KEYS.map((k) => [k, [k]] as const), ["every trophy", TROPHY_KEYS]] as readonly (readonly [string, readonly TrophyKey[]])[])("with no number in brackets behind one it prints itself: %s", (_name, trophies) => {
+    const es = read(opening("eyes_alone", ["surprise"], () => undefined, trophies)), held = trophies.map(trophyId);
+    // Eleven shut in before this fight, for the one card that counts the run.
+    const run = { ...es.run, mech: { ...es.run.mech, [CAGE]: { cells: [{ heads: 11, kinds: Array.from({ length: 11 }, () => "x"), classes: ["safe"], row: 1 }] } } } as unknown as typeof es.run;
+    const twice: string[] = [], counts = new Set<string>();
+    for (const k of KIND_KEYS)
+      for (const tier of [0, 1])
+        for (const fight of [null, es]) {
+          const text = cageCardText(fixture, fixture.content.cards[kindId(k)]!, tier, held, { run, fight, inHand: null });
+          for (const [, clause, n] of text?.matchAll(/([^.]*?)\((\d+)(?: and \d+)? now\)/g) ?? []) {
+            counts.add(k);
+            if (new RegExp(`(?<!\\d)${n}(?!\\d)`).test(clause!)) twice.push(`${k}${tier > 0 ? "+" : ""}: ${text}`);
+          }
+        }
+    expect(twice).toEqual([]);
+    expect([...counts]).toEqual(["tally_marks"]);
+  });
+});
+
 /** A room where every count stands: a caged thing past its nerve, two loose, Hype, bars, noise, Block, a card used up, two drawn, the third turn with two cards played and four quiet ones, Creeped Out, a cell of A Hundred Days's. */
 function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
   return opening(
@@ -109,6 +134,8 @@ function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number
   const port = cagePort(es, uid);
   const c = cageOf(es);
   const ctx = ruleCtx(es);
+  // The card it may use up before it is used up (Bury the Tape).
+  for (let k = mayUse(es); k > 0; k--) toExhausted(es, es.enc.piles.hand[0]!.uid);
   const now = () => [port.health(), c.bars, c.hype, es.enc.player.block, es.enc.piles.hand.length, frightOf(c, port.things()[0]!), famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`]?.["-1"] ?? 0, Object.values(famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`] ?? {}).reduce((x, y) => x + y, 0)];
   // Read with no target, the parts before it made no guest of the thing it is aimed at.
   for (const op of ops) if (aimed && op.op === "mech" && op.ev === "guest") applyCardEv(c, port, "guest", op.n as number, target, ctx);
@@ -134,7 +161,8 @@ describe("every card's number is what playing it gives", () => {
         const s = rich([k, tier], trophies);
         const uid = inHand(s, k)[0]!;
         const def = fixture.content.cards[kindId(k)]!;
-        const amounts = cageAmounts(read(s), uid);
+        const counts = ({ op, was }: AmountNow): boolean => was === undefined && !((o) => o?.op === "mech" && FRIGHTENS.has(o.ev))(faceOps(def, tier)[op]);
+        const amounts = cageAmounts(read(s), uid).filter(counts);
         for (const a of amounts) {
           said.add(k);
           it(`${def.name}${tier > 0 ? "+" : ""}${trophies.length > 0 ? ` under ${trophies.join(" and ")}` : ""}: ${a.n}`, () => {
@@ -149,7 +177,7 @@ describe("every card's number is what playing it gives", () => {
           });
         }
       }
-  it("the cards that read Hype, noise, heads, panic, bars, used-up cards, Creeped Out, this turn and this hand all say one", () => {
-    expect([...said]).toEqual(expect.arrayContaining(["found_you", "previously_on", "lean_on_it", "wait_for_it", "cold_spot", "unboxing", "air_horn", "wall_of_sound", "head_count", "reaction_shot", "go_viral", "turn_it_up"]));
+  it("the cards that read Hype, noise, heads, panic and this turn all say one", () => {
+    expect([...said]).toEqual(expect.arrayContaining(["lean_on_it", "wait_for_it", "cold_spot", "wall_of_sound", "head_count", "reaction_shot", "go_viral", "turn_it_up"]));
   });
 });

@@ -44,7 +44,7 @@ const ANSWER = { desk: { w: 232, name: 34, sign: 84, n: 26, gap: 16, side: 40 },
 /** One of the four signs, on paper as all she presses: the kind, and how many cards of it her deck has; `beside`: that stands beside its sign and not under it. */
 function Answer(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; readonly step: number; readonly z: (typeof ANSWER)[keyof typeof ANSWER]; readonly w: number; readonly beside: boolean }) {
   const { kind, tricks, key } = props.ask, { z } = props, name = KIND_NAME[kind];
-  const tip = useTip({ title: capitalize(name.many), line: `${tricks === 0 ? `No card of your deck puts ${name.many} on the bar.` : `${crowdCards(tricks)} of your deck ${tricks === 1 ? "puts" : "put"} ${name.many} on the bar.`} ${crowdRule(props.step)}` }, { focusable: false });
+  const tip = useTip({ title: capitalize(name.many), line: `${tricks === 0 ? `No card of your deck puts ${name.many} on the bar.` : `${crowdCards(tricks)} of your deck ${tricks === 1 ? "puts" : "put"} ${name.many} on the bar.`} ${crowdRule(props.step)}` }, { focusable: false, page: "t:the-crowd" });
   return (
     <ActionButton actionKey={key} tip={tip} control={`call:${kind}`} attrs={{ "data-answer": "" }} style={{ display: "block", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "none", textTransform: "none", textAlign: "center" }}>
       <Slip name={capitalize(name.many)} w={props.w} f={z.name} words={z.n} middle>

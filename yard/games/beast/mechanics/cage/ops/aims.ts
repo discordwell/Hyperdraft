@@ -2,7 +2,7 @@
 // "you have one multi-hit guy and then you have another that's dependent on how many times you drew a card this turn."
 //
 // - `aimAgain` (Over Your Shoulder, Peekaboo): the card's next hit. A card that hits three times is its act written three
-//   times with this between, and each hit counts as a card aimed at its thing (rules.ts `aimAt`): Jittery, Megaphone, Prop
+//   times with this between, and each hit counts as a card aimed at its thing (rules.ts `aimAt`): Jittery, Star Power, Prop
 //   Box and On Camera answer every hit, and SCP-096 counts every look. What can happen once happens once: a hider is found
 //   by the first hit. The card is one card still, so its Loud, and what a trophy adds to it,
 //   lands once.
@@ -11,7 +11,7 @@
 // - `scareByLost n` (Lose Count): n for each point the card's `uncount` (ops/marks.ts) took off its thing's hits.
 // - `prizeBack` (Prize Nobody Asked For), `prizeAllBack` (You Won a House!): the prize, and all the move it takes would have
 //   hit him for (types.ts `ThingView.blow`), as Fright; a move lost before the card gives none.
-// - `scareByStars n`, `unstarLoose` (Short Circuit): n for each Starstruck on any loose thing, then all of them off.
+// - `scareByStars n`, `unstarLoose` (Meet and Greet): n for each Starstruck on any loose thing, then all of them off.
 // - `blockByLoose n` (Free Samples): n Block for each loose thing.
 //
 // Load order as ops/marks.ts: this file loads only types.ts and marks.ts, and reads the registry inside functions.

@@ -82,9 +82,16 @@ describe("the course's value: its state in HP at a search's leaf", () => {
     expect(orePrice(fixture, big, "fell")).toBeLessThan(orePrice(fixture, small, "fell"));
   });
 
-  it("on the Fell a standing Lampstone is worth more than the block it holds, against a wolf in the dark", () => {
-    const s = fightOf("pack", ["lamp", ...BRACES]);
-    expect(value(edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, 0)))).toBeGreaterThan(0);
+  // 2026-12-24: the meadow's dark hides a move and nothing more, so a light there no longer pays for a block by itself.
+  it("on the Fell a standing Lampstone is worth the move it shows, of a wolf in the dark and not of the one in front, and less than the block it holds", () => {
+    const at = (key: string, lit = false) => {
+      const s = edit(fightOf(key, ["lamp", ...BRACES]), (_es, c) => void (lit && Object.assign(c, { litAlways: true })));
+      return value(edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, 0))) - value(s);
+    };
+    // Where every foe is lit already it shows nothing.
+    expect(at("pack")).toBeGreaterThan(at("pack", true));
+    expect(at("wolf")).toBeCloseTo(at("wolf", true), 9);
+    expect(at("pack")).toBeLessThan(0);
   });
 
   it("what stands is priced over six Works at most: a spike against the Great Tor is worth the same at ten times its health", () => {
@@ -220,7 +227,7 @@ function packFight(n: number, deck: readonly Entry[], tier: number, hp = 70, see
 // ---- round 3's mend (synthesis 6.1, 16.1 item 5, 16.3; LN64) ---------------------------------------------------------
 
 /**
- * The starter these positions were taken on (T5 r2 to T5 r8): its Cairn, Drive Home, Swing Through and Read the Grain
+ * The starter these positions were taken on (T5 r2 to T5 r8): its Cairn, Drive Home, Once More and Staircase
  * are in the traces' hands. LN109 made the starter plain hits and guards; the traces keep the deck they were read on.
  */
 const TRACE_STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp"];
@@ -228,7 +235,7 @@ const TRACE_STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", 
 /**
  * The balance read's stall (yard/notes/delve-balance/solved.md finding 9; synthesis 16.3): Hard, run seed 1000024, the
  * Drystone Wall forged first, the Menders' Yard, Work 21. Behind a roots-metal wall that holds, with Drive Home at
- * lake-iron, Read the Grain, a Chisel and Swing Through in hand and four blocks free, the player laid nothing for 60
+ * lake-iron, Staircase, a Chisel and Once More in hand and four blocks free, the player laid nothing for 60
  * Works. On this pack that seed's run, played as the read played it, ends at fight 17 (T4 round 3), so the state is
  * built by hand: the wall and the Cairn standing, those four cards in hand, the rest of the deck (the starter and Hard's
  * Rubble) in the discard pile, and the foes worn to where the fight has fewer than six Works left, which is where the
@@ -532,8 +539,8 @@ const secondWall = (tor: number | null = null, game: Game = fixture): GameState 
 /**
  * Round 6's: the Lamp-eaters (fight 17, the Old Country, whose hits pass walls) on Hard, on the first Work, the mason's
  * deck (the starter, the Fold and two walls more) at lake-iron, on the README's seed. In hand: the Fold, two walls, a
- * Cairn, a Mattock, a Pick, Drive Home and Swing Through. Round 5's player dug and hit, and left the Fold and its walls
- * in hand (synthesis 13.15; dev seed 1000017). The Cairn and Swing Through are at stone since 2026-12-22: a raise gives
+ * Cairn, a Mattock, a Pick, Drive Home and Once More. Round 5's player dug and hit, and left the Fold and its walls
+ * in hand (synthesis 13.15; dev seed 1000017). The Cairn and Once More are at stone since 2026-12-22: a raise gives
  * the card beside them tiers more, and at lake-iron a row of hits is the better one.
  */
 const lampEaters = (game: Game = pack): GameState =>
@@ -753,7 +760,7 @@ describe("what stands beside the course at the leaf: it yields at every Work and
     const planted = await plantedLeaf(fixture, BESIDE_WORTH_NOTHING, BESIDE_LIGHT_NOTHING);
     expect(laid(planted, lampOrChisel(planted))).toEqual(["chisel"]);
     const v = await plantedValue(BESIDE_WORTH_NOTHING, BESIDE_LIGHT_NOTHING);
-    expect(lampStanding(true, v)).toBeLessThan(lampStanding(false, v));
+    expect(lampStanding(true, v)).toBeLessThan(lampStanding(true));
   });
 
   it("break: a thing beside the course billed a block it does not hold, caught by its value beside no more than on a block", async () => {
@@ -766,7 +773,7 @@ describe("what stands beside the course at the leaf: it yields at every Work and
 
 /**
  * Out of the Lake (fight 8, the caves), whose third eel comes in when the room is cleared (rule 180), on Hard with the
- * starter at bluesilver: the last eel at 6 health, a wall of 60 that holds, a Pick and Read the Grain in hand. Without
+ * starter at bluesilver: the last eel at 6 health, a wall of 60 that holds, a Pick and Staircase in hand. Without
  * the term the player, safe behind the wall, laid nothing for sixty Works (synthesis 13.15).
  */
 const lastEel = (game: Game = pack): GameState =>
