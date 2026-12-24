@@ -5,7 +5,7 @@
 
 import type { ClientInfo } from "@yard/protocol";
 import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Intro, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, storageKey } from "../game.ts";
+import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, pageName, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
 import type { RunLogBox } from "../session/runlog.ts";
@@ -860,7 +860,7 @@ export class Store<G extends GameShape> {
     this.turnedAt = null;
     if (this.board !== null) this.board = { ...this.board, came: this.boards()[this.board.now.at]!.came(c) };
     this.countEnd(c);
-    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before, ...(this.offBoard(c.after) ? { stays: true } : {}) });
+    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before, ...(this.offBoard(c.after) ? { stays: (e: EventOf<G>) => this.game.engine.closesChunk([e]) } : {}) });
     this.emit();
   }
 
@@ -1135,7 +1135,8 @@ export class Store<G extends GameShape> {
    * an undo changed the page and a screen reader heard nothing). `then`: what is kept of the moment before the page is drawn.
    */
   private goes(s: Session<G>, move: () => boolean, says: string, then: () => void = () => {}, turn = false): boolean {
-    const [stretch, page, end] = [s.stretch(), this.pageNow(), s.runKept()?.end];
+    const { model, shell } = this.snap, page = shell.screen === "game" ? pageName(this.game.views.route(model, shell)) : null;
+    const [stretch, end] = [s.stretch(), s.runKept()?.end];
     const obs = s.obs(), left = { local: this.local, keptOn: this.keptOn };
     if (!move()) return false;
     if (typeof obs === "object" && obs !== null) this.stood.set(obs, left);
@@ -1181,10 +1182,10 @@ export class Store<G extends GameShape> {
     return slice.onSettle?.(obs, free) ?? free;
   }
 
-  /** The kind of page the run stands on now. */
+  /** The page the run stands on now, by its name: from one part of a reward to the one before it is to another page too. */
   private pageOf(s: Session<G>): string {
     const { engine, slice, views } = this.game, shell = this.shellState();
-    return views.route(slice.model({ obs: s.obs(), shown: s.obs(), view: s.view(), legal: engine.legal(s.obs()), local: this.local, shell, profile: this.profileNow() }), shell).view;
+    return pageName(views.route(slice.model({ obs: s.obs(), shown: s.obs(), view: s.view(), legal: engine.legal(s.obs()), local: this.local, shell, profile: this.profileNow() }), shell));
   }
 
   openDrawer(name: string | null): void {

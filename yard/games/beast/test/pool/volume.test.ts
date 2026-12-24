@@ -318,7 +318,7 @@ describe("the Volume's words, as the cage renders them", () => {
       "This fight, each Loud of 3 or more puts up as many bars. Put up 4 now. Used up. Loud 2.",
       "This fight, each Loud of 3 or more puts up 1½ times the bars. Put up 4 now. Used up. Loud 2.",
     ]);
-    expect([text("eleven", 0), text("eleven", 1)]).toEqual(["This turn, cards after this one get Loud +3. Loud 3.", "This turn, cards after this one get Loud +4. Loud 3."]);
+    expect([text("eleven", 0), text("eleven", 1)]).toEqual(["This turn, every card after this one gets Loud +3, quiet ones too. Loud 3.", "This turn, every card after this one gets Loud +4, quiet ones too. Loud 3."]);
     expect([text("mic_drop", 0), text("mic_drop", 1)]).toEqual([
       "After its noise, calm the cage. Draw a card for every 8 push calmed. Loud 6.",
       "After its noise, calm the cage. Draw a card for every 6 push calmed. Loud 8.",
@@ -336,7 +336,7 @@ describe("the Volume's words, as the cage renders them", () => {
   });
 
   it("each of its lines says what happened", () => {
-    expect(volume.line("volume:loudUp", 3, [])).toBe("This turn, cards after this one get Loud +3.");
+    expect(volume.line("volume:loudUp", 3, [])).toBe("This turn, every card after this one gets Loud +3, quiet ones too.");
     expect(volume.line("volume:lifted", 3, [])).toBe("Turn It Up: this card is Loud 3 more.");
     expect(volume.line("volume:stack", 6, [])).toBe("Speaker Stack turns the noise into bars.");
   });

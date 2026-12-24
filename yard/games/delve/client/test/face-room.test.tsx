@@ -157,7 +157,8 @@ describe("the hand at 1728 by 934", () => {
   it("keeps a picture on all but the few cards with the most to say", () => {
     const none = (n: number) => named(PRINTED.filter((c) => c.wide === 1 && dealt(c, n).high === 0));
     expect(none(9)).toEqual(["fold", "lode", "turf", "hurdle", "bar"]);
-    expect(none(12)).toEqual(["turf"]);
+    // The first of them at its last level alone: "right hits 12." keeps its number, which takes a line more.
+    expect(none(12)).toEqual(["fold", "turf"]);
   });
 
   it("laid, every card keeps it, at every window of the grid", () => {

@@ -1,14 +1,16 @@
 // The parts of the wiki's frame that decide something: where a name and an answer stand, what a foe's next turns are, what is
 // lit on a page and as what, and where the page itself stands meanwhile.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
 import { madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
 import { besides, fewTurns, nowSaid } from "../src/wiki/frame/Peek.tsx";
 import { costOf } from "../src/wiki/frame/pages/cards.tsx";
 import { namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
+import { ENTRIES } from "../src/wiki/entries.ts";
 import { standsAt, together } from "../src/wiki/lit.ts";
+import { hasPage, setFramed } from "../src/wiki/pages.ts";
 import { stoodBack } from "../src/wiki/room.ts";
 
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
@@ -143,5 +145,21 @@ describe("the page under the wiki", () => {
     expect(together(edges(0, 0, 200, 200), edges(20, 210, 160, 40), 24)).toBe(true);
     expect(together(edges(0, 0, 200, 200), edges(20, 260, 160, 40), 24)).toBe(false);
     expect(together(edges(0, 0, 200, 200), edges(210, 0, 200, 200), 24)).toBe(false);
+  });
+});
+
+describe("what has a page in the wiki", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Regression (2026-12-24): the frame's parts are fetched behind the title, and the pages were made anew only where the
+  // list of pages itself had asked for them. Of three offered cards none was lit, only the money, the health and the map.
+  it("is known as the entries come, whoever asked for them", async () => {
+    const cards = [{ id: "brace", name: "Brace", kind: "skill", tiers: [{ text: "Gain 5 Block." }] }];
+    vi.stubGlobal("document", { baseURI: "http://localhost/play/" });
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ ...noEntries({ id: "x", title: "X" }), cards })));
+    setFramed(true);
+    expect(hasPage("c:brace")).toBe(false);
+    await ENTRIES.want();
+    expect(hasPage("c:brace")).toBe(true);
   });
 });

@@ -40,7 +40,7 @@ import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
 import { stepsOf, stoodAt } from "./from-far.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cardPrinted, cardWith, harder, holdsNoise, loudSaid, nameList, numberWord, shownFace } from "../mechanics/cage/words.ts";
+import { cardPrinted, cardWith, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { MadeCard } from "../mechanics/types.ts";
@@ -59,6 +59,7 @@ import { CAST_LIES } from "./skin/reach.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
+import type { InDeck } from "./in-deck.ts";
 import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands, scriptNow } from "./script-shots.ts";
 import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -1520,7 +1521,7 @@ export function forThisFight(o: Pick<Observation, "run"> | null, uid: number | u
 }
 
 /** A card's face at its tier, or null for a card never played (junk) or one the pack lacks. */
-function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
+export function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
   const def = defOf(o, c.card as string);
   if (def === null || def.type === "junk") return null;
   return madeFace(c.tier > 0 ? def.upgraded : def.base, madeHere(o, c.uid));
@@ -1723,8 +1724,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
  */
 function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNow[] = []): readonly CardNumber[] {
   const again = face.effect.flatMap((op, i) => (op.op === "mech" && op.ev === "aimAgain" ? [i] : []));
-  // A card that hits more than once: its first hit's acts, each with how many times ("4×3").
-  if (again.length > 0) return actsOf({ effect: face.effect.slice(0, again[0]) }, now).map((x) => ({ ...x, times: again.length + 1 }));
+  // A card that hits more than once: its first hit's acts, each with how many times ("4×3"), or Peekaboo's as what they come to.
+  const rises = risesOf(face.effect) !== null;
+  if (again.length > 0) return actsOf({ effect: face.effect.slice(0, again[0]) }, now).map((x) => (rises ? x : { ...x, times: again.length + 1 }));
   return face.effect.flatMap((op: Op, i: number): CardNumber[] => {
     if (now.some((a) => a.floor === i)) return [];
     const made = now.find((a) => a.op === i);
@@ -1845,7 +1847,7 @@ export const KIND_WORD: Readonly<Record<string, string>> = { attack: "scare", sk
  * number it frightens by has it in it), and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
  * by which the wiki finds a card's page `c:<id>` and its upgrades; wiki.tsx `upgradesFor`).
  */
-export type BeastFace = CardFace & { readonly loud: number | null; readonly quiet?: boolean; readonly noiseIn?: boolean; readonly id: string; readonly tier: number };
+export type BeastFace = CardFace & { readonly loud: number | null; readonly quiet?: boolean; readonly noiseIn?: boolean; /** On a card offered: how many cards of the deck give what it counts. */ readonly inDeck?: InDeck; readonly id: string; readonly tier: number };
 
 /**
  * A card's face as the shell's frame draws it: its Loud number, which the skin draws over its picture's corner (skin.tsx

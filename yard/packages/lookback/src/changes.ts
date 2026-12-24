@@ -7,8 +7,8 @@ import { evaluate } from "../../sim/src/eval.ts";
 import { outcomeKey, simIn } from "../../sim/src/model.ts";
 import type { ActionKey, GameShape, StateOf } from "../../shell/src/engine.ts";
 import type { Part, Rules } from "./fight.ts";
-import { cameOf, fightOn, markOf, packOf, playedIn, shuffled } from "./fight.ts";
-import { ownTurn, taken } from "./play.ts";
+import { asked, cameOf, fightOn, markOf, packOf, playedIn, shuffled } from "./fight.ts";
+import { ownTurn, taken, turnEnd } from "./play.ts";
 
 /**
  * What is other in a changed turn. `end`: the turn ended another way. `other`: the same card, at another foe or place or
@@ -34,7 +34,7 @@ export type Change<G extends GameShape> = {
   /** What was done and is not, and what is done in its place. */
   readonly was: readonly Said<G>[];
   readonly now: readonly Said<G>[];
-  /** The cards of `now`, where each of its steps is about one. */
+  /** The cards `now` uses, where each of its steps is about one: a card picked for what another asks is no such card. */
   readonly about: readonly number[];
 };
 
@@ -89,7 +89,8 @@ function inPart<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number): Ch
       // A card that is used later in the turn is not in another's place there: it is the same turn in another order.
       else if (o.card !== null && !cards.includes(o.card)) add("for", [...before, o.key, ...after], [t], now, o.card);
     }
-    if (!part.ends && i === steps.length - 1) continue;
+    // Nor can the answer to what a card asks.
+    if ((!part.ends && i === steps.length - 1) || asked(r, t.on)) continue;
     add("out", [...before, ...after], [t], []);
     if (!part.ends) continue;
     // What it cost may pay for another end of the turn that was out of reach.
@@ -120,22 +121,22 @@ function wholeTurns<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number)
   return Array.from({ length: WHOLE_TURNS }, (_, k) => k).flatMap((k): Change<G>[] => {
     const own = ownTurn(r, shuffled(r, part.start, k));
     const whole = r.engine.pack === undefined ? (own as readonly ActionKey[]) : r.engine.pack.route(part.start, own);
-    // The least of it that leaves as much: what it can do without is left out, one step after another.
+    // The least of it that leaves as much: what it can do without is left out, one step after another, as long as the rest can be done.
     const { looks } = lookAt(r, part, whole, WHOLE_TURNS);
     let least = whole;
     for (let i = 0; i < least.length - 1; ) {
       const without = [...least.slice(0, i), ...least.slice(i + 1)];
-      if (lookAt(r, part, without, WHOLE_TURNS).looks >= looks - AS_GOOD) least = without;
+      if (steps(r, part.start, without) !== null && lookAt(r, part, without, WHOLE_TURNS).looks >= looks - AS_GOOD) least = without;
       else i++;
     }
     return [whole, least].flatMap((keys): Change<G>[] => {
       const all = steps(r, part.start, keys);
       if (all === null) return [];
       const now = all.filter((x) => !did.includes(x.key));
-      const cards = now.flatMap((x) => cardOf(r.engine.legal(r.engine.observe(x.on)).find((l) => l.key === x.key)?.action) ?? []);
+      const uses = now.filter((x) => !asked(r, x.on)), cards = uses.flatMap((x) => cardOf(r.engine.legal(r.engine.observe(x.on)).find((l) => l.key === x.key)?.action) ?? []);
       const was = part.taken.filter((x) => !keys.includes(x.key));
       if (was.length === 0 && now.length === 0) return [{ kind: "order", part: at, keys, was, now: all, about: [] }];
-      return [{ kind: "turn", part: at, keys, was, now, about: cards.length === now.length ? cards : [] }];
+      return [{ kind: "turn", part: at, keys, was, now, about: cards.length === uses.length ? cards : [] }];
     });
   });
 }
@@ -146,9 +147,15 @@ export const everyChange = <G extends GameShape>(r: Rules<G>, part: Part<G>, at:
 /** What a part of a turn comes to on a few shuffles: what it leaves standing, how good that looks (packages/sim eval.ts), and on how many of them the player still stands. */
 export type Look = { readonly same: string; readonly looks: number; readonly lives: number };
 
-export function lookAt<G extends GameShape>(r: Rules<G>, part: Part<G>, keys: readonly ActionKey[], shuffles: number): Look {
+/**
+ * `onTo`: how many steps the strong player thinks ahead to bring the part's turn to its end where these keys leave it open (a
+ * card that asks something, or drew one). Without that such a turn is looked at before the foes have struck, and looks
+ * better than any that ended. Regression (2026-12-24): a last turn "would have been lived through" by a card that saved nobody.
+ */
+export function lookAt<G extends GameShape>(r: Rules<G>, part: Part<G>, keys: readonly ActionKey[], shuffles: number, onTo: number | null = null): Look {
   const ended = Array.from({ length: shuffles }, (_, k) => {
-    const pack = packOf(r, taken(r, shuffled(r, part.start, k), keys).state);
+    const { state, came } = taken(r, shuffled(r, part.start, k), keys, onTo ?? undefined);
+    const pack = onTo !== null && part.ends && came !== "ended" ? turnEnd(r, state, onTo) : packOf(r, state);
     const over = pack.screen.screen === "over" && pack.screen.result === "lost";
     if (fightOn(pack) === null) return { same: `${over ? "lost" : "won"}|${pack.run.hp}`, value: over ? -1000 : 1000 + pack.run.hp, lives: over ? 0 : 1 };
     const es = simIn(playedIn(r, part.start), pack);

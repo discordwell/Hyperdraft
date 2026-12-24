@@ -1347,7 +1347,7 @@ const SPARED = 220;
  * on a part kept clear; null where no such place is. Regression (last-train's act map, 2026-12-23): a stop's words stood on
  * one to four of the stops it was being compared with, for every place by one of them is over another.
  */
-function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[], hidden = hides): { readonly x: number; readonly y: number } | null {
+function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[], hidden = hides, reach = SPARED): { readonly x: number; readonly y: number } | null {
   const kept = [anchor, ...clear];
   const cols = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x, anchor.x + anchor.w - tip.w];
   const rows = [anchor.y - GAP - tip.h, anchor.y + anchor.h + GAP, anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h];
@@ -1362,11 +1362,32 @@ function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number 
     for (const y of ys) {
       const away = Math.hypot(Math.max(0, anchor.x - x - tip.w, x - anchor.x - anchor.w), Math.max(0, anchor.y - y - tip.h, y - anchor.y - anchor.h));
       const at = { x, y, w: tip.w, h: tip.h };
-      if (away > SPARED || kept.some((c) => meets(at, c))) continue;
+      if (away > reach || kept.some((c) => meets(at, c))) continue;
       const cost = hidden(at, spare) + PER_PX * away;
       if (best === null || cost < best.cost) best = { x, y, cost };
     }
   return best === null ? null : { x: best.x, y: best.y };
+}
+
+/**
+ * One of several things offered beside each other, a card of a reward or a ware: every tooltip is kept clear of it, and
+ * the one of anything in it takes the whole of it as its anchor, so none lies on what is being compared (as asked,
+ * 2026-12-24: the words of a sign on one offered card lay over its picture and over the next card's).
+ */
+export const TIP_OFFER = { "data-tip-clear": "offer" } as const;
+
+/** The thing offered that `el` is in, or is (`TIP_OFFER`); null where it is of none. */
+const offerOf = (el: Element): Element | null => el.closest('[data-tip-clear="offer"]');
+
+/**
+ * Where the words of a thing offered (`anchor`) stand: over it or at the end of its row, as near as they can, on no
+ * other one (`clear`) and on the least of what is spared; else under it; else at the nearest free place however far off, for
+ * their title says whose they are.
+ */
+export function placeOffered(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly (readonly Box[])[]): { readonly x: number; readonly y: number } {
+  const under = { x: 0, y: anchor.y + anchor.h, w: room.w, h: room.h };
+  const by = (kept: readonly Box[], reach?: number) => hidingLeast(anchor, tip, room, kept, spare.flat(), hides, reach);
+  return by([...clear, under]) ?? by(clear) ?? by(clear, Infinity) ?? placeTip(anchor, tip, room, clear);
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
@@ -1592,7 +1613,7 @@ const HINT = "min(var(--fs-xs), 14px)";
  */
 const REACH = 10;
 /**
- * Whether a held explanation has more below its foot than shows. Regression (Delve! on a phone, 2026-12-24): at 4 px a
+ * Whether a held explanation has more below its foot than shows. Regression (on a phone, 2026-12-24): at 4 px a
  * marked word on the last line counted as more, so "Tap a card, then this block, to lay it" lay under the fade.
  */
 export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > REACH;
@@ -1964,12 +1985,13 @@ export function TipLayer() {
           continue;
         }
         const card = !phone && root.pinned && store?.skin.card?.upgrade !== undefined ? cardFaceOf(root.from ?? root.el) : null;
+        const offer = offerOf(root.el);
         const beside = card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0;
-        const anchor = rel(root.el.getBoundingClientRect());
+        const anchor = rel((offer ?? root.el).getBoundingClientRect());
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
         const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
         const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
-        const p = level ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
+        const p = level ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeSparing(anchor, size, room, clear, spare(), beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
@@ -1979,7 +2001,7 @@ export function TipLayer() {
       const pr = rel(boxes.current[i - 1]!.getBoundingClientRect());
       const wr = rel(o.el.getBoundingClientRect());
       const word = { x: wr.x - pr.x + prev.box.x, y: wr.y - pr.y + prev.box.y, w: wr.w, h: wr.h };
-      const p = placeBeside(prev.box, word, size, room, out.map((x) => x.box));
+      const p = placeBeside(prev.box, word, size, room, [...out.map((x) => x.box), ...(offerOf(root.el) === null ? [] : boxesOf("data-tip-clear"))]);
       out.push({ id: o.id, ...p, box: { ...p, ...size } });
     }
     const moved = out.length !== at.length || out.some((p, i) => at[i]?.id !== p.id || Math.abs(at[i]!.x - p.x) > 0.5 || Math.abs(at[i]!.y - p.y) > 0.5);
