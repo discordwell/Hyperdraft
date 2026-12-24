@@ -9,7 +9,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
-import type { CourseTurn } from "./shape.tsx";
+import type { CourseTurn, GlyphName } from "./shape.tsx";
 import type { Bearer } from "./signs.tsx";
 import { INK } from "./skin.tsx";
 import type { CourseBox } from "./table.tsx";
@@ -28,9 +28,10 @@ export const RAISED = { desk: 7, phone: 3 } as const;
 
 const EDGE = `1.5px solid ${INK.key}`;
 
-/** A number to her gain, on the ledge's own colour. `attrs`: what the page knows it by. */
-export const MossTag = (props: { readonly says: string; readonly phone: boolean; readonly attrs: Readonly<Record<`data-${string}`, number>> }) => (
-  <span {...props.attrs} aria-hidden="true" className="display" style={{ display: "inline-grid", placeItems: "center", height: props.phone ? 16 : 25, padding: props.phone ? "0 3px" : "0 6px", borderRadius: props.phone ? 4 : 6, border: EDGE, background: INK.moss, color: INK.key, fontSize: props.phone ? 13 : READ + 4, lineHeight: 1, whiteSpace: "nowrap" }}>
+/** A number to her gain, on the ledge's own colour. `goes`: the mark before it of what becomes of the card held, or of the thing it is laid on (2026-12-24). `attrs`: what the page knows it by. */
+export const MossTag = (props: { readonly says: string; readonly goes?: GlyphName; readonly phone: boolean; readonly attrs: Readonly<Record<`data-${string}`, number>> }) => (
+  <span {...props.attrs} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: props.phone ? 2 : 5, height: props.phone ? 16 : 25, padding: props.phone ? "0 3px" : "0 6px", borderRadius: props.phone ? 4 : 6, border: EDGE, background: INK.moss, color: INK.key, fontSize: props.phone ? 13 : READ + 4, lineHeight: 1, whiteSpace: "nowrap" }}>
+    {props.goes !== undefined && <Glyph name={props.goes} size={props.phone ? 12 : 19} />}
     {props.says}
   </span>
 );

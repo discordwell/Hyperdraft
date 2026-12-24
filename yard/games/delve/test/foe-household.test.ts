@@ -50,7 +50,6 @@ describe("the King's Miner lays his pick on her course", () => {
     ["a Chisel on block 3", [null, null, "chisel"], 16, 24],
     ["a bluesilver Muffle on block 3, past the most it can be", [null, null, { kind: "muffle", tier: 4 }, null], 28, 30],
     ["a Cairn on block 5, after it", [null, null, null, null, "cairn"], 12, 18],
-    ["an Anvil on block 1, which lifts edges", ["anvil"], 20, 30],
   ] as const)("what raises a card there raises it: %s", (_say, row, regular, hard) => {
     const cells = (row as Row).filter((c, i) => !(i === 3 && c === null));
     // The fourth block is his: the row goes on after it.
@@ -74,9 +73,9 @@ describe("the King's Miner lays his pick on her course", () => {
   });
 
   // Regression (2026-12-22): fired twice at its most each time it was 80, and killed from full health on turn 1.
-  it("the most it can be is the whole Work's, however often it fires: Double Shift with an Anvil before it, and his Rise in it", () => {
+  it("the most it can be is the whole Work's, however often it fires: Double Shift with a Cairn before it, and his Rise in it", () => {
     for (const [on, most] of [[false, 30], [true, 30]] as const) {
-      const f = fight(["anvil", "doubleshift"], { hard: on });
+      const f = fight([{ stands: "cairn" }, "doubleshift"], { hard: on });
       const t = asShown(f);
       expect([picks(t), t.lost, headOf(f)?.text]).toEqual([[[4, most]], most, `Pick ${most}`]);
       const risen = edit(f.s, (es) => void changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 5), game);

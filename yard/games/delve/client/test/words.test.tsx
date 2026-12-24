@@ -95,11 +95,11 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
     expect(words.keywords["each turn"]).toMatch(/stays on its block for the rest of the fight and activates every turn/);
     expect(words.keywords["Wall"]).toMatch(/gains the second each turn after that/);
     expect(words.keywords["stands up"]).toMatch(/stands up again the next time it activates/);
-    expect(words.keywords["tool"]).toMatch(/Temper and Anvil lift tools/);
+    expect(words.keywords["tool"]).toMatch(/Temper lifts tools, and an Anvil gives you one back higher/);
     // A4 r2 (2026-12-18; LN449, LN456): which tools Temper counts is the tool keyword's to say, in the game's own sentence,
     // and only where it counts fewer than every tool.
     const bar = edgeBarWords(COURSE_TUNING, starterTier(game));
-    if (bar === null) expect(words.keywords["tool"]).toBe("A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Temper and Anvil lift tools.");
+    if (bar === null) expect(words.keywords["tool"]).toBe("A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Temper lifts tools, and an Anvil gives you one back higher.");
     else expect(words.keywords["tool"]).toContain(bar);
     expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it activates, or when it says so\./);
   });

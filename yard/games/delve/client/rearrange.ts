@@ -11,13 +11,13 @@
 //   4. Where a row is one card and no more (the deal just-the-one), a card from the hand takes the turn from the one laid.
 //
 // What stands on the course and what is frozen never moves and is never covered by a card stepping over it, and a card laid
-// on what stands (One Last Job) stays on it. The pack
+// on what stands (One Last Job, a tool on the Anvil) stays on it: another put there takes its place. The pack
 // judges every row (`takes`): this file knows widths and blocks, and no rule of the game's.
 
 import type { Laid } from "./shape.tsx";
 
-/** The course as a hand finds it: its blocks, each card's width, the blocks no card may step onto, and whether a card lies on a thing that stands and so makes room for none. */
-export type Ground = { readonly len: number; readonly width: (uid: number) => number; readonly closed: (block: number) => boolean; readonly still?: (uid: number) => boolean; readonly one?: true };
+/** The course as a hand finds it: its blocks, each card's width (from a block, where a thing that stands there takes it, the thing's), the blocks no card may step onto, and whether a card lies on a thing that stands there and so makes room for none. */
+export type Ground = { readonly len: number; readonly width: (uid: number, at?: number) => number; readonly closed: (block: number) => boolean; readonly still?: (uid: number, at: number) => boolean; readonly one?: true };
 
 /** A row after a hand's move, and the cards that went back to the hand for it. */
 export type Put = { readonly row: readonly Laid[]; readonly back: readonly number[] };
@@ -27,9 +27,9 @@ const byBlock = (row: readonly Laid[]): Laid[] => [...row].sort((a, b) => a.at -
 /** The row with `uid` put at block `at`, from the hand or from its own block, or null where nothing makes room for it. */
 export function putInto(row: readonly Laid[], uid: number, at: number, g: Ground, takes: (row: readonly Laid[]) => boolean): Put | null {
   const from = row.find((l) => l.uid === uid);
-  const w = g.width(uid);
+  const w = g.width(uid, at);
   const rest = byBlock(row.filter((l) => l.uid !== uid));
-  const endOf = (l: Laid): number => l.at + g.width(l.uid) - 1;
+  const endOf = (l: Laid): number => l.at + g.width(l.uid, l.at) - 1;
   const tried = (next: readonly Laid[], back: readonly number[] = []): Put | null => (takes(next) ? { row: next, back } : null);
   const plain = tried(byBlock([...rest, { uid, at }]));
   if (plain !== null) return plain;
@@ -47,7 +47,7 @@ export function putInto(row: readonly Laid[], uid: number, at: number, g: Ground
     let edge = right ? place + w : place - 1;
     for (const l of right ? rest : [...rest].reverse()) {
       const width = g.width(l.uid);
-      if (g.still?.(l.uid) === true) {
+      if (g.still?.(l.uid, l.at) === true) {
         out.push(l);
         continue;
       }
@@ -66,7 +66,7 @@ export function putInto(row: readonly Laid[], uid: number, at: number, g: Ground
   };
 
   const ways = from !== undefined && from.at < at ? (["left", "right"] as const) : (["right", "left"] as const);
-  for (const side of ways) {
+  for (const side of g.still?.(uid, at) === true ? [] : ways) {
     const next = stepped(side);
     if (next !== null) return next;
   }

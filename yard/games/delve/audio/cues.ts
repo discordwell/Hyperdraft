@@ -226,6 +226,9 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   // sends back as one that shies. A card that gives Guard in place of its fire is heard by that Guard.
   counted: "course.stood",
   hunkered: null,
+  // 2026-12-24: a card laid on a heap is heard as a stone set on it, and a tool on the Anvil as the forge.
+  heaped: "course.stood",
+  reworked: "forge.raise",
   sentBack: "course.shied",
   // The events that are dug: a swing, and what comes of it, is heard as it is seen (client/dig-times.ts `swingSounds`).
   swung: null,

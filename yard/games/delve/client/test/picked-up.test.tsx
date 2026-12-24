@@ -95,7 +95,7 @@ it("lays a card one, two or three blocks wide by its own middle, taken at either
       querySelectorAll: () => Array.from({ length: 6 }, (_, b) => ({ dataset: { drop: DROP.block(b) }, parentElement: null, getBoundingClientRect: () => ((r) => ({ left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h, width: r.w, height: r.h }))(block(b)) })),
     }));
     vi.stubGlobal("getComputedStyle", () => ({}));
-    const turn = { widths: { 7: wide }, moves: {}, spots: { 7: Array.from({ length: 6 }, (_, at) => (at + wide <= 6 ? { key: KEY.lay(7, at) } : { why: "It runs past the end." })) } } as unknown as CourseTurn;
+    const turn = { widths: { 7: wide }, moves: {}, onThing: {}, spots: { 7: Array.from({ length: 6 }, (_, at) => (at + wide <= 6 ? { key: KEY.lay(7, at) } : { why: "It runs past the end." })) } } as unknown as CourseTurn;
     const pointer = (type: string, x: number, y: number) => Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 1, clientX: x, clientY: y });
     const press = { x: card.x + by * card.w, y: 790 }, mid = block(first).x + card.w / 2;
     let laid: ReturnType<typeof letGo> = null;

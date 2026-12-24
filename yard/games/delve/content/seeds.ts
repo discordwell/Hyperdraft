@@ -102,9 +102,9 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "adze", says: "After the light, the Undercut Undermines every foe at once." },
   ],
   heaped: [
-    { card: "drive", says: "It counts as two, so Drive Home hits four times, a level up." },
-    { card: "readstones", says: "Two Cairns stand, so the whole row gains two levels more." },
-    { card: "capstone", says: "Two Cairns stand, so cards after Capstone gain 2 levels." },
+    { card: "drive", says: "Each card you lay on it makes Drive Home hit twice as hard." },
+    { card: "readstones", says: "The next card gains a level for each card you laid on it." },
+    { card: "capstone", says: "Once it is high, Capstone frees its block, and it still counts." },
   ],
   // Stop Hitting Yourself's: a blow goes back once for being stopped, and once more a wall.
   rampart: [

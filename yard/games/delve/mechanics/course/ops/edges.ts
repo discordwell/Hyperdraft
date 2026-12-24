@@ -5,7 +5,6 @@
 // A4 r2 (2026-12-18; LN445, LN449, LN450, LN451, LN456): no card marks an edge any more. The smith's cards count and lift
 // what stands on the row, each in a way the forecast shows, since the forecast is the Work itself (forecast.ts):
 //   - Temper and Two-Headed Hammer count the edges laid (`countedEdges`: as `temperBar` decides);
-//   - the Anvil lifts the edges to its right for as long as it stands (`liftEdges`);
 //   - Hone and Keld's Heirloom give tiers kept for the rest of the fight (`tierKeep`); Keld's Mark leaves them on the blocks (ops/blocks.ts).
 // `edgesOn` is the one answer to "is it an edge, and how many?": the Work asks it once as it starts (`WorkCtx.edges`), and
 // every reader reads that.
@@ -20,7 +19,7 @@ import { stepsAt } from "../tiers.ts";
 import { counted } from "../standing.ts";
 import { marksOn } from "./blocks.ts";
 import { leftInHand } from "./counts.ts";
-import { is, reachedDo } from "./family.ts";
+import { givenTo, is, reachedDo } from "./family.ts";
 import { levels } from "../who.ts";
 import type { Family, WorkCtx } from "./family.ts";
 
@@ -89,7 +88,7 @@ export function keptTiers(x: WorkCtx, s: { readonly uid: number; readonly data: 
 }
 
 /** The card keeps `n` tiers more for the rest of the fight. */
-function keep(x: WorkCtx, uid: number, b: number, n: number): void {
+export function keep(x: WorkCtx, uid: number, b: number, n: number): void {
   const kept = (x.c.kept ??= {});
   kept[String(uid)] = (kept[String(uid)] ?? 0) + n;
   x.port.emit("kept", n, b < 0 ? { card: uid } : { card: uid, block: b });
@@ -121,17 +120,21 @@ export function edgeBarWords(t: CourseTuning, starter: Tier): string | null {
   return t.temperBar === "every" ? null : `Temper counts only the tools ${barWords(t, starter)}`;
 }
 
-export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesFromHand" | "asHigh"> = {
-  // The Anvil (A4 r2, LN456: a plain act in place of working an edge): while it stands, every edge to its right fires
-  // `n` tiers higher. A stone lifts every card; the Anvil lifts only edges, and more.
-  liftEdges: {
+export const EDGE_OPS: Family<"rework" | "tierKeep" | "edgesFromHand" | "asHigh"> = {
+  // The Anvil (2026-12-24): the tool laid on it is back in the hand next turn, higher for the fight.
+  rework: {
     part: "P-edge",
-    fields: { at: is.word("right"), n: is.whole },
+    fields: { n: is.whole },
     fire: (op, x) => {
-      for (const b of x.reach(op.at, x.end)) if (x.edges[b]! > 0 || x.w.picks().has(b)) x.w.gain[b]! += stepsAt(op.n, x.s.tier);
+      const tool = givenTo(x);
+      if (tool === null) return;
+      const n = stepsAt(op.n, x.s.tier);
+      keep(x, tool.uid, x.b, n);
+      x.port.returnNext(tool.uid);
+      x.port.emit("reworked", n, { card: tool.uid, block: x.b });
     },
-    words: (op, s) => (op.at === "next" ? `if the next card is a tool, it gains ${levels(s.n(op.n))}` : `tools to its right gain ${levels(s.n(op.n))}`),
-    worth: (op, _n, thing, r) => FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * atLeaf(op.at, thing, r.c.len),
+    words: (op, s) => `lay a tool on it. That returns next turn, ${levels(s.n(op.n))} higher all fight`,
+    worth: (op, _n, thing, r) => FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE,
     scales: () => [],
   },
   // Hone and Keld's Heirloom (S15, cap 7; 2026-12-22): a tier after each fire, for the rest of the fight, with no top. Hone

@@ -2,7 +2,7 @@
 // `RowView`; the course module builds the view from the fight. Owned by the T4 unit "work"; the architect wrote the
 // signatures and the payload's grammar (types.ts `Laid`).
 
-import type { HandCard, Laid, RowView } from "../types.ts";
+import type { HandCard, Laid, RowView, Stand } from "../types.ts";
 
 /**
  * One `uid@block` pair, in its one spelling: a uid from 1 and a block from 0, in plain decimal with no leading zero, so
@@ -49,27 +49,44 @@ export type RowWords = {
 export const LEAST = 3;
 
 /** How many blocks the row can still burn: each card that burns its own (`HandCard.burns`) takes one of them. */
-const spare = (v: RowView, row: readonly Laid[], but?: number): number => v.len - LEAST - row.filter((l) => l.uid !== but && v.hand.find((h) => h.uid === l.uid)?.burns === true).length;
+const spare = (v: RowView, row: readonly Laid[], but?: number): number =>
+  v.len - LEAST - row.filter((l) => l.uid !== but && v.hand.some((h) => h.uid === l.uid && h.burns === true && !givenAt(v, h, l.at))).length;
 
-/** What keeps a card off every block beside this row, whatever lies there, in the words as asked (2026-12-24); null where nothing does. */
+/** What keeps a card off every block beside this row, whatever lies there, in the words as asked (2026-12-24); null where nothing does. It can still be given to a thing that takes it (`givenAt`). */
 const barred = (v: RowView, row: readonly Laid[], card: HandCard): string | null =>
   card.burns === true && spare(v, row, card.uid) <= 0 ? "your row needs these three" : card.drops === true && v.bottom === true ? "there is nothing below this room" : null;
 
 /** Blocks from `from` to `to`, from 0. */
 export type Span = { readonly from: number; readonly to: number };
 
+/** A card as the places it fits read it. */
+type Fitted = Pick<HandCard, "width" | "on" | "kind">;
+
+/**
+ * The thing that begins at block `at` where `card` is laid on it and on no free block, or null (2026-12-24): one the
+ * card's own words name (One Last Job, Capstone), or one that takes such a card (Heaped Cairn, Anvil). A card with words
+ * of its own keeps to them.
+ */
+export function under(v: RowView, card: Fitted, at: number): Stand | null {
+  const s = v.stands?.[at] ?? null;
+  if (s === null) return null;
+  const on = card.on === undefined ? s.takes === "card" || (s.takes === "tool" && card.kind === "edge") : card.on === "standing" || s.cairn === true;
+  return on ? s : null;
+}
+
+/** Whether a card is given to the thing at `at`, which takes it: it does nothing itself. */
+export const givenAt = (v: RowView, card: Fitted, at: number): boolean => card.on === undefined && under(v, card, at) !== null;
+
 /**
  * The blocks `card` takes laid with its first block at `at`, or null where the row's blocks do not take it: as many
- * touching free ones as its width, or for one that goes on what stands (One Last Job, 2026-12-24) all the blocks of the
- * thing that begins there. The one answer to "does this block take this card", which the refusal, the search and the
- * page (client/turn.tsx) all ask.
+ * touching free ones as its width, or, laid on what stands (`under`), all the blocks of that thing. The one answer to
+ * "does this block take this card", which the refusal, the search and the page (client/turn.tsx) all ask.
  */
-export function takes(v: RowView, card: Pick<HandCard, "width" | "on">, at: number): Span | null {
+export function takes(v: RowView, card: Fitted, at: number): Span | null {
   if (at < 0) return null;
-  if (card.on === "standing") {
-    const width = v.stands?.[at] ?? 0;
-    return width === 0 ? null : { from: at, to: at + width - 1 };
-  }
+  const thing = under(v, card, at);
+  if (thing !== null) return { from: at, to: at + thing.width - 1 };
+  if (card.on !== undefined) return null;
   const to = at + card.width - 1;
   if (to >= v.len) return null;
   for (let b = at; b <= to; b++) if (!v.free[b]) return null;
@@ -103,11 +120,12 @@ export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN
     if (card === undefined) return w.never(l.uid) ?? `${w.name(l.uid)} is not in your hand`;
     if (seen.has(l.uid)) return `${w.name(l.uid)} is in the row twice`;
     seen.add(l.uid);
-    const never = barred(v, row.slice(0, row.indexOf(l)), card);
+    const given = givenAt(v, card, l.at);
+    const never = given ? null : barred(v, row.slice(0, row.indexOf(l)), card);
     if (never !== null) return never;
     if (l.at < 0) return `${w.name(l.uid)} is laid before block 1`;
     // A card that goes on what stands, on one laid in this row: that one stands from the next turn on.
-    if (l.at < after && prev !== null && card.on === "standing") return `${w.name(prev.uid)} does not stand yet`;
+    if (l.at < after && prev !== null && card.on !== undefined) return `${w.name(prev.uid)} does not stand yet`;
     // Two cards on one block read as a block taken, not as an order (T5 r2 looker-screen S15). T5 r9 looker-first-timer F7:
     // a Pick on block 4 after a Mattock on block 3 read "Mattock is already on block 4", a block the player never named
     // for it; a wide card says it takes the block too.
@@ -118,9 +136,9 @@ export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN
     if (end >= v.len) return card.width === 1 ? `there are ${blocks(v.len)}, so there is no block ${l.at + 1} for ${w.name(l.uid)}` : `${w.name(l.uid)} is ${card.width} blocks wide, so from block ${l.at + 1} it runs past the last of ${blocks(v.len)}`;
     // T5 r9 looker-screen V7: a card aimed at a block that holds something says so alone; its width is said only when a
     // block past its first is held.
-    if (card.on === "standing" && takes(v, card, l.at) === null) return w.holds(l.at, l.uid, fitsBeside(v, row, card));
+    if (card.on !== undefined && takes(v, card, l.at) === null) return w.holds(l.at, l.uid, fitsBeside(v, row, card));
     for (let b = l.at; b <= end; b++) {
-      if (card.on === "standing" || v.free[b]) continue;
+      if (given || card.on !== undefined || v.free[b]) continue;
       const held = w.holds(b, l.uid, fitsBeside(v, row, card));
       return b === l.at ? held : `${w.name(l.uid)} is ${card.width} blocks wide, and ${held}`;
     }
@@ -131,7 +149,8 @@ export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN
   return null;
 }
 
-const isEdge = (v: RowView, l: Laid): boolean => v.hand.find((h) => h.uid === l.uid)?.kind === "edge";
+/** Whether an edge lies there on the row's own blocks: one given to an Anvil does not. */
+const isEdge = (v: RowView, l: Laid): boolean => v.hand.some((h) => h.uid === l.uid && h.kind === "edge" && !givenAt(v, h, l.at));
 
 /** Whether two edges of a legal row touch where the view keeps them apart (`RowView.edgesApart`): the grown rows leave such rows out. */
 function edgesTouch(v: RowView, row: readonly Laid[]): boolean {
@@ -144,20 +163,19 @@ function edgesTouch(v: RowView, row: readonly Laid[]): boolean {
 
 /** Every place `card` fits now: the blocks that take it (`takes`) and that no other card of the row takes. */
 export function fitsBeside(v: RowView, row: readonly Laid[], card: HandCard): Span[] {
-  const taken = new Set<number>();
+  const taken = new Set<number>(), close = new Set<number>();
   for (const o of row) {
     if (o.uid === card.uid) continue;
     const other = v.hand.find((h) => h.uid === o.uid), last = other === undefined ? o.at : lastOf(v, other, o.at);
-    const apart = v.edgesApart === true && card.kind === "edge" && isEdge(v, o) ? 1 : 0;
-    for (let b = o.at - apart; b <= last + apart; b++) taken.add(b);
+    for (let b = o.at; b <= last; b++) taken.add(b);
+    if (v.edgesApart === true && card.kind === "edge" && isEdge(v, o)) close.add(o.at - 1).add(last + 1);
   }
-  const out: Span[] = [];
-  if (barred(v, row, card) !== null) return out;
+  const out: Span[] = [], off = barred(v, row, card) !== null;
   for (let at = 0; at < v.len; at++) {
-    const on = takes(v, card, at);
-    if (on === null) continue;
+    const on = takes(v, card, at), given = givenAt(v, card, at);
+    if (on === null || (off && !given)) continue;
     let clear = true;
-    for (let b = on.from; b <= on.to; b++) if (taken.has(b)) clear = false;
+    for (let b = on.from; b <= on.to; b++) if (taken.has(b) || (!given && close.has(b))) clear = false;
     if (clear) out.push(on);
   }
   return out;
@@ -180,10 +198,11 @@ export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
   const out: Laid[][] = [];
   const seen = new Set<string>();
   for (const card of v.hand) {
-    if (laid.has(card.uid) || barred(v, row, card) !== null) continue;
+    if (laid.has(card.uid)) continue;
+    const off = barred(v, row, card) !== null;
     for (let at = from; at < v.len; at++) {
       const key = `${card.card}:${card.tier}@${at}`;
-      if (seen.has(key) || takes(v, card, at) === null) continue;
+      if (seen.has(key) || takes(v, card, at) === null || (off && !givenAt(v, card, at))) continue;
       const next = [...row, { uid: card.uid, at }];
       if (edgesTouch(v, next)) continue;
       seen.add(key);
@@ -208,10 +227,10 @@ export function standPairs(v: RowView): Laid[][] {
   for (const a of stays)
     for (const b of stays) {
       if (a === b) continue;
-      const first = Array.from({ length: v.len }, (_, at) => at).find((at) => takes(v, a, at) !== null);
+      const first = Array.from({ length: v.len }, (_, at) => at).find((at) => takes(v, a, at) !== null && !givenAt(v, a, at));
       if (first === undefined) continue;
       const row = [{ uid: a.uid, at: first }];
-      const second = Array.from({ length: v.len }, (_, at) => at).find((at) => at >= first + a.width && fitsBeside(v, row, b).some((s) => s.from === at));
+      const second = Array.from({ length: v.len }, (_, at) => at).find((at) => at >= first + a.width && !givenAt(v, b, at) && fitsBeside(v, row, b).some((s) => s.from === at));
       if (second !== undefined) out.push([...row, { uid: b.uid, at: second }]);
     }
   return out;
@@ -233,10 +252,11 @@ export function grownInto(v: RowView, row: readonly Laid[]): Laid[][] {
   const out: Laid[][] = [];
   const seen = new Set<string>();
   for (const card of v.hand) {
-    if (laid.has(card.uid) || barred(v, row, card) !== null) continue;
+    if (laid.has(card.uid)) continue;
+    const off = barred(v, row, card) !== null;
     for (let at = 0; at < v.len; at++) {
       const on = takes(v, card, at);
-      let open = on !== null;
+      let open = on !== null && (!off || givenAt(v, card, at));
       for (let b = at; on !== null && b <= on.to; b++) if (taken[b]) open = false;
       if (!open) continue;
       const next = [...row, { uid: card.uid, at }].sort((a, b) => a.at - b.at);
@@ -269,7 +289,8 @@ export function swapped(v: RowView, row: readonly Laid[]): Laid[][] {
       const [a, b] = [card(row[i]!.uid), card(row[j]!.uid)];
       if (a.width !== b.width || a.on !== b.on || (a.card === b.card && a.tier === b.tier)) continue;
       const next = row.map((l, q) => (q === i ? { uid: b.uid, at: l.at } : q === j ? { uid: a.uid, at: l.at } : l));
-      if (!edgesTouch(v, next)) out.push(next);
+      // A card given to a thing (an Anvil's tool) need not go where the other lay.
+      if (rowProblem(v, next) === null) out.push(next);
     }
   return out;
 }

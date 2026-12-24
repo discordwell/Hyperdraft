@@ -465,10 +465,10 @@ export const PROOFS: Proofs = {
   },
   "drive-is-no-tool": {
     says: "no",
-    shows: "after a Temper or an Anvil a Pick is lifted and Drive Home, Hail of Stones and Topple are not; Rock Breaker has the Pick hit harder and none of the three",
+    shows: "after a Temper a Pick is lifted and Drive Home, Hail of Stones and Topple are not; Rock Breaker has the Pick hit harder and none of the three",
     play: () => {
       const no = ["drive", "hail", "topple"] as const;
-      for (const by of ["temper", "anvil"] as const) {
+      for (const by of ["temper"] as const) {
         const deck: Card[] = [by, "pick", ...no];
         expect(levels("pick", `${by}@1 pick@2`, deck)[0]).toBeGreaterThan(1);
         for (const k of no) expect([by, k, levels(k, `${by}@1 ${k}@2`, deck)]).toEqual([by, k, [1]]);
@@ -480,9 +480,9 @@ export const PROOFS: Proofs = {
   },
   "hand-takes-no-levels": {
     says: "no",
-    shows: "a Pick that Bright as Day or Tool on Tool activates from the hand does so at its own level right of a Cairn, a Temper or an Anvil, which each lift the Pick that is laid; Spit on Your Hands has it hit harder",
+    shows: "a Pick that Bright as Day or Tool on Tool activates from the hand does so at its own level right of a Cairn or a Temper, which each lift the Pick that is laid; Spit on Your Hands has it hit harder",
     play: () => {
-      for (const by of ["cairn", "temper", "anvil"] as const) {
+      for (const by of ["cairn", "temper"] as const) {
         const f = fight([by, "edgeonedge", "pick", "pick"]).work(`${by}@1 edgeonedge@2 pick@3`);
         expect([by, f.fired("pick")[0]! > 1, f.fired("pick2")]).toEqual([by, true, [1]]);
       }

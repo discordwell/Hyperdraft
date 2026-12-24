@@ -19,7 +19,6 @@
 //   day turns or the run ends; the shell's cut waits for every falling figure (LN49).
 
 import type { CaseId, EnemyDef, Game, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
-import { gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { GOLD, HOUSE, KING } from "../content/act3/index.ts";
@@ -31,8 +30,6 @@ import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { BREATHES } from "../mechanics/course/foes/toad.ts";
 import { feedsWall, signIn, startsFire } from "../mechanics/course/forecast.ts";
-import { goesBeside } from "../mechanics/course/standing.ts";
-import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
@@ -95,6 +92,7 @@ const HOLD = {
   packed: 160,
   /** What her One Last Job lies on leans at them and has broken (2026-12-24); its dust hangs on. */
   downed: 420,
+  laidOn: 260,
   /** A spike rings. */
   ring: MADE.rang,
   /** A foe moves, takes or lays down something on her course (2026-12-22). */
@@ -304,29 +302,6 @@ function weightOf(uid: number, cue: EventCue, at: At): Weight {
   if (root === undefined || !bossEnded(at.obs?.inner)) return "medium";
   const fallen = flat(root).flatMap((e) => (e.e === "defeated" ? [e.enemy as number] : []));
   return uid === Math.min(...fallen) ? "boss" : "medium";
-}
-
-/** The game a run plays: the pack under the run's named tuning. */
-const playedBy = (o: Observation): Game => gameForRun(game, o.run.tuning === null ? {} : { tuning: o.run.tuning.name });
-
-/**
- * What a `beside` event moved: the card and the block it leaves. The event names neither, so it is read off the Work:
- * the Work builds its row left to right and then moves what it built beside the course in that order, so the k-th
- * `beside` of a Work is the k-th card of the row as laid that goes beside the course (standing.ts `goesBeside`, the
- * module's own rule, under the run's tuning).
- */
-function movedBeside(cue: EventCue, at: At): Laid | null {
-  const o = at.obs?.inner ?? at.before?.inner;
-  if (o === undefined) return null;
-  const g = playedBy(o);
-  const t = courseTuning(g);
-  const goes = at.view.row.filter((l) => {
-    const card = o.run.deck.find((c) => c.uid === l.uid)?.card;
-    const d = card === undefined ? null : cardData(g, card);
-    return d !== null && goesBeside(d, t);
-  });
-  const k = before(cue).filter((e) => isMech(e, COURSE, "beside")).length;
-  return goes[k] ?? null;
 }
 
 /** The k-th act of an enemy turn is the k-th foe of the row as the turn stands: the chassis runs them left to right. */
@@ -1062,6 +1037,10 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const met = next !== undefined && !isBlock(next) && (isFoeHit(next) || isMech(next, COURSE, "sign"));
       return [{ beat: "own", move: STONE_FROM, who: foeFigure(foe as unknown as number), n: block, ms: HOLD.wallHits }, ...(met ? [] : takesNothing(foe as unknown as number, at))];
     }
+    // The card on the heap goes, and the tool is seen to be worked (2026-12-24).
+    case "heaped":
+    case "reworked":
+      return "level" in at && at.level === "off" ? [] : [{ beat: "hold", ms: HOLD.laidOn }];
     case "downed":
       return e.about?.block === undefined || ("level" in at && at.level === "off") ? [] : [{ beat: "own", move: JOB_DONE, who: HERO, n: e.about.block, ms: HOLD.downed }];
     case "loosed":
@@ -1083,8 +1062,8 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       return [...(prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring } as const]), ...heardBeats(e, at)];
     }
     case "beside": {
-      const moved = movedBeside(cue, at);
-      return moved === null ? [] : [{ beat: "card", uid: moved.uid, from: ZONE.block(moved.at), to: ZONE.beside, ...letGo(cue, at) }];
+      const { card, block } = e.about ?? {};
+      return card === undefined || block === undefined ? [] : [{ beat: "card", uid: card as unknown as number, from: ZONE.block(block), to: ZONE.beside, ...letGo(cue, at) }];
     }
     case "snapped": {
       // The foe a card just struck strikes back at once. One the same Work fells later is gone from the newest

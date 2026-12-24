@@ -31,7 +31,7 @@ import { closedUp } from "./foes/gaps.ts";
 import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
-import { countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, guardsNow, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
+import { cairnStands, countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, guardsNow, heapOn, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
@@ -745,7 +745,7 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
     for (const kind of ["cairn", "wall"] as const) {
       // 2026-12-22: a wall with no free block beside it takes nothing from the hand, so a course filled with them is no road.
       const counts = kind === "wall" ? isOtherWall(d) && freeBeside(c, thing) > 0 : feedWeight(c, d, kind, thing.tier) > 0;
-      if (counts && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)];
+      if (counts && (kind === "wall" ? onCourse(thing) : cairnStands(thing)) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)] * (kind === "wall" ? 1 : 1 + heapOn(d, thing));
     }
     const fed = foldOf(d);
     if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall) && c.built.some((w) => onCourse(w) && data(w.card).wall !== undefined && freeBeside(c, w) > 0)) {

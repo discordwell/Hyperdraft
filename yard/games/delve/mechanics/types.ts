@@ -266,8 +266,6 @@ export type PoolOp =
    */
   | { readonly op: "cairnfall"; readonly who: Who; readonly size: Size }
   // ---- edges (family `edges`, part P-edge: S15; A4 r2, LN456: no card marks an edge) ----
-  /** A4 r2: while this stands, every edge there fires `n` tiers higher (the Anvil). */
-  | { readonly op: "liftEdges"; readonly at: Where; readonly n: Whole }
   /**
    * S15 (2026-12-22): the card there gains `n` tiers each time it fires, for the rest of the fight: the next card from
    * this Work on (Hone), or the card itself (`at` "self": Keld's Heirloom). Each comes after the fire.
@@ -374,6 +372,12 @@ export type PoolOp =
   | { readonly op: "exhaustJunk" }
   /** 2026-12-24: the thing it is laid on (`CourseCardData.on`) fires `n` times this Work in place of once, and is thrown down after it (One Last Job). */
   | { readonly op: "lastJob"; readonly n: Whole }
+  /** 2026-12-24: the card laid on it is gone for the fight, and it counts as one Cairn more (Heaped Cairn). */
+  | { readonly op: "heap" }
+  /** 2026-12-24: the tool laid on it is back in the hand next turn, `n` levels higher for the fight (Anvil). */
+  | { readonly op: "rework"; readonly n: Whole }
+  /** 2026-12-24: the Cairn it is laid on goes beside the course after this Work, `up` levels higher, and is a Cairn there still (Capstone). */
+  | { readonly op: "cap"; readonly up: Whole }
   /** 2026-12-24: where the cards just left and just right of it are one card, whatever their tiers, both fire `n` times more, once a Work (Both Hands). */
   | { readonly op: "pair"; readonly n: Whole }
   /** 2026-12-24: until her next turn no hit reaches her, and each foe is hit for `size` the first time it is stopped so; once the Work is done, the block it lies on is gone for the fight (Burn That Bridge). */
@@ -481,8 +485,10 @@ export type CourseCardData = {
   readonly edgesAs?: number;
   /** 2026-12-22: laid, it comes back to the hand next turn, dug on the face or not (Keld's Heirloom). Family `row`. */
   readonly comesBack?: true;
-  /** 2026-12-24: it is laid on a thing that has stood since before this turn, and on no free block (One Last Job). Absent: on free blocks. Read by row.ts `takes`. */
-  readonly on?: "standing";
+  /** 2026-12-24: it is laid on a thing that has stood since before this turn, and on no free block: on any (One Last Job), or on a Cairn that is no wall (Capstone). Absent: on free blocks. Read by row.ts `under`. */
+  readonly on?: LaysOn;
+  /** 2026-12-24: standing, it takes a card laid on it, one a turn: any (Heaped Cairn), or a tool (Anvil). That card does nothing itself, and the thing's own op reads it (`Slot.over`). Absent: none. */
+  readonly takes?: Takes;
   /** 2026-12-24: it is never laid, and does what it does from the hand (Elbow Grease). */
   readonly unlaid?: true;
   /** 2026-12-22: it is the body of this foe, by its enemy id: a wall the foes break gets up as it (deals.ts, You Broke It, You Keep It). */
@@ -555,7 +561,7 @@ export type Built = {
   /**
    * A spike's number: Light the Room's and Struck Lode's, grown by one a fire; Temper's, the tiers it gives the edges of
    * this Work (`temperTiers`, set as it fires). The Fold reads its count live (`foldGives`), so its `n` stays 0. Look for
-   * Flaws' hits given for. A Runaway Cart's blocks gone so far (2026-12-24).
+   * Flaws' hits given for. A Runaway Cart's blocks gone so far, and the cards on a Heaped Cairn, each one Cairn more (2026-12-24).
    * Nothing reads it for anything else.
    */
   n: number;
@@ -574,6 +580,8 @@ export type Built = {
   lamp?: true;
   /** 2026-12-22: its light is with a foe (course/foes): a thing that is more than a light, as a Lamp Cairn is, stands on and is no light until then. Absent: it burns. */
   dark?: true;
+  /** 2026-12-24: a Cairn under a Capstone: it went beside the course and is a Cairn there still. Absent: it is none beside it. */
+  capped?: true;
   /** 2026-12-22: it lies under a foe's shield (course/foes `shade`), where nothing does anything but dig: it neither fires nor counts until the shield is gone from it. Absent: it does. */
   under?: true;
 };
@@ -984,6 +992,13 @@ export type DugRun = { readonly stops: readonly string[]; readonly here?: { read
  */
 export type Laid = { readonly uid: number; readonly at: number };
 
+/** What a card that goes on no free block is laid on. */
+export type LaysOn = "standing" | "cairn";
+/** The cards a thing takes that are laid on it. */
+export type Takes = "card" | "tool";
+/** What has stood since before this turn, as a card laid on it finds it: the blocks it takes, whether it is a Cairn that is no wall, and the cards it takes. */
+export type Stand = { readonly width: number; readonly cairn?: true; readonly takes?: Takes };
+
 /** A card in the hand as the row sees it. A card with no course data (junk) is not in it. */
 export type HandCard = {
   readonly uid: number;
@@ -992,8 +1007,8 @@ export type HandCard = {
   readonly tier: Tier;
   readonly kind: CourseKind;
   readonly digs: number;
-  /** It goes on a thing that stands and on no free block (`CourseCardData.on`). Absent: on free blocks. */
-  readonly on?: "standing";
+  /** It goes on a thing that stands and on no free block (`CourseCardData.on`). Absent: on free blocks, and on a thing that takes it. */
+  readonly on?: LaysOn;
   /** The block it lies on is gone for the fight after this turn (the op `burnBlock`). Absent: it is not. */
   readonly burns?: true;
   /** It drops a foe into the next fight (the op `drop`). Absent: it does not. */
@@ -1005,8 +1020,8 @@ export type RowView = {
   readonly len: number;
   /** Per block: a card may be laid there now (nothing built there, unless a flat wall and `wallFlat` is "open"; no rime). */
   readonly free: readonly boolean[];
-  /** Per block, by its first block: how many blocks the thing takes that has stood there since before this turn; 0 where none begins. Absent: nothing stands. What a card with `on` takes. */
-  readonly stands?: readonly number[];
+  /** Per block, by its first block: the thing that has stood there since before this turn, null where none begins. Absent: nothing stands. */
+  readonly stands?: readonly (Stand | null)[];
   /** The face's block while the seam holds ore and nothing is built on the last block; null otherwise. */
   readonly face: number | null;
   readonly hand: readonly HandCard[];
@@ -1226,7 +1241,9 @@ export const COURSE_EVENTS = {
   downed: "a thing that stood had gone as often as a One Last Job laid on it had it, and was thrown down (n: 1; about: the thing and the block it left)",
   widened: "the course gained blocks (n: how many)",
   shied: "a night thing shied from a light (n: 1)",
-  beside: "a thing built this Work moved beside the course after it and holds no block now (n: 1); the screen shows it go (LN87)",
+  heaped: "the card laid on a Heaped Cairn is gone for the fight, and the Cairn counts as one more (n: 1; about: the card, and the Cairn's block)",
+  reworked: "the tool laid on an Anvil goes back to the hand next turn (n: the levels it keeps for the fight; about: the tool, and the Anvil's block)",
+  beside: "a thing built this Work, or a Cairn with a Capstone on it, moved beside the course after it and holds no block now (n: 1); the screen shows it go (LN87)",
   stoned: "a foe turned to stone: it lost its next move (n: 1)",
   fired: "a card fired in its block (n: the tier it fired at); the narration's line for each fire, heard by no one",
   acted: "a card did what it does after this Work, once the whole row had fired, or, having dug, what it does on any other block (n: the tier of the fire it is for; about: the card and its block, `own.by` the card in the hand that has it do so)",

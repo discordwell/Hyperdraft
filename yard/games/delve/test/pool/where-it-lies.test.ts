@@ -106,7 +106,7 @@ describe("Sharpen", () => {
     expect(by(row, (b) => b.tiers.slice(2).map((x) => x[0]))).toEqual(TIERS.map((t) => [0, 1, 2, 3, 4].map((i) => (i < cards(t) ? 3 : 0))));
   });
   it("it reads the level the left card went at, what lifted it among it", () => {
-    expect(press([["heaped", 0], ["pick", 1], ["drawedge", 2], ["pick", 3, { tier: 0 }]]).tiers[3]).toEqual([2]);
+    expect(press([["cairn", 0], ["pick", 1], ["drawedge", 2], ["pick", 3, { tier: 0 }]]).tiers[3]).toEqual([2]);
   });
   it("it never lowers, and says that it changed nothing; nor does it with nothing on its left", () => {
     const low = press([["pick", 0, { tier: 0 }], ["drawedge", 1], ["brace", 2, { tier: 3 }]]);

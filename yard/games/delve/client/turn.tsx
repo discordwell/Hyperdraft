@@ -7,15 +7,15 @@
 
 import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
-import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
+import { cardData, cardWidth, courseOf, heldData, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
 import { foesTurn, forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort, ownName } from "../mechanics/course/port.ts";
-import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
+import { payloadOf, rowName, rowOf, rowProblem, under } from "../mechanics/course/row.ts";
 import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, foldsStanding, temperMore, temperTiers } from "../mechanics/course/standing.ts";
-import { fedCount } from "../mechanics/course/ops/counts.ts";
+import { countsAs, fedCount } from "../mechanics/course/ops/counts.ts";
 import { closedUp } from "../mechanics/course/foes/gaps.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { gapsOf as burntIn } from "../mechanics/course/ops/marks.ts";
@@ -34,7 +34,7 @@ import type { Ground, Put } from "./rearrange.ts";
 import { putInto } from "./rearrange.ts";
 import { flungAfter } from "./heard.ts";
 import { KEY, isBlow } from "./shape.tsx";
-import type { Beside, CourseTurn, Fire, HitPart, Idle, Laid, LeftInHand, Outcome, Scale, Spot, TurnOf } from "./shape.tsx";
+import type { Beside, CourseTurn, Fire, HitPart, Idle, Laid, LaidOn, LeftInHand, OnThing, Outcome, Scale, Spot, TurnOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's row: the pack takes an end of the turn now (core step.ts `payloadLegal`), on a course. */
 export function waits(inner: GameState): boolean {
@@ -84,12 +84,13 @@ export function groundOf(game: Game, inner: GameState, row: readonly Laid[]): Gr
   const c = courseOf(es);
   const view = rowView(es, c);
   const cardOf = (uid: number) => view.hand.find((h) => h.uid === uid);
-  const width = (uid: number): number => cardOf(uid)?.width ?? 1;
+  const thing = (uid: number, at: number) => ((card) => (card === undefined ? null : under(view, card, at)))(cardOf(uid));
+  const width = (uid: number, at?: number): number => (at === undefined ? null : thing(uid, at))?.width ?? cardOf(uid)?.width ?? 1;
   // A card that goes on what stands lies where it is: what stands there never makes room (2026-12-24, One Last Job).
-  const still = (uid: number): boolean => cardOf(uid)?.on !== undefined;
-  const under = new Set(row.filter((l) => !still(l.uid)).flatMap((l) => Array.from({ length: width(l.uid) }, (_, i) => l.at + i)));
+  const still = (uid: number, at: number): boolean => thing(uid, at) !== null;
+  const covered = new Set(row.filter((l) => !still(l.uid, l.at)).flatMap((l) => Array.from({ length: width(l.uid) }, (_, i) => l.at + i)));
   const stands = (x: number): boolean => c.built.some((b) => b.at >= 0 && b.at <= x && x < b.at + b.width);
-  return { len: view.len, width, still, closed: (x) => !under.has(x) && (view.free[x] !== true || stands(x)), ...(view.one === true ? { one: true as const } : {}) };
+  return { len: view.len, width, still, closed: (x) => !covered.has(x) && (view.free[x] !== true || stands(x)), ...(view.one === true ? { one: true as const } : {}) };
 }
 
 /** The row with `uid` put on block `at` by hand, the others making room (rearrange.ts `putInto`), or null where none is made. */
@@ -105,24 +106,50 @@ function spotsOf(game: Game, inner: GameState, row: readonly Laid[], uid: number
   const fits = Array.from({ length: ground.len }, (_, at) => takes(game, inner, withCard(row, { uid, at })));
   return fits.map((fit, at): Spot => {
     if (fit) return { key: KEY.lay(uid, at) };
-    const covered = fits.slice(Math.max(0, at - ground.width(uid) + 1), at).some((f) => f);
+    const covered = fits.some((f, from) => f && from < at && at < from + ground.width(uid, from));
     const put = covered || row.length === 0 ? null : putOf(game, inner, row, uid, at, ground);
     return put === null ? refusalOf(game, inner, withCard(row, { uid, at })) : { key: KEY.move(uid, at), back: put.back };
   });
 }
 
-/** Where the laid card `uid` goes from each block its first may stand on: the move's key, null where it lies now, or why not. */
+/** Where the laid card `uid` goes from each block its first may stand on: the move's key, null where it lies now, or why not. A wide one may be given to a thing on the last block too. */
 function movesOf(game: Game, inner: GameState, row: readonly Laid[], uid: number, ground: Ground): (Spot | null)[] {
   const now = payloadOf(row);
-  return Array.from({ length: Math.max(0, ground.len - ground.width(uid) + 1) }, (_, at): Spot | null => {
-    const put = putOf(game, inner, row, uid, at, ground);
-    if (put === null) return refusalOf(game, inner, withCard(row.filter((l) => l.uid !== uid), { uid, at }));
+  const fits = Math.max(0, ground.len - ground.width(uid) + 1), on = (at: number): boolean => ground.still?.(uid, at) === true;
+  return Array.from({ length: Array.from({ length: ground.len }, (_, at) => at).some((at) => at >= fits && on(at)) ? ground.len : fits }, (_, at): Spot | null => {
+    const put = at >= fits && !on(at) ? null : putOf(game, inner, row, uid, at, ground);
+    if (put === null) return { ...refusalOf(game, inner, withCard(row.filter((l) => l.uid !== uid), { uid, at })), ...(at >= fits ? { past: true as const } : {}) };
     return payloadOf(put.row) === now ? null : { key: KEY.move(uid, at), back: put.back };
   });
 }
 
-/** A card's width on the course: the row's rule for a card the course lays, the card's own words for any other. */
-function widthsOf(game: Game, inner: GameState, hand: readonly number[]): Record<number, number> {
+/** The things each hand card may be laid on, by the card and the thing's first block (2026-12-24). */
+function onThingOf(game: Game, inner: GameState): Record<number, Record<number, OnThing>> {
+  const es = encSim({ game, state: inner, log: createLog(false) }), view = rowView(es, courseOf(es)), out: Record<number, Record<number, OnThing>> = {};
+  for (const card of view.hand)
+    for (let at = 0; at < view.len; at++) {
+      const thing = under(view, card, at);
+      if (thing !== null) (out[card.uid] ??= {})[at] = { width: thing.width, ...(card.on === undefined ? { given: true as const } : {}) };
+    }
+  return out;
+}
+
+/** What each card laid on a thing comes to in the Work as laid (2026-12-24): the thing's own words, once the Work has done them. */
+function laidOnOf(game: Game, inner: GameState, p: Preview | null, row: readonly Laid[], onThing: CourseTurn["onThing"]): LaidOn[] {
+  const on = row.filter((l) => onThing[l.uid]?.[l.at] !== undefined);
+  if (p === null || on.length === 0) return [];
+  const es = encSim({ game, state: inner, log: createLog(false) }), c = courseOf(es), told = flat(p.events).flatMap((e) => (e.e === "mech" && e.by === COURSE ? [e] : []));
+  const does = (ev: string, l: Laid, card = l.uid) => told.filter((e) => e.ev === ev && e.about?.block === l.at && (e.about?.card as unknown as number) === card).reduce((n, e) => n + e.n, 0);
+  return on.flatMap((l): readonly LaidOn[] => {
+    const thing = c.built.find((b) => b.at === l.at)!, heaped = does("heaped", l), reworked = does("reworked", l);
+    if (heaped > 0) return [{ uid: l.uid, at: l.at, does: "heaped", n: heaped + countsAs(c, heldData(es), "cairn", thing) }];
+    if (reworked > 0) return [{ uid: l.uid, at: l.at, does: "reworked", n: reworked }];
+    return does("beside", l, thing.uid) > 0 ? [{ uid: l.uid, at: l.at, does: "beside", n: thing.width }] : [];
+  });
+}
+
+/** A card's width on the course: the row's rule for a card the course lays, the card's own words for any other. A card laid on a thing is as wide as the thing. */
+function widthsOf(game: Game, inner: GameState, hand: readonly number[], row: readonly Laid[], onThing: CourseTurn["onThing"]): Record<number, number> {
   const es = encSim({ game, state: inner, log: createLog(false) });
   const view = rowView(es, courseOf(es));
   const t = courseTuning(game);
@@ -132,7 +159,8 @@ function widthsOf(game: Game, inner: GameState, hand: readonly number[]): Record
     const id = inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card;
     const def = id === undefined ? undefined : game.content.cards[id];
     const data = id === undefined ? null : cardData(game, id);
-    out[uid] = laid ?? (def === undefined || data === null ? 1 : cardWidth(def, data, t));
+    const lies = row.find((l) => l.uid === uid);
+    out[uid] = (lies === undefined ? undefined : onThing[uid]?.[lies.at]?.width) ?? laid ?? (def === undefined || data === null ? 1 : cardWidth(def, data, t));
   }
   return out;
 }
@@ -676,7 +704,8 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
   // after (course/forecast.ts `preview`), so no number the page previews of the Work comes from a run of its own.
   const said = preview(game, inner, payload);
   const fires = said?.fires ?? [];
-  const widths = widthsOf(game, inner, hand);
+  const onThing = onThingOf(game, inner);
+  const widths = widthsOf(game, inner, hand, row, onThing);
   const after = outcomeOf(game, inner, o, said, endTurnPlan(game, inner, payload), payload);
   return {
     course,
@@ -684,8 +713,10 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     spots,
     moves,
     widths,
+    onThing,
+    laidOn: laidOnOf(game, inner, said, row, onThing),
     fires,
-    idle: [...fallsOf(game, inner, said, row), ...idleOf(said, fires, row), ...emptyOf(game, inner, said)],
+    idle: [...fallsOf(game, inner, said, row), ...idleOf(said, fires, row.filter((l) => onThing[l.uid]?.[l.at]?.given !== true)), ...emptyOf(game, inner, said)],
     counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     stopped: dealtOf(said, "stopped"),

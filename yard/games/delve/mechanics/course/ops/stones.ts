@@ -11,12 +11,14 @@
 //   - it throws down every Cairn standing on the course, to its left and to its right: one to its right does not fire
 //     in this Work, so a Drive Home laid after it counts none, and the order of the two is the player's to choose.
 
-import { FED_WORDS, doubling, feedWeight, isCairn, onCourse, rise, timesWord } from "./counts.ts";
-import { is } from "./family.ts";
+import { FED_WORDS, cairnStands, countsAs, doubling, isCairn, rise, timesWord } from "./counts.ts";
+import { keep } from "./edges.ts";
+import { givenTo, is } from "./family.ts";
 import type { Family, Slot } from "./family.ts";
 import { falls } from "./walls.ts";
 import type { ScaleWord } from "../scales.ts";
-import { hitWords } from "../who.ts";
+import { stepsAt } from "../tiers.ts";
+import { hitWords, levels } from "../who.ts";
 
 /**
  * Landslide grows with the Cairns, the word scales.ts `SCALES.cairn` gives Drive Home. Written out and typed, since a
@@ -28,13 +30,45 @@ const CAIRNS: ScaleWord = "course:Cairns standing on the course";
 /** The counts its words say: the row's forecast says the one it has. */
 const COUNT_WORDS = ["one", "two"] as const;
 
-export const STONE_OPS: Family<"cairnfall"> = {
+export const STONE_OPS: Family<"cairnfall" | "heap" | "cap"> = {
+  // Heaped Cairn (2026-12-24): the card laid on it is gone for the fight, and the Cairn counts as one more (counts.ts `countsAs`).
+  heap: {
+    part: "P-cairn",
+    fields: {},
+    fire: (_op, x) => {
+      const card = givenTo(x);
+      if (card === null || x.self === null) return;
+      x.self.n += 1;
+      if (x.port.hand().some((h) => h.uid === card.uid)) x.port.usedUp(card.uid);
+      x.port.emit("heaped", 1, { card: card.uid, block: x.b });
+    },
+    words: () => "lay any card on it. That is gone for the fight: +1 Cairn",
+    worth: () => 0,
+    scales: () => [],
+  },
+  // Capstone (2026-12-24): the Cairn has this Work on its block, and goes beside the course after it (work.ts), where it
+  // counts and activates as before, on everything its words reach from there.
+  cap: {
+    part: "P-cairn",
+    fields: { up: is.whole },
+    fire: (op, x) => {
+      const thing = x.slots[x.b]?.built ?? null;
+      // A Capstone that stood by itself, in a fight saved before it was laid on a Cairn, has none under it.
+      if (thing === null || thing.uid === x.s.uid) return;
+      const up = stepsAt(op.up, x.s.tier);
+      if (up > 0) keep(x, thing.uid, x.b, up);
+      x.w.caps.push(thing);
+    },
+    words: (op, s) => `lay it on a Cairn. That goes beside the blocks${s.n(op.up) === 0 ? "" : `, ${levels(s.n(op.up))} higher`}`,
+    worth: () => 0,
+    scales: () => [],
+  },
   cairnfall: {
     part: "P-cairn",
     fields: { who: is.who, size: is.size },
     fire: (op, x) => {
-      const thrown = x.c.built.filter((b) => onCourse(b) && isCairn(x.r.data(b.card)));
-      const counted = thrown.reduce((n, b) => n + feedWeight(x.c, x.r.data(b.card), "cairn", b.tier), 0) * doubling(x.c, x.r.data, "cairn");
+      const thrown = x.c.built.filter((b) => cairnStands(b) && isCairn(x.r.data(b.card)));
+      const counted = thrown.reduce((n, b) => n + countsAs(x.c, x.r.data, "cairn", b), 0) * doubling(x.c, x.r.data, "cairn");
       // The Work reads `slots` block by block; a Cairn thrown down to the right of this card leaves its block before
       // the Work reaches it, so it does not fire (the contract types the list read-only for the families that only read it).
       const slots = x.slots as (Slot | null)[];

@@ -14,7 +14,7 @@ import { REACH, g } from "./line.tsx";
 const steps = (ns: readonly number[]): string => ns.join("/");
 
 export const COUNTS_LINES: Lines<"tierPer" | "countDouble" | "guardPer" | "guardRise"> = {
-  // Capstone "+1×{cairn} →→"; Light the Room "+0/0/1/3{lamp} →→" for one light to four; laid, the tiers it gives.
+  // Light the Room "+0/0/1/3{lamp} →→" for one light to four; laid, the tiers it gives.
   // 2026-12-22: the counts that give nothing are drawn too. Its "+1/3/6" for two lights and up read as 1 for the first.
   tierPer: (op, _tier, _t, counted) => {
     const arrow = REACH[op.at];

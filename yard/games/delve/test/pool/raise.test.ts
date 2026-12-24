@@ -86,11 +86,8 @@ type Lifter = { readonly row?: readonly KindKey[]; readonly standing?: readonly 
 const CAIRN: readonly Stand[] = [["cairn", 3]];
 const LIFTERS: Partial<Record<KindKey, Lifter>> = {
   cairn: { next: (t) => 1 + L(t), after: 1 },
-  heaped: { next: (t) => [1, 1, 2, 3, 4, 5][t]! },
   guide: { next: L, fires: [2, 1] },
-  capstone: { standing: CAIRN, next: (t) => 1 + L(t), after: 1 },
   readstones: { standing: CAIRN, next: (t) => 2 + L(t), after: 1 },
-  anvil: { row: ["pick", "pick"], next: (t) => 2 + L(t), after: 2 },
   edgeonedge: { row: ["pick", "brace"], next: L },
   shim: { next: (t) => [2, 2, 3, 4, 5, 6][t]! },
   muffle: { next: (t) => [1, 1, 2, 3, 4, 5][t]! },

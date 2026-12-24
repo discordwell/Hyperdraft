@@ -770,7 +770,7 @@ export const engine: Engine<Shape> = {
       const n = v.wallHits?.turn === turnIn(v) ? v.wallHits.n : {}, uid = e.about.card as unknown as number;
       return { ...v, wallHits: { turn: turnIn(v), n: { ...n, [uid]: (n[uid] ?? 0) + 1 }, at: e.about.block ?? null } };
     }
-    if (e.e === "mech" && e.by === COURSE && e.ev === "downed" && e.about?.card !== undefined) {
+    if (e.e === "mech" && e.by === COURSE && (e.ev === "downed" || e.ev === "beside") && e.about?.card !== undefined) {
       return { ...v, downed: { turn: turnIn(v), uids: [...(v.downed?.turn === turnIn(v) ? v.downed.uids : []), e.about.card as unknown as number] } };
     }
     if (e.e === "mech" && e.by === COURSE && (e.ev === "rolled" || e.ev === "rolledOff") && e.about?.card !== undefined) {

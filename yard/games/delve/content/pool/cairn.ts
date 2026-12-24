@@ -36,17 +36,18 @@ export const CAIRN_KINDS = {
   // Standing Stone's shape with Cracks in place of Guard: at every Work it stands the front foe gains M Cracks, and it
   // counts as a Cairn, so a cairn deck starts Cracks for the quarry's readers and a quarry deck feeds Drive Home.
   wedgecairn: { name: "Wedge Cairn", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "status", who: "front", status: "cracks", stacks: s(1) }] } },
-  // Two Cairns on one block (S10 `feedsAs`); it lifts only the next card, where the Cairn lifts every card to its right.
-  heaped: { name: "Heaped Cairn", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", feedsAs: 2, ops: [{ op: "tier", at: "next", n: [1, 1, 2, 3, 4] }] } },
+  // 2026-12-24: what to give up for good. It takes a card a turn and is a Cairn more for each; raised it starts as more of
+  // them (S10 `feedsAs`). It lifted the next card and counted as two.
+  heaped: { name: "Heaped Cairn", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", feedsAs: [1, 1, 2, 3, 4], takes: "card", ops: [{ op: "heap" }] } },
   // A Cairn that makes the next card fire twice at every Work: the block before the payload.
   guide: { name: "Twin Cairn", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "twice", at: "next" }, LIFT_NEXT] } },
   // The road's common that hits (2026-12-22: a cairn deck met the Great Tor with four blocks, and each Cairn kept one from a card
   // that hits), and it brings its block. 2026-12-24: it hits while it balances; it hit for each Cairn, wherever it lay. It was
   // Set the Foot, and keeps that card's id, so a run saved with one goes on.
   foot: { name: "Rocking Stone", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", onBuild: [{ op: "widen", n: 1 }], ops: [{ op: "balance", who: "every", size: s(2) }] } },
-  // Not a Cairn: every card to its right fires a tier higher for each Cairn standing (S11), so it weighs its block
-  // against one more Cairn.
-  capstone: { name: "Capstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", ops: [{ op: "tierPer", at: "right", count: "cairn", per: 1 }, LIFT_NEXT] } },
+  // 2026-12-24: which Cairn, and when: each one the deck lives on keeps a block from it. It lifted every card to its right
+  // for each Cairn standing.
+  capstone: { name: "Capstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "cairn", on: "cairn", usedUp: true, ops: [{ op: "cap", up: [0, 0, 1, 2, 3] }] } },
   // The cash-in (S23, ops/stones.ts): every Cairn thrown down, rise(c) hits of 2M on every foe, the blocks free.
   landslide: { name: "Landslide", width: 1, type: "attack", rarity: "rare", course: { kind: "move", arch: "cairn", ops: [{ op: "cairnfall", who: "every", size: s(2) }] } },
   // The payload when the intents are large: Guard M x (1 + rise(c)) (S13).

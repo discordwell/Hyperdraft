@@ -46,7 +46,7 @@ describe("the King takes the card that hurt most, and its block", () => {
 
   // The design's own fight 22, turn 1.
   it("the Pick that hurt most and block 5: the course closes up to five, two of them free, and he holds both; her draw stays as it was", () => {
-    const f = fight([{ kind: "cairn", tier: 2 }, { kind: "capstone", tier: 2 }, { kind: "wall", tier: 2 }, { kind: "chisel", tier: 2 }, { kind: "pick", tier: 3 }, "lamp"]);
+    const f = fight([{ kind: "cairn", tier: 2 }, { kind: "cairn", tier: 2 }, { kind: "wall", tier: 2 }, { kind: "chisel", tier: 2 }, { kind: "pick", tier: 3 }, "lamp"]);
     const turn = asShown(f);
     expect(turn.hits.reduce((n, [, amount]) => n + amount, 0)).toBe(72);
     expect(turn.signs).toEqual([

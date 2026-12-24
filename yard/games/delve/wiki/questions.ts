@@ -275,8 +275,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "drive-is-no-tool",
       q: "Is Drive Home a tool?",
-      a: `No. ${card("drive")}, ${card("landslide")} and ${card("topple")} hit, but they are no tools. ${card("temper")}, the ${card("anvil")} and ${card("bar")} give them nothing.`,
-      also: ["Does Temper lift Drive Home?", "Does Rock Breaker work with Drive Home?", "Is every card that hits a tool?", "Does the Anvil work on Landslide?"],
+      a: `No. ${card("drive")}, ${card("landslide")} and ${card("topple")} hit, but they are no tools. ${card("temper")} and ${card("bar")} give them nothing, and the ${card("anvil")} does not take them.`,
+      also: ["Does Temper lift Drive Home?", "Does Rock Breaker work with Drive Home?", "Is every card that hits a tool?", "Can I lay Landslide on the Anvil?"],
     },
     {
       id: "two-tempers",
@@ -950,8 +950,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hand-takes-no-levels",
       q: "Do cards that activate from my hand get my Cairn's level?",
-      a: `No. A card that activates from your hand lies on no block, so it is to the right of nothing. No ${card("cairn")}, ${card("temper")} or ${card("anvil")} lifts it, but your Rise still adds to its hits.`,
-      also: ["Does Temper lift the tools that Tool on Tool uses from my hand?", "Does Bright as Day get stronger with a Cairn?", "Does the Anvil work on tools left in my hand?"],
+      a: `No. A card that activates from your hand lies on no block, so it is to the right of nothing. No ${card("cairn")} or ${card("temper")} lifts it, but your Rise still adds to its hits.`,
+      also: ["Does Temper lift the tools that Tool on Tool uses from my hand?", "Does Bright as Day get stronger with a Cairn?"],
     },
   ],
   "c:delve_barrow": [
@@ -992,6 +992,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Can I lay One Last Job on a wall I lay this turn?",
       a: `No. It goes only on something that stood before this turn. That activates ${said(at(opOf("lastjob", "lastJob").n))} times in the Work, then it is thrown down and goes to your discard pile.`,
       also: ["Can I lay One Last Job on an empty block?", "Can One Last Job go on a card I just laid?", "Does what One Last Job lies on stay?"],
+    },
+  ],
+  "c:delve_heaped": [
+    {
+      id: "heaped-what",
+      q: "What can I lay on a Heaped Cairn?",
+      a: "Any card but one whose own words lay it on something else, one each turn. That card does nothing and is gone for the fight. The Cairn counts as one more from that activation on.",
+      also: ["Does the card I lay on a Heaped Cairn still activate?", "Do I get the card on a Heaped Cairn back?", "Can I lay two cards on a Heaped Cairn in one turn?", "Which card should go on a Heaped Cairn?"],
+    },
+  ],
+  "c:delve_anvil": [
+    {
+      id: "anvil-again",
+      q: "Can I lay the same tool on the Anvil again?",
+      a: "Yes, one tool each turn. It does nothing that turn and is back in your hand the next. The levels add up and stay for the fight.",
+      also: ["Do the Anvil's levels add up?", "Does a tool on the Anvil hit?", "How long does a tool from the Anvil stay higher?", "Can a card that is no tool lie on the Anvil?"],
+    },
+  ],
+  "c:delve_capstone": [
+    {
+      id: "capstone-where",
+      q: "What does a Cairn do under a Capstone?",
+      a: "It activates in this Work on its block, then stands beside the blocks. There it activates first in each later Work and still counts as a Cairn. A wall that counts as one keeps its block, so no Capstone goes on it.",
+      also: ["Does a Cairn with a Capstone still count?", "Where does the Cairn go with a Capstone?", "Can I lay a Capstone on a wall?", "Why can't I lay Capstone?"],
     },
   ],
   "c:delve_grease": [

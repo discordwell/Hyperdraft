@@ -70,8 +70,7 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     expect(small(PRINTED, LISTED)).toEqual([]);
     const at = PRINTED.map((c) => ({ c, at: shared(c, LISTED) }));
     expect(at.filter((x) => x.at.lines < x.c.rest.length).map((x) => x.c.k)).toEqual([]);
-    // The card with the most to say has words alone.
-    expect(named(at.filter((x) => x.at.high < 36).map((x) => x.c)).toSorted()).toEqual(["turf"]);
+    expect(named(at.filter((x) => x.at.high < 36).map((x) => x.c)), "no picture over it").toEqual([]);
     // A phone's two large ones, before and after the forge, at each of its sizes.
     for (const s of PHONE_SIZES) expect(PRINTED.filter((c) => shared(c, phoneNightLayout(s, { cards: 1, picked: RAISE }).face).past > 1).map((c) => c.k), `${s.w} by ${s.h}`).toEqual([]);
   });
@@ -84,11 +83,11 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
       if (!b.ok) throw new Error("no box");
       const { front, behind } = phoneRewardLayout(phoneRoom(b.box.size), { kind: "opening", cards: 3, relics: 0, gains: 0, next: true, skip: true, tiles: 0, leftover: 0, relicChars: 0, openingChars: `${OPENING_STORY} ${OPENING_RULE}`.length, pairs: true, corner: true }).pair!;
       const without = (cards: readonly Said[], face: Size) => cards.filter((c) => shared(c, face, undefined, { ...readsAt(face.w, face.h), ...pairReads(front) }).high === 0);
-      return { at: `${s.w} by ${s.h}`, big: named(without(big, front)), small: named(without(small, behind)).length };
+      return { at: `${s.w} by ${s.h}`, big: named(without(big, front)), small: named(without(small, behind)) };
     });
     // Three of the six say too much for 110 by 161, at any size a phone's words may be.
     expect(bare.filter((b) => b.big.length > 0).map((b) => [b.at, [...b.big].sort()])).toEqual([["667 by 331", ["fold", "lightroom", "temper"]]]);
-    expect(Math.max(...bare.map((b) => b.small))).toBeLessThanOrEqual(6);
+    expect(bare.filter((b) => b.small.length > 6).map((b) => [b.at, b.small])).toEqual([]);
   });
 
   it("laid, and on the stall", () => {

@@ -139,7 +139,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "on", "unlaid", "body"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "on", "takes", "unlaid", "body"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
@@ -155,7 +155,8 @@ function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: stri
   if (v["onBuild"] !== undefined && kind !== "stands" && kind !== "spike") out.push(`${where}.onBuild is on a card that is not built (${String(kind)})`);
   if (v["onFace"] !== undefined && v["digs"] === undefined) out.push(`${where}.onFace is on a card that does not dig`);
   if (v["deep"] !== undefined && (v["deep"] !== true || v["digs"] === undefined)) out.push(`${where}.deep is true on a card that digs, or absent`);
-  if (v["on"] !== undefined && (v["on"] !== "standing" || kind !== "move")) out.push(`${where}.on is "standing" on a move, or absent`);
+  if (v["on"] !== undefined && ((v["on"] !== "standing" && v["on"] !== "cairn") || kind !== "move")) out.push(`${where}.on is "standing" or "cairn" on a move, or absent`);
+  if (v["takes"] !== undefined && ((v["takes"] !== "card" && v["takes"] !== "tool") || kind !== "stands")) out.push(`${where}.takes is "card" or "tool" on a thing that stands, or absent`);
   if (v["unlaid"] !== undefined && (v["unlaid"] !== true || kind !== "move")) out.push(`${where}.unlaid is true on a move, or absent`);
   const step = v["forgeStep"];
   if (step !== undefined && !(isInt(step) && step >= 2)) out.push(`${where}.forgeStep is a whole number from 2, or absent`);
@@ -318,7 +319,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), stands: standsAt(c), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}), ...(inBossRoom(es) ? { bottom: true as const } : {}) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), stands: standsAt(c, r.data), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}), ...(inBossRoom(es) ? { bottom: true as const } : {}) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */
@@ -352,8 +353,13 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
     // 7: in the Ice Cave a Mattock was sent to the one free block, the very lay refused): it names only the places the
     // card fits beside the rest of the row (row.ts `fitsBeside`), or says it fits nowhere now.
     holds: (b, uid, fits) => {
-      if (cardData(es.game, es.run.deck[uid as CardUid]?.card ?? "")?.on === "standing") return fits.length === 0 ? "nothing stands on your row" : `nothing stands on block ${b + 1}, so lay ${cardName(es, uid)} on ${fitWords(fits)}`;
+      const on = cardData(es.game, es.run.deck[uid as CardUid]?.card ?? "")?.on;
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
+      if (on !== undefined) {
+        const it = on === "cairn" ? "no Cairn" : "nothing", there = s === undefined || shutBy(c, b) !== null ? null : cardData(es.game, s.card);
+        if (s !== undefined && on === "cairn" && there?.wall !== undefined && there.feeds === "cairn") return `${cardName(es, s.uid)} is a wall, and a wall keeps its block`;
+        return fits.length === 0 ? `${it} stands on your row` : `${it} stands on block ${b + 1}, so lay ${cardName(es, uid)} on ${fitWords(fits)}`;
+      }
       const by = shutBy(c, b);
       if (by !== null) return `${foeNow(es, by)} holds block ${b + 1}`;
       if (s === undefined) return `block ${b + 1} is frozen`;

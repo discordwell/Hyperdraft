@@ -115,7 +115,7 @@ describe("P-cairn: the cairn road's cards", () => {
     expect(feeds).toEqual(["cairn", "counting", "foot", "guide", "heaped", "standing", "waymark", "wedgecairn"]);
   });
 
-  it("each card that counts as a Cairn says so in its words, Heaped Cairn as two (L52)", () => {
+  it("each card that counts as a Cairn says so in its words (L52)", () => {
     // The count is the game's (ops/counts.ts `countOf`); the words are the course's (words.ts `courseText`), which must
     // say what the count reads.
     const text = (key: KindKey): string => cardText(game, game.content.cards[kindId(key)]!, 1) ?? "";
@@ -124,7 +124,7 @@ describe("P-cairn: the cairn road's cards", () => {
       standing: /\bCairn\./.test(text("standing")),
       wedgecairn: /\bCairn\./.test(text("wedgecairn")),
       guide: /\bCairn\./.test(text("guide")),
-      heaped: /\btwo Cairns\./.test(text("heaped")),
+      heaped: /\bAlso a Cairn\./.test(text("heaped")),
       foot: /\bCairn\./.test(text("foot")),
     };
     expect(said).toEqual({ waymark: true, standing: true, wedgecairn: true, guide: true, heaped: true, foot: true });
@@ -169,20 +169,6 @@ describe("P-cairn: the cairn road's cards", () => {
     const { f } = workOnce([lay(2, "drive", 2)], { foes: [{ hp: 999 }], course: { built: [built(1, kind("cairn"), 0), built(3, kind("guide"), 1)] } });
     // Two Cairns standing (the Cairn and the Twin Cairn): 1 + rise(2) = 4 sizes a fire, at the Cairn's tier up, twice.
     expect(total(f.calls, 2)).toBe(2 * 4 * M(2));
-  });
-
-  it("promise 37: Heaped Cairn counts as two Cairns and lifts only the next card", () => {
-    const { f } = workOnce([lay(2, "drive", 1), lay(3, "pick", 2)], { foes: [{ hp: 9999 }], course: { built: [built(1, kind("heaped"), 0)] } });
-    // Drive Home in the next block, a tier up, with two Cairns counted: 1 + rise(2) = 4 sizes at bluesilver.
-    expect(total(f.calls, 2)).toBe(4 * M(2));
-    expect(callsOf(f.calls, "fired").find((x) => x.card === 3)?.tier).toBe(1);
-  });
-
-  it("Capstone lifts every card to its right a tier for each Cairn standing, and is no Cairn itself", () => {
-    const row: LaidCard[] = [lay(3, "capstone", 2), lay(4, "drive", 3)];
-    const { f } = workOnce(row, { foes: [{ hp: 9999 }], course: { built: [built(1, kind("cairn"), 0), built(2, kind("cairn"), 1)] } });
-    // Two Cairns lift it two tiers and Capstone two more, to roots-metal +1, with two Cairns counted (not three).
-    expect(total(f.calls, 4)).toBe((1 + 3) * magnitudeAt(COURSE_TUNING, 5));
   });
 
   it("Read the Stones lifts every card to its right a tier, and the next card a tier more for each Cairn standing", () => {

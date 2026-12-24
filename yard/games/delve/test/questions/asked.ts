@@ -180,6 +180,46 @@ export const PROOFS: Proofs = {
       expect([...discard, ...unseen, ...hand.map((h) => h.uid)]).toContain(job.uid("cairn"));
     },
   },
+  "heaped-what": {
+    says: "fact",
+    shows: "a Brace, a Mattock and a Lampstone each go on a Heaped Cairn that stood, no second card in the same row does, and One Last Job there goes by its own words; the Brace laid there gives no Guard and is gone, and Drive Home in the same row hits more often than over one Cairn",
+    play: () => {
+      const f = fight(["heaped", "brace", "mattock", "lamp", "drive", "lastjob"], LONG).work("heaped@1");
+      expect([f.may("brace@1"), f.may("mattock@1"), f.may("lamp@1"), f.may("brace@1 lamp@1")]).toEqual([true, true, true, false]);
+      const brace = f.uid("brace"), bare = fight(["cairn", "drive"], LONG).work("cairn@1").work("drive@2");
+      const one = f.work("brace@1 drive@2").hits.length;
+      expect(one).toBeGreaterThan(bare.hits.length);
+      expect([f.enc.piles.exhausted.includes(brace), f.enc.piles.hand.some((h) => h.uid === brace)]).toEqual([true, false]);
+      const job = fight(["heaped", "lastjob"], LONG).work("heaped@1").work("lastjob@1");
+      expect(job.on(1)).toBeNull();
+    },
+  },
+  "anvil-again": {
+    says: "yes",
+    shows: "a Brace does not go on the Anvil and a Pick does, two turns running; it hits nobody, is in the hand the turn after each, and then hits as a Pick two levels up for each",
+    play: () => {
+      const f = fight(["anvil", "pick", "brace"], LONG).work("anvil@1"), hit = (tier: 2 | 3) => fight([["pick", tier]], LONG).work("pick@1").hits[0]![1];
+      expect([f.may("brace@1"), f.may("pick@1")]).toEqual([false, true]);
+      expect([f.work("pick@1").hits.length, f.may("pick@1"), f.may("pick@2")]).toEqual([0, true, true]);
+      expect(f.work("pick@2").hits[0]![1]).toBe(hit(3));
+      const g = fight(["anvil", "pick"], LONG).work("anvil@1").work("pick@1").work("pick@1");
+      expect(g.course.kept[g.uid("pick")]).toBe(4);
+    },
+  },
+  "capstone-where": {
+    says: "fact",
+    shows: "a Capstone goes on a Cairn and on no Cairn Wall; the Cairn lifts the Pick to its right that turn, its block is free after it, and from then on it lifts a Pick on block 1 and Drive Home counts it",
+    play: () => {
+      const f = fight(["cairn", "capstone", "throughstone", "pick", "drive"], LONG).work("cairn@1 throughstone@2"), hit = (tier: 2 | 3) => fight([["pick", tier]], LONG).work("pick@1").hits[0]![1];
+      expect([f.may("capstone@1"), f.may("capstone@2"), f.may("capstone@3")]).toEqual([true, false, false]);
+      expect(f.work("capstone@1 pick@3").hits[0]![1]).toBe(hit(2));
+      expect([f.on(1), f.may("pick@1")]).toEqual([null, true]);
+      expect(f.work("pick@1").hits[0]![1]).toBe(hit(2));
+      // The Cairn there and the wall that counts as one: twice twice.
+      const both = f.work("drive@3").hits.length, bare = fight(["throughstone", "drive"], LONG).work("throughstone@2").work("drive@3").hits.length;
+      expect(both).toBeGreaterThan(bare);
+    },
+  },
   "grease-in-hand": {
     says: "fact",
     shows: "Elbow Grease goes on no block; with it in the hand a Pick on the last block digs what it dug and hits for its number, with two it hits twice, and without it only digs",

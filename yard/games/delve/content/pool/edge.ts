@@ -25,10 +25,9 @@ export const EDGE_KINDS = {
   // Work it is set (`temperSet`), its step by its own metal (`temperPer`, `temperShape`, `temperGrows`), which edges it asks for
   // (`temperBar`) and whether two add (`temperCopies`) are the tuning's. The smith's road's scaler.
   temper: { name: "Temper", width: 1, type: "skill", rarity: "rare", course: { kind: "spike", arch: "edge", ops: [{ op: "edgeTier", count: "edges" }], spike: { grows: 0, ring: "ring" } } },
-  // A3 r2 (bold R2; LN190: the edge road is short of the cards that make its count): a thing that stands, its price its
-  // block, as a Cairn's is (LN147). A4 r2 (LN456: a plain act in place of working an edge): every edge to its right fires
-  // two tiers higher while it stands. A Cairn lifts every card a tier; the Anvil lifts only edges, and more.
-  anvil: { name: "Anvil", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "edge", ops: [{ op: "liftEdges", at: "right", n: 2 }, LIFT_NEXT] } },
+  // 2026-12-24: a use for the tool that finds no room, a turn before it is wanted. It takes a tool a turn. It lifted every
+  // tool to its right two levels while it stood.
+  anvil: { name: "Anvil", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "edge", takes: "tool", ops: [{ op: "rework", n: [1, 2, 3, 4, 5] }] } },
   // 2026-12-24: a tool's place is worth coming back to. Every tool laid marks its block, so a row laid the same way climbs a
   // level a turn and one spread about climbs a little everywhere; what a foe does to a block he does to its marks. It made
   // two noise and gave every tool everywhere a level a turn; its price now is the place.

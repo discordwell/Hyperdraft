@@ -214,9 +214,9 @@ export const actWord = (n: number): string => ORDINAL[n] ?? String(n);
 /**
  * Where a card may be put, block by block: the lay's key, or the course's own words for why not ("Cairn stands on block
  * 2"). `back`: the key is a move that makes the laid cards give way (rearrange.ts), and these go back to the hand for it
- * (none: they step over).
+ * (none: they step over). `past`: a wide laid card runs off the course from there.
  */
-export type Spot = { readonly key: ActionKey; readonly back?: readonly number[] } | { readonly why: string };
+export type Spot = { readonly key: ActionKey; readonly back?: readonly number[] } | { readonly why: string; readonly past?: true };
 
 /** One hit part of a foe's move: what each hit lands for, and how many times. */
 export type HitPart = { readonly n: number; readonly times: number };
@@ -361,6 +361,11 @@ export type LeftInHand = {
   readonly works: readonly { readonly uid: number; readonly to: number; readonly name: string; readonly hits: readonly Struck[] }[];
 };
 
+/** A thing that takes a hand card laid on it (2026-12-24): how many blocks it stands on, and whether the card is given to it and does nothing itself (Heaped Cairn, Anvil). */
+export type OnThing = { readonly width: number; readonly given?: true };
+/** What a card laid on the thing at `at` comes to: the Cairns a Heaped Cairn counts as with it, the levels it is back with from an Anvil, or the blocks a Cairn leaves free that goes beside them. */
+export type LaidOn = { readonly uid: number; readonly at: number; readonly does: "heaped" | "reworked" | "beside"; readonly n: number };
+
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
 export type CourseTurn = {
   /** The course module's view (`inner.screen.mech.course`), typed. */
@@ -374,6 +379,10 @@ export type CourseTurn = {
    * Both this and `spots` are empty on a what-if's turn (engine.tsx `whatIf`), which nothing is laid on.
    */
   readonly moves: Readonly<Record<number, readonly (Spot | null)[]>>;
+  /** The things each hand card may be laid on, by the card and the thing's first block. Absent there: it lies on the blocks themselves, or not at all. */
+  readonly onThing: Readonly<Record<number, Readonly<Record<number, OnThing>>>>;
+  /** What each card laid on a thing comes to in the Work as laid, but One Last Job, whose thing says it itself. */
+  readonly laidOn: readonly LaidOn[];
   /**
    * Each hand card's width in blocks, laid or not, by uid (course/data.ts `cardWidth`). The pack's hand view has no cost
    * (`cost` is null: the game has no energy), so a card's face draws its width from here.

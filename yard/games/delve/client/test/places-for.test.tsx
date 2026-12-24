@@ -26,7 +26,7 @@ import { heldPlaces } from "../held-places.tsx";
 import client from "../index.tsx";
 import { handChips, orderIn } from "../left.tsx";
 import { liftingOf } from "../lifts.tsx";
-import { rolledBy } from "../table.tsx";
+import { letGo, rolledBy } from "../table.tsx";
 import type { DelveEvent, DelveState, Model, Shape } from "../shape.tsx";
 import { DROP, KEY, ZONE } from "../shape.tsx";
 
@@ -384,5 +384,54 @@ describe("Elbow Grease in the hand", () => {
     const { s, hand: [grease] } = turn(["pick"], ["grease"]);
     const { left } = engine.observe(s).turn!;
     expect([handChips(left, grease!), orderIn(left, grease!)]).toEqual([[], null]);
+  });
+});
+
+// 2026-12-24: one gesture for each card that lies on a thing. What it gives is said over the thing before it is let go.
+describe("a card laid on a thing that stands", () => {
+  const says = (s: DelveState, uid: number) => held(s, uid).gains.map((g) => [g.at, g.says, g.short, g.goes]);
+  const at = (over: string) => ({ over, on: { x: 500, w: 100 }, x: 550 });
+
+  it("over a Heaped Cairn says how many Cairns it comes to and that the card goes, whichever card it is", () => {
+    const { s, hand } = turn([{ stands: "heaped" }, { stands: "cairn" }], ["brace", "mattock", "lamp"]);
+    for (const uid of hand) expect(says(s, uid).filter(([b]) => b === 0)).toEqual([[0, "2 Cairns", "2", "exhausted"]]);
+    // The Cairn beside it takes none of them.
+    expect(engine.observe(s).turn!.spots[hand[0]!]!.map((x) => "key" in x)).toEqual([true, false, true, true, true, true]);
+    for (const form of ["desk", "phone"] as const) expect(all(page(s, form, hand[0]!), "data-gains"), form).toContain(0);
+  });
+
+  it("over an Anvil says the levels a tool is back in the hand with, and frames it for tools alone", () => {
+    const { s, hand: [pick, brace, mattock] } = turn([null, null, null, null, null, { stands: "anvil" }], ["pick", "brace", "mattock"]);
+    expect([says(s, pick!), says(s, mattock!)].map((x) => x.filter(([b]) => b === 5))).toEqual([[[5, "+2 levels", "+2", "hand"]], [[5, "+2 levels", "+2", "hand"]]]);
+    expect(["key" in engine.observe(s).turn!.spots[brace!]![5]!, says(s, brace!).some(([b]) => b === 5)]).toEqual([false, false]);
+  });
+
+  it("over a Cairn says of a Capstone the block it frees, and frames no wall", () => {
+    const { s, hand: [cap] } = turn([{ stands: "wall" }, { stands: "wedgecairn" }], ["capstone"]);
+    expect([says(s, cap!), takes(page(s, "desk", cap!))]).toEqual([[[1, "+1 block", "+1", undefined]], 1]);
+  });
+
+  it("gives a card to a thing only where it is let go over that very thing", () => {
+    const { s, hand: [pick, mattock] } = turn([{ stands: "heaped" }, null, { stands: "anvil" }], ["pick", "mattock"]), t = engine.observe(s).turn!;
+    expect(letGo(t, { uid: pick!, ...at(DROP.block(0)) })).toMatchObject({ key: KEY.lay(pick!, 0) });
+    expect([DROP.near(0), DROP.block(1)].map((over) => letGo(t, { uid: pick!, ...at(over) }))).toMatchObject([{ key: KEY.lay(pick!, 1) }, { key: KEY.lay(pick!, 1) }]);
+    // A wide tool has no room between them: over the free block it goes to the free ones, over the Anvil on it.
+    expect(letGo(t, { uid: mattock!, ...at(DROP.block(2)) })).toMatchObject({ key: KEY.lay(mattock!, 2) });
+    expect(letGo(t, { uid: mattock!, ...at(DROP.block(3)) })).toMatchObject({ key: KEY.lay(mattock!, 3) });
+  });
+
+  it("laid, the thing says it still, the card lies at its foot, and another put there takes its place", () => {
+    const { s, hand: [pick, brace] } = turn([{ stands: "heaped" }, { stands: "anvil" }], ["pick", "brace"]);
+    const laid = go(s, KEY.lay(pick!, 0)), t = engine.observe(laid).turn!;
+    expect([t.laidOn, t.idle, t.fires.some((f) => f.uid === pick)]).toEqual([[{ uid: pick, at: 0, does: "heaped", n: 2 }], [], false]);
+    expect(page(laid, "desk", null)).toContain("is gone for the fight, and the Heaped Cairn counts as one Cairn more.");
+    expect(engine.observe(go(laid, KEY.move(pick!, 1))).turn!.laidOn).toEqual([{ uid: pick, at: 1, does: "reworked", n: 2 }]);
+    const other = go(laid, KEY.move(brace!, 0));
+    expect(other.row).toEqual([{ uid: brace, at: 0 }]);
+  });
+
+  it("with cards on it, a Heaped Cairn says how many Cairns it is", () => {
+    const { s } = turn([{ stands: "heaped" }], [], { before: (_, c) => void (c.built[0]!.n = 3) });
+    for (const form of ["desk", "phone"] as const) expect(page(s, form, null), form).toContain("Counts as 4 Cairns");
   });
 });

@@ -37,7 +37,7 @@ import { kindNamed } from "../mechanics/course/who.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import type { Count, CourseCardData, CourseOp, FoeSign } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
-import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
+import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, LaidOn, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE, scaleNumber } from "./shape.tsx";
 import { blockEdge } from "./answers.ts";
 import { Den } from "./den.tsx";
@@ -509,12 +509,11 @@ export function laidFace(face: CardFace, cell: Pick<Rect, "w" | "h">): FaceAhead
   return { face, w, h, kindWord: false, short: "first" };
 }
 
-/** How much of its block a card laid on a thing that stands takes, from the foot up (One Last Job, 2026-12-24): the thing is seen over it. */
+/** How much of its block a card laid on a thing that stands takes, from the foot up (2026-12-24): the thing is seen over it. */
 const ON_THING = 0.44;
 /** Where a card laid on `cell` is drawn: all of it, or its foot for one on a thing that stands. */
-export function lyingAt(o: DelveObs, uid: number, cell: Rect): Rect {
-  const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.card;
-  const h = card !== undefined && cardData(playedGame(o.inner), card)?.on === "standing" ? Math.round(cell.h * ON_THING) : cell.h;
+export function lyingAt(o: DelveObs, uid: number, cell: Rect, at = o.row.find((l) => l.uid === uid)?.at): Rect {
+  const h = at !== undefined && o.turn?.onThing[uid]?.[at] !== undefined ? Math.round(cell.h * ON_THING) : cell.h;
   return { ...cell, y: cell.y + cell.h - h, h };
 }
 
@@ -713,7 +712,7 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === laid.uid);
   const width = props.turn?.widths[laid.uid] ?? o.turn?.widths[laid.uid];
   const faced = rowFace(o, laid.uid);
-  const cell = cellAt(props.l.course, laid.at, width ?? 1), whole = { ...cell, y: cell.y - props.up }, r = lyingAt(o, laid.uid, whole);
+  const cell = cellAt(props.l.course, laid.at, width ?? 1), whole = { ...cell, y: cell.y - props.up }, r = lyingAt(o, laid.uid, whole, laid.at);
   // Under its words, what the foes will do to it and to its blocks; on a phone the list of the blocks it covers too
   // (Course `coveredListed`).
   const said = useSaid(listedWords(laidWords(o, laid.uid, faced?.said ?? null, isPhone(props.l)), props.listed));
@@ -986,8 +985,18 @@ type MarkNote = { readonly glyph: GlyphName; readonly n?: number; readonly lead?
 const NO_NOTES: readonly MarkNote[] = [];
 const NO_CRAWLERS: ReadonlyMap<number, OverIt> = new Map();
 
+/** What a card laid on a thing comes to, over the thing (2026-12-24). */
+function laidOnNote(on: LaidOn, thing: string, card: string): MarkNote {
+  if (on.does === "heaped") return { glyph: "cairn", n: on.n, title: `Counts as ${on.n} Cairns`, line: `${card} is gone for the fight, and the ${thing} counts as one Cairn more.` };
+  if (on.does === "reworked") return { glyph: "tier", lead: "+", n: on.n, title: "Back next turn", line: `${card} does nothing this turn. It returns next turn, ${on.n === 1 ? "a level" : `${on.n} levels`} higher for the fight.` };
+  return { glyph: "width", lead: "+", n: on.n, title: "Goes beside the blocks", line: `After this Work the ${thing} stands beside the blocks. It activates and counts as a Cairn there, and its block is free.` };
+}
+/** A Heaped Cairn with cards on it says how many Cairns it counts as. */
+const heapNote = (s: NonNullable<CourseView["blocks"][number]["stands"]>): MarkNote | null =>
+  s.cairns === undefined ? null : { glyph: "cairn", n: s.cairns, title: `Counts as ${s.cairns} Cairns`, line: "Each card laid on it is gone for the fight and made it count as one more." };
+
 /** What the Work as laid and the foes' turn after it make of a card or thing, over its block: what a wall hits for, and whom a Swinging Gate sends to the end of the line (2026-12-24). */
-function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "after">, names: Names): ReadonlyMap<number, readonly MarkNote[]> {
+function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "after" | "laidOn">, names: Names): ReadonlyMap<number, readonly MarkNote[]> {
   const row = o.row;
   const out = new Map<number, readonly MarkNote[]>();
   const places = [...course.blocks.flatMap((b) => (b.stands === null || row.some((x) => x.at === b.at) ? [] : [{ at: b.at, uid: b.stands.uid }])), ...row];
@@ -998,6 +1007,11 @@ function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "after"
       ...(sent.length === 0 ? [] : [{ glyph: "far" as const, lead: "→", title: "In the foes' turn", line: `${sent.map(names.foe).join(" and ")} ${sent.length === 1 ? "hits it and goes" : "hit it and go"} to the end of the line.` }]),
     ];
     if (notes.length > 0) out.set(at, notes);
+  }
+  for (const { at, stands } of course.blocks) {
+    if (stands === null) continue;
+    const on = turn.laidOn.find((l) => l.at === at), note = on === undefined ? heapNote(stands) : laidOnNote(on, stands.name, names.thing(on.uid));
+    if (note !== null) out.set(at, [...(out.get(at) ?? []), note]);
   }
   // Where a Stone Hound will be once the turn is done, as asked (2026-12-22): "the row must show where each Hound stands
   // next turn before he commits a card." Its head there, drawn faint behind the row, lay under the block's other marks.
@@ -1123,7 +1137,7 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
 export const BESIDE_TITLE = "Beside the blocks";
 
 /** The glyph a thing beside the course is listed with, by its look. */
-const BESIDE_GLYPH: { readonly [K in BuiltLook]?: GlyphName } = { lamp: "lamp", "light-room": "light-room", temper: "edge", lode: "ore", fault: "cracks", spike: "spike", marks: "marked", flaw: "shines", frost: "ice", capped: "cairn", cart: "stands", stands: "stands" };
+const BESIDE_GLYPH: { readonly [K in BuiltLook]?: GlyphName } = { lamp: "lamp", "light-room": "light-room", temper: "edge", lode: "ore", fault: "cracks", spike: "spike", marks: "marked", flaw: "shines", frost: "ice", cart: "stands", stands: "cairn", heaped: "cairn", counting: "cairn", standing: "cairn", wedge: "cairn", digging: "cairn", rocking: "cairn" };
 
 /** The phone's one tap over the column beside the course, listing what stands there. */
 function BesideReach(props: { readonly r: Rect; readonly rows: readonly Listed[] }) {

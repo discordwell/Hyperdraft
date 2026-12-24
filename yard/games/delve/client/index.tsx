@@ -110,7 +110,7 @@ export const words: GameWords = {
     // only where it counts fewer than every edge.
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (1)): it said "a card that hits", and Drive Home,
     // Swing and a dozen more hit and are no tool.
-    tool: `A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Temper and Anvil lift tools.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
+    tool: `A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Temper lifts tools, and an Anvil gives you one back higher.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
   },
 };
 

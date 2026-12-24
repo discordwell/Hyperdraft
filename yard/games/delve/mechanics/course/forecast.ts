@@ -44,7 +44,7 @@ export const startsFire = (ev: string): boolean => ev === "fired" || ev === "act
  */
 export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number; /** The piece it struck, of a foe that lies along the course. */ readonly piece?: number; /** It is the card's Guard, which a Drop Your Guard has hit in its place (2026-12-24). */ readonly guard?: true };
 
-/** The tiers `by` gives `to` in the Work: Temper, a Cairn, an Anvil, a Chisel. */
+/** The tiers `by` gives `to` in the Work: Temper, a Cairn, a Chisel. */
 export type Lift = { readonly by: number; readonly to: number; readonly n: number };
 
 /**

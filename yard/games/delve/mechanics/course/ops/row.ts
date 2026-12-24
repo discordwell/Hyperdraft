@@ -28,7 +28,7 @@ import { FOE_HP, HITS } from "../value.ts";
 import type { Reading } from "../value.ts";
 import { hitWords, levels } from "../who.ts";
 import type { Say } from "../words.ts";
-import { allOps, countWords, leftInHand, onCourse, timesWord } from "./counts.ts";
+import { allOps, cairnStands, countWords, leftInHand, onCourse, timesWord } from "./counts.ts";
 import { packOre } from "./dig.ts";
 import { is, reachedDo } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
@@ -104,7 +104,7 @@ export const behindWalls = (c: CourseState): boolean => rowMarks(c).behind !== u
  * turn starts, and the fight's page before the Work is pressed.
  */
 export const guardKept = (c: CourseState, data: (card: string) => CourseCardData, guard: number): number =>
-  c.built.some((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "halfGuard")) ? Math.floor(guard / 2) : 0;
+  c.built.some((b) => cairnStands(b) && data(b.card).ops.some((o) => o.op === "halfGuard")) ? Math.floor(guard / 2) : 0;
 
 /** By the Work's scratch, the foes each card's `hits` felled in it, by the card's uid, not yet paid for by `oreOnFall`. */
 const FELLED = new WeakMap<WorkScratch, Map<number, number>>();

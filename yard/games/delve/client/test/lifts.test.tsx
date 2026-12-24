@@ -47,7 +47,7 @@ const all = (page: string, attr: string): string[] => [...page.matchAll(new RegE
 
 describe("what lifts a card", () => {
   it("is told for every tier the Work gives a laid card, by the card or thing that gives it", () => {
-    const rows: readonly Row[] = [["temper", "pick", "pick"], ["chisel", "pick", "brace"], [{ stands: "cairn" }, "chisel", "mattock"], [{ stands: "anvil" }, { stands: "temper" }, "pick", "wall"], ["shim", "readstones", "pick"], [{ stands: "cairn" }, "swing", "chisel", "pick"], [{ stands: "temper" }, { stands: "temper" }, "pick"]];
+    const rows: readonly Row[] = [["temper", "pick", "pick"], ["chisel", "pick", "brace"], [{ stands: "cairn" }, "chisel", "mattock"], [{ stands: "cairn" }, { stands: "temper" }, "pick", "wall"], ["shim", "readstones", "pick"], [{ stands: "cairn" }, "swing", "chisel", "pick"], [{ stands: "temper" }, { stands: "temper" }, "pick"]];
     for (const row of rows) {
       const { s } = laid(row), t = engine.observe(s).turn!;
       for (const x of s.row) {

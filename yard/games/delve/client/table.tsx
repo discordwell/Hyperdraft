@@ -2382,13 +2382,13 @@ export const fireWords = (m: Pick<FireMark, "times">): { readonly title: string;
  * The lay a card dropped on block `block` makes: the spot that starts there, else the nearest one to its left whose
  * span covers it (a wide card dropped on its second block); or the course's words for why the block refuses it.
  */
-export function layFor(turn: Pick<CourseTurn, "spots" | "widths">, uid: number, block: number): Spot | null {
+export function layFor(turn: Pick<CourseTurn, "spots" | "widths" | "onThing">, uid: number, block: number): Spot | null {
   const spots = turn.spots[uid];
   if (spots === undefined) return null;
   const width = turn.widths[uid] ?? 1;
   for (let at = block; at >= Math.max(0, block - width + 1); at--) {
     const s = spots[at];
-    if (s !== undefined && "key" in s) return s;
+    if (s !== undefined && "key" in s && block < at + (turn.onThing[uid]?.[at]?.width ?? width)) return s;
   }
   const own: Spot | undefined = spots[block];
   if (own !== undefined && "why" in own) return own;
@@ -2399,9 +2399,13 @@ export function layFor(turn: Pick<CourseTurn, "spots" | "widths">, uid: number, 
  * What putting a card on block `block` does (`layFor` for one from the hand): the key of its lay or its move, or why the
  * block refuses it; null where a laid card already lies. A wide laid card past the course's end is put on its last blocks.
  */
-export function putFor(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, uid: number, block: number): Spot | null {
-  const moves = turn.moves[uid];
-  return moves === undefined ? layFor(turn, uid, block) : (moves[Math.min(moves.length - 1, Math.max(0, block))] ?? null);
+export function putFor(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onThing">, uid: number, block: number): Spot | null {
+  const moves = turn.moves[uid], on = Math.max(0, block);
+  if (moves === undefined) return layFor(turn, uid, block);
+  let at = Math.min(moves.length - 1, on);
+  for (let s = moves[at]; s != null && "past" in s; s = moves[at]) at--;
+  // Not to a thing that takes the card for itself, from a block beside it.
+  return moves[at !== on && turn.onThing[uid]?.[at]?.given === true ? Math.min(moves.length - 1, on) : at] ?? null;
 }
 
 /** Where a held card is: its own middle across, as it is drawn, and the drop target under that and where it stands. */
@@ -2446,8 +2450,9 @@ export function nearBlock(targets: readonly DropTarget[], p: { readonly x: numbe
  * it, so the drop is what was shown. A laid card held off the course goes back to the hand. On a block that takes it, or
  * makes room for it, it goes there, a wide card on the blocks it lies over (`liesOn`); by a block, or on one that refuses
  * it, on the nearest free one (as asked, 2026-12-23), else the nearest that makes room. Only where none takes it is it refused.
+ * A thing that takes a card for itself (Heaped Cairn, Anvil, 2026-12-24) gets it only where the pointer is on that thing.
  */
-export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, h: Held): { readonly key: ActionKey } | { readonly why: string; readonly at: number } | null {
+export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onThing">, h: Held): { readonly key: ActionKey } | { readonly why: string; readonly at: number } | null {
   const [, by, n] = /^(block|near):(\d+)$/.exec(h.over ?? "") ?? [];
   const moves = turn.moves[h.uid];
   if (n === undefined) return moves === undefined ? null : { key: KEY.lift(h.uid) };
@@ -2458,9 +2463,12 @@ export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, h: H
   const under = by === "block" ? liesOn(h, block, width) : [];
   const lies = liesAt(h, block, width);
   /** How far off a place is, the least first: the blocks under the card in their order, then the free ones, then those that make room. */
-  const off = (at: number, free: boolean): number => (under.includes(at) ? under.indexOf(at) : Math.abs(at - lies) + (free ? 100 : 200));
+  const things = turn.onThing[h.uid] ?? {};
+  const overIt = (at: number): boolean => by === "block" && at <= block && block < at + things[at]!.width;
+  const off = (at: number, free: boolean): number => (things[at]?.given === true ? (overIt(at) ? -1 : Infinity) : under.includes(at) ? under.indexOf(at) : Math.abs(at - lies) + (free ? 100 : 200));
   const taking = all.flatMap((s, at): readonly { readonly to: { readonly key: ActionKey } | null; readonly off: number }[] => (s === null ? [{ to: null, off: off(at, true) }] : "key" in s ? [{ to: s, off: off(at, moves !== undefined || s.back === undefined) }] : []));
-  if (taking.length > 0) return taking.reduce((a, b) => (b.off < a.off ? b : a)).to;
+  const to = taking.filter((t) => t.off < Infinity);
+  if (to.length > 0) return to.reduce((a, b) => (b.off < a.off ? b : a)).to;
   const no = putFor(turn, h.uid, block);
   return { why: no !== null && "why" in no ? no.why : `Block ${block + 1} cannot take it.`, at: block };
 }
@@ -2631,7 +2639,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
   return besideShown(m).map((b) => {
     const said: Beside | undefined = turn?.beside.find((x) => x.uid === b.uid);
     const data = b.card === null ? null : cardData(played, b.card);
-    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.lights ?? null), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0, does: data === null ? "" : doesText(data, b.tier + (b.lift ?? 0), courseTuning(played), b.tier) };
+    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.cairns ?? b.lights ?? null), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0, does: data === null ? "" : doesText(data, b.tier + (b.lift ?? 0), courseTuning(played), b.tier) };
   });
 }
 
@@ -2659,7 +2667,7 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
 /** What a thing that stands is drawn as, by the word on its card that no other has (skin/stands.ts; 2026-12-24, as asked: all of them were drawn as the Cairn's three stones). */
 const STANDS_BY: { readonly [K in CourseOp["op"]]?: BuiltLook } = {
   roll: "cart", oreExtra: "cart", marks: "marks", shine: "flaw", freeze: "frost", balance: "rocking", blockTimes: "counting", halfGuard: "standing", digSeam: "digging",
-  liftEdges: "anvil", hitBack: "buttress", unbatter: "gatepost", rebuild: "rebuild", countDouble: "mirror", oreAgain: "heart", statusLifts: "breaker", statusOnHits: "brittle",
+  heap: "heaped", rework: "anvil", hitBack: "buttress", unbatter: "gatepost", rebuild: "rebuild", countDouble: "mirror", oreAgain: "heart", statusLifts: "breaker", statusOnHits: "brittle",
 };
 
 /** Light the Room: a spike that lifts the cards by the lights set (its `tierPer` over the lights). */

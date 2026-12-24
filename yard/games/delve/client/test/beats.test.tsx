@@ -64,7 +64,7 @@ function allAt(log: Log<DelveEvent>, event: DelveEvent, view: DelveView, obs: Ob
 }
 
 const endTurn = (...children: DelveEvent[]): Block<DelveEvent> => ({ block: "endTurn", label: "", children });
-const mech = (ev: string, n = 1): DelveEvent => ({ e: "mech", by: COURSE, ev, n });
+const mech = (ev: string, n = 1, about?: { readonly card: number; readonly block: number }): DelveEvent => ({ e: "mech", by: COURSE, ev, n, ...(about !== undefined && { about }) });
 
 type Work = { readonly from: DelveView; readonly shown: Log<DelveEvent>; readonly after: Observation; readonly row: readonly Laid[] };
 
@@ -592,15 +592,14 @@ describe("delve's cue table", () => {
     expect(first!.c.at).toBeGreaterThanOrEqual(lit!.c.at + held!.ms);
   });
 
-  // The Work moves what it built beside the course in the order it built them, left to right, and the `beside` event
-  // names neither card nor block: each is read off the row as laid by the module's own rule (standing.ts goesBeside).
+  // The `beside` event names the card and the block it leaves: one built this Work, or a Cairn under a Capstone (2026-12-24).
   it("flies each thing a Work moves beside the course from its own block, in the order it was built", () => {
     const card = (uid: number, key: KindKey) => ({ uid, card: kindId(key) });
     // A3 r1 (bold B1): the second thing to leave its block is a Glowworm Jar, since Temper keeps its block.
     const obs = { run: { tuning: null, deck: [card(1, "lamp"), card(2, "pick"), card(3, "glowworm")] }, screen: { view: "encounter", enemies: [] }, legal: [] } as unknown as Observation;
     const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [{ uid: 1, at: 0 }, { uid: 2, at: 1 }, { uid: 3, at: 2 }], fired: 0 };
-    const first = mech("beside");
-    const second = mech("beside");
+    const first = mech("beside", 1, { card: 1, block: 0 });
+    const second = mech("beside", 1, { card: 3, block: 2 });
     const log = [endTurn(mech("fired"), mech("built"), mech("fired"), mech("fired"), mech("built"), first, second)];
     expect(beatsAt(log, first, view, obs)).toMatchObject([{ beat: "card", uid: 1, from: "block:0", to: ZONE.beside }]);
     expect(beatsAt(log, second, view, obs)).toMatchObject([{ beat: "card", uid: 3, from: "block:2", to: ZONE.beside }]);

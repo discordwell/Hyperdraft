@@ -193,7 +193,7 @@ describe("letting go of a card", () => {
   const lay = (uid: number, at: number) => ({ key: KEY.lay(uid, at) });
   const move = (uid: number, at: number) => ({ key: KEY.move(uid, at), back: [] });
   // Card 1 lies on block 1, the two-wide card 2 on blocks 3 and 4 of five; card 3 is in the hand.
-  const turn = { widths: { 1: 1, 2: 2, 3: 1 }, spots: { 3: [move(3, 0), lay(3, 1), move(3, 2), move(3, 3), { why: "Block 5 is frozen." }] }, moves: { 1: [null, move(1, 1), move(1, 2), move(1, 3), { why: "Block 5 is frozen." }], 2: [move(2, 0), move(2, 1), null, { why: "Block 5 is frozen." }] } } as unknown as CourseTurn;
+  const turn = { onThing: {}, widths: { 1: 1, 2: 2, 3: 1 }, spots: { 3: [move(3, 0), lay(3, 1), move(3, 2), move(3, 3), { why: "Block 5 is frozen." }] }, moves: { 1: [null, move(1, 1), move(1, 2), move(1, 3), { why: "Block 5 is frozen." }], 2: [move(2, 0), move(2, 1), null, { why: "Block 5 is frozen." }] } } as unknown as CourseTurn;
   // Its own middle over the middle of a block, or `along` of the way over it.
   const held = (uid: number, over: string | null, along = 0.5) => ({ uid, over, on: { x: 500, w: 100 }, x: 500 + 100 * along });
 
@@ -208,7 +208,7 @@ describe("letting go of a card", () => {
   it("goes to the nearest block that takes it, from one that refuses it, and says why only where none does", () => {
     expect(letGo(turn, held(1, DROP.block(4)))).toMatchObject({ key: KEY.move(1, 3) });
     expect(letGo(turn, held(3, DROP.block(4)))).toMatchObject({ key: KEY.lay(3, 1) });
-    const shut = { widths: { 3: 1 }, spots: { 3: [{ why: "Block 1 is frozen." }, { why: "Block 2 is frozen." }] }, moves: {} } as unknown as CourseTurn;
+    const shut = { onThing: {}, widths: { 3: 1 }, spots: { 3: [{ why: "Block 1 is frozen." }, { why: "Block 2 is frozen." }] }, moves: {} } as unknown as CourseTurn;
     expect(letGo(shut, held(3, DROP.block(1)))).toEqual({ why: "Block 2 is frozen.", at: 1 });
     expect(letGo(shut, held(3, DROP.near(0)))).toEqual({ why: "Block 1 is frozen.", at: 0 });
   });
@@ -242,7 +242,7 @@ describe("letting go of a card", () => {
   // Regression (a player's notes, 2026-12-22): a Mattock let go over blocks 2 and 3, held by its middle on the line between
   // them, was refused, and later laid on 3 and 4: the pointer's block was always its first.
   it("lays a wide hand card on the blocks it lies over, and on the nearest that take it where those refuse", () => {
-    const free = { widths: { 4: 2 }, spots: { 4: [lay(4, 0), lay(4, 1), lay(4, 2), lay(4, 3), { why: "It runs past the end." }] }, moves: {} } as unknown as Parameters<typeof letGo>[0];
+    const free = { onThing: {}, widths: { 4: 2 }, spots: { 4: [lay(4, 0), lay(4, 1), lay(4, 2), lay(4, 3), { why: "It runs past the end." }] }, moves: {} } as unknown as Parameters<typeof letGo>[0];
     // On the line between blocks 2 and 3, from either side of it.
     expect(letGo(free, held(4, DROP.block(1), 1))).toEqual(lay(4, 1));
     expect(letGo(free, held(4, DROP.block(2), 0))).toEqual(lay(4, 1));

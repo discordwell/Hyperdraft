@@ -223,7 +223,6 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
 function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
   if (op.op === "tier" && "at" in before) {
     const n = say.n(op.n);
-    if (before.op === "liftEdges") return `. ${cap(reachedDo(op.at, "gain", levels(n)))}, tool or not`;
     // Both reach the same cards: one sentence.
     if (before.at === op.at) {
       if (before.op === "tierPer") return `, and ${n} more`;
@@ -694,6 +693,10 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "The light on a block goes out.";
     case "downed":
       return "A thing that stood is thrown down, and goes to the discard pile.";
+    case "heaped":
+      return "The card laid on a Heaped Cairn is gone for the fight. The Cairn counts as one more.";
+    case "reworked":
+      return `The tool laid on the Anvil returns next turn, ${levels(n)} higher for the fight.`;
     case "gone":
       return "A burnt block is gone for the fight.";
     case "bridged":
@@ -911,6 +914,10 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `The light of ${card} goes out${a.block === undefined ? "" : ` on block ${a.block + 1}`}, and the card goes to the discard pile.`;
     case "downed":
       return `${card}${at} is thrown down and goes to the discard pile; its block is free.`;
+    case "heaped":
+      return `${card} goes on the heap${at} for the rest of the fight: it counts as one Cairn more.`;
+    case "reworked":
+      return `${card}, laid on the Anvil${at}, returns next turn, ${levels(n)} higher for the rest of the fight.`;
     // Where it went (LN87, ask T4-beside): its block is free from the next Work.
     case "beside":
       return a.block === undefined ? `${card} leaves its block and stands beside the blocks.` : `${card} leaves block ${a.block + 1} and stands beside the blocks.`;
@@ -993,7 +1000,7 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
 export type BlockView = {
   readonly at: number;
   /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. `lift`, the tiers above its metal a thing that adds to every dig stands at. 2026-12-22: `under`, it lies under a foe's shield. */
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: "shield" | "man"; /** Which piece of the King's house it is, from 0 (course/foes/kinghouse.ts). */ readonly piece?: number; readonly lift?: number } | null;
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; /** 2026-12-24: the Cairns a Heaped Cairn with cards on it counts as. */ readonly cairns?: number; readonly lamp?: true; readonly dark?: true; readonly under?: "shield" | "man"; /** Which piece of the King's house it is, from 0 (course/foes/kinghouse.ts). */ readonly piece?: number; readonly lift?: number } | null;
   readonly free: boolean;
   readonly rime: boolean;
   /** 2026-12-22: the foe that holds it shut this turn, by name (foes/index.ts `shutBy`: the King's Miner's pick lies on it). */
@@ -1021,9 +1028,9 @@ export type CourseView = {
   /**
    * Things that stand beside the course and hold no block (standing.ts `goesBeside`: a Lampstone, Temper and Light the
    * Room after the Work each is set), with a spike's number and what it grows by, as on a block; `lights` the lights a
-   * thing is whose count grows (Glowworm Jar).
+   * thing is whose count grows (Glowworm Jar); `cairns` the Cairns a Heaped Cairn counts as there, under its Capstone.
    */
-  readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly lift?: number }[];
+  readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly cairns?: number; readonly lift?: number }[];
   /** `all`: it is dug from any block, and none is its face (the Geode, 2026-12-24). */
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number; readonly all?: true };
   readonly dug: number;
