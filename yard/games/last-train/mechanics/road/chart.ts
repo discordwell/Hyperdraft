@@ -43,12 +43,17 @@ function fits(key: EventKey, stop: MapStop): boolean {
   return key !== JUMPS || (stop.row + 2 < LAST_ROW && !hasScene(3, stop.row + 1));
 }
 
+/** Whoever waits at the end of the run's act: the one it was dealt, or the act's own. */
+const waiting = (run: RunState): CaseId => run.deal?.places[run.act]?.boss ?? fight(FIGHT_KEYS.find((k) => FIGHTS[k].kind === "boss" && FIGHTS[k].act === run.act)!);
+/** The happenings a run can be dealt in its act: not one that is another boss's, nor one that follows another. */
+const dealable = (run: RunState): EventKey[] => EVENT_KEYS.filter((k) => ((e) => e.act === run.act && e.after === undefined && (e.boss === undefined || fight(e.boss) === waiting(run)))(EVENTS[k]));
+
 /** What stands at each Unknown stop of the act's chart. */
 export function dealt(run: RunState, r: TrainRun | null): Record<string, Standing> {
   const map = run.map;
   if (map === undefined) return {};
   const act = map.act;
-  const pool = EVENT_KEYS.filter((k) => EVENTS[k].act === act && EVENTS[k].after === undefined);
+  const pool = dealable(run);
   const deal = (DEALS as Readonly<Record<number, { readonly scene: string; readonly most: number }>>)[act];
   const out: Record<string, Standing> = {};
   const used: Partial<Record<Standing, number>> = {};
@@ -102,7 +107,7 @@ export function standsAt(run: RunState, r: TrainRun | null, stop: MapStop): Stan
   if (next !== undefined) return next;
   if (key === null || key === "deal" || !hasMet(r, key)) return key;
   // None comes twice in a run: another of the act's that has not been met stands here.
-  return EVENT_KEYS.find((k) => EVENTS[k].act === run.act && EVENTS[k].after === undefined && !hasMet(r, k) && (k === JUMPS ? fits(k, stop) : true)) ?? null;
+  return dealable(run).find((k) => !hasMet(r, k) && (k === JUMPS ? fits(k, stop) : true)) ?? null;
 }
 
 /** The run keeps what stands at an Unknown stop as she answers it: what it was dealt may be another, and the answer moves the run on from both. */

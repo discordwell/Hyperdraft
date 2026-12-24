@@ -382,7 +382,8 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
   if (act !== undefined && bossesOf(act).some((b) => casesOfBoss(b).includes(c.id))) {
-    out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.`);
+    const of = bossesOf(act).length;
+    out.push(`${of === 1 ? `Act ${c.act}'s ${rules.last.word.toLowerCase()}` : `One of the ${of} ${pluralOf(rules.last.word.toLowerCase())} of Act ${c.act}`}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.${of === 1 ? "" : " The map shows which one waits from the act's first day, and it is never the one you met last."}`);
   }
   const pooled = new Set(Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])));
   const through = rules.spacing?.through ?? {};

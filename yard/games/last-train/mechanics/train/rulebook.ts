@@ -43,7 +43,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
     { id: "train.end", text: "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it. Coupled and hooked cards go back into your deck." },
     { id: "train.pick-up", text: "Two riders wait at each Pick-up, and you can stop for one. A rider brings a carriage, and helps you for the rest of the run. The one you leave is at the act's next Pick-up." },
     { id: "train.pick-up-cap", text: `At ${numberWord(t.cap)} carriages a rider brings no more. You get ${t.pickUpAtCap} money instead.` },
-    ...(t.backCar === "short" ? [{ id: "train.back-car", text: "Once the Hangman takes your back carriage, your train is a carriage short until you beat the Hangman Express." }] : []),
+    ...(t.backCar === "short" ? [{ id: "train.back-car", text: "Late in Act 1 the act's boss takes your back carriage. Your train is a carriage short until you beat it." }] : []),
     { id: "train.wreck", text: `A Wreck has a loose common fitting you can take. Or go under it for ${UNDER.health} health, and choose 1 of ${UNDER.of} better ones.` },
     { id: "train.bill", text: "What the Devil gives you costs a bill of sale. It is nailed to the card whose carriage has activated most so far, among the cards you have added to your deck. If that card leaves your deck, the bill goes to the next. As Act 3 starts, the Devil takes each card with a bill on it, and a carriage for each." },
     { id: "train.sell-back", text: "The shop buys one card from you at each visit, for half its price, but none you started with." },

@@ -187,7 +187,7 @@ export function runParts(): OwnPart[] {
         `The first day is always a fight. The last before the boss is always a station.`,
         `Each act has ${counted("pickup")} Pick-ups. ${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} have`} ${counted("hard")} hard fights${HARD_ACTS.length === 3 ? "" : " each"}.`,
         `On day ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
-        `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage. Your train is one carriage short until you beat it.`,
+        `On day ${rowOf("a1-late")} of Act 1 the act's boss takes your back carriage. Your train is one carriage short until you beat it.`,
       ],
     },
     {
@@ -267,6 +267,11 @@ function whoIn(k: FightKey): string {
   return and([...new Set(names)].map((name) => ((n) => (n > 1 ? several(n, name) : one(name)))(names.filter((x) => x === name).length)));
 }
 
+/** Who can wait at the end of an act, by name. */
+export const bossNames = (act: ActNo): readonly string[] => fightsOf(act, "boss").map((k) => FOES[ROOMS[k][0]].name);
+/** What an act of several bosses does with them; nothing while each act has one. */
+export const ONE_WAITS: readonly string[] = ([1, 2, 3] as const).some((act) => bossNames(act).length > 1) ? ["An act has several bosses, and one of them waits for you. The map shows which one from the act's first day. It is never the one you met last."] : [];
+
 /** The fights an act can hold: its first, its plain ones, its hard ones and its boss, each with who stands there and the first day it can. */
 export function actFights(act: ActNo): readonly string[] {
   const said = (k: FightKey, first: number): string => {
@@ -278,7 +283,7 @@ export function actFights(act: ActNo): readonly string[] {
     ...line(fightsOf(act, "open").length > 1 ? "The first fight is one of these:" : "The first fight is", "open", 1),
     ...line("Fights after that:", "plain", 2),
     ...line(`Hard fights, from day ${dayFrom("hard")}:`, "hard", dayFrom("hard")),
-    `The boss is ${and(fightsOf(act, "boss").map((k) => inside(FOES[ROOMS[k][0]].name)))}.`,
+    `The boss is ${bossNames(act).length > 1 ? "one of these: " : ""}${and(bossNames(act).map(inside))}.`,
     "Each is as likely as another of its kind, and a map deals them all once before one comes again. What you met last run comes last.",
   ];
 }

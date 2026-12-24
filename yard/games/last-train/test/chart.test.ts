@@ -319,7 +319,7 @@ describe("the train between fights, on the chart through step", () => {
     expect(taken.events.some((e) => e.e === "day" && (e.scenes ?? []).some((x) => x.scene === "a1-late"))).toBe(true);
     const flatcars = runTrain(taken.state).flatcars;
     expect(runTrain(taken.state).backCar).toBe("taken");
-    const says = "The Hangman took your back carriage. Beat him, and you have it back.";
+    const says = "The Hangman Express took your back carriage. Win that fight, and you have it back.";
     expect(mapView(game, taken.state.run)!.owes).toContain(says);
     // The boss's fight: a flatcar short.
     const last = taken.state.run.map!.stops.find((s) => s.kind === LAST_STOP)!;
