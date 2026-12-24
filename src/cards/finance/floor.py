@@ -190,7 +190,7 @@ _trader("Stag", 3, 3, 3, 2, "The first time you borrow each turn, draw a card.",
 def _charge(f, me):
     for p in f.seats[me.seat].floor:
         if p is not me and p.debt and p.id in f.sent:
-            f.for_now(p, 2)
+            f.for_now(p, 2, by=me.id)
 
 
 _trader("Charging Bull", 4, 5, 5, 3, "When it attacks, the Traders with Debt beside it get +2 Attack this turn.", BULL,
@@ -319,7 +319,7 @@ _order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.
 def _compound(f, me):
     clean = [p for p in f.seats[_foe(me)].floor if not p.debt]
     if clean:
-        f.indebt(max(clean, key=f.attack), 2)
+        f.indebt(max(clean, key=f.attack), 2, by=me.id)
 
 
 _fixture("Compound Interest", 2, "When your turn starts, their strongest Trader without Debt gets 2 Debt and no Cash.", BEAR,
@@ -355,7 +355,7 @@ _order("Rate Hike", 0, "Until your next turn the Rate is 2 higher.", _hike, BEAR
 # ---------------------------------------------------------------- Old Money: owe nothing
 
 _trader("Squirrel", 1, 1, 2, 0, "When your turn starts and you have no Debt, it gets +1/+1.", CAT,
-        turn_start=lambda f, me: None if _owes(f, me.seat) else f.grow(me, 1, 1))
+        turn_start=lambda f, me: None if _owes(f, me.seat) else f.grow(me, 1, 1, me.id))
 
 
 def _piggy_save(f, me):
@@ -377,7 +377,7 @@ _fixture("Piggy Bank", 1, "Cash you do not spend goes in, up to 6. Break it: a T
          aimless=lambda f, seat: NOBODY["mine"] if not f.seats[seat].floor else "There is no Cash in it yet",
         across="Cash they do not spend goes in, up to 6. They can break it: a Trader of theirs gets +1/+1 for each, for good.")
 _trader("Cash Cow", 3, 2, 5, 1, "When your turn starts, you get 1 more Cash.", CAT,
-        turn_start=lambda f, me: f.cash(me.seat, 1))
+        turn_start=lambda f, me: f.cash(me.seat, 1, me.id))
 _trader("Golden Goose", 3, 1, 5, 1, "When your turn ends and you have no Debt, draw a card.", CAT,
         turn_end=lambda f, me: None if _owes(f, me.seat) else f.draw(me.seat))
 _trader("Fat Cat", 4, 4, 5, 0, "When your turn ends and you have no Debt, gain 3 Capital.", CAT,
@@ -433,7 +433,7 @@ def _lemmings(f, me, aims):
 _order("Lemmings", 2, "Three Lemmings 1/1 come to your floor.", _lemmings, VULTURE,
        aim=lambda f, seat: _nobody if len(f.seats[seat].floor) < FLOOR_MOST else [], aimless=FULL)
 _trader("Vulture", 3, 2, 3, 2, "Whenever another Trader dies, it gets +1/+1.", VULTURE,
-        any_dies=lambda f, me, dead, debt: f.grow(me, 1, 1))
+        any_dies=lambda f, me, dead, debt: f.grow(me, 1, 1, me.id))
 
 
 def _hyena(f, me, dead, debt):
@@ -530,12 +530,12 @@ _order("Chapter Eleven", 2, "A Trader of yours starts over, as if it just came. 
 # ---------------------------------------------------------------- Quick Money: one fast attacker
 
 _trader("Hare", 1, 2, 2, 0, "", HARE, (FAST,))
-_trader("Hummingbird", 2, 2, 1, 1, "When it takes Capital, you get 1 Cash.", HARE, (SLIPS,), hits=lambda f, me, n: f.cash(me.seat, 1))
+_trader("Hummingbird", 2, 2, 1, 1, "When it takes Capital, you get 1 Cash.", HARE, (SLIPS,), hits=lambda f, me, n: f.cash(me.seat, 1, me.id))
 
 
 def _fox(f, me, seat, card):
     if seat == me.seat:
-        f.for_now(me, 2)
+        f.for_now(me, 2, by=me.id)
 
 
 _trader("Fox", 2, 2, 3, 1, "Whenever you play an order, it gets +2 Attack this turn.", HARE, ordered=_fox)
@@ -543,7 +543,7 @@ _trader("Fox", 2, 2, 3, 1, "Whenever you play an order, it gets +2 Attack this t
 
 def _wolf(f, me):
     if len(f.sent) == 1:
-        f.for_now(me, 3)
+        f.for_now(me, 3, by=me.id)
 
 
 _trader("Lone Wolf", 3, 4, 4, 2, "When it attacks alone, it gets +3 Attack this turn.", HARE, attacks=_wolf)
@@ -641,12 +641,12 @@ def _more(f: Floor, seat: int) -> bool:
 
 
 _trader("Pilot Fish", 1, 1, 2, 0, "When your turn starts and you have more Traders than they do, you get 1 more Cash.", POOL,
-        turn_start=lambda f, me: f.cash(me.seat, 1) if _more(f, me.seat) else None)
+        turn_start=lambda f, me: f.cash(me.seat, 1, me.id) if _more(f, me.seat) else None)
 _trader("Anglerfish", 2, 1, 3, 1, "When it comes, draw the next face-down order in your library.", POOL, play=_angler)
 
 
 def _sting(f, me, other):
-    f.indebt(other, 2)
+    f.indebt(other, 2, by=me.id)
 
 
 _trader("Jellyfish", 2, 0, 5, 1, "Whoever fights it gets 2 Debt and no Cash.", POOL, fights=_sting)
