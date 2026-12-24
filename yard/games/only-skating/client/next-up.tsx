@@ -28,12 +28,12 @@ export function NextUp(props: { readonly box: DesignBox; readonly difficulty: Di
   // After the page: nothing on it waits for him.
   useEffect(() => setNext(store.nextRun(difficulty) as unknown as SkateObs), [store, difficulty]);
   const last = next?.run.map?.stops.find((s) => s.kind === LAST_STOP), who = last?.case === undefined ? null : bossFoe(String(last.case));
-  return next === null || last === undefined || who === null ? null : <Him box={props.box} stop={last as unknown as Stop} foe={who} run={next.run} />;
+  return next === null || last === undefined || who === null ? null : <Him box={props.box} stop={last as unknown as Stop} foe={who} o={next} />;
 }
 
-function Him(props: { readonly box: DesignBox; readonly stop: Stop; readonly foe: string; readonly run: SkateObs["run"] }) {
-  const { box, foe, run } = props, phone = box.form === "phone", { z, k } = standsOn(box), stop = z.stop * k, wide = nextRoom(box);
-  const reads = readsOf(run), words = stopWords(props.stop, "", reads), sign = stopSign(props.stop, reads, phone ? box.size.w / 2 : null);
+function Him(props: { readonly box: DesignBox; readonly stop: Stop; readonly foe: string; readonly o: SkateObs }) {
+  const { box, foe, o } = props, phone = box.form === "phone", { z, k } = standsOn(box), stop = z.stop * k, wide = nextRoom(box);
+  const reads = readsOf(o), words = stopWords(props.stop, "", reads), sign = stopSign(props.stop, reads, phone ? box.size.w / 2 : null);
   const tip = useTip({ ...words, ...(sign === undefined ? {} : { extra: sign }) }, { focusable: false });
   const most = { tall: z.tall * k, broad: z.broad * k };
   return (

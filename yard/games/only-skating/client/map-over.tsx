@@ -36,7 +36,7 @@ export function MapOver(props: ViewProps<Shape> & { readonly children: (map: Dra
     return (
       <div style={{ position: "relative", width: room.w, height: room.h, background: "var(--back)" }}>
         <Wall {...room} />
-        <div style={{ position: "absolute", inset: 0 }}><RoadOfRun acts={[...walked, walkedIn(o.run)]} lost={o.screen.result !== "won"} reads={readsOf(o.run, m.came)} kinds={map.kinds} room={room} /></div>
+        <div style={{ position: "absolute", inset: 0 }}><RoadOfRun acts={[...walked, walkedIn(o.run)]} lost={o.screen.result !== "won"} reads={readsOf(o, m.came)} kinds={map.kinds} room={room} /></div>
       </div>
     );
   const kerb = kerbOf(props.box), lay = offersLay(faces.length, room.h, props.box.form === "phone"), left = lay?.w ?? 0;
