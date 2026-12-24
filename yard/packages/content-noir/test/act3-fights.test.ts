@@ -14,9 +14,11 @@ const SWEEP = card("test_sweep", ["key", "lens"], face(900, "allEnemies"));
 const PUNCH = card("test_punch", ["lips", "book"], face(60, "chosen"));
 /** Costs two, hits for nine, and covers you for five. */
 const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
+/** A lens and a key, and it costs two. */
+const LOOKS = card("test_looks", ["lens", "key"], { ...HEAVY.base, cost: 2 } as unknown as ReturnType<typeof face>);
 /** Neither hits nor covers. */
 const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
-const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [NOTHING.id]: NOTHING } } };
+const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -352,14 +354,19 @@ describe("Act 3's elites", () => {
     expect(seen(s).energy).toBe(usual + 2);
   });
 
-  it("the Croupier: what red costs you is said until the wheel is looked into, and no longer", () => {
-    const LOOK = { ...NOTHING, id: cardId("test_look"), symbols: ["lens"] } as unknown as CardDef;
-    (game.content.cards as unknown as Record<string, CardDef>)[LOOK.id] = LOOK;
-    const says = (s: GameState) => (seen(s).mech!["case"] as { says: { short: string; sign: { off?: true } } }).says;
-    let s = start("the_croupier", LOOK);
-    expect(says(s).short).not.toBe("");
-    for (let t = 0; t < 4 && !seen(s).beats[0]!.steps[0]!.filled; t++) s = pitch(s, 2);
-    expect([seen(s).beats[0]!.steps[0]!.filled, says(s).short, says(s).sign.off]).toEqual([true, "", true]);
+  it("the Croupier: his wheel looked into makes a black of the red that is due, and then it asks to be looked into again; the rule's sign says the color he shows", () => {
+    const shows = (x: GameState) => {
+      const v = seen(x), says = (v.mech!["case"] as { says: { short: string; sign: { pic: string } } }).says;
+      return [foe(x, "Valentine Orr")[0]!.intent!.action, v.optional!.filled, says.sign.pic, says.short.split(":")[0]!.split(" ")[0]];
+    };
+    const s = start("the_croupier", LOOKS);
+    const black = pitch(s, 2), red = end(s);
+    expect([shows(red), shows(black)]).toEqual([["comes_up_red", false, "fist", "Red"], ["black_for_red", true, "energy", "Black"]]);
+    expect([red.run.hp - end(red).run.hp, black.run.hp - end(black).run.hp]).toEqual([2 * 18, 0]);
+    // It has paid, his own black is next, and the red after it is a red again.
+    const paid = end(black);
+    expect([seen(paid).energy - seen(black).energy, shows(paid), shows(end(paid))]).toEqual([2, ["comes_up_black", false, "energy", "Black"], ["comes_up_red", false, "fist", "Red"]]);
+    expect(seen(paid).optional!.goals).toEqual(seen(s).optional!.goals);
   });
 
   it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {
