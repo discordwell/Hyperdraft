@@ -141,6 +141,8 @@ function nextOf(o: Observation): readonly Place[] {
     // Somebody who comes back is met where she lies, before what is there.
     ...(at === "signal" && (lies === "port" || lies === "quiet") ? [lies] : []),
     ...(boss && n === 3 ? (["won"] as const) : [`chart.${n}` as const]),
+    // And what they give may ask for room first, before a hard fight too (2026-12-24).
+    ...((at === "signal" || at === null) && lies === "hard" ? (["hard"] as const) : []),
     ...(boss && n < 3 ? [`chart.${act3(n + 1)}` as const] : []),
     // She may die in any; and a signal may be one of them.
     ...(at === "fight" ? (["lost"] as const) : at === "signal" ? [`fight.${n}` as const] : []),
