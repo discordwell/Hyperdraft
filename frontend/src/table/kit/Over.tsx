@@ -30,6 +30,7 @@ const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height /
 
 const FALL_MS = 120; // let go over its place, it is down there before the answer can have come
 const HOME_MS = 260;
+const VAST = 0.3; // of the window
 const FINGER = 0.34; // of its height a card is held above the finger that would cover it
 
 /** What the pointer has been carrying: whose card, on which step, and how it hung there last. */
@@ -444,7 +445,9 @@ export function Notes() {
     const p = pointer.current;
     const about = notes.at && notes.at !== POINTER ? el(notes.at) : null;
     // A card of the hand that a finger has let go is still up over the table: it is said where it goes back to.
-    const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : !about ? undefined : p.touch ? atRest(about, () => about.getBoundingClientRect()) : about.getBoundingClientRect();
+    const there = !about ? undefined : p.touch ? atRest(about, () => about.getBoundingClientRect()) : about.getBoundingClientRect();
+    // Half the table is no spot to say it at: then it is said at the pointer too.
+    const at = notes.at === POINTER || (there && there.width * there.height > window.innerWidth * window.innerHeight * VAST) ? new DOMRect(p.x, p.y - 12, 0, 0) : there;
     place(box, at);
     // On a phone everything stands close: it goes to the nearest place where it lies on no card of the table, no button and no number of yours.
     const board = box.closest('.t-table')?.querySelector('.t-board');

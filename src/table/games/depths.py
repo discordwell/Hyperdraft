@@ -10,9 +10,9 @@ from src.ai.core.fork import as_world
 from src.ai.core.port import Action, Result
 from src.ai.core.seeds import bot_rng
 from src.ai.depths import registry
-from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage
-from src.ai.depths.think import END, Effort, Thinker, answered, carry_on, is_now, may_be, play_out, quick_move, redeal, shapes_of
-from src.ai.depths.win import Win, doomed
+from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage, turned_up
+from src.ai.depths.think import END, Effort, Thinker, answered, carry_on, is_now, play_out, quick_move, redeal, shapes_of
+from src.ai.depths.win import Win, can_guard, could_be, doomed
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.cards.depths.fleets.cards import CARDS
 from src.engine import depths_core as C
@@ -64,9 +64,15 @@ def _waits(sea: Sea, boat: Boat) -> bool:
     return boat.card.kind == C.BOAT and boat.loaded and sea.active == boat.side and boat.fresh and not boat.has("quick")
 
 
+def _steps_in(sea: Sea, id_: str) -> bool:
+    """Whether this boat can guard on the other side's turn as it lies now: one that has fired cannot, nor one that is gone."""
+    boat = sea.boats.get(id_)
+    return boat is not None and boat.loaded and can_guard(boat.card)
+
+
 def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
-    """What this boat of mine would do to each enemy it can fire at if nobody steps in, and what comes of it when one of
-    theirs in the torpedo's way does: None for a dark shape, which may be anything."""
+    """What this boat of mine would do to each enemy it can fire at if nobody steps in, and whether it can still guard then; and what
+    comes of it when one of theirs in the torpedo's way does: None for a dark shape, which may be anything."""
     power, aims = sea.power(boat), {}
     if sea.active != me or sea.shot is not None or not boat.loaded or _waits(sea, boat):
         return aims
@@ -79,7 +85,8 @@ def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
         fire = Move("fire", boat.id, (other.id,))
         fired = sea.copy()  # firing may do something of its own before anybody answers
         C.do(fired, fire)
-        aims[other.id] = {"damage": n, "loss": power - n, "hull_left": hull_left(sea, landed(sea, fire), me),
+        after = landed(sea, fire)
+        aims[other.id] = {"damage": n, "loss": power - n, "hull_left": hull_left(sea, after, me), "steps_in": _steps_in(after, boat.id),
                           "guards": {**{b.id: None for b in in_the_way(sea, boat, other) if not b.known}, **_answers(sea, fired, me)}}
     return aims
 
@@ -137,6 +144,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
             shown.update(name=f"Contact {b.contact}", kind="dark")
         if b.side == me and b.card.kind == C.BOAT:
             shown["aims"], shown["dive"], shown["they_know_it"] = _aims(sea, b, me), sea.dive_price(me), b.known
+            shown["steps_in"] = _steps_in(sea, b.id)
         cards[b.id] = shown
         return b.id
 
@@ -236,11 +244,9 @@ def tell(board: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _may_be_names(sea: Sea, me: int, id_: str) -> list[str]:
-    """Every card that this dark shape may be for side ``me``."""
-    theirs, shape = sea.sides[1 - me], sea.boats[id_]
-    cards = [h.card for h in theirs.library + theirs.hand] + [b.card for b in shapes_of(sea, 1 - me)]
-    return sorted({c.name for c in cards if may_be(c, shape)})
+def _may_be_names(sea: Sea, id_: str) -> list[str]:
+    """Every card that this dark shape may be."""
+    return sorted(c.name for c in could_be(sea, sea.boats[id_]))
 
 
 def _make_it(sea: Sea, shape: Boat, name: str) -> None:
@@ -335,6 +341,9 @@ class Depths(TableGame):
 
     def heard(self, game: DepthsGame, action: Action) -> str:
         return heard(game.sea, action)
+
+    def no_undo(self, game: DepthsGame, action: Action) -> str:
+        return turned_up(game.sea, next(m for m in C.moves(game.sea) if move_id(m) == action.id))
 
     def library(self, game: DepthsGame, seat: str) -> list[str]:
         return [h.card.name for h in game.sea.sides[SIDE[seat]].library]
@@ -445,7 +454,7 @@ class Depths(TableGame):
             sea = world.sea
             redeal(sea, me, random.Random(n))
             for shape in shapes_of(sea, 1 - me):
-                names = _may_be_names(game.sea, me, shape.id)
+                names = _may_be_names(game.sea, shape.id)
                 most = max(most, len(names))
                 if names:
                     _make_it(sea, shape, names[n % len(names)])
