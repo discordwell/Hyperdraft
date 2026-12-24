@@ -2,7 +2,7 @@ import '@fontsource/league-gothic/index.css';
 import '@fontsource/courier-prime/index.css';
 import '@fontsource/source-serif-4/index.css';
 import { makeWorld } from '../world.ts';
-import { gift, panel, lineup, proofChanges, proofGods, heights } from '../pictures.ts';
+import { brothers, gift, panel, lineup, proofChanges, proofGods, heights } from '../pictures.ts';
 import { drawCover } from '../cover.ts';
 import { drawStill } from '../cover.tsx';
 import { TITLE_STILL } from '../../shape.tsx';
@@ -39,7 +39,7 @@ add(`char.player.${TITLE_STILL.pose}`, 'figure', Math.round(640*TITLE_STILL.wide
 // Velvet is the last fight's foe (story 7.4): she hangs at 1 health, where she cannot fall.
 portraits('villain', ['idle','sit','attack','hit','hang']);
 for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless',
-  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','prizefighter','bailiff','pay_wagon','town_clock','receiver']) {
+  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','prizefighter','brother','bailiff','pay_wagon','town_clock','receiver']) {
   portraits(id, ['idle','attack','hit']);
 }
 // T7 r5 fixer (2026-12-20): the twelve parties that drew as the plain figure on the Theatre, once each has a height.
@@ -60,6 +60,8 @@ add(CHANGES_AT_FIGHT.id, 'panel', CHANGES_AT_FIGHT.width, CHANGES_AT_FIGHT.heigh
 // The story's pictures (scene.*, panel.intro_*) are painted (art-runs/yard-only-skating/asks): nothing here draws them.
 // Lord Alabaster's dome by itself, as the act's page has it on the horizon at the end of the road.
 add('thing.dome','figure',1200,480);
+// The Two Brothers on the two ends of their plank, as one: the map's, the wiki's and the sign's (render/wiki.ts).
+add('thing.brothers','figure',1600,1100);
 // The act a composed fight is of, by its screen's number (4, 5 and 10 are no fight).
 const ACT: Record<string, number> = { '1':1, '2':2, '3':3, '6':1, '7':2, '8':3, '9':4, '11':4 };
 for(const [w,h] of SCREEN_SIZES) {
@@ -109,6 +111,7 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   const s = stage(shot.width, shot.height, id.includes('beyond')?'beyond':'asked');
   root.replaceChildren(r.domElement);
   if (id === 'thing.dome') dome(s.actors, 0, -2.2, 0, 11.4);
+  else if (id === 'thing.brothers') brothers(s);
   else if (shot.kind === 'figure') portrait(s, id.split('.')[1]!, id.split('.')[2] as Move);
   if (shot.kind === 'place') {
     s.sky.add(makeWorld(id).root);

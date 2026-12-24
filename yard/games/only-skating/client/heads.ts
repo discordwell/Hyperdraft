@@ -22,6 +22,8 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>>> = {
   oathless: { x: 134, y: 0, side: 140 },
   cook: { x: 144, y: 48, side: 154 },
   prizefighter: { x: 28, y: 0, side: 118 },
+  // Of the two of them the left one, with his hat.
+  brother: { x: 37, y: 34, side: 66 },
   // All of his ruff, his rod and his train to either side of it.
   lord: { x: 194, y: 0, side: 140 },
   // Her collar stands up round her face, and her coat's tail is wide.
