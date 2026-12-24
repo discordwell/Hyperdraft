@@ -1,9 +1,6 @@
-/** Pictures outside a match: the door, a deck's head, and the two of the introduction. */
+/** Pictures outside a match: the two of the introduction, and a cat in the wiki. The door is in `door/`. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { say } from '../../audio';
-import type { Deck } from '../../types';
 import { FIRST, LATER, bake } from './bake';
-import { catsAhead, makeAhead } from './Board';
 import { Cat, Drawing, Num, Painted, catJob, dense, pxFor } from './Drawn';
 import { useStirring } from './idle';
 import { layoutOf, windowBox } from './layout';
@@ -124,7 +121,7 @@ function Kinds({ w, h }: { w: number; h: number }) {
 }
 
 /** The pages of the introduction, painted while the person is still at the door: a page that is turned to stands there whole. */
-function introAhead() {
+export function introAhead() {
   for (const what of ['room', 'hedge'] as const) void bake({ what, at: ROOM, px: 0.75 }, LATER);
   const cat = (k: string, u: number, pose: PoseName = 'sit', mood: Mood = 'up') => void bake(catJob(k, pose, u, mood), LATER);
   const sign = (name: Sign, u: number, n?: number) => void bake({ what: 'sign', name, px: pxFor(u), ...(n === undefined ? {} : { n }) }, LATER);
@@ -172,63 +169,17 @@ interface Told { cards: { key: { name: string }; art: string }[]; decks: { name:
 
 /** Which cats a deck holds, as its page in the wiki tells it; asked once. Without an answer nothing is painted ahead. */
 let told: Promise<Map<string, string[]>> | undefined;
-const decks = () => (told ??= fetch('/api/wiki/cats').then((r) => r.json() as Promise<Told>).then(({ cards, decks }) => {
+export const decksOf = () => (told ??= fetch('/api/wiki/cats').then((r) => r.json() as Promise<Told>).then(({ cards, decks }) => {
   const key = new Map(cards.map((c) => [c.key.name, c.art.slice(c.art.indexOf(':') + 1)]));
   return new Map(decks.map((d) => [d.name, d.cards.flatMap((c) => key.get(c.key.name) ?? [])]));
 }).catch(() => new Map<string, string[]>()));
 
-const doorAt = () => { const { w, h } = windowBox(); return layoutOf(w, h); };
 const PAINT_MS = 900; // nobody waits longer than this for a room
 
-/** Painted while the shelf still stands, so that its box opens into the room and not into plain dark blue (2026-12-23); the heads of the decks come right behind. */
+/** Painted while the shelf still stands, so that its box opens into the room and not into plain dark blue (2026-12-23). */
 export function doorAhead(): Promise<unknown> {
-  const at = doorAt(), room = (at.phone ? ['room'] as const : ['room', 'lap'] as const).map((what) => bake({ what, at, px: dense() }, FIRST));
-  for (const u of [SMALLER, LARGE]) for (const head of Object.keys(FOND)) void bake(catJob(head, 'sit', u));
+  const { w, h } = windowBox(), at = layoutOf(w, h), room = (['room', 'hedge', 'lap'] as const).map((what) => bake({ what, at, px: dense() }, FIRST));
   return Promise.race([Promise.all(room), new Promise((then) => setTimeout(then, PAINT_MS))]);
-}
-
-/** The door opens on the room itself, at dusk; it is painted here, and so are the cats of the two decks, and all is there when the match begins. */
-export function DoorPicture({ you, foe }: { you: string; foe: string }) {
-  const [at] = useState(doorAt);
-  useEffect(() => {
-    for (const head of Object.keys(FOND)) void bake(catJob(head, 'sit', LARGE), LATER); // whoever is picked next is there at once
-    makeAhead();
-    introAhead();
-  }, []);
-  useEffect(() => {
-    let live = true;
-    void decks().then((of) => live && catsAhead(of.get(you) ?? [], of.get(foe) ?? []));
-    return () => {
-      live = false;
-    };
-  }, [you, foe]);
-  return (
-    <div className="cats-door">
-      <Painted rank={FIRST} job={{ what: 'room', at, px: dense() }} late={1} />
-      {!at.phone && <Painted rank={FIRST} job={{ what: 'lap', at, px: dense() }} className="cats-door-lap" style={{ aspectRatio: `${at.W} / ${at.H - at.lap.y + 60}` }} />}
-    </div>
-  );
-}
-
-/** The head of the deck's house beside what it is fond of. */
-const FOND: Record<string, [sign: Sign, x: number, y: number, u: number] | undefined> = {
-  karen: ['couch', 75, 128, 1.16], reginald: ['sunbeam', 112, 44, 0.62], mayhem3: ['bowl', 118, 136, 0.56], gary: ['blanket', 26, 138, 0.62], greg: ['yarn-off', 122, 126, 0.42], zoomies: ['clock', 122, 118, 0.56],
-};
-
-/** How large the cat of a deck is, and that of the chosen one. */
-const SMALLER = 1.02, LARGE = 1.37;
-
-export function DeckFace({ deck }: { deck: Deck }) {
-  const box = useRef<HTMLDivElement>(null), [tall, setTall] = useState(false); // the one that is chosen has a picture higher than it is wide: a larger cat
-  useLayoutEffect(() => setTall(!!box.current && box.current.clientHeight > box.current.clientWidth * 1.2), []);
-  const head = deck.art?.split(':')[1] ?? 'karen', chosen = useRef(head);
-  useEffect(() => { // another cat hops into the large picture, and says so
-    if (tall && chosen.current !== head) say('lift', { after: 0.09 });
-    chosen.current = head;
-  }, [head, tall]);
-  const fond = FOND[head], behind = head === 'karen' || head === 'reginald', z = tall ? LARGE / SMALLER : 1, high = tall ? 210 : 150, floor = high - (tall ? 24 : 16);
-  const thing = fond && <Drawing name={fond[0]} n={fond[0] === 'clock' ? 3 : undefined} u={fond[3] * z} style={{ left: 75 + (fond[1] - 75) * (tall ? 1.14 : 1), top: floor + (fond[2] - 134) * z }} />;
-  return <div ref={box} className="cats-portrait"><Scene key={head} w={150} h={high} className="cats-deck" of={head}>{behind && thing}<Cat k={head} pose="sit" u={SMALLER * z} first style={{ left: 72, top: floor }} />{!behind && thing}</Scene></div>;
 }
 
 /** A cat's picture in the wiki, painted once it comes into sight. Where there is little room, only the face. */

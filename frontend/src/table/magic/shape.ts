@@ -1,6 +1,6 @@
 /** A Magic board as the server gives it: the shape is written down at the top of `src/table/games/mtg.py`. */
 import type { Lay } from './lay';
-import { isUnsure, type Board, type Who } from '../types';
+import { isUnsure, type Board, type Step, type Who } from '../types';
 
 export type Colour = 'W' | 'U' | 'B' | 'R' | 'G';
 export const COLOURS: readonly Colour[] = ['W', 'U', 'B', 'R', 'G'];
@@ -82,14 +82,15 @@ export interface Lane {
   blockers: string[];
   dies: boolean;
   kills: string[];
-  through: number;
+  /** null: not told (`Combat.result`), and nothing was before it (`lastTold`). */
+  through: number | null;
   /** An open choice on the way decides: up to this much gets through. */
   most?: number;
   /** Of this lane's, who may fall, as such a choice goes. */
   maybe?: string[];
   /** Somebody could still block it. */
   open?: boolean;
-  /** It has struck: nothing more gets through. The page's own, never sent. */
+  /** It has struck: nothing more gets through. Sent of a first strike, and set by the page as each blow lands. */
   struck?: boolean;
   /** While a move is weighed: who takes the attacker's place (a ninja). The page's own, never sent. */
   instead?: string;
@@ -99,7 +100,8 @@ export interface Combat {
   by: Who;
   stage: 'placing' | 'attacked' | 'blocked' | 'done';
   lanes: Lane[];
-  /** `between`: a life that is still open, from the least it can come to to the most, as they block and as the choices on
+  /** null while the other side chooses something of its own in the middle of it: that is not told, and so neither is how it ends.
+   * `between`: a life that is still open, from the least it can come to to the most, as they block and as the choices on
    * the way go. `comes`: who stands there after it and does not now. Who `dies`, and who `maybe` does, may stand beside the fight. */
   result: { you: number; foe: number; dies: string[]; maybe?: string[]; between?: Partial<Record<Who, [number, number]>>; comes?: { name: string; art: string; by: Who; n: number }[] } | null;
   could: { blocker: string; attacker: string; blocker_dies: boolean; attacker_dies: boolean }[];
@@ -130,6 +132,21 @@ export interface MagicBoard extends Board {
 
 /** The fight that stands in the middle of the table. Once the blows are done everybody stands in the rows again. */
 export const fightOf = (board: MagicBoard | undefined): Combat | null => (board?.combat && board.combat.stage !== 'done' && board.combat.lanes.length ? board.combat : null);
+/** The fight on the screen at `step`. Where how it ends is not told, what was told of it last stands until it is told again: no number on
+ * the table shows what never was (the critic, 2026-12-24: 7, 0, 8, 0, 9 on an attacker for whom she gave up three others). */
+export function lastTold(now: Combat | null, steps: readonly Step<MagicBoard>[], step: number): Combat | null {
+  if (!now || now.result) return now;
+  for (let i = Math.min(step, steps.length - 1); i >= 0; i--) {
+    const { board } = steps[i], was = fightOf(board);
+    if (!was || was.by !== now.by || board.turn !== steps[step].board.turn) break;
+    if (!was.result) continue;
+    return { ...was, stage: now.stage, lanes: now.lanes.map((l) => {
+      const then = was.lanes.find((o) => o.attacker === l.attacker && l.blockers.every((b) => o.blockers.includes(b)));
+      return then ? { ...then, ...l, dies: then.dies, kills: then.kills, through: then.through } : { ...l, through: null };
+    }) };
+  }
+  return { ...now, lanes: now.lanes.map((l) => ({ ...l, through: null })) };
+}
 /** The fight as it is drawn while a move is weighed: as the move would leave it. An attacker taken back goes home; one that
  * the move takes out of a fight already under way stays in its place, where what becomes of it is seen. */
 export function weighed(now: Combat | null, then: Combat | null): Combat | null {

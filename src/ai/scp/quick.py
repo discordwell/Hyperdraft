@@ -308,9 +308,10 @@ def thieves_main(s: Site, r: Any, p: dict) -> tuple:
     if acts > 0:
         offer(max(.2, 1.0 + (1.0 if money < p["bank"] else 0) - .12 * money), ("gain",))
         offer(.9 + .55 * (p["hand"] - len(hand)), ("draw",))
-    if acts > 1 and money < CARRY:
+    last = "last" in p and TARGET[THIEVES] - s.score[THIEVES] <= 4
+    if acts > 1 and (last or money < CARRY):  # first the money, then the Ocean, or a door before what may win the match
         for place in runs:
-            if needs_carrying(s, place) and runs[place] <= NO_WAY + p["bias"]:  # first the money, then the Ocean
+            if runs[place] <= NO_WAY + p["bias"] and (last or needs_carrying(s, place)):
                 offer(break_in_value(s, place, p, pooled, lend=2 * (acts - 1)) - .5, ("gain",))
     for c in hand:
         card = cards[c]
