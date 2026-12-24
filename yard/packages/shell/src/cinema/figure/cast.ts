@@ -11,7 +11,7 @@ import { footingOf } from "../keyed.ts";
 import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
 import type { Blow, BlowBy } from "./blows.ts";
-import { BLOWS } from "./blows.ts";
+import { BLOWS, SEEN } from "./blows.ts";
 import type { Behind, Dust } from "./copy.ts";
 import { copyOf, LYING_LIT } from "./copy.ts";
 import { crawler } from "./crawl.ts";
@@ -188,8 +188,6 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
 const LYING_MS = 1e4;
 /** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURT`); it is well up the numbers before it is much. */
 const LIGHT = 0.45, HEAVY = 1.6, MUCH = 1.4;
-/** The stage bends him less by a small blow already (director.ts `bentAt`), so what it says is raised by this power: the smallest blow is still seen on one who stands as still as an Attendant. */
-const SEEN = 0.6;
 /** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down; and how much more light it is in than he who lies there. */
 const FLIES = { out: 1.1, up: 1.5, down: 9, lit: 2 } as const;
 /** How long he takes to stand ready for what he will do next, s. */
@@ -273,7 +271,9 @@ export function stand(figure: Figure, as: Stands): Cast {
   const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, jaws }, bones.hold, () => lowest() - rests);
   // Without knees to sit down on, one who settles in a heap goes over whole.
   const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined), asked: Fall = FALLS[as.falls], falls: Fall = asked.ends !== undefined && (body === null || !kneed) ? FALLS.fold : asked;
-  kind.footing ??= footingOf(root, root);
+  // What he lifts off the floor to stand ready with leaves no shadow lying where it was.
+  const lifts = Object.keys(strikes ?? {}).some((how) => blowOf(null, how)?.waits !== undefined);
+  kind.footing ??= footingOf(root, root, lifts ? isWeapon : undefined);
   const breaks = as.breaks === undefined ? undefined : model.getObjectByName(as.breaks);
   if (breaks instanceof THREE.SkinnedMesh) {
     settle(root);
@@ -409,7 +409,8 @@ export function stand(figure: Figure, as: Stands): Cast {
     settle(root);
     out.copy(root.matrixWorld).invert();
     const under = held.reduce((low, p) => Math.min(low, cornerOf(p.mesh, p.at, at).applyMatrix4(out).y), Number.POSITIVE_INFINITY);
-    move(bone, standsOf(bone, root).at.add(new THREE.Vector3(0, (as.ground - under) * far, 0)), root);
+    // Down with it as he lets go; and up at once where it would be in the floor: its point stands on that, and it slips through his hand.
+    move(bone, standsOf(bone, root).at.add(new THREE.Vector3(0, (as.ground - under) * (under < as.ground ? 1 : far), 0)), root);
   }
 
   /** `calm`: how much of him is his own to breathe with. */

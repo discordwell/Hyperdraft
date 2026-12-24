@@ -9,6 +9,7 @@ import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import type { Route, View, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { Barred } from "./barred.tsx";
+import { CornerOver } from "./corner.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
@@ -81,6 +82,19 @@ function byForm(name: keyof PagesBetween): View<Shape> {
   };
 }
 
+/** A page of a run, with the signs at its top right corner. */
+function ofRun(Page: View<Shape>): View<Shape> {
+  return function Signed(props: Props) {
+    const m = props.model;
+    return (
+      <>
+        <Page {...props} />
+        <CornerOver {...props} isMap={route(m).view === "run" && m.scene >= overPictures(m).length} />
+      </>
+    );
+  };
+}
+
 /** The fight by form: phone/fight.tsx's on a phone box, the desk's elsewhere. */
 function FormedFight(props: Props) {
   return props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />;
@@ -97,12 +111,12 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
     title: Cover,
     newRun: Cover,
     deals: BOARDS_DRESS,
-    run: byForm("run"),
+    run: ofRun(byForm("run")),
     layer: layerOf,
-    fight: FormedFight,
-    reward: byForm("reward"),
-    rest: byForm("rest"),
-    services: { fence: byForm("fence"), study: byForm("study") },
+    fight: ofRun(FormedFight),
+    reward: ofRun(byForm("reward")),
+    rest: ofRun(byForm("rest")),
+    services: { fence: ofRun(byForm("fence")), study: ofRun(byForm("study")) },
     ending: byForm("ending"),
     drawers: { deck: byForm("deck"), draw: byForm("draw"), discard: byForm("discard"), map: byForm("map") },
     drawerRoom: (name, m, box) => PAGES.now().it?.drawerRoom(name, m, box) ?? null,

@@ -6,7 +6,9 @@ import { DEBT } from "../mechanics/types.ts";
 
 /** The most the picture jolts for a landing, px at 1440 wide; one of the smallest jolts nothing. */
 const LANDED = 14;
-export const joltOf = (force: number): number => LANDED * force;
+/** What each time more that a place counts it whole adds of that, and how many of them the picture takes. */
+const AGAIN = { each: 0.4, most: 5 } as const;
+export const joltOf = (force: number, times = 1): number => LANDED * force * (1 + AGAIN.each * Math.min(AGAIN.most, times - 1));
 
 /** From this much health on a blow into her jolts the picture, by `from` px, up to `most` for one of `all` or more; one of `light` or less barely bends her. */
 const HURT = { light: 4, jolts: 10, all: 24, from: 4, most: 10 } as const;

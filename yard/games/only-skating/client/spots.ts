@@ -97,6 +97,8 @@ export const SPOTS = {
   parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: { x: 0.318, y: 0.45 }, near: { x: 0.393, y: 0.42 }, moves: [] },
   // The only gate, its portcullis over the wagon.
   gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the gate's old oak bar", hour: "torches", ...LEVELS["holy-ground"], sign: null, moves: [] },
+  // The square before the same gate, with a clock tower standing in the way out.
+  "gate-clock": { in: "holy-ground", set: "gate", fights: ["a1-clock"], rides: "the gate's old oak bar", hour: "clock-dusk", ...LEVELS["holy-ground"], perches: [{ x: 0.755, y: 0.69 }], sign: null, moves: [] },
 
   // ---- The undercity.
 
@@ -127,6 +129,8 @@ export const SPOTS = {
   "toll-more": { in: "no-mans-land", set: "toll", fights: ["a2-bigger"], rides: "the licence office's counter", hour: "sunless-evening", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.384, y: 0.352, pen: true }, near: { x: .374, y: .352, size: .62, pen: true }, moves: ["forms"] },
   // A whole crater lifted out of the ground on four chains.
   crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .292, y: .465 }, near: { x: .292, y: .465, size: .8 }, moves: ["chains"] },
+  // The same crater, let down beside the ground the Levy fight for money on: chains for ropes, and a lamp over it.
+  "crater-ring": { in: "no-mans-land", set: "crater", fights: ["a2-ring"], rides: "its rim", hour: "ring-lamp", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [], lit: [0.745], sign: null, moves: ["chains"] },
   // A tank gun pointing straight up, and a man floating over it.
   gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.398, y: 0.504, size: 0.9 }, near: { x: 0.396, y: 0.504, size: 0.62 }, moves: ["floater"] },
   // Burnt, and the man's harness empty.
@@ -186,6 +190,8 @@ export const SPOTS = {
   pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: null, moves: ["marks", "sand1", "sand2"] },
   // The same pool with four pieces of the park hung over it: each comes loose, comes down on her, and stands there from then on.
   hung: { in: "deep-end", fights: ["a3-collection"], rides: "the coping, under his collection", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: null, moves: ["loose-spin", "fall-spin", "loose-grind", "fall-grind", "loose-hands", "fall-hands", "loose-flip", "fall-flip"] },
+  // The same pool, and there is more of it: its wall goes down in steps, and his cart hangs over her.
+  deep: { in: "deep-end", fights: ["a3-deep"], rides: "the coping of one step after another", hour: "sand-dust", lit: [0.86], hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: null, moves: ["deep", "cart", "boom"] },
 } as const satisfies Readonly<Record<string, Spot>>;
 
 export type SpotId = keyof typeof SPOTS;

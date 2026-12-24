@@ -16,7 +16,7 @@
 // The run bar is the phone's (phone/bar.tsx): her health is her plate's. A choice from the hand the engine waits on says
 // so in the bar's middle, never over the hand, and DONE takes the kicktail's place (L100).
 
-import { capitalize } from "../../../../packages/core/src/index.ts";
+import { capitalize, cardLabel } from "../../../../packages/core/src/index.ts";
 import type { EnemyView, FoeTrait } from "../../../../packages/core/src/index.ts";
 import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -42,7 +42,7 @@ import { BoardSign, NoLanding, noLanding } from "../board-sign.tsx";
 import { BossName, bossName } from "../boss-name.tsx";
 import { ParkDark, darkOf } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { AIMED_LOOK, CLICKS, cardArt, nothingDone, FEED_LINE, FallsMark, LosesTurn, OWN_LAYER, HitMark, OnceOff, RideAsked, StageTake, choiceSays, costSays, freePlay, lineChips, noted, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, stayOn, stoppedBy, WheelRim, wholeLine } from "../fight.tsx";
+import { AIMED_LOOK, CLICKS, cardSeen, nothingDone, FEED_LINE, FallsMark, LosesTurn, OWN_LAYER, HitMark, OnceOff, RideAsked, StageTake, choiceSays, costSays, freePlay, lineChips, noted, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, stayOn, stoppedBy, WheelRim, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
@@ -50,7 +50,7 @@ import { LiftFlight } from "../lifted.tsx";
 import { SignAnswers } from "../answers.tsx";
 import { LetOff, saidThen } from "../let-off.tsx";
 import { ThrownCards } from "../thrown.tsx";
-import { PayFlight, PaysHere, SpotMoves, SpotThing, guardOf, thingAt, wakes, wouldDo } from "../spot-board.tsx";
+import { PayFlight, PaysHere, SpotMoves, SpotThing, WayUp, guardOf, thingAt, wakes, wouldDo } from "../spot-board.tsx";
 import { PlaceSign, saidBeside } from "../spot-sign.tsx";
 import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
 import { FightKerb, foeFigures } from "../kerb-fight.tsx";
@@ -58,6 +58,7 @@ import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
 import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, asksFirst, blockThen, landingAt, landings, lineFace, offSign, runsOnTo, signLeast, skateEnd, speaksOfGrip, written } from "../line.tsx";
 import type { N } from "../num.tsx";
+import type { SmallCard } from "../card-plus.tsx";
 import { CardPile, PILE_PHONE, PileDoor } from "../pile.tsx";
 import { Foretold, Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, fallsWith, hitsMore, landsWith, useWould } from "../would.ts";
@@ -227,7 +228,7 @@ function Wheel(props: { readonly n: number | null; readonly then?: N | undefined
 }
 
 /** A pile of her cards and its count, a tap's size; a count not known yet (the fight's first turn has not begun) is blank, never 0. */
-function Pile(props: { readonly of: "draw" | "discard"; readonly top?: string | null; readonly n: number | null; readonly then?: N | undefined; readonly onOpen: (drawer: string) => void }) {
+function Pile(props: { readonly of: "draw" | "discard"; readonly top?: SmallCard | null; readonly n: number | null; readonly then?: N | undefined; readonly onOpen: (drawer: string) => void }) {
   return (
     <PileDoor of={props.of} n={props.n} phone onOpen={props.onOpen} style={{ width: PILE, height: PILE, alignItems: "flex-end", justifyContent: "center", lineHeight: 1 }}>
       <CardPile n={props.n} top={props.top ?? null} {...PILE_PHONE}>
@@ -262,7 +263,7 @@ function HandControl(props: { readonly card: HandCard; readonly note: string | u
   const free = props.plays.find((p) => p.target === null) ?? null;
   const never = h.type === "junk";
   const how = props.choosing ? TAP_LINE.pick : free !== null ? (props.aimed ? TAP_LINE.up : TAP_LINE.play) : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : props.feeds ? FEED_LINE : never ? TAP_LINE.never : TAP_LINE.not;
-  const tip = useTip({ title: h.name, line: noted(props.note, how) });
+  const tip = useTip({ title: cardLabel(h), line: noted(props.note, how) });
   if (props.choosing)
     return (
       <ActionButton actionKey={props.chosen} tip={tip} style={props.style} attrs={fan}>
@@ -272,12 +273,12 @@ function HandControl(props: { readonly card: HandCard; readonly note: string | u
   // A card that cannot be played now is no control: a tap opens its words, as a disabled button's never would on a phone.
   if (props.plays.length === 0 && !props.feeds)
     return (
-      <span {...tip} {...fan} role="img" aria-label={h.name} style={{ ...props.style, display: "block" }}>
+      <span {...tip} {...fan} role="img" aria-label={cardLabel(h)} style={{ ...props.style, display: "block" }}>
         {props.children}
       </span>
     );
   return (
-    <UiButton control="aim" label={h.name} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={fan} tip={tip}>
+    <UiButton control="aim" label={cardLabel(h)} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={fan} tip={tip}>
       {props.children}
     </UiButton>
   );
@@ -374,7 +375,7 @@ export function PhoneFight(props: Props) {
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   const held = presentedHand(m)!;
   const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
-  const aimName = aim === null ? "" : (held.hand.find((x) => x.uid === aim)?.name ?? "the card");
+  const picked = aim === null ? undefined : held.hand.find((x) => x.uid === aim), aimName = aim === null ? "" : picked === undefined ? "the card" : cardLabel(picked);
   const heldUid = dragged ?? aim;
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
   // A card held that plays with no foe lights the stage it can go on (LN503; looker-rules 3).
@@ -437,7 +438,7 @@ export function PhoneFight(props: Props) {
     return f.plate.w - healthW(f, e) < signLeast(e?.maxHp ?? 0);
   });
   return (
-    <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", ...wouldPace(still) }}>
+    <div data-region="fight" {...(m.landed == null ? {} : { "data-lands": "" })} style={{ position: "absolute", inset: 0, userSelect: "none", ...wouldPace(still) }}>
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
@@ -477,7 +478,7 @@ export function PhoneFight(props: Props) {
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch says={teaches(o, enc.turn, mech?.line ?? null)} />}
       {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? rides} gets={getsNext(o, held.hand, heldUid, peeked?.uid ?? null, m.shell.replayKind === "own")} same={looksAt} cards={stayOn(lineChips(mech.line, o, m.wiped), would == null ? rides : null)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} gripSaid={speaksOfGrip(held.hand)} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={13} />} />}
       {/* The bar's middle is the choice's while one waits. */}
-      {mech !== null && choice === null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} fresh={nothingDone(enc, mech.line, held)} beside={trick === null ? null : saidBeside(trick.key, trick.says, box.size.w, l)} art={(uid) => cardArt(o, uid)} phone />}
+      {mech !== null && choice === null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} fresh={nothingDone(enc, mech.line, held)} beside={trick === null ? null : saidBeside(trick.key, trick.says, box.size.w, l)} card={(uid) => cardSeen(o, uid)} phone />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} phone />}
@@ -493,13 +494,14 @@ export function PhoneFight(props: Props) {
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={48} />
       <FourLit {...counted} />
       <LandingCount {...counted} />
+      <WayUp landed={counted.landed} obs={counted.obs} />
       <FightEnds ends={m.ends ?? null} hero={herPlaceAtTheEnd(l, falls)} falls={falls} />
       <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
       <PayFlight paid={m.paid ?? null} phone />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
       <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} phone />
-      <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
+      <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null)} size={20} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box, overPot))} />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}

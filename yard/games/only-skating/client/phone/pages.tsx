@@ -11,8 +11,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView } from "../../../../packages/core/src/index.ts";
-import { relicsOffered } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
+import { cardLabel, relicsOffered } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, Legal, Size, ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -50,9 +50,11 @@ import { StashPlace } from "../stash.tsx";
 import { TurnedUp } from "../trace.tsx";
 import type { Owned } from "../her-board.tsx";
 import { BOARD_HIGH } from "../her-board.tsx";
-import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
+import { PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PHONE_KERB_H, Tail } from "../kerb.tsx";
 import { KerbBar } from "../kerb-bar.tsx";
+import { MapOver, mapRoom } from "../map-over.tsx";
+import { underCorner } from "../margins.ts";
 import { CardBarred } from "../barred.tsx";
 import { SmallCard } from "./card.tsx";
 
@@ -67,8 +69,10 @@ const OFFER_LEAST = 280;
 /** The ground under that column where the page's picture keeps its light (views.tsx `atPump`): the gods' words cross a face there. */
 const OVER_PEOPLE = "color-mix(in srgb, var(--back) 72%, transparent)";
 
-/** The room over the kerb, inside the page's edge. */
-const roomOf = (props: Props): { readonly w: number; readonly h: number } => ({ w: props.box.size.w - 2 * PHONE.edge, h: props.box.size.h - PHONE_KERB_H - 2 * PHONE.edge });
+/** Where a page's own part begins: under the signs at its top. */
+const topOf = (props: Pick<Props, "box">): number => underCorner(props.box.size.w, true);
+/** The room between the signs and the kerb, inside the page's edge. */
+const roomOf = (props: Props): Size => ({ w: props.box.size.w - 2 * PHONE.edge, h: props.box.size.h - PHONE_KERB_H - topOf(props) - PHONE.edge });
 
 /** Whether a legal action is one of the gods' offer's acts, which the offer's column draws. */
 const isOffer = (l: Legal<Shape>): boolean => readHub(l.key as string) !== null;
@@ -83,7 +87,7 @@ const offerW = (props: Props): number => Math.round(Math.max(OFFER_LEAST, props.
  * A page of the run on a phone: the bar, and under it the page's own part in a column that scrolls down where it holds
  * more than the box shows, with the gods' offer in a column of its own at its right while it stands.
  */
-function Page(props: Props & { readonly region: string; readonly map?: boolean; readonly children: ReactNode; readonly align?: CSSProperties["justifyContent"]; readonly behind?: ReactNode; /** Its way on, on the kerb. */ readonly way?: ReactNode }) {
+function Page(props: Props & { readonly region: string; /** Its part is the whole page, under the signs too. */ readonly whole?: true; readonly children: ReactNode; readonly align?: CSSProperties["justifyContent"]; readonly behind?: ReactNode; /** Its way on, on the kerb. */ readonly way?: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.model);
   const offer = offerStands(o);
@@ -91,9 +95,9 @@ function Page(props: Props & { readonly region: string; readonly map?: boolean; 
   return (
     <>
       {props.behind}
-      <KerbBar {...props} {...(props.map === undefined ? {} : { map: props.map })} />
-      <div className="col" style={{ position: "absolute", left: 0, top: 0, width: props.box.size.w - side, bottom: PHONE_KERB_H, gap: 0 }}>
-        <div ref={list} data-region={props.region} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", alignItems: "center", justifyContent: props.align ?? "safe center", gap: PHONE.gap, padding: PHONE.edge, boxSizing: "border-box" }}>
+      <KerbBar {...props} />
+      <div className="col" style={{ position: "absolute", left: 0, top: props.whole === true ? 0 : topOf(props), width: props.box.size.w - side, bottom: PHONE_KERB_H, gap: 0 }}>
+        <div ref={list} data-region={props.region} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", alignItems: "center", justifyContent: props.align ?? "safe center", gap: PHONE.gap, padding: props.whole === true ? 0 : `0 ${PHONE.edge}px ${PHONE.edge}px`, boxSizing: "border-box" }}>
           {props.children}
         </div>
         <ScrollMore list={list} name={props.region} />
@@ -113,14 +117,14 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number; 
   const o = props.o;
   const offer = offerOf(o);
   const w = props.w - 2 * PHONE.edge;
-  const h = props.box.size.h - PHONE_KERB_H - 2 * PHONE.edge;
+  const h = roomOf(props).h;
   // Walk on stands at the column's foot, out of the list that scrolls, so it is in sight on every phone (T7 r6,
   // looker-screen 3: it stood below the fold on every page that offered it, under the gods' line and one gift).
   const walk = props.tail === true ? null : offerParts(offer).walk;
   const rect = { x: 0, y: 0, w, h: walk === null ? h : h - PHONE.tap - PHONE.edge };
   const gifts = { offer, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
   const column = (look: (key: string) => void) => (
-    <div className="col" style={{ position: "absolute", right: 0, top: 0, width: props.w, bottom: PHONE_KERB_H, gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)", ...(atPump(o) || props.over === true ? { background: OVER_PEOPLE } : {}) }}>
+    <div className="col" style={{ position: "absolute", right: 0, top: 0, width: props.w, bottom: PHONE_KERB_H, paddingTop: topOf(props) - PHONE.edge, boxSizing: "border-box", gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)", ...(atPump(o) || props.over === true ? { background: OVER_PEOPLE } : {}) }}>
       <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", margin: PHONE.edge, ...(walk === null ? {} : { marginBottom: 0 }) }}>
         <Offer {...gifts} walkApart onLook={look} />
       </div>
@@ -161,21 +165,21 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
 /** A card offered or chosen: the button that takes it, its face inside, its upgrades in its explanation held by a finger (LN528). */
 function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly sold?: boolean | undefined; /** The name it is looked at closer by, where taking it costs something (closer.tsx). */ readonly at?: string | undefined; readonly onLook?: ((name: string) => void) | undefined }) {
   const line = props.k === null && props.price !== undefined ? `You need ${props.price} coin.` : props.take;
-  const tip = useTip({ title: props.face.name, line });
+  const tip = useTip({ title: cardLabel(props.face), line });
   const shown = faceOf(props.face, props.uid);
   const face = props.size === LISTED.phone ? <ListFace face={shown} zone={props.zone} at={LISTED.phone} /> : props.size.w < CARD.w ? <CardBarred face={shown} w={props.size.w} small><SmallCard face={shown} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} /></CardBarred> : <PageCard face={shown} size={props.size} zone={props.zone} />;
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
   if (props.sold === true)
     return (
-      <span className="col" data-sold="" aria-hidden="true" style={{ alignItems: "center", gap: 2, flex: "none" }}>
-        <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
+      <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
+        <Sold style={{ width: props.size.w, height: props.size.h }} />
         {props.price !== undefined && <span style={{ height: 20 }} />}
       </span>
     );
   return (
     <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
       {props.at !== undefined && props.onLook !== undefined ? (
-        <LookAt at={props.at} label={props.face.name} tip={{ title: props.face.name, line }} onLook={props.onLook} style={BARE}>
+        <LookAt at={props.at} label={cardLabel(props.face)} tip={{ title: cardLabel(props.face), line }} onLook={props.onLook} style={BARE}>
           {face}
         </LookAt>
       ) : (
@@ -236,7 +240,7 @@ const ZINE_MOST = { w: 1400, h: 640 } as const;
  * Where a page of `size` is scrolled to in a `box` smaller than it: the middle of the ways `open` and of where she stands,
  * so they're in sight together (T7 r6, looker-screen 1: brought to the first way open alone, three of four ways open and
  * her stop were out of the box at 750 by 340). Where the box can't hold them all the ways come before her stop, and the
- * highest of them is whole: the box says that it holds more below (`ScrollMore`), and says nothing of what is above it.
+ * highest of them is whole, under the page's signs: the box says that it holds more below (`ScrollMore`), and says nothing of what is above it.
  */
 export function zineScroll(map: MapFacts, open: readonly string[], size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } {
   const g = zineGeometry(map, size.w, size.h, game, true);
@@ -246,7 +250,7 @@ export function zineScroll(map: MapFacts, open: readonly string[], size: { reado
   const ps = spots(open.length > 0 && span(spots(all)) > box.h ? open : all);
   if (ps.length === 0) return { x: 0, y: 0 };
   const mid = (of: "x" | "y"): number => (Math.min(...ps.map((p) => p[of])) + Math.max(...ps.map((p) => p[of]))) / 2;
-  const heads = map.stops.filter((s) => open.includes(s.id)).map((s) => g.at(s.id).y - g.sizeOf(s, true) / 2 - PHONE.gap);
+  const heads = map.stops.filter((s) => open.includes(s.id)).map((s) => g.at(s.id).y - g.sizeOf(s, true) / 2 - PHONE.gap - g.skyH);
   return { x: Math.max(0, Math.min(size.w - box.w, mid("x") - box.w / 2)), y: Math.max(0, Math.min(mid("y") - box.h / 2, ...heads)) };
 }
 
@@ -254,11 +258,12 @@ export function zineScroll(map: MapFacts, open: readonly string[], size: { reado
  * The act's page in a box of `room` that scrolls both ways where the page is larger (zineSize), brought on its first
  * draw to the stops open now (else where she stands), so the ways on are in sight.
  */
-function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number; readonly bound?: string | null }) {
+function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number; readonly bound?: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const { map, room } = props;
   const size = zineSize(map, room);
-  const focus = [...Object.keys(props.open), ...(map.at === null || map.at === undefined ? [] : [map.at])];
+  const open = props.looked === true ? (map.next ?? []) : Object.keys(props.open);
+  const focus = [...open, ...(map.at === null || map.at === undefined ? [] : [map.at])];
   const focusKey = focus.join(" ");
   const [right, setRight] = useState(false);
   // The box is brought to its focus only when the focus or the sizes change, never on a draw for anything else: the map
@@ -270,7 +275,7 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
     if (el === null) return;
     if (placed.current !== at && focus.length > 0) {
       placed.current = at;
-      const to = zineScroll(map, Object.keys(props.open), size, { w: room.w, h: el.clientHeight });
+      const to = zineScroll(map, open, size, { w: room.w, h: el.clientHeight });
       el.scrollLeft = to.x;
       el.scrollTop = to.y;
     }
@@ -279,7 +284,7 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
   return (
     <div style={{ position: "relative", width: room.w, height: room.h, flex: "none", display: "flex", flexDirection: "column" }}>
       <div ref={ref} data-region="map-scroll" onScroll={(e) => setRight(e.currentTarget.scrollLeft + e.currentTarget.clientWidth < e.currentTarget.scrollWidth - 2)} style={{ width: room.w, flex: "1 1 0", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
-        <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} />
+        <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} />
       </div>
       <ScrollMore list={ref} name="map-scroll" />
       {/* The page goes on to the right: a chevron at the box's right edge says so (looker-screen 1: only the down chevron
@@ -305,9 +310,9 @@ function PhoneRun(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const map = layerOf(m).map;
-  const r = columnRoom(props);
+  const r = { w: props.box.size.w - (offerStands(o) ? offerW(props) : 0), h: mapRoom(props.box).h };
   return (
-    <Page {...props} region="run" map={false}>
+    <Page {...props} region="run" whole>
       {o !== null && map !== undefined && (
         <div style={{ position: "relative" }}>
           <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />
@@ -320,13 +325,9 @@ function PhoneRun(props: Props) {
   );
 }
 
-/** The act's page in the drawer's sheet (Drawer.tsx `drawerWidth(true)`): across the sheet, the box's height less the sheet's head. */
+/** The act's page over any page of the run (map-over.tsx). */
 function PhoneMapDrawer(props: Props) {
-  const o = pageObs(props.model);
-  const map = layerOf(props.model).map;
-  if (o === null || map === undefined) return null;
-  const sheet = Math.max(360, Math.round(props.box.size.w * 0.64));
-  return <ZineBox map={map} open={{}} room={{ w: sheet - 2 * PHONE.edge - 4, h: props.box.size.h - 72 }} act={o.run.act} reads={readsOf(o.run, props.model.came)} />;
+  return <MapOver {...props}>{(map) => <ZineBox {...map} />}</MapOver>;
 }
 
 // ---- a Rest: rest, or fix a card --------------------------------------------------------------------------------------------

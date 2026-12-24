@@ -186,6 +186,8 @@ export const VEILED: Readonly<Record<string, number>> = {};
 export const darkKey = (plate: string): string => plate;
 
 /** The bosses, by their figures' art keys. */
+/** Who was there before her and comes in from nowhere: a tower. */
+const BUILT: ReadonlySet<string> = new Set([ART.foe("town_clock")]);
 const BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.cases).flatMap((c) => (c.tier === "boss" ? c.enemies.map((e) => ART.foe(typeof e === "string" ? e : (e as { readonly enemy: string }).enemy)) : [])));
 
 export const stage: StageTable = {
@@ -201,7 +203,7 @@ export const stage: StageTable = {
   },
   // A hit flashes one frame of bone; a beaten foe prints out of register and is gone.
   // A boss comes to a stop that is felt; she comes on her board.
-  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const, enters: "glides" as const }), ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
+  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const, enters: "glides" as const }), ...(BUILT.has(key) ? { enters: "stands" as const } : BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
   // Every backdrop is its picture: a place's vigil final, or its stand-in drawn.
   backdrop: (key) => ({ picture: key }),
   pool: "rings",

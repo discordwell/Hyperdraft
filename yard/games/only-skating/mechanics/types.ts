@@ -341,8 +341,8 @@ export type SpotTrickView = {
  * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end.
  */
 export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate";
-/** One of them with its number as it is written, and the kind of trick it is about. */
-export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind };
+/** One of them with its number as it is written, and the kind of trick it is about. `most`: the fight is about this number, so a button has it large. */
+export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind; readonly most?: true };
 /**
  * What the small sign of a place shows (docs/yard/only-skating/signs.md): beside its own thing the number that counts now
  * (`n`), or none where the thing alone says it; and what the rule does. `kind`: the kind of trick it turns on. `card`: the
@@ -564,7 +564,7 @@ export type RunTally = { readonly did: Bar; readonly turn: number; readonly firs
  */
 export type Company = { readonly meals: readonly Meal[]; readonly before: number; readonly stamped: readonly number[]; readonly fresh?: readonly number[]; readonly waits?: Waits | null };
 /** A card the worms have eaten, and the symbols it puts on the bar; `card` is null for what an earlier build kept only the symbols of. */
-export type Meal = { readonly card: string | null; readonly bar: BarRead };
+export type Meal = { readonly card: string | null; /** It was a fixed one. */ readonly fixed?: true; readonly bar: BarRead };
 /** `out`: she has played it in this fight, and has it every turn of it. */
 export type Waits = { readonly uid: number; readonly turns: number; readonly out?: true };
 /** Points a card has for good past the printed ones, by its uid. */
@@ -572,7 +572,7 @@ export type Notches = Readonly<Record<string, number>>;
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
 export type LandingItem = {
-  readonly what: "tricks" | "spin" | "plain" | "seven20" | "blessing" | "part" | "board" | "sand" | "mark" | "thing";
+  readonly what: "tricks" | "spin" | "plain" | "seven20" | "blessing" | "part" | "board" | "place" | "sand" | "mark" | "thing";
   /** The item's number: points added, or a multiplier (`spin`, `blessing` at a share). */
   readonly n: number;
   /** `n` is what each of them takes, however large the landing was (a pot's heat). */
@@ -596,7 +596,7 @@ export type TimesPart = {
   readonly from?: readonly Gives[];
 };
 /** A card or part of hers (`key`, by which its picture is found) and what it adds to the multiplier. */
-export type Gives = { readonly key: string; readonly name: string; readonly adds: number };
+export type Gives = { readonly key: string; readonly name: string; /** A fixed card, whose picture bears its + as its name does. */ readonly fixed?: true; readonly adds: number };
 
 /**
  * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the
