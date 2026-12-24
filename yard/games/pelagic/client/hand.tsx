@@ -5,6 +5,7 @@
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -20,6 +21,7 @@ import type { Colour } from "../mechanics/types.ts";
 import { COLOURS, COLOUR_WORD } from "../mechanics/types.ts";
 import type { Board, Fish } from "./board/board.ts";
 import { playingOf } from "./board/board.ts";
+import { Barred, fainter } from "./board/crossed.tsx";
 import { live, sentence } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeTop, measureOf } from "./board/measure.ts";
@@ -38,7 +40,7 @@ import type { FightLayout, Model, Now, PgObs, Shape, TurnView } from "./shape.ts
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { HAND_WORDS } from "./table.tsx";
-import { ahead } from "./turn.tsx";
+import { ahead, doesAgain } from "./turn.tsx";
 import { doneRect, wayRects, waysAt } from "./ways.tsx";
 
 /** The card picked up or dragged: what it can do with what it has named, and the play it makes where it is. */
@@ -116,6 +118,9 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     // A stranger, 2026-12-23: two tricks both said 0, and only the first of them was free; a Moray took the Glow the next one needed.
     const then = held !== null && held.now.uid !== h.uid ? (o.after?.fall.hand.find((x) => x.card === h.uid) ?? null) : null;
     const shut = then === null ? !h.playable : !o.after!.plays.includes(h.uid);
+    // How often it would happen if she played it next: as the card she holds leaves that, but for that card itself.
+    const times = t === null || view?.kind !== "trick" || shut ? 1 : (held?.now.uid === h.uid ? fall : (o.after?.fall ?? fall)).tricks;
+    const often = times < 2 ? null : <Often n={times} works={keysOf(view!, (key) => listed.has(key), held?.now.uid === h.uid ? held.key : null).some((key) => doesAgain(t!, key))} />;
     const face = faceInHand(h, h.uid, then ?? view);
     // One that finds nothing to cross out says so before it is played.
     const rule = [meant(o.terms, face.text), view === null || view.hushes === null || view.hushes === "stops" ? "" : NO_HUSH[view.hushes]].filter((x) => x !== "").join("\n");
@@ -145,7 +150,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       ways: [...at].filter(([drop]) => mine !== null || (drop !== DROP.pool && drop !== DROP.rule)).map(([drop, key]) => ({ key, at: drop })),
       ...(any === undefined ? {} : { any }),
       gives: ink,
-      ...(shut ? { over: () => <Shade ink={inks} /> } : {}),
+      ...(shut ? { over: () => <Shade ink={inks} /> } : often === null ? {} : { over: () => often }),
       ...(any?.most === 1 && !eitherWay({ at, any }) ? { tip: { title: called(h), line: `${rule}${mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing."}` } } : {}),
     };
   });
@@ -270,6 +275,27 @@ const over = (r: Rect, foot: number): Rect => (r.y + r.h <= foot || foot < r.y +
 /** A card that cannot be played now, under a shade: seen before it is tried. Lighter on one she can still ink with. While END TURN plays that is every card, and those she can play light up as her turn starts. */
 function Shade(props: { readonly ink?: boolean }) {
   return <span data-shade={props.ink === true ? "ink" : ""} style={{ position: "absolute", inset: 0, borderRadius: 9, background: "var(--ink)", opacity: props.ink === true ? 0.2 : 0.42 }} />;
+}
+
+/** The plays of a trick to ask whether it does anything twice: the one it is held at, or each it could make now. */
+function keysOf(view: HandView, takes: (key: ActionKey) => boolean, key: ActionKey | null): readonly ActionKey[] {
+  if (key?.startsWith("play:")) return [key];
+  const { at, any } = playsOf(view, takes);
+  return [...at.values(), ...(any?.of ?? []).flatMap((drop) => any!.go([drop]) ?? [])];
+}
+
+/**
+ * On a trick that would happen more than once (Same Again): how often. A bar goes through it where only the first time does
+ * anything, as through every sign here of what does not happen (board/crossed.tsx). Played, 2026-12-24: No Vacancy took a
+ * mana for a second time that found the place shut, and nothing had said so.
+ */
+function Often(props: { readonly n: number; readonly works: boolean }) {
+  const size = useForm() === "phone" ? 13 : 19;
+  return (
+    <span data-happens={props.n} data-idle={props.works ? undefined : ""} role="img" aria-label={props.works ? `Happens ${props.n} times` : "Happens again for nothing"} className="display" style={{ position: "absolute", right: "5%", top: "16%", padding: `${Math.round(size * 0.16)}px ${Math.round(size * 0.42)}px`, borderRadius: 99, background: "var(--ink)", color: "var(--game-glow)", border: "2px solid var(--line)", fontSize: size, fontWeight: 800, lineHeight: 1, pointerEvents: "none" }}>
+      <Barred on={!props.works}><span style={fainter(!props.works)}>×{props.n}</span></Barred>
+    </span>
+  );
 }
 
 /** The glow inside the open water's edge, each 10 px further in, in hundredths. Four strips and no blurred shadow: painted by the graphics card, a blur as large as the water held the next frame for 0.1 to 0.4 s in some rounds, the strips in none (2026-12-23). */
