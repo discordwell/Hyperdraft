@@ -27,7 +27,8 @@ import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
 import { filesOf } from "./art/resolve.ts";
-import type { FightsKept } from "./lookback/kept.ts";
+import type { FightKept, FightsKept } from "./lookback/kept.ts";
+import type { Stood } from "./session/stood.ts";
 import { fightsKeptOf } from "./lookback/kept.ts";
 import { runKeptOf } from "./session/past.ts";
 
@@ -94,9 +95,9 @@ export type Envelope<G extends GameShape> = {
   /** The run's record so far (session/record.ts `RunRecord.snapshot`), or null. */
   readonly rec: unknown;
   /**
-   * What UNDO can take back, or null: the state at the bottom of the undo stack and the keys taken from it since. A
-   * reload steps the keys again from it (the engine is deterministic), so the history costs one state more, not one a
-   * step. A save from before it was kept reads as none.
+   * What UNDO can take back, or null: the oldest state it goes back to and the keys taken from it since. A reload steps the
+   * keys again (the engine is deterministic), so the way back costs two states more, not one a step. A save from before it
+   * was kept reads as none.
    */
   readonly undo: UndoHistory<G> | null;
   /**
@@ -114,15 +115,56 @@ export type Envelope<G extends GameShape> = {
   readonly fights?: FightsKept<G>;
 };
 
-/** `turn`: the turn held whole (`Slice.holds`), of which these are the keys: those UNDO stops at are among them. */
-export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[]; readonly turn?: string };
+/**
+ * The way back as a save keeps it (session/way.ts). `keys` lead from `base` to where the run stands, `ahead` from there on
+ * over what was gone back over. `near`: the state after so many of the keys, whose steps since are here again as the page
+ * opens; the older ones are stepped when they are needed. `turn`: the turn held whole (`Slice.holds`), and `from`, after how
+ * many of the keys it began (absent: at the first). `profile`: the player's as the run went on, of a run that has ended.
+ * `fights`: those the run had at `base` (lookback/kept.ts), the state of the one it stood in named where the save has it
+ * already: `base`, or the fight it stands in now.
+ */
+export type UndoHistory<G extends GameShape> = {
+  readonly base: StateOf<G>;
+  readonly keys: readonly string[];
+  readonly ahead?: readonly string[];
+  readonly turn?: string;
+  readonly from?: number;
+  readonly near?: { readonly at: number; readonly state: StateOf<G> };
+  readonly profile?: unknown;
+  readonly fights?: { readonly before: FightsKept<G>["before"]; readonly now: (Omit<FightKept<G>, "base"> & { readonly base: "here" | "now" | { readonly state: StateOf<G> } }) | null };
+};
 
-/** A save's undo history as written, or null when it is not one. */
+const isKeys = (x: unknown): x is string[] => Array.isArray(x) && x.every((k) => typeof k === "string");
+const isCount = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0;
+
+/** A save's undo history as written, or null when it is not one. Its states are read by the engine that wrote them. */
 function undoOf<G extends GameShape>(raw: unknown): UndoHistory<G> | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const u = raw as Partial<Record<keyof UndoHistory<G>, unknown>>;
-  if (u.base === undefined || u.base === null || !Array.isArray(u.keys) || u.keys.length === 0 || !u.keys.every((k) => typeof k === "string")) return null;
-  return { base: u.base as StateOf<G>, keys: u.keys as string[], ...(typeof u.turn === "string" ? { turn: u.turn } : {}) };
+  const u = raw as Partial<UndoHistory<G>>;
+  if (u.base === undefined || u.base === null || !isKeys(u.keys) || (u.keys.length === 0 && u.ahead === undefined)) return null;
+  const near = u.near !== undefined && u.near !== null && isCount(u.near.at) && u.near.at <= u.keys.length && u.near.state !== undefined && u.near.state !== null ? u.near : undefined;
+  return {
+    base: u.base,
+    keys: u.keys,
+    ...(isKeys(u.ahead) ? { ahead: u.ahead } : {}),
+    ...(typeof u.turn === "string" ? { turn: u.turn, ...(isCount(u.from) ? { from: u.from } : {}) } : {}),
+    ...(near === undefined ? {} : { near }),
+    ...(u.profile === undefined ? {} : { profile: u.profile }),
+    ...(typeof u.fights === "object" && u.fights !== null ? { fights: u.fights } : {}),
+  };
+}
+
+/** The way back of a run carried over from another build, each of its states as this one keeps it; null where one of them can't be. */
+function undoCarried<G extends GameShape>(undo: UndoHistory<G>, moved: (state: StateOf<G>) => StateOf<G> | null): UndoHistory<G> | null {
+  const base = moved(undo.base), near = undo.near === undefined ? null : moved(undo.near.state);
+  const fight = undo.fights?.now ?? null, began = fight === null || typeof fight.base === "string" ? null : moved(fight.base.state);
+  if (base == null || (undo.near !== undefined && near == null)) return null;
+  return {
+    ...undo,
+    base,
+    ...(undo.near === undefined ? {} : { near: { at: undo.near.at, state: near! } }),
+    ...(began === null ? {} : { fights: { ...undo.fights!, now: { ...fight!, base: { state: began } } } }),
+  };
 }
 
 /** What a page expects of a save: its game, its schema and this build's content hash for each variant it has. */
@@ -193,9 +235,9 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
     const previous = e.contentHash;
     const state = typeof previous !== "string" || !expect.migrateSave ? null : expect.migrateSave(e.state, previous, hash);
     if (state != null) {
+      const moved = (was: StateOf<G>) => expect.migrateSave!(was, previous as string, hash) as StateOf<G> | null;
       const undo = undoOf<G>(e.undo);
-      const base = undo && expect.migrateSave!(undo.base, previous as string, hash);
-      e.undo = base == null || !undo ? null : { ...undo, base };
+      e.undo = undo && undoCarried(undo, moved);
       const fights = fightsKeptOf<G>(e.fights);
       const began = fights?.now && expect.migrateSave!(fights.now.base, previous as string, hash);
       e.fights = fights === null ? null : { ...fights, now: began == null || fights.now === null ? null : { ...fights.now, base: began as StateOf<G> } };
@@ -249,7 +291,19 @@ export type ShellState = {
   readonly status: string | null;
   /** The newest step's lines, for the polite live region. */
   readonly announce: readonly string[];
+  /** How many steps UNDO can take back. */
   readonly undoDepth: number;
+  /** UNDO goes back freely, to the last act's boss (session/way.ts): the run is on Regular. */
+  readonly free?: boolean;
+  /** How many steps one went back over, and can go over again. */
+  readonly aheadDepth?: number;
+  /**
+   * The page was come to by going back, or forward again, and no step was taken since: it stands finished. Nothing comes in,
+   * is paid, rests, is dealt or sounds again that did when one was here first. Every game's own pages read it.
+   */
+  readonly back?: boolean;
+  /** Counts the times one went back or forward to another page or another fight: the stage stands that at once. */
+  readonly jump?: number;
   readonly settings: Settings;
   /** The save slot as the title page reads it. */
   readonly save: { readonly kind: "none" } | { readonly kind: "ok"; readonly variant: string | null; /** Where it stands, in words (`GameClient.goesOn`); absent with none to say. */ readonly at?: string; /** It is won: going on with it opens its ending again (app/going-on.ts). */ readonly won?: true; /** It was lost in a fight the game can look back at (`GameClient.lookback`): its ending is opened again, as a won run's is. */ readonly lost?: true } | { readonly kind: "stale"; readonly why: string; readonly said: string };
@@ -291,6 +345,8 @@ export type Input<Msg> =
   | { readonly kind: "drawer"; readonly open: string | null }
   | { readonly kind: "skip" }
   | { readonly kind: "undo" }
+  /** Goes over the step taken back last again, as long as nothing else was done since. */
+  | { readonly kind: "redo" }
   /** Takes back the whole turn the slice holds (`Slice.holds`), its end included. */
   | { readonly kind: "turnBack" }
   /** Escape: closes what is open, else clears the local state's pick. */
@@ -1284,6 +1340,11 @@ export type StageProps = {
   readonly under?: boolean;
   /** The first lesson is over, and its things run off the stage: the run's first fight comes in once they have (stage/driver.ts `place`). */
   readonly clears?: boolean;
+  /**
+   * One came back to this page by UNDO, or forward again (`ShellState.jump`), and it stands finished: everyone is in their
+   * place in its first picture (stage/driver.ts `place`). Null on a page a step led to.
+   */
+  readonly jump?: number | null;
   /** Told the stage's api once it draws, and null when it goes (or WebGL is missing and the fallback draws). */
   readonly onApi: (api: StageApi | null) => void;
   /**
@@ -2247,6 +2308,12 @@ export type GameClient<G extends GameShape> = {
    * `"own"`: the game's page draws its looks itself, and the shell draws no panel over them.
    */
   readonly sort?: SortParts<G> | "own";
+  /**
+   * Where a moment stood, in the player's words, for UNDO to say where it leads ("Back to The Bum Steer: before Trust
+   * him."): a turn of a fight, or a stop by its name, which goes into that sentence as it is. Absent: as the chassis's
+   * observation has it (session/stood.ts), a stop by its name on the map.
+   */
+  readonly stood?: (obs: ObsOf<G>) => Stood | null;
 };
 
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */

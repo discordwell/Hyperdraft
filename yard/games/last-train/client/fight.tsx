@@ -1222,7 +1222,7 @@ export function Fight(props: Props) {
         <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ position: "absolute", left: 14, bottom: RACK.lip + 5 }} />
         {done !== null && <span style={{ position: "absolute", right: 20, bottom: 24 }}><Done actionKey={done} /></span>}
         <span style={{ position: "absolute", left: undoPlace(lever).x, top: undoPlace(lever).y - l.bandTop }}>
-          <UndoButton named style={{ minWidth: UNDO.w, minHeight: UNDO.h, padding: "2px 3px", fontSize: 15.5, ["--edge" as string]: `${UNDO.edge}px` }} />
+          <UndoButton style={{ minWidth: UNDO.w, minHeight: UNDO.h, padding: "2px 3px", fontSize: 15.5, ["--edge" as string]: `${UNDO.edge}px` }} />
         </span>
       </div>
       )}

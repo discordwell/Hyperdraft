@@ -246,10 +246,6 @@ export type Local = {
   readonly seamAt: number;
   /** What the page showed as the last step was taken: its pictures are behind the player while the step plays out over it. */
   readonly before?: LtObs;
-  /** The page has stood here since its step played out: a step on starts anew, so a page that settles again is one UNDO went back to (`back`). */
-  readonly settled?: true;
-  /** UNDO went back to this page: it has come already, and nothing on it comes again (`cameBy`). */
-  readonly back?: true;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
   /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
@@ -398,6 +394,7 @@ export type Model = {
   readonly rest: Rest | null;
   readonly seamAt: number;
   readonly before?: LtObs;
+  /** UNDO went back to this page (`ShellState.back`): it has come already, and nothing on it comes again (`cameBy`). */
   readonly back?: true;
   readonly won?: Won;
   readonly land?: Land;

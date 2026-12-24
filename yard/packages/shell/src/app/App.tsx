@@ -23,8 +23,9 @@ import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
+import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
-import { CornerLayer } from "../ui/Corner.tsx";
+import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer, fullOf } from "../ui/Drawer.tsx";
@@ -232,6 +233,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         holding={() => store.holding}
         under={props.under}
         clears={props.clears}
+        jump={snap.shell.back === true ? (snap.shell.jump ?? null) : null}
         onApi={(api) => {
           store.stageApi = api;
         }}
@@ -559,6 +561,7 @@ export function App() {
   useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
 
   useNextPictures(store, snap.obs);
+  useFinished(s.jump ?? 0);
 
   // What the fights are drawn with comes behind the title (later.ts), and at once when he goes on from it. A fight he
   // comes to first says it is on its way, in place of a page with nobody on it; a page of the introduction or a panel over
@@ -665,7 +668,8 @@ export function App() {
         </>
       )}
       {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
-      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOpen} />}
+      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} fight={kind === "fight"} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOpen} />}
+      {!waits && intro === null && s.screen === "game" && !hasCorner(views, snap) && (kind !== "ending" || s.undoDepth > 0) && over === null && <UndoAlone fight={kind === "fight"} inert={inert.page} />}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>

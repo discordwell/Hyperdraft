@@ -47,7 +47,7 @@ function inRun(game: Tiny): Store<TinyShape> {
   return store;
 }
 const on = (store: Store<TinyShape>, box: DesignBox, node: ReactNode) => createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, node));
-const layer = (store: Store<TinyShape>, box = DESK, panel: "covers" | "bar" | null = null) => on(store, box, createElement(CornerLayer, { box, panel, inert: false }));
+const layer = (store: Store<TinyShape>, box = DESK, panel: "covers" | "bar" | null = null) => on(store, box, createElement(CornerLayer, { box, fight: true, panel, inert: false }));
 const signs = (markup: string): string[] => [...markup.matchAll(/data-control="([^"]+)"/g)].map((m) => m[1]!);
 const drawer = (store: Store<TinyShape>): string | null => store.getSnapshot().shell.drawer;
 
