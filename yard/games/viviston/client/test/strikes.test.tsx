@@ -17,7 +17,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 it("is as large when it flies past the next one as in its place, so its point ends in the wound and not beside it", async () => {
   const { corvettesOn } = await import("../../look/corvettes.ts"), none = { draw: () => undefined, gun: () => null } as unknown as Hulls, all = await corvettesOn(canvas(), none, ["picket"]);
-  const ship = (id: string, x: number, more: Partial<Hull> = {}): Hull => ({ id, kind: "picket", wreck: false, at: { x, y: 200 }, r: 70, lean: 0, number: { x, y: 200 }, hurt: 0, gripped: 0, hands: [], aims: null, shake: 0, lit: 0, ...more });
+  const ship = (id: string, x: number, more: Partial<Hull> = {}): Hull => ({ id, kind: "picket", wreck: false, at: { x, y: 200 }, r: 70, lean: 0, number: { x, y: 200 }, hurt: 0, gripped: 0, hands: [], aims: null, shake: 0, lit: 0, alpha: 1, ...more });
   let now = 1; const runs = (hulls: readonly Hull[]): number => { for (let i = 0; i < 60; i++) all.draw(hulls, (now += 1 / 60), false); const gun = all.gun("f1")!, { at } = hulls[0]!; return Math.hypot(gun.x - at.x, gun.y - at.y); };
   const rests = runs([ship("f1", 700), ship("f2", 1200)]), to = { x: 900, y: 600 };
   // On its way it is close before the other one: there is no room between them.
