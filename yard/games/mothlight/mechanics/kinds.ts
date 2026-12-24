@@ -33,6 +33,8 @@ export type Does =
   | "giveAll" | "spread" | "sting"
   /** Your next n cards happen twice; what is set for next turn happens now; this card comes back to the hand. */
   | "twice" | "spring" | "back"
+  /** This card, burned, comes back to the hand. */
+  | "unburn"
   /** The rules' own steps, which no card says. */
   | "react" | "burned" | "again" | "copy";
 
@@ -47,8 +49,8 @@ export type CountOf =
   | "ashes" | "kept"
   /** The other cards of the hand; the draw pile; 1 while it is empty; in the deck; how many the hand lacks to 6. */
   | "hand" | "pile" | "pileEmpty" | "deck" | "lacks"
-  /** The Bleeding of all foes; the Flame that came; 1 for a card drawn once a card had been played this turn; a Firefly's extra damage. */
-  | "allBleeding" | "came" | "drew" | "brighter"
+  /** The Bleeding of all foes; half your Block; the Flame that came; 1 for a card drawn once a card had been played this turn; a Firefly's extra damage. */
+  | "allBleeding" | "halfBlock" | "came" | "drew" | "brighter"
   /** Cards played that cost nothing this turn; cards played last turn; 1 for a Cocoon just played, for a Firefly just burned; the cards this play burned, Fireflies left out. */
   | "free" | "lastPlays" | "ended" | "cocoon" | "firefly" | "burntCards";
 

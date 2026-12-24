@@ -332,6 +332,9 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   twice: (_es, s, n) => void (s.twice += n),
   spring: (es) => runLines(es, es.enc.delayed),
   back: (_es, s) => void (s.play.back = true),
+  unburn(es, _s, _n, ctx) {
+    if (ctx.source.src === "card" && es.enc.piles.exhausted.includes(ctx.source.card)) toHandOrDiscard(es, ctx.source.card);
+  },
   react: (es, s) => answer(es, s),
   again: (es, s, _n, ctx) => again(es, s, ctx),
   copy: (es, _s, _n, ctx) => ctx.source.src === "card" && copyPower(es, ctx.source.card),
@@ -405,6 +408,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   deck: (_es, s) => s.deck,
   lacks: (es, _s, ctx) => Math.max(0, 6 - COUNTS.hand(es, _s, ctx)),
   allBleeding: (es) => es.enc.enemies.reduce((n, e) => n + e.statuses.bleeding, 0),
+  halfBlock: (es) => Math.floor(es.enc.player.block / 2),
   came: (_es, s) => s.now?.n ?? 0,
   drew: (_es, s) => s.now?.n ?? 0,
   firefly: (es, s) => (s.now?.card !== undefined && isFirefly(es, s.now.card) ? 1 : 0),

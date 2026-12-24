@@ -1,7 +1,7 @@
 // The Wall: Block that is kept, doubled, or given up in one blow.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, grit, next, does, each, when, atLeast, guard, own, scale, just, on, turnStart, card, habit } from "./kit.ts";
+import { hit, sweep, block, draw, oil, grit, status, next, does, each, when, atLeast, guard, own, scale, just, on, turnStart, card, habit } from "./kit.ts";
 import { spending } from "./glow.ts";
 
 export const guardCards: CardDef[] = [
@@ -27,6 +27,8 @@ export const guardCards: CardDef[] = [
     "Whenever you gain Flame, gain $t0.0. Gain $1 now."),
   card("glass", "Sea Glass", "uncommon", 1, () => [block(4), block(just(guard))],
     "Gain $0. Then double your Block.", { burns: (up) => up === 0 }),
+  card("keelhaul", "Keelhaul", "uncommon", 1, (up) => [block(6), status("bleeding", just(own("halfBlock")), up ? "allEnemies" : "chosen")],
+    "Gain $0. Apply $1."),
   card("breakers", "Breakers", "uncommon", 1, (up) => [does("drop"), sweep(scale(own("dropped"), 12, 2)), ...(up ? [next(block(just(own("dropped"))))] : [])],
     ["Lose all your Block. Deal $1.",
     "Lose all your Block. Deal $1. Next turn, gain it back."]),
