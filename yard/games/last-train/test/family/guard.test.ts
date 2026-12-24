@@ -380,7 +380,7 @@ describe("Holy Cow, played: until your next turn, foes' hits deal nothing to you
   it("once a fight, by the card: played again it stops no hit and does the rest it does, and another of its kind stops them once more", () => {
     const once: Sides = { played: [{ do: "while", what: "noHits", first: 1, inFight: true, till: "nextTurn" }, { do: "heat", n: 2 }] };
     const f = fight({ foes: [foe([[hit(9)]])], cards: { steam_hammer: once }, hand: ["steam_hammer", "steam_hammer"] });
-    const [one, two] = f.hand as [number, number];
+    const [one, two] = [f.hand[0]!, f.hand[1]!] as const;
     /** The turn ended with a card played, the card in the hand again wherever it went. */
     const turn = (s: GameState, uid: number): GameState => {
       const held = edit(s, (es) => {

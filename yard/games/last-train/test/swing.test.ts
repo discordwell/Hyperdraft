@@ -89,7 +89,7 @@ describe("a card laid over a loaded carriage", () => {
   it("a card laid over, taken back by a card played and laid again activates once as the turn ends", () => {
     const own = gameWith({ headbutt: { cost: 0, played: [{ do: "destroy", who: "front", to: "hand" }] } });
     const { s, hand } = fightWith(own, { hand: ["rivet_gun", "headbutt"], cars: ["brace"], fittings: ["swing_coupling"], energy: 5 });
-    const [gun, off] = hand as readonly [number, number];
+    const [gun, off] = [hand[0]!, hand[1]!] as const;
     const did = [`mech:train:lay:${gun}@1`, `play:${off}`].reduce((x, key) => {
       const r = step(own, x, legalAction(own, x, key)!.action);
       if (!r.ok) throw new Error(`${key} is refused`);
