@@ -63,7 +63,7 @@ export default defineGame<MagicBoard>({
   },
   Picture: Door,
   intro: [
-    { title: 'Your lands are your mana', text: 'Lay one a turn. A blossom closes when it pays for a card, and opens again on your next turn. Paying goes by itself.', picture: <LandScene /> },
-    { title: 'You see the fight before you agree to it', text: 'Drag your creatures to the middle to attack, or onto an attacker to block. What comes unwoven will die. Each of you has 20 life.', picture: <FightScene /> },
+    { title: 'Play one land each turn', text: 'Each land gives you 1 mana every turn. Drag a card onto the table and your lands pay for it by themselves. A land that has paid closes its blossom until your next turn.', picture: <LandScene /> },
+    { title: 'Attack and block', text: 'Drag your creatures to the middle to attack, or onto an attacker to block it. Before you agree, the threads of every creature that would die come loose. Each of you has 20 life.', picture: <FightScene /> },
   ],
 });

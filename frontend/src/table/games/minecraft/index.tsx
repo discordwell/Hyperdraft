@@ -130,8 +130,8 @@ export default defineGame<McBoard>({
   emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 500 : 1000), // they fall and jump (`Stage.fell`)
   intro: [
-    { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
-    { title: 'Then night falls', text: 'Monsters come where it is dark and empty, inside your base too. A torch keeps them out until somebody strikes it. They are after your Bed: it is your second life.', picture: <Night /> },
+    { title: 'You are a figure on the board', text: 'Once a turn, drag yourself somewhere. In the forest you get wood. On a mob or a wall of theirs, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
+    { title: 'At night, monsters come', text: 'At night they can put a monster on any dark, empty square of your base. A torch lights the squares around it. When your health is gone you wake up in your Bed, once. Without a Bed you have lost.', picture: <Night /> },
   ],
   beat,
   goesOn,

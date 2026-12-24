@@ -66,8 +66,8 @@ export default defineGame<FinanceBoard>({
   signs: withSigns,
   emptyDeck: 'Every draw from an empty library costs Capital: 1, then 2, then 3.',
   intro: [
-    { title: 'Borrow on your Traders', text: 'Drag one onto the pump, and pull down for more. Every Debt is 1 Cash now and 1 more Attack. If it dies, you pay its Debt.', picture: <BorrowScreen /> },
-    { title: 'The bill comes with the weather', text: 'End your turn and each Debt costs the day’s Rate. You can see the next three days.', picture: <BillScreen /> },
+    { title: 'Borrow on your Traders', text: 'Drag a Trader onto the pump to borrow. You get 1 Cash to spend this turn, and the Trader has 1 more Attack. That is 1 Debt, and you can take more.', picture: <BorrowScreen /> },
+    { title: 'You pay for it when your turn ends', text: 'Each Debt then costs you as much Capital as today’s Rate. The flags over the street show the Rate of today and of the next three days. Whoever has 0 Capital has lost.', picture: <BillScreen /> },
   ],
   lesson,
   tell,
