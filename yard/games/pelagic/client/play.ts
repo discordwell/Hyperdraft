@@ -81,13 +81,15 @@ function playsFull(view: HandView, takes: (key: ActionKey) => boolean, marked: r
   }
   const hers = takesPlace(view).map(DROP.follower);
   const [small, whole] = [DROP.way("young"), DROP.way("whole")];
+  const could = (way: "young" | "whole", named: readonly string[]): boolean => hers.length > 0 && takes(playKey(card, named, { way }, thingAt(hers[0]!).id));
+  // One that names somebody comes unnamed only where there is nobody it could name.
+  const grown = could("whole", []) || namesOf(view).some((d) => could("whole", [d]));
+  const young = view.young !== null && could("young", []);
   const key = (named: readonly string[], place: string): ActionKey | null => {
-    const young = named.includes(small) || !pays("whole");
-    const k = playKey(card, young ? [] : named.filter((d) => d !== whole), { way: young ? "young" : "whole" }, thingAt(place).id);
+    const isSmall = named.includes(small) || !grown;
+    const k = playKey(card, isSmall ? [] : named.filter((d) => d !== whole), { way: isSmall ? "young" : "whole" }, thingAt(place).id);
     return takes(k) ? k : null;
   };
-  const pays = (way: "young" | "whole"): boolean => hers.length > 0 && takes(playKey(card, [], { way }, thingAt(hers[0]!).id));
-  const [grown, young] = [pays("whole"), view.young !== null && pays("young")];
   const names = grown ? namesOf(view) : [];
   const tells = [...names, ...(grown && young ? [whole, small] : [])];
   // Where it may name one of hers too, the first of them is who it names and the second whose place it takes.

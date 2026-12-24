@@ -9,9 +9,9 @@ import type { FallView } from "../mechanics/fall/observe.ts";
 import type { Board } from "./board/board.ts";
 import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
-import { LOSS, PLATE } from "./board/skin-paint.ts";
-import { boxesAt, isOut, seatOf } from "./hand.tsx";
 import { letter } from "./board/measure.ts";
+import { LOSS, PLATE } from "./board/skin-paint.ts";
+import { boxesAt, isOut, joined, seatOf } from "./hand.tsx";
 import { givePlace, inkOf, placesAsked } from "./play.ts";
 import type { InkCard } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
@@ -34,8 +34,8 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
         const r = boxes.get(f.fig);
         if (r === undefined) return [];
         const taken = given.includes(f.id);
-        const seat = isOut(f) ? seatOf(board, u, f.id) : null;
-        return [r, ...(seat === null ? [] : [seat])].map((q, i) => {
+        const seat = seatOf(board, u, f.id);
+        return (seat === null ? [r] : isOut(f) ? [r, seat] : [joined([r, seat])]).map((q, i) => {
           const lit = taken || over?.id === f.id && over.i === i;
           const on = (is: boolean) => () => setOver(is ? { id: f.id, i } : null);
           return (
@@ -60,7 +60,7 @@ export function GuardGone(props: { readonly board: Board; readonly plan: number 
   if (costs <= 0 || !b.fish.some((f) => f.dies === "now" && f.room && f.order.kind === "g")) return null;
   const size = letter(u, 76, 44);
   return (
-    <div role="status" data-guard-gone={costs} className="display" style={{ position: "absolute", left: stage.x + (u.maren.x - 14) * u.k, top: stage.y + (u.maren.y - 26) * u.k, transform: "translate(-50%, -50%)", zIndex: 6, pointerEvents: "none", color: LOSS, fontSize: size, fontWeight: 900, lineHeight: 1, WebkitTextStroke: `${Math.round(size * 0.2)}px var(--ink)`, paintOrder: "stroke fill", fontVariantNumeric: "tabular-nums" }}>
+    <div role="status" data-guard-gone={costs} className="display" style={{ position: "absolute", left: stage.x + (u.maren.x - 40) * u.k, top: stage.y + (u.maren.y - 26) * u.k, transform: "translate(-50%, -50%)", zIndex: 6, pointerEvents: "none", color: LOSS, fontSize: size, fontWeight: 900, lineHeight: 1, WebkitTextStroke: `${Math.round(size * 0.2)}px var(--ink)`, paintOrder: "stroke fill", fontVariantNumeric: "tabular-nums" }}>
       {!props.still && <style>{"@keyframes pg-guard-gone { from { scale: 1.7; opacity: 0; } }"}</style>}
       <span style={{ display: "inline-block", ...(props.still ? {} : { animation: "pg-guard-gone .2s cubic-bezier(.2, 0, .3, 1)" }) }}>−{costs}</span>
     </div>

@@ -75,8 +75,8 @@ export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean,
       const [p, { k }] = [designPoint(e.clientX, e.clientY), measureOf(s, small)];
       // Let go in the open water with every place taken: they answer, and the card is up.
       const now = handNow.get()!;
-      const open = now.over === DROP.stage || (now.over === null && now.by === "up");
-      if (wantsPlace(latest.current.card) && open && p.y > s.y && p.y < s.y + s.h && (e.target as Element).closest?.("button,[data-hand-card],[data-raised]") == null && latest.current.card!.plays.any?.go(now.marked) == null) {
+      const open = (now.over === null || now.over === DROP.stage) && p.y > s.y && p.y < s.y + s.h && (now.by === "drag" || (e.target as Element).closest?.("button, [data-hand-card], [data-raised]") == null);
+      if (open && wantsPlace(latest.current.card) && latest.current.card!.plays.any?.go(now.marked) == null) {
         live.scene.refused = live.scene.clock;
         sayTouch("refused", { kind: "card", id: `${now.uid}`, zone: "hand" });
       }
@@ -135,7 +135,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
   });
 }
 
-const joined = (rs: readonly Rect[]): Rect => {
+export const joined = (rs: readonly Rect[]): Rect => {
   const [x, y] = [Math.min(...rs.map((r) => r.x)), Math.min(...rs.map((r) => r.y))];
   return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y };
 };
@@ -165,6 +165,11 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   const view = held?.view ?? null;
   const yields = new Set(view === null ? [] : takesPlace(view));
   const boxes = boxesAt(b, u, yields.size > 0);
+  /** One of hers whose place is given, with all of that place where it is at home. */
+  const whole = (f: Fish, r: Rect): Rect => {
+    const seat = yields.has(f.id) && !isOut(f) ? seatOf(b, u, f.id) : null;
+    return seat === null ? r : joined([r, { ...seat, x: seat.x + stage.x, y: seat.y + stage.y }]);
+  };
   const full = new Set(view?.full.map(DROP.follower));
   const swims = (name: string, says: string, figs: readonly FigureId[]): readonly Place[] => {
     const all = figs.flatMap((f) => boxes.get(f) ?? []);
@@ -192,7 +197,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig])),
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
-    ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
+    ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, rect: whole(f, p.rect), exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
     // The place of one that is out is hers too.
     ...b.fish.filter((f) => yields.has(f.id) && isOut(f)).flatMap((f): readonly Place[] => {
       const r = seatOf(b, u, f.id);
