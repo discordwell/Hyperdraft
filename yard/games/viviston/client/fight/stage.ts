@@ -3616,9 +3616,9 @@ export class Stage {
     const puts = all.filter((m) => m.verb === "put" && m.to !== null), into = this.placed === null ? undefined : puts.find((m) => m.key === this.aimed), struck = this.targets(this.asIs), seats = this.seatsOf(puts), own = this.grab === null || puts[0] === undefined ? undefined : (foeOf(this.asIs, puts[0].who) ?? thingOf(this.asIs, puts[0].who))?.rib;
     // Dragged past them, each of the bays on the way says what the ship loses there, and the last one how it ends (Keelhaul: asked for so, 2026-12-24).
     const way = into === undefined ? [] : this.pastBays(into); this.onTheWay(t, way);
-    // Where it stands already it may stand as well, and where a caught ship comes loose by it there is no frame (asked for so, 2026-12-24).
+    // Where it stands already it may stand as well, and where a caught ship comes loose by it there is no frame (asked for so, 2026-12-24). One that is dragged there has been squeezed at every bay, and that is worth its coming loose.
     for (const { rib, hot } of [...puts.map((m) => ({ rib: Number(m.to!.slice(1)), hot: m === into })), ...(own == null ? [] : [{ rib: own, hot: false }])]) {
-      const at = seats.get(rib); if ((at?.loose.length ?? 0) > 0) continue;
+      const at = seats.get(rib); if (at !== undefined && at.loose.length > 0 && !at.drags) continue;
       const said = this.grab === null ? [] : (at?.gives ?? []).filter((q, i, all) => all.findIndex((r) => r.says === q.says) === i);
       // What will not last is no gain: its words are a warning, and its bay stays in the quiet light (asked for so, 2026-12-24).
       this.frames(t, rib, hot ? "into" : said.some((q) => !q.ends) ? "gives" : struck.has(rib) ? "struck" : "open", struck.has(rib));

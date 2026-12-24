@@ -811,7 +811,7 @@ const drags = (c: C, a: Hand): number => { const [turn, n] = String(a.ever["haul
 export const keelhaul = part({
   id: "keelhaul", name: "Keelhaul", family: "taken", rarity: "uncommon", looks: "hook", grip: 3, places: 1, n: { times: 1, less: 1, hits: 0 },
   // Read by three who had not seen it: "then lose 1 grip" was taken for this hand alone by all three (asked for so, 2026-12-24).
-  text: "Once a turn, drag its ship along your bays. At each bay it gets to, every hand on it squeezes, and each of those hands loses {less} grip.",
+  text: "Once a turn, drag its ship along your bays. At each bay it gets to, every hand on it squeezes, and each of those hands loses {less} grip. The ship can't come loose on the way.",
   job: "drags a ship along her, and at every bay the hands on it do what they do there",
   seat: {
     // One that stands nowhere yet is set down at an end, for the whole way. Otherwise every bay is one to go to.
@@ -826,6 +826,6 @@ export const keelhaul = part({
       if (n.hits > 0) for (const x of c.s.things) if (x.rib === f.rib && guards(c, x) && c.foe(f.id)) c.hurt(f, x.n, "scrape");
     },
   },
-  own: { name: "There and Back", grip: 4, n: { times: 2 }, text: "Twice a turn." },
-  metal: { name: "Scraped", grip: 4, n: { hits: 1 }, text: "Each container, wreck or missile in front of a bay on the way hits it, too, and stays there." },
+  own: { name: "There and Back", grip: 4, n: { times: 2 }, text: "It does that {times:times} a turn." },
+  metal: { name: "Scraped", grip: 4, n: { hits: 1 }, text: "What stands there hits it, too." },
 });

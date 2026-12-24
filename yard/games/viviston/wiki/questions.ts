@@ -210,7 +210,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:keelhaul": [
     { id: "keelhaul-way", q: `How do I get the longest way out of ${keelhaul}?`, a: "Set the ship down at one end of your bays and drag it to the other. Setting it down is free and squeezes nothing; the way to the other end goes past four bays.", also: [`why did ${keelhaul} do nothing`, `how do I use ${keelhaul}`, "where do I put the ship first", `how many bays does ${keelhaul} squeeze`] },
-    { id: "keelhaul-loose", q: "Why did the ship come loose on the way?", a: `Every hand on it loses grip at each bay, and what was left was less than its pull. It got as far as your grip did. More hands on it take it further.`, also: [`why did my ship come loose with ${keelhaul}`, `why does ${keelhaul} stop halfway`, "my hands slipped while I dragged the ship"] },
+    { id: "keelhaul-loose", q: "Why did the ship come loose after I dragged it?", a: `Every hand on it loses grip at each bay, and at the end what was left was less than its pull. On the way it can't come loose, so it still went past every bay. A shorter way leaves your hands more grip.`, also: [`why did my ship come loose with ${keelhaul}`, `does the ship come loose on the way with ${keelhaul}`, "my hands slipped after I dragged the ship"] },
     { id: "keelhaul-guards", q: "Do my containers get out of the way when I drag a ship past them?", a: `No. They stay at their bays, and ${vise} squeezes harder by them on the way. Only the one at the bay where you let go of the ship changes places with it.`, also: [`does ${keelhaul} break my containers`, `can I drag a ship past a container`, `does ${vise} work with ${keelhaul}`] },
   ],
   "c:inTow": [

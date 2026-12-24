@@ -134,10 +134,13 @@ describe("Keelhaul", () => {
     const ram = press(on({ hand: ["keelhaul:9", "deadAhead:9"], foes: [{ pull: 4 }], crates: 3, on: { a0: "f1", a1: "f1" } }), "put:f1:1"), hit = step(K, ram, "put:f1:0"), hurts = (hit.events as readonly { readonly t: string; readonly n?: number; readonly by?: string }[]).filter((e) => e.t === "hurt");
     expect(hurts.map((e) => [e.n, e.by === "ram"])).toEqual([[18, false], [3, true]]);
   });
-  it("leaves the ship where the grip runs out, and what stood at the end of the way stays there", () => {
-    const s = press(on({ hand: ["keelhaul:3", "palm:3", "palm"], foes: [{ pull: 4 }], crates: 1, on: { a0: "f1", a1: "f1", a2: "c0" } }), "put:f1:0", "put:c0:4"), then = press(s, "put:f1:4");
-    expect([hull(then), caught(then), then.foes[0]!.rib, then.things[0]!.rib]).toEqual([100 - 6 - 4, false, null, 4]);
-    expect(says(s, "f1")).toEqual(["stands", "stands", "loose f1", "loose f1", "loose f1"]);
+  it("goes the whole way whatever the grip, comes loose only at its end, and what stood there stays", () => {
+    const s = press(on({ hand: ["keelhaul:3", "palm:2", "palm"], foes: [{ pull: 4 }], crates: 1, on: { a0: "f1", a1: "f1", a2: "c0" } }), "put:f1:0", "put:c0:4"), hit = step(K, s, "put:f1:4"), then = hit.state;
+    // 5, 3, 1 and nothing: a hand with no grip left lies on it to the end.
+    expect([hull(then), caught(then), then.foes[0]!.rib, then.things[0]!.rib]).toEqual([100 - 5 - 3 - 1, false, null, 4]);
+    const said = (hit.events as readonly { readonly t: string }[]).map((e) => e.t).filter((t) => t === "haul" || t === "slip" || t === "hurt");
+    expect(said).toEqual(["haul", "hurt", "haul", "hurt", "haul", "hurt", "haul", "slip", "slip"]);
+    expect(says(s, "f1")).toEqual(["stands", "loose f1", "loose f1", "loose f1", "loose f1"]);
   });
   it("ends when the ship breaks, and nobody squeezes what is no longer there", () => {
     const s = at(["keelhaul:12", "palm:12"], { foes: [{ pull: 4, hull: 30 }, { hull: 50 }] }, "put:f1:4");

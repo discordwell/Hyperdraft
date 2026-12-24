@@ -142,7 +142,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "By the pull it has at that moment. A ship that no grip can catch adds nothing.",
   },
   keelhaul: {
-    as: "From the bay it stands at to the one where you let go of it, one after the other. If it stands nowhere yet, it is only set down. At each bay the hands on it squeeze as they do when the turn ends, with all that a hand does at that bay only. Then each of them loses grip. If what is left doesn't hold the ship, it comes loose at that bay. It costs no hand its act.",
+    as: "From the bay it stands at to the one where you let go of it, one after the other. If it stands nowhere yet, it is only set down. At each bay the hands on it squeeze as they do when the turn ends, with all that a hand does at that bay only. Then each of them loses grip. One that has none left stays on the ship to the end of the way and does nothing more. There it slips, and if the others can't hold the ship, it comes loose. It costs no hand its act.",
     own: "The grip is lost at every bay of both.",
     metal: "Each by its number, also at the bay where the ship is let go of. It is no squeeze.",
   },

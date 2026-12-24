@@ -88,13 +88,11 @@ export const PROOFS: Proofs = {
     },
   },
   "keelhaul-loose": {
-    says: "fact", shows: "Two hands of 4 on a ship of pull 6, dragged from the head to the tail, and the same with a third hand.",
+    says: "fact", shows: "Two hands of 4 on a ship of pull 6, dragged from the head to the tail, and one bay only.",
     run: () => {
-      const s = (...more: string[]): State => press(on({ hand: ["keelhaul:4", "palm:4", ...more], foes: [{ pull: 6 }], on: Object.fromEntries(["a0", "a1", "a2"].slice(0, 2 + more.length).map((a) => [a, "f1"])) }), "put:f1:0", "put:f1:4");
-      // How many bays it was squeezed at.
-      const bays = (q: State, grips: number, hands: number): number => { let lost = 100 - hull(q, "f1"), n = 0; while (lost > 0) { lost -= grips - hands * n; n++; } return n; };
-      expect([caught(s()), bays(s(), 8, 2)]).toEqual([false, 2]);
-      expect([caught(s("palm:4")), bays(s("palm:4"), 12, 3)]).toEqual([false, 3]);
+      const s = (to: number): State => press(on({ hand: ["keelhaul:4", "palm:4"], foes: [{ pull: 6 }], on: { a0: "f1", a1: "f1" } }), "put:f1:0", `put:f1:${to}`);
+      expect([caught(s(4)), hull(s(4), "f1")]).toEqual([false, 100 - 8 - 6 - 4 - 2]);
+      expect([caught(s(1)), hull(s(1), "f1")]).toEqual([true, 100 - 8]);
     },
   },
   "keelhaul-guards": {
