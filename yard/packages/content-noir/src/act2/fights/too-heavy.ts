@@ -49,7 +49,7 @@ export const tooHeavy: Fight = {
     scene: { name: "The River", pattern: cycle([], [action("comes_over_the_side", "Comes over the Side", [attack({ base: 0, per: 1, of: weight })], "water")]), at: { x: 0.5, lift: 0.02 } },
     beats: [
       together(
-        step("hold_her_straight", "Hold her straight", [symbols(5, "key", "boot")], { at: 0.22, pose: "key" }),
+        step("hold_her_straight", "Hold her straight", [symbols(5, "key", "boot")], { at: 0.22, pose: "key", subject: { thing: "the rail", at: 0.28 } }),
         step(FAMILIES, "Talk the families aft", [symbols(3, "lips", "book")], { at: 0.32, pose: "lips" }),
       ),
     ],

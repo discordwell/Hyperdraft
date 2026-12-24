@@ -38,7 +38,7 @@ export const fiveOnTheStairs: Fight = {
     scene: { name: "The Cable Street El", pattern: null },
     beats: inOrder(
       step("the_gate_behind_you", "The gate behind you", [symbols(5, "key", "lens")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the gate", at: 0.03 } }),
-      step("over_the_tracks", "Over the tracks", [symbols(3, "boot", "key")], { at: 0.3, pose: "boot" }),
+      step("over_the_tracks", "Over the tracks", [symbols(3, "boot", "key")], { at: 0.3, pose: "boot", subject: { thing: "the stairs", at: 0.35 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
   },

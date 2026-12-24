@@ -61,8 +61,8 @@ const AMONG_THE_BARRELS = maid(0.07);
 const THE_DOOR: Mark = { x: 0.53, lift: 0.34 };
 
 const calmHer = step("calm_her", "Calm her", [symbols(1, "lips")], { at: 0.15, pose: "lips", faces: "left", subject: { person: BRIDGET } });
-const theBottle = (n: number) => step("find_the_bottle", "Find the bottle", [symbols(n, "book")], { at: 0.15, pose: "lens" });
-const theDoor = (n: number) => step("the_locked_door", "The locked door", [symbols(n, "key")], { at: 0.15, pose: "key" });
+const theBottle = (n: number) => step("find_the_bottle", "Find the bottle", [symbols(n, "book")], { at: 0.15, pose: "lens", subject: { thing: "the wine rack", at: 0.33 } });
+const theDoor = (n: number) => step("the_locked_door", "The locked door", [symbols(n, "key")], { at: 0.15, pose: "key", subject: { thing: "the cellar door", at: { x: 0.58, lift: 0.34 } } });
 const getHerOut = (n: number) => step("get_her_out", "Get her out", [symbols(n, "boot")], { at: 0.15, pose: "boot" });
 
 /** A fight in the wine cellar as `s` has it: the case is the cellar's own but for who and what is in it. */
