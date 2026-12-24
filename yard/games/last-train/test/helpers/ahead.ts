@@ -139,9 +139,10 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   }
   if (gains("next", "damage").sure) expect(`${where}: by the next turn damage ${d.damage}`).toBe(`${where}: by the next turn damage ${gains("next", "damage").n}`);
   expect(`${where}: set alight ${d.lit}`).toBe(`${where}: set alight ${a.lit}`);
-  // The status a foe's move ends by giving it, by what it had then: no more stands on its sign than comes.
+  // The status a foe's move ends by giving it, by what it had then: no more stands on its sign than comes. Where she falls,
+  // a Cinder nobody saw being drawn may have her fall one foe sooner, and the others never move.
   const acts = actsIn(d.events);
-  if (sure) for (const [i, x] of a.acts.entries()) {
+  if (sure && !d.falls) for (const [i, x] of a.acts.entries()) {
     const gains = acts[i]!.flatMap((e) => (e.e === "status" && e.unit.unit === "enemy" && (e.unit.uid as number) === x.foe ? [e.delta] : []));
     expect(`${where}: foe ${x.foe} gains ${gains.at(-1) ?? 0}`).toBe(`${where}: foe ${x.foe} gains ${x.grows?.n ?? 0}`);
   }
