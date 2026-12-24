@@ -53,7 +53,7 @@ import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./sha
 import { blowSays, cardLanding, carries, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf, reachesNext } from "./playback.ts";
 import { COMES_DOWN, FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
 import { TIPS } from "./tips.ts";
-import { HELD, JUMPS_OUT, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
+import { HELD, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
@@ -604,7 +604,7 @@ const hold = (ms: number, level: MotionLevel | undefined): Beat => ({ beat: "hol
 const stamp = (who: FigureId, glyph: GlyphName, delta = 1, by: number | null = null): Beat => ({ beat: "status", who, glyph, delta: Math.max(1, delta), ...(by === null ? {} : { by: FIG.foe(by) }) });
 
 /** Coin of hers a foe has taken, on its way over to him: three to six pieces for how much of it there was. */
-const toHim = (foe: number, coin: number, after = 0): Beat => ({ ...(after === 0 ? {} : { after }), beat: "status", who: FIG.foe(foe), glyph: "gold", delta: Math.max(1, coin), by: HERO, pieces: Math.min(6, Math.max(Math.min(3, coin), Math.ceil(coin / 5))) });
+const toHim = (foe: number, coin: number): Beat => ({ beat: "status", who: FIG.foe(foe), glyph: "gold", delta: Math.max(1, coin), by: HERO, pieces: Math.min(6, Math.max(Math.min(3, coin), Math.ceil(coin / 5))) });
 
 // ---- a card played -----------------------------------------------------------------------------------------------
 
@@ -900,7 +900,7 @@ function lootOf(cue: EventCue, at: At): readonly Beat[] {
   for (let j = i - 1; j >= 0; j--) {
     const x = list[j]!;
     if (isBlock(x) || x.e === "hit") break;
-    if (x.e === "gold" && x.delta < 0) out.unshift(toHim(by, -x.delta, shakesHer(madeWith(by, at)) ? JUMPS_OUT : 0));
+    if (x.e === "gold" && x.delta < 0) out.unshift(toHim(by, -x.delta));
   }
   return out;
 }

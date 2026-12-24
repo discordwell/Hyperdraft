@@ -18,7 +18,7 @@ import { DOORS } from "../doors.ts";
 import client from "../index.tsx";
 import { rowOf, spotSays, spotSign } from "../../mechanics/line/spots.ts";
 import { signRows } from "../place-marks.ts";
-import { UNMET, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
+import { UNMET, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry, leadsOn } from "../grid.tsx";
 import { cornerSizes } from "../margins.ts";
 import { printOf } from "../paper-map.tsx";
 import { spotsAhead } from "../sets-ahead.ts";
@@ -357,6 +357,23 @@ describe("the run page's view of the act ahead", () => {
       expect(dome.map((t) => attr(t, "aria-label")), key).toEqual(act < 3 ? ["Lord Alabaster"] : []);
       expect(does?.length, key).toBe(1);
       if (act < 3) expect(attr(dome[0]!, "data-tip-line"), key).not.toBe("");
+    }
+  });
+
+  // A stranger (2026-12-24) went to a shrine for its coin and met three stops with no choice between them, two of them hard fights.
+  it("knows of every stop all the ways that lead on from it, to the end, and of one behind her none", () => {
+    for (const [key, open] of Object.entries(DOORS)) {
+      const map = mapOf(open(1));
+      for (const s of map.stops) {
+        const on = leadsOn(map, s.id);
+        if (s.been !== undefined && s.id !== map.at) { expect(on, `${key} ${s.id}`).toBeNull(); continue; }
+        // What can be come to in one stop, in two, and so on, by the roads alone.
+        let far = [s.id];
+        const all = new Set<string>();
+        while (far.length > 0) { far = [...new Set(map.paths.filter(([a]) => far.includes(a)).map(([, b]) => b))]; far.forEach((x) => all.add(x)); }
+        expect([...(on?.stops ?? [])].sort(), `${key} ${s.id}`).toEqual([...all].sort());
+        for (const r of on?.roads ?? []) expect(all.has(r.split(">")[1]!)).toBe(true);
+      }
     }
   });
 

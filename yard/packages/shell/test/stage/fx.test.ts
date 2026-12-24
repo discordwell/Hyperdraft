@@ -7,7 +7,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Log, MotionLevel, Rect } from "../../src/game.ts";
+import type { DrawnAt, Log, MotionLevel, Rect } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
 import type { Locate } from "../../src/stage/fx/fx.ts";
 import { Effects, poseAt } from "../../src/stage/fx/fx.ts";
@@ -285,6 +285,20 @@ describe("the effects layer", () => {
     expect(stamped()).toEqual(PAGE['[data-plate-of="e1"]']);
     expect(stamped(chest)).toEqual(chest);
     expect(stamped({ ...chest, x: -4000 })).toEqual(PAGE['[data-plate-of="e1"]']);
+  });
+
+  // Regression (filmed in one game, 2026-12-24): coins shaken out of her flew past the one who stood at her, to his empty place.
+  it("sends pieces to whoever takes them where he stands as they fly, not to his place", () => {
+    const { clock, fx, play } = make();
+    play([{ e: "mark", who: "e1", glyph: "coin", n: 3, by: "hero", pieces: 1 }]);
+    const it = fx.active().find((x) => x.kind === "piece")!, left = (strays: number) => {
+      const at = { x: 0, y: 0, strays } as unknown as DrawnAt;
+      const markup = renderToStaticMarkup(createElement(FxLayer, { fx, glyphs: {}, drawnAt: (who: string) => (who === "e1" ? at : null) }));
+      return Number(/data-fx="piece"[^>]*?left:(-?[\d.]+)px/.exec(markup)![1]);
+    };
+    expect(left(-400)).toBeCloseTo(left(0), 1);
+    clock.advance(it.until - it.from - 1);
+    expect(left(0) - left(-400)).toBeGreaterThan(390);
   });
 
   it("pops a blow's number from its victim's plate as it lands, and a status's stamp on the plate", () => {

@@ -74,6 +74,7 @@ import { pointing, pointsAt, tillUp, useAnswered } from "./pointed.ts";
 import { type SmallCard, smallCard } from "./card-plus.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
+import { CarriedCard } from "./carried.tsx";
 import { Leap } from "./leap.tsx";
 import { LiftFlight } from "./lifted.tsx";
 import { SignAnswers, goesOut } from "./answers.tsx";
@@ -949,6 +950,7 @@ export function Fight(props: Props) {
       {!lineHeld && pointed !== undefined && <WillHit layout={l} wide={box.size.w} end={pointed} />}
       <PayFlight paid={m.paid ?? null} />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
+      <CarriedCard taken={m.taken ?? null} layout={l} />
       <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null)} size={34} wide={box.size.w} />
@@ -1025,7 +1027,8 @@ export function Fight(props: Props) {
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
-            const fan = { "data-fan": "hand" };
+            // A press on one she may lift goes through any words that are open, as on a phone.
+            const fan: Readonly<Record<string, string>> = choice === null ? { "data-fan": "hand", "data-tip-through": "" } : { "data-fan": "hand" };
             const one = soleFoePlay(plays);
             const control =
               choice !== null ? (
