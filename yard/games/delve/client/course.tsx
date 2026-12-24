@@ -1439,7 +1439,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {cracked.size > 0 && held !== null && <style>{STIRS_CSS}</style>}
       <CourseWindow l={l}>
       {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front={false} dark={standsDark(m, lying.uid)} />}
-      <FoeThings layer="behind" course={course} covered={under} signs={did} will={told} l={l} />
+      <FoeThings layer="behind" course={course} covered={under} signs={did} will={told} carries={m.view?.carries} l={l} />
       {course.blocks.map((b) => (
         <Block key={b.at} done={done} rise={riseOver(b.at, did, { course, covered: under, l })} ground={held === null || !cracked.has(b.at) ? null : stirs.has(b.at) ? "stirs" : "cracked"} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} harm={places.harm.has(b.at)} idle={places.idle.get(b.at) ?? null} leaves={seamEnd(course) === b.at ? places.leaves : null} lit={lit === b.at ? firesWide(b.at) : 0} covered={under.has(b.at)} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} {...(holes.has(b.at) ? { hole: { marks: rowAt.includes(b.at) } } : {})} />
       ))}
