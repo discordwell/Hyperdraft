@@ -12,8 +12,8 @@ import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
 
-/** An end of her turn as a spot is asked about it, with the line still up: a landing on somebody, one on the thing in the row, or a ride. */
-export type SpotEnd = { readonly t: "land"; readonly foe: number; readonly landing: Landing } | { readonly t: "thing"; readonly landing: Landing } | { readonly t: "ride" };
+/** An end of her turn as a spot is asked about it, with the line still up: a landing on somebody, one on the thing in the row, or a ride. `comes`: what each of them still up hits her for once she has landed, by uid, where the row asks (`asksAfter`). */
+export type SpotEnd = { readonly t: "land"; readonly foe: number; readonly landing: Landing; readonly comes?: ReadonlyMap<number, number> } | { readonly t: "thing"; readonly landing: Landing } | { readonly t: "ride" };
 
 /** What else a trick may be done by: her turn starting on what theirs did to her, and her falling off. */
 export type SpotMoment = { readonly t: "turn" } | { readonly t: "fall" };
@@ -99,6 +99,8 @@ export type SpotRow = {
   readonly target?: { readonly name: string; readonly held?: true } & ({ readonly share: number; readonly all?: never } | { readonly all: (at: SpotAt) => number; readonly share?: never });
   /** Whether this end of the turn does it, and what comes of it. Asked with the line still up, before anything of the end has happened, of ends she may never choose: it changes nothing. */
   readonly does?: (at: SpotAt, end: SpotEnd) => SpotDid | null;
+  /** What it says of a landing on its button is what comes back after it: asked once she has landed, on a copy, so that whatever a card does as she lands is in it (Yank halves the blow). */
+  readonly asksAfter?: true;
   /** What a landing that does it changes before its blow: who is still to come. */
   readonly before?: (at: SpotAt, did: SpotDid) => void;
   /** What it does, once the blow or the ride is over and before they act; what it pays follows. */

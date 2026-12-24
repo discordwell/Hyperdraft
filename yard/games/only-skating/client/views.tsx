@@ -389,12 +389,22 @@ const FELLED = { desk: 240, phone: 84 } as const;
 /** How long one lies, as a share of that, where he is taller than most stand: the tower lay over the first letter of its name. */
 const LIES: Readonly<Record<string, number>> = { town_clock: 0.92 };
 
+/** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
+const PAINTED = 0.62;
+
 /**
- * A beaten boss, tipped over. A picture, never a control. It is the figure's standing pose, which the fight has already
- * brought: the pose for a blow is a second large file that a slow line may still be fetching here.
+ * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
+ * over, which the fight has already brought: the pose for a blow is a second large file that a slow line may still be
+ * fetching here.
  */
 function Felled(props: { readonly enemy: string; readonly px: number }) {
-  const { px } = props;
+  const { px } = props, painted = useStore().game.art.picture(`felled/${props.enemy}`);
+  if (painted !== null)
+    return (
+      <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, display: "flex", alignItems: "center" }}>
+        <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
+      </span>
+    );
   return (
     <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * (LIES[props.enemy] ?? 0.62), height: px * 0.44, overflow: "visible" }}>
       <span style={{ position: "absolute", left: "50%", top: "50%", width: px * PERSON_CANVAS.aspect, height: px, transform: "translate(-50%, -50%) rotate(82deg)" }}>

@@ -3,7 +3,7 @@
 // foes, their health and their moves are content/act1.ts's; numbers here are Hard's with Regular's beside them.
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
+import { blowsOf, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { Kind, Landing } from "../types.ts";
@@ -133,7 +133,7 @@ const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 
  * His one blow a turn, on Regular and on Hard: what it is while he is whole, and how much health taken off him is 1 more
  * in it. Hers to set: no turn that goes by makes it more, only what she has landed (docs/yard/only-skating/bosses.md).
  */
-export const PUNCH = { whole: [4, 8], each: [60, 50] } as const;
+export const PUNCH = { whole: [4, 8], each: [115, 90] } as const;
 const fighterOf = ({ es }: Pick<SpotAt, "es">): EnemyInFight | null => {
   const uid = kindOf(es, "prizefighter")[0];
   return uid === undefined ? null : enemyByUid(es, uid as EnemyUid);
@@ -314,7 +314,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     thing: "fists",
     sign: (h, at) => {
       const he = at === null ? null : fighterOf(at);
-      return figure(at === null || he === null ? PUNCH.whole[+h]! : punch(at, he), [{ does: "harder" }]);
+      return figure(at === null || he === null ? PUNCH.whole[+h]! : (blowsOf(at.es, he)[0] ?? punch(at, he)));
     },
     pays: [],
     place: true,
@@ -326,11 +326,12 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       return he === null || uid !== he.uid ? null : { ...as, amount: punch(at, he) };
     },
     // The blow that comes back after it, on every LAND that leaves him standing.
+    asksAfter: true,
     does: (at, end) => {
       const he = fighterOf(at);
       if (he === null || end.t === "ride" || end.landing.fells.includes(he.uid)) return null;
-      const n = punch(at, he, end.landing);
-      return { n, later: true, says: `Then he hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+      const n = end.t === "land" && end.comes !== undefined ? end.comes.get(he.uid) : punch(at, he, end.landing);
+      return n === undefined ? null : { n, later: true, says: `Then he hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
     },
     at: (at) => {
       const he = fighterOf(at);

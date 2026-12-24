@@ -94,7 +94,7 @@ export const hints: Hints = {
     huntsman: "His Trophy Knife misses if you take enough health off him that turn, and the move says how much. It comes on turns 2, 5 and 8, so have a landing ready. Fell him with three kinds of trick, or he gets back up.",
     swarm_mother: "Land on this one before the small ones. Its bites grow every time, and it calls more Crawlers as long as it stands.",
     cook: "Land on the pot as soon as your line reaches its heat. Anything over that is lost, so play Block with the rest of your energy before you land. Tipping the pot also gets you out of a grab. When the last pot is over, bring everything you have.",
-    prizefighter: "What you land comes back at you, so land hard and not often. Ride while your Block covers the number on your landing, and land when it says he goes down. A small landing is fair too, as long as your Block covers what it says.",
+    prizefighter: "What you land comes back at you, so land hard and not often. Ride while your Block covers the number over his head, and land when it says he goes down. A small landing is fair too, as long as your Block covers what it says comes back.",
     deep_attendant: "If you ride while he shows Polish, he takes your last two tricks. Land that turn, or play two poor ones last.",
     mummer: "Your Cue hits twice as hard if you ride, so land that turn. When he shows Take a Bow he doesn't hit, and that is the turn to ride.",
     seer: "You can't see his move while you ride, but he only has two and does them in turns. After Turn Back comes Foreseen, the harder one, so have more Block for that.",

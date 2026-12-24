@@ -250,6 +250,7 @@ export function fallsFor(es: EncSim, s: LineState): SpotDid | null {
   return at?.row.falls?.(at) ?? null;
 }
 /** Whether LAND too says what the foes' moves bring on here (`hearsLandings`). */
+export const spotAsksAfter = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.asksAfter === true;
 export const spotHearsLandings = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.hearsLandings === true;
 /** What Ride on says of the spot, or a LAND, from what the copy of it heard: the place's own doing as her next turn starts, or a foe's move that brings the trick on. */
 export function spotHears(es: EncSim, s: LineState, heard: readonly SpotHeard[], landing?: Landing): SpotDid | null {
