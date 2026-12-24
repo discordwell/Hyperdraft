@@ -6,8 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
-import { drags, heldAt } from "../../../../packages/shell/src/ui/drag.ts";
-import { ghostAt } from "../../../../packages/shell/src/ui/DragLayer.tsx";
+import { drags, drawnAt, heldAt } from "../../../../packages/shell/src/ui/drag.ts";
 import type { HandCard } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { nameOf } from "../pages/entry.tsx";
@@ -30,7 +29,7 @@ export function Dragged(props: { readonly cards: readonly HandCard[]; /** Their 
   const spot = props.spots[props.cards.indexOf(card)]!, says = { title: nameOf(card.face), text: card.face.text }, face = { ...card.face, uid: -1 };
   // As large as it was raised in the row.
   const laid = spot.lifted === undefined ? slipOf(says, PHONE_SLIP.w, PHONE_SLIP.px, PHONE_SLIP.most, undefined, props.measure) : slipIn(says, spot.lifted, spot.as.form !== "long", undefined, props.measure);
-  const small = held.over !== null && held.over !== TABLE, r = small ? ghostAt(heldAt(held), OVER_A_FOE) : placeOf(held, laid, props.phone);
+  const small = held.over !== null && held.over !== TABLE, r = small ? heldAt(drawnAt(held, OVER_A_FOE)) : placeOf(held, laid, props.phone);
   return (
     <>
       {hides}
@@ -48,4 +47,4 @@ const UNDER: CSSProperties = { zIndex: "calc(var(--z-live) - 1)" };
 
 /** About the middle of the entry it was lifted as, which says what it is on; a finger's hangs over the finger. */
 const placeOf = (held: DragState, laid: { readonly w: number; readonly h: number }, finger: boolean): Rect =>
-  finger ? { x: held.x - laid.w / 2, y: held.y - FINGER - laid.h, w: laid.w, h: laid.h } : ghostAt(heldAt(held), laid);
+  finger ? { x: held.x - laid.w / 2, y: held.y - FINGER - laid.h, w: laid.w, h: laid.h } : heldAt(drawnAt(held, laid));

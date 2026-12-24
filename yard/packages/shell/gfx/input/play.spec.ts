@@ -18,10 +18,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Gesture, ShellHooks, StageProbe } from "../../src/page.ts";
-import { NEW_RUN, isDirect, waysIn } from "./begin.ts";
 import type { Control } from "./progress.ts";
 import { pick, pressed, start } from "./progress.ts";
-import { DESK, perform, still } from "../drive.ts";
+import { DESK, begin, perform, still } from "../drive.ts";
 import { proveBehind } from "./behind-proof.ts";
 import type { Plan } from "./plan.ts";
 import { derivePlan } from "./plan.ts";
@@ -38,7 +37,7 @@ const TURN_MS = 10_000;
 /** Turn ends at LIGHT read for a flash before the check fails: a blow must get through on one of them. */
 const LIGHT_TURNS = 4;
 /** The page kinds every run that passes a fight and ends goes through. */
-const KINDS = ["title", "newRun", "fight", "reward", "run", "ending"] as const;
+const KINDS = ["title", "fight", "reward", "run", "ending"] as const;
 
 const kind = (page: Page) => page.evaluate(() => document.body.getAttribute("data-page-kind"));
 
@@ -60,16 +59,6 @@ async function pastPanels(page: Page): Promise<void> {
     if (await page.evaluate(() => "__yard" in window)) await still(page);
     else await page.waitForFunction((before) => `${document.body.getAttribute("data-page-over")}#${document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? ""}` !== before && document.body.getAttribute("data-busy") === "false", was);
   }
-}
-/** A run begun on a player's page, which has no hooks to ask: START again where it had only just come up and took no press (`GameClient.settleMs`). */
-async function startRun(page: Page): Promise<void> {
-  if (await isDirect(page)) return page.locator((await waysIn(page))[0]!).click();
-  await page.locator(NEW_RUN).click();
-  const start = page.locator('[data-control="start"]');
-  await expect(async () => {
-    if ((await start.count()) > 0) await start.click({ timeout: 1000 });
-    await expect(start).toHaveCount(0, { timeout: 2000 });
-  }).toPass({ timeout: 30_000 });
 }
 const legal = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
 const errors = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.errors());
@@ -198,16 +187,7 @@ async function playRun(page: Page, run: Plan["runs"][number], shown: Shown): Pro
   };
   await open(page, url);
   expect(await saw()).toBe("title");
-  if (await isDirect(page)) await page.locator((await waysIn(page))[0]!).click();
-  else {
-    await page.locator(NEW_RUN).click();
-    expect(await saw()).toBe("newRun");
-    // Two difficulties, Regular picked.
-    await expect(page.locator('[data-setting^="difficulty-"]')).toHaveCount(2);
-    await page.locator('[data-setting="difficulty-regular"]').click();
-    await still(page);
-    await page.locator('[data-control="start"]').click();
-  }
+  await begin(page, { saw });
   await still(page);
   // A new run opens with the game's introduction, when it has one: read, then pressed past.
   const intro = await page.evaluate(() => document.body.getAttribute("data-page-over"));
@@ -366,7 +346,7 @@ test("a run recorded as a player's page records it: kept in the browser and sent
     await route.fulfill({ status: 200, body: "{}" });
   });
   await page.goto("index.html");
-  await startRun(page);
+  await begin(page);
   await pastPanels(page);
   // The first fight: where the run opens between fights (a run on a map opens on the map), the page's first enabled
   // action until a fight opens.
@@ -399,7 +379,7 @@ test("a run recorded as a player's page records it: kept in the browser and sent
   expect(JSON.stringify(sent[0])).toContain('"act"');
   // A new run in its place: the first is kept in the browser's history.
   await page.reload();
-  await startRun(page);
+  await begin(page);
   await pastPanels(page);
   const runs = await page.evaluate(() => {
     const k = Object.keys(localStorage).find((x) => /^yard\.[a-z0-9-]+\.runs$/.test(x));

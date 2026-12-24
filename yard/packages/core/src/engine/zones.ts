@@ -13,12 +13,14 @@ import type { Zone } from "../events.ts";
 import { rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
-import { fireHook, staticsOf } from "./triggers.ts";
+import { staticsOf } from "./in-force.ts";
+import { fireHook } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
+import { aboutToPlay } from "./intents.ts";
 import { checkPairOnDraw, makePaired } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
-import { mechKeptHand, mechSitsOut, runCardDrawn, runCardExhausted, runShuffled } from "../mechanic.ts";
+import { mechKeptHand, mechSitsOut, runCardDrawn, runCardExhausted, runShuffled, runShuffling } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -40,12 +42,18 @@ export function formDrawPile(es: EncSim): void {
 /** How many cards of the deck the case plays with (content CaseDef.dealt), or undefined for all of it. */
 const dealtOf = (es: EncSim): number | undefined => es.game.content.cases[es.enc.caseId]?.dealt;
 
+/** How many of the coming cards lie face up now (content CaseDef.faceUp); undefined in a case that lays none out. */
+export function faceUpNow(es: EncSim): number | undefined {
+  const up = es.game.content.cases[es.enc.caseId]?.faceUp;
+  return up === "his" ? es.enc.enemies.reduce((n, e) => n + aboutToPlay(es, e), 0) : up;
+}
+
 /**
  * Where a case plays with the coming cards face up (content CaseDef.faceUp), turns up as many as are short of it: at the
- * fight's start, and wherever one has left the top of the pile; or as many as are short of `want` (the `turnUp`
+ * fight's start, as a turn has drawn, and wherever one has left the top of the pile; or as many as are short of `want` (the `turnUp`
  * operation). It shuffles nothing: with the pile out, none lies there.
  */
-export function turnUp(es: EncSim, want = es.game.content.cases[es.enc.caseId]?.faceUp ?? 0): void {
+export function turnUp(es: EncSim, want = faceUpNow(es) ?? 0): void {
   const { piles } = es.enc;
   while (piles.window.length < want && piles.unseen.length > 0) {
     const uid = piles.unseen.shift()!;
@@ -129,15 +137,17 @@ export function shuffleDiscardIntoDraw(es: EncSim): void {
 
 /**
  * The discard pile is shuffled into whatever is left of the unseen draw pile, below the window: a module's act, where a
- * card of its game says so. Returns the cards that went in; with none, nothing is shuffled. Under `playedStaysOut` the
- * cards played this turn stay out of it too.
+ * card of its game says so. Returns the cards that went in, what a module adds to them among them (mechanic.ts
+ * `shuffling`); with none, nothing is shuffled. Under `playedStaysOut` the cards played this turn stay out of it too.
  */
 export function shuffleIn(es: EncSim): number {
   const piles = es.enc.piles;
   const out = es.enc.turnState.out ?? [];
-  const kept = piles.discard.filter((uid) => out.includes(uid));
-  const taken = kept.length === 0 ? piles.discard : piles.discard.filter((uid) => !out.includes(uid));
-  if (taken.length === 0 || dealtOf(es) !== undefined) return 0;
+  const goes = (uid: CardUid): boolean => !out.includes(uid);
+  if (!piles.discard.some(goes) || dealtOf(es) !== undefined) return 0;
+  runShuffling(es);
+  const taken = piles.discard.filter(goes);
+  const kept = piles.discard.filter((uid) => !goes(uid));
   const n = es.enc.shuffles + 1;
   const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), [...piles.unseen, ...taken]);
   es.enc.shuffles = n;
@@ -154,12 +164,12 @@ export function shuffleIn(es: EncSim): number {
  */
 export function removeFromHand(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
-  if (!piles.hand.some((h) => h.uid === uid)) throw new Error(`removeFromHand: card ${uid} is not in the hand`);
+  const rest = piles.hand.filter((h) => h.uid !== uid);
+  if (rest.length === piles.hand.length) throw new Error(`removeFromHand: card ${uid} is not in the hand`);
   if (piles.resolving !== null) throw new Error(`removeFromHand: card ${piles.resolving} is still resolving`);
-  move(es, uid, "resolving", () => {
-    piles.resolving = uid;
-    return 0;
-  });
+  piles.hand = rest;
+  piles.resolving = uid;
+  es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "resolving", index: 0 });
 }
 
 /** Puts a card on the discard pile from wherever it is. */
@@ -341,13 +351,14 @@ function runHooks(hooks: EncSim): void {
   if (hooks.enc.pending !== null) throw new Error("a trigger paused during a draw; only card effects may pause");
 }
 
+const holderOf = (enc: EncounterState, uid: CardUid): EnemyUid | undefined => (enc.taken === undefined ? undefined : enc.taken.find((t) => t.card === uid)?.by);
+
 /** Takes the card out of its zone, lets `put` place it and return its index, and emits the move. */
 function move(es: EncSim, uid: CardUid, to: Zone, put: () => number): void {
-  const holder = () => es.enc.taken?.find((t) => t.card === uid)?.by;
-  const had = holder();
+  const had = holderOf(es.enc, uid);
   const from = take(es.enc, uid);
   const index = put();
-  const by = holder() ?? had;
+  const by = holderOf(es.enc, uid) ?? had;
   es.log.emit({ e: "cardMoved", card: uid, from, to, index, ...(by === undefined ? {} : { by }) });
 }
 

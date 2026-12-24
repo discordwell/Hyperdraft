@@ -744,7 +744,7 @@ export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "sce
   const fixed = effect.length === 1 && first.op === "attack" ? shownAmount(vtc, first.amount) : null;
   const hits = first.op === "attack" ? shownAmount(vtc, first.times) : null;
   if (first.op === "attack" && fixed !== null && hits !== null && !sizedByWords(vtc, first)) {
-    return `${action.name} ${shownAttack(vtc, fixed)}${hits === 1 ? "" : `x${hits}`}${hitWordsText(vtc, first)}`;
+    return `${action.name} ${shownAttack(vtc, fixed)}${hits === 1 && first.counting !== true ? "" : `x${hits}`}${hitWordsText(vtc, first)}`;
   }
   // A label of its own, so it opens with a capital: "1 Sewer Rat arrives", "The Peacoat arrives".
   if (actor === "scene" && effect.every((op) => op.op === "summon")) return capitalize(clauses(vtc, effect));

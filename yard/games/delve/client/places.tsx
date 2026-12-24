@@ -16,46 +16,53 @@ import { Given } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { Named, heldBy, namedIn, readsFirst } from "./named.tsx";
 import { Digging } from "./place-moves.tsx";
-import type { Dug } from "./place-times.ts";
+import { COSTS, type Dug } from "./place-times.ts";
+import { Wound } from "./numbers.tsx";
 import type { DelveObs, PaidNow } from "./shape.tsx";
 import { TAP, lineH, wrap } from "./phone/rect.tsx";
 import { ROWS } from "./skin/digs.ts";
 import type { Rooms } from "./skin/bunkhouse.ts";
 import { Wayside, inTexels, texelsAcross, useStopAhead } from "./skin/theatre.tsx";
+import { digsAt } from "./skin/place-scene.ts";
 import { digSpots, paidAt, shelfOf, topOf, type How, type Stop } from "./skin/wayside.ts";
 import { HandedOver } from "./stall-moves.tsx";
 import { CARD, CARD_BUTTON, ON_SLAB, PAD, choiceLine } from "./views.tsx";
 
 /** The type of a spot's words, the room under the spots and between two, and the widest one is, on the desk and on a phone, in px. */
 const LOOK = {
-  desk: { name: 28, title: 26, line: 17, under: 28, gap: 24, side: 16, w: 420, pad: 12 },
-  phone: { name: 16, title: 15, line: 12, under: 10, gap: 8, side: 12, w: 320, pad: 7 },
+  desk: { name: 28, title: 26, line: 17, under: 28, gap: 24, w: 420, pad: 12 },
+  phone: { name: 16, title: 15, line: 12, under: 10, gap: 8, w: 320, pad: 7 },
 } as const;
 type Form = keyof typeof LOOK;
 
 /** What a choice costs and gives, and why it cannot be had now; nothing for the road. */
 const saysOf = (c: EventChoiceView): string | null => (c.walk ? null : c.short === null ? choiceLine(c) : `${choiceLine(c)} ${c.short}`);
 
+/** What a page has free beside her, from its left (frame/herself.tsx `besideHer`). */
+export type Free = { readonly from: number; readonly to: number };
 /** Where a place's three spots stand on a page: the first one's box, its `words` at its foot, and from one to the next. */
 export type Spots = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly words: number; readonly pitch: number };
-export function spotsOn(page: Size, choices: readonly EventChoiceView[], form: Form): Spots {
-  const f = LOOK[form], w = Math.min(f.w, Math.floor((page.w - 2 * f.side - 2 * f.gap) / 3));
+export function spotsOn(page: Size, free: Free, choices: readonly EventChoiceView[], form: Form): Spots {
+  const f = LOOK[form], room = free.to - free.from, w = Math.min(f.w, Math.floor((room - 2 * f.gap) / 3));
   const lines = (text: string, px: number, wide = 1): number => wrap(text, px * wide, w - 2 * f.pad).lines * lineH(px);
   // A name stands in capitals, which are a fifth wider.
   const words = Math.max(TAP, ...choices.map((c) => 12 + lines(c.label, f.title, 1.2) + (saysOf(c) === null ? 0 : 4 + lines(saysOf(c)!, f.line))));
-  const pitch = w + f.gap, x = Math.round((page.w - 2 * pitch - w) / 2);
+  const pitch = w + f.gap, x = Math.round(free.from + (room - 2 * pitch - w) / 2);
   const texel = page.h / ROWS, high = topOf(ROWS, { left: x / texel, pitch: pitch / texel, foot: (f.under + words + 4) / texel });
   const y = Math.max(0, Math.round(page.h - high * texel));
   return { x, y, w, h: page.h - y - f.under, words, pitch };
 }
 
 /** An event's place on a page `page` large, its choices or what came of the one taken. `keyOf`: a choice's action, by its payload; `on`: Go on's. */
-export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage; readonly o: DelveObs; readonly healed: number; readonly dug: Dug | null; readonly paid: PaidNow | null; readonly page: Size; readonly form: Form; readonly keyOf: (payload: string) => ActionKey | null; readonly on: ActionKey | null; readonly children?: ReactNode }) {
+export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage; readonly o: DelveObs; readonly healed: number; readonly dug: Dug | null; readonly paid: PaidNow | null; readonly page: Size; readonly free: Free; readonly form: Form; readonly keyOf: (payload: string) => ActionKey | null; readonly on: ActionKey | null; readonly children?: ReactNode }) {
   const { stop, ev, o, page, form, keyOf } = props;
   // Once one is taken the others may say something else, now that it is paid for: the place stays where it stood.
   const asked = useRef(ev.choices);
   if (ev.chose === null) asked.current = ev.choices;
-  const f = LOOK[form], at = spotsOn(page, asked.current, form);
+  // What the choice took of her, once it is taken.
+  const had = useRef(o.inner.run.hp), lost = ev.chose === null ? 0 : had.current - o.inner.run.hp;
+  if (ev.chose === null) had.current = o.inner.run.hp;
+  const f = LOOK[form], at = spotsOn(page, props.free, asked.current, form);
   const [up, setUp] = useState<number | null>(null);
   const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const chosen = ev.chose;
@@ -77,6 +84,7 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
         {props.dug === "tin" && chosen !== null && <span data-tin="" style={{ position: "absolute", ...tinAt(page, rooms) }} />}
         {props.dug !== null && <Digging dug={props.dug} past={chosen !== null} place={place} page={page} rooms={rooms} />}
       </div>
+      {lost > 0 && chosen !== null && <Wound n={lost} at={woundAt(page, rooms, props.dug, { x: at.x + chosen * at.pitch + at.w / 2, y: at.y + (at.h - at.words) / 2 })} after={props.dug === null ? 0 : COSTS[props.dug]} />}
       {PAYS.has(stop) && <Slot stop={stop} took={chosen} page={page} rooms={rooms} />}
       <HandedOver paid={props.paid} o={o} />
       <div className="col" style={{ ...ON_SLAB, position: "absolute", left: "50%", top: form === "desk" ? PAD : 6, transform: "translateX(-50%)", zIndex: 1, alignItems: "center", gap: 2, padding: form === "desk" ? "4px 16px" : "2px 10px", textAlign: "center", whiteSpace: "nowrap" }}>
@@ -139,6 +147,13 @@ function Slot(props: { readonly stop: Stop; readonly took: number | null; readon
 function tinAt(page: Size, rooms: Rooms): CSSProperties {
   const w = texelsAcross(page.w, page.h), cell = page.h / ROWS, { sets, unit } = digSpots(w, ROWS, inTexels(rooms, w, ROWS)), size = page.h < 500 ? 20 : 30;
   return { left: sets.x * cell - size / 2, top: (sets.y - 8 * unit) * cell - size / 2, width: size, height: size };
+}
+
+/** Where a wound of hers is said: over her head where she digs, else over the thing she took. */
+function woundAt(page: Size, rooms: Rooms, dug: Dug | null, thing: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } {
+  if (dug === null) return thing;
+  const w = texelsAcross(page.w, page.h), cell = page.h / ROWS, she = digsAt(dug, w, ROWS, inTexels(rooms, w, ROWS));
+  return { x: she.x * cell, y: (she.y - 1.2 * she.tall) * cell };
 }
 
 /** A spot's button is the whole of it, the thing and its words. */

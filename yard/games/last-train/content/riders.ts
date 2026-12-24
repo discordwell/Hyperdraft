@@ -31,7 +31,7 @@ const ALL_RIDERS = {
   // Aboard as the Devil rides: the first brake he throws does nothing. Left behind, she walks at the head of the Night Herd.
   cow_on_the_line: { name: "The cow on the line", worth: 4, act: 1, scene: "a1-line", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "block", n: 5 }] }], says: "Start each fight with {next} Block." },
   // Aboard as the Company Town comes: each of its models has 4 less health.
-  night_shift: { name: "The night shift", worth: 1.5, act: 2, scene: "a2-whistle", rules: [{ do: "while", what: "restAndWork" }], says: "At Water you may heal and upgrade a card, both." },
+  night_shift: { name: "The night shift", worth: 1.5, act: 2, scene: "a2-whistle", rules: [{ do: "while", what: "restAndWork" }], says: "At a station you may heal and upgrade a card, both." },
   // The money is the road's to pay (mechanics/road/stops.ts).
   ezra: { name: "Ezra", worth: 1.5, act: 2, scene: "a2-heap", rules: [{ do: "while", what: "knowsUnknown" }], says: "Every Unknown stop shows what it is, and pays 15 money on top." },
   nell: { name: "Nell", worth: 2, act: 2, scene: "a2-axles", rules: [{ do: "while", what: "freeLays", first: 2, inFight: true }], says: "The first {freeLays.first|word} cards you lay each fight cost nothing." },

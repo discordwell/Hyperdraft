@@ -8,9 +8,9 @@ import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { game as pack } from "../../content/index.ts";
 import { BAG, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import { keyOf, saysOf } from "../../mechanics/cage/foes/index.ts";
-import { guestNow } from "../../mechanics/cage/ops/crowd.ts";
-import { jitteryTip } from "../../mechanics/cage/ops/marks.ts";
-import { onCameraNow } from "../../mechanics/cage/ops/show.ts";
+import { guestTitle } from "../../mechanics/cage/ops/crowd.ts";
+import { jitteryTitle } from "../../mechanics/cage/ops/marks.ts";
+import { GIVES_HYPE, onCameraNow } from "../../mechanics/cage/ops/show.ts";
 import { MARKS } from "../../mechanics/cage/words.ts";
 import { TROPHY_KEYS, type Trophies } from "../../mechanics/types.ts";
 import { frightLine } from "../cage.tsx";
@@ -24,7 +24,7 @@ import { asWho, whoIs, whoOf } from "../who.ts";
 
 const THINGS = Object.values(pack.content.enemies as Readonly<Record<string, EnemyDef>>);
 const NO_TROPHIES = Object.fromEntries(TROPHY_KEYS.map((k) => [k, false])) as unknown as Trophies;
-const PICKS: readonly CardPick[] = ["runTwo", "runNow", "brawl", "brawlOn", "soothe", "lockOne"];
+const PICKS: readonly CardPick[] = ["runTwo", "runNow", "brawl", "soothe", "lockOne"];
 
 /** Every line the page can say about a thing, desk and phone, wherever it stands and whatever is on it. */
 function linesOf(d: EnemyDef): readonly string[] {
@@ -38,9 +38,9 @@ function linesOf(d: EnemyDef): readonly string[] {
     worn: true,
     marks: [MARKS.spooked, MARKS.prize, MARKS.hiding, MARKS.hidingCaged, MARKS.stopped, MARKS.halved],
     family: [
-      { id: "jittery", name: "Jittery", n: 2, tip: jitteryTip(2) },
-      { id: "onCamera", name: "On camera", n: 2, tip: onCameraNow(2) },
-      { id: "guest", name: "Guest", n: 1, tip: guestNow(1, NO_TROPHIES) },
+      { id: "jittery", title: jitteryTitle(2), n: 2, tip: "This lasts until a door shuts on it." },
+      { id: "onCamera", title: `${GIVES_HYPE} 2`, n: 2, tip: onCameraNow(2) },
+      { id: "guest", title: guestTitle(1, NO_TROPHIES), n: 1, tip: "Its cell, your dares and your cards all count it that way." },
     ],
   };
   const statuses = { [STARSTRUCK]: 1, ...(d.id.includes("_gate_") ? { [BAG]: 2 } : {}), ...(d.id === "beast_grey" ? { [COUNTED]: 2 } : {}) };
@@ -88,14 +88,15 @@ describe("who a thing is", () => {
     // What "it" still is there: another thing in his own rule, or his Fright and his panic.
     const own = [saysOf(d.id, false), ...(d.traits ?? []).map((t) => t.says)].join(" ");
     const bare = d.pattern.actions.reduce((lines, a) => lines.map((s) => s.replaceAll(a.name, "")), said);
-    expect(bare.filter((s) => /\b(?:it|its|itself)\b/i.test(s) && !own.includes(s) && !/\b(?:adds to|cashes|fill|for|half of|looked in|none of|takes?) it\b/i.test(s))).toEqual([]);
+    expect(bare.filter((s) => /\b(?:it|its|itself)\b/i.test(s) && !own.includes(s) && !/\b(?:adds to|cashes|fill|for|half of|looked in|none of|raises?|takes?) it\b|^When it reaches what\b/i.test(s))).toEqual([]);
   });
 
   it("says him where a thing is done to, and leaves what is no thing", () => {
     expect(asWho("Night Guard", "It pushes hardest in your cage, so this card calms it.")).toBe("He pushes hardest in your cage, so this card calms him.");
-    expect(asWho("O-5", "It's Cornered: it got out of your cage, and each of its hits lands harder until it is caged.")).toBe("She's Cornered: she got out of your cage, and each of her hits lands harder until she is caged.");
+    expect(asWho("O-5", "It got out when the cage burst, and each of its hits lands harder until a door shuts on it.")).toBe("She got out when the cage burst, and each of her hits lands harder until a door shuts on her.");
     expect(asWho("Night Guard", "It pushes harder for it. In your cage it pushes on the bars with 8.")).toBe("He pushes harder for it. In your cage he pushes on the bars with 8.");
     expect(asWho("The Grey Man", "Wipe It Clean: it hits you for 14.")).toBe("Wipe It Clean: he hits you for 14.");
+    expect(asWho("Night Guard", "Your scares raise it. When it reaches what the thing breaks at, the door shuts it in.")).toBe("Your scares raise it. When it reaches what the thing breaks at, the door shuts him in.");
     expect(asWho("Hall Moth 1", "It loses its next move.")).toBe("It loses its next move.");
   });
 });

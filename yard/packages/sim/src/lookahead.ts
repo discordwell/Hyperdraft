@@ -155,7 +155,7 @@ function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => 
  * turn, which can fell him there (boss-probe-ends-at-start.test.ts).
  */
 function bossProbe(game: Game, from: GameState, bot: Bot, p: LookaheadParams): number {
-  const state = cloneState(from);
+  const state = cloneState(from, game);
   const sim = { game, state, log: quiet };
   startEncounter(sim, { caseId: bossCase(game, state.run), soured: false, street: null });
   finishEndedEncounters(sim);

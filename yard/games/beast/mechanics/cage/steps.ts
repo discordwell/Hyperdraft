@@ -142,6 +142,12 @@ export function paysWords(game: Game, run: RunState, pays: StepPay): string {
   }
 }
 
+/** What a step pays as its sign shows it: a kind and its number, the card where a tip has no Fight left to name. */
+function givesOf(game: Game, run: RunState, pays: StepPay): StepView["gives"] {
+  if (pays === "heal" || pays === "gold") return { kind: pays, n: stepAmount(game, run.maxHp, pays) };
+  return pays === "card" || stopToTell(game, run) === null ? { kind: "card", n: 1 } : { kind: "tip", n: 0 };
+}
+
 // ---- the pay -------------------------------------------------------------------------------------------------------------
 
 /**
@@ -232,7 +238,7 @@ export const stepHub = {
       screen.queue = screen.queue.map(more);
       screen.later = screen.later.map(more);
     });
-    // Only the offer goes: what the fight left for the next one (`away`, `better`) and what its page counts by (`mixed`) stay.
+    // Only the offer goes: what the fight left for the next one (`away`, `better`) stays.
     const { owed: _owed, ...rest } = r ?? { cells: [] };
     return { ...rest, extra: [...(rest.extra ?? []), { from: "step", n: stepMoney(sim, step) - back }] };
   },
@@ -249,15 +255,16 @@ export const stepHub = {
 
 /**
  * The step as the fight's page shows it (`CageView.step`): its name, what to do, what it pays (before it is taken, so a
- * tip with no Fight left ahead says its card), where it stands, and whether it is taken in place of the prize money.
+ * tip with no Fight left ahead says its card), the same as a kind and a number for its sign (0: it has none), where it
+ * stands, and whether it is taken in place of the prize money.
  */
-export type StepView = { readonly name: string; readonly does: string; readonly pays: string; readonly now: StepNow; readonly instead: boolean };
+export type StepView = { readonly name: string; readonly does: string; readonly pays: string; readonly gives: { readonly kind: StepPay; readonly n: number }; readonly now: StepNow; readonly instead: boolean };
 
 /** The room's step in the cage's view, or nothing in a room with none. */
 export function stepView(es: EncSim, s: CageState): { readonly step?: StepView } {
   const step = stepOf(es.game, es.enc.caseId);
   if (step === null) return {};
-  return { step: { name: step.name, does: step.does, pays: paysWords(es.game, es.run, step.pays), now: stepNow(es, s, step), instead: step.judge.judge === "or-prize" } };
+  return { step: { name: step.name, does: step.does, pays: paysWords(es.game, es.run, step.pays), gives: givesOf(es.game, es.run, step.pays), now: stepNow(es, s, step), instead: step.judge.judge === "or-prize" } };
 }
 
 /**

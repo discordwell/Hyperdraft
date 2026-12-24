@@ -53,7 +53,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "You will hit it best from close by, where it also bites. Go down as far as you dare, and climb out of your shell before the last step.",
   ],
   slater: [
-    "The Slater, or woodlouse, moults in two halves, the back first and the front some days later, so nobody has ever found one soft all over. Then it eats the cast for the lime. It will eat yours as well, if you leave it lying.",
+    "The Slater, or woodlouse, moults in two halves, the back first and the front some days later, so nobody has ever found one soft all over. Then it eats the old shell for the lime. It will eat yours as well, if you leave it lying.",
     "All the plate it throws off goes into its weight, and it leans on people. Break the plate while it is still on the beast.",
   ],
   annis: [
@@ -67,6 +67,14 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   wallfish: [
     "Every snail is male and female at once, and before two of them pair, one drives a chalk dart into the other. The great white one of the beechwoods does it to people too. It is always short of lime, and rasps it off other shells to thicken its own.",
     "Badly hurt, it goes in, shuts a door of chalk, and mends. It cannot smell you through that. Moult then, and break the door down before it is well.",
+  ],
+  dor: [
+    "Most dors dig a hole under the dung and are content. The large ones roll it home, sometimes for a whole night, and will not let go of it for anybody. What is in the way is rolled over.",
+    "Whatever you do to it, the ball does with you: strike it and the ball goes back. Leave off for a turn and it is on you, heavier than before.",
+  ],
+  forty_legs: [
+    "Nobody who has counted them got to forty. It has fifteen pairs, as all of its kind in these woods have, and sheds a leg to get out of any grip as easily as another beast lets go of a leaf.",
+    "One great blow costs it one pair, and so does a pinch. It grows a few back when it casts its skin, and does nothing else that turn.",
   ],
   hornet: [
     "She lives on sap and windfalls herself. The hunting is for her children, who eat meat. Of what she catches she wants only the middle, and bites off the rest because it is awkward to carry.",
@@ -145,6 +153,14 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   robber: [
     "This is a hermit crab that has outgrown every shell there was and made its own plate instead. It climbs well, and comes down by letting go, which does it no harm. It will carry off anything left lying, an empty shell with the rest.",
     "From your hand it takes the last thing you used, and pinches harder for each thing it has. Finish with what you can spare. Hurt it badly, all at once, and it drops the lot.",
+  ],
+  upholsterer: [
+    "A leaf-cutter bee lines a bed for each of her children with pieces of leaf, and cuts them by eye, oval for the sides and round for the lid. She has never been seen to measure, and they fit.",
+    "She does it with you. Too much Shell and what stands over comes off, too little and she makes up the difference out of you. She tells you a turn before what she wants.",
+  ],
+  porter: [
+    "The Porter carries what is left at the inn, and it has been a good year. He takes what you have on you at the door, very civilly, and hangs it on himself, and there is a hook for everything.",
+    "He gives nothing back for asking. Hurt him, and something comes off its hook, and he lets you say what. When he is down it is all yours again.",
   ],
   victualler: [
     "The red is in a lobster’s shell from the beginning, under the blue, and heat lets it out. This man has cooked for three kings and tells by the red when a person is done.",
@@ -237,7 +253,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "Nobody climbs out of this one, and there will be no quiet day. The stick now goes through ordinary plate. Whatever you have been keeping, use it.",
   ],
   dowager_empty_1: [
-    "A cast is whole. It has the feelers, the skin of the eyes and the lining of the stomach, and it stands as she stood.",
+    "An old shell is whole. It has the feelers, the skin of the eyes and the lining of the stomach, and it stands as she stood.",
     "There is nobody in it and it will not strike, but there is no way round it either. Knock it over with small blows, and keep the great one, because she is behind it with nothing hard on and will not be so for long.",
   ],
   dowager_empty_2: [
@@ -245,7 +261,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "People swing at it because it is large and looks like her. All that time the lady is behind it, soft, and looking for her stick. A broad blow will not reach her past it. Be quick.",
   ],
   king_at_nineteen: [
-    "The shell the King shed at nineteen is forty feet high. A cast is a fair likeness, down to the eyes, and gets taken for the animal. This one goes in processions, with three lords inside it at the levers.",
+    "The shell the King shed at nineteen is forty feet high. An old shell is a fair likeness, down to the eyes, and gets taken for the animal. This one goes in processions, with three lords inside it at the levers.",
     "While its plate holds, nobody can touch them. Moult in front of it and all three pull at once. That hurts, so put something on. Then it goes down on its knees, and may be opened.",
   ],
   lord_claw: [
@@ -289,6 +305,22 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   loy_hornet: [
     "Loy wants this one for the wings. The hornet took off arms because she had children to feed. He has none, and takes them just as she did, one each time he gets through your plate.",
     "When you have no more to spare he picks you up, and only a moult will make him let go. Moult before that, on a day when he is biting, and he has to begin again.",
+  ],
+  loy_dor: [
+    "Loy has found the ball as well, or made one. He rolls it with his feet, walking backwards, as the beetle did, and cannot see what is behind him.",
+    "It is a bigger ball than the first, and comes further. Hit him hard enough each day, and he is the one it goes over.",
+  ],
+  loy_forty_legs: [
+    "Fifteen pairs of legs, and a man who can hardly manage two. He has hung them on himself like a coat of keys, and runs, and all of them come after.",
+    "They come off as easily as they did before. Strike often, however lightly, and he has nothing left to run on.",
+  ],
+  loy_upholsterer: [
+    "Loy has the leaf over his arm and the shears over his eyes, and holds up the one against you to see how much of you there is to cover.",
+    "He is no judge of it. Have on what he asks for, or as near as you can come, and he has cut a whole piece for nothing.",
+  ],
+  loy_porter: [
+    "Loy has the hooks on his back now, and your things on the hooks. He has always wanted to see how they would look on him.",
+    "Every good blow shakes one loose, and you may say which. What is still on him when the shell breaks falls off with it.",
   ],
   loy_her: [
     "Dame Gunnora Tull shed this shell eleven years ago, and Perkin Loy has been her in it ever since. The left side was weak and he has mended that, so the first blow each day is half wasted. Let it be a small one.",

@@ -12,7 +12,7 @@ import { namespaceOf } from "../../../../shell/src/game.ts";
 import type { KeyValueStore } from "../../../../shell/src/session/save.ts";
 
 export type { Past, RunEnd, Streak };
-export { DIFFICULTIES, NO_PAST, withRun };
+export { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, withRun };
 
 /** This game's name in the browser's storage: its keys are `yard.noir.*` (keys.ts STORAGE_PREFIX). */
 const NS = namespaceOf("noir");
@@ -49,8 +49,8 @@ export function endWords(e: RunEnd): string | null {
   return e.best >= 2 ? `Your best ${on} is ${e.best} straight.` : null;
 }
 
-/** What giving a run up costs its count, said before a new one takes its place; null when it costs nothing. `ends`: the wins in a row it ends. */
+/** What giving a run up costs its count, said before a new one takes its place; null when it costs nothing. `ends`: the wins in a row it ends, which says by itself that it counts as lost. */
 export function givesUpWords(difficulty: Difficulty, ends: number): string | null {
   const on = `on ${DIFFICULTY_NAME[difficulty]}`;
-  return ends >= 2 ? `That counts as a loss, and ends your ${ends} straight ${on}.` : ends === 1 ? `That counts as a loss ${on}.` : null;
+  return ends >= 2 ? `That ends your ${ends} straight ${on}.` : ends === 1 ? `That counts as a loss ${on}.` : null;
 }

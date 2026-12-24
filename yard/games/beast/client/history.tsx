@@ -22,7 +22,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { ActionDef, AttackOp, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { ActionDef, AttackOp, CaseId, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList } from "../../../packages/core/src/index.ts";
 import type { Committed, Deal, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -37,12 +37,12 @@ import type { ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { enemyOpText } from "../mechanics/cage/words.ts";
 import { art, look } from "./art.tsx";
-import { behindTip } from "./behind.ts";
+import { behindTip, lastCaseOf } from "./behind.ts";
 import { Count } from "./cage.tsx";
 import { engine } from "./engine.tsx";
 import { gameAt } from "./acts.ts";
 import { Sticker } from "./deals.tsx";
-import { MARKS, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planOf, sheetOf, sheetSvg, useBossPage } from "./grid.tsx";
+import { MARKS, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planLast, planOf, sheetOf, sheetSvg, useBossPage } from "./grid.tsx";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -81,7 +81,8 @@ export function keepPlan(o: BeastObs | null): KeptPlan | null {
   if (o === null) return null;
   const map = planOf(o, gameAt(o));
   if (map === null) return null;
-  return { act: o.run.act, map: { stops: map.stops.map(keptStop), paths: map.paths.map(([a, b]) => [a, b] as const), kinds: { ...map.kinds }, at: map.at } };
+  const last = lastCaseOf(gameAt(o), o)?.id;
+  return { act: o.run.act, ...(last === undefined ? {} : { last }), map: { stops: map.stops.map(keptStop), paths: map.paths.map(([a, b]) => [a, b] as const), kinds: { ...map.kinds }, at: map.at } };
 }
 
 /** `plans` with `plan` in place of any kept for its act, Act 1 first. */
@@ -187,7 +188,7 @@ function readMap(x: unknown): MapFacts | null {
 export function readPlan(x: unknown): KeptPlan | null {
   if (!isObj(x) || !isNat(x["act"]) || x["act"] < 1) return null;
   const map = readMap(x["map"]);
-  return map === null ? null : { act: x["act"], map };
+  return map === null ? null : { act: x["act"], ...(isStr(x["last"]) ? { last: x["last"] } : {}), map };
 }
 
 /** The plans a save kept (`Slice.kept`): each readable plan, one an act, Act 1 first; none where they do not read as a list. */
@@ -312,10 +313,10 @@ export function PastPlan(props: { readonly plan: KeptPlan; readonly result: Past
   const p = sheet.paper;
   // The boss's page stays pinned beside the last stop, as it hung on the wall (grid.tsx `bossPage`).
   const lastRoom = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)?.id ?? "");
-  const page = useBossPage(g, props.plan.act, lastRoom);
+  const page = useBossPage(g, g.content.cases[props.plan.last as CaseId] ?? planLast(map, g, props.plan.act), lastRoom);
   return (
     <div data-past-plan={props.plan.act} style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
-      <img alt="" aria-hidden="true" draggable={false} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.plan.act, g, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
+      <img alt="" aria-hidden="true" draggable={false} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
       <svg width={props.w} height={props.h} viewBox={`0 0 ${props.w} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
         {corridorOrder(map.paths, (a, b) => !taken(a) || !taken(b)).map(([a, b]) => {
           const pts = lines.get(`${a}>${b}`);

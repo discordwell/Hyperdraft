@@ -15,7 +15,6 @@ export type LifeStore = {
   getSnapshot(): { readonly screen: string; readonly mode: "run" | "guided" | "fixture" | null };
   subscribe(fn: () => void): () => void;
   toTitle(): void;
-  openNewRun(): void;
   continueRun(): boolean;
 };
 
@@ -71,19 +70,12 @@ export function keepRun(store: LifeStore, env: LifeEnv): Life {
     left = null;
     if (was !== null && slot() !== was) follow();
   };
-  // The page follows the slot as it is now: back into the run it holds, or onto the title (or the new-run page) with
-  // what the slot offers now. A fixture or the guided cellar is not a saved run, and follows nothing.
+  // The page follows the slot as it is now: back into the run it holds, or onto the title with what the slot offers now. A fixture or the guided cellar is not a saved run, and follows nothing.
   const follow = () => {
     const s = store.getSnapshot();
     if (s.mode === "fixture" || s.mode === "guided") return;
-    if (s.screen === "title") store.toTitle();
-    else if (s.screen === "newRun") {
-      store.toTitle();
-      store.openNewRun();
-    } else {
-      store.toTitle();
-      store.continueRun();
-    }
+    store.toTitle();
+    if (s.screen !== "title" && s.screen !== "tellers") store.continueRun();
   };
   const visibility = () => (env.doc.visibilityState === "hidden" ? away() : back());
   const hide = () => away();

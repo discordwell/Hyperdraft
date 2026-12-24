@@ -4,8 +4,8 @@
 // taken by a corner landed beside the place it covered.
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { carry, DragStore, startDrag } from "../src/ui/drag.ts";
-import { ghostAt } from "../src/ui/DragLayer.tsx";
+import type { DragState } from "../src/ui/drag.ts";
+import { carry, DragStore, drawnAt, heldAt, startDrag } from "../src/ui/drag.ts";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** An element of the page: its box, and what it says of itself. */
@@ -66,6 +66,14 @@ it("a place that goes by the pointer takes it where the pointer is, and not wher
   expect(brought([4, 4], { x: 630, y: 130 }, "mouse").over).toBeNull();
 });
 
+it("one that is aimed goes by its arrow's point: the card itself stays where it lies", () => {
+  const store = new DragStore();
+  startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", CARD.x + 4, CARD.y + 4, "mouse") as unknown as PointerEvent, card: CARD, blocked: () => false, onDrop: () => "taken", aims: true, store });
+  win.dispatchEvent(pointer("pointermove", 260, 200, "mouse"));
+  expect(store.get()?.over).toBe("right");
+  win.dispatchEvent(pointer("pointerup", 260, 200, "mouse", 1000));
+});
+
 it("taken up by a click it goes by its middle too", () => {
   const store = new DragStore();
   const stop = carry({ uid: 7, from: "hand", card: CARD, at: { clientX: CARD.x + 4, clientY: CARD.y + 4 }, onLost: () => undefined, store });
@@ -77,8 +85,10 @@ it("taken up by a click it goes by its middle too", () => {
 });
 
 it("drawn at another size over a place, it is drawn about that middle, or hung over it", () => {
-  const held = { x: 180, y: 115, w: 120, h: 170 };
-  expect(ghostAt(held, null)).toEqual(held);
-  expect(ghostAt(held, { w: 60, h: 80 })).toEqual({ x: 210, y: 160, w: 60, h: 80 });
-  expect(ghostAt(held, { w: 60, h: 80, above: 20 })).toEqual({ x: 210, y: 100, w: 60, h: 80 });
+  for (const [x, y] of TAKEN) {
+    const held: DragState = { uid: 7, from: "hand", x: 180 + x, y: 115 + y, grab: { x, y }, w: 120, h: 170, over: null };
+    expect(heldAt(drawnAt(held, null))).toEqual({ x: 180, y: 115, w: 120, h: 170 });
+    expect(heldAt(drawnAt(held, { w: 60, h: 80 }))).toEqual({ x: 210, y: 160, w: 60, h: 80 });
+    expect(heldAt(drawnAt(held, { w: 60, h: 80, above: 20 }))).toEqual({ x: 210, y: 100, w: 60, h: 80 });
+  }
 });

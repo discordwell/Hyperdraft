@@ -14,10 +14,15 @@ export type Host = {
   run(): Run;
   /** One key played, once: the run after it, or null where it was refused. */
   step(key: string): Run | null;
+  /** One press of Undo. What stands then is what `run` gives: an order less, or another turn, another fight, another stop. */
   undo(): boolean;
+  /** What that would take back now, by its name (engine.ts, `name`), or null where there is nothing. The page has no list of its own that says no before this does. */
+  takes(): string | null;
   /** The next run, as hard as this one. */
   again(): void;
   menu(): void;
+  /** The wiki, over the page: the sign in the corner opens it (play/grid/board/corner.js). */
+  wiki(): void;
   /** Whether sound is on; and the page's own key for it. */
   loud(): boolean;
   sound(on: boolean): void;
@@ -26,6 +31,12 @@ export type Host = {
   saved(): Run | null;
   /** Whether the title stands: no run is open. */
   front(): boolean;
+  /** Whether one boss was opened by itself (engine.ts, `starts`): no run of the player's, and nothing of it is kept. */
+  trial(): boolean;
+  /** Whether it is the tutorial that was opened by itself, from the title. */
+  tutorial(): boolean;
+  /** The tutorial is over, or was left: back to the title. */
+  taught(): void;
   /** The first page is drawn, and the picture of it may go. */
   stands(): void;
 };
@@ -34,7 +45,7 @@ type At = readonly [x: number, y: number];
 /** What a hand does next: a press, or a drag. */
 type Hand = { readonly press: At } | { readonly drag: readonly [from: At, to: At] };
 /** What the shell asks of the page. `goesOn`: from the first page into the run; it is there once the first page is drawn. */
-export type Table = { readonly road: { back(): boolean } | null; hand(key: string): Promise<Hand | null>; hear(on: boolean): void; tune(is: Tuned): void; pressed(): void; /** a press beside the page that met no button: she may be heard from now on */ wakes(): void; /** the pointer has come onto a button beside the page */ pointed(): void; how(): void; lesson: (() => void) | null; goesOn?: () => void };
+export type Table = { readonly road: { back(): boolean; /** the run was taken back from outside the page: it is there at once */ shows(): void } | null; hand(key: string): Promise<Hand | null>; hear(on: boolean): void; tune(is: Tuned): void; pressed(): void; /** a press beside the page that met no button: she may be heard from now on */ wakes(): void; /** the pointer has come onto a button beside the page */ pointed(): void; how(): void; lesson: (() => void) | null; goesOn?: () => void };
 /** steel: the address of the script that makes its sound beside it (play/grid/her/steel.worker.js). */
 export type PageWindow = Window & { host?: Host & { readonly steel: string }; table?: Table };
 
