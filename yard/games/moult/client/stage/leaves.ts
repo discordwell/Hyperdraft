@@ -94,7 +94,7 @@ export const LEAVES: Readonly<Record<string, Pic>> = {
   "foe/slater/whole": { url: new URL("../pictures/book/foe/slater/whole.webp", import.meta.url).href, w: 1673, h: 645, foot: [0.465, 0.99], tall: 1.06 },
   "foe/snail-hunter/rest": { url: new URL("../pictures/book/foe/snail-hunter/rest.webp", import.meta.url).href, w: 1573, h: 602, foot: [0.56, 0.999], tall: 1 },
   "foe/spitter/rest": { url: new URL("../pictures/book/foe/spitter/rest.webp", import.meta.url).href, w: 1312, h: 817, foot: [0.584, 0.999], tall: 1, arm: [{ url: new URL("../pictures/book/foe/spitter/rest.far.webp", import.meta.url).href, pin: [0.314, 0.208], tip: [0.005, 0.254], share: 1 }, { url: new URL("../pictures/book/foe/spitter/rest.near.webp", import.meta.url).href, pin: [0.318, 0.298], tip: [0.049, 0.485], share: 1 }] },
-  "foe/squire/down": { url: new URL("../pictures/book/foe/squire/down.webp", import.meta.url).href, w: 857, h: 847, foot: [0.56, 0.98], tall: 0.72 },
+  "foe/squire/down": { url: new URL("../pictures/book/foe/squire/down.webp", import.meta.url).href, w: 857, h: 847, foot: [0.56, 0.985], tall: 0.71 },
   "foe/squire/dressed": { url: new URL("../pictures/book/foe/squire/dressed.webp", import.meta.url).href, w: 831, h: 934, foot: [0.48, 0.99], tall: 1.043 },
   "foe/squire/rest": { url: new URL("../pictures/book/foe/squire/rest.webp", import.meta.url).href, w: 729, h: 843, foot: [0.633, 0.999], tall: 1 },
   "foe/stag/dead": { url: new URL("../pictures/book/foe/stag/dead.webp", import.meta.url).href, w: 1660, h: 501, foot: [0.43, 0.985], tall: 0.475 },
