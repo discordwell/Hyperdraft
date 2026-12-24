@@ -100,7 +100,7 @@ function drawn(s: LtState, at: typeof desk): { readonly on: string; readonly car
   store.loadFixture(s);
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: at.box, model: store.getSnapshot().model, send: sendOf(store) })));
   const cars = [...markup.matchAll(/data-claimed-car="(\d+)"/g)].map((m) => m[1]);
-  return [...markup.matchAll(/data-claimed="(\d+)" data-claimed-by="([^"]*)" role="img" aria-label="([^"]*)"/g)].map((m) => ({ on: m[1]!, car: cars.find((n) => n === m[1]), by: m[2]!, says: m[3]! }));
+  return [...markup.matchAll(/data-claimed="(\d+)" data-claimed-by="([^"]*)"[^>]*? aria-label="([^"]*)"/g)].map((m) => ({ on: m[1]!, car: cars.find((n) => n === m[1]), by: m[2]!, says: m[3]! }));
 }
 
 describe("the Devil's hat on the page", () => {
