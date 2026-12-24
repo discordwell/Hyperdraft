@@ -368,7 +368,7 @@ export function RaiseIt(props: { readonly pick: RaisedCard; readonly live: boole
   if (!props.live) return <span style={box}>{face}</span>;
   return (
     <span onClickCapture={once} style={{ display: "block", flex: "none" }}>
-      <ActionButton actionKey={pick.key} tip={tip} style={box}>
+      <ActionButton pays actionKey={pick.key} tip={tip} style={box}>
         {face}
         <span className="display" style={{ flex: 1, display: "flex", alignItems: "flex-end", fontSize: "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>
           Raise it

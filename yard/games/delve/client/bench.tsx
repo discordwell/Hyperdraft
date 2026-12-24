@@ -197,9 +197,8 @@ const CSS = `
 .bench-thing svg{display:block;width:100%;height:100%}
 .bench [role=radio]{position:absolute;display:block;text-align:center;font-size:var(--word);line-height:1.08;font-weight:600}
 .bench [role=radio] span{display:inline-block;padding:3px 7px;text-wrap:balance}
-/* "Match system setting" keeps to two lines on a desk: larger, it reaches over its own hole's room, where the next word leaves some. */
+/* "Match system setting" keeps to two lines: larger, it reaches over its own hole's room, where the next word leaves some. */
 :root[data-text] .bench [role=radio] span{margin:0 -28px;max-width:7em}
-:root[data-text] .bench[data-phone] [role=radio] span{max-width:6.2em}
 .bench [role=radio][aria-checked=true] span{background:${I.text};color:${I.paper};font-weight:700}
 .bench [role=radio]:hover:not([aria-checked=true]) span{background:${tone(I.wood, 4)}}
 .bench-groove{touch-action:none;cursor:pointer}

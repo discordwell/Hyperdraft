@@ -7,6 +7,9 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Nugget } from "./bar.tsx";
@@ -17,6 +20,7 @@ import type { GlyphName } from "./shape.tsx";
 import { Cells } from "./painted.tsx";
 import { INK, cardFrame } from "./skin.tsx";
 import { holds } from "./skin/door.ts";
+import { useSignPx } from "./sign-px.ts";
 import { nameEms } from "./type.ts";
 import { PRICE_TAG } from "./views.tsx";
 import { cardFaceAt } from "./wiki.tsx";
@@ -136,10 +140,44 @@ const RARE: CSSProperties = { position: "absolute", top: 0, right: 0, clipPath: 
 
 /** How wide the press of the road is, so high. */
 export const roadWide = (high: number): number => 1.4 * high;
+/**
+ * What of a choice takes something of hers, where it stands among its signs: the first of what it asks (the noise a dig makes
+ * takes nothing of hers), else the last of its ways that harms. Null: it costs her nothing, and one press does it.
+ */
+export function keyAt(c: Signed): { readonly in: "pays" | "ways"; readonly i: number; readonly of: Sign } | null {
+  const pays = c.pays.findIndex((x) => x.k !== "noise"), harms = c.ways.findLastIndex((x) => losing(x.gets));
+  if (pays >= 0) return { in: "pays", i: pays, of: c.pays[pays]! };
+  return harms < 0 ? null : { in: "ways", i: harms, of: c.ways[harms]!.gets.find((g) => losing([g]))! };
+}
+
+/** The button a price becomes once its thing is taken up: the action it takes, and the word for it ("Dig", "Climb"); `Give` or `Risk` where none is said. */
+export type Keyed = { readonly action: ActionKey; readonly word?: string };
+/** Where it grows to from its sign: over none of the signs beside it. */
+const GROWS = { left: { right: 0, translate: "0 -50%" }, right: { left: 0, translate: "0 -50%" }, both: { left: "50%", translate: "-50% -50%" } } as const satisfies Record<string, CSSProperties>;
+
+/**
+ * That button, over the sign it was, and as high at the least. As asked, 2026-12-24: "the sign that hangs on the thing becomes
+ * the key itself (the price grows into "GIVE 20" in place), nothing new on the page". At the right of a price stands what is
+ * given for it, or the road's arrow, which the button stands for.
+ */
+function PayKey(props: { readonly by: Keyed; readonly word: string; readonly grows: keyof typeof GROWS; readonly s: Measures; /** A small card is what it takes. */ readonly card: boolean; /** What it stands for besides its sign, in px. */ readonly over?: number; readonly children: ReactNode }) {
+  const { by, s } = props, phone = useForm() === "phone", sign = useSignPx();
+  // On a phone the signs fill their thing's room, and a finger needs a key higher than they are: its word stands over its price there.
+  const high = phone && !props.card;
+  return (
+    <ActionButton pays actionKey={by.action} control="pay" tip={null} style={{ ...KEY, ...GROWS[props.grows], minWidth: `calc(100% + ${props.over ?? 0}px)`, minHeight: phone ? PHONE.tap : "calc(100% + 8px)", padding: `0 ${s.pad}px`, fontSize: s.px, ...(high ? { flexDirection: "column", gap: 1 } : {}) }}>
+      <span className="display" style={{ fontSize: sign(Math.max(13, Math.round(s.px * (high ? 0.68 : 0.72)))) }}>{by.word ?? props.word}</span>
+      {high ? <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>{props.children}</span> : props.children}
+    </ActionButton>
+  );
+}
+const KEY: CSSProperties = { position: "absolute", top: "50%", zIndex: 2, visibility: "visible", pointerEvents: "auto", boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", lineHeight: 1 };
+/** Over a choice's signs, the same line again with nothing to be seen of it but the button. */
+const UNSEEN: CSSProperties = { visibility: "hidden", pointerEvents: "none" };
 
 /** A choice's signs in one line, `w` px wide at most: what it takes, the press where it is the road, and what it gives. `card`: how high a small card is; `stake`: what a sign so high stands on. */
-function Line(props: { readonly c: Signed; readonly w: number; readonly s: Measures; readonly card: number; readonly held: readonly string[]; readonly stake?: (high: number) => ReactNode }): ReactNode {
-  const { c, s, held, stake } = props, { left, cell, px } = laidIn(c, props.w, s);
+function Line(props: { readonly c: Signed; readonly w: number; readonly s: Measures; readonly card: number; readonly held: readonly string[]; readonly stake?: (high: number) => ReactNode; /** Only the button its price becomes is seen, where the price stands. */ readonly keyed?: Keyed | undefined }): ReactNode {
+  const { c, s, held, stake, keyed } = props, at = keyed === undefined ? null : keyAt(c), { left, cell, px } = laidIn(c, props.w, s);
   const small = (of: OfCard, h: number) => <Named of={of} most={left} h={h} s={s} held={held} />;
   const highOf = (x: Sign): number => (isCard(x) ? props.card + 2 * CARD_IN : s.high);
   return (
@@ -150,6 +188,7 @@ function Line(props: { readonly c: Signed; readonly w: number; readonly s: Measu
             {isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}
           </span>
           {stake?.(highOf(x))}
+          {at?.in === "pays" && at.i === i && <PayKey by={keyed!} word="Give" grows={c.walk ? "right" : "left"} s={s} card={isCard(x)} over={c.walk ? s.gap + roadWide(s.high) : 0}>{isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}</PayKey>}
         </span>
       ))}
       {c.walk && (
@@ -171,9 +210,10 @@ function Line(props: { readonly c: Signed; readonly w: number; readonly s: Measu
       {c.bet && (
         <span style={{ position: "relative", display: "flex", gap: 3 }}>
           {c.ways.map((x, i) => (
-            <span key={i} data-way={x.chances} style={{ display: "flex", flexDirection: "column", gap: 3, width: wayWide(x.chances, cell) }}>
-              <span data-gives={x.gets.map(saysOf).join(" ")} style={{ ...ROW, gap: 3, height: s.high, fontSize: px, ...enamel(losing(x.gets) ? "hot" : "iron"), ...(x.gets.length === 0 ? { background: INK.coal, boxShadow: "none" } : {}) }}>
+            <span key={i} data-way={x.chances} style={{ position: "relative", display: "flex", flexDirection: "column", gap: 3, width: wayWide(x.chances, cell) }}>
+              <span data-gives={x.gets.map(saysOf).join(" ")} style={{ ...ROW, position: "relative", gap: 3, height: s.high, fontSize: px, ...enamel(losing(x.gets) ? "hot" : "iron"), ...(x.gets.length === 0 ? { background: INK.coal, boxShadow: "none" } : {}) }}>
                 {x.gets.map((g, k) => (isCard(g) ? <span key={k}>+{small(g, s.high - 2 * CARD_IN)}</span> : <Much key={k} of={g} px={px} gives />))}
+                {at?.in === "ways" && at.i === i && !isCard(at.of) && <PayKey by={keyed!} word="Risk" grows={c.ways.length === 1 ? "both" : i === 0 ? "left" : i === c.ways.length - 1 ? "right" : "both"} s={s} card={false}><Much of={at.of} px={Math.max(px, 15)} gives={false} /></PayKey>}
               </span>
               <span aria-hidden="true" style={{ display: "flex", gap: 3 }}>
                 {Array.from({ length: x.chances }, (_, n) => <span key={n} style={{ flex: 1, height: s.chance, boxSizing: "border-box", background: losing(x.gets) ? "var(--hot)" : x.gets.length === 0 ? INK.coal : INK.lamp, border: `1px solid ${INK.coal}` }} />)}
@@ -201,6 +241,15 @@ export function ChoiceSigns(props: { readonly c: Signed; readonly w: number; rea
     </span>
   );
 }
+/** The button of a choice that is taken up, over its price. */
+export function ChoiceKey(props: { readonly c: Signed; readonly by: Keyed; readonly w: number; readonly form: Form; readonly held: readonly string[] }): ReactNode {
+  const { form } = props, s = SIGNS[form];
+  return (
+    <span className="display" style={{ ...LINE(s), ...UNSEEN, position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "flex-start", height: s.room }}>
+      <Line c={props.c} w={props.w} s={s} card={cardHigh(form)} held={props.held} keyed={props.by} />
+    </span>
+  );
+}
 
 /** How wide a small card stands on a block, and how high one is there: its name alone. */
 const nameHigh = (s: Measures): number => s.names[0][1] + 2 * EDGE;
@@ -214,12 +263,12 @@ export function onBlock(c: Signed, { mid, from, to }: { readonly mid: number; re
   const wide = to - from - left + (c.bet ? c.ways.reduce((n, x) => n + wayWide(x.chances, cell) + 3, -3) : certain(c).reduce((n, x) => n + (isCard(x) ? nameWide(x, left, s, held) : 0), 0));
   return { x: Math.min(Math.max(mid, from + wide / 2), to - wide / 2), wide, px };
 }
-/** What a swing at a block takes and gives, in one line where `onBlock` has it. */
-export function BlockSigns(props: { readonly c: Signed; readonly at: Parameters<typeof onBlock>[1]; readonly form: Form; readonly held: readonly string[]; readonly style: CSSProperties }): ReactNode {
-  const { c, at, form, held } = props, s = ON_BLOCK[form];
+/** What a swing at a block takes and gives, in one line where `onBlock` has it. `keyed`: the button alone, over it. */
+export function BlockSigns(props: { readonly c: Signed; readonly at: Parameters<typeof onBlock>[1]; readonly form: Form; readonly held: readonly string[]; readonly style: CSSProperties; readonly keyed?: Keyed }): ReactNode {
+  const { c, at, form, held, keyed } = props, s = ON_BLOCK[form];
   return (
-    <span aria-hidden="true" className="display" data-signs="" style={{ ...LINE(s), alignItems: "flex-end", position: "absolute", left: onBlock(c, at, form, held).x, transform: "translateX(-50%)", ...props.style }}>
-      <Line c={c} w={at.to - at.from} s={s} card={nameHigh(s)} held={held} />
+    <span {...(keyed === undefined ? { "aria-hidden": true, "data-signs": "" } : {})} className="display" style={{ ...LINE(s), alignItems: "flex-end", position: "absolute", left: onBlock(c, at, form, held).x, transform: "translateX(-50%)", ...props.style, ...(keyed === undefined ? {} : UNSEEN) }}>
+      <Line c={c} w={at.to - at.from} s={s} card={nameHigh(s)} held={held} keyed={keyed} />
     </span>
   );
 }

@@ -42,7 +42,7 @@ import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import { KIT_RING } from "../skin.tsx";
 import { BOARD, stoneOn } from "../blocks.ts";
 import type { Stall } from "../stall.tsx";
-import { Caption, Crusher, DARK, OPEN_REMOVAL, OWN_UID, PackStrip, StallTakeOut, TradeWare, packKinds, shelvesOf, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
+import { Caption, Crusher, DARK, LIGHT_OVER, OPEN_REMOVAL, OWN_UID, PackStrip, StallTakeOut, TradeWare, packKinds, shelvesOf, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
 import { HandedOver, Slot, WaresComeUp, comesUp } from "../stall-moves.tsx";
 import { faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
@@ -58,7 +58,7 @@ import { GO_ON } from "../../mechanics/course/events.ts";
 import { EventPlace, keysOn } from "../places.tsx";
 import { stopOf } from "../skin/wayside.ts";
 import { Forge } from "../forge.tsx";
-import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, WarePrice, forgeLists, healedWords, leftOver, oreGains, pageLegal, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, PriceOrBuy, forgeLists, healedWords, leftOver, oreGains, pageLegal, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { ForgeTile, OnPage, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -533,12 +533,13 @@ export function PhoneReward(props: Props) {
 const shift = (r: Rect, room: Rect): Rect => ({ x: r.x - room.x, y: r.y - room.y, w: r.w, h: r.h });
 
 /**
- * A keepsake for sale, on a phone (the lane's `KeepsakeWare`): the whole of it the button that buys it, its picture,
- * and its name and what it does at 12 px, or as much larger as the player has the words and it holds, in it at rest (a finger has no hover to read a tooltip by); its price under it.
+ * A keepsake for sale, on a phone (the lane's `KeepsakeWare`): a tap on it takes it up (`up`), its picture,
+ * and its name and what it does at 12 px, or as much larger as the player has the words and it holds, in it at rest (a finger has no hover to read a tooltip by);
+ * its price under it, or the button that buys it.
  * A tap on a marked word of it reads and buys nothing (named.tsx `readsFirst`).
  * Out of the gold's reach, dimmed, its price in the removal's rose; bought, its place stands empty.
  */
-function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; readonly k: ActionKey | null; readonly gold: number; readonly r: Rect; readonly price: Rect }) {
+function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; readonly k: ActionKey | null; readonly gold: number; readonly r: Rect; readonly price: Rect; readonly up: boolean }) {
   const r = props.relic;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const words = { title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) }, tip = useTip(words);
@@ -547,11 +548,11 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   const px = mostPx(12, more, (n) => wrap(`${r.name} ${r.text}`, n, props.r.w - 18).lines * lineH(n) <= props.r.h - KEEPSAKE_PIC - 20) ?? 12;
   return (
     <>
-      <ActionButton actionKey={props.k} short={stock === "short" ? shortOf(r.price, props.gold) : null} tip={tip} label={r.sold ? r.name : undefined} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", ...ink.button }}>
+      <ActionButton goods actionKey={props.k} short={stock === "short" ? shortOf(r.price, props.gold) : null} tip={tip} label={r.sold ? r.name : undefined} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", ...ink.button }}>
         {r.sold ? (
           <EmptyPlace w={props.r.w} h={props.r.h} />
         ) : (
-          <span {...comesUp()} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: props.r.w, height: props.r.h, boxSizing: "border-box", padding: 6, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
+          <span {...comesUp(props.up)} style={{ ...(props.up ? LIGHT_OVER : {}), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: props.r.w, height: props.r.h, boxSizing: "border-box", padding: 6, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
             <span aria-hidden="true" style={{ width: KEEPSAKE_PIC, height: KEEPSAKE_PIC, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
               <Art artKey={keepsakeArt(r.relic)} w={KEEPSAKE_PIC} h={KEEPSAKE_PIC} fit="contain" />
             </span>
@@ -564,7 +565,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
         )}
       </ActionButton>
       <span style={{ ...at(props.price), display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
-        <WarePrice price={r.price} stock={stock} claims={costs} says={{ title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") }} />
+        <PriceOrBuy price={r.price} stock={stock} claims={costs} says={{ title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") }} buys={props.up ? props.k : null} />
       </span>
     </>
   );
@@ -629,18 +630,19 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             const k = c.slot.sold ? null : s.buy(c.slot.card.card);
             const stock: Stock = c.slot.sold ? "sold" : k === null ? "short" : "open";
             return (
-              <div key={c.slot.card.card} data-zone="own" style={{ ...placed(wares.own[i]!), ...unlit }}>
-                <CardForGold face={c.slot.card} uid={OWN_UID + c.index} k={k} o={o.inner} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, s.gold)} stock={stock} size={l.face} />
+              <div key={c.slot.card.card} data-zone="own" {...(k === null ? {} : t.taken.on(k))} style={{ ...placed(wares.own[i]!), ...unlit }}>
+                <CardForGold up={k !== null && t.taken.up === k} face={c.slot.card} uid={OWN_UID + c.index} k={k} o={o.inner} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, s.gold)} stock={stock} size={l.face} />
               </div>
             );
           })}
           {s.fence.relics.length > 0 && (
             <div data-zone="keepsakes" style={{ position: "absolute", inset: 0, pointerEvents: "none", ...unlit }}>
-              {s.fence.relics.map((r, i) => (
-                <span key={r.relic} style={{ pointerEvents: "auto" }}>
-                  <PhoneKeepsake relic={r} k={r.sold ? null : s.keep(r.relic)} gold={s.gold} r={shift(wares.keepsake[i]!.r, shop)} price={shift(wares.keepsake[i]!.price, shop)} />
-                </span>
-              ))}
+              {s.fence.relics.map((r, i) => {
+                const k = r.sold ? null : s.keep(r.relic);
+                return <span key={r.relic} {...(k === null ? {} : t.taken.on(k))} style={{ pointerEvents: "auto" }}>
+                  <PhoneKeepsake relic={r} k={k} up={k !== null && t.taken.up === k} gold={s.gold} r={shift(wares.keepsake[i]!.r, shop)} price={shift(wares.keepsake[i]!.price, shop)} />
+                </span>;
+              })}
             </div>
           )}
         </div>
@@ -652,7 +654,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         )}
         <ListIn r={pack} name="pack" more={l.more} list={{ ...{ "data-zone": ZONE.hand }, style: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "max-content", gap: PACK_GAP } }}>
           {packKinds(s, o.inner).map((k) => (
-            <PackStrip key={k.c.uid} narrow of={k} o={o.inner} came={k.uids.some((uid) => came.has(uid))} held={held?.uid === k.c.uid} lift={lift(k.c.uid)} {...t.mine(k.c.uid)} />
+            <PackStrip key={k.c.uid} narrow of={k} {...t.stays(k.c)} o={o.inner} came={k.uids.some((uid) => came.has(uid))} held={held?.uid === k.c.uid} lift={lift(k.c.uid)} {...t.mine(k.c.uid)} />
           ))}
         </ListIn>
         {/* It stands before the rock she is on. Regression (a phone's pages looked through by finger, 2026-12-24): she had come
