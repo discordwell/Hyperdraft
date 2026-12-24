@@ -771,5 +771,85 @@ def test_what_leaves_the_table():
     assert {at.s.toll(at.ids["zero"][1], c, 1) for c in at.ids["sato"]} == {2}
 
 
+@plays("scp", "Can they see my hand?", "Do I keep my money for the next turn?", "Do I have to use all my actions?", "Can my leader be arrested or taken away?")
+def test_what_one_keeps_and_shows():
+    at = At("zero 0", hand="sato cross", theirs="saint zero coverstory", guards=True)
+    for side in (GUARDS, THIEVES):
+        assert at.s.hand[1 - side] and all(at.s.hidden_from(side, c) for c in at.s.hand[1 - side])
+    at = At(theirs="saint zero coverstory", guards=True)
+    before = set(at.s.seen)
+    at.do(("play", "coverstory"))
+    assert {at.id("saint"), at.id("zero")} <= at.s.seen - before
+    at = At("zero 0", hand="sato", money=9, acts=2)
+    at.s.do(("end",))
+    assert at.s.money[THIEVES] == 9 and at.s.acts == C.ACTIONS[GUARDS], "with two actions left the turn is over all the same"
+    assert not any(c.kind == C.BOSS and c.key in {at.s.cards[x].key for x in at.s.table[THIEVES]} for c in at.s.cards), "the leader stands apart from the crew"
+
+
+@plays("scp", "Can I break into two cells in one turn?", "Can I break in without a crew?", "Do burned cards come back?", "Do I win at once when I have enough points?")
+def test_going_in():
+    at = At("mold 0 zero", "zero 0 lowalarm+", "ocean 0 zero+", hand=FIVE, their_money=0).run(1)
+    assert at.points == 1 and at.cards() == 5
+    at.run(2, "take", "open")
+    assert at.cards() == 3 and len(at.s.gone[THIEVES]) == 2, "a lie, and the heat of the alarm"
+    assert not any(m[0] in ("take", "break") for m in At("ocean 0 zero+", hand=FIVE).run(1).s.moves()), "a closed wall"
+    at.s.deck[THIEVES].clear()
+    at.do("draw")
+    assert at.cards() == 4 and len(at.s.deck[THIEVES]) == 1 and not at.s.gone[THIEVES]
+    at = At("ocean 0", "mold 0", stolen="ocean ocean", hand=FIVE).run(1)
+    assert at.s.over == (THIEVES, "stolen") and at.s.acts == 2
+
+
+@plays("scp", "What does arrested mean?", "Why is there heat on a card I did not heat?")
+def test_arrested_and_warmed():
+    assert {c.key for c in SERVED if "arrest" in c.text} == {"team", "folder"}
+    at = At("folder 0", crew="sato", hand=FIVE).run(1)
+    if at.where("sato") == "table":
+        at.do(at.s.moves()[0])
+    assert at.where("sato") == "gone"
+    warms = {c.name for c in SERVED if re.search(r"heat on every|gets 1 heat|comes in with 1 heat", c.text)}
+    assert warms == {"Captain Nora Rem", "The Leaked Siren", "Red Room Static", "The Aftercare Ward"} == set(re.findall(r"\[([^\]]+)\]", SAID["#guards", "Why is there heat on a card I did not heat?"]))
+
+
+@plays("scp", "What does breaking a door cost?", "Can one of my crew break several doors?", "What happens to the doors when the cell is empty?")
+def test_what_a_door_costs_and_where_it_stays():
+    at = At("mold 0 zero+ zero+", crew="sato", hand=FIVE, money=9).run(1, ("break", "sato"), ("break", "sato"), "open")
+    assert at.s.money[THIEVES] == 9 - 2 * (C.BOOK["zero"].strength - C.BOOK["sato"].power) and at.points == 1
+    assert len(at.s.cells[1].doors) == 2 and all(d in at.s.shut for d in at.s.cells[1].doors) and at.s.cells[1].card < 0
+    at = At("mold 0 desk+", crew="cross", hand=FIVE, money=9).run(1, ("break", "cross"))
+    assert at.s.money[THIEVES] == 9, "as strong as the door"
+
+
+@plays("scp", "Can I put a door before a cell later?", "Can I move a door to another cell?", "Can the guards get a stolen monster back?")
+def test_doors_come_later_and_stay():
+    at = At("mold 0 desk", theirs="zero", guards=True).do(("door", "zero", 1))
+    assert at.s.cells[1].doors == [at.id("zero"), at.id("desk")]
+    assert {m[0] for m in At("mold 0 desk", "zero 0", theirs="", guards=True).s.moves()} == {"heat", "gain", "draw", "end"}, "nothing takes a door elsewhere"
+    assert [c.key for c in SERVED if "stolen monster back" in c.text] == ["rewrite"]
+    at = At(theirs="rewrite", guards=True, stolen="ocean")
+    at.s.do(next(m for m in at.s.moves() if m[0] == "play"))
+    assert at.points == 0 and any(c.card >= 0 for c in at.s.cells)
+
+
+@plays("scp", "Can I look at my own laid cards?", "Can I hold more than 6 cards?", "Can they close the doors when I am already inside?")
+def test_what_is_open_to_whom():
+    at = At("mold 0 desk zero", guards=True, theirs="zero " * 9)
+    mine = [at.s.cells[1].card, *at.s.cells[1].doors]
+    assert not any(at.s.hidden_from(GUARDS, c) for c in mine) and all(at.s.hidden_from(THIEVES, c) for c in mine)
+    at.s.do(("end",))
+    while at.s.to_move() == (GUARDS, "drop"):
+        assert len(at.s.moves()) == len(at.s.hand[GUARDS]) > C.HAND_LIMIT
+        at.s.do(at.s.moves()[0])
+    assert len(at.s.hand[GUARDS]) == C.HAND_LIMIT == 6 and at.s.to_move() == (THIEVES, "main")
+    at = At("mold 0 desk zero", their_money=0, hand=FIVE)
+    at.s.money[GUARDS] = 9
+    at.run(1)
+    asked = 0
+    while at.s.to_move() == (GUARDS, "close"):
+        at.do("leave")
+        asked += 1
+    assert asked == 2 and at.s.run is None and at.points == 1, "each door asks once, and then they are in"
+
+
 def test_every_rule_is_played():
     assert {ask for _, ask, *_ in RULES} == PLAYED["scp"]

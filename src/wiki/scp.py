@@ -49,7 +49,7 @@ MANUAL = (
          "how do the guards win", "guards goal", "the six boxes with a lock"),
         ("Why did I lose?", "As the thieves: a card of yours had to burn and your hand was empty, or the guards had their {GUARDS_WIN} points. As the guards: the thieves had "
          "their {THIEVES_WIN}, or round {ROUNDS} was over.",
-         "why did i lose i still had money", "i have no cards left did i lose", "the match ended suddenly", "burned out"),
+         "why did i lose i still had money", "i have no cards left did i lose", "the match ended suddenly", "burned out", "lost with cards still in my deck", "i lost but i still had cards", "it says i lost why"),
         ("What happens after the last round?", "When round {ROUNDS} is over and the guards have not won, the thieves win.",
          "round 1 of 30 what happens at 30", "what happens if the rounds run out", "how many rounds are there", "when does the match end", "round limit", "who wins at round 30", "is there a time limit"),
         ("How does a turn go?", "Draw a card, and then spend your actions: {GUARDS_ACT} as the guards, {THIEVES_ACT} as the thieves. The guards lay cards in cells, put doors "
@@ -127,7 +127,7 @@ MANUAL = (
         ("What if the guards cannot pay?", "Then the door stays open and you walk through."),
         ("Can I turn back before an open door?", "No. The guards decide there, and you go on."),
         ("What does turning back cost?", "Only the action you spent, and what the doors have done to you already.",
-         "can i turn back", "can i leave a break-in", "stop a break-in", "go home"),
+         "can i turn back", "can i leave a break-in", "stop a break-in", "go home", "what happens when i turn back", "do i lose something if i turn back"),
         ("How do I get through a door?", "An open one lets you through, unless the guards pay to close it. A closed one is broken by somebody of your crew who breaks that kind. Or you walk"
          " on and take what it does, but not through a wall.",
          "how do i open a door", "how do i get past a door", "get past a wall", "how do i break a door", "get through a wall"),
