@@ -20,6 +20,9 @@ export const oftener = (n: number): { readonly title: string; readonly line: str
 export const cameDown = (it: { readonly end: 0 | 1; readonly weight: number; readonly held: number } | null): string =>
   it === null || it.weight <= it.held ? "The last rung is broken." : `The last rung is broken: ${it.weight === 1 ? "1 weight" : `${it.weight} weights`} on ${it.end === 0 ? "his" : "her"} end, and ${it.end === 0 ? "he" : "she"} carried ${it.held}.`;
 
+/** What stands on the notes of the man underneath, for whoever points at one (../under.md). */
+export const NOTE = "Yours, if they put it down here. 39th floor";
+
 /** What can be done where nobody is home, by the id of the Book's `rest`. */
 export const RESTS: Readonly<Record<string, string>> = { down: "Put it down", tune: "Tune one key", cake: "Hand the cake in, tune 3 keys" };
 
