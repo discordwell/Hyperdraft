@@ -315,7 +315,7 @@
 .t-table[data-game=kindling] .t-choice[data-at]:has(.t-choice-one > .kin-slip, .t-choice-one > [data-look] > .kin-slip) { max-width: min(1060px, calc(100vw - 16px)); }
 .t-table[data-game=kindling] .t-choice[data-at]:has([data-look] > .kin-slip):not(:has(.kin-way))::before { content: 'Take one back to your hand'; font: 400 18px/1 var(--t-display); padding-top: 4px; }
 .kin-way { display: grid; justify-items: center; gap: 6px; }
-.kin-way > b { font: 400 17px/1 var(--t-display); }
+.kin-way > b { max-width: var(--t-card-w); font: 400 clamp(15px, calc(var(--t-card-w) * .18), 19px)/1.05 var(--t-display); color: #f8ecd0; text-align: center; text-wrap: balance; } /* on the dark paper itself: a button's own ink is not seen there */
 .kin-way-light { --b: 44px; display: block; }
 .kin-said-mark { --s: 1.35em; display: inline-block; vertical-align: -.3em; margin-right: .15em; }
 /* A sign as the wiki shows it, before what it means. */
