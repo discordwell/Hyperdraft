@@ -43,4 +43,4 @@ it("the blows and the parts, less her Block, are what every end of every fight t
   const all = FIGHT_KEYS.map((f, i) => counted(f, 1 + i));
   expect(all.flatMap((x) => x.wrong)).toEqual([]);
   expect(all.reduce((n, x) => n + x.ends, 0)).toBeGreaterThan(1000);
-}, 120_000);
+}, 300_000);

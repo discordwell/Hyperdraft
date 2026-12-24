@@ -36,6 +36,11 @@ export const comesTo = (b: Bill, block: number): number => Math.max(0, metByBloc
 /** Whether her Block holds all that it meets: those splashes lie pale then. */
 export const heldByBlock = (b: Bill, block: number): boolean => metByBlock(b) > 0 && metByBlock(b) <= against(b, block);
 
+/** A bill as the numbers of a page that a card can change (would.ts `EndNumbers`): each cause by its own name, so that two ways it could go are met cause by cause. */
+export type BillNumbers = { readonly blows: Readonly<Record<string, number | null>>; readonly parts: Readonly<Record<string, BillPart>> };
+export const partKey = (p: BillPart): string => `${p.why}:${p.name ?? ""}`;
+export const billNumbers = (b: Bill): BillNumbers => ({ blows: Object.fromEntries(b.blows.map((x) => [x.uid, x.n])), parts: Object.fromEntries(b.parts.map((p) => [partKey(p), p])) });
+
 /** What the step of an end counted while it was read (turn.tsx). */
 export class Counted {
   readonly parts: BillPart[] = [];
@@ -72,6 +77,9 @@ export class Counted {
     return { blows, parts: [...this.parts, ...does] };
   }
 }
+
+/** The same with the Grip a ride costs her in a wipe-out's place. */
+export const withGrip = (b: Bill, grip: number): Bill => (grip === 0 ? b : { ...b, parts: [...b.parts, { why: "grip", n: grip }] });
 
 /** The blows of a plan's foes, by uid, in the order they act. */
 export const blowsOf = (actors: readonly { readonly uid: EnemyUid | null; readonly hits: number; readonly unknown: boolean; readonly justIn: boolean }[]): readonly Blow[] =>

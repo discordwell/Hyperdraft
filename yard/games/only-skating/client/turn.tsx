@@ -26,7 +26,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, Takes, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { ART, mechOf, planHides, readEnd } from "./shape.tsx";
 import { look } from "./art.tsx";
-import { Counted, blowsOf } from "./bill.ts";
+import { Counted, blowsOf, withGrip } from "./bill.ts";
 import type { BillPart } from "./bill.ts";
 import { fixedFrom } from "./signs.tsx";
 import { faceOf, viewOfFace } from "./table.tsx";
@@ -260,7 +260,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(hidden || r.bail > 0 || r.made.length === 0 ? {} : { made: r.made }),
     ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? "", energy: line.ride.energy ?? null } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
-    bill: hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null ? [] : blowsOf(plan.actors), block),
+    bill: withGrip(hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null ? [] : blowsOf(plan.actors), block), end.t === "ride" && !r.wipeOut ? r.grip : 0),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),
   };
 }

@@ -14,6 +14,8 @@ import type { GameState, LegalAction, LogEntry } from "../../../packages/core/sr
 import { SCREEN_SEED, cloneState, gameForRun, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
+import type { Bill, BillPart, Blow } from "./bill.ts";
+import { billNumbers } from "./bill.ts";
 import type { RideHurts } from "./line.tsx";
 import { alsoFall, leavesAt, rideHurts, sumOf, upAt } from "./line.tsx";
 import type { N } from "./num.tsx";
@@ -49,7 +51,18 @@ export type EndNumbers = {
   readonly after: Maybe<End["after"]>;
   /** What it takes off her for certain where the rest is hidden (`End.own`). */
   readonly own: N;
+  /** Health she has more by it (`End.gains`). */
+  readonly gains: N;
+  /** Each cause of what it takes (bill.ts). */
+  readonly bill: Maybe<{ readonly blows: Readonly<Record<string, N | null>>; readonly parts: Readonly<Record<string, Maybe<{ readonly [K in keyof BillPart]: K extends "n" ? N : BillPart[K] }>>> }>;
 };
+
+/** An end's bill where every number in it can be known; else null. */
+export function sureOf(bill: EndNumbers["bill"] | undefined): Bill | null {
+  if (bill === undefined || bill === UNSURE) return null;
+  const blows = Object.entries(bill.blows).map(([uid, n]) => ({ uid: Number(uid), n })), parts = Object.values(bill.parts);
+  return blows.some((b) => b.n === UNSURE) || parts.some((p) => p === UNSURE || p.n === UNSURE) ? null : { blows: blows as Blow[], parts: parts as BillPart[] };
+}
 
 /** The numbers of a fight's page that a card can change. */
 export type Numbers = {
@@ -79,7 +92,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp])), foes = new Map(o.screen.enemies.map((e) => [e.uid as number, e.enemy]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, hurts: e.kind === "ride" ? rideHurts(e, (uid) => String(foes.get(uid) ?? "")) : [], after: e.after, own: e.own ?? 0 }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, hurts: e.kind === "ride" ? rideHurts(e, (uid) => String(foes.get(uid) ?? "")) : [], after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
   });
   return {
     hp: o.run.hp,
@@ -369,4 +382,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, hurts: UNSURE, after: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, hurts: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };

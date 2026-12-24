@@ -1,0 +1,88 @@
+// What a foe is about to do, over his head (docs/yard/only-skating/frame.md, section 5; the owner's sheet, 2026-12-24): the
+// splash carries what his blows come to for her this turn, one number however many there are; what else he does stands
+// beside it, a sign and its number each, two at most. The rest, and how the number is made, is under the pointer on him.
+
+import type { CSSProperties } from "react";
+import type { FigureId, Intent, IntentChip } from "../../../packages/shell/src/game.ts";
+import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
+import { useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { UNREAD_GLYPH, UNREAD_TIP } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { BlowSplash, Deed, DeedSign, Splash, seenStar, u } from "./cost.tsx";
+import type { Seen } from "./costs.ts";
+
+/** The signs of a blow (foe-signs.ts `hitGlyphOf`), each with what that blow does besides: it takes coin, comes twice if she rides, or once for every trick she played. */
+const BLOWS: Readonly<Record<string, { readonly glyph: string; readonly says: string } | null>> = { hit: null, hit_coin: { glyph: "gold", says: "" }, cue: { glyph: "ride", says: "×2" }, penance: { glyph: "trick", says: "" } };
+/** He doesn't hit her. */
+const SPARES = "spares";
+/** So many of his other deeds stand beside his blow. */
+const MOST = 2;
+
+const said = (c: IntentChip): string => `${c.times > 1 ? `${c.times}×` : ""}${c.plus === true ? "+" : ""}${c.n ?? ""}`;
+const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n": c.n ?? undefined, "data-chip-times": c.times });
+
+/** One thing he does besides, in its own words. */
+function Does(props: { readonly chip: IntentChip; readonly h: number }) {
+  const c = props.chip, title = useGlyphTitle(c.glyph);
+  const tip = useTip({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
+  const says = said(c);
+  return (
+    <Deed h={props.h} attrs={{ ...tip, ...chipAttrs(c), role: "img", "aria-label": `${title}${says === "" ? "" : ` ${says}`}. ${c.tip}` }} style={{ opacity: c.later === true ? 0.6 : undefined }}>
+      <DeedSign name={c.glyph} />
+      {says}
+    </Deed>
+  );
+}
+
+/** What his blow does besides its number: explained with the blow. */
+function With(props: { readonly glyph: string; readonly says: string; readonly tip: string; readonly h: number }) {
+  const title = useGlyphTitle(props.glyph), tip = useTip({ title, line: props.tip });
+  return (
+    <Deed h={props.h} attrs={{ ...tip, "data-blow-does": props.glyph, role: "img", "aria-label": `${title}. ${props.tip}` }}>
+      <DeedSign name={props.glyph} />
+      {props.says}
+    </Deed>
+  );
+}
+
+/** The blow itself. `chip`: his own words for it, where he said it beforehand. */
+function Blow(props: { readonly blow: Seen; readonly uid: number; readonly chip: IntentChip | undefined; readonly h: number; readonly unread: boolean }) {
+  const { blow, chip, unread } = props, hidden = unread || blow.n === null;
+  const title = useGlyphTitle("hit");
+  const line = chip?.tip ?? "It hits you.";
+  const tip = useTip(hidden ? UNREAD_TIP : { title, line });
+  return <BlowSplash {...seenStar(blow, props.uid)} n={hidden ? null : blow.n} h={props.h} attrs={{ ...tip, ...(unread ? { "data-intent-unread": "true", "data-chip-glyph": UNREAD_GLYPH } : chip === undefined ? {} : chipAttrs(chip)), role: "img", "aria-label": hidden ? `${UNREAD_TIP.title}. ${UNREAD_TIP.line}` : `${title} ${blow.n}. ${line}` }} />;
+}
+
+/** He doesn't hit her this turn: his splash struck out, and for how many turns where that is more than one. */
+function Spares(props: { readonly chip: IntentChip; readonly uid: number; readonly h: number }) {
+  const { chip: c, h } = props, title = useGlyphTitle(c.glyph), tip = useTip({ title, line: c.tip });
+  return (
+    <span {...tip} {...chipAttrs(c)} role="img" aria-label={`${title}. ${c.tip}`} style={{ display: "inline-flex", alignItems: "center", gap: u(4) }}>
+      <Splash w={(h * 78) / 68} h={h} f={h * 0.6} star={props.uid} struck />
+      {(c.n ?? 1) > 1 && <Deed h={h * 0.62}>{c.n}</Deed>}
+    </span>
+  );
+}
+
+/** All of it over a foe, `h` px high its splash. Nothing for one who does nothing. */
+export function OverHim(props: { readonly figure: FigureId; readonly uid: number; readonly intent: Intent | null; readonly blow: Seen | undefined; readonly h: number; readonly deed: number; readonly style?: CSSProperties }) {
+  const { intent: i, uid, blow, h, deed } = props;
+  // Its figure first: what he will do never stands over an empty spot (the shell's ui/presence.ts).
+  const arrived = useAlong(props.figure);
+  if (i === null) return null;
+  const hit = i.chips.find((c) => c.glyph in BLOWS), spares = i.chips.find((c) => c.glyph === SPARES);
+  const strikes = blow !== undefined && spares === undefined;
+  const besides = strikes && hit !== undefined ? BLOWS[hit.glyph] : null;
+  const does = i.chips.filter((c) => !(c.glyph in BLOWS) && c.glyph !== SPARES).slice(0, MOST - (besides === null || besides === undefined ? 0 : 1));
+  if (!i.unread && !strikes && spares === undefined && does.length === 0) return null;
+  return (
+    <div role="group" data-intent-of={props.figure} aria-label={i.unread ? UNREAD_TIP.title : "Intent"} style={{ display: "flex", alignItems: "center", gap: u(h > 50 ? 8 : 5), ...props.style, ...arrivedStyle(arrived) }}>
+      {i.unread ? <Blow blow={{ n: null, pale: false, would: false }} uid={uid} chip={undefined} h={h} unread /> : strikes ? <Blow blow={blow} uid={uid} chip={hit} h={h} unread={false} /> : spares !== undefined && <Spares chip={spares} uid={uid} h={h} />}
+      {besides != null && <With {...besides} tip={hit!.tip} h={deed} />}
+      {does.map((c, k) => (
+        <Does key={k} chip={c} h={deed} />
+      ))}
+    </div>
+  );
+}
