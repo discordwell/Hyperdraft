@@ -16,6 +16,7 @@ export const DRAWN = {
   card: p('a', 'M7 2H25V30H7ZM11 6V16H21V6Z'),
   three: p('b', 'M1 10H9V28H1ZM23 10H31V28H23Z') + p('a', 'M11 3H21V25H11Z'),
   part: p('a', 'M10 3H22L30 16H22A6 6 0 0 0 10 16H2Z') + p('b', 'M2 16H10A6 6 0 0 0 22 16H30L22 29H10Z'),
+  load: p('b', 'M16 3.500A13.5 13.5 0 1 0 29.500 17H26A10 10 0 1 1 16 7Z') + p('a', 'M15 0.500L23 5.250L15 10ZM12.500 16Q12.500 11.500 16 9.500Q19.500 11.500 19.500 16V24H12.500Z'), // a shell, and round again
   fuel: p('a', 'M10 2H18V7H10ZM6 9H22V30H6Z') + p('b', 'M22 9L27 13V26L22 30Z'),
   armor: p('b', 'M2 3H11L14 7V25L11 29H2Z') + p('a', 'M16 5H20L22 9V23L20 27H16ZM25 7H28L30 10V22L28 25H25Z'),
   coming: p('a', 'M2 6H7V12.500H2ZM9.5 6H14.5V12.500H9.5ZM17 6H22V12.500H17ZM24.500 7L29 12.500H24.500Z') + p('b', 'M2 19.500H7V26H2ZM9.5 19.500H14.5V26H9.5ZM17 19.500H22V26H17ZM24.500 19.500H29L24.500 25Z'), // her hull again, in dashes: dashed is the turn after this one, here as on the board (an arrow that fell was read as armor: the lead, 2026-12-23)

@@ -141,3 +141,4 @@ What is let go goes where it is seen to be let go (letter 41)
 - Keys: D is the deck at a stop and C in a match, where D is the swing; M is the map everywhere. The sound has no key any more; its switch is in the menu.
 - The hulls at the upper edge are smaller in windows under 1500 px and on phones under 760 px, for his ends where the corner begins (frame.js, SIZES).
 - 2026-12-24: what the box of a number says is made in signs.js (`boxOf`), apart from the page, so that a test can read it. Whoever brings something is named by `called`: a card, a kind, a part, the rubble. What hits an end of her without a side in its event is told by the space that was hit and where she lies at that moment (`endAt`); wounds.mjs reads it the same way.
+- 2026-12-24: a gun that has fired carries the sign `load` (a round in a turning arrow) and no words; its box says what one order does, and the list behind "?" has it while a gun is empty (page.js, `told` and the list).
