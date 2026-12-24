@@ -4,11 +4,25 @@ import type { ActionDef } from "../../../packages/core/src/index.ts";
 import { actionText } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
-import { KING, act3FoeId } from "../content/act3/foes.ts";
+import { HOUSE, HOUSE_MOVES, KING, act3FoeId } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
 import { MENDS_SAID } from "../mechanics/course/foes/stowe.ts";
 
-const KING_ID = act3FoeId("stowe");
+const KING_ID = act3FoeId("stowe"), HOUSE_ID = act3FoeId("kinghouse");
+
+/** He in his walking house (2026-12-24): its steps grow with each turn of them, and it gets up only where a wall has held one, so no move of it goes round and round. */
+function houseTurns(): OwnPart {
+  const both = (n: readonly [number, number]): string => `${n[0]}, ${n[1]} on Hard`;
+  return {
+    title: "Turn by turn",
+    place: "moves",
+    lines: [
+      `Turn 1, ${HOUSE_MOVES.nears}: it comes up to your blocks and strikes nobody.`,
+      `From turn 2 on, ${HOUSE_MOVES.step}: each foot strikes for ${HOUSE.step[0]} the first time, ${HOUSE.step[1]} on Hard. Each turn of steps after that strikes for ${HOUSE.heavier[0]} more, ${HOUSE.heavier[1]} on Hard.`,
+      `${HOUSE_MOVES.rises}: only in the turn after a wall has held its foot. It strikes nobody, and his menders patch up to ${both(HOUSE.patch)}.`,
+    ],
+  };
+}
 
 /**
  * The King's page, turn by turn (2026-12-22, as asked): the bucket that stops his mending once, at the top, where
@@ -16,6 +30,7 @@ const KING_ID = act3FoeId("stowe");
  * before that day. How his first hits come is the staff's (2026-12-23).
  */
 export function turnsOf(enemy: string): OwnPart[] {
+  if (enemy === HOUSE_ID) return [houseTurns()];
   if (enemy !== KING_ID) return [];
   const { opener, then, actions } = game.content.enemies[KING_ID]!.pattern;
   if (then.kind !== "cycle") throw new Error("The King's moves go round in order");
