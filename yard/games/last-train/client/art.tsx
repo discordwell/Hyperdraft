@@ -150,6 +150,9 @@ export function drawnPose(key: string, pose: string): string | null {
   return id === null ? null : OWN_BOX[id] !== undefined ? "idle" : poseOf(id, pose);
 }
 
+/** Whether a card's car is painted at work too, and not at rest alone. */
+export const paintedAtWork = (kind: string): boolean => drawnPose(`car_${kind}`, "attack") === "attack";
+
 /** `drawnPose` of a painted id. */
 function poseOf(id: string, pose: string): string | null {
   const has = (p: string) => FILES[`char.${id}.${p}`] !== undefined;
