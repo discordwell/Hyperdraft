@@ -14,6 +14,8 @@ import type { Stands } from "./stands.ts";
 import { useStands } from "./stands.ts";
 import { HIGH, Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import { night, roadStyle } from "./skin/look.ts";
+import { grows } from "../skin/grows.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 /** The bed as the page offers it: what it does, or why it cannot be had now. `slept`: it was, and its board is gone. */
 export type Bed = { readonly key: ActionKey | null; readonly slept: boolean; readonly does: string; readonly gold: number; readonly heals: number };
@@ -47,7 +49,7 @@ export function Cove(props: { readonly box: DesignBox; readonly act: number; rea
   const [bed, rest, study] = places(props.box, props.act), ground = useCove(props.act);
   return (
     <Place box={props.box} region="cove" {...ground}>
-      <style>{roadStyle}</style>
+      <style>{grows(roadStyle)}</style>
       {!props.bed.slept && <ForSale at={bed} bed={props.bed} />}
       <Do n={4} at={rest} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} sums={[["health", `+${props.heals}`]]} />
       <Do n={5} at={study} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} sums={[["better", `${props.upgrades}`]]} />
@@ -81,8 +83,8 @@ function Do(props: { readonly n: number; readonly at: At; readonly actionKey: Ac
     {!cliff && <Posts w={props.at.width} h={HIGH - props.at.top + 40} style={{ left: props.at.left, top: props.at.top - 16 }} />}
     <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} className="road-answer planked" short={props.actionKey === null ? props.does : null} label={`${props.name}. ${props.does}`} moveOn={props.control} style={{ position: "absolute", ...props.at, textAlign: "center", padding: "24px 24px 26px" }}>
       <Plank n={props.n} off={props.actionKey === null} loose={cliff} from={[0.5, 0]} />
-      <strong className="display" style={{ display: "block", fontSize: 34, fontWeight: 600 }}>{props.name}</strong>
-      <span className="tokens" style={{ justifyContent: "center", gap: 22, fontSize: 26, marginTop: 8 }}><Sums of={props.sums} size={30} /></span>
+      <strong className="display" style={{ display: "block", fontSize: asText(34), fontWeight: 600 }}>{props.name}</strong>
+      <span className="tokens" style={{ justifyContent: "center", gap: 22, fontSize: asText(26), marginTop: 8 }}><Sums of={props.sums} size={30} /></span>
     </ActionButton>
     </>
   );
