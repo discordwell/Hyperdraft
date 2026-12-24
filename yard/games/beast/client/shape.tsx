@@ -25,7 +25,7 @@ import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { AmountNow } from "../mechanics/cage/now.ts";
-import type { CageThing, CageView, DoorForecast, FamilyMark, ThingMark } from "../mechanics/cage/words.ts";
+import type { Beside, CageThing, CageView, DoorForecast, FamilyMark, ThingMark } from "../mechanics/cage/words.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { Awaited } from "./quiet.ts";
@@ -124,12 +124,14 @@ export type EndOffer = {
 /** Its nerve is gone and something keeps it out of the cage, so it has its hand up. */
 export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.foe?.n === undefined && x.fright >= x.nerve;
 
+/** What holds the door beside the bars that stand: what is loose under Tug of War, and his Block after Brace Yourself (`Beside`, 2026-12-24). */
+export const besides = (c: Beside): number => (c.pull ?? 0) + (c.braced ?? 0);
+
 /**
- * What the cage's plate counts against the push: the bars the door is judged on, with what the loose things pull for under
- * Tug of War (`CageView.pull`, 2026-12-24), and fewer than are up while the Thing in the Old Wing is in the cage
- * (`CageView.counted`).
+ * What the cage's plate counts against the push: the bars the door is judged on, with what holds beside them
+ * (`besides`), and fewer than are up while the Thing in the Old Wing is in the cage (`CageView.counted`).
  */
-export const barsDrawn = (c: Pick<CageView, "bars" | "counted" | "pull">): number => Math.min(c.bars + (c.pull ?? 0), c.counted?.inside === true ? c.counted.bars : Infinity);
+export const barsDrawn = (c: Pick<CageView, "bars" | "counted"> & Beside): number => Math.min(c.bars + besides(c), c.counted?.inside === true ? c.counted.bars : Infinity);
 
 /** The rods of the open cage: every bar up, how many of them count at the door, the rest pale from the turn they go up (`Rods.old`), how tall a wall somebody in the room asks for (`Rods.wall`), and whether locks hang on its rail (`Rods.locked`). */
 export const rodsOf = (c: Pick<CageView, "bars" | "counted" | "things"> | null): { readonly up: number; readonly old: number; readonly wall: number; readonly locked: boolean } => ({
@@ -176,8 +178,9 @@ export type PlayPreview = {
   readonly bars: number;
   /** Which of the bars count at the door after the play, as `CageView.counted`. */
   readonly counted?: NonNullable<CageView["counted"]>;
-  /** What the loose things then pull for at the door (`CageView.pull`). */
+  /** What then holds the door beside them (`CageView.pull`, `CageView.braced`). */
   readonly pull?: number;
+  readonly braced?: number;
   readonly push: number;
   /** What the cage pays after the play (`CageView.pays`). */
   readonly pays: CageView["pays"];

@@ -491,6 +491,23 @@ describe("a card picked up, before it is over anything", () => {
     expect([cage.bars, barsDrawn(cage), cage.door.press]).toEqual([2, barsDrawn(held), "shut"]);
   });
 
+  it.each(FORMS)("Brace Yourself lights the bars, and they show what the door would hold with his Block, as each Block card after it does, on a %s", (form, w, h) => {
+    const f = foeFight([caged("eyes"), "monitor"], ["brace", "duck"], { bars: 2 });
+    const [brace, duck] = f.hand as unknown as readonly [number, number];
+    const page = dragged(table(f.s, boxAt(w, h, form)), brace, null, false);
+    expect(ringOf(page, "cage")).toBeDefined();
+    const held = engine.observe(f.s as BeastState).turn!.previews[`play:${brace}`]!;
+    expect([held.bars, held.block, barsDrawn(held)]).toEqual([2, 6, 8]);
+    if (form === "desk") expect(page).toMatch(new RegExp(`data-value-of="${VALUE.bars}">2</span><span data-preview=""[^>]*>→8<`));
+    const r = engine.step(f.s as BeastState, `play:${brace}` as ActionKey);
+    if (!r.ok) throw new Error("Brace Yourself is not played");
+    const { cage, previews } = engine.observe(r.state).turn!;
+    expect([cage.bars, barsDrawn(cage)]).toEqual([2, 8]);
+    const then = previews[`play:${duck}`]!;
+    expect(then.block).toBeGreaterThan(6);
+    expect(barsDrawn(then)).toBe(2 + then.block);
+  });
+
   it.each(FORMS)("Switcheroo rings who could run in and who gets out for it, with an arrow between the two over one, on a %s", (form, w, h) => {
     const f = foeFight(["hands", "monitor", caged("rats"), caged("eyes"), "grey"], ["switcheroo", "duck"]);
     const t = table(f.s, boxAt(w, h, form));

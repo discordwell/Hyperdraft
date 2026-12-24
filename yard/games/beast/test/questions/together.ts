@@ -282,10 +282,10 @@ export const PROOFS: Proofs = {
   },
   "force-held": {
     says: "yes",
-    shows: "A moth pushes 4 on no bars. Force It Shut shuts it in for 4 health, and for 4 after Brace Yourself too, but for 2 after Brace Yourself+. With Shoulder Pads it costs 2 more, and all 6 come back as Block.",
+    shows: "A moth pushes 4 on no bars. Force It Shut shuts it in for 4 health, and for nothing after Brace Yourself, whose 6 Block stays. With Shoulder Pads it costs 2 more, and all 6 come back as Block.",
     plays: [
       { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(3)]), script: [...plays("Hello1", "Hello2"), now(seen("push", 4), bars(0)), ...plays("Force"), now(board("Eyes"), hp(HP - 4 / says("final_round", "holdNow")), block(0))] },
-      ...[false, true].map((up) => ({ setup: EYES([card("Brace", "brace", up), card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(2)]), script: [...plays("Brace", "Hello1", "Hello2", "Force"), now(board("Eyes"), hp(HP - (up ? 2 : 4)))] })),
+      { setup: EYES([card("Brace", "brace"), card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(2)]), script: [...plays("Brace", "Hello1", "Hello2", "Force"), now(board("Eyes"), hp(HP), block(6))] },
       { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(3)], held("late_checkout")), script: [...plays("Hello1", "Hello2", "Force"), now(board("Eyes"), hp(HP - 6), block(6))] },
     ],
   },

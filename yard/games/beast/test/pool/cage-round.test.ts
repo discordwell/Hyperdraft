@@ -216,12 +216,12 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     });
   });
 
-  it("Brace Yourself: the better one holds the door at 1 health for every 2 bars short, rounded down", () => {
-    for (const [tier, bars, price] of [[0, 0, 11], [1, 0, 5], [1, 1, 5], [1, 10, 0]] as const) {
+  it("Brace Yourself: the door is short by what neither his bars nor his Block covers", () => {
+    for (const [tier, bars, over] of [[0, 0, 5], [1, 0, 1], [0, 5, 0], [1, 1, 0]] as const) {
       const { s, uids: [u] } = table("eyes", [["brace", tier]], both(inside(0), (_es, c) => void (c.bars = bars)));
       const after = play(s, u!).state;
-      expect(block(after)).toBe(6);
-      expect(view(after).door.hold ?? 0).toBe(price);
+      expect(block(after)).toBe(tier === 0 ? 6 : 10);
+      expect([view(after).bars, view(after).braced, view(after).door.short]).toEqual([bars, block(after), over]);
     }
   });
 

@@ -4,8 +4,8 @@
 // number, set high so tuning comes down from strong. The family's words are mechanics/cage/ops/build.ts.
 //
 // The count is "your bars". Every door takes every bar (promise 5), so the count's height comes from the keepers the
-// player arranges (F5): Scaffolding keeps the bars for the fight, No Bar Wasted past one door that needs them all, and Not You and Brace
-// Yourself keep a short cage's door from taking them all in a burst. Double Up and Deluxe Cage multiply them; Behind the
+// player arranges (F5): Scaffolding keeps the bars for the fight, No Bar Wasted past one door that needs them all, and Not You
+// keeps a short cage's door from taking them all in a burst; under Brace Yourself his Block holds its part first. Double Up and Deluxe Cage multiply them; Behind the
 // Bars reads them; Rattle the Bars and Barricade spend one coin for another. Check the Locks reads the doors shut, and Cage Match
 // makes the push in the cage fight itself.
 //
@@ -35,8 +35,8 @@ export const BUILD_KINDS = {
   // 2026-12-24: a door brought to the very number of his bars costs none of them; better, one bar may be over. It kept the
   // bars a door did not need for a turn, which is Scaffolding's act.
   measure: { name: "No Bar Wasted", ...route, role: "maker", aimed: false, rarity: "common", base: face(0, c("bars", 5), c("spareExact")), upgraded: face(0, c("bars", 5), c("spareExact", 1)) },
-  // A held door this turn at a bar's price of 1 (d2 387; takes d1 Lean on It's re-face 197), or 1 for every two.
-  brace: { name: "Brace Yourself", ...route, role: "maker", aimed: false, rarity: "uncommon", base: face(0, block(6), c("cheapHold", 1)), upgraded: face(0, block(6), c("halfHold", 2)) },
+  // 2026-12-24: every Block card of the turn is a bars card too, and guards him all the same. It made a held door cheaper, which is Doorstop's.
+  brace: { name: "Brace Yourself", ...route, role: "reader", aimed: false, rarity: "uncommon", base: face(0, block(6), c("blockHolds")), upgraded: face(0, block(10), c("blockHolds")) },
   // The fixer's F7: the least pusher goes back out at half its nerve, not Cornered and no burst (d2 388). Better, it is out
   // for this door and back in at a whisper. 2026-12-22: its push goes up as bars for what stays in, so it is worth the
   // most on a cage that would burst; it was taken once in 110 offers.

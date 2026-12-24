@@ -15,7 +15,8 @@
 // - `calmAfter` (Mic Drop): the card's Fright and its noise land, the cage's too (promise 2), what they
 //   frighten runs in, and then the cage is calmed, so the cage the card leaves holds no panic.
 // - `wall n` (Wall of Sound, 2026-12-24): for the rest of this turn nothing in the cage hears the noise of his cards
-//   (this-turn.ts `hearsCards`), and each card's noise puts up n bars for each Loud on it. Copies add their bars.
+//   (this-turn.ts `hearsCards`) and none of that noise goes past a nerve, so no push has any of it, and each card's noise
+//   puts up n bars for each Loud on it. Copies add their bars.
 //
 // The family keeps no count on a fight's screen: the turn's Loud and the panic its readers read are the cage's own counts
 // (counts.ts). Its state is plain JSON (`VolumeState`).
@@ -135,6 +136,8 @@ const at: Points = {
     if (up > 0) port.emit("volume:lifted", up);
   },
   loud: ({ s, n }) => n + (peek(s)?.loudUp ?? 0),
+  // What a card's own Fright breaks runs in with that Fright's panic, and none of the card's noise.
+  noisePanic: ({ s, rough }) => ((peek(s)?.wall ?? 0) > 0 ? 0 : rough),
   afterNoise: ({ s, port, kit, loud, landed, big }) => {
     const { stack = 0, wall = 0 } = peek(s) ?? {};
     if (wall > 0) {

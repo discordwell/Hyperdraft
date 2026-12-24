@@ -246,6 +246,18 @@ describe("Wall of Sound: this turn's noise stays out of the cage, and each Loud 
       expect([panicIn(r), r.s.bars]).toEqual([3 + 3, each * scream]);
     });
 
+  it("what a card breaks runs in with none of its noise, and what the noise breaks runs in calm", () => {
+    const near = (cards: readonly KindKey[]): readonly [number, readonly number[]] => {
+      const r = fakeRoom([{ nerve: 20, push: 3, fright: 17 }, { nerve: 20, push: 3, fright: 19 }]);
+      for (const k of cards) playKind(r, k, 1);
+      return [panicIn(r), r.s.inCage];
+    };
+    // Surprise! frightens 5 where 3 are left, and its Loud 1 lands on both.
+    expect([near(["surprise"]), near(["wall_of_sound", "surprise"])]).toEqual([[3, [1, 2]], [2, [1, 2]]]);
+    // Encore is Loud 3 and no more.
+    expect([near(["encore"]), near(["wall_of_sound", "encore"])]).toEqual([[2, [1, 2]], [0, [1, 2]]]);
+  });
+
   it("two add, and a Loud that lands again counts once", () => {
     const r = room();
     r.s.powers.amp = 1;

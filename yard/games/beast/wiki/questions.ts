@@ -1000,7 +1000,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "force-held",
       q: `Does ${cardName("final_round")} count as holding the door?`,
-      a: `Yes, if your bars are too few. So ${trophy("late_checkout")} makes it cost ${trophySays("late_checkout", /costs (\d+) more/)} more and gives you all it cost as Block. ${cardName("brace")} makes it no cheaper, and ${cardName("brace")}+ does.`,
+      a: `Yes, if your bars are too few. So ${trophy("late_checkout")} makes it cost ${trophySays("late_checkout", /costs (\d+) more/)} more and gives you all it cost as Block. After ${cardName("brace")} your Block counts with your bars there too, so it costs less or nothing.`,
       also: [`Does ${trophy("late_checkout")} work with ${cardName("final_round")}?`, `What does ${cardName("brace")} do for ${cardName("final_round")}?`, `Is ${cardName("final_round")} a held door?`],
     },
   ],

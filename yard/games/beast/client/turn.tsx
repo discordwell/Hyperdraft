@@ -298,6 +298,7 @@ const numbersOf = (state: GameState, cage: CageView, ahead: Ahead) => ({
   bars: cage.bars,
   ...(cage.counted === undefined ? {} : { counted: cage.counted }),
   ...(cage.pull === undefined ? {} : { pull: cage.pull }),
+  ...(cage.braced === undefined ? {} : { braced: cage.braced }),
   push: cage.push,
   pays: cage.pays,
   ...(cage.oneHand === undefined ? {} : { oneHand: cage.oneHand }),

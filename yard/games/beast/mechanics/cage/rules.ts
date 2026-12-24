@@ -26,7 +26,7 @@
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
-import { doorBars, tugNow } from "./ops/build.ts";
+import { bracedNow, doorBars, tugNow } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
@@ -187,13 +187,26 @@ export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
 export const pullAs = (s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, percent = tugNow(s)): number =>
   percent <= 0 ? 0 : Math.floor((pushAs(s, port, ctx, th, false, undefined, null) * percent) / 100);
 
-/** What Tug of War adds to the bars at a door now, every loose thing's (`pullAs`). It is no bar: nothing counts it but the door, and no door uses it up. */
+/** What Tug of War adds to the bars at a door now, every loose thing's (`pullAs`; `besideOf`). It is no bar: nothing counts it but the door, and no door uses it up. */
 export const pullOf = (s: CageState, port: CagePort, ctx: RuleCtx, percent = tugNow(s)): number =>
   percent <= 0 ? 0 : loose(s, port).reduce((n, th) => n + pullAs(s, port, ctx, th, percent), 0);
 
-/** The bars that count at a door now: all that are up and what pulls with them (`pullOf`), or fewer where a thing in the cage says so (cage/foes `counts`). */
+/**
+ * What holds a door now beside the bars that stand: the `pull` of what is loose (Tug of War) and his Block (`braced`, Brace
+ * Yourself, 2026-12-24). Nothing does with a thing in the cage that only bars hold (cage/foes `counts`).
+ */
+export const besideOf = (s: CageState, port: CagePort, ctx: RuleCtx): { readonly pull: number; readonly braced: number } =>
+  foesCount(s).some((x) => inCage(s, x.uid)) ? { pull: 0, braced: 0 } : { pull: pullOf(s, port, ctx), braced: bracedNow(s) ? port.blockNow() : 0 };
+
+/** The same, summed: so much of the push is held before a bar is. */
+export function besideBars(s: CageState, port: CagePort, ctx: RuleCtx): number {
+  const { pull, braced } = besideOf(s, port, ctx);
+  return pull + braced;
+}
+
+/** The bars that count at a door now: all that are up and what holds with them (`besideOf`), or fewer where a thing in the cage says so (cage/foes `counts`). */
 export const barsCounting = (s: CageState, port: CagePort, ctx: RuleCtx): number =>
-  Math.min(s.bars + pullOf(s, port, ctx), ...foesCount(s).flatMap((x) => (inCage(s, x.uid) ? [x.bars] : [])));
+  Math.min(s.bars + besideBars(s, port, ctx), ...foesCount(s).flatMap((x) => (inCage(s, x.uid) ? [x.bars] : [])));
 
 /** How many bars the cage is short of its push: 0 when the bars hold it or the cage is empty. */
 export function short(s: CageState, port: CagePort, ctx: RuleCtx): number {
@@ -238,20 +251,20 @@ export function spareShare(s: CageState, ctx: RuleCtx): number {
 
 
 /**
- * The bars a door leaves standing of `before` for a push of `all`, `pull` of it held by Tug of War (2.5; A3 r1): a held door none, a door that keeps its
+ * The bars a door leaves standing of `before` for a push of `all`, `beside` of it held by no bar (`besideOf`; 2.5; A3 r1): a held door none, a door that keeps its
  * surplus its share of it, the families' `barsLeft` folded in (No Bar Wasted, Folding Fence). The door and the forecast
  * read this one function, so the screen says what the door does (promise 10).
  */
-export function barsLeftBy(s: CageState, ctx: RuleCtx, how: { readonly held: boolean; readonly mid: boolean }, all: number, before: number, pull: number): number {
-  // What pulls with the bars holds its part of the push first.
-  const push = Math.max(0, all - pull);
+export function barsLeftBy(s: CageState, ctx: RuleCtx, how: { readonly held: boolean; readonly mid: boolean }, all: number, before: number, beside: number): number {
+  // What holds with the bars holds its part of the push first.
+  const push = Math.max(0, all - beside);
   const surplus = Math.max(0, before - push);
   const left = how.held ? 0 : shareFloor(surplus, spareShare(s, ctx));
   return acts("barsLeft") ? at.barsLeft({ s, ctx, held: how.held, mid: how.mid, push, before }, left) : left;
 }
 
 /** With nobody in the cage but what stays in it no door shuts: it breaks as many bars as it pushes, and every one where they are too few (2026-12-24). */
-export const barsLeftStanding = (push: number, before: number, pull: number): number => Math.max(0, before - Math.max(0, push - pull));
+export const barsLeftStanding = (push: number, before: number, beside: number): number => Math.max(0, before - Math.max(0, push - beside));
 
 /** Who ran in last of what a door can shut in, by uid; null with nobody. */
 export const lastIn = (s: CageState): number | null => s.inCage.findLast((uid) => !foeStays(s, uid)) ?? null;
@@ -644,21 +657,21 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   const before = s.bars;
   // Every door but A Hundred Days' shuts on the whole cage, so its push is the cage's.
   const push = how.own !== null ? 0 : cagePush(s, port, ctx);
-  const pull = how.own !== null ? 0 : pullOf(s, port, ctx);
+  const beside = how.own !== null ? 0 : besideBars(s, port, ctx);
   const panic = panicIn(s);
   for (const { uid, kind } of slipped) getOut(s, port, ctx, uid, { foe: uid, kind });
   if (who.length === 0) {
     const [huge] = all.length === 0 ? staying(s) : [];
-    s.bars = huge === undefined ? barsLeftBy(s, ctx, how, push, before, pull) : barsLeftStanding(push, before, pull);
+    s.bars = huge === undefined ? barsLeftBy(s, ctx, how, push, before, beside) : barsLeftStanding(push, before, beside);
     const gone = before - s.bars;
     if (gone > 0 && huge !== undefined) port.sign({ foe: huge, kind: "leans", on: { bars: s.bars }, n: gone });
     else if (gone > 0) port.emit("taken", gone);
     return null;
   }
-  const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid, ...(how.held || how.own !== null ? {} : { spare: before + pull - push }), ...(panic > 0 ? { panic } : {}) };
+  const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid, ...(how.held || how.own !== null ? {} : { spare: before + beside - push }), ...(panic > 0 ? { panic } : {}) };
   s.marks.push(mark);
   if (how.own === null) {
-    s.bars = barsLeftBy(s, ctx, how, push, before, pull);
+    s.bars = barsLeftBy(s, ctx, how, push, before, beside);
   }
   const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred };
   s.cells.push(cell);

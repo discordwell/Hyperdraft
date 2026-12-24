@@ -114,7 +114,7 @@ const SCALES_SAID = {
   "the push of each runner": /(?:\bhalf|¾ of|⅓ of|¼ of|\bputs up) its push\b|\bwhat runs in pushes\b/i,
   "Starstruck on it": "for each Starstruck on it",
   "Hype a card gives": /\beach Hype a card gives\b|\bcards that give Hype give \d+ more and are \d+ louder for each\b/i,
-  "your Block": /(?:\bhalf|¾ of|⅓ of|¼ of|\ball) your Block\b|\bGain \d+ Block, then half as much as you have\b/i,
+  "your Block": /(?:\bhalf|¾ of|⅓ of|¼ of|\ball) your Block\b|\byour Block holds the door\b|\bGain \d+ Block, then half as much as you have\b/i,
   "cards that put up bars": /\bcards put up (?:half again|twice) as many bars\b/i,
   // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up\b|\beach card used up\b/i,
@@ -163,7 +163,7 @@ export const WAITING = {
  * common, 55 uncommon, 31 rare; the probe's 49 kept and 75 new, the last three of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 81 scalers (2026-12-24: Tug of War; 2026-12-24, shorter faces: Take
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 82 scalers (2026-12-24: Tug of War, Brace Yourself; 2026-12-24, shorter faces: Take
  * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
@@ -177,7 +177,7 @@ export const WAITING = {
  * Double Take, Extra! Extra! and Trending, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 132, relics: 62, scalers: 81 } as const;
+const DECIDED = { cards: 132, relics: 62, scalers: 82 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

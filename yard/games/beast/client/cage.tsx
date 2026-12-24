@@ -66,7 +66,7 @@ import { PLATE_FOOT, PLATE_SIDE, SCREWED, SCREW_SIDE, Screws, enamel } from "./e
 import { GLASS, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 import { useAwaited } from "./quiet.ts";
 import type { Awaited } from "./quiet.ts";
-import { barsDrawn, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
+import { barsDrawn, besides, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 import { SEAT } from "./shares.ts";
 import { asWho, tipOf } from "./who.ts";
@@ -291,8 +291,8 @@ type BarsAsk = { readonly key: string; readonly words: string; readonly met: boo
  */
 export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): readonly BarsAsk[] {
   const door = pv?.door ?? cage.door;
-  // With what the loose things pull for, as the door counts it (rules.ts `slipping`).
-  const [bars, push] = [door.then === undefined ? barsDrawn(pv ?? cage) : door.then.bars + (door.then.pull ?? 0), door.then?.push ?? pv?.push ?? cage.push];
+  // With what holds beside the bars, as the door counts it (rules.ts `slipping`).
+  const [bars, push] = [door.then === undefined ? barsDrawn(pv ?? cage) : door.then.bars + besides(door.then), door.then?.push ?? pv?.push ?? cage.push];
   const out = new Map<string, BarsAsk>();
   for (const x of cage.things) {
     const asked = x.foe?.bars;
@@ -326,7 +326,11 @@ function pushLine(cage: CagePlateProps["cage"]): string {
 function barsLine(cage: CagePlateProps["cage"]): string {
   const { counted } = cage;
   if (counted !== undefined) return `They have to cover the push as your turn ends. For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
-  if (cage.pull !== undefined) return `${cage.bars} ${cage.bars === 1 ? "bar" : "bars"} up, and what is loose pulls for ${cage.pull} more this turn. They have to cover the push as your turn ends.`;
+  const { pull, braced } = cage;
+  if (pull !== undefined || braced !== undefined) {
+    const more = [...(pull === undefined ? [] : [`what is loose pulls for ${pull} more`]), ...(braced === undefined ? [] : [`your ${braced} Block holds with them`])];
+    return `${cage.bars} ${cage.bars === 1 ? "bar" : "bars"} up, and ${more.join(", and ")} this turn. They have to cover the push as your turn ends.`;
+  }
   return cage.padlock !== true ? says("bars") : `They stay up from turn to turn until the door shuts, and ${TROPHIES.padlock.name} then keeps half of what is left. It shuts as your turn ends, if they cover the push.`;
 }
 
@@ -357,7 +361,7 @@ export function CagePlate(props: CagePlateProps) {
       style={{ ...at(props.box, { height: undefined, minHeight: props.box.h, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 5px", ...enamel(phone), padding: `2px ${screwed ? SCREW_SIDE : phone ? 3 : PLATE_SIDE}px`, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
       {screwed && <Screws />}
-      <Count glyph="bars" n={stands} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), ((then) => (then === undefined ? (pv === null ? null : barsDrawn(pv)) : then.bars + (then.pull ?? 0)))(thenOf(c, pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
+      <Count glyph="bars" n={stands} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), ((then) => (then === undefined ? (pv === null ? null : barsDrawn(pv)) : then.bars + besides(then)))(thenOf(c, pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
       <span aria-hidden="true" className="display" style={{ fontSize: 18, opacity: 0.6 }}>
         /
       </span>

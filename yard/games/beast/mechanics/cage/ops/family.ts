@@ -252,7 +252,7 @@ export type Points = {
   readonly out?: (p: PointCtx & { readonly th: ThingView }) => void;
   /** A burst let a thing out (at its half nerve, Cornered once more), after `out`: Ice Pack, Catch and Release. */
   readonly burst?: (p: PointCtx & { readonly th: ThingView }) => void;
-  /** The health holding the door costs, `price` as the cage prices it for `short` bars: Brace Yourself, Clown Car's and Shoulder Pads' prices. Returns the price. */
+  /** The health holding the door costs, `price` as the cage prices it for `short` bars: Force It Shut's, Clown Car's and Shoulder Pads' prices. Returns the price. */
   readonly holdPrice?: (p: FoldCtx & { readonly short: number; readonly price: number }) => number;
   /** A held door cost `paid` health: Shoulder Pads' Block. */
   readonly held?: (p: PointCtx & { readonly paid: number }) => void;

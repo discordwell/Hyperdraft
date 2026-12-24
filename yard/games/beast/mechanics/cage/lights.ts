@@ -12,7 +12,7 @@ import { cageOps } from "./data.ts";
 const LIT = {
   cage: [
     "bars", "barsByCalm", "scaffold", "barsByHype", "double", "barsByPush", "barsByClasses", "shutNow",
-    "lockOne", "stack", "barsByHeads", "barsOnRun", "barsByClean", "spareExact", "cheapHold", "halfHold",
+    "lockOne", "stack", "barsByHeads", "barsOnRun", "barsByClean", "spareExact", "blockHolds",
     "barsByOut", "blockToBars", "brawl", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow",
     "barsByUsed", "barsByDrawn", "barsNext", "barsAfter", "barsByPlays", "wall",
   ],

@@ -11,7 +11,7 @@ import { CORNERED, COUNTED } from "../content/keys.ts";
 import { T, terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { DRESS_TIPS } from "./dress.tsx";
-import { CONTROL, TAKES_THING } from "./shape.tsx";
+import { CONTROL, TAKES_THING, besides } from "./shape.tsx";
 import { freeNow } from "./cage.tsx";
 import { cageOf, encounterOf, faceOf, loudNow, loudNumber, pageObs, presentedHand } from "./table.tsx";
 
@@ -172,7 +172,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
       const c = cageSeen(s.model)!;
       const push = `When you end the turn, what is in the cage pushes ${c.push}.`;
       const n = c.door.short;
-      return n > 0 ? `${push} Put up ${n} ${c.bars > 0 ? "more " : ""}${n === 1 ? "bar" : "bars"} to shut it in.` : `${push} Your ${c.pull === undefined ? `${c.bars} ` : ""}bars hold, and the door shuts.`;
+      return n > 0 ? `${push} Put up ${n} ${c.bars > 0 ? "more " : ""}${n === 1 ? "bar" : "bars"} to shut it in.` : `${push} Your ${besides(c) === 0 ? `${c.bars} ` : ""}bars hold, and the door shuts.`;
     },
     // Regression (a fresh player on Hard, 2026-12-22, shot 0024): it said "Put up 8 bars" with its ring round END TURN.
     at: (s) => doorAt(s.model),
