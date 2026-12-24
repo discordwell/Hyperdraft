@@ -48,7 +48,7 @@ import { BOLTED, Bolted } from "../bolted.tsx";
 import { FirstParts } from "../sellers.tsx";
 import { ThingPicture } from "../placed.tsx";
 import type { RestThing } from "../rest.tsx";
-import { RestPlace, restClose, restThings } from "../rest.tsx";
+import { DropIn, RestPlace, restClose, restThings } from "../rest.tsx";
 import { StashPlace } from "../stash.tsx";
 import { TurnedUp } from "../trace.tsx";
 import type { Owned } from "../her-board.tsx";
@@ -421,7 +421,7 @@ function PhoneRest(props: Props) {
   const o = pageObs(m);
   if (o === null) return null;
   const { w, h } = props.box.size;
-  const things = restThings(o, m.legal, lastDoor(m));
+  const things = restThings(o, m.legal);
   const note = <PartNote part="all_nighter" relics={o.run.relics} phone />;
   if (atPump(o))
     return (
@@ -430,7 +430,7 @@ function PhoneRest(props: Props) {
         zone="rest"
         find={(key) => restClose(things, key, 130)}
         page={(look) => (
-          <Page {...props} region="rest" align="flex-end" behind={<PlaceBehind o={o} w={w} h={h - kerbH(props.box)} region="rest" />}>
+          <Page {...props} region="rest" align="flex-end" behind={<PlaceBehind o={o} w={w} h={h - kerbH(props.box)} region="rest" />} way={<DropIn door={lastDoor(m)} offered={offerStands(o)} />}>
             {note}
             <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
               {things.map((t) => (
@@ -456,6 +456,8 @@ function PhoneRest(props: Props) {
 
 // ---- after a fight: the reward, and the opening stash -------------------------------------------------------------------------
 
+/** How broad the slip of a part offered by itself is. */
+const ALONE = 300;
 function PhoneReward(props: Props) {
   const m = props.model, raised = useRaised();
   const o = pageObs(m);
@@ -481,11 +483,13 @@ function PhoneReward(props: Props) {
   const beside = won && m.beaten == null && m.place == null && r.w - boardIn(clear, r.h - notes - least) >= 2 * WALLED.beside && boardIn(clear, r.h - notes - least) > 0;
   const top = (won && !beside ? (m.beaten == null ? 32 : 42) + PHONE.gap : 0) + notes;
   const board = boardIn(clear, r.h - top - least), high = r.h - top - (n > 0 ? LIFTED : 0) - (board === 0 ? 0 : Math.round(board * BOARD_HIGH) + PHONE.gap);
-  const across = n === 0 ? 0 : Math.min(WALLED.card, Math.floor((r.w - (n - 1) * PHONE.gap) / n)), tall = Math.min(high, Math.round((across * CARD.h) / CARD.w));
-  const size = tall < SMALL.h || across < SMALL.w ? SMALL : { w: across, h: tall }, between = Math.min(WALLED.between, Math.floor((r.w - n * size.w) / Math.max(1, n - 1)));
+  // With no room for her board the cards hang down to the kerb, so they end before the tail.
+  const low = n > 0 && board === 0, room = low ? r.w + PHONE.edge - tailW(props.box) : r.w;
+  const across = n === 0 ? 0 : Math.min(WALLED.card, Math.floor((room - (n - 1) * PHONE.gap) / n)), tall = Math.min(high, Math.round((across * CARD.h) / CARD.w));
+  const size = tall < SMALL.h || across < SMALL.w ? SMALL : { w: across, h: tall }, between = Math.min(WALLED.between, Math.floor((room - n * size.w) / Math.max(1, n - 1)));
   const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} paid={m.place ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
-  // All that hang there end before the tail.
-  const k = unitOf(props.box), partW = Math.min((BOLTED.phone.slip + PHONE.gap) * k, clear / Math.max(1, relics.length));
+  // All that hang there end before the tail. One alone has a broader slip, whose words take fewer lines.
+  const k = unitOf(props.box), slip = relics.length === 1 ? ALONE : BOLTED.phone.slip, partW = Math.min((slip + PHONE.gap) * k, clear / Math.max(1, relics.length));
   const all = choice?.choice === "card" && choice.all === true;
   const ways = <TakeIt raised={raised} all={all}><Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} /></TakeIt>;
   const laid = choice?.choice === "card" ? (choice.options.find((f) => raised.up !== null && take(f.card) === raised.up) ?? null) : null;
@@ -497,7 +501,7 @@ function PhoneReward(props: Props) {
       </>
     );
   return (
-    <Page {...props} region="reward" way={ways} behind={<Wall w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} />}>
+    <Page {...props} region="reward" {...(low ? { clear: true as const } : {})} way={ways} behind={<Wall w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} />}>
       {!beside && coin}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} raised={raised} all={all} take={choice.own === true ? "You keep one. The others go." : all ? "All of them go into your deck." : "One of them goes into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
@@ -505,7 +509,7 @@ function PhoneReward(props: Props) {
         <div className="row" style={{ alignItems: "center", justifyContent: "center", gap: PHONE.gap, flexShrink: 0, maxWidth: "100%", ...unit(k) }}>
           {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
           <div style={{ position: "relative", flex: "none", width: relics.length * partW, height: BOLTED.phone.high * k, paddingTop: LIFTED }}>
-            <Bolted parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} raised={raised} at={(i) => (i + 0.5) * partW} top={LIFTED} slip={Math.min(BOLTED.phone.slip, partW / k - PHONE.gap)} />
+            <Bolted parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} raised={raised} at={(i) => (i + 0.5) * partW} top={LIFTED} slip={Math.min(slip, partW / k - PHONE.gap)} />
           </div>
         </div>
       )}

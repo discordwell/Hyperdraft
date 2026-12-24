@@ -283,6 +283,7 @@ ${RIDES}:active { transform: rotate(1deg) translateY(3px); transition-duration: 
 [data-undo] button { background: var(--paper-of), #e9dfc6 !important; background-blend-mode: multiply !important; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); line-height: 1; transition: transform .12s ease-out; }
 /* Its own arrow, and not the small one in its corner that opens the whole way back (ui/UndoButton.tsx): as large as this one it lay over the word. */
 [data-undo] button svg:not([data-way-arrow]) { width: var(--sign); height: var(--sign); }
+[data-undo] [data-way-arrow] { top: calc(var(--sign) * .42); right: calc(var(--sign) * .22) !important; bottom: auto !important; }
 [data-undo] button:disabled { visibility: hidden; }
 @media (hover: hover) { [data-undo] button:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
 [data-undo] button:active { transform: translateY(2px); }
