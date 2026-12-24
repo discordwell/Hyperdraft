@@ -1,7 +1,7 @@
 // THROWAWAY, never lands (24 December 2026): rooms of Acts 2 and 3 with another question, laid over the rules by name, for
 // whoever wants to play them: ASK=oath2 (a3-oath), ends (a2-road), door:a3-bids, cloak (a3-seen). Without ASK the game is as
 // it is. What was tried and is out stays here too: crater, oath, alarm, road, hunt, tidy, door on another place.
-// The numbers to play them at: N_OATH=20; N_ENDHIT=1.25; the door as it stands (N_D1 40, N_D2 0, N_D3 20); N_CLOAK=5 N_CLOAKFREE=2 N_CLOAKH=1.
+// The numbers to play them at: N_OATH=20; N_ENDHIT=1 (1.25 is too dear); the door as it stands (N_D1 40, N_D2 0, N_D3 20); N_CLOAK=5 N_CLOAKFREE=2 N_CLOAKH=1.
 // Not done, for whoever builds one: whoever is called by a foe at the beam's right end stands at the left one here.
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
