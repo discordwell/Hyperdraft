@@ -126,7 +126,7 @@ export function useTaken(now: unknown): Taken {
   usePutBack(up !== null, () => setTook(null));
   useEffect(() => {
     if (up === null) return;
-    const off = (e: Event) => void ((e.target as Partial<Element> | null)?.closest?.(`[${TAKES_UP}], [data-with-taken], [data-tip-through]`) == null && !covered() && setTook(null));
+    const off = (e: Event) => void ((e.target as Partial<Element> | null)?.closest?.(`[${TAKES_UP}], [data-with-taken], [data-opens-over]`) == null && !covered() && setTook(null));
     window.addEventListener("click", off, { capture: true });
     return () => window.removeEventListener("click", off, { capture: true });
   }, [up]);

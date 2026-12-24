@@ -82,7 +82,7 @@ it("keeps what is taken up while the player opens something to look at, and puts
   await page.point("data-is", "a");
   await page.click();
   expect(taken.up).toBe("a");
-  await press("data-tip-through");
+  await press("data-opens-over");
   store.openDrawer("deck");
   await press(null);
   await page.tells("keydown", escape);
