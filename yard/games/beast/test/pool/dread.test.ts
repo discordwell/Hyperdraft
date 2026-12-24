@@ -214,7 +214,7 @@ describe("P-dread: each word played", () => {
     expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([4, 6]);
   });
 
-  it("copyCreep: Across the Hall copies half its thing's Creeped Out onto every other loose thing", () => {
+  it("copyCreep: Pass It On copies half its thing's Creeped Out onto every other loose thing", () => {
     const r = fakeRoom([BIG, BIG, BIG]);
     creep(r, 1, 4);
     playKind(r, "across_hall", 1);
@@ -370,7 +370,7 @@ describe("P-dread: its trophies", () => {
     expect([r.fright(1), r.fright(2)]).toEqual([DREAD_TROPHY.doll, DREAD_TROPHY.doll]);
   });
 
-  it("Incident Report: each give of Creeped Out gives 1 more", () => {
+  it("Broken Heater: each give of Creeped Out gives 1 more", () => {
     const r = room(["bedtime"]);
     playKind(r, "under_bed", 1);
     playKind(r, "cold_spot", null);
@@ -378,7 +378,7 @@ describe("P-dread: its trophies", () => {
     expect(r.said("dread:bedtime")).toHaveLength(3);
   });
 
-  it("Glow Stick: the first thing he aims at this fight gets 4, and none after it", () => {
+  it("Ice Pack: the first thing he aims at this fight gets 4, and none after it", () => {
     const r = room(["glow_stick"]);
     creep(r, 1, 5);
     creep(r, 2, 5);
@@ -395,7 +395,7 @@ describe("P-dread: its trophies", () => {
     expect([r.s.panic[key(1)] ?? 0, r.s.panic[key(2)] ?? 0]).toEqual([0, 3]);
   });
 
-  it("Blackout Curtains: one thing is Spooked as the fight starts, the hardest to break, and hears each Loud twice", () => {
+  it("Blackout Curtains: one thing is Jumpy as the fight starts, the hardest to break, and hears each Loud twice", () => {
     const r = room(["blackout"], [{ nerve: 20, push: 2 }, BIG]);
     turnStartRules(r.s, r.port, r.ctx, 1);
     expect(r.s.spooked).toEqual([2]);
@@ -671,7 +671,7 @@ describe("P-dread: the measuring player fires the Dread", () => {
     expect(plays(position("pair", ["night_terrors"], [0, 3]))).toEqual(["night_terrors@2"]);
   });
 
-  it("Across the Hall from the moth Creeped Out 6, so the room gains its half", () => {
+  it("Pass It On from the moth Creeped Out 6, so the room gains its half", () => {
     expect(plays(position("moths", ["across_hall"], [0, 6, 0]))).toEqual(["across_hall@2"]);
   });
 });

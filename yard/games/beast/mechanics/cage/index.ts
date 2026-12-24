@@ -216,7 +216,7 @@ function nothingWhy(face: CardFace): string {
   return REFUSED.nothing();
 }
 
-/** Why a pool word of this face is refused by its family now (Final Round on an empty cage, or at a price that would end the run), or null. */
+/** Why a pool word of this face is refused by its family now (Force It Shut on an empty cage, or at a price that would end the run), or null. */
 function refusedByPool(es: EncSim, s: CageState, face: CardFace): string | null {
   const port = cagePort(es, null);
   const ctx = ruleCtx(es);
@@ -557,7 +557,7 @@ export const cage: Mechanic = {
   },
   // A card a thing on the board gives back to him as it is done (cage/foes; 2026-12-22).
   playedTo: (_es: EncSim, s: Json, card: CardUid) => (foesHandBack(cageOf(s), card) ? "hand" : null),
-  // Cards of his hand a card's word asks for: Read Me the Rules' discards, and what goes in the Cardboard Box (ops/turn.ts).
+  // Cards of his hand a card's word asks for: New Plan's discards, and what goes in the Cardboard Box (ops/turn.ts).
   handChoice: {
     take: (es: EncSim, s: Json, ev: string, card: CardUid): void => takeChosen(es, cageOf(s), ev, card),
     words: (ev: string) => CHOICE_WORDS[ev]!,

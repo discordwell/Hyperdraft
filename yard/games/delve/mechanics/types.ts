@@ -1033,7 +1033,7 @@ export type BasePort = {
   /** The foe snaps back at Wren for `amount` at a hit of `card`'s: a hit of its own, through her Guard (core `dealHit` from the enemy). */
   readonly snap: (foe: FoeRef, amount: number, card: number) => void;
   /** A card's hit on a foe (core `dealHit`, an attack), landing for no more than `most`, and what it dealt; null for a hit not made. */
-  readonly hit: (card: number, foe: FoeRef, amount: number, most?: number) => Dealt | null;
+  readonly hit: (card: number, foe: FoeRef, amount: number, most?: number, piece?: number) => Dealt | null;
   /** Wren gains Guard (core `addBlock`), by the card firing now, or by the card `by` that fired before it (a Brace, as the card after it digs). */
   readonly guard: (amount: number, by?: number) => void;
   /**

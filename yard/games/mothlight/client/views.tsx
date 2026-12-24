@@ -24,6 +24,7 @@ import { Fight, endTurnKey, framedOf } from "./fight.tsx";
 import { layerOf } from "./grid.tsx";
 import { paceOf } from "./pace.ts";
 import { withLesson } from "./lesson/page.tsx";
+import { withTrial } from "./trial-pages.tsx";
 import { Deck, PilesOf } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
@@ -210,7 +211,7 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
-  return withLesson({
+  return withTrial(withLesson({
     deals: DEALS_DRESS,
     title: Title,
     newRun: NewRun,
@@ -229,7 +230,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, bar: true } : null),
     stage: (m, box, page = "fight") => (page === "fight" ? scene(m, box, dress) : behind(m, box, page)),
     keys,
-  });
+  }));
 }
 
 const keys: Views<Shape>["keys"] = (e, m, send) => {

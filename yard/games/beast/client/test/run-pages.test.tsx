@@ -723,11 +723,11 @@ describe("the storeroom and the machine", () => {
     expect(markup).toContain(`aria-label="${words}"`);
     expect(markup).not.toContain(`>${words}<`);
     expect(markup).not.toContain("data-story-line");
-    expect(rewardHeading(page("prizeRelic"))?.words).toMatch(/^The Stores/);
+    expect(rewardHeading(page("prizeRelic"))?.words).toMatch(/^The Lockers/);
   });
 
-  it("stands every trophy that is offered in lockers under the sign of their place: the Stores', a Hard fight's", () => {
-    for (const [p, sign] of [["opening", "LOW SECURITY"], ["prizeRelic", "THE STORES"], ["eliteRelic", "HIGH SECURITY"]] as const) {
+  it("stands every trophy that is offered in lockers under the sign of their place: the Lockers', a Hard fight's", () => {
+    for (const [p, sign] of [["opening", "LOW SECURITY"], ["prizeRelic", "THE LOCKERS"], ["eliteRelic", "HIGH SECURITY"]] as const) {
       const o = page(p);
       expect(lockerSign(o), p).toBe(sign);
       expect(renderPage(PAGES.get(p)!).split("data-locker=").length - 1, p).toBe(rewardParts(modelOf(o)).trophies.length);
@@ -961,7 +961,7 @@ describe("the pages between fights", () => {
     expect(overOf({ ...m, rest: { heal: 21, by: "rest" as const } })).toBe("rested");
   });
 
-  it("gives every legal action of a reward with a trophy a control, a Hard fight's, a Stores room's and the opening's three things", () => {
+  it("gives every legal action of a reward with a trophy a control, a Hard fight's, a Lockers room's and the opening's three things", () => {
     for (const p of ["eliteRelic", "prizeRelic", "opening"] as const) {
       const m = modelOf(page(p));
       const parts = rewardParts(m);
@@ -969,7 +969,7 @@ describe("the pages between fights", () => {
       for (const t of parts.trophies) expect(t.k, t.name).not.toBeNull();
       each(parts.trophies.map((t) => t.k), parts.plain, m);
     }
-    // A Stores room's trophy may be left: its leave is the one plain button.
+    // A Lockers room's trophy may be left: its leave is the one plain button.
     expect(rewardParts(modelOf(page("prizeRelic"))).plain.map((l) => l.action.t)).toEqual(["leaveRelic"]);
   });
 
@@ -1011,7 +1011,7 @@ describe("the pages between fights", () => {
     expect(renderPage(rich)).not.toMatch(/data-tray="[^"]*"[^>]*data-short/);
   });
 
-  // Regression (a stranger's run, 2026-12-24): pointing at Hype, Chills or Starstruck in the Shop said "Buy Incident Report
+  // Regression (a stranger's run, 2026-12-24): pointing at Hype, Chills or Starstruck in the Shop said "Buy Broken Heater
   // with Going Live, for 15". A thing explains the words on it, its price is the tag's, and the sentence is a reader's alone.
   it("explains the words of each thing on a tray where it is pointed at, whether or not he can pay, and never says to buy it", () => {
     for (const gold of [0, 999]) {
@@ -1329,16 +1329,16 @@ describe("the pages between fights", () => {
   });
 
   // Regression (the lookers, T7 r2, 2026-12-11): Ruth's page drew each card only as it would be, with no heading and no
-  // "was"; the reward pages had no heading; the Stores read as the last fight's bonus.
+  // "was"; the reward pages had no heading; the Lockers read as the last fight's bonus.
   it("heads each page between fights by what it offers, and says on Ruth's page what each card is now", () => {
     expect(rewardHeading(page("card"))?.words).toBe("Pick a card");
     expect(rewardHeading(page("eliteRelic"))?.words).toBe("Pick a trophy");
     const stores = page("prizeRelic");
     const offered = stores.screen.view === "reward" ? stores.screen.choice.options.length : 0;
-    expect(rewardHeading(stores)?.words).toBe(offered === 1 ? "The Stores: a trophy" : "The Stores: pick a trophy");
-    // Regression (the looker-rules, T7 r4, 2026-12-12): "The Stores: pick a trophy" over one trophy.
+    expect(rewardHeading(stores)?.words).toBe(offered === 1 ? "The Lockers: a trophy" : "The Lockers: pick a trophy");
+    // Regression (the looker-rules, T7 r4, 2026-12-12): "The Lockers: pick a trophy" over one trophy.
     const one = { ...stores, screen: { ...stores.screen, choice: { choice: "prizeRelic", options: [{ relic: "x", name: "x", text: "" }] } } } as never;
-    expect(rewardHeading(one)?.words).toBe("The Stores: a trophy");
+    expect(rewardHeading(one)?.words).toBe("The Lockers: a trophy");
     const two = { ...stores, screen: { ...stores.screen, choice: { choice: "eliteRelic", options: [{ relic: "x", name: "x", text: "" }, { relic: "y", name: "y", text: "" }] } } } as never;
     expect(rewardHeading(two)?.words).toBe("Pick a trophy");
     const study = PAGES.get("study")!;

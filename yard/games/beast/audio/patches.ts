@@ -788,7 +788,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.chain(o, s.filter("lowpass", 700, 1), s.swell(0.02, 0.05, 0.4, 0.1, 0.8));
     bell(s, 0.1, 3520, 0.3, 0.3);
   }, 1),
-  // Spare Key: a ring of keys.
+  // Doorstop: a ring of keys.
   "keys.jingle": fx(480, -6, (s) => {
     for (let i = 0; i < 9; i++) s.modal(i === 0 ? 0 : s.between(0, 0.35), [{ f: s.between(3000, 6500), decay: s.between(0.05, 0.12), amp: s.between(0.4, 1) }]);
   }, 1),

@@ -81,6 +81,7 @@ export const WOOD: Table<WoodRule> = {
   },
   springs: {
     words: { name: "Trigger hairs", says: () => "Your first hit on it springs the jaws: it bites then, and not at the end of the turn." },
+    rests: (a, r) => shows(a.e) !== r.on,
     struck(a, r) {
       const { es, e, mine } = a;
       if (shows(e) !== r.on || !yourTurn(es) || e.justIn || e.hp <= 0) return;
@@ -96,6 +97,7 @@ export const WOOD: Table<WoodRule> = {
   },
   nips: {
     words: { name: "Takes a limb", says: () => "If its jaws reach your health, they take a limb." },
+    rests: (a, r) => shows(a.e) !== r.on,
     // Sprung, it shows itself spent before the bite lands.
     landed(a, r, hit, move) {
       if ((move !== r.on && move !== "spent") || (hit.lost ?? 0) <= 0 || !spare(a)) return;

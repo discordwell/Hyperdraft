@@ -1,7 +1,7 @@
 // The clean break (2026-12-22, the Beast's cards round, Part 2b). A thing brought exactly to its nerve runs in with no
 // panic; the owner calls it "a state worth steering for". Each card here is played in a fight at both faces and the board
 // is read: what runs in, with what panic, what stops short, and what the cage pays and pushes. The caps are held over
-// every road Fright takes in a card (Megaphone, Jittery, Creeped Out, the trophies, the echo), not only its own words'.
+// every road Fright takes in a card (Star Power, Jittery, Creeped Out, the trophies, the echo), not only its own words'.
 
 import { describe, expect, it } from "vitest";
 import { cardFaults, plays, says, wordsOf } from "./kit.ts";
@@ -86,7 +86,7 @@ const LOUD_UP: Readonly<Record<string, { readonly down: (es: EncSim, c: CageStat
   "Make Some Noise! down": { down: (_es, c) => void (c.powers.amp = 1), quiet: 0 },
   "Louder! played": { down: (_es, c) => void (c.louder = 1), quiet: 0 },
   // It makes a quiet card Loud 3, and what stood in the cage hears that as it hears any noise.
-  "Up to Eleven down": { down: (_es, c) => void (famOf(c, "volume").loudUp = 3), quiet: 3 },
+  "Turn It Up down": { down: (_es, c) => void (famOf(c, "volume").loudUp = 3), quiet: 3 },
   "every one of them": {
     down: (_es, c) => {
       c.powers.amp = 2;
@@ -132,7 +132,7 @@ describe("a card on a thing it brings exactly to its nerve, with and without ano
 const ROADS: Readonly<Record<string, Stand>> = {
   Jittery: { change: (es, c) => es.enc.enemies.forEach((e) => (famOf(c, "marks").jittery[key(e.uid)] = 9)) },
   "Jittery and The Seeker's Lamp": { trophies: ["seekers_lamp"], change: (es, c) => es.enc.enemies.forEach((e) => (famOf(c, "marks").jittery[key(e.uid)] = 9)) },
-  "Megaphone on 20 Hype": { change: (_es, c) => void ((c.megaphone = 1), (c.hype = 20)) },
+  "Star Power on 20 Hype": { change: (_es, c) => void ((c.megaphone = 1), (c.hype = 20)) },
   "Creeped Out's landing": { change: (es, c) => es.enc.enemies.forEach((e) => creepOn(c, e.uid, 9)) },
   "Creeped Out's landing under Found Footage": { trophies: ["found_footage"], change: (es, c) => es.enc.enemies.forEach((e) => creepOn(c, e.uid, 9)) },
   "The Stick of Chalk": { change: (_es, c) => void (c.chalk.ready = 20) },
@@ -168,7 +168,7 @@ describe("a cap holds for every road Fright takes in its card, not only the card
         expect(frights(after).every((f) => f <= MOTH.nerve + own)).toBe(true);
       });
 
-    it(`Cut to Black leaves a thing 1 short of its nerve by ${road}`, () => {
+    it(`Cliffhanger leaves a thing 1 short of its nerve by ${road}`, () => {
       const s = stand("three", ["cut_to_black", "surprise"], { loose: { 0: 4 }, ...o });
       const cut = put(s, "cut_to_black").state;
       const after = put(cut, "surprise", thingAt(cut, 0)).state;
@@ -199,13 +199,13 @@ describe("Surprise!+: what is past its nerve lands on the loose thing furthest f
     expect(cagedOf(put(s, "surprise", thingAt(s, 0)).state)).toEqual({ 0: 1, 1: 3 });
   });
 
-  it("Megaphone's Fright goes on with the card's own: 12 Hype and 8 on a thing 1 from its nerve", () => {
+  it("Star Power's Fright goes on with the card's own: 12 Hype and 8 on a thing 1 from its nerve", () => {
     const s = stand("eyes", [["surprise", 1]], { loose: { 1: 7 }, change: (_es, c) => void ((c.megaphone = 1), (c.hype = 12)) });
     const after = put(s, "surprise", thingAt(s, 1)).state;
     expect([cagedOf(after), frights(after)]).toEqual([{ 1: 1 }, [12 + 8 - 1 + 1, 9]]);
   });
 
-  it("its noise is still noise: under Up to Eleven its Loud 4 is in the turn's Loud and frightens what is loose", () => {
+  it("its noise is still noise: under Turn It Up its Loud 4 is in the turn's Loud and frightens what is loose", () => {
     const s = stand("eyes", [["surprise", 1]], { caged: { 1: 0 }, change: (_es, c) => void (famOf(c, "volume").loudUp = 3) });
     const after = put(s, "surprise", thingAt(s, 0)).state;
     expect([cageIn(after).noise, frights(after)]).toEqual([4, [8 + 4, 8 + 4]]);
@@ -325,7 +325,7 @@ describe("There, There holds one big clean break", () => {
   });
 });
 
-describe("Cut to Black: the cliffhanger", () => {
+describe("Cliffhanger: the cliffhanger", () => {
   it("stops a thing 1 short of its nerve and takes its next move, and the better face puts up 4 bars for each", () => {
     for (const tier of TIERS) {
       const s = stand("three", [["cut_to_black", tier], "surprise", "surprise"], { loose: { 0: 4, 1: 4 } });
@@ -387,16 +387,16 @@ describe("Stage Dive: the loud turn's clean finish", () => {
 });
 
 describe("a noise that makes no panic is still noise", () => {
-  it("Lights Out+ is Loud 7: it counts in the turn's Loud, frightens what is loose as far as its nerve, and leaves the cage as it was", () => {
+  it("Scream in the Dark+ is Loud 7: it counts in the turn's Loud, frightens what is loose as far as its nerve, and leaves the cage as it was", () => {
     const s = stand("mixed", [["lights_out", 1]], { loose: { 0: 0, 1: 10 }, caged: { 2: 3 } });
     const after = put(s, "lights_out").state;
     expect([cagedOf(after), frights(after), cageIn(after).noise]).toEqual([{ 1: 0, 2: 3 }, [7, 14, 11], 7]);
-    // A Spooked thing takes it twice, and no further than its nerve.
+    // A Jumpy thing takes it twice, and no further than its nerve.
     const spooked = stand("mixed", [["lights_out", 1]], { loose: { 1: 2 }, change: (es, c) => void c.spooked.push(es.enc.enemies[0]!.uid, es.enc.enemies[1]!.uid) });
     expect(frights(put(spooked, "lights_out").state)).toEqual([14, 14, 7]);
   });
 
-  it("the plain Lights Out puts its whole 5 on the cage", () => {
+  it("the plain Scream in the Dark puts its whole 5 on the cage", () => {
     const s = stand("mixed", [["lights_out", 0]], { caged: { 2: 3 } });
     expect(cagedOf(put(s, "lights_out").state)).toEqual({ 2: 8 });
   });

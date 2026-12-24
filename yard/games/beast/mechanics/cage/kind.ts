@@ -7,11 +7,11 @@
 // Loud number as the cage's `loud` operation, last, on every card (0 for a quiet one): the noise lands and the run-in
 // runs there (types.ts `CageCardEv`). Core's `block`, `topdeck`, `scry` and `exhaustFromHand` (a give-away: `giveAway`)
 // are the chassis's; a card's draw is the cage's `draw`, so the cage counts the cards a card has drawn this turn
-// (Previously On); everything else is the cage's (`{ op: "mech", id: "cage", ev, n }`) or the dare's
+// (Extra! Extra!); everything else is the cage's (`{ op: "mech", id: "cage", ev, n }`) or the dare's
 // (`{ op: "mech", id: "dare", ev: "bet", n }`, or another of its bets). A dare card tells the cage it was taken with its own `dared` operation
 // (13.3). The card's words are the cage's (`cardText`, `cage/words.ts`), never written on a kind.
 //
-// A reader with a floor is two operations, the floor and the reader (The Unboxing: `scare` 6, then `scareByHype` 3), so
+// A reader with a floor is two operations, the floor and the reader (Worth the Hype: `scare` 6, then `scareByHype` 3), so
 // each number has one meaning.
 
 import type { Rarity } from "../../../../packages/core/src/index.ts";
@@ -43,7 +43,7 @@ export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number;
 /**
  * A card kind (synthesis 4; A3 r1 synthesis 5). `aimed`: the card is aimed at a thing (its first operation is `aimed`).
  * `usedUp`: it leaves the deck for the fight when played (core `exhaust`). `power`: its act lasts the fight (used up too).
- * `pocket`: it stays in his hand as the turn ends (core `pocket`; A3 r1 synthesis 9.6: Air Horn, Wall of Sound).
+ * `pocket`: it stays in his hand as the turn ends (core `pocket`; A3 r1 synthesis 9.6: Echo, Wall of Sound).
  * `kept`: the Shop never takes its last copy out (core `kept`; 2.2, promise 14; T5 r5, LN255). `fenceOnly`: only the Shop's own
  * shelf sells it, and no fight, story or first choice offers it (core `fenceOnly`; LN538, 2026-12-19). `group` is its
  * archetype tag and `route` and `role` its route's (content/pool/skeleton.ts names each card's).
