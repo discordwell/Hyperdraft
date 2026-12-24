@@ -174,7 +174,8 @@ export type Fx =
   | { readonly k: "pours"; readonly x: number; readonly y: number; readonly to: Spot; readonly text: string; readonly px: number; readonly from: number; readonly life: number }
   | { readonly k: "mark"; readonly x: number; readonly y: number; readonly weapon: Weapon; readonly color: string; readonly from: number; readonly life: number }
   | { readonly k: "chips"; /** The kind of ship they come from. */ readonly of?: string | undefined; /** They come from all along this, to both sides of the place, and fly off mostly the way it goes. */ readonly line?: Spot | undefined; readonly x: number; readonly y: number; /** Which way most of them go. */ readonly way: Spot; readonly n: number; readonly size: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
-  | { readonly k: "ray"; readonly a: Spot; readonly b: Spot; readonly r: number; /** From so wide a city: each of its mirrors sends its own, and they meet. */ readonly wide?: number; readonly from: number; readonly life: number }
+  | { readonly k: "glare"; readonly a: Spot; readonly b: Spot; readonly of: string; readonly wide: number; readonly r: number; readonly lead: number; readonly from: number; readonly life: number }
+  | { readonly k: "ray"; readonly a: Spot; readonly b: Spot; readonly r: number; readonly from: number; readonly life: number }
   | { readonly k: "bits"; readonly x: number; readonly y: number; readonly n: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
   | { readonly k: "dust"; readonly x: number; readonly y: number; readonly from: number; readonly life: number; readonly seed: number }
   /** A planter that is broken: how it lay, how long it is, and which way what grew in it drifts on, by the second. */
@@ -2482,10 +2483,10 @@ export class Stage {
   }
   /** Three ships at once have stood here: the tail of the third lies where the city would be, so for this fight it is lower down, before her head, and on a phone above what is said over the button (asked for so, 2026-12-24). Where Appeal or Absolute stands it hangs under the foot of their wall: over that, in the grey, neither could be read. */
   private crowded: "ships" | "wall" | null = null;
-  /** The city turns its light on that ship: out of the small window where that is there, and else out of its picture in the bar, from every mirror at once (Burning Glass: asked for so, 2026-12-24). */
-  glares(id: string): void {
-    const b = this.p(id), r = this.radius(id) * 0.8, bar = this.view !== null && this.watches(this.view) ? undefined : document.querySelector(`[data-value-of="lights"]`)?.getBoundingClientRect(), host = this.host.getBoundingClientRect(), k = host.width > 0 ? this.w / host.width : 1;
-    this.add({ k: "ray", b, r, from: this.now, ...(bar === undefined ? { a: this.window, life: 0.9 } : { a: { x: (bar.left + 0.3 * bar.width - host.left) * k, y: (bar.top + 0.5 * bar.height - host.top) * k }, wide: 0.5 * bar.width * k, life: 1.1 }) });
+  /** Every light of the city on that ship, out of its picture in the bar or out of the small window where that is there: broad there, one point on the hull, and in `lead` seconds that has burned through (Burning Glass: asked for so, 2026-12-24). */
+  glares(id: string, lead: number): void {
+    const z = this.z, bar = this.view !== null && this.watches(this.view) ? undefined : document.querySelector(`[data-value-of="lights"] > :first-child`)?.getBoundingClientRect(), host = this.host.getBoundingClientRect(), k = host.width > 0 ? this.w / host.width : 1, a = bar === undefined ? this.window : { x: (bar.left + 0.5 * bar.width - host.left) * k, y: (bar.top + 0.5 * bar.height - host.top) * k };
+    this.add({ k: "glare", a, b: this.p(id), of: id, wide: bar === undefined ? 150 * z : 0.9 * bar.width * k, r: this.radius(id), lead, from: this.now, life: lead + 0.45 });
   }
   get window(): Spot { return { x: this.w - 118 * this.z, y: this.crowded === null ? this.bar + 74 * this.z : this.phone ? this.h * (this.crowded === "wall" ? 0.53 : 0.38) : this.bar + 400 * this.z }; }
   /** What she loses rises from the drop itself, left of all that is written beside it: it stood on top of "4 ships burn us for 5 a turn", and neither could be read (the lead, 2026-12-23). One number for what several ships take one after the other: it grows. */
@@ -2998,7 +2999,7 @@ export class Stage {
   private strung(v: Fight, then: Fight): readonly { readonly from: string; readonly to: string; readonly since: number | null }[] {
     const { rules } = this.o, on = rules.tows(v), key = (q: { readonly from: string; readonly to: string }): string => `${q.from} ${q.to}`, fresh = on.filter((q) => !this.lines.has(key(q)));
     for (const k of [...this.lines.keys()]) if (!on.some((q) => key(q) === k)) this.lines.delete(k);
-    for (const q of fresh) { this.lines.set(key(q), this.now); const a = this.pos.get(q.from), b = this.pos.get(q.to); if (a !== undefined && b !== undefined && !this.o.calm) { b.vx += (a.x - b.x) * 1.1; b.vy += (a.y - b.y) * 1.1; b.shake = 0.7; } }
+    for (const q of fresh) { this.lines.set(key(q), this.now); const a = this.pos.get(q.from), b = this.pos.get(q.to); if (a !== undefined && b !== undefined && !this.o.calm) { b.vx += (a.x - b.x) * 0.6; b.vy += (a.y - b.y) * 0.6; b.shake = 0.7; } }
     if (fresh.length > 0) this.voice({ t: "strung", n: fresh.length });
     return [...on.map((q) => ({ ...q, since: this.lines.get(key(q)) ?? null })), ...(then === v ? [] : rules.tows(then).filter((q) => !on.some((o) => key(o) === key(q))).map((q) => ({ ...q, since: null })))].filter((q) => this.pos.has(q.from) && this.pos.has(q.to));
   }
@@ -3379,7 +3380,7 @@ export class Stage {
     const o = this.outlook, { grab, z } = this;
     this.pill = null;
     if (grab === null || o === null || this.busy) return;
-    const m = this.over(), no = m === null ? this.refused() : null, says = m !== null ? effect(m, this.asIs, { state: o.then, events: o.tried }, o.end, this.o.rules, { brief: !this.finger }) || null : this.tossed() !== null ? "Takes it, to throw" : grab.only === "throw" && no === null ? "Now onto a ship" : (no?.text ?? null);
+    const m = this.over(), no = m === null ? this.refused() : null, says = m !== null ? effect(m, this.asIs, { state: o.then, events: o.tried }, o.end, this.o.rules, { brief: !this.finger, /* on a phone "Rams for 9" stood there twice, and the second time over the next bay (2026-12-24) */ framed: this.placed !== null }) || null : this.tossed() !== null ? "Takes it, to throw" : grab.only === "throw" && no === null ? "Now onto a ship" : (no?.text ?? null);
     // A hand that can throw there does not go over to the ship: whoever waits over it is told what does (2026-12-22).
     const waits = m?.verb === "throw" && this.sat > 0.8 && handOf(v, grab.by) !== undefined && foeOf(v, m.to) !== undefined && handOf(v, m.who) === undefined && this.o.rules.reach(v, foeOf(v, m.to) as Foe) === null;
     const whole = waits ? `${says}${/[.]$/.test(says ?? "") ? "" : "."} To hold this ship, use another hand.` : says;
@@ -3976,7 +3977,8 @@ export class Stage {
           if (e.color === PLATE && !this.phone && this.o.her.shard?.(t, Math.floor(w * 97) % (/* an engine or half a bow comes off only where a hull breaks */ e.n > 14 ? 8 : 4), (e.size > 11 && e.n <= 12 ? /* in her grip it only sheds slivers */ 3.4 : 7.5) * s, e.of) === true) { t.restore(); continue; }
           t.beginPath(); t.moveTo(-s, -s * 0.5); t.lineTo(s * 0.5, -s * (0.3 + 0.5 * w)); t.lineTo(s, s * 0.35); t.lineTo(-s * 0.4 * u, s * 0.6); t.closePath(); t.fill(); t.stroke(); t.restore();
         }
-      } else if (e.k === "ray") { t.globalAlpha = faint; if (e.wide === undefined) ray(t, e.a, e.b, e.r, q, z); else glare(t, e.a, e.wide, e.b, e.r, q, z); }
+      } else if (e.k === "ray") { t.globalAlpha = faint; ray(t, e.a, e.b, e.r, q, z); }
+      else if (e.k === "glare") { t.globalAlpha = faint; glare(t, e.a, e.wide, this.pos.has(e.of) ? this.p(e.of) : e.b, e.r, (this.now - e.from) / e.lead, (e.life / e.lead) - 1, z); }
       // Fine stuff thrown off: most of it dust, drawn out while it is quick, and nothing falls out here.
       else if (e.k === "bits") {
         t.strokeStyle = e.color; t.lineCap = "round";

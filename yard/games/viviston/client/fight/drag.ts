@@ -80,7 +80,7 @@ function stops(id: string, rib: number, end: Tried | null): string | null {
  * `instead`: the hand holds something else until then. `brief`: what the board says of it already, at the plate, the ring, the
  * number or the rib of what it is brought to, is not said a second time over it (asked for so by the lead, 2026-12-23).
  */
-export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules, { instead = false, brief = false }: { readonly instead?: boolean; readonly brief?: boolean } = {}): string {
+export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules, { instead = false, brief = false, framed = false }: { readonly instead?: boolean; readonly brief?: boolean; /** What the bay gives is written at its frame. */ readonly framed?: boolean } = {}): string {
   // A container that is brought to a hand is taken by that hand.
   const m = asked.to !== null && thingOf(before, asked.who)?.home != null && handOf(before, asked.to) !== undefined ? { ...asked, who: asked.to, to: asked.who } : asked;
   const twice = (word: string): string => (brief ? "" : word);
@@ -123,7 +123,7 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
       // A ship that is not caught there stops nothing and stands nowhere (asked for so, 2026-12-24).
       if (loose.includes(m.who)) return "Comes loose";
       const says = end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, rib) ? `${twice("Stands here. ")}Its own blow passes it.` : twice(stops(m.who, rib, end) ?? "Stands here");
-      return [says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; }), ...(there?.gives ?? []).map((q) => twice(q.says))].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
+      return [says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; }), ...(framed ? [] : (there?.gives ?? []).map((q) => twice(q.says)))].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
     }
     case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}`; }
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
