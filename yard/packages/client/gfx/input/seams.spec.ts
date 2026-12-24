@@ -3,6 +3,8 @@
 // END TURN forecast closes when the turn ends under a resting pointer.
 
 import { expect, test } from "@playwright/test";
+import type { CardId } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import { waitIdle } from "../../e2e/drive.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
@@ -15,29 +17,28 @@ test("every way to the wiki opens a page of it over the game", async ({ page }) 
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   const wiki = page.locator("[data-region=wiki]");
-  const opened = async (id: string) => {
-    await expect(page.locator(`[data-wiki-at="${id}"]`)).toBeVisible();
-    // Escape goes back to where it opened, which may be the page he was on.
+  const opened = async (head: string) => {
+    await expect(wiki.locator(".wk-leaf")).toContainText(head);
     await page.keyboard.press("Escape");
     await expect(wiki).toHaveCount(0);
   };
   await page.locator("[data-control=wiki]").click();
-  await opened("/how");
+  await opened("How to play");
   await page.locator("[data-control=settings]").click();
   await page.locator("[data-region=drawer-settings] [data-control=wiki]").click();
-  await opened("/how");
+  await opened("How to play");
   await page.keyboard.press("Escape");
   await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
   // The Ragpicker's panel, then a card's held explanation, a click inside it.
   await page.locator("[data-enemy-uid]").first().click();
   await page.locator("[data-region=inspect] [data-inspect-wiki]").click();
-  await opened("e:ragpicker");
+  await opened("Ragpicker");
   await page.keyboard.press("Escape");
   await page.locator("[data-hand-uid] [data-select]").first().click({ button: "right" });
   const held = page.locator("[data-explain='1'][data-pinned]");
   const card = (await held.locator("[data-explain-card]").getAttribute("data-explain-card"))!;
   await held.locator("[data-tip-wiki]").click();
-  await opened(`c:${card}`);
+  await opened(noir.content.cards[card as CardId]!.name);
   expect(errors).toEqual([]);
 });
 

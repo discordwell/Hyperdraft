@@ -20,8 +20,11 @@ const first = (line: string): string => /^.*?[.](?= [A-Z]|$)/.exec(line)?.[0] ??
  * and what heals or takes something where nothing has been lost or put down yet.
  */
 const TOLD: readonly (readonly [says: RegExp, told: string])[] = [
-  [/^\d+ .+ arrives?, up to (\d+ .+)\. Nothing this turn\.$/, "Nobody comes in: there can be no more than $1 here."],
+  [/^(\d+ .+) arrives?, up to 1 .+\. Nothing this turn\.$/, "$1 comes in, unless one is here already."],
+  [/^(\d+ .+) arrives?, up to (\d+) .+\. Nothing this turn\.$/, "$1 comes in, unless $2 are here already."],
+  [/^Advance \d+\.? Nothing this turn\.$/, "The red track is full already."],
   [/^(Mends .+)\. Nothing this turn\.$/, "$1, if he has been hurt."],
+  [/^Gets back 0 health\.$/, "Gets back some health, if he has been hurt."],
   [/ Nothing this turn\.$/, ""],
   [/^Your next card costs nothing, so there is nothing in it for you\.$/, "Gives you energy equal to what your next card costs next turn."],
   [/^Unless you put something/, "He cuffs you, unless you put something"],
@@ -34,17 +37,19 @@ const told = (line: string): string => TOLD.reduce((s, [says, as]) => s.replace(
 
 /** A chip in the wiki's words: what stands on it, without the rules its tooltip adds. */
 function saidOf(c: Chip): string {
-  if (c.hit !== null) return hitsYou(c.hit.perHit, c.hit.hits);
+  // The one blow that counts up from nothing is the Croupier's red.
+  if (c.hit !== null) return c.hit.perHit === 0 ? "The more your next card costs, the harder this hits you." : hitsYou(c.hit.perHit, c.hit.hits);
   if (c.sym === "arrive") return `${c.tip.title.replace(/^.*? · /, "")}.`;
-  if (c.sym === "advance") return `Fills ${c.n?.replace("+", "") ?? "some"} more of the red track.`;
+  if (c.sym === "advance") return c.n === null || Number(c.n) === 0 ? "Fills more of the red track, until it is full." : `Fills ${c.n.replace("+", "")} more of the red track.`;
   return c.sym === "shield" || STATUS.has(c.sym) ? first(c.tip.line) : told(c.tip.line);
 }
 
 function meantBy(c: Chip): readonly Meant[] {
   const harms = c.family === "harm";
-  const n = c.n === null ? null : Number(c.n.replace("−", "-").replace("+", ""));
+  // Nothing is no number: the sentence says what it would be counted by.
+  const n = c.n === null ? null : Number(c.n.replace("−", "-").replace("+", "")) || null;
   return [
-    { glyph: c.sym, n: n === null || Number.isNaN(n) ? null : n, times: c.times ?? 1, say: saidOf(c), ...(c.hit === null ? {} : { hurts: "you" as const }), ...(harms ? { tone: "hurts" as const } : c.family === "none" || c.family === "self" ? { tone: "quiet" as const } : {}) },
+    { glyph: c.sym, n, times: c.times ?? 1, say: saidOf(c), ...(c.hit === null ? {} : { hurts: "you" as const }), ...(harms ? { tone: "hurts" as const } : c.family === "none" || c.family === "self" ? { tone: "quiet" as const } : {}) },
     // What rides on a blow's chip stands beside it here.
     ...c.riders.map((r): Meant => ({ glyph: STATUS_SYMBOL[r.status], n: r.stacks, times: 1, say: `Puts ${r.stacks} ${SYMBOLS[STATUS_SYMBOL[r.status]].name} on you.`, tone: "hurts" })),
   ];

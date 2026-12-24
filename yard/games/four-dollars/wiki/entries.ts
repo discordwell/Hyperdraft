@@ -151,7 +151,7 @@ const PAIRS: OwnEntries["pairsBy"] = {
 const RULES: Readonly<Record<string, string>> = {
   sewer_rat: "Weak alone, but there are always more of them.",
   mugger: "Every swing gives him 2 Grit, so each one hurts more than the last.",
-  goon: "He grabs you first and leaves you Exposed, and then he punches.",
+  goon: "He punches, or he grabs you. A grab leaves you Exposed, and a punch always comes after it.",
   butler: "He never hits you. He rings for a Goon instead.",
   runner: "He never hits you. He is on his way to warn the Ragman.",
   big_sal: "Leave him alone and he takes cover, and gains a lot of Grit at once.",
