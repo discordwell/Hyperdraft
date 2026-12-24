@@ -477,6 +477,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
     port.emit("indoor", 0);
     return 0;
   }
+  if (acts("lifted")) at.lifted(pointCtx(s, port, ctx));
   const isBig = loud >= ctx.t.bigLoud;
   const landed = loud * (1 + (isBig ? s.powers.amp : 0) + (s.powers.ampFrom ?? []).filter((from) => loud >= from).length + s.louder);
   // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).

@@ -93,6 +93,7 @@ export const at = {
   afterDraw: run("afterDraw"),
   echoed: run("echoed"),
   beforeLoud: run("beforeLoud"),
+  lifted: run("lifted"),
   afterNoise: run("afterNoise"),
   played: run("played"),
   aim: run("aim"),

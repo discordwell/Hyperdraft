@@ -193,6 +193,8 @@ export type Points = {
   readonly beforeLoud?: (p: PointCtx & { readonly card: CardInfo | null }) => void;
   /** A card's Loud before it lands (before Indoor Voice, The Bullhorn and the switches read it): Turn It Up, Superfan, Second Camera's price; Quiet on Set!'s hush is `hush`, after them. Returns the Loud. */
   readonly loud?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
+  /** A card makes a noise, which is about to land: a family that lifted its Loud says so here, so nothing is said of one that lands quiet. */
+  readonly lifted?: (p: PointCtx) => void;
   /**
    * A card's Loud once every family's `loud` has folded it (the registry's `at.loud` folds this after): Quiet on Set!'s
    * hush, so a card hushed to none stays at none under Turn It Up, Superfan and Second Camera (A3 r1, P-volume's report:
