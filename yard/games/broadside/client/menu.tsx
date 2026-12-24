@@ -2,6 +2,7 @@
 
 import { RECORD_NOTE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { fillScreen, useFilled } from "../../../packages/shell/src/app/screen.ts";
 import type { Settings } from "../../../packages/shell/src/game.ts";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { Lever, LEVERS, Throw } from "./levers.tsx";
@@ -15,8 +16,8 @@ const CSS = `
 .sa-menu small{font-size:clamp(14px,1.2vw,16px);line-height:1.3;color:#d3dbe8}
 [data-region="drawer-menu"] [data-control="rules"]{display:none}
 [data-region="drawer-menu"]:has(.sa-run) h2{font-size:0!important}[data-region="drawer-menu"]:has(.sa-run) h2::after{content:"Menu";font-size:26px;text-transform:none}
-[data-sheet] .sa-menu.sa-run{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:10px 22px}[data-sheet] .sa-menu .sa-go{grid-column:2;grid-row:1/3}
-[data-sheet] .sa-menu{gap:4px;margin-top:4px;padding:15px 14px 12px}[data-sheet] .sa-menu section{gap:2px}[data-sheet] .sa-menu .sa-go{gap:7px}[data-sheet] .sa-menu .lv-row{grid-template-columns:92px minmax(0,1fr)}[data-sheet] .sa-menu button{min-height:44px}
+[data-sheet] .sa-menu{gap:0;margin-top:0;padding:10px 14px 6px}[data-sheet] .sa-menu section{gap:2px}[data-sheet] .sa-menu .lv-row{grid-template-columns:92px minmax(0,1fr)}[data-sheet] .sa-menu button{min-height:44px}
+[data-sheet] .sa-menu.sa-run{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 22px}[data-sheet] .sa-menu .sa-go{grid-column:2;grid-row:1;gap:3px}[data-sheet] .sa-menu.sa-run>section:last-child{grid-column:1/3}
 `;
 
 const ON = [{ v: true, label: "On" }, { v: false, label: "Off" }] as const;
@@ -26,6 +27,8 @@ export function Menu() {
   const store = useStore();
   const { shell, obs } = useSnap();
   const { sound, effects, music, speed, record } = shell.settings;
+  /** Null where the browser has no full screen to give, as on an iPhone. */
+  const filled = useFilled();
   const set = (patch: Partial<Settings>): void => void store.send({ kind: "settings", patch });
   /** The drawer goes, and the page shows it. */
   const shows = (what: "how" | "lesson") => () => {
@@ -40,6 +43,7 @@ export function Menu() {
         <Lever name="ship" label="Ship" is={effects} onPick={(v) => set({ effects: v })} />
         <Lever name="room" label="Engines" is={music} onPick={(v) => set({ music: v })} />
         <Throw name="pace" label="A turn plays" ways={PACE} is={speed === "normal" ? "normal" : "fast"} onPick={(v) => set({ speed: v })} />
+        {filled !== null && <Throw name="screen" label="Full screen" ways={ON} is={filled} onPick={fillScreen} />}
       </section>
       {obs !== null && (
         <section className="sa-go">

@@ -727,7 +727,7 @@ export function makeRoad(table, toy, words) {
     /** Where he left off, when the page is opened again. */
     open: () => { if (on) enter() },
     /** She is on her way, or what was taken is. */
-    get moves() { return !!sailing },
+    get moves() { return !!sailing || sheet.matches('.backs') /* the map still comes up, and until then nothing on it is to be seen: on a machine that has much to do that takes longer than a hand waits for a page (2026-12-24: it was told "nowhere") */ },
     get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, /** The map, or null. */ get map() { return W && !W.gone ? W : null }, /** What this stop has beyond her, or null. */ get place() { return W && !W.gone ? W.moored : null }, act, rules: R,
   }
 }

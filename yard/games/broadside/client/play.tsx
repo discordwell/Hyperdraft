@@ -70,6 +70,8 @@ export function Game(props: ViewProps<Shape>) {
   const frame = useRef<HTMLIFrameElement>(null);
   /** The run the page has been given last. */
   const seen = useRef<Run | null>(null);
+  /** Somebody has pressed something, and the page was not there yet to hear it. */
+  const early = useRef(false);
   /** The page is asking for a step or an undo of its own just now. */
   const own = useRef(false);
 
@@ -139,6 +141,10 @@ export function Game(props: ViewProps<Shape>) {
       win.host = { ...host, steel: steelUrl };
       const script = doc.createElement("script");
       script.src = pageUrl;
+      // Whoever pressed before its script was there is heard as well: that press does not come again.
+      script.addEventListener("load", () => {
+        if (early.current || navigator.userActivation?.hasBeenActive) pageNow()?.wakes();
+      });
       doc.body.append(script);
       setPage(win);
     });
@@ -163,6 +169,7 @@ export function Game(props: ViewProps<Shape>) {
   // Every press beside the page is heard as one in it (play/grid/board/table.js).
   useEffect(() => {
     const heard = (e: MouseEvent): void => {
+      if (pageNow() === null) early.current = true;
       if ((e.target as Element).closest?.("button, a, input")) pageNow()?.pressed();
       else pageNow()?.wakes();
     };
