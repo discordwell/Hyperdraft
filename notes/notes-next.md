@@ -4,3 +4,4 @@
 - 08:15 built and looked at (desk): beads sized by each turn's strikes; a turn with none of its own shows the next one's strikes dashed in the water, all the time; pointing at the beads shows them on any turn. Tried and left out: the same behind this turn's while END TURN is pointed at (two numbers on one arm: read as 12 becoming 7).
 - Tiger Shark turn 1: "eat 2 | +2" beside "0/9". Blackfish's sign and the dive and hunts marks are gone from the fight. Words of a first meeting now stand under the sign, not in its place.
 - Tests: round-shown holds `ahead().next` to what comes. Suite of games/pelagic green before the merge at 08:12; client suite runs. Left: phone, landing.
+- 08:35 landed bef0287d17; suites stopped on the lead's word; browser, server 5412 closed. Left: the Black Swallower's beads mark only its next swallow, not the one after.
