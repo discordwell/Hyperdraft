@@ -294,6 +294,8 @@ export type GoldenHand = {
 export function goldenHand(): GoldenHand {
   const b = made(), root = new T.Group();
   root.name = 'golden-hand';
+  // Not hers to be measured by: it is out of sight till it is asked for, or warmed.
+  root.visible = false;
   const hand = gold(), metal = gold(LIT), purse = gold();
   const arm = new T.Group();
   // An open hand bends at each finger's root and middle, the thumb's two, and the wrist.

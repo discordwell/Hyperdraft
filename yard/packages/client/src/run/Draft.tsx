@@ -125,7 +125,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
         <div className="draft-foot">
           <DeckStrip deck={obs.run.deck} ghost={picked.flatMap((i) => cards[i]?.symbols ?? [])} />
           <button type="button" className={ready ? "spot-fill btn-big" : "btn-big"} data-control="draft-take" data-move-on="take" disabled={!ready} onClick={take} style={{ minHeight: PHONE.tap, ...(ready ? { borderColor: "var(--spot)" } : {}) }}>
-            {picked.length === 0 && leave !== null ? "TAKE NEITHER" : full ? (wanted === 1 ? "TAKE IT" : wanted === 2 ? "TAKE BOTH" : `TAKE THESE ${said(wanted).toUpperCase()}`) : leave !== null ? "TAKE ONLY THIS" : `${picked.length} OF ${wanted}`}
+            {picked.length === 0 && leave !== null ? (relics.length > 2 ? "TAKE NONE" : "TAKE NEITHER") : full ? (wanted === 1 ? "TAKE IT" : wanted === 2 ? "TAKE BOTH" : `TAKE THESE ${said(wanted).toUpperCase()}`) : leave !== null ? "TAKE ONLY THIS" : `${picked.length} OF ${wanted}`}
           </button>
         </div>
       </div>

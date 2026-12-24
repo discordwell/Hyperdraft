@@ -84,6 +84,11 @@ function Comes({ n, small }: { readonly n: number; readonly small: boolean }) {
   const tip = useTip({ title: `${n} Flame for the next fight`, line: "Win with the energy you have now and it comes along. Each card you play first costs you some of it." });
   return <span {...tip} role="img" aria-label={`${n} Flame for the next fight`} data-region="comes-along" className="lights-comes display"><Sums of={[["win"], ["flame", `+${n}`]]} size={small ? 13 : 22} /></span>;
 }
+/** Over the energy, what the next turn starts with while Owe the Ferryman is held: a single light. */
+function Owed({ n, small }: { readonly n: number; readonly small: boolean }) {
+  const said = `Your next turn starts with ${n} energy`, tip = useTip({ title: said, line: "You owe the rest of it." });
+  return <span {...tip} role="img" aria-label={said} data-region="owed" className="lights-comes display"><Sums of={[["later"], ["energy", `${n}`]]} size={small ? 13 : 22} /></span>;
+}
 /** The Flame the energy left would be, as things stand or as the card held would leave them. */
 export function comesAlong(enc: EncounterView, energy: number, then: { readonly enc: EncounterView } | null, will: number | null): number {
   if (then !== null) return (wickOf(then.enc)?.each ?? 0) * then.enc.energy;
@@ -94,8 +99,8 @@ export function comesAlong(enc: EncounterView, energy: number, then: { readonly 
  * The energy left. `catches`: ending the turn now would light the wick. `played`, `stands`, `pace`: as flight.tsx has them:
  * what a card costs flies to it from here.
  */
-export function Lights(props: { readonly n: number | null; /** The Flame it would be in the next fight, won with what the hand holds (`comesAlong`). */ readonly comes?: number; /** What the card held would leave of it: the flames it takes burn low, and the number says what is left. */ readonly will?: number | null; readonly turn: number; readonly catches: boolean; readonly at: { readonly x: number; readonly y: number }; readonly small?: boolean; readonly played: PlayedCard | null; readonly stands: ReadonlyMap<number, Stand>; readonly pace: number; readonly line: string }) {
-  const { n, turn, catches, at, pace, will = null, comes = 0 } = props, { w, h, at: seats } = SEATS[props.small === true ? "phone" : "desk"];
+export function Lights(props: { readonly n: number | null; /** The Flame it would be in the next fight, won with what the hand holds (`comesAlong`). */ readonly comes?: number; /** The energy the next turn would start with, where the card held sets it. */ readonly owed?: number | null; /** What the card held would leave of it: the flames it takes burn low, and the number says what is left. */ readonly will?: number | null; readonly turn: number; readonly catches: boolean; readonly at: { readonly x: number; readonly y: number }; readonly small?: boolean; readonly played: PlayedCard | null; readonly stands: ReadonlyMap<number, Stand>; readonly pace: number; readonly line: string }) {
+  const { n, turn, catches, at, pace, will = null, comes = 0, owed = null } = props, { w, h, at: seats } = SEATS[props.small === true ? "phone" : "desk"];
   const tip = useTip({ title: n === null ? "Energy" : `${n} energy`, line: props.line });
   const was = useRef<{ n: number | null; turn: number; most: number }>({ n: null, turn, most: 0 }), stood = useRef(new Map<number, Stand>()), layer = useRef<HTMLDivElement>(null), dropped = useDrop();
   // A light spent this turn leaves the cork it stood on.
@@ -129,7 +134,7 @@ export function Lights(props: { readonly n: number | null; /** The Flame it woul
           </span>
         ))}
         <span className="lights-n display" style={{ zIndex: 200 }}><span data-value-of="energy">{will ?? n ?? ""}</span></span>
-        {comes > 0 && <Comes n={comes} small={props.small === true} />}
+        {owed !== null ? <Owed n={owed} small={props.small === true} /> : comes > 0 && <Comes n={comes} small={props.small === true} />}
       </div>
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }} />
     </>

@@ -9,6 +9,9 @@ import { keep, roomOf, saysLeft } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 import { sidesOf, swingOf } from "./two-sides.ts";
 
+/** Not a scratch on him yet: only such a man can drop to one card with nobody seeing whose it was. */
+const unhurt = (es: EncSim, foe: EnemyUid): boolean => { const he = enemyByUid(es, foe); return he != null && he.hp >= he.maxHp; };
+
 /** They are at it, how often he has said it was you, and the mourners who were hurt before the card you played last. */
 type Chapel = { readonly war: boolean; readonly said: number; readonly hurt: readonly EnemyUid[] };
 const chapelOf = (s: Chapel | null): Chapel => s ?? { war: false, said: 0, hurt: [] };
@@ -72,13 +75,13 @@ export const blameRule: RoomRule<Chapel | null> = {
       const [now, { talks, says, blame }] = [chapelOf(s), dataOf(es)];
       if (now.war) return [];
       if (kindOf(es, foe) === talks) return now.said >= says ? [] : [{ id: "says_it_was_you", name: "Says it was you", n: says - now.said, says: `Every turn. When he has said it ${says} times they all come for you. Nobody minds if you hit him.` }];
-      return mourner(es, kindOf(es, foe)) ? [{ id: "wont_go_first", name: "Won't go first", n: Math.max(0, blame - on(es, foe)), says: `${blame} Shaken or Exposed on him, or one card that drops him, and the two gangs go for each other.` }] : [];
+      return mourner(es, kindOf(es, foe)) ? [{ id: "wont_go_first", name: "Won't go first", n: Math.max(0, blame - on(es, foe)), says: `${blame} Shaken or Exposed on him${unhurt(es, foe) ? ", or one card that drops him while he's unhurt" : ""}, and the two gangs go for each other.` }] : [];
     },
   },
   value: (_es, s) => (chapelOf(s).war ? AT_IT : 0),
   observe: (es, s) => {
-    const [now, { says }] = [chapelOf(s), dataOf(es)];
-    return now.war ? { short: "They're at each other's throats", sign: { off: true } } : now.said >= says ? { short: "They all think it was you", sign: { n: 0 } } : { left: { n: says - now.said, of: says, says: `Cousin Otto has to say it was you ${says - now.said === 1 ? "once" : `${says - now.said} times`} more` } };
+    const [now, { talks, says }] = [chapelOf(s), dataOf(es)];
+    return now.war ? { short: "They're at each other's throats", sign: { off: true } } : now.said >= says ? { short: "They all think it was you", sign: { n: 0 } } : !es.enc.enemies.some((e) => e.enemy === talks) ? { short: "Nobody says it was you now", sign: { off: true } } : { left: { n: says - now.said, of: says, says: `Cousin Otto has to say it was you ${says - now.said === 1 ? "once" : `${says - now.said} times`} more` } };
   },
   narrate: saysLeft,
 };

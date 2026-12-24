@@ -103,6 +103,11 @@ export const CARDS: Readonly<Record<string, readonly number[]>> = {
   toflame: [7.1, 10.1, 5.9, 8],
   leftlight: [2.5, 2.5, 2.4, 2.4],
   lookthere: [17.2, 18.3, 11.7, 14.8],
+  drink: [-0.6, 2, 1.3, 5.2],
+  blowout: [-0.8, 0.5, -3, -2.1],
+  eaten: [2.5, 2.6, 3.7, 3.7],
+  bow: [-0.9, -0.9, -0.8, -0.8],
+  owe: [-2.7, -5.4, -10.2, -10.9],
 };
 
 /** In a deck with no plan, then in one of each kind, in the order of content/deck-kinds.ts. */
