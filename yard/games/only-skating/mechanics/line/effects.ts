@@ -754,7 +754,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   // It is settled before the landing's blow, or the room it clears has let them in already (`keepsOut`, landing.ts `deal`).
   keepsOut: {
     apply: () => false,
-    say: (n) => `clear the room with ${figure(n)} or less to spare, and whoever is next in stays out`,
+    say: (n) => `clear the room with ${figure(n)} or less to spare, and whoever is next stays out`,
     worth: (_n, p) => 5 * p.point + 3 * p.block,
     terms: [],
   },
@@ -768,7 +768,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       addPoints(at.s, at.mine, n);
       return true;
     },
-    say: (n, by) => `this gets +${figure(n)} for good${by}`,
+    say: (n, by) => `this gets +${figure(n)} for good${by.replace(/ in the line$/, " in it")}`,
     worth: (n, p) => 3 * n * p.point,
     terms: ["line"],
   },
@@ -948,17 +948,17 @@ export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
   end: { trick: "Ride or land: ", style: "When you land or ride on, ", perPlay: 1, perFight: 3.5, terms: ["ride", "land"] },
   while: { trick: "In the line: ", style: "", perPlay: 0.8, perFight: 1.3, terms: [] },
   held: { trick: "", style: "", perPlay: 1, perFight: 1, terms: [] },
-  wipeOut: { trick: "In the line: when you wipe out, ", style: "When you wipe out, ", perPlay: 0.4, perFight: 0.8, terms: ["wipe-out"] },
+  wipeOut: { trick: "In the line: as you wipe out, ", style: "When you wipe out, ", perPlay: 0.4, perFight: 0.8, terms: ["wipe-out"] },
   shuffle: { trick: "In the line: on your first shuffle each turn, ", style: "On your first shuffle each turn, ", perPlay: 0.4, perFight: 1.6, terms: [] },
   third: { trick: "In the line: every third trick in a turn, ", style: "Every third trick in a turn, ", perPlay: 0.4, perFight: 1.6, terms: ["trick"] },
 };
 
 /** What a clause asks before it does anything: its words, whether it is so, and how often it is. */
-export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (s: LineState, by: By) => boolean; readonly often: number; /** It is said before the moment: "once a fight, when you wipe out, ...". */ readonly first?: true }>> = {
+export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (s: LineState, by: By) => boolean; readonly often: number; /** It is said before the moment: "once a fight as you wipe out, ...". */ readonly first?: true }>> = {
   untouched: { said: "if no hit got through last turn, ", so: (s) => !s.scratched, often: 0.6 },
   // What gives cards and energy for tricks played has an end, or a small deck plays its turn for ever.
   early: { said: "up to the ninth, ", so: (s) => s.tricksThisTurn <= 9, often: 1 },
-  once: { said: "once a fight, ", so: (s, by) => s.learned?.includes(by as number) !== true, often: 1, first: true },
+  once: { said: "once a fight ", so: (s, by) => s.learned?.includes(by as number) !== true, often: 1, first: true },
 };
 
 // ---- the rule: a clause happens ------------------------------------------------------------------------------------------------

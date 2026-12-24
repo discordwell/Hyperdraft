@@ -63,16 +63,16 @@ describe("their words", () => {
           "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block is halved and comes off the line first.",
         ],
         [
-          "+5 to the line. A spin. In the line: once a fight, when you wipe out, this gets +5 for good.",
-          "+5 to the line. A spin. In the line: once a fight, when you wipe out, this gets +3 for good for each trick in the line.",
+          "+5 to the line. A spin. In the line: once a fight as you wipe out, this gets +5 for good.",
+          "+5 to the line. A spin. In the line: once a fight as you wipe out, this gets +3 for good for each trick in it.",
         ],
         [
           "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit.",
           "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit, and that goes stale.",
         ],
         [
-          "+7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next in stays out.",
-          "Pocket. +7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next in stays out.",
+          "+7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next stays out.",
+          "Pocket. +7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next stays out.",
         ],
       ]
     `);
