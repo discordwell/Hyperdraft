@@ -6,7 +6,6 @@ import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 
 /** Whose bodies are asked for, what brings each, who is here, and with whom a stage was built, each time one was. */
-let line = 0;
 const asked: string[] = [], come = new Map<string, () => void>(), here = new Set<string>(), built: string[] = [];
 vi.mock("../../../../packages/shell/src/cinema/available.ts", async (real) => ({ ...(await real<object>()), ownStage: () => true, unavailable: () => false }));
 vi.mock("../skin/city.ts", () => ({
@@ -16,13 +15,12 @@ vi.mock("../skin/city.ts", () => ({
     asked.push(id);
     return new Promise((r) => come.set(id, () => (here.add(id), r({}))));
   },
-  onTheLine: () => line,
   Theatre: () => (useState(() => built.push([...here].join(" "))), null),
 }));
 
 beforeEach(() => {
   vi.resetModules();
-  asked.length = built.length = line = 0;
+  asked.length = built.length = 0;
   come.clear();
   here.clear();
 });
@@ -47,18 +45,17 @@ it.each([
   expect(fightNeeds(spot, foes), "and stands there with them").toBeNull();
 });
 
-it("waits for a body that is being read, and for none whose file is still on the line", async () => {
-  // Regression: a fight stood four seconds behind the map for every body of a slow line, which takes twenty; and with one second for all of them a slow phone, which had the files, stood everyone there as he is drawn in code.
+it("waits six seconds for them and no longer, whatever of them is here", async () => {
+  // Regression: a fight whose bodies were on the line did not wait for them at all, and a new player's first was played by the figures drawn in code.
   vi.useFakeTimers();
   const { fightNeeds, Theatre } = await import("../skin/site.tsx");
   await Theatre.part.want();
   let over = false;
   void fightNeeds(null, ["trooper"])!.then(() => (over = true));
-  await vi.advanceTimersByTimeAsync(2000);
-  expect(over, "hers is read").toBe(false);
-  line = 700;
-  await vi.advanceTimersByTimeAsync(200);
-  expect(over, "it comes over the line").toBe(true);
+  await vi.advanceTimersByTimeAsync(5500);
+  expect(over, "hers is on its way").toBe(false);
+  await vi.advanceTimersByTimeAsync(600);
+  expect(over, "it opens").toBe(true);
 });
 
 it("leaves the fight's stage standing as a body comes later, under the introduction or not", async () => {
@@ -67,7 +64,7 @@ it("leaves the fight's stage standing as a body comes later, under the introduct
   const { fightNeeds, Theatre } = await import("../skin/site.tsx");
   await Theatre.part.want();
   const waits = fightNeeds(null, ["trooper"]);
-  await vi.advanceTimersByTimeAsync(4000);
+  await vi.advanceTimersByTimeAsync(6000);
   await waits;
   let opens = (_: boolean): void => {};
   const Page = () => {

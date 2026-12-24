@@ -18,6 +18,7 @@ import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "./closer-names.ts";
+import { useEscape } from "./escape.ts";
 import { TAIL, Tail, useKerbH } from "./kerb.tsx";
 import { marginOf } from "./margins.ts";
 import { PAGE_CARD } from "./page-card.ts";
@@ -107,16 +108,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   useComesUp(box, props.name, leaves, paceOf(useSnap().shell.settings));
   // What stays up once it is taken does so until the page turns.
   const back = useCallback(() => (taken || leaves !== null ? undefined : onLeave("back")), [leaves, onLeave, taken]);
-  useEffect(() => {
-    if (leaves !== null) return;
-    const shut = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      back();
-    };
-    addEventListener("keydown", shut);
-    return () => removeEventListener("keydown", shut);
-  }, [back, leaves]);
+  useEscape(leaves === null, back);
   // Brought up by the keys, the next press is on the button that takes it.
   useEffect(() => {
     if (document.activeElement?.matches(":focus-visible") === true || document.activeElement === document.body) box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.focus({ preventScroll: true });

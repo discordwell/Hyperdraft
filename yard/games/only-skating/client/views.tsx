@@ -13,7 +13,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation, StudyView } from "../../../packages/core/src/index.ts";
-import { relicsOffered } from "../../../packages/core/src/index.ts";
+import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -26,6 +26,7 @@ import { game } from "../content/index.ts";
 import { placeNow } from "./bar.tsx";
 import { KERB_H, Tail } from "./kerb.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
+import { MapOver, mapRoom } from "./map-over.tsx";
 import { FixNotes, OfferNotes, PartNote, offerNotes } from "./pops.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "./page-card.ts";
 import { PageCard } from "./pick.tsx";
@@ -171,7 +172,7 @@ function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; 
   if (c.at !== undefined && props.onLook !== undefined)
     return (
       <span className="col" onPointerEnter={(e) => e.pointerType === "mouse" && point()} onFocus={point} style={{ alignItems: "center", gap: 4 }}>
-        <LookAt at={c.at} label={c.face.name} tip={c.tip ?? { title: c.face.name, line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} hovers={!props.beside} onLook={props.onLook} style={BARE}>
+        <LookAt at={c.at} label={cardLabel(c.face)} tip={c.tip ?? { title: cardLabel(c.face), line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} hovers={!props.beside} onLook={props.onLook} style={BARE}>
           <PageCard face={faceOf(c.face, c.uid)} size={props.size} zone={props.zone} {...(props.onPoint === undefined ? {} : { words: LISTED.desk.words })} />
         </LookAt>
         {c.price !== undefined && <Price n={c.price} on={c.key} full={c.full} />}
@@ -203,11 +204,11 @@ function Run(props: Props) {
   const o = pageObs(m);
   const map = layerOf(m).map;
   const band = bandOf(o);
-  const r = under(props, band === undefined ? {} : { bottom: band });
+  const whole = mapRoom(props.box), r = { w: whole.w, h: whole.h - (band === undefined ? 0 : band + PAD) };
   return (
     <>
-      <KerbBar {...props} map={false} />
-      <div data-region="run" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
+      <KerbBar {...props} />
+      <div data-region="run" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h }}>
         {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />}
         {o !== null && (
           <div style={{ position: "absolute", left: 16, top: 12 }}>
@@ -220,13 +221,9 @@ function Run(props: Props) {
   );
 }
 
-/** The act's page, opened over any page (the map drawer): looked at, nothing taken from it. */
+/** The act's page over any page of the run (map-over.tsx). */
 function MapDrawer(props: Props) {
-  const o = pageObs(props.model);
-  const map = layerOf(props.model).map;
-  if (o === null || map === undefined) return null;
-  // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the act runs down it.
-  return <ZineMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} act={o.run.act} reads={readsOf(o.run, props.model.came)} />;
+  return <MapOver {...props}>{({ room, ...map }) => <ZineMap {...map} w={room.w} h={room.h} />}</MapOver>;
 }
 
 // ---- a Rest: rest, or fix a card --------------------------------------------------------------------------------------------
@@ -654,12 +651,12 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
  * (first-timer 12): the Fix page drew the upgraded faces alone, and its tip said only "UPGRADE KICK TURN", so Long Rail+
  * read as Long Rail but for its cost, with nothing to say what changed.
  */
-export function fixWords(was: Pick<CardFaceView, "name" | "cost" | "text"> | null, now: Pick<CardFaceView, "name" | "cost" | "text">): { readonly title: string; readonly line: string } {
-  const title = `Fix ${was?.name ?? now.name}`;
-  if (was === null) return { title, line: `It becomes ${now.name}: ${now.text}` };
+export function fixWords(was: Pick<CardFaceView, "name" | "tierMark" | "cost" | "text"> | null, now: Pick<CardFaceView, "name" | "tierMark" | "cost" | "text">): { readonly title: string; readonly line: string } {
+  const title = `Fix ${cardLabel(was ?? now)}`;
+  if (was === null) return { title, line: `It becomes ${cardLabel(now)}: ${now.text}` };
   const cost = was.cost !== now.cost && was.cost !== null && now.cost !== null ? `It costs ${now.cost} energy, not ${was.cost}.` : "";
   const words = was.text !== now.text ? `Now: ${now.text} Before: ${was.text}` : "";
-  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${now.name}.` };
+  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}.` };
 }
 
 // ---- the end of the run -----------------------------------------------------------------------------------------------------

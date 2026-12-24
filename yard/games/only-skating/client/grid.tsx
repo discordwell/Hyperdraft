@@ -48,6 +48,7 @@ import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
 import { ART, pageObs, partyOfMark, stopTerm } from "./shape.tsx";
+import { underCorner } from "./margins.ts";
 import { Ride } from "./ride.tsx";
 import { payMark, thingGlyph } from "./place-marks.ts";
 import { PayMark } from "./spot-board.tsx";
@@ -263,9 +264,9 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   const lower = map.stops.filter(isBelow);
   const count = (row: number): number => map.stops.filter((s) => !isBelow(s) && at.get(s.id)?.row === row).length;
   const widest = Math.max(1, ...[...at.values()].map((p) => count(p.row)));
-  // On a phone every stop kept from the box's foot is a stop in sight (T7 r6, looker-screen 1). The place is still drawn,
-  // dim, behind them.
-  const skyH = orient === "across" && !phone ? Math.round(h * SKY) + GAP : 0;
+  // On a phone every stop kept from the box's foot is a stop in sight (T7 r6, looker-screen 1): there the sky is what the
+  // signs at the page's corner ask. The place is still drawn, dim, behind the stops.
+  const skyH = orient !== "across" ? 0 : phone ? underCorner(w, true) : Math.round(h * SKY) + GAP;
   const long = orient === "across" ? w : h;
   const whole = orient === "across" ? h - skyH : w;
   /** How much of the short side the undercity takes, at a plain stop's size. */
@@ -378,6 +379,8 @@ export type ZineMapProps = {
   readonly style?: CSSProperties;
   /** The stop she is off to, while the step that takes her there is told (ways.ts `offTo`): she rides to it (ride.tsx). */
   readonly bound?: string | null;
+  /** Only looked at, over another page: the stops she may go to next are lit as ever, and no press goes to one. */
+  readonly looked?: boolean;
 };
 
 /**
@@ -409,8 +412,14 @@ export function ZineMap(props: ZineMapProps) {
   // From no stop of this page she comes from where she stands as it opens, or in at its left edge.
   const start = map.at == null ? startOf([...next].map(geo.at), geo, h) : null;
   const way = bound === null ? null : { from: map.at == null ? (start ?? { x: -geo.stop, y: geo.at(bound).y }) : geo.at(map.at), to: geo.at(bound) };
-  /** Open now; and while she is on her way what was open stays as it stood. */
-  const isOpen = (id: string): boolean => props.open[id] !== undefined || (way !== null && next.has(id));
+  /** Open now; while she is on her way what was open stays as it stood, and what is only looked at shows the same. */
+  const isOpen = (id: string): boolean => props.open[id] !== undefined || ((way !== null || props.looked === true) && next.has(id));
+  const lights: Light[] = map.stops.flatMap((s): Light[] => {
+    if (s.been === "passed" || s.lifted !== undefined || isHole(s)) return [];
+    const of = map.at === s.id && way === null ? "her" : isOpen(s.id) ? "open" : s.kind === LAST_STOP ? "last" : "ahead";
+    return [{ id: s.id, ...geo.at(s.id), r: geo.sizeOf(s, isOpen(s.id)) / 2, of }];
+  });
+  if (start !== null && way === null) lights.push({ id: "start", ...start, r: geo.stop / 2, of: "her" });
   /** She stands at the way down or below: what the undercity's people say is said to her now. */
   const down = map.stops.some((x) => (isHole(x) && next.has(x.id)) || (x.id === map.at && (isHole(x) || isBelow(x))));
   const unit = geo.stop / 56;
@@ -433,11 +442,16 @@ export function ZineMap(props: ZineMapProps) {
       </div>
       {geo.below !== null && <Pocket box={geo.below} w={w} h={h} across={geo.orient === "across"} pays={down} />}
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
-        <StopLights stops={map.stops.flatMap((s) => (s.been === "passed" || s.lifted !== undefined || isHole(s) ? [] : [{ id: s.id, ...geo.at(s.id), r: geo.sizeOf(s, isOpen(s.id)) / 2, of: map.at === s.id && way === null ? "her" : isOpen(s.id) ? "open" : s.kind === LAST_STOP ? "last" : "ahead" }]))} />
+        <StopLights lights={lights} />
         {start !== null &&
           [...next].map((id) => {
-            const q = geo.at(id);
-            return <line key={`start>${id}`} data-start-road={id} x1={start.x} y1={start.y} x2={q.x} y2={q.y} stroke={INK.pen} strokeWidth={5.5 * unit} strokeDasharray={`${0.1 * unit} ${9.5 * unit}`} strokeLinecap="round" />;
+            const q = geo.at(id), over = start.y + geo.stop * FEET - geo.figure.tall;
+            return (
+              <g key={`start>${id}`}>
+                <line x1={start.x} y1={over} x2={q.x} y2={q.y} stroke={INK.page} strokeWidth={9.5 * unit} strokeLinecap="round" opacity={0.42} />
+                <line data-start-road={id} x1={start.x} y1={over} x2={q.x} y2={q.y} stroke={INK.pen} strokeWidth={5.5 * unit} strokeDasharray={`${0.1 * unit} ${9.5 * unit}`} strokeLinecap="round" />
+              </g>
+            );
           })}
         {map.paths.map(([a, b]) => {
           const p = geo.at(a);
@@ -521,8 +535,9 @@ const LIGHTS = {
   last: { ink: "var(--game-rose, var(--hot))", much: 0.42, far: 2.7 },
   ahead: { ink: INK.pencil, much: 0.32, far: 2.3 },
 } as const;
+type Light = { readonly id: string; readonly x: number; readonly y: number; readonly r: number; readonly of: keyof typeof LIGHTS };
 /** The lights under the stops, each at the middle of whoever stands there: a still picture, laid before the roads. */
-function StopLights(props: { readonly stops: readonly { readonly id: string; readonly x: number; readonly y: number; readonly r: number; readonly of: keyof typeof LIGHTS }[] }) {
+function StopLights(props: { readonly lights: readonly Light[] }) {
   return (
     <>
       <defs>
@@ -534,7 +549,7 @@ function StopLights(props: { readonly stops: readonly { readonly id: string; rea
           </radialGradient>
         ))}
       </defs>
-      {props.stops.map((s) => (
+      {props.lights.map((s) => (
         <circle key={s.id} data-light={s.of} cx={s.x} cy={s.y - s.r * 0.55} r={s.r * LIGHTS[s.of].far} fill={`url(#stop-light-${s.of})`} />
       ))}
     </>
@@ -636,7 +651,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
 }
 
 /** How far under an act's first stops she stands as its page opens, in stops. */
-const BEFORE_FIRST = 1.75;
+const BEFORE_FIRST = 2.2;
 
 /** Where she stands before an act's first stops: under the lowest of them. Null where the page has no room there. */
 function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry, h: number): { readonly x: number; readonly y: number } | null {
@@ -702,7 +717,8 @@ function AtTheDome(props: { readonly kase: string; readonly name: string; readon
     <div {...tip} role="img" aria-label={props.name} data-region="at-the-dome" data-case={kase} style={{ position: "absolute", left: props.x - broad / 2, top: props.y - tall, width: broad, height: tall }}>
       <span style={{ position: "absolute", left: "50%", top: "100%" }}>
         <StopFigure who={{ art: cutOut(who) }} most={{ tall, broad }} />
-        <DoesTag kase={kase} hard={props.hard} px={px} y={0} />
+        {/* At his side and no lower than his feet: the head of a tall one at the road's end comes up to them. */}
+        <DoesTag kase={kase} hard={props.hard} px={px} y={-(px + 4) / 2} left={-tall * 0.2} />
       </span>
     </div>
   );
@@ -721,17 +737,17 @@ function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; r
   return (
     <div data-region="at-the-end" aria-hidden="true" style={{ position: "absolute", left: p.x, top: p.y + ring * BOSS_IN_RINGS.foot, pointerEvents: "none" }}>
       <StopFigure who={{ art: cutOut(who) }} most={most} edge={props.w - 2 - p.x} />
-      <DoesTag kase={last.case!} hard={props.hard} px={px} y={2} />
+      <DoesTag kase={last.case!} hard={props.hard} px={px} y={2} left={ring * 0.6} />
     </div>
   );
 }
 
-/** What a boss does, as his place's sign has it before anybody is in his fight: its thing and the number that counts. */
-function DoesTag(props: { readonly kase: string; readonly hard: boolean; readonly px: number; readonly y: number }) {
+/** What a boss does, as his place's sign has it before anybody is in his fight: its thing and the number that counts. `left`: the most of it to the left of its middle, where a wide one would lie on what stands there. */
+function DoesTag(props: { readonly kase: string; readonly hard: boolean; readonly px: number; readonly y: number; readonly left: number }) {
   const key = trickOf({ case: props.kase }), sign = key === null ? null : spotSign(key, props.hard);
   if (key === null || sign === null) return null;
   return (
-    <span data-does={key} className="display" style={tagAt(0, props.y, props.px)}>
+    <span data-does={key} className="display" style={{ ...tagAt(0, props.y, props.px), transform: `translateX(max(-50%, ${-props.left}px))` }}>
       <Glyph name={thingGlyph(sign.thing)} size={props.px} />
       {sign.figure.n}
     </span>

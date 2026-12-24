@@ -12,6 +12,8 @@ export const LEAVES = 'leaves';
 /** What the front one puts into her as she rides on past: whoever has a leg kicks with it (goes.ts). */
 export const BOOT = 'boot';
 /** Whoever never leaves its place, on its track or on its pole: what it does to her it does from there. */
-export const staysPut = (name: string): boolean => ['pay_wagon', 'no_spin', 'no_grind', 'no_hands', 'no_flip'].includes(name);
-/** Whoever has an end of its own: they, and the Pay Wagon, which goes over (cast.ts). */
-export const endsItself = (name: string): boolean => isBelow(name) || name === 'pay_wagon';
+export const staysPut = (name: string): boolean => ['pay_wagon', 'town_clock', 'no_spin', 'no_grind', 'no_hands', 'no_flip'].includes(name);
+/** Whoever has no legs to give under him: he goes over where he stands. */
+export const goesOver = (name: string | undefined): boolean => name === 'pay_wagon' || name === 'town_clock';
+/** Whoever has an end of its own: they, and the Pay Wagon and the Town Clock, which go over (cast.ts, clock.ts). */
+export const endsItself = (name: string): boolean => isBelow(name) || goesOver(name);

@@ -20,6 +20,7 @@ import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
 import type { DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { emptyBar } from "../mechanics/types.ts";
+import { nameInDeck } from "../mechanics/line/card-name.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
@@ -179,8 +180,7 @@ function lineInFight(state: GameState): LineState | null {
 function nameOfSource(g: Game, state: GameState, by: EffectSource): string | undefined {
   if (by.src === "module") return "This place";
   if (by.src === "relic") return g.content.relics[by.relic]?.name;
-  const card = by.src === "card" || by.src === "habit" ? state.run.deck[by.card] : undefined;
-  return card === undefined ? undefined : g.content.cards[card.card]?.name;
+  return by.src === "card" || by.src === "habit" ? (nameInDeck(g, state.run, by.card) ?? undefined) : undefined;
 }
 
 /** One end of the turn, priced by its own step, with the line's words for it. */
