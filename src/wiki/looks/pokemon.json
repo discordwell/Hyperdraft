@@ -10,7 +10,7 @@
   "{metal}": ["Metal Energy.", "the grey circle with a nut", "the grey circle"],
   "{dragon}": ["Dragon. There is no Energy of this kind.", "the golden circle with claws"],
   "{any}": ["Energy of any kind.", "the white circle with a star", "the black star", "the white star on an attack"],
-  "{lacks}": ["Energy that is still missing for this attack.", "the dashed circle with a star", "the dotted circle on an attack"],
+  "{lacks}": ["Energy that is still missing for this attack.", "the dashed circle with a star", "the dotted circle on an attack", "what is the circle with a dashed edge"],
   "{force:30}": ["The damage this attack does if you make it now.", "the white label with a number", "the number at an attack"],
   "{doubled:60}": ["The damage, doubled by Weakness.", "the number with a red star", "the red star at a number"],
   "{force:30+30}": ["The attack hits twice.", "the two numbers with a plus"],

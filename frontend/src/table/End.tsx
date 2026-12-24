@@ -1,6 +1,7 @@
 /** Won or lost, by what, and the last blow; then again. A game that has an `Ending` places all of it over its own board; without one it stands on a sheet. */
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTurning } from '../turning';
+import { newView } from './kit/signs';
 import type { GameModule } from './module';
 import { causeOf, insideOf, resultOf, type Teller } from './Log';
 import { LEVEL_WORDS, type Board } from './types';
@@ -52,7 +53,8 @@ function blowOf({ table, game, tell }: Pick<EndProps, 'table' | 'game' | 'tell'>
 
 export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, seen = false }: EndProps) {
   const go = useTurning(), [came] = useState(() => performance.now());
-  const { over, page, steps } = table;
+  const { over, page, steps } = table, own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => newView(own.current), []); // what a mouse at rest had opened on the board lay over this page (2026-12-24)
   if (!over || !page) return null;
   const { Face, Story, Ending } = game;
   const after = page.run ? game.after?.(page) : null;
@@ -73,7 +75,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
 
   if (Ending && !over.broke) {
     return (
-      <div className="t-ending" {...about} data-again={seen ? '' : undefined} onClickCapture={deaf}>
+      <div ref={own} className="t-ending" {...about} data-again={seen ? '' : undefined} onClickCapture={deaf}>
         <Ending
           won={over.won} words={words} cause={cause} told={told} did={did} story={story} record={record} seen={seen} board={steps[steps.length - 1].board} table={table}
           again={<Main className="t-end-again" busy={most.busy} onPress={most.onPress}>{most.word}</Main>}
@@ -85,7 +87,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
     );
   }
   return (
-    <div className="t-shade t-end-shade" data-again={seen ? '' : undefined} onClickCapture={deaf}>
+    <div ref={own} className="t-shade t-end-shade" data-again={seen ? '' : undefined} onClickCapture={deaf}>
       <div className="t-sheet t-over t-stuff t-large" {...about}>
         <h2>{words}</h2>
         <p className="t-over-cause">{cause}</p>

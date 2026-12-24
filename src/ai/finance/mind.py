@@ -31,10 +31,14 @@ class Mind:
         self.seat, self.level, self.rng, self.judge, self.no_debt = seat, level, rng, judge, no_debt
         self.queue: list[Move] = []
         self.turn, self.looked = 0, 0                  # the turn it is in, and how often it has looked in it
+        self.been: set[tuple] = set()                  # where it has stood in this turn (``look``)
+        self.paid: set[str] = set()                    # the Traders it has repaid in it
         self.slept: dict[str, set[str]] = {}           # by the id of a face-down order: what it has seen go by over it that did not wake it
         self.over: tuple[str, set[str]] = ("", set())  # what its last move was to such an order, and those that lay there
 
     def move(self, f: Floor, clock: Optional[Callable[[], bool]] = None) -> Move:
+        if f.turn != self.turn:
+            self.turn, self.looked, self.been, self.paid = f.turn, 0, set(), set()
         lie = {h.id for h in f.seats[1 - self.seat].hidden}
         moment, lay = self.over
         if moment and lay <= lie:                      # none of them sprang
@@ -42,6 +46,10 @@ class Mind:
                 self.slept.setdefault(cid, set()).add(moment)
         move = self._next(f, clock)
         self.over = C.moment(f, move), lie
+        if f.phase == "main" and f.active == self.seat:
+            self.been.add(W.look(f, self.seat))
+            if move[0] == "repay":
+                self.paid.add(move[1])
         return move
 
     def _next(self, f: Floor, clock: Optional[Callable[[], bool]]) -> Move:
@@ -135,7 +143,9 @@ class Mind:
         each = replace(level, nodes=level.nodes // deals)
         found: dict[tuple, S.Line] = {}
         for _ in range(deals):
-            for line in S.plan(self._world(f), self.seat, each, self.judge, self.no_debt, clock)[:max(1, level.lines)]:
+            world = self._world(f)
+            for line in S.plan(world, self.seat, each, self.judge, self.no_debt, clock, self.been, self.paid)[:max(1, level.lines)]:
+                line = S.plain(world, line, self.seat, self.judge)
                 kept = line.moves[:line.cut] if line.cut else line.moves + (("end",),)
                 if kept not in found or found[kept].value < line.value:
                     found[kept] = line
@@ -211,8 +221,6 @@ class Mind:
         best = self.ranked(f, clock)[0]
         if best.sure:
             return [move for step in best.moves for move in step]
-        if f.turn != self.turn:
-            self.turn, self.looked = f.turn, 0
         self.looked += 1
         moves: list[Move] = []
         g = f.copy()

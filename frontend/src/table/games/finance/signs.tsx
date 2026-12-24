@@ -90,10 +90,10 @@ const SIGNS: Record<string, { title: string; path: ReactNode }> = {
   no_block: { title: 'Cannot block this turn', path: <path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6ZM4 4l16 16" /> },
   one_day: { title: 'Dies when the turn ends', path: <path d="M6 3h12M6 21h12M7 3c0 6 10 12 10 18M17 3c0 6-10 12-10 18" /> },
 };
-/** A small sign on a balloon for a word its card has. */
-export function Sign({ of }: { of: string }) {
+/** A small sign on a balloon for a word its card has. `saves`: it is what keeps it alive in what the hand is about to do. */
+export function Sign({ of, saves = false }: { of: string; saves?: boolean }) {
   const sign = SIGNS[of];
-  return sign ? <span className="fi-sign" title={sign.title}><svg viewBox="0 0 24 24" aria-hidden>{sign.path}</svg></span> : null;
+  return sign ? <span className="fi-sign" data-saves={saves ? '' : undefined} title={sign.title}><svg viewBox="0 0 24 24" aria-hidden>{sign.path}</svg></span> : null;
 }
 
 /** What is left to draw, and what has burst. */

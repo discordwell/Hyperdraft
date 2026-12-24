@@ -88,7 +88,9 @@
     "guards or thieves first time",
     "which side is easier",
     "easiest deck",
-    "which deck should i start with"
+    "which deck should i start with",
+    "is it better to be the thief or the guards",
+    "which deck is best for a beginner"
    ]
   },
   {
@@ -97,7 +99,10 @@
    "also": [
     "is it safe to break in",
     "when do i break in",
-    "should i break in now"
+    "should i break in now",
+    "when is the right time to break in",
+    "is now a good time to break in",
+    "is it too early to break in"
    ]
   },
   {
@@ -118,7 +123,11 @@
    "answer": "When a lie there would burn more cards than you hold, or when the next door costs money you need for the cell you want.",
    "also": [
     "turn back or go on",
-    "should i go on or turn back"
+    "should i go on or turn back",
+    "when is it better to turn back",
+    "when should i turn back at a door",
+    "go on or turn back",
+    "is it time to turn back"
    ]
   },
   {
