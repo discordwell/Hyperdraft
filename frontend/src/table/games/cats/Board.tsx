@@ -20,7 +20,7 @@ import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
 import { PlaceSign, Rivals, Score, Token, useSaid } from './Signs';
-import { WAVES, endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
+import { WAVES, endScene, fightScene, overScene, sendScene, sickScene, turnScene, wellScene } from './scene';
 import { moves } from './act';
 import { Stander, Z, hushes, useSpots } from './Stage';
 import { stageOf } from './wait';
@@ -216,6 +216,7 @@ function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['t
     if (!beat?.side) return;
     if (beat.kind === 'sick') sickScene(room(), beat.side, at);
     if (beat.kind === 'well') wellScene(room(), beat.side);
+    if (beat.sent_by && beat.sent_by !== beat.cat) sendScene(room(), beat, at);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
   useEffect(() => {
