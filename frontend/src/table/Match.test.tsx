@@ -74,6 +74,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { Reflect.deleteProperty(document, 'elementsFromPoint'); }); // the page's own test world has none; some tests lend it one
 
 /** Told of every picture there is: this page's MutationObserver goes by a timer, and on a busy machine passes some over. */
 let drawn: (() => void) | null = null;
@@ -1106,7 +1107,6 @@ describe('a match in the page', () => {
     // "Day next" told of the table that lies under it, and a mob's number of the one beside it (a critic, 2026-12-23).
     describe('of what lies on each other the uppermost is told, also where it lets the pointer through', () => {
       const drawn = (...all: Element[]) => { document.elementsFromPoint = () => all; };
-      afterEach(() => { Reflect.deleteProperty(document, 'elementsFromPoint'); });
 
       it('a sign over a card, to a finger and to a mouse, and the card again beside it', async () => {
         await sit();
