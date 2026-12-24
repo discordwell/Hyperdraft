@@ -17,12 +17,13 @@
 // leaves the train, whichever way, is "destroyed". What a foe is about to do is said as what it does: it "is
 // going for" a carriage. "Aim" and "sight" are the player's.
 
-import type { CardDef, Game, RelicDef, RelicId } from "../../../../packages/core/src/index.ts";
+import type { CardDef, Game, RelicDef, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../../packages/core/src/index.ts";
 import type { AshTuning, CardData, Rule, TrainTuning } from "../types.ts";
 import { BOXCAR, CINDER } from "../../content/keys.ts";
 import { ASH_TUNING, ashTuning } from "../ash/tuning.ts";
 import { relicRules, relicSays } from "./bolted.ts";
+import { capWithout } from "./carriages.ts";
 import { cardData, dataOf } from "./data.ts";
 import { faceWords } from "./face.ts";
 import { ownAt, ownWords } from "./own.ts";
@@ -114,7 +115,10 @@ export function fittingWords(rules: readonly Rule[], says?: string, t: TrainTuni
   return says === undefined ? faceWords(rules, "coupled", t, undefined, a) : ownWords(says, rules, { face: "coupled", t, ash: a, place: null, cows: 0 });
 }
 
-/** A relic's words in this game (the module's `relicText`), or null for one that is no fitting of the train's. */
-export function relicWords(game: Game, relic: RelicDef): string | null {
-  return relic.mech === undefined ? null : fittingWords(relicRules(relic), relicSays(relic), trainTuning(game), ashTuning(game));
+/**
+ * A relic's words in this game (the module's `relicText`), or null for one that is no fitting of the train's. `run`: the run
+ * that has it or is offered it, whose other fittings move how long its train can get.
+ */
+export function relicWords(game: Game, relic: RelicDef, run?: RunState): string | null {
+  return relic.mech === undefined ? null : fittingWords(relicRules(relic), relicSays(relic), { ...trainTuning(game), cap: capWithout(game, relic, run) }, ashTuning(game));
 }

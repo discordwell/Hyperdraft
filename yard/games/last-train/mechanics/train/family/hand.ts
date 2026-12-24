@@ -17,6 +17,7 @@ import { couple, settleIn } from "../couple.ts";
 import { counted, inner, withCows } from "../face.ts";
 import { happens, hear, tallied } from "../hear.ts";
 import { isBack, laysCounted } from "../lays.ts";
+import { emptyPlaces } from "../places.ts";
 import type { Family, Part } from "../rows.ts";
 import { nextCinder } from "./load.ts";
 import type { Chain } from "../run.ts";
@@ -103,8 +104,7 @@ function shuffles(ctx: TrainCtx, chain: Chain): void {
 /** The first carriage with no card on it, coupled or laid, or null. */
 function firstEmpty(ctx: TrainCtx): number | null {
   const { s } = ctx;
-  for (let f = 1; f <= s.flatcars; f++) if (s.cars[at(f)] === undefined && !s.laid.some((l) => l.flatcar === f)) return f;
-  return null;
+  return emptyPlaces(s).find((f) => !s.laid.some((l) => l.flatcar === f)) ?? null;
 }
 
 /** The top card of the draw pile, the discard pile shuffled in first where it has none; null with no card in either, and where nobody can say which it is (value.ts). */

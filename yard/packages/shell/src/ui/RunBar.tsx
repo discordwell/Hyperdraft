@@ -15,7 +15,10 @@ import { useSnap, useStore } from "../app/context.tsx";
 import { hasCorner } from "../app/corner.ts";
 import { SETTINGS_DRAWER } from "../app/store.ts";
 import { PLAN_PAGE, openWiki } from "../wiki/store.ts";
-import type { BarDress, DressItem, ProgressLine } from "../game.ts";
+import { goingOn } from "../app/going-on.ts";
+import type { Store } from "../app/store.ts";
+import { START_CONTROL, START_WORD, TUTORIAL_TIP, litOf, startsHere } from "../app/starts.ts";
+import type { BarDress, DressItem, GameShape, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { levelOf } from "../stage/level.ts";
 import { PHONE } from "../theme/css.ts";
@@ -126,7 +129,8 @@ export function RulesControl(props: { readonly stop?: boolean }) {
   return store.game.words.terms === undefined ? null : <RulesButton {...props} row />;
 }
 
-const STORY_TIP = { title: "The story", line: "Shows the story so far." } as const;
+/** What reads the story before a run, where a run no longer opens with it. */
+export const storyTip = (store: Pick<Store<GameShape>, "tells">): TipWords => ({ title: "The story", line: `Shows the story so far.${store.tells ? " Its pictures come again on the way." : ""}` });
 
 /**
  * The Rules control of a page with no run bar (the title and the new-run page, the ending: the game's own page or the
@@ -136,21 +140,30 @@ const STORY_TIP = { title: "The story", line: "Shows the story so far." } as con
  * Regression (2026-12-22; the owner reads a game's wiki before he plays it): a title page a game draws itself had no way
  * to its wiki, which opened from the new-run page on.
  * `plan`: beside it the way to the page a run is planned from (wiki/store.ts `PLAN_PAGE`), for a build that has one.
- * On the new-run page, the introduction too, for somebody whose next run does not open with it (Store.story).
+ * On a title that has none of its own, the Tutorial too, as on every game's (2026-12-24, the owner). On a game's own new-run
+ * page, the introduction, for somebody whose next run does not open with it (Store.story).
  */
 export function PageRules(props: { readonly stop?: boolean; readonly plan?: boolean }) {
   const store = useStore();
   const phone = useForm() === "phone";
   const plan = props.plan === true && store.planned;
   const rules = store.game.words.terms !== undefined;
-  const story = useSnap().shell.screen === "newRun" && store.story;
-  if (!rules && !plan && !story) return null;
+  const { screen, save } = useSnap().shell;
+  const story = screen === "newRun" && !startsHere(store) && store.story;
+  // A title that begins its runs draws all four ways itself (app/Starts.tsx).
+  const tutorial = screen === "title" && !startsHere(store) && store.tutorial !== null;
+  if (!rules && !plan && !story && !tutorial) return null;
   const m = phone ? PHONE.edge : 12;
   return (
     <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
       {story && (
-        <TipButton words={STORY_TIP} data-control="story" onClick={() => store.openIntro()}>
+        <TipButton words={storyTip(store)} data-control="story" onClick={() => store.readStory()}>
           THE STORY
+        </TipButton>
+      )}
+      {tutorial && (
+        <TipButton words={TUTORIAL_TIP} data-control={START_CONTROL.tutorial} data-lit={litOf(store, goingOn(save) !== null) === "tutorial" ? "" : undefined} onClick={() => store.openTutorial()}>
+          {START_WORD.tutorial}
         </TipButton>
       )}
       {plan && (

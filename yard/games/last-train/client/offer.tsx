@@ -16,6 +16,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { TrainSaid } from "./train-said.tsx";
 import type { NeedSign } from "../mechanics/train/needs.ts";
 import { TrainBar, bible, nameOfStop } from "./chart.tsx";
 import { offerOf, useComes } from "./going.ts";
@@ -66,6 +67,7 @@ export function Offer(props: Props) {
   return (
     <>
       <div ref={page} data-region="reward" style={{ position: "absolute", inset: 0 }}>
+        <TrainSaid count={pageObs(m)?.count} />
         <h2 className="sr-only">{won === null ? foundAt(o) : `${won.fight}: beaten`}</h2>
         <div data-comes="along" data-rolls="">
           <div {...his}>

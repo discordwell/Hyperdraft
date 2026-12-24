@@ -101,6 +101,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   rob: { svg: `${herCard(0, 3, 0.35)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: SIGN_SAYS.rob.title },
   // Halves your Heat: Heat's flame, only its lower half burning.
   halve: { svg: `${line("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z", 1.6)}${fill("M7 13h10a5 5 0 0 1-10 0Z")}${line("M2.5 13H21.5", 1.8)}`, title: SIGN_SAYS.halve.title },
+  // Drops Cinders into the ash pan: one falling into it.
+  ash: { svg: `${line("M3 14.5v6h18v-6", 2.6)}${fill("M8.5 10l1-3.8 3-1.7 3.5 1.2 1 3.7-2.3 2.6H10.6Z")}${line("M7 1.5v3M12.5.8v2M18 1.5v3", 1.8)}`, title: SIGN_SAYS.ash.title },
   // Destroys the carriage it stands on: one leaning off the rail it stood on.
   tip: { svg: `${line("M2 21.5h20", 2.2)}<g transform="rotate(30 6 18) translate(0 -2.5)">${FLATCAR}${line("M4 15V9.5h16V15", 1.8)}</g>`, title: SIGN_SAYS.tip.title },
   // Destroys the back carriage: two carriages, and the stroke between them.
@@ -127,6 +129,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   air: { svg: fill("M2 17C4 9 11 4.5 22 4c-1.4 2.2-3 3.6-5 4.6 1 .1 1.9.3 2.7.7-1.7 1.9-3.6 3-5.7 3.5.8.3 1.5.7 2 1.2C12.5 16.5 7 17.5 2 17Z"), title: "In the air" },
   // Pricks: a barb on its wire.
   pricks: { svg: line("M1.5 12h21M8 5.5l8 13M16 5.5l-8 13", 2.4), title: "Pricks" },
+  // Bursts: a hoop round a pot, sprung open.
+  bursts: { svg: `${line("M8.2 5.2a8 8 0 1 0 7.6 0", 3)}${line("M8.2 5.2L6.5 1.5M15.8 5.2L17.5 1.5", 2.4)}${line("M12 8.5l-2.6 4h5.2l-2.6 4", 2)}`, title: "Bursts" },
   // Mends its models: a hammer.
   mends: { svg: `${fill("M5 3h9l4 3.5v2H5Z")}${line("M10 8v13.5", 3)}`, title: "Mends its models" },
   // Two moves a turn: two horseshoes, one after the other.

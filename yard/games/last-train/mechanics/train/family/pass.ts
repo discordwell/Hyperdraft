@@ -347,7 +347,7 @@ export const PASS: Family<
       grows: SCALE_COUNTS.cars,
     },
     full: {
-      reads: (ctx) => (Object.keys(loadedCars(ctx)).length >= ctx.s.flatcars ? 1 : 0),
+      reads: (ctx) => (Object.keys(loadedCars(ctx)).length + (ctx.s.shut?.length ?? 0) >= ctx.s.flatcars ? 1 : 0),
       each: null,
       asks: () => "if every carriage is loaded",
       mean: 0.4,
@@ -375,9 +375,11 @@ export const PASS: Family<
     },
     moreCars: {
       stack: "add",
-      says: (a) => {
-        const how = `${numberWord(Math.abs(a.n))} ${a.n > 0 ? "more " : ""}${Math.abs(a.n) === 1 ? "carriage" : "carriages"}`;
-        return alone(a.n > 0 ? `${how} for your train` : `your train has ${how} fewer`);
+      // The limit goes with it (carriages.ts): a train of eight with one fewer comes to seven, however many riders she picks up.
+      says: (a, w) => {
+        const many = Math.abs(a.n) === 1 ? "carriage" : "carriages";
+        const n = numberWord(Math.abs(a.n));
+        return alone(`your train has ${a.n > 0 ? `${n} more ${many}` : `${n} ${many} fewer`} (at most ${w.t.cap + a.n})`);
       },
       // A place more pays only once the train is full.
       worth: (a) => a.n * 0.6,

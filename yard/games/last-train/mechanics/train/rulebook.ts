@@ -3,8 +3,10 @@
 
 import type { MechRule } from "../../../../packages/core/src/index.ts";
 import { UNDER } from "../../content/events/wreck.ts";
+import { FITTINGS } from "../../content/fittings.ts";
 import type { AshTuning, TrainTuning } from "../types.ts";
 import { ASH_TUNING } from "../ash/tuning.ts";
+import { mostWith } from "./carriages.ts";
 import { numberWord } from "./say.ts";
 import { TRAIN_TUNING } from "./tuning.ts";
 
@@ -16,6 +18,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
       ? `A hit on a carriage meets your Block. If any of it gets past, the carriage takes up to ${t.hold} of it and is destroyed, and you take the rest.`
       : `A hit on a carriage meets your Block; what gets past comes off the carriage's ${t.hold} Hold, and at 0 the carriage is destroyed. You take what its Hold could not.`;
   const chain = t.chain === "none" ? "A carriage that another activates sets off nothing of its own." : "A carriage that another activates may activate others, but a Coupling Rod never sets off a Coupling Rod that one set off.";
+  const limitWith = (key: "old_flatcar" | "flying_switch"): string => numberWord(mostWith(t, FITTINGS[key].rules));
   return [
     { id: "train.cars", text: `Your train is the locomotive, then carriages numbered from 1, then the caboose. A run starts with ${numberWord(t.startFlatcars)} empty carriages, and each Pick-up brings one more, up to ${numberWord(t.cap)}. A card you couple loads one for the rest of the fight.` },
     { id: "train.lay", text: `Each card in your hand can be played, or coupled on an empty carriage. Either way it costs its cost${floor}. Until you end your turn you can take a card you coupled back.` },
@@ -42,7 +45,8 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
     { id: "train.smoke", text: "You can't see what a foe in the smoke will do until something hits it this turn." },
     { id: "train.end", text: "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it. Coupled and hooked cards go back into your deck." },
     { id: "train.pick-up", text: "Two riders wait at each Pick-up, and you can stop for one. A rider brings a carriage, and helps you for the rest of the run. The one you leave is at the act's next Pick-up." },
-    { id: "train.pick-up-cap", text: `At ${numberWord(t.cap)} carriages a rider brings no more. You get ${t.pickUpAtCap} money instead.` },
+    { id: "train.pick-up-cap", text: `At ${numberWord(t.cap)} carriages your train is full, and a rider brings ${t.pickUpAtCap} money instead.` },
+    { id: "train.fitting-cars", text: `A fitting that adds a carriage or takes one moves that limit too. With ${FITTINGS.old_flatcar.name} it is ${limitWith("old_flatcar")}, with ${FITTINGS.flying_switch.name} or ${FITTINGS.gravity_yard.name} ${limitWith("flying_switch")}. What a rider brings stays the same. The boxcars of ${FITTINGS.long_siding.name} hold no card and don't count.` },
     ...(t.backCar === "short" ? [{ id: "train.back-car", text: "Once the Hangman takes your back carriage, your train is a carriage short until you beat the Hangman Express." }] : []),
     { id: "train.wreck", text: `A Wreck has a loose common fitting you can take. Or go under it for ${UNDER.health} health, and choose 1 of ${UNDER.of} better ones.` },
     { id: "train.bill", text: "What the Devil gives you costs a bill of sale. It is nailed to the card whose carriage has activated most so far, among the cards you have added to your deck. If that card leaves your deck, the bill goes to the next. As Act 3 starts, the Devil takes each card with a bill on it, and a carriage for each." },

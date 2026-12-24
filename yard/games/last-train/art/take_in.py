@@ -64,7 +64,8 @@ def words(asks):
             else:
                 foe = r["kind"] == "foe"
                 wide = {"wide": True} if r.get("wide") or r.get("like") in ("train", "horseman") else {}
-                poses = ("idle", "attack", "hit") if foe else ("idle",)
+                # A boss may have a pose of its own beside those of every foe (`more`): Old Bessemer as it bursts.
+                poses = ("idle", "attack", "hit", *r.get("more", ())) if foe else ("idle",)
                 says = {"name": r["name"], "like": r["like"], **wide, "who": f"{r['name']}, {r['who']}", "look": base.filled(r, r["look"]), "poses": {p: base.filled(r, r[p]) for p in poses if p in r}}
                 say("foes" if foe else "riders", [f"char.{id}.{p}" for p in poses], says)
     return out

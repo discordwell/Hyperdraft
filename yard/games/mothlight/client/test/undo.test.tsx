@@ -32,7 +32,7 @@ function reach(difficulty: Difficulty, there: (s: Session<Shape>) => boolean): S
 
 // The owner, 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet".
 describe.each(["regular", "hard"] as const)("on %s", (difficulty) => {
-  it("what a shop sold can be taken back on the chart too, and not once Pip has sailed", () => {
+  it("what a shop sold can be taken back on the chart too, and once Pip has sailed on Regular alone", () => {
     const s = reach(difficulty, (x) => at("fence")(x) && keys(x).some((k) => /^buy(Card|Relic)/.test(k)));
     const { gold, deck, relics } = s.obs().run, from = s.undoDepth();
     press(s, /^buy(Card|Relic)/);
@@ -45,7 +45,7 @@ describe.each(["regular", "hard"] as const)("on %s", (difficulty) => {
     expect([s.obs().run.gold, s.obs().run.deck, s.obs().run.relics]).toEqual([gold, deck, relics]);
     press(s, /^leaveFence/);
     press(s, /^travel/);
-    expect(s.undoDepth()).toBe(0);
+    expect(s.undoDepth()).toBe(difficulty === "regular" ? from + 2 : 0);
   });
 
   it("a card taken after a fight can be put back from the chart", () => {
