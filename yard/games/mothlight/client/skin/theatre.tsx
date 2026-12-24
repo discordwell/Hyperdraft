@@ -48,8 +48,8 @@ import { STILL, makeSway, pressed, sends, strikes, thrown } from "./sway.ts";
 
 /** How close the one who strikes and the one struck come, from middle to middle, in heights of both. */
 const NEAR = 0.34;
-/** How much of its width a figure keeps inside the stage's edge, in heights of its own, however hard it is thrown. */
-const EDGE = 0.4;
+/** How much of its width a figure keeps inside the stage's edge, in heights of its own, however hard it is thrown: a foe, and Pip with his wings out, who went half out of the picture (from film, 2026-12-24). */
+const EDGE = 0.46, WINGS = 0.68;
 /** How long the last picture of an open page takes to go once a fight stands in its place, in ms. */
 const GONE_MS = 520;
 /** Lays what `of` shows now over it, under `under`, and lets it go: opened by Pip's light where he `flies`. In the task it was drawn in, or there is nothing to copy. */
@@ -420,7 +420,7 @@ export function Crossing(props: StageProps) {
 
     /** Where its blows, and those on it, have a figure stand off its place: never out of the picture. */
     function offOf(rig: Rig, t: number, reduced: boolean, size: number, w: number) {
-      const off = reduced ? STILL : sway.at(t, rig.who), x = rig.side * off.ahead * size, home = rig.slot.at(t), room = Math.max(0, w - EDGE * size - home), left = Math.min(0, EDGE * size - home);
+      const off = reduced ? STILL : sway.at(t, rig.who), x = rig.side * off.ahead * size, home = rig.slot.at(t), edge = (rig.who === HERO ? WINGS : EDGE) * size, room = Math.max(0, w - edge - home), left = Math.min(0, edge - home);
       return { ...off, x: Math.min(room, Math.max(left, x)) };
     }
 
