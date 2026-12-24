@@ -24,8 +24,8 @@ import { hatOf } from "./rail/ride.ts";
 import { becomes } from "./table.tsx";
 import { climbsHere } from "./words.tsx";
 
-/** Who climbs onto a carriage as this turn ends: the kind that comes, and what the page says of it there. */
-export type Claim = { readonly comes: string; readonly words: TipWords };
+/** Who climbs onto a carriage as this turn ends: the kind that comes, whether the carriage works on under it (then it keeps its colour), and what the page says of it there. */
+export type Claim = { readonly comes: string; readonly works: boolean; readonly words: TipWords };
 
 /** The carriages foes climb onto in place of those the turn fells, by flatcar. One who finds no carriage to stand on claims none. */
 export function claimsOf(turn: TurnAhead | null, foes: readonly { readonly uid: unknown; readonly enemy: unknown; readonly name: string }[]): ReadonlyMap<number, Claim> {
@@ -33,8 +33,9 @@ export function claimsOf(turn: TurnAhead | null, foes: readonly { readonly uid: 
     foes.flatMap((e) => {
       const comes = becomes(turn, e.uid as number, String(e.enemy));
       if (comes === null || comes.on === null) return [];
-      const line = isRider(String(e.enemy)) ? climbsHere("the Devil", "he") : climbsHere(e.name.replace(/^The /, "the "), "it");
-      return [[comes.on, { comes: comes.key, words: { title: String((game.content.enemies[comes.key as never] as { readonly name: string } | undefined)?.name ?? comes.key), line } }] as const];
+      const works = turn!.worksBoarded;
+      const line = isRider(String(e.enemy)) ? climbsHere("the Devil", "he", works) : climbsHere(e.name.replace(/^The /, "the "), "it", works);
+      return [[comes.on, { comes: comes.key, works, words: { title: String((game.content.enemies[comes.key as never] as { readonly name: string } | undefined)?.name ?? comes.key), line } }] as const];
     }),
   );
 }

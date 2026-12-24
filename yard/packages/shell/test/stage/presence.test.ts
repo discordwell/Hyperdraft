@@ -216,6 +216,17 @@ describe("a fight's start on the stage", () => {
     expect(d.present(0)).toEqual(["e1", "e2", "hero"]);
   });
 
+  // Regression (played on a slow machine, 2026-12-24): last-train's Devil gets up and climbs onto a carriage. The page
+  // stood still from the one to the other, so the first frame with him had him up there, and his plate, his health and
+  // what he meant to do never came.
+  it("counts one who came in and climbed onto another before a frame was drawn", () => {
+    const d = staged();
+    for (let t = 0; t <= 3000; t += 16) d.present(t);
+    d.beat({ beat: "arrive", who: "e3", from: "right" }, 3000, 350, []);
+    d.place(scene([{ id: "e1" }, { id: "e2" }, { id: "e3", x: 1200, rides: "e2" }]), 4000, true);
+    expect(d.present(4016)).toContain("e3");
+  });
+
   it("goes on walking a figure in when its own arrival lands mid-walk, never sending it back to the edge", () => {
     const d = staged();
     const mid = xAt(d, "e1", 300);
