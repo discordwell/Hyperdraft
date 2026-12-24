@@ -292,15 +292,15 @@ describe("P-lode: the lode road's cards", () => {
 });
 
 describe("P-lode: the words and the leaf of the dig's ops, and the lode's term (their lines: client/test/pool-lines.test.tsx)", () => {
-  const say = (tier: Tier): Say => ({ spike: false, grows: 0, beside: false, edges: "Pick", starter: 1, tier, own: tier, t, n: (s) => amountAt(t, s, tier, tier) });
+  const say = (tier: Tier): Say => ({ spike: false, grows: 0, beside: false, each: "", edges: "Pick", starter: 1, tier, own: tier, t, n: (s) => amountAt(t, s, tier, tier) });
   const words = (op: CourseOp, tier: Tier = 1): string => (DIG_OPS[op.op as keyof typeof DIG_OPS].words as (op: CourseOp, s: Say) => string)(op, say(tier));
 
   it("each op says what it does at its tier, seamAdd its ore by D", () => {
-    expect(words({ op: "faceAt", at: "next" })).toBe("if the next card digs, it digs where it lies, as beyond the seam");
-    expect(words({ op: "digAll" })).toBe("dig all the ore left in any seam. It counts as beyond the seam");
+    expect(words({ op: "faceAt", at: "next" })).toBe("if the next card digs, it digs where it lies");
+    expect(words({ op: "digAll" })).toBe("dig all the ore that is left, from any block");
     expect([words({ op: "seamAdd", d: 1 }, 1), words({ op: "seamAdd", d: 1 }, 4)].map((w) => w.split(";")[0])).toEqual(["the seam gains 2 ore", "the seam gains 7 ore"]);
-    expect(words({ op: "oreExtra", n: 1 })).toContain("puts one more in your pack");
-    expect([1, 2, 3].map((n) => words({ op: "oreAgain", n }).split(" counts ")[1])).toEqual(["once more, as beyond the seam", "twice more, as beyond the seam", "3 more times, as beyond the seam"]);
+    expect(words({ op: "oreExtra", n: 1 })).toBe("each ore you dig brings one more, silently");
+    expect([1, 2, 3].map((n) => words({ op: "oreAgain", n }))).toEqual(["twice", "3 times", "4 times"].map((x) => `your cards count each ore you dig ${x}`));
   });
 
   it("the cards whose ops are all the dig's read whole, each within the words a face holds (target cards.words)", () => {
@@ -312,8 +312,8 @@ describe("P-lode: the words and the leaf of the dig's ops, and the lode's term (
 
   it("a digger's sentence says a deep digger digs any metal, and what it does as it digs", () => {
     const opWords = (op: CourseOp): string => (op.op === "guard" ? `you gain Guard ${M()}` : op.op);
-    expect(digWords(KINDS.auger.course, 4, "if it is no more than one metal softer than the seam", opWords)).toBe("Laid on the seam's face, it digs 4 ore instead from a seam of any metal");
-    expect(digWords({ kind: "edge", digs: 1, onFace: [{ op: "guard", size: size(1) }], ops: [] }, 2, "if it is hard enough", opWords)).toBe(`Laid on the seam's face, it digs 2 ore instead if it is hard enough, and you gain Guard ${M()}`);
+    expect(digWords(KINDS.auger.course, 4, "if it is no more than one metal softer than the seam", opWords)).toBe("Laid on the last block, it digs 4 ore instead from a seam of any metal");
+    expect(digWords({ kind: "edge", digs: 1, onFace: [{ op: "guard", size: size(1) }], ops: [] }, 2, "if it is hard enough", opWords)).toBe(`Laid on the last block, it digs 2 ore instead if it is hard enough, and you gain Guard ${M()}`);
   });
 
   it("the leaf: Ore Cart is worth its ore while the seam holds ore and nothing once it is out; Mother Lode and the moves nothing standing", () => {

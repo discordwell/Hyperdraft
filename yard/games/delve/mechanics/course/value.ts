@@ -220,11 +220,14 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
  * Tor, who then ended 95 of 283 runs in place of 35 of 277.
  */
 const WAIT_HP = 0.16;
+/** What each harder hit of his is worth beside it: he strikes about three times before a deck fells him (2026-12-23, reckoned and not counted). */
+const WAIT_HIT = 3;
 
 /** What digging on is worth between fights (course/digon.ts), in health: its ore's, less what the one who waits has more for it. */
 export function digOnWorth(game: Game, run: RunState, d: { readonly ore: number; readonly more: OneMore }): number {
   const place = PLACES[Math.min(Math.max(run.act, 1), PLACES.length) - 1]!;
-  return d.ore * orePrice(game, run, place) - WAIT_HP * (d.more.who.hp - (d.more.was?.hp ?? 0));
+  const { who, was } = d.more;
+  return d.ore * orePrice(game, run, place) - WAIT_HP * (who.hp - (was?.hp ?? 0)) - WAIT_HIT * (who.rise - (was?.rise ?? 0));
 }
 
 /** The ore the pack will be paid for this fight as it stands: all of it by the ore; under "whole" the seam's share dug. */
@@ -703,7 +706,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
       let room = 0;
       for (const tp of tempers) {
         const right = temperRoom(tp, c, nextAlone(tp));
-        const lift = temperTiers(t, Math.min(right, inHand), false, tp.stood ?? 0);
+        const lift = temperTiers(t, Math.min(right, inHand), false, tp.stood ?? 0, tp.tier);
         tiers = t.temperCopies === "add" ? tiers + lift : Math.max(tiers, lift);
         room = Math.max(room, right);
       }

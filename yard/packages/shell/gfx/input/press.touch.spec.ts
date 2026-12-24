@@ -102,6 +102,18 @@ test("a thing too dear gives to both sides once and says why where it is pressed
   expect(await seen()).toEqual([]);
 });
 
+// A raised card is drawn over its row, and its control lies under it unseen (ui/hand/Hand.tsx).
+test("a card of the hand that can go nowhere shakes where it is seen: its raised picture, pressed there or in its row", async ({ page }) => {
+  const seen = await open(page);
+  await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<div data-raised="4" id="raised" aria-disabled="true" style="position: absolute; left: 320px; top: 100px; width: 60px; height: 160px"></div>`));
+  await page.mouse.click(350, 180);
+  expect(await seen()).toEqual(["shakes raised"]);
+  await page.mouse.click(200, 160);
+  expect(await seen()).toEqual(["shakes raised"]);
+  await page.touchscreen.tap(350, 180);
+  expect(await seen()).toEqual([]);
+});
+
 test("a finger's tap is answered as it lifts, one that scrolls the page is not, and a card of the hand is only read", async ({ page }) => {
   const seen = await open(page);
   await page.touchscreen.tap(230, 90);

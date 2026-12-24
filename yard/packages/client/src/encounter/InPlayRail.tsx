@@ -23,8 +23,8 @@ import { MAX_AT_REST } from "../shared/hooks/words.ts";
 /** A text's words as the word counter counts them (shared/hooks/words.ts): tokens with a letter in them. */
 const wordsIn = (t: string): number => t.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
 
-/** The fight screen's words at rest besides the hand, the rail's names and the steps' names: ACT, HARD, END TURN, IN PLAY, and two for a Scene's label. */
-const SCREEN_WORDS = (hard: boolean): number => 1 + (hard ? 1 : 0) + 2 + 2 + 2;
+/** The fight screen's words at rest besides the hand, the rail's names and the steps' names: ACT, HARD, END TURN, and two for a Scene's label. */
+const SCREEN_WORDS = (hard: boolean): number => 1 + (hard ? 1 : 0) + 2 + 2;
 
 /**
  * How many Habits the rail names at rest (at least one, at most four): as many as keep the fight screen's words at rest
@@ -51,23 +51,17 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
   };
   const open = enc.beats.find((b) => b.state === "open");
   const named = railShown(pv.habits.map(name), props.m.hand.map((h) => name(h.uid)), open?.steps.map((x) => x.name) ?? [], snap.obs?.run.difficulty === "hard");
-  // As many rows as the rail's height holds under IN PLAY; on a phone each is a tap tall, and MORE's row is kept when any fold.
-  const rows = Math.floor((layout.inPlay.h - RAIL.head) / (phone ? PHONE.tap + 4 : RAIL.row));
+  // As many rows as the rail's height holds; on a phone each is a tap tall, and MORE's row is kept when any fold.
+  const rows = Math.floor(layout.inPlay.h / (phone ? PHONE.tap + 4 : RAIL.row));
   // On a desk MORE stands under a name, never alone at the head of a column.
   const alone = !phone && rows > 1 && named > 1 && pv.habits.length > named && named % rows === 0;
   const shown = !phone ? named - (alone ? 1 : 0) : pv.habits.length <= Math.min(named, rows) ? pv.habits.length : Math.max(0, Math.min(named, rows - 1));
   // On a desk the names that find no room under the first go on in a second column.
   const flow: CSSProperties = phone
     ? { display: "flex", flexDirection: "column", maxHeight: layout.inPlay.h, overflow: "hidden" }
-    : { display: "grid", gridAutoFlow: "column", gridTemplateRows: `repeat(${1 + Math.max(1, rows)}, auto)`, gridAutoColumns: layout.inPlay.w, justifyContent: "start", width: "max-content" };
+    : { display: "grid", gridAutoFlow: "column", gridTemplateRows: `repeat(${Math.max(1, rows)}, auto)`, gridAutoColumns: layout.inPlay.w, justifyContent: "start", width: "max-content" };
   return (
-    <div data-region="in-play" style={at(layout.inPlay, { gap: 4, zIndex: "var(--z-live)", height: "auto", ...flow })}>
-      {/* On a phone with those who owe you one under it, there may be room for the count alone, which says it. */}
-      {shown > 0 && (
-        <div className="enc-line enc-panel" style={{ alignSelf: "flex-start", justifySelf: "start", padding: "0 4px", boxShadow: "none" }}>
-          IN PLAY
-        </div>
-      )}
+    <div data-region="in-play" role="group" aria-label="In play" style={at(layout.inPlay, { gap: 4, zIndex: "var(--z-live)", height: "auto", ...flow })}>
       {pv.habits.slice(0, shown).map((uid) => (
         <Habit key={uid} uid={uid} face={faceOf(uid)} />
       ))}

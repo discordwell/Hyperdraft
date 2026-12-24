@@ -4,7 +4,7 @@ import { inSlices } from '../ship/slices.ts';
 import { under } from '../client/her-layer.tsx';
 import { clamp, herBack, picture } from './art.ts';
 import { FLANK } from './flank.ts';
-import { gripIn, gripOf, type Held, type Own, ownIn, ownOf } from './grips.ts';
+import { gripIn, gripOf, grownOf, type Held, type Own, ownIn, ownOf } from './grips.ts';
 import { type Colour, inSkin, type Tones } from './hide.ts';
 import { boom, coloursAt, DARK, type Drawn, jib, KNUCKLES, plumb, slender, THICK } from './jib.ts';
 
@@ -78,10 +78,10 @@ function itself(c: HTMLCanvasElement, g: Own): Grip {
   const dots = dotsOf(c).filter(([x]) => x > g.whole[0]), ys = dots.map(([, y]) => y), far = Math.max(...dots.map(([x]) => x)) - g.whole[0], across = Math.max(...ys) - Math.min(...ys), less = Math.max(SMALLEST, Math.min(1, (LONGEST * g.knuckles) / far, (BROADEST * g.knuckles) / across)), wide = g.knuckles / less;
   return { wrist: g.wrist, whole: g.whole, palm: [g.whole[0] + FROM_WRIST * wide, g.whole[1]], wide, hand: Math.max(g.whole[0] + 30, g.heel[0]), own: true, over: g.over ?? [g.whole[0] + OF_PALM * wide, g.whole[1]] };
 }
-/** The hand an arm of hers ends in, with this part or, where no hand is painted with it, empty: for a page that draws her arms itself (`limbs.ts`). */
+/** The hand an arm of hers ends in, with this part, or the one she has grown, shown for what it is, or, where neither is painted, empty: for a page that draws her arms itself (`limbs.ts`). */
 export type Ends = Shaped & { readonly grip: Grip };
 export async function handWith(part: string | null, bare: 'hand-rest' | 'bare-open'): Promise<Ends> {
-  if (part === null || gripOf(part) === null) return { ...shaped(await picture(bare), HANDS[bare]), grip: HANDS[bare] };
+  if (part === null || (gripOf(part) === null && grownOf(part) === null)) return { ...shaped(await picture(bare), HANDS[bare]), grip: HANDS[bare] };
   const { picture: im, held } = await gripIn(part), grip = withPart(held); return { ...shaped(im, grip), grip };
 }
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {

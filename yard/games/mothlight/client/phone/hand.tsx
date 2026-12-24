@@ -9,9 +9,11 @@ import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import type { Says } from "../../../../packages/shell/src/page.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
+import { whenHeld } from "../../../../packages/shell/src/ui/hold.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Lock } from "../locks.tsx";
 import type { HandCard } from "../table.tsx";
@@ -105,11 +107,32 @@ export function Rest({ card, width, live }: { readonly card: HandCard; readonly 
           ))
         )}
       </span>
-      <span ref={name} data-spine-name="" className="display ph-name">
+      <span ref={name} data-spine-name="" className="display ph-name" data-wide={width >= 78 ? "" : undefined}>
         {broken ? words.map(halved).join(" ") : words.length > 2 ? onTwo(words) : title}
       </span>
     </span>
   );
+}
+
+/** How long a finger stands on a card before that is lifted under it, in ms, and how far it may stray meanwhile, in window px. */
+const HELD_MS = 300, STRAY = 6;
+
+/** Lifts the card a finger is held on while it is still down, and it stays up as it is let go; before that the finger drags or taps. */
+function liftsHeld(e: PointerEvent, lift: () => void): void {
+  const { pointerId: id, clientX: x, clientY: y } = e, all = { capture: true } as const;
+  let held = false;
+  const callOff = whenHeld(e.timeStamp, HELD_MS, () => { held = true; lift(); });
+  const move = (m: globalThis.PointerEvent): void => { if (m.pointerId === id && !held && Math.hypot(m.clientX - x, m.clientY - y) >= STRAY) stop(); };
+  const up = (u: globalThis.PointerEvent): void => { if (u.pointerId !== id) return; if (held) swallowReleaseClick(); stop(); };
+  const stop = (): void => {
+    callOff();
+    window.removeEventListener("pointermove", move, all);
+    window.removeEventListener("pointerup", up, all);
+    window.removeEventListener("pointercancel", stop, all);
+  };
+  window.addEventListener("pointermove", move, all);
+  window.addEventListener("pointerup", up, all);
+  window.addEventListener("pointercancel", stop, all);
 }
 
 export function HandCardButton(props: {
@@ -128,9 +151,10 @@ export function HandCardButton(props: {
   readonly onDrag: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
 }) {
   const { card, slot: r } = props;
-  // However long it is held, the face opens no words of its own: let go, the card is lifted, and the large one says them all.
+  // However long it is held, the face opens no words of its own: the card is lifted, and the large one says them all. It
+  // was only as the finger let go: a second's hold showed nothing (filmed 2026-12-23).
   return (
-    <div className="ph-slot" data-uid={card.uid} data-cant={props.low ? "true" : undefined} onPointerDown={(e) => tips.touchCancel(e)} data-tip-through="" data-flies="" data-lifted={props.lifted ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
+    <div className="ph-slot" data-uid={card.uid} data-cant={props.low ? "true" : undefined} onPointerDown={(e) => { tips.touchCancel(e); if (e.pointerType === "touch" && !props.lifted) liftsHeld(e, props.onPick); }} data-tip-through="" data-flies="" data-lifted={props.lifted ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
       <UiButton control="aim" label={card.name} selected={props.lifted} onClick={props.onPick} attrs={{ "data-fan": "hand" }} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0 }}>
         <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
       </UiButton>

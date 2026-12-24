@@ -29,7 +29,7 @@ export const tenCards: Fight = {
   kase: {
     id: CASE, name: "Ten Cards", act: 3, tier: "normal", street: false,
     dealt: CARDS, shut: true,
-    mech: says(`${CARDS} cards, no more to draw. In the dark each counts 1 on the lid, and so does ${PUSH} energy. He takes a card every turn.`, "A card is 1, and he takes 1", { energy: { price: PUSH }, rule: { id: "ten_cards", cards: CARDS, lid: LID } }),
+    mech: says(`${CARDS} cards, no more to draw. In the dark each counts 1 on the lid, and so does ${PUSH} energy. He takes a card every turn.`, "A card is 1, and he takes 1", { pic: "taken", n: 1 }, { energy: { price: PUSH }, rule: { id: "ten_cards", cards: CARDS, lid: LID } }),
     place: ownPlate(CASE),
     opening: null,
     people: [],

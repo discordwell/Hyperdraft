@@ -12,6 +12,8 @@ import { SWORD } from "../../skin/hunters.ts";
 import type { BladeAt } from "./boss.ts";
 import { INSIDE, WHISK, heldIn, inFlight, jawsOf, mawOf, onHolder, seatOf } from "./boss.ts";
 import type { Figure } from "./cast.ts";
+import { drawFlat } from "./cast.ts";
+import { lampOf } from "./end.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
@@ -19,12 +21,14 @@ import { herself, paintHoldOver, paintHoldUnder, paintHoldWater } from "./skin-h
 import { tipOf } from "./skin-own.ts";
 import { paintPackOver, paintPackUnder, paintPackWater } from "./skin-gloves.ts";
 import type { G } from "./skin-paint.ts";
-import { sign, strand } from "./skin-paint.ts";
+import { WATER, sign, strand } from "./skin-paint.ts";
 import { berth, placesOfSix, postOf } from "./stand.ts";
 
 const BOSS = {
   /** The water black round one whose light has gone out, blood in it round one that has risen, and white as a sword breaks. */
   black: (a: number): string => `rgba(4,6,16,${a})`,
+  /** One of Carmine's pack that stands off in the murk. */
+  pack: "#8c2f45",
   blood: (a: number): string => `rgba(74,4,22,${a})`,
   white: (a: number): string => `rgba(255,255,250,${a})`,
   lamp: (a: number): string => `rgba(214,255,170,${a})`,
@@ -151,7 +155,8 @@ function lampLight(g: G, s: Scene, H: Actor): void {
   }
   const at = tipOf(s, H);
   const flare = Math.max(0, 1 - (clock - boss.flare) / 0.32) * (clock >= boss.flare ? 1 : 0);
-  const on = Math.max(lit > 0.02 ? 0.24 + 0.76 * lit : 0, flare * 1.5);
+  const ends = H.end === null || H.end.dark === undefined || s.calm ? 0 : lampOf(H.end, clock).lamp;
+  const on = Math.max(H.end === null && lit > 0.02 ? 0.24 + 0.76 * lit : 0, flare * 1.5, ends * 1.2);
   if (on < 0.02) return;
   const gives = !goes ? 1 : s.calm ? 0.2 : 0.2 + 0.16 * Math.max(0, Math.sin(clock * 19) * Math.sin(clock * 7.3));
   const R = (150 + 330 * on) * (s.calm ? 1 : 1 + 0.025 * Math.sin(clock * 2.1));
@@ -367,6 +372,36 @@ export function paintBossWater(g: G, s: Scene, act: Act): void {
   }
 }
 
+/**
+ * Carmine is beaten in front of his pack, and the pack leaves him: they stand round him in the murk, red as he was, as he
+ * blanches; then one after another goes pale as well, turns its back and is off, and he lies there alone.
+ */
+function leavesHim(g: G, s: Scene, H: Actor, act: Act): void {
+  const n = 15;
+  const { m } = s;
+  // Their pictures are made before they are wanted.
+  if (H.end === null || s.calm) return [BOSS.pack, WATER.pale].forEach((ink) => drawFlat(g, { art: "pack_squid", x: 0, y: 0, h: 10, rot: 0, f: 1, roll: 0 }, act, 0, ink));
+  const { from, at, hold, secs } = H.end;
+  const t = s.clock - at - hold;
+  if (t < 0) return;
+  const p = t / (secs - hold);
+  for (let i = 0; i < n; i++) {
+    const [die, two] = [dice(i, 21), dice(i, 22)];
+    const x = m.W * (0.34 + 0.64 * ((i + 0.6 * die) / n)), y = m.H * (0.12 + 0.44 * dice(i, 23));
+    const h = 40 + 34 * two;
+    const way = Math.atan2(y - from.y - 60 - 160 * die, x - from.x || 1);
+    // In jets: a stroke, and it glides, and another.
+    const gone = Math.max(0, p - 0.42 - 0.5 * die);
+    const swum = 520 * gone + 46 * Math.sin(gone * 16) * smooth(0, 0.1, gone);
+    const f = x < from.x ? 1 : -1;
+    const q = { art: "pack_squid", x: x + Math.cos(way) * swum, y: y + 5 * Math.sin(s.clock * 1.3 + i) + Math.sin(way) * swum, h: h * (1 - 0.12 * Math.sin(gone * 16)), rot: f * 0.12 * Math.sin(s.clock + i) + 0.5 * f * Math.sin(-way) * smooth(0, 0.12, gone), f, roll: 0 };
+    const seen = 0.62 * smooth(0.04 * i * die, 0.24 + 0.2 * die, p) * (1 - smooth(0.55, 1.15, gone));
+    const pales = smooth(-0.1, 0.02, p - 0.42 - 0.5 * die);
+    drawFlat(g, q, act, seen * (1 - pales), BOSS.pack);
+    drawFlat(g, q, act, seen * pales, WATER.pale);
+  }
+}
+
 /** Under the animals, over the lanes. */
 export function paintBossUnder(g: G, s: Scene, act: Act): void {
   const H = hunterOf(s);
@@ -375,7 +410,10 @@ export function paintBossUnder(g: G, s: Scene, act: Act): void {
   if (word === "blood") paintPackUnder(g, s, act);
   if (H === undefined || H.gone) return;
   if (word === "mouth") lines(g, s, H);
-  if (word === "smallest") packed(g, s);
+  if (word === "smallest") {
+    packed(g, s);
+    leavesHim(g, s, H, act);
+  }
 }
 
 export function paintBossOver(g: G, s: Scene, act: Act): void {

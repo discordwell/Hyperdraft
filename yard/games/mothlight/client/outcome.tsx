@@ -139,7 +139,7 @@ export function Loss({ at, lost, falls = false, block = null, gets = [] }: { rea
 }
 
 /** Whose mouth holds cards, by the mark on its plate: where the middle of it is from its feet, and how large a card is in it, in its heights. */
-const MOUTHS: Readonly<Record<string, { readonly x: number; readonly y: number; readonly w: number }>> = { "foe-swallows": { x: -0.95, y: -0.71, w: 0.02 }, "foe-thief": { x: -0.456, y: -0.34, w: 0.16 } };
+const MOUTHS: Readonly<Record<string, { readonly x: number; readonly y: number; readonly w: number }>> = { "foe-swallows": { x: -0.95, y: -0.71, w: 0.02 }, "foe-thief": { x: -0.456, y: -0.34, w: 0.16 }, "foe-buries": { x: -0.6, y: -0.3, w: 0.12 } };
 
 /** The page's place for what the thief `id` holds: each its own, for two may rob you at once. */
 export const beakOf = (id: string): string => `beak-${id}`;

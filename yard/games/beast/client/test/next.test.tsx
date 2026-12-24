@@ -27,14 +27,14 @@ describe("the pictures that come next", () => {
     expect(INTRO.screens!.map((s) => s.picture)).toEqual(([1, 2, 3] as const).map((n) => ART.intro(n)));
     expect(list.slice(0, intro.length)).toEqual(intro);
     const opens = [art.picture(ART.hall), art.figure("hero", "idle"), idle("beast_moth"), idle("beast_guard")].map((u) => at(list, u));
-    const close = at(list, art.picture("panel/act1_close"));
+    const close = at(list, filesOf(art, ART.close(1))[0]!);
     expect(Math.max(...opens)).toBeLessThan(close);
     expect(close).toBeLessThan(at(list, art.picture("bg/cells/laundry")));
   });
 
   it("where the 3D stage draws the room and its things: the story before the stage's pictures", () => {
     const list = nextPictures(runOn(1), false);
-    const close = at(list, art.picture("panel/act1_close"));
+    const close = at(list, filesOf(art, ART.close(1))[0]!);
     expect(close).toBeLessThan(at(list, art.figure("hero", "attack")));
     expect(close).toBeLessThan(at(list, art.picture("bg/cells/laundry")));
   });

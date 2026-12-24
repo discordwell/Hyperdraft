@@ -48,7 +48,7 @@ function pile<T>(seed: Seed, act: ActNo, place: string, all: readonly T[], idsOf
 }
 
 /** The run's deal, or undefined where nothing is dealt: no place has two for it and no last run is known. */
-export function dealFor(game: Game, setup: { readonly seed: Seed; readonly difficulty: Difficulty; readonly met?: MetCases; readonly runsPlayed?: number }): Deal | undefined {
+export function dealFor(game: Game, setup: { readonly seed: Seed; readonly difficulty: Difficulty; readonly met?: MetCases; readonly runsPlayed?: number; readonly opened?: readonly CaseId[] }): Deal | undefined {
   const met = setup.met ?? {};
   const places: Partial<Record<ActNo, DealtPlaces>> = {};
   for (const act of game.content.acts) {
@@ -70,7 +70,8 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
   const isRelic = (id: string): boolean => game.content.relics[id as RelicId] !== undefined;
   const relics = lastMet.filter(isRelic) as RelicId[];
   const last = lastMet.filter((id) => !isRelic(id)) as CaseId[];
-  return Object.keys(places).length === 0 && lastMet.length === 0 ? undefined : { places, last, ...(relics.length === 0 ? {} : { relics }) };
+  const opened = setup.opened ?? [];
+  return Object.keys(places).length === 0 && lastMet.length === 0 && opened.length === 0 ? undefined : { places, last, ...(relics.length === 0 ? {} : { relics }), ...(opened.length === 0 ? {} : { opened }) };
 }
 
 /** The cases this run met, each one closed and the one it was lost in, the callers, and the relics of its first choice. */

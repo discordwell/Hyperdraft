@@ -18,6 +18,7 @@ import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
 import { firstScripts, weighsFirstScene } from "./scripts/first-scene.ts";
 import { bodyOutlines, madeBodies } from "./scripts/made-bodies.ts";
+import { firstAgain } from "./src/run/first-again.ts";
 import { titleWaits } from "./src/run/waiting.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
@@ -145,6 +146,11 @@ function titleFace(): Plugin {
   };
 }
 
+/** The page asks again for its first script and sheet when they fail (src/run/first-again.ts): it listens before either is asked for. */
+function firstFiles(): Plugin {
+  return { name: "yard-first-again", apply: "build", transformIndexHtml: { order: "post", handler: (html) => html.replace("</title>", () => `</title>\n    <script>${firstAgain}</script>`) } };
+}
+
 /**
  * Tells the first script where what comes after it is (src/main.tsx `game`): the game's own script, and the place a first
  * run opens on. And the other scripts a run's first scene waits for, which a tab left open on an older build has ready
@@ -175,7 +181,7 @@ const COMMIT = buildCommit();
 
 export default defineConfig(async ({ command }) => ({
   base: "./",
-  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), comesNext(), buildFile(COMMIT), weighsFirstScene(PUBLIC, carries.opens)],
+  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), firstFiles(), comesNext(), buildFile(COMMIT), weighsFirstScene(PUBLIC, carries.opens)],
   define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(COMMIT), ...(command === "serve" ? await inDev() : {}) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },

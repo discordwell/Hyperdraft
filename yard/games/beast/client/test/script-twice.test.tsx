@@ -12,40 +12,25 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { FIGHT_TURNS, ON_ENTER, SCRIPT } from "../../content/act3/script.ts";
-import { GATE_DECKS } from "../../content/gate-decks.ts";
-import { game } from "../../content/index.ts";
-import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
+import { audio } from "../audio.ts";
 import { DRESS } from "../dress.tsx";
-import { beforeGate } from "../gate.ts";
 import client from "../index.tsx";
 import { ScriptOver } from "../script-stage.tsx";
-import { STANDS } from "../script-lines.ts";
+import { CLOSE, NOTHING, STANDS } from "../script-lines.ts";
 import { cutOf } from "../script-shots.ts";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
+import { stanced } from "../skin/foe-acts.ts";
 import { lidNow, lidOf } from "../skin/lid.ts";
 import { enterDown, mouthOf } from "../skin/saying.ts";
 import { fightLayout, sceneWith, standing } from "../table.tsx";
+import { cageBursts, caughtPart, press } from "./last-room.ts";
 import { openDocument } from "./small-dom.ts";
 
 const FRAME = 50;
 
-/** SCP-3125's part caught, the turn that shuts it in still to end, and he strong enough to stand through the script whatever hits him. */
-function caughtPart(): BeastState {
-  const e = client.engine;
-  const press = (s: BeastState, start: string): BeastState => {
-    const r = e.step(s, e.legal(e.observe(s)).find((l) => (l.key as string).startsWith(start))!.key);
-    if (!r.ok) throw new Error(r.reason);
-    return r.state;
-  };
-  const caught = (s: BeastState): BeastState => edit(s, (es, c) => { es.run.hp = es.run.maxHp = 9999; for (const x of es.enc.enemies) putIn(es, c, x.uid); c.bars = 200; }, game) as BeastState;
-  let s = press(caught(press(beforeGate(11, GATE_DECKS[0]!) as BeastState, "travel:")), "endTurn:press");
-  s = press(caught(press(s, "endTurn:press")), "endTurn:press");
-  return caught(press(s, "endTurn:enter"));
-}
-
 /** What the script shows at a moment: its words, the lid, their mouths and the key, and the room as the stage is told to draw it. */
-type Shown = { readonly turn: number; readonly at: number; readonly says: readonly string[]; readonly lid: string; readonly key: number; readonly mouths: number; readonly room: string };
+type Shown = { readonly turn: number; readonly at: number; readonly says: readonly string[]; readonly lid: string; readonly key: number; readonly mouths: number; readonly room: string; readonly sounds: readonly string[] };
 type Heard = { readonly turn: number; readonly at: number; readonly event: GameEvent };
 
 const box = boxFor({ w: 1728, h: 934 }, "desk");
@@ -53,7 +38,7 @@ if (!box.ok) throw new Error("no box");
 
 describe("the last room's script, played through", () => {
   const from = caughtPart();
-  let page!: { readonly play: (hurries?: boolean) => Promise<{ readonly shown: readonly Shown[]; readonly heard: readonly Heard[] }> };
+  let page!: { readonly play: (hurries?: boolean, start?: BeastState, first?: number, last?: number) => Promise<{ readonly shown: readonly Shown[]; readonly heard: readonly Heard[] }> };
   let first!: Awaited<ReturnType<typeof page.play>>;
 
   beforeAll(async () => {
@@ -70,7 +55,7 @@ describe("the last room's script, played through", () => {
         const things = standing(m).map((x) => ({ uid: x.uid, enemy: x.enemy }));
         root.render(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ScriptOver, { m, cut, l, things, room: l.window })));
       });
-    const play = async (hurries = false) => {
+    const play = async (hurries = false, start = from, opens = 1, ends = 8) => {
       const shown: Shown[] = [], heard: Heard[] = [];
       let turn = 0, began = clock.now();
       const stop = store.replayer.subscribe((d: Delivered<Shape["event"]>) => {
@@ -78,14 +63,17 @@ describe("the last room's script, played through", () => {
       });
       /** The machine's own line is on the page and not whole yet. */
       const typing = (t: number): boolean => at.having("data-by").some((x) => x.attributes.get("data-by") === "terminal" && !x.textContent.includes(SCRIPT[t]!.at(-1)!.text));
+      let last: Model | null = null;
       const look = (): void => {
         const m = store.getSnapshot().model as Model;
-        shown.push({ turn, at: clock.now() - began, says: at.having("data-script-line").map((x) => x.textContent), lid: JSON.stringify(lidNow()), key: enterDown(), mouths: mouthOf("him", 1) + mouthOf("her", 1), room: JSON.stringify(sceneWith(DRESS)(m, box.box)) });
+        const sounds = last === null ? [] : [audio.model!(last as never, m as never) ?? []].flat().map((x) => x.sound);
+        last = m;
+        shown.push({ sounds, turn, at: clock.now() - began, says: at.having("data-script-line").map((x) => x.textContent), lid: JSON.stringify(lidNow()), key: enterDown(), mouths: mouthOf("him", 1) + mouthOf("her", 1), room: JSON.stringify(sceneWith(DRESS)(m, box.box)) });
       };
-      store.loadFixture(JSON.parse(JSON.stringify(from)) as BeastState);
+      store.loadFixture(JSON.parse(JSON.stringify(start)) as BeastState);
       await draw();
       look();
-      for (turn = 1; turn <= 8; turn++) {
+      for (turn = opens; turn <= ends; turn++) {
         began = clock.now();
         store.send({ kind: "act", key: "endTurn:press" as never });
         // Its lines go on beside his cards once the replay is done, and are over in ten seconds.
@@ -126,12 +114,39 @@ describe("the last room's script, played through", () => {
     }
   });
 
+  // Regression (the last fight, filmed whole, 2026-12-23): they stood whole in the room it came back to, and were all half gone at
+  // once, unheard, when his hand had been dealt; and still were where they had just burst out of the cage.
+  it("has the spiders thin as the close is over, heard once, and before his hand is dealt, also where they have just burst out", async () => {
+    const burst = await page.play(false, cageBursts(from), 8);
+    expect(burst.heard.some((x) => x.event.e === "mech" && x.event.ev === "burst")).toBe(true);
+    for (const { shown, heard } of [first, burst]) {
+      const at8 = shown.filter((x) => x.turn === 8), thin = stanced("", "thins");
+      const closes = when(heard, 8, (e) => e.e === "mech" && e.ev === "script");
+      const begins = at8.find((x) => x.room.includes(thin))!.at;
+      expect(begins).toBeGreaterThan(closes + CLOSE.down + NOTHING - FRAME);
+      expect(begins).toBeLessThanOrEqual(when(heard, 8, (e) => e.e === "cardMoved" && e.to === "hand") + FRAME);
+      expect(shown.filter((x) => x.sounds.includes("spider.gone")).map((x) => [x.turn, x.at])).toEqual([[8, begins]]);
+    }
+  });
+
   it("goes on at once where he presses while a line is typed, with the line whole", async () => {
     const { shown, heard } = await page.play(true);
     for (const turn of FIGHT_TURNS) {
       const lands = when(heard, turn, (e) => e.e === "arrived");
       expect(lands, `T${turn}`).toBeLessThan(when(first.heard, turn, (e) => e.e === "arrived") - STANDS);
       expect(shown.find((x) => x.turn === turn && x.at > lands)!.says, `T${turn}`).toContain(line(turn));
+    }
+  });
+
+  // Regression (filmed, 2026-12-23): loaded on T8, the camera's question was typed over the fight again for 1.6 s.
+  it("tells a turn's lines once: on a page loaded in it none of them stands again, and the next turn's are told", async () => {
+    let s = from;
+    for (let turn = 1; turn < 8; turn++) {
+      s = press(s, "endTurn:press");
+      if (turn !== 1 && turn !== 4 && turn !== 7) continue;
+      const { shown } = await page.play(false, s, turn + 1, turn + 1);
+      expect(shown[0]!.says, `loaded in T${turn}`).toEqual([]);
+      expect(shown.some((x) => x.says.includes(line(turn + 1))), `T${turn + 1} after it`).toBe(true);
     }
   });
 

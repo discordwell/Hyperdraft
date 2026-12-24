@@ -30,4 +30,12 @@ describe("the stage's resolution", () => {
     expect(stageResolution(1.5, 1, "phone")).toBe(1.5);
     expect(stageResolution(2, 0.9, "phone", "three", 712)).toBe(1.5);
   });
+
+  it("lets a 3D buffer asked for wider have the screen's own pixels up to that width, and leaves every other as it was", () => {
+    expect(stageResolution(2, 1, "desk", "three", 1728, 3456)).toBe(2);
+    expect(stageResolution(2, 1, "desk", "three", 2560, 3456)).toBeCloseTo(3456 / 2560, 6);
+    expect(stageResolution(1, 1, "desk", "three", 1728, 3456)).toBe(1);
+    expect(stageResolution(3, 1, "phone", "three", 844, 3456)).toBe(2);
+    expect(stageResolution(2, 1, "desk", "three", 1728)).toBeCloseTo(2048 / 1728, 6);
+  });
 });

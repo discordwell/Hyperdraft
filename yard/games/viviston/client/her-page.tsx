@@ -18,8 +18,6 @@ import { OnHer, Peeked, barOf, bodyOf, isPhone } from "./parts.tsx";
 import { point } from "./point.ts";
 import { sound } from "./sound/mouth.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { HerPage as LookHerPage } from "../look/her-page.tsx";
-import { wanted } from "../look/wanted.ts";
 import { StoryPage } from "./story.tsx";
 import { CITY } from "../wiki/words.ts";
 import { BERTH, HER, PAIR, SEAM } from "./words.ts";
@@ -31,8 +29,6 @@ export function HerPage(props: Props) {
   const { box, model, send } = props;
   const { obs, local } = model;
   useTouch(local.pair === null);
-  // What was pointed at on the page under this one is not on it.
-  useEffect(() => { point.leave(); return () => point.leave(); }, []);
   if (obs === null) return null;
   const phone = isPhone(box);
   const { w, h } = box.size;
@@ -44,7 +40,6 @@ export function HerPage(props: Props) {
   const { top } = table;
   const view = phone ? within(box, 48, top - 4) : within(box, 78, top - 12);
   const tile = fit(of.length, across, h - top - (phone ? 10 : 24), 1.02, phone ? 90 : 150, gap);
-  const close = (): void => send({ kind: "local", msg: { m: "look", look: null } });
   return (
     <div className="hf hf-over-all" data-form={box.form ?? "desk"} data-page="her" data-act={obs.act} style={{ width: w, height: h, ["--bar" as string]: `${barOf(box)}px` }}>
       <Water place="her" act={obs.act} />
@@ -53,7 +48,6 @@ export function HerPage(props: Props) {
       <div className="hf-her-top">
         <h1>{HER.title}</h1><small>{HER.deck(obs.deck.length)}. {!phone && HER.hint}</small>
         <span className="hf-her-crew">{obs.people.map((p) => <Aboard key={p.id} id={p.id} size={phone ? 26 : 48} />)}{obs.arms.map((a, i) => (a === "plain" ? null : <Arm key={i} kind={a} i={i} size={phone ? 24 : 40} />))}</span>
-        <button type="button" className="hf-plain" data-control="close" onClick={close}><Mark name="close" size={16} />{HER.close}</button>
       </div>
       <div className="hf-many" style={{ top, gap }}>
         {of.map(({ card, n }) => {
@@ -63,7 +57,6 @@ export function HerPage(props: Props) {
       </div>
       <OnHer box={box} obs={obs} send={send} />
       <Peeked box={box} />
-      {local.pair !== null && <Pair box={box} card={local.pair} send={send} />}
     </div>
   );
 }
@@ -121,10 +114,9 @@ function LastMeeting(props: Props) {
   );
 }
 
-/** Whatever is open over the page. */
+/** A scene over the page, or a part that is looked at. */
 export function Over(props: Props) {
   const { local } = props.model;
   if (local.meeting) return <LastMeeting {...props} />;
-  if (local.look === "her") return wanted ? <LookHerPage {...props} /> : <HerPage {...props} />;
   return local.pair === null ? null : <div className="hf" data-form={props.box.form ?? "desk"} data-page="pair" style={{ width: props.box.size.w, height: props.box.size.h }}><Pair box={props.box} card={local.pair} send={props.send} /></div>;
 }

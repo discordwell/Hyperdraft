@@ -65,4 +65,11 @@ words, with `key.png` beside them, and nothing else of this page:
 Each of her creatures does one thing a round: it strikes, or it stands in the way of a strike, or it eats and grows. Whoever guards does not
 hurt the hunter, and whoever strikes lets one through to Maren. No card and no keepsake takes the damage away for good.
 
+**What only this game does:** Creatures stay from turn to turn, and she sees every strike as an arm across the water before it falls and drags one of
+hers onto it. What sinks, theirs or hers, is food for those who are left. Any card can go into the ink instead, and the cloud stops one strike. A card
+she owns may stay at home. Her health is her eight arms, and Maren looks at the pointer. The map is what lives there.
+
+**What it leaves to others:** a block that is worked out as a number and gone next turn; attacks from a hand; a heart; a boss's name in large letters; a
+strip on top; discs and lines for a map; a page of three cards after a fight.
+
 What else he said of it, on single cards, controls and scenes, is in `docs/yard/BRIEF.md`: 5.85, 5.88, 5.91, 5.92, 5.97.

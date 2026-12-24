@@ -43,7 +43,7 @@ const people: readonly EnemyDef[] = [
 export const onTheBook: Fight = {
   kase: {
     id: ON_THE_BOOK, name: "On the Book", act: 2, tier: "normal", street: false,
-    mech: says(`Company Credit: ${ENERGY} energy, and you owe 1. Owe ${PAGE} and he collects, ${EACH} for each.`, `Owe ${PAGE} and he collects`, { gold: { price: FLOUR, steps: [stepKey("the_flour")], onceATurn: true } }),
+    mech: says(`Company Credit: ${ENERGY} energy, and you owe 1. Owe ${PAGE} and he collects, ${EACH} for each.`, `Owe ${PAGE} and he collects`, { pic: "paper", n: PAGE }, { gold: { price: FLOUR, steps: [stepKey("the_flour")], onceATurn: true } }),
     place: { plate: "bg/case/on_the_book", mirror: false, ways: [] },
     opening: null,
     people: [],

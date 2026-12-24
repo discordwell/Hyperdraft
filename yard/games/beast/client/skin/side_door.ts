@@ -29,9 +29,12 @@ const side_door: Build = ({ body, joint, move, turn, stands }) => {
   leaf.ball(steel, -59, -27, 5.4, 2.2);
   move(time => {
     const open = stands('let_in', time);
-    leaf.rotation.y = 1.95 * open;
-    // Whoever waits steps out in front of the frame.
-    all.position.z = open > THROUGH ? -200 : 0;
+    // Not past the frame: at the end of a full row the picture's edge is there (2026-12-23).
+    leaf.rotation.y = 1.3 * open;
+    // Whoever waits steps out in front of the frame, which stays where it is however the body sways.
+    const back = open > THROUGH ? 200 : 0;
+    all.position.x = back * Math.sin(body.rotation.y);
+    all.position.z = -back * Math.cos(body.rotation.y);
   });
 };
 

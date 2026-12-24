@@ -362,17 +362,17 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
   const takes = Math.max(0, n - shell);
   const bites = kin || ownBitten(es, s);
   oneThing(es, s, () => {
-    tell(es, s, FALL_EV.guard, Math.min(takes, room), { who, foe, cause, strike: strikeOf(es, s, e.uid) });
     if (kin && ownBites(es, s)) holes(g, Math.min(takes, room));
     else g.damage += takes;
     hurtFrom(g, cause);
+    tell(es, s, FALL_EV.guard, Math.min(takes, room), { who, foe, cause, strike: { ...strikeOf(es, s, e.uid), left: n } });
     if (o.gape) s.flags["gape"] = g.id;
     blowHeard(es, s, [...(bites ? hitsFoe(es, s, g, e, back) : []), { what: "struck", who, n: takes, foe, cause }]);
     shellBack(es, s, g, e.uid, Math.min(n, shell));
     if (o.threads > 0) sting(es, s, g, o.threads, cause, foe);
   });
   delete s.flags["gape"];
-  if (!kin && es.enc.outcome === null) ownHears(es, s, "met", g, s.flags[COMES] ?? 0, o.sword);
+  if (!kin && es.enc.outcome === null) ownHears(es, s, "met", g, s.flags[COMES] ?? 0, o.sword, s.flags["turn.strikes"] === 1);
   return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
 }
 
@@ -387,9 +387,9 @@ function bites(es: EncSim, s: FallState, e: EnemyState, f: Follower, n: number):
   const shell = staticOf(es, s, f, "shell");
   const takes = Math.min(Math.max(0, n - shell), Math.max(0, leftOf(es, s, f)));
   oneThing(es, s, () => {
-    tell(es, s, FALL_EV.bitten, takes, { who, foe, cause, strike: strikeOf(es, s, e.uid) });
     holes(f, takes);
     hurtFrom(f, cause);
+    tell(es, s, FALL_EV.bitten, takes, { who, foe, cause, strike: strikeOf(es, s, e.uid) });
     blowHeard(es, s, [{ what: "struck", who, n: takes, foe, cause }]);
     shellBack(es, s, f, e.uid, Math.min(n, shell));
   });

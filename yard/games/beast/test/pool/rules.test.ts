@@ -126,7 +126,7 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     applyCardEv(r.s, r.port, "aimed", 0, 1, r.ctx);
     applyCardEv(r.s, r.port, "scare", 12, 1, r.ctx);
     expect(r.s.panic["1"]).toBe(4);
-    expect(cageCounts().find((c) => c.id === "panic")!.says).toMatch(/a scare bigger than the nerve it has left, or noise once it is full/);
+    expect(cageCounts().find((c) => c.id === "panic")!.says).toMatch(/a scare bigger than it needed, or noise once it has broken/);
   });
 
   // 2026-12-22: a card says "each kind of mark on it", and the word's own page names the list (test/pool/aims.test.ts).
