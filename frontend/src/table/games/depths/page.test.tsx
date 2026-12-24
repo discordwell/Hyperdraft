@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import MatchPage from '../../Match';
+import { toldAt } from '../../kit/signs';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
 import recorded from '../../recorded/depths.json';
@@ -183,6 +184,17 @@ it('every sign beside the boats says what it means, with its number', async () =
   expect(says('[data-place=depth_2] .dp-mark')).toMatch(/^Mid \| Two depths below the Surface\. A shot loses 1 power for each depth on its way\./);
   fireEvent.click(document.querySelector('.dp-dial')!);
   expect(document.querySelector('.t-note')).toBeNull();
+});
+
+it('the sign of the wrecks is told as that, whatever lies on top, and a press opens them', async () => {
+  open({ ...among(), you: { ...among().you, wreck: ['s1'], boats: [] } }, [move('end', null, 'End turn')]);
+  const mine = await screen.findByRole('img', { name: 'Your wrecks: 1' }), foe = screen.getByRole('button', { name: 'Their wrecks: 0' });
+  document.elementFromPoint = () => mine;
+  mine.getBoundingClientRect = () => ({ left: 0, top: 0, width: 20, height: 20 }) as DOMRect;
+  expect(toldAt(document.body, 0, 0, true, () => true)).toEqual({ sign: mine });
+  expect([mine, foe].map((e) => e.dataset.say)).toEqual(['Your wrecks: 1. Boats that have sunk, and orders that have done their work. Press it to see them.', 'Boats that have sunk, and orders that have done their work.']);
+  fireEvent.click(mine);
+  expect(await screen.findByRole('dialog')).toBeInTheDocument();
 });
 
 const theirs = (guards: Record<string, unknown>, seen = true) => among({ active: 'foe', shot: { from: 'f1', to: 'f0', power: 4, damage: 3, hull_left: { f0: 22 }, seen, look: 2, guards } as never });

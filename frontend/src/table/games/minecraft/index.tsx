@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { slug } from '../../kit/Inspect';
+import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
 import { beat, goesOn, tell } from './beats';
@@ -98,7 +99,7 @@ function Night() {
 export default defineGame<McBoard>({
   id: 'minecraft',
   name: 'Minecraft',
-  line: 'Dig by day, hold your base by night.',
+  line: 'Dig for materials, build, and send your mobs at their base. At night, monsters can come onto any square you left dark.',
   theme: {
     '--t-ground': '#d9ecec', '--t-ink': '#231a33', '--t-panel': '#fff6df', '--t-panel-ink': '#231a33', '--t-accent': '#2c7a45', '--t-accent-ink': '#fffaf0',
     '--t-can': '#ffd45a', '--t-aim': '#e23245', '--t-good': '#1f8f4d', '--t-bad': '#c3203a', '--t-display': "Blockhand, 'Geist', sans-serif", '--t-radius': '3px', '--t-card-w': '124px',
@@ -117,7 +118,7 @@ export default defineGame<McBoard>({
   signs: withSigns,
   uses: ({ name }) => usesOf(name),
   about: (card) => ({
-    text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''),
+    text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
     line: [
       ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
       card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,

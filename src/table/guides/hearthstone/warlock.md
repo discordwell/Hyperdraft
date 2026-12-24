@@ -1,6 +1,6 @@
 ## The plan
 
-Burn more cards than anyone. Pay in blood, win in fire.
+Burn several cards in one turn. Many of your cards hurt you too, so you must win early.
 
 You are the fastest: more than eight in ten of your matches are over within seven turns each, and most of the others you lose.
 

@@ -17,7 +17,7 @@ def seen(s, seat="guards"):
 
 def in_play(s, side: int, name: str) -> int:
     """A card called ``name`` put on ``side``'s table, out of nowhere."""
-    s.cards = [*s.cards, next(c for c in C.BOOK.values() if c.name == name)]
+    s.cards = (*s.cards, next(c for c in C.BOOK.values() if c.name == name))  # a tuple: the compiled rules take nothing else
     s.table[side].append(len(s.cards) - 1)
     return len(s.cards) - 1
 

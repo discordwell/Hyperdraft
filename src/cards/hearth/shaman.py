@@ -3,8 +3,8 @@ from src.cards.hearth.kit import *
 
 S = "Shaman"
 
-hero(S, "Raiko Stormcaller", "kamigawa/awakening_hour", "Spend tomorrow's mana today, and win before tomorrow comes.",
-     across="They spend tomorrow's mana today, and win before tomorrow comes.")
+hero(S, "Raiko Stormcaller", "kamigawa/awakening_hour", "Your cards do a lot for little mana, but many leave you less mana next turn.",
+     across="Their cards do a lot for little mana, but many leave them less mana next turn.")
 token(S, "flame_spirit", "Flame Spirit", 1, 1, 1, "", "ravnica/tibalt_rakish_instigator")
 token(S, "stone_spirit", "Stone Spirit", 1, 0, 2, "Taunt.", "ravnica/soulsworn_spirit", "Taunt")
 token(S, "rain_spirit", "Rain Spirit", 1, 0, 2, "At the end of your turn, restore 1 Health to your minions.",

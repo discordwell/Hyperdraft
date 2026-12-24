@@ -132,7 +132,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
         {ask.looked_at.map((id) => <span key={id} data-look={id} data-no={board.cards[id].kind === 'Energy' ? undefined : ''}><Scan card={board.cards[id]} width={150} /></span>)}
       </div>
     )}
-    {ask.lay ? <Tray board={board} /> : <div ref={box} className="pk-asked" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
+    {ask.lay ? <Tray board={board} /> : <div ref={box} className="pk-asked" data-asks="" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
       onClickCapture={(e) => setAnswer((e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move ?? null)}>
       <strong>{ask.words}</strong>
       {words.map((m) => (answered ? <button key={m.id} type="button" className="t-button t-main" disabled data-answer={m.id === answer ? '' : undefined}>{said(m)}</button> : <MoveButton key={m.id} move={m} className="t-main">{said(m)}</MoveButton>))}
