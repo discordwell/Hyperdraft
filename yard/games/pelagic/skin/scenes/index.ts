@@ -13,10 +13,10 @@ import { pairs } from './pairs.ts'
 /** The tricks, and the followers of the first deck. */
 const cards: Scenes = { ...glow, ...drift, ...heat, ...pairs, ...hers, ...own, ...a }
 
-/** The picture drawn for this one card, by its id; none for a follower whose picture comes later (shots/index.ts) and for a card nobody has drawn yet. A source carries its mark, all a phone's hand shows of its colours, inside what the tallest card's picture leaves of the sides. */
+/** The picture drawn for this one card, by its id; none for a follower whose picture comes later (shots/index.ts) and for a card nobody has drawn yet. A source carries its mark, all a phone's hand shows of its colours, where a card of a hand of twelve still shows it whole (2026-12-24). */
 export function sceneOf(id: string, colours: readonly Colour[]): string | undefined {
   const place = places[id]?.()
-  return place === undefined ? cards[id]?.() : place + stamp(eitherOf(colours),1205,640,170)
+  return place === undefined ? cards[id]?.() : place + stamp(eitherOf(colours),900,575,170)
 }
 
 /** Whether `sceneOf` has this card's picture. */

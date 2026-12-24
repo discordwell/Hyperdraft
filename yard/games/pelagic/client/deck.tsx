@@ -53,7 +53,7 @@ export const DECK_WORDS = {
   back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back.`,
   grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
   /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23), and another, asked with "instead of" alone, why so few were offered and once a Wreckfish only (2026-12-24): those she took on the way are not asked. And one kind of those who may, `n` of them going down. */
-  insteadOf: "instead of one you began with?",
+  insteadOf: ["instead of one", "you began with?"],
   /** The rest of those who may stay home, where a low window has no room for them all. */
   more: "More",
   kind: (name: string, n: number) => (n === 1 ? name : `${name} ×${n}`),
