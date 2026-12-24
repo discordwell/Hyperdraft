@@ -57,7 +57,7 @@ import { HELD, JUMPS_OUT, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, sh
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
-import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
+import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, guards, inLine, slam, trickFor } from "./skin/plays.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
 import { PACE } from "./pace.ts";
 import { comesBy, fallsFor, fleesBy, risesFor } from "./bodies.ts";
@@ -239,7 +239,7 @@ const isReceiver = (uid: number, at: At): boolean => [at.before, at.obs].some((o
  */
 const END = { ms: 1250, after: 140, watched: 1100 } as const;
 /** The Pay Wagon goes over on its side: its two knocks are those of `boss.falls`, 700 and 1100 ms after the blow (skin/cast.ts). */
-const WAGON_END = { ms: 1400, after: 140, watched: 1360 } as const;
+const WAGON_END = { ms: TURNS_OVER.ms, after: 140, watched: 1360 } as const;
 /** Old No's hammer on his floor, from the lift of it to when he stands at rest again, and a sign that whips down at her, ms at Normal. A sign swings up as the hammer falls, and what comes next waits only for the first of that. */
 const HAMMER = 900, WHIP = 420;
 const SIGN_UP = { ms: 620, seen: 260 } as const;

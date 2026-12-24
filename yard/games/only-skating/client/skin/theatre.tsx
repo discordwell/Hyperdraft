@@ -20,7 +20,7 @@ import { makeShots } from './shots.ts';
 import { given } from './given.ts';
 import { buildAt, paintedFor } from './materials.ts';
 import { lampAt } from './lamp.ts';
-import { bodied, comes } from './figures.ts';
+import { bodied, comes, manned } from './figures.ts';
 import { outlineOf } from './outline.ts';
 
 export { step, type Step };
@@ -198,7 +198,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
       const waits = comes(key);
       if (waits !== null) return outlineOf(key, waits, heroGodsOf(key) ? drawn() : null);
       const stands = bodied(key, drawn);
-      if (stands === null) return drawn();
+      if (stands === null) return manned(key, drawn());
       buildAt('stage', () => paintedFor(light, () => given(stands.root, heroGodsOf(key) ?? [])));
       return stands;
     },

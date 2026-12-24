@@ -180,7 +180,8 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
 };
 /** A foe the look sizes apart from its party (client/skin/pictures.ts `heights`). */
 const FOE_SCALE: Readonly<Record<string, number>> = {
-  pay_wagon: inScuffs(1.92),
+  // With its colonel on it (bodies.ts `ABOARD`), under whom its signs hang no more, it is as high as a fight has room for.
+  pay_wagon: inScuffs(1.22),
   town_clock: inScuffs(2.1),
   lord: inScuffs(1.38),
   prizefighter: inScuffs(2.05),
