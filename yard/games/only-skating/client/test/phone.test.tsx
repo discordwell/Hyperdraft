@@ -33,6 +33,7 @@ import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { ON_PHONE, beforeHisDome, layerOf, zineGeometry } from "../grid.tsx";
 import { LINE_CELL, OVER_HEAD, PILES, besideHer, intentRoom, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
+import { position } from "../lesson.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { CONTROL, DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
@@ -512,12 +513,11 @@ describe("a hand card on a phone", () => {
   // Regression (2026-12-24): LAND's strip came to lie over the place that plays a card, and a press there landed the line
   // without it, at a price that counted it.
   it("has the press on LAND's strip while it is up, as on all of the stage", () => {
-    const fight = frames.find((x) => x.id === "fight-line")!.save as GameState;
-    const strips = (looks?: number): string[] => [...phoneMarkup(fight, [844, 390], null, looks).html.matchAll(/<button[^>]*data-land="[^"]*"[^>]*>/g)].map((m) => /pointer-events:(\w+)/.exec(m[0])![1]!);
-    expect(new Set(strips())).toEqual(new Set(["auto"]));
-    const free = [0, 1, 2, 3, 4].filter((i) => phoneMarkup(fight, [844, 390], null, i).html.includes(`data-control="${CONTROL.playHere}"`));
-    expect(free.length).toBeGreaterThan(0);
-    for (const i of free) expect(new Set(strips(i)), `card ${i}`).toEqual(new Set(["none"]));
+    const at = (looks?: number): string => phoneMarkup(position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless"], energy: 1 }), [844, 390], null, looks).html;
+    const strips = (html: string): string[] => [...html.matchAll(/<button[^>]*data-land="[^"]*"[^>]*>/g)].map((m) => /pointer-events:(\w+)/.exec(m[0])![1]!);
+    expect(new Set(strips(at()))).toEqual(new Set(["auto"]));
+    expect(at(0)).toContain(`data-control="${CONTROL.playHere}"`);
+    expect(new Set(strips(at(0)))).toEqual(new Set(["none"]));
   });
 
   // Regression (2026-12-24, somebody who played Act 1 by thumb): the card lay over the LAND she lifted it for, and "22" read as "2".
