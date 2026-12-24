@@ -12,7 +12,7 @@ import type { Cause, FallState, Follower, Off, ToldOf, Was, Who } from "../../ty
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
 import { cardByUid, cardOf, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
-import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, toughnessOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
+import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, lentTo, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, toughnessOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
 import { foeCause, foeGrows, kinRoom, partLoses, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
@@ -237,8 +237,9 @@ export function sink(es: EncSim, s: FallState, f: Follower, cause: Cause): void 
 }
 const byHunter = (es: EncSim, cause: Cause): boolean => cause.by === "foe" && cause.id === (theHunter(es) as number | null);
 
-/** The guest that sinks in its host's place. */
-const wardOf = (es: EncSim, s: FallState, f: Follower): Follower | undefined => f.guests.find((g) => ownStatic(es, s, g, "ward") > 0);
+/** The guest that sinks in this one's place: its own; else one that does so for all her followers, which a body with no card, a fry or a ghost, is not worth to it. */
+const wardOf = (es: EncSim, s: FallState, f: Follower): Follower | undefined =>
+  [...f.guests, ...(f.card === null || !s.followers.includes(f) ? [] : lentTo(es, s, f))].find((g) => ownStatic(es, s, g, "ward") > 0);
 
 function dies(es: EncSim, s: FallState, f: Follower, cause: Cause, to: "spent" | "hand"): void {
   const full = floorStatic(es, s, "fullfood");

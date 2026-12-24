@@ -222,6 +222,10 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "scald-them": [[{ floor: ["opah"], hand: ["scald-them"], kin: ["kin-squid-1", "kin-light-1"] }, (w) => { w.cast("scald-them"); expect(w.dealt).toBe(2 + 6); w.end([["opah", "s"]]); }, { kin: [], dealt: 2 + 6 + 3 * 3 }]],
   "snapping-shrimp": [[{ floor: ["snapping-shrimp"], hand: ["nip", "scraps", "little-fry", "change-colour"] }, (w) => w.cast("nip", { at: "hunter" }).cast("scraps").cast("little-fry").cast("change-colour"), { dealt: 2 + 10 }]],
+  manta: [
+    [{ floor: ["manta", "wreckfish^1", "moray"], hand: ["pilotfish"] }, (w) => w.board("manta", "pilotfish").end([["moray", "s"], ["wreckfish", "s>h"], ["manta", "s"]]), { dealt: 3 + 5 + 3, hurt: 0 }],
+    [{ floor: ["manta", "wreckfish", "rockfish"], hand: ["remora"], deck: ["nip", "scraps", "krill", "moray", "settle"] }, (w) => w.board("manta", "remora").end([["wreckfish", "s"], ["rockfish", "s"]]), { also: (w) => expect(w.hand.length).toBe(2 + 2) }],
+  ],
   "loneliest-whale": [
     [{ floor: ["loneliest-whale"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["loneliest-whale"] }), { dealt: 11 }],
     [{ floor: ["loneliest-whale"], hand: ["pilotfish"] }, (w) => w.board("loneliest-whale", "pilotfish").end([["loneliest-whale", "s>h"]]), { dealt: 12, hurt: 0 }],

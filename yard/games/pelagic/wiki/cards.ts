@@ -90,6 +90,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "hot-plume": "Marine Snow and Cough It Up, which make the heap it burns. Twelve food are 36 damage, and each kin takes 4 as well.",
   "scald-them": "Hunts with many small kin. Each that sinks leaves the food for its Vent, and Opah strikes once more for each.",
   "snapping-shrimp": "Tricks that cost little, all in one turn. Beside it Nip, Scraps, Little Fry and Change Colour are 10 more damage.",
+  manta: "Pilotfish on its back, for then all of them strike and still guard. With Remora there, each that hurts the hunter draws a card.",
   "loneliest-whale": "Cannonball. Thrown while it stands alone it is 11 damage. A guest takes no place, so with Pilotfish it strikes and still guards.",
   "scaly-snail": "Heat sources, which you lay anyhow. With three of them a strike of 5 leaves it standing, and nothing passes it.",
   "fire-urchin": "A guard that is still there afterwards, such as Brittle Star. Each strike it stops is 3 damage in the end, for Stung 2 takes 2 and then 1.",
