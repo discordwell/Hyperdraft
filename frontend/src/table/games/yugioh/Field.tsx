@@ -7,7 +7,7 @@ import { dust, footOf, jolt } from './grit';
 import { hollow, laid, flat, type Block } from './layout';
 import { artWidth } from './paintings';
 import { Sign } from './signs';
-import { Breaks, Chip, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid, useStopped } from './Slab';
+import { Breaks, Chip, EndsSays, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useEnds, useSolid, useStopped } from './Slab';
 import { FALLS, airOf, comesOut, great, quakes, towers } from './towers';
 import { stirOf, useWait } from './wait';
 import type { Step } from '../../types';
@@ -255,14 +255,14 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
 }
 
 function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean; fight: Fight | null }) {
-  const court = useCourt(), { board } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id);
+  const court = useCourt(), { board } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
   const block = court.monster(side, slot, row, card?.stands ?? 'atk', typeof card?.atk === 'number' ? card.atk : 0), s = useSolid(block);
   const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost), ownWay = useLanding(id, own, card, ghost, block);
   useTurned(own, card, ghost);
   if (!card) return null;
   const down = card.stands === 'set';
   const done = side === board.active && board.phase !== 'after' && card.stands === 'atk' && card.ready === false;
-  const late = ghost && side === 'you' && card.stands === 'atk' && card.ready === false, waits = card.frozen || late || stopped;
+  const late = ghost && side === 'you' && card.stands === 'atk' && card.ready === false, waits = card.frozen || late;
   return (
     <Thing
       id={id} ghost={ghost} exact className="yg-block yg-mon" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
@@ -273,7 +273,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
           <Strength id={id} card={card} />
-          {waits && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
+          {costs || stopped ? <Chip className="yg-ends" say={costs ?? 'After that it cannot attack any more this turn.'}><Sign name="ended" /></Chip> : waits && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
           {!!card.charge && <Chip className="yg-charge"><Sign name="charge" />{card.charge > 1 && <b>{card.charge}</b>}</Chip>}
         </span>
       </div>
@@ -282,7 +282,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
 }
 
 export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean }) {
-  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), wait = useWait();
+  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), wait = useWait(), costs = useEnds(ghost && !card?.up ? 'set' : null);
   const own = useRef<HTMLDivElement>(null), ownWay = useLanding(id, own, card, ghost);
   const up = !!card?.up, away = up && (table.shows?.id === id || board.chain.some((l) => l.card === id)), live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
   if (!card) return null;
@@ -297,6 +297,7 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
       <div ref={own} className="yg-body">
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={!up} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
+          {costs && <Chip className="yg-ends" say={costs}><Sign name="ended" /></Chip>}
           {!up && !live && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
           {!up && !card.hidden && card.answers.length > 0 && <Chip className="yg-waits"><Waits answers={card.answers} most={3} /></Chip>}
           {guess && <Chip className="yg-ask"><Sign name="asks" /></Chip>}
@@ -335,17 +336,17 @@ function usePads(): Pads | null {
 
 /** A piece of the floor to put a card on, with what it means there. */
 function Pad({ way, at, card, wide }: { way: Way; at: Block; card: Card; wide: number }) {
-  const court = useCourt(), { aim, board, hold } = usePlay<DuelBoard>(), monster = card.kind === 'monster', late = way === 'atk' && !!board.no_attack?.includes(hold?.source ?? '');
+  const court = useCourt(), { aim, board, hold } = usePlay<DuelBoard>(), monster = card.kind === 'monster', costs = useEnds(way), late = !costs && way === 'atk' && !!board.no_attack?.includes(hold?.source ?? '');
   const quad = flat(court, at, 4), box = { left: Math.min(quad[0][0], quad[3][0]), top: quad[0][1] };
   const size: [number, number] = [at.w * court.s, at.d * 0.91 * court.s];
   const sign = way === 'atk' ? 'blade' : way === 'play' ? 'spell' : monster ? 'shield' : 'waits';
   const own = {
-    className: 'yg-pad', 'data-way': way, 'data-row': monster ? 'monsters' : 'backs',
+    className: 'yg-pad', 'data-say': costs ?? undefined, 'data-way': way, 'data-row': monster ? 'monsters' : 'backs',
     style: { left: box.left, top: box.top, width: Math.max(quad[1][0], quad[2][0]) - box.left, height: quad[2][1] - box.top },
   };
   const top = (
     <span className="yg-pad-top" style={{ width: size[0], height: size[1], transform: laid(size[0], size[1], quad.map(([x, y]) => [x - box.left, y - box.top])), fontSize: `${Math.min(wide * court.s * 0.26, 52)}px` }}>
-      <span data-tone={way === 'atk' ? 'attack' : 'guard'}><Sign name={sign} />{monster && (way === 'atk' ? card.atk : card.def)}{late && <Sign name="waits" className="yg-late" />}</span>
+      <span data-tone={way === 'atk' ? 'attack' : 'guard'}><Sign name={sign} />{monster && (way === 'atk' ? card.atk : card.def)}{late && <Sign name="waits" className="yg-late" />}{costs && <Sign name="ended" className="yg-late" />}</span>
       <small>{WAYS[way].word}</small>
     </span>
   );
@@ -369,7 +370,7 @@ function PadsOf({ pads, card }: { pads: Pads; card: Card }) {
  * place for it, or turn to the other stance, on a small slab beside it. */
 function Acts() {
   const court = useCourt(), { board, hold, open, card, table } = usePlay<DuelBoard>(), id = hold?.source && board.you.monsters.includes(hold.source) ? hold.source : null;
-  const block = useBlock()(id ?? ''), own = id ? card(id) : undefined;
+  const block = useBlock()(id ?? ''), own = id ? card(id) : undefined, costs = useEnds(id && 'turn');
   if (!id || !own || !block) return null;
   const river = flat(court, court.back('you', 0, NOBODY, true))[0][1] - 10 * court.s, top = flat(court, block, block.h), guards = own.stands === 'atk';
   const no = table.moves.some((m) => m.source === id && m.why_not !== null && m.placement === 'foe'); // it cannot strike now: drawn there it says why
@@ -378,8 +379,8 @@ function Acts() {
     <>
       {(no || open('place:foe')) && <Place name="foe" className="yg-foe" label="The other player" style={{ left: 0, top: 0, width: court.W, height: river }} />}
       {open('place:turn') && (
-        <Place name="turn" className="yg-stance" label={guards ? 'Turn to defence' : 'Turn to attack'} style={{ left: (from[0] + to[0]) / 2, top: from[1] }}>
-          <Chip tone={guards ? 'guard' : 'attack'}><Sign name={guards ? 'shield' : 'blade'} />{guards ? own.def : own.atk}</Chip>
+        <Place name="turn" className="yg-stance" data-say={costs ?? undefined} label={guards ? 'Turn to defence' : 'Turn to attack'} style={{ left: (from[0] + to[0]) / 2, top: from[1] }}>
+          <Chip tone={guards ? 'guard' : 'attack'}><Sign name={guards ? 'shield' : 'blade'} />{guards ? own.def : own.atk}{costs && <Sign name="ended" className="yg-late" />}</Chip>
           <small>{guards ? 'To defence' : 'To attack'}</small>
         </Place>
       )}
@@ -432,6 +433,7 @@ export function Field({ risen }: { risen: readonly string[] }) {
       {stands('foe')}
       {lies('foe')}
       <Acts />
+      <EndsSays />
       {/* What has two ways to go has a place for each; a trap has all of your rows, and nothing else: elsewhere it goes back. */}
       <div className="yg-around" data-place={monster ? 'set' : undefined}><Place name={pads ? undefined : 'set'} exact className="yg-lane" style={mine.backs} label="Your set cards">
         <div className="yg-home" style={{ left: -mine.backs.left, top: -mine.backs.top }}>{pads?.row === 'backs' && inHand && <PadsOf pads={pads} card={inHand} />}{lies('you')}</div>

@@ -134,7 +134,7 @@ MANUAL = (
         "At a life: {{red:blade {ATK}}}what the monsters there can take from it, {{solid:skull}}all that is left of it. {{solid:-{ATK}}}This is lost now, "
         "{{open:-{ATK}}}this if nothing answers. {{blue:spared}}Battle takes nothing from it this turn.",
         "At the piles: {{plain:grave}}the graveyard, {{plain:banished}}out of the match, {{plain:deck}}what waits outside your deck. A red number on a deck: it is nearly empty.",
-        "In your hand: {{plain:give}}it costs a Tribute, one for each of these. {{plain:spell}}Let go here, a spell is played now. {{red:no}}On a card that is being played: it is undone.",
+        "In your hand: {{plain:give}}it costs a Tribute, one for each of these. {{plain:spell}}Let go here, a spell is played now. {{plain:ended}}What you do there ends your attacks for this turn. {{red:no}}On a card that is being played: it is undone.",
     ), (
         ("What do cracks in a card say?", "It would break by what you are about to do, or by this attack, if nothing answers."),
         ("Why is there a number on some signs of a face-down card?", "It is the ATK of the strongest monster that it let pass."),
