@@ -10,6 +10,7 @@ import { START_WORD } from "../app/starts.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { useInputKind } from "../app/input.ts";
+import { asText } from "../theme/text.ts";
 import { ACTING, placeTip } from "../ui/Tip.tsx";
 
 /**
@@ -262,9 +263,9 @@ function Bubble(props: { readonly id: string; readonly at: string; readonly clea
         className="tip"
         style={{ position: "absolute", left: place?.x ?? 0, top: place?.y ?? 0, visibility: place === null ? "hidden" : "visible", maxWidth: spoken && !props.phone ? 360 : 260, padding: "8px 10px", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", textTransform: "none" }}
       >
-        <span style={{ fontSize: props.phone ? 13 : spoken ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.3 }}>
+        <span style={{ fontSize: props.phone ? asText(13) : spoken ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.3 }}>
           {spoken && (
-            <span className="display" data-guide-by="" style={{ display: "block", fontSize: props.phone ? 11 : "var(--fs-sm)", opacity: 0.85 }}>
+            <span className="display" data-guide-by="" style={{ display: "block", fontSize: props.phone ? asText(11) : "var(--fs-sm)", opacity: 0.85 }}>
               {props.by}
             </span>
           )}

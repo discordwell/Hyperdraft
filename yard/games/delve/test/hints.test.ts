@@ -6,7 +6,7 @@ import { hintFaults } from "../../../packages/wiki/src/hints.ts";
 import { game } from "../content/index.ts";
 import { ACT_ONE_FOE_KEYS } from "../content/act1/foes.ts";
 import { KEPT_KEYS, foeId } from "../content/foes.ts";
-import { hints } from "../wiki/hints.ts";
+import { HOW, hints } from "../wiki/hints.ts";
 
 const { cards, relics, enemies } = game.content;
 const ids = (of: object): ReadonlySet<string> => new Set(Object.keys(of));
@@ -19,7 +19,7 @@ describe("the wiki's hints", () => {
   it("name nobody of a later act where a player of the first reads them", () => {
     const first = new Set<string>([...KEPT_KEYS, ...ACT_ONE_FOE_KEYS].map((k) => enemies[foeId(k)]!.name));
     const later = [...new Set(Object.values(enemies).map((e) => e.name))].filter((n) => !first.has(n));
-    const lines = [...hints.play, ...hints.ways.flatMap((w) => [w.name, ...w.lines]), ...hints.mistakes];
+    const lines = [...[...HOW.turn, ...HOW.hard!, ...HOW.run!].map((s) => `${s.head} ${s.text}`), ...hints.ways.flatMap((w) => [w.name, ...w.lines]), ...hints.mistakes];
     expect(lines.flatMap((l) => later.filter((n) => l.includes(n)).map((n) => `${n}: ${l}`))).toEqual([]);
   });
 });

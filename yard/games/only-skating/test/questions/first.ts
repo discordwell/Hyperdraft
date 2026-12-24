@@ -630,12 +630,12 @@ export const PROOFS: Proofs = {
   },
   "who-waits-at-the-gate": {
     says: "fact",
-    shows: "two men sent home, on both settings: either boss of the act stands there with the answer's health off for each, and no other fight's foe has any off",
+    shows: "two men sent home, on both settings: whichever boss of the act stands there with the answer's health off for each, and no other fight's foe has any off",
     run: (a) => {
       for (const difficulty of ["regular", "hard"] as const) {
         const s = fightOf(game, fight("a1-sacks"), STARTER, { difficulty }), i = read(game, s).enc.enemies.findIndex((e) => e.enemy === foe("sergeant"));
         const home = lands(lined(edit(game, s, (es) => void (es.enc.enemies[i]!.hp = 1)), 1), i);
-        for (const boss of ["a1-boss", "a1-clock"]) {
+        for (const boss of ["a1-boss", "a1-clock", "a1-giant"]) {
           const him = (x: GameState): number => Math.max(...foeHp(nextFight(game, x, fight(boss)))), off = him(fightOf(game, fight(AT_PLAIN), STARTER, { difficulty })) - him(home);
           expect(off % 2, boss).toBe(0);
           expect(a, `${boss} ${difficulty}`).toContain(difficulty === "hard" ? `or ${off / 2} on Hard` : `takes ${off / 2} health off him`);
@@ -698,7 +698,7 @@ export const PROOFS: Proofs = {
       expect([alone.screen.screen, foes(alone)]).toEqual(["encounter", [him]]);
       expect(lands(lined(alone, 1, { grind: 4 })).screen.screen).not.toBe("encounter");
       expect(lands(lined(alone, PLENTY * 2)).screen.screen).not.toBe("encounter");
-      for (const [key, boss] of [["a1-boss", "pay_wagon"], ["a1-clock", "town_clock"]] as const) {
+      for (const [key, boss] of [["a1-boss", "pay_wagon"], ["a1-clock", "town_clock"], ["a1-giant", "giant"]] as const) {
         const up = at(key, STARTER, { debt: owing(["grind"]), keep: true }), men = read(game, up).enc.enemies.filter((e) => e.enemy === foe("unpaid")).map((e) => e.uid as number);
         // Nobody before the Wagon, so that a landing reaches it.
         const clear = edit(game, up, (es) => void ((es.enc.enemies = es.enc.enemies.filter((e) => !men.includes(e.uid))), (es.enc.enemies.find((e) => e.enemy === foe(boss))!.hp = 1)));

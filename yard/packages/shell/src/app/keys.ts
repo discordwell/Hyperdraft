@@ -57,12 +57,14 @@ export function spendsOnSpace(e: Pick<KeyPress, "key" | "target">): boolean {
 
 /**
  * Whether this is Enter about to take a step a second time that was meant once: on the button the mouse pressed, where the
- * browser left the keys, or held down. A card of the hand is let be: the press picked it up, and Enter plays it.
+ * browser left the keys, or held down; held down since the page before, it puts away no page that is only read either
+ * (ui/settle.ts). A card of the hand is let be: the press picked it up, and Enter plays it.
  * Regression (a player's film, 2026-12-23): RIDE ON was pressed by the mouse, and Enter, meant for the next card, rode on
  * again: 13 health gone.
  */
 export function pressesAgain(e: Pick<KeyPress, "key" | "repeat" | "target">): boolean {
   if (e.key !== "Enter" || typeof Element === "undefined" || !(e.target instanceof Element)) return false;
+  if (e.repeat && e.target.closest("[data-only-read]") !== null) return true;
   const button = e.target.closest(`button[${ATTR.actionKey}]`);
   if (button === null || (!e.repeat && !leftByPointer(button))) return false;
   return (button.closest(IN_HAND) ?? button.querySelector(IN_HAND)) === null || e.repeat;
