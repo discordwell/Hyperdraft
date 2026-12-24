@@ -291,6 +291,8 @@ export type Words = {
    * game's map counts the hidden stops ahead (ask beast T7-unknown-ahead). Absent: the count alone.
    */
   readonly unknownHolds?: string;
+  /** When a hidden stop is known, after "3 stops are unknown": "until you come to the stop before" in a game that deals one from beside it (content `StopKindDef.dealt`). Absent: "until reached". */
+  readonly unknownUntil?: string;
   /**
    * The lead board's word for what lies ahead in the act (core observe `AheadView`), which opens a line of the days to
    * come whose fight the rules fix, each by day and name (HU check, not held 4). Absent: no such line.

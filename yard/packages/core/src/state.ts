@@ -247,7 +247,7 @@ export type MapState = {
   /** The stops walked past: each row left behind, its stops but the one taken, in order. */
   passed: StopId[];
   /**
-   * The cases of the stops dealt as they were entered (content `StopKindDef.dealt`), by stop; absent until one is. A
+   * The cases of the stops dealt as they were entered, or from the stop before (content `StopKindDef.dealt`), by stop; absent until one is. A
    * module may deal one onto a stop still ahead (beast's tip, A4 r1): the plan names it, and entering it keeps it.
    */
   dealt?: Readonly<Record<StopId, CaseId>>;

@@ -412,10 +412,10 @@ function mapReach(game: Game, c: CaseDef): string[] {
       spine !== undefined
         ? `the ${k.word} stop on row ${rowSaid(Number(spine[0]))} of Act ${c.act}'s map, which every path goes through`
         : `${article(k.word)} stop on Act ${c.act}'s map${from[kind] === undefined ? "" : `, from row ${rowSaid(from[kind]!)} on`}`;
-    const hidden = k.hidden === true ? `; the map shows it as ${rules.unknown ?? "Unknown"} until you reach it` : "";
+    const hidden = k.hidden === true ? `; the map shows it as ${rules.unknown ?? "Unknown"} until you ${k.dealt === "beside" ? "stand at a stop that leads to it" : "reach it"}` : "";
     // The fights of this act the kind deals from: one of several is said so, and when it is chosen.
     const pool = Object.values(game.content.cases).filter((x) => x.act === c.act && (d.cases === undefined ? x.tier === d.tier && !pooled.has(x.id) : d.cases.includes(x.id)));
-    const dealt = pool.length > 1 ? ` ${spine === undefined ? "Each such stop" : "It"} holds one of ${pool.length} ${pluralOf(wordsOf(game).fight)}, chosen when ${k.dealt === "entered" ? "you enter" : "the map is made"}.` : "";
+    const dealt = pool.length > 1 ? ` ${spine === undefined ? "Each such stop" : "It"} holds one of ${pool.length} ${pluralOf(wordsOf(game).fight)}, chosen when ${k.dealt === "entered" ? "you enter" : k.dealt === "beside" ? "you come to the stop before it" : "the map is made"}.` : "";
     // A case's own row is said only where it is later than the first row its kind stands on.
     const own = rules.caseRows?.[c.id];
     const low = own === undefined || spine !== undefined || own <= (from[kind] ?? 0) ? null : `on row ${rowSaid(own)} or later`;
