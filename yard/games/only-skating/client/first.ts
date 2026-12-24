@@ -13,11 +13,12 @@ import { FIGHTS } from "../content/keys.ts";
 import { bodiesAt, bodiesOf } from "./bodies.ts";
 import { pageNeeds } from "./laid.tsx";
 import { LESSON_FOES } from "./lesson.ts";
-import { firstPictures, picturesOf } from "./next.ts";
+import { firstPictures, headsOf, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { comesFirst, fightNeeds, wantBodies, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { SPOT_IDS, spotOfFight } from "./spots.ts";
+import { caseAt } from "./stop-figure.tsx";
 import { encounterOf, placeIn } from "./table.tsx";
 
 /** The spots a run's first fight may stand in, each once: a new player's very first, and the others it may open on. */
@@ -61,7 +62,7 @@ comesFirst(
 /** The fight that was waited for last: it is waited for once, as it begins. */
 let waited: string | null = null;
 
-/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second later, so their pictures are asked for as it comes, and nothing waits for them. */
+/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second later, so their pictures and the heads of who comes are asked for as it comes, and nothing waits for them. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const drawn = pageNeeds(page);
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
@@ -71,7 +72,8 @@ export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));
   if (parts === null) {
     waited = fight;
-    if (!sparing()) void preloadArt(picturesOf(enc.hand).filter((url) => !hasCome(url)));
+    const foes = [enc.enemies, ...(caseAt({ case: String(enc.case.id) })?.waves ?? []).map((w) => w.enemies)].flat().map((e) => String(e.enemy));
+    if (!sparing()) void preloadArt([...headsOf(foes), ...picturesOf(enc.hand)].filter((url) => !hasCome(url)));
   }
   return drawn === null ? parts : Promise.all([drawn, parts]);
 };
