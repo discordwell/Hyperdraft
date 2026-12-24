@@ -610,6 +610,8 @@ export function standing(enc: EncounterView, v: View | null): readonly EnemyView
  * 3): laid out over the page's observation alone, the Bailiff was drawn only as the replay ended, every figure shrinking
  * in one frame and him standing on the third Trooper; from his arrival he walks into a place the others make for him.
  * That place is his in the row: the Pay Wagon's men came in behind it and changed over with it as the turn ended.
+ * Once nobody of the page stands any more, the ground is whoever's comes next, all of them: beside the three she had felled
+ * at once, the four who step in on The Road crowded into the last of it, tails off the page, and spread out as the replay ended.
  */
 export function laidFoes(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): EncounterView | null {
   const page = encounterOf(m.shown ?? m.obs);
@@ -618,6 +620,7 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   const shown = m.view?.encounter?.enemies ?? [];
   const come = (newest?.enemies ?? []).filter((e) => !page.enemies.some((x) => x.uid === e.uid) && shown.some((x) => x.uid === e.uid));
   if (come.length === 0) return page;
+  if (!page.enemies.some((e) => shown.some((x) => x.uid === e.uid))) return { ...page, enemies: newest!.enemies };
   // Each in his own place of the row: a man called to stand before his caller, or the end of it.
   const enemies = [...page.enemies];
   for (const e of [...come].reverse()) {
@@ -667,10 +670,10 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
 
 /** How high over his feet the words over a foe that fell stand, as shares of his height: over his middle, and at his knees where he gets up on legs of his own, for his face comes up through all that is higher while they stand. */
 const WORDS_UP = { over: 0.6, knees: 0.28 } as const;
-/** Where those words stand; he keeps his place, standing or not. */
-export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x: number; readonly y: number } => {
+/** Where those words stand; he keeps his place, standing or not, until others have the ground (`laidFoes`): null from then on. */
+export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x: number; readonly y: number } | null => {
   const f = l.foes.find((x) => x.uid === fallen?.uid);
-  return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - (fallen?.ms === undefined ? WORDS_UP.over : WORDS_UP.knees) * f.height };
+  return f === undefined ? null : { x: f.feet.x, y: f.feet.y - (fallen?.ms === undefined ? WORDS_UP.over : WORDS_UP.knees) * f.height };
 };
 
 /** As the last blow lands the picture stands so long at least, ms of the stage's own time, then goes along with her and comes down so far `under` the kerb's edge, where that comes to stand (last.tsx). */

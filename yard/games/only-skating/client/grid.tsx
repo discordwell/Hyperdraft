@@ -414,6 +414,12 @@ export function ZineMap(props: ZineMapProps) {
   const way = bound === null ? null : { from: map.at == null ? (start ?? { x: -geo.stop, y: geo.at(bound).y }) : geo.at(map.at), to: geo.at(bound) };
   /** Open now; while she is on her way what was open stays as it stood, and what is only looked at shows the same. */
   const isOpen = (id: string): boolean => props.open[id] !== undefined || ((way !== null || props.looked === true) && next.has(id));
+  const lights: Light[] = map.stops.flatMap((s): Light[] => {
+    if (s.been === "passed" || s.lifted !== undefined || isHole(s)) return [];
+    const of = map.at === s.id && way === null ? "her" : isOpen(s.id) ? "open" : s.kind === LAST_STOP ? "last" : "ahead";
+    return [{ id: s.id, ...geo.at(s.id), r: geo.sizeOf(s, isOpen(s.id)) / 2, of }];
+  });
+  if (start !== null && way === null) lights.push({ id: "start", ...start, r: geo.stop / 2, of: "her" });
   /** She stands at the way down or below: what the undercity's people say is said to her now. */
   const down = map.stops.some((x) => (isHole(x) && next.has(x.id)) || (x.id === map.at && (isHole(x) || isBelow(x))));
   const unit = geo.stop / 56;
@@ -436,11 +442,16 @@ export function ZineMap(props: ZineMapProps) {
       </div>
       {geo.below !== null && <Pocket box={geo.below} w={w} h={h} across={geo.orient === "across"} pays={down} />}
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
-        <StopLights stops={map.stops.flatMap((s) => (s.been === "passed" || s.lifted !== undefined || isHole(s) ? [] : [{ id: s.id, ...geo.at(s.id), r: geo.sizeOf(s, isOpen(s.id)) / 2, of: map.at === s.id && way === null ? "her" : isOpen(s.id) ? "open" : s.kind === LAST_STOP ? "last" : "ahead" }]))} />
+        <StopLights lights={lights} />
         {start !== null &&
           [...next].map((id) => {
-            const q = geo.at(id);
-            return <line key={`start>${id}`} data-start-road={id} x1={start.x} y1={start.y} x2={q.x} y2={q.y} stroke={INK.pen} strokeWidth={5.5 * unit} strokeDasharray={`${0.1 * unit} ${9.5 * unit}`} strokeLinecap="round" />;
+            const q = geo.at(id), over = start.y + geo.stop * FEET - geo.figure.tall;
+            return (
+              <g key={`start>${id}`}>
+                <line x1={start.x} y1={over} x2={q.x} y2={q.y} stroke={INK.page} strokeWidth={9.5 * unit} strokeLinecap="round" opacity={0.42} />
+                <line data-start-road={id} x1={start.x} y1={over} x2={q.x} y2={q.y} stroke={INK.pen} strokeWidth={5.5 * unit} strokeDasharray={`${0.1 * unit} ${9.5 * unit}`} strokeLinecap="round" />
+              </g>
+            );
           })}
         {map.paths.map(([a, b]) => {
           const p = geo.at(a);
@@ -470,7 +481,7 @@ export function ZineMap(props: ZineMapProps) {
         })}
       </svg>
       {start !== null && way === null && <AtTheStart {...start} geo={geo} />}
-      {geo.orient === "across" && <Dome map={map} geo={geo} act={props.act} w={w} hard={reads.hard} />}
+      <Dome map={map} geo={geo} act={props.act} w={w} hard={reads.hard} />
       {geo.orient === "across" && down && <RoadSigns map={map} geo={geo} />}
       {geo.past !== null && held !== null && held.stop.been !== "taken" && <WantsOut relic={held.relic} {...geo.past} faded={held.stop.been === "passed"} says={down} />}
       {map.stops.map((s) => {
@@ -524,8 +535,9 @@ const LIGHTS = {
   last: { ink: "var(--game-rose, var(--hot))", much: 0.42, far: 2.7 },
   ahead: { ink: INK.pencil, much: 0.32, far: 2.3 },
 } as const;
+type Light = { readonly id: string; readonly x: number; readonly y: number; readonly r: number; readonly of: keyof typeof LIGHTS };
 /** The lights under the stops, each at the middle of whoever stands there: a still picture, laid before the roads. */
-function StopLights(props: { readonly stops: readonly { readonly id: string; readonly x: number; readonly y: number; readonly r: number; readonly of: keyof typeof LIGHTS }[] }) {
+function StopLights(props: { readonly lights: readonly Light[] }) {
   return (
     <>
       <defs>
@@ -537,7 +549,7 @@ function StopLights(props: { readonly stops: readonly { readonly id: string; rea
           </radialGradient>
         ))}
       </defs>
-      {props.stops.map((s) => (
+      {props.lights.map((s) => (
         <circle key={s.id} data-light={s.of} cx={s.x} cy={s.y - s.r * 0.55} r={s.r * LIGHTS[s.of].far} fill={`url(#stop-light-${s.of})`} />
       ))}
     </>
@@ -639,7 +651,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
 }
 
 /** How far under an act's first stops she stands as its page opens, in stops. */
-const BEFORE_FIRST = 1.75;
+const BEFORE_FIRST = 1.95;
 
 /** Where she stands before an act's first stops: under the lowest of them. Null where the page has no room there. */
 function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry, h: number): { readonly x: number; readonly y: number } | null {
@@ -674,23 +686,24 @@ const DOME_PICTURE = { wide: 1200 / 480, foot: 0.03, fills: 0.95 } as const;
 
 /**
  * The dome over the Deep End, lit, on the horizon behind the last stop: far off in Act 1 and near in Act 2, so she rides
- * toward it all the way and nobody has to say where she is going; and he who keeps it. A picture, never a control.
+ * toward it all the way and nobody has to say where she is going; and he who keeps it. Down a drawer's column it is small,
+ * in the corner beside whoever waits there. A picture, never a control.
  */
 function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number; readonly hard: boolean }) {
-  const { map, geo } = props;
+  const { map, geo, w } = props;
   const last = map.stops.find((s) => s.kind === LAST_STOP), size = DOME[props.act];
   if (last === undefined || size === undefined) return null;
-  const p = geo.at(last.id);
-  const wide = (geo.stop * size.wide) / DOME_PICTURE.fills, high = wide / DOME_PICTURE.wide;
+  const p = geo.at(last.id), ring = geo.sizeOf(last, false), across = geo.orient === "across";
+  const wide = across ? (geo.stop * size.wide) / DOME_PICTURE.fills : w / 2 - (ring * BOSS_IN_RINGS.broad) / 2, high = wide / DOME_PICTURE.wide;
   // As near the road's end as the page is wide enough for, a little of it past the edge where it is near.
-  const left = Math.min(p.x - wide / 2, props.w - wide * 0.94);
-  const him = map.bosses?.[0], top = p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), tall = geo.stop * AT_THE_DOME.tall;
+  const left = across ? Math.min(p.x - wide / 2, w - wide * 0.94) : w - wide, foot = across ? p.y - geo.stop * size.up : p.y + ring * BOSS_IN_RINGS.foot;
+  const him = map.bosses?.[0], at = across ? { x: p.x - geo.stop * AT_THE_DOME.left, y: p.y - ring * AT_THE_DOME.up } : { x: left + wide / 2, y: foot - high * 0.2 };
   return (
     <>
-      <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top, width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
+      <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top: foot - high * (1 - DOME_PICTURE.foot), width: Math.min(wide, w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
         <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
       </div>
-      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={p.x - geo.stop * AT_THE_DOME.left} y={p.y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={tall} />}
+      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} {...at} tall={geo.stop * AT_THE_DOME.tall} />}
     </>
   );
 }
