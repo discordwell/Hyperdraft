@@ -25,7 +25,6 @@ const NOTHING = (): void => undefined;
 const press = (store: Store, key: string): void => pageKey({ key, repeat: false, altKey: false, ctrlKey: false, metaKey: false, target: null, preventDefault: NOTHING } as unknown as KeyboardEvent, store);
 
 describe("a key over a page", () => {
-  afterEach(() => void vi.unstubAllGlobals());
   beforeAll(() => {
     for (const name of ["HTMLInputElement", "HTMLTextAreaElement", "HTMLButtonElement"]) if (!(name in globalThis)) (globalThis as unknown as Record<string, unknown>)[name] = class {};
   });
@@ -46,6 +45,7 @@ describe("a key over a page", () => {
     coming = false;
     press(store, "j");
     expect(store.getSnapshot().prologue).not.toBe(first);
+    vi.unstubAllGlobals();
   });
 
   // Regression (2026-12-24): E ended the turn, and K opened his deck, with a card still held over a man.
