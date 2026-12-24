@@ -651,7 +651,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
 }
 
 /** How far under an act's first stops she stands as its page opens, in stops. */
-const BEFORE_FIRST = 1.95;
+const BEFORE_FIRST = 2.2;
 
 /** Where she stands before an act's first stops: under the lowest of them. Null where the page has no room there. */
 function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry, h: number): { readonly x: number; readonly y: number } | null {
