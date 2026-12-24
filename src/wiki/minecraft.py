@@ -241,7 +241,7 @@ MANUAL = (
         ("How many cards can I hold?", "{HAND_LIMIT}. With a full hand you draw none, and the card stays in your deck."),
         ("How do I get more cards?", "You draw one at the start of each turn. More come only from cards that say so, such as a Chest.",
          "draw more cards", "no cards left in my hand", "how to get more cards"),
-        ("Why can't I play this card?", "What is grey in its price you do not have yet. Or it has no place now: folk need light, monsters the dark, and a building an empty square. The "
+        ("Why can't I play this card?", "What is grey in its price you do not have yet: touch the card, and the lane that gives it lights up. Or it has no place now: folk need light, monsters the dark, and a building an empty square. The "
          "cards you can play now have a gold edge.",
          "cant play a card", "my card is grey", "card does not work", "not enough materials"),
     ), "test_a_turn_as_the_wiki_tells_it"),
