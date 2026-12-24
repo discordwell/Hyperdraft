@@ -1,4 +1,4 @@
-// The One from the Vents (2026-12-22): two cards a turn find it, so the question is which two, and what the rest are for.
+// SCP-058 (2026-12-22): two cards a turn find it, so the question is which two, and what the rest are for.
 // Before, every card that frightened it swelled its push: it cost 17 health on Hard whether you minded it or not, and 3
 // with no rule.
 

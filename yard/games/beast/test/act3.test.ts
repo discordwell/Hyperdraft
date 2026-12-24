@@ -71,7 +71,7 @@ describe("act three's encounters", () => {
     expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual([]);
     expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
     const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
-    // Office Security is in Act 2's cast, and at the gatehouse too; the Thing in the Old Wing is in Act 1's, and up the
+    // Red Right Hand is in Act 2's cast, and at the gatehouse too; SCP-4975 is in Act 1's, and up the
     // watchtower (2026-12-22); SCP-1048 and the bears it builds are in Act 1's, and in one or two rooms here on Hard (2026-12-23).
     expect([...used].filter((id) => !listed.has(id)).sort()).toEqual([foeId("security"), foeId("old_wing"), foeId("bear")].sort());
     expect(ACT_THREE.people.map((p) => p.id as string).filter((id) => !listed.has(id))).toEqual([]);
@@ -275,7 +275,7 @@ describe("the front gate", () => {
     expect(cageOf(s).written).toBe(1 + 2 + want.length + 2 + FIGHT_TURNS.length);
     // Shown before any comes through (story 6.2).
     const names = want.map((e) => joined.content.enemies[e as never]!.name);
-    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names[0]}, ${names[1]} and ${names[2]}, mostly frightened already, then Gatehouse Guard and Fence Walker.`);
+    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names[0]}, ${names[1]} and ${names[2]}, mostly frightened already, then Hammer Down and SCP-3008-2.`);
   });
 
   it("holds only the yard's own two where none was walked past, and no line in any other room", () => {

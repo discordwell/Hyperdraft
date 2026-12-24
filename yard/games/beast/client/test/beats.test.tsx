@@ -462,7 +462,7 @@ describe("beast's cue table on the cage", () => {
       }
       throw new Error(`${key} never hit him`);
     };
-    const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
+    const kinds = { moth: "person", vents: "paws", rats: "heap", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard(key), key).toEqual([`comes.${kind}`, "hit.beast", `lands.${kind}`]);
     expect(heard("bear")).toEqual(["thing.lunge", "hit.beast"]);
     // A boss sets out with his own sound before that (2026-12-24, as asked), and lands as ever.
@@ -514,12 +514,12 @@ describe("beast's cue table on the cage", () => {
     const obs = beastObs(observe(game, idle.s)), view = playerView(idle.s);
     const arrives = (key: string, i: number, from: unknown = null) => ({ e: "arrived", enemy: 20 + i, def: keyed(key), hp: 10, cast: null, from }) as unknown as BeastEvent;
     const heard = (keys: readonly string[], from: unknown = null) => all(layOut(view, [block("endTurn", ...keys.map((k, i) => arrives(k, i, from)))], obs, obs), "sound").map(({ b, c }) => ({ sound: b.sound, gain: b.gain ?? 0, after: b.after ?? 0, instead: b.instead === true, at: c.at }));
-    const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
+    const kinds = { moth: "person", vents: "paws", rats: "heap", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard([key]).map((x) => x.sound), key).toEqual([`enters.${kind}`]);
     expect(heard(["bear"]).map((x) => x.sound)).toEqual(["thing.arrive"]);
     expect(heard(["director"]).map((x) => x.sound)).toEqual(["comes.person", "thing.arrive.boss"]);
     const crowd = heard(["moth", "bear", "guard", "moth", "chair"]);
-    expect(crowd.map((x) => [x.sound, x.gain])).toEqual([["enters.wings", 0], ["thing.arrive", -3], ["enters.person", -3]]);
+    expect(crowd.map((x) => [x.sound, x.gain])).toEqual([["enters.person", 0], ["thing.arrive", -3], ["enters.person", -3]]);
     expect(new Set(crowd.map((x) => x.at)).size, "each as it is seen to come").toBe(3);
     // By the side door: the door's own sound stays, and the steps are behind it.
     const [byDoor] = heard(["guard"], AT_THE_DOOR.at);

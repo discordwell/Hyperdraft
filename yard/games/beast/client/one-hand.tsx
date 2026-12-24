@@ -234,7 +234,7 @@ const rowUp = (phone: boolean, bed: boolean): number => (bed ? addSize(phone) * 
  * Where the signs of a one-hand room stand along the floor's front (`homes`: each thing and the middle of its home; the
  * last one's no further than `right`, or what it costs went past the picture), and how far back the things stand from it (`deep`): behind every sign the room may put there, so none hides who it belongs to, however small
  * it lies. By the widest each sign gets, so the things keep their places while the hand is played. Regression (a fresh
- * player, 2026-12-23): in the Post Room the Lab Rat lay almost whole behind its own.
+ * player, 2026-12-23): in the Post Room the Forget-Me-Not lay almost whole behind its own.
  */
 export function signsLaid(room: Room | undefined, homes: readonly { readonly uid: number; readonly x: number }[], right: number, phone: boolean): { readonly deep: number; readonly x: ReadonlyMap<number, number> } {
   if (room === undefined) return { deep: 0, x: new Map() };
