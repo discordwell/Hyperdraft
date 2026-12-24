@@ -572,6 +572,21 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     }
   });
 
+  // Regression (a run filmed 2026-12-24): from the night's press until the next stop nobody stood on her ledge, in the
+  // morning too, and on a phone the rock itself was gone.
+  it.each(["desk", "phone"] as const)("has Wren on her ledge before a night and in the morning after it (%s)", (form) => {
+    const size = form === "desk" ? BOX.size : { w: 844, h: 390 }, fit = boxFor(size, form);
+    if (!fit.ok) throw new Error(`no ${form} box`);
+    for (const on of ["sleep", "sit", "burn"] as const) {
+      const store = bunk(), nights = nightsAt(store.obs())!;
+      const page = () => renderToStaticMarkup(createElement(BoxContext.Provider, { value: fit.box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: fit.box }))));
+      expect(tagsWithAttr(page(), "data-wren"), `${on}, before`).toHaveLength(1);
+      press(store, on === "sleep" ? nights.sleep : nights.cards[on][0]!.key);
+      expect(store.getSnapshot().model.passes).toBe(on);
+      expect(tagsWithAttr(page(), "data-wren"), `${on}, morning`).toHaveLength(1);
+    }
+  });
+
   // Regression (the kit's proof of a control behind a click, 2026-12-22): a double click on the night's raise, or two quick
   // taps, raised whichever card of its list came to stand where the choice had been, and the night was spent.
   it("opens each list as what a press opened, so the press's second takes no card of it, on the desk and on a phone", () => {

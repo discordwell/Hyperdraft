@@ -13,6 +13,9 @@ export const GIVEN = { goes: 210, sinks: 90 } as const;
 /** The ware it pays for: it leaves its shelf as the box has what pays for it, and lands in the pack. */
 export const WARE = { waits: 170, goes: 320 } as const;
 
+/** What any other page gives (gave.tsx): how long it takes to where it is kept, how long it stands first where it can be read, and how long its place there answers it. */
+export const FLY = { ms: 620, read: 500, dug: 1100, lands: 260 } as const;
+
 /** A card the crusher takes: into its mouth, and down between its stones in two turns; its scraps fall meanwhile. */
 export const CRUSHED = { goes: 200, turns: 2, turn: 150 } as const;
 /** Gold: so many coins at most, one after another from her purse to the slot. */

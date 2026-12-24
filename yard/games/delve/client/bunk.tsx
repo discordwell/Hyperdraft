@@ -30,6 +30,7 @@ import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
 import { besideHer, hersIn } from "./frame/herself.tsx";
+import type { Hers } from "./frame/herself.tsx";
 import { OverPage } from "./frame/over.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
 import { WaysOn, placeOfAct } from "./grid.tsx";
@@ -46,7 +47,7 @@ import { NO_SLAB } from "./shelves.ts";
 import { PlankSign } from "./plank.tsx";
 import { hammer } from "./skin/cards.ts";
 import { Bunkhouse, useNightAhead } from "./skin/theatre.tsx";
-import { GOES, Morning, NightPasses, mended, raisedIn, rises } from "./nightfall.tsx";
+import { GOES, Morning, NightPasses, ON_LEDGE, mended, raisedIn, rises } from "./nightfall.tsx";
 import { useReplayed } from "./replayed.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { NEVER_RAISED, neverRaised, numberWord, raiseName } from "../mechanics/course/words.ts";
@@ -258,7 +259,7 @@ export const darkOf = (nights: Nights): readonly number[] => NIGHTS.flatMap((on,
 export const roomsOn = (page: Size, r: NightRooms): Rooms => ({ left: r.x / page.w, pitch: (r.w + r.gap) / page.w, foot: (page.h - r.y - r.h + r.words + 4) / page.h });
 
 /** The bunk with its night still to spend, on the desk and on a phone: its three rooms, each its choice's button. One under the pointer or the keys burns up; one no card can use is dark. Once the night is spent it passes here (`passes`), and `lands` is where the page after has the card it raised. */
-export function NightsOpen(props: { readonly nights: Nights; readonly model: Model; readonly o: DelveObs; readonly page: Size; readonly rooms: NightRooms; readonly lands: { readonly x: number; readonly y: number; readonly w: number }; readonly px: string; readonly send: Props["send"] }) {
+export function NightsOpen(props: { readonly nights: Nights; readonly model: Model; readonly o: DelveObs; readonly page: Size; readonly rooms: NightRooms; readonly hers: Hers; readonly lands: { readonly x: number; readonly y: number; readonly w: number }; readonly px: string; readonly send: Props["send"] }) {
   const { nights, model: m, o, page, rooms } = props;
   const passes = m.passes ?? null;
   const place = placeOfAct(o.inner.run.act);
@@ -272,7 +273,7 @@ export function NightsOpen(props: { readonly nights: Nights; readonly model: Mod
   return (
     <>
       <Bunkhouse place={place} rooms={shares} out={out} up={burning} />
-      {passes !== null && <NightPasses on={passes} place={place} page={page} rooms={shares} lands={props.lands} o={o} raises={raisedIn(nights.cards.sit, passes, spent?.on === "sit" ? spent.uid : null)} burns={spent?.on === "burn" ? spent : null} />}
+      {passes !== null && <NightPasses on={passes} place={place} page={page} rooms={shares} hers={props.hers} lands={props.lands} o={o} raises={raisedIn(nights.cards.sit, passes, spent?.on === "sit" ? spent.uid : null)} burns={spent?.on === "burn" ? spent : null} />}
       <div data-region="nights" role="group" aria-label={NIGHT_LINE}>
         {NIGHTS.map((on, i) => (
           // Only what rests on a room lights it, a mouse or the keys: a finger's press is over before the room is painted.
@@ -400,7 +401,7 @@ export function Rest(props: Props) {
   const room = overBelt(props.box.size, "desk"), { from, to } = besideHer(props.box);
   const f = runForge(props.box);
   const mid = (from + room.w - f.clear) / 2;
-  const at = deskBunk(props.box);
+  const at = deskBunk(props.box), hers = hersIn(props.box);
   const open = nights === null ? null : (m.night ?? null);
   const under = open !== null && nights!.cards[open].length > 0;
   const passes = m.passes ?? null;
@@ -408,13 +409,13 @@ export function Rest(props: Props) {
   // The page's own things go as a night begins, and come up with the morning after it.
   const comes = (k: number): CSSProperties => (passes === null ? {} : nights !== null ? GOES : rises(k));
   return (
-    <Page {...props} region="rest" body={{ padding: 0, isolation: "isolate" }} her={{ place: { act: o.inner.run.act, deep: room.h - hersIn(props.box).feet.y + 6 }, plateOnly: passes !== null }}>
+    <Page {...props} region="rest" body={{ padding: 0, isolation: "isolate" }} her={{ place: { act: o.inner.run.act, deep: room.h - hers.feet.y + 6 }, figure: ON_LEDGE }}>
       {nights === null && <Bunkhouse place={place} rooms={roomsOn(room, at)} day />}
-      {nights === null && <Morning on={passes} place={place} rooms={roomsOn(room, at)} />}
+      {nights === null && <Morning on={passes} place={place} page={room} rooms={roomsOn(room, at)} hers={hers} />}
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         {nights !== null ? (
           <>
-            <NightsOpen nights={nights} model={m} o={o} page={room} rooms={at} lands={{ x: mid - CARD.w / 2, y: PAD + DONE.pad, w: CARD.w }} px={at.w < 240 ? "var(--fs-lg)" : "var(--fs-xl)"} send={props.send} />
+            <NightsOpen nights={nights} model={m} o={o} page={room} rooms={at} hers={hers} lands={{ x: mid - CARD.w / 2, y: PAD + DONE.pad, w: CARD.w }} px={at.w < 240 ? "var(--fs-lg)" : "var(--fs-xl)"} send={props.send} />
           </>
         ) : (
           <div className="col" style={{ position: "absolute", left: mid, top: PAD, bottom: CHOICE.under, transform: "translateX(-50%)", alignItems: "center", justifyContent: "space-between", gap: 16 }}>

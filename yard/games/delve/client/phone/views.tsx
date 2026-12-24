@@ -35,7 +35,7 @@ import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
 import { UnderCart } from "../stall-life.tsx";
-import { GOES, Morning, rises } from "../nightfall.tsx";
+import { GOES, Morning, ON_LEDGE, rises } from "../nightfall.tsx";
 import { FireOut, Forged, LIST_SAYS, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import { changes } from "../found.tsx";
@@ -293,17 +293,16 @@ export function PhoneRest(props: Props) {
   const place = placeOfAct(o.inner.run.act);
   const comes = (k: number): CSSProperties => (passes === null ? {} : nights !== null ? GOES : rises(k));
   const done = rectOf(movedBy(phoneRestLayout(narrow, { spent: true, ways: 1, tiles: listed, leftover: rest.length }), PAST), "done card")!;
-  // Nobody stands there while the night passes.
-  const her = passes === null ? {} : { plateOnly: true };
+  const hers = narrowIn(props.box), her = { figure: ON_LEDGE };
   const bunk = (
     <div style={{ position: "absolute", left: 0, top: 0, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
       {nights === null ? (
         <>
           <Bunkhouse place={place} rooms={roomsOn(under, first)} day />
-          <Morning on={passes} place={place} rooms={roomsOn(under, first)} />
+          <Morning on={passes} place={place} page={under} rooms={roomsOn(under, first)} hers={hers} />
         </>
       ) : (
-        <NightsOpen nights={nights} model={m} o={o} page={under} rooms={first} lands={{ x: done.x, y: done.y, w: done.w }} px={`${NIGHT_CHOICE.title}px`} send={props.send} />
+        <NightsOpen nights={nights} model={m} o={o} page={under} rooms={first} hers={hers} lands={{ x: done.x, y: done.y, w: done.w }} px={`${NIGHT_CHOICE.title}px`} send={props.send} />
       )}
     </div>
   );

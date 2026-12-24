@@ -7,6 +7,7 @@ import type { Beat, Block, Cue, MotionLevel } from "../../../packages/shell/src/
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import type { DelveEvent, Night } from "./shape.tsx";
 import type { DelveSound } from "../audio/cues.ts";
+import { FLY } from "./stall-times.ts";
 
 /** When each thing of a night comes, in ms at Normal from the press. */
 export const NIGHT = {
@@ -55,7 +56,8 @@ export function nightBeats(cue: Cue<DelveEvent>, level: MotionLevel | undefined)
       return [heard("night.burn", 0, e === burned[0] ? 0 : -5), hold(e === burned.at(-1) ? NIGHT.burn.after : NIGHT.burn.next)];
     }
     case "day":
-      return [{ beat: "pace", rate: 1 }, { beat: "cut" }, heard("day.dawn", 0)];
+      // The card she raised is in the pack as it gets there, over the morning's page (gave.tsx).
+      return [{ beat: "pace", rate: 1 }, { beat: "cut" }, heard("day.dawn", 0), ...(on === "sit" ? [heard("card.gain", FLY.read + FLY.ms, -3)] : [])];
     default:
       return null;
   }
@@ -63,11 +65,13 @@ export function nightBeats(cue: Cue<DelveEvent>, level: MotionLevel | undefined)
 
 /** From the press to the first thing the night gives. */
 function begins(on: Night, told: readonly DelveEvent[]): readonly Beat[] {
+  // Her boots, off her ledge and onto the ground.
+  const down = heard("walk.step", NIGHT[on].by - 60);
   if (on === "sleep") {
     const { lies, dark, mends, whole: morning } = NIGHT.sleep;
-    return [hold(told.some((e) => e.e === "hp") ? mends : morning), heard("night.bed", lies), heard("night.lamp", dark - 40)];
+    return [hold(told.some((e) => e.e === "hp") ? mends : morning), down, heard("night.bed", lies), heard("night.lamp", dark - 40)];
   }
-  if (on === "burn") return [hold(NIGHT.burn.catches), heard("card.discard", NIGHT.burn.lets)];
+  if (on === "burn") return [hold(NIGHT.burn.catches), down, heard("card.discard", NIGHT.burn.lets)];
   const [one, two, last] = NIGHT.sit.blows;
-  return [hold(last), heard("fire.metal", one, -3), heard("fire.metal", two)];
+  return [hold(last), down, heard("fire.metal", one, -3), heard("fire.metal", two)];
 }

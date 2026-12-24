@@ -23,7 +23,7 @@ import { hurried } from "./hurry.ts";
 import { usePace } from "./lively.ts";
 import type { DelveObs, GivenNow, Model } from "./shape.tsx";
 import { CONTROL, keepsakeArt } from "./shape.tsx";
-import { WARE } from "./stall-times.ts";
+import { FLY, WARE } from "./stall-times.ts";
 import { faceOf } from "./table.tsx";
 import { keepsakePage } from "./things.tsx";
 import { CARD, Gain, SmallCard, pageObs } from "./views.tsx";
@@ -118,9 +118,6 @@ export function Given(props: { readonly gave: readonly Gave[]; readonly healed: 
 
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 type Flight = { readonly key: string; readonly thing: { readonly relic: string } | { readonly card: CardView }; readonly from: Box; readonly to: Box; readonly into: Element; readonly own: boolean; readonly wait: number; readonly ms: number };
-
-/** How long a thing takes to where it is kept, how long it stands first where it can be read, and how long its place there answers it: ms at Normal. A ware's own is stall-times.ts `WARE`. */
-const FLY = { ms: 620, read: 500, dug: 1100, lands: 260 } as const;
 
 const is = (attr: string, v: string): string => `[${attr}="${v}"]`;
 /** The place a ware just left (views.tsx `EmptyPlace`). */
