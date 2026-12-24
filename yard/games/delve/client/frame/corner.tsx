@@ -4,6 +4,7 @@
 // second press shuts it.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { CORNER, type CornerSign, onTheMap } from "../../../../packages/shell/src/app/corner.ts";
@@ -13,6 +14,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { type OwnButton, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
+import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { frameCell, usePixels } from "../card.tsx";
 import { mapStands } from "../grid.tsx";
 import { Cells } from "../painted.tsx";
@@ -62,11 +64,13 @@ function OnStone(props: { readonly i: number; readonly lit?: boolean; readonly c
 /** Between fights UNDO is one more stone under those four, where the shell's own would stand: always on Regular, else only while there is something to take back. The rock goes on there without it, so that nothing else moves as it comes (as asked, 2026-12-24). It stands out of the corner's own box, whose size the drawers go by, and is hidden under them. */
 function StopUndo() {
   const sign = useSignPx(), phone = useForm() === "phone", snap = useSnap(), { shown, obs } = snap.model as unknown as Model;
+  // The shell hides UNDO over a drawer and over the wiki (its ui/Corner.tsx), and its stone goes with it.
+  const covered = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false) || snap.shell.drawer !== null;
   const at = (shown ?? obs)?.inner.screen.view;
   // On a run's last page only where it leads back, as the shell's own stands there (its app/App.tsx).
   if (!undoStands(snap) || at === "encounter" || (at === "over" && snap.shell.undoDepth === 0)) return null;
   return (
-    <span style={snap.shell.drawer === null ? {} : { visibility: "hidden" }}>
+    <span style={covered ? { visibility: "hidden" } : {}}>
       <OnStone i={CORNER.length}>
         <UndoButton style={{ ...LOOK, letterSpacing: 0, fontSize: sign(phone ? 12 : 13) }} />
       </OnStone>

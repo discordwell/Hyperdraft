@@ -278,13 +278,15 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
     owes: (at) => owedStrike(at),
     heeds: ({ es }) => es.enc.turn > 1,
-    // How many arms are down: none while she gives orders, and with the forecast's turn ended as many as she has told to strike.
-    figure: ({ s, own }) => Math.min(own.most, struck(s)),
+    // How many arms are down: none while she gives orders, and with the forecast's turn ended as many as came. Who strikes once its own strikes have begun brings none (Stargazer).
+    figure: (at) => (at.s.flags[HUNTS] === 1 ? (at.s.flags[CAME] ?? 0) : armsSent(at)),
     form: ({ s, own }) => (struck(s) === 0 ? null : `x${Math.min(own.most, struck(s))}`),
     forms: (_, own, turn) => (strikesIn(turn) ? Array.from({ length: own.most }, (_, i) => `x${i + 1}`) : []),
-    begins: ({ es, s, e, own }) => {
-      const a = shownAction(es, e);
-      if (struck(s) > 0 && a !== null && strikesIn(a)) tell(es, s, FALL_EV.arms, Math.min(own.most, struck(s)), { who: { e: e.uid }, cause: ruleCause("own") });
+    begins: (at) => {
+      const n = armsSent(at);
+      if (n === 0) return;
+      at.s.flags[CAME] = n;
+      tell(at.es, at.s, FALL_EV.arms, n, { who: { e: at.e.uid }, cause: ruleCause("own") });
     },
   },
   // It has to come out of the mud to strike.
@@ -929,6 +931,13 @@ function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest"
 }
 /** The least strike that reaches one that stands taller each turn. */
 export const reachOf = (own: { readonly at: number; readonly each: number }, turn: number): number => own.at + own.each * (turn - 1);
+/** The flag that keeps how many arms came down on those that struck, once the hunt's turn has begun. */
+const CAME = "turn.came";
+/** How many come down as things stand: one for each that has struck, on a turn it strikes in. */
+function armsSent({ es, s, e, own }: At<Extract<OwnRule, { readonly word: "arms" }>>): number {
+  const a = shownAction(es, e);
+  return a !== null && strikesIn(a) ? Math.min(own.most, struck(s)) : 0;
+}
 /** The flag that keeps how many of its arms are down, once a turn has ended. */
 const DOWN = "own.down";
 const armsDown = (s: FallState, from: number): number => s.flags[DOWN] ?? from;

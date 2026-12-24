@@ -27,7 +27,7 @@ export const wonSheet = (each: Each): readonly string[] => [
     ]),
   ),
   ...LEFT.flatMap((i) => [
-    each("out", `${row("out", i)} [data-animal]:not([data-away])`, `view-transition-name:pelagic-homeward-${i}`),
+    each("out", `${row("out", i)} [data-animal]:not([data-flown])`, `view-transition-name:pelagic-homeward-${i}`),
     each("out", `::view-transition-group(pelagic-homeward-${i})`, "z-index:2"),
     each("out", `::view-transition-old(pelagic-homeward-${i})`, `animation:pelagic-homeward calc(var(--turn-ms) - ${20 * i}ms) ${15 * i}ms both`),
   ]),
