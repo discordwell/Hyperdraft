@@ -2454,8 +2454,11 @@ export type GameClient<G extends GameShape> = {
    * A page waits for the pictures it shows by itself, once it is drawn (app/whole.ts). This is for what cannot be read off
    * it: what is painted into a canvas or stands in a sheet, an opening that begins to play, and which of them comes first.
    * Absent: every page is drawn at once, and waits for what it shows.
+   *
+   * `at`: the page's model, which stands where there is no `obs` too (a scene over the title, after a reload), and the box
+   * the page is drawn in, whose form says which size of a picture it takes; null before the first page stands.
    */
-  readonly needs?: (page: string, obs: ObsOf<G> | null) => Needs;
+  readonly needs?: (page: string, obs: ObsOf<G> | null, at: { readonly model: ModelOf<G>; readonly box: DesignBox | null }) => Needs;
   /**
    * The files of script a run's first page cannot do without that no import of the page's own script brings: a table that is a
    * script of its own in a frame, a worker that has to answer before anything stands. By the addresses `?worker&url` gives,
