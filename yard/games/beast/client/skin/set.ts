@@ -60,6 +60,8 @@ export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   }
   mane.finish(material);
   him.root.getObjectByName("head")!.add(mane);
+  // Out of the paintings he has hair of his own all round.
+  if (him.face !== undefined) mane.scale.setScalar(0);
   // Never drawn: there when the shaders are made, so that the first shape in one colour (`shadeOf`) waits for none.
   const plain = new THREE.Mesh(new THREE.BufferGeometry(), shadeOf([0, 0xffffff]));
   plain.visible = false;
@@ -86,7 +88,10 @@ export function pose(set: Set, card: string, shot: Shot): { readonly face: 1 | -
   him.root.scale.setScalar(1);
   him.root.rotation.set(0, 0, 0);
   him.root.visible = true;
+  him.shades?.(null);
   worn(him.root, null);
+  // The beast is on whatever frightens, and the host on all the rest: as in a fight.
+  him.runs?.({ still: shot.staged?.line ?? (shot.kind === "scare" || shot.kind === "dread" ? -1 : 1) });
   set.mane.visible = false;
   him.sees?.(NOTHING);
   set.crowd.clear();
@@ -114,8 +119,9 @@ function act(set: Set, card: string, shot: Shot): ReturnType<typeof pose> {
   for (const one of him.root.children) if (one instanceof THREE.Mesh) one.visible = false;
   him.root.rotation.y = -face * shot.turn;
   him.root.updateMatrixWorld(true);
-  const head = him.root.getObjectByName("head")!.getWorldPosition(new THREE.Vector3());
-  const high = shot.view, wide = (high * WIDE) / HIGH, side = (across: number): number => (face > 0 ? across : 1 - across);
+  const head = (him.face ?? him.root.getObjectByName("head")!).getWorldPosition(new THREE.Vector3());
+  // As near to a man's face as to the drawn one's, which is three times as large.
+  const high = shot.view * (him.face === undefined ? 1 : NEARER), wide = (high * WIDE) / HIGH, side = (across: number): number => (face > 0 ? across : 1 - across);
   const left = head.x - side(shot.face[0]) * wide, top = head.y + shot.face[1] * high;
   Object.assign(camera, { left: 0, right: wide, top: 0, bottom: -high });
   camera.position.set(left, top, 12);
@@ -146,7 +152,8 @@ const OWN = new WeakMap<THREE.Mesh, THREE.Material | THREE.Material[]>();
 /** Every mesh of it in `shade`'s two colours, or in what it was built in again. */
 function worn(root: THREE.Object3D, shade: Shade | null): void {
   root.traverse((node) => {
-    if (!(node instanceof THREE.Mesh)) return;
+    // The man out of the paintings has a way of his own (body/man.ts `shades`).
+    if (!(node instanceof THREE.Mesh) || node instanceof THREE.SkinnedMesh || node.material instanceof THREE.ShaderMaterial) return;
     if (shade === null) node.material = OWN.get(node) ?? node.material;
     else {
       if (!OWN.has(node)) OWN.set(node, node.material);
@@ -176,7 +183,7 @@ function shadeOf([dark, lit]: Shade): THREE.Material {
 function thingOf(set: Set, name: PropName | SceneryName): THREE.Object3D {
   const had = set.built.get(name);
   if (had !== undefined) return had.clone();
-  const made = isScenery(name) ? buildScenery(name) : buildProp(name);
+  const made = isScenery(name) ? buildScenery(name, set.him.face !== undefined) : buildProp(name);
   made.traverse((node) => { if (node instanceof Piece) node.finish(set.material); });
   set.built.set(name, made);
   return made.clone();
@@ -212,7 +219,8 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
     him.root.scale.setScalar(body.size ?? 1);
     turned(him.root, body.turn);
     him.root.position.set(...(body.at ?? [0, 0, 0])).sub(off.multiply(him.root.scale).applyEuler(him.root.rotation));
-    if (body.shade !== undefined) worn(him.root, body.shade);
+    if (him.face !== undefined) nearer(set, shot, body);
+    if (body.shade !== undefined) { worn(him.root, body.shade); him.shades?.(body.shade); }
   }
   for (const who of shot.people ?? []) {
     stands(thing, Math.max(who.thrown ?? 0, who.gasps === true ? .4 : 0), who.sleeps);
@@ -242,6 +250,30 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
   eye.updateProjectionMatrix();
   return { face: 1, eye };
 }
+/** How much of what a picture of the drawn one shows a picture of the man does, and how much larger he stands in one that has no floor under him. */
+const NEARER = 0.62, LARGER = 1.62;
+/** The top of the drawn one's head was as high over its middle as all of a man's head is: so much further up his is, in his heights. */
+const HIGHER = 0.055;
+/**
+ * The pictures were taken of one whose head is two fifths of him (staged.ts): of a man whose is an eighth they would show a
+ * chest and a hand. Where a picture goes down to his feet he stands in it as he is; in any other he stands larger, his face
+ * where that one's is, so the picture's middle and what a narrow window shows of it stay right.
+ */
+function nearer({ him, eye }: Set, shot: Staged, body: NonNullable<Staged["him"]>): void {
+  him.root.updateWorldMatrix(true, true);
+  const face = him.root.getObjectByName("head")!.getWorldPosition(new THREE.Vector3()), feet = new THREE.Vector3(face.x, him.root.position.y - 0.5 * him.root.scale.y, face.z);
+  eye.fov = shot.eye.sees;
+  eye.position.set(...shot.eye.from);
+  eye.lookAt(...shot.eye.to);
+  eye.updateProjectionMatrix();
+  eye.updateMatrixWorld(true);
+  if (feet.project(eye).y > -1.02 && body.whole !== false) return;
+  him.root.scale.multiplyScalar(LARGER);
+  const his = him.face!.getWorldPosition(new THREE.Vector3());
+  him.root.position.add(face).sub(his);
+  him.root.position.y += HIGHER * him.root.scale.y;
+}
+
 function stood(one: THREE.Object3D, at: At, size: number, turn: Turn | undefined, shade: Shade | undefined): void {
   one.position.set(...at);
   one.scale.setScalar(size);

@@ -257,6 +257,8 @@ export const WON = {
   won_3: "act:counts-3", won_4: "act:counts-4", won_5: "act:counts-5",
 } as const;
 export type Won = keyof typeof WON;
+/** Back in his cell after a lost run he still sits as he sat down (body/mends.ts `falls`): the host, as on his first day. For the man out of the paintings alone; the one drawn in code would lie there. */
+export const SITS = "sits";
 /** On the title, pressed himself (2026-12-23, as asked): up on his toes with his horn over his head, and how long, in ms. */
 export const REARS = "act:rears", REARS_MS = 900;
 /** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`) and lies through the rest, past the page's turn. */

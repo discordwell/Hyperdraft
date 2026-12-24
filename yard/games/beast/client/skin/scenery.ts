@@ -465,8 +465,17 @@ export type SceneryName = keyof typeof BUILDS;
 export const SCENERY_NAMES = Object.keys(BUILDS) as readonly SceneryName[];
 export const isScenery = (name: string): name is SceneryName => Object.hasOwn(BUILDS, name);
 
-export function buildScenery(name: SceneryName): Piece {
-  const piece = new Piece();
+/** What of these is a hand of his by itself, or an arm. */
+const HIS: ReadonlySet<string> = new Set(['grip', 'pinch', 'clasp', 'phone_up', 'wave', 'cupped', 'taps', 'grab', 'shove', 'sleeve', 'curtain_gap', 'salver', 'heart_hands', 'big_mug', 'let_go', 'pouring', 'fray'] satisfies readonly SceneryName[]);
+/** The beast's own colours where the drawn one had his (body/man.ts): gray skin and a gray mane, claws for his bright fingertips, what is left of his hoodie for the overall. */
+const BEAST: ReadonlyMap<number, number> = new Map([[plum, coat(0x74727a, -.45, .03)], [0x934387, coat(0x9a969c, -.6, .04)], [grape, coat(0x55525a, -.5, .02)], [lilac, coat(0x928b8d, -.4, .03)], [chalk, coat(0xd8c79a, .06, .1)], [teal, coat(0xb8705c, -.6, .04)]]);
+class Beasts extends Piece {
+  override shape(...[color, ...rest]: Parameters<Piece['shape']>): void { super.shape(BEAST.get(color) ?? color, ...rest); }
+}
+
+/** `his`: with the hands of the man out of the paintings, where they are his. */
+export function buildScenery(name: SceneryName, his = false): Piece {
+  const piece = his && HIS.has(name) ? new Beasts() : new Piece();
   BUILDS[name](piece);
   return piece;
 }

@@ -1,0 +1,140 @@
+// A page for whoever makes him, never a player's: every motion of his at any moment, on both bodies, with the line where any
+// act of the run, a hit or a hand on the slider has it. In a page server, or a build made with `--mode makers`:
+//
+//   (packages/shell) YARD_GAME=beast node_modules/.bin/vite --port 5241 --strictPort
+//   http://localhost:5241/?him                 one motion at a time, with sliders
+//   http://localhost:5241/?him=all             all of them, each at five moments (&only=hush,falls and &yaw=60 for a few, and from the side)
+//
+// The address keeps what is chosen, so a moment that is wrong can be handed on as a link.
+
+import * as THREE from "three";
+import { light } from "../../../../../packages/shell/src/cinema/scene.tsx";
+import type { Act } from "../../../../../packages/shell/src/stage/director.ts";
+import { ACTS, WON, actNamed } from "../acts.ts";
+import { makeCast, type Figure } from "../cast.ts";
+import { MOTIONS, type MotionName } from "../motions.ts";
+import type { Room } from "../places.ts";
+import { LAMPS } from "../theatre.tsx";
+import { wantBodies } from "./files.ts";
+import { hasBodies } from "./man.ts";
+
+const OWN: Partial<Record<MotionName, string>> = { chase: "act:chase", falls: "act:falls", thumb: "act:thumb", rears: "act:rears", walksOff: "act:walks-off", leans: WON.won_leans, over_there: WON.won_there, wipes: WON.won_wipes, so_tall: WON.won_tall, counts: WON.won_3 };
+/** How long each runs, in ms at Normal. */
+const LASTS: Partial<Record<MotionName, number>> = { chase: 900, falls: 2400, thumb: 1800, rears: 900, walksOff: 3000, leans: 1600, over_there: 1600, wipes: 1600, so_tall: 1600, counts: 1600 };
+const TALKS: ReadonlySet<MotionName> = new Set(["bars", "duck", "gift", "weld", "hug", "read", "dance", "hush", "dare", "selfie", "wave"]);
+const NAMES = Object.keys(MOTIONS) as MotionName[];
+const actOf = (motion: MotionName): string => OWN[motion] ?? `beast_${Object.entries(ACTS).find(([, row]) => row.motion === motion)![0]}`;
+const ROOM: Room = { cage: [0.55, 1.3], end: 3, wide: 5, others: [{ from: 1.3, to: 1.9, tall: 0.7, who: "e1" }] };
+const AT = [0.2, 0.42, 0.5, 0.64, 0.86] as const;
+
+export async function tryHim(): Promise<void> {
+  const asked = new URLSearchParams(location.search), page = document.createElement("div"), canvas = document.createElement("canvas");
+  page.style.cssText = "position:fixed;inset:0;z-index:99999;background:#1b2a3a;color:#eef3f6;font:14px/1.4 system-ui;overflow:auto";
+  document.body.append(page);
+  page.append(canvas);
+  if (hasBodies()) { page.append("His bodies are on their way."); await wantBodies(); page.lastChild!.remove(); }
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }), scene = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  light(scene, LAMPS);
+  eye.position.z = 10;
+  const him = makeCast("hero", true);
+  scene.add(him.root);
+  if (asked.get("him") === "all") all(renderer, scene, eye, him, asked);
+  else one(page, renderer, scene, eye, him, asked);
+}
+
+const act = (motion: MotionName, at: number, began = 0): Act => {
+  const name = actOf(motion), of = TALKS.has(motion) || name.startsWith("act:") ? 0 : 1;
+  return { name, began, at, to: { across: 1.6, up: 0, tall: 0.7, who: "e1" }, blows: { landed: at >= 0.5 ? of : 0, of, next: 0 } };
+};
+/** Has him play a motion from its start to `at`, as a stage would. */
+function plays(him: Figure, motion: MotionName, at: number, time = 1): void {
+  him.animate(0, 0, 0, null, null, ROOM);
+  const ms = LASTS[motion] ?? 640;
+  for (let t = 0; t < at; t += 0.02) him.animate(time + (t * ms) / 1000, 0, 0, act(motion, t), null, ROOM);
+  him.animate(time + (at * ms) / 1000, 0, 0, act(motion, at), null, ROOM);
+}
+/** Where all of him stands now: the picture goes with him. */
+const across = (him: Figure): number => him.root.getObjectByName("him")?.children[0]?.position.x ?? 0;
+
+function all(renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.OrthographicCamera, him: Figure, asked: URLSearchParams): void {
+  const only = asked.get("only")?.split(",") ?? null, names = NAMES.filter((n) => only === null || only.includes(n)), wide = 190, high = 250, per = Math.max(1, Math.floor(innerWidth / (wide * AT.length)));
+  const w = wide * AT.length * per, h = high * Math.ceil(names.length / per);
+  renderer.setSize(w, h);
+  renderer.setScissorTest(true);
+  him.runs?.({ act: Number(asked.get("act") ?? 1) as 1 | 2 | 3 });
+  him.root.rotation.y = THREE.MathUtils.degToRad(Number(asked.get("yaw") ?? 0));
+  names.forEach((motion, k) => AT.forEach((at, i) => {
+    plays(him, motion, at);
+    const x = ((k % per) * AT.length + i) * wide, y = h - (Math.floor(k / per) + 1) * high, middle = across(him) * Math.cos(him.root.rotation.y), half = 0.95;
+    Object.assign(eye, { left: middle - (half * wide) / high, right: middle + (half * wide) / high, top: half + 0.3, bottom: -half + 0.3 });
+    eye.updateProjectionMatrix();
+    renderer.setViewport(x, y, wide, high);
+    renderer.setScissor(x, y, wide - 1, high - 1);
+    renderer.setClearColor(0x22364a, 1);
+    renderer.render(scene, eye);
+  }));
+  const words = document.createElement("div");
+  words.textContent = names.map((n, k) => `${Math.floor(k / per) + 1}.${(k % per) + 1} ${n}`).join("   ");
+  renderer.domElement.after(words);
+}
+
+function one(page: HTMLElement, renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.OrthographicCamera, him: Figure, asked: URLSearchParams): void {
+  const so = { motion: (asked.get("motion") ?? "pounce") as MotionName, at: Number(asked.get("at") ?? -1), act: Number(asked.get("act") ?? 1) as 1 | 2 | 3, line: asked.has("line") ? Number(asked.get("line")) : null, yaw: Number(asked.get("yaw") ?? 0), pace: Number(asked.get("pace") ?? 1), calm: asked.has("calm") };
+  const desk = document.createElement("div");
+  desk.style.cssText = "position:fixed;left:12px;top:12px;width:300px;display:grid;gap:8px;background:#0d1722cc;padding:12px;border-radius:8px";
+  page.append(desk);
+  const keeps = (): void => {
+    const q = new URLSearchParams({ him: "", motion: so.motion, act: String(so.act), yaw: String(so.yaw), pace: String(so.pace), ...(so.at < 0 ? {} : { at: String(so.at) }), ...(so.line === null ? {} : { line: String(so.line) }), ...(so.calm ? { calm: "" } : {}) });
+    history.replaceState(null, "", `?${q}`);
+    him.runs?.({ act: so.act, calm: so.calm, still: so.line });
+  };
+  const row = (words: string, ...put: HTMLElement[]): void => { const label = document.createElement("label"); label.append(words, document.createElement("br"), ...put); desk.append(label); };
+  const press = (words: string, does: () => void): HTMLButtonElement => { const b = document.createElement("button"); b.textContent = words; b.style.cssText = "margin:2px 6px 2px 0;padding:4px 10px"; b.onclick = () => { does(); keeps(); }; return b; };
+  const slide = (from: number, to: number, value: number, does: (v: number) => void): HTMLInputElement => { const s = Object.assign(document.createElement("input"), { type: "range", min: String(from), max: String(to), step: "0.005" }); s.value = String(value); s.style.width = "270px"; s.oninput = () => { does(Number(s.value)); keeps(); }; return s; };
+  const choice = document.createElement("select"), says = document.createElement("div");
+  for (const n of NAMES) choice.append(new Option(`${n}  (${actOf(n).replace("beast_", "")})`, n));
+  choice.value = so.motion;
+  choice.style.width = "270px";
+  let afraid = false, sits = false, began = performance.now(), hitAt = Number.NEGATIVE_INFINITY;
+  const goes = (by: number): void => { so.motion = NAMES[(NAMES.indexOf(so.motion) + by + NAMES.length) % NAMES.length]!; choice.value = so.motion; began = performance.now(); keeps(); };
+  choice.onchange = () => { so.motion = choice.value as MotionName; began = performance.now(); keeps(); };
+  row("Motion (left and right arrow)", choice);
+  const through = slide(0, 1, Math.max(0, so.at), (v) => { so.at = v; });
+  row("Moment: the blow is in the middle", through);
+  row("Play", press("Play", () => { so.at = -1; began = performance.now(); }), press("A quarter as fast", () => { so.pace = so.pace === 1 ? 0.25 : 1; }), press("Only stand", () => { so.at = -2; }));
+  row("The run's act", ...([1, 2, 3] as const).map((n) => press(String(n), () => { so.act = n; })));
+  row("The line: all beast, at rest, all host", slide(-1, 1, so.line ?? 0, (v) => { so.line = v; }), press("By what he does", () => { so.line = null; }));
+  row("Turned", slide(-180, 180, so.yaw, (v) => { so.yaw = v; }), press("To us", () => { so.yaw = 0; }));
+  row("And", press("Hit him", () => { hitAt = performance.now(); }), press("Calm pictures", () => { so.calm = !so.calm; }), press("Afraid", () => { afraid = !afraid; him.fears?.(afraid); }), press("Back in his cell", () => { sits = !sits; so.at = -2; him.wins?.(sits ? "sits" : null); }));
+  desk.append(says);
+  addEventListener("keydown", (e) => { if (e.key === "ArrowRight") goes(1); if (e.key === "ArrowLeft") goes(-1); });
+  keeps();
+  let clock = 1, last = performance.now(), run = 0;
+  const draw = (): void => {
+    const now = performance.now(), ms = LASTS[so.motion] ?? 640;
+    clock += ((now - last) / 1000) * so.pace;
+    last = now;
+    const [w, h] = [innerWidth, innerHeight], half = 0.85;
+    renderer.setSize(w, h, false);
+    renderer.domElement.style.cssText = `width:${w}px;height:${h}px;display:block`;
+    // The picture goes with him, so that he does not run out of it.
+    const middle = across(him) - 0.12;
+    Object.assign(eye, { left: middle - (half * w) / h, right: middle + (half * w) / h, top: half + 0.2, bottom: -half + 0.2 });
+    eye.updateProjectionMatrix();
+    const hit = Math.max(0, 1 - ((now - hitAt) * so.pace) / 330) ** 2, gone = ((now - began) * so.pace) / ms, k = Math.floor(gone / 1.6), at = gone - k * 1.6;
+    let playing: Act | null = null;
+    if (so.at >= 0) { plays(him, so.motion, so.at, clock); playing = act(so.motion, so.at); }
+    else {
+      playing = so.at === -2 || at > 1 ? null : act(so.motion, at, k + 1);
+      if (k !== run) run = k;
+      him.animate(clock, 0, hit, playing, null, ROOM);
+    }
+    him.root.rotation.y = THREE.MathUtils.degToRad(so.yaw);
+    says.textContent = playing === null ? "He stands." : `${playing.name.replace("beast_", "")}, ${playing.at.toFixed(2)} through: ${actNamed(playing.name)?.hand ?? "bare hands"}`;
+    renderer.setClearColor(0x22364a, 1);
+    renderer.render(scene, eye);
+    requestAnimationFrame(draw);
+  };
+  draw();
+}

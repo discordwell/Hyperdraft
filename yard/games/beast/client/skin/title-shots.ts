@@ -3,6 +3,7 @@
 // gives as skin/title/*.jpg. No page loads it.
 
 import * as THREE from "three";
+import { wantBodies } from "./body/files.ts";
 import { drawn } from "./compose.ts";
 import type { Sheets } from "./compose.ts";
 import { Piece, coat, navy, steel } from "./kit.ts";
@@ -49,7 +50,7 @@ const own = (name: keyof typeof OWN): SceneryName => name as string as SceneryNa
 const ROWS = {
   /** One thing behind good bars, and his thumb up. */
   regular: {
-    kind: "bars", tone: 0, eye: { from: [0, 0.05, 3], to: [0, 0.03, 0], sees: 21.5 }, middle: [0.5, 0.5], floor: 0.86,
+    kind: "bars", line: 0, tone: 0, eye: { from: [0, 0.05, 3], to: [0, 0.03, 0], sees: 21.5 }, middle: [0.5, 0.5], floor: 0.86,
     him: { at: [-0.38, 0, 0.12], stance: { yaw: 0.1, jaw: 0.8, eyes: 1.12, near: [40, 6, 26], far: [-38, -12, 12], curl: 1.5, wide: 0.3, tilt: 0.1, lean: -0.05 }, holds: { name: "thumb_up", size: 1.25 } },
     things: [{ name: "small_cage", at: [0.5, 0, -0.1], size: 0.86, turn: [-0.3] }],
     people: [{ at: [0.5, -0.05, -0.1], tall: 0.64, turn: [-0.2] }],
@@ -69,7 +70,7 @@ const ROWS = {
   },
   /** With his camera, on his way through the lamps: the run that waits. The disc lies left of him. */
   going: {
-    kind: "crowd", eye: { from: [0, 0.1, 2.4], to: [0, 0.12, 0], sees: 21.5 }, middle: [0.6, 0.45], crowd: "away",
+    kind: "crowd", line: 0, eye: { from: [0, 0.1, 2.4], to: [0, 0.12, 0], sees: 21.5 }, middle: [0.6, 0.45], crowd: "away",
     him: { at: [0.11, 0, 0], turn: [0.5], stance: { yaw: 0.2, jaw: 0.8, stepNear: 0.6, stepFar: -0.5, near: [36, 24, 20], far: [-34, -10, 14], curl: 1.1 }, holds: { name: "camera" } },
   },
 } satisfies Readonly<Record<string, Staged>>;
@@ -78,11 +79,12 @@ export type TitleStill = keyof typeof ROWS;
 export const TITLE_STILLS = Object.keys(ROWS) as readonly TitleStill[];
 
 /** One of them as a JPEG's address, `scale` times a card's picture on each side, as fine as `most` bytes let it be. */
-export function titleStill(name: TitleStill, scale: number, most: number): string {
+export async function titleStill(name: TitleStill, scale: number, most: number): Promise<string> {
   const [w, h] = [WIDE * scale, HIGH * scale];
   const renderer = new THREE.WebGLRenderer({ alpha: true });
   renderer.setClearColor(0x000000, 0);
   const plate = new THREE.WebGLRenderTarget(w, h, { samples: 4, colorSpace: THREE.SRGBColorSpace });
+  await wantBodies();
   const set = makeSet(castHim(), castThing());
   for (const [of, build] of Object.entries(OWN)) {
     const piece = new Piece();

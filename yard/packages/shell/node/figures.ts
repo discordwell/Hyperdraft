@@ -37,6 +37,7 @@ export type Gltf = {
   accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; min?: number[]; max?: number[] }[];
   meshes?: { name?: string; primitives: { indices?: number; material?: number; attributes: { POSITION: number } & Record<string, number> }[] }[];
   nodes?: { extras?: { joint?: string } }[];
+  scenes?: { extras?: Record<string, unknown> }[];
   materials?: { pbrMetallicRoughness?: { baseColorTexture?: UsesTexture; metallicRoughnessTexture?: UsesTexture }; normalTexture?: UsesTexture; occlusionTexture?: UsesTexture; emissiveTexture?: UsesTexture }[];
   skins?: { joints: number[] }[];
   animations?: { name?: string }[];
@@ -94,6 +95,20 @@ export function overBudget(has: FigureCosts): readonly string[] {
     ...over("pixels across a picture", Math.max(0, ...has.pictures), BUDGET.picture),
     ...over("bytes", has.bytes, BUDGET.bytes),
     ...ITS_CLIPS.filter((c) => !has.joints && !has.clips.includes(c)).map((c) => `no clip "${c}"`),
+  ];
+}
+
+/** What a game whose own code moves a body by its joints says it cannot do without: `needs.json` beside its files (`for`: which of them; `beside`: what else has to lie there). */
+type Needs = { readonly for: readonly string[]; readonly joints: readonly string[]; readonly beside?: readonly string[] };
+/** What of a figure is not as the game needs it, each in words: told as the game is built, for on the page the whole stage would be gone. */
+export function wanting(file: string, glb: Buffer): readonly string[] {
+  const at = join(dirname(file), "needs.json"), needs = existsSync(at) ? (JSON.parse(readFileSync(at, "utf8")) as Needs) : null;
+  if (needs === null || !needs.for.includes(basename(file))) return [];
+  const { gltf } = open(glb), has = new Set((gltf.nodes ?? []).flatMap((n) => n.extras?.joint ?? [])), without = needs.joints.filter((j) => !has.has(j)), lost = (needs.beside ?? []).filter((name) => !existsSync(join(dirname(file), name)));
+  return [
+    ...(without.length > 0 ? [`it has no joint ${without.join(", ")}`] : []),
+    ...((gltf.scenes ?? []).some((s) => s.extras?.["kit"] !== undefined) ? ["what it says of itself is still called `kit` and not `figure`, so nothing on it swings and no hand of it shuts"] : []),
+    ...(lost.length > 0 ? [`${lost.join(", ")} should lie beside it`] : []),
   ];
 }
 
@@ -194,6 +209,8 @@ export function yardFigures(cache: string): Plugin {
       const [path] = id.split("?") as [string, string], kind = asks[1] as keyof typeof COPIES | undefined;
       const file = path.startsWith(".") ? resolve(dirname(importer!), path) : path;
       if (!existsSync(file)) return null;
+      const wants = wanting(file, readFileSync(file));
+      if (wants.length > 0) this.error(`the figure ${basename(file)} cannot stand in the game: ${wants.join("; ")} (${join(dirname(file), "needs.json")})`);
       const over = said.has(file) ? [] : overBudget(costsOf(readFileSync(file)));
       said.add(file);
       if (over.length > 0) this.warn(`the figure ${basename(file)} is over what one may cost: ${over.join("; ")} (packages/shell/bin/lighten.ts makes one light)`);

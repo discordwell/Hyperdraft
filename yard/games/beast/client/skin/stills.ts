@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { callHelper, composed } from "./compose-away.ts";
 import { shut } from "./kit.ts";
+import { wantBodies } from "./body/files.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { idleMoment, pictureQueue, type Pictures } from "./queue.ts";
 import { castHim, castThing, lacks, makeSet, pose, type Set as OfPicture } from "./set.ts";
@@ -29,6 +30,8 @@ function timed<T>(what: string, work: () => T): T {
 
 async function open(idle: () => Promise<void>): Promise<Studio> {
   callHelper();
+  // He is on nearly every one of them: until his bodies are here a card wears its sign.
+  await wantBodies();
   await idle();
   const renderer = timed("canvas", () => {
     const made = new THREE.WebGLRenderer({ alpha: true });
