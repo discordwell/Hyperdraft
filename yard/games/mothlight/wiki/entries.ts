@@ -275,7 +275,7 @@ const SHOWS: OwnEntries["shows"] = {
 export const entries: OwnEntries = {
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: MONEY,
-    acts: content.acts.map((a, i) => ({ name: a.name, ground: `ground/moth_${i + 1}_shore` })),
+    acts: content.acts.map((a, i) => ({ name: a.name, ground: i === 0 ? "panel/sea" : `panel/sea-${i + 1}` })),
     relicHow: { common: "In hard fights, wrecks and shops.", uncommon: "In hard fights, wrecks and shops.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too." },
     helper: { name: "Pip", pic: "panel/pip" },
     examples: ["what does Flame do", "how do I keep Block", "crab", "why did my lantern go out", "11 damage", "how do I heal"],
