@@ -216,12 +216,12 @@ export const GOLD: Cards = {
     plain: {
       text: "Sink any number of followers. For each, draw a card and Vent 1.",
       rule: ["cast: down(0)"],
-      ask: anyOf("mine"),
+      ask: some("mine", 1, "any"),
     },
     practised: {
       text: "Sink any number of followers. For each, draw a card, Vent 1 and gain 1 Heat mana.",
       rule: ["cast: down(1)"],
-      ask: anyOf("mine"),
+      ask: some("mine", 1, "any"),
     },
   }),
 

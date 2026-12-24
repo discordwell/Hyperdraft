@@ -17,7 +17,7 @@ import { bodyOf, partsOf } from "./parts.ts";
 import { blindNext, lostTo } from "./mana.ts";
 import { ENDED, makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
-import { cheaper, eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
+import { cheaper, eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut, willSwimOut } from "./verbs/join.ts";
 import { dearestNow, lies, moveCard } from "./verbs/card.ts";
 import { BLIND, blindTo } from "./verbs/ground.ts";
 import { numberWord } from "./words.ts";
@@ -587,7 +587,13 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     idle: ({ es, s }) => (s.flags[TURNED] ?? Infinity) <= es.enc.turn,
     count: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? { n: Math.max(0, e.hp - onHealth(es, e, own.at)), of: e.maxHp - onHealth(es, e, own.at), what: "health to go" } : null),
     later: (own, at) => `At ${at(own.at)} health her light goes out, and all who struck her swim out. That turn she strikes ${numberWord(own.answers)} times more, then frenzies.`,
-    now: ({ es, s, own }) => (s.flags[TURNED] === undefined ? null : s.flags[TURNED] > es.enc.turn && es.enc.turn > 1 ? `Her light is out: she strikes ${numberWord(own.answers)} times more this turn.` : "Her light is out."),
+    // Regression (a stranger, 2026-12-24): Whisk was in there from the start and stayed as the others swam out, and nothing said why.
+    now: ({ es, s, own }) => {
+      const stays = (s.mouth ?? []).length > willSwimOut(s).length ? "She has Whisk in there until you beat her." : null;
+      if (s.flags[TURNED] === undefined) return stays;
+      const dark = s.flags[TURNED] > es.enc.turn && es.enc.turn > 1 ? `Her light is out: she strikes ${numberWord(own.answers)} times more this turn.` : "Her light is out.";
+      return stays === null ? dark : `${dark} ${stays}`;
+    },
     // How much of her light is left, of 5.
     figure: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? Math.ceil((5 * Math.max(0, e.hp - onHealth(es, e, own.at))) / (e.maxHp - onHealth(es, e, own.at))) : 0),
     opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }),

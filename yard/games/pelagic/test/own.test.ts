@@ -1169,7 +1169,7 @@ describe("Auntie Glim", () => {
     expect([own(w).count, own(w).turned]).toMatchObject([{ n: 1, what: "health to go" }, null]);
     // The one whose strike puts it out comes home.
     const last = w.follower("rockfish").id;
-    expect(endAhead(w.es, `${last}:s`)).toMatchObject({ enters: [], own: { turned: 4, now: "Her light is out: she strikes three times more this turn." } });
+    expect(endAhead(w.es, `${last}:s`)).toMatchObject({ enters: [], own: { turned: 4, now: "Her light is out: she strikes three times more this turn. She has Whisk in there until you beat her." } });
     w.end([["rockfish", "s"]]);
     expect(w.floor).toEqual(["krill 1/1", "rockfish 5/5", "grouper 4/5"]);
     expect([w.kin, inside(w), fallView(w.es, w.s).arrivals, comes(w)]).toEqual([[], [["Whisk", true]], [], dark(0, 1)]);
@@ -1201,11 +1201,11 @@ describe("Auntie Glim", () => {
     const w = alone(toGo(new Water({ hunt: "boss-2", hand: ["nip"] }), 1));
     const lit = comes(w).length;
     w.cast("nip", { at: "hunter" });
-    expect([lit, comes(w).length, own(w).now]).toEqual([2, 5, "Her light is out: she strikes three times more this turn."]);
+    expect([lit, comes(w).length, own(w).now]).toEqual([2, 5, "Her light is out: she strikes three times more this turn. She has Whisk in there until you beat her."]);
     const ahead = endAhead(w.es, "")!.reaches;
     const before = w.hurt;
     expect(w.end().hurt - before).toBe(ahead);
-    expect([comes(w).length, own(w).now]).toEqual([3, "Her light is out."]);
+    expect([comes(w).length, own(w).now]).toEqual([3, "Her light is out. She has Whisk in there until you beat her."]);
     const quiet = alone(toGo(new Water({ hunt: "boss-2", hand: ["nip"], first: "set" }), 1));
     quiet.cast("nip", { at: "hunter" });
     expect([own(quiet).now, comes(quiet), endAhead(quiet.es, "")!.reaches]).toEqual(["Her light is out.", [], 0]);
@@ -1234,7 +1234,7 @@ describe("Auntie Glim", () => {
     toGo(w, 1);
     w.s.followers = new Water({ floor: ["grouper"] }).s.followers;
     alone(w).end([["grouper", "s"]]);
-    expect([own(w).now, inside(w), w.floor.length]).toEqual(["Her light is out.", [["Whisk", true]], 1]);
+    expect([own(w).now, inside(w), w.floor.length]).toEqual(["Her light is out. She has Whisk in there until you beat her.", [["Whisk", true]], 1]);
   });
 });
 

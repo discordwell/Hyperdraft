@@ -153,14 +153,14 @@ describe("the food a strike will drop", () => {
 describe("a keepsake that heals her as her turn ends", () => {
   it("shows by how much on her line, less for each mana she spends", () => {
     // Regression (a stranger, 2026-12-24): strikes of 6 and 11 were told as 13, then as 14, and what made the difference was nowhere.
-    const w = new Water({ hunt: "a1-tiger", hand: ["krill"], keepsakes: ["sailors-ledger"] });
+    const w = new Water({ hunt: "a1-tiger", hand: ["krill"], keepsakes: ["sailors-ledger"], mana: { any: 5 } });
     w.state.run.hp -= 30;
     const heals = (): number | undefined => boardOf(modelOf({ inner: w.state, draft: NO_DRAFT, spending: false }))!.heals.get("sailors_ledger");
     const was = heals()!;
-    expect(was).toBeGreaterThan(1);
+    expect(was).toBe(5);
     expect(htmlOf(modelOf({ inner: w.state, draft: NO_DRAFT, spending: false }), storeOf({ inner: w.state, draft: NO_DRAFT, spending: false }))).toContain(`data-heals="${was}"`);
     w.cast("krill");
-    expect(heals() ?? 0).toBeLessThan(was);
+    expect(heals()).toBe(4);
   });
 });
 
