@@ -638,6 +638,8 @@ export const DROP = {
   foe: (uid: number) => `e${uid}`,
   follower: (id: number) => `f${id}`,
   source: (uid: number) => `s${uid}`,
+  /** One of the six places on her floor, by its number, for a card that asks for an empty one. */
+  hollow: (n: number) => `p${n}`,
   card: cardPlace,
   way: (w: "whole" | "young") => `way:${w}`,
   /** The place on the floor of one of hers that is out, at a strike or a guard: what is let go there takes it as on that one. */

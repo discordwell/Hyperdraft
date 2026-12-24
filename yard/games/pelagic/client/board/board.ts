@@ -188,7 +188,7 @@ export type Board = {
   /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
-  readonly floor: { readonly now: number; readonly all: number; readonly next: number };
+  readonly floor: { readonly now: number; readonly all: number; readonly next: number; /** Those a sign of hers closes, from 0 (stand.ts `SIX`), and how many of them, the first, have hung since the fight before. */ readonly signs: readonly number[]; readonly old: number };
   /** `arms`: how many cards her ink takes, so many places stand over her head. */
   readonly maren: { readonly hp: number; readonly max: number; readonly after: number; readonly arms: number };
   /** A hidden strike of the hunt's may do more than anything here says. */
@@ -498,7 +498,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     next: soon,
     hard,
     food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
-    floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
+    floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor, signs: fall.closed.at.map((n) => n - 1), old: fall.closed.old },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
     deeds: after?.deeds ?? key?.fall.deeds.map((d) => d.now) ?? null,

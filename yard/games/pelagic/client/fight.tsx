@@ -425,7 +425,11 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const sources = sourcesAt(l.sources, purse.sources.length + laysRoom + purse.stones.n, phone ? 16 : 28, phone);
   /** A ghost out of her ink finds no place free, and she is asked whose it takes. */
   const asksWhose = t !== null && !spending && card === null && placesAsked(fall, m.local.arms).more > 0;
-  if (live.scene !== null) live.scene.calls = asksWhose || (t !== null && wantsPlace(plays));
+  if (live.scene !== null) {
+    live.scene.calls = asksWhose || (t !== null && wantsPlace(plays));
+    const at = (drops: readonly string[] = []): readonly number[] => drops.flatMap((d) => (/^p\d$/.test(d) ? [Number(d[1]) - 1] : []));
+    live.scene.offers = { of: at(plays?.plays.any?.of), marked: at(plays?.now.marked) };
+  }
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);

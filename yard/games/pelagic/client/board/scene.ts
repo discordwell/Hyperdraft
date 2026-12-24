@@ -275,6 +275,8 @@ export class Scene {
   /** The hunter's tail, by the fish it is told to hit; the foam in each of her places, by the place. */
   readonly tails = new Map<number, Own>();
   readonly foams = new Map<number, Own & { next: boolean }>();
+  /** The signs in her places, by the place: how far each has come down on its cords. */
+  readonly signs = new Map<number, Own>();
   backs: Back[] = [];
   /** Those still to come that are only a light yet, by their place in the line. */
   readonly fars = new Map<string, Far>();
@@ -375,6 +377,8 @@ export class Scene {
   enterFrom: (Pt & { readonly uid?: number }) | null = null;
   /** Whether one that comes has to be told whose place it takes (hand.tsx, whose.tsx), and when the open water last refused one for that: her six places answer (skin-places.ts). */
   calls = false;
+  /** The empty places the card held would hang a sign in, from 0, and those it hangs one in as it is marked now. */
+  offers: { readonly of: readonly number[]; readonly marked: readonly number[] } = { of: [], marked: [] };
   refused = -9;
   /** A source sets out for its place over the cup, which is the page's to show (live.ts `lays`). */
   lays: (to: string, secs: number) => void = () => {};
@@ -428,6 +432,7 @@ export class Scene {
       this.stops.clear();
       this.tails.clear();
       this.foams.clear();
+      this.signs.clear();
       this.backs = [];
       this.fars.clear();
       this.holes.clear();
@@ -3378,6 +3383,13 @@ export class Scene {
       const to = shut.includes(i) ? 1 : x.next ? 0.36 : 0;
       follow(x, "open", to, 5, dt);
       if (to === 0 && x.open < 0.03) this.foams.delete(i);
+    }
+    const hung = [...b.floor.signs, ...this.offers.marked];
+    for (const i of hung) if (!this.signs.has(i)) this.signs.set(i, { v: {}, open: 0 });
+    for (const [i, x] of this.signs) {
+      const hangs = hung.includes(i);
+      follow(x, "open", hangs ? 1 : 0, 9, dt, hangs ? 0.5 : undefined);
+      if (!hangs && (x.open < 0.03 || this.calm)) this.signs.delete(i);
     }
 
     // Those still to come that are only a light yet draw nearer as their turn does.
