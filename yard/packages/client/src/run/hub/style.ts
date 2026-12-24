@@ -267,7 +267,7 @@ export const HUB_CSS = `
 .station .figure-bust { border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); box-shadow: 0 6px 14px color-mix(in srgb, var(--ink) 55%, transparent); filter: none; }
 .station .contact { position: absolute; right: -18px; bottom: -6px; width: 64px; height: 64px; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); }
 .station .tag { background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 4px 8px; font-family: var(--font-type); font-size: var(--fs-xs); line-height: 1.25; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.station .tag .facts { display: flex; gap: 4px; align-items: center; }
+.station .tag .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; align-items: center; }
 /* On a phone a station's words are cut to two lines: a hold on it reads them whole, a tap opens its card. */
 [data-form="phone"] .station .tag [data-hook] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .station .pencil-ring { position: absolute; inset: -8px; pointer-events: none; }
