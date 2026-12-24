@@ -75,7 +75,7 @@ export function countName(c: Count): CountName {
 const EVERY_TURN = new Set<Trigger["on"]>(["turnStart", "turnEnd", "hunch", "floor"]);
 
 /** Hooks a fight fires once: a trigger on one adds once, and grows with nothing. */
-const ONCE = new Set<Trigger["on"]>(["encounterStart", "caseClosed", "meterFull"]);
+const ONCE = new Set<Trigger["on"]>(["encounterStart", "firstHit", "caseClosed", "meterFull"]);
 
 /** The counts an operation adds to that the game keeps through a fight: a status's stacks, the piles and tallies it keeps. */
 function addsOf(op: Rec, table: StatusTable): CountName[] {

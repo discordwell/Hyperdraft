@@ -493,10 +493,10 @@ export type TurnState = {
   bought?: true;
   /** Rule 7: Both cards played this turn, in play order, whose symbols are spent at the end of the turn. */
   bothPlayed: CardUid[];
-  /** V19: the Both cards that were Paired as they left the hand to be played. */
-  bothPaired: CardUid[];
-  /** Rule 168: the Both cards whose symbols were dead as they left the hand to be played, so they spend nothing. */
-  bothDead: CardUid[];
+  /** V19: which of `bothPlayed`, by its place there, was Paired as it left the hand to be played: one card can be played twice. */
+  bothPaired: number[];
+  /** Rule 168: which of `bothPlayed`, by its place there, had dead symbols as it left the hand to be played, so it spends nothing. */
+  bothDead: number[];
   /** Rule 29: whether anything went onto a step this turn (a Fill during the turn counts), the optional step included. */
   placed: boolean;
   /** V2: cards whose play has finished this turn. */
@@ -516,10 +516,12 @@ export type TurnState = {
   spentNow?: readonly CardUid[];
   /** The symbols each card showed that you spent in the middle of this turn over the limit: the Hunch and the Floor at its end count them. Absent for none. */
   early?: readonly (readonly CardSymbol[])[];
+  /** Some of them went onto the case. Absent while none has. */
+  earlyFit?: true;
   /** The symbols the card being played took off the open steps, by step (`takeSymbols`), until its play finishes. Absent for none. */
   torn?: Readonly<Record<StepKey, number>>;
-  /** Where the card being played goes as its play finishes (the `comeBack` operation). Absent: where it goes by itself. */
-  comesBack?: "hand" | "drawTop";
+  /** Where the card being played goes as its play finishes (the `comeBack` operation; "free": to the hand, and it costs nothing, as a step it filled brings it). Absent: where it goes by itself. */
+  comesBack?: "hand" | "drawTop" | "free";
   /** The damage the card being played has dealt (or the last one played), and how much of it was left over from what it felled. Absent for none. */
   dealt?: number;
   over?: number;
@@ -708,6 +710,8 @@ export type EncounterState = {
   cuffs?: number;
   /** It takes no day: the morning it began on goes on after it (content `CallerGift` tonight). */
   tonight?: true;
+  /** You have been hit this case, and what waited for the first hit has happened (the `firstHit` hook). Absent before that, and where nothing waits. */
+  wasHit?: true;
   /** Your turn is over with every step filled: those who had a blow ready land it, and the case closes (content CaseDef `lastBlows`). Absent before that. */
   closing?: true;
   /** The fight cost you a day: you wake with so much more health. */

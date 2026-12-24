@@ -13,6 +13,7 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
+import { firstHit } from "./triggers.ts";
 import { provoke, yourDoing } from "./second.ts";
 import { blockComing, mechFoeTakes, mechHitBonus, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit, runFoeHurt, runFoeStruck } from "../mechanic.ts";
 
@@ -142,6 +143,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const thrown = Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)), source));
   const foe = e === null || thrown <= 0 ? null : { foe: e.uid, attack, source };
   const amount = foe === null ? thrown : runFoeHit(es, { ...foe, amount: thrown });
+  if (e === null && amount > 0) firstHit(es);
   const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
   if (answer.to !== undefined) return dealHit(es, source, null, { unit: "enemy", uid: answer.to }, answer.pass, false, flags);
   const passed = answer.pass;

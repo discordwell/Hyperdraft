@@ -581,7 +581,7 @@ export type Trigger =
   | { readonly on: "turnStart"; readonly when: Condition | null; readonly effect: Effect }
   /** Subject: the drawn card. */
   | { readonly on: "cardDrawn"; readonly when: Condition | null; readonly effect: Effect }
-  /** Subject: the drawn card that became Paired (rule 91). */
+  /** Subject: the card that became Paired in the hand: the one drawn beside one like it (rule 91), one made Paired, or one taken back so. */
   | { readonly on: "cardDrawnPaired"; readonly when: Condition | null; readonly effect: Effect }
   /**
    * Subject: the unit the status went on. Rule 79 orders these between
@@ -637,7 +637,9 @@ export type Trigger =
   | { readonly on: "enemyArrived"; readonly when: Condition | null; readonly effect: Effect }
   /** Once for each enemy who attacks you, as his action ends, however many times he hit and whatever your Block took. Subject: the enemy. */
   | { readonly on: "enemyAttacked"; readonly when: Condition | null; readonly effect: Effect }
-  /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), or after the optional step's reward. */
+  /** The first hit on you in a fight, whoever or whatever lands it: before it meets your Block, so Block gained here takes it. */
+  | { readonly on: "firstHit"; readonly when: Condition | null; readonly effect: Effect }
+  /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), and after the optional step's reward. `optional`: after that one alone. */
   | { readonly on: "playerStepFilled"; readonly optional: boolean; readonly when: Condition | null; readonly effect: Effect }
   /** V27, rule 96: after the heal, before the gold. `run` slot: heal and gold rewards. */
   | { readonly on: "caseClosed"; readonly when: Condition | null; readonly effect: Effect }

@@ -560,7 +560,7 @@ export const terms: GameTerms = {
       name: "Bad hand",
       forms: ["[Bb]ad hands?", "none fits", "doesn't fit"],
       short: `Spend ${floor.minSpent} or more cards that can put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
-      page: ["The spend slots show it before you end your turn.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
+      page: ["The spend slots show it before you end your turn.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "A Fill in the same turn doesn't stop it.", "Cards you played with Both count as spent."],
     }),
 
     // ---- the case ---------------------------------------------------------------------------------------------------------
@@ -616,6 +616,7 @@ export const terms: GameTerms = {
         "Press it first and your symbols go there before the case this turn. What it can't use goes to the case as usual.",
         "A few take nothing until you press them, because they change the fight itself.",
         "It pays when it fills. A card it gives comes when the case closes.",
+        "Anything of yours that happens whenever a step fills happens for this one too.",
         "It is gone when the case ends.",
       ],
     }),

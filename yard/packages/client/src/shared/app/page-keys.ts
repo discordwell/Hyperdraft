@@ -1,6 +1,7 @@
 // What a key does on the page, whatever page he is on (SPEC §6.12): the corner's signs, then what lies open, then the page's own.
 
 import { leave } from "../../run/teach/course.ts";
+import { enterOnTitle } from "../../run/title-key.ts";
 import { signOf, signsOf } from "../ui/Corner.tsx";
 import { undoThere } from "../ui/Undo.tsx";
 import { wikiTakes } from "../wiki/keys.ts";
@@ -68,6 +69,7 @@ export function pageKey(e: KeyboardEvent, store: Store): void {
     e.preventDefault();
     return;
   }
+  if (e.key === "Enter" && s.screen === "title" && s.drawer === null) return enterOnTitle();
   if (e.key === " ") {
     // Under a drawer the fight stands still, so there is nothing to hurry.
     if (s.busy && !store.covered()) {

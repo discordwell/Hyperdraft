@@ -30,7 +30,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace } from "../../shared/ui/Undo.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, OpenDays, daysOf, useCardWords } from "../LeadCard.tsx";
+import { LeadCard, OpenDays, SOURED, daysOf, useCardWords } from "../LeadCard.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
 import { DayPlace } from "./WayPress.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
@@ -154,7 +154,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
       )}
       {l.soured && (
         <span className="lemon">
-          <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} />
+          <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: SOURED }} />
         </span>
       )}
       <PinTag lead={l} day={props.day} act={props.act} />

@@ -1,7 +1,7 @@
 // Act 3's fights (docs/yard/four-dollars/fights.md): the act's own rule, people who get up again, as a player meets it.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, EventBlock, FlagId, Game, GameEvent, GameState, RelicId } from "@yard/core";
+import type { CardDef, EventBlock, FlagId, Game, GameEvent, GameState, RelicDef, RelicId } from "@yard/core";
 import { buildExampleState, cardId, caseId, endTurnPlan, legalAction, legalActions, observe, relicId, step } from "@yard/core";
 import { LEAGUE_KNOWS, PAY_BOOK, STRAND_DOWN, TENANTS_OUT } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
@@ -30,7 +30,9 @@ const GRITS = card("test_grits", ["lips"], { cost: 0, keywords: [], effect: [{ o
 /** Makes him Hesitate; and turns him on his own. */
 const HOLDS = card("test_holds", ["lips"], { cost: 0, keywords: [], effect: [{ op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }] } as unknown as ReturnType<typeof face>);
 const FRIEND = card("test_friend", ["lips"], { cost: 0, keywords: [], effect: [{ op: "turnAround", target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
-const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
+/** Eight Block as the case opens. */
+const AWNING: RelicDef = { id: relicId("test_awning"), name: "test_awning", rarity: "common", passives: { triggers: [{ on: "encounterStart", when: null, effect: [{ op: "block", amount: 8 }] }], statics: [] } };
+const game: Game = { ...noir, content: { ...noir.content, relics: { ...noir.content.relics, [AWNING.id]: AWNING }, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -474,7 +476,7 @@ describe("Act 3's elites", () => {
     });
 
     it("has the Block a relic gives by itself as well, and what is a turn old does not come back", () => {
-      const s = start(CASE, NOTHING, [], 900, [relicId("umbrella")]);
+      const s = start(CASE, NOTHING, [], 900, [AWNING.id]);
       expect([seen(s).block, him(s).block]).toEqual([0, 8]);
       // Settled on turn 1 it is yours again; on turn 2 yours would long be gone.
       const fills = (x: GameState) => act(nearly(x), `endTurn:${seen(x).hand[0]!.uid}`);
@@ -729,15 +731,23 @@ describe("Act 3's rooms", () => {
   it("the Wake: five hold your five dearest; one answered gives his back, free, and stands, and one more of the row stands every turn", () => {
     let s = buildExampleState(game, { case: caseId("the_wake_for_augie_sloane"), difficulty: "regular", act: 3, hp: 900, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: (i < 5 ? HEAVY : SWEEP).id, upgraded: false })), relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
     const swings = (x: GameState) => seen(x).enemies.map((e) => (e.intent?.parts.length ?? 0) > 0);
+    const sign = (x: GameState) => ((n) => [n.short, n.sign.n])((seen(x).mech as unknown as { case: { now: { short: string; sign: { n: string } } } }).case.now);
     expect(seen(s).enemies.map((e) => e.holds?.map((c) => c.card))).toEqual(Array.from({ length: 5 }, () => [HEAVY.id]));
+    expect(sign(s)).toEqual(["Another stands up next turn", "+1"]);
     // A lens for the second of them.
     s = act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.action.enemy === seen(s).enemies[1]!.uid)!.key);
     expect(seen(s).hand.filter((c) => c.card === HEAVY.id).map((c) => c.cost)).toEqual([0]);
     expect(seen(s).enemies[1]!.answer, "he has nothing more to give").toBeUndefined();
+    expect(sign(s)).toEqual(["2 more stand up next turn", "+2"]);
     s = act(s, "endTurn:");
     expect(s.run.hp).toBe(900);
     expect(swings(s)).toEqual([true, true, false, false, false]);
-    for (let t = 0; t < 2; t++) s = act(s, "endTurn:");
+    // The second of them was the next to stand, and is up.
+    expect(sign(s)).toEqual(["Nobody else stands up next turn", "+0"]);
+    s = act(s, "endTurn:");
+    expect(swings(s)).toEqual([true, true, false, false, false]);
+    expect(sign(s)).toEqual(["Another stands up next turn", "+1"]);
+    s = act(s, "endTurn:");
     expect(swings(s)).toEqual([true, true, true, false, false]);
   });
 
@@ -894,7 +904,7 @@ describe("Act 3's rooms", () => {
 
   // Regression (2026-12-24): what a relic gives as the fight opens stayed in front of you.
   it("Walk Tuesday Home: the Block a relic gives you as you walk in is his too, through your first turn", () => {
-    const s = start("walk_tuesday_home", HEAVY, [], 900, [relicId("umbrella")]);
+    const s = start("walk_tuesday_home", HEAVY, [], 900, [AWNING.id]);
     expect([seen(s).block, seen(s).enemies.find((e) => e.name === "Old Tuesday")!.block]).toEqual([0, 8]);
   });
 

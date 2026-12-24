@@ -93,7 +93,7 @@ const PLAIN: OwnEntries["plain"] = {
   lead: "Something to follow up today. It takes you to a case, and its card says what that asks for and what it pays.",
   "off-duty": `A day without a case. You rest, study or go to the shop, and you have ${eco.offDutyPerAct} of them in each act.`,
   "goes-cold": "Its last day is over. The lead is gone, comes back harder, or changes something later.",
-  sours: "You let it wait too long. It is harder now, and pays money but no card.",
+  sours: "You let it wait too long. It is harder now, and gives you fewer cards to choose from.",
   consequence: "If you leave this lead alone, something happens later. The lead says what.",
   midpoint: "The big lead of the act. It comes on day 4 and stays until you follow it.",
   elite: "A harder case with a red ring round it on the map. It pays more money, and one of two relics.",

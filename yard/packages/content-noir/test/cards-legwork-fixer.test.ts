@@ -86,7 +86,7 @@ const designed: Record<string, readonly [string, string]> = {
   palm_a_card: ["Put 2 cards from your hand on top of your draw pile. Draw 3 cards.", "Put 2 cards from your hand on top of your draw pile. Draw 3 cards. Paired: gain 1 energy. Once a turn."],
   two_fingers: ["Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink.", "Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink. Spent: next turn, gain 1 energy."],
   blackjack: ["Pocket. Deal 5 damage. Paired: deal 5 damage 3 times instead.", "Pocket. Deal 7 damage. Paired: deal 7 damage 3 times instead."],
-  connections: ["Whenever a card you draw becomes Paired, deal 3 damage to all enemies.", "Draw 1 more card each turn. Whenever a card you draw becomes Paired, deal 3 damage to all enemies."],
+  connections: ["Whenever a card in your hand becomes Paired, deal 3 damage to all enemies. A pair you draw counts once.", "Draw 1 more card each turn. Whenever a card in your hand becomes Paired, deal 3 damage to all enemies. A pair you draw counts once."],
   cut_me_in: ["Whenever you spend a Paired card, deal 6 damage to all enemies.", "Deal 6 damage to all enemies. Whenever you spend a Paired card, deal 6 damage to all enemies."],
   hush_money: ["Gain 9 Block. Paired: make an enemy Hesitate. Exhaust.", "Gain 9 Block. Paired: make an enemy Hesitate and apply 2 Exposed. Exhaust."],
   spare_no_expense: ["Deal 3 damage once for each energy you have.", "Deal 3 damage, and again for each energy you have."],
@@ -328,7 +328,7 @@ describe("Fixer", () => {
   it("The Fix Is In: a card played with Both leaves the whole limit, as it takes no spend (regression: it was taken off what carries over)", () => {
     const room = (s: GameState) => { const v = observe(withBoth, s).screen; return v.view === "encounter" ? v.spendLimit : -1; };
     const withBoth = gameWith({ cards: [...legworkCards, ...fixerCards, ...neutralCards], cases: [arena] });
-    const begun = start(withBoth, { case: "lf_arena", deck: [{ card: "the_fix_is_in" }, { card: "smoking_gun" }, ...FILLER] });
+    const begun = start(withBoth, { case: "lf_arena", deck: [{ card: "the_fix_is_in", upgraded: false }, { card: "smoking_gun", upgraded: false }, ...FILLER] });
     const all = room(begun), gun = play(withBoth, play(withBoth, begun, 1), 2, 1);
     expect(room(end(withBoth, gun))).toBe(2 * all);
     expect(room(end(withBoth, gun, [3]))).toBe(2 * all - 1);
