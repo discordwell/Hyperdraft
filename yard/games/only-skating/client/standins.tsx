@@ -10,14 +10,12 @@
 //   second blow) and defeat. No cue of another game's design (LN266, LN281, the packet's "Belongs to one work"): the
 //   knights carry no round shoulder plates, back unit, skull, eagle, wing or heraldry; no party carries a skull as an
 //   ornament; what a figure holds is a weapon of its kind (LN520: the Attendants a staff with a lit blade).
-// - A plate is its act's place over the dark ground; a picture is the act's place with nobody in it; the intro's zine and
-//   road are pages of the zine; a card is its trick; a board part is its part; the map is the zine's dark double page
-//   (B5.27-run-page; packet section 7).
+// - A plate is its act's place over the dark ground; a card is its trick; a board part is its letters. A story's picture
+//   has none: its frame stays dark until it is here.
 //
 // `standIn(art, pose)` returns an SVG with a view box and no size: art.tsx sizes it for the stage or the page.
 
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
-import { gods } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { PartyId, StandIn } from "./shape.tsx";
 import { FIGURE_INKS as P } from "./skin.tsx";
@@ -1034,65 +1032,6 @@ function plate(act: number, seed: string): string {
   return pictureSvg(w, h, skyline(act, w, top, seed) + `<rect y="${n(top)}" width="${w}" height="${n(h - top)}" fill="${P.key}"/>` + stroke(`M0 ${n(h * 0.72)}H${w}`, P.pencil, 3));
 }
 
-/** A picture of a scene: the act's place and the dark ground, and nobody on it. Who is in it comes with the picture. */
-function scenePicture(act: number, seed: string): string {
-  const w = 1600;
-  const h = 900;
-  return pictureSvg(w, h, skyline(act, w, h * 0.45, seed) + `<rect y="${n(h * 0.45)}" width="${w}" height="${n(h * 0.55)}" fill="${P.key}"/>`);
-}
-
-/** A page of the zine: paper, its gutter, old pencil lines. */
-function zinePage(w: number, h: number, seed: string, body: string): string {
-  const s = hashId(seed);
-  let pencil = "";
-  for (let i = 0; i < 7; i++) {
-    const y = h * (0.3 + i * 0.09) + (((s >>> i) % 9) - 4);
-    pencil += `M${n(w * 0.04)} ${n(y)}Q${n(w * 0.3)} ${n(y + (((s >>> (i + 4)) % 15) - 7))} ${n(w * 0.47)} ${n(y + 3)}M${n(w * 0.53)} ${n(y - 2)}Q${n(w * 0.7)} ${n(y + (((s >>> (i + 9)) % 15) - 7))} ${n(w * 0.96)} ${n(y + 1)}`;
-  }
-  // Soot-dark and water-stained, burnt at its edges (packet section 7: "never a bright sheet"), with a few small stains
-  // in its corners, clear of the stops.
-  const stains = [0.08, 0.91].flatMap((x, i) => [0.18, 0.86].map((y, j) => `<ellipse cx="${n(w * x)}" cy="${n(h * y)}" rx="${n(w * (0.035 + (((s >>> (i * 2 + j)) % 5) * 0.006)))}" ry="${n(h * 0.04)}" fill="${P.stain}" opacity="0.7"/>`)).join("");
-  const burnt = `<rect x="${n(w * 0.006)}" y="${n(h * 0.01)}" width="${n(w * 0.988)}" height="${n(h * 0.98)}" fill="none" stroke="${P.burn}" stroke-width="${n(Math.min(w, h) * 0.03)}" stroke-linejoin="round" opacity="0.85"/>`;
-  return pictureSvg(w, h, `<rect width="${w}" height="${h}" fill="${P.page}"/>` + flat([[w * 0.47, 0], [w * 0.5, 0], [w * 0.5, h], [w * 0.47, h]], P.page2) + flat([[w * 0.5, 0], [w * 0.515, 0], [w * 0.515, h], [w * 0.5, h]], P.burn) + stains + stroke(pencil, P.paper3, 2) + body + burnt);
-}
-
-/**
- * Wheels's shop, the zine held open on a hand-drawn pool
- * with 720 scrawled up its wall. The digits are the story's (VOICE.md: "the digits are painted on the pool's wall").
- */
-function introZine(): string {
-  const w = 1600;
-  const h = 900;
-  const shelf = rect(0, 0, w, h * 0.3, P.pencil, 0) + [0, 1, 2, 3, 4, 5, 6].map((i) => path(`M${n(120 + i * 200)} ${n(h * 0.28)}v${n(-h * 0.22)}q30 -20 60 0v${n(h * 0.22)}z`, i % 2 === 0 ? P.concrete2 : P.paper3, 4)).join("");
-  const counter = rect(0, h * 0.86, w, h * 0.14, P.slate, 4);
-  // Its two soot-darkened pages (the art tables' `intro_zine`), lit by the one caged work lamp.
-  const pages = path(`M${n(w * 0.2)} ${n(h * 0.86)}l${n(w * 0.04)} ${n(-h * 0.56)}h${n(w * 0.27)}q${n(w * 0.02)} 10 ${n(w * 0.04)} 0h${n(w * 0.27)}l${n(w * 0.04)} ${n(h * 0.56)}z`, P.paper2, 5) + stroke(`M${n(w * 0.5)} ${n(h * 0.31)}V${n(h * 0.86)}`, P.page2, 4);
-  const lamp = `<circle cx="${n(w * 0.62)}" cy="${n(h * 0.1)}" r="${n(h * 0.03)}" fill="${P.lemon}"/>`;
-  const pool = path(`M${n(w * 0.56)} ${n(h * 0.45)}q${n(w * 0.01)} ${n(h * 0.3)} ${n(w * 0.13)} ${n(h * 0.3)}q${n(w * 0.12)} 0 ${n(w * 0.13)} ${n(-h * 0.3)}`, "none", 5) + stroke(`M${n(w * 0.54)} ${n(h * 0.45)}H${n(w * 0.84)}`, K, 6);
-  const digits = `<text x="${n(w * 0.785)}" y="${n(h * 0.66)}" transform="rotate(-62 ${n(w * 0.785)} ${n(h * 0.66)})" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="${n(h * 0.09)}" fill="${P.chalk}">720</text>`;
-  const notes = stroke(`M${n(w * 0.27)} ${n(h * 0.4)}h${n(w * 0.18)}M${n(w * 0.27)} ${n(h * 0.46)}h${n(w * 0.15)}M${n(w * 0.27)} ${n(h * 0.52)}h${n(w * 0.17)}M${n(w * 0.27)} ${n(h * 0.58)}h${n(w * 0.12)}`, P.pencil, 3);
-  const hands = ellipse(w * 0.2, h * 0.72, 36, 22, P.paper) + ellipse(w * 0.8, h * 0.72, 36, 22, P.paper);
-  return pictureSvg(w, h, `<rect width="${w}" height="${h}" fill="${P.key}"/>` + shelf + lamp + counter + pages + pool + digits + notes + hands);
-}
-
-/**
- * The intro's third picture (the bible's `a1-intro`, its third `when`): the whole road as a page of the zine, with four
- * blots of black ink in its margins, each in the shape of one kind of trick's sign (the look's own symbol, LN617, LN624),
- * DON'T written over it and its god's name beside it in an old skater's hand.
- */
-function introRoad(): string {
-  const w = 1600;
-  const h = 900;
-  const road = stroke(`M${n(w * 0.08)} ${n(h * 0.86)}C${n(w * 0.3)} ${n(h * 0.7)} ${n(w * 0.2)} ${n(h * 0.4)} ${n(w * 0.45)} ${n(h * 0.45)}S${n(w * 0.7)} ${n(h * 0.75)} ${n(w * 0.88)} ${n(h * 0.2)}`, P.pencil, 6) + stroke(`M${n(w * 0.08)} ${n(h * 0.86)}C${n(w * 0.3)} ${n(h * 0.7)} ${n(w * 0.2)} ${n(h * 0.4)} ${n(w * 0.45)} ${n(h * 0.45)}`, P.pen, 6);
-  const pool = ellipse(w * 0.88, h * 0.16, 60, 26, P.cyan, 4);
-  const lettering = (x: number, y: number, size: number, text: string): string => `<text x="${n(x)}" y="${n(y)}" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="${n(size)}" fill="${P.chalk}">${text}</text>`;
-  const blot = (kind: keyof typeof symbols, x: number, y: number, s: number): string =>
-    at(x, y, 0, `<path fill-rule="evenodd" d="${symbols[kind]}" fill="${P.key}" stroke="${P.uv}" stroke-width="1.4" transform="scale(4)"/>` + lettering(0, 10, 24, "DON'T") + lettering(0, 84, 22, gods[kind].name), s);
-  const city = at(w * 0.08, h * 0.86, 0, rect(-20, -60, 18, 60, P.concrete, 3) + poly([[-22, -60], [-11, -84], [0, -60]], P.verdigris, 3) + rect(4, -44, 16, 44, P.concrete, 3) + poly([[2, -44], [12, -64], [22, -44]], P.verdigris, 3));
-  const blots = blot("spin", w * 0.1, h * 0.2, 1.1) + blot("grind", w * 0.62, h * 0.13, 0.95) + blot("flip", w * 0.9, h * 0.72, 1.05) + blot("hands", w * 0.38, h * 0.78, 0.95);
-  return zinePage(w, h, "intro-road", road + pool + city + blots);
-}
-
 /**
  * DON'T, written across the foot of a gods' gift `px` across, over the fingers that hold it out (offer.tsx), in the hand
  * the opening's page warns her in (skin/hand.ts): lettering that is the picture's, drawn into it, so no reader takes it
@@ -1147,7 +1086,7 @@ function actOf(key: string): number {
   return m === null ? 1 : Number(m[1]);
 }
 
-/** The drawing for an art key in a pose: a figure in its pose; any other key ignores the pose. Null for a key it does not draw. */
+/** The drawing for an art key in a pose: a figure in its pose; any other key ignores the pose. Null for a key it does not draw, a story's picture among them. */
 export const standIn: StandIn = (art, pose) => {
   const id = figureId(art);
   if (id !== null) {
@@ -1156,9 +1095,6 @@ export const standIn: StandIn = (art, pose) => {
     return f.draw(isPose(pose) ? pose : "idle");
   }
   if (art.startsWith("bg/")) return plate(actOf(art), art);
-  if (art === "panel/intro_zine") return introZine();
-  if (art === "panel/intro_road") return introRoad();
-  if (art.startsWith("panel/") || art.startsWith("scene/")) return scenePicture(actOf(art), art);
   if (art.startsWith("card/")) return cardPicture(art.slice("card/".length));
   if (art.startsWith("relic/")) return partPicture(art.slice("relic/".length));
   return null;
