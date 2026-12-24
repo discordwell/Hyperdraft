@@ -8,13 +8,13 @@ import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, Words
 import { gods } from "../../bible/story.ts";
 import { asked, askWords } from "../feats.ts";
 import { barCounted, withFirst } from "../line/bar.ts";
-import { bailiffsStanding, debtRunOf, featsInput, lineOf } from "../state.ts";
+import { bailiffsStanding, featsInput, lineOf } from "../state.ts";
 import type { DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
 import { sendOff, waitsFor } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
-import { moreEach } from "./price.ts";
+import { PUMP_ACT, moreEach } from "./price.ts";
 import { DEBT_TUNING, debtTuning } from "./tuning.ts";
 
 /** 2026-12-13, LN264: the owner's line, built as given: said each time a debt goes by a feat. */
@@ -47,7 +47,7 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   }
   const standing = new Map(bailiffsStanding(es).map((b) => [b.debt, b.uid] as const));
   const line = lineOf(es);
-  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barCounted(es, line.bar)), first: line === null ? 0 : withFirst(es) }, debtRunOf(es.run)?.seen).map((a) => [a.debt, a] as const));
+  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barCounted(es, line.bar)), first: line === null ? 0 : withFirst(es) }).map((a) => [a.debt, a] as const));
   const view: DebtView = {
     places,
     owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: standing.get(d.id) ?? null, asks: askWords(d.god, now, s.seen), ways: ways.get(d.id)?.ways ?? [], shut: ways.get(d.id)?.shut ?? null })),
@@ -69,7 +69,7 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
   if (v.owed.length > 0) {
     lines.push(`You owe the gods ${v.owed.length === 1 ? "a debt" : `${v.owed.length} debts`}: ${list(v.owed.map((d) => godsOwn(d.god)))}.`);
     for (const d of v.owed) {
-      lines.push(`To pay ${gods[d.god].name}: ${d.asks}`);
+      lines.push(`To pay ${gods[d.god].name}: ${d.asks}${d.shut === null ? "" : ` ${d.shut}`}`);
       if (d.stands !== null) lines.push(`${God(d.god)}'s Bailiff is here for it.`);
     }
   }
@@ -83,7 +83,8 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
 
 const TELLS: Readonly<Record<string, (n: number) => string | null>> = {
   [DEBT_EV.owed]: (n) => `You owe the gods one more debt. ${n === 1 ? "That's 1" : `That's ${n}`}.`,
-  [DEBT_EV.taken]: (n) => `You take the blessing. You owe the gods ${n === 1 ? "a debt" : `${n} debts`}.`,
+  // Nothing owed for it where it was paid in health (hub.ts `take`).
+  [DEBT_EV.taken]: (n) => `You take the blessing.${n === 0 ? "" : ` You owe the gods ${n === 1 ? "a debt" : `${n} debts`}.`}`,
   [DEBT_EV.bailiff]: () => "A Bailiff comes for what you owe.",
   // LN264: the owner's line, each time a debt goes by a feat, to the letter.
   [DEBT_EV.letGo]: () => `The gods let a debt go: “${OWNER_LINE}”`,
@@ -179,7 +180,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
   return [
     {
       id: "debt.offer",
-      text: `After your second fight, after the first of Acts 2 and 3, and at every Rest the dark gods show you ${t.shown} blessings you don't hold. Take any of them, up to ${t.perAct} an act and ${t.perRun} a run, or walk on. Moving on turns them down too.`,
+      text: `After your second fight, after the first of Acts 2 and 3, and at every Rest the dark gods show you ${t.shown} blessings you don't hold. Take any of them, up to ${t.perAct} an act and ${t.perRun} a run, or walk on. Moving on turns them down too. At the Rest of Act ${PUMP_ACT} they take ${t.atOnce.hp} health for each there and then, and you owe nothing, unless you can still hold all ${t.perRun}.`,
     },
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {

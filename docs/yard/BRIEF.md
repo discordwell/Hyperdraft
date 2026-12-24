@@ -5892,3 +5892,10 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - Turn 1 of the script is a cutscene, as 5.69 says, and no turn to play: the reset and the portal come
   with it, and that is the one turn to prepare. The next turn is a combat turn: the first spider comes
   out and hits as it ends.
+
+### 5.158 SCP-3125's spiders all attack at once (2026-12-24)
+
+> they all politely waited their turn / they should all attack at once
+
+- Every spider that is loose hits, every turn. The rule that only the one in front reaches him (ours,
+  22 December) goes.

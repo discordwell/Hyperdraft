@@ -12,7 +12,8 @@ import { INK } from "../inks.ts";
 import { ANSWERED } from "./answered.ts";
 import { IVY } from "./entry.tsx";
 import type { Lay, Part, Piece } from "./leaves.ts";
-import { LEAVES } from "./leaves.ts";
+import { FULL, LEAVES } from "./leaves.ts";
+import { wholeOf } from "./frame.ts";
 import type { Moves } from "./lively.tsx";
 import { Lively } from "./lively.tsx";
 import type { Props } from "./page.tsx";
@@ -24,7 +25,27 @@ export type Leafed = { readonly under: ReactNode; readonly over: ReactNode; read
 
 const { fillet } = MANNER.book;
 const keyOf = (p: Piece): string => `event/${p.piece}`;
-const layOf = (id: string, box: Props["box"]): Lay | undefined => LEAVES[id]?.[!onPhone(box) ? "desk" : box.size.w < 640 ? "small" : "phone"];
+/** The rooms the two phone leaves were drawn for, and how much of the leaf lies under the tabs. The large one stood on every room from 640 on until 2026-12-24, and ran its words under its picture on a phone 812 wide. */
+const SMALL = 571, LARGE = 730, TABS = 26;
+const layOf = (id: string, box: Props["box"]): Lay | undefined => {
+  const of = LEAVES[id];
+  if (of === undefined || !onPhone(box)) return of?.desk;
+  return box.size.w >= LARGE - 8 ? of.phone : between(of, box.size.w, wholeOf(box).size.h);
+};
+/** The small leaf in a room so much wider: the words take what there is, up to what the large one gives them. Where they filled it they stay, and its picture comes in beside them as large as it can. */
+function between({ small, phone }: { readonly small: Lay; readonly phone: Lay }, room: number, high: number): Lay {
+  if (high < (small.alone ?? 0)) return { words: FULL, parts: [] };
+  const { words, parts } = small, { columns: [says, pays] = [150, 74] } = words, more = Math.max(0, room - SMALL);
+  if (parts.length === 0) {
+    const wide = Math.max(...phone.parts.map((p) => ("r" in p ? p.r : 0) + wideOf(p))), k = Math.min(1, (SMALL + TABS + more - words.x - words.w - 8) / wide);
+    return k < 0.5 ? small : { words, parts: phone.parts.map((p) => sized(p, k)) };
+  }
+  // They end where the tabs begin.
+  const w = Math.min(Math.max(words.w, Math.min(566, words.w + more)), room - 8 - words.x), got = Math.max(0, w - words.w);
+  return { words: { ...words, w, ...(words.tale === undefined ? {} : { tale: words.tale + got }), columns: [says + 0.3 * got, pays + 0.2 * got] }, parts: parts.map((p) => ("ground" in p && p.ground === "band" ? { ...p, w: p.w + more } : small.goes === true && "x" in p ? { ...p, x: p.x + more } : p)) };
+}
+const wideOf = (p: Part): number => ("piece" in p ? p.h * SHAPES[keyOf(p)]! : p.w);
+const sized = (p: Part, k: number): Part => ({ ...p, ...("r" in p ? { r: p.r * k } : {}), ...("y" in p ? { y: p.y * k } : {}), ...("w" in p ? { w: p.w * k } : {}), ...("h" in p ? { h: p.h * k } : {}), ...("ground" in p && typeof p.ground === "object" ? { ground: { step: [p.ground.step[0] * k, p.ground.step[1] * k] } } : {}) }) as Part;
 
 /** Every picture an event's leaf is made of, on a desk and on phones. */
 export const madeOf = (id: string): readonly (string | undefined)[] => [...new Set(Object.values(LEAVES[id] ?? {}).flatMap((lay) => lay.parts).flatMap((p) => ("piece" in p ? [keyOf(p)] : [])))].map(pictureOf);
@@ -68,7 +89,7 @@ export function leafOf(id: EventAt["id"], box: Props["box"], act: number, did: A
     under: <div className="m-leafed" data-of={id} aria-hidden="true">{draw(parts.filter((p) => !over.includes(p)))}</div>,
     over: over.length === 0 ? null : <div className="m-leafed" data-over="" aria-hidden="true">{draw(over)}</div>,
     words: {
-      "data-field": field, "data-begun": words.begun === true ? "" : undefined, "data-apart": words.apart === undefined ? undefined : "", "data-leave": words.leave,
+      "data-field": field, "data-begun": words.begun === true ? "" : undefined, "data-apart": words.apart === undefined ? undefined : "", "data-leave": words.leave, "data-wide": phone && words.w - (words.columns?.[0] ?? 156) > 380 ? "" : undefined,
       style: {
         ["--words-x" as string]: px(words.x), ["--words" as string]: px(words.w), ["--tale" as string]: px(words.tale ?? words.w), ["--under" as string]: px(words.under ?? 0), ["--low" as string]: px(words.low ?? 0),
         ...(words.columns === undefined ? {} : { ["--says" as string]: px(words.columns[0]), ["--pays" as string]: px(words.columns[1]) }),

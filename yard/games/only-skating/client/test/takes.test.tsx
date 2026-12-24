@@ -1,6 +1,6 @@
 // What is picked up shows where it can go (takes.tsx; the owner, 2026-12-24, of every game in which something is carried):
 // over every thing of the fight that can be picked up, a card of the hand and her line, on the desk and on a phone, every
-// place that takes it is marked and none that refuses it is; the place it is over is the one that shines, and one that
+// place that takes it is marked and none that refuses it is; the place it is over has the thicker line, and one that
 // matters more has the other ink; let go anywhere else it goes home; and what the card in the air says is what the engine
 // comes to. What takes it is asked of the engine's own list of actions, never of the page. From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/takes.test.tsx
@@ -25,7 +25,7 @@ import { edit, fightOf, read } from "../../test/helpers/fight.ts";
 import { REFUSES } from "../chipper.tsx";
 import { Fight, OverStage, cardGoes, cardMeets, playsOf } from "../fight.tsx";
 import client from "../index.tsx";
-import { sizeOver } from "../takes.tsx";
+import { sizeOver, takesEdge, takesPlate } from "../takes.tsx";
 import { LINE_UID } from "../line.tsx";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DROP, END, ZONE, mechOf } from "../shape.tsx";
@@ -222,12 +222,15 @@ describe("a thing picked up in a fight", () => {
   });
 
   // Regression (tried on the page, 2026-12-24): held over one of them a card lay on the ring at his feet, and the edge round every plate was the same whole one.
-  it.each(SIZES)("the edge round a foe's plate is broken where a thing can go and whole where it goes, as the mark at his feet is, at %i by %i", (...size) => {
+  it.each(SIZES)("the line round a foe's plate is thicker where a thing goes than where it can go, and nothing of it shines, at %i by %i", (...size) => {
     const s = aimed(), foes = read(game, s).enc.enemies.map((e) => DROP.foe(e.uid as number));
-    const plates = (m: string): (string | undefined)[] => tags(m, "data-plate-of").filter((x) => foes.includes(x.value)).sort((x, y) => x.value.localeCompare(y.value)).map((x) => /outline:3px (\w+)/.exec(x.tag)?.[1]);
+    const [can, goes] = [false, true].map((over) => takesPlate({ over, strong: false })["outline"] as string);
+    expect(parseFloat(goes!)).toBeGreaterThanOrEqual(2 * parseFloat(can!));
+    for (const over of [false, true]) for (const strong of [false, true]) expect(JSON.stringify([takesEdge({ over, strong }), takesPlate({ over, strong })])).not.toMatch(/--hot|(?<!0 )0 0 [1-9]/);
+    const plates = (m: string): (string | undefined)[] => tags(m, "data-plate-of").filter((x) => foes.includes(x.value)).sort((x, y) => x.value.localeCompare(y.value)).map((x) => /outline:([\d.]+px solid [^;"]+)/.exec(x.tag)?.[1]);
     for (const uid of [handUid(s, "stomp"), LINE_UID]) {
-      expect(plates(carried(s, size, uid, null))).toEqual(foes.map(() => "dashed"));
-      expect(plates(carried(s, size, uid, foes[1]!))).toEqual(foes.map((_, i) => (i === 1 ? "solid" : "dashed")));
+      expect(plates(carried(s, size, uid, null))).toEqual(foes.map(() => can));
+      expect(plates(carried(s, size, uid, foes[1]!))).toEqual(foes.map((_, i) => (i === 1 ? goes : can)));
     }
     expect(plates(page(s, size))).toEqual(foes.map(() => undefined));
   });

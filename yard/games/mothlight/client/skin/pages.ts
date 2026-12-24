@@ -7,6 +7,7 @@ import { FLOAT_CSS } from "./float.ts";
 import { cornerStyle } from "./harbour.ts";
 import { PANEL_CSS } from "./panels.ts";
 import { SWELL_CSS } from "./swell.ts";
+import { grows } from "./grows.ts";
 
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
@@ -382,6 +383,6 @@ export function installPageCss(doc: Document | undefined = globalThis.document):
   installed = true;
   const el = doc.createElement("style");
   el.id = "mothlight-pages";
-  el.textContent = PAGE_CSS + FLOAT_CSS;
+  el.textContent = grows(PAGE_CSS + FLOAT_CSS);
   doc.head.appendChild(el);
 }

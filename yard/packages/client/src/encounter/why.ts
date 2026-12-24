@@ -27,6 +27,9 @@ const SAID: readonly (readonly [RegExp, string])[] = [
   [/^there is nobody here he can take$/, "Nobody here he can take."],
   [/^nobody can get you out of this one$/, "Nobody gets you out of this."],
   [/^you refuse another drink at Drunk \d+$/, "You are too drunk to drink."],
+  [/^nobody here has enough health to pin it on$/, "Nobody here has enough health."],
+  [/^you have used some of your spend limit this turn$/, "You have already spent this turn."],
+  [/^you can spend nothing this turn anyway$/, "You cannot spend this turn anyway."],
   [/^It is being read out\..*$/, "It is being read out."],
 ];
 

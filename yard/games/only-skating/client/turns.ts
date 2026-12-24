@@ -102,8 +102,13 @@ ${intoRing}${OLD} { mask: radial-gradient(circle at var(--ring-x, var(--turn-x))
 /** The cards a won fight offers come in face down from the right once the page is there, and each is turned over; heard.ts lays their sounds at the same times. */
 const TURNED = 240;
 export const DEALS_MS = TURNED + PACE.flip + 2 * PACE.row;
-/** A card's back: a wheel, seen from its side. */
-const WHEEL = "radial-gradient(circle, var(--card-frame) 0 9px, transparent 10px 24px, var(--card-frame) 25px 28px, transparent 29px 60px, var(--card-frame) 61px 66px, transparent 67px)";
+/** A card's back: a wheel, seen from its side, as large on a card of any size. */
+const WHEEL = "radial-gradient(circle closest-side, var(--card-frame) 0 7%, transparent 8% 19%, var(--card-frame) 20% 22.5%, transparent 23.5% 48%, var(--card-frame) 49% 53%, transparent 54%)";
+/** Wherever the shell draws a card face down: on its way out of the pile. */
+const back = `
+[data-back] { background: ${WHEEL}, var(--back) !important; }
+[data-back] > svg { display: none; }
+`;
 const DEALS = 'html[data-deals] [data-region="reward"] > [data-zone="reward"] > [data-raises]';
 /** `--deals-after`: how long the page needs before the first of them (takings.tsx). */
 const paced = (ms: number): string => `calc(var(--deals-after, 0ms) + var(--row) * ${(ms / PACE.row).toFixed(3)})`;
@@ -143,6 +148,7 @@ export const TURNS = `
 ${RIDE_SHEET}
 ${waits}
 ${pages}
+${back}
 ${deals}
 ${drawers}
 @keyframes skate-leaves { to { opacity: 0; translate: -72px 0; } }
