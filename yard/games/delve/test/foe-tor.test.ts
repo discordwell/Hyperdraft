@@ -13,11 +13,11 @@ const turn = (move: string, row: Row) => {
 };
 
 describe("the Great Tor", () => {
-  it("hails past her walls, twice for 11, and only her Guard meets it", () => {
+  it("hails past her walls, twice for 8, and only her Guard meets it", () => {
     const bare = turn("Hail", [WALL]), braced = turn("Hail", [WALL, "brace"]);
-    expect([bare.lost, bare.wall]).toEqual([22, turn("Gather", [WALL]).wall]);
+    expect([bare.lost, bare.wall]).toEqual([16, turn("Gather", [WALL]).wall]);
     // The wall is of no use to her: with the same Guard she loses the same without it.
-    expect(braced.lost).toBeLessThan(22);
+    expect(braced.lost).toBeLessThan(16);
     expect(braced.lost).toBe(turn("Hail", [null, "brace"]).lost);
   });
 

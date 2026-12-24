@@ -12,7 +12,8 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import type { FaceAhead, RowAhead } from "../../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import type { FaceAhead } from "../../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LESSON_STEPS, lessonStart } from "../../content/lesson.ts";
 import { engine, turnsNext } from "../engine.tsx";
@@ -20,7 +21,7 @@ import { facesOn, laidOn, raisedOn } from "../faces.ts";
 import client from "../index.tsx";
 import { aheadOf, firstAhead } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
+import { DROP, KEY, ZONE } from "../shape.tsx";
 import { encounterOf } from "../table.tsx";
 import { script } from "./scripted.ts";
 
@@ -47,14 +48,14 @@ const box = (w: number, h: number, form: "desk" | "phone"): DesignBox => {
 const BOXES = [box(1440, 900, "desk"), box(1728, 934, "desk"), box(1024, 768, "desk"), box(844, 390, "phone")];
 
 /** What a face's words are set by, whoever's the card is. */
-const by = ({ face, w, h, tips, kindWord, short, textLeast, windowMost, wordsClear }: FaceAhead) => ({ face: { ...face, uid: 0 }, w, h, tips, kindWord, short, textLeast, windowMost, wordsClear });
+const by = ({ face, w, h, tips, kindWord, short, reads, textLeast, windowMost, wordsClear }: FaceAhead) => ({ face: { ...face, uid: 0 }, w, h, tips, kindWord, short, reads, textLeast, windowMost, wordsClear });
 /** The cards the page draws in these zones, as it draws them. */
 const drawnIn = (store: Store<Shape>, b: DesignBox, zone: RegExp) => {
   seen.cards.length = 0;
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(Page, { box: b }))));
   return (seen.cards as Drawn[]).filter((c) => zone.test(c.zone ?? "")).map(by);
 };
-const all = (rows: readonly RowAhead[]) => rows.flatMap((r) => r.faces.map(by));
+const all = (faces: readonly FaceAhead[]) => faces.map(by);
 /** The model of a page before: the act's map. */
 const map = storeOf(save("run-elite")).getSnapshot().model;
 
@@ -69,9 +70,9 @@ describe("the faces set ahead", () => {
       if (hand && b.form === "phone") expect(facesOn(map, o, b), at).toEqual([]);
       else {
         expect(drawn.length, at).toBeGreaterThan(1);
-        const rows = facesOn(map, o, b);
-        expect(all(hand ? rows.slice(0, 1) : rows), at).toEqual(drawn);
-        if (hand) expect(all(rows.slice(1)), at).toEqual(all(raisedOn(store.getSnapshot().model, b)));
+        const faces = all(facesOn(map, o, b));
+        expect(hand ? faces.slice(0, drawn.length) : faces, at).toEqual(drawn);
+        if (hand) expect(faces.slice(drawn.length), at).toEqual(all(raisedOn(store.getSnapshot().model, b)));
       }
     }
   });
@@ -81,7 +82,7 @@ describe("the faces set ahead", () => {
     for (const b of BOXES.slice(0, 3)) {
       const drawn = drawnIn(store, b, /^hand$/), ahead = [...firstAhead(map, b)].flatMap((x) => x?.faces ?? []);
       expect(drawn.length).toBeGreaterThan(0);
-      expect(all(ahead.slice(0, 1))).toEqual(drawn);
+      expect(all(ahead.slice(0, drawn.length))).toEqual(drawn);
     }
   });
 
@@ -110,9 +111,32 @@ describe("the faces set ahead", () => {
         next.settleNow();
         const drawn = drawnIn(next, b, card === null ? /^hand$/ : /^block:/);
         expect(drawn.length).toBeGreaterThan(0);
-        expect(all(card === null ? facesOn(model, then, b).slice(0, 1) : laidOn(model, then, card, b))).toEqual(drawn);
+        expect(all(card === null ? facesOn(model, then, b).slice(0, drawn.length) : laidOn(model, then, card, b))).toEqual(drawn);
         expect(ahead).toEqual(expect.arrayContaining(drawn));
       }
+    }
+  });
+
+  // Regression (a test player, 2026-12-24): the card in the air over a block was another face of its size than the one that lies
+  // there, and most of them had no room for a picture. What one lets go of is what one saw.
+  it.each(fights)("of %s are, held over a block, the ones that will lie there", (id) => {
+    const at = storeOf(save(id)), o = at.obs()!;
+    for (const b of BOXES.slice(0, 3)) {
+      let held = 0;
+      for (const uid of encounterOf(o.inner)!.hand.map((c) => c.uid as unknown as number)) {
+        const lay = o.legal.find((l) => l.action.t === "lay" && l.action.card === uid)?.action;
+        if (lay?.t !== "lay") continue;
+        drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 96, h: 134, over: DROP.block(lay.at), on: null });
+        try {
+          drawnIn(at, b, /./);
+          const own = (seen.cards as Drawn[]).filter((c) => c.face.uid === uid), there = own.filter((c) => c.zone === ZONE.block(lay.at)), inAir = own.filter((c) => c.zone === undefined);
+          expect(inAir.map(by), `${uid} of ${id} at ${b.size.w} by ${b.size.h}`).toEqual(there.map(by));
+          held += inAir.length;
+        } finally {
+          drags.set(null);
+        }
+      }
+      expect(held).toBeGreaterThan(1);
     }
   });
 

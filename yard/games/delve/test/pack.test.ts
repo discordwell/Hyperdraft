@@ -119,7 +119,7 @@ const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, 
   wolf: ["Bite", 6], tor: ["Slam", 14],
 };
 /** 2.11: what the dark woke, every act's: the King, his folk and the Mason's crew are not. */
-const NIGHT: readonly FoeKey[] = ["wolf", "tor", "stone", "bear", "thaw", "pebble", "ringstone", "dam", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
+const NIGHT: readonly FoeKey[] = ["wolf", "tor", "stone", "bear", "thaw", "pebble", "ringstone", "dam", "badger", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
 /** 6.2 as A4 writes it: what each act's noise wakes. The meadow a wolf; the caves an eel at the water and a crawler off the walls; the Old Country a stone hound, and the King's fight his own rank. */
 const WAKES: Readonly<Record<Place, readonly FoeKey[]>> = { fell: ["wolf"], salt: ["eel", "crawler"], hall: ["hound", "hallminer"] };
 /** The foes sized to the question each asks (2026-12-22), no longer the simulation's. Each one's own test holds its health. */
@@ -194,7 +194,7 @@ describe("the probe pack ports the simulation", () => {
 // ADDENDUM-18 (2026-12-20; LN671): the hill is the mountain the owner named, and Bear in the Hill is named for it.
 const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   wolf: "Starving Wolf", stone: "Risen Stone", noonman: "Digger", bear: "Woken Bear", thaw: "The Thaw", tor: "The Great Tor",
-  pebble: "Fieldstone", ringstone: "Leaning Stone", dam: "Den Mother", delver: "Great Digger", gnawer: "Root Gnawer",
+  badger: "The Badger", pebble: "Fieldstone", ringstone: "Leaning Stone", dam: "Den Mother", delver: "Great Digger", gnawer: "Root Gnawer",
   eel: "Lake Eel", shell: "Coiled Shell-Beast", crawler: "Crawler", watch: "Stair Watch", serpent: "Lake Serpent", maren: "The Mason",
   hod: "Hod-carrier", climber: "Ravine Climber", foreman: "Foreman",
   household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King", kinghouse: "The King", kinggold: "The King",
@@ -275,9 +275,9 @@ describe("the probe pack", () => {
     expect(Object.keys(game.content.enemies)).toHaveLength(FOE_KEYS.length);
     // A4 (2026-12-18): the simulation's seventeen and fifteen new; twenty fights an act in the meadow, fifteen in the
     // caves, twelve in the Old Country. 2026-12-23: two more middles in the meadow, and in the caves,
-    // and one in the Old Country with a digger of its own. 2026-12-24: two more ways The King comes, in his walking house and in gold, each a foe of its own.
-    expect(FOE_KEYS).toHaveLength(34);
-    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([22, 17, 15]);
+    // and one in the Old Country with a digger of its own. 2026-12-24: two more ways The King comes, in his walking house and in gold, each a foe of its own, and the Badger in the meadow.
+    expect(FOE_KEYS).toHaveLength(35);
+    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([23, 17, 15]);
     for (let n = 1; n <= 20; n++) expect(game.content.cases[fightId(n)], `fight ${n}`).toBeDefined();
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
     expect(game.content.acts.map((a) => a.name)).toEqual(["The Long Meadow", "The King's Stair", "The Old Country"]);

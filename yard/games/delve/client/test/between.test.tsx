@@ -12,7 +12,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { CardUid, RelicId } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, cardsForSale } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, View } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -1116,7 +1116,7 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     const s = frame("ending-lost");
     const map = s.inner.run.map!;
     const last = map.stops.find((x) => x.kind === LAST_STOP)!;
-    const boss = Object.values(game.content.cases).find((c) => c.act === map.act && c.tier === "boss")!;
+    const boss = game.content.cases[bossCase(game, s.inner.run)]!;
     // The fight alone, with no foe's hit recorded: the fight by its stop's glyph and its name.
     const { took: _, ...noFoe } = s;
     const { dug: _dug, ...course } = s.inner.run.mech!["course"] as CourseRun;

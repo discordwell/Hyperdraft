@@ -18,7 +18,6 @@ import { live } from "./alive.ts";
 import { STEP } from "./lives.ts";
 import { cellsOf, surface, written } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
-import { HIS_HALL } from "./places/hall.ts";
 import { groundBy, groundKey, groundLater, groundSoon } from "./grounds.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
@@ -58,7 +57,7 @@ export function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number, scale
 }
 
 /** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, an event's place, The King's hall, and her workbench. */
-type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "event" | "king" | "bench";
+type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "event" | "boss" | "bench";
 
 /** A scene as wide as its page's shape, in texels. The page paints it again when it is given another. */
 type Painting = (w: number, h: number) => Raster;
@@ -256,10 +255,10 @@ function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, { 
   if (lies !== null) drawLies(stamp, lies, { x: home, y: floor });
 }
 
-const hall: Painting = (w, h) => placeRoom("hall", w, h, false, undefined, undefined, HIS_HALL);
-/** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
-export function KingsHall() {
-  return <Behind scene="king" place="hall" paints={hall} />;
+/** The room a boss waits in, as his fight has it, with nobody in it (boss-page.tsx). */
+export function BossRoom({ place, hour }: { readonly place: Place; readonly hour: Hour }) {
+  const paints = useMemo((): Painting => (w, h) => placeRoom(place, w, h, false, undefined, undefined, hour), [place, hour]);
+  return <Behind scene="boss" place={place} paints={paints} />;
 }
 
 /** Her workbench, the settings' (bench.ts), with nothing on it that moves. */
@@ -596,8 +595,9 @@ export function newRunStyle(w: number, h: number, phone: boolean, sentence: stri
   const under = titleLine(h, phone), side = phone ? PHONE.edge : 0, line = under + (phone ? Math.round((h-PHONE.edge-under-96-(w/2-2*side < 424 ? 100 : 48))/2) : 0);
   const page = ".mine-title [data-region=new-run]:has(>h2)", back = `${page}>.row:has(>[data-control=back])`, laid = `${page}:has([data-region=deals])`;
   const block = ".mine-title [data-region=new-run] button[data-setting^=difficulty-]", face = GROUND.fell.strata[1]![0], down = phone ? 3 : 4, edge = phone ? 5 : 8;
-  // What Hard does hangs from HARD's own left edge, in the room to its right (2026-12-24, as asked: "under HARD's own button and nowhere else").
-  const wide = phone ? 104 : 150, gap = 10, hard = phone ? side+wide+gap : w/4+gap/2, says = Math.min(phone ? 290 : 330, w-hard-2*side);
+  // What Hard does hangs from HARD's own left edge, in the room to its right (2026-12-24, as asked: "under HARD's own button and nowhere else"),
+  // on a desk in two lines, which stand clear of START and of the lamps from 1280 wide on.
+  const wide = phone ? 104 : 150, gap = 10, hard = phone ? side+wide+gap : w/4+gap/2, says = phone ? Math.min(290, w-hard-2*side) : Math.min(400, w/2-hard);
   return `
   ${block}{min-width:${wide}px!important;min-height:${phone ? 44 : 60}px;font-size:${phone ? 15 : 21}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${edge}px!important;background:${face}!important;color:${I.paper}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 3px 0 ${tone(face, 4)},inset 0 -${edge}px 0 ${tone(face, -4)},0 ${down}px 0 ${I.key}!important}
   ${block}:is(:hover,:focus-visible){background:${tone(face, 2)}!important}
@@ -610,7 +610,7 @@ export function newRunStyle(w: number, h: number, phone: boolean, sentence: stri
   ${back}{order:1;flex-direction:${phone ? "row-reverse" : "column-reverse"};align-items:${phone ? "center" : "stretch"};gap:${phone ? 8 : 10}px!important;${phone ? "" : "min-width:240px;margin-top:12px"}}
   ${phone ? `${page}>:not(.row,h2){margin-top:-6px!important}\n  ${back}>[data-control=start]{min-width:121px!important}` : `${back}>[data-control=back]{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}`}
   ${page} [data-does]{position:relative}
-  ${page} [data-does]>p{position:absolute;margin:0;left:0;top:calc(100% + ${phone ? 7 : 16}px);width:${says}px;${phone ? "font-size:13px;line-height:1.25" : "font-size:18px;line-height:1.35"};text-wrap:balance;text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
+  ${page} [data-does]>p{position:absolute;margin:0;left:0;top:calc(100% + ${phone ? 7 : 16}px);width:${says}px;${phone ? "font-size:13px;line-height:1.25" : "font-size:17px;line-height:1.35"};text-wrap:balance;text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
   ${laid} [data-does]>p{display:none}
   ${laid}::before{content:"";height:${phone ? 44 : 62}px}
   ${laid}>.row:has(>[data-control=back]){order:3;margin-top:0}
@@ -629,11 +629,11 @@ ${phone ? "" : `  ${OTHERS}{min-height:36px;font-size:16px;padding-top:4px;paddi
 
 export const mineStyle = `
   .mine-title{position:absolute;inset:0;background:${I.coal};color:${I.paper}}
-  .mine-title h1{font:900 70px/1 Georgia,serif!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 5px ${I.bark}}
+  .mine-title h1{font:400 70px/1 var(--font-display)!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 5px ${I.bark}}
   .mine-title [data-words=story]{line-height:1.55;max-width:380px!important}
   .mine-title button:not([data-deal]){background:${I.peat}!important;border:2px solid ${I.brass}!important;border-radius:0!important;color:${I.paper}!important;letter-spacing:.14em}
   .mine-title button:not([data-deal]):hover,.mine-title button:not([data-deal]):focus-visible{background:${I.oak}!important}
-  .mine-title h2{font:900 48px/1 Georgia,serif!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 4px ${I.bark}}
+  .mine-title h2{font:400 48px/1 var(--font-display)!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 4px ${I.bark}}
   .mine-title button[data-selected=true]{background:${I.oak}!important;border-color:${I.gold}!important}
   .mine-title .small{line-height:1.55;text-shadow:0 2px ${I.bark}}
   /* The wagers laid out take the whole of the entrance: the page's words stand over its left half without them. */

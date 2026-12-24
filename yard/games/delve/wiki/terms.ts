@@ -488,6 +488,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:delve_wolf": ["wolf", "wolves"],
   "e:delve_bear": ["bear"],
   "e:delve_tor": ["the tor"],
+  "e:delve_badger": ["badger"],
   "e:delve_dam": ["the mother"],
   "e:delve_gnawer": ["gnawer"],
   "e:delve_eel": ["eel"],
@@ -598,7 +599,7 @@ export const terms: GameTerms = {
       forms: ["levels?"],
       short: "How strong a card is. Each level makes its hits, its Guard, its walls and its digs bigger. A card can gain levels from the cards to its left.",
       page: [
-        `The cards you start with are at level ${game.content.tuning.starterTier ?? 0}. The notches in a card's frame count its level.`,
+        `The cards you start with are at level ${game.content.tuning.starterTier ?? 0}. Each + behind a card's name is one raise: Pick+ is at level ${(game.content.tuning.starterTier ?? 0) + 1}. The notches in its frame count the level it activates at.`,
         "The forge raises a card a level at a time after a fight.",
         // As asked, 2026-12-23: the one place that says what a right click does.
         "Right-click a card to see where its numbers come from, and the card a level higher.",

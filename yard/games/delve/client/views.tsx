@@ -22,7 +22,7 @@
 import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement, memo, useMemo, useState } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
-import { relicsOffered } from "../../../packages/core/src/index.ts";
+import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, GameClient, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
@@ -30,7 +30,6 @@ import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
 import { Descent, Garden, firstStyle, minePhoneStyle, mineStyle, nameStyle, newRunStyle } from "./skin/theatre.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { CardsLevel } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
@@ -80,9 +79,9 @@ import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { EventPlace, keysOn } from "./places.tsx";
-import { KingPage } from "./king-page.tsx";
+import { BossPacks } from "./boss-page.tsx";
 import { KingSign } from "./king-sign.tsx";
-import { kingAsked, kingStartOf, leaveKing } from "./king.ts";
+import { bossAsked, leaveBoss, startOf } from "./boss-start.ts";
 import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } from "./climb.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
@@ -120,7 +119,7 @@ type Props = ViewProps<Shape>;
 export const PAD = 16;
 export const CARD = { w: 152, h: 212 } as const;
 /** A card offered after a fight, or on the first morning, on a desk: where one meets it for the first time, so it stands larger than any other and its words with it (as asked, 2026-12-23). `most`: across, with `least`'s shape. */
-export const OFFERED = { least: { w: 176, h: 220 }, most: 244, laid: 188, words: 16.5 } as const;
+export const OFFERED = { least: { w: 176, h: 220 }, most: 244, laid: 188 } as const;
 /** What a card offered `r` large is laid out at before it is drawn at its size: with the room for it, its words stand a quarter larger than a hand card's. */
 export function offeredAt(r: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
   return { w: OFFERED.laid, h: Math.round((OFFERED.laid * r.h) / r.w) };
@@ -130,7 +129,6 @@ export function offeredAt(r: { readonly w: number; readonly h: number }): { read
 export const firstOffer = (h: number): Size => (h < 860 ? OFFERED.least : { w: OFFERED.most, h: Math.round((OFFERED.most * OFFERED.least.h) / OFFERED.least.w) });
 /** How the face of a ware is drawn, and of a card offered; the page before sets them by the same (faces.ts). */
 export const wareFace = (face: CardFace, { w, h }: Size): FaceAhead => ({ face, w, h, tips: true, kindWord: false });
-export const offeredFace = (face: CardFace, at: Size): FaceAhead => ({ ...wareFace(face, at), textLeast: at.w === OFFERED.laid ? OFFERED.words : undefined });
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 export const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
@@ -158,7 +156,7 @@ export function OfferedCard(props: { readonly takes?: readonly string[]; readonl
   return (
     <Peekable change={{ adds: props.takes ?? [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
       <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
-        <Card {...offeredFace(f.face, at)} zone={ZONE.reward} />
+        <Card {...wareFace(f.face, at)} zone={ZONE.reward} />
       </ActionButton>
     </Peekable>
   );
@@ -828,7 +826,6 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
       )}
       {cards.length > 0 && (
         <div data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "absolute", left: 0, top: 0 }}>
-          <CardsLevel>
           {cards.map(({ partner, ...c }, i) => {
             const r = places.offers[i]!;
             return (
@@ -837,7 +834,6 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
               </Slab>
             );
           })}
-          </CardsLevel>
         </div>
       )}
       {relics.length > 0 && (
@@ -906,11 +902,9 @@ function OpeningReward(props: Props) {
       </div>
       {cards.length > 0 && (
         <div className="row" data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "relative", justifyContent: "center", gap: 18 }}>
-          <CardsLevel>
           {cards.map(({ partner, ...c }) =>
             partner === null ? <SmallCard key={c.uid} layout={offeredAt(first)} size={first}><OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={offeredAt(first)} attrs={OTHERS_CLEAR} /></SmallCard> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
           )}
-          </CardsLevel>
         </div>
       )}
       {/* A relic offered (a boss's, or a harder fight's once one pays it): its picture, name and what it does, the button that takes it, as the client template draws it. */}
@@ -967,8 +961,8 @@ export const ENDING = { won: "Your house is still standing.", lost: "The King’
 
 /** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
 export const AGAIN_WORDS = "Defend the house again";
-/** The same of a run that set out at the last fight (king.ts), however it ended. */
-const KING_AGAIN = "Fight him again";
+/** The same of a run that set out at a boss (boss-start.ts), however it ended. */
+const BOSS_AGAIN = "Fight him again";
 
 /**
  * The fight Wren fell in, by the pack's record of the run's last fight (engine.tsx `fellIn`): its name, and the kind of
@@ -1013,8 +1007,8 @@ export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
 /** The run's end as its page lays it out. */
 function useLastDig(o: DelveObs | null, box: Props["box"]) {
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
-  // One that set out at the last fight (king.ts) goes on to the same again, or to the page with its packs: never to a new run.
-  const setOut = kingStartOf(o);
+  // One that set out at a boss (boss-start.ts) goes on to the same again, or to the page with its packs: never to a new run.
+  const setOut = startOf(o);
   const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular") && setOut === null;
   // The wager a run lost in Act 3 laid out (the coordinator, 2026-12-23): over the way to the next run with none, which
   // stays first and waits for nothing. It is set down there once, a moment after the page.
@@ -1069,8 +1063,8 @@ function Ending(props: Props) {
   const ways = (credits: boolean) => (
     <div data-region="ways" className="row" style={{ gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
       {setOut !== null ? (
-        <TipButton words={{ title: KING_AGAIN, line: "Before The King's hall once more, with the same pack." }} data-control="again" data-move-on="new-run" style={again} onClick={() => props.send({ kind: "start", name: setOut })}>
-          {KING_AGAIN}
+        <TipButton words={{ title: BOSS_AGAIN, line: `Before ${setOut.boss.before} once more, with the same pack.` }} data-control="again" data-move-on="new-run" style={again} onClick={() => props.send({ kind: "start", name: setOut.name })}>
+          {BOSS_AGAIN}
         </TipButton>
       ) : (
         <>
@@ -1084,7 +1078,7 @@ function Ending(props: Props) {
         </button>
       )}
       <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={quiet} onClick={() => props.send({ kind: "title" })}>
-        {setOut !== null && kingAsked() !== null ? "Other packs" : "Back to the title"}
+        {setOut !== null && bossAsked() !== null ? "Other packs" : "Back to the title"}
       </button>
     </div>
   );
@@ -1360,9 +1354,9 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
   const size = props.size ?? SMALL;
   const f = faceOf(c, c.uid, props.o);
   const layout = props.size ?? SMALL_LAYOUT;
-  const tip = useTip(props.says ?? goneWords(c.name), { focusable: false });
+  const tip = useTip(props.says ?? goneWords(cardLabel(c)), { focusable: false });
   return (
-    <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", flex: "none", width: size.w, height: size.h, ...REMOVE_RING }}>
+    <span {...tip} role="img" aria-label={`${cardLabel(c)} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", flex: "none", width: size.w, height: size.h, ...REMOVE_RING }}>
       <span style={{ display: "block", opacity: 0.45 }}>
         <SmallCard layout={layout} size={size}>
           <Card face={f.face} w={layout.w} h={layout.h} zone="removed" kindWord={false} short="sentences" />
@@ -1537,10 +1531,10 @@ function AtTheEntrance(props: { readonly children: ReactNode; readonly model: Mo
   </div>;
 }
 
-/** The title, or at the last fight's own address the page that lays out three packs for it (king.ts). */
+/** The title, or at a boss's own address the page that lays out three packs for him (boss-start.ts). */
 function Entrance(props: Props) {
-  const [atKing, setAtKing] = useState(kingAsked);
-  if (atKing !== null) return <KingPage box={props.box} way={atKing} send={props.send} onTitle={() => (leaveKing(), setAtKing(null))} />;
+  const [boss, setBoss] = useState(bossAsked);
+  if (boss !== null) return <BossPacks box={props.box} boss={boss} send={props.send} onTitle={() => (leaveBoss(), setBoss(null))} />;
   return <AtTheEntrance {...props}><Title /></AtTheEntrance>;
 }
 

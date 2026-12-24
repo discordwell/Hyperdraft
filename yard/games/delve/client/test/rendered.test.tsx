@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { EncounterView, EnemyId, EnemyView, IntentView, RelicId, Statuses } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, healAfterCase } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, healAfterCase } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -1178,7 +1178,8 @@ describe("a tooltip on every control and figure", () => {
   it("cuts the boss's bar at the health that calls in who waits, his figure over it, and nobody waiting leaves it whole", () => {
     const s = frame(FRAME.fightWaits), [who] = engine.observe(s).turn!.noise!.told;
     const page = render(s);
-    expect([...page.matchAll(/data-hp-cut="([\d.]+)"/g)].map((m) => Math.floor(Number(m[1])))).toEqual([who!.low!.hp]);
+    // A boss may have notches of his own rule beside it (the Badger).
+    expect([...page.matchAll(/data-hp-cut="([\d.]+)"/g)].map((m) => Math.floor(Number(m[1])))).toContain(who!.low!.hp);
     const at = tagsWith(page, { "data-at-notch": who!.kind });
     expect(at).toHaveLength(1);
     expect(at[0]).toContain(`or as soon as he is down to ${who!.low!.hp} health`);
@@ -1864,7 +1865,7 @@ describe("a reward whose choice opens the next fight at once", () => {
     if (!r.ok) throw new Error(r.reason);
     const fight = engine.observe(r.state).inner.screen;
     if (fight.view !== "encounter") throw new Error("the boss's stop opened no fight");
-    expect(fight.case.name).toBe("The Great Tor");
+    expect(fight.case.id, "the one boss this run was dealt").toBe(bossCase(game, s.inner.run));
   });
 
   it("names no fight while the forge has a raise to offer: the choice opens the run page, the raise still to take", () => {
@@ -2267,7 +2268,7 @@ describe("a card the course never lays (looker-rules 5)", () => {
     expect(junk.length).toBeGreaterThan(0);
     const o = engine.observe(firstFight()).inner;
     for (const [id, d] of junk) {
-      const f = faceOf({ uid: 0 as never, card: id as never, name: d.name, text: "", type: d.type, rarity: d.rarity, tier: 1 } as never, 0, o);
+      const f = faceOf({ uid: 0 as never, card: id as never, name: d.name, text: "", type: d.type, rarity: d.rarity, tier: 1, tierMark: { word: null, plus: 0 } } as never, 0, o);
       expect(f.face.text, d.name).not.toContain("{glyph:width}");
     }
   });

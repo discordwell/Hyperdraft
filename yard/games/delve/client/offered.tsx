@@ -11,7 +11,7 @@
 import { useEffect, useState } from "react";
 import type { DesignBox, Size } from "../../../packages/shell/src/game.ts";
 import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
-import type { RowAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { FacesAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { game } from "../content/index.ts";
 import { LESSON_CARDS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
@@ -120,7 +120,7 @@ export function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string
 
 const gardenOn = (box: Box): string => gardenBehind(overBelt(box.size, box.form === "phone" ? "phone" : "desk"));
 
-type First = { readonly behind: readonly string[]; readonly faces: readonly RowAhead[] };
+type First = { readonly behind: readonly string[]; readonly faces: readonly FaceAhead[] };
 /** What the first pages START may open are drawn with, a piece at a time: the garden, where every run begins, and the lesson's boards, which all lie in one place, with the first board's hand. */
 export function* firstAhead(m: Model, box: DesignBox): Generator<First | null, void> {
   yield { behind: [gardenOn(box)], faces: [] };
@@ -133,7 +133,7 @@ export function* firstAhead(m: Model, box: DesignBox): Generator<First | null, v
 
 /** Has them drawn while the title or the new run's page stands. */
 export function DrawnFirst({ model: m, box }: { readonly model: Model; readonly box: DesignBox }) {
-  const { w, h } = box.size, [faces, setFaces] = useState<readonly RowAhead[]>([]);
+  const { w, h } = box.size, [faces, setFaces] = useState<readonly FaceAhead[]>([]);
   useEffect(() => {
     if (typeof requestIdleCallback !== "function") return;
     setFaces([]);
@@ -147,11 +147,11 @@ export function DrawnFirst({ model: m, box }: { readonly model: Model; readonly 
     let call = requestIdleCallback(one);
     return () => cancelIdleCallback(call);
   }, [w, h, box.form]);
-  return <FacesAhead key={`${w}:${h}:${box.form}`} rows={faces} card={Card} />;
+  return <FacesAhead key={`${w}:${h}:${box.form}`} faces={faces} card={Card} />;
 }
 
 /** What is made before its page comes: the pictures of the cards it offers, what stands behind it, and its cards' faces in their sizes, or the rock of the act's map. */
-export type Ahead = { readonly cards: readonly Offered[]; readonly behind: readonly string[]; readonly faces: readonly RowAhead[] } | { readonly rock: Rock };
+export type Ahead = { readonly cards: readonly Offered[]; readonly behind: readonly string[]; readonly faces: readonly FaceAhead[] } | { readonly rock: Rock };
 
 /**
  * What the page after this one shows, a piece at a time: the page a step has led to, while that step is still played; at
@@ -200,9 +200,9 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
 /** Has what the page after this one shows drawn next: what is known of it at once, and one way on looked behind in an idle moment. It stands beside the page, which is not drawn anew for it. */
 export function DrawnAhead({ model: m, box }: { readonly model: Model; readonly box: DesignBox }) {
   const px = usePixels(), { obs, shown } = m, { w, h } = box.size, { form } = box;
-  const [faces, setFaces] = useState<{ readonly of: number; readonly rows: readonly RowAhead[] }>({ of: 0, rows: [] });
+  const [faces, setFaces] = useState<{ readonly of: number; readonly all: readonly FaceAhead[] }>({ of: 0, all: [] });
   useEffect(() => {
-    setFaces(({ of }) => ({ of: of + 1, rows: [] }));
+    setFaces(({ of }) => ({ of: of + 1, all: [] }));
     for (const card of Object.keys(game.content.cards)) if (!askedStill(card)) askStill(stillAt(card, CARD.w, px), "later");
     const all = aheadOf(m, box), behind: string[] = [];
     let call = 0;
@@ -214,7 +214,7 @@ export function DrawnAhead({ model: m, box }: { readonly model: Model; readonly 
         for (const c of value.cards) askStill(c.pic === undefined ? stillAt(c.card, c.w, px) : stillKey(c.card, stillSize(c.pic.w * px, c.pic.h * px)), "next");
         value.behind.forEach(groundAhead);
         behind.push(...value.behind);
-        if (value.faces.length > 0) setFaces(({ of, rows }) => ({ of, rows: [...rows, ...value.faces] }));
+        if (value.faces.length > 0) setFaces(({ of, all }) => ({ of, all: [...all, ...value.faces] }));
       }
       if (typeof requestIdleCallback === "function") call = requestIdleCallback(one, { timeout: 200 });
     };
@@ -223,5 +223,5 @@ export function DrawnAhead({ model: m, box }: { readonly model: Model; readonly 
       if (call !== 0) cancelIdleCallback(call);
     };
   }, [obs, shown, px, w, h, form]);
-  return <FacesAhead key={faces.of} rows={faces.rows} card={Card} />;
+  return <FacesAhead key={faces.of} faces={faces.all} card={Card} />;
 }
