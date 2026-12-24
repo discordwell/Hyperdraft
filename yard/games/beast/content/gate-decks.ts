@@ -95,7 +95,7 @@ const AT_2006: readonly GateDeck[] = [
     cards: [...STARTER, "duck", "duck", "hello", "bargain_bin", "bargain_bin", "clear_shelves", "dont_flinch", "gift_card", "hundred_days", "knitted+", "take_cover+"],
     trophies: ["snack_bag", "glow_stick", "padlock"],
     fought: ["room_1048"],
-    left: 56,
+    left: 65,
     shows: ["bargain_bin", "gift_card", "clear_shelves"],
   },
   {
@@ -104,7 +104,7 @@ const AT_2006: readonly GateDeck[] = [
     cards: [...STARTER, "duck", "duck", "hello", "flicker", "knitted", "night_terrors", "overnight", "peekaboo", "prize"],
     trophies: ["creepy_doll", "donation_box", "reading_glasses", "toolbox"],
     fought: [],
-    left: 70,
+    left: 59,
     shows: ["night_terrors", "flicker", "overnight"],
   },
   {
@@ -113,7 +113,7 @@ const AT_2006: readonly GateDeck[] = [
     cards: ["put_up_bars", "put_up_bars", "put_up_bars", "surprise", "surprise+", "surprise+", "surprise+", "buffering", "duck", "duck", "hello", "big_reveal", "cool_down", "crowd_barrier", "crowd_wild", "ghost_story", "help_me_out", "last_to_leave", "lights_low", "lights_low", "tally_marks"],
     trophies: ["gift_bag", "clipboard", "donation_box", "must_go"],
     fought: ["room_173", "room_1048"],
-    left: 55,
+    left: 52,
     shows: ["big_reveal", "crowd_wild", "ghost_story"],
   },
 ];
@@ -156,5 +156,9 @@ const AT_1471: readonly GateDeck[] = [
   },
 ];
 
+/** The same three before SCP-3199, with what each has left there. */
+const LEFT_3199 = [69, 70, 43] as const;
+const AT_3199: readonly GateDeck[] = AT_1471.map((d, i) => ({ ...d, left: LEFT_3199[i]! }));
+
 /** Those before each boss of Act 2 who has a page: `boss_1471` is `?variant=boss-1471`. */
-export const ACT_TWO_DECKS = { boss_1471: AT_1471 } as const satisfies Readonly<Record<string, readonly GateDeck[]>>;
+export const ACT_TWO_DECKS = { boss_1471: AT_1471, boss_3199: AT_3199 } as const satisfies Readonly<Record<string, readonly GateDeck[]>>;

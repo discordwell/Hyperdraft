@@ -60,11 +60,19 @@ export const ACT3_SCENES: Scene[] = [
       say("surveyor", "It's too dim down there to tell what anything's about to do."),
     ],
   },
-  // The middle, a row every road runs through: a miner first, then a mender comes for the stone with a stone hound.
+  // The middle, a row every road runs through: a run sees one of two (2026-12-23), and in both they come for the keystone. A
+  // miner first, then a mender with a stone hound; or the King's digger, up through the floor of a low gallery.
   {
-    key: "a3.mid", act: 3, day: 6, slot: "midpoint", title: "Miner, Hound and Mender", fight: true,
+    key: "a3.mid", act: 3, day: 6, slot: "midpoint", group: "a3.middle", title: "Miner, Hound and Mender", fight: true,
     names: { people: ["surveyor", "villain"] }, objects: ["obj.fixed"], states: ["kit.fixed"],
     opening: n("Marl finds a keystone, and the King's folk want it."),
+    lines: [say("surveyor", "That's the stone for his door. It'll shut it.")],
+    close: n("You carry the keystone on with you."),
+  },
+  {
+    key: "a3.mid.gallery", act: 3, day: 6, slot: "midpoint", group: "a3.middle", title: "The Low Gallery", fight: true,
+    names: { people: ["surveyor", "villain"] }, objects: ["obj.fixed"], states: ["kit.fixed"],
+    opening: n("Marl finds a keystone, and the King's digger comes up for it."),
     lines: [say("surveyor", "That's the stone for his door. It'll shut it.")],
     close: n("You carry the keystone on with you."),
   },

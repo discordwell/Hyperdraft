@@ -35,7 +35,7 @@ import { CAST } from "../assets/cast.ts";
 import type { Band, ComingRewrite, TabPart, Tile, Way } from "./band.ts";
 import { bandOf } from "./band.ts";
 import { signed } from "./chips.ts";
-import { fxOf } from "./fx/fx.ts";
+import { STANDS, fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
@@ -51,7 +51,8 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
-  const band = bandOf(enc, { shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const kase = store.game.content.cases[enc.case.id];
+  const band = bandOf(enc, { fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -94,9 +95,9 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const step = () => drag.get()?.step ?? null;
   const under = useSyncExternalStore(drag.subscribe, step, step);
   const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} hot={under === t.key} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} onInspect={() => inspect(t.key)} />;
-  // The case closing: this is its file, and it slides out of its corner to the middle, over the heads.
+  // The case closing: this is its file, and it slides out of its corner to the middle of the table.
   const out = fx.closed()?.file ?? 0;
-  const file = closedAt(m.layout.backdrop).file;
+  const file = closedAt(m.layout.backdrop, store.getSnapshot().mode === "guided").file;
   const [wide, high] = [ref.current?.offsetWidth ?? 1, ref.current?.offsetHeight ?? 1];
   const large = fit + (Math.min(file.w / wide, file.h / high) - fit) * out;
   const moved = { x: (file.x + (file.w - wide * large) / 2 - box.x) * out, y: (file.y + (file.h - high * large) / 2 - box.y) * out + fx.given() };
@@ -153,7 +154,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           )}
         </>
       )}
-      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} />
+      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} reduced={reduced} />
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />
@@ -276,7 +277,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
               onInspect();
             },
           })}
-      style={{ ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})`, zIndex: 1 } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
+      style={{ ...(props.takes ? { scale: String(STANDS), zIndex: 2 } : {}), ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})`, zIndex: 2 } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
     >
       {lost ? (
         <EnemyFace enemy={t.life!.rises} act={m.act} size={34 * u} />
@@ -389,7 +390,11 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
           ))}
         </span>
       )}
-      {first && <span className="enc-optional-first display" aria-hidden="true">FIRST</span>}
+      {first && (
+        <span className="enc-optional-first" aria-hidden="true">
+          <Sym name="first" size={18 * u} />
+        </span>
+      )}
       {pad.node}
     </div>
   );
@@ -417,7 +422,7 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
       <span className="enc-way enc-deed" data-deed={w.mark} data-missed={w.missed ? "true" : undefined}>
         <span className="enc-syms">
           {w.enemy !== null && <EnemyFace enemy={w.enemy} act={m.act} size={26 * u} />}
-          <span className="display">{w.mark}</span>
+          <span className="display" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.mark}</span>
         </span>
         {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
       </span>
@@ -501,5 +506,5 @@ function Reward(props: { readonly reward: Tile["reward"][number]; readonly u: nu
 
 function FistTile(props: { readonly fist: NonNullable<Band["fist"]>; readonly u: number; readonly reduced: boolean }) {
   const tip = useTip(props.fist.tip, { reduced: props.reduced });
-  return <Fist standing={props.fist.standing} sets={props.fist.sets.length > 0} label={`${props.fist.tip.title}. ${props.fist.tip.line}`} scale={props.u} attrs={tip} />;
+  return <Fist barred={props.fist.waits} standing={props.fist.standing} sets={props.fist.sets.length > 0} label={`${props.fist.tip.title}. ${props.fist.tip.line}`} scale={props.u} attrs={tip} />;
 }

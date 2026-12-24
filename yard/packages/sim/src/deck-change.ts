@@ -16,11 +16,10 @@ const UNCHANGED: DeckChange = { gone: [], came: [] };
 export function deckChange(es: EncSim): DeckChange {
   let gone: CardInstance[] | null = null;
   let came: CardInstance[] | null = null;
-  const here = `${es.enc.key}/`;
-  for (const uid in es.run.deck) {
-    const c = es.run.deck[uid as unknown as keyof typeof es.run.deck]!;
+  const { key } = es.enc;
+  for (const c of Object.values(es.run.deck)) {
     if (c.lifetime !== "encounter" && c.lifetime !== "run") continue;
-    const made = String(c.origin).startsWith(here);
+    const made = c.origin.length > key.length && c.origin[key.length] === "/" && c.origin.startsWith(key);
     if (c.lifetime === "encounter" && !made) (gone ??= []).push(c);
     else if (c.lifetime === "run" && made) (came ??= []).push(c);
   }

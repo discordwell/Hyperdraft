@@ -12,9 +12,10 @@ import { AgainButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { GANG_DRAWER } from "./drawers.ts";
 import { DARK_WATER } from "./ends.ts";
 import { layerOf } from "./grid.tsx";
-import { type Beater, Gang, gangOfHers } from "./hers.tsx";
+import { type Beater, Gang, Her, gangOfHers } from "./hers.tsx";
 import { beaterOf, depthSaid } from "./run-said.ts";
 import { ScenePage } from "./scenes.tsx";
 import type { Model, PgObs, Shape } from "./shape.tsx";
@@ -35,6 +36,8 @@ export function endingSaid(o: PgObs, won: boolean): string {
 const formOf = (box: DesignBox): "desk" | "phone" => (box.form === "phone" ? "phone" : "desk");
 
 type Page = { readonly model: Model; readonly o: PgObs; readonly box: DesignBox; readonly send: Send<Shape> };
+
+const opensGang = (send: Page["send"]) => (): void => void send({ kind: "drawer", open: GANG_DRAWER });
 
 /** The ending either way. */
 export function Ended(props: ViewProps<Shape>) {
@@ -69,12 +72,14 @@ function Foot({ o, box, send, won }: Page & { readonly won: boolean }) {
         <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })} style={{ ...QUIET, ...tall, background: "color-mix(in srgb, var(--ink) 55%, transparent)" }}>
           TITLE
         </TipButton>
-        <AgainButton label="New run" difficulty={o.run.difficulty} send={send} style={{ ...tall, background: "var(--hot)", color: "var(--on-hot)", borderColor: "var(--hot)", ...(phone ? {} : { fontSize: "var(--fs-xl)" }) }} />
+        <AgainButton label="New run" difficulty={o.run.difficulty} send={send} style={{ ...tall, background: "var(--hot)", color: "var(--on-hot)", borderColor: "var(--hot)", ...(phone ? {} : { fontSize: "var(--fs-xl)" }) }}>NEW RUN</AgainButton>
       </div>
     </>
   );
 }
 
+/** Where Maren is in the won run's picture, in parts of the page. */
+const AT_HOME: Rect = { x: 0.37, y: 0.3, w: 0.27, h: 0.42 };
 /** When the first of her own sets out for home, and for how long a way they take their time. */
 const HOME_AT = 700;
 const HOME_LEGS = 10;
@@ -88,7 +93,8 @@ function Won(props: Page) {
   return (
     <div data-region="ending" data-result="won" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <ScenePage picture={WON_PICTURE} region="ending-picture" box={box} level={level} />
-      <Gang gang={gang} road={[{ x: -90, y: h * 0.2 }, { x: w * 0.24, y: h * 0.66 }, her]} legs={HOME_LEGS} places={inRows(gang.length, box)} her={her} one={box.form === "phone" ? { w: 58, h: 42 } : { w: 112, h: 80 }} from={HOME_AT} still={level === "off"} />
+      <Her at={{ x: w * AT_HOME.x, y: h * AT_HOME.y, w: w * AT_HOME.w, h: h * AT_HOME.h }} onOpen={opensGang(props.send)} />
+      <Gang gang={gang} road={[{ x: -90, y: h * 0.2 }, { x: w * 0.24, y: h * 0.66 }, her]} legs={HOME_LEGS} places={inRows(gang.length, box)} her={her} one={box.form === "phone" ? { w: 58, h: 42 } : { w: 112, h: 80 }} from={HOME_AT} still={level === "off"} onOpen={opensGang(props.send)} />
       <Foot {...props} won />
     </div>
   );
@@ -113,7 +119,7 @@ function Lost(props: Page) {
   const foot = phone ? 96 : 156, pad = phone ? PHONE.edge : 24;
   return (
     <div data-region="ending" data-result="lost" style={{ position: "absolute", inset: 0, background: DARK_WATER }}>
-      {map !== undefined && <Slope map={map} open={{}} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w, h }} inside={{ x: pad, y: pad, w: w - 2 * pad, h: h - foot - 2 * pad }} level={levelOf(props.model.shell.settings.motion)} ended={{ by: beaterOf(o), gang: gangOfHers(o), keep: keepOf(box.form, box.size, endingSaid(o, false)) }} />}
+      {map !== undefined && <Slope map={map} open={{}} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w, h }} inside={{ x: pad, y: pad, w: w - 2 * pad, h: h - foot - 2 * pad }} level={levelOf(props.model.shell.settings.motion)} ended={{ by: beaterOf(o), gang: gangOfHers(o), keep: keepOf(box.form, box.size, endingSaid(o, false)), onOpen: opensGang(props.send) }} />}
       <Foot {...props} won={false} />
     </div>
   );

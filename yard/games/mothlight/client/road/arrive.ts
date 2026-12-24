@@ -8,30 +8,29 @@ import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { paceOf } from "../pace.ts";
+import { CALLS, HERS_AT, PIPS } from "./home.ts";
 
 /** In ms at the plain speed: when the words come, when the lamps of a run won begin, one after another, and the most they take together. */
 const WORDS = 420, WAY = 900, STOP = 75, WALKED = 1700;
 /** From the first to the last of the four notes that fall as a run is lost (audio/light.ts `run.lost`). */
 const SINKS = { from: 300, to: 2550 } as const;
 
-/** As the sound of a run won has it (audio/light.ts `run.won`, that begins a moment after the page): when each beacon calls, then Pip's lamp, and when hers answers. */
-const CALLS = [250, 1450, 2650], PIPS = 3300, HERS = 3950;
 /** She is in when her lamp is lit, from `FROM` px of the picture away; the shade comes for the words, and who was beaten with them. */
 const GLIDES = 4100, FROM = -640, SHADE = 700;
 
 const each = (root: ParentNode, what: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(what)].filter((x) => typeof x.animate === "function");
 
-/** Has the ferry come in over the picture in `page`, her lamp dark until it answers Pip's: every move of it, or none where there is no ferry. */
+/** Has the ferry come in over the picture in `page`, her lamp dark until it answers Pip's, and what is said wait for her: every move of it, or none where the run was lost. On the sea itself (skin/scenes/end.ts) she comes in by herself, as long. */
 export function sails(page: ParentNode, pace: number): readonly Animation[] {
   const [ferry] = each(page, ".ferry"), [lamp] = each(page, ".ferry-lamp");
-  if (ferry === undefined) return [];
+  if (page.querySelector(".way-line[data-won]") === null) return [];
   const at = (x: HTMLElement, delay: number, duration: number, frames: Keyframe[], easing = "ease-out"): Animation => x.animate(frames, { delay: delay * pace, duration: duration * pace, easing, fill: "backwards" });
   const flares = (of: string, delay: number, ms: number): Animation[] => each(page, `[data-flare="${of}"]`).slice(0, CALLS.length).map((x, i) => at(x, delay + (of === "beacon" ? CALLS[i]! : 0), ms, [{ opacity: 0, scale: 0.4 }, { opacity: 0.85, scale: 1, offset: 0.22 }, { opacity: 0, scale: 1.3 }]));
   return [
-    at(ferry, 0, GLIDES, [{ translate: `${FROM}px 0` }, { translate: "0 0" }], "cubic-bezier(0.22, 0.5, 0.36, 1)"),
-    ...(lamp === undefined ? [] : [at(lamp, HERS, 420, [{ opacity: 0 }, { opacity: 1 }])]),
-    ...each(page, "[data-shade], [data-late]").map((x) => at(x, HERS, SHADE, [{ opacity: 0 }, { opacity: 1 }], "ease-in-out")),
-    ...flares("beacon", 0, 900), ...flares("pip", PIPS, 1000), ...flares("ferry", HERS, 1100),
+    ...(ferry === undefined ? [] : [at(ferry, 0, GLIDES, [{ translate: `${FROM}px 0` }, { translate: "0 0" }], "cubic-bezier(0.22, 0.5, 0.36, 1)")]),
+    ...(lamp === undefined ? [] : [at(lamp, HERS_AT, 420, [{ opacity: 0 }, { opacity: 1 }])]),
+    ...each(page, "[data-shade], [data-late]").map((x) => at(x, HERS_AT, SHADE, [{ opacity: 0 }, { opacity: 1 }], "ease-in-out")),
+    ...flares("beacon", 0, 900), ...flares("pip", PIPS, 1000), ...flares("ferry", HERS_AT, 1100),
   ];
 }
 
@@ -58,7 +57,7 @@ export function useArrival(): RefObject<HTMLDivElement | null> {
   useLayoutEffect(() => {
     const root = ref.current;
     if (root === null || pace === 0) return;
-    const ferry = sails(root.closest('[data-region="ending"]') ?? root, pace), all = [...ferry, ...arrive(root, pace, ferry.length === 0 ? 0 : HERS - WORDS + 100)], stand = (): void => { for (const a of all) a.finish(); };
+    const ferry = sails(root.closest('[data-region="ending"]') ?? root, pace), all = [...ferry, ...arrive(root, pace, ferry.length === 0 ? 0 : HERS_AT - WORDS + 100)], stand = (): void => { for (const a of all) a.finish(); };
     window.addEventListener("pointerdown", stand, { once: true, capture: true });
     return () => window.removeEventListener("pointerdown", stand, { capture: true });
   }, []);

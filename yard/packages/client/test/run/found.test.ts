@@ -7,7 +7,6 @@ import { found, noir } from "@yard/content-noir";
 import { CLEAN_HANDS } from "../../../content-noir/src/act1/cases.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Session } from "../../src/shared/session/session.ts";
-import { foundByDay } from "../../src/shared/session/found.ts";
 
 const inFight = (s: Session): boolean => s.obs().screen.view === "encounter";
 const press = (s: Session, key: string): void => {
@@ -22,7 +21,7 @@ it("writes a cracked case's answers on its receipt in the order he found them, a
   for (let turn = 0; inFight(s) && turn < 12; turn++) press(s, keys(s).filter((k) => k.startsWith("endTurn:")).sort((a, b) => b.split(",").length - a.split(",").length)[0]!);
   const told = Object.values(found[CLEAN_HANDS as CaseId]!);
   expect(s.receipt?.findings).toEqual(told.map((text) => ({ text })));
-  expect(foundByDay(s.journal)).toEqual([{ act: 1, day: 6, texts: told }]);
+  expect(s.casebook().map((d) => ({ ...d, notes: d.notes.filter((n) => told.includes(n)) }))).toEqual([{ day: { act: 1, day: 6 }, notes: told }]);
 });
 
 it("leaves the questions open on the receipt of a case won with fists", () => {

@@ -37,6 +37,7 @@ import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, wordsOf } from "./words.ts";
+import { dealtBoss } from "../run/flags.ts";
 import { kitHolds } from "../run/kit.ts";
 import { enemyDef } from "../engine/lookup.ts";
 import { walkMove } from "../engine/walk.ts";
@@ -67,6 +68,8 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
   if (face.returns === "stepFilled") parts.push("Whenever a step fills, this comes back to your hand and costs nothing until you use it.");
   if (face.keywords.includes("both")) parts.push("Has Both.");
+  // Before what it does when spent, which it may do however often it was played.
+  if (face.keywords.includes("onceATurn")) parts.push("Once a turn.");
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
   if (face.held !== undefined) parts.push(face.held.length === 0 ? "Gone when your turn ends." : `Still in your hand when your turn ends: ${clauses(withVoice(noAttack(tc), "you"), face.held)}.`);
   if (def.type === "habit") parts.push(passivesText(tc, (upgraded ? def.upgraded : def.base).passives));
@@ -262,6 +265,7 @@ function heldNow(tc: TextCtx, effect: Effect): string | null {
 function runConditionHolds(es: NonNullable<TextCtx["combat"]>["es"], cond: Condition): boolean | null {
   if (cond.cond === "flag") return es.run.flags.includes(cond.flag) === cond.set;
   if (cond.cond === "piece") return kitHolds(es.run.kit, cond.kind) === cond.held;
+  if (cond.cond === "boss") return dealtBoss(es.game, es.run, cond.case) === cond.is;
   return null;
 }
 
@@ -308,6 +312,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "if the case was passed by fighting";
     case "piece":
       return `${cond.held ? "if" : "unless"} the kit holds the ${cond.kind}`;
+    case "boss":
+      return `${cond.is ? "if" : "unless"} ${tc.game.content.cases[cond.case]?.name ?? cond.case} is this run's`;
   }
 }
 
@@ -325,7 +331,7 @@ function subjectCard(has: Sym | "drink"): string {
  */
 /** Words that make a sentence of a flag's meaning: forms of be and have, and the common verbs a meaning says. */
 const VERBS: ReadonlySet<string> = new Set(
-  "is are was were be been has have had will can could would must know knows join joins show shows take takes took put puts taught lit gave give gives saw see sees found find finds hold holds held keep keeps kept owe owes left leaves went goes came comes made makes said says told tells want wants wait waits lies lay stand stands stood run runs ran".split(" "),
+  "is are was were be been has have had will can could would must know knows join joins show shows take takes took put puts taught lit shut shuts gave give gives saw see sees found find finds hold holds held keep keeps kept owe owes left leaves went goes came comes made makes said says told tells want wants wait waits lies lay stand stands stood run runs ran".split(" "),
 );
 
 /**

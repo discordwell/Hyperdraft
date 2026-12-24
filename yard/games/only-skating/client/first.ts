@@ -9,6 +9,7 @@ import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { FIGHTS } from "../content/keys.ts";
+import { pageNeeds } from "./laid.tsx";
 import { firstPictures, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { comesFirst, fightNeeds, wantSets } from "./skin/site.tsx";
@@ -42,21 +43,13 @@ comesFirst(
   }),
 );
 
-/** How long a fight that could stand there waits for its hand's pictures at most, in ms: five of them on a line of 75 KB a second. */
-const PICTURES_AT_MOST = 1500;
-/** The fight whose pictures were waited for last: they are waited for once. */
-let waited: string | null = null;
-
-/** The shell's `GameClient.needs`: a fight stands there whole or not yet, with its place, who is in it and the pictures in her hand. Every other page is here with the script. */
+/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second later, so their pictures are asked for as it comes, and nothing waits for them. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
+  const drawn = pageNeeds(page);
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
-  if (obs === null || enc === null) return null;
+  if (obs === null || enc === null) return drawn;
   const place = placeIn(enc, obs.run.act);
   const parts = fightNeeds(SPOT_IDS.find((id) => id === place) ?? null);
-  const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
-  const left = waited === fight || sparing() ? [] : picturesOf(enc.hand).filter((url) => !hasCome(url));
-  const pictures = left.length === 0 ? null : preloadArt(left);
-  if (parts !== null) return parts;
-  waited = fight;
-  return pictures === null ? null : Promise.race([pictures, new Promise((late) => setTimeout(late, PICTURES_AT_MOST))]);
+  if (parts === null && !sparing()) void preloadArt(picturesOf(enc.hand).filter((url) => !hasCome(url)));
+  return drawn === null ? parts : Promise.all([drawn, parts]);
 };

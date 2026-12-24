@@ -60,7 +60,7 @@ export const PROMISES = [
   // T5 r9 (2026-12-11; looker-first-timer F3; LN88, LN90): no light that lights nothing. 2026-12-23, as asked: no spike comes first any more, in
   // every fight but the run's first.
   "A fight's first hand holds up to two built things, the first two in the shuffle's order, Raise the Fold among them as a wall, and no light where it would light nothing; Temper, Light the Room and Struck Lode come as any other card. In the run's first fight the two cards the first morning gave come first instead.",
-  "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+  "On the meadow a foe that stands unlit hides its next move, and Guard meets its hits as any other's; a night thing in the dark shies once when a set-down light first falls on it.",
   "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
   "At the forge less ore than one plain seam holds raises one card one level, up to the place's metal.",
   "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap but the Den Mother's.",
@@ -83,7 +83,7 @@ export const PROMISES = [
   // A3 r2 fixer (the referee's F18): it reads the lights standing (the true-text C10), not those set this fight.
   // A4 r2 (2026-12-18, LN442, the owner: "it should, itself, count as a light source"): it is a light again, lit beside
   // the course for the rest of the fight, and counts in the lights lit as every light does.
-  "Light the Room and Struck Lode are offered as rewards; Light the Room is a light: it holds its block only for the Work it is set, then stands beside the course still lit for the rest of the fight, where it rings at every Work and lifts every card laid a level for each step of the lights lit, itself among them, from the third.",
+  "Light the Room and Struck Lode are offered as rewards; Light the Room is a light: it holds its block only for the Work it is set, then stands beside the course still lit for the rest of the fight, where it rings at every Work, lifts the next card a level (on block 1, from beside the course), and lifts every card laid a level for each step of the lights lit, itself among them, from the third.",
   "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it.",
   // A3 r1 (the integrator, 2026-12-12; synthesis 12.4's added promises, L52-examples): the pool's own, each shown by
   // the test its title names.
@@ -140,7 +140,7 @@ export const plan: Plan = {
   scalesSaid: {
     [SCALES.cairn]: /per Cairn|with (?:each|one) Cairn|your Cairns/,
     // Raise the Fold says what it gives with no other wall; that more walls give more is its words' tip (wiki/terms.ts `fold`).
-    [SCALES.wall]: /per wall|beside walls: left adds \d+/,
+    [SCALES.wall]: /per wall|beside walls: left heals \d+/,
     // Tool on Tool's cards of the hand by the tools side by side (A4 r2, LN456).
     [SCALES.edges]: /per tool you lay this turn\b|for each tool laid/,
     [SCALES.oreDug]: "per ore dug this fight",

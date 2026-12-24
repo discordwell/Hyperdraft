@@ -1,5 +1,5 @@
 // The landing's sum, drawn (engines.md "The sum"): points times a multiplier, and what the multiplier is made of, each in
-// its symbol: "1, tricks 4 +1, spins 2 +0.5, kinds 3 +1". Every number is the landing's own (mechanics/line/landing.ts), so
+// its symbol: "1, two spins +1, a grind +0.25, the two of them +0.5". Every number is the landing's own (mechanics/line/landing.ts), so
 // what stands by the line at rest, what counts up as she lands and what hits are one.
 //
 // - `SumParts`: the multiplier's parts in symbols; `partsSaid`: the same in words, for a hover and a screen reader.
@@ -8,17 +8,20 @@
 //   with her and is, on the blow's own frame, the number on whom she hit (`BlowMarks`, drawn by the shell). With motion off
 //   it stands finished until the hit.
 
-import type { CSSProperties } from "react";
-import { useEffect, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Point } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
-import type { LandingItem, TimesPart } from "../mechanics/types.ts";
+import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { look } from "./art.tsx";
 import { type Playback, type PlayedStep, landingOn, playbackOf, stepAt } from "./playback.ts";
+import { wouldCome } from "./num.tsx";
 import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
-import { FIG, kindGlyph } from "./shape.tsx";
+import { FIG, KINDS, VALUE, kindGlyph } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
 
 /** The names a number takes from a million on, each a thousand of the one before. */
@@ -55,28 +58,116 @@ export function said(x: number): string {
 /** A number with nothing left out, "1,635,346,776,602"; past what can be counted out so, as it is said. */
 export const whole = (x: number): string => (x < 1e15 ? x.toLocaleString("en-US") : said(x));
 
-const PART_GLYPH: Readonly<Record<Exclude<TimesPart["what"], "most">, GlyphName>> = { tricks: "trick", spin: "spin", kinds: "otherkind", grip: "grip", flips: "flip", rides: "ride", cards: "deck", crowd: "crowd" };
-const PART_WORD: Readonly<Record<TimesPart["what"], { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, cards: { one: "cards", many: "cards" }, crowd: { one: "for the crowd", many: "for the crowd" }, most: { one: "at most", many: "at most" } };
+/** What adds to the multiplier and is no symbol of the bar, by its sign. */
+const PART_GLYPH = { grip: "grip", rides: "ride", crowd: "crowd" } as const satisfies Partial<Record<TimesPart["what"], GlyphName>>;
+/** What cards of hers add by their own words, and nothing on the bar does: it is told by the card, and not by what it counts. */
+type OfCards = "cards" | "styles" | "hand";
+const ofCards = (what: TimesPart["what"]): what is OfCards => what === "cards" || what === "styles" || what === "hand";
+const PART_WORD: Readonly<Record<Exclude<TimesPart["what"], OfCards | "most">, { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, crowd: { one: "for the crowd", many: "for the crowd" } };
 
-/** The multiplier's parts in words: "1, four tricks +1, two spins +0.5, three kinds +1". */
-export const partsSaid = (parts: readonly TimesPart[]): string => ["1", ...parts.map((p) => (p.what === "most" ? `and no more than ${p.n}` : p.what === "cards" ? `cards +${figure(p.adds)}` : `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many} +${figure(p.adds)}`))].join(", ");
+/** The multiplier's parts in words, what a card or a part of hers gives by its name: "1, four tricks +1, two spins +0.5, three kinds +1, Steeze +14". */
+export const partsSaid = (parts: readonly TimesPart[]): string =>
+  [
+    "1",
+    ...parts.flatMap((p) => {
+      if (p.what === "most") return [`and no more than ${p.n}`];
+      const from = p.from ?? [], anybody = p.adds - from.reduce((n, g) => n + g.adds, 0);
+      const of = ofCards(p.what) ? "cards" : `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many}`;
+      return [...(Math.abs(anybody) > 1e-9 ? [`${of} +${figure(anybody)}`] : []), ...from.map((g) => `${g.name} +${figure(g.adds)}`)];
+    }),
+  ].join(", ");
+
+/** What one kind of trick on the bar brings to the multiplier, however it brings it: how many of it lie there, and what they add. */
+export type KindPart = { readonly kind: Kind; readonly n: number; readonly adds: number };
+/**
+ * The multiplier's parts by what lies on the bar: each kind with all it adds, what the kinds add together, and what is no
+ * symbol. They add up to what `parts` do. A reader of the parts as they are said ("four tricks +1, two spins +0.5") looked
+ * for four tricks and two spins beside each other on the bar, and asked what the board's sign counts (2026-12-23).
+ */
+export function byKind(parts: readonly TimesPart[]): { readonly kinds: readonly KindPart[]; readonly together: number; readonly given: readonly Gives[]; readonly rest: readonly TimesPart[] } {
+  const of = parts.find((p) => p.what === "tricks"), adds = (what: TimesPart["what"]): number => parts.find((p) => p.what === what)?.adds ?? 0;
+  const kinds = KINDS.map((kind): KindPart => {
+    const n = of?.of?.[kind] ?? 0;
+    return { kind, n: kind === "spin" ? Math.max(n, parts.find((p) => p.what === "spin")?.n ?? 0) : n, adds: (of === undefined ? 0 : (n * of.adds) / of.n) + (kind === "spin" ? adds("spin") : kind === "flip" ? adds("flips") : 0) };
+  });
+  return { kinds: kinds.filter((k) => k.n > 0 || k.adds !== 0), together: adds("kinds"), given: givenBy(parts), rest: parts.filter((p) => p.what in PART_GLYPH || p.what === "most") };
+}
+
+/** What single cards of hers give, the most first; last, with no name, what none of them is known to have given. */
+function givenBy(parts: readonly TimesPart[]): readonly Gives[] {
+  const of = parts.filter((p) => ofCards(p.what)), out = new Map<string, Gives>();
+  for (const g of of.flatMap((p) => p.from ?? [])) out.set(g.name, { ...g, adds: (out.get(g.name)?.adds ?? 0) + g.adds });
+  const named = [...out.values()].sort((a, b) => b.adds - a.adds), left = of.reduce((n, p) => n + p.adds, 0) - named.reduce((n, g) => n + g.adds, 0);
+  return Math.abs(left) > 1e-9 ? [...named, { key: "", name: "", adds: left }] : named;
+}
+/** The picture of a card that gives, as small as a sign. */
+function Giver(props: { readonly by: Gives; readonly size: number }) {
+  const art = props.by.key === "" ? null : look.cardArt(props.by.key), w = props.size * 1.6, h = props.size * 1.2;
+  return art === null ? <Glyph name="deck" size={props.size} /> : <span data-gives={props.by.key} style={{ position: "relative", width: w, height: h, borderRadius: 3, overflow: "hidden", flex: "none" }}><Art artKey={art} w={w} h={h} fit="cover" /></span>;
+}
+
+/** Four of a kind are an Ultimate, and as many signs are drawn; past that a sign and how many. */
+const SIGNS = 4;
 
 /**
- * The multiplier's parts in symbols, the 1 it starts at first: how many of each, and what they add. (2026-12-21, the
- * owner's wording for it: "x3.5: 1, four tricks +1, two spins +0.5, three kinds +1", in symbols where symbols exist.)
+ * What the multiplier is made of, in signs, the 1 it starts at first: each kind on the bar, a sign for each that lies
+ * there, and what they add; the kinds' signs together with what they add for being so many; then the card that gives the
+ * most, by its picture (2026-12-23: a multiplier of 27 before a card was played, 14 of it from one Style, and nothing said
+ * which), and what the others give together; then what is no symbol.
+ * (2026-12-21, the owner's wording for it: "x3.5: 1, four tricks +1, two spins +0.5, three kinds +1", which `partsSaid`
+ * says under the pointer.) `was`: what it is made of now, where `parts` is what a card looked at would make it: what comes
+ * with the card is in its light. `of`: what stands round a kind (the kerb's words for it).
  */
-export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly glyph?: number; readonly style?: CSSProperties }) {
+export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly was?: readonly TimesPart[] | undefined; readonly glyph?: number; readonly style?: CSSProperties; readonly of?: (k: KindPart, signs: ReactNode) => ReactNode }) {
   const size = props.glyph ?? 16;
+  const { kinds, together, given, rest } = byKind(props.parts), was = props.was === undefined ? null : byKind(props.was);
+  const adds = (x: number, before: number | undefined): ReactNode => <span style={was !== null && before !== x ? wouldCome() : { color: "var(--game-spin)" }}>+{figure(x)}</span>;
+  const signs = (k: KindPart): ReactNode => {
+    const had = was === null ? k.n : (was.kinds.find((x) => x.kind === k.kind)?.n ?? 0);
+    return k.n > SIGNS ? (
+      <>
+        <Glyph name={kindGlyph(k.kind)} size={size} />
+        <span {...(props.of !== undefined && was === null ? { "data-value-of": VALUE.bar(k.kind) } : {})} style={had === k.n ? {} : wouldCome()}>{k.n}</span>
+      </>
+    ) : (
+      Array.from({ length: k.n }, (_, i) => <Glyph key={i} name={kindGlyph(k.kind)} size={size} style={{ ...(i === 0 ? {} : { marginLeft: size * -0.12 }), ...(i < had ? {} : wouldCome()) }} />)
+    );
+  };
   return (
     <span data-sum={partsSaid(props.parts)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.55), lineHeight: 1, whiteSpace: "nowrap", ...props.style }}>
       <span>1</span>
-      {props.parts.map((p) => p.what === "most" ? (
+      {kinds.map((k) => {
+        const each = (
+          <span key={k.kind} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.12) }}>
+            {signs(k)}
+            {k.adds !== 0 && adds(k.adds, was?.kinds.find((x) => x.kind === k.kind)?.adds)}
+          </span>
+        );
+        return props.of === undefined ? each : <Fragment key={k.kind}>{props.of(k, each)}</Fragment>;
+      })}
+      {together !== 0 && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.12) }}>
+          {kinds.filter((k) => k.n > 0).map((k, i) => <Glyph key={k.kind} name={kindGlyph(k.kind)} size={size} style={i === 0 ? {} : { marginLeft: size * -0.12 }} />)}
+          {adds(together, was?.together)}
+        </span>
+      )}
+      {[given.slice(0, 1), given.slice(1)].map((of, i) => {
+        const sum = (x: readonly Gives[]): number => x.reduce((n, g) => n + g.adds, 0);
+        const before = i === 0 ? was?.given.find((g) => g.name === of[0]?.name)?.adds : was === null ? undefined : sum(was.given.filter((g) => g.name !== given[0]?.name));
+        return of.length === 0 ? null : (
+          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
+            {i === 0 ? <Giver by={of[0]!} size={size} /> : <Glyph name="deck" size={size} />}
+            {adds(sum(of), before)}
+          </span>
+        );
+      })}
+      {rest.map((p) => p.what === "most" ? (
         <span key={p.what} style={{ color: "var(--hot)" }}>{`\u2264${p.n}`}</span>
       ) : (
         <span key={p.what} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
-          <Glyph name={PART_GLYPH[p.what]} size={size} />
-          {p.what !== "cards" && <span>{figure(p.n)}</span>}
-          <span style={{ color: "var(--game-spin)" }}>+{figure(p.adds)}</span>
+          <Glyph name={PART_GLYPH[p.what as keyof typeof PART_GLYPH]} size={size} />
+          <span>{figure(p.n)}</span>
+          {adds(p.adds, was?.rest.find((x) => x.what === p.what)?.adds)}
         </span>
       ))}
     </span>
@@ -222,7 +313,9 @@ export function FourLit(props: Counted) {
 const nameOf = (o: SkateObs, s: PlayedStep): string => o.run.deck.find((c) => (c.uid as number) === s.uid)?.name ?? "";
 
 type SumSoFar = { readonly points: number; readonly times: number; readonly plain: number };
-/** A sum with one number in it is that number: an ollie on its own is "6", with nothing to work out. */
+/** What the multiplier takes is in its gold, and what goes on after it in bone, as on the card and on the kerb. */
+const MULTIPLIED: CSSProperties = { color: "var(--game-spin)" }, AFTER: CSSProperties = { color: "var(--game-bone)" };
+/** A sum with one number in it is that number: an ollie on its own is "+6", with nothing to work out. */
 const oneNumber = (s: SumSoFar): boolean => s.times === 1 && (s.points === 0 || s.plain === 0);
 
 /** "12 × 2.75 + 6": the sum so far. `pop` scales the numbers that just changed. */
@@ -230,9 +323,9 @@ function Sum(props: { readonly s: SumSoFar; readonly px: number; readonly pop?: 
   const { s, px } = props;
   return (
     <div className="display" style={{ display: "flex", alignItems: "baseline", gap: px * 0.22, fontSize: px, lineHeight: 1, transform: `scale(${props.pop ?? 1})`, transformOrigin: "0 60%" }}>
-      {(s.points > 0 || s.plain === 0) && <span>{figure(s.points)}</span>}
-      {s.times !== 1 && s.points > 0 && <span style={{ color: "var(--game-spin)" }}>×{figure(s.times)}</span>}
-      {s.plain > 0 && <span>{s.points > 0 ? `+${figure(s.plain)}` : figure(s.plain)}</span>}
+      {(s.points > 0 || s.plain === 0) && <span style={MULTIPLIED}>{figure(s.points)}</span>}
+      {s.times !== 1 && s.points > 0 && <span style={{ ...MULTIPLIED, marginLeft: px * -0.1 }}>×{figure(s.times)}</span>}
+      {s.plain > 0 && <span style={AFTER}>+{figure(s.plain)}</span>}
     </div>
   );
 }
@@ -242,14 +335,13 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
   const { p, i, u } = props;
   const s = p.steps[i]!;
   const from = i > 0 ? p.steps[i - 1]! : p.landing.tally.length > p.steps.length ? p.landing.tally[p.landing.tally.length - p.steps.length - 1]! : { points: 0, times: 1, plain: 0 };
-  const put = s.points - from.points + s.plain - from.plain;
-  const more = s.times - from.times;
+  const put = s.points - from.points, after = s.plain - from.plain;
   return (
     <>
       <div className="display" style={{ position: "absolute", left: 0, bottom: 34 * u, display: "flex", gap: 10 * u, alignItems: "baseline", fontSize: 20 * u, lineHeight: 1 }}>
         <span style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>{props.name}</span>
-        {put > 0 && <span>+{figure(put)}</span>}
-        {more > 0.001 && <span style={{ color: "var(--game-spin)" }}>+{figure(more)}</span>}
+        {put > 0 && <span style={MULTIPLIED}>+{figure(put)}</span>}
+        {after > 0 && <span style={AFTER}>+{figure(after)}</span>}
       </div>
       <div style={{ position: "absolute", left: 0, top: -28 * u }}>
         <Sum s={s} px={COUNT * u} pop={slam(props.t - s.at, 1.28)} />

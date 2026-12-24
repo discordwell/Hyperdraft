@@ -26,14 +26,13 @@ import { sidesOf } from "../book/on.ts";
 import { PHONE_EDGE, roomFrom } from "../pages/frame.ts";
 import { INK } from "../skin.tsx";
 import { Entry, EntrySlip } from "../hand/Entry.tsx";
-import type { Form, Measure } from "../hand/lay.ts";
-import { shareOut, slipOf } from "../hand/lay.ts";
+import type { EntrySpot, Measure } from "../hand/lay.ts";
+import { AGAIN, AT_A_FOE, shareOut, slipOf } from "../hand/lay.ts";
 import { nameOf } from "../pages/entry.tsx";
 import { reachOf, tallOf } from "./outline.ts";
 import type { Hers } from "./reach.ts";
 import { backBy, castsAt, fromAbove, risesOf } from "./reach.ts";
 import { SUIT, inSuit, lordAt, onKnees } from "./suit.ts";
-import { AGAIN, AT_A_FOE } from "./Rack.tsx";
 import { inPit, pitOf } from "./told.ts";
 
 type Foe = { readonly uid: number; readonly enemy: string };
@@ -194,6 +193,8 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
 
 /** Where the tags of her cards in play stand (`PhoneSheet`), from the top. */
 export const tagsAt = (size: DesignBox["size"]): number => partsOf(size).hero.y;
+/** The top of the picture from her side on; as far as an order that hangs there (`PhoneSheet`), if one does. */
+export const skyOf = (size: DesignBox["size"], order: boolean): Rect => (({ hero, foes }) => ({ x: hero.x - 4, y: hero.y - 2, w: (order ? foes.x - 20 : foes.x + foes.w) - hero.x + 4, h: hero.h }))(partsOf(size));
 /** The three places for jars, side by side. */
 export const phoneJars = (rack: Rect): readonly Rect[] => [0, 1, 2].map((i) => ({ x: Math.round(rack.x + 1 + (i * (rack.w - 2)) / 3), y: rack.y + 1, w: Math.floor((rack.w - 6) / 3), h: rack.h - 2 }));
 
@@ -215,12 +216,12 @@ export function phoneSpots(n: number, { w: room, h }: Rect, needs: Needs = () =>
 }
 
 /** A card of the hand: its initial, its sum, its name, and what of its miniature there is room for. Marked to be given, it is cut out of the page; glued into her hand, it has the glue along its foot. */
-export function PhoneCard(props: { readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean; /** Its place is bare: it is under the finger. */ readonly bare?: boolean; readonly written: Form; readonly measure: Measure }): ReactNode {
+export function PhoneCard(props: { readonly card: HandCard; readonly spot: EntrySpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean; /** Its place is bare: it is under the finger. */ readonly bare?: boolean; readonly measure: Measure }): ReactNode {
   const { card, spot, state } = props, goes = props.goes ?? null, out = state.up || goes !== null;
   const strip = goes ?? (props.glued === true ? "Glued" : null);
   return (
     <span data-phone-card="" data-then={props.peek ?? undefined} data-goes={goes ?? undefined} style={{ position: "absolute", inset: 0, display: "block", visibility: props.bare === true ? "hidden" : undefined, transform: out ? `translateY(${spot.h < 70 ? -1 : -8}px)` : "none", transition: "transform .12s ease-out" }}>
-      <Entry face={card.face} w={spot.w} h={spot.h} written={props.written} paint={state.playable} says={card.says} cut={out} measure={props.measure} />
+      <Entry face={card.face} w={spot.w} h={spot.h} written={spot.as} paint={state.playable} says={card.says} cut={out} measure={props.measure} />
       {strip !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "1px 2px 3px", background: goes !== null ? "var(--focus)" : "#5f4a1c", color: goes !== null ? "var(--ink)" : "#fff8df", fontSize: 14, lineHeight: 1.05, textAlign: "center" }}>{strip}</span>}
     </span>
   );
@@ -272,7 +273,7 @@ ${F} [data-region="moult"] { gap: 5px !important; padding: 5px 7px 7px !importan
 ${F} [data-region="shell"] .display { font-size: 34px !important; }
 ${F} [data-region="shell"] .display > span[style*="fs-lg"] { font-size: 16px !important; }
 ${F} [data-region="shell"] > span:first-child > span:first-child { font-size: 15px !important; }
-${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)) { display: none; }
+${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)), ${F} [data-region="shell"] > span > span:has(+ .display > [data-range]), ${F} [data-region="shell"] [data-range] ~ [data-most] { display: none !important; }
 ${F} [data-control="moult"] { padding: 2px 8px !important; }
 ${F} [data-control="moult"] .display { font-size: 21px !important; }
 ${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: 26px !important; }
@@ -283,7 +284,7 @@ ${F} [data-region="band"] > .col > span:first-child > span:last-child { align-se
 ${F} [data-region="band"] > .col > span:not(:first-child) { font-size: 18px !important; }
 ${F} [data-region="band"] > .col [data-glyph], ${F} [data-region="band"] > .col svg { width: 18px !important; height: 18px !important; }
 ${F} [data-region="band"] > .row { right: ${EDGE}px !important; bottom: ${EDGE}px !important; width: ${p.end.w}px; height: ${p.end.h}px; flex-direction: ${p.upright ? "row" : "column"}; align-items: stretch !important; gap: 6px !important; }
-${F} [data-region="band"] > .row > button { min-width: 0 !important; min-height: ${TAP}px !important; flex: 1; font-size: 18px !important; padding: 2px 4px !important; }
+${F} [data-region="band"] > .row button { min-width: 0 !important; min-height: ${TAP}px !important; flex: 1; font-size: 18px !important; padding: 2px 4px !important; }
 ${F} [data-region="band"] > .row > [data-control="undo"] { flex: 0 0 ${p.upright ? 78 : TAP}px !important; flex-direction: row !important; gap: 6px !important; font-size: 15px !important; }
 /* What it costs her and its name, two lines clear of the button's own frame. */
 ${F} [data-control="end-turn"] > span { gap: 0 !important; } ${F} [data-control="end-turn"] :is(svg, [data-glyph]) { width: 17px !important; height: 17px !important; }
@@ -300,8 +301,6 @@ ${F} [data-region="orders"] { left: ${p.foes.x - (p.upright ? 0 : 16)}px !import
 ${F} [data-region="orders"] > span:first-child { font-size: 17px !important; }
 ${F} [data-region="orders"] > span:not(:first-child) { font-size: 13px !important; margin: 0 !important; }
 ${F} [data-region="says"] { font-size: 16px !important; max-width: 210px !important; padding: 5px 11px 7px !important; }
-[data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] { left: ${p.hero.x}px !important; top: ${p.hero.y}px !important; width: ${p.hero.w}px; box-sizing: border-box; max-height: ${props.box.size.h - p.hero.y - EDGE}px !important; --fs-sm: 14px; --lh-body: 1.22; }
-[data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] :is([data-tip-wiki], [data-tip-terms]) { display: none !important; }
 `}</style>
   );
 }

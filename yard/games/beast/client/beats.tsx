@@ -52,7 +52,7 @@ import { BOSS_SLAM, COMES_SOUND, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, slam, so
 import { bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
-import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
+import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS, WALKS_OFF } from "./room-door.ts";
 import { LAST_DOOR, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -89,7 +89,7 @@ type OnThing = { readonly unit: "enemy"; readonly uid: number };
 const HOLD = {
   /** A number of the cage's changes: bars put up or taken down, Hype gained or spent, a guard's cut. */
   cage: 240,
-  /** A power goes down, Louder! or the Megaphone for the turn, a hider found, the cage calmed. */
+  /** A power goes down, Louder! or the Star Power for the turn, a hider found, the cage calmed. */
   power: 300,
   /** What a thing does by its own rule lands (skin/foe-acts.ts). */
   foe: FOE_LEAD,
@@ -164,6 +164,12 @@ const LITTLE_DOOR = { ahead: 0.1, up: 0.2, fits: 0.3 };
 function outOfHisDoor(uid: number, at: At): { readonly out?: WayOut } {
   const him = enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.unlocked);
   return him === undefined || (him.uid as number) === uid ? {} : { out: { of: thingFigure(him.uid as number), ...LITTLE_DOOR } };
+}
+
+/** An egg comes out of the one that laid it (mechanics/cage/foes/scp_3199.ts; 2026-12-24), at its feet. */
+function outOfItsMother(cue: EventCue): { readonly out?: WayOut } {
+  const lays = earlier(cue).flatMap((x) => signIn(x) ?? []).at(-1);
+  return lays?.kind === "lays" ? { out: { of: thingFigure(lays.foe), laid: true } } : {};
 }
 
 /** The Doorman's first form as the step opens, which his second is once his cell is open. */
@@ -270,11 +276,13 @@ function standing(uid: number, at: At): { readonly def: EnemyDef | undefined; re
   return null;
 }
 
+/** How often one has halved as the step began. */
+const halvedAt = (uid: number, at: At): number => at.before?.turn?.cage.things.find((x) => x.uid === uid)?.foe?.halved ?? 0;
 function weightOf(who: FigureId, at: At): Weight {
   if (who === HERO) return "medium";
   const uid = Number(who.slice(1));
   const role = standing(uid, at)?.def?.role;
-  return role === undefined ? "medium" : (ROLE_WEIGHT[role] ?? "medium");
+  return halvedWeight(role === undefined ? "medium" : (ROLE_WEIGHT[role] ?? "medium"), halvedAt(uid, at));
 }
 
 /** How a thing's move hits: a bite bites, a gun shoots, the elements are thrown, and every other blow is brought to him, a reach too. */
@@ -324,12 +332,24 @@ function entersBeats(e: Of<"arrived">, cue: EventCue, at: At, out: boolean): rea
 /** What it is heard as when it comes for him: its kind of body's own, else a growl. */
 const comesAs = (uid: number, at: At): BeastSound => COMES_SOUND[heardBy(uid, at) ?? ""] ?? "thing.lunge";
 
+/** The thing whose act a cue is in; null outside a thing's act. */
+function actsIn(cue: EventCue, at: At): number | null {
+  const i = cue.within.findIndex((b) => b.block === "enemyAct");
+  return i < 0 ? null : actorOf(cue.within[i]!, cue.within.slice(0, i), at);
+}
+
 /** What a thing's blow adds to the blow's own sound as it lands on him, by its kind of body; none outside a thing's act. */
 function landsAs(cue: EventCue, at: At): LandsSound | null {
-  const i = cue.within.findIndex((b) => b.block === "enemyAct");
-  const uid = i < 0 ? null : actorOf(cue.within[i]!, cue.within.slice(0, i), at);
+  const uid = actsIn(cue, at);
   const kind = uid === null ? null : heardBy(uid, at);
   return kind === null ? null : (LANDS_SOUND[kind] ?? null);
+}
+
+/** How long after a peck of SCP-3199's brood the next one lands, in ms, once there are four and more of them (2026-12-24): eight take no longer than three did. */
+const PECKS = 170;
+function pecksOn(cue: EventCue, at: At): { readonly next?: number } {
+  const uid = actsIn(cue, at);
+  return uid !== null && at.level !== "off" && halvedAt(uid, at) >= 2 ? { next: PECKS } : {};
 }
 
 /** Who acts in an `enemyAct` block: the k-th thing of the row as the turn stands (the core runs one a row, left to right). */
@@ -450,7 +470,7 @@ function loudWritten(play: Block<BeastEvent>, at: At): number {
  * The card's Loud number's volley (2.3), from the end of the play's landing events: one landing on each thing the noise
  * reaches, in board order, so read back while each landing is on a thing further left than the one after it. Its first
  * landing alone may lie against the card's own last landing on the same thing (a scare that took the last of a nerve,
- * then the Loud's panic): there the Loud's number decides, read from the volley's other landings (twice on a Spooked
+ * then the Loud's panic): there the Loud's number decides, read from the volley's other landings (twice on a Jumpy
  * thing), or from the card where the volley has no other. Returns the volley and the landing events before it.
  */
 function loudVolley(evs: readonly BeastEvent[], written: number, at: At): { readonly volley: Landing[]; readonly rest: readonly BeastEvent[] } {
@@ -508,7 +528,7 @@ const isAgain = (e: BeastEvent): boolean => e.e === "mech" && e.by === CAGE && e
 const inHits = (cue: EventCue, ms: number): number => (frightBlock(cue.within) !== null && flat(frightBlock(cue.within)!).some(isAgain) ? HOLD.hit : ms);
 
 /**
- * One aim, one blow (2026-12-22): all that a card's one aim lands on its thing, its own Fright with Jittery's, Megaphone's
+ * One aim, one blow (2026-12-22): all that a card's one aim lands on its thing, its own Fright with Jittery's, Star Power's
  * and Prop Box's, pops as one number, so a card that hits three times is seen to land three and one that hits once, one.
  */
 function byAim(groups: readonly Group[], events: readonly BeastEvent[]): Group[] {
@@ -881,6 +901,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     if (sign.kind === "rolls" && rolledAsHit(cue, sign.foe)) return [];
     const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : "bars" in sign.on ? justIn(cue) : [], at);
     const heard: readonly Beat[] = sign.kind === "givesBack" && isInWall(sign.foe, at) ? [{ beat: "sound", sound: "rot.gives", instead: true }] : sign.kind === "feeds" ? [{ beat: "sound", ...FURNACE.burns, instead: true }] : sign.kind === "strikes" ? [{ beat: "sound", ...FOLLOWS_STRIKES, instead: true }] : [];
+    // SCP-3199's egg is there to be seen, and so is what comes out of it.
+    if (sign.kind === "lays" || sign.kind === "hatches") return [...act, hold(HOLD.foe, at)];
     return [...act, ...heard, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
@@ -1114,6 +1136,12 @@ function inHisDark(uid: number, hits: number, at: At): readonly Beat[] | null {
   ];
 }
 
+/** Whether it is SCP-939 and it moves now (2026-12-24): it comes for him over the cage, once for every Loud card (skin/foe-acts.ts `LEAPS`), and after a turn with none it goes over the room for him and finds nobody. */
+function hunts(uid: number, at: At): boolean {
+  const s = standing(uid, at);
+  return at.level !== "off" && s !== null && s.move !== null && s.def?.id === "beast_scp_939";
+}
+
 /** A thing's act: the light moves to it, and it attacks him as often as its act hits him; one that cuts the bars and lands no hit takes its attack pose. */
 function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], at: At): readonly Beat[] {
   const uid = actorOf(act, within, at);
@@ -1132,8 +1160,9 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
     const swing = swingOf(uid, at);
     const most = Math.max(...evs.map((e) => (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount : 0)));
-    return [turn, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, rush(comesAs(uid, at), blowForce(most)), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
+    return [turn, ...(hunts(uid, at) ? [{ beat: "pose", who, pose: LEAPS, at: [HERO], as: "attack" } as const] : []), { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, rush(comesAs(uid, at), blowForce(most)), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
   }
+  if (hunts(uid, at)) return [turn, { beat: "pose", who, pose: SEARCHES, ms: SEARCHES_MS }, hold(SEARCHES_MS * 0.7, at)];
   return evs.some((e) => isCage(e, "cut")) ? [turn, { beat: "pose", who, pose: "attack" }] : [turn];
 }
 
@@ -1246,7 +1275,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       const breaks: readonly Beat[] = held > 0 ? [{ beat: "hit", who: HERO, amount: held, blocked: true, by: null }, { beat: "sound", sound: "block.breaks", instead: true }] : [];
       const colour = force > 0 && e.attack ? landsAs(cue, at) : null;
       const heard: readonly Beat[] = force === 0 ? [] : [...lands("hit.beast", force, true, after), ...(colour === null ? [] : [{ beat: "sound", sound: colour, gain: 4 * (force - 1), ...(after === 0 ? {} : { after }) } as const])];
-      return [...breaks, { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }), ...(after === 0 ? {} : { after }), ...(his && lastBlow(cue) ? { home: STRUCK_HOME } : {}) }, ...heard, ...(his ? fallsBeats(cue, at) : [])];
+      return [...breaks, { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }), ...(after === 0 ? {} : { after }), ...(his ? pecksOn(cue, at) : {}), ...(his && lastBlow(cue) ? { home: STRUCK_HOME } : {}) }, ...heard, ...(his ? fallsBeats(cue, at) : [])];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
@@ -1269,6 +1298,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.def === BOSSES_LATER.enemies.scp3125 && at.level !== "off") return [hold(INTO_THE_LIGHT, at)];
       // The door has stood there all fight (room-door.ts).
       if (e.def === BOSSES_LATER.enemies.door && at.level !== "off") return [hold(ROOM_OPENS, at)];
+      const laid = outOfItsMother(cue);
+      if (laid.out !== undefined) return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...laid }];
       // SCP-2317 comes up in the open cage, drawn there and on no stage (chained.tsx).
       if (staysIn(e.def as string)) return [{ beat: "sound", sound: "cage.rattle" }, ...(at.level === "off" ? [] : [hold(RISE_MS + 300, at)])];
       const way = outOfHisDoor(e.enemy as number, at);

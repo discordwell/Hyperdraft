@@ -24,9 +24,14 @@ const SKULL: readonly (readonly [string, string])[] = [
   [BONE, "M-47 -417L-38 -418L-43 -396ZM-65 -419L-57 -420L-62 -403ZM-56 -415L-51 -416L-54 -406ZM-33 -426L-25 -427L-30 -415ZM-20 -436L-13 -437L-18 -425ZM-9 -445L0 -446L-6 -433ZM4 -452L13 -453L8 -439ZM-52 -400L-46 -402L-50 -416ZM-34 -407L-28 -408L-32 -417ZM-21 -416L-14 -417L-19 -426ZM-8 -425L-1 -426L-6 -435ZM6 -434L12 -435L8 -444Z"],
 ];
 
+/** The cage of the painting with this in it and not her: its back, and `inside` between its front bars. */
+export const inTheFarCage = (who: string, inside: string): string => {
+  const bars = [1238, 1318, 1398, 1478, 1557].map((x) => flat(box(x, 260, 5, 514), BACK_BAR) + stroke(`M${x - 2} 260V774M${x + 7} 260V774`, BACK_LINE, 4)).join("");
+  return `<defs><clipPath id="between-${who}"><path d="${OPENINGS}"/></clipPath></defs><g clip-path="url(#between-${who})">${flat(box(1206, 260, 390, 514), BACK)}${bars}${flat(box(1206, 774, 390, 46), FLOOR)}${stroke("M1206 774H1596", BACK_LINE, 4)}${inside}</g>`;
+};
+
 /** What is laid over the painting. */
 export const scp1471ShutIn = (): string => {
-  const bars = [1238, 1318, 1398, 1478, 1557].map((x) => flat(box(x, 260, 5, 514), BACK_BAR) + stroke(`M${x - 2} 260V774M${x + 7} 260V774`, BACK_LINE, 4)).join("");
   const it = HAIR.map((d) => flat(d, INK)).join("") + `<path d="${RIM}" fill="${INK}" stroke="${INK}" stroke-width="11.1" stroke-linejoin="round"/>` + SKULL.map(([ink, d]) => flat(d, ink)).join("");
-  return `<defs><clipPath id="between-1471"><path d="${OPENINGS}"/></clipPath></defs><g clip-path="url(#between-1471)">${flat(box(1206, 260, 390, 514), BACK)}${bars}${flat(box(1206, 774, 390, 46), FLOOR)}${stroke("M1206 774H1596", BACK_LINE, 4)}<g data-who="scp-1471" transform="translate(1400 806)">${it}</g></g>`;
+  return inTheFarCage("1471", `<g data-who="scp-1471" transform="translate(1400 806)">${it}</g>`);
 };

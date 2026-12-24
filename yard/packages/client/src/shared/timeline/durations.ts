@@ -32,6 +32,8 @@ export const HAND_OUT = 160;
 export const QUIET = 300;
 export const FILE = 240;
 export const CLOSED_HOLD = 700;
+/** The lamps over whoever still stands go out one after another, this far apart, from the stamp that closes the case. */
+export const DARK_EVERY = 90;
 /** When each of `n` symbols leaves for its ring and when it is home, from the start of a `placed` that lasts `dur`. */
 export function homecomings(n: number, dur: number): readonly { readonly away: number; readonly home: number }[] {
   const k = dur / (SYMBOL_FLIGHT + SYMBOL_EVERY * Math.max(0, n - 1));

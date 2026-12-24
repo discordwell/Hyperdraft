@@ -1,0 +1,6 @@
+{
+  "name": "@yard/lookback",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/look.ts", "./*": "./src/*" }
+}

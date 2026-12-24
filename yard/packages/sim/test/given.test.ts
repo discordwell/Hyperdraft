@@ -86,7 +86,7 @@ it("spreads its fights over the runs, so that a few are not all of one", () => {
 });
 
 it("gives a thing only in the acts it can be had in", () => {
-  expect(askedOf({ id: "one", fight: 0, is: { act: 1, day: 1, case: "c" } }, [{ id: "late", acts: [2, 3] }, { id: "any" }]).map((a) => a.id)).toEqual(["one", "one | any"]);
+  expect(askedOf({ id: "one", fight: 0, is: { act: 1, day: 1, case: "c" }, bosses: {} }, [{ id: "late", acts: [2, 3] }, { id: "any" }]).map((a) => a.id)).toEqual(["one", "one | any"]);
 });
 
 // The run of this game opens in its first fight, before any action (2026-12-23: every fight asked for was the next one).
@@ -144,12 +144,38 @@ describe("another room at the stop a fight begins at", () => {
     expect(start.run.map!.stops[0]!.case).toBe(here);
   });
 
-  it("is refused where the build has none of that name, and before the boss, whose stop names no fight", () => {
+  it("is refused where the build has none of that name", () => {
     expect(() => at("nowhere")).toThrow("this build has no room nowhere");
-    const last = onMap(mapGame, { "1a": ["fight", "end"] }, 41, ["1a"]);
-    const boss = legalActions(mapGame, last).find((l) => l.key.includes("2a"))!.key;
-    const kase = Object.values(mapGame.content.cases).find((c) => c.tier === "boss")!.id;
-    expect(() => fightOf(mapGame, last, [boss], { id: "it", fight: 0, is: { act: 1, day: last.run.day, case: kase }, given: { id: "room", room: other! } })).toThrow("whatever its stop says");
+  });
+
+  it("is another boss at the act's end, whichever the run was dealt, and no ordinary room there", () => {
+    const own = Object.values(mapGame.content.cases).find((c) => c.tier === "boss")!;
+    const second = { ...own, id: `${own.id}_two` as typeof own.id };
+    const { content } = mapGame;
+    const two = { ...mapGame, content: { ...content, cases: { ...content.cases, [second.id]: second } } } as typeof mapGame;
+    const last = onMap(two, { "1a": ["fight", "end"] }, 41, ["1a"]);
+    const boss = legalActions(two, last).find((l) => l.key.includes("2a"))!.key;
+    const end = (room: string) => fightOf(two, last, [boss], { id: "it", fight: 0, is: { act: 1, day: last.run.day, case: own.id }, given: { id: "room", room } }).state;
+    expect(end(second.id)).toMatchObject({ run: { hp: 41 }, screen: { enc: { caseId: second.id, tier: "boss" } } });
+    expect(end(own.id)).toMatchObject({ screen: { enc: { caseId: own.id } } });
+    expect(() => end(other!)).toThrow("is no boss, and the fight there is the act's boss");
+    expect(() => at(own.id)).toThrow("is a boss, and the fight there is none");
+  });
+
+  // 2026-12-24: The Beast's third boss of Act 1 went out, and no run played before it could be gone through to its boss.
+  it("is met by a run of the build before too, when this one has a boss more to deal", () => {
+    const own = Object.values(mapGame.content.cases).find((c) => c.tier === "boss")!;
+    const second = { ...own, id: `${own.id}_two` as typeof own.id };
+    const { content } = mapGame;
+    const acts = content.acts.map((a) => (a.act === 1 ? { ...a, others: { ...a.others, bosses: [{ variants: [], fallback: second.id }] } } : a)) as unknown as typeof content.acts;
+    const two = { ...mapGame, content: { ...content, acts, cases: { ...content.cases, [second.id]: second } } } as typeof mapGame;
+    const there = onMap(two, { "1a": ["fight", "end"] }, 41, ["1a"]);
+    const last: GameState = { ...there, run: { ...there.run, deal: { places: { 1: { boss: second.id } }, last: [] } } };
+    const boss = legalActions(two, last).find((l) => l.key.includes("2a"))!.key;
+    const row = { seed: 1, salt: 0, fights: [{ act: 1, day: last.run.day, case: own.id, tier: "boss" }] } as unknown as KitRow;
+    const [came, other] = askedOf(fightsFor([row], ["boss"], 1)[0]!, [{ id: "two", room: second.id }]).map((at) => fightOf(two, last, [boss], at).state);
+    expect(came).toMatchObject({ run: { hp: 41 }, screen: { enc: { caseId: own.id } } });
+    expect(other).toMatchObject({ run: { hp: 41 }, screen: { enc: { caseId: second.id } } });
   });
 
   it("comes with nothing else given", () => {

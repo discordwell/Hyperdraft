@@ -1,7 +1,7 @@
 // SCP-2006, the third of Act 1's bosses (2026-12-24, asked for in these words: "It wants to be the scariest thing in the
 // world, and it learns from you. A card it has already seen in this fight only scares it half as much."). So a wide deck
 // frightens it with every hand, and a thin one that comes round to the same cards does half its work. How it hits is
-// written with its moves: a turn it gathers itself, for nothing, and then the sheet comes off (content/act1/things.ts).
+// written with its moves (content/act1/things.ts): a Boo with the sheet on, then the sheet comes off, and harder each time.
 
 import type { Foe } from "./foe.ts";
 
@@ -14,6 +14,7 @@ export const scp2006: Foe = {
     "The card's Loud counts half too. Half is rounded up, and a card it has seen shows what it gives in your hand.",
     "Chills always frighten it in full, and so does Fright that is no card's own.",
     "It forgets nothing in the cage, nor when the cage bursts.",
+    "Both its moves hit harder each time it makes them, until the eighth turn.",
   ],
   knows: ({ me }, kind) => me.own?.[kind] !== undefined,
   done: (x, { card, given }) => {

@@ -85,7 +85,7 @@ export const facts: FactsTable<Shape> = {
       [VALUE.deck]: run.deck.length,
     };
     for (const metal of METALS) t[VALUE.ore(metal)] = o.ore[String(metal)] ?? 0;
-    // G2 (2026-12-12): the run bar's act and the row of the act's map the run stands on, from 1 (0 before its first row),
+    // G2 (2026-12-12): the act and the row of the act's map the run stands on, from 1 (0 before its first row),
     // read off the map here; and each count of the run's the statistics drawer draws, those the observation holds.
     const map = run.map;
     Object.assign(t, { [VALUE.act]: run.act, [VALUE.row]: map === undefined || map.at === null ? 0 : (map.stops.find((x) => x.id === map.at)?.row ?? -1) + 1 });
@@ -119,8 +119,8 @@ export const facts: FactsTable<Shape> = {
     t[VALUE.free] = turn.course.len - o.row.reduce((n, l) => n + (turn.widths[l.uid] ?? 1), 0);
     // What each card that reads a count reads in the Work as laid (asks T4-drive-op, T4-road-ops, T5-fold-chip).
     for (const [uid, s] of Object.entries(turn.scales)) t[VALUE.scale(Number(uid))] = scaleNumber(s);
-    // A block's fires in the Work as laid: the tier of its last, and how many.
-    for (const f of turn.fires) if (f.after !== true) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
+    // How many times what is on a block fires in the Work as laid.
+    for (const f of turn.fires) if (f.after !== true) Object.assign(t, { [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     // Wren's tag draws her health as her next turn starts (ADDENDUM-13 item 1).
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.next, [VALUE.afterBlock(HERO)]: turn.after.hero.block, [VALUE.afterHit(HERO)]: turn.after.hero.struck });
     for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null || f.hit[0] === undefined ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit[0].n }) });
@@ -160,7 +160,7 @@ export const facts: FactsTable<Shape> = {
   reach: ["hand"],
   // Each figure as the observation holds it: its statuses, and its intent as the chips the page draws (table.tsx
   // `figuresOf`; T7 r4 fixer, 2026-12-09, LN37 (1)).
-  figures: (o) => figuresOf(o.inner),
+  figures: figuresOf,
   // No card of the game opens a choice from the hand.
   pending: () => null,
   // On the player's turn Wren acts, on the foes standing, each by its name. An arrival waiting past the light is not
@@ -353,7 +353,7 @@ const TOUGH = { hp: 999, maxHp: 999 } as const;
 /** A run's gold as given, set as `withHealth` sets health. */
 const withGold = (x: S, gold: number): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, gold } } });
 
-/** How many keepsakes the full run bar holds past those its run took: more in all than the bar draws (bar.tsx `KEEPSAKES_SHOWN`). */
+/** How many keepsakes the full belt holds past those its run took. */
 const MORE_KEEPSAKES = 5;
 
 /** A run holding `MORE_KEEPSAKES` more of the pack's keepsakes, the first it does not hold. */
@@ -559,13 +559,13 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     // peek leaving the laid card where it is (L143).
     const laid = lay(s, "Drystone Wall", 0);
     push(FRAME.fightPeek, laid, [`${PEEK_TAG}:${cardNamed(laid, "Pick")}`]);
-    // G2: the first-time hints as a player meets them: the first fight with a card laid, where the one to press Work
+    // G2: the first-time hints as a player meets them: the first fight with two cards laid, where the one to press Work
     // stands; and the turn after that Work, with nothing dug yet, where the one to dig the face stands. Each frame's save
     // is the page drawn (hints.tsx `hintNow` reads the hints to lay and to press Work from the row and the turn). Pressed
     // on the page from the first turn's save, the dig's page drew the new hand's lays, which its save did not hold, and
     // page.says-true read 16 claims as no legal action (the G2 gate; G2 integrator, 2026-12-12).
     const walled = press(s, KEY.lay(cardNamed(s, "Drystone Wall"), 0));
-    push(FRAME.hintFight, walled);
+    push(FRAME.hintFight, lay(walled, "Pick", 1));
     const worked = press(walled, KEY.work);
     const c = courseOf(worked);
     if (!inFight(worked) || c === null || c.dug !== 0) throw new Missed("the first Work with a wall alone ended the fight or dug");
@@ -805,7 +805,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
 
   // G2 (2026-12-12): a whole run on Regular, walked to its won end through all three acts (each fight by
   // `walkOut`, each reward's raises taken and its card left, the plain way taken where there is one), for what only a
-  // run that far shows: Act 3's run bar with the kit's pieces the keepers gave (its run page that holds the most of them), the run
+  // run that far shows: Act 3's belt with the kit's pieces the keepers gave (its run page that holds the most of them), the run
   // bar holding everything it can (that page with every metal of ore and gold where it held none, as `withHealth` sets
   // health, and `MORE_KEEPSAKES` of the pack's on those it took), the forge raising a forged card to roots-metal in Act 3 (screens.json
   // Smithing: its first run page with the deck forged to lake-iron by the forge's own raises and a raise's roots-metal

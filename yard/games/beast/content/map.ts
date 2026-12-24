@@ -32,7 +32,7 @@ export const PLAN: MapRules = {
     odd: { does: { does: "fight", tier: "normal", cases: KINDS.odd }, word: "Unknown", weight: 5, hidden: true, dealt: "entered" },
     // A store room: a choice of two trophies, one taken or both left, and no fight. T5 r8, looker-first-timer F6: one
     // trophy at no cost was a choice no player leaves (LN319); two ask which fits the deck.
-    stores: { does: { does: "prize", relics: 2 }, word: "Stores", weight: 2 },
+    stores: { does: { does: "prize", relics: 2 }, word: "Lockers", weight: 2 },
     // The bunk room: he sleeps, or Ruth reads three cards their pages, one or the other (story 6.4; T5 r9: three pages). The board waits on the
     // choice before the next row (core `StopDoes` either).
     // 2026-12-12, beast LN125, the maintainer: "the Rest room is one map kind { does: 'either', of: ['rest', 'study'] } in
@@ -62,7 +62,7 @@ export const PLAN: MapRules = {
     // 2026-12-21, beast LN729, the owner, in its place: "so in the Beast let's have one elite before the midpoint choke /
     // then 2 after"; LN730, his example of how near, loose: "maybe like 1-2 steps before". So the hard rooms stand from
     // row 4 (3 counted from 0), one or two rows before the middle room's, and `counts.hard.before` keeps one there.
-    // No Rest, Shop or Stores room on the bible's rows 2 and 3: he has no deck yet, and nothing is hurt.
+    // No Rest, Shop or Lockers room on the bible's rows 2 and 3: he has no deck yet, and nothing is hurt.
     from: { odd: 1, hard: 3, rest: 3, shop: 3, stores: 3 },
     notTwice: ["hard", "rest", "shop", "stores"],
   },

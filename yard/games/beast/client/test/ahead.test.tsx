@@ -74,7 +74,7 @@ function renderPage(state: GameState, w: number, h: number): string {
   store.loadFixture(bare as BeastState);
   const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }), createElement(CornerLayer, { box: b.box, panel: null, inert: false }))));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }), createElement(CornerLayer, { box: b.box, fight: false, panel: null, inert: false }))));
 }
 
 /** A store with no run in it, for a part of the page drawn alone. */
@@ -177,7 +177,8 @@ describe("the plan on each of the three acts", () => {
         const kind = map.stops.find((s) => s.id === id)!.kind;
         const drawn = tagsWith(markup, "data-stop", id);
         expect(drawn.map((t) => attrOf(t, "data-stop-kind")), `${id} on act ${board.run.act}`).toContain(kind);
-        const word = map.kinds[kind] ?? kind;
+        // The run's last fight says how he comes and not its kind (boss-says.ts `comesTip`).
+        const word = kind === LAST_STOP && board.run.act === GATE_ACT ? "Your last fight" : (map.kinds[kind] ?? kind);
         expect(drawn.some((t) => (attrOf(t, "data-tip") ?? "").includes(word)), `${id} says ${word}`).toBe(true);
       }
       for (const [a, b] of ahead.paths) expect(tagsWith(markup, "data-path", `${a}>${b}`).length, `${a}>${b} on act ${board.run.act}`).toBe(1);
@@ -272,7 +273,7 @@ describe("the plan on each of the three acts", () => {
   // Regression (G2 r1 p1, the looker-screen, 2026-12-17): "THE COUNTING MAN" on the page by the stair stood about 5 px
   // tall at 1024 and 1280 by 720, and the stop's tooltip said "Boss" and not who.
   it("letters the boss's page at a size a player reads, and names the boss on the last stop's tooltip", () => {
-    const want = ["The Grey Man", "O-5", "The Doorman"];
+    const want = ["The Grey Man", "O-5", "the Doorman"];
     for (const [i, board] of boards.entries()) {
       const map = layerAt(board).map!;
       const last = map.stops.find((s) => s.kind === LAST_STOP)!;

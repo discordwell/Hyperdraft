@@ -97,6 +97,10 @@ export type Offers = {
   readonly rare: { readonly start: number; readonly climb: number; readonly hard: number };
   /** What the cards after an act's boss are, and of the nearest rarity where the pool holds too few; absent, none are offered there. */
   readonly boss?: Sold;
+  /** What the first offer of a run is dealt from, each card of another build: what a deck here can be about, before anything is taken. Absent, it is like every other. */
+  readonly first?: readonly string[];
+  /** From so many cards of one build on, one at least of those offered after a fight is of the build the deck holds most of; absent, always of one it holds least of. */
+  readonly leans?: number;
   /** The share of offered cards that come upgraded, by act. */
   readonly upgraded: readonly number[];
   /** How many cards passed by are remembered, for the verb `salvage`. */

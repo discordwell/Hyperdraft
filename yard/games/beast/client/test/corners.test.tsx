@@ -20,7 +20,7 @@ import { DEALS } from "../../deals/index.ts";
 import { game } from "../../content/index.ts";
 import { cellsAt } from "../battery.tsx";
 import type { HeadNeeds } from "../corners.ts";
-import { HEAD, ROW, corners, headOf, wordsWide } from "../corners.ts";
+import { HEAD, ROW, corners, countsEnd, headOf, wordsWide } from "../corners.ts";
 import { CHAPTER_NARROW, DRESS } from "../dress.tsx";
 import { trophiesKept } from "../fight.tsx";
 import client from "../index.tsx";
@@ -56,7 +56,9 @@ describe("the picture's corners on the desk", () => {
         const head = headOf(size.w, fullest(size.w, unsaved));
         const keys = corners(size).battery.x - 10 - 4 * (ROW.key + ROW.keyGap);
         expect(head.first, `the first row at ${size.w}`).toBeLessThanOrEqual(keys);
-        expect(head.to + ROW.gap + COUNTS, `the second row at ${size.w}, unsaved ${unsaved}`).toBeLessThanOrEqual(size.w - ROW.edge);
+        expect(head.to + ROW.gap + COUNTS, `the second row at ${size.w}, unsaved ${unsaved}`).toBeLessThanOrEqual(size.w - countsEnd(size, head.to));
+        // Regression (seen 2026-12-24): what a card held would leave him of his health stood on his trophies. It has a place of its own.
+        if (!unsaved) expect(size.w - countsEnd(size, head.to), `the trophies' end at ${size.w}`).toBeLessThan(corners(size).after.x);
       }
   });
 
@@ -69,10 +71,10 @@ describe("the picture's corners on the desk", () => {
     for (const box of SIZES) {
       const roster = [1, 2, 3, 4];
       const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster, sizes: new Map(), stands: new Map([[2, "cage"]]), fallen: [] });
-      const { battery, money, deck, route } = corners(box.size);
+      const { battery, after, money, deck, route } = corners(box.size);
       const cards = l.slots(11).map((r) => ({ ...r, x: l.hand.x + r.x, y: l.hand.y + r.y }));
       const things: Rect[] = [...cards, l.piles.draw, l.piles.discard, l.heroPlate, l.cage, l.hero.box, l.ends, l.undo, ...l.things.map((t) => t.box), ...l.lines.values()];
-      for (const [name, r] of Object.entries({ battery, money, deck, route })) for (const t of things) expect(meets(r, t), `${name} ${JSON.stringify(r)} on ${JSON.stringify(t)} at ${box.size.w} by ${box.size.h}`).toBe(false);
+      for (const [name, r] of Object.entries({ battery, after, money, deck, route })) for (const t of things) expect(meets(r, t), `${name} ${JSON.stringify(r)} on ${JSON.stringify(t)} at ${box.size.w} by ${box.size.h}`).toBe(false);
       for (const s of l.stands.values()) expect(s.intent.y - 40, `${s.id}'s sign at ${box.size.w} by ${box.size.h}`).toBeGreaterThanOrEqual(HEAD - 40);
     }
   });
@@ -133,7 +135,7 @@ describe("the four signs of the corner", () => {
         store.setSettings({ speed: "instant" });
         store.loadFixture(s as BeastState);
         store.settleNow();
-        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }), hasCorner(client.views, store.getSnapshot()) && createElement(CornerLayer, { box, panel: null, inert: false }))));
+        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }), hasCorner(client.views, store.getSnapshot()) && createElement(CornerLayer, { box, fight: kind.startsWith("encounter"), panel: null, inert: false }))));
         // On a phone the tapes with the deck's count are its sign.
         const signs = [CONTROL.deck, CONTROL.map, "rules", "settings"].map((c) => html.indexOf(`data-control="${c}"`));
         expect(signs.every((x, i) => x > (signs[i - 1] ?? 0)), `${kind} on a ${box.form}: ${signs}`).toBe(true);

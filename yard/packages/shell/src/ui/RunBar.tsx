@@ -40,13 +40,14 @@ export const OPENS_ONLY = { "data-tip-through": "" } as const;
  * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's. `here`: what
  * it opens is the page already on the screen, so it stands pressed and a press does nothing. Regression (the Beast's
  * player of whole runs, 2026-12-22): the map's button on the map laid a second, smaller map beside it.
+ * `sign`: the game's own drawing in the glyph's place.
  */
-export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined; readonly here?: boolean }) {
+export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNode; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined; readonly here?: boolean }) {
   const tip = useTip(props.tip);
   const phone = useForm() === "phone";
   const body = (
     <>
-      <Glyph name={props.glyph} size={18} />
+      {props.sign ?? <Glyph name={props.glyph} size={18} />}
       {props.n !== undefined && <span data-value-of={props.valueOf}>{props.n}</span>}
     </>
   );
@@ -78,7 +79,7 @@ export function SettingsButton(props: OwnButton) {
   const phone = useForm() === "phone";
   return (
     <button type="button" {...tip} {...OPENS_ONLY} data-control="settings" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} aria-label="Settings">
-      {props.children ?? "≡"}
+      {props.children ?? <span style={{ fontSize: "1.7em", lineHeight: 0, verticalAlign: "-0.12em" }}>≡</span>}
     </button>
   );
 }
@@ -109,13 +110,13 @@ export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrad
  * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
  * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
  * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
- * row of controls (`row`) the row's, as tall as the control beside it.
+ * row of controls (`row`) the row's, as tall as the control beside it, and its sign as large.
  */
 export function RulesButton(props: OwnButton & { readonly stop?: boolean; readonly row?: boolean }) {
   const tip = useTip(RULES_TIP);
   const phone = useForm() === "phone";
   return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())} aria-label="Rules">
+    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: props.row === true ? "var(--fs-lg)" : "var(--fs-md)", border: "none", ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())} aria-label="Rules">
       {props.children ?? "?"}
     </button>
   );

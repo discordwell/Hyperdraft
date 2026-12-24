@@ -157,7 +157,7 @@ function setCount(es: EncSim, key: string, uid: EnemyUid, n: number): void {
   ref.def.set!(es, mechState(es, ref.module) as never, n, uid as never);
 }
 
-/** The second thing a step short of its nerve and Spooked, the third fresh; the front one in the cage when `caged`. */
+/** The second thing a step short of its nerve and Jumpy, the third fresh; the front one in the cage when `caged`. */
 const opening = (caged: boolean) => (es: EncSim, c: CageState, [a, b]: readonly EnemyUid[]) => {
   if (caged) cageIt(es, c, a!);
   setFright(es, b!, nerveOf(es, b!) - 1);
@@ -191,7 +191,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
   "card:clear_shelves": cardOn("clear_shelves", 0, false, null),
   "card:give_away": cardOn("give_away", 0, false, null),
   "card:bury_tape": cardOn("bury_tape", 0, false, null),
-  // Final Round shuts the door on the front thing first, then its Loud 1 runs the Spooked thing in past its nerve: read
+  // Force It Shut shuts the door on the front thing first, then its Loud 1 runs the Jumpy thing in past its nerve: read
   // against the same play under Indoor Voice, where a card of Loud 1 makes no noise.
   "card:final_round": () => {
     const played = (tr: readonly TrophyKey[]): Reading => readOf(play(edit(fight(["final_round", "surprise", "duck"], tr), opening(true)), "final_round"));
@@ -200,7 +200,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
   // Loud 1 on what is in the cage.
   "card:prize": cardOn("prize", 0, true, 2),
   "card:across_hall": cardOn("across_hall", 0, true, 2),
-  // The Front Row: the Hype the card after it gives is Block too.
+  // Bodyguards: the Hype the card after it gives is Block too.
   "card:front_row": () => {
     const s = play(fight(["front_row", "turn_it_up", "duck"]), "front_row");
     return [readOf(s), readOf(play(s, "turn_it_up"))];
@@ -221,7 +221,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
     const next = dealt(endTurn(s, "press").next, ["duck"]);
     return readOf(play(next, "duck"));
   }),
-  // The Prop Box: Surprise! aimed at a Spooked thing frightens it 2 more, so it runs in.
+  // The Prop Box: Surprise! aimed at a Jumpy thing frightens it 2 more, so it runs in.
   "trophy:prop_box": trophy("prop_box", (tr) => {
     const s = at(fight(["surprise", "duck"], tr), (es, c, [, , t], n) => {
       setFright(es, t!, n - 8);
@@ -229,7 +229,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
     });
     return readOf(play(s, "surprise", thingsOf(s)[2]!));
   }),
-  // Night-Vision Camera: a Duck's landing runs in a thing Creeped Out 3 that was 3 short of its nerve.
+  // Icicles: a Duck's landing runs in a thing Creeped Out 3 that was 3 short of its nerve.
   "trophy:night_vision": trophy("night_vision", (tr) => {
     const s = at(fight(["duck", "surprise"], tr), (es, _c, [, , t], n) => {
       setFright(es, t!, n - 3);
@@ -284,7 +284,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
     const s = fight(["prize", "duck"], tr);
     return readOf(play(s, "prize", thingsOf(s)[2]!));
   }),
-  // Late Checkout: a held door, two bars short, gives the Block of the health it cost.
+  // Shoulder Pads: a held door, two bars short, gives the Block of the health it cost.
   "trophy:late_checkout": trophy("late_checkout", (tr) => {
     const s = at(fight(["duck", "surprise"], tr), (es, c, [a]) => {
       cageIt(es, c, a!);
@@ -298,7 +298,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
     return readOf(s);
   }),
   "trophy:bedtime": trophy("bedtime", (tr) => readOf(play(fight(["cold_spot", "duck"], tr), "cold_spot"))),
-  // Name Tags: Everybody Back In down, Peekaboo runs the second thing in, and its run-in frightens the third in after it.
+  // Funhouse Mirror: Everybody Back In down, Peekaboo runs the second thing in, and its run-in frightens the third in after it.
   // In the lab, since a Hall Moth would fly in behind the second whatever its Fright.
   "trophy:name_tags": trophy("name_tags", (tr) => {
     const s = at(fight(["pile_in", "peekaboo", "duck"], tr, { caseKey: "a2_lab" }), (es, _c, [, b, t], n) => {

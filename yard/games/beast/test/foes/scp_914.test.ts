@@ -85,7 +85,7 @@ describe("SCP-914 works on the last card aimed at it, for this fight", () => {
   it("on Very Fine that card is two, each Loud 2 more", () => {
     const { after, uid, signs } = worked("Very Fine", "surprise");
     expect(signs).toEqual([{ foe: after.things[0], kind: "doubles", on: { card: uid }, n: 2 }]);
-    const both = [...deckOf(after).values()].filter((c) => c.text === "Frighten a thing 5. Loud 3.").map((c) => c.uid);
+    const both = [...deckOf(after).values()].filter((c) => c.text === "Frighten a thing 8. Loud 3.").map((c) => c.uid);
     expect(both).toHaveLength(2);
     expect(both).toContain(uid);
     expect(discard(after)).toEqual(expect.arrayContaining(both));
@@ -101,7 +101,7 @@ describe("SCP-914 works on the last card aimed at it, for this fight", () => {
   it("on Coarse that card has half its numbers, rounded up, in its words and as it lands", () => {
     const { after, uid, signs } = worked("Coarse", "found_you");
     expect(signs).toEqual([{ foe: after.things[0], kind: "halves", on: { card: uid } }]);
-    expect(deckOf(after).get(uid)!.text).toBe("Frighten a thing 3, +2 for each turn before this one. Loud 1.");
+    expect(deckOf(after).get(uid)!.text).toBe("Frighten a thing 4, +2 for each turn before this one. Loud 1.");
     const again = edit(after.s, (es) => {
       const { hand, discard } = es.enc.piles;
       discard.splice(discard.indexOf(uid as CardUid), 1);

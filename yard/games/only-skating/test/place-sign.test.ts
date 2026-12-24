@@ -1,0 +1,94 @@
+// The sign of every place (mechanics/line/spots*.ts `sign`; docs/yard/only-skating/signs.md): few enough pictures to be
+// taken in, the same on the map as in the fight as it opens, and each number on it what the engine then does.
+//   node_modules/.bin/vitest run games/only-skating/test/place-sign.test.ts
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { KINDS } from "../mechanics/types.ts";
+import type { Kind, SpotDoes, SpotFigure } from "../mechanics/types.ts";
+import { landingOf } from "../mechanics/line/landing.ts";
+import { landCosts, spotKeys, spotSign, targetNow } from "../mechanics/line/spots.ts";
+import { edit, endTurn, lineIn, read } from "./helpers/fight.ts";
+import { spotFight, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
+
+const signIn = (s: GameState): SpotFigure => viewOf(s).spot.trick!.sign;
+const mark = (f: SpotFigure, does: SpotDoes): string | undefined => f.marks.find((m) => m.does === does)?.n;
+const least = (n: number): string => `\u2212${n}`;
+
+describe("a place's sign", () => {
+  it("has a thing, a number at most, and no more than four pictures with what it pays", () => {
+    for (const key of spotKeys())
+      for (const hard of [true, false]) {
+        const { thing, figure, pays } = spotSign(key, hard)!;
+        expect(thing, key).not.toBe("");
+        expect(1 + figure.marks.length + (pays.some((p) => p.pays !== "here" || p.mark !== undefined) ? 1 : 0), key).toBeLessThanOrEqual(4);
+        expect(new Set(figure.marks.map((m) => m.does)).size, key).toBe(figure.marks.length);
+        expect((figure.n ?? "").length, key).toBeLessThanOrEqual(8);
+        // A sign that is its thing alone pays something, or the thing is all there is to say.
+        expect(figure.n !== undefined || figure.marks.length > 0 || pays.length > 0, key).toBe(true);
+      }
+  });
+
+  // The owner, 2026-12-23: one or two plain sentences under the pointer, and the wiki has the rest.
+  it("is explained in two sentences at most, that stand beside its own", () => {
+    for (const key of spotKeys())
+      for (const hard of [true, false]) {
+        const { rule, says } = viewOf(spotFight(key, { difficulty: hard ? "hard" : "regular" })).spot.trick!;
+        expect(rule.split(/[.!?](?:\s|$)/).filter((x) => x !== "").length, `${key}: ${rule}`).toBeLessThanOrEqual(2);
+        expect(rule.length, `${key}: ${rule}`).toBeLessThanOrEqual(160);
+        expect(rule, key).not.toBe(says);
+      }
+  });
+
+  // What hangs on her run (the kind she does most, her best landing, the cards of the last fight) is not on the map; and
+  // the Lord's floor is clean as his fight opens, where the map says what one mark does.
+  const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss"]);
+  it("says on the map what it says as the fight opens", () => {
+    for (const key of spotKeys()) {
+      if (HERS.has(key)) continue;
+      const opens = signIn(spotFight(key)), map = spotSign(key, true)!.figure;
+      expect([key, opens.n], key).toEqual([key, map.n]);
+      expect([key, opens.marks.map((m) => m.does)], key).toEqual([key, map.marks.map((m) => m.does)]);
+    }
+  });
+
+  // The price on the sign is the landing's: a place's price that hangs on the line moves with every card.
+  it("shows what a landing here costs her, whatever is on the line", () => {
+    const line = (n: number, kind: Kind): readonly (readonly [number, Kind])[] => Array.from({ length: n }, () => [3, kind] as const);
+    for (const key of ["a3-ledges", "a3-seen", "a3-private", "a3-famous", "a2-seal", "a3-blind", "a2-first-scouts"])
+      for (const n of [1, 3, 5, 6, 8])
+        for (const kind of KINDS) {
+          const s = tricksFor(unhurt(spotFight(key)), line(n, kind));
+          const es = read(game, s), l = lineIn(game, s);
+          const takes = landCosts(es, l, landingOf(es, l, es.enc.enemies[0]!.uid as number))?.n ?? 0;
+          const says = mark(signIn(s), "costs");
+          if (takes > 0) expect([key, n, kind, says]).toEqual([key, n, kind, least(takes)]);
+        }
+  });
+
+  it("shows what comes down on them: a bell, the pots, whoever has hold of her", () => {
+    const bells = tricksFor(unhurt(spotFight("a1-bells")), [[1, "flip"]]);
+    const under = read(game, bells).enc.enemies[0]!, on = read(game, bells).enc.enemies[1]!.uid as number;
+    const left = read(game, endTurn(game, bells, `land:${on}`).state).enc.enemies.find((e) => e.uid === under.uid);
+    expect(under.hp + under.block - (left === undefined ? 0 : left.hp + left.block)).toBe(Math.min(under.hp + under.block, Number(mark(signIn(bells), "strikes"))));
+
+    const pots = tricksFor(unhurt(spotFight("a2-pots")), [[20, "flip"], [9, "grind"]]);
+    const es = read(game, pots), l = lineIn(game, pots);
+    expect(mark(signIn(pots), "strikes")).toBe(`${landingOf(es, l, null, targetNow(es, l)).deals}`);
+
+    const drag = tricksFor(unhurt(spotFight("a2-first-scouts")), [[20, "flip"]]);
+    const him = read(game, drag).enc.enemies[0]!, then = read(game, endTurn(game, drag).state).enc.enemies.find((e) => e.uid === him.uid)!;
+    expect(him.hp - then.hp).toBe(Number(mark(signIn(drag), "strikes")));
+  });
+
+  it("counts as she plays: what is left, and how far", () => {
+    const flight = tricksFor(unhurt(spotFight("a1-knees")), [[7, "flip"]]);
+    expect(signIn(flight).n).toBe("0/3");
+    const on = endTurn(game, flight, `land:${read(game, flight).enc.enemies[0]!.uid as number}`).state;
+    expect(signIn(on).n).toBe(`>${viewOf(on).spot.trick!.on[0]}`);
+    expect(signIn(tricksFor(spotFight("a1-hung"), [[2, "spin"], [2, "flip"]])).n).toBe("2/3");
+    const hush = signIn(edit(game, spotFight("a1-under-hush"), (es) => void (lineIn(game, es.state).tricksThisTurn = 2)));
+    expect([hush.n, hush.bad]).toEqual(["2/3", true]);
+  });
+});

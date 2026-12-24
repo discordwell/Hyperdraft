@@ -23,14 +23,23 @@ export type Measured = {
   readonly height: number;
   /** The height (pixels from the top) at which the alpha reaches furthest left and furthest right: a weapon's end. */
   readonly ends: { readonly left: number; readonly right: number };
+  /** The alpha's left and right in each of `BANDS` even bands of the box, from its top down; null in one with none. */
+  readonly bands: readonly (readonly [left: number, right: number] | null)[];
 };
+
+const BANDS = 16;
+
+/** How far a drawing reaches left and right in the band its row `y` is in, or null where nothing of it is. */
+export function acrossAt(d: Pick<Measured, "top" | "bottom" | "bands">, y: number): readonly [left: number, right: number] | null {
+  return d.bands[Math.floor(((y - d.top) / Math.max(1, d.bottom - d.top)) * d.bands.length)] ?? null;
+}
 
 /** The box a stand-in is drawn for: a figure about twice as tall as it is wide. */
 export const STAND_IN_BOX = { w: 240, h: 480 } as const;
 
-/** Whether a figure's pictures are drawn left for right: the scene has it face the other way than they do (game.ts `ArtTable.drawnFacing`). */
-export function turnsAbout(art: Pick<ArtTable, "drawnFacing">, key: string, faces: StageFigure["faces"] | undefined): boolean {
-  const way = art.drawnFacing?.(key) ?? null;
+/** Whether a figure's picture in a pose is drawn left for right: the scene has it face the other way than it does (game.ts `ArtTable.drawnFacing`). */
+export function turnsAbout(art: Pick<ArtTable, "drawnFacing">, key: string, pose: string, faces: StageFigure["faces"] | undefined): boolean {
+  const way = art.drawnFacing?.(key, pose) ?? null;
   return way !== null && faces !== undefined && way !== faces;
 }
 
@@ -68,10 +77,20 @@ export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1
   });
 }
 
+/** A canvas left for right. */
+export function turnedAbout(from: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  [c.width, c.height] = [from.width, from.height];
+  const g = c.getContext("2d");
+  g?.setTransform(-1, 0, 0, 1, c.width, 0);
+  g?.drawImage(from, 0, 0);
+  return c;
+}
+
 /** The head's share of a figure's height, from its top. */
 const HEAD_DEEP = 0.15;
 
-/** The alpha box, the feet's middle, the head and the far ends, read from a copy at most 256 px on its long side. */
+/** The alpha box, the feet's middle, the head, the far ends and each band's sides, read from a copy at most 256 px on its long side. */
 export function measure(c: HTMLCanvasElement): Measured {
   const w = c.width;
   const h = c.height;
@@ -82,7 +101,7 @@ export function measure(c: HTMLCanvasElement): Measured {
   small.width = cw;
   small.height = ch;
   const g = small.getContext("2d", { willReadFrequently: true });
-  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, ends: { left: h / 2, right: h / 2 }, width: w, height: h };
+  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, ends: { left: h / 2, right: h / 2 }, bands: [], width: w, height: h };
   if (g === null) return whole;
   g.drawImage(c, 0, 0, cw, ch);
   const a = g.getImageData(0, 0, cw, ch).data;
@@ -133,5 +152,15 @@ export function measure(c: HTMLCanvasElement): Measured {
     return (k > 0 ? ys / k + 0.5 : (top + bottom + 1) / 2) / s;
   };
   const ends = { left: endAt(left, left + edge - 1), right: endAt(right - edge + 1, right) };
-  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, ends, width: w, height: h };
+  const bands = Array.from({ length: BANDS }, (_, i) => {
+    let [from, to] = [right + 1, left - 1];
+    for (let y = top + Math.floor((i * (bottom + 1 - top)) / BANDS); y < top + ((i + 1) * (bottom + 1 - top)) / BANDS; y++)
+      for (let x = left; x <= right; x++)
+        if (solid(x, y)) {
+          if (x < from) from = x;
+          if (x > to) to = x;
+        }
+    return from > to ? null : ([from / s, (to + 1) / s] as const);
+  });
+  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, ends, bands, width: w, height: h };
 }

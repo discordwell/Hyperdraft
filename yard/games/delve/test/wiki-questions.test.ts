@@ -311,11 +311,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "light-this-turn": {
     says: "yes",
-    shows: "a Lampstone laid this turn: on the meadow the Brace takes the hit from behind the front, in the caves the night thing hits for its own number; with none, the hit passes the Brace, and lands harder in the caves",
+    shows: "a Lampstone laid this turn: on the meadow the night thing behind the front loses its move, in the caves it hits for its own number; with none, it hits on the meadow, and harder in the caves",
     play: () => {
       const deck: Card[] = ["brace", "lamp"];
-      const meadow: Setup = { foes: [IDLE, { hit: 2 }] };
-      expect([lost("brace@1", deck, meadow), lost("brace@1 lamp@2", deck, meadow)]).toEqual([2, 0]);
+      const meadow: Setup = { foes: [IDLE, { hit: 2, night: true }] };
+      expect([lost("", deck, meadow), lost("lamp@1", deck, meadow)]).toEqual([2, 0]);
       const caves: Setup = { place: "salt", foes: [{ hit: 2, night: true }] };
       expect(fight(deck, caves).stacks(RAVENOUS)).toBeGreaterThan(0);
       expect(lost("", deck, caves)).toBeGreaterThan(2);
@@ -361,7 +361,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
           const order = orderOf(d).slice(0, TURNS);
           // A move of its own that its order does not hold stands in the order's place.
           const own = d.pattern.actions.map((a) => a.name).filter((n) => !order.includes(n));
-          for (const run of runs) expect(run.slice(0, order.length).map((m, i) => (own.includes(m!) ? order[i] : m)), d.name).toEqual(order);
+          // One that does nothing shows nothing (packages/core/src/plan.ts `intentView`).
+          const does = order.map((n) => (d.pattern.actions.find((a) => a.name === n)!.effect.length === 0 ? null : n));
+          for (const run of runs) expect(run.slice(0, order.length).map((m, i) => (own.includes(m!) ? does[i] : m)), d.name).toEqual(does);
         } else {
           const listed = d.pattern.then.options.map((o) => named(d, o.action));
           for (const run of runs) for (const move of run) expect(listed, d.name).toContain(move);
@@ -403,14 +405,14 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "guard-reach": {
     says: "yes",
-    shows: "a hit that reaches passes a wall and stops at a Brace from the front; from the meadow's dark it passes both, and with a Lampstone the Brace takes it; with a Get Behind the Wall laid, or a Gatepost to its left, the wall takes it",
+    shows: "a hit that reaches passes a wall and stops at a Brace, from the front and from the meadow's dark; with a Get Behind the Wall laid, or a Gatepost to its left, the wall takes it",
     play: () => {
-      const deck: Card[] = ["brace", "wall", "lamp"];
+      const deck: Card[] = ["brace", "wall"];
       const reach: Foe = { hit: 2, flags: ["reach"] };
       expect([lost("wall@1", deck, { foes: [reach] }), lost("brace@1", deck, { foes: [reach] })]).toEqual([2, 0]);
       expect(lost("wall@1", deck, { foes: [{ hit: 2 }] })).toBe(0);
       const dark: Setup = { foes: [IDLE, reach] };
-      expect([lost("wall@1 brace@2", deck, dark), lost("wall@1 brace@2 lamp@3", deck, dark)]).toEqual([2, 0]);
+      expect([lost("wall@1", deck, dark), lost("wall@1 brace@2", deck, dark)]).toEqual([2, 0]);
       // 2026-12-22: a hit past what Get Behind the Wall itself guards for, so the wall has to take it.
       const more: Card[] = ["wall", "getbehind", "gatepost"];
       const far: Setup = { foes: [{ hit: 9, flags: ["reach"] }] };
@@ -484,7 +486,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "leaves-its-block": {
     says: "fact",
-    shows: "a Cairn stands Work after Work and no card may be laid over it while a block is free; on a full course a Pick is laid over it and it goes; a wall goes when it breaks, or when Topple throws it down",
+    shows: "a Cairn stands Work after Work and no card may be laid over it while a block is free; on a full course a Pick is laid over it and it goes; a wall goes when it breaks, or when Topple throws it down; a Cairn goes when a Root Gnawer brings it down",
     play: () => {
       const f = fight(["cairn", "cairn", "cairn", "cairn", "pick"]).work("cairn@1 cairn2@2 cairn3@3");
       for (let i = 0; i < 3; i++) f.work();
@@ -498,6 +500,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const t = fight(["wall", "topple"]).work("wall@1");
       expect(t.on(1)?.name).toBe("Drystone Wall");
       expect(t.work("topple@2").on(1)).toBeNull();
+      // Regression (2026-12-23): the answer said that only a card throws a thing down.
+      const gnawed = fight(["cairn"], { foes: [{ ...(game.content.enemies["delve_gnawer" as EnemyId] as EnemyDef), hp: 90_000 }], hp: 90_000 }).work("cairn@1");
+      for (let i = 0; i < 4 && gnawed.on(1) !== null; i++) gnawed.work();
+      expect(gnawed.on(1)).toBeNull();
 
       const won = fight(["cairn", "pick"], { foes: [FRAIL] }).work("cairn@1 pick@2");
       expect(won.won).toBe(true);

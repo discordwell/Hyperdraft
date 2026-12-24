@@ -56,7 +56,7 @@ export async function bundle(out: string): Promise<string> {
 /** The local play server (serve.ts, its command line as it is) as one file at `file`. */
 export const bundleServer = (file: string): Promise<string> => oneFile(join(HERE, "serve.ts"), file);
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (import.meta.main) {
   const { values } = parseArgs({ args: process.argv.slice(2), options: { out: { type: "string" } } });
   if (values.out === undefined) {
     console.error("usage: pnpm runlog:bundle --out <dir>");

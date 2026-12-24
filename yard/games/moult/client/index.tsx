@@ -30,16 +30,18 @@ import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { pileOf, seeBetter } from "./pages/deck.tsx";
 import { installArrows } from "./pages/arrows.ts";
+import { installTabKeys } from "./pages/tabkeys.ts";
 import { Upright } from "./pages/figures.tsx";
 import { withFeats } from "./pages/feats.ts";
 import { turn } from "./pages/leaf.ts";
 import { withMore } from "./pages/more.ts";
 import { tileOf, views } from "./views.tsx";
 import { cardFace, terms, upgradesOf } from "./pack.tsx";
-import { SHELL_SAYS, faceOf } from "./table.tsx";
+import { SHELL_SAYS, faceOf, meantBy } from "./table.tsx";
 
 installLook();
 installArrows();
+installTabKeys();
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */
@@ -61,7 +63,7 @@ const client: GameClient<Shape> = {
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
     // What the game takes from elsewhere (credits.ts): the shell's credits page, reached from the title and the settings.
     credits: CREDITS,
-    // What Hard does, from the pack's economy (hard.ts), on the new-run page.
+    // What Hard does, from the pack's economy (hard.ts), on the title.
     hard: hardLine(game.content.economy),
   },
   engine: withLesson(withMore(engine)),
@@ -76,7 +78,7 @@ const client: GameClient<Shape> = {
   cover: { scene: Upright },
   upgradesOf,
   // `signs`: for the key of our own wiki (wiki/index.ts), which no other part of the shell asks for.
-  wiki: { cardFace, ...{ signs } },
+  wiki: { cardFace, meant: meantBy, ...{ signs } },
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,

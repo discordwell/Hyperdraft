@@ -28,6 +28,18 @@ const DARK: Readonly<Partial<Record<ActNo, { readonly alone: number; readonly no
   2: { alone: 5, normal: 3, elite: 3, boss: 3 }, 3: { alone: 8, normal: 4, elite: 4, boss: 4 },
 };
 
+/**
+ * The health that waits in every ordinary room at the end of an act, on Hard: from its third stop to its eighth each room's
+ * foes grow towards it, the small ones most. A lantern kept lit has 7 Flame by the seventh fight, and with it real decks
+ * ended a third of the first act's late rooms on turn 1 ("The next two groups each died in one turn": a stranger who kept
+ * theirs lit, 2026-12-23); now 6 in 100, and 2 in 100 in the dark. The other acts have foes who come after the first: 17 and 11 in 100 there, and runs
+ * end in their ordinary rooms as it is (`players`, who has a test player that keeps its lantern now, the same day).
+ */
+const LATE: Readonly<Partial<Record<ActNo, number>>> = { 1: 140 };
+const GROWS = [3, 8] as const;
+/** No foe grows to more than so many times itself, or a Sprat would come to what a Bollard is. */
+const MOST = 2.5;
+
 /** What to hold back as the first foes fall, by who comes after them. Those who fear the light come bare to 1 energy, as anyone does who is not named. */
 const BARE: Readonly<Partial<Record<EnemyId, Bare>>> = {
   [cast[2].chorister]: { hold: "cards", n: 2 }, [cast[2].beadle]: { hold: "cards", n: 2 }, [cast[2].leech]: { hold: "block", n: 15 },
@@ -40,6 +52,8 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
   for (const f of list) {
     const id = caseId(`moth_${act}_${f.key}`);
     cases.set(f, id);
+    const written = 10_000 + 100 * f.more, waits = f.foes.reduce((sum, at) => sum + enemies.find((e) => e.id === (typeof at === "string" ? at : at[0]))!.hardBaseHp!, 0);
+    const late = f.tier === "normal" ? Math.max(written, Math.round(Math.min(MOST, (LATE[act] ?? 0) / waits) * 100) * 100) : written;
     const dark = DARK[act]?.[f.tier === "normal" && f.foes.length === 1 && f.then.length < 2 ? "alone" : f.tier as "normal" | "elite" | "boss"] ?? 0;
     fights.push({
       id, name: f.title, act, tier: f.tier, street: false,
@@ -47,7 +61,7 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
       enemies: f.foes.map((at) => (typeof at === "string" ? { enemy: at, cast: null, ownStep: null } : { enemy: at[0], cast: null, ownStep: null, skip: at[1] })), waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
       onClose: [], followUps: [],
       ...(dark === 0 && f.then.length === 0 ? {} : { mech: { foes: { dark, ...(f.then.length === 0 ? {} : { then: [f.then] }), ...(BARE[f.then[0]!] === undefined ? {} : { bare: BARE[f.then[0]!] }) } satisfies Room } }),
-      ...(f.more === 0 ? {} : { grows: { days: [1, 1], healthBps: [10_000 + 100 * f.more, 10_000 + 100 * f.more], everybody: true } }),
+      ...(late === 10_000 ? {} : { grows: { days: late === written ? [1, 1] : GROWS, healthBps: [written, late], everybody: true } }),
     });
   }
   const all = (tier: CaseDef["tier"]) => list.filter((f) => f.tier === tier).map((f) => cases.get(f)!) as [CaseId, ...CaseId[]];
@@ -161,5 +175,5 @@ export const acts = [
     hard("chambers", "Many Chambers", [c.nautilus]),
     boss("beacon", "The Last Beacon", [c.eclipse]),
     boss("light", "The Light That Walks", [c.lighthouse]),
-    boss("whale", "The Swallowed Lamp", [c.whale])),
+    boss("whale", "The Whale", [c.whale])),
 ] as const;

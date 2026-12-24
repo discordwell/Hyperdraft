@@ -9,10 +9,17 @@ import type { RoomRule } from "../rule.ts";
 /** How much of the difference counts with so many turns' ends still to come before the trade: the case may be closed first. */
 const COUNTS = [0.8, 0.5, 0.3];
 
+type Data = { readonly who: EnemyId; readonly every: number };
+
 export const tradeRule: RoomRule = {
   id: "trade",
+  // How many of your turns still end before it, the one it comes at the end of counted.
+  observe: (es) => {
+    const { every } = roomOf(es).rule as unknown as Data;
+    return { sign: { n: every - ((es.enc.turn - 1) % every) } };
+  },
   value: (es) => {
-    const { who, every } = roomOf(es).rule as unknown as { readonly who: EnemyId; readonly every: number };
+    const { who, every } = roomOf(es).rule as unknown as Data;
     const his = tradedHealth(es, who);
     return his === null ? 0 : (COUNTS[(every - (es.enc.turn % every)) % every] ?? 0) * (his - es.run.hp);
   },

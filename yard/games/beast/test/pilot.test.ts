@@ -362,12 +362,12 @@ both(
 both(
   "Hype made before its reader",
   {
-    what: "Hype Man (Hype 2, and 2 for each loose thing) and The Unboxing (Fright 6 and 3 for each Hype) on the Eyes: the maker first",
+    what: "Hype Man (Hype 2, and 2 for each loose thing) and Worth the Hype (Fright 6 and 3 for each Hype) on the Eyes: the maker first",
     at: { fight: "eyes", hand: ["hype_man", "unboxing"], things: [{ fright: 0 }], bars: 20 },
     holds: (t) => expect(placeOf(t, "hype_man")).toBeLessThan(placeOf(t, "unboxing")),
   },
   {
-    what: "The Unboxing before Reaction Shot (Hype 2), at no Hype",
+    what: "Worth the Hype before Reaction Shot (Hype 2), at no Hype",
     at: { fight: "eyes", hand: ["unboxing", "reaction_shot"], things: [{ fright: 0 }], bars: 20 },
     holds: (t) => {
       if (kinds(t).includes("unboxing") && kinds(t).includes("reaction_shot")) expect(placeOf(t, "reaction_shot")).toBeLessThan(placeOf(t, "unboxing"));
@@ -383,7 +383,7 @@ both(
 both(
   "Make Some Noise! before the big cards",
   {
-    what: "Make Some Noise! and Lights Out on the Eyes, far from its nerve, 20 bars: the power first, so Lights Out lands twice",
+    what: "Make Some Noise! and Scream in the Dark on the Eyes, far from its nerve, 20 bars: the power first, so Scream in the Dark lands twice",
     at: { fight: "eyes", hand: ["make_noise", "lights_out"], things: [{ fright: 0 }], bars: 20 },
     holds: (t) => expect(placeOf(t, "make_noise")).toBeLessThan(placeOf(t, "lights_out")),
   },
@@ -400,7 +400,7 @@ both(
 // ---- a draw (promise 12) ---------------------------------------------------------------------------------------------
 
 both(
-  "Read Me the Rules (draw two, put one back)",
+  "New Plan (draw two, put one back)",
   {
     what: "a hand that lands nothing on a fresh Night Guard, with Jump Scare and Steel Bars next on the pile: the draw finds them",
     at: { fight: "guards", hand: ["read_rules", "take_cover"], pile: ["jump_scare", "steel_bars", "duck"], things: [{ fright: 0 }], bars: 0 },
