@@ -16,7 +16,7 @@ import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { walkMs } from "../../../../packages/shell/src/stage/director.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
-import { FURNACE } from "../../audio/cues.ts";
+import { FOLLOWS_STRIKES, FURNACE } from "../../audio/cues.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { GATES } from "../../content/act3/index.ts";
 import { edit } from "../../test/helpers/cage-fixture.ts";
@@ -29,7 +29,7 @@ import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTold, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 import { ACT_LEAD, CHASE, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, WON, staying } from "../skin/acts.ts";
-import { BURSTS, FLEES, RUNS_OFF, RUNS_OFF_MS, foeActOf } from "../skin/foe-acts.ts";
+import { BURSTS, FLEES, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, foeActOf } from "../skin/foe-acts.ts";
 import { slamOf } from "../skin/foe-bodies.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
 import { LANDS } from "../skin/motions.ts";
@@ -427,6 +427,20 @@ describe("beast's cue table on the cage", () => {
     const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard(key), key).toEqual([`comes.${kind}`, "hit.beast", `lands.${kind}`]);
     for (const key of ["bear", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
+  });
+
+  // Asked for 2026-12-24: SCP-1471's blow is the heaviest it has, and there is silence right after it.
+  it("strikes him with SCP-1471's own blow, by his card and by the turn's end, and the music is gone from there on", () => {
+    for (const how of ["Put Up Bars", "press"]) {
+      const s = edit(foeFight(["scp_1471"], ["put_up_bars"]).s, (_es, c) => void (Object.values(c.foes!)[0]!.away = 1));
+      const { laid } = new Fight(s).act(how), blow = all(laid, "hit").find(({ b }) => b.who === HERO)!;
+      const own = all(laid, "sound").filter(({ b }) => b.sound === "follows.strikes");
+      expect(own.map(({ b }) => [b.instead, b.dip]), how).toEqual([[true, FOLLOWS_STRIKES.dip]]);
+      expect(all(laid, "sound").map(({ b }) => b.sound), how).not.toContain("thing.lunge");
+      const { b, c } = own[0]!, lands = b.lands === undefined ? c.at + FOE_LEAD : c.at + c.dur;
+      expect(Math.abs(lands - blow.c.at), `${how}: its arms are down as the blow lands`).toBeLessThan(40);
+      expect(c.at + b.dipFor! - blow.c.at, how).toBeGreaterThan(1500);
+    }
   });
 
   // Asked for 2026-12-23: "eyes shut, one tells who came"; of several the second and third 3 dB softer, and never more than three.
