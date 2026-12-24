@@ -134,7 +134,7 @@ export const playsIn = (legal: readonly Legal<Shape>[], uid: number): readonly A
 const leaves = (uid: number, on: readonly ActionKey[]): Says | null => (on.length === 0 ? null : { what: "leaves", of: `card:${uid}`, n: null, on });
 
 /** The hand's cards with their ways. `terms`: the game's words, compiled; `t`: her turn, or null while something plays; `answer`: what a card is to the question asked of the hand now. */
-export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; /** Her new turn has begun, and what it brings is told still. */ readonly dawns: boolean; readonly given: number; readonly held: CardHeld | null; /** What the play she holds comes to: the other cards show their price and their light as they will be then. */ readonly after: Now | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
+export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; /** Her new turn as it begins, while what it brings is told still. */ readonly dawns: FallView | null; readonly given: number; readonly held: CardHeld | null; /** What the play she holds comes to: the other cards show their price and their light as they will be then. */ readonly after: Now | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
   const { fall, held, t } = o;
   const listed: ReadonlySet<string> = new Set(o.legal.map((l) => l.key as string));
   const inks = t !== null && armsOut(fall, o.given) > 0;
@@ -156,7 +156,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       return { ...card, answer, says: leaves(h.uid, answer === null || t?.spend?.open === true ? [] : [answer]) };
     }
     // While END TURN plays she can play none of them; with her new turn they light up along the row, and what is drawn then comes as it will lie.
-    if (t === null || view === null) return { ...card, over: () => <Shade on={!o.dawns || !h.playable} nth={i} /> };
+    if (t === null || view === null) return { ...card, over: () => <Shade on={o.dawns === null || !h.playable} ink={o.dawns !== null && armsOut(o.dawns, 0) > 0} nth={i} /> };
     const mine = held?.now.uid === h.uid ? held : null;
     // Ink, the pool for a source and the hunter's rule for what crosses it out are places of the card once it is held: at rest it has its plain play alone, which Enter makes.
     const ink = !inks || (mine === null && h.playable) ? [] : mine === null || view.clouds.length > 0 ? [DROP.maren] : [DROP.maren, ...COLOURS.map(DROP.pearl)];

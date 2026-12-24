@@ -64,7 +64,7 @@ function given(s: PgState, uid: number, now: HandNow | null): { readonly card: H
   const plays = playsOf(view, (key) => ahead(t, { t: "key", key }) !== null, now?.marked);
   const held = now === null ? null : { now, view, plays, key: keyNow(plays, now), seat: null, waits: [] };
   const row = (o.screen.view === "encounter" ? o.screen.hand : []).filter((x) => (x.uid as number) === uid).map((x) => ({ ...x, uid }));
-  return { card: cardsOf({ terms: null, dawns: false, row, viewOf: (uid) => fallView(engine, s).hand.find((x) => x.card === uid) ?? null, fall: fallView(engine, s), t, given: 0, held, after: null, legal: engine.legal(o), answer: null })[0]!, shown: held?.key ?? null };
+  return { card: cardsOf({ terms: null, dawns: null, row, viewOf: (uid) => fallView(engine, s).hand.find((x) => x.card === uid) ?? null, fall: fallView(engine, s), t, given: 0, held, after: null, legal: engine.legal(o), answer: null })[0]!, shown: held?.key ?? null };
 }
 
 /** What one drop, or one press with the card up, comes to at a place. */
@@ -197,7 +197,7 @@ describe("a trick that happens more than once", () => {
       const key = view === null ? null : playKey(view.card);
       const card = view === null ? null : { now: { uid: view.card, by: "drag", over: DROP.stage, key, marked: [] } as HandNow, view, plays: playsOf(view, () => true), key, seat: null, waits: [] };
       const after = key === null ? null : ahead(o.turn!, { t: "key", key })!.now;
-      return Object.fromEntries(cardsOf({ terms: null, dawns: false, row, viewOf, fall, t: o.turn!, given: 0, held: card, after, legal: engine.legal(o), answer: null }).flatMap((c, i) => {
+      return Object.fromEntries(cardsOf({ terms: null, dawns: null, row, viewOf, fall, t: o.turn!, given: 0, held: card, after, legal: engine.legal(o), answer: null }).flatMap((c, i) => {
         const said = /data-happens="(\d+)"( data-idle)?/.exec(renderToStaticMarkup(createElement("i", null, c.over?.({} as never))));
         return said === null ? [] : [[row[i]!.card as string, `${said[1]}${said[2] === undefined ? "" : " for nothing"}`]];
       }));
@@ -361,7 +361,7 @@ describe("the hand beside a card that is held", () => {
     const view = viewOf(of.uid)!;
     const at = key(of.uid) as ActionKey;
     const after = ahead(o.turn!, { t: "key", key: at })!.now;
-    const cards = cardsOf({ terms: null, dawns: false, row: hand, viewOf, fall, t: o.turn!, given: 0, held: { now, view, plays: playsOf(view, () => true), key: at, seat: null, waits: [] }, after, legal: engine.legal(o), answer: null });
+    const cards = cardsOf({ terms: null, dawns: null, row: hand, viewOf, fall, t: o.turn!, given: 0, held: { now, view, plays: playsOf(view, () => true), key: at, seat: null, waits: [] }, after, legal: engine.legal(o), answer: null });
     return Object.fromEntries(cards.flatMap((c, i) => (c.uid === of.uid ? [] : [[hand[i]!.card as string, { mana: wholeCost(headOfFace(c.face)!.cost!), dark: renderToStaticMarkup(createElement("i", null, c.over?.({} as never))).includes("data-shade") }]])));
   };
 

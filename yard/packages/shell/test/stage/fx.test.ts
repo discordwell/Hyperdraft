@@ -180,6 +180,26 @@ describe("the effects layer", () => {
     expect(fx.flying(9)).toBe(false);
   });
 
+  // Pelagic's first ten minutes as film, 2026-12-24: a drawn card, face up and nearly home, lay on its back again as the
+  // next card made the row close up.
+  it("keeps a drawn card face up once it is turned, though its place in the hand moves on its way", () => {
+    const { clock, fx, play, page } = make();
+    play([{ e: "move", uid: 9, from: "draw", to: "hand", turns: true }, { e: "hurt", who: "e1", amount: 1 }]);
+    const at = '[data-card-uid="9"][data-card-zone="hand"]', place = { x: 560, y: 700, w: 120, h: 180 };
+    page.set(at, place);
+    clock.advance(16);
+    const card = fx.active().find((it) => it.kind === "card");
+    if (card?.kind !== "card" || card.keys === null) throw new Error("the card did not take off");
+    const face = () => /data-fx-face="(\w+)"/.exec(renderToStaticMarkup(createElement(FxLayer, { fx })))?.[1];
+    expect(face()).toBe("down");
+    clock.advance((card.until - card.goes) * 0.75);
+    expect(face()).toBe("up");
+    page.set(at, { ...place, x: 500 });
+    clock.advance(16);
+    expect(fx.flying(9)).toBe(true);
+    expect(face()).toBe("up");
+  });
+
   // The X5b check, 2026-12-08, played by mouse on a loaded machine: at a fight's start the first two cards drawn came
   // into the hand with no flight, every time. A long frame ended their cues before the hand drew them, and a waiting
   // card was dropped with its cue. It waits as long as its place takes, hidden in place, and then flies from the pile.
