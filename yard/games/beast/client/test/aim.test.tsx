@@ -503,6 +503,9 @@ describe("a card picked up, before it is over anything", () => {
     const on = dragged(t, card, DROP.thing(f.things[4]!));
     expect(ringsOn(on, f)).toEqual(["solid", undefined, undefined, "solid", "solid"]);
     expect(on).toContain("data-swaps");
+    // Regression (seen in a browser, 2026-12-24): on a desk the ring on the one in the cage took in its plate at the row's far end, and with it everybody between.
+    const [inside, first] = [f.things[3]!, f.things[0]!].map((uid) => Object.fromEntries([...ringOf(on, thingFigure(uid))!.matchAll(/(left|width):(-?[\d.]+)px/g)].map((x) => [x[1], Number(x[2])]))) as [Record<string, number>, Record<string, number>];
+    expect(inside["left"]! + inside["width"]!).toBeLessThan(first["left"]!);
     expect(engine.observe(f.s as BeastState).turn!.previews[playOn(card, f.things[4]!)]!.swaps).toEqual({ in: f.things[4], out: f.things[3] });
   });
 
