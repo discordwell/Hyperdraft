@@ -74,7 +74,7 @@ export const bareOf = (won: boolean) => (won ? 'bare-open' : 'hand-rest') as 'ba
 function made(won: boolean, ends: Parameters<typeof leaving>[1] | null): Made {
   const still = calm(), host = Object.assign(document.createElement('div'), { className: 'lk-limbs' }); if (won) host.dataset['won'] = 'true'; if (ends !== null) host.dataset['ends'] = 'true'; under().hold.append(host);
   const [sheet, q] = layer(host), hands = new Map<string, Ends | null>(), things = new Map<number, Spot>(), all = (won ? RISES : LOOSENS) * pace();
-  let floats: readonly Float[] = [], keeps: Made['keeps'] = null, from: readonly Spot[] = [], since: number | null = null, frame = 0, size = '', drawn = '', whole = false;
+  let floats: readonly Float[] = [], keeps: Made['keeps'] = null, from: readonly Spot[] = [], since: number | null = null, frame = 0, size = '', drawn = '', whole = false, last = false;
   const handOf = (part: string | null): Ends | null => { const name = part ?? '', it = hands.get(name); if (it === undefined) { hands.set(name, null); void handWith(part, bareOf(won)).then((hand) => hands.set(name, hand), (e: unknown) => console.warn('her hand did not come', e)); } return it ?? null; };
   /** How far the nth has come, 0 to 1. */
   const come = (n: number, now: number): number => (since === null || still || all === 0 ? 1 : ease((now - since - 1000 * letsGo(n, floats.length)) / all));
@@ -101,7 +101,7 @@ function made(won: boolean, ends: Parameters<typeof leaving>[1] | null): Made {
     return true;
   }
   const draw = (now: number): void => {
-    frame = requestAnimationFrame(draw); if (floats.length === 0 || (ends !== null && since === null)) return; const on = laid(); if (on === null || her()?.coming() === true) return;
+    frame = requestAnimationFrame(draw); if (floats.length === 0 || (ends !== null && since === null && !last)) return; const on = laid(); if (on === null || her()?.coming() === true) return;
     const as = `${innerWidth}x${innerHeight}`; if (as !== size) { size = as; const d = Math.min(2, Math.max(1, devicePixelRatio)); sheet.width = Math.round(innerWidth * d); sheet.height = Math.round(innerHeight * d); drawn = ''; }
     // Where nothing moves one picture is enough.
     const key = still ? JSON.stringify([size, on.k, on.at(0, 0), floats]) : ''; if (still && key === drawn) return; const there = draws(now, on); drawn = there ? key : ''; if (there) { whole = true; host.dataset['stands'] = 'true'; }
@@ -113,7 +113,8 @@ function made(won: boolean, ends: Parameters<typeof leaving>[1] | null): Made {
     goes(at) { const on = laid(); keeps = at.map((a) => a.part); if (ends !== null) this.tell(ends(keeps)); if (on === null || still) return; from = at.map(on.on); since = performance.now(); host.dataset['goes'] = 'true'; },
     at(n) { const f = floats[n]; if (since === null || from[n] === undefined || f === undefined) return null; const on = laid(); return on === null ? null : seen(on, palmOf(f, n, come(n, performance.now()))); },
     thing: (i) => things.get(i) ?? null, stands: () => whole,
-    lies() { host.dataset['lies'] = 'true'; },
+    // The page may turn before the fight has let them go: then they are out there already.
+    lies() { last = true; host.dataset['lies'] = 'true'; },
     dispose() { cancelAnimationFrame(frame); host.remove(); },
   };
 }

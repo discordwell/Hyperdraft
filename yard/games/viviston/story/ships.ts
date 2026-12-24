@@ -310,11 +310,20 @@ export const BOSSES = {
     asks: "It has only so many rams. Which one do you hold?",
     parts: ["churchOrgan", "bigLoudOne", "dinnerGong"],
   },
+  // Its hull is its blow: one number, seen from the first turn on (asked for so, 2026-12-24).
+  sentence: {
+    name: "Sentence", act: 3, frees: null,
+    looks: "A wall of twelve square blocks, six long and two high, without a window or a seam, that hangs over us and comes one step nearer each turn.",
+    does: "It does nothing for seven turns. On the eighth it falls on us with all the hull it has left, and breaks. As its hull goes down, blocks come loose that we can throw back.",
+    half: "Half of its blocks are gone.",
+    asks: "How much can you do in seven turns that nobody disturbs?",
+    parts: ["churchOrgan", "paperweight", "dinnerGong"],
+  },
   // Every case is heard again (asked for so, 2026-12-23).
   appeal: {
     name: "Appeal", act: 3, frees: null,
     looks: "A pale wall with three tall niches in it, and in each stands a ship we broke long ago, whole again.",
-    does: "The three ships that hurt us most in this run come back, one after the other. Each has the blood it took on top of its hull, and gives it back when it breaks. Until it's caught, it mends them.",
+    does: "The three ships that hurt us most in this run come back, one after the other. Each has the blood it took on top of its hull, and gives half of it back when it breaks. Until it's caught, it mends them.",
     half: "One niche of the three is left.",
     asks: "What hurt us before, and can we hold one ship while we break another?",
     parts: ["churchOrgan", "bigLoudOne", "dinnerGong"],

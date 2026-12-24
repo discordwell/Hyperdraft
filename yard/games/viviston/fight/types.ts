@@ -580,6 +580,8 @@ export type FoeOf<N> = {
 };
 export type FoeKind = FoeOf<any>;
 /** The hull a ship begins with where every hull is multiplied by `share`. */
+/** So much of the blood that a ship once took is hers again when it breaks. Its hull is larger by all of it. */
+export const repays = (blood: number): number => Math.ceil(blood / 2);
 export const fullHull = (k: Pick<FoeKind, "hull" | "tally">, share: number): number => (k.tally === true ? k.hull : Math.round(k.hull * share));
 export const foe = <N extends Record<string, number>>(f: FoeOf<N>): FoeOf<N> => f;
 
