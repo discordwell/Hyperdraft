@@ -119,28 +119,8 @@ export type Flight = { readonly from: Point; readonly by: Point; readonly to: Re
 /** How a drawn card enters the hand: from this rectangle, over this window of the replay. */
 export type Arrival = { readonly from: Rect; readonly t0: number; readonly t1: number; readonly faceDown: boolean };
 
-const SYMBOL_WORDS: readonly CardSymbol[] = ["boot", "lens", "lips", "key", "book"];
-
-/** Symbols a step's printed text names (a wild is taken anywhere). */
-export function acceptsOf(text: string): Set<CardSymbol> {
-  const out = new Set<CardSymbol>();
-  for (const s of SYMBOL_WORDS) if (new RegExp(`\\b${s}\\b`).test(text)) out.add(s);
-  return out;
-}
-
 /** How long a symbol the closed case had no room for takes to fall, ms. */
 const SPARE = 300;
-
-/**
- * Which pooled tokens a placement of `n` on a step takes, for the drawing only:
- * the fold has already counted them. Prefers symbols the step names that the
- * steps after it do not, then wilds, then any; request K8 would make it exact.
- */
-export function pickTokens(pool: readonly CardSymbol[], n: number, accepts: ReadonlySet<CardSymbol>, later: ReadonlySet<CardSymbol>): number[] {
-  const order = pool.map((sym, i) => ({ i, rank: sym === "wild" ? 2 : accepts.has(sym) ? (later.has(sym) ? 1 : 0) : 3 }));
-  order.sort((a, b) => a.rank - b.rank || a.i - b.i);
-  return order.slice(0, n).map((o) => o.i);
-}
 
 export function lerpRect(a: Rect, b: Rect, f: number): Rect {
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, w: a.w + (b.w - a.w) * f, h: a.h + (b.h - a.h) * f };
@@ -819,17 +799,10 @@ export class EncounterFx {
       case "placed": {
         const steps = stepsOf(this.enc?.beats ?? []);
         const idx = steps.findIndex((s) => s.key === req.step);
-        const text = idx === -1 ? (this.enc?.optional?.text ?? "") : steps[idx]!.text;
-        const later = new Set<CardSymbol>();
-        for (const s of steps.slice(idx + 1)) if (!s.filled) for (const x of acceptsOf(s.text)) later.add(x);
-        const picks = pickTokens(
-          this.pool.map((p) => p.sym),
-          req.n,
-          acceptsOf(text),
-          later,
-        );
-        const taken = picks.map((i) => this.pool[i]!);
-        this.pool = this.pool.filter((_, i) => !picks.includes(i));
+        const taken = req.symbols.flatMap((sym) => {
+          const i = this.pool.findIndex((p) => p.sym === sym);
+          return i === -1 ? [] : this.pool.splice(i, 1);
+        });
         const trips = homecomings(req.n, dur);
         this.worked = { step: req.step, from: t0, to: t0 + trips.at(-1)!.home + BREATH };
         if (idx !== -1) this.placing = req.step;
