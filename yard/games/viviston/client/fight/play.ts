@@ -24,6 +24,8 @@ const BRISK = 0.72;
 /** And how much quicker the page goes on after a blow that is the only one. */
 const ALONE = 0.3;
 /** A scratch is short: there is one for every ship, every turn. */
+/** What hangs on a great one falls loose as that breaks: so long after that the first of it opens, and one goes home so long after another (asked for so, 2026-12-24). */
+const LOOSE = 900, AFTER = 120;
 const ofItself = (e: Ev): number => (e.t === "hurt" && e.by === "hands" ? LANDS : e.t === "act" && e.act === "graze" ? 80 : /* words bring it in at once, a hand carries it */ e.t === "stow" && e.arm === undefined ? 0 : e.t === "bleed" && e.rib == null ? 130 : (TAKES[e.t] ?? 0));
 /** The fight is won. Where the last ship broke in the same turn her opened hands have their time first. */
 const wins = (e: Ev, events: readonly Ev[]): number => (events.some((q) => q.t === "break") ? 1250 : homes(e.n ?? 0) - TAIL);
@@ -129,15 +131,18 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
   const thrown = new Map<Ev, { readonly at: number; readonly pace: number }>();
   // Before the last ship breaks nothing moves. The page goes on no later for it.
   const last = leaves === null ? undefined : events.findLast((e) => e.t === "break"), still = leaves === null ? 0 : STILL[leaves] * 1000, more: Beat[] = [];
-  let struck = -Infinity;
+  let struck = -Infinity, over = false;
+  const broke = events.findLastIndex((e) => e.t === "break"), fell = new Set(brief || broke < 0 ? [] : events.slice(broke).flatMap((e) => (e.t === "change" ? [e.id] : [])));
   const list = events.map((e, i): Beat => {
     const soon = early.get(e), far = flies.get(e), pace = k * (first >= 0 && i >= first ? brisk : 1);
     if (soon !== undefined) return { at: soon, e, takes: 0 };
     if (i === first) at += waits;
     if (e.t === "enter" && !brief && events[i - 1]?.t !== "call") at = Math.max(at, struck + ARRIVES);
     if (e === last) { more.push({ at, e: { t: "lull", n: still }, takes: 0 }); at += still; }
-    // A great one has its own end, and only then what was won goes home.
-    if (e.t === "won" && !brief) at += Math.max(0, ...events.flatMap((q) => (q.t === "break" ? [longer(q.id ?? "", "ends")] : [])));
+    if (i > broke && e.t === "change" && fell.has(e.id) && events[i - 1]?.t === "break") at += LOOSE;
+    // A great one has its own end, and only then what was won goes home, and with that what fell off it.
+    const goes = i > broke && e.t === "stow" && fell.has(e.id); if (goes && over) at += AFTER;
+    if ((e.t === "won" || goes) && !brief && !over) { over = true; at += Math.max(0, ...events.flatMap((q) => (q.t === "break" ? [longer(q.id ?? "", "ends")] : []))); }
     if (e.act === FALLS_ON && e.t === "act") more.push({ at: at + falling(e) - 1, e: { t: "falls", id: e.by ?? "", n: events.reduce((n, q) => n + (HITS.has(q.t) && q.by === e.by ? (q.n ?? 0) : 0), 0) }, takes: 0 });
     if (e.t === "lost") more.push(...DEATH.beats.map((ms, n): Beat => ({ at: at + ms, e: { t: "heart", n }, takes: 0 })), { at: at + DEATH.goes, e: { t: "goes" }, takes: 0 });
     if (far !== undefined) thrown.set(e, { at, pace });
