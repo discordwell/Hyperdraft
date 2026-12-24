@@ -2,6 +2,7 @@
 // own: the rest is long, and the page's first script would carry it. The whole takes its place in the page, each rule
 // where it stands there.
 
+import { TITLE_PHONE } from "../shared/layout/run-phone.ts";
 import { FIRST, frontCss } from "./front.ts";
 
 export const PAGE_CSS = `.run-screen { position: absolute; inset: 0; background: var(--ink); color: var(--paper); }`;
@@ -19,9 +20,12 @@ ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-side { position: absolute; inset: 0; }
 .front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
 .front-menu .serif { font-size: max(15px, calc(18px * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
-.front-menu .hard-does { max-width: none; white-space: nowrap; padding-bottom: calc(6px * var(--k)); }
-.front-menu [data-region="streaks"] { padding-bottom: calc(8px * var(--k)); }
-.new-run-start { padding-bottom: calc(6px * var(--k)); }
+.front-records { margin: 0; font-size: var(--fs-sm); }
+/* Under the small row, in the strip the menu leaves at the page's foot: with it or without, every button stands where it stood. */
+.front-menu > .front-records { position: absolute; top: calc(100% + 5px * var(--k)); left: 0; max-width: none; white-space: nowrap; font-size: max(13px, calc(16px * var(--k))) !important; line-height: 1.25; }
+[data-form="phone"] .front-records { min-height: ${TITLE_PHONE.row}px; line-height: 1.3; }
+.front-menu > .tellers-ask { font-size: max(15px, calc(17px * var(--k))); }
+.front-menu > .folder { padding-block: calc(4px * var(--k)) calc(12px * var(--k)); }
 .front-small { gap: calc(16px * var(--k)); }
 button.front-choice, a.front-choice {
   position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: calc(24px * var(--k)); text-align: left; text-decoration: none; white-space: nowrap;
@@ -36,6 +40,16 @@ button.front-choice, a.front-choice {
 .front-choice:not([data-first]):is(:hover, :focus-visible) { color: var(--on-spot); filter: none; }
 .front-choice:not([data-first]):is(:hover, :focus-visible)::before { transform: none; }
 .front .front-choice:hover { outline: none; }
+/* REGULAR or HARD turned into the question: a slip of paper slides in over it, in the same place and no larger. */
+.front-choice::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--paper); transform: translateX(-101%); }
+.front-choice[data-asks]::after { transform: none; transition: transform calc(120ms * var(--pace)) var(--ease-out); }
+.front-choice[data-asks], .front-choice[data-asks]:is(:hover, :focus-visible) { color: var(--on-paper); }
+.front-asks { display: flex; flex-direction: column; justify-content: center; gap: 2px; white-space: nowrap; line-height: 1; }
+.front-choice .front-asks { font-size: calc(27px * var(--k)); }
+.front-asks > span { font-family: var(--font-body); font-size: max(13px, calc(16px * var(--k, 1))); letter-spacing: normal; text-transform: none; }
+.front-asked { background: var(--paper); color: var(--on-paper); border-color: var(--paper); }
+[data-form="phone"] .front-asks { gap: 1px; font-size: var(--fs-lg); }
+[data-form="phone"] .front-asks > span { font-size: 12.5px; }
 .title-run { display: inline-flex; align-items: center; gap: calc(12px * var(--k, 1)); }
 .front .title-run { font-size: 0.72em; }
 .title-hp { display: inline-flex; align-items: center; gap: calc(8px * var(--k, 1)); }

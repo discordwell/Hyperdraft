@@ -1,4 +1,4 @@
-// The page on a slow line: how long the first scene takes to stand whole after NEW RUN, and what is fetched up to the
+// The page on a slow line: how long the first scene takes to stand whole after HARD is pressed, and what is fetched up to the
 // end of the first fight. One fresh browser a reading, the line held by the browser itself (Network.emulateNetworkConditions).
 //
 //   node packages/client/gfx/line.ts <build folder, or the page's address where it is served> [--port 9780] [--wait 0,5]
@@ -12,7 +12,7 @@
 // `--again`: after each reading the same browser comes back, waits as long, starts a run again, and says what it still
 // asks the line for.
 //
-// `--wait`: seconds the title is looked at before NEW RUN. The scene is whole when the stage shows the place's own
+// `--wait`: seconds the title is looked at before HARD is pressed. The scene is whole when the stage shows the place's own
 // painting (`place`: when the page first shows it, before its stage has come), every figure it
 // stands is drawn in his own body (`everybody`), and every picture on the page has come. The server sends scripts, style sheets and JSON
 // pressed with brotli as the site's build presses them (frontend/press.mjs on main), gzips what else the site's proxy gzips
@@ -146,9 +146,8 @@ async function visited(url: string, older: string): Promise<string> {
   /** Until nothing was asked for in six seconds, a minute at most. */
   const still = async () => { for (const from = Date.now(); Date.now() - last < 6000 && Date.now() - from < 60_000; ) await page.waitForTimeout(500); };
   await page.goto(`${url}?hooks=stage&sharp=${opt.sharp}`, { waitUntil: "commit" });
-  await page.locator("[data-control=new-run]").waitFor({ timeout: 300_000 });
+  await page.locator("[data-control=hard]").waitFor({ timeout: 300_000 });
   await still();
-  await page.locator("[data-control=new-run]").click({ force: true });
   await page.locator("[data-control=hard]").click({ force: true });
   await page.waitForFunction(() => document.body.dataset["screen"] === "encounter", null, { timeout: 300_000 });
   await still();
@@ -196,7 +195,7 @@ async function reading(url: string, wait: number, shots: string | null, had: str
     page.on("pageerror", (e) => errors.push(e.message.slice(0, 200)));
     const t0 = Date.now();
     await page.goto(`${url}?hooks=${opt["no-fight"] ? "stage" : "1"}&sharp=${opt.sharp}`, { waitUntil: "commit" });
-    await page.locator("[data-control=new-run]").waitFor({ timeout: 300_000 });
+    await page.locator("[data-control=hard]").waitFor({ timeout: 300_000 });
     const title = (Date.now() - t0) / 1000;
     const titleBytes = total();
     await page.waitForTimeout(wait * 1000);
@@ -222,10 +221,7 @@ async function reading(url: string, wait: number, shots: string | null, had: str
       look();
     });
     if (goOn) await page.locator("[data-control=continue]").click({ force: true });
-    else {
-      await page.locator("[data-control=new-run]").click({ force: true });
-      await page.locator("[data-control=hard]").click({ force: true });
-    }
+    else await page.locator("[data-control=hard]").click({ force: true });
     if (shots !== null) for (const at of [300, 1000, 2500]) { await page.waitForTimeout(at === 300 ? 300 : 700); await page.screenshot({ path: `${shots}/wait${wait}-${at}.png` }).catch(() => {}); }
     await page.waitForFunction(() => (window as unknown as { __line: { whole: number } }).__line.whole > 0, null, { timeout: 300_000 });
     const l = await page.evaluate(() => (window as unknown as { __line: { from: number; place: number; people: number; whole: number; first: number } }).__line);
@@ -250,11 +246,14 @@ async function reading(url: string, wait: number, shots: string | null, had: str
       const n = got.size;
       const t = Date.now();
       await page.goto(`${url}?hooks=${opt["no-fight"] ? "stage" : "1"}&sharp=${opt.sharp}`, { waitUntil: "commit" });
-      await page.locator("[data-control=new-run]").waitFor({ timeout: 300_000 });
+      await page.locator("[data-control=hard]").waitFor({ timeout: 300_000 });
       const up = (Date.now() - t) / 1000;
       await page.waitForTimeout(wait * 1000);
-      await page.locator("[data-control=new-run]").click({ force: true });
       await page.locator("[data-control=hard]").click({ force: true });
+      if ((await page.locator("[data-control=hard][data-asks]").count()) > 0) {
+        await page.waitForTimeout(800);
+        await page.locator("[data-control=hard]").click({ force: true });
+      }
       await page.waitForTimeout(6000);
       const late = [...got.values()].slice(n);
       again = { title: up, kept: late.filter((g) => g.kept).length, asked: late.filter((g) => !g.kept).map((g) => `${pathOf(g.url).split("?")[0] || "the page"} ${(g.bytes / 1000).toFixed(1)} KB`) };
@@ -279,7 +278,7 @@ for (const w of opt.wait.split(",").map(Number))
     const goOn = opt["go-on"] && i % 2 === 1;
     const r = await reading(address, w, opt.shots ?? null, had, goOn);
     const kinds = Object.entries(r.by).sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, b]]) => `${k} ${(b / 1e6).toFixed(2)} MB in ${n}`).join(", ");
-    console.log(`title looked at ${r.wait} s: title up after ${r.title.toFixed(1)} s (${r.titleKB.toFixed(0)} KB); after ${goOn ? "CONTINUE" : "NEW RUN"} the place in ${r.place.toFixed(2)} s, everybody in ${r.people.toFixed(2)} s, the scene whole in ${r.whole.toFixed(2)} s (${(r.wholeKB / 1000).toFixed(2)} MB so far)${r.fight === null ? "" : `; the first fight ${r.fight.ended ? "over" : "NOT over"} ${r.fight.s.toFixed(0)} s later, ${(r.fight.bytes / 1e6).toFixed(2)} MB fetched`}`);
+    console.log(`title looked at ${r.wait} s: title up after ${r.title.toFixed(1)} s (${r.titleKB.toFixed(0)} KB); after ${goOn ? "CONTINUE" : "HARD"} the place in ${r.place.toFixed(2)} s, everybody in ${r.people.toFixed(2)} s, the scene whole in ${r.whole.toFixed(2)} s (${(r.wholeKB / 1000).toFixed(2)} MB so far)${r.fight === null ? "" : `; the first fight ${r.fight.ended ? "over" : "NOT over"} ${r.fight.s.toFixed(0)} s later, ${(r.fight.bytes / 1e6).toFixed(2)} MB fetched`}`);
     console.log(`  ${kinds}${r.errors.length > 0 ? `\n  errors: ${r.errors.join(" | ")}` : ""}`);
     if (r.again !== null) console.log(`  a second visit: title up after ${r.again.title.toFixed(1)} s; ${r.again.kept} files from the browser's own copies, ${r.again.asked.length} asked for: ${r.again.asked.join(", ")}`);
   }
