@@ -235,6 +235,21 @@ def test_counters_are_asked_for_only_while_they_can_change_the_match():
     assert g.asked is None and len(g.seats[0].prizes) == 4 and g.mover == 1, "nobody is left there to take more"
 
 
+def test_pokemon_that_are_the_same_to_the_last_point_are_one_answer():
+    """A question with one answer is not asked (2026-12-24). Any difference at all makes it two."""
+    def goes_up(other, came=1):
+        g = position([("Raikou", "LL")], [("Charmander", "", 60), "Dreepy", other])
+        near, far = g.seats[1].bench
+        far.came = came
+        attack(g, "Electro Fall")
+        return g.asked is None and g.seats[1].active is near
+
+    assert goes_up("Dreepy")
+    for other in (("Dreepy", "", 10), ("Dreepy", "R"), ("Dreepy", "", 0, "Bravery Charm"), "Charmander"):
+        assert not goes_up(other), other
+    assert not goes_up("Dreepy", came=5)
+
+
 def test_a_search_that_finds_nothing_says_so():
     """Artazon was used, the deck shuffled, and nothing was seen (2026-12-22)."""
     g = position(["Raikou"], ["Raikou"], stadium="Artazon", deck=("Fire Energy", "Miraidon ex") * 4)

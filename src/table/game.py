@@ -113,6 +113,10 @@ class TableGame:
         move). Never a choice the rules give the player."""
         return None
 
+    def tells(self, move: Action) -> bool:
+        """Whether a ``forced`` move is a step of its own, seen like one the person made."""
+        return False
+
     def during(self, game: Any, seat: str) -> list[Happening]:
         """What happened inside the move just applied, in order, as ``seat`` sees it: each is a step of its own after
         the move's (a spell put on the stack and then resolved; blocks, then damage). The first may be of kind "move": it
@@ -129,6 +133,10 @@ class TableGame:
         """Whether ``action`` turned up something hidden from ``seat``: then it cannot be taken back, and its preview is
         made in several deals. By default what ``Action.chance`` said beforehand; a game may look at the two instead."""
         return action.chance
+
+    def no_undo(self, game: Any, action: Action) -> str:
+        """Why ``action``, made in ``game``, cannot be taken back where it turned something up: what Undo says then."""
+        return "Something hidden was shown"
 
     def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
         """Make the move on a copy for a preview: the result, and whether it is sure. A game whose other side may

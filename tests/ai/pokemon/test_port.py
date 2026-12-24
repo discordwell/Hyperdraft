@@ -306,3 +306,58 @@ def test_a_card_that_trips_over_its_targets_has_an_empty_list_of_them(monkeypatc
 
     card = C.Card(id="x", name="X", kind=C.ITEM, aims=broken, ability=C.Ability("Y", aims=broken))
     assert card.aims(None, 0) == [] and card.ability.aims(None, 0) == []
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_what_a_question_calls_final_is_what_undo_cannot_take_back(seed):
+    """One click is the whole answer where it can be taken back (2026-12-24), so the page has to know beforehand where it can."""
+    rng, held = random.Random(seed), {True: 0, False: 0}
+    for deck in sorted(DECKS):
+        match = Match("m", Setup("pokemon", (deck, "Dragapult"), 0, "regular", rng.getrandbits(20)))
+        match.bots["p2"].decide = lambda g, d, port: rng.choice(port.legal(g, d))
+        while not match.ended and len(match.moves) < 250:
+            if match.bot_to_move:
+                match.foe_step()
+                continue
+            ask, moves = match.board()["ask"], [m for m in match.legal() if not m.disabled_reason]
+            move = rng.choice([m for m in moves if m.kind != "end"] or moves)
+            match.act(move.id)
+            if ask is not None and move.id.startswith("pick|"):
+                lasts = move.id.split("|")[1] in ask["final"]
+                held[lasts] += 1
+                assert (match.undo_refusal is not None) == lasts, move
+    assert min(held.values()) > 5, held
+
+
+def test_only_the_first_look_through_the_deck_shows_something_new():
+    """From then on a seat knows its Prize cards, so what it discards for a second search can be taken back."""
+    deck = ["Dreepy", "Fire Energy", "Iono"]
+    g = position(["Dreepy"], ["Raikou"], hand=["Nest Ball", "Buddy-Buddy Poffin"], deck=deck)
+    ball, poffin = g.seats[0].hand
+    chance = lambda card: {a.id.split("|")[1]: a.chance for a in HAND.legal(g, HAND.decision(g)) if a.kind == "play"}[card]
+    assert chance(ball) and chance(poffin)
+    C.make(g, ("play", ball))
+    while g.asked is not None:
+        C.make(g, C.moves(g)[0])
+    assert g.seats[0].looked and not chance(poffin)
+
+
+def test_before_the_first_turn_only_what_has_two_answers_is_asked():
+    """The only Basic goes forward and the match begins by themselves, each a step of its own; the rest is the person's."""
+    held = {"asked": 0, "alone": 0}
+    for seed in range(12):
+        match = Match("m", Setup("pokemon", ("Dragapult", "Charizard"), 0, "regular", seed))
+        while match.board()["turn"] == 0 and not match.ended:
+            if match.bot_to_move:
+                match.foe_step()
+                continue
+            moves = [m for m in match.legal() if not m.disabled_reason]
+            assert match.board()["ask"] is not None and len(moves) > 1, (seed, moves)
+            held["asked"] += 1
+            match.act(moves[0].id)
+        mine = [s.label for s in match.steps if s.by == "you" and s.label != "Go first"]
+        assert mine[0].startswith("Start with") and mine[-1] == "Ready", (seed, mine)
+        held["alone"] += len(mine)
+        again = Match.replay("m", match.setup, match.moves)
+        assert again.board() == match.board() and [s.label for s in again.steps] == [s.label for s in match.steps]
+    assert held["asked"] and held["alone"] > held["asked"], held

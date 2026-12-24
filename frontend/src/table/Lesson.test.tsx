@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board, GameOnTable, Move, Page, Step } from './types';
 import DoorPage from './Door';
 import { Controls, Hand, Thing } from './kit';
-import { follow, type Lesson } from './lesson';
+import { follow, type Lesson } from './lesson-steps';
 import MatchPage from './Match';
 import { beginLesson, keepPicked } from './memory';
 import { defineGame, loadGame } from './module';
@@ -42,6 +42,8 @@ describe('where a lesson stands', () => {
     const wake = move('wake', 'wake', 'fox');
     expect(follow(LESSON, [deal, burnt], [wake, END])).toMatchObject({ say: 'Wake it first.', moves: [wake] });
     expect(follow(LESSON, [deal, burnt], [{ ...STRIKE, why_not: 'It sleeps' }, END])).toMatchObject({ say: 'Not this turn.', moves: [END] });
+    // Over a question of a card it said to end the turn, because "None" was the only button (Pokemon, 2026-12-24).
+    expect(follow(LESSON, [deal, burnt], [move('none', 'done'), move('pick', 'choose', 'log')])).toMatchObject({ moves: [] });
   });
   it('says a line only while the board is as it says, and what helps at any step after what helps at this one', () => {
     const told: Lesson = {
@@ -50,6 +52,14 @@ describe('where a lesson stands', () => {
     };
     const said = (turn: number) => follow(told, [{ ...deal, board: board(turn) }], [BURN, RING, END]).say;
     expect([1, 2, 3, 4].map(said)).toEqual(['Ring it.', 'The imp is there.', 'It is late.', 'It is late.']);
+  });
+  // SCP waits for the first lie: whoever breaks in and finds a monster has done what it says, though it goes on saying it.
+  it('waits for what comes of a move, and does not end meanwhile', () => {
+    const waits: Lesson = { ...LESSON, steps: [{ say: 'Break in again.', do: { kind: 'run', came: 'lie' }, else: [{ say: 'Break the door.', do: { kind: 'break' } }] }, LESSON.steps[1]] };
+    const RUN = move('run', 'run'), came = (n: number, what: string, did = RUN) => ({ ...step(n, 'you', did, n), beats: [{ kind: '', what }] }) as unknown as Step;
+    const four = [deal, came(1, 'steal'), came(2, 'steal'), came(3, 'wreck', move('break', 'break')), came(4, 'steal')];
+    expect(follow(waits, four, [RUN, END])).toMatchObject({ done: 0, over: false, say: 'Break in again.', moves: [RUN] });
+    expect(follow(waits, [...four, came(5, 'lie')], [STRIKE, END])).toMatchObject({ done: 1, say: 'Strike.' });
   });
   it('is over at its end, and for somebody who plays three turns of their own', () => {
     expect(follow(LESSON, [deal, burnt, step(2, 'you', STRIKE)], [END]).over).toBe(true);
@@ -112,6 +122,18 @@ describe('the lesson in a match', () => {
     await waitFor(() => expect(sent.filter((s) => s.path.endsWith('/move')).map((s) => s.body.move)).toEqual(['burn']));
     await waitFor(() => expect(lesson()).toHaveTextContent('Strike.'));
     expect([lit('Fox'), lit('Bell')]).toEqual(['use', undefined]);
+  });
+
+  // "End your turn" with every card dark said that nothing else could be done; it could (Minecraft, 2026-12-24).
+  it('leaves what can still be used its light when it says to end the turn', async () => {
+    after = page([step(1, 'you', BURN)], [RING, END]);
+    at('/play/m1');
+    await waitFor(() => expect(lesson()).toHaveTextContent('Burn a card.'));
+    act(() => screen.getAllByLabelText('Log')[0].focus());
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    await waitFor(() => expect(lesson()).toHaveTextContent('Not this turn.'));
+    await waitFor(() => expect(lit('Bell')).toBe('use'));
   });
 
   it('is gone for good with one press of Skip', async () => {

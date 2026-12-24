@@ -143,6 +143,14 @@ function onPokemon(mon: HTMLElement | null, f: Press, e: { pointerId: number; po
   else say('pointerup', f.x, f.y);
 }
 
+/** Taken up as by a press on it, whatever stands for it elsewhere was pressed. */
+export function takeUp(mon: HTMLElement | null, touch: boolean) {
+  const r = mon?.getBoundingClientRect();
+  if (!r) return;
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  onPokemon(mon, { x, y, touch }, { pointerId: 1, pointerType: touch ? 'touch' : 'mouse', clientX: x, clientY: y }, 'tap');
+}
+
 /**
  * A sign on a Pokémon that is told by itself, and not with the rest of the card. It has the touch only to be read: a pull and a short press there mean
  * its Pokémon, and so does everything while something is taken up or that Pokémon is asked for.
@@ -388,7 +396,7 @@ function AbilityAims({ id, by, label, says, children, ...state }: { id: string; 
 
 /** Its Ability under the red tag its card has: the Active's in its place on the card, a Benched Pokémon's when there is something to say. */
 function AbilityTag({ id, card, active }: { id: string; card: Card; active: boolean }) {
-  const { table, hold, bind } = usePlay<PokemonBoard>(), told = useTold(id);
+  const { table, hold, bind, again } = usePlay<PokemonBoard>(), told = useTold(id);
   const source = active ? `${id}:ability` : id;
   const own = table.moves.filter((m) => m.kind === 'ability' && m.source === source);
   const move = own.find((m) => !m.why_not) ?? own[0];
@@ -398,6 +406,7 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   const state = {
     className: active ? 'pk-power' : 'pk-ability',
     'data-off': card.ability_silenced || move?.why_not || card.ability_used ? '' : undefined, 'data-doing': doing ? '' : undefined,
+    ...(again?.source === id && { 'data-aimed': '' }),
   };
   if (active && move && (!hold || hold.source === source || hold.source === id)) {
     return move.targets.length && !move.why_not ? <AbilityAims id={source} by={id} label={label} says={says} {...state}>{name}</AbilityAims>
