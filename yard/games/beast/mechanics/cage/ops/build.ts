@@ -394,9 +394,9 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "halfHold":
       return `this turn, holding the door costs 1 health for every ${num} bars short`;
     case "releaseOne":
-      return "the weakest pusher gets out at half its nerve";
+      return "the weakest pusher gets out, halfway to breaking";
     case "releaseNear":
-      return `the weakest pusher gets out ${num} short of its nerve`;
+      return `the weakest pusher gets out, ${num} short of breaking`;
     case "brawl":
       return `the two hardest pushers fight: take the weaker's push off both as ${said.block}`;
     case "brawlOn":
@@ -439,9 +439,9 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "build:noBrawl":
       return n === 0 ? "The cage is empty, so nobody fights." : "Nothing in the cage has anyone to fight.";
     case "build:releasedNear":
-      return `${it} goes back out of the cage ${n} short of its nerve.`;
+      return `${it} goes back out of the cage, ${n} short of breaking.`;
     case "build:released":
-      return `${it} goes back out of the cage at half its nerve.`;
+      return `${it} goes back out of the cage, halfway to breaking.`;
     case "build:noneOut":
       return "The cage is empty, so nothing goes back out.";
     case "build:noBlock":

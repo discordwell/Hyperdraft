@@ -49,6 +49,8 @@ export const WORTH = {
   hurry: 0.05,
   /** A thing or a caught foe that stands before a rib. */
   cover: 1.09,
+  /** What the next turn can begin with, as a share of what it would bring now. */
+  next: 0.8,
   /** A turn let go by, with nothing done though a hand was free, and no foe the worse for it: the board after it looks as good as before, turn after turn. */
   idle: 6,
 } as const;
@@ -133,7 +135,32 @@ function dusk(k: Known, s: State): number {
   if (f.s.over === null) f.late();
   const all = (of: State): number => of.foes.reduce((n, x) => n + x.hull, 0);
   const slept = f.s.over === null && !s.arms.some((a) => a.acted) && s.arms.some((a) => a.on === null && !a.limp && a.stuck === null && a.out <= 0) && all(f.s) >= all(s);
-  return Math.max(value(k, f.s), flung(k, f.s)) - (slept ? WORTH.idle : 0);
+  return Math.max(value(k, f.s) + WORTH.next * promised(k, f.s), flung(k, f.s)) - (slept ? WORTH.idle : 0);
+}
+const wordsOf = (f: Fight, a: Arm, ...hooks: readonly (keyof Hooks)[]): boolean => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => hooks.some((h) => d.on[h] !== undefined));
+/**
+ * What the next turn can begin with, thanks to a hand's words: what is held is thrown by a hand whose words make more of a throw, a hand is
+ * let go of where some hand has words for that, and an act of a hand's own. `value` sees grip and hull, and none of these: a container that
+ * a Growth Gland or a Slow Fuse had held for turns was worth to it what any other is (asked for so, 2026-12-24). One after the other, each for
+ * as much as it betters what is left by then. Nothing for a deck without such words, whose fights are played as before.
+ */
+function promised(k: Known, s: State): number {
+  if (s.over !== null) return 0;
+  const f = new Fight(k, s), out = s.arms.filter((a) => !a.limp && a.on !== null);
+  const throws = out.some((a) => wordsOf(f, a, "weight", "weightOther", "hurls", "fliesOn", "pierces", "threw", "otherThrew")), drops = out.some((a) => wordsOf(f, a, "otherLetGo"));
+  const tries: string[][] = [];
+  for (const x of s.things) if ((throws || (x.kind === "crate" && x.n > RULES.crate)) && out.some((a) => holds(a, x.id))) tries.push(s.foes.map((g) => `throw:${x.id}:${g.id}`));
+  for (const a of out) {
+    if (wordsOf(f, a, "uses")) tries.push(s.foes.map((g) => `use:${a.id}:${g.id}`));
+    if (drops || wordsOf(f, a, "letGo")) tries.push([`drop:${a.id}`]);
+  }
+  let [at, now, sum] = [s, tries.length > 0 ? value(k, s) : 0, 0];
+  for (const keys of tries) {
+    let top: { readonly s: State; readonly v: number } | null = null;
+    for (const key of keys) if (at.over === null && can(k, at, key)) { const { state } = step(k, at, key, true), v = value(k, state); if (v > (top?.v ?? now)) top = { s: state, v }; }
+    if (top !== null) { sum += top.v - now; [at, now] = [top.s, top.v]; }
+  }
+  return sum;
 }
 /** What the board is worth if the next turn begins with throwing a wound, by a hand that is on it now: that wound is no loss. */
 function flung(k: Known, s: State): number {

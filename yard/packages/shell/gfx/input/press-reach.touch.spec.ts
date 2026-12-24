@@ -44,7 +44,7 @@ for (const size of [
         const got = await page.evaluate(() => {
           const out: string[] = [];
           let n = 0;
-          const things = document.querySelectorAll<HTMLElement>('[data-status], [data-intent-of] [role="img"], [data-region="run-bar"] [data-tip], [data-region="run-bar"] button');
+          const things = document.querySelectorAll<HTMLElement>('[data-status], [data-intent-of] [role="img"], [data-region="run-bar"] [data-tip], [data-region="run-bar"] button, [data-region="corner"] button');
           const name = (e: Element | null) => (e === null ? "nothing" : `${e.tagName.toLowerCase()}${e.getAttribute("data-tip") === null ? "" : `[${e.getAttribute("data-tip")}]`}`);
           for (const el of things) {
             if (el.closest("[inert]") !== null) continue;

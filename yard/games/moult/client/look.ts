@@ -17,19 +17,14 @@ const CARD = `
 .card[data-selected="true"] { outline: none; }
 .card .card-bar { align-items: center !important; }
 .card .card-bar .display { letter-spacing: 0; }
-.m-face .card-bar { height: 15.5%; min-height: 0 !important; }
-.m-face .card-bar > .display:not(.card-cost) { transform: scale(var(--grown, 1.32)); transform-origin: 0 50%; margin-right: 19%; }
 .card .card-cost { border: none; font-weight: 700; box-shadow: none; }
 .card .card-cost[data-new] { box-shadow: none; text-decoration: underline; text-decoration-thickness: 3px; }
 .card .card-window { border: none; }
 .card .card-window > svg, .card .card-window > [data-glyph] { position: absolute; left: 50%; top: 13%; translate: -50% 0; width: auto; height: 76%; }
 .card[data-card-spine] .card-window > svg, .card[data-card-spine] .card-window > [data-glyph] { top: 50px; width: 38px; height: 38px; }
 .card .card-kind { display: none; }
-/* Its picture has all the room the words leave, up to the whole of it. --row is one height for the cards of a row (pages/face.tsx, useLevel). */
+/* The shell gives its picture what room the words leave. A window that grew here too was measured other than it stood, and the page of a phone went blank over thirteen cards held (2026-12-23). */
 ${ART} { overflow: visible !important; }
-${ART} > .card-window { flex: 1000 0 auto !important; }
-${ART} > .card-window:has(+ [data-fit-art="5"]) { flex: none !important; }
-${ART} > .card-text { flex: 1 1 auto !important; }
 ${ART} > .card-window > [data-art] { position: absolute; max-width: none; object-position: 50% 6%; }
 ${ART} > .card-window > [data-art-status="drawn"] { object-fit: contain !important; }
 .card .card-text { padding: 0 5px !important; line-height: 1.12; text-wrap: balance; }
@@ -43,8 +38,8 @@ h1, h2, h3, .display { text-transform: none; font-weight: 600; letter-spacing: 0
 button { text-transform: none; font-weight: 600; letter-spacing: 0; }
 button:active:not(:disabled) { translate: 0 3px; }
 button[data-selected="true"] { background: var(--game-lobster); color: var(--game-flake); outline: none; }
-[data-region="drawer-settings"] button, [data-region="drawer-settings"] legend, [data-region="page-rules"] button, [data-region="take-out"] button { text-transform: lowercase; display: inline-block; }
-[data-region="drawer-settings"] button::first-letter, [data-region="drawer-settings"] legend::first-letter, [data-region="page-rules"] button::first-letter, [data-region="take-out"] button::first-letter { text-transform: uppercase; }
+[data-region="drawer-settings"] button, [data-region="drawer-settings"] legend, [data-region="page-rules"] button { text-transform: lowercase; display: inline-block; }
+[data-region="drawer-settings"] button::first-letter, [data-region="drawer-settings"] legend::first-letter, [data-region="page-rules"] button::first-letter { text-transform: uppercase; }
 .tip, .tip * { text-transform: none !important; }
 .tip { --fs-lg: 23px; --fs-sm: 17px; }
 [data-form="phone"] .tip { --fs-lg: 20px; --fs-sm: 15px; }

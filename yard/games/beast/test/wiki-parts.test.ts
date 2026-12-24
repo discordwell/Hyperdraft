@@ -124,7 +124,7 @@ describe("what waits at the end of a run", () => {
 
   it("is let in by the line with the nerve that waiting left it, as the last fight's own page says", () => {
     expect(caseDataOf(game, gate.id).waited).toBe(75);
-    expect(caseParts(game, gate.id).flatMap((p) => p.lines).join(" ")).toMatch(/let in one at a time, each with a quarter of its nerve left, until the last boss is out of the fight/);
+    expect(caseParts(game, gate.id).flatMap((p) => p.lines).join(" ")).toMatch(/let in one at a time, each a quarter short of breaking, until the last boss is out of the fight/);
   });
 
   it("is told by no flag that only the last fight sets, and by no credit's words of ours", () => {

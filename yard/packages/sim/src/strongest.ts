@@ -66,6 +66,18 @@ export function strongestOf(yard: string, game: string): Strongest | null {
   return (JSON.parse(readFileSync(file, "utf8")) as { readonly games: Readonly<Record<string, Strongest>> }).games[game] ?? null;
 }
 
+/**
+ * A test player as it was measured on the game: "strongest" with the bot and flags that won most, "habits" with the same
+ * under a person's habits; any other name as it is. By the name alone both play by the sim's own search, which is no
+ * player of Last Train's: one of its stops asks what a sample does not hold, and every run ends there (2026-12-23).
+ */
+export function measuredAs(yard: string, game: string, name: string): string {
+  const its = strongestOf(yard, game);
+  // Flags taken up are laid on the bare name already (bin/play-build.ts).
+  if ((name !== "strongest" && name !== "habits") || its === null || its.flags !== undefined || !/^strongest( |$)/.test(its.player)) return name;
+  return its.player.replace(/^strongest/, name);
+}
+
 /** Whether a trial showed that the player wins more with what was laid on it. */
 export const wonMore = (t: Tried): boolean => t.interval[0] > 0 && t.p < 0.05;
 

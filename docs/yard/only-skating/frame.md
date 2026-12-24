@@ -45,7 +45,8 @@ then. So health is the largest number on the page, and it stands under her and n
   tricks as small stickers (from 300); its points; the counts, all as now. From the right end inwards: her parts, 46 px round.
 - Stone, y 590 to 694, **the left half is hers**: health 64 (x 30, digits 60 px high), its plasters (114 to 300), coin (330),
   deck (466), map (660), `?` (716), radio (752). Block and every mark on her stand under the plasters.
-- **The right half is theirs**: each foe's health and bar under his feet, his marks below it.
+- **The right half is theirs**: each foe's health and bar under his feet, his marks beside it over the bar, and right below, as wide
+  as his part, LAND: what the line deals him, what that leaves him, what it costs her.
 - The stage keeps its 694 px and moves up by the strip's 40, so nobody is drawn larger or smaller. The kerb lies over its lower part, as
   plates and line do now; 8 px less of it are seen.
 
@@ -56,6 +57,12 @@ same x. In the right half: act and place (960), her parts (leftwards from 1490),
 RIDE ON, Skip, Leave, Walk on, Close, DROP IN AGAIN. One place to look, and the thumb's place on a phone. Undo stays beside it.
 
 **Press.** Deck, map, `?` and radio open what they open now. Stone does nothing; its tooltips stay.
+
+**Things and signs** (the owner, 2026-12-23: icons of one make). What she owns is the thing itself, a picture of a model (`client/skin/kerbshots.ts`): nuts, board,
+her book for the map, a scrap with a question painted on it for the rules, the radio. The two piles by her energy are stacks of
+her cards, the count on the top one's strip (`client/pile.tsx`). They open as the deck does, by a press or by A and S, all three in the list
+the upgrades are read in (`client/card-drawers.tsx`); the one she draws from lies by kind and name there, for nobody knows its order. Whatever stands for a rule, with a number beside it, is a sign: one flat cut shape,
+no outline (`client/glyphs.tsx`). In one row stands one of the two makes.
 
 **Debts** crack the small board that is the deck's sign. `debtBoard` draws those cracks already, on a second board beside
 the deck; the two become one. Blessings keep their marks, right of the deck.
@@ -97,6 +104,14 @@ side, the switches in one row, the keys along its foot.
   and Energy is the same wheel, larger.
 - Rarity is the edge's ink, as now: bone, brass, bright brass. A fixed card keeps its plus and its double edge.
 - Each lies up to 1.2 degrees askew, always the same for the same card. Held, it straightens.
+- **Names stand on one line** (the owner, 2026-12-23): in one hand, on one shelf, in one list, the strip with cost, name and number is at one height over
+  every card's foot, whatever the card says. The room under it is the same on all, for the longest rule there is
+  (`client/stickers.ts` `oneLine`); the picture has the rest. A card without words has its strip there too, and its picture goes on under it.
+- **White and gold are the number's alone**: gold is multiplied by the line, white is added after. The name is grey, and the pointer says which is which.
+- A card that lays two signs or more has them on a small plate in its picture's corner. Where the plate would lie on more than a seventh of the
+  picture, as in a hand of ten, and the words show the same signs, it is gone (`client/signs.tsx`).
+- **A card with no room for its words** says what it does by a sign and a number: before a colon what it waits for or counts,
+  after it what comes of it (`client/deeds.ts`).
 - The band: y 694 to 934, dark asphalt, 40 px more than today. Lifting, dragging and playing stay as they are.
 
 The same sticker in the line, in the shop, in the deck, on the reward: one thing, one look.
@@ -130,7 +145,8 @@ with his brass plate. And she has sprayed across it.
 - RULES, CHOOSE HOW HARD and TITLE at the lower left, on tape.
 
 In the first drawing the words stood across the whole glass, without the tail. Fresh eyes (gpt-6.3-astra, shown nothing but the pictures) were
-asked what starts the next run, and answered CHOOSE HOW HARD. So the tail holds here as well.
+asked what starts the next run, and answered CHOOSE HOW HARD. So the tail holds here as well. The page as it is drawn now
+has not been shown to fresh eyes again; whoever builds it does that once.
 
 The board that rolls out alone as she falls is the one that lies there: it stays where it comes to rest, the place goes dark
 behind it, the glass stands round it. Her fall, the board and the road are being built today on another branch;
@@ -178,7 +194,6 @@ Only the radio has to wait for its hook. Everything else can begin without.
 - The bar's names on the page (`run-bar`, `parts`, the deck's and the coin's): what flies to the deck and the purse finds them by these.
 - NOW on the parts, tooltips on everything, the terms that open the wiki.
 - `turns.ts` keeps the bar still while a page turns under it: it cuts off the top now, and has to cut off the foot.
-- `BAR_H` stands in two files (`bar.tsx`, `table.tsx`) and is the page's top in fourteen places. The first step makes it the page's foot.
 - No figure is drawn or changed. Each stands in its place on the stage.
 - **One hand.** The drawing here is flat and only shows place and order. Kerb, tail, radio, plinth and plate are modelled and lit like the parts and printed
   by the same studio (`skin/partkit.ts`, which already has her board from below; `drawCutout`; `skin/render/parts.ts`). Numbers and words lie on them as live
@@ -191,7 +206,7 @@ One builder, one after the other. Each step can be landed alone and looks finish
 points of this game, which took 15 to 30 minutes each on full machines, looking at them included.
 
 1. **The kerb on every page but the fight, with the tail.** 0.9 h, its model among them. The most seen change, and all later steps stand on it. The shop's things
-   fit above it (799 px of 828), the Stash's too; the map's page is about 50 px too tall and gives up a row of its key.
+   fit above it (799 px of 828), the Stash's too; the map has no key.
 2. **The kerb in the fight.** 0.7 h. Plates, line and strip become one; ten cards in hand and five foes looked at, and the phone.
 3. **The stickers.** 0.6 h. Hand, line, shop, deck.
 4. **The reward.** 0.4 h.
@@ -214,11 +229,82 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
 - **Gone round:** the shell draws the settings' and the rules' buttons itself. The sheet lays the radio's picture over the one and puts both in their
   place. When yardkit's SettingsButton and RulesButton take a drawing, those lines of `sheet.ts` go. The nuts are
   a sign alone: the word stays coin until he has heard it (step 7).
-- **Next is step 2.** The fight still has its strip, plates and line (`table.tsx` `rooms`, `layoutOf`; `phone/table.ts` `laidOut`). The stage goes to the top
-  (`BAR_H` 0) and keeps its height; line on the iron, `Hers` with Block and her marks in its `under`, each foe's plate on the stone. Then `RunBar`,
-  `PhoneBar` and `BAR_H` go. Wide pages hold it as drawn. At 1024 wide the foes' part begins at 450 px and five plates need 700, so her half, 565 px at
-  its least, does not fit beside them: there coin, deck, map, `?` and radio go to the iron's right end with the parts, and the line gets about 500 px.
-- **Stills:** `frame/built-kerb.jpg` is the reward with the kerb.
+- **Step 2 is built** (2026-12-23): the kerb in the fight. The stage starts at the page's top and keeps its height; the strip, the plates and the line's
+  own row are gone. `client/kerb-fight.tsx` (`FightKerb`: the iron, her half, `StonePlate` for each foe), `client/table.tsx` (`KERB`, `THEIRS`, `layoutOf`)
+  and `client/phone/table.ts` (`KERB`, `phoneKerb`, `foesPart`) say where everything lies.
+- **Otherwise than drawn in the fight,** each because the page asked for it:
+  - Her half ends at 0.48 of the width, not in the middle, so that the first of three foes has his health under his feet; under 1190 px at 0.44, and in
+    the Last Park where its first perch stands. Whoever falls or comes in, it stays.
+  - Where her half is too narrow for one row (1024 wide, and the Last Park on every page), coin, deck, map, `?` and radio stand in a second row under her
+    plasters, and what she owes and her blessings go up on the iron, before her parts.
+  - A foe's health is his number and his bar; how much he had is in his tooltip. The bar says it already, and the number can be large.
+  - What the multiplier is made of stands over the iron, above the multiplier (it lay behind the hand's tallest card), told by kind: a kind's signs and what
+    they add. No kind is counted a second time beside the sum, and one that is not in the line is not on the page. Grip stands after the sum while she holds
+    some or a card in her hand speaks of it. What a debt still asks stands on the Bailiff who collects it. A card of hers that adds to it by its own words
+    (Steeze, Let It Ride) stands there by its picture where it adds the most, the others together behind it, and under the pointer each has its name.
+  - The sum ends where the foes' half of the stone begins. A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that
+    takes them is; a plain card's are bone and stand after it, since they are added when the rest is multiplied.
+  - RIDE ON says one number, all the health riding takes, and a line under the pointer for each thing it is made of. What they close in with is one of those
+    lines and has no sign of its own.
+  - The crowd's sign and her board's stand on the iron after the counts, and her parts lie over each other where these leave them little room.
+  - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
+    her plasters, the marks on her over the iron. Of the kinds and Grip only what is above nought stands on the iron. What a debt asks stands on
+    his Bailiff, or over the line's start while he is not there.
+  - By the last boss the place's words hang beside him: over him they hid what he is about to do.
+  - The multiplier grows and shines with its worth, from the size of the points after it at ×1 to the height of the iron from ×8 on (`timesLook` in
+    `client/line.tsx`), so that a line worth landing is seen without reading it.
+  - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
+  - A LAND that would do nothing to anybody is grey and has no word on its edge. A trick a foe has roped off has its picture out in the hand, with the
+    rope's sign on it.
+  - LAND stood at a foe's feet and hid him from the knee down. It stands on the stone under the number it changes (`landRect` in `client/line.tsx`), and
+    hangs a little over the stone's foot. The words Ultimate, the trick's name and the best line hang under it. Where a foe's part is under 180 px
+    wide, the sign has three rows and his number is a size smaller. On a phone the stone is one tap high: LAND takes the bar's place beside the
+    number, and his marks and those words stand at his feet, left and right of his boots. Where a crowd's parts have no 62 px
+    for it beside the number (five on a phone), it lies over the number and says that health itself; at their feet the signs hid the Pay Wagon's men up to
+    their hats. While a card held can be played on a foe, a press on his LAND plays the card on him: his part is ringed for it, and
+    a landing pressed by mistake can't be taken back. The sign is dimmed then, without its mint edge, so that it does not look like something to press.
+    Where a narrow sign has no room for the heart and the health he has before the arrow, the heart goes: "→ 0" beside a heart read as if his health were missing.
+  - A crowd's parts of the stone are 118 px wide and not 158, so that each one's health and LAND stand under his own boots.
+    What is left between him and it he steps most of the way after, as far as nobody comes to stand in another (`stepped` in `client/table.tsx`).
+- **The grid** (2026-12-23) is `client/margins.ts`: one margin for every edge of every page (26 px; 16 under 1300 wide; 12 on a phone), one top line, and
+  where the wall ends. The hand lies about the page's middle, a foe's number and his bar under his own, and all of them at one height. The sum is not
+  on the page while no card is on the line. `client/test/margins.test.tsx` holds the edges and the middles.
+- **What an end of the turn does is seen before it is pressed.** With the pointer on RIDE ON the line shows what Decay leaves of it, the cards that go stand
+  grey, and a foe who loses his turn wears that sign alone. On a LAND, a hit that runs on is seen on the next man's own number.
+- **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight-land.jpg` a fight of Act 1 and `frame/built-fight.jpg` the same moment
+  while LAND still stood at their feet, `frame/built-fight-act-3.jpg` one of Act 3 with seven tricks in the line and seven parts.
+
+### Where the stickers stand (steps 3 to 5)
+
+- **Steps 3 and 4 are built, and step 5** (2026-12-23), at a desk and on a phone.
+- **The hand and every other card are stickers.** `client/stickers.ts` is the whole of it: one sheet over the shell's card, the cut chosen by
+  `data-cut` (`client/signs.tsx`), so shop, fix, deck and closer look have it too. When yardkit's `CardSlots.cut` is there, that sheet goes into it.
+- **The reward** hangs on a wall (`Wall`, `WallBoard` in `client/views.tsx`; `PhoneReward` in `client/phone/pages.tsx`) over her board
+  (`client/her-board.tsx`), which draws every card she owns by kind, in three rows from 21 on. Parts hang from bolts, their words on tape (`PrizeTray` in `client/sellers.tsx`).
+- **The lost page** is `client/glass.tsx`; its words are sprayed by `client/sprayed.tsx`, her road on the plate is `Road` in `client/did.tsx`.
+- **The things** (board, wall, bolt, plinth, plate, tail) are models in `client/skin/frameshots.ts` and `client/skin/kerbshots.ts`.
+
+**Otherwise than drawn,** each because the page asked for it:
+
+- A finger slid along the hand brings up each card it reaches, as the mouse does, and takes the one that is up only out of the row by its top. A card
+  brought up by its number opens away from the one the mouse rests on, which stays where it is (`hand-row.ts` `madeWayPast`).
+- A card's words are as large as leave it its picture, 20 px down to 14 (`hand-face.tsx`), and one that had to go under 16 grows under the
+  pointer. A term is as large as the words round it: in small capitals it stood at 12. The signs on the picture stand only on a card that lays
+  more than one trick. A card of two kinds is cut half and half.
+- The reward's wall runs across the whole page over the kerb, so the place behind it is not seen: cut off on both sides, it stood between two dark strips.
+- The fight's coin stands large between two stickers, since there is no headline to carry it. With a boss down, or something paid beside the coin, it is a row
+  over the cards, and her board gives way: smaller, and on a small page not there at all.
+- On her board the last card she took lies on the tail when nothing is offered; the dashed place is only there while a card is.
+- A card taken flies to the dashed place (`takings.tsx`), and to the deck's sign on the kerb where the page has no room for her board.
+- He who beat her stands behind his case and looks out over her board. The plate shows the rest of the act's road, faint, after the place
+  where she fell. On a narrow page and on a phone the plate's lines lie under YOU LOST, across the plate.
+
+**Gone round:** the shell's `AgainButton` draws its own words. The page makes them clear and lays the sprayed ones over them; they are still what is read
+aloud. When it takes children, that goes (`glass.tsx`).
+
+**Not built:** the tricks in the fight's line are still plain numbers. `Stuck` in `her-board.tsx` draws a small sticker and can go there with step 2.
+
+**Stills:** `frame/built-hand.jpg`, `frame/built-reward.jpg`, `frame/built-loss.jpg`.
 
 ## What else was thought of
 
@@ -237,5 +323,5 @@ street, nose to tail. It came by itself to the tail as the way on, to the radio 
 - **"Nuts"** is a joke in every sentence that pays with it. His ear decides. If not, coin stays, with the nut as its sign.
 - **Cream under the words** makes the hand the brightest thing on a dark page. If it outshines the stage, the cream goes two steps darker, not back to slate.
 - **The phone's fight is full.** The same fresh eyes said of the first drawing that not everything on it can be read. The counts are fewer and larger since.
-  What stays small there is the place's rule and what a foe is about to do; step 2 looks at both on a phone's screen.
+  What stays small there is the place's rule (13 px).
 - **"Health" could be called skin.** One of the boards already says "No skin left". It would touch every card that heals; it waits for his word.

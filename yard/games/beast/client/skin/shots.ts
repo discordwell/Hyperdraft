@@ -1,10 +1,12 @@
 // How each card's picture is taken (stills.ts draws it): he plays the card's own act (acts.ts), stopped on one frame, with
-// what he does it to, cut close on both. One row a card. No three here.
+// what he does it to, cut close on both; or it is staged, from a place of its own (staged.ts). One row a card, there or here. No three here.
 //
 // The ground says what kind of card it is before a word is read: a scare is hot, with a thing jumping out of its skin; a
 // card for the cage has the cage in it; a calm is a night with the thing asleep in it; a card for the audience is a stage with
 // the crowd before him. One thing where the card is for one, three where it is for every loose one. The thing is the hall
 // moth, the first he meets, so that no picture gives a later one away.
+
+import { STAGED, type Staged } from "./staged.ts";
 
 export type Kind = "scare" | "dread" | "bars" | "calm" | "block" | "crowd" | "gift" | "desk";
 
@@ -36,6 +38,16 @@ export type Shot = {
   readonly marks: readonly Mark[];
   /** The lights are out: all dark but round his face. */
   readonly dark: boolean;
+  /** Where the ground's rays come from, where that is not the first of the things. */
+  readonly burst: Spot | null;
+  /** The line round everything, where it is not its kind's: another colour, or none (null). */
+  readonly edge?: string | null;
+  /** Where the floor begins, down from the top, where it is not its kind's; null for none. */
+  readonly floor?: number | null;
+  /** Where the audience's heads are, on a ground that has them. */
+  readonly crowd: "before" | "beyond" | "away";
+  /** Taken from a place of its own, or null: his act, from straight before him. */
+  readonly staged: Staged | null;
 };
 
 const ONE: readonly Put[] = [[0.8, 0.5, 0.8]];
@@ -44,7 +56,7 @@ const CAGE: Put = [0.74, 0.62, 1.06];
 const CAUGHT: readonly Put[] = [[0.74, 0.6, 0.56]];
 const HEADS: readonly Put[] = [[0.66, 0.42, 0.4], [0.84, 0.46, 0.42], [0.74, 0.76, 0.46]];
 
-const PLAIN: Omit<Shot, "kind"> = { tone: 0, at: 0.5, view: 0.72, face: [0.36, 0.47], turn: 0.3, things: [], before: false, cage: null, marks: [], dark: false };
+const PLAIN: Omit<Shot, "kind"> = { tone: 0, at: 0.5, view: 0.72, face: [0.36, 0.47], turn: 0.3, things: [], before: false, cage: null, marks: [], dark: false, burst: null, crowd: "before", staged: null };
 const KINDS: Readonly<Record<Kind, Partial<Omit<Shot, "kind">>>> = {
   scare: { things: ONE },
   dread: { things: [[0.82, 0.56, 0.62]], marks: [["shiver", 0.82, 0.56, 0.7]] },
@@ -58,9 +70,9 @@ const KINDS: Readonly<Record<Kind, Partial<Omit<Shot, "kind">>>> = {
 
 type Row = readonly [Kind, Partial<Omit<Shot, "kind">>?];
 
+/** The cards pictured in their own act; the others are in staged.ts. */
 export const SHOTS: Readonly<Record<string, Row>> = {
   // ---- for one loose thing: it jumps out of its skin
-  surprise: ["scare"],
   found_you: ["scare", { tone: 1, turn: 0.55, things: [[0.84, 0.42, 0.7]], marks: [["glow", 0.78, 0.82, 0.6]] }],
   jump_scare: ["scare", { tone: 2, marks: [["confetti", 0.74, 0.24, 0.66]] }],
   previously_on: ["scare", { tone: 3 }],
@@ -79,7 +91,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   thumbnail: ["scare", { tone: 2, view: 0.8, marks: [["arrow", 0.62, 0.24, 0.5]] }],
   premiere: ["scare", { tone: 3, turn: 0.5 }],
   stage_dive: ["scare", { tone: 2, at: 0.43, face: [0.42, 0.4], things: [[0.84, 0.72, 0.7]] }],
-  look_behind: ["scare", { turn: 0.6, marks: [["arrow", 0.7, 0.2, 0.5]] }],
   boo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.5] }],
   plus_one: ["scare", { tone: 2, turn: 0.6 }],
   bring_friend: ["scare", { tone: 1, at: 0.43, view: 0.95, face: [0.4, 0.6] }],
@@ -119,15 +130,11 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   knitted: ["dread", { turn: 0.5, view: 0.84, face: [0.29, 0.4], things: [[0.76, 0.56, 0.62]], marks: [["shiver", 0.76, 0.56, 0.62], ["glass", 0.76, 0.52, 0.86]] }],
 
   // ---- for the cage: it is in the picture
-  put_up_bars: ["bars", { at: 0.56, view: 0.88, face: [0.27, 0.4], marks: [["star", 0.52, 0.6, 0.8]] }],
-  steel_bars: ["bars", { at: 0.43, marks: [["sparks", 0.62, 0.22, 0.5]] }],
   double_up: ["bars", { tone: 1, at: 0.44, view: 0.95, face: [0.28, 0.52] }],
-  lean_in_hard: ["bars", { tone: 2 }],
   squeeze_in: ["bars", { tone: 1, at: 0.38, things: HEADS }],
   mixed_company: ["bars", { tone: 2, things: HEADS }],
   crowd_barrier: ["bars", { tone: 1, at: 0.55, view: 0.88, face: [0.27, 0.36] }],
   wall_of_sound: ["bars", { tone: 2, at: 0.55, view: 0.88, face: [0.27, 0.36], marks: [["rings", 0.72, 0.6, 0.5]] }],
-  cardboard_box: ["bars", { tone: 1, at: 0.55, view: 0.88, face: [0.27, 0.36] }],
   tally_marks: ["bars", { tone: 2, at: 0.43, marks: [["tally", 0.74, 0.42, 0.5]] }],
   packed_house: ["bars", { tone: 1, things: HEADS }],
   measure: ["bars", { tone: 1, at: 0.43 }],
@@ -209,6 +216,11 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
 /** How a card's picture is taken, by its key in the pool; a card with no row yet is a scare. */
 export function shotOf(card: string): Shot {
+  const staged = STAGED[card];
+  if (staged !== undefined) {
+    const { kind, tone = 0, middle, burst = middle, marks = [], dark = false, crowd = "before", edge, floor } = staged;
+    return { ...PLAIN, kind, tone, face: middle, burst, marks, dark, crowd, staged, ...(edge === undefined ? {} : { edge }), ...(floor === undefined ? {} : { floor }) };
+  }
   const [kind, own] = SHOTS[card] ?? ["scare"];
   return { kind, ...PLAIN, ...KINDS[kind], ...own };
 }

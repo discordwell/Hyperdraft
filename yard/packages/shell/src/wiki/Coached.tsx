@@ -1,11 +1,12 @@
 // The lesson (game.ts `Coached`): what one step asks, in one sentence at the top of the picture, a ring round what it speaks
 // of, and SKIP, which is there at every moment and ends all of it. A step is done by doing it on the fight page itself; one that
-// can no longer be done goes back to where it began, and a puzzle that went wrong twice shows its move. The store holds
+// can no longer be done goes back to where it began, with "Again." before its sentence, and a puzzle that went wrong twice shows its move. The store holds
 // where the lesson is and the run that waits (app/store.ts `openCoached`).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GameShape, CoachedStep, PageKind, TutorialSeen } from "../game.ts";
 import { LESSON_TRIES } from "../game.ts";
+import { BOARDS_SAY } from "../app/Boards.tsx";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { useInputKind } from "../app/input.ts";
@@ -72,6 +73,7 @@ export function CoachedLayer(props: { readonly page: PageKind; readonly covered:
       <div data-region="guide" data-lesson-step={step?.id ?? "end"} style={{ position: "absolute", left: room.x, width: room.w, top: room.y + (phone ? 4 : 14), display: "flex", justifyContent: "center", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }}>
         <div style={{ display: "flex", alignItems: "center", gap: phone ? 10 : 18, padding: phone ? "0 0 0 12px" : "6px 6px 6px 20px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))" }}>
           <span role="status" data-words="line" style={{ fontSize: phone ? 17 : 27, lineHeight: 1.2 }}>
+            {step !== undefined && now.wrong > 0 && <b>{BOARDS_SAY.again} </b>}
             {end?.says ?? said.current}
           </span>
           <button type="button" data-control="lesson-skip" onClick={() => store.endCoached()} style={{ pointerEvents: "auto", flex: "none", minHeight: 44, minWidth: 44, padding: phone ? "0 10px" : "0 16px" }}>

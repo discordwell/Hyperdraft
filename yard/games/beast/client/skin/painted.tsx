@@ -1,6 +1,7 @@
 // A painted thing on a page: a canvas the brush (brush.ts) draws on once a size.
 
 import { useLayoutEffect, useRef } from "react";
+import { keepPainted } from "../../../../packages/shell/src/stage/graphics.ts";
 import type { Brush, Pen } from "./brush.ts";
 import { brush, DEEP_CELLS } from "./brush.ts";
 
@@ -13,11 +14,12 @@ export function Painted(props: { readonly w: number; readonly h: number; readonl
   const { w, h, of, draw } = props;
   const k = Math.min(SHARPEST, globalThis.devicePixelRatio || 1);
   useLayoutEffect(() => {
-    const pen = el.current?.getContext("2d");
-    if (pen == null) return;
-    pen.setTransform(k, 0, 0, k, 0, 0);
-    pen.clearRect(0, 0, w, h);
-    draw(brush(pen, DEEP_CELLS), pen);
+    if (el.current === null) return;
+    return keepPainted(el.current, (pen) => {
+      pen.setTransform(k, 0, 0, k, 0, 0);
+      pen.clearRect(0, 0, w, h);
+      draw(brush(pen, DEEP_CELLS), pen);
+    });
     // `draw` is new at every render; what it paints is named by the rest.
   }, [w, h, k, of]);
   return <canvas ref={el} width={Math.round(w * k)} height={Math.round(h * k)} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, pointerEvents: "none" }} />;

@@ -57,6 +57,18 @@ export type Held = {
   readonly blessings: readonly BlessingId[]; readonly parts: readonly string[]; readonly startKinds: number; readonly over: number | null;
 };
 
+/** What a part would do for a run as it stands: a picture and its number under an offer, and the sentence that explains the two. */
+export type PartNow = {
+  /** How much; 0, nothing; null, it can't be said yet. */
+  readonly of: (h: Held, p: LineTuning["parts"]) => number | null;
+  /** The picture of what it gives (client/glyphs.tsx). */
+  readonly mark: "grip" | "land" | "trick" | "guard" | "health" | "gold";
+  /** The number beside it, where it is not plainly "+9". */
+  readonly shown?: (n: number, p: LineTuning["parts"]) => string;
+  /** `n`: that number without its plus. */
+  readonly says: (n: string) => string;
+};
+
 export type PartRow = {
   readonly says: (p: LineTuning["parts"], t: LineTuning) => string;
   /** What stands beside its name as it acts, `n` what it did: "+12", "3 Block". */
@@ -67,15 +79,13 @@ export type PartRow = {
   readonly works?: (c: HeldCard, h: Held) => boolean;
   /** For a part whose words ask nothing of her cards: the cards it goes well with. No screen counts these, since "1 of 15" would say it does nothing for the rest; they only say whether it suits a deck. */
   readonly suits?: (c: HeldCard, h: Held) => boolean;
-  /** What it would do for her run as it stands, as `did` counts it, for a part that goes by something beside the cards; 0, nothing; null, it can't be said yet. */
-  readonly now?: (h: Held, p: LineTuning["parts"]) => number | null;
-  /** That in words under an offer, where `did` counts it otherwise as it acts, or it is not of now: "Now: +150%", "Last fight: +300 coin". */
-  readonly nowSays?: (n: number, p: LineTuning["parts"]) => string;
+  /** What it would do for her run as it stands, for a part that goes by something beside the cards. */
+  readonly now?: PartNow;
   /** The share of a deck it has to work with to be one for that deck, where most cards of any deck are such cards (`fit.ts` `lineSuits`). */
   readonly wants?: number;
   /** It throws cards of any deck away or fixes them, so it is for no kind of deck: never the one of a choice that is there because it suits. */
   readonly tidies?: true;
-  /** The number `now` has to come to for the part to be one for that run; without it, any at all. */
+  /** The number `now.of` has to come to for the part to be one for that run; without it, any at all. */
   readonly least?: number;
   readonly makes?: readonly string[];
   readonly reads?: readonly string[];
@@ -138,7 +148,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   slate_tape: {
     works: (c) => isOf("hands")(c.card),
-    now: (h, p) => p.slateGrip + Math.floor(h.cards.filter((c) => isOf("hands")(c.card)).length / p.slatePer),
+    now: { of: (h, p) => p.slateGrip + Math.floor(h.cards.filter((c) => isOf("hands")(c.card)).length / p.slatePer), mark: "grip", says: (n) => `With your deck, you start each fight with ${n} Grip.` },
     // Two more than any deck has.
     least: LINE_TUNING.parts.slateGrip + 2,
     says: (p) => `Start each fight with ${p.slateGrip} Grip, and 1 more for every ${numberWord(p.slatePer)} ${KIND_WORD.hands.many} in your deck.`,
@@ -155,16 +165,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["grind"],
   },
   gods_wheels: {
-    now: (h) => h.blessings.length,
-    nowSays: (n, p) => `Now: +${Math.round(100 * n * p.wheelsShare)}%`,
+    now: { of: (h) => h.blessings.length, mark: "land", shown: (n, p) => `+${Math.round(100 * n * p.wheelsShare)}%`, says: (n) => `With your blessings, every landing deals ${n} more.` },
     says: (p) => `Every landing deals ${shareWord(p.wheelsShare)} more ${countSaid("blessings")}.`,
     did: plus,
     worth: (w, p) => w.landings * w.line * w.times * p.wheelsShare * w.blessings * w.foe,
     reads: ["land", "blessing"],
   },
   cracked_deck: {
-    now: (h, p) => h.blessings.length * p.crackedDeck,
-    nowSays: (n) => `Now: +${n} a trick`,
+    now: { of: (h, p) => h.blessings.length * p.crackedDeck, mark: "trick", says: (n) => `With your blessings, every trick adds ${n} to the line.` },
     says: (p) => `Every trick adds ${p.crackedDeck} more to the line ${countSaid("blessings")}.`,
     did: plus,
     worth: (w, p) => w.turns * w.tricks * p.crackedDeck * w.blessings * w.times * w.foe,
@@ -199,7 +207,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["spin"],
   },
   toe_caps: {
-    now: (h, p) => Math.max(0, p.toeCaps - h.size),
+    now: { of: (h, p) => Math.max(0, p.toeCaps - h.size), mark: "guard", says: (n) => `With your deck, you gain ${n} Block each turn.` },
     least: 8,
     says: (p) => `Each turn, gain 1 Block for every card your deck is short of ${p.toeCaps}.`,
     did: blockUp,
@@ -257,7 +265,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     worth: (w, p) => w.energy + w.card + 2.5 * p.razorOff * w.energy,
   },
   strongbox: {
-    now: (h, p) => p.strongbox * Math.max(0, Math.floor((h.coin - p.strongboxOver) / p.strongboxPer)),
+    now: { of: (h, p) => p.strongbox * Math.max(0, Math.floor((h.coin - p.strongboxOver) / p.strongboxPer)), mark: "land", says: (n) => `With the coin you'd have left, every landing deals ${n} more.` },
     least: 25,
     says: (p) => `The landing that wins a fight pays ${p.strongboxPays} coin. Every landing deals ${p.strongbox} more for each ${p.strongboxPer} coin you hold over ${p.strongboxOver}.`,
     did: plus,
@@ -287,9 +295,9 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     worth: (w) => 1.5 * w.card,
   },
   bail_money: {
-    now: (h, p) => Math.floor(h.coin / p.bailPer),
+    now: { of: (h, p) => Math.floor(h.coin / p.bailPer), mark: "health", shown: String, says: (n) => `With the coin you'd have left, it gives you ${n} health when you would die.` },
     least: 50,
-    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Until your next turn, only what you pay yourself hurts you.`,
+    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Until your next turn, only what you pay yourself hurts you, and that can kill you.`,
     did: (n) => `${n} health`,
     worth: () => 3,
     reads: ["coin"],
@@ -530,8 +538,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land", "trick"],
   },
   hat_on_the_ground: {
-    now: (h, p) => (h.over === null ? null : hatPays(h.over, p)),
-    nowSays: (n) => `Last fight: +${n} coin`,
+    now: { of: (h, p) => (h.over === null ? null : hatPays(h.over, p)), mark: "gold", says: (n) => `Your last fight would have paid ${n} coin.` },
     says: (p) => `Fights pay no coin. The landing that wins one pays ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
     did: (n) => `+${n} coin`,
     worth: () => 0.5,

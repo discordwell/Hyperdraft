@@ -10,11 +10,12 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { CoachedLayer } from "../../../../packages/shell/src/wiki/Coached.tsx";
 import { targetOf } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { art } from "../art.tsx";
+import { artWith } from "../art.tsx";
 import client from "../index.tsx";
 import { coached, firstTurn, secondTurn } from "../lesson.ts";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
@@ -82,7 +83,7 @@ describe("the lesson's fight", () => {
       for (const [size, form] of SIZES) expect(drawn(l.page(size, form), l.points()), `${what}, ${size.w}x${size.h}: ${l.points()}`).toBe(true);
     };
     l.pick("put_up_bars");
-    expect(l.says()).toBe("Now the room.");
+    expect(l.says()).toBe("Now the cage.");
     l.drop();
     expect(l.says()).toBe("Click a card.");
     expect(l.points()).toContain(TAKES_THING);
@@ -90,7 +91,7 @@ describe("the lesson's fight", () => {
     l.pick("surprise");
     expect(l.says()).toBe("Now the thing to frighten.");
     l.play("surprise");
-    expect([l.step(), l.says()]).toEqual(["fill", "Fill its bar: it runs into your cage."]);
+    expect([l.step(), l.says()]).toEqual(["fill", "Frighten it until it runs into your cage."]);
     l.play("surprise");
     expect([l.step(), l.says()]).toEqual(["loud", "Loud frightens everything, even in your cage."]);
     rings("the Loud card");
@@ -147,7 +148,7 @@ describe("the lesson's fight", () => {
     l.undo();
     l.undo();
     expect(cageOf(l.obs())!.door.heads).toBe(0);
-    expect(l.says()).toBe("Fill its bar: it runs into your cage.");
+    expect(l.says()).toBe("Frighten it until it runs into your cage.");
     expect(l.points()).toContain(TAKES_THING);
     l.play("surprise");
     expect(l.says()).toMatch(/^It pushes \d+\. Put up \d+ bars\.$/);
@@ -158,6 +159,29 @@ describe("the lesson's fight", () => {
     expect(l.missed()).toBe(false);
     l.endTurn();
     expect([l.step(), l.missed()]).toEqual(["aim", true]);
+  });
+
+  // Regression (2026-12-23): bars put up and the turn ended at the Loud sentence, it stood there again as it was, as if the press had been lost.
+  it("says \"Again.\" before the sentence of a step begun over", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.openCoached();
+    const line = (): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CoachedLayer, { page: "fight", covered: false, frame: null, box: { w: 1728, h: 934 } }))).split('data-words="line"')[1]!;
+    const step = (): CoachedStep<Shape> => coached.steps[store.getSnapshot().shell.coached!.at]!;
+    const seen = (): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: store.getSnapshot().obs as BeastObs, page: "fight", step: store.lastStep() as Seen["step"], input: "mouse", again: false });
+    const act = (key: string): void => void store.send({ kind: "act", key: key as never });
+    const play = (k: KindKey): void => act(store.getSnapshot().model!.legal.find((l) => l.action.t === "play" && encounterOf(seen().obs)!.hand.some((h) => l.action.t === "play" && h.uid === l.action.card && h.card === kindId(k)))!.key);
+    for (const k of ["surprise", "surprise"] as const) {
+      play(k);
+      while (step().done(seen(), store.coachedFrom() as BeastObs)) store.coachedNext(true);
+    }
+    expect(step().id).toBe("loud");
+    expect(line()).not.toContain("Again.");
+    play("put_up_bars");
+    act("endTurn:press");
+    expect(step().missed(seen(), store.coachedFrom() as BeastObs)).toBe(true);
+    store.coachedBack();
+    expect(line()).toContain("<b>Again. </b>Loud frightens everything, even in your cage.");
   });
 
   // The coordinator, 2026-12-23: one sentence of at most eight words.
@@ -183,7 +207,7 @@ describe("the lesson's fight", () => {
   });
 
   it("ends on two in one shut cell and him beside it", () => {
-    const picture = art.standIn(ART.together)({ w: 1700, h: 850 });
+    const picture = artWith({}).standIn(ART.together)({ w: 1700, h: 850 });
     expect([...picture.matchAll(/data-who-drawn="[^"]*bear/g)]).toHaveLength(2);
     expect(picture).toContain("data-lock");
     expect(picture).toContain('data-who="player"');

@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { REFUSES } from "../../../../packages/shell/src/ui/refused.ts";
 import { paceOf } from "../pace.ts";
+import { ALONGSIDE } from "../passages.ts";
 import { BOAT, CLOTHS, FIRE, HOLDS, PEGS, RAIL, railAt } from "./lighter.ts";
 import { Painted, pictureOf } from "./place.tsx";
 import type { Picture } from "./place.tsx";
@@ -23,7 +24,7 @@ export const traderLayers = (act: number): readonly [Picture, Picture, Picture] 
 };
 
 /** In ms at the plain speed: how long she glides, when her first lamp is lit, one lamp after another, and how long one takes to burn. */
-const GLIDES = 600, FIRST = 90, NEXT = 70, BURNS = 240, FROM = 420;
+const GLIDES = 600, FIRST = 90, NEXT = 70, BURNS = 240, FROM = 1760;
 /** How long a lamp gutters that is asked for in vain, and how bright it is at which part of that: it catches twice and is out. */
 const GUTTERS = 700, CATCHES = [[0, 0], [0.8, 0.1], [0.3, 0.24], [0.62, 0.34], [0.12, 0.5], [0.3, 0.6], [0, 1]] as const;
 /** An empty line swings, and dies down. */
@@ -39,7 +40,7 @@ function useAlongside(root: RefObject<HTMLDivElement | null>, pace: number, stop
     const el = root.current, boat = el?.querySelector<HTMLElement>(".trader-comes"), came = there === stop;
     there = stop;
     if (came || pace === 0 || el === null || boat == null || typeof boat.animate !== "function") return;
-    const all = [boat.animate([{ translate: `${FROM}px 0` }, { translate: "0 0" }], { duration: GLIDES * pace, easing: "cubic-bezier(0.08, 0.72, 0.2, 1)", fill: "backwards" })];
+    const all = [boat.animate([{ translate: `${FROM}px 0` }, { translate: "0 0" }], { duration: GLIDES * pace, easing: ALONGSIDE, fill: "backwards" })];
     // Lit lamps alone: one that is out stays out.
     const lamps = [...el.querySelectorAll<HTMLElement>("[data-lamp]")].sort((a, b) => Number(a.dataset["lamp"]) - Number(b.dataset["lamp"]));
     for (const lamp of lamps) {

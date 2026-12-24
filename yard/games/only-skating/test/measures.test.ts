@@ -12,7 +12,7 @@ const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({
 
 const fight = (o: Partial<FightRecord> = {}): FightRecord => ({
   tag: "run", fight: "a1_sacks", act: 1, tier: "normal", party: "conscripts", deck: "run", player: "reference", seed: 1, won: true, capped: false, hpStart: 60, hpEnd: 54, maxHpStart: 70, maxHpEnd: 70,
-  blessings: 0, owedStart: 0, seven20s: 0, ultimates: { spin: 0, grind: 0, hands: 0, flip: 0 }, letGo: 0, seen: 0, bailiffs: 0, bailiffHp: 0, velvet: false, receiver: false, skated: false, turns: [turn()], ...o,
+  blessings: 0, owedStart: 0, seven20s: 0, ultimates: { spin: 0, grind: 0, hands: 0, flip: 0 }, letGo: 0, bailiffs: 0, bailiffHp: 0, velvet: false, receiver: false, skated: false, turns: [turn()], ...o,
 });
 
 const debt = (o: Partial<DebtRecord> = {}): DebtRecord => ({ id: 1, god: "spin", blessing: "frenzy", act: 1, from: "stash", end: "owed", ...o });

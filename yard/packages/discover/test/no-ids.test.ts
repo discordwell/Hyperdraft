@@ -34,9 +34,12 @@ function contentWords(content: Content): Words {
   return { ids: [...ids], names: [...names] };
 }
 
+/** The engine's own words, which the tool may say: a card's rarity (Harrow has a foe of that id since 2026-12-23) and what an `hp` event names as its cause. */
+const ENGINE: readonly string[] = ["special", "bleeding"];
+
 function found({ ids, names }: Words, text: string): string[] {
   const stands = (w: string, flags: string) => new RegExp(`(?<![A-Za-z0-9_])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9_])`, flags).test(text);
-  return [...ids.filter((w) => stands(w, "i")), ...names.filter((w) => stands(w, ""))];
+  return [...ids.filter((w) => !ENGINE.includes(w) && stands(w, "i")), ...names.filter((w) => stands(w, ""))];
 }
 
 const size = (w: Words): number => w.ids.length + w.names.length;

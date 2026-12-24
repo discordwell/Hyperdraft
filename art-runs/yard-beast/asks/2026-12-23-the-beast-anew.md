@@ -1,6 +1,6 @@
 # The Beast anew: the order for the painted pages
 
-Today each of the twelve is put together by the game: a painting or an empty plate below, the old painted Beast (`char.player.*.webp`) stood on it, and the rest (doors, cages, the Doorman) drawn in code.
+Today each of these pictures is put together by the game: a painting or an empty plate below, the old painted Beast (`char.player.*.webp`) stood on it, and the rest (doors, cages, the Doorman) drawn in code.
 Now each is one painting, whole, with nobody pasted on: `today` is the picture as the game shows it now, and the one new thing in it is him.
 
 The words for the hand are in `2026-12-23-the-beast-anew.json` beside this, one job a picture. `what` goes to the hand as it is; `keep_out` is for whoever judges the picture and is never sent, because a hand often paints what it is told to leave out.
@@ -10,8 +10,9 @@ The words for the hand are in `2026-12-23-the-beast-anew.json` beside this, one 
 - **The manner:** that of the opening's paintings, `final/gloss/panel.intro_1.webp` to `panel.intro_3.webp`. A scene is painted whole and clear.
 - **Today's pictures:** `refs/today/`, 1672 by 941, as the game shows them now.
 - **Save as:** `final/gloss/whole.<name>.webp`, 1672 by 941. No file of today is written over.
-- **What reads it:** one table in `client/art.tsx`, made when the first painting comes. A painting that is there is shown whole; one that is not leaves today's picture. They can come one at a time.
+- **What reads it:** the build, by the file's name (`client/whole.ts`); nobody changes a line. A painting that is there is shown whole; one that is not leaves today's picture. They can come one at a time.
 - **Where things stand:** `keep_in_px` has the heads and hands every frame shows, a phone's too. They have to be where they are today.
+- **There by 2026-12-23:** all but `a3-end-loose`. For the others `keep_in_px` has where things are in the painting. In `a3-end-gate` (he bows, the camera behind his back), `a3-end-page` (in the photograph he reads a sheet), `end-card` (he reaches for the lens and winks), `a3-open` (he cleans a tooth, the camera his looking glass) and `together` (he squats, his cheek against the bars) he does something else than the order said.
 - **Words in a picture** (the paper on the door, his page) are written by the game over the painting. Those places are painted empty.
 
 ## Told apart from the old one
@@ -30,7 +31,7 @@ The words for the hand are in `2026-12-23-the-beast-anew.json` beside this, one 
 
 | | Picture | Seen | He | Save as |
 |---|---|---|---|---|
-| 1 | **On every screen** `a3-end` | After the win, the first page and the second, when SCP-3125 is shut in | In a long step, the camera high, his palm out to the cage | `whole.scene.a3-end.webp` |
+| 1 | **On every screen** `a3-end` | After the win, the first page and the second, when he read the script through and a spider entity is in one of his cells | In a long step, the camera high, his palm out to the cage | `whole.scene.a3-end.webp` |
 | 2 | **The room left open** `a3-end-room-open` | After the win, the first page, in place of the one before, when he walked away from SCP-3125's room | Camera in his right hand, left thumb up; he does not see the hand on the door | `whole.scene.a3-end-room-open.webp` |
 | 3 | **The room shut** `a3-end-room-shut` | After the win, the third page, when SCP-3125 is shut in | Camera in his left hand, right thumb up | `whole.scene.a3-end-room-shut.webp` |
 | 4 | **This one is staying** `a3-end-kept` | After the win, the next page, when a spider entity is in one of his cells | Right hand up, left held out to the cage | `whole.scene.a3-end-kept.webp` |
@@ -53,17 +54,28 @@ The words for the hand are in `2026-12-23-the-beast-anew.json` beside this, one 
 | 14 | **Every door open** `intro-2` | The opening, its second page | In his doorway, right hand held out to the Doorman | `whole.panel.intro_2.webp` |
 | 15 | **His hand takes the camera** `intro-3` | The opening, its third page | Near, from the chest up, the camera in his raised left hand | `whole.panel.intro_3.webp` |
 
-## Not ordered yet, the old one is in them too
+## After those
 
-| Picture | What it shows |
-|---|---|
-| `scene/a1-close` | Act 1's close: he sits by the Grey Man's cage and chalks a mark, Ruth writes on the floor. |
-| `scene/a2-close` | Act 2's close: he holds a cell's door open for Ruth, his camera high; O-5 in a cage. Its second page (`scene/a2-close-book`) has Ruth and O-5 alone, and stays. |
-| `scene/a3-home` | Before Act 3's first row: he sits by the Grey Man's shut cell, mirrored, his chalk up. |
-| `scene/a3-open` | Act 3's opening: he stands at the open gate with his camera and his thumb up as everything walks out. |
-| `panel/loss` | A lost run: he sulks behind bars with a padlock on the door. |
-| `panel/together` | The end of the lesson: he films himself beside two Little Bears in one cage. |
-| `panel/reading` | A Rest while Ruth is held: he holds her book upside down. Five small portraits of him hang on the wall too. |
-| `face/host` | His face in a round, in the bar above every page and on the plan; drawn in code, a few pixels wide. |
+The other seven pages the old one is in, in the order a run meets them: the lesson, the three acts, a lost run. The same rules, the same stills.
 
-The title and the fights show him right already.
+| | Picture | Seen | He | Save as |
+|---|---|---|---|---|
+| 16 | **Two in one cage** `together` | The end of the lesson, a player's first run, for about three seconds | Camera in his left hand, right thumb up, beside the cage | `whole.panel.together.webp` |
+| 17 | **Ninety-nine to go** `a1-close` | Act 1's close, two pages | Squats, draws the stroke on the open door | `whole.scene.a1-close.webp` |
+| 18 | **He reads it himself** `reading` | Act 2, a Rest while Ruth is held: small, at the top of the page, 160 pixels high at most | Holds her book up, upside down; his head in five small frames too | `whole.panel.reading.webp` |
+| 19 | **The only door** `a2-close` | Act 2's close, the first of its two pages. The second (`a2-close-book`) has Ruth and O-5 alone and stays as it is | In a wide step, holds the door open, the camera high | `whole.scene.a2-close.webp` |
+| 20 | **Everyone's leaving** `a3-open` | Act 3's opening, one page, after the act's card | Films himself, right thumb up, while everybody leaves | `whole.scene.a3-open.webp` |
+| 21 | **The block, full** `a3-home` | Act 3, before its first row | Sits beside the shut door, chalk up, looks at the Grey Man | `whole.scene.a3-home.webp` |
+| 22 | **This time it has a lock** `loss` | The end of a lost run, and in the History beside every one of them, 72 by 44 pixels | Sits on the floor behind the bars, arms folded, mouth turned down | `whole.panel.loss.webp` |
+
+20 is the yard and the gate of 5 with the gate open, so make them of one hand. 18 is seen 160 pixels high at most and 22 also at 72 by 44.
+
+## One more after the win
+
+| | Picture | Seen | He | Save as |
+|---|---|---|---|---|
+| 23 | **On every screen, the cage empty** `a3-end-loose` | After the win, the first page and the second, when he read the script through and no spider entity is in a cell: in place of 1 | As in 1; the cage stands open and nobody is in it | `whole.scene.a3-end-loose.webp` |
+
+23 is 1 with the cage open and empty and nothing else changed: paint 1 first and make 23 from it.
+
+With these 23 he is one Beast on every page: the title and the fights show him right already, the small round face in the bar is taken from the game's own figure, and Act 2's second closing page (`a2-close-book`) has no Beast in it.

@@ -8,9 +8,12 @@
 // The frames runner holds every legal action's control on the page drawn at rest: a removal's is reached through the
 // clean-out, and with the deck open everything else through BACK (gestures.tsx, the shell's `via`; LN2089).
 
+import type { CSSProperties } from "react";
 import { useEffect } from "react";
 import type { FenceView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -18,16 +21,19 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
+import { REFUSES, shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { PHONE_STRIP } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
+import { answers } from "./carried.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
+import { Arrow } from "./undo.tsx";
+import { putBack } from "./shelf.ts";
 import type { StopLayout } from "./stops.tsx";
-import { Foot, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout } from "./stops.tsx";
+import { Foot, Hung, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout, useReturned } from "./stops.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -35,7 +41,6 @@ type Props = ViewProps<Shape>;
 export const SHOP_WORDS = {
   title: game.words?.dayOffName?.fence ?? "The cleaners",
   catch: (n: number) => `${n} catch`,
-  buyCard: (name: string, n: number) => ({ title: `Buy ${name}: ${n} catch`, line: "It joins the gang's deck." }),
   buyKeepsake: (name: string, n: number, text: string) => ({ title: `Buy ${name}: ${n} catch`, line: text }),
   cleanOut: "CLEAN OUT",
   cleanOutTitle: "Clean out a card",
@@ -47,7 +52,6 @@ export const SHOP_WORDS = {
   poor: (n: number) => `You need ${n} catch.`,
   pick: "Pick a card to clean out.",
   kept: (names: readonly string[]) => `Never cleaned out: ${names.join(", ")}.`,
-  removeCard: (name: string, n: number) => ({ title: `Clean out ${name}: ${n} catch`, line: "It leaves the gang's deck for good." }),
   leave: "LEAVE",
   leaveTip: { title: "Leave", line: "Go on down the slope." },
   back: "BACK",
@@ -67,7 +71,18 @@ export const CLEAN_OUT = {
 export function Price(props: { readonly n: number; readonly on: readonly ActionKey[] }) {
   const claim = props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: props.on.map((k) => k as string) });
   return (
-    <span {...claim} role="img" data-price="" aria-label={SHOP_WORDS.catch(props.n)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+    <span {...claim} role="img" data-price="" data-tip-clear="" aria-label={SHOP_WORDS.catch(props.n)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <Glyph name="catch" size={18} />
+      <span>{props.n}</span>
+    </span>
+  );
+}
+
+/** Where the price of a thing stood that she has bought: a press puts it back and has so much come back (2026-12-23, the lead: UNDO's arrow, the catch's mark and the number, in the green of what one may press, and no sentence). */
+function ComesBack(props: { readonly n: number }) {
+  return (
+    <span aria-hidden="true" data-comes-back={props.n} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <Arrow size={20} />
       <Glyph name="catch" size={18} />
       <span>{props.n}</span>
     </span>
@@ -107,20 +122,46 @@ const SHORT = `
 [data-short] button:disabled { opacity: 1; }
 [data-tile][data-short] button { background: transparent; }
 [data-part="eye"] { transition: transform 190ms cubic-bezier(.2,.8,.3,1); }
+[data-part^="reach-"] { opacity: 0; }
 `;
-const SHAKE = { transform: ["translateX(0)", "translateX(-6px)", "translateX(5px)", "translateX(-4px)", "translateX(2px)", "translateX(0)"] };
+/** The great fish's No, in ms from the press: his teeth `meet`, and he has opened again after `ms`. Hers is over after `hers`. */
+export const NO = { meets: 100, ms: 250, hers: 300 } as const;
 
-/** Pressed, it says why it stays: its price shakes, and so does the catch on the bar it is more than. */
+/** He shuts his mouth a finger's breadth and opens it again; what works in it is carried in by the water and out; and the arm she put out for the thing comes back empty. */
+function saysNo(): void {
+  const part = (name: string): NodeListOf<Element> => document.querySelectorAll(`[data-part="${name}"]`);
+  const at = NO.meets / NO.ms;
+  const o = { duration: NO.ms, easing: "ease-in" } as const;
+  part("mouth").forEach((el) => el.animate([{ scale: "1 1" }, { scale: "1 .944", offset: at, easing: "linear" }, { scale: "1 .948", offset: at + 0.16, easing: "ease-in-out" }, { scale: "1 1" }], o));
+  document.querySelectorAll('[data-own="wrasse"], [data-own="shrimp"]').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const inward = r.x + r.width / 2 < window.innerWidth / 2 ? 1 : -1;
+    el.animate([{ translate: "0 0" }, { translate: `${inward * 16}px -6px`, offset: at }, { translate: "0 0" }], { ...o, duration: NO.hers });
+  });
+  // Drawn half way and all the way out: there as his teeth meet, and back the way it went.
+  const seen = (from: number, to: number): Keyframe[] => [0, from, to, 1].map((offset, i) => ({ offset, opacity: i === 1 ? 1 : 0, easing: "steps(1,end)" }));
+  const half = [seen(0.1, 0.24), seen(0.52, 0.76)];
+  part("reach-1").forEach((el) => half.forEach((k) => el.animate(k, { duration: NO.hers, composite: "add" })));
+  part("reach-2").forEach((el) => el.animate(seen(0.24, 0.52), { duration: NO.hers }));
+  if (part("reach-1").length > 0) part("hers").forEach((el) => el.animate([0, 0.1, 0.76, 1].map((offset, i) => ({ offset, opacity: i === 1 ? 0 : 1, easing: "steps(1,end)" })), { duration: NO.hers }));
+}
+
+/** Pressed, the great fish says why it stays: his mouth is shut on it (`NO`). Its price and her catch, which it is more than, light up red and stay where they are. */
 function useShort(still: boolean): void {
   useEffect(() => {
-    const press = (e: PointerEvent): void => {
-      const thing = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-short]") ?? null;
+    const refuses = (e: Event): void => {
+      const thing = e.target instanceof Element ? e.target.closest("[data-short]") : null;
       if (thing === null) return;
       const catches = document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.parentElement;
-      for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ ...(still ? {} : SHAKE), color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 240, easing: "ease-out" });
+      for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 240, easing: "ease-out" });
+      // Till his picture stands there is no mouth to shut, and the page answers as everywhere.
+      if (still || document.querySelector('[data-part="mouth"]') === null) return;
+      answers(e);
+      saysNo();
     };
-    window.addEventListener("pointerdown", press, { capture: true, passive: true });
-    return () => window.removeEventListener("pointerdown", press, { capture: true });
+    // Before the page's own answer (carried.ts), which leaves alone what has one.
+    document.addEventListener(REFUSES, refuses, { capture: true });
+    return () => document.removeEventListener(REFUSES, refuses, { capture: true });
   }, [still]);
 }
 
@@ -173,10 +214,13 @@ function Stock(props: Page) {
   const buys = f.cards.map((c) => (c.sold ? null : keyWhere(m.legal, (a) => a.t === "buyCard" && a.card === c.card.card)));
   const keeps = f.relics.map((r) => (r.sold ? null : keyWhere(m.legal, (a) => a.t === "buyRelic" && a.relic === r.relic)));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveFence");
+  const store = useStore() as unknown as Store<Shape>;
+  /** What puts a thing bought back where it hung, while the step that bought it can be taken back. */
+  const back = (key: string): (() => void) | null => (o.undoable.includes(key as ActionKey) ? () => putBack(store, key as ActionKey) : null);
   // The removals are drawn only once the clean-out is pressed (LN2089): they are not this page's, nor the foot's.
   const drawn = new Set<string>([...buys, ...keeps, leave, ...props.removes.map((r) => r.key), ...practices(o).map((c) => c.key)].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, leave !== null || others.length > 0);
+  const l = stopLayout(props.box, leave !== null || others.length > 0);
   // Every card offered whole, as large as leaves the keepsakes and the clean-out in sight under them (`REST`; the slice's
   // fixer, 2026-12-20: at 96 by 134 names and words were cut on a phone and on the clean-out); the body scrolls where a
   // row runs past it.
@@ -193,11 +237,11 @@ function Stock(props: Page) {
   return (
     <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : title}>
       <style>{SHORT}</style>
-      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), gone: c.sold, short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
+      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, gone: c.sold, back: back(`buyCard:${c.card.card}`), short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: c.sold ? <ComesBack n={c.price} /> : <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
           {f.relics.map((r, i) => (
-            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} k={keeps[i] ?? null} short={shortOf(r.price, o.run.gold)} box={props.box} />
+            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} back={back(`buyRelic:${r.relic}`)} k={keeps[i] ?? null} short={shortOf(r.price, o.run.gold)} box={props.box} />
           ))}
         </div>
       )}
@@ -224,32 +268,43 @@ const TILE = { desk: 280, phone: 232, wide: 380 } as const;
  * A keepsake for sale: its picture, its name and price, and what it does in its own words, seen without a pointer
  * (LN2009); the whole of it the button that buys it. Once it is sold its place stands empty, and the others where they stood.
  */
-function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; /** What she lacks for it. */ readonly short: string | null; readonly box: DesignBox }) {
+function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; /** What puts it back once it is sold. */ readonly back: (() => void) | null; readonly k: ActionKey | null; /** What she lacks for it. */ readonly short: string | null; readonly box: DesignBox }) {
   // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
-  const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic) });
   const phone = props.box.form === "phone";
+  // On a desk all of it stands on the tile, and only its marked words say more.
+  const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic), hovers: phone });
+  const returned = useReturned(props.sold);
   const wide = isWide(props.box);
   const pic = phone ? 40 : wide ? 72 : 48;
+  const lies: CSSProperties = { flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" };
+  const place: CSSProperties = { display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8 };
+  const faint = props.sold ? { "data-faint": "" } : {};
+  const inner = (
+    <>
+      <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
+        <span aria-hidden="true" {...faint} {...(props.sold ? {} : { "data-home": ART.relic(props.relic) })} style={{ width: pic, height: pic, flex: "none" }}>
+          <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />
+        </span>
+        <span className="col" style={{ gap: 2, alignItems: "flex-start", minWidth: 0 }}>
+          <span className="display" {...faint} style={{ fontSize: wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.1 }}>
+            {props.name}
+          </span>
+          {/* A space between the parts, drawn as nothing in a flex box, so the tile's words read apart ("Pumice300When you"). */}{" "}
+          {props.sold ? <ComesBack n={props.price} /> : <Price n={props.price} on={props.k === null ? [] : [props.k]} />}
+        </span>
+      </span>{" "}
+      <span data-words="rules" {...faint} style={{ fontSize: wide ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.3 }}>
+        {/* On a phone a tap on the tile opens the tile's words, never a keyword's inside it (a tap on Pumice opened "Vent"). */}
+        <RulesText text={props.text} size={phone ? PHONE.rules : wide ? 16 : 13} tips={!phone && !props.sold} />
+      </span>
+    </>
+  );
+  if (props.sold && props.back !== null) return <span style={place}><Hung id={props.relic} name={props.name} back={props.back} style={lies}>{inner}</Hung></span>;
   return (
     // Its own ground, so that one she cannot pay for, half seen through, has nothing of the picture under its words.
-    <span data-tile="" {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
-      <ActionButton actionKey={props.k} tip={tip} short={props.sold ? null : props.short} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
-        <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
-          <span aria-hidden="true" data-home={ART.relic(props.relic)} style={{ width: pic, height: pic, flex: "none" }}>
-            <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />
-          </span>
-          <span className="col" style={{ gap: 2, alignItems: "flex-start", minWidth: 0 }}>
-            <span className="display" style={{ fontSize: wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.1 }}>
-              {props.name}
-            </span>
-            {/* A space between the parts, drawn as nothing in a flex box, so the tile's words read apart ("Pumice300When you"). */}{" "}
-            <Price n={props.price} on={props.k === null ? [] : [props.k]} />
-          </span>
-        </span>{" "}
-        <span data-words="rules" style={{ fontSize: wide ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.3 }}>
-          {/* On a phone a tap on the tile opens the tile's words, never a keyword's inside it (a tap on Pumice opened "Vent"). */}
-          <RulesText text={props.text} size={phone ? PHONE.rules : wide ? 16 : 13} tips={!phone} />
-        </span>
+    <span data-tile="" {...(returned ? { "data-returned": "" } : {})} {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ ...place, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
+      <ActionButton actionKey={props.k} control={CONTROL.keepsake(props.relic)} tip={tip} short={props.sold ? null : props.short} attrs={{ "data-keepsake": props.relic }} style={lies}>
+        {inner}
       </ActionButton>
     </span>
   );
@@ -283,11 +338,11 @@ function CleanOut(props: Page) {
   const m = props.model;
   const o = pageObs(m)!;
   const f = props.f;
-  const l = stopLayout(props.box, o, true);
+  const l = stopLayout(props.box, true);
   const byUid = new Map(props.removes.map((r) => [r.uid, r.key] as const));
   const cards = o.run.deck.flatMap((c) => {
     const key = byUid.get(c.uid);
-    return key === undefined ? [] : [{ face: c, uid: c.uid, key, tip: SHOP_WORDS.removeCard(c.name, f.removalPrice) }];
+    return key === undefined ? [] : [{ face: c, uid: c.uid, key }];
   });
   const backTip = useTip(SHOP_WORDS.backTip);
   const foot = (

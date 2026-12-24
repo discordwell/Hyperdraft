@@ -1,7 +1,7 @@
 // A finger held on a card of the hand reads it: standing still it opens the card's explanation, as a hold on anything
 // does (Tip.tsx), and sliding along the row it reads each card it passes large. Going up out of the row it takes the card
 // it read last along the row with it, as a drag, or the card it held if it went straight out. A finger that moves before
-// the hold is the drag's or the row's (ui/drag.ts).
+// the hold is the drag's or the row's (ui/drag.ts), unless the hand has it read at once (`atOnce`).
 
 import { swallowReleaseClick } from "../click.ts";
 import { cancelDrags } from "../drag.ts";
@@ -61,9 +61,17 @@ export type FingerRead = {
   readonly read: (uid: number | null) => void;
   /** The finger left the row by its top with this card. */
   readonly lift: (uid: number, at: PointerEvent) => void;
+  /**
+   * A finger that slides along the row reads it at once, with no hold before, for a hand whose press starts no drag: the
+   * card is taken only out of the row by its top, and it is always the one read. A tap that slips on its card is still a tap.
+   */
+  readonly atOnce?: boolean;
 };
 
-/** Watches a finger's press on a card of the hand for a hold. */
+/**
+ * Watches a finger's press on a card of the hand for a hold. Called before the card's drag begins (ui/drag.ts), it hears
+ * each move first and can keep one that comes after the hold from being the drag's.
+ */
 export function readByFinger(o: FingerRead): void {
   const id = o.event.pointerId;
   const from = { x: o.event.clientX, y: o.event.clientY };
@@ -76,11 +84,22 @@ export function readByFinger(o: FingerRead): void {
     uid = next;
     o.read(next);
   };
-  const letGo = whenHeld(o.event.timeStamp, READ_MS, () => {
+  const hold = () => {
     // No drag starts from this press any more.
     cancelDrags();
     held = true;
-  });
+  };
+  const letGo = whenHeld(o.event.timeStamp, READ_MS, hold);
+  const strays = (e: PointerEvent): boolean => Math.hypot(e.clientX - from.x, e.clientY - from.y) >= STRAY;
+  /**
+   * Whether the finger stood out its time before it went, by its own clock. Regression (asked by a game's lead,
+   * 2026-12-23, filmed at 844 by 390): on a busy page the timer had yet to run when a finger that had stood 450 ms set out
+   * along the hand, and the card was dragged. A page that was busy hears many moves as one, which holds them all.
+   */
+  const stood = (e: PointerEvent): boolean => {
+    const first = e.getCoalescedEvents?.().find(strays) ?? e;
+    return first.timeStamp - o.event.timeStamp >= READ_MS;
+  };
   const stop = () => {
     letGo();
     window.removeEventListener("pointermove", move, { capture: true });
@@ -92,8 +111,12 @@ export function readByFinger(o: FingerRead): void {
   const move = (e: PointerEvent) => {
     if (e.pointerId !== id) return;
     if (uid === null) {
-      if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < STRAY) return;
-      if (!held) return stop();
+      if (!strays(e)) return;
+      if (!held && o.atOnce !== true) {
+        if (!stood(e)) return stop();
+        letGo();
+        hold();
+      }
       // Its explanation gives way to the reading.
       tips.lifted(id);
       show(o.uid);
@@ -102,14 +125,14 @@ export function readByFinger(o: FingerRead): void {
     way.push({ x: e.clientX, y: e.clientY });
     if (e.clientY < o.row().top) {
       stop();
-      o.lift(straight(way) ? o.uid : along.uid, e);
+      o.lift(o.atOnce !== true && straight(way) ? o.uid : along.uid, e);
       return;
     }
     show(along.uid);
   };
   const up = (e: PointerEvent) => {
     if (e.pointerId !== id) return;
-    if (uid !== null) swallowReleaseClick();
+    if (uid !== null && (held || uid !== o.uid || o.atOnce !== true)) swallowReleaseClick();
     stop();
   };
   const gone = (e: Event) => {

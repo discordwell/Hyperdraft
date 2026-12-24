@@ -26,8 +26,8 @@ export function asIfNoneCame<T>(draw: () => T): T {
   }
 }
 
-/** A scene painted in code, as pixels: rows from the top, each pixel its red, green and blue. */
-export type Painted = { readonly w: number; readonly h: number; readonly rgb: Uint8Array };
+/** A picture painted in code, as pixels: rows from the top, each pixel its red, green and blue, and with `clear` a fourth byte, how much of it is there. */
+export type Painted = { readonly w: number; readonly h: number; readonly rgb: Uint8Array; readonly clear?: true };
 
 /**
  * The title's own pictures, each written once more very small, by the address of the picture it is a copy of: the build
@@ -58,7 +58,7 @@ export function stillOf(url: string, across: number): string | null {
   return stills[url] ?? null;
 }
 
-/** The small copy of a scene painted in code, or null in a page that paints it itself, as every page with its script does. */
+/** The small copy of a picture painted in code, or null in a page that paints it itself, as every page with its script does. */
 export function paintedStill(name: string, paint: () => Painted): string | null {
   asks?.painting(name, paint);
   return stills[name] ?? null;
@@ -97,11 +97,23 @@ export function drawnEarly(img: HTMLImageElement): void {
   drawn.add(img);
 }
 
-/** Stops the pictures of pages that are gone, which the browser goes on fetching: what the player waits for has the line. */
-export function letGo(): void {
+/**
+ * A picture with nothing in it, for an `<img>` whose own did not come or was let go. With no address at all Chrome still
+ * draws its torn picture over the stand-in, and with the failed one Safari its question mark (seen in both, 2026-12-23).
+ */
+export const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+/**
+ * Stops pictures still on their way, so that what the player waits for has the line: those of pages that are gone, which
+ * the browser goes on fetching, and with `standing` those of the page he is leaving as well, which stands in its stand-ins.
+ */
+export function letGo(standing = false): void {
   for (const i of drawn) {
-    if (i.isConnected) continue;
-    if (!i.complete) i.removeAttribute("src");
+    if (i.isConnected && !standing) continue;
+    if (!i.complete) {
+      if (i.isConnected) i.src = NOTHING;
+      else i.removeAttribute("src");
+    }
     drawn.delete(i);
   }
 }

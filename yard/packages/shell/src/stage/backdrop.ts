@@ -5,9 +5,10 @@
 // thing.
 
 import type { Texture } from "pixi.js";
-import { Texture as PixiTexture } from "pixi.js";
 import type { Rect, Size } from "../game.ts";
 import { raster, svgUrl } from "./drawing.ts";
+import { keepPainted } from "./graphics.ts";
+import { textureOf } from "./kept-texture.ts";
 import type { BackdropSource } from "./place.ts";
 import type { ShadeStops } from "./shade.ts";
 import { shadeAt } from "./shade.ts";
@@ -54,7 +55,7 @@ export class Backdrops {
     }
     const url = s.kind === "picture" ? s.url : svgUrl(s.svg);
     const p: Promise<Backdrop | null> = raster(url, s.kind === "drawn" ? Math.min(2, Math.max(1, resolution)) : 1)
-      .then((c): Backdrop => ({ texture: PixiTexture.from(c), size: { w: c.width, h: c.height }, drawn: s.kind === "drawn" }))
+      .then((c): Backdrop => ({ texture: textureOf(c), size: { w: c.width, h: c.height }, drawn: s.kind === "drawn" }))
       .catch(() => {
         if (this.loaded.get(key) === p) this.loaded.delete(key);
         return null;
@@ -103,8 +104,7 @@ export function shadeTexture(st: ShadeStops, bottom: number, color: string): Tex
   const c = document.createElement("canvas");
   c.width = 1;
   c.height = rows;
-  const g = c.getContext("2d");
-  if (g !== null) {
+  keepPainted(c, (g) => {
     const n = pixiColor(color);
     const img = g.createImageData(1, rows);
     for (let i = 0; i < rows; i++) {
@@ -114,8 +114,8 @@ export function shadeTexture(st: ShadeStops, bottom: number, color: string): Tex
       img.data[i * 4 + 3] = Math.round(255 * shadeAt(st.top + i + 0.5, st));
     }
     g.putImageData(img, 0, 0);
-  }
-  const t = PixiTexture.from(c);
+  });
+  const t = textureOf(c);
   shades.set(key, t);
   return t;
 }

@@ -1,7 +1,8 @@
 // The tunes of the fights, one for each act, and the chord that ends each. They are made to be forgotten while one thinks:
 // a note every two or three seconds, struck on glass, rubbed from a glass's rim, plucked on a mooring rope or dropped into
-// water, over an open D and A, and none of them the third of the chord (light.ts says why). The sea lies under them, and a
-// hard fight adds a pulse and nothing else.
+// water, over an open D and A, and none of them the third of the chord (light.ts says why). What says a fight, within the
+// first seconds and wherever the round stands, is a line under strain: one damped string, plucked low, over and over. The
+// sea lies under them, and a hard fight adds a pulse and nothing else.
 //
 // The owner, 2026-12-23: ambient sound in every game. A round is 96 seconds, and a fight enters it at its beginning or at
 // its middle, by which fight it is, so two fights in a row seldom open alike.
@@ -9,10 +10,8 @@
 import type { AudioBed, AudioSound } from "../../../../packages/shell/src/game.ts";
 import { Desk, bell, db, fx, glass, hz, into, plucked, room, slosh } from "./kit.ts";
 import type { Round, Synth } from "./kit.ts";
-import { bed } from "./sea.ts";
+import { RATE, bed, voices } from "./sea.ts";
 
-/** Half the rate of the sea's: nothing in a tune lies over 5 kHz, and there are two of each to keep. */
-const RATE = 16_000;
 /** A slow beat, felt only in a hard fight. */
 const BEAT = 1.5;
 const BEATS = 64;
@@ -49,7 +48,7 @@ export const SCORES: Readonly<Record<1 | 2 | 3, Score>> = {
     rope: [[0, "D2"], [4, "A2", -4], [8, "D3", -3], [11, "G3", -5], [16, "A2", -1], [24, "D2", -1], [28, "A3", -6], [32, "D3", -2], [36, "G3", -5], [40, "A2", -2], [46, "D3", -5], [48, "A2", -1], [56, "D2"]],
     drops: [[14.75, "A5"], [26, "D6"], [26.75, "A5", -3], [30.5, "E5", -2], [47, "D6", -3], [61.25, "A5"], [62, "D5", -3]],
   },
-  // The Drowned Choir: a glass heard from under the water, over the people singing. No C, for theirs moves.
+  // The Drowned Choir: a glass heard from under the water, and the people down there on one open chord, now and then.
   2: {
     glass: [
       [1, "D5", -1], [3.5, "E5"], [10.5, "G5", -3], [13, "E5", -1], [18, "D5"], [21.5, "G4", -1], [23.5, "A4", -2], [29, "E5", -3],
@@ -67,9 +66,16 @@ export const SCORES: Readonly<Record<1 | 2 | 3, Score>> = {
     drops: [[22.5, "A5", -4], [47.5, "D6", -5]],
   },
 };
+/** The line under strain, six seconds of it: a beat, a note, and how much softer than the first, dB. */
+const TAUT: Readonly<Record<1 | 2 | 3, readonly Struck[]>> = {
+  1: [[0, "D3"], [0.5, "D3", -5], [1.5, "A2", -2], [2, "D3", -1], [2.5, "D3", -6], [3.25, "A2", -3]],
+  2: [[0, "D3"], [1, "D3", -5], [1.5, "A2", -2], [3, "G2", -2]],
+  // Midnight's falls behind, and catches itself.
+  3: [[0, "D2"], [0.75, "D2", -4], [1.5, "D2", -7], [2.5, "A1", -1]],
+};
 type Place = {
-  /** The loudness of each of the four, dB: what is far up is heard sooner than what is low. */
-  readonly glass: number; readonly rim: number; readonly rope: number; readonly drops: number;
+  /** The loudness of each of the five, dB: what is far up is heard sooner than what is low. */
+  readonly glass: number; readonly rim: number; readonly rope: number; readonly drops: number; readonly taut: number;
   /** How long struck glass rings, s. */
   readonly ring: number;
   /** The room: how long, how dark, how much of it is heard; and what the whole is let through, Hz. */
@@ -77,9 +83,9 @@ type Place = {
 };
 /** Each act's tune further off, wetter and darker than the last. */
 export const PLACES: Readonly<Record<1 | 2 | 3, Place>> = {
-  1: { glass: -8, rim: -29, rope: -11, drops: -20, ring: 3.6, room: 3.4, dark: 2400, wet: -9, top: 5200 },
-  2: { glass: -10, rim: -25, rope: -11, drops: -20, ring: 4.2, room: 5, dark: 1500, wet: -3, top: 3000 },
-  3: { glass: -9, rim: -28, rope: -8, drops: -21, ring: 5, room: 5.5, dark: 1600, wet: -5, top: 3800 },
+  1: { glass: -8, rim: -29, rope: -11, drops: -20, taut: -7, ring: 3.6, room: 3.4, dark: 2400, wet: -9, top: 5200 },
+  2: { glass: -10, rim: -25, rope: -11, drops: -20, taut: -5.5, ring: 4.2, room: 5, dark: 1500, wet: -3, top: 3000 },
+  3: { glass: -9, rim: -28, rope: -8, drops: -21, taut: -6.5, ring: 5, room: 5.5, dark: 1600, wet: -5, top: 3800 },
 };
 
 /** Struck glass with nothing in it that beats: its parts are the note's own octave and twelfth, and the felt takes the edge off. */
@@ -121,7 +127,7 @@ export function rim(ctx: BaseAudioContext, to: AudioNode, f: number, at: number,
 /** A round of an act's tune, begun `from` beats into it. */
 async function tune(ctx: BaseAudioContext, act: 1 | 2 | 3, from: number): Promise<void> {
   const place = PLACES[act], { wet, ring } = place, score = SCORES[act];
-  const d = new Desk(ctx, 100 + act, TUNE, { gain: 0, room: place.room, dark: place.dark, top: place.top });
+  const d = new Desk(ctx, 100 + act, TUNE, { gain: 0.6, room: place.room, dark: place.dark, top: place.top });
   await d.rest();
   /** When beat `b` of the score comes, s; no hand lands twice alike. */
   const when = (b: number, by: number): number => ((b - from + BEATS) % BEATS) * BEAT + 0.04 + d.between(0, by);
@@ -143,6 +149,13 @@ async function tune(ctx: BaseAudioContext, act: 1 | 2 | 3, from: number): Promis
   const quay = d.filter("lowpass", 1100, 0.5);
   quay.connect(d.place({ gain: place.rope, pan: -0.2, wet: wet - 5 }));
   for (const [b, n, g = 0] of score.rope) d.play(await once(`rope ${n}`, () => soft(plucked(ctx, d.rng, hz(n), 4.2, 0.1), 0.012)), when(b, 0.04), quay, g);
+  const line = d.filter("lowpass", 900, 0.6);
+  line.connect(d.place({ gain: place.taut, pan: 0.06, wet: wet - 6 }));
+  for (let b = 0; b < BEATS; b += 4) for (const [k, n, g = 0] of TAUT[act]) d.play(await once(`taut ${n}`, () => soft(plucked(ctx, d.rng, hz(n), 0.62, 0.32), 0.004)), when(b + k, 0.015), line, g + [0, -1.5, -3, -5][(b / 4) % 4]!);
+  if (act === 2) {
+    const nave = d.place({ gain: -27, pan: -0.2, wet: 0 });
+    for (const [b, n] of [[3, "D3"], [3.3, "A3"], [19, "D3"], [19.3, "A3"], [35, "D3"], [35.3, "A3"], [51, "D3"], [51.3, "A3"]] as const) voices(d, nave, hz(n), when(b, 0.05), 10, 0, 0.2);
+  }
   const sides = [-0.45, 0.45].map((pan) => d.place({ gain: place.rim, pan, wet: wet + 2 }));
   for (const [i, [b, n, beats, g = 0]] of score.rim.entries()) rim(ctx, sides[i % 2]!, hz(n), when(b, 0.06), beats * BEAT, db(g));
   await d.rest();
@@ -221,8 +234,8 @@ export const CHORDS = {
 } satisfies Record<string, AudioSound>;
 
 type Drawn = Extract<AudioBed, { readonly seconds: number }>;
-const round = (act: 1 | 2 | 3, from: number): Drawn => ({ ...bed(TUNE, (ctx) => tune(ctx, act, from)), rate: RATE });
-const hard = (act: 1 | 2 | 3): Drawn => ({ ...bed(PULSE, (ctx) => pulse(ctx, act), `tune.${act}`), rate: RATE });
+const round = (act: 1 | 2 | 3, from: number): Drawn => bed(TUNE, (ctx) => tune(ctx, act, from));
+const hard = (act: 1 | 2 | 3): Drawn => bed(PULSE, (ctx) => pulse(ctx, act), `tune.${act}`);
 
 export const TUNES = {
   "tune.1": round(1, 0),

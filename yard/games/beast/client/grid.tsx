@@ -54,7 +54,7 @@ import { ART, VALUE } from "./shape.tsx";
 import type { Lit } from "./lights-up.tsx";
 import { LAMP, LAMPS_CSS, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { Walked, useWalks, type Way } from "./plan-walk.tsx";
-import { PALETTE } from "./skin.tsx";
+import { PALETTE, READ, useRead } from "./skin.tsx";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { stills } from "./skin/site.tsx";
 import { traitsLine } from "./table.tsx";
@@ -395,11 +395,12 @@ export function useBossPage(g: Game, act: number, room: Room | undefined): BossP
 }
 
 /**
- * The least size the boss's page letters its title at, in design px, and the share of a letter's size its width takes.
+ * What the boss's page letters its title at, in design px, where the sheet has the room beside the stair, the least it
+ * comes down to where it has not, and the share of a letter's size its width takes.
  * Above the least text a page may show at the grid's smallest size (targets.ts `screen.text-floor`). Regression (G2 r1
  * p1, the looker-screen, 2026-12-17): at 6, "THE COUNTING MAN" stood about 5 px tall at 1024 and 1280 by 720.
  */
-const PAGE_TITLE = { least: 9, width: 0.62 } as const;
+const PAGE_TITLE = { read: READ, least: 9, width: 0.62 } as const;
 
 /** A page's title in lines of whole words: one, or two as even as its words let them be. */
 export function titleLines(title: string): readonly string[] {
@@ -415,16 +416,28 @@ export function titleLines(title: string): readonly string[] {
 
 /**
  * The boss's page in the sheet's box: a page of the Site's file pinned to the sheet beside the last stop's room, on the
- * side away from what waits there (`RoomMark`, toward the sheet's middle), as tall as its row lets it stand, and wide
- * enough for its title's longest line at the least size it is lettered.
+ * side away from what waits there (`RoomMark`, toward the sheet's middle), as tall as its title and its picture are, and
+ * wide enough for its title's longest line.
  */
 export function bossPageOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): Rect {
-  const h = Math.round(Math.max(24, Math.min(sheet.rowH * 0.92, 64)));
-  const longest = Math.max(0, ...titleLines(page.title ?? "").map((l) => l.length));
-  const w = Math.round(Math.max(h * 0.78, longest * PAGE_TITLE.least * PAGE_TITLE.width + 8));
+  const { size, lines, longest } = pageTitleOf(sheet, page);
+  const h = Math.round(Math.max(24, Math.min(sheet.rowH * 0.92, 64), Math.min(sheet.rowH * 1.2, PAGE_TITLE_TOP + size * lines + PAGE_PICTURE)));
+  const w = Math.round(Math.max(h * 0.78, longest * size * PAGE_TITLE.width + 8));
   const x = Math.max(sheet.grid.x + 2, page.room.box.x - BOSS_PAGE_GAP - w);
   return { x, y: Math.round(page.room.cy - h / 2), w, h };
 }
+
+/** Its title's size, as large as it is read at where that stands between the sheet's frame and the stair; its lines, and the longest's letters. */
+function pageTitleOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): { readonly size: number; readonly lines: number; readonly longest: number } {
+  const said = titleLines(page.title ?? "");
+  const longest = Math.max(1, ...said.map((l) => l.length));
+  const room = page.room.box.x - BOSS_PAGE_GAP - sheet.grid.x - 2 - 8;
+  return { size: Math.max(PAGE_TITLE.least, Math.min(PAGE_TITLE.read, Math.floor((room * 2) / (PAGE_TITLE.width * longest)) / 2)), lines: said.length, longest };
+}
+
+/** Over the title on the boss's page, its pin; and under it, the picture's least. */
+const PAGE_TITLE_TOP = 8;
+const PAGE_PICTURE = 26;
 
 /** The room kept between the last stop's room and its page, in design px. */
 const BOSS_PAGE_GAP = 10;
@@ -440,9 +453,8 @@ function bossPageSvg(sheet: Sheet, page: BossPage, font: string): string {
   const x = r.x - sheet.paper.x;
   const y = r.y - sheet.paper.y;
   const said = titleLines(page.title ?? "").map((l) => xml(l.toUpperCase()));
-  const longest = Math.max(1, ...said.map((l) => l.length));
-  const size = Math.max(PAGE_TITLE.least, Math.min(Math.round(r.h * 0.2), Math.floor((r.w - 6) / (PAGE_TITLE.width * longest))));
-  const top = y + 8;
+  const { size } = pageTitleOf(sheet, page);
+  const top = y + PAGE_TITLE_TOP;
   const title = said.map((l, i) => `<text x="${x + r.w / 2}" y="${top + size * (i + 1)}" text-anchor="middle" font-size="${size}" fill="${PALETTE.ink}" ${font}>${l}</text>`).join("");
   const under = said.length === 0 || said[0] === "" ? y + r.h * 0.4 : top + size * said.length + 3;
   const room = { w: r.w - 8, h: y + r.h - 3 - under };
@@ -1058,20 +1070,21 @@ export function whoIn(s: MapStopFacts, g: Game, act: number): string | null {
 /** What the plate on a cell's door says: an SCP's number, else the name of who is in it. */
 export const plateSays = (who: string): string => /^SCP-(\d+)$/.exec(who)?.[1] ?? who;
 
-/** The plate, in px: its height, what a letter of it takes across, its two sides, and the gap to the room's own sign. */
-const PLATE = { h: 15, ch: 7, pad: 8, gap: 3 } as const;
+/** The plate: its letters on a phone (a desk's are as large as is read), and in px its height over them, what a letter takes across, its two sides, and the gap to the room's own sign. */
+const PLATE = { px: 12, over: 3, ch: 7 / 12, pad: 8, gap: 3 } as const;
 
 /**
  * Where a Hard room's plate hangs, from the room's own corner: beside its sign, which moves `aside` to its left to make
  * the room, or across its foot where the room is too narrow for both (a phone's plan).
  */
-export function plateAt(says: string, room: Pick<Rect, "w" | "h">, sign: number): { readonly x: number; readonly y: number; readonly w: number; readonly aside: number } {
-  const w = Math.round(says.length * PLATE.ch) + PLATE.pad;
+export function plateAt(says: string, room: Pick<Rect, "w" | "h">, sign: number, px: number = PLATE.px): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly px: number; readonly aside: number } {
+  const w = Math.round(says.length * PLATE.ch * px) + PLATE.pad;
+  const h = Math.round(px + PLATE.over);
   const both = sign + PLATE.gap + w;
-  if (both > room.w - 8) return { x: Math.round((room.w - w) / 2), y: room.h - 5, w, aside: 0 };
+  if (both > room.w - 8) return { x: Math.round((room.w - w) / 2), y: room.h - 5, w, h, px, aside: 0 };
   // A little left of the middle: the room's trophy stands on its other corner.
   const left = Math.max(4, Math.round((room.w - both) / 2) - 3);
-  return { x: left + sign + PLATE.gap, y: Math.round((room.h - PLATE.h) / 2), w, aside: Math.round((room.w - sign) / 2) - left };
+  return { x: left + sign + PLATE.gap, y: Math.round((room.h - h) / 2), w, h, px, aside: Math.round((room.w - sign) / 2) - left };
 }
 
 /**
@@ -1082,7 +1095,7 @@ export function plateAt(says: string, room: Pick<Rect, "w" | "h">, sign: number)
 function CellPlate(props: { readonly says: string; readonly at: ReturnType<typeof plateAt>; readonly border: number; readonly shut: boolean }) {
   const { at } = props;
   return (
-    <span aria-hidden="true" data-stop-plate={props.says} className="display" style={{ position: "absolute", left: at.x - props.border, top: at.y - props.border, width: at.w, height: PLATE.h, boxSizing: "border-box", display: "grid", placeItems: "center", whiteSpace: "nowrap", fontSize: 12, lineHeight: 1, letterSpacing: 0, borderRadius: 2, background: props.shut ? INK.shut : INK.print, color: props.shut ? INK.faded : INK.sheet, border: props.shut ? `1px solid ${INK.faded}` : undefined, pointerEvents: "none", zIndex: 1 }}>
+    <span aria-hidden="true" data-stop-plate={props.says} className="display" style={{ position: "absolute", left: at.x - props.border, top: at.y - props.border, width: at.w, height: at.h, boxSizing: "border-box", display: "grid", placeItems: "center", whiteSpace: "nowrap", fontSize: at.px, lineHeight: 1, letterSpacing: 0, borderRadius: 2, background: props.shut ? INK.shut : INK.print, color: props.shut ? INK.faded : INK.sheet, border: props.shut ? `1px solid ${INK.faded}` : undefined, pointerEvents: "none", zIndex: 1 }}>
       {props.says}
     </span>
   );
@@ -1173,6 +1186,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : (props.page ?? "t:map");
   const about = [who ?? props.boss ?? "", paysTrophy(s) ? "pays a trophy" : ""].filter((x) => x !== "").join(", ");
   const tip = useSaid({ title: about === "" ? word : `${word}: ${about}`, line });
+  const read = useRead();
   const b = props.room.box;
   const look: CSSProperties = {
     position: "absolute",
@@ -1200,7 +1214,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // mark drew an 11 px glyph that read as an hourglass.
   const pays = paysTrophy(s) ? <PayMark size={Math.max(PAY_MARK_LEAST, Math.round(b.h * 0.62))} /> : null;
   const size = Math.max(14, Math.round((props.hit === undefined ? b.h : Math.min(b.w, b.h)) * 0.72));
-  const plate = who === null ? null : plateAt(plateSays(who), b, size);
+  const plate = who === null ? null : plateAt(plateSays(who), b, size, read(PLATE.px));
   const sign = <Glyph name={props.glyph} size={size} title={word} />;
   const glyph = (
     <>

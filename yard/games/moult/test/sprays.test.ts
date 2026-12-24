@@ -1,5 +1,6 @@
 // The Vinegaroon's question is whether to hit it this turn: whatever of hers hits it, the Shell she wears as that turn ends
-// does not count double in the next, and what its sign says as she ends the turn is what she then has.
+// does not count double in the next, and what its sign says as she ends the turn is what she then has. While its tail
+// is up it is so whatever she does to it.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -11,9 +12,9 @@ const enc = (state: GameState) => {
   if (state.screen.screen !== "encounter") throw new Error("the fight is over");
   return state.screen.enc;
 };
-/** Courser and Vinegaroon, her deck this one card, or as many of the other, and so much Shell on her. */
+/** Courser and Vinegaroon (seed 6: it claws on turn 1), her deck this one card, or as many of the other, and so much Shell on her. */
 function facing(card: string, shell = 60, other = card): GameState {
-  const state = newRun(game, { seed: seed(4), difficulty: "regular", deck: Array.from({ length: 10 }, (_, i) => ({ card: i % 2 === 0 ? card : other, upgraded: false })) } as never);
+  const state = newRun(game, { seed: seed(6), difficulty: "regular", deck: Array.from({ length: 10 }, (_, i) => ({ card: i % 2 === 0 ? card : other, upgraded: false })) } as never);
   state.run.act = 3 as never;
   startEncounter({ game, state, log: createLog(false) }, { caseId: "a3_kennels" as never, soured: false, street: null });
   Object.assign(enc(state).player, { energy: 9, block: shell });
@@ -31,7 +32,7 @@ function play(state: GameState, at: string, card?: string): GameState {
 const sign = (state: GameState): string => {
   const { screen } = observe(game, state);
   if (screen.view !== "encounter") throw new Error("the fight is over");
-  return screen.enemies.find((e) => e.enemy === ("vinegaroon" as never))!.traits!.map((t) => t.id as string).find((id) => id === "unhit" || id === "sprayed")!;
+  return screen.enemies.find((e) => e.enemy === ("vinegaroon" as never))!.traits!.map((t) => t.id as string).find((id) => id === "unhit" || id === "sprayed" || id === "tailUp")!;
 };
 const ended = (state: GameState): GameState => {
   const done = step(game, state, legalActions(game, state).find(({ action }) => action.t === "endTurn")!.action);
@@ -53,6 +54,14 @@ function climbs(state: GameState): GameState {
   return done.state;
 }
 
+/** What the Vinegaroon is about to do, whatever its order says; the Courser stops and looks, so that some of her shell is left. */
+function about(state: GameState, move: "claws" | "lifts"): GameState {
+  const now = structuredClone(state);
+  enc(now).enemies.find((e) => e.enemy === ("vinegaroon" as never))!.intent = { action: move as never, hesitate: false };
+  enc(now).enemies.find((e) => e.enemy === ("courser" as never))!.intent = { action: "looks" as never, hesitate: false };
+  return now;
+}
+
 describe("The Vinegaroon", () => {
   it("lets her shell be while it is not hit, whoever else is", () => {
     expect(next(facing("cut"))).toMatchObject({ said: "unhit", double: true });
@@ -67,8 +76,8 @@ describe("The Vinegaroon", () => {
   it("does not answer what lands once she has ended her turn", () => {
     // Hold of a Leg hits as it is played, and takes 6 more as every turn ends.
     const held = next(play(facing("grip"), "vinegaroon")).state, before = enc(held).enemies.find((e) => e.enemy === ("vinegaroon" as never))!.hp;
-    enc(held).player.block = 60;
-    const after = next(held);
+    enc(held).player.block = 90;
+    const after = next(about(held, "claws"));
     expect(enc(after.state).enemies.find((e) => e.enemy === ("vinegaroon" as never))!.hp).toBeLessThan(before);
     expect(after).toMatchObject({ said: "unhit", double: true });
   });
@@ -81,12 +90,35 @@ describe("The Vinegaroon", () => {
   });
 
   it("begins again each turn, and takes nothing from the moult of the turn it is hit in", () => {
-    const ripe = next(facing("cut", 90)).state;
+    const ripe = about(next(facing("cut", 150)).state, "claws");
     const view = (s: GameState) => (observe(game, s).screen as unknown as { mech: { moult: MoultView } }).mech.moult;
     enc(ripe).player.energy = 9;
     const hit = play(ripe, "vinegaroon");
     expect([sign(ripe), sign(hit), view(hit).old]).toEqual(["unhit", "sprayed", view(ripe).old]);
     const pale = next(hit);
-    expect([pale.double, sign(pale.state)]).toEqual([false, "unhit"]);
+    expect([pale.double, sign(about(pale.state, "claws"))]).toEqual([false, "unhit"]);
+  });
+
+  describe("with its tail up", () => {
+    const up = (card = "cut"): GameState => about(facing(card), "lifts");
+
+    it("sprays as her turn ends, whoever she hit in it, and its sign says so before", () => {
+      expect(next(up())).toMatchObject({ said: "tailUp", double: false });
+      expect(next(play(up(), "courser"))).toMatchObject({ said: "tailUp", double: false });
+      expect(next(play(up(), "vinegaroon"))).toMatchObject({ said: "sprayed", double: false });
+    });
+    it("does so for the one turn: what she still wears at the end of the next counts double", () => {
+      const wet = next(up()).state;
+      enc(wet).player.block = 150;
+      expect(next(about(wet, "claws"))).toMatchObject({ said: "unhit", double: true });
+    });
+    it("takes nothing from a moult she makes before her turn ends", () => {
+      const might = (state: GameState) => { const { screen } = observe(game, state); return ((screen as Extract<typeof screen, { readonly view: "encounter" }>).mech!["moult"] as unknown as MoultView).moult.might; };
+      expect(might(up())).toBe(might(about(facing("cut"), "claws")));
+    });
+    it("eats, and does not spray", () => {
+      const fed = play(up("chew"), "vinegaroon");
+      expect(next(fed)).toMatchObject({ double: true });
+    });
   });
 });

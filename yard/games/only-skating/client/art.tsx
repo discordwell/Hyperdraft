@@ -41,6 +41,14 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
 
+/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them. */
+const CUT_OUT: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
+);
+export const CUT_OUTS: readonly string[] = Object.keys(CUT_OUT).sort();
+/** A foe cut out, by the figure he is. */
+export const cutOut = (foe: string): string => `foe/${finalIdOf(foe) ?? foe}`;
+
 /** The finals this client names, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
@@ -155,7 +163,7 @@ const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg
 
 export const art: ArtTable = {
   // A spot's backdrop is built, never painted: with no 3D it is its country's plate.
-  picture: (key) => FINALS[flatPlate(key).replaceAll("/", ".")] ?? null,
+  picture: (key) => FINALS[flatPlate(key).replaceAll("/", ".")] ?? CUT_OUT[key] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key): Drawn => {
@@ -190,7 +198,7 @@ export const stage: StageTable = {
   },
   // A hit flashes one frame of bone; a beaten foe prints out of register and is gone.
   // A boss comes to a stop that is felt.
-  looks: (key) => ({ hit: "flash", defeat: "split", ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
+  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const }), ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
   // Every backdrop is its picture: a place's vigil final, or its stand-in drawn.
   backdrop: (key) => ({ picture: key }),
   pool: "rings",

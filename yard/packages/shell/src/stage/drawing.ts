@@ -5,6 +5,7 @@
 
 import { askFor, hasLanded } from "../art/coming.ts";
 import type { ArtTable, StageFigure } from "../game.ts";
+import { keepPainted } from "./graphics.ts";
 
 /** Where a figure sits in its drawing, in the drawing's pixels. */
 export type Measured = {
@@ -53,9 +54,10 @@ export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1
       const c = document.createElement("canvas");
       c.width = Math.max(1, Math.round((img.naturalWidth || 100) * k));
       c.height = Math.max(1, Math.round((img.naturalHeight || 200) * k));
-      const g = c.getContext("2d");
-      if (mirrored) g?.setTransform(-1, 0, 0, 1, c.width, 0);
-      g?.drawImage(img, 0, 0, c.width, c.height);
+      keepPainted(c, (g) => {
+        if (mirrored) g.setTransform(-1, 0, 0, 1, c.width, 0);
+        g.drawImage(img, 0, 0, c.width, c.height);
+      });
       resolve(c);
     };
     img.onerror = () => {

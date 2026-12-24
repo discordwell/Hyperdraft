@@ -15,7 +15,7 @@ import { Fence } from "../Fence.tsx";
 import { Rest } from "../Rest.tsx";
 import { Study } from "../Study.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
-import { CountPips, Fact } from "../parts.tsx";
+import { Fact } from "../parts.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { OFF_DUTY_PAGE, OFF_DUTY_SYM } from "../Calendar.tsx";
 import type { DayOffKind } from "./places.ts";
@@ -28,8 +28,9 @@ import { dayOffPlace } from "./places.ts";
  */
 export const PADLOCK_WHY: Readonly<Record<string, string>> = {
   // The words build's cold look (2026-12-09): on day 2, just back from the cold open's case, "once you've followed a lead
-  // this act" read as if he had not; the cold open is no lead.
-  "No day off until you have followed a lead after the cold open": "Follow a lead from the map first.",
+  // this act" read as if he had not; the cold open is no lead. A player (2026-12-23) read "Follow a lead first" as "and then
+  // today": a day off is a day of its own.
+  "No day off until you have followed a lead after the cold open": "Go out on a lead first. A day off takes a whole day of its own.",
   "No day off two days running": "You can't take a day off two days running.",
 };
 
@@ -54,8 +55,8 @@ export type DayOffFacts = {
   readonly off: DayOffKind;
   readonly key: string | null;
   readonly sym: "heal" | "upgrade" | "coin";
-  /** The number beside its symbol: the heal, the upgrades, your gold. */
-  readonly n: string;
+  /** The number beside its symbol: the heal, the upgrades. The shop has none: his purse there read as its price (12-23). */
+  readonly n: string | null;
   readonly title: string;
   readonly line: string;
   readonly whyNot: string;
@@ -90,12 +91,12 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
         : `${place}. You heal ${heal} HP.`
       : off === "study"
         ? `${place}. ${study === null ? "Upgrade cards." : `Upgrade ${study} ${study === 1 ? "card" : "cards"}.`}`
-        : `${place}. Buy cards and relics, or get rid of a card. You have ${obs.run.gold} gold.`;
+        : `${place}. Buy cards and relics, or get rid of a card.`;
   return {
     off,
     key,
     sym: OFF_DUTY_SYM[off],
-    n: off === "rest" ? `+${heal}` : off === "study" ? (study === null ? "" : String(study)) : String(obs.run.gold),
+    n: off === "rest" ? `+${heal}` : off === "study" ? (study === null ? "" : String(study)) : null,
     title: TITLE[off],
     // The owner, 2026-12-06: a day off is looked at before it is taken.
     line: `${line} ${off === "rest" ? "It takes" : off === "study" ? "Looking is free, but your first upgrade takes" : "Looking is free, but buying something or taking out a card takes"} today and one of your days off.`,
@@ -168,6 +169,8 @@ export function DayMark(props: { readonly off: DayOffKind; readonly taken: boole
         {closed}
       </span>
     );
+  // The Fence's own symbol is a dollar: alone in its frame under his hands it read as a slot to pay into.
+  if (!props.taken && props.off === "fence") return null;
   return (
     <span className="day-mark" data-day-mark={props.taken ? "taken" : "look"}>
       <Fact
@@ -195,7 +198,7 @@ export function LookBack() {
 /** The heal Rest gives, before it is taken: the scene, the heal, BACK and REST. */
 function RestLook(props: { readonly frame: Frame }) {
   const d = useDayOff("rest");
-  const heal = Number(d.n.slice(1));
+  const heal = Number(d.n?.slice(1));
   return (
     <Rest frame={props.frame} heal={heal} look>
       <span className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
@@ -243,21 +246,15 @@ export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Fr
 }
 
 /**
- * The days off that can still be taken in the act as pips (rule 109): one the days left have no room for is not his to
- * spend and is not drawn. The last of them is marked on a day when going out on a lead would lose it, and its words say
- * which leads would.
+ * How many days off can still be taken in the act (rule 109: one the days left have no room for is not his to spend), where
+ * the days are chosen: beside the map's row of days, and on the calendar in the office. In red on a day when going out on a
+ * lead would lose him one, its words say which. Regression (a player's first half hour, 2026-12-23): how many were left was
+ * written nowhere but in the shop.
  */
-export function DaysOffPips(props: { readonly board: BoardView }) {
+export function DaysOff(props: { readonly board: BoardView; readonly size: number; readonly ground: "paper" | "dark" }) {
   const { offDutyUsable: usable, offDutyLosers: losers, leads } = props.board;
+  const loses = losers.length > 0;
   const keep = leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`);
-  const line = losers.length === 0 ? "" : keep.length === 0 ? "Take one today, or you lose one: the days run out." : `Take one today or follow ${keep.join(" or ")}. Any other lead loses you one: the days run out.`;
-  return (
-    <CountPips
-      on={usable}
-      of={usable}
-      goes={losers.length === 0 ? 0 : 1}
-      tip={{ page: "t:off-duty", title: `${usable} ${usable === 1 ? "day" : "days"} off left`, line }}
-      data={{ "off-duty-left": usable }}
-    />
-  );
+  const line = !loses ? "Resting, studying and shopping take a whole day each." : keep.length === 0 ? "Take one today, or you lose one: the days run out." : `Take one today or follow ${keep.join(" or ")}. Any other lead loses you one: the days run out.`;
+  return <Fact sym="dayOff" n={usable} size={props.size} tone={loses ? "hot" : props.ground === "dark" ? "paper" : "ink"} tip={{ title: `${usable === 0 ? "No" : usable} ${usable === 1 ? "day" : "days"} off left`, line }} data={{ "off-duty-left": usable, ...(loses ? { "loses-one": "true" } : {}) }} />;
 }
