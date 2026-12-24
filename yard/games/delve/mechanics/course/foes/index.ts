@@ -553,6 +553,13 @@ export function shutBy(c: CourseState, block: number): FoeRef | null {
   return by === undefined ? null : Number(by[0]);
 }
 
+/** The question a foe of the fight asks, with the numbers it has now (foe.ts `says`, `strikesFor`). */
+export function saysNow(es: EncSim, c: CourseState, e: Pick<EnemyState, "uid" | "enemy">): string | null {
+  const me = c.foes?.[e.uid], enemy = questionOf(c, e);
+  const n = me?.n === undefined || FOES[keyOf(enemy)]?.strikesFor !== true ? me?.n : ctxOf(es, c, e.uid as unknown as FoeRef, me).lands(me.n);
+  return saysOf(enemy, es.run.difficulty === "hard", n, me?.at);
+}
+
 /** What the page sees of a foe's question (types.ts `FoeAsk`); nothing for a foe that asks none. */
 export function askOf(c: CourseState, uid: FoeRef): Omit<FoeState, "own"> | Record<string, never> {
   const me = c.foes?.[uid];

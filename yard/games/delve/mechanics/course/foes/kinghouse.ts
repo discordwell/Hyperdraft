@@ -31,10 +31,15 @@ export function feetAt(len: number, turn: number): readonly [number, number] {
 /** The turns of steps it has made. */
 const stepped = ({ me }: FoeCtx): number => Number(me.own?.["stepped"] ?? 0);
 
+/** What each foot strikes for the next time it steps: its rule says it on every turn, also where it lies or has yet to come near. */
+function weighs(x: FoeCtx): void {
+  x.me.n = stepOf(x.hard, stepped(x));
+}
+
 /** Its shadow falls on the two blocks it steps on next. */
 function looms(x: FoeCtx): void {
   const [at, next] = feetAt(x.c.len, stepped(x));
-  Object.assign(x.me, { at, next, n: stepOf(x.hard, stepped(x)) });
+  Object.assign(x.me, { at, next });
 }
 
 const under = (c: CourseState, block: number): Built | undefined => c.built.find((b) => onCourse(b) && b.at <= block && block < b.at + b.width);
@@ -101,7 +106,11 @@ export const kinghouse: Foe = {
   // Where it steps is on her own blocks, in the dark as well.
   seen: true,
   has: (me) => (me.down === true ? "It lies on the ground." : me.at === undefined || me.next === undefined ? null : `Its left foot comes down on block ${me.at + 1}, then its right foot on block ${me.next + 1}.`),
-  enters: (x) => void (x.me.own = { past: 0, stepped: 0 }),
+  strikesFor: true,
+  enters: (x) => {
+    x.me.own = { past: 0, stepped: 0 };
+    weighs(x);
+  },
   // Her course may have grown since its shadow fell.
   readies: (x) => void (x.me.at !== undefined && looms(x)),
   ends: sheds,
@@ -125,11 +134,12 @@ export const kinghouse: Foe = {
   },
   after: (x) => {
     if (x.move === HOUSE_MOVES.rises) delete x.me.down;
-    if (x.me.down === true) for (const k of ["at", "next", "n"] as const) delete x.me[k];
+    weighs(x);
+    if (x.me.down === true) for (const k of ["at", "next"] as const) delete x.me[k];
     else looms(x);
   },
   // What its moves strike for in the content is its first steps.
-  blows: (x) => (x.me.n === undefined ? 0 : 2 * (x.me.n - HOUSE.step[on(x.hard)])),
+  blows: (x) => (x.me.n === undefined || x.me.at === undefined ? 0 : 2 * (x.me.n - HOUSE.step[on(x.hard)])),
   works: (x, thing) => {
     if (x.me.at === undefined || x.me.n === undefined || !onCourse(thing)) return Infinity;
     const n = x.me.n, wall = isWall(x, thing);

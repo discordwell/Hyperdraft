@@ -6,7 +6,7 @@ import type { RngKey } from "../../../packages/core/src/index.ts";
 import { enemyMaxHp, newRun, rewardCards, rollCardOffer, seed } from "../../../packages/core/src/index.ts";
 import { corePlan } from "../../../packages/wiki/src/plan/core.ts";
 import { foesSaid } from "../../../packages/wiki/src/plan/words.ts";
-import { KINGS, act3FoeId } from "../content/act3/foes.ts";
+import { HOUSE, KINGS, act3FoeId } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
 import { caseData } from "../mechanics/course/data.ts";
@@ -117,6 +117,15 @@ describe("The King's page", () => {
       "Two Blows: two blows, each as hard as his number.",
       "The Great Blow: a blow as hard as his number (reaches past your walls).",
       "Blow: a blow as hard as his number.",
+    ]);
+  });
+
+  it("says of his house what its steps strike for the first time, how they grow, and when it gets up", () => {
+    const [house] = turnsOf(act3FoeId("kinghouse")), [regular, hard] = HOUSE.step;
+    expect(house!.lines).toEqual([
+      "Turn 1, Come Nearer: it comes up to your blocks and strikes nobody.",
+      `From turn 2 on, Step: each foot strikes for ${regular} the first time, ${hard} on Hard. Each turn of steps after that strikes twice as hard as the last.`,
+      `Get Up: only in the turn after a wall has held its foot. It strikes nobody, and his menders patch up to ${HOUSE.patch[0]}, ${HOUSE.patch[1]} on Hard.`,
     ]);
   });
   it("is told so of nobody else", () => {

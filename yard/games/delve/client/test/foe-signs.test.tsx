@@ -517,6 +517,6 @@ describe("the King's walking house on the page", () => {
   it.each(["desk", "phone"] as const)("has each foot over its block with its number, struck out where a wall laid there holds it, and says then that it falls over (%s)", (box) => {
     const n = stepOf(true, 0);
     expect(seen([], box)).toEqual({ feet: [[1, "falls"], [3, "falls"]], numbers: [["stomps", n], ["stomps", n]], over: false });
-    expect(seen([{ kind: "wall", tier: 3 }], box)).toEqual({ feet: [[1, "held"], [3, "falls"]], numbers: [["trips", n], ["stomps", n]], over: true });
+    expect(seen([{ kind: "wall", tier: 5 }], box)).toEqual({ feet: [[1, "held"], [3, "falls"]], numbers: [["trips", n], ["stomps", n]], over: true });
   });
 });
