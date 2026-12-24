@@ -93,6 +93,8 @@ export function gateCleared(es: EncSim, s: CageState): boolean {
   switch (s.gate.stage) {
     case "one": {
       const uid = bring(es, s, g.risen);
+      // What he opens his door to (types.ts `GateData.with`; 2026-12-24).
+      if (g.with !== undefined) bring(es, s, g.with);
       stageTo(s, "two", turn);
       cagePort(es, null).emit("unlocked", 1, uid);
       return true;
@@ -118,6 +120,7 @@ export function afterDoors(es: EncSim, s: CageState): void {
   const g = gateOf(es);
   if (g === undefined || s.gate?.stage !== "two" || es.enc.outcome !== null || !shutIn(es, g.risen)) return;
   s.waiting = [];
+  s.inCage = [];
   if (es.enc.enemies.length > 0) leave(es, es.enc.enemies.map((e) => e.uid));
 }
 

@@ -57,6 +57,9 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   leaves: ({ who, on }) => `${who} hands ${on} out as it was. It's upgraded already.`,
   winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,
   windsLong: ({ who, n }) => `${who} winds up, and hits for ${n} the turn after next.`,
+  chainOff: ({ who, n }) => `A chain comes off ${who}, and it pushes ${n} harder.`,
+  leans: ({ who, n }) => `${who} pushes, and ${n} ${n === 1 ? "bar breaks" : "bars break"}.`,
+  breaksIn: ({ who, n }) => `The bars give, and ${who} comes at you with all it pushes: ${n}.`,
   tomorrow: ({ who }) => `${who} waits. It runs in with your next turn's first card.`,
 };
 

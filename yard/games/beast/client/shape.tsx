@@ -65,8 +65,10 @@ export type EndOffer = {
   readonly key: ActionKey;
   /** The pack's own name for it (`endTurnNames[key]`): "End turn", "End turn: shut the door on two", "End turn: hold the door (take 4)", "End turn: the cage bursts (2 get out)". */
   readonly name: string;
-  /** What the door does: nothing (the cage is empty), shuts (the bars hold, or he holds it), or bursts. */
-  readonly does: "none" | "shut" | "burst";
+  /** What the door does: nothing (the cage is empty), shuts (the bars hold, or he holds it), or bursts. `holds`: only what stays in the cage is in there (`stays`), and it is kept in. */
+  readonly does: "none" | "shut" | "burst" | "holds";
+  /** What stays in the cage whatever the door does (SCP-2317, 2026-12-24): how many bars it breaks at this end, what it `hits` for past them as they burst, before his Block, and whether one more chain then comes off it. */
+  readonly stays?: { readonly name: string; readonly breaks: number; readonly hits: number; readonly loosens: boolean };
   /** The health holding costs (Block does not stop it); 0 for any end that is not `hold`. */
   readonly takes: number;
   /**
@@ -744,6 +746,8 @@ export const GLYPHS = [
   "hit", "cut", "noBars", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and the keys on his ring
   "swing", "key",
+  // 2026-12-24: a chain that comes off SCP-2317
+  "chain",
   // 2026-12-22: a move that takes Fright off the thing itself (SCP-914 on 1:1)
   "mend",
   // a thing that holds some of his cards
@@ -819,6 +823,9 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   leaves: "raised",
   winds: "winds",
   windsLong: "winds",
+  chainOff: "chain",
+  leans: "cut",
+  breaksIn: "hit",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };

@@ -93,6 +93,10 @@ export type Foe = {
   readonly pushes?: (x: FoeFold) => number;
   /** Whom it makes push half as hard while it is in the cage, by uid, given each push in there as it stands without that half, in the order they ran in. A push is halved once at most, whatever halves it. */
   readonly halves?: (x: FoeSelf & { readonly caged: readonly { readonly uid: number; readonly push: number }[] }) => number | null;
+  /** It is in the cage for good, from the moment it comes in (`enters` puts it there): its push is asked of the bars at every door, and no door shuts it in, no burst lets it out and no Fright, noise or calm reaches it (2026-12-24). */
+  readonly stays?: true;
+  /** The bars were short, and it is one that `stays`: what it does to him as they give, `push` what it pushes with. */
+  readonly breaksIn?: (x: FoeCtx, push: number) => void;
   /** Whether it leans on the bars from outside while something is in the cage: its push is then in the cage's. Asked while it is loose. */
   readonly outside?: (x: FoeSelf) => boolean;
 

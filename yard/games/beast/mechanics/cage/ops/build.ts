@@ -39,7 +39,7 @@ import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CagePort, CageState, CardInfo, PoolCardEv, RuleCtx, ThingView } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { cageOps } from "../data.ts";
-import { holdPrice, holdRefused, short } from "../rules.ts";
+import { NOBODY_TO_SHUT, holdPrice, holdRefused, short, shutsOn } from "../rules.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../tuning.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
@@ -161,11 +161,11 @@ type Bout = { readonly two: readonly [ThingView, ThingView]; readonly off: numbe
  * Cage Match, fought on the state: one fight, or one after another until only one still pushes; each leaves one fewer that
  * does. Who fights next is the two that push hardest, the harder first, and on a tie the ones that ran in first.
  */
-function fightOut(s: CageState, kit: Pick<RuleKit, "caged" | "pushOf">, on: boolean): Bout[] {
+function fightOut(s: CageState, kit: Pick<RuleKit, "inside" | "pushOf">, on: boolean): Bout[] {
   const { off } = stateOf(s);
   const out: Bout[] = [];
   do {
-    const up = kit.caged().map((th) => ({ th, push: kit.pushOf(th) })).filter((x) => x.push > 0);
+    const up = kit.inside().map((th) => ({ th, push: kit.pushOf(th) })).filter((x) => x.push > 0);
     up.sort((a, b) => b.push - a.push);
     const [a, b] = up;
     if (a === undefined || b === undefined) break;
@@ -176,7 +176,7 @@ function fightOut(s: CageState, kit: Pick<RuleKit, "caged" | "pushOf">, on: bool
 }
 
 /** The fights Cage Match would make now, the state left as it is: its card's number and the page's marks read them. */
-export function boutsNow(s: CageState, kit: Pick<RuleKit, "caged" | "pushOf">, on: boolean): readonly Bout[] {
+export function boutsNow(s: CageState, kit: Pick<RuleKit, "inside" | "pushOf">, on: boolean): readonly Bout[] {
   const st = stateOf(s);
   const was = st.off;
   st.off = { ...was };
@@ -189,7 +189,7 @@ export function boutsNow(s: CageState, kit: Pick<RuleKit, "caged" | "pushOf">, o
 
 function brawl(w: WordAct, on: boolean): void {
   const bouts = fightOut(w.s, w.kit, on);
-  if (bouts.length === 0) return w.port.emit("build:noBrawl", w.kit.caged().length);
+  if (bouts.length === 0) return w.port.emit("build:noBrawl", w.kit.inside().length);
   for (const { two, off } of bouts) {
     for (const th of two) w.port.emit("build:brawl", off, th.uid);
     w.port.block(off);
@@ -219,7 +219,7 @@ function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number
       return n * stateOf(s).out;
     // The health a door held now would cost: none where the bars hold, or the cage is empty.
     case "holdNow":
-      return s.inCage.length === 0 || kit.short() === 0 ? 0 : holdingAt(s, n, () => holdPrice(s, port, ctx));
+      return shutsOn(s) === 0 || kit.short() === 0 ? 0 : holdingAt(s, n, () => holdPrice(s, port, ctx));
     default:
       return null;
   }
@@ -230,7 +230,7 @@ function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number
  * and a short door is held only where holding it is offered (rules.ts `holdRefused`). index.ts `canPlay` reads it once the integrator wires it; the word says the same where it is played.
  */
 export function holdNowRefusal(s: CageState, port: CagePort, ctx: RuleCtx, n = 0): string | null {
-  if (s.inCage.length === 0) return "the cage is empty: there is no door to shut";
+  if (shutsOn(s) === 0) return s.inCage.length === 0 ? "the cage is empty: there is no door to shut" : NOBODY_TO_SHUT;
   if (short(s, port, ctx) === 0) return null;
   if (ctx.t.door !== "held") return "the bars are short, and the door cannot be held in this fight";
   const why = holdingAt(s, n, () => holdRefused(s, port, ctx, true));

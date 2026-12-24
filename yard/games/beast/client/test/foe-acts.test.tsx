@@ -208,7 +208,7 @@ describe("how a thing stands while its rule holds it so", () => {
 
   // 2026-12-22: only the signs over the Doorman's head said what he does next; he stood the same before a small hit and his hardest.
   it("says the Doorman's next move, in each of his forms, and nothing once he is in the cage", () => {
-    for (const k of ["gate_one", "gate_two", "gate_fire"] as const) {
+    for (const k of ["gate_one", "gate_two", "gate_chains", "gate_fire"] as const) {
       const { opener, moves } = ACT_THREE_THINGS[k] as (typeof ACT_THREE_THINGS)["gate_two"];
       for (const m of [...(opener ?? []), ...moves]) {
         expect(DOORMAN_READY[m.name], m.name).toBeDefined();

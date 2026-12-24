@@ -44,7 +44,7 @@ import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { THINGS, windUpIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
-import { WAYS } from "./ways.ts";
+import { WAYS, wentPast } from "./ways.ts";
 import { atTheDoor, hardBlowOf, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
@@ -295,16 +295,18 @@ const GATE_CHAIN = {
   kept: KEPT,
 } as const;
 
-/** His second form, for each way he comes (ways.ts). A way stands on the first's until it has its own. */
-export const RISEN: Readonly<Record<GateWay, EnemyId>> = { queue: foeId("gate_two"), chains: foeId("gate_two"), fire: foeId("gate_fire") };
+/** His second form, for each way he comes (ways.ts). */
+export const RISEN: Readonly<Record<GateWay, EnemyId>> = { queue: foeId("gate_two"), chains: foeId("gate_chains"), fire: foeId("gate_fire") };
+/** What he opens his door to as he comes back. */
+const COMES_WITH: Partial<Readonly<Record<GateWay, EnemyId>>> = { chains: foeId("scp_2317") };
 /** Only the first way's lets in who waits at the gate, so in no other does anybody wait there. */
-const letsIn = (way: GateWay): boolean => RISEN[way] === RISEN.queue;
+const letsIn = (way: GateWay): boolean => way === "queue";
 
 /** The Front Gate's own case, whose picture all three ways stand before. */
 const GATE = caseId(`${PREFIX}a3_gate`);
 
 /** What the gate's chain brings in beyond its first wave, for the art plan's rooms (`ACT_THREE_CAST`). */
-const gateChainKinds = (way: GateWay): readonly EnemyId[] => [RISEN[way], GATE_CHAIN.door, GATE_CHAIN.part, GATE_CHAIN.terminal, GATE_CHAIN.portal, GATE_CHAIN.spider];
+const gateChainKinds = (way: GateWay): readonly EnemyId[] => [RISEN[way], ...(COMES_WITH[way] === undefined ? [] : [COMES_WITH[way]!]), GATE_CHAIN.door, GATE_CHAIN.part, GATE_CHAIN.terminal, GATE_CHAIN.portal, GATE_CHAIN.spider];
 
 // ---- the cases ----------------------------------------------------------------------------------------------------------
 
@@ -340,7 +342,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
     ...(slips.length === 0 ? {} : { slips: slips.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], comes: p.comes } }),
+    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), comes: p.comes } }),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
@@ -394,7 +396,7 @@ const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) 
 const FLAGS: readonly FlagDef[] = [
   ...ACT_THREE_PIECES.filter((p) => p.kind === "hard").map((p) => {
     const what = foeName(p.things[0]);
-    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
+    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: wentPast(what) };
   }),
   // 2026-12-22, a reader of the wiki: these two stand on its open page of what a run remembers, under Act 1, since no case
   // of an act sets them (the kit's flags page), and they told the whole of what waits behind the Doorman. So their words say

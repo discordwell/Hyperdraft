@@ -251,7 +251,7 @@ describe("the hard rooms walked past, in the bar", () => {
     expect(hard.length).toBeGreaterThan(0);
     // A4 (2026-12-19): every act's flag says it in one phrase, the Yard having no stairs.
     expect(CLIMBS).toBe("waits for you with the Doorman");
-    for (const f of hard) expect(game.content.flags[f]?.meaning, f).toMatch(/, and it waits for you with the Doorman\.$/);
+    for (const f of hard) expect(game.content.flags[f]?.meaning, f).toContain(`, and it ${CLIMBS}, if he comes with everything you walked past.`);
     expect(walksPastLine(2, "Hard fight")).toContain(`what is in them ${CLIMBS}.`);
     expect(behindTip(1, true).line).toContain(CLIMBS);
   });

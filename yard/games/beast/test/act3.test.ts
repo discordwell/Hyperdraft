@@ -864,7 +864,7 @@ describe("A Hundred Days at the gate (LN746)", () => {
   // and the cage's rule says it of every cell, naming no thing, since the manual quotes it before Act 2.
   it("is said in the traits of both of the Doorman's forms, SCP-3125's part and the spider entity, and in the cage's rule", () => {
     const card = joined.content.cards[kindId("hundred_days")]!.name;
-    for (const k of ["gate_one", "gate_two", "scp_3125", "spider"] as const) {
+    for (const k of ["gate_one", "gate_two", "gate_chains", "gate_fire", "scp_3125", "spider"] as const) {
       const traits = joined.content.enemies[foeId(k)]!.traits ?? [];
       expect(traits, k).toContainEqual(expect.objectContaining(HUNDRED_DAYS_ON[k]));
       expect(HUNDRED_DAYS_ON[k].says, k).toContain(card);

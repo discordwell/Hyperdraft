@@ -31,7 +31,7 @@ import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
 import { BAG, CORNERED, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
-import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
+import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
@@ -387,10 +387,11 @@ function placesOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly
  * Every home on the stage, in the order the things came in: every thing of the page's fight, loose, in the cage and shut,
  * by uid (a fight's things are dealt in board order, and one that comes in later stands to their right). The homes are
  * the page's whole fight from its first frame, so a figure stands where it ends from the moment it is drawn (the input
- * loop's start spec at motion off, round 1, 2026-12-11: the first thing stood in a roster of one, then moved).
+ * loop's start spec at motion off, round 1, 2026-12-11: the first thing stood in a roster of one, then moved). What is in
+ * the cage for good has none: it stands where the cage does (chained.tsx).
  */
 export function rosterOf(m: Pick<Model, "obs" | "shown" | "view">): readonly number[] {
-  return [...new Set<number>(placesOf(m).map((x) => x.uid))].sort((a, b) => a - b);
+  return [...new Set<number>(placesOf(m).flatMap((x) => (staysIn(x.enemy) ? [] : [x.uid])))].sort((a, b) => a - b);
 }
 
 // ---- where things stand ------------------------------------------------------------------------------------------------
@@ -1141,6 +1142,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         // What he does next, on his body as well as over his head.
         case "gate_one":
         case "gate_two":
+        case "gate_chains":
         case "gate_fire": {
           const next = standing(m).find((e) => (e.uid as unknown as number) === uid)?.intent;
           return x.inCage || next == null || next.hesitate ? null : (DOORMAN_READY[next.name] ?? null);
