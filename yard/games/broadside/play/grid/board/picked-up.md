@@ -18,6 +18,7 @@ The owner, 2026-12-24, for every game: "we should show highlights of the accepta
 ## 3. Its own middle decides, wherever it was taken
 - Card: the thing hangs with its middle at the pointer. A finger has it over itself, up to 70 points, rising as it leaves the hand: `hangs`, `placeOf` (B). Within the hand nothing is a place, for some lie under the cards.
 - Ship: taken at any drawn point (`bodyUnder`, `whoAt`).
+- His first and last third: the end first, and with the ship taken up again in the same turn the bay on that side (`before`). Not to lose: without it no hand can order those bays while the end is in reach.
 - Not to lose: whatever is drawn over a finger must be drawn where `hangs` says it is. No name of a place at a carried card: it lay on the sign and on the bays beside it.
 
 ## 4. Let go elsewhere it goes home and nothing is spent
@@ -26,7 +27,7 @@ The owner, 2026-12-24, for every game: "we should show highlights of the accepta
 ## What proves it: grid/board/held.check.mjs, by name
 - 1: "a bay that is hit next turn has its red dashes", "the box of a ship that is taken up"
 - 2: "a card that is held over its place", "a ship that is held lies already", "one of hers held over a space"
-- 3: "what a finger carries goes", "a finger: any point of a ship", "the mouse: any point of a ship"
+- 3: "what a finger carries goes", "a finger: any point of a ship", "the mouse: any point of a ship", "goes to that end, taken up"
 - 4: "the mouse: what missed", "a finger: what missed", "a card dropped on nothing", "the right button puts down"
 - grid/shadow/mouse.check.mjs plays with real presses; its finger looks at where the thing hangs, not at itself.
 - They read colours: the dashes test counts red points (over 190, under 110, under 130). New colours need new limits there.
