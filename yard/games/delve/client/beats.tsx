@@ -1121,7 +1121,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "cardGained":
     case "relic":
       // What a keepsake makes as the next fight opens is no prize, though the step began on the page of prizes.
-      return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.level ?? "light", nightFalls(at.before, at.obs)) : handedBeats(e, at);
+      return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.obs, at.level ?? "light") : handedBeats(e, at);
     case "cardUpgraded":
       return raiseBeats(e, at.before, at.level ?? "light");
     case "cardRemoved":
@@ -1186,7 +1186,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return nightFalls(at.before, at.obs) && at.level !== "off" ? [{ beat: "cut", same: true }, { beat: "hold", ms: CUT - NIGHT_MORE }] : [{ beat: "cut" }, ...bossNears(e.case, at)];
     case "day":
       // The night fell in her page's own time: nothing is left to cut to, and a press that ended it is not followed by a page that stands still.
-      return [nightFalls(at.before, at.obs) && at.level !== "off" ? { beat: "cut", same: true } : { beat: "cut" }];
+      // The next act is heard as its page comes, and no sooner (2026-12-24: it began under the page before, half a second ahead).
+      return [nightFalls(at.before, at.obs) && at.level !== "off" ? { beat: "cut", same: true } : { beat: "cut" }, ...((at.log ?? []).flatMap(flat).some((x) => x.e === "actStarted") ? [{ beat: "sound", sound: "act.deeper" } as const] : [])];
     case "encounterEnded":
     case "runEnded":
       return [{ beat: "cut" }];

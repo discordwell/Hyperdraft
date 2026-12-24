@@ -105,7 +105,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   // A morning is heard where it is seen to come, after a night at the bunk (client/nights.ts). Any other stop left is heard
   // as its page goes, and a fight that a day opens on as the fight.
   day: "silent",
-  actStarted: ["act.deeper"],
+  // Heard as the act's first page comes (client/beats.tsx, at its day).
+  actStarted: "silent",
   // The act's closing picture plays over its bed, and the next act's start is heard.
   actEnded: "silent",
   // The ending's own bed plays.
