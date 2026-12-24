@@ -18,8 +18,8 @@
 // index.ts: index.ts reads `CAGE_RULES` as it loads, so a cycle through it would read the list before it is made.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, EncSim, EnemyDef, EnemyId, EnemyUid, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
-import { blockWord, faceOf, fightOffer, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeState, IdleWhy, MadeCard, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
+import { blockWord, enemyDef, faceOf, fightOffer, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
+import type { BuiltTrophyKey, CageEnemyEv, CagePort, CageState, CageTuning, DoorPayload, FoeState, IdleWhy, MadeCard, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
 import type { Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -28,7 +28,7 @@ import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
-import { cageOps, keyStepIn, queueOf, ruleCtx, trophiesOf } from "./data.ts";
+import { cageOps, caseDataOf, keyStepIn, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import type { Behind } from "./foes/words.ts";
 import { asksText } from "./foes/words.ts";
@@ -62,7 +62,7 @@ import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
-import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
+import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, cagePush, caged, frightOf, headsOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
@@ -1220,8 +1220,11 @@ export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorFo
   return { heads, short: by, press, ...stays, hold, holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
 }
 
-/** What ending the turn does in a fight now, or null before the cage keeps a state (the dare reads it: T5 r7, S6). `spare`: the bars past the push, which a bet on a tight door reads (2026-12-22). */
-export function endForecast(es: EncSim): (DoorForecast & { readonly spare: number }) | null {
+/**
+ * What ending the turn does in a fight now, or null before the cage keeps a state (the dare reads it: T5 r7, S6). `spare`: the bars past the push, which a bet on a tight door reads (2026-12-22).
+ * `counts`: what its `heads` count as at the door (rules.ts `headsOf`), which a bet on heads reads (2026-12-24).
+ */
+export function endForecast(es: EncSim): (DoorForecast & { readonly spare: number; readonly counts: number }) | null {
   // Another defining module (a test's stand-in) keeps a state of its own, with no door to forecast.
   if (es.game.rules.mechanics.defining.rules !== CAGE_RULES) return null;
   const now = stateOf(es);
@@ -1230,7 +1233,27 @@ export function endForecast(es: EncSim): (DoorForecast & { readonly spare: numbe
   const [s, port, ctx] = [stateOf(door)!, cagePort(door, null), ruleCtx(door)];
   const push = cagePush(s, port, ctx);
   const moved = s.bars !== now.bars || push !== cagePush(now, cagePort(es, null), ctx) || s.inCage.join() !== now.inCage.join();
-  return { ...doorForecast(s, port, ctx), spare: Math.max(0, s.bars - push), ...(moved ? { then: { bars: s.bars, push, inside: s.inCage } } : {}) };
+  const f = doorForecast(s, port, ctx);
+  const counts = caged(s, port).reduce((n, th) => n + (f.press === "shut" && f.slips?.includes(th.uid) === true ? 0 : headsOf(s, th, ctx)), 0);
+  return { ...f, spare: Math.max(0, s.bars - push), counts, ...(moved ? { then: { bars: s.bars, push, inside: s.inCage } } : {}) };
+}
+
+/** The moves that bring more into a room, or back into it. */
+const BRINGS: ReadonlySet<string> = new Set<CageEnemyEv>(["call", "burn", "lays"]);
+
+/**
+ * The most heads the next door could shut in, counted as it counts them (rules.ts `headsOf`): everybody in the room and in
+ * the cage but whom no door shuts in. Null where that can still grow: more are on their way, or one of them brings more, or
+ * a card he has makes one count as two. Null too before the cage keeps a state.
+ */
+export function mostAtDoor(es: EncSim): number | null {
+  const s = es.game.rules.mechanics.defining.rules === CAGE_RULES ? stateOf(es) : null;
+  if (s === null) return null;
+  const comes = es.enc.waves.some((w) => w.came === 0 && w.due !== null) || (s.waiting?.length ?? 0) > 0 || caseDataOf(es.game, es.enc.caseId).gate !== undefined;
+  const brings = es.enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).pattern.actions.some((a) => a.effect.some((op) => op.op === "mech" && op.id === CAGE && BRINGS.has(op.ev))));
+  const port = cagePort(es, null), ctx = ruleCtx(es);
+  if (comes || brings || port.deck().some((c) => cageOps(faceOf(es.game, es.run, c.uid as CardUid)?.effect ?? []).some((o) => o.ev === "guest"))) return null;
+  return port.things().reduce((n, th) => n + (foeStays(s, th.uid) ? 0 : headsOf(s, th, ctx)), 0);
 }
 
 /** The panic in the cage as the door at this turn's end will judge it (a dare on a clean break reads it beside the door's forecast). */

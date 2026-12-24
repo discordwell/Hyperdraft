@@ -57,10 +57,11 @@ import { foePage } from "./wiki.tsx";
 import { game } from "../content/index.ts";
 import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
-import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
+import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
+import { winnable } from "../mechanics/dare/judge.ts";
 import { HIM, landsAt, plateUnder, roomOf, thingAt } from "./aim.ts";
 import { CardArrow } from "./arrow.tsx";
 import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
@@ -892,16 +893,22 @@ function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, 
   );
 }
 
-/** How many things are still in the room, as a person says it. */
-const leftWords = (left: number): string => (left <= 0 ? "Nothing is left in the room" : left === 1 ? "Only one thing is left in the room" : `Only ${numberWord(left)} things are left in the room`);
+/** How much a door can still shut in, as a person says it: how many things, or, where one of them counts as more, what they count as. */
+function leftWords(things: number, heads: number): string {
+  if (things <= 0) return "Nothing is left to shut in";
+  if (heads !== things) return `What is left to shut in counts as ${numberWord(heads)}`;
+  return things === 1 ? "Only one thing is left to shut in" : `Only ${numberWord(things)} things are left to shut in`;
+}
 
 /**
  * A dare card in the hand whose bet the room can no longer meet, marked on its corner with why behind a hover: playing it
  * takes a dare that cannot be won (round 1's first-timer, 2026-12-12). It stands above the card, as the punched tag does at
- * its other end. Regression (the fresh player, 2026-12-22): on the card it lay over the Loud number, or the name.
+ * its other end. Regression (the fresh player, 2026-12-22): on the card it lay over the Loud number, or the name. What is
+ * left is counted as the dare is judged (mechanics/dare/judge.ts `winnable`). Regression (the Mac's word probes,
+ * 2026-12-24): it stood on a dare for two over the one thing left, which counted as two, and that dare was won.
  */
-function DareNoWin(props: { readonly bet: number; readonly left: number }) {
-  const tip = useTip({ title: "This dare can't be won", line: `It bets on shutting the door on ${numberWord(props.bet)}. ${leftWords(props.left)}.` }, { focusable: false });
+function DareNoWin(props: { readonly bet: number; readonly things: number; readonly heads: number }) {
+  const tip = useTip({ title: "This dare can't be won", line: `It bets on shutting the door on ${numberWord(props.bet)}. ${leftWords(props.things, props.heads)}.` }, { focusable: false });
   return (
     <span {...tip} data-dare-no-win={String(props.bet)} role="img" aria-label="This dare can't be won" style={{ position: "absolute", left: 8, top: -TAG_ABOVE, display: "inline-flex", alignItems: "center", gap: 2, height: TAG_ABOVE + TAG_OVER, borderRadius: 9, padding: "0 6px", background: "var(--hot)", color: "var(--on-hot)", pointerEvents: "auto", zIndex: 1 }}>
       <Glyph name="dare" size={14} />
@@ -2396,7 +2403,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const dead = choice === null && !h.playable && plays.length === 0;
             const pale = !dead && choice === null && palesNow(h, takesThing(plays));
             const bet = betOf(o, h);
-            const noWin = bet !== null && bet > enc.enemies.length && !covered ? <DareNoWin bet={bet} left={enc.enemies.length} /> : null;
+            const most = dare?.next?.most ?? null;
+            const noWin = bet !== null && most !== null && !winnable({ bet }, most) && !covered ? <DareNoWin bet={bet} things={enc.enemies.filter((e) => !staysIn(e.enemy as string)).length} heads={most} /> : null;
             const face = dead ? (
               <DeadCard name={cardLabel(h)} card={h} g={played} raise={taught ? raisedOf(h, h.uid, o) : null}>
                 {drawn}

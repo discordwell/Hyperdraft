@@ -85,7 +85,7 @@ function inThere(s: CageState, port: CagePort): readonly ThingView[] {
 }
 
 /** The things in the cage a door can shut in, in the order they ran in. */
-function caged(s: CageState, port: CagePort): readonly ThingView[] {
+export function caged(s: CageState, port: CagePort): readonly ThingView[] {
   return inThere(s, port).filter((th) => !foeStays(s, th.uid));
 }
 
