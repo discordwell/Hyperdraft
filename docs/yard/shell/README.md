@@ -22,6 +22,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A hand that is read from a chair, its pictures kept | `roomyRow` and `textLeast` | [pages.md](pages.md) |
 | Words on a card that stay large whatever it costs the picture | `textLeast` with `wordsFirst` | [pages.md](pages.md) |
 | Wins in a row, his best, his last runs and what beat him | `runSaid`, and three small components on pages the game draws itself | [pages.md](pages.md) |
+| WHY DID I LOSE? on a lost run: the turn that lost it, and the one change that wins | `lookback`, one line, and a worker file of a few; `<WhyLost>` on an ending the game draws itself | [looking-back.md](looking-back.md) |
 | Where the run he left stands, under CONTINUE | nothing, or `goesOn`; `<GoesOn>` in the button of a title the game draws itself | [pages.md](pages.md) |
 | A bar, an ending or a map of the game's own, with the shell's buttons in it | `<SettingsButton>`, `<RulesButton>` and `<AgainButton>` with its drawing inside, `useCourse` for the plotted way | `src/ui/RunBar.tsx`, `Again.tsx`, `RunMap.tsx` |
 | The settings on a thing of the game's own: a lamp room, a tape deck | `views.settings`, hung with the rows and ways of `useSettings()` | [pages.md](pages.md) |
