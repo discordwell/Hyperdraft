@@ -363,6 +363,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 240 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 420 } as const] : [])], ms: 420 }),
   },
 };
+/** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
+const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
 /** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
 function movedBeats(e: Mech, at: At): readonly Beat[] {
   const thing = (e.about?.own as SpotMoved | undefined)?.thing;
@@ -370,6 +372,11 @@ function movedBeats(e: Mech, at: At): readonly Beat[] {
     // It strikes nobody, so it is a move of his own: an `attack` with no hit to land is only a step.
     const who = FIG.foe(e.about.foe as number);
     return [{ beat: "turn", who }, { beat: "pose", who, pose: STRIKES, as: "attack", ms: HAMMER }, { beat: "sound", sound: "case.floor", rate: 0.62, after: HAMMER * STRIKES_AT, dip: 6 }, hold(HAMMER * STRIKES_AT, at.level)];
+  }
+  // The Crawlers she left up eat of the steps, all at once: that is what they do in place of a bite at her.
+  if (thing === undefined && mechOf(at.before ?? null)?.line.spot.trick?.key === "a2-rubble") {
+    const up = (at.view.encounter?.enemies ?? []).filter((x) => x.hp > 0).map((x) => x.uid as number), eat = foesIn(at.before ?? at.obs).filter((x) => x.enemy === "crawler" && up.includes(x.uid as number));
+    if (eat.length > 0) return [...eat.map((x, i): Beat => ({ beat: "pose", who: FIG.foe(x.uid as number), pose: EATS, as: "idle", after: i * MEAL.apart, ms: MEAL.ms })), { beat: "sound", sound: "foe.bite", after: MEAL.taken }, { beat: "sound", ...PLACE, after: MEAL.taken }, hold(MEAL.ms, at.level)];
   }
   const own = BOSS_MOVES[mechOf(at.before ?? null)?.line.spot.trick?.key ?? ""]?.[thing ?? ""];
   if (own !== undefined) {
@@ -1110,7 +1117,10 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       if (last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.hand)) return handPays(e.delta, at);
       // Coin a foe's act takes goes over to the foe who took it: a loot's on the blow that takes it (`lootOf`), any
       // other (a fee, the strongbox) where it is taken.
-      if (e.delta >= 0 || hitAfter(cue)) return [];
+      if (e.delta >= 0) return [];
+      // Nothing is played for it, and it is counted off her purse as he strikes: an event with no beat of its own falls
+      // on the last one's start, and that was his wind-up.
+      if (hitAfter(cue)) return [{ beat: "hold", ms: 0 }];
       const took = list[i + 1];
       const paid = took !== undefined && !isBlock(took) && isMech(took, LINE, FOE_EV.paid) ? took : null;
       const by = actorAt(cue, at) ?? (paid === null ? null : newcomer(paid, at));
