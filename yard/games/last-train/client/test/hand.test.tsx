@@ -349,12 +349,15 @@ describe("the signs on a card in the hand", () => {
   it("have one meaning each", () => {
     const wearing = (glyph: string): readonly string[] => playable.filter((d) => givesOf(words(String(d.id))).some((g) => g.signs.some((s) => s.glyph === glyph))).map((d) => String(d.id)).sort();
     expect(wearing("flatcar")).toEqual(["axle_grease"]);
-    expect(wearing("hand")).toEqual(["copycow", "cut_loose", "return_ticket"]);
+    expect(wearing("hand")).toEqual(["all_change", "copycow", "cut_loose", "return_ticket", "twice_cooked"]);
     expect(gives("copycow")).toBe("hand 1, + / +");
     expect(gives("fire_drill")).toBe("guard 8, + / +");
     expect([gives("milk_it"), gives("milk_it", 1)]).toEqual(["play-line 1, + / for 1, play-line 1, +", "play-line 2, + / for 1, play-line 2, +"]);
     expect(gives("go_down_swinging")).toBe("play-line ×2, + / (play-line)");
     expect(gives("moove_over")).toBe("guard 7, move, + / move");
+    expect([gives("twice_cooked"), gives("twice_cooked", 1)]).toEqual(["upgrade 1, light 1, + / (hand 1)", "upgrade 2, light, + / (hand 1)"]);
+    expect(gives("all_change")).toBe("change / hand 1, +");
+    expect(gives("carry_on")).toBe("fire, label, + / (label)");
     const undrawn = playable.filter((d) => !/draw/i.test(words(String(d.id)))).map((d) => String(d.id));
     expect(wearing("draw").filter((id) => undrawn.includes(id))).toEqual([]);
   });

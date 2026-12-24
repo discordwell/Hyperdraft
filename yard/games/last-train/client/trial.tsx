@@ -96,7 +96,7 @@ export function doorOf(boss: Boss, from: number): GameState {
 export const wayIn = (stops: readonly { readonly id: string; readonly kind: string }[]): ActionKey => actionKey({ t: "travel", stop: stops.find((s) => s.kind === LAST_STOP)!.id }) as string as ActionKey;
 
 /** The fights that show new cards, each by its start's name, and the card its button is called by. */
-export const CARD_STARTS: Partial<Readonly<Record<StartId, CardKey>>> = { milk: "milk_it" };
+export const CARD_STARTS: Partial<Readonly<Record<StartId, CardKey>>> = { milk: "milk_it", cook: "twice_cooked" };
 const cardStarts = Object.entries(CARD_STARTS) as readonly (readonly [StartId, CardKey])[];
 const cardStart = (name: string): StartId | null => cardStarts.find(([id]) => id === name)?.[0] ?? null;
 
