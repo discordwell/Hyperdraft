@@ -322,6 +322,29 @@ export const PROOFS: Proofs = {
       const left = tugs.map((k) => press(turn(press(s, "his:", "card:c:call1")), `his:${k}`).him.orders); expect(left.sort()).toEqual([0, s.him.crew]);
     },
   },
+  "wait-strike-back": {
+    says: "no", shows: "a Corvette of hers sent at a Corvette of his at her side, a gun of his that bears on her, and Fighters of his in her way: with the card and without it",
+    run() {
+      const s = duel([0, -7, 0]); s.him.bays[4] = gun(); const his = out(s, s.him, "corvette", at(s, 0, -2), "me"), flight = out(s, s.him, "fighters", at(s, 4, 0)), hers = out(s, s, "corvette", at(s, 2, -3)); s.hand = [{ uid: "w", id: "wait" }] as State["hand"];
+      const sent = press(s, "his:fire", `send:${hers}:${his}`), as = ends(sent), waits = ends(press(sent, "card:w:me")), n = (r: After, to: string) => hit(r.events, to).length, why = (r: After, id: string) => r.events.find((e) => e.t === "gone" && e.id === id)?.why;
+      expect(n(as, "me")).toBeGreaterThan(0); expect(n(waits, "me")).toBe(0); expect(n(waits, his)).toBeGreaterThan(0); expect(n(waits, hers)).toBe(0); expect([why(as, flight), why(waits, flight)]).toEqual([undefined, "crushed"]);
+    },
+  },
+  "wait-great": {
+    says: "no", shows: "he goes on with a swing he has ordered, and a mine of his lies on her way, both with the card laid",
+    run() {
+      const s = duel([0, -7, 0]); const [x, y] = at(s, 4, 0); s.torps.push({ id: s.next++, kind: "mine", card: "mine", x, y, face: 0, mine: 0, n: 4, run: 0, turns: 0, hull: 1 } as Torpedo); out(s, s.him, "corvette", at(s, 0, 5)); s.hand = [{ uid: "w", id: "wait" }] as State["hand"];
+      const was = [s.him.x, s.him.y], r = ends(press(s, "his:wheel:1", "card:w:me")); expect([r.state.him.x, r.state.him.y]).not.toEqual(was); expect(r.state.him.helm).not.toBeNull(); expect(hit(r.events, "me").length).toBe(1);
+    },
+  },
+  "wait-again": {
+    says: "yes", shows: "two of the card, a Corvette of his at her side: laid now, again in the double turn, and what it does in each",
+    run() {
+      const s = duel([0, -7, 0]), his = out(s, s.him, "corvette", at(s, 2, -2), "me"); s.hand = ["w", "v"].map((uid) => ({ uid, id: "wait" })) as State["hand"]; const first = press(s, "his:", "card:w:me"), works = (r: After) => r.events.filter((e) => e.t === "work" && e.id === his).length;
+      expect(can(first, "card:v:me")).toBe(false); const next = press(ends(first).state, "his:"); next.hand = [{ uid: "v", id: "wait" }] as State["hand"]; expect([works(ends(first)), works(ends(next))]).toEqual([0, 2]);
+      const again = ends(press(next, "card:v:me")); expect([works(again), works(ends(press(again.state, "his:")))]).toEqual([0, 2]);
+    },
+  },
   "hitrun-once": {
     says: "no", shows: "a Corvette at his side with Hit and Run laid, and the end of that turn; then the same with Again laid before it",
     run() {

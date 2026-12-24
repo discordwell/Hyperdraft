@@ -353,8 +353,10 @@ export const facing = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 2 : 
 /** In its bay it lies on her deck and goes where she goes. */
 
 // ---------------------------------------------------------------- what it does when the turn ends
+/** The other one has laid Wait for It: whatever is small on the side of the one in this chair stands where it is this turn and does nothing. A Grapple hangs on. */
+export const stilled = (s, p) => (s.him?.wait ?? 0) > 0 && p.card !== 'claw'
 /** Does it work in round i of this turn? In the first all do but those that rest, for they worked twice the turn before, and those that have done it by now (raid); in the second whoever has an order to. Again: all of them, both times. */
-const works = (s, i) => (p) => (!!s.again || (i ? !!p.twice : !p.rests)) && (!!i || !p.done)
+const works = (s, i) => (p) => !stilled(s, p) && (!!s.again || (i ? !!p.twice : !p.rests)) && (!!i || !p.done)
 /** The rounds after the first. s: either of the two great ships. */
 export const rounds = (s) => (s.again || s.ships.some((p) => p.twice) ? 1 : 0)
 /** Is there something for it to do twice, where it lies now? */
@@ -375,13 +377,13 @@ export function mark(s, p) {
 /** As the work of a turn begins: whom each ship goes on with by itself in the next one (onward) is written down anew, by what it does now. One that rests does nothing, nor does one that has done its work. If it was sent somewhere this turn, it goes on with whoever it lies at there, or with nobody; without an order it goes on with the one it worked on before.
  *  (The lead, 2026-12-24: "The game may never overrule an order." Sent to another foe while it rested, it went back to the old one.) */
 function anew(s) {
-  for (const p of s.ships) if (!p.rests && !p.done) p.last = null; else if (p.sent) {
+  for (const p of s.ships) if (!p.rests && !p.done && !stilled(s, p)) p.last = null; else if (p.sent) {
     const K = CARDS[p.card], works = p.prey == null && (K.hits || K.shoves || K.boards), f = works && !s.him && target(s, p), m = f ? { id: fid(f) } : works && s.him ? mark(s, p) : null; p.last = m ? { id: m.id, at: m.at ?? null } : null
   }
 }
 const isFlight = (f) => !!FOES[f.kind].flight
 /** The Guard Flight that stops the next hit on q, a ship of hers, or on herself, null: it lies beside the one it was sent to, and has not stopped as many this turn as it can. */
-export const guards = (s, q) => s.ships.find((p) => p.guard > 0 && (p.ward ?? null) === (q?.id ?? null) && p !== q && (q ? next1(q, p.x, p.y) : partOf(s, p.x, p.y) !== null)) ?? null
+export const guards = (s, q) => s.ships.find((p) => p.guard > 0 && !stilled(s, p) && (p.ward ?? null) === (q?.id ?? null) && p !== q && (q ? next1(q, p.x, p.y) : partOf(s, p.x, p.y) !== null)) ?? null
 /** Does a Guard Flight stop this hit of n? Then nothing of it is left. */
 export function guarded(s, q, n, by) { const p = guards(s, q); if (!p) return false; p.guard--; say({ t: 'work', id: sid(p), to: q ? sid(q) : 'me', n, how: 'guard', by: s.him && !/^[sf]\d/.test(by ?? '') ? 'him' : by }); return true }
 const flight = (p) => !!CARDS[p.card].fly
@@ -524,10 +526,10 @@ export function trail(s, f, x, y) {
 /** She has gone a space: whoever keeps a place beside her has gone with her. */
 export function along(s, comes = false) { // comes: the other great ship goes in this space as well, over whoever is carried into its way
   const g = grid(s, 'keep'), theirs = s.him ? s.him.ships.filter((p) => p.on === 'him') : [] // theirs: with her, as hers are with him
-  const going = [...s.ships.filter((q) => q.on === null), ...theirs]; for (const p of going) if (p.held) { p.keep = rel(s, p.x, p.y); g[p.y * W + p.x] ||= 40 } // held, it stays where it is, and nobody is carried onto it
+  const going = [...s.ships.filter((q) => q.on === null), ...theirs]; const stays = (p) => p.held || (theirs.includes(p) ? s.wait > 0 && p.card !== 'claw' : stilled(s, p)); for (const p of going) if (stays(p)) { p.keep = rel(s, p.x, p.y); g[p.y * W + p.x] ||= 40 } // held, it stays where it is, and nobody is carried onto it
   for (const p of going) {
     const mine = !theirs.includes(p), [a, b] = cell(s, ...p.keep), v = IN(a, b) ? g[b * W + a] : 1, [x0, y0] = [p.x, p.y]
-    if (p.held) continue
+    if (stays(p)) continue
     const at = comes && v === 3 && mine && !CARDS[p.card].fly ? [a, b] /* and the other great ship comes over it */ : near(g, a, b); if (!at) continue
     if (at[0] !== p.x || at[1] !== p.y) { [p.x, p.y] = at; say({ t: 'shove', id: sid(p), at: [...at], by: 'me' }); if (s.him) follows(s, p, x0, y0) } if (at[0] !== a || at[1] !== b || v !== 3) g[p.y * W + p.x] = mine ? 40 + s.ships.indexOf(p) : 55 + s.him.ships.indexOf(p)
   }
@@ -593,7 +595,7 @@ export function bays(s) {
   }
   for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1 && !boarded(s, b) && !sleeps(s, b)) leaves(s, b) // behind a bay that is held shut it waits until they let go (the lead, 2026-12-23)
   tube(s)
-  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.over = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; p.done = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; hooked(p); p.guard = CARDS[p.card].guards ?? 0; }
+  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.over = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; p.done = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; if (!stilled(s, p)) p.age++; if (p.held) p.held--; hooked(p); p.guard = CARDS[p.card].guards ?? 0; }
 }
 // ---------------------------------------------------------------- what she throws overboard
 /** The spaces out of one side of her that it flies through, lane by lane, the middle one first. way: that side against her face, 0 ahead, 1 starboard, 2 astern, 3 port. */
