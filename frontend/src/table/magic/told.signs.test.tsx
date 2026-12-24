@@ -2,6 +2,9 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SIGNS as car, uses as carUses, withSigns as inCar } from '../games/draft/manual';
 import { SIGNS as cloth, withSigns as onCloth } from '../games/mtg/manual';
+import { wornBy } from '../kit/signs';
+import type { Card } from './shape';
+import { Signs, TERMS } from './signs';
 import { printed } from './told';
 
 afterEach(cleanup);
@@ -34,4 +37,11 @@ it('over the words of a card stand the signs it wears on the table, and not thos
   expect(printed('Ward—Pay 2 life. (Whenever …)\nTrample')).toEqual(['trample', 'ward']);
   expect(printed('Menace (This creature can’t be blocked except by two or more creatures.)')).toEqual(['menace']);
   expect(carUses({ text: 'Destroy target creature with flying.' })).toBeFalsy();
+});
+
+// Seen on 2026-12-24: held, Attended Knight said "First strike: Hits before creatures without it" twice, from its sign and from its words.
+it('what a sign on a card means is told once, with the words of the card', () => {
+  const card = { name: 'Attended Knight', text: 'First strike', keywords: ['first strike', "can't block"] } as unknown as Card;
+  const { container } = render(<div><Signs card={card} /></div>);
+  expect(wornBy(container.firstElementChild!, [card.name, card.text, 'First strike', TERMS['First strike']], TERMS)).toEqual({ lines: ["Can't block"], terms: [] });
 });

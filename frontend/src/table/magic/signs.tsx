@@ -41,9 +41,10 @@ export const WORDS: readonly string[] = Object.keys(PATHS);
 
 /** What a sign means, for its own hover. */
 export const meaning = (word: string): string => {
-  const own = Object.keys(TERMS).find((t) => t.toLowerCase() === word);
+  const own = termOf(word);
   return own ? `${own}: ${TERMS[own]}` : word.charAt(0).toUpperCase() + word.slice(1);
 };
+const termOf = (word: string): string | undefined => Object.keys(TERMS).find((t) => t.toLowerCase() === word);
 
 /** Those of a card that have a sign. */
 export const signsOf = (card: Card | undefined): string[] => WORDS.filter((w) => card?.keywords?.includes(w) || (w === 'ward' && card?.ward));
@@ -52,5 +53,6 @@ export const SignOf = ({ word }: { word: string }) => <svg viewBox="0 0 24 24" a
 
 export function Signs({ card }: { card: Card | undefined }) {
   const words = signsOf(card);
-  return words.length ? <span className="mx-signs">{words.map((w) => <i key={w} title={meaning(w)}><SignOf word={w} /></i>)}</span> : null;
+  // On a card a word that is explained is only named: the card tells what it means, once.
+  return words.length ? <span className="mx-signs">{words.map((w) => <i key={w} title={termOf(w) ?? meaning(w)}><SignOf word={w} /></i>)}</span> : null;
 }
