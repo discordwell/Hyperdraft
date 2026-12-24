@@ -6,7 +6,8 @@ import { FULL_ENGINE, type Going, type Smoke, type Standing } from "./parts.ts";
 import { DRAW } from "../skin.tsx";
 import type { SmokeAtlas } from "./smoke-atlas.ts";
 
-const BEAT = DRIVER * Math.PI / 2;
+/** So far apart her puffs leave the stack, px of the land. */
+export const BEAT = DRIVER * Math.PI / 2;
 /** Of so many beats of her steam one shows at the stack while she is near her end. */
 const GAPS = 3;
 /** Her last: the stack gives nothing for so long after the blow, then one thin wisp rises for so long, so high (px at the train's largest size). */
@@ -19,6 +20,50 @@ export function seed(n: number) {
   let v = Math.imul(n ^ (n >>> 16), 0x7feb352d);
   v = Math.imul(v ^ (v >>> 15), 0x846ca68b);
   return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Px a ms her smoke goes on by while she stands: two puffs a second, a quarter of the steam a cruise takes. */
+const IDLES = 0.11;
+/** How many puffs are in the air at the most. */
+const PUFFS = 16;
+
+/**
+ * How far her smoke has gone, in px as the land's: by the land while she rolls, and by the clock while she stands with her
+ * fire up. A puff leaves the stack every `BEAT` of it and is as old as what has gone since; the land has drawn it out behind
+ * her only as far as that has gone since. Regression (a player's look, 2026-12-24): it all went by the land, and stood in
+ * the air as she did.
+ */
+export class Flow {
+  at = 0;
+  private way = 0;
+  /** Where the land was as each puff left. */
+  private readonly left = new Map<number, number>();
+  private moving = false;
+
+  step(g: Pick<Going, "moving" | "way" | "dt" | "rolls" | "idles">): void {
+    if (!g.moving || !this.moving) {
+      // A page that opens on her standing has her smoke straight up over her.
+      this.left.clear();
+      this.at = this.way = g.way;
+      const last = Math.floor(this.at / BEAT);
+      for (let n = last - PUFFS; n <= last; n++) this.left.set(n, g.rolls === 0 ? g.way : n * BEAT);
+      this.moving = g.moving;
+      return;
+    }
+    const [at, way, went] = [this.at, this.way, g.way - this.way];
+    const by = went < 0 || !g.idles ? went : Math.max(went, IDLES * g.dt);
+    // To the digit, so that what has never stood is drawn as the land goes.
+    this.at = by === went && at === way ? g.way : at + by;
+    this.way = g.way;
+    for (let n = Math.floor(at / BEAT) + 1; n * BEAT <= this.at; n++) this.left.set(n, way + ((n * BEAT - at) / by) * went);
+    for (const n of this.left.keys()) if (n < Math.floor(this.at / BEAT) - PUFFS || n * BEAT > this.at) this.left.delete(n);
+  }
+
+  /** How far the land has drawn puff `n` out behind her. */
+  drawn(n: number): number {
+    const left = this.left.get(n);
+    return left === undefined ? this.at - n * BEAT : this.way - left;
+  }
 }
 
 /** As many sprites as `count`, laid out anew each frame: what is not put this frame is not drawn. */
@@ -58,6 +103,7 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
   let last: { readonly way: number; readonly at: number; readonly low: boolean } | null = null;
   /** How it came the frame before; null before the first. */
   let low: boolean | null = null;
+  const flow = new Flow();
 
   /** The last of her breath, at `u` of its way: a thread that thins from the foot as it rises, and leans the way the land goes. */
   function wisp(rolls: readonly Texture[], u: number, x: number, y: number, k: number) {
@@ -74,7 +120,8 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
 
   function plume(g: Going, x: number, y: number, k: number) {
     const rolls = t.smoke[g.act];
-    const { rush, fire, way, breath } = g;
+    const { rush, fire, breath, rolls: rolling } = g;
+    const way = flow.at;
     // Near her end the puffs come thin, two beats missed after each; the last of all rise and are gone where she stands.
     // Regression (a film, 2026-12-23): at the blow that killed her the thin puffs became a full plume, and only then went out.
     const low = last?.low ?? g.low;
@@ -85,22 +132,24 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
     const wind = 1 + 0.35 * rush;
     const heat = Math.max(fire, rush * 0.56);
     // The big curls meet in a second, narrower current, rising fastest just above the funnel.
-    for (let i = 16; i >= 0; --i) {
+    for (let i = PUFFS; i >= 0; --i) {
       const id = beat - i;
       const d = way - id * BEAT;
       const u = d / length;
       if (u >= 1 || (low && id % GAPS !== 0) || (last !== null && id * BEAT > last.way)) continue;
       const rise = 1 - Math.exp(-d / 58);
       const v = seed(id + 521);
-      const dx = (d - rise * 36) * wind;
-      const dy = (rise * (41 + 12 * fire) + 0.145 * d) * (1 - 0.62 * rush);
+      // Where the land has not drawn it out it goes up, leaning on what air there is, and curls.
+      const out = flow.drawn(id), up = d - out;
+      const dx = (out - (1 - Math.exp(-out / 58)) * 36) * wind + 0.2 * up + 13 * Math.sin(id * 2.2 + up * 0.021) * clamp(up / 90);
+      const dy = ((1 - Math.exp(-d / (58 + 90 * (up / Math.max(1, d))))) * (41 + 12 * fire) + 0.145 * d) * (1 - 0.62 * rush) + 0.3 * up;
       const bend = (v - 0.5) * (12 + 26 * u) + 11 * Math.sin(id * 1.08 + u * 2.5);
       const px = x + k * dx;
       const py = y - k * (dy + bend * rise + lifts);
       const w = thin * k * (45 + 49 * rise + u * 72) * wind;
       const h = thin * k * (29 + (15 + 22 * heat) * rise + u * 64) * (0.76 + 0.45 * v);
       const opacity = breath * (0.78 + heat * 0.22) * (1 - u) ** 1.33 * clamp(d / 22);
-      const rake = (0.52 - rise * 0.32) * (1 - 0.72 * rush);
+      const rake = (0.52 - rise * 0.32) * (1 - 0.72 * rush) + 0.0042 * up * (v < 0.5 ? -1 : 1);
       const roll = rolls[Math.floor(seed(id + 427) * 3)]!;
       back.put(roll, px + 0.3 * w, py - 0.16 * h, w, h * 0.78, opacity * 0.56, -rake);
       back.put(roll, px, py, w * (0.78 + v * 0.24), h, opacity, -rake - 0.17 * (v - 0.5));
@@ -132,7 +181,7 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
       const age = cycle - n;
       const a = seed(n + j*89);
       const b = seed(n + j*89 + 93);
-      const dx = (a - 0.5) * 33 + (38 * age + 192 * age ** 2) * wind;
+      const dx = (a - 0.5) * 33 + (38 * age + 192 * age ** 2) * wind * (0.15 + 0.85 * rolling);
       const dy = (64 + b*90) * (1 - Math.exp(-age*3)) * (1 - 0.55 * rush);
       const angle = Math.atan2(-(64 + b*90)*3*Math.exp(-age*3)*(1-0.55*rush), (38+384*age)*wind);
       const power = clamp(heat * 2 - a * 0.93) * (1 - age ** 2);
@@ -156,7 +205,7 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
       const x = g.engine.x + (-620 + i * 25) * unit;
       const y = g.engine.y - (40 - i * 8) * unit;
       for (let j = 0; j < 3; ++j) {
-        const age = (g.way / 112 + j / 3 + i * 0.21) % 1;
+        const age = (flow.at / 112 + j / 3 + i * 0.21) % 1;
         const dx = -(18 + 104 * age + 28 * g.rush * age) - i * 6;
         const dy = 8 + 54 * age;
         const puff = (1 - age) ** 0.34;
@@ -236,7 +285,7 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
         front.put(t.spark, x + dx, y + dy, 17 * size, 5 * size, 1 - age ** 1.5, Math.atan2(vy + 108 * age, vx));
       }
     }
-    jets(g, Math.max(pressure, g.rush * 0.83, g.moving ? 0.6 * g.breath : 0), k);
+    jets(g, Math.max(pressure, g.rush * 0.83, g.moving ? 0.6 * g.breath * (0.3 + 0.7 * g.rolls) : 0), k);
   }
 
   function strike(g: Going, k: number) {
@@ -267,12 +316,12 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
 
   function wake(g: Going, k: number) {
     for (let i = 0; i < 22; ++i) {
-      const d = (g.way + i * 53) % 1166;
+      const d = (flow.at + i * 53) % 1166;
       const v = seed(i + 12);
       const x = g.engine.x + (d - 174) * k;
       const y = g.engine.y - (2 + v * 7 + d * 0.004) * k;
       const h = (12 + 19 * v) * k;
-      const a = (0.19 + g.rush * 0.09) * clamp(d / 70) * clamp(2 - d / 583);
+      const a = (0.19 + g.rush * 0.09) * (0.4 + 0.6 * g.rolls) * clamp(d / 70) * clamp(2 - d / 583);
       back.put(t.steam[i % 3]!, x, y, (3.6 + g.rush * 3) * h, h, a, -0.06);
       if (i % 2 === 0) front.put(t.haze, x, y + h * 0.21, h * 6, h * 1.2, a * 0.85);
     }
@@ -335,9 +384,10 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
       glass.position.set(e.x - (GLASS.ahead - GLASS.up * e.turn) * unit, e.y - (GLASS.up + GLASS.ahead * e.turn) * unit);
       glass.scale.set(unit);
       glass.rotation = e.turn;
+      flow.step(g);
       if (!g.out) [last, low] = [null, g.low];
       // A page that opens on a train already lost shows no last of it.
-      else last ??= { way: g.way, at: low === null ? Number.NEGATIVE_INFINITY : g.clock, low: low ?? g.low };
+      else last ??= { way: flow.at, at: low === null ? Number.NEGATIVE_INFINITY : g.clock, low: low ?? g.low };
       const caboose = g.standing.find((s) => s.id === "caboose");
       if (caboose !== undefined) front.put(t.glow, caboose.x + caboose.w * 0.47, caboose.y - caboose.h * 0.58, 24 * k, 24 * k, 0.26);
       // The stage anchors a figure at the mean of its feet (x 711), not the file centre.
