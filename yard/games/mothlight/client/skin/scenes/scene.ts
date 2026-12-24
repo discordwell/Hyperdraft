@@ -58,7 +58,7 @@ export type Making = {
   /** What the water shows, and what is too near, too small or too low for it. */
   readonly far: THREE.Group; readonly near: THREE.Group;
   /** Puts down what is gathered in a heap, by the one material all of it has or by `of`. */
-  put(heap: Heap, how?: { readonly near?: boolean; readonly casts?: boolean; readonly of?: THREE.Material }): THREE.Mesh;
+  put(heap: Heap, how?: { readonly near?: boolean; readonly casts?: boolean | number; readonly of?: THREE.Material }): THREE.Mesh;
   /** That material, `sways` for what hangs in the wind, or with a ground of its own (cove-stuff.ts). */
   stuff(how?: { readonly sways?: boolean; readonly patches?: readonly string[]; readonly ground?: string }): THREE.Material;
   /** A bank of mist that stands there and drifts. */

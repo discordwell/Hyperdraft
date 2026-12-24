@@ -50,7 +50,7 @@ function rock({ far, near, stuff, light, onFrame, maps }: Making): void {
   crag(heap, [HIS[0] - 1.35, -0.06, HIS[2] - 0.45], [0.95, 0.86, 0.8], 7, 26);
   crag(heap, [HIS[0] + 0.86, -0.22, HIS[2] + 0.55], [0.42, 0.44, 0.38], 19, 20);
   crag(heap, [HIS[0] + 0.62, -0.2, HIS[2] - 0.75], [0.36, 0.36, 0.3], 23, 16);
-  far.add(heap.mesh(stuff()));
+  far.add(heap.mesh(stuff(), 0.24));
   // A post for whoever makes fast there, and what is left of the rope of the last who did.
   const post = new Heap(), [px, py, pz] = [HIS[0] - 1.02, TOP - 0.3, HIS[2] - 0.32];
   post.within([px, py, pz], [0.03, 0, 0.09]).turned(THINGS.iron, [[0.1, 0], [0.085, 0.05], [0.066, 0.1], [0.062, 0.52], [0.1, 0.56], [0.108, 0.61], [0.09, 0.66], [0.001, 0.69]], 0, 0, 0, 18).limb(THINGS.iron, [[-0.14, 0.44, 0], [0.14, 0.44, 0]], 0.022, 3, 8);

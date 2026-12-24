@@ -31,7 +31,7 @@ function waveAt(line: THREE.CatmullRomCurve3, u: number, v: number, into: THREE.
   return into.set(-1.72 - 0.55 * u * u + 0.25 * sin(u * 5) + px * cos(turn), y + wild * 0.6, far + px * sin(turn));
 }
 function wave({ far, light, maps, onFrame }: Making): void {
-  const line = new THREE.CatmullRomCurve3(LINE.map(([x, y]) => new THREE.Vector3(x, y, 0))), U = 74, V = 96, g = new THREE.BufferGeometry(), at: number[] = [], of: number[] = [], index: number[] = [], p = new THREE.Vector3();
+  const line = new THREE.CatmullRomCurve3(LINE.map(([x, y]) => new THREE.Vector3(x, y, 0))), U = 60, V = 84, g = new THREE.BufferGeometry(), at: number[] = [], of: number[] = [], index: number[] = [], p = new THREE.Vector3();
   for (let i = 0; i <= U; i++) for (let j = 0; j <= V; j++) { waveAt(line, i / U, j / V, p); at.push(p.x, p.y, p.z); of.push(i / U, j / V); }
   for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) { const a = i * (V + 1) + j, b = a + V + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
   g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
@@ -90,7 +90,7 @@ function drops({ near, light, roll, onFrame }: Making): void {
   times(34, (i) => { const a = (i / 34) * TAU, k = i % 2; drop(FISH[0] + 0.3 + (0.13 + 0.05 * k) * cos(a), 0.05 + (0.09 + 0.12 * k) * (0.7 + 0.5 * roll()), FISH[2] + (0.12 + 0.05 * k) * sin(a), 0.009 + 0.008 * roll(), 0.5 * cos(a), 0.7); });
   times(16, (i) => drop(FISH[0] + 0.22 + 0.06 * (roll() - 0.5), 0.2 + 0.36 * (i / 16) * (0.8 + 0.4 * roll()), FISH[2] + 0.05 * (roll() - 0.5), 0.007 + 0.011 * roll(), 0.1, 0.8));
   times(7, (i) => drop(GULL[0] + 0.06 + 0.03 * i * roll(), GULL[1] - 0.08 - 0.05 * i, GULL[2] + 0.06 * (roll() - 0.5), 0.005 + 0.006 * roll(), 0.1, 0.8));
-  const g = new THREE.IcosahedronGeometry(1, 2), m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
+  const g = new THREE.IcosahedronGeometry(1, 1), m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
     uniforms: { lampAt: light.lamp, power: light.power, warmth: light.warm, moon: light.moon, moonWay: light.moonWay, clock: light.clock, goes: { value: 0 } }, transparent: true,
     vertexShader: /* glsl */ `uniform float goes; varying vec3 p, n; void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); w.y -= goes * (.3 + 3. * goes); p = w.xyz; n = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
     // A drop has the night upside down in it, bright at its rim, and the light beyond it gathered on the side away from that.
@@ -117,7 +117,7 @@ function fish({ far, stuff, onFrame }: Making): void {
   heap.sheet(fin, 8, 10, (u, v): V3 => { const s = u * 2 - 1; return [0.23 + 0.17 * v * (0.65 + 0.5 * abs(s)), -0.03 + s * 0.15 * v + 0.01, 0.012 * sin(v * 5 + u * 9)]; }, (_x, _y, _z, u, v) => [v * 0.3, u, 0]);
   heap.sheet(fin, 10, 6, (u, v): V3 => [mix(-0.07, 0.11, u) + 0.05 * v, 0.055 + high(mix(0.38, 0.74, u)) + 0.075 * v * sin(u * PI * 0.8 + 0.35) + 0.01, 0.006 * sin(u * 30)], (_x, _y, _z, u, v) => [v * 0.2, u, 0]);
   for (const s of [-1, 1]) { heap.sheet(fin, 6, 6, (u, v): V3 => [-0.11 + 0.1 * v + 0.035 * u, 0.0 - 0.07 * v - 0.03 * u, s * (0.035 + 0.06 * v)], (_x, _y, _z, u, v) => [v * 0.2, u, 0]); heap.ball({ color: "#f3e6c2", rough: 0.15 }, [-0.2, 0.052, s * 0.026], 0.013, 0.013, 0.007, 10); heap.ball({ color: "#0c0a14", rough: 0.1 }, [-0.202, 0.052, s * 0.031], 0.007, 0.007, 0.005, 8); }
-  const m = heap.mesh(stuff());
+  const m = heap.mesh(stuff(), false);
   m.position.set(...FISH);
   m.rotation.set(0.1, 0.35, 0.42);
   m.scale.setScalar(1.15);
@@ -169,7 +169,7 @@ function skiff({ far, stuff, onFrame }: Making): void {
     oars.limb(wood, [[x - 0.42, 0.62, s * 0.16], [x, 0.47, z], end], 0.026, 14, 7);
     oars.sheet(wood, 5, 10, (u, v): V3 => { const k = 0.93 + 0.32 * v, w = 0.085 * ramp(v, -0.1, 0.4); return [mix(x, end[0], k) + mix(-w, w, u) * 0.8, mix(0.47, end[1], k) + lie * 0.05, mix(z, end[2], k) - mix(-w, w, u) * 0.6 * s]; }, (_x, _y, _z, u, v) => [v * 0.4, u * 0.1, 0]);
   }
-  const hull = heap.mesh(stuff()), blades = oars.mesh(stuff());
+  const hull = heap.mesh(stuff(), false), blades = oars.mesh(stuff(), false);
   all.add(hull, blades);
   all.position.set(...HERS);
   all.scale.setScalar(SIZE);
