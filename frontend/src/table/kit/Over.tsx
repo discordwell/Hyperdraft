@@ -455,7 +455,7 @@ export function Notes() {
     const cards = keys().filter((key) => key.startsWith('thing:')).flatMap((key) => el(key) ?? []), rects = (hand: boolean) => cards.filter((e) => !!e.closest('[data-hand]') === hand).map((e) => e.getBoundingClientRect()).filter((r) => r.width);
     const home = { left: parseFloat(box.style.left), top: parseFloat(box.style.top), width: box.offsetWidth, height: box.offsetHeight }, to = clearOf(home, [...neededOf(play, board), ...rects(false)], roomIn(box.closest('.t-table')), rects(true));
     if (to !== home) Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
-  }, [notes, el, keys, pointer]);
+  }, [notes, said, el, keys, pointer]);
   // It goes with the next touch, wherever that is.
   useEffect(() => {
     if (!notes) return;
