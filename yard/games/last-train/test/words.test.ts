@@ -232,7 +232,7 @@ describe("the rules, one an entry (LN286's three among them)", () => {
     const ids = trainRules().map((r) => r.id);
     // Those of `first`: Wide open, alight, cows aboard, in the way, Flagged, the order of the turn's end, what is given late. And Rattled.
     for (const id of ["train.wide", "train.alight", "train.cows", "train.in-the-way", "train.flagged", "train.rattled", "train.turn-end", "train.later"]) expect(ids).toContain(id);
-    for (const id of ["train.cars", "train.lay", "train.coupled", "train.run", "train.again", "train.sit-out", "train.whistle", "train.highball", "train.heat", "train.car-hit", "train.end", "train.pick-up", "train.pick-up-cap", "train.back-car", "train.wreck", "train.bill", "train.sell-back"]) expect(ids).toContain(id);
+    for (const id of ["train.cars", "train.lay", "train.coupled", "train.run", "train.again", "train.sit-out", "train.whistle", "train.highball", "train.heat", "train.car-hit", "train.end", "train.pick-up", "train.pick-up-cap", "train.fitting-cars", "train.back-car", "train.wreck", "train.bill", "train.sell-back"]) expect(ids).toContain(id);
   });
 
   it("the rules say the tuning's numbers and arms: carriages, the lay floor, the highball, the carriage hit, the chain, the cap's fare", () => {
@@ -545,7 +545,7 @@ describe("the fittings' words (8.3)", () => {
     expect(says("pressure_gauge")).toBe("Each turn, gain 1 Block for every two colours your carriages show, and 1 energy if they show three or more.");
     expect(fittingWords([{ do: "while", what: "noSmoke" }])).toBe("You still see what a foe hidden in smoke will do.");
     expect(says("asbestos_gloves")).toBe("Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals 4 damage. One you still hold as your turn ends burns you for only 1.");
-    expect(fittingWords([{ do: "while", what: "moreCars", n: 2 }, { do: "while", what: "moreDraw", n: -1 }])).toBe("Two more carriages for your train. Draw 1 fewer card each turn.");
+    expect(fittingWords([{ do: "while", what: "moreCars", n: 2 }, { do: "while", what: "moreDraw", n: -1 }])).toBe("Your train has two more carriages (at most 10). Draw 1 fewer card each turn.");
     expect(says("old_flatcar")).toBe("Your train has one more carriage.");
     for (const k of FITTING_KEYS) expect([k, says(k)]).toEqual([k, expect.not.stringMatching(/\bcap\b|\bpaints?\b|in the smoke/)]);
   });

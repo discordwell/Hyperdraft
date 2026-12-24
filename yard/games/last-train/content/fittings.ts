@@ -94,7 +94,7 @@ export const FITTINGS = {
     says: "As your {on#2.nth|nth} turn starts, couple the top card of your discard pile on an empty carriage. The first carriage destroyed each turn comes back to your hand.",
   },
   iron_couplings: { name: "Iron Couplings", rarity: "uncommon", rules: [{ do: "on", hears: "coupled", then: [{ do: "block", n: 1 }] }, { do: "while", what: "carHolds", n: 20 }] },
-  old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }], says: "Your train has {moreCars|word} more carriage." },
+  old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }] },
   cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "on", hears: "won", then: [{ do: "scrip", n: 10 }] }], says: "Gain {scrip} more money after each fight." },
   grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }], says: "Whenever you heal at a station, a random card is upgraded too." },
   // Rare.

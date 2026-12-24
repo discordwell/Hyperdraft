@@ -49,11 +49,12 @@ import type { ObservedCard, TrainView } from "./view.ts";
 import { trainNarrate, trainObserve } from "./view.ts";
 import { cardWords, relicWords } from "./words.ts";
 import { trainScales } from "./scales.ts";
-import { berthCards, fightFlatcars, trainCarried, trainRunClose, trainRunInit } from "./runstate.ts";
+import { berthCards, trainCarried, trainRunClose, trainRunInit } from "./runstate.ts";
 import { fightCloses, fightStarts, roadHub, roadNumber, seesUnknown, settleRoad, tabTakes } from "../road/index.ts";
 import { standsUp } from "./family/road.ts";
 import { carsAimed, ctxOf, kindOf, portOf, trainIn } from "./port.ts";
 import { boltedHolds, boltedOf } from "./bolted.ts";
+import { fightFlatcars } from "./carriages.ts";
 import { drawNow, freshTrain, handDrawn, turnStarts } from "./turn.ts";
 import { loadedCars } from "./who.ts";
 import { whistle } from "./whistle.ts";
@@ -169,7 +170,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     fightStarts(es, s, r);
     return s;
   },
-  run: { init: trainRunInit, close: closes, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null), settle: settleRoad },
+  run: { init: trainRunInit, close: closes, carried: (game, r, _fight, run) => (run === undefined ? null : trainCarried(game, r, run)), settle: settleRoad },
   hub: roadHub,
   sees: seesUnknown,
   economy: roadNumber,
@@ -275,7 +276,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     return cardWords(game, card, tier, held, es === null || s === null ? null : cinderHit(ctxOf(es, s)));
   },
   relicInDeck: fittingWorth,
-  relicText: (game, relic) => relicWords(game, relic),
+  relicText: (game, relic, run) => relicWords(game, relic, run),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
   observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo"), ctxOf(es, s)),

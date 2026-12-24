@@ -30,7 +30,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   model (`n` the models built); `sendOff`: a boss falls and what it brought goes with it (`n` how many).
  * - `heat`: a card or a carriage made Heat (`n` the Heat added), about the card.
  * - `swap`: two carriages change places (`about` the one nearer the locomotive, `n` the other's number).
- * - `pickUp`: a carriage joins the train between fights (`n` the carriages after it, 0 at the cap, which pays money).
+ * - `pickUp`: a carriage joins the train between fights (`n` the carriages the next fight starts with, 0 of a full train, which pays money).
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
  *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
  * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
@@ -81,7 +81,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   // T5 r1 finding 9: the first model was "another" beside core's "Model arrives".
   build: (ev) => (ev.n <= 1 ? "The Company Town builds a model." : "The Company Town builds another model."),
   // LN213: the train picks up riders on the way. n: the carriages after it, 0 when the train was at its cap and the riders paid.
-  pickUp: (ev) => (ev.n === 0 ? "Your train has no room for another carriage, so you get money instead." : `One more carriage: your train has ${ev.n} now.`),
+  pickUp: (ev) => (ev.n === 0 ? "Your train is full, so you get money instead." : `One more carriage: your train has ${ev.n} now.`),
   heat: (ev, _w, card) => `${card ?? (flatcarOf(ev) === null ? "A card" : carOf(ev))} generates ${ev.n} Heat.`,
   swap: (ev) => (flatcarOf(ev) === null ? "Two carriages change places." : `Carriages ${flatcarOf(ev)} and ${ev.n} change places.`),
   sendOff: (ev) => `The boss falls, and ${ev.n === 1 ? "the foe it brought goes" : `the ${ev.n} foes it brought go`} with it.`,

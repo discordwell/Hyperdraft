@@ -13,6 +13,7 @@ import { OWED, RIDERS } from "../../content/riders.ts";
 import { EAR_TAG } from "../../content/words.ts";
 import type { Term, TrainRun } from "../types.ts";
 import { trainTuning } from "../train/tuning.ts";
+import { moreWords, roomFor, trainCount } from "../train/carriages.ts";
 import { relicWords } from "../train/words.ts";
 import { ASK_ROWS } from "./ask.ts";
 import type { Bill } from "./bills.ts";
@@ -96,14 +97,9 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
   grow: { gives: (_at, s) => `${s.n} more health for good.`, does: (sim, r, s) => (changeMost(sim, s.n), r), worth: (at, s) => once(at.run, s.n * 1.3) },
   money: { gives: (at, s) => `Get ${s.n} ${money(at.game)}.`, does: (sim, r, s) => earn(sim, r, s.n), worth: (at, s) => moneyWorth(at.run, s.n) },
   carriage: {
-    gives: (at, s) => {
-      const { cap, pickUpAtCap } = trainTuning(at.game);
-      const room = Math.min(s.n, Math.max(0, cap - at.r.flatcars));
-      const more = room === 0 ? "" : room === 1 ? "One more carriage." : `${room} more carriages.`;
-      return room === s.n ? more : `${more}${more === "" ? "" : " "}Your train has no room for another carriage, so you get ${(s.n - room) * pickUpAtCap} ${money(at.game)}.`;
-    },
+    gives: (at, s) => moreWords(at.game, trainCount(at.game, at.run, at.r), at.r, s.n),
     does: (sim, r, s) => addCarriages(sim, r, s.n),
-    worth: (at, s) => CARRIAGE * Math.min(s.n, Math.max(0, trainTuning(at.game).cap - at.r.flatcars)),
+    worth: (at, s) => CARRIAGE * roomFor(at.game, at.r, s.n),
   },
   ride: {
     gives: (at, s) => carriedWords(at.game, RIDERS[s.who]),
@@ -126,7 +122,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
       if (at.stop === null) return s.n === "any" ? `Choose any ${orList(s.of)} fitting.` : s.n === 1 ? `A ${orList(s.of)} fitting.` : `Choose 1 of ${s.n} ${orList(s.of)} fittings.`;
       const one = s.n === 1 ? fittingsOf(at, s)[0] : undefined;
       const relic = one === undefined ? undefined : at.game.content.relics[one];
-      if (relic !== undefined) return `${relic.name}: ${relicWords(at.game, relic) ?? ""}`;
+      if (relic !== undefined) return `${relic.name}: ${relicWords(at.game, relic, at.run) ?? ""}`;
       return s.n === "any" ? `Choose any ${orList(s.of)} fitting.` : `Choose 1 of ${Math.min(s.n, fittingsOf(at, s).length)} ${orList(s.of)} fittings.`;
     },
     // One she was told by name is hers as she takes the choice: a page that offers it again asks nothing.
