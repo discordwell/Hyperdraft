@@ -130,6 +130,8 @@ const OWN: Readonly<Record<string, Ship>> = {
   porter: whole('lapwing', null, CHOPS, { w: 565, mid: [205, 390], bow: [3, 415], fires: [[374, 409, 60]], ...BITAXI, joint: [293, 38], glass: [105, 409], thick: 120, forks: true, left: { x: 170, hulls: [[107, 58, -0.6], [411, 104], [727, 58, 0.58]] }, long: { far: 1.7, held: 1.84 } }),
   // The third act, the Court. Appeal: the head of a wall, with a door that is shut; the wall itself and its niches are drawn by the board (client/fight/niches.ts). Not painted yet: these stand in for it (asked for so, 2026-12-23).
   appeal: { made: { t: 'whole', rest: 'appeal', strikes: null, page: 'appeal-page' }, way: STAYS, turn: 0, w: 600, mid: [300, 330], bow: [170, 350], fires: [], thick: 300, left: { x: 300, hulls: [[330, 560]] }, long: { far: 300 / 144, held: 300 / 144 } },
+  // Sentence: the wall of blocks is drawn by the board (client/fight/blocks.ts); what comes loose from it is one block. Not painted yet: these stand in for it (asked for so, 2026-12-24).
+  sentence: { made: { t: 'whole', rest: 'sentence-block', strikes: null, page: 'sentence-page' }, way: STAYS, turn: 0, w: 288, mid: [144, 131], bow: [0, 131], fires: [], thick: 263, left: 'sentence-block', long: { far: 2, held: 1.8 } },
   // Ambush: every plate shut, five blades in their slots.
   seenAndNotHeard: { made: { t: 'blades', rest: 'ambush', strikes: 'ambush-strikes', at: [[416, 454], [580, 620], [744, 788], [907, 950], [1070, 1114]] }, way: LOOMS, w: 1500, mid: [752, 202], bow: [4, 204], fires: [[1492, 103, 84], [1492, 175, 84], [1492, 251, 84]], thick: 290, left: { x: 690, hulls: [[200, 306]] }, long: { far: 7.6, held: 7.6 } },
 };

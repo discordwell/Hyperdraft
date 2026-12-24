@@ -821,6 +821,13 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(left(["palm:9"], ["boom"], { a0: "f1" }), "alone").toEqual([hull - 9]);
     expect(left(["palm:9", "palm:99"], ["boom", "boom"], { a0: "f1", a1: "f2" }), "the other breaks").toEqual([hull - 9]);
   },
+  // Its quiet turns, its blocks and what is held before a bay are played in sentence.test.ts.
+  sentence: () => {
+    const due = { ...board({ hand: ["palm:4"], foes: ["sentence"], blood: 90, city: 5, turn: 8, on: { a0: "f1" } }) }, s = { ...due, foes: due.foes.map((f) => ({ ...f, hull: 51 })) }, after = night(s), fell = events(s, "end").filter((e) => e["t"] === "batter");
+    // 4 are squeezed out of it, 5 burned: 42 fall, and the two that are over fall in the middle.
+    expect(fell.toSorted((a, b) => Number(a["rib"]) - Number(b["rib"])).map((e) => e["n"])).toEqual([8, 9, 9, 8, 8]); expect([after.over, after.blood]).toEqual(["won", 90 - 42]);
+    const later = end({ ...s, foes: s.foes.map((f) => ({ ...f, still: 1 })) }); expect([later.over, later.blood, later.turn, end(later).over]).toEqual([null, 90, 9, "won"]);
+  },
   // The rest of what is said of it is played in appeal.test.ts.
   appeal: () => {
     const t = board({ hand: ["palm"], foes: ["appeal", "picket"], crates: 1, on: { a0: "c0" }, city: 5 }), [hull, other] = t.foes.map((f) => f.hull);
