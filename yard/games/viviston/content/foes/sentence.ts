@@ -16,17 +16,18 @@ const shares = (c: C, f: Foe): void => { if (f.memo["falls"] !== 1 && f.acts.som
  * down, drift for two turns as every wreck does, and want a hand that would else be squeezing. Nobody has to break it: with the second fall it breaks on her.
  */
 export const sentence = foe({
-  act: 3, blunt: true, hull: 560, pull: 99, wreck: 20, parts: [], n: { falls: 2, once: 4, again: 8, share: SHARE, blocks: 12, block: 30 },
-  text: "It falls on you {falls:times}, on the {once:nth} and on the {again:nth} turn, each time with a {share:nth} of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
+  act: 3, blunt: true, hull: 560, pull: 99, wreck: 20, parts: [], n: { falls: 2, once: 4, after: 4, share: SHARE, blocks: 12, block: 30 },
+  text: "It falls on you {falls:times}: on the {once:nth} turn, and {after:word} turns after that, each time with a {share:nth} of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
   plan: (f, turn, _roll, n): readonly Act[] => {
-    const second = Number(f.memo["fell"] ?? 0) > 0, wait = Math.max(0, (second ? n.again : n.once) - turn), due = wait > 0 ? { in: wait } : {};
+    // The second counts from the first: put off, that one came two turns before it, and that ended whoever had put it off (counted 2026-12-24).
+    const fell = Number(f.memo["fell"] ?? 0), second = fell > 0, wait = Math.max(0, (second ? fell + n.after : n.once) - turn), due = wait > 0 ? { in: wait } : {};
     return [{ t: "falls", ...due }, ...BAYS.map((rib): Act => ({ t: "shot", rib, n: onBay(f, rib), counts: true, ...due })), { t: second ? "ends" : "rises", ...due }];
   },
   does: {
     // Said before the five blows, which are one: the page lets it fall with this.
     falls: { text: "", run: (c, f) => c.memo(f, "falls", 1) },
     // It draws itself up again. Hands that are on it stay there.
-    rises: { text: "", run: (c, f) => { c.memo(f, "falls", 0); c.memo(f, "fell", 1); } },
+    rises: { text: "", run: (c, f) => { c.memo(f, "falls", 0); c.memo(f, "fell", c.s.turn); } },
     ends: { text: "", run: (c, f) => c.breakFoe(f, f.id) },
   },
   on: {

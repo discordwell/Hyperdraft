@@ -190,7 +190,7 @@ describe("what she is told", () => {
   });
 });
 
-// Great-Aunt Ifeoma was written, painted and ruled, and nothing in the run ever brought her (2026-12-22).
+// Admiral Ifeoma was written, painted and ruled, and nothing in the run ever brought her (2026-12-22).
 test("everybody who is written has a way aboard", () => {
   const said = JSON.stringify(book.signals);
   const freed = Object.values(book.foes).map((f) => f.frees);

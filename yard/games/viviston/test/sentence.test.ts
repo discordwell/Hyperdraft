@@ -1,4 +1,4 @@
-// Sentence, a boss of act 3 (asked for so, 2026-12-24): on the fourth turn and on the eighth a fifth of the hull it has left falls on her, and with the second it breaks.
+// Sentence, a boss of act 3 (asked for so, 2026-12-24): on the fourth turn and four turns after that a fifth of the hull it has left falls on her, and with the second fall it breaks.
 
 import { expect, it } from "vitest";
 import type { State } from "../fight/types.ts";
@@ -19,6 +19,13 @@ it("falls on the fourth turn and on the eighth, each time with a fifth of its hu
     expect(s.blood - next.blood).toBe(left > 0 ? 0 : over(s)); s = next;
   }
   expect(s.over).toBe("won");
+});
+
+it("a first fall that comes late puts the second off as well, which is always four turns after it", () => {
+  const third = wait(meet(), 2), seen: (readonly [number, number, number])[] = []; let s: State = { ...third, foes: third.foes.map((f) => ({ ...f, still: 3 })) };
+  while (s.over === null) { const next = s.turn === 10 ? night(s) : end(s); seen.push([s.turn, Math.max(s.foes[0]!.still, ...due(s)), Math.sign(s.blood - next.blood)]); s = next; }
+  // The turn, in how many it falls, whether it does.
+  expect(seen).toEqual([[3, 3, 0], [4, 2, 0], [5, 1, 0], [6, 0, 1], [7, 3, 0], [8, 2, 0], [9, 1, 0], [10, 0, 1]]); expect(s.over).toBe("won");
 });
 
 it("hands that are on it stay on it as it falls, and what is held before a bay takes its part of the blow", () => {

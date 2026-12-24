@@ -270,7 +270,7 @@ export const BOSSES = {
   capstan: {
     name: "The Capstan", act: 1, frees: "esperanza",
     looks: "One winch drum, as large as she is, with a press before it.",
-    does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What we have beyond its pull tears at it.",
+    does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What our hands squeeze on the chain tears at it.",
     half: "",
     asks: "How long can you hold?",
     parts: ["tinOpener", "frontDoor", "goodBoots"],
@@ -314,7 +314,7 @@ export const BOSSES = {
   sentence: {
     name: "Sentence", act: 3, frees: null,
     looks: "A wall of twelve square blocks, six long and two high, without a window or a seam, that hangs over you and comes one step nearer each turn.",
-    does: "It falls on you twice, on the fourth and on the eighth turn, each time with a fifth of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
+    does: "It falls on you twice: on the fourth turn, and four turns after that, each time with a fifth of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
     half: "Half of its blocks are gone.",
     asks: "How far do you get before it falls, and how many hands do you keep back to guard?",
     parts: ["churchOrgan", "paperweight", "dinnerGong"],

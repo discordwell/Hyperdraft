@@ -544,11 +544,11 @@ describe("bernadette", () => {
 });
 
 describe("usher", () => {
-  it("keeps the first hand that let go, rested, beside as many new ones as ever", () => {
-    const o: Board = { hand: ["palm", "palm"], deck: Array.from({ length: 14 }, () => "palm"), foes: [POST], on: { a0: "f1", a1: "f1" }, people: ["usher"] };
-    const s = end(press(end(board(o)), "drop:a1", "drop:a0"));
-    expect(s.arms.find((a) => a.id === "a1")).toMatchObject({ on: null, grip: 3, limp: false, acted: false });
-    expect([s.arms.some((a) => a.id === "a0"), s.arms.length]).toEqual([false, 1 + 5]);
+  it("keeps the first hand that slips, rested, beside as many new ones as ever, and none that is let go", () => {
+    const o: Board = { hand: ["palm", "palm:1", "palm:1"], deck: Array.from({ length: 14 }, () => "palm"), foes: [POST], on: { a0: "f1", a1: "f1", a2: "f1" }, people: ["usher"] };
+    const s = end(press(board(o), "drop:a0"));
+    expect(s.arms.find((a) => a.id === "a1")).toMatchObject({ on: null, grip: 1, limp: false, acted: false });
+    expect([s.arms.some((a) => a.id === "a0" || a.id === "a2"), s.arms.length]).toEqual([false, 1 + 5]);
     // For that one turn.
     expect(end(s).arms.length).toBe(5);
   });
