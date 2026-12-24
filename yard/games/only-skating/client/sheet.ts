@@ -5,7 +5,9 @@
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
+import { KINDS } from "../mechanics/types.ts";
 import { STICKERS } from "./stickers.ts";
+import { STICKER } from "./skin/inks.ts";
 import { WEAR } from "./worn.ts";
 import { TURNS } from "./turns.ts";
 
@@ -283,11 +285,11 @@ ${row(`${LAID.desk} > :first-child > [data-status-row] { grid-area: 1 / 1 / 2 / 
 ${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; translate: -50% 0; bottom: calc(100% + var(--iron)); width: max-content; }`, "phone")}
 [data-form="phone"] ${FOES} { position: relative; }
 ${TAILS} { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
-${LANDS} { transition: translate .12s ease-out; }
-@media (hover: hover) { ${RIDES}:hover { transform: rotate(-1.6deg) translateY(-4px); } [data-land]:hover > * { translate: 0 -5px; } }
+${LANDS}, [data-answer] > * { transition: translate .12s ease-out; }
+@media (hover: hover) { ${RIDES}:hover { transform: rotate(-1.6deg) translateY(-4px); } [data-land]:hover > *, [data-answer]:hover > * { translate: 0 -5px; } }
 [data-land][data-points] > * { translate: 0 -5px; }
 ${RIDES}:active { transform: rotate(1deg) translateY(3px); transition-duration: 0s !important; }
-[data-land]:active > * { translate: 0 2px; transition-duration: 0s; }
+:is([data-land], [data-answer]):active > * { translate: 0 2px; transition-duration: 0s; }
 /* UNDO is a strip of paper; it is grey only where the way back begins. Its small arrow stands clear of its letters and points where the list opens. */
 [data-undo] button { ${UNDO_PAPER} }
 [data-undo] button svg:first-child { width: var(--sign); height: var(--sign); }
@@ -310,6 +312,26 @@ ${LIST} > [data-way]:active > [data-way-strip] { transform: translateY(2px); }
 ${LIST} > p { margin: 2px 0 0 !important; padding: 7px 12px 8px !important; background: #11151d; color: #f1ebd8; opacity: 1 !important; clip-path: polygon(.6% 0,100% 3%,99.4% 100%,0 96%); }
 `;
 
+/** An explanation: a slip of paper, its name on a band of ink (the owner's sheet, 2026-12-24). Its size, `--u`, and its paper are skin.tsx's. */
+const SLIP = `
+.tip[data-slip] { --fs-sm: calc(var(--u) * 18); background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 1%,.8% 0,99.4% .8%,100% 99%,98.8% 100%,.6% 99.3%); }
+[data-form="phone"] .tip[data-slip] { --fs-sm: calc(var(--u) * 15); }
+.tip[data-slip] [data-tip-band] { background: #171b25; color: #f1ebd8; font: 400 calc(var(--u) * 22)/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; padding: calc(var(--u) * 7) calc(var(--u) * 12) calc(var(--u) * 6); }
+.tip[data-slip] [data-tip-band] .display { letter-spacing: inherit; }
+.tip[data-slip] [data-tip-band] button { background: none; border: none; color: inherit; }
+/* A finger's controls are 44 high and their band is not: they reach a little over the body. */
+[data-form="phone"] .tip[data-slip] [data-tip-head] { align-items: center; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-tip-band] { padding-block: 0; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-tip-band] .display { padding-block: calc(var(--u) * 8) calc(var(--u) * 7) !important; }
+[data-form="phone"] .tip[data-slip] [data-tip-band] button { margin: 0 0 -7px !important; }
+.tip[data-slip] [data-tip-body] { font: 400 var(--fs-sm)/1.24 var(--font-body); padding: calc(var(--u) * 8) calc(var(--u) * 12) calc(var(--u) * 11); text-wrap: pretty; }
+.tip[data-slip] .kw:not(.kw-chip, [data-card] *) { font-weight: 400; }
+.tip[data-slip] .kw:not(.kw-chip, .kw-in, [data-card] *) { border-bottom: 1.5px dotted #6b6350; }
+.tip[data-slip] .kw-in:not(.kw-chip) { text-decoration: underline dotted #6b6350 1.5px; }
+/* A kind's sign on any paper is its darker ink, as on a card's (stickers.ts). */
+${KINDS.map((k) => `:is([data-on-paper], .tip[data-slip] [data-tip-body]) [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
+`;
+
 /**
  * What is not to be had does what a board does with its wheels locked (ui/refused.ts of the shell says when): it rolls
  * off, the wheels lock and its nose goes down as they drag, the tail drops, and it rolls back. `ui.no` is its sound.
@@ -326,4 +348,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, leaves, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, leaves, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n");

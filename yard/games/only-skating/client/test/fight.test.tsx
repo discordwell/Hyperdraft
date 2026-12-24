@@ -36,7 +36,8 @@ import { edit, endTurn, fightOf, read } from "../../test/helpers/fight.ts";
 import { AIMED_LOOK, AIM_LINE, PLAY_LINE, clickOnCard, freePlay, playAt, playsOf, putsBack } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
-import type { Shape } from "../shape.tsx";
+import type { Perch, Shape } from "../shape.tsx";
+import { hangsInAir } from "../bodies.ts";
 import { glyphs } from "../glyphs.tsx";
 import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
@@ -230,6 +231,8 @@ describe("the fight's set", () => {
   const PLACES = [...new Map((Object.keys(SET) as FightPlace[]).reverse().map((p) => [JSON.stringify([SET[p].hero, SET[p].floor, SET[p].perches]), p])).values()].reverse();
   /** Where a figure's wheels or soles touch the set: its feet passed less `FEET_DROP` of its drawn height. */
   const contact = (f: { readonly feet: { readonly y: number }; readonly height: number }): number => f.feet.y - FEET_DROP * f.height * DRAWN_SHARE;
+  /** Whether wheels at `c` are on this perch, or in the air over it for one who hangs there; `y`: a share of the stage's height as a height. */
+  const onPerch = (p: Perch, enemy: string, c: number, y: (share: number) => number): boolean => Math.abs(c - y(hangsInAir(enemy) ? (p.air ?? p.y) : p.y)) <= 1.5;
   const fights: readonly (readonly string[])[] = [["trooper", "trooper", "trooper"], ["trooper", "trooper", "sergeant", "trooper"], ["pay_wagon", String(foe("bailiff_spin"))], ["knight"], ["brute", String(foe("bailiff_spin"))], ["lord"], ["velvet", String(foe("rails_bailiff")), String(foe("rails_bailiff"))], ["receiver"], ["swarm_mother", "crawler", "crawler", "crawler"]];
 
   for (const place of PLACES)
@@ -245,7 +248,7 @@ describe("the fight's set", () => {
           expect(Math.abs(contact(l.hero) - y(set.hero.y)), `her wheels on the rail: ${at}`).toBeLessThanOrEqual(1.5);
           for (const f of l.foes) {
             const c = contact(f);
-            const perch = set.perches.findIndex((p) => Math.abs(c - y(p.y)) <= 1.5 && Math.abs(f.feet.x - (l.stage.x + p.x * l.stage.w)) <= 1);
+            const perch = set.perches.findIndex((p) => onPerch(p, kinds[f.uid - 1]!, c, y) && Math.abs(f.feet.x - (l.stage.x + p.x * l.stage.w)) <= 1);
             if (perch >= 0) perched++;
             else expect(Math.abs(c - y(set.floor)), `foe ${f.uid} on the floor: ${at}`).toBeLessThanOrEqual(1.5);
             // Every head and its intent's row stand on the stage.
@@ -262,11 +265,19 @@ describe("the fight's set", () => {
           expect(Math.max(l.hero.height, ...l.foes.map((f) => f.height)), `the tallest: ${at}`).toBeGreaterThanOrEqual(FIGURE_LEAST * box.size.h);
         }
       // Each set's perch takes a foe somewhere: on the grid, or on a phone. A boss as high as the body of his file may have
-      // no room over his head on a desk's perch (Velvet, Lord Alabaster), and stands on the floor before it.
+      // no room over his head on a desk's perch, and stands on the floor before it.
       const phone = boxFor({ w: 844, h: 390 }, "phone");
       if (!phone.ok) throw new Error("a phone has no box");
       if (set.perches.length > 0) expect(perched + fights.filter((kinds) => perchOf(phone.box, kinds.map((enemy, i) => ({ uid: i + 1, enemy })), place) !== null).length, place).toBeGreaterThan(0);
     });
+
+  // Regression (2026-12-24): her new body had no room on the perch, and she stood on the floor, the smallest of all.
+  it("hangs Velvet in the air over the Last Park, her wheels over the Bailiffs' and the kerb's sign, at every size of a desk", () => {
+    for (const { name, box } of boxes) {
+      const l = layoutOf(box, ["velvet", String(foe("rails_bailiff")), String(foe("rails_bailiff"))].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park"), [velvet, ...bailiffs] = l.foes;
+      for (const b of bailiffs) expect(contact(b) - contact(velvet!), name).toBeGreaterThan(0.05 * l.stage.h);
+    }
+  });
 
   // Lord Alabaster comes with two Attendants, loses them and calls others: his step is under him all that time. (His body out of
   // a file had no room over its head on it, so he stood before it, and alone half beside it.)
@@ -310,7 +321,7 @@ describe("the fight's set", () => {
           if (!b.ok) continue;
           const l = layoutOf(b.box, kinds.map((enemy, i) => ({ uid: i + 1, enemy })), place);
           const y = (share: number) => l.stage.y + share * l.stage.h;
-          const where = l.foes.map((f) => SET[place].perches.findIndex((p) => Math.abs(contact(f) - y(p.y)) <= 1.5 && Math.abs(f.feet.x - (l.stage.x + p.x * l.stage.w)) <= 1)).join(",");
+          const where = l.foes.map((f) => SET[place].perches.findIndex((p) => onPerch(p, kinds[f.uid - 1]!, contact(f), y) && Math.abs(f.feet.x - (l.stage.x + p.x * l.stage.w)) <= 1)).join(",");
           seen.set(where, seen.get(where) ?? `${w}x${h}`);
         }
         expect([...seen.entries()], `${kinds.join(", ")} on ${place}`).toHaveLength(1);

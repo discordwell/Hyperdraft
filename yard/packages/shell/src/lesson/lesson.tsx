@@ -20,6 +20,7 @@ export function LessonLayer(props: { readonly covered: boolean }) {
   if (said === null || props.covered) return null;
   // Every explanation keeps clear of its words: it asks for a thing to be read, and what that thing says lay over the asking (2026-12-24).
   return (
+    // No explanation lies over what it asks (2026-12-24: a sign's words covered the sentence that sent her to the sign).
     <>
       {/* A step laid anew has others on the stage: it goes dark and opens on them, as a cut does. They changed from one frame to the next, and it was not seen (2026-12-24). */}
       {said.at > 0 && level !== "off" && <div key={said.at} data-lesson-cut="" aria-hidden="true" />}

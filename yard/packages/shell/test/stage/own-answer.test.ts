@@ -62,6 +62,21 @@ describe("a figure that answers a blow with its own body", () => {
     expect(told(1, 1100)?.saw).toBeUndefined();
   });
 
+  // Regression (2026-12-24): a boss put the cleaver down again for the blow he had just given, and up again as his next one was shown.
+  it("stands ready for a blow until it has given it, and again once the next is shown, the same or another", () => {
+    const d = new Director({ ...tableEnv(fixtureTable({ looks: { duelist: { hit: "own", defeat: "stays" } } })), gait: () => ({ stride: 90, jolt: 4 }), strikes: () => true });
+    const shows = (ready: string | undefined, t: number) => d.place(scene([{ id: "e0", x: 700, weight: "small", ...(ready === undefined ? {} : { ready }) }]), t);
+    const ready = (t: number) => d.toldOf(d.rigs.get(E(0))!, t)?.ready;
+    shows("claw", 0);
+    d.beat({ beat: "attack", who: E(0), at: ["hero" as FigureId], hits: 1, swing: "blow", weight: "medium" }, 1000, 400, []);
+    expect([ready(900), ready(1100)]).toEqual(["claw", "claw"]);
+    shows("claw", 1600);
+    expect([ready(1600), ready(3000)]).toEqual([undefined, undefined]);
+    shows(undefined, 3000);
+    shows("claw", 3200);
+    expect(ready(3300)).toBe("claw");
+  });
+
   it("is told of the way it is on, and that it has just come to the end of it", () => {
     const d = stage("own");
     const at = (x: number, t: number) => d.place(scene([{ id: "e0", x, weight: "small" }]), t);

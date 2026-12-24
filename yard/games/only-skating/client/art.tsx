@@ -140,7 +140,10 @@ function figureUrl(key: string, pose: string): string | null {
 }
 
 /** Which of a story picture a page shows that cannot show all of it, in shares of what it leaves out: all from its upper edge down. On a phone the signs at the page's corner lie over what is highest, and the words over its foot. */
-export const SCENE_MIDDLE = [0.5, 0] as const;
+const SCENE_MIDDLE = [0.5, 0] as const;
+/** The pictures with air above the heads and the point of it low down: a board on a rail, an old woman's wheels. The two states of one picture have one middle. */
+const LOWER: Record<string, readonly [number, number]> = { "panel/intro_city": [0.5, 0.3], "scene/a1-close": [0.5, 0.3], "scene/a1-close-any": [0.5, 0.3], "scene/a3-open": [0.5, 0.5] };
+export const sceneMiddle = (key: string): readonly [number, number] => LOWER[key] ?? SCENE_MIDDLE;
 const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;
 
 export const art: ArtTable = {
@@ -154,7 +157,7 @@ export const art: ArtTable = {
     return (size) => sized(none ? NOTHING : standInOrMissing(key), size);
   },
   // A page is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
-  middle: (key) => (/^(scene|panel)\//.test(key) ? SCENE_MIDDLE : null),
+  middle: (key) => (/^(scene|panel)\//.test(key) ? sceneMiddle(key) : null),
 };
 
 /**
