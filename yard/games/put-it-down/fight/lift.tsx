@@ -158,7 +158,7 @@ export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: numbe
         <div style={{ position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
           <div {...tip} data-cage={`${on}/${all}`} data-soon={soon} data-tip-clear="" role="img" aria-label={`The cage hangs ${now} rungs down, next turn ${then}. ${on} of ${all} squares lit, ${soon} when the turn ends.`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, pointerEvents: "auto" }}>
-            <span className="display" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, height: 28, fontSize: 19, lineHeight: 1 }}>
+            <span className="display" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: w < 235 ? 8 : 14, height: 28, fontSize: w < 235 ? 17 : 19, lineHeight: 1 }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 8px 1px 4px", borderRadius: 5, background: INK.lamp, color: INK.lacquer, fontSize: 25 }}><Glyph name="down" size={22} />{now}</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Glyph name="next" size={18} /><Glyph name="down" size={16} />{then}</span>
               <Next id={next.id} turns={next.in} size={28} />

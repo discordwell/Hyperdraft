@@ -11,7 +11,7 @@ export const hints: Hints = {
     "You have one pull a turn that moves somebody. While everybody holds on, pulling is free.",
     "When the turn ends whoever fell gets on again, most of them where they fell. All that weighs on an end has to be carried there, and so has each rung it hangs low. What nobody carries breaks a rung.",
     "Rungs are your health for the whole run. Minutes are your money: open doors, resting and offers take them.",
-    "After a floor you take a new key. At the top of the way waits the lift, which goes down when enough people have fallen into it.",
+    "After a floor you take a new key. At the top of the way waits the lift, in one of two ways. Either it goes down when enough people have fallen into it, or it hangs too low, and takes her end up a rung at a time.",
   ],
   ways: [
     { name: "There and back", lines: ["Throw them to one end, then back over the whole lid in the same turn. You need keys that let you throw once more, and then To and Fro, which counts how many of those your deck has."], cards: ["seesaw", "foot", "geton", "andup", "rock", "seasick", "again"], relics: ["oil"] },
@@ -40,6 +40,7 @@ export const hints: Hints = {
     keeper: "While he hangs from an end, pull the other one down: that pulls him onto the lid, and he slides with the rest.",
     sailor: `Pull 3 or ${CLINGS} rungs and no more: where it is steeper he holds on by his rope. Or let somebody run into him.`,
     night: "A slide takes nothing off him while he sleeps. Send others and crates into him: he loses as much as they do. The last one here he wakes, and slides like anybody from a slope of 4 on.",
+    cage: "Take a few rungs every turn, and whoever stays on the lid costs you nothing. Before a deep stop have her end empty: throw them off his end first, or give her a key that carries.",
     lift: "Pull her end down. Whoever falls off there lights as many squares as he weighs, so send the heavy ones.",
   },
 };

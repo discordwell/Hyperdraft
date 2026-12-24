@@ -52,7 +52,7 @@ export const GROUP_NAMES: Readonly<Record<string, string>> = { lunch: "Lunch", r
 /** The kinds of stop on the map, and what each holds. */
 export const STOPS = {
   fight: { name: "Somebody", says: "A fight: people who want it put down." }, hard: { name: "The whole floor", says: "A harder fight: people who are all of one mind." }, shop: { name: "An open door", says: "Keys and a thing for the piano. Each takes some minutes of the morning." },
-  rest: { name: "Nobody home", says: "You can mend broken rungs or tune a key here, for minutes of the morning." }, unknown: { name: "Unknown", says: "Mostly somebody with an offer, sometimes a fight. You see who when you come to it." }, find: { name: "A thing to take up", says: "One thing to stand on the piano. It helps you in every fight from then on." }, boss: { name: "The lift", says: "The last fight of the way up. It opens, and people come out of it." },
+  rest: { name: "Nobody home", says: "You can mend broken rungs or tune a key here, for minutes of the morning." }, unknown: { name: "Unknown", says: "Mostly somebody with an offer, sometimes a fight. You see who when you come to it." }, find: { name: "A thing to take up", says: "One thing to stand on the piano. It helps you in every fight from then on." }, boss: { name: "The lift", says: "The last fight of the way up. It is broken one way or another, and people come out of it." },
 } as const;
 
 /** The map: its name, which way it runs (`up`, `down` or `across`), and the title of the page between two acts. */

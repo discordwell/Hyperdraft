@@ -16,7 +16,7 @@ const weighs = (f: Fight): number => {
 const now = (f: Fight): number => { const [a, b] = loadOf(f); return a + b; };
 
 test("the squares beside each one's sign are the weight that comes when the turn ends", () => {
-  for (const id of Object.keys(KINDS).filter((k) => KINDS[k]!.thing !== true && k !== "lift")) for (const place of [-1, 1]) for (let turn = 1; turn < 6; turn++) {
+  for (const id of Object.keys(KINDS).filter((k) => KINDS[k]!.thing !== true && KINDS[k]!.way !== "lift")) for (const place of [-1, 1]) for (let turn = 1; turn < 6; turn++) {
     const f = landing([7, 7], []);
     // Somebody else is there, on the floor at the other end, so that those who stay on the floor do.
     const w = add(f, id, 0), other = add(f, "aunt", 1);
@@ -40,7 +40,7 @@ test("one who has settled has no sign, and says so", () => {
 
 test("two who mean to do different things never wear the same sign", () => {
   const signs = new Map<string, string>();
-  for (const id of Object.keys(KINDS).filter((k) => KINDS[k]!.thing !== true && k !== "lift")) for (let n = 1; n < 6; n++) {
+  for (const id of Object.keys(KINDS).filter((k) => KINDS[k]!.thing !== true && KINDS[k]!.way !== "lift")) for (let n = 1; n < 6; n++) {
     const f = landing([7, 7], []), w = add(f, id, 0), other = add(f, "aunt", 1);
     w.place = 1, w.n = n, other.place = 6;
     plan(f);

@@ -14,7 +14,7 @@ import { GROUP_NAMES, STOPS, rungs, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
 import { cardOf, door } from "../fight/door.ts";
 import { pitch } from "../fight/cards.ts";
-import { KINDS } from "../fight/foes.ts";
+import { GROUPS, KINDS } from "../fight/foes.ts";
 
 const run = game.rules;
 
@@ -129,6 +129,26 @@ function present(s: RunState<Mine>): View {
 }
 
 export const cardName = (id: string, level: number): string => `${words.name(id)}${"+".repeat(level)}`;
+/** So many stops one after the other, from the street up. */
+function climbed(s: RunState<Mine>, floors: number): readonly string[] {
+  const { stops } = s.chart, path = stops.filter((x) => x.row === 0).slice(0, 1);
+  while (path.length < floors) path.push(stops.find((x) => x.id === path.at(-1)!.next[0])!);
+  return path.map((x) => x.id);
+}
+/** What a run that came so far had with it (12-24): keys of three ways, and what stood on the lid. */
+const BROUGHT = { keys: ["rock", "seesaw+", "andup", "play", "hum+", "encore", "second", "upstairs", "straps"], things: ["cage", "webbing", "bowl"], health: 13 } as const;
+/**
+ * Everybody who can be met by his group's name in the page's address, `?start=step` or `?start=lift`: the map with that one floor to go to, on Hard. For looking and trying: it is no run
+ * of the player's, and nothing of it is kept.
+ */
+const starts = Object.fromEntries(Object.entries(GROUPS).map(([group, { rank }]) => [group, (seed: number): RunState<Mine> => {
+  const s = run.newRun({ seed, difficulty: "hard" }), floors = rank === "boss" ? 12 : rank === "hard" ? 9 : 5, path = climbed(s, floors), next = s.chart.stops.find((x) => x.id === path.at(-1))!.next;
+  return {
+    ...s, path: [...path], health: BROUGHT.health, gold: 60, boss: rank === "boss" ? group : s.boss, asks: [], place: { at: "chart" },
+    chart: { ...s.chart, stops: s.chart.stops.map((x) => (rank !== "boss" && next.includes(x.id) ? { ...x, kind: rank, group } : x)) },
+    deck: [...s.deck, ...BROUGHT.keys.map((id, i) => ({ uid: `c${s.deck.length + 1 + i}`, id: id.replace("+", ""), level: id.endsWith("+") ? 1 : 0 }))], artifacts: BROUGHT.things.map((id) => ({ id, counts: {} })),
+  } as RunState<Mine>;
+}]));
 const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<PageEvent>): x is PageEvent => "e" in x);
 
 /** What an action is called, for a reader of the screen and for a control that says nothing else. */
@@ -138,7 +158,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
     case "go":
       return STOPS[o.chart.stops.find((x) => x.id === a.stop)?.kind ?? "fight"].name;
     case "take":
-      return `Take ${words.name(a.card)}`;
+      return `Take ${cardName(a.card, "ask" in page && page.ask === "offer" ? (page.cards?.find((c) => c.id === a.card)?.level ?? 0) : 0)}`;
     case "hold":
       return `Take ${words.name(a.artifact)}`;
     case "pass":
@@ -149,7 +169,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
       return card === undefined ? "" : cardName(card.id, card.level);
     }
     case "buy":
-      return `Buy ${words.name(a.id)}`;
+      return `Buy ${cardName(a.id, a.ware === "cards" && "at" in page && page.at === "shop" ? (page.cards.find((c) => c.id === a.id)?.level ?? 0) : 0)}`;
     case "remove":
       return KEYS.out;
     case "rest":
@@ -191,6 +211,7 @@ export const engine: Engine<Shape> = {
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
   migrateSave: (saved) => carried(book, run, saved),
   variants: [],
+  starts,
   variantOf: () => null,
   newRun: ({ seed, difficulty }) => run.newRun({ seed, difficulty }),
   observe: (s) => run.observe(s),
