@@ -156,7 +156,7 @@ const TURNS_BY = 0.7;
 
 /**
  * How far a card that sets out face down is turned up at `t`: 0 its back, 1 its face. By when it set out, whatever its way
- * has become since. Regression (Pelagic's first ten minutes as film, 2026-12-24): one nearly home lay on its back again as
+ * has become since. Regression (a game's first ten minutes as film, 2026-12-24): one nearly home lay on its back again as
  * the next card made the row close up, for its way begins anew there (`resolve`).
  */
 export function turnedUp(it: { readonly goes: number; readonly turns: number }, t: number): number {

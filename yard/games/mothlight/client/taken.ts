@@ -50,7 +50,7 @@ export const pickedAt = (): DOMRect | null => lay;
  * go. `over`: what the thing flies over, where it does not lie on the page itself (a phone's sheet), and, where it is sewn
  * first, the card as it was.
  */
-export function takeAway(pressed: Element, page: HTMLElement, pace: number, over?: { readonly home: HTMLElement; readonly sews: HTMLElement | null }): void {
+export function takeAway(pressed: Element, page: HTMLElement, pace: number, over?: { readonly home: HTMLElement; readonly sews: HTMLElement | null; /** See sewn.ts, `comesUp`. */ readonly clear: number | null }): void {
   const thing = thingOf(pressed), home = over?.home ?? page.parentElement;
   if (page.dataset["region"] === "dark") { lay = thing?.getBoundingClientRect() ?? null; return; }
   if (pace === 0 || thing === null || home === null || typeof thing.animate !== "function") return;
@@ -73,7 +73,7 @@ export function takeAway(pressed: Element, page: HTMLElement, pace: number, over
   face.append(drawn(thing));
   held.append(face);
   home.append(held);
-  const to = at === null ? { x: from.x, y: from.y - 40 } : middle(at, home), sewn = was !== null && sew(face, drawn(was), pace, TURNS.sews).length > 0;
+  const to = at === null ? { x: from.x, y: from.y - 40 } : middle(at, home), sewn = was !== null && sew(face, drawn(was), pace, TURNS.sews, over!.clear).length > 0;
   const sum = card ? "deck" : "relics", lands = sewn ? () => {} : holds(sum, saidOf(sum));
   const lamp = card || burns ? null : asLamp(at, r.width);
   const way = fly(held, to.x - from.x, to.y - from.y, GOES_MS * pace, burns ? 0.3 : lamp ?? 0.1, sewn ? TURNS.sews * pace : 0, lamp !== null);
@@ -130,8 +130,9 @@ export function pour(from: HTMLElement, value: string, paid: { readonly of: Sum;
       ],
       { duration: POUR_MS * pace, delay: (after + NEXT_MS * i) * pace, fill: "both" },
     );
-    // What has gone into the purse no longer lies here (from film, 2026-12-24: the four buttons and their +4 lay on the page to its end).
-    own?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90 * pace, delay: (after + NEXT_MS * i) * pace, fill: "forwards" });
+    // What has gone into the purse no longer lies here (from film, 2026-12-24: the four buttons and their +4 lay on the page to
+    // its end). The first stays by its number until both go: "+5" stood alone then, beside a heart (a stranger, 2026-12-24).
+    if (i > 0) own?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90 * pace, delay: (after + NEXT_MS * i) * pace, fill: "forwards" });
     const come = (): void => {
       one.remove();
       play(paid.of === "gold" ? "gold.one" : "heart.one", { rate: RATES[i % RATES.length]!, gain: i === many - 1 ? 1 : -1.5 });

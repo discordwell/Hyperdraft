@@ -9,7 +9,7 @@ import { makeFray } from "./fray.ts";
 import { beaconAt, eclipseOf } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
-import { makePip } from "./pip.ts";
+import { POSED, makePip } from "./pip.ts";
 import { DOING } from "./places.ts";
 import { DARKS } from "./scenes/darks.ts";
 import { drawSpoils } from "./spoils.ts";
@@ -54,7 +54,7 @@ function drawPip(canvas: HTMLCanvasElement) {
   const pip = makePip(), moves = mover(pip), lamp = new THREE.Vector3();
   scene.add(moves.bob);
   pip.light(1);
-  moves.animate(4, 0, 0, null, 0);
+  moves.animate(POSED, 0, 0, null, 0);
   scene.updateMatrixWorld(true);
   pip.lamp.getWorldPosition(lamp);
   const moon = new THREE.DirectionalLight("#bcd6ff", 3.4), lantern = new THREE.PointLight("#ffb75a", 5, 3, 0.5);

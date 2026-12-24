@@ -259,6 +259,12 @@ describe("another build", () => {
     // The browser brought the tab back as it had it, and the file is the newer build's.
     expect(isOther(B, { ...mine, commit: null })).toBe(true);
   });
+  it("is the same one where its files come from a second place, named by the file or by the page's own script", () => {
+    const from = (at: string, b: BuildFile) => ({ ...b, page: at + b.page });
+    const there = "https://files.example/", mineThere = { ...mine, script: `${there}${A.page}` };
+    for (const m of [mine, mineThere]) for (const f of [A, from(there, A)]) expect(isOther(f, m)).toBe(false);
+    for (const m of [mine, mineThere]) for (const f of [B, from(there, B)]) expect(isOther(f, m)).toBe(true);
+  });
   it("is told by its commit where an earlier build, live again, wrote the file", () => {
     expect(isOther({ commit: "99999999", page: null }, mine)).toBe(true);
     expect(isOther({ commit: "aaaaaaaa", page: null }, mine)).toBe(false);
