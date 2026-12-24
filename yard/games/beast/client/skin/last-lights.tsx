@@ -17,6 +17,8 @@ const SETTLES = 560;
 const down = (ms: number, { hits, still }: { readonly hits: number; readonly still: number }): number => still * ease(ms, 0, 40) + (hits - still) * trip(ms, 0, 40, 260, SETTLES) - 0.8 * still * trip(ms, 90, 120, 150, 190);
 /** The lamps: how many, how long after one the next comes up, how long each takes, and how far it flares as it catches. */
 const LAMPS = { n: 5, every: 110, ms: 130, flares: 0.3 } as const;
+/** When the lamp over the middle of the room comes up again, from the end of the stillness, and how long it takes. */
+export const MIDDLE_LAMP = { after: THUMB_AT + 2 * LAMPS.every, ms: LAMPS.ms } as const;
 const UP_BY = THUMB_AT + (LAMPS.n - 1) * LAMPS.every + 3 * LAMPS.ms;
 
 /** Colour `rgb` across the room, as strong under each lamp as `at` says. */

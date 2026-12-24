@@ -157,7 +157,11 @@ export type Sample = {
   /** Multipliers on the figure's scale. */
   readonly sx: number;
   readonly sy: number;
-  /** The part of them that is how far it has come out of a way (director.ts `Rig.whole`), for a stage that draws a figure from its middle. */
+  /**
+   * The part of them that is its size just now, for a stage that draws a figure from its middle: how far it has come out of
+   * a way (director.ts `Rig.whole`), and to a new size. Regression (filmed in one game, 2026-12-24): one small in its cage
+   * and larger at its new place hung over the cage as it set out, its middle as high up as it was to be.
+   */
   readonly whole: number;
   /** The body's deformation, or null for none (the drawing as it is). */
   readonly body: Body | null;
@@ -318,7 +322,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     skew: lean + (idle?.sway ?? 0),
     sx: (1 + (squash + (idle?.squash ?? 0)) * 0.6) * grow * whole * (idle?.grow ?? 1),
     sy: (1 - squash - (idle?.squash ?? 0)) * waitBreath * grow * whole * (idle?.grow ?? 1),
-    whole,
+    whole: grow * whole,
     body: quiet ? null : body,
     about: r.about.at(t) > 0,
     pose,

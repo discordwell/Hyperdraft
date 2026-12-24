@@ -1216,9 +1216,10 @@ export type StageScene = {
   readonly hidden?: true;
   /**
    * The picture stands quiet behind a page (a room just won, under what it paid): the figures and the place hold still as
-   * they were, but for those named, which go on slowly (breathing) on a stage of the game's own. Absent: it is played on.
+   * they were, but for those `alive`, which go on slowly (breathing) on a stage of the game's own, and those that `end`,
+   * which play what they do of their own (cinema/ `Animate`) out at its own speed. Absent: it is played on.
    */
-  readonly quiet?: { readonly alive: readonly FigureId[] };
+  readonly quiet?: { readonly alive: readonly FigureId[]; readonly end?: readonly FigureId[] };
   /**
    * How far the place goes on under the stage's foot, in stage px, on a stage drawn in 3D (cinema/): the same picture
    * from the same place, with more of its ground, for a page that has room where the fight has its hand. Absent: 0.
@@ -2208,9 +2209,9 @@ export type GameAudio<G extends GameShape = GameShape> = {
   page?(from: PageKind, to: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound as what lies over the page turns, by its name (`Views.over`'s, or `intro:` and the introduction's screen);
-   * null for nothing over it.
+   * null for nothing over it. `model`: the page's own, as `page` has it.
    */
-  over?(from: string | null, to: string | null, obs: ObsOf<G> | null): SoundAsk | null;
+  over?(from: string | null, to: string | null, obs: ObsOf<G> | null, model: ModelOf<G> | null): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound of a change of the page that no cue tells and no page turns with, by its model before and after: a control
    * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.

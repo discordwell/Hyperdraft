@@ -74,6 +74,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   }
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
+  if (e.e === "actEnded") return { ...(told ?? { ran: [], burst: false }), actOver: true };
   if (e.e === "mech" && e.by === CAGE && e.ev === "script") {
     const line = told?.script?.turn === e.n ? told.script.line + 1 : 0;
     return { ...(told ?? { ran: [], burst: false }), script: { turn: e.n, line, at: d.at ?? 0 } };

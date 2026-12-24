@@ -167,7 +167,7 @@ export function makeStage(style:Cinema) {
       turned = stamp;
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
-        const now = quiet?.alive.includes(rig.who) ? slow : held;
+        const now = quiet?.end?.includes(rig.who) ? stamp : quiet?.alive.includes(rig.who) ? slow : held;
         const pose = director.sampleOf(rig,stamp,{now,reduced,idles:idle,level,scale:width/1440});
         // One who has rolled to a stop after the last blow stands still on the ground.
         const rise = rig.rolls === null ? (pose.body?.rise ?? 0) * rig.height : 0;
@@ -277,8 +277,8 @@ export function makeStage(style:Cinema) {
       // A stage where nothing moves (motion off, a still scene) is drawn again for whoever's file is here by now.
       const moving = facts.moving || director.moving(stamp) || nearing() || [...director.rigs.values()].some(rig => due(rig,stamp));
       const {quiet} = latest.current.scene;
-      const lives = quiet === undefined || quiet.alive.length > 0;
-      if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (quiet ? QUIET.every : 32))) {
+      const full = quiet === undefined || (quiet.end?.length ?? 0) > 0, lives = full || quiet.alive.length > 0;
+      if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (full ? 32 : QUIET.every))) {
         end.ask();
         previous = clock.now();
       }

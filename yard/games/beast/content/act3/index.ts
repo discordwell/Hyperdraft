@@ -425,25 +425,30 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 
 // ---- the scenes ---------------------------------------------------------------------------------------------------------
 
-/** A scene's lines as its pictures, each picture a list of lines, at most two (`EndingSays`). */
-function picturesOf(key: string, groups: readonly (readonly StoryLine[])[]): EndingSlot[] {
+/** A scene's lines as its pictures, each picture a list of lines, at most two (`EndingSays`), shown where `when` holds. */
+function picturesOf(key: string, groups: readonly (readonly StoryLine[])[], when: readonly Condition[] = []): EndingSlot[] {
   return groups.map((g) => {
     const two = g.map(lineOf);
     if (two.length === 0 || two.length > 2) throw new Error(`content/act3: a picture of ${key} says ${two.length} lines`);
     const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    return [{ when: [], panel: `scene/${key}`, says }];
+    return [{ when, panel: `scene/${key}`, says }];
   });
 }
 
 /** A scene's lines as its pictures, two at a time. */
-const panelsOf = (key: string, lines: readonly StoryLine[]): EndingSlot[] => picturesOf(key, Array.from({ length: Math.ceil(lines.length / 2) }, (_, i) => lines.slice(i * 2, i * 2 + 2)));
+const panelsOf = (key: string, lines: readonly StoryLine[], when?: readonly Condition[]): EndingSlot[] => picturesOf(key, Array.from({ length: Math.ceil(lines.length / 2) }, (_, i) => lines.slice(i * 2, i * 2 + 2)), when);
 
 /** The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. */
 const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
 
-/** The scene before the first row, his block with every door shut (`a3-home`): the one a run comes to by its row. */
+/** The Grey Man is in the block: the run's first act ended on him and on no other boss (act1/index.ts `SHUT_IN`). */
+const GREY_MAN_IN: readonly Condition[] = Object.values(actOne.SHUT_IN).flatMap((x) => (x === undefined ? [] : [{ cond: "flag" as const, flag: x.flag, set: false }]));
+/**
+ * The scene before the first row, his block with every door shut (`a3-home`): the one a run comes to by its row. The Grey
+ * Man speaks in it from his cell, so a run that shut in another boss goes straight on (2026-12-24).
+ */
 const HOME = sceneOf("a3-home");
-const SCENES: readonly RowScene[] = [{ id: HOME.key, act: 3, row: rowOf(HOME), panels: panelsOf(HOME.key, HOME.lines ?? []) }];
+const SCENES: readonly RowScene[] = [{ id: HOME.key, act: 3, row: rowOf(HOME), panels: panelsOf(HOME.key, HOME.lines ?? [], GREY_MAN_IN) }];
 
 /** The act's opening cutscene (story 8, `a3-open`): the yard at night, the gate held open; after the act's card. */
 const OPENING_LINES: readonly StoryLine[] = sceneOf("a3-open").lines ?? [];

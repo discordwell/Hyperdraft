@@ -20,8 +20,8 @@ export const STOPS = {
   /** Her highlighter runs up to the black bar and is stopped by it; she pulls it off; it sticks at its end, and lets go; it is shaken off her finger; hand and bar are gone (black-bar.tsx; the coordinator, 2026-12-23). */
   betters: { turned: 90, reads: 110, stops: 225, peels: 290, sticks: 490, snaps: 540, shakes: 600, gone: 790, ends: 880 },
   tears: { at: 170, ends: 560 },
-  /** The others' shutters are down; the trophy is out of its locker; it is in the bar. */
-  chooses: { shuts: 260, out: 160, lands: 520, ends: 640 },
+  /** The others' shutters are down; the trophy is out of its locker; it is in the bar. The last of an act is seen there so long before the act's closing covers it (2026-12-24, as asked). */
+  chooses: { shuts: 260, out: 160, lands: 520, ends: 640, seen: 700 },
   /** His face runs along the plan's line to the room pressed, and lands in it (plan-walk.tsx). */
   walks: { runs: 450, ends: 610 },
   /** He lies down; what the sleep heals is by his health in the bar, which goes up under it, and is read there; the lights go out. A sleep that heals nothing is dark at once. */
@@ -109,7 +109,7 @@ export function stopBeats(cue: Cue<BeastEvent>, at: { readonly obs: BeastObs | n
     case "tears":
       return e.e !== "cardRemoved" ? null : [PRESS_ENDS, heard("card.remove", tears.at), hold(tears.ends)];
     case "chooses":
-      return e.e !== "relic" ? null : [PRESS_ENDS, ...(stop.others > 0 ? [heard("locker.shuts", chooses.shuts)] : []), heard("trophy.take", chooses.lands), hold(chooses.ends)];
+      return e.e !== "relic" ? null : [PRESS_ENDS, ...(stop.others > 0 ? [heard("locker.shuts", chooses.shuts)] : []), heard("trophy.take", chooses.lands), hold(chooses.ends + (at.obs?.run.act === at.before?.run.act ? 0 : chooses.seen))];
     case "keeps":
       return e.e !== "cardGained" ? null : [PRESS_ENDS, { beat: "sound", sound: "card.gain", after: keeps.lands, instead: true }, hold(keeps.ends)];
   }

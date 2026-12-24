@@ -19,7 +19,7 @@ import { game } from "../../content/index.ts";
 import { DRESS } from "../dress.tsx";
 import { atAct, gameOf, packRun } from "../acts.ts";
 import client from "../index.tsx";
-import { between, chapterAct, seamActAt, seamAt, seamOf, seamPictures, storySince } from "../seam.ts";
+import { between, chapterAct, playing, seamActAt, seamAt, seamOf, seamPictures, storySince } from "../seam.ts";
 import { slice } from "../slice.tsx";
 import { scenesNow } from "../views.tsx";
 import type { BeastObs, BeastState, Msg, Shape } from "../shape.tsx";
@@ -163,13 +163,14 @@ describe("a scene between acts, once a browser", () => {
     ends(first);
     expect(over(first)).toBe("scene:1");
     const pictures = scenesNow(first.getSnapshot().model!).length;
+    const closing = scenesNow(first.getSnapshot().model!)[0]!.picture!.replace("scene/", "");
     for (let i = 1; i < pictures; i++) first.send({ kind: "local", msg: { t: "scene" } });
     // Not seen until its last picture is gone on from.
     expect(first.getSnapshot().model!.history?.scenes).toBeUndefined();
     first.send({ kind: "local", msg: { t: "scene" } });
     expect(over(first) ?? "").not.toMatch(/^scene/);
     const kept = first.getSnapshot().model!.history!;
-    expect(kept.scenes).toEqual(["a1-close"]);
+    expect(kept.scenes).toEqual([closing]);
 
     const again = store();
     again.loadFixture(JSON.parse(JSON.stringify(before)) as BeastState);
@@ -193,6 +194,26 @@ describe("a scene between acts, once a browser", () => {
     expect(device.read(JSON.parse(JSON.stringify(device.write(gone))), slice.init()).history).toEqual(gone.history);
   });
 
+  // Regression (2026-12-24, the bosses beaten one after another): every closing of an act was seen as the one, so whoever
+  // had seen the Grey Man shut in never saw the page with SCP-939 in the cage.
+  it("plays an act's end once for each boss it shuts in", () => {
+    const o = obsAt(2, 1);
+    const ends = (panel: string, scenes: readonly string[]) => {
+      const ended = event({ e: "actEnded", act: 1, panels: [{ panel, lines: [{ name: "Ruth", says: "Out." }] }] });
+      const local = slice.onStep!({ key: "x", action: { t: "endTurn" }, before: o, after: o, shown: [ended], lines: [], ended: null } as never, { ...slice.init(), history: { videos: [], book: [], scenes } });
+      return { plays: local.seam !== undefined && local.seam !== null, seen: slice.update(local, { t: "scene", to: 1 }, o).history?.scenes };
+    };
+    expect(ends("scene/a1-close-939", ["a1-close"])).toEqual({ plays: true, seen: ["a1-close", "a1-close-939"] });
+    expect(ends("scene/a1-close", ["a1-close-939"]).plays).toBe(true);
+    expect(ends("scene/a1-close-939", ["a1-close", "a1-close-939"]).plays).toBe(false);
+  });
+
+  it("plays no scene that has nothing to show in this run, and keeps it for a run that has", () => {
+    const o = obsAt(3, 1);
+    const at = { ...o, run: { ...o.run, map: { ...o.run.map, scenes: [{ id: "a3-home", panels: [] }] } } } as unknown as BeastObs;
+    expect(playing(null, at)).toEqual({ pictures: 0, ids: [] });
+  });
+
   it("leaves a row's scene out once it was seen", () => {
     const o = obsAt(3, 1);
     const at = { ...o, run: { ...o.run, map: { ...o.run.map, scenes: [{ id: "a3-home", panels: [{ panel: "scene/a3-home", lines: [{ name: "Ruth", says: "Home." }] }] }] } } } as unknown as BeastObs;
@@ -203,11 +224,13 @@ describe("a scene between acts, once a browser", () => {
 
   it("is in THE STORY once seen, in the story's order, and nothing not seen yet nor of the ending is", () => {
     const all = between(game).map((x) => x.id);
-    expect(all).toEqual(["a1-close", "a2-close", "a3-open", "a3-home"]);
+    expect(all).toEqual(["a1-close", "a1-close-939", "a1-close-2006", "a2-close", "a2-close-1471", "a2-close-3199", "a3-open", "a3-home"]);
     expect(storySince([])).toEqual([]);
     const of = (seen: readonly string[]) => [...new Set(storySince(seen).map((x) => x.picture))];
     expect(of(["a3-open", "a1-close"])).toEqual(["scene/a1-close", "scene/a3-open"]);
-    expect(of(all)).toEqual(["scene/a1-close", "scene/a2-close", "scene/a2-close-book", "scene/a3-open", "scene/a3-home"]);
+    expect(of(["a1-close-939", "a2-close-3199"])).toEqual(["scene/a1-close-939", "scene/a2-close-3199"]);
+    expect(of(["a1-close", "a2-close"])).toEqual(["scene/a1-close", "scene/a2-close", "scene/a2-close-book"]);
+    expect(of(all)).toEqual(["a1-close", "a1-close-939", "a1-close-2006", "a2-close", "a2-close-book", "a2-close-1471", "a2-close-1471-lens", "a2-close-3199", "a3-open", "a3-home"].map((x) => `scene/${x}`));
     expect(storySince(all).every((x) => x.lines.length > 0)).toBe(true);
   });
 });

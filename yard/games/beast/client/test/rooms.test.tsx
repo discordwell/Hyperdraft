@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { CardFaceView, EndingPanel, GameState, Observation } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, gameForRun, legalAction, newRun, seed, step } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, bossesOf, gameForRun, legalAction, newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
@@ -32,7 +32,7 @@ import { foeId } from "../../content/act3/index.ts";
 import { seats } from "../skin/back_in.ts";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
-import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, lockerSign, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 import { lightsAt } from "../lights-up.tsx";
 import { walker } from "./walker.ts";
 
@@ -157,6 +157,17 @@ describe("a boss's trophies (screens.json 'Boss relic choice': one of three from
     // The boss's close is said over its card reward after these, not here: over three trophies it ran the page past its
     // budget of words.
     expect(markup).not.toContain("data-story-line");
+  });
+
+  // Regression (every boss beaten, 2026-12-24): the lockers of SCP-939 stood under the name of its room, QUIET, PLEASE'S ROOM.
+  it("has each boss's lockers under that boss's own name, whatever its room is called", () => {
+    const signs = game.content.acts.slice(0, 2).flatMap((a) => bossesOf(a).map((b) => {
+      const s = bossTrophies();
+      s.run.act = a.act;
+      s.run.lastEncounter = { ...s.run.lastEncounter!, case: b.fallback };
+      return lockerSign(obsOf(s));
+    }));
+    expect(signs).toEqual(["THE GREY MAN", "SCP-939", "SCP-2006", "O-5", "SCP-1471", "SCP-3199"]);
   });
 
   it("leaves one trophy as 'it'", () => {
