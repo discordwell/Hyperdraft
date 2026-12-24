@@ -21,11 +21,10 @@ import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
 import { CLEARS } from "../stage/timing.ts";
-import { lessonDue } from "../lesson/play.ts";
+import { playLesson } from "../lesson/play.ts";
 import { figureAt } from "../stage/figure-box.ts";
 import { HAND_MOVES } from "../ui/hand/way.ts";
 import type { Settling } from "../ui/settle.ts";
-import { readGuide, readTaught, writeTaught } from "../wiki/taught.ts";
 import { pageHeld } from "./held.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
@@ -137,6 +136,10 @@ function readDevice(storage: KeyValueStore | null, ns: Namespace): { raw: unknow
 /** How a run comes to where it begins (Engine.begins). */
 type Opening<G extends GameShape> = ReturnType<NonNullable<GameClient<G>["engine"]["begins"]>>;
 
+/** The seed of the Tutorial's one fight, and how many steps of a run are gone at most to come to it. */
+const TUTORIAL_SEED = 1;
+const TUTORIAL_STEPS = 60;
+
 type OnBoards = {
   readonly now: BoardsNow;
   readonly came: boolean | null;
@@ -188,8 +191,6 @@ export class Store<G extends GameShape> {
   private introAt = 0;
   /** The lesson on the page (GameClient.boards), what its last try came to, and whether it goes back to a run; or null. */
   private board: OnBoards | null = null;
-  /** The lesson opens once the introduction of the run just begun is closed. */
-  private boardsNext = false;
   private status: string | null = null;
   private announce: readonly string[] = [];
   private inertUntil = 0;
@@ -317,9 +318,20 @@ export class Store<G extends GameShape> {
     return box !== null && box.sending && !box.started;
   }
 
-  /** The difficulty the new-run page opens on: what the player started last in this browser, Regular for someone new. */
+  /** Whether this page records runs at all, the switch aside: whether a title has the line about it. */
+  get records(): boolean {
+    return this.deps.runlog?.sends === true;
+  }
+
+  /** The difficulty that is lit, or that a new-run page opens on: the one it was asked for, else what the player started last in this browser, Regular for someone new. */
   get lastDifficulty(): Difficulty {
-    return this.dealsOpen ? "hard" : this.last;
+    return this.dealsOpen ? "hard" : (this.asked ?? this.last);
+  }
+
+  /** Whether somebody has played the game in this browser (session/save.ts `playedBefore`). */
+  get played(): boolean {
+    const { storage } = this.deps;
+    return this.pastNow.last.length > 0 || (storage !== null && playedBefore(storage, this.game.ns));
   }
 
   // -------------------------------------------------------------------------
@@ -394,13 +406,17 @@ export class Store<G extends GameShape> {
   /** Whether a saved state's page is a fight: the first fight of a run left the moment it began, or of a save that says nothing of it. */
   private opensOnFight(state: G["state"]): boolean {
     try {
-      const { engine, slice, views } = this.game;
-      const obs = engine.observe(state);
-      const shell = this.shellState();
-      return views.route(slice.model({ obs, shown: obs, view: engine.present(state), legal: engine.legal(obs), local: slice.init(), shell, profile: this.profileNow() }), shell).view === "fight";
+      return this.isFight(this.game.engine.observe(state), state);
     } catch {
       return false;
     }
+  }
+
+  /** Whether the page an observation is drawn on is a fight. */
+  private isFight(obs: ObsOf<G>, state: G["state"] | null): boolean {
+    const { engine, slice, views } = this.game;
+    const shell = this.shellState(), view = state === null ? null : engine.present(state);
+    return views.route(slice.model({ obs, shown: obs, view, legal: engine.legal(obs), local: slice.init(), shell, profile: this.profileNow() }), shell).view === "fight";
   }
 
   /** The run's first fight has begun once a page of it is a fight: from there, leaving the run for a new one loses it. */
@@ -481,16 +497,16 @@ export class Store<G extends GameShape> {
     writeTold(this.deps.storage, this.game.ns, this.pictures);
   }
 
-  /** Whether pictures of the story went by here, which asking for the guide or the lesson again brings back (`tellAgain`). */
+  /** Whether pictures of the story went by here, which asking for the story again brings back (`readStory`). */
   get tells(): boolean {
     return this.pictures.size > 0;
   }
 
-  /** Asked for the guide or the lesson again: the pictures of the story's way come again too. */
-  tellAgain(): void {
+  /** Asked for the story before a run: it is read now, and the pictures on its way come again too. */
+  readStory(): void {
     this.pictures = NOTHING_TOLD;
     writeTold(this.deps.storage, this.game.ns, this.pictures);
-    this.emit();
+    this.openIntro();
   }
 
   /** What this device keeps across runs, as stored (Slice.device), and its text as last written. */
@@ -704,7 +720,7 @@ export class Store<G extends GameShape> {
         this.toTitle();
         return null;
       case "newRunPage":
-        this.openNewRun();
+        this.openNewRun(input.difficulty);
         return null;
     }
   };
@@ -892,7 +908,7 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
-  /** Esc: close a drawer first, then let go of what a view holds, then end a replay. Never skips a choice. */
+  /** Esc: close a drawer first, then let go of what a view holds, then leave the Tutorial, then end a replay. Never skips a choice. */
   cancel(): void {
     // Escape over the run's introduction skips the rest of it, as SKIP does.
     if (this.intro !== null) return this.closeIntro();
@@ -901,6 +917,7 @@ export class Store<G extends GameShape> {
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
     else if (held !== null) this.local = held;
+    else if (this.leaveTutorial()) return;
     else if (this.wait?.for === "scene") this.hurried = true;
     else if (this.replayer.busy() && this.wait === null) this.replayer.finish("waits");
     this.emit();
@@ -1066,9 +1083,10 @@ export class Store<G extends GameShape> {
     return this.game.engine.variants.find((v) => v.isDefault)?.name ?? null;
   }
 
-  /** The new-run page's first choice: the page's variant, else the saved run's, else the game's default (null with none). */
+  /** The variant a new run plays: the one the page's address names, else the game's default (null with none). A new-run page of the game's own opens on the saved run's before that. */
   private firstChoice(): string | null {
     if (this.pageVariant !== null) return this.pageVariant;
+    if (this.game.views.newRun === undefined) return this.defaultVariant();
     // A saved run's deal was taken for that run alone.
     const saved = this.knownVariant(this.slot.env?.variant);
     return (this.dealNamed(saved) === null ? saved : null) ?? this.defaultVariant();
@@ -1168,9 +1186,6 @@ export class Store<G extends GameShape> {
     const mode = opts.mode ?? "run";
     this.lift();
     const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
-    // Read before the run is written: the first steps are for somebody who has not played here.
-    const { storage, uncounted } = this.deps;
-    const teaches = mode === "run" && this.boards().length > 0 && uncounted !== true && storage !== null && !playedBefore(storage, this.game.ns);
     const gone = mode === "run" ? this.leaving() : null;
     const profile = gone?.left(this.profileNow()) ?? this.profileNow();
     if (gone?.counts === true) this.remember({ won: false, difficulty: gone.difficulty, where: this.said(gone.obs, null).where, by: null, left: true });
@@ -1199,14 +1214,11 @@ export class Store<G extends GameShape> {
     this.opens = begins === undefined ? null : { session, begins: () => begins(setup, profile) };
     const intro = run && opts.intro !== false && this.game.words.intro !== undefined && !this.told();
     this.asOne(() => {
-      // Under the introduction or the boards nobody would see them come.
-      this.begin(session, this.game.slice.init(), intro || teaches ? {} : { opens: this.comesIn(session) });
+      // Under the introduction nobody would see them come.
+      this.begin(session, this.game.slice.init(), intro ? {} : { opens: this.comesIn(session) });
       // A new run opens with the game's introduction, when it has one (L109), until a run is behind him: from then on he
       // reads it when he asks for it (`story`). It stood before every run, between him and his first card (2026-12-23).
-      if (intro) {
-        this.boardsNext = teaches;
-        this.openIntro();
-      } else if (teaches) this.openBoards();
+      if (intro) this.openIntro();
     });
   }
 
@@ -1215,20 +1227,20 @@ export class Store<G extends GameShape> {
     return this.pastNow.last.length > 0;
   }
 
-  /** Whether the new-run page offers the introduction, since the next run does not open with it by itself (ui/RunBar.tsx `PageRules`). */
+  /** Whether the introduction is offered to read, since the next run does not open with it by itself (ui/settings.ts; on a new-run page ui/RunBar.tsx `PageRules`). */
   get story(): boolean {
     return this.game.words.intro !== undefined && this.told();
   }
 
   /**
-   * Draws the run's introduction over the page (a new run, a press on the new-run page, or a frame tagged `intro`), at its
-   * screen `at` (from 0, held to the screens it has); nothing for a game with none. Read on the new-run page, what the
-   * story has shown since follows it (GameClient.storySince).
+   * Draws the run's introduction over the page (a new run, somebody who asks for the story before one, or a frame tagged
+   * `intro`), at its screen `at` (from 0, held to the screens it has); nothing for a game with none. Read before a run, what
+   * the story has shown since follows it (GameClient.storySince).
    */
   openIntro(at = 0): void {
     const first = this.game.words.intro;
-    if (first === undefined || this.screen === "title") return;
-    const since = this.screen === "newRun" ? (this.game.storySince?.(this.modelNow()) ?? []) : [];
+    if (first === undefined) return;
+    const since = this.screen !== "game" ? (this.game.storySince?.(this.modelNow()) ?? []) : [];
     const intro: Intro = first.screens === undefined || since.length === 0 ? first : { ...first, screens: [...first.screens, ...since] };
     this.intro = intro;
     this.introAt = Math.max(0, Math.min(introScreens(intro).length - 1, Math.floor(at)));
@@ -1249,15 +1261,10 @@ export class Store<G extends GameShape> {
     if (this.intro === null) return;
     this.intro = null;
     this.introAt = 0;
-    // Read on the new-run page, it leads back there.
-    if (this.screen !== "game") return this.emit();
-    if (this.boardsNext) this.openBoards();
-    else if (this.coachedDue()) this.openCoached();
-    else {
-      const { session } = this, opens = session === null ? undefined : this.comesIn(session);
-      if (session === null || opens === undefined) this.emit();
-      else this.asOne(() => this.begin(session, this.local, { opens }));
-    }
+    // Read before a run, it leads back there.
+    const { session } = this, opens = this.screen !== "game" || session === null ? undefined : this.comesIn(session);
+    if (session === null || opens === undefined) this.emit();
+    else this.asOne(() => this.begin(session, this.local, { opens }));
   }
 
   /** How the run nobody has seen yet comes to its first fight; undefined where it stands there: a run gone on with, or motion off. */
@@ -1265,13 +1272,107 @@ export class Store<G extends GameShape> {
     return this.opens?.session === session && levelOf(this.settings.motion) !== "off" ? this.opens.begins() : undefined;
   }
 
-  /** The same, for a page that shows it every time (`GameClient.comesIn`): but where its lesson is about to lie over it. */
+  /** The same, for a page that shows it every time (`GameClient.comesIn`). */
   private comesIn(session: Session<G>): Opening<G> | undefined {
-    return this.game.comesIn !== true || (session.mode === "run" && lessonDue(this as unknown as Store<GameShape>, session.obs())) ? undefined : this.openingOf(session);
+    return this.game.comesIn === true ? this.openingOf(session) : undefined;
   }
 
   // -------------------------------------------------------------------------
-  // The lesson of small boards (game.ts `LessonBoard`; app/Boards.tsx draws it)
+  // The Tutorial (2026-12-24, the owner: "as well as a tutorial that you can click on"). It opens by a press and never by
+  // itself, a run waits under it as it stands, and it can be left at every moment.
+
+  /** How the game's Tutorial is played (game.ts `lessonOf`); null for a game with none. */
+  get tutorial(): ReturnType<typeof lessonOf> {
+    return lessonOf(this.game);
+  }
+
+  /** The Tutorial on the page, by its kind; null outside one. */
+  inTutorial(): ReturnType<typeof lessonOf> {
+    return this.board !== null ? "boards" : this.coached !== null ? "coached" : this.under === null ? null : this.guides ? "guided" : "lesson";
+  }
+
+  /** Opens it over the page, whatever that is. False for a game with none. */
+  openTutorial(): boolean {
+    switch (this.tutorial) {
+      case "boards":
+        return this.openBoards();
+      case "coached":
+        return this.openCoached(), true;
+      case "lesson":
+        return playLesson(this as unknown as Store<GameShape>), true;
+      case "guided":
+        return this.openGuided(), true;
+      case null:
+        return false;
+    }
+  }
+
+  /** Out of it, wherever it is: his run as it stood, or the title. False outside one. */
+  leaveTutorial(): boolean {
+    switch (this.inTutorial()) {
+      case "boards":
+        return this.leaveBoards(), true;
+      case "coached":
+        return this.endCoached(), true;
+      case "lesson":
+        return this.saying?.buttons.find((b) => b.is === "skip")?.go(), this.lift(), true;
+      case "guided":
+        return this.lift(), true;
+      case null:
+        return false;
+    }
+  }
+
+  /** This browser has had the Tutorial, or left it: from now on it is not what the title lights. */
+  private hadTutorial(): void {
+    try {
+      this.deps.storage?.setItem(storageKey(this.game.ns, KEY.lesson), "1");
+    } catch {
+      // A store that refuses: the title lights it again.
+    }
+  }
+
+  /** Whether the fight that is laid is the Tutorial's (game.ts `GameClient.guided`). */
+  private guides = false;
+
+  /** Lays the Tutorial's one fight on the page. It ends with that fight: the page keeps its last board until it is left. */
+  private openGuided(): void {
+    const { guided } = this.game;
+    this.hadTutorial();
+    this.asOne(() => {
+      this.tutorialOn(guided?.begins?.() ?? this.firstFight());
+      if (guided?.msg !== undefined) this.send({ kind: "local", msg: guided.msg });
+    });
+  }
+
+  /** The Tutorial at another position of its own, for one that has several (game.ts `guided.own`): what waits under it waits on. */
+  tutorialOn(state: G["state"]): void {
+    this.lay(state, () => true);
+    this.guides = true;
+  }
+
+  /** Whether the Tutorial's fight is over, and its last board stands. */
+  guidedOver(): boolean {
+    const obs = this.guides ? (this.session?.obs() ?? null) : null;
+    return obs !== null && !this.replayer.busy() && !this.isFight(obs, null);
+  }
+
+  /** The first fight of a run on Regular, by a seed that never changes: the first way on is taken until one stands. */
+  private firstFight(): G["state"] {
+    const { engine } = this.game;
+    let state = engine.newRun({ seed: TUTORIAL_SEED, difficulty: "regular", variant: this.defaultVariant() }, engine.profiles.fresh);
+    for (let i = 0; i < TUTORIAL_STEPS; i++) {
+      const obs = engine.observe(state);
+      if (this.isFight(obs, state)) return state;
+      const next = engine.legal(obs)[0];
+      const r = next === undefined ? null : engine.step(state, next.key);
+      if (r?.ok !== true) break;
+      state = r.state;
+    }
+    throw new Error(`${this.game.ns}: no fight within ${TUTORIAL_STEPS} steps of a run, for its Tutorial to begin in (GameClient.guided.begins)`);
+  }
+
+  // The Tutorial as small boards (game.ts `LessonBoard`; app/Boards.tsx draws it)
 
   private boards(): NonNullable<GameClient<G>["boards"]> {
     return this.game.boards ?? [];
@@ -1285,11 +1386,7 @@ export class Store<G extends GameShape> {
   /** Opens the lesson at a step, over a run (which waits in its slot as it stands) or from the title; false for a game with none. */
   openBoards(at = 0): boolean {
     if (this.boards()[at] === undefined) return false;
-    try {
-      this.deps.storage?.setItem(storageKey(this.game.ns, KEY.lesson), "1");
-    } catch {
-      // A store that refuses: the lesson opens again with the next page's first run.
-    }
+    this.hadTutorial();
     this.openBoard({ at, of: this.boards().length, wrong: 0 }, this.board?.back ?? (this.session?.mode === "run" ? "run" : "title"));
     return true;
   }
@@ -1325,23 +1422,16 @@ export class Store<G extends GameShape> {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // The lesson on the fight page (game.ts `Coached`; wiki/Coached.tsx draws it and says when a step is done)
+  // The Tutorial on the fight page (game.ts `Coached`; wiki/Coached.tsx draws it and says when a step is done)
 
-  /** Whether the run just begun is this browser's first, by a player's own hand: no lesson yet, no fight of a run, no run remembered. */
-  private coachedDue(): boolean {
-    const { storage } = this.deps;
-    return this.game.coached !== undefined && storage !== null && this.deps.uncounted !== true && this.session?.mode === "run" && readTaught(storage, this.game.ns) === null && readGuide(storage, this.game.ns) === null && this.pastNow.last.length === 0;
-  }
-
-  /** Opens the lesson at its first step, over the run on the page or from the title. It is never opened by itself again on this device. */
+  /** Opens the lesson at its first step, over the run on the page or from the title. */
   openCoached(): void {
     const steps = this.game.coached?.steps ?? [];
     const begins = steps[0]?.begins;
     if (begins === undefined || this.coached !== null) return;
     const s = this.session;
     const run = s !== null && s.mode === "run" ? { session: s, local: this.local } : null;
-    if (readTaught(this.deps.storage, this.game.ns) === null) writeTaught(this.deps.storage, this.game.ns, []);
+    this.hadTutorial();
     this.coachedOn({ at: 0, wrong: 0, began: Session.fixture(this.game, begins(), this.profileNow()), run });
   }
 
@@ -1355,7 +1445,6 @@ export class Store<G extends GameShape> {
     const { coached, session } = this;
     if (coached === null || session === null) return;
     const steps = this.game.coached!.steps;
-    this.taught(steps.slice(coached.at, coached.at + 1));
     const next = steps[coached.at + 1];
     if (next === undefined && this.game.coached!.end === undefined) return this.endCoached();
     if (!serves && next?.begins !== undefined) return this.coachedOn({ ...coached, at: coached.at + 1, wrong: 0, began: Session.fixture(this.game, next.begins(), session.profile) });
@@ -1378,18 +1467,12 @@ export class Store<G extends GameShape> {
     return this.coached?.began.obs() ?? null;
   }
 
-  /** What steps teach, kept on this device: the first fight's guide does not say it again. */
-  private taught(steps: Coached<G>["steps"]): void {
-    writeTaught(this.deps.storage, this.game.ns, [...(readTaught(this.deps.storage, this.game.ns) ?? []), ...steps.flatMap((s) => s.teaches ?? [])]);
-  }
-
-  /** Out of the lesson, done or skipped: his run as it stood, or the title. SKIP ends all of it, the guide's words too. */
+  /** Out of the lesson, done or skipped: his run as it stood, or the title. */
   endCoached(): void {
     if (this.coached === null) return;
-    this.taught(this.game.coached!.steps);
     const { run } = this.coached;
     if (run === null) return this.toTitle();
-    // His first fight begins now, and nobody has seen its foes and cards come in: at motion off they stand there.
+    // A first fight nobody has seen begins now, and its foes and cards come in: at motion off they stand there.
     const opens = this.openingOf(run.session);
     if (opens !== undefined) this.fx.handDrops(CLEARS.offMs);
     this.asOne(() => this.begin(run.session, run.local, { opens, clears: true }));
@@ -1482,6 +1565,7 @@ export class Store<G extends GameShape> {
     this.board = on.board ?? null;
     this.nameStart(null);
     this.under = null;
+    this.guides = false;
     this.saying = null;
     this.session = session;
     this.coached = on.coached ?? null;
@@ -1518,6 +1602,8 @@ export class Store<G extends GameShape> {
     this.screen = "title";
     this.nameStart(null);
     this.under = null;
+    this.guides = false;
+    this.asked = null;
     this.session = null;
     this.coached = null;
     this.undoLocals = [];
@@ -1549,17 +1635,22 @@ export class Store<G extends GameShape> {
     return this.pageVariant;
   }
 
-  openNewRun(): void {
+  /** The difficulty the page between the title and a run was asked for (`openNewRun`), or null. */
+  private asked: Difficulty | null = null;
+
+  /** Turns to the page between the title and a run (`ShellState.screen`): for a game whose title begins its runs, the one its deals lie on, and with none laid out the title stands. */
+  openNewRun(difficulty?: Difficulty): void {
     this.takeBack?.();
-    // The new-run page is about the run in the slot from here, not the start he came from.
+    // The page is about the run in the slot from here, not the start he came from.
     if (this.started !== null) this.toTitle();
+    if (this.game.views.newRun === undefined && (this.dealsNow()?.offered.length ?? 0) === 0) return this.toTitle();
     this.screen = "newRun";
+    this.asked = difficulty ?? null;
     this.variantChoice = this.firstChoice();
     this.emit();
   }
 
   private clearUi(): void {
-    this.boardsNext = false;
     this.drawer = null;
     this.intro = null;
     this.introAt = 0;
