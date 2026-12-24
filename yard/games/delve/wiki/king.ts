@@ -10,16 +10,19 @@ import { MENDS_SAID } from "../mechanics/course/foes/stowe.ts";
 
 const KING_ID = act3FoeId("stowe"), HOUSE_ID = act3FoeId("kinghouse"), GOLD_ID = act3FoeId("kinggold");
 
+/** What a move does in the words the fight has for it, which the wiki's check holds a page to. */
+const does = (a: ActionDef): string => moveDoes(a.name, actionText({ game, combat: null }, a, "enemy"));
+
 /** He in his walking house (2026-12-24): its steps grow with each turn of them, and it gets up only where a wall has held one, so no move of it goes round and round. */
 function houseTurns(): OwnPart {
-  const both = (n: readonly [number, number]): string => `${n[0]}, ${n[1]} on Hard`;
+  const move = (name: string): ActionDef => game.content.enemies[HOUSE_ID]!.pattern.actions.find((a) => a.name === name)!;
   return {
     title: "Turn by turn",
     place: "moves",
     lines: [
       `Turn 1, ${HOUSE_MOVES.nears}: it comes up to your blocks and strikes nobody.`,
-      `From turn 2 on, ${HOUSE_MOVES.step}: each foot strikes for ${HOUSE.step[0]} the first time, ${HOUSE.step[1]} on Hard. Each turn of steps after that strikes ${HOUSE.grows === 2 ? "twice" : `${HOUSE.grows} times`} as hard as the last.`,
-      `${HOUSE_MOVES.rises}: only in the turn after a wall has held its foot. It strikes nobody, and his menders patch up to ${both(HOUSE.patch)}.`,
+      `From turn 2 on, ${HOUSE_MOVES.step}: ${does(move(HOUSE_MOVES.step))}, once with each foot, or ${HOUSE.step[1]} on Hard. Each turn of steps after that strikes ${HOUSE.grows === 2 ? "twice" : `${HOUSE.grows} times`} as hard as the last.`,
+      `${HOUSE_MOVES.rises}: ${does(move(HOUSE_MOVES.rises))}, or ${HOUSE.patch[1]} on Hard, and strikes nobody. It does this only in the turn after a wall has held its foot.`,
     ],
   };
 }
@@ -34,7 +37,7 @@ function inOrder(enemy: typeof KING_ID, said: (a: ActionDef) => string): readonl
 
 /** He in gold (2026-12-24): how hard he strikes is his number and nothing his moves say, so each is told by how often it strikes and what stops it. */
 function goldTurns(): OwnPart {
-  const words = (a: ActionDef): string => moveDoes(a.name, actionText({ game, combat: null }, a, "enemy")).replace(/^\d+ damage twice/, "two blows, each as hard as his number").replace(/^\d+ damage/, "a blow as hard as his number");
+  const words = (a: ActionDef): string => does(a).replace(/^\d+ damage twice/, "two blows, each as hard as his number").replace(/^\d+ damage/, "a blow as hard as his number");
   return { title: "Turn by turn", place: "moves", lines: inOrder(GOLD_ID, (a) => `${a.name}: ${words(a)}.`) };
 }
 
@@ -47,8 +50,6 @@ export function turnsOf(enemy: string): OwnPart[] {
   if (enemy === HOUSE_ID) return [houseTurns()];
   if (enemy === GOLD_ID) return [goldTurns()];
   if (enemy !== KING_ID) return [];
-  // Each move in the words the fight has for it, which the wiki's check holds the page to.
-  const does = (a: ActionDef): string => moveDoes(a.name, actionText({ game, combat: null }, a, "enemy"));
   const said = (a: ActionDef): string => {
     const [regular, hard] = [does(a), does({ ...a, effect: a.hardEffect ?? a.effect })];
     return `${a.name}: ${regular}.${regular === hard ? "" : ` On Hard: ${hard}.`}`;
