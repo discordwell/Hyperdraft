@@ -316,8 +316,8 @@ export const BITES = {
   "stone.look": {
     bus: "effects", takes: 2, ms: 1900, level: 0,
     draw: (b, take, out) => {
-      const g = near(b, 0.3, out), hard = b.strain(2.4, g), f = [1, 0.94][take]!;
-      for (const [low, l] of [[62, 1.3], [93, 0.9], [147, 0.5]] as const) thud(b, 0, low * f, low * 0.42, 0.4, l, hard);
+      const g = near(b, 0.16, out), hard = b.strain(2.4, g), f = [1, 0.94][take]!;
+      for (const [low, l] of [[62, 1.3], [93, 0.9], [147, 0.5]] as const) thud(b, 0, low * f, low * 0.42, 0.3, l, hard);
       gust(b, [[0, 0], [0.002, 1.2], [0.03, 0.45], [0.09, 0]], "bandpass", [[0, 1250], [0.09, 330]], 0.8, hard);
       gust(b, [[0, 0], [0.004, 0.8], [0.22, 0.2], [0.34, 0]], "lowpass", [[0, 420], [0.34, 120]], 0.7, hard);
       for (const [i, at] of [0.13, 0.21, 0.24, 0.37].entries()) gust(b, [[at, 0], [at + 0.002, 0.24 - i * 0.045], [at + 0.02, 0]], "bandpass", [1500, 1120, 1720, 1300][i]! * f, 1.6, g);

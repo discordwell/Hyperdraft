@@ -11,7 +11,7 @@ import { atWork } from './gaze.ts';
 import { toolOf } from './grips.ts';
 import { isGreat, isPainted, shipOf, wreckage } from './ships.ts';
 import { theArms, theShips, theWhale } from './late.ts';
-import { SHEET, splinter } from './splinter.ts';
+import { chip, SHEET, splinter, STONE } from './splinter.ts';
 import { wanted } from './wanted.ts';
 
 export const whale: HerBody = {
@@ -35,8 +35,9 @@ export const whale: HerBody = {
   },
   shard(g, n, long, of) {
     /* a tether is all strands: hands that haul on it break nothing off */ if (of === 'cable') return true;
-    const spars = of !== undefined && shipOf(of, 0)?.glass !== undefined, name = spars ? SHEET : 'splinters', im = pieces.get(name);
+    const spars = of !== undefined && shipOf(of, 0)?.glass !== undefined, /* no metal comes off stone, and not much of it (asked for so, 2026-12-24) */ stone = of !== undefined && shipOf(of, 0)?.stiff === true; if (stone && n > 2) return true; const name = stone ? STONE : spars ? SHEET : 'splinters', im = pieces.get(name);
     if (im === undefined) { pieces.set(name, null); void import('./art.ts').then(async (m) => { pieces.set(name, await m.picture(name)); }); } if (im == null) return false;
+    if (stone) { chip(g, im, n, 0.5 * long); return true; }
     if (spars) { /* where it breaks its own long ones fly already (parting.ts) */ if (n < 4) splinter(g, im, n, 1.25 * long); return true; }
     const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
   },

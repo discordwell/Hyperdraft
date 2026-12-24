@@ -84,7 +84,7 @@ function broken(art: Art, p: Parting, made: Weights, d: number): readonly Chunk[
     if (raw > 0) { g.globalCompositeOperation = 'source-atop'; g.lineJoin = 'round'; for (const [wide, tone] of [[2 * raw, 'rgba(74,64,72,.72)'], [raw * 0.3, 'rgba(226,222,216,.5)']] as const) { g.strokeStyle = tone; g.lineWidth = wide; g.beginPath(); path(g, line); g.closePath(); g.stroke(); } }
     return { im, bright: null, from, size };
   };
-  const stone = (lit: boolean) => (g: G): void => { g.drawImage(body, 0, 0); if (!lit) for (const i of made.weights.keys()) hollow(g, art(made.dark), made, i, 1); };
+  const stone = (lit: boolean) => (g: G): void => { g.drawImage(body, 0, 0); if (lit) return; for (const i of made.weights.keys()) hollow(g, art(made.dark), made, i, 1); /* nor is there light in its door */ g.fillStyle = '#2a2029'; g.fillRect(s.bow[0] - 8, s.bow[1] - 34, 16, 19); };
   // Clean through, from one side to the other: its pieces lie side by side.
   const all: Chunk[] = slabs([0, s.w], high, Array.from({ length: n }, (_, i): P => [(i + 0.5 + 0.34 * (c(i) - 0.5)) / n, 0.5 + 0.7 * (c(i + 10) - 0.5)])).map(({ line, mid: [x, y] }, i) => {
     const there = line.map(([a, b]): P => [a, b + top]), off = (x / s.w - 0.5) * 2; return { ...cut(there, stone(false), 11), bright: cut(there, stone(true), 0).im, at: [x, y + top], v: [off * 62, (c(i + 20) - 0.35) * 34], spin: (off >= 0 ? 1 : -1) * (0.05 + 0.09 * c(i + 30)), slow: 0.45 };

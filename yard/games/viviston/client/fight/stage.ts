@@ -815,6 +815,7 @@ export class Stage {
   }
   /** How far to the right of this ship its fires may be seen: to the numbers of the next one in the row. */
   private free(f: Foe, foes: readonly Foe[]): number {
+    if (this.besideFile(f) !== null) return Infinity;
     const x = this.p(f.id).x, next = this.inRow(f) ? foes.filter((q) => q !== f && this.inRow(q) && this.p(q.id).x > x).map((q) => this.mark(q).x - 42 * this.z) : []; return Math.min(...next) - x;
   }
   /** How large the numbers of a ship are: smaller where they lie on it for want of room. */
@@ -844,7 +845,7 @@ export class Stage {
     if (DRAWN.has(f.kind)) return p;
     if (f.kind === HANGS) { const m = this.slabs.middle(this.sky), q = this.slabs.lies(this.sky); return { x: p.x + m.x - q.x, y: p.y + m.y - q.y + this.slabs.drops }; }
     const glass = this.beforeGlass(f); if (glass !== null) return { x: glass, y: Math.max(this.bar + 20 * this.z, p.y - r * 0.8) };
-    return f.kind.startsWith("turret") && !this.trial ? { x: p.x + r * 0.36, y: p.y - r * 0.5 } : this.inRow(f) ? { x: p.x - r * 0.72, y: Math.max(p.y - r * 0.8, this.catchAt(f).y + (this.phone ? 33 : 27) * this.z) } : { x: p.x - r * 0.56, y: p.y - r * 0.66 };
+    return f.kind.startsWith("turret") && !this.trial ? { x: p.x + r * 0.36, y: p.y - r * 0.5 } : this.inRow(f) ? { x: p.x - r * (/* its block stands in the middle, and the number not on it */ this.hulls?.level?.(f.kind) === true ? 0.98 : 0.72), y: Math.max(p.y - r * 0.8, this.catchAt(f).y + (this.phone ? 33 : 27) * this.z) } : { x: p.x - r * 0.56, y: p.y - r * 0.66 };
   }
   /** Whether something stands at the bay beside this ship's, or that one is lit, where a blow's number stands in it (asked for so, 2026-12-24). */
   private hasNext(f: Foe, by: 1 | -1): boolean { const v = this.view as Fight, rib = (f.rib ?? NaN) + by; return this.framed.has(rib) || [...v.things, ...v.foes].some((q) => q.rib === rib); }
@@ -853,7 +854,7 @@ export class Stage {
   /** Where it is for what is written on it: one that is dragged steps aside with that. */
   private nudged(f: Foe): Spot { const q = this.p(f.id); return this.drags(f.id) ? { x: q.x + this.nudge.x, y: q.y + this.nudge.y } : q; }
   /** Where it stands what it burns. */
-  private burns(f: Foe): Spot { if (this.phone && this.inRow(f)) return inRing(this.nudged(f), this.radius(f.id)).burns; const m = this.mark(f), k = this.small(f) * this.z; return this.rowed(f) ? this.overIt(f, "burns") : { x: m.x + 10 * k, y: m.y + (this.great(f) ? 66 : 37) * k }; }
+  private burns(f: Foe): Spot { if (this.phone && this.inRow(f) && this.besideFile(f) === null) return inRing(this.nudged(f), this.radius(f.id)).burns; const m = this.mark(f), k = this.small(f) * this.z; return this.rowed(f) ? this.overIt(f, "burns") : { x: m.x + 10 * k, y: m.y + (this.great(f) ? 66 : 37) * k }; }
   /** How far right of its number what this turn leaves of it begins. */
   private after(f: Foe): number { return (f.hull > 99 ? 46 : f.hull > 9 ? 33 : 20) * this.small(f) * this.z; }
   /** Where stands what it will fire and when: under what it burns, or before its bow. It looked for a free place in every picture, and hopped about (asked for so, 2026-12-23). Null: it lies before a rib, or is no ship. */
@@ -866,7 +867,7 @@ export class Stage {
     if (this.rowed(f)) return this.overIt(f, "loads");
     if (!this.inRow(f)) return null;
     const m = this.mark(f), p = this.p(f.id); if (this.beforeGlass(f) !== null) return { x: m.x - 14 * this.z, y: m.y + 58 * this.z };
-    if (this.phone) return inRing(this.nudged(f), this.radius(f.id)).loads;
+    if (this.phone) return this.besideFile(f) !== null ? { x: m.x + 7 * this.z, y: m.y + 54 * this.z } : inRing(this.nudged(f), this.radius(f.id)).loads;
     return this.leftOf(f) === null ? { x: p.x - this.radius(f.id) - 24 * this.z, y: p.y - (/* in two lines it stood on the grip number of the one below it */ this.twoLines && f.slot % 2 === 0 ? 38 : 6) * this.z } : { x: m.x, y: m.y + (this.great(f) ? 103 : 74) * this.z };
   }
   /** On a phone the ships are close over what is held out over her bays. Where that lies under any line of what a ship will strike with, all of it stands side by side in one line over it: a second line stood on the container and on its number. It keeps its height for the turn (asked for so, 2026-12-23 and 2026-12-24). Null: nothing lies there. */
@@ -1049,7 +1050,7 @@ export class Stage {
     });
     // Those in the file have as much room as each is wide, with its number before it.
     if (this.trial && filed(v)) {
-      const row = off.filter((f) => !moved(f)).map((f) => ({ f, left: Math.max(this.halfOf(f) + 54 * this.z, this.bulk(f) + 12 * this.z), right: Math.max(this.halfOf(f), this.bulk(f)) })), all = row.reduce((n, q) => n + q.left + q.right, 0), apart = Math.max(0, Math.min(34 * this.k, (0.92 * this.w - all) / Math.max(1, row.length - 1))); let from = 0.52 * this.w - (all + apart * (row.length - 1)) / 2;
+      const row = off.filter((f) => !moved(f)).map((f) => ({ f, left: Math.max(this.halfOf(f) + 54 * this.z, this.bulk(f) + 24 * this.z), right: Math.max(this.halfOf(f), this.bulk(f) + /* its ring lies so far outside of that */ 14 * this.z) })), all = row.reduce((n, q) => n + q.left + q.right, 0), apart = Math.max(0, Math.min(34 * this.k, (0.92 * this.w - all) / Math.max(1, row.length - 1))); let from = 0.52 * this.w - (all + apart * (row.length - 1)) / 2;
       for (const { f, left, right } of row) { at.set(f.id, { x: from + left, y: at.get(f.id)!.y }); from += left + right + apart; }
     }
     // Nothing but what blocks is ever in the row over her back: a ship, caught or not, stays over it with its hull and with all that is written under it, as far as there is room for what stands over it (asked for so, 2026-12-23).
