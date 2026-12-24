@@ -35,6 +35,7 @@ import { scp173 } from "./scp_173.ts";
 import { scp1048 } from "./scp_1048.ts";
 import { scp682 } from "./scp_682.ts";
 import { scp914 } from "./scp_914.ts";
+import { scp939 } from "./scp_939.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
@@ -97,6 +98,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_173: scp173,
   scp_096: scp096,
   scp_1048: scp1048,
+  scp_939: scp939,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -145,8 +147,14 @@ type Asked = { readonly foe: Foe; readonly me: FoeState; readonly uid: number };
 
 /** Every thing that asks a question and has not gone, front to back; `s.foes` alone says who they are. */
 function asking(s: CageState): readonly Asked[] {
-  if (s.foes === undefined) return [];
-  return Object.entries(s.foes).flatMap(([uid, me]) => (FOES[me.ask] === undefined ? [] : [{ foe: FOES[me.ask]!, me, uid: Number(uid) }]));
+  const all: Asked[] = [];
+  if (s.foes === undefined) return all;
+  for (const uid of Object.keys(s.foes)) {
+    const me = s.foes[uid as unknown as number]!;
+    const foe = FOES[me.ask];
+    if (foe !== undefined) all.push({ foe, me, uid: Number(uid) });
+  }
+  return all;
 }
 
 const selfOf = (s: CageState, { me, uid }: Asked): FoeSelf => ({ s, uid, me, inside: s.inCage.includes(uid) });
@@ -269,6 +277,13 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
 export function foeMisses(s: CageState, uid: number): boolean {
   const a = asking(s).find((y) => y.uid === uid);
   return a?.foe.misses?.(selfOf(s, a)) === true;
+}
+
+/** What a thing's own rule counts on this turn, for the page: the cards that still reach it (`Foe.finds`), and the Fright it stands at once its move changes (`Foe.brink`), `fright` what it has. Each is left out where its rule counts none. */
+export function foeCounts(s: CageState, th: ThingView, fright: number): { readonly finds?: number; readonly brink?: number } {
+  const a = asking(s).find((y) => y.uid === th.uid);
+  const finds = a?.foe.finds?.(selfOf(s, a)), more = a?.foe.brink?.(selfOf(s, a), th) ?? null;
+  return { ...(finds === undefined ? {} : { finds }), ...(more === null ? {} : { brink: fright + more }) };
 }
 
 /** Whether a thing's own rule lets him play no card he aims now (`Foe.shuts`). */
@@ -425,7 +440,7 @@ const fold =
 
 /** The number each folded point hands on (ops/index.ts `at`). */
 const FIELD: Readonly<Record<(typeof FOLD_POINTS)[number], string>> = {
-  loud: "n", hush: "n", hears: "n", noisePanic: "rough", room: "room", heads: "heads", barsLeft: "left", holdPrice: "price", cut: "n", hypeRead: "hype", barsPut: "n", hypeGiven: "n",
+  loud: "n", hush: "n", hears: "n", noisePanic: "rough", room: "room", heads: "heads", barsLeft: "left", holdPrice: "price", hypeRead: "hype", barsPut: "n", hypeGiven: "n",
 };
 
 const runs = Object.fromEntries(RUN_POINTS.map((k) => [k, run(k)])) as Pick<Points, (typeof RUN_POINTS)[number]>;

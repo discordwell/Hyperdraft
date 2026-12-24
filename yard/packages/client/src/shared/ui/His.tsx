@@ -1,10 +1,10 @@
 // What goes with him from page to page, each always in its place: today's leaf of the wall calendar (the day, his heart,
-// his money) with what he keeps under it, the block of cards with the rubber band (his deck), and the paper tabs. At home
-// none of it is laid over the picture: the leaf hangs on the wall and the block lies on the desk (run/hub/Office.tsx), and
-// two tabs are left. In a fight the case's file has the corner and only the tabs and what he keeps are left (`HisInFight`). Numbers that move come from the presented View.
+// his money) with what he keeps under it, and the block of cards with the rubber band (his deck). At home none of it is
+// laid over the picture: the leaf hangs on the wall and the block lies on the desk (run/hub/Office.tsx). In a fight the
+// case's file has the corner and only what he keeps is left (`HisInFight`). Numbers that move come from the presented
+// View. The signs at the top right are the page's (Corner.tsx).
 
-import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import type { CSSProperties } from "react";
 import type { FavorView, Observation, RunView } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
 import { useAir } from "../app/air.ts";
@@ -13,14 +13,12 @@ import { hisPlaces, NO_PAGE } from "../layout/his.ts";
 import type { His } from "../layout/his.ts";
 import { KEPT } from "../layout/encounter.ts";
 import { useFrameNow } from "../layout/phone.ts";
-import { openWiki } from "../wiki/store.ts";
 import { Portrait } from "./Face.tsx";
 import { KitSlots } from "./Piece.tsx";
 import { useLaid } from "./Laid.tsx";
 import { RelicEmblem } from "./RelicTile.tsx";
 import { DAYS_PER_ACT, useSwell, VariantMark } from "./RunBar.tsx";
 import { Sym } from "./Sym.tsx";
-import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 import LEAF from "./his/leaf.webp";
 import BLOCK from "./his/block.webp";
@@ -167,44 +165,6 @@ export function Kept(props: { readonly run: RunView; readonly size: number; read
   );
 }
 
-/** A tab of paper from the page's top edge. */
-function Tab(props: { readonly tip: TipWords; readonly control: string; readonly onClick: () => void; readonly children: ReactNode }) {
-  const tip = useTip({ page: null, ...props.tip });
-  return (
-    <button type="button" {...tip} className="paper-tab" data-control={props.control} aria-label={props.tip.title} onClick={props.onClick}>
-      <span>{props.children}</span>
-    </button>
-  );
-}
-
-function Tabs(props: { readonly run: RunView | null }) {
-  const store = useStore();
-  // What a turn finds out is counted once it has been told.
-  const { busy } = useSnap();
-  const now = store.unread().size;
-  const [told, setTold] = useState(now);
-  if (!busy && told !== now) setTold(now);
-  const n = Math.min(told, now);
-  return (
-    <div className="paper-tabs">
-      {props.run !== null && (
-        <Tab control="casebook" tip={{ title: "Casebook", line: "What you have found out." }} onClick={() => store.openDrawer("casebook")}>
-          <Sym name="casebook" size={34} />
-          {n > 0 && <small>{n}</small>}
-        </Tab>
-      )}
-      <Tab control="rules" tip={{ title: "Rules", line: "What every word in the game means." }} onClick={() => openWiki()}>
-        ?
-      </Tab>
-      <Tab control="menu" tip={{ title: "Menu", line: "" }} onClick={() => store.openDrawer("settings")}>
-        <svg width={28} height={24} viewBox="0 0 28 24" aria-hidden="true">
-          <path d="M2 4h24M2 12h24M2 20h24" stroke="currentColor" strokeWidth={4} />
-        </svg>
-      </Tab>
-    </div>
-  );
-}
-
 /** The block of his cards, as large as its holder; a press opens them. */
 export function Block(props: { readonly obs?: Observation | undefined; readonly deck: number }) {
   const store = useStore();
@@ -248,14 +208,13 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
           </div>
         </>
       )}
-      <Tabs run={home ? null : run} />
       {snap.saveError !== null && <span className="his-unsaved small">Not saving: this browser blocked storage.</span>}
     </div>
   );
 }
 
 /**
- * In a fight the case's file has the corner and the leaf stays away: what he keeps and the tabs lie at the top right. His
+ * In a fight the case's file has the corner and the leaf stays away: what he keeps lies at the top right, beside the signs. His
  * purse lies there too while it is asked for (`purse`): a step is paid with it, or the case pays.
  */
 export function HisInFight(props: { readonly purse: boolean; readonly u: number; readonly style?: CSSProperties }) {
@@ -279,7 +238,6 @@ export function HisInFight(props: { readonly purse: boolean; readonly u: number;
         <VariantMark fight />
         <Kept run={run} size={size} first={phone} style={{ flexWrap: "nowrap", gap: KEPT.gap }} />
       </div>
-      <Tabs run={run} />
       {snap.saveError !== null && <span className="his-unsaved small">Not saving: this browser blocked storage.</span>}
     </div>
   );

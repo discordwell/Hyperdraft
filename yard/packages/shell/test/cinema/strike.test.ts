@@ -127,6 +127,14 @@ describe("a body strikes from the hip", () => {
     expect(far(stood, told(cast, { ready: "raise", swing: { at: 0.002, left: 1, by: "raise", with: "boot" } }))).toBeLessThan(0.03);
   });
 
+  // Regression: ink was on its way to her before the pen it comes off had moved.
+  it("has struck by the time what flies off it leaves, and stands in it until that is with her", () => {
+    const cast = striker("cut"), reaches = (at: number): number => -across(seen(cast, { ...LANDS, at, went: 0 })["weapon-club"]!)[0];
+    const ends = reaches(1);
+    expect(reaches(0.25)).toBeLessThan(ends - 0.3);
+    for (const at of [0.5, 0.75]) expect(reaches(at)).toBeCloseTo(ends, 2);
+  });
+
   it("comes out of how he stands and goes back into it without a jump", () => {
     for (const by of ROWS) {
       const cast = striker(by), rests = seen(cast, null);

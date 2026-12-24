@@ -12,6 +12,8 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { TIGHT } from "../../../packages/shell/src/ui/hand/row.ts";
 import { NARROW_UNDER } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { hitsYou, meantOf } from "../../../packages/wiki/src/meant.ts";
+import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
@@ -19,6 +21,7 @@ import { figureOf } from "../skin/roster.ts";
 import { LINE_W } from "./frame.ts";
 import { boardOf } from "./board/board.ts";
 import { measureOf } from "./board/measure.ts";
+import { tallOf } from "./board/size.ts";
 import { restOf } from "./board/stand.ts";
 import { isBoss, isHunter, statusLine, termShort, weightOf } from "./foes.ts";
 import type { FightLayout, Model, PgObs } from "./shape.tsx";
@@ -222,6 +225,17 @@ export function foeIntent(e: EnemyView): Intent | null {
   return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
 }
 
+/**
+ * The signs of a foe's next move, each with its sentence without the move's name: a row of the wiki's table of turns (shell
+ * `WikiParts.meant`). A strike is said as every game's wiki says a hit, and one that is spent before it lands (Carmine eats
+ * the kin first) as none. None while it is dark.
+ */
+export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
+  const e = encounterOf(o)?.enemies.find((x) => (x.uid as unknown as number) === foe);
+  const shown = e === undefined ? null : foeIntent(e);
+  return shown === null || shown.unread ? null : meantOf(shown.chips, e!.intent!.name, (c) => (c.glyph !== "strike" ? {} : c.n === 0 ? { say: "It takes nothing off you." } : { hurts: "you", tone: "hurts", say: hitsYou(c.n!, c.times) }));
+}
+
 /** What the water draws of a hunter's move beside its strike, which is its lane: an Eat, a Grow, a Call, a Wait, food it stirs up. A kin's is where it stands. */
 export function besideLanes(e: EnemyView): readonly IntentChip[] {
   const i = isHunter(e) ? foeIntent(e) : null;
@@ -300,7 +314,7 @@ export function sceneOf(m: Model, box: DesignBox, window?: Rect): StageScene | n
   const o = pageObs(m);
   const board = boardOf(m);
   if (l === null || o === null || board === null) return null;
-  const u = measureOf(l.stage, formOf(box) === "phone");
+  const u = measureOf(l.stage, formOf(box) === "phone", tallOf(board.hunter));
   const rest = restOf(board, u, new Map());
   const art = new Map<string, string>([["hero", ART.hero], ...board.fish.map((f) => [f.fig, f.art] as const), ...board.kin.map((k) => [k.fig, k.art] as const), ...(board.hunter === null ? [] : [[board.hunter.fig, board.hunter.art] as const])]);
   const figures = [...rest.figures].map(([id, p]): StageFigure => ({ id, art: art.get(id) ?? ART.hero, faces: id.startsWith("e") ? "left" : "right", feet: { x: p.x * u.k, y: (p.y + p.h / 2) * u.k }, height: p.h * u.k, weight: id === "hero" ? "medium" : id === board.hunter?.fig ? weightOf(board.hunter.foe.enemy as string) : "small", kind: "fighter", dark: false }));

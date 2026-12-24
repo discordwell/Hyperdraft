@@ -3,23 +3,28 @@
 // out here a second time. Needs no page, so a recorded run is played again through it in Node.
 
 import { fight, run } from "../content/run.ts";
-import type { Run } from "../play/run/road.mjs";
+import { WORDS } from "../play/grid/shadow/words.mjs";
+import { DOORS } from "../play/run/doors.mjs";
+import type { Run, Ship } from "../play/run/road.mjs";
 import { VERSION } from "../play/run/road.mjs";
+import { backs, undone, undoNames } from "../play/run/undo.mjs";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { ActionKey, Engine, Legal, Log } from "../../../packages/shell/src/engine.ts";
 import type { ShellState } from "../../../packages/shell/src/game.ts";
+import type { Last } from "./last.ts";
 
 /** What the shell keeps of a step: a fight begun, a fight ended, the run ended, and whether the step can be taken back. */
 export type Said =
   | { readonly e: "begun"; readonly id: string }
-  | { readonly e: "fought"; readonly id: string; readonly won: boolean; readonly away: boolean; readonly left: number; readonly turns: number }
+  | { readonly e: "fought"; readonly id: string; readonly won: boolean; readonly away: boolean; readonly left: number; readonly turns: number; readonly act: boolean }
   | { readonly e: "end"; readonly won: boolean }
   | { readonly e: "now"; readonly back: boolean };
 
 export type Act = { readonly key: string; readonly kind: string };
-export type Model = { readonly run: Run | null; readonly shell: ShellState };
-/** A run leaves nothing to the next one. */
-export type Profile = Readonly<Record<string, never>>;
+/** `last`: how hard the last run was that was begun in this browser (last.ts). */
+export type Model = { readonly run: Run | null; readonly shell: ShellState; readonly last: Last };
+/** What a run leaves to the next one: the ship that was lost last, which The Other One may have (../play/run/road.mjs `start`). */
+export type Profile = { readonly lost: Ship | null };
 export type Shape = {
   readonly state: Run;
   readonly obs: Run;
@@ -28,8 +33,8 @@ export type Shape = {
   readonly view: null;
   readonly profile: Profile;
   readonly model: Model;
-  readonly local: null;
-  readonly msg: never;
+  readonly local: Last;
+  readonly msg: Last;
   readonly place: string;
 };
 
@@ -48,7 +53,15 @@ function print(x: unknown): string {
 const { cards, drilled, parts, ways, lineups } = fight.ROAD;
 const CONTENT = print([VERSION, Object.keys(fight.NAMES), Object.keys(cards), drilled, Object.keys(parts), ways, [...fight.LINEUPS, ...lineups].map((l) => l.id), shape(run.start(1, "hard")), shape(fight.start(1, fight.LINEUPS[0]!.id, "hard")), shape(fight.start(1, fight.MATCHES[0]!.id, "hard"))]);
 
+const ids = (x: unknown): x is readonly string[] => Array.isArray(x) && x.every((id) => typeof id === "string");
+/** A ship out of the store, which may hold anything. What this build has not of it drops out as the run begins. */
+const ship = (x: unknown): Ship | null => { const { deck, parts } = (x ?? {}) as Partial<Ship>; return ids(deck) && ids(parts) ? { deck, parts } : null; };
+
+/** The start that is the tutorial, in the page's address too: `?start=tutorial`. */
+export const TUTORIAL = "tutorial";
+
 const said = (log: Log<Said>): readonly Said[] => log.filter((x): x is Said => "e" in x);
+const named = undoNames(run, WORDS, fight.ROAD.bays);
 const fightName = (id: string): string => run.lineup(id)?.name ?? id;
 
 export const engine: Engine<Shape> = {
@@ -60,7 +73,14 @@ export const engine: Engine<Shape> = {
   },
   variants: [],
   variantOf: () => null,
-  newRun: ({ seed, difficulty }) => run.start(seed, difficulty),
+  newRun: ({ seed, difficulty }, { lost }) => run.start(seed, difficulty, lost),
+  // Each who ends an act, opened directly by the page's address, for the owner and for test players: `?trial&start=carrier`. On Hard, with
+  // what a real run had when it came to him, another one each time.
+  // And the tutorial: a start is no run, so the shell saves, records and counts nothing of it, and what lies saved stays (play/grid/shadow/page.js `led`).
+  starts: Object.fromEntries([
+    [TUTORIAL, (seed: number) => run.start(seed, "regular")],
+    ...DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!, doors[(seed + 1) % doors.length]!)] as const)),
+  ]),
   observe: (s) => s,
   legal: (s) => run.legal(s).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
   step(s, key) {
@@ -76,23 +96,26 @@ export const engine: Engine<Shape> = {
     const log: Said[] = [];
     if (state.log.length > s.log.length && s.fight !== null) {
       const { id, left, away } = state.log.at(-1)!;
-      log.push({ e: "fought", id, won: left > 0 && away === undefined, away: away !== undefined, left, turns: fight.see(s.fight).turn });
+      log.push({ e: "fought", id, won: left > 0 && away === undefined, away: away !== undefined, left, turns: fight.see(s.fight).turn, act: state.act > s.act || state.end === "won" });
     }
     if (state.place === "fight" && s.place !== "fight") log.push({ e: "begun", id: state.fighting ?? "" });
     if (state.end !== null) log.push({ e: "end", won: state.end === "won" });
     // The page's own rule for Undo (table.js `press`): an order can be taken back until the turn ends or a card is drawn.
-    // What a captain has ordered comes as a key too, `his:...`, and is not the player's to take back.
-    log.push({ e: "now", back: s.place === "fight" && state.place === "fight" && !/^(end|his)\b/.test(key) && !events.some((e) => e.t === "draw") });
+    // What a captain has ordered comes as a key too, `his:...`, and is not the player's to take back. At a stop every choice
+    // can be, until she sails: "It should also let you undo shopping decisions and choices when you haven't moved on yet"
+    // (the owner, 2026-12-24; the whole of it is in ../play/run/undo.mjs). How far back it goes on Regular is the shell's.
+    log.push({ e: "now", back: s.place === "stop" ? backs(key) : s.place === "fight" && state.place === "fight" && !/^(end|his)\b/.test(key) && !events.some((e) => e.t === "draw") });
     return { ok: true, state, action: { key, kind: key.split(":")[0]! }, log };
   },
   present: () => null,
   fold: () => null,
   differ: () => null,
   shown: () => [],
-  name: (s, key) => run.legal(s).find((k) => k.key === key)?.text ?? key,
+  name: named,
   narrate: () => [],
   own: () => true,
   undoable: (_a, log) => said(log).some((e) => e.e === "now" && e.back),
+  undoSpan: undone,
   ended(log) {
     const end = said(log).find((e) => e.e === "end");
     return end?.e === "end" ? (end.won ? "won" : "lost") : null;
@@ -101,8 +124,13 @@ export const engine: Engine<Shape> = {
   marks: (log, _before, after) =>
     said(log).flatMap((e): RunMark[] => {
       if (e.e === "begun") return [{ t: "fight", id: e.id, name: fightName(e.id), hp: after.hull }];
-      return e.e === "fought" ? [{ t: "fought", result: e.away ? "away" : e.won ? "won" : "lost", hp: e.left, turns: e.turns }] : [];
+      return e.e === "fought" ? [{ t: "fought", result: e.away ? "away" : e.won ? "won" : "lost", hp: e.left, turns: e.turns, ...(e.act ? { act: true as const } : {}) }] : [];
     }),
   seedIfOver: (s) => (s.end === null ? null : s.seed),
-  profiles: { fresh: {}, parse: () => ({}), started: (p) => p, afterRun: (p) => p },
+  profiles: {
+    fresh: { lost: null },
+    parse: (raw) => ({ lost: ship((raw as Partial<Profile> | null)?.lost) }),
+    started: (p) => p,
+    afterRun: (p, { deck, parts }, result) => (result === "lost" ? { lost: { deck, parts } } : p),
+  },
 };

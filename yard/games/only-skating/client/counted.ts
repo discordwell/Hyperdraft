@@ -1,6 +1,5 @@
-// What a run counts as it is played for its last page (end.tsx): the biggest landing and what stood as she fell (slice.tsx
-// `onStep`), kept in the save beside the ending, since core's last page holds the run and no fight; and what beat her, for
-// the runs this browser remembers.
+// What a run counts as it is played for its last page (end.tsx): the biggest landing and what stood as she fell (diary.ts),
+// since core's last page holds the run and no fight; and what beat her, for the runs this browser remembers.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
@@ -58,20 +57,6 @@ export function leftOf(step: Step): Left | null {
   }
   const boss = [...hp.values()].filter((x) => x.hp > 0).sort((x, y) => y.of - x.of)[0];
   return boss === undefined || tierOf(String(b.case.id)) !== "boss" ? null : { ...boss, held: boss.hp === 1 && boss.of > 1 && b.enemies.some((e) => e.name === boss.name && e.hp === 1) };
-}
-
-// Read back from a save, each part checked.
-const part = (raw: unknown, key: string): Readonly<Record<string, unknown>> | null => {
-  const x = typeof raw === "object" && raw !== null ? (raw as Readonly<Record<string, unknown>>)[key] : null;
-  return typeof x === "object" && x !== null ? (x as Readonly<Record<string, unknown>>) : null;
-};
-export function bestRead(raw: unknown): Best | null {
-  const x = part(raw, "best");
-  return typeof x?.["deals"] === "number" && typeof x["on"] === "string" ? { deals: x["deals"], on: x["on"], of: typeof x["of"] === "number" ? x["of"] : 0 } : null;
-}
-export function leftRead(raw: unknown): Left | null {
-  const x = part(raw, "left");
-  return typeof x?.["name"] === "string" && typeof x["hp"] === "number" && typeof x["of"] === "number" ? { name: x["name"], hp: x["hp"], of: x["of"], held: x["held"] === true, line: typeof x["line"] === "number" ? x["line"] : 0 } : null;
 }
 
 /** The blow that took her last health, as a lost step's own log has it: the act it fell in, and what the line said just before it. */

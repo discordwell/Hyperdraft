@@ -2,6 +2,8 @@ import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, P
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { meantOf } from "../../../packages/wiki/src/meant.ts";
+import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import type { Stood } from "./engine.tsx";
 import { hatched, seated } from "./hatch.ts";
@@ -34,7 +36,7 @@ export const END_COLUMN = 262;
 export const END_W = 232;
 
 /** The words on a card of the hand: 16 px is the least at 1728 by 934, where a px here is 1.04 of the screen's, and the picture gives way to them. */
-export const HAND_WORDS = { least: 16, wordsFirst: true, which: "Which foe?" } as const;
+export const HAND_WORDS = { least: 16, wordsFirst: true } as const;
 /** How large a card of the desk's hand is raised: as large as holds the longest rule at the hand's own size. */
 export const LOOK = { w: 244, h: 330 } as const;
 /** `n` cards of the hand in a window this high. Ten of the longest still have all their words side by side, at 92 px wide in the narrowest window; the picture gives way to them. */
@@ -191,6 +193,12 @@ export const marksOf = (o: Observation | null, uid: number): readonly Mark[] => 
   const enc = encounterOf(o);
   return (enc?.mech?.["foes"] as unknown as FoesView | undefined)?.foes[uid] ?? [];
 };
+const HALVES = new Set(["crust", "shut", "wave", "hushed", "drawn"]);
+/** The sign of the rule by which a foe takes half of what a card now does to it, if one stands on its plate. */
+export const halvesBy = (marks: readonly Mark[]): `foe-${string}` | null => {
+  const by = marks.find((m) => HALVES.has(m.id) || (m.id === "caged" && m.n !== null && m.n > 0) || (m.id === "fog" && m.n === null));
+  return by === undefined ? null : `foe-${by.id}`;
+};
 /** Signs on which a 0 says nothing: nothing has come of the rule yet. */
 const QUIET = new Set(["buries", "echoes", "learns", "shoal", "dims", "drinks", "tolls"]);
 /**
@@ -245,6 +253,14 @@ export function intentOf(i: IntentView | null, hidden: boolean, page?: string, m
   if (i.hesitate) return { chips: [{ glyph: "hesitate", n: null, times: 1, tip: statusHelp.Hesitate }], unread: false };
   const arms = marks.find((m) => m.id === "arms");
   return { chips: i.parts.map((p) => chipOf(p, i, page)).map((c) => (arms !== undefined && c.glyph === "hit" ? { ...c, tip: `${c.tip} ${arms.says}` } : c)), unread: false };
+}
+
+/** What a foe's signs say of its next move, for the wiki's tables of turns. */
+export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
+  const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as unknown as number) === foe) : undefined;
+  const means = e === undefined ? null : intentOf(e.intent, false);
+  if (e?.intent == null || means === null) return null;
+  return meantOf(means.chips, e.intent.name, ({ glyph }) => (glyph === "guard" || glyph === "grit" ? { tone: "quiet" } : {}));
 }
 
 type Presented = NonNullable<View["encounter"]>;

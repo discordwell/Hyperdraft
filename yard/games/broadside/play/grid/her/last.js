@@ -33,3 +33,13 @@ export const goesOff = (...sets) => ({ breaks: 1.5, dies: 3.0, heels: 0, big: 1.
 } } })
 /** THE OTHER ONE: he is what she is, and he goes the way she would. His engines fail one after the other while he still comes on; then he lets go from behind: his stern, his middle, wall after wall, and his bow goes on alone. */
 export const fails = { breaks: 1.2, dies: 3.0, heels: 0, cuts: [35, -63, -139], says: 'fails', lets: [1.0, 0.65, 0.3, 0], goes: [V(96, 0, 0), V(26, 0, 0), V(-8, 0, 0), V(-54, 0, 0)], engines: (i, t) => { const u = t - 0.08 - 0.25 * i; return u < 0 ? 1 : u < 0.28 ? (Math.sin(u * 60 + i) > -0.2 ? 0.7 : 0.1) : 0 } }
+/** COLD START: what woke bay by bay goes out the same way, and he breaks when he is dark. His stern lets go first, and then the middle of him from his bow. Plain for now (letter 48 of the lead, 24 December 2026: "it is made beautiful afterwards") */
+export const cools = { breaks: 1.8, dies: 3.0, heels: 0.15, cuts: [35, -63], says: 'fails', lets: [0.5, 0] }
+/** ONE CABLE: the load comes off all at once. He heels over to the side on which it pulled and parts right before his drum, and his bow goes first */
+export const parts = { breaks: 1.4, dies: 2.8, heels: 0.5, cuts: [35, -63], says: 'fails', lets: [0, 0.4] }
+/** FREE FALL: he lets go. Nothing of him is thrown anywhere: claw after claw comes loose, and he goes down in pieces to where everything went that fell toward him. */
+export const sinks = { ...fails, heels: 0.4, engines: undefined, goes: [V(60, -210, 0), V(10, -230, 0), V(-20, -220, 0), V(-70, -200, 0)] }
+/** THE HALVES: he has come apart before this. Each half goes down by itself, in two pieces, while the other one fights on: so it is short, and nothing of it stays in the way. `tears` is for the map, where he lies whole. */
+export const tears = { breaks: 1.2, dies: 2.4, heels: 0.2, cuts: [-63], says: 'fails', lets: [0, 0] }
+export const sinksFront = { breaks: 0.9, dies: 2.4, heels: 0.35, cuts: [35], says: 'fails', lets: [0, 0.25], goes: [V(40, -210, 0), V(-20, -230, 0)] }
+export const sinksBack = { breaks: 0.9, dies: 2.4, heels: 0.35, cuts: [-10], says: 'fails', lets: [0.25, 0], goes: [V(20, -220, 0), V(-30, -210, 0)] }

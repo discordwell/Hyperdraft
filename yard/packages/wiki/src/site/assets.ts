@@ -9,6 +9,19 @@
 import type { SearchEntry } from "./pages.ts";
 
 export const CSS = `
+/*
+ * What stands in for a web face till it is here: a face any device has, made as wide and as tall as it, so that the lines
+ * break where they will and nothing moves when it comes. Regression (2026-12-23, over a slow line): the sections stood in
+ * two rows for two seconds, and then the whole page rose by one. Measured at the sizes they are used in: League Gothic
+ * is 0.54 of Arial's width in capitals and 0.58 in small letters, Source Serif 4 1.12 of Times New Roman's where it is
+ * large and 1.16 where it is small. A narrow face, where the device has one, is 0.82 of Arial's width and stands larger.
+ */
+@font-face { font-family: "League Gothic capitals till it comes, narrow"; src: local("Arial Narrow"), local("ArialNarrow"), local("Liberation Sans Narrow"); size-adjust: 66%; ascent-override: 147%; descent-override: 35%; line-gap-override: 0%; }
+@font-face { font-family: "League Gothic till it comes, narrow"; src: local("Arial Narrow"), local("ArialNarrow"), local("Liberation Sans Narrow"); size-adjust: 71%; ascent-override: 136%; descent-override: 33%; line-gap-override: 0%; }
+@font-face { font-family: "League Gothic capitals till it comes"; src: local("Arial"), local("Liberation Sans"), local("Roboto"); size-adjust: 54%; ascent-override: 179%; descent-override: 43%; line-gap-override: 0%; }
+@font-face { font-family: "League Gothic till it comes"; src: local("Arial"), local("Liberation Sans"), local("Roboto"); size-adjust: 58%; ascent-override: 167%; descent-override: 40%; line-gap-override: 0%; }
+@font-face { font-family: "Source Serif 4 till it comes"; src: local("Times New Roman"), local("Liberation Serif"); size-adjust: 114%; ascent-override: 91%; descent-override: 29%; line-gap-override: 0%; }
+@font-face { font-family: "Courier Prime till it comes"; src: local("Courier New"), local("Liberation Mono"); ascent-override: 78%; descent-override: 34%; line-gap-override: 0%; }
 :root {
   --red: #D2312B;
   --yellow: #F2D03C;
@@ -24,9 +37,9 @@ export const CSS = `
   --green: #3D6B45;
   --line: #d8ccb0;
   --muted: #5b5a57;
-  --display: "League Gothic", "Arial Narrow", system-ui, sans-serif;
-  --serif: "Source Serif 4", Georgia, serif;
-  --mono: "Courier Prime", ui-monospace, monospace;
+  --display: "League Gothic", "League Gothic capitals till it comes, narrow", "League Gothic capitals till it comes", "Arial Narrow", system-ui, sans-serif;
+  --serif: "Source Serif 4", "Source Serif 4 till it comes", Georgia, serif;
+  --mono: "Courier Prime", "Courier Prime till it comes", ui-monospace, monospace;
   --cut: var(--paper);
   --rarity-uncommon: #3f78b0;
   --rarity-uncommon-corner: #a6c8ea;
@@ -143,6 +156,7 @@ a.kw-symbol:not(.chip) svg.g, .sym svg.g { width: 0.95em; height: 0.95em; vertic
 .cf-bar { background: var(--bar); color: var(--cream); padding: 5px 8px 4px 40px; border-radius: 6px 6px 0 0; min-height: 34px; display: flex; align-items: center; }
 .cf-junk .cf-bar { color: var(--ink); padding-left: 10px; }
 .cf-title { font: 22px/1 var(--display); text-transform: uppercase; color: inherit; text-decoration: none; letter-spacing: 0.02em; }
+.cf-plus { font-weight: 400; font-size: 1.4em; line-height: 0; vertical-align: -0.09em; margin-left: 1px; color: var(--yellow); -webkit-text-stroke: 0.05em currentColor; }
 a.cf-title:hover { color: var(--yellow); }
 .cf-cost { position: absolute; left: -8px; top: -9px; width: 40px; height: 40px; border-radius: 50%; background: var(--yellow); border: 3px solid var(--slate-dark); color: var(--slate-dark); font: 26px/34px var(--display); text-align: center; box-shadow: 2px 2px 0 var(--charcoal); }
 .cf-up .cf-cost { background: var(--yellow); }
@@ -428,6 +442,7 @@ ul.narration { margin: 0; color: var(--muted); font-size: 15px; }
   .filters .fold { display: block; flex-basis: 100%; text-align: left; background: none; border: 0; padding: 0; color: var(--yellow); font: 22px var(--display); text-transform: uppercase; cursor: pointer; }
   .filters .fold::after { content: " ▾"; }
   .filters.folded .fold::after { content: " ▸"; }
+  /* Folded from the first, as the script leaves it: the list rose by half a phone when it folded them. */
   .filters.folded .f { display: none; }
   .card-pair, .card-pair.card-one { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }

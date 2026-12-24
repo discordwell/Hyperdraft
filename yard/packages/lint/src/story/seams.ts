@@ -1,15 +1,13 @@
 // Default 8 of this story's method: cutscenes cap each act (B 5.14: "We should have cutscenes in between acts, both to
 // cap off the previous act and to provide motivation for the new act ... you heal and you should just heal fully or
-// near-fully in between acts"). Every seam has a closing that names what ended and an opening that names the next boss
-// or goal, a heal, and no fight between a boss's close and the next safe place.
+// near-fully in between acts"). Every seam has a closing, an opening, a heal, and no fight between a boss's close and the
+// next safe place. Neither has to name a boss: one exists in its own act only, and an act may have several (the owner,
+// 2026-12-24).
 
 import type { Finding, StoryRule } from "./rule.ts";
 import { guarded, words } from "./rule.ts";
 import { linesOf } from "./runs.ts";
-import { hasStory } from "./spine.ts";
-import type { PersonId, Scene, Story } from "./types.ts";
-
-const brings = (p: PersonId, s: Scene) => (s.meets ?? []).some((m) => m.person === p) || (s.names?.people ?? []).includes(p) || linesOf(s).some((l) => l.by === p);
+import type { Story } from "./types.ts";
 
 export const seams: StoryRule = {
   id: "seams",
@@ -17,13 +15,12 @@ export const seams: StoryRule = {
   kind: "method",
   method: "8",
   needs: ["seams"],
-  what: "Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place.",
+  what: "Every seam between acts has a closing, a heal, an opening, and no fight before the next safe place.",
   read(story: Story) {
     return guarded(this, story, () => {
       const found: Finding[] = [];
       const printed: string[] = [];
       const scene = (k: string) => story.scenes.find((s) => s.key === k);
-      const bossOf = (act: number) => story.spine.bosses.find((b) => b.act === act && hasStory(b));
       const acts = [...new Set(story.scenes.map((s) => s.act))].sort((a, b) => a - b);
       for (let i = 1; i < acts.length; i++) {
         const from = acts[i - 1]!;
@@ -34,19 +31,10 @@ export const seams: StoryRule = {
         const closing = seam.steps.find((x) => x.kind === "closing");
         const opening = seam.steps.find((x) => x.kind === "opening");
         const heal = seam.steps.find((x) => x.kind === "heal");
-        // Whether a cutscene names a boss is read against the spine's boss, a person; a story that carries no spine (a built
-        // game's content, whose boss is its case) cannot say what a cutscene names, and is not judged on it.
-        const named = story.carries.has("spine");
-        const ended = named ? bossOf(from) : undefined;
-        const next = named ? bossOf(to) : undefined;
         const closeScene = closing?.kind === "closing" ? scene(closing.scene) : undefined;
         const openScene = opening?.kind === "opening" ? scene(opening.scene) : undefined;
         if (closeScene === undefined) found.push({ code: "story.no-closing", path: at, message: `no closing cutscene caps act ${from}` });
-        else if (ended !== undefined && !brings(ended.boss, closeScene) && !(closeScene.states ?? []).some((f) => ended.why.includes(f) || story.spine.must.includes(f)))
-          found.push({ code: "story.closing-names-nothing", path: closeScene.key, message: `act ${from}'s closing does not name what ended (${ended.boss})` });
         if (openScene === undefined) found.push({ code: "story.no-opening", path: at, message: `no opening cutscene sets up act ${to}` });
-        else if (next !== undefined && !brings(next.boss, openScene) && !(openScene.states ?? []).some((f) => next.why.includes(f)))
-          found.push({ code: "story.opening-names-nothing", path: openScene.key, message: `act ${to}'s opening names neither its boss (${next.boss}) nor why he must fall` });
         if (heal?.kind !== "heal" || heal.regular <= 0 || heal.hard <= 0) found.push({ code: "story.no-heal", path: at, message: "the player is not healed between acts" });
         // From the boss's close to the first safe place, nothing is a fight.
         const start = seam.steps.findIndex((x) => x.kind === "boss-close");

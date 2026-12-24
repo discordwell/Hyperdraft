@@ -1,0 +1,47 @@
+// The way on from a run's end, the title's own rows (TitlePage.tsx): the run just played first and lit, the other difficulty
+// under it, each begun at one press, and the title beside it, small.
+
+import type { ReactNode } from "react";
+import type { Difficulty } from "@yard/core";
+import { useStore } from "../../shared/app/context.tsx";
+import type { TipWords } from "../../shared/ui/Tip.tsx";
+import { useTip } from "../../shared/ui/Tip.tsx";
+import { frontChoice } from "../TitlePage.tsx";
+import { hardDoes } from "../hard-does.ts";
+
+/** One of the rows. */
+export function Row(props: { readonly control: string; readonly on: "again" | "title"; readonly first?: boolean; readonly small?: boolean; readonly tip?: TipWords; readonly press: () => void; readonly children: ReactNode }) {
+  const tip = useTip(props.tip ?? { title: "", line: "" });
+  return (
+    <button type="button" {...(props.tip === undefined ? {} : tip)} data-control={props.control} data-move-on={props.on} {...frontChoice(props.first === true, props.small)} onClick={props.press}>
+      {props.children}
+    </button>
+  );
+}
+
+/** What Hard is, for whoever points at it. */
+export function useHardTip(): TipWords {
+  const store = useStore();
+  return { page: "t:hard", title: "Hard", line: hardDoes(store.pageGame.content), large: true, width: 400 };
+}
+
+/** HARD or REGULAR, begun straight from here. `of`: what of it one has not had yet. */
+export function Begins(props: { readonly difficulty: Difficulty; readonly first?: boolean; readonly of?: ReactNode }) {
+  const store = useStore();
+  const hard = useHardTip();
+  return (
+    <Row control={props.difficulty} on="again" first={props.first === true} {...(props.difficulty === "hard" ? { tip: hard } : {})} press={() => store.next(props.difficulty)}>
+      {props.difficulty.toUpperCase()}
+      {props.of}
+    </Row>
+  );
+}
+
+export const ToTitle = () => {
+  const store = useStore();
+  return (
+    <Row control="title" on="title" small press={() => store.toTitle()}>
+      TITLE
+    </Row>
+  );
+};

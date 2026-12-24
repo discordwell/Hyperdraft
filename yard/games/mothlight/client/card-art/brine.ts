@@ -48,14 +48,11 @@ export const brine: Readonly<Record<string, Picture>> = {
   },
   rust: (p) => {
     const { c } = p;
-    // Rust runs down a hull as it does: broad where it starts, drawn out to nothing, no two streaks alike.
-    const streak = (x: number, y: number, wide: number, long: number, o: number) => p.fill(`M${x - wide} ${y}L${x - wide * 0.5} ${y + long * 0.5}L${x - wide * 0.2} ${y + long}H${x + wide * 0.3}L${x + wide * 0.6} ${y + long * 0.4}L${x + wide} ${y}Z`, p.lin(0, y, 0, y + long, [0, c.warm, o], [0.6, c.warm, o * 0.85], [1, c.warm, 0]));
-    const rivets = [6, 22, 38, 54, 104, 120, 136, 152, 168, 184];
-    return p.sky(100, [0, c.sky], [1, c.low]) + p.fill("M0 0H200V18H0Z", c.body) + p.line("M130 24V104", c.ink, 2.6, 0.5) + p.line("M132 24V104", c.haze, 1, 0.5) +
-      streak(20, 18, 7, 52, 0.7) + streak(42, 18, 4, 34, 0.8) + streak(112, 18, 6, 66, 0.9) + streak(140, 18, 10, 74, 0.75) + streak(147, 18, 4, 88, 1) + streak(166, 18, 5, 40, 0.8) + streak(186, 18, 8, 60, 0.6) +
-      streak(80, 40, 22, 96, 0.55) + streak(68, 52, 6, 70, 1) + streak(83, 56, 8, 92, 1) + streak(96, 48, 4, 54, 1) + p.line("M82 60V94M67 58V80M147 22V72M112 22V52", c.haze, 1.8, 0.85) +
-      p.fill("M0 18H200V22H0Z", c.ink, 0.6) + p.line("M0 17.500H200", c.haze, 1.4, 0.8) + p.specks(rivets.map((x) => [x + 0.8, 10, 3.6] as const), c.ink, 0.6) + p.specks(rivets.map((x) => [x, 9, 2.8] as const), c.haze, 0.9) +
-      p.line("M80 25a17 17 0 1 0 0.1 0", c.ink, 9.500) + p.line("M79.500 24.500a17 17 0 1 0 0.1 0", c.body, 6) + p.line("M62 42a17 17 0 0 1 12-16", c.hot, 1.8) + p.solid("M68 6H92V32H68Z", c.ink, { rim: c.haze, from: [2, 1.6] }) + p.specks([[75, 13, 2.4], [87, 13, 2.4], [81, 25, 2.4]], c.top);
+    // From above. There is more of it under the water than over it.
+    const body = "M78 0C62-12 36-17 10-14C-18-12-40-6-58-2C-68-8-80-18-90-20C-86-8-84-2-84 2C-86 8-88 16-88 24C-78 18-68 8-58 5C-38 9-16 12 10 12C38 13 62 10 78 0ZM18-12C10-24-2-36-16-40C-12-30-10-20-8-11ZM18 10C12 20 0 30-12 34C-8 26-6 18-6 10Z";
+    return p.fill("M0 0H200V100H0Z", p.lin(0, 0, 0, 100, [0, c.sky], [1, c.deep])) + p.fill(billow("-10 74 -10 40 12 26 38 24 60 10 92 14 122 4 152 14 176 12 196 26 212 30 212 66 190 78 162 80 136 92 104 88 74 96 44 86 18 88", 0.54), c.own) + p.fill(billow("6 66 10 44 34 36 60 24 92 24 122 16 150 24 174 28 192 42 184 62 158 68 132 80 102 78 72 84 42 76", 0.54), c.warm) + p.fill(billow("30 60 40 46 70 38 104 34 140 32 166 44 156 58 126 64 96 70 62 70", 0.54), c.glow, 0.35) +
+      p.at(104, 58, p.fill(body, c.deep, 0.72), -9, 1.02) + p.solid("M132 60C122 52 112 34 104 8C90 20 82 42 80 64C96 68 116 66 132 60Z", c.ink, { rim: c.hot, from: [-3, 0.8] }) +
+      p.line("M142 58C134 66 104 74 78 68C60 66 40 72 22 82M84 62C64 58 42 58 18 64", c.hot, 3) + p.line("M140 68C120 78 96 80 76 77C62 78 50 82 40 88", c.haze, 2, 0.8);
   },
   buoy: (p) => {
     const { c } = p;

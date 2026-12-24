@@ -44,7 +44,7 @@ function twoActs(): Game {
 /** An observation of the pack's first page, moved to `act` on `day` with `flags`, read with no client fields beyond these. */
 function obsAt(act: number, day: number, flags: readonly string[] = []): BeastObs {
   const o = observe(game, newRun(game, { seed: seed(11), difficulty: "regular", profile: NEW_PROFILE }));
-  return { ...o, run: { ...o.run, act, day, flags: [...o.run.flags, ...flags] }, turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
+  return { ...o, run: { ...o.run, act, day, flags: [...o.run.flags, ...flags] }, turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
 }
 
 const event = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
@@ -113,10 +113,11 @@ describe("the seam that began the act a frame stands in", () => {
 
 // ---- on the pack's three acts ------------------------------------------------------------------------------------------
 
-/** The step that ends Act 1: a run of the pack from its start, played by the greedy player at full health until a step tells the act's end. */
+/** The step that ends Act 1: a run of the pack from its start, played by the greedy player, whom nothing in it can kill, until a step tells the act's end. */
 function actOneEnds(): { readonly before: GameState; readonly by: unknown; readonly after: GameState; readonly shown: readonly unknown[] } {
   const r0 = rand(3);
-  let s: GameState = newRun(game, { seed: seed(70_003), difficulty: "regular", profile: NEW_PROFILE });
+  const start = newRun(game, { seed: seed(70_003), difficulty: "regular", profile: NEW_PROFILE });
+  let s: GameState = { ...start, run: { ...start.run, hp: 999, maxHp: 999 } };
   for (let i = 0; i < 4000; i++) {
     const g = gameOf(s);
     const legal = legalActions(g, s);
@@ -135,7 +136,7 @@ describe("the seam on the pack's acts", () => {
     const told = seamOf(shown as never);
     expect(told).not.toBeNull();
     expect(told!.pictures.length).toBeGreaterThan(0);
-    const o = { ...observe(gameOf(after), after), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
+    const o = { ...observe(gameOf(after), after), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
     expect(seamAt(o)).toEqual(told);
   });
 });
@@ -296,7 +297,7 @@ describe("the chapter while a seam plays", () => {
     const start = packRun({ seed: 7, difficulty: "regular", variant: null });
     for (const act of [2, 3] as const) {
       const s = atAct(start, act);
-      const o = { ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
+      const o = { ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
       const seam = seamAt(o)!;
       expect(seam.closing, `act ${act}`).toBeGreaterThan(0);
       const place = (a: number): string => gameOf(s).content.acts.find((x) => x.act === a)!.name;

@@ -770,7 +770,7 @@ describe("the noise's words", () => {
       "It comes out of the dark.",
       "It comes out of the dark, heavier for all the noise.",
       "What stirred in the dark never came.",
-      "What stirred in the dark goes on ahead. It waits with the act's boss.",
+      "What stirred in the dark goes on ahead. It joins the boss of this act.",
     ]);
     expect([tell("dug", 3, "course"), tell("unknown", 1)]).toEqual([null, null]);
   });

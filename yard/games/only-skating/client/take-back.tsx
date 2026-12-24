@@ -25,31 +25,7 @@ export function TakeBack() {
   const at: CSSProperties = { position: "absolute", right: (box === null ? 0 : tailW(box)) + z.gap * k, bottom: z.foot * k, width: z.w * k, height: z.h * k, ...unit(k) };
   return (
     <UndoPaper sign={z.sign} style={at}>
-      <UndoButton named={takenBack} style={{ width: "100%", height: "100%", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, fontSize: z.f * k, letterSpacing: "0.02em" }} />
+      <UndoButton style={{ width: "100%", height: "100%", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, fontSize: z.f * k, letterSpacing: "0.02em" }} />
     </UndoPaper>
   );
-}
-
-/** A choice by its control's words, and the same once it is made. */
-const MADE: readonly (readonly [RegExp, string])[] = [
-  [/^Buy (.+) for \d+$/, "$1 bought"],
-  [/^Remove (.+?)(?: for \d+)?$/, "$1 removed"],
-  [/^Fix a card$/, "the choice to fix a card"],
-  [/^Fix (.+)$/, "$1 fixed"],
-  [/^Make a second (.+)$/, "a second $1 made"],
-  [/^Take (.+)$/, "$1 taken"],
-  [/^Have (.+)$/, "the choice to have $1"],
-  [/^Skip the card$/, "the card skipped"],
-  [/^Leave (?:it|them)$/, "nothing taken"],
-  [/^Leave the shop$/, "leaving the shop"],
-  [/^Rest$/, "the rest"],
-  [/^Done fixing$/, "leaving the rest unfixed"],
-  [/^Go back and choose again$/, "going back"],
-  [/^Walk on, .+$/, "walking on"],
-  [/^(.+?), for .+$/, "$1 and what you owe for it"],
-];
-/** What UNDO says it takes back: "Kickflip bought", for "Buy Kickflip for 50". */
-export function takenBack(step: string): string {
-  const made = MADE.find(([words]) => words.test(step));
-  return made === undefined ? step : step.replace(made[0], made[1]);
 }

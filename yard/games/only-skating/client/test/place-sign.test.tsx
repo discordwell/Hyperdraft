@@ -150,11 +150,11 @@ describe("a place's rule", () => {
   });
 
   // Velvet stands close to her: two lines of it ended over what she was about to do (2026-12-23).
-  it("ends before the signs of whoever stands first in the Last Park, on a desk", () => {
+  it("lies on none of the signs of whoever stands first in the Last Park, on a desk", () => {
     const o = client.engine.observe(spotFight("a4-park") as Shape["state"]), trick = mechOf(o)!.line.spot.trick!;
     for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720]] as const) {
-      const box = boxOf(w, h), l = layoutFor(box, encounterOf(o)!), first = Math.min(...l.foes.map((f) => f.intent.x));
-      expect(saidOn(trick, box, l).end, `${w} wide`).toBeLessThan(first - 60);
+      const box = boxOf(w, h), l = layoutFor(box, encounterOf(o)!), said = saidOn(trick, box, l);
+      for (const { intent } of l.foes) expect(said.end < intent.x - 60 * l.u || said.foot < intent.y - 43 * l.u, `${w} wide`).toBe(true);
     }
   });
 

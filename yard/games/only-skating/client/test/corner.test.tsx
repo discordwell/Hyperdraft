@@ -48,7 +48,7 @@ const within = (store: Store<Shape>, box: DesignBox, el: ReturnType<typeof creat
 /** The corner as the shell lays it over the page she is on (app/App.tsx); null where it lays none. */
 function cornerOn(store: Store<Shape>, box: DesignBox) {
   const snap = store.getSnapshot(), over = client.views.over(snap.model);
-  return hasCorner(client.views, snap) ? within(store, box, createElement(CornerLayer, { box, panel: over === null ? null : over.bar === true ? "bar" : "covers", inert: false })) : null;
+  return hasCorner(client.views, snap) ? within(store, box, createElement(CornerLayer, { box, panel: over === null ? null : over.bar === true ? "bar" : "covers", inert: false, fight: false })) : null;
 }
 function drawn(store: Store<Shape>, box: DesignBox): Drawn {
   const { shell, model } = store.getSnapshot(), over = client.views.over(model), corner = cornerOn(store, box);

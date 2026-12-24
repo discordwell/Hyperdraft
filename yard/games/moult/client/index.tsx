@@ -8,6 +8,7 @@
 import type { LogEntry } from "../../../packages/core/src/index.ts";
 import { signs } from "./signs/key.ts";
 import { howFar, whatBeat } from "../../../packages/protocol/src/index.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { art, stage } from "./art.tsx";
@@ -18,8 +19,9 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import { hardLine } from "./hard.ts";
-import { withLesson } from "./lesson/engine.ts";
+import { startOf, withLesson } from "./lesson/engine.ts";
 import { game } from "../content/index.ts";
 import { audio, heard } from "./audio.ts";
 import { GIVE } from "./stage/Give.tsx";
@@ -30,20 +32,24 @@ import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { pileOf, seeBetter } from "./pages/deck.tsx";
 import { installArrows } from "./pages/arrows.ts";
+import { installTabKeys } from "./pages/tabkeys.ts";
 import { Upright } from "./pages/figures.tsx";
 import { withFeats } from "./pages/feats.ts";
 import { turn } from "./pages/leaf.ts";
 import { withMore } from "./pages/more.ts";
 import { tileOf, views } from "./views.tsx";
 import { cardFace, terms, upgradesOf } from "./pack.tsx";
-import { SHELL_SAYS, faceOf } from "./table.tsx";
+import { SHELL_SAYS, faceOf, meantBy } from "./table.tsx";
 
 installLook();
 installArrows();
+installTabKeys();
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */
 const id = env["VITE_YARD_GAME"] ?? "scaffold";
+
+const taught = withLesson(withMore(engine));
 
 const client: GameClient<Shape> = {
   id,
@@ -61,10 +67,12 @@ const client: GameClient<Shape> = {
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
     // What the game takes from elsewhere (credits.ts): the shell's credits page, reached from the title and the settings.
     credits: CREDITS,
-    // What Hard does, from the pack's economy (hard.ts), on the new-run page.
+    // What Hard does, from the pack's economy (hard.ts), on the title.
     hard: hardLine(game.content.economy),
   },
-  engine: withLesson(withMore(engine)),
+  engine: taught,
+  // The Tutorial: the lesson's six steps, whose words and buttons are on the game's own slip (lesson/Lesson.tsx).
+  guided: { own: true, begins: () => taught.starts![startOf(1)]!(0) },
   views,
   // The page is as wide as the window (drawn for 1728 by 934): no plain band at its sides.
   fillsWindow: true,
@@ -76,11 +84,12 @@ const client: GameClient<Shape> = {
   cover: { scene: Upright },
   upgradesOf,
   // `signs`: for the key of our own wiki (wiki/index.ts), which no other part of the shell asks for.
-  wiki: { cardFace, ...{ signs } },
+  wiki: { cardFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS), ...{ signs } },
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   slice: withFeats(slice),
   cues: heard(cues),
   stage,

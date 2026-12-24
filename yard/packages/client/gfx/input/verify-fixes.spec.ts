@@ -4,7 +4,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { waitIdle } from "../../e2e/drive.ts";
+import { spendCard, waitIdle } from "../../e2e/drive.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
 type Obs = { screen: { view: string; turn?: number; enemies?: { uid: number; hp: number }[]; window?: { name: string }[]; pending?: unknown; hand?: { uid: number; name: string }[] } };
@@ -124,7 +124,7 @@ test("the lesson points at its first move", async ({ page }) => {
 
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
-  await page.locator("[data-control=guided]").click();
+  await page.locator("[data-control=tutorial]").click();
   await waitIdle(page);
   await expect(page.locator("[data-region=guide]")).toContainText("Drag Jab onto it.");
   await expect(page.locator('[data-guide="play"]')).toHaveCount(1);
@@ -141,7 +141,7 @@ test("staging a card clips it in with a sound, and returning it taps", async ({ 
   const drain = () => page.evaluate(() => (window as unknown as { __yardAudio: { drain(): { event: string; sound: string; outcome: string }[] } }).__yardAudio.drain());
   await drain();
   const uid = (await observation(page)).screen.hand![0]!.uid;
-  await page.locator(`[data-spend="${uid}"]`).click();
+  await spendCard(page, uid);
   await expect(page.locator(`[data-staged="true"][data-card-uid="${uid}"]`)).toHaveCount(1);
   await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).click();
   await page.waitForTimeout(300);

@@ -2,10 +2,10 @@
 // holds, and the module's `check` (synthesis 13.1). Owned by the T4 unit "cage": the signatures are the architect's.
 
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
-import { caseSlots, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { caseSlots, fact, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
-import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
+import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, GATE_WAYS, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
 import { pairsOff } from "./deals.ts";
@@ -138,14 +138,16 @@ function readOneHand(raw: Json): OneHand | string {
 /** The keys of the front gate's chain (types.ts `GateData`; A4 r3, the act-three author): each an id, as a string. */
 const GATE_KEYS = ["risen", "door", "part", "terminal", "portal", "spider", "won", "kept"] as const;
 
-/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, and nothing else. */
+/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, `comes` a way the gate knows, and nothing else. */
 function readGate(raw: Json): GateData | string {
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, GATE_KEYS);
+  const bad = extra(raw, [...GATE_KEYS, "comes"]);
   if (bad !== null) return bad;
+  const comes = GATE_WAYS.find((w) => w === raw["comes"]);
+  if (comes === undefined) return `says no way he comes (${GATE_WAYS.join(", ")})`;
   const missing = GATE_KEYS.find((k) => typeof raw[k] !== "string" || raw[k] === "");
   if (missing !== undefined) return `names no ${missing}`;
-  return Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as GateData;
+  return { comes, ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes">) };
 }
 
 /** A case's optional step (types.ts `CageStep`), or why it does not parse: a name, what to do, a judge the cage knows and a pay. */
@@ -216,9 +218,9 @@ export function keyStepIn(game: Game, caseId: CaseId | string): number {
 }
 
 /** The cage's operations on a face, in order, each with its word and its `n` (a number: the cage's cards never read a core count). */
-export function cageOps(effect: readonly Op[]): readonly { readonly ev: CageCardEv | string; readonly n: number; readonly aimed: boolean }[] {
-  return effect.flatMap((o) => (o.op === "mech" && o.id === CAGE ? [{ ev: o.ev, n: typeof o.n === "number" ? o.n : Number.NaN, aimed: o.target?.sel === "chosen" }] : []));
-}
+export const cageOps = fact((effect: readonly Op[]): readonly { readonly ev: CageCardEv | string; readonly n: number; readonly aimed: boolean }[] =>
+  effect.flatMap((o) => (o.op === "mech" && o.id === CAGE ? [{ ev: o.ev, n: typeof o.n === "number" ? o.n : Number.NaN, aimed: o.target?.sel === "chosen" }] : [])),
+);
 
 /** One newly walked past takes one of the first this many places in the gate's line (`queueOf`). */
 const NEAR_THE_FRONT = 4;
@@ -257,6 +259,14 @@ export function roomOf(game: Game, c: CaseDef): readonly string[] {
 
 /** The enemy ids that hide in this case's room: by their own data, or by the case's list (10). Empty for a case the game lacks. */
 export function hidersIn(game: Game, caseId: CaseId | string): ReadonlySet<string> {
+  const known = hiders(game);
+  let of = known.get(caseId);
+  if (of === undefined) known.set(caseId, (of = readHiders(game, caseId)));
+  return of;
+}
+const hiders = fact((_: Game) => new Map<string, ReadonlySet<string>>());
+
+function readHiders(game: Game, caseId: CaseId | string): ReadonlySet<string> {
   const c = casesOf(game)[caseId];
   if (c === undefined) return new Set();
   const listed = new Set(caseDataOf(game, caseId).hides ?? []);

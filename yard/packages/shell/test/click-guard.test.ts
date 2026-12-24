@@ -2,7 +2,7 @@
 // comes, and ends on the events that say no click is coming (a new press, the pointer taken, a key), never on a clock.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { closes, isAgain, isGuarding, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
+import { closes, isAgain, isGuarding, openedBy, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
 
 const click = (on: EventTarget): boolean => {
   const e = new Event("click", { cancelable: true });
@@ -103,6 +103,14 @@ describe("the second of two quick presses, once the first put another page under
   it("is known while it lasts to what presses without waiting, and is over in time", () => {
     swallowAgain(FIRST, new EventTarget(), (then) => then(5_100));
     expect([5_180, 5_440, 5_460].map(isGuarding)).toEqual([true, true, false]);
+  });
+
+  // Regression (Ponderous, 2026-12-24): a drawer opened from a window of the game's own, where no press is heard, took its
+  // first quick press for the second of one made minutes before, at the same place, and the button did nothing.
+  it("is guarded only where the press that opened the page was just made", () => {
+    expect(openedBy(FIRST, 5_300), "a drawer that took its time").toBe(FIRST);
+    expect(openedBy(FIRST, 125_000), "a press from minutes ago opened something else").toBeNull();
+    expect(openedBy(null, 5_300)).toBeNull();
   });
 
   it("is told by how soon and how near it comes: a press on another card, a later one and a key's all count", () => {

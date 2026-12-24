@@ -142,3 +142,14 @@ it("a follower says what it will cost once it has risen, all that changes it cou
     expect(wholeCost(costNow(w.es, w.s, card)), key).toBe(before);
   }
 });
+
+// The owner, 2026-12-24: "cards should show if they have an upgrade or not. Little + next to the card title!"
+describe("the + of a practised card", () => {
+  it("stands behind its name on the floor, in the hand and in what is told of it, and behind nobody else's", () => {
+    const w = new Water({ floor: ["brittle-star+", "krill"], hand: ["bait-ball+", "nip"] });
+    const v = view(w.game, w.state);
+    expect(v.followers.map((f) => f.name)).toEqual(["Brittle Star+", "Krill"]);
+    expect(v.hand.map((h) => h.name)).toEqual(["Bait Ball+", "Nip"]);
+    expect(lines(w.game, w.state).join("\n")).toMatch(/Brittle Star\+ \d/);
+  });
+});
