@@ -2,7 +2,7 @@ import type { Group } from 'three';
 import { join } from './limbs.ts';
 import { both, box, cord, egg, group, loft, plate, ring, rod, v, type Pt } from './materials.ts';
 import { P } from './palette.ts';
-import type { Move } from './poses.ts';
+import type { Move, Steps } from './poses.ts';
 import { wheel } from './props.ts';
 
 // The Walking Cathedral. An old wheel in its own pointed niche, votive
@@ -45,12 +45,15 @@ function chapel(house:Group) {
   ring(house,P.bronze,0,62,0,2.55,.74,true);
 }
 
+/** How far it tips back as it lifts a leg, radians. */
+const TIPS=.09;
+
 export function shrine(base:Group,rank:number) {
   const house=group(base), joints=[house];
   chapel(house);
   const legs=both.flatMap(s=>both.map(d=>{
     const upper=group(base), piston=group(base), foot=group(base);
-    joints.push(upper,piston);
+    joints.push(upper,piston,foot);
     box(upper,P.iron,0,9,0,9,22,10,1.3);
     for(const y of [3,14]) box(upper,P.nickel,0,y,0,10,3,11,.64);
     rod(piston,P.steel,[0,0,-6],[0,0,6],6.8);
@@ -67,14 +70,19 @@ export function shrine(base:Group,rank:number) {
     foot.rotation.y=-.42+s*.17;
     return {s,d,foot,upper,piston};
   }));
-  function pose(move:Move,t:number,a=+(move==='attack'),h=+(move==='hit')) {
+  const stands=legs.map(({foot})=>foot.position.clone());
+  function pose(move:Move,t:number,a=+(move==='attack'),h=+(move==='hit'),_trick:unknown=null,steps:Steps|null=null) {
     const sway=Math.sin(t*1.34+rank), down=move==='defeat';
+    // A stride: it tips back over its hind legs, puts the fore pair out, first the near one and then the far, and comes down on them faster than it went up; the hind pair follows.
+    const u=steps?steps.at%1:0, on=steps?.by??0, up=u<.62 ? Math.sin(u/.62*Math.PI/2) : 1-((u-.62)/.38)**2, turn=steps&&Math.floor(steps.at)%2 ? -1 : 1;
+    const tips=on*up*TIPS, rocks=steps?.rocks??0;
+    legs.forEach(({s,d,foot},i)=>{ const fore=s<0, lift=on*(fore ? up*(d===turn ? 13 : 8) : Math.max(0,Math.sin((u-.5)*2*Math.PI))*2*(u>.5 ? 1 : 0)); foot.position.copy(stands[i]!); foot.position.y+=lift; if(fore) foot.position.x-=on*up*5; });
     house.position.set(-19*a+14*h+1.14*sway,down?16:35-6*a-4*h+.82*sway,0);
-    house.rotation.set(0,-.24+.11*Math.sin(rank*2.41),down?-.34:.024*sway+.28*a-.21*h,'ZXY');
+    house.rotation.set(0,-.24+.11*Math.sin(rank*2.41),down?-.34:.024*sway+.28*a-.21*h-tips+rocks,'ZXY');
     house.updateMatrix();
     for(const {s,d,foot,upper,piston} of legs) {
       const hip=v([s*14,-3,d*9]).applyMatrix4(house.matrix).toArray();
-      const ankle:Pt=[foot.position.x,7,foot.position.z];
+      const ankle:Pt=[foot.position.x,7+foot.position.y,foot.position.z];
       const knee:Pt=[(ankle[0]+hip[0])/2+s*(down?19:9+3*a+3*h),down?10:19+2*d*sway-2*a-h,d*14];
       join(upper,hip,knee); join(piston,knee,ankle);
     }

@@ -17,6 +17,7 @@ import { homeScreen } from "./node/home-screen.ts";
 import { addressOf } from "./node/link.ts";
 import { yardChecks } from "./node/checks.ts";
 import { cutOf, plainName } from "./node/cut.ts";
+import { firstFilesOf } from "./node/first-files.ts";
 import { earlyTitle, scriptOf, withEarlyTitle, withFaces, withStart } from "./node/early.ts";
 import { yardFigures } from "./node/figures.ts";
 import { yardPack } from "./node/pack.ts";
@@ -69,12 +70,14 @@ function titleFirst(m: Manifest, copies: Copies, shows: string[]): Plugin {
         };
         const kbOf = kbIn(bundle);
         const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf, kbOf });
+        const besides = firstFilesOf(bundle, title.named);
+        if (besides.lost.length > 0) process.once("exit", () => console.warn(`${m.id} names files its first page needs (firstFiles) that its build has not: ${besides.lost.join(", ")}`));
         if ("none" in title) {
           process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
-          return withStart(withFaces(html, title.faces, urlOf), await scriptOf(null), [], kbOf);
+          return withStart(withFaces(html, title.faces, urlOf), await scriptOf(null), [], kbOf, besides.files);
         }
         shows.push(...title.shows.flatMap((address) => urlOf(address)?.replace(/^\.\//, "") ?? []));
-        return withEarlyTitle(html, title, urlOf, kbOf);
+        return withEarlyTitle(html, title, urlOf, kbOf, besides.files);
       },
     },
   };

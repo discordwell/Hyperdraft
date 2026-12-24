@@ -13,10 +13,11 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { GOES_DOWN, READ_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { melee } from "../../../../packages/shell/src/stage/beats.ts";
 import { ACT_LEAD, blowPause } from "../../../../packages/shell/src/stage/weight.ts";
+import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { STARTER, fight, foe, part } from "../../content/keys.ts";
+import { STARTER, card, fight, foe, part } from "../../content/keys.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
 import { FOE_EV } from "../../mechanics/line/foes.ts";
 import { UP_SAYS } from "../../mechanics/line/habits.ts";
@@ -435,6 +436,17 @@ describe("the golden hand", () => {
       const pays = land.laid.find((c) => c.seq > cue.seq && c.beats.length > 0)!;
       expect(pays.beats).toMatchObject([{ beat: "pose", pose: "five_over" }, { beat: "status", who: FIG.hero, glyph: "gold", delta: 20 }]);
     }
+  });
+
+  it("stamps on her what High Five has it make better, once the coin's stamp is off that place", () => {
+    const { laid } = take(edit(game, lineOfThree("light").state, (es) => {
+      const l = es.enc.mech![LINE] as unknown as { cards: { uid: number; plain: boolean }[] }, first = { ...l.cards[0]!, plain: false }, last = { ...l.cards[2]!, plain: false };
+      Object.assign(es.run.deck[last.uid as never]!, { card: card("high_five") });
+      l.cards = [first, first, first, first, last];
+    }), "endTurn:land:1");
+    const at = (glyph: string): number => only(laid.flatMap((c) => c.beats.flatMap((b, i) => (b.beat === "status" && b.who === FIG.hero && b.glyph === glyph ? [c.at + c.beats.slice(0, i).reduce((n, x) => n + (x.beat === "hold" ? x.ms : 0), 0)] : []))), glyph);
+    expect(at("upgrade") - at("gold")).toBeGreaterThanOrEqual(STAMP_MS);
+    expect(at("upgrade") - at("gold")).toBeLessThan(2 * STAMP_MS);
   });
 
   it("with motion off, holds the two hands together long enough to be seen", () => {

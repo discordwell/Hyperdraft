@@ -15,10 +15,11 @@ import { MRS_ABERNATHY } from "./mrs-abernathy.ts";
 import { OLD_TUESDAY } from "./old-tuesday.ts";
 import { SORKIN } from "./sorkin.ts";
 import type { Witness } from "./witness.ts";
+import type { WITNESS_NAMES } from "./names.ts";
 
 export type { Witness };
 
-export const WITNESSES: Readonly<Record<DealId, Witness>> = {
+export const WITNESSES: Readonly<Record<keyof typeof WITNESS_NAMES, Witness>> = {
   june: JUNE,
   dot: DOT,
   sorkin: SORKIN,

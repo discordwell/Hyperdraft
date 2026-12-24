@@ -22,7 +22,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
-import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -764,7 +764,7 @@ describe("what the second touch player left open (delve-merge)", () => {
 
   it("reads a marked word of an event's choice to a finger, and leaves the mouse's click and a tap beside the word to the choice", () => {
     const button = {};
-    const chooses = (pointerType: string, onWord: boolean): boolean => {
+    const chooses = (pointerType: string | undefined, onWord: boolean): boolean => {
       let goes = true;
       const e = { currentTarget: { closest: () => button }, target: { closest: () => (onWord ? {} : null) }, nativeEvent: { pointerType }, preventDefault: () => {}, stopPropagation: () => void (goes = false) };
       readsFirst({ title: "Buy a Cairn", line: "Pay 45 gold, get a Cairn." }).onClickCapture(e as unknown as Parameters<ReturnType<typeof readsFirst>["onClickCapture"]>[0]);
@@ -773,6 +773,18 @@ describe("what the second touch player left open (delve-merge)", () => {
     expect([chooses("touch", true), chooses("touch", false), chooses("mouse", true)]).toEqual([false, true, true]);
     expect(tips.get()?.words.title).toBe("Buy a Cairn");
     tips.clear();
+    // Regression (2026-12-24): a click the page makes for a tap says nothing of what pressed it, and bought.
+    const was = inputKind();
+    try {
+      setInputKind("touch");
+      expect([chooses(undefined, true), chooses(undefined, false), chooses("mouse", true)], "by finger last").toEqual([false, true, true]);
+      expect(tips.get()?.words.title).toBe("Buy a Cairn");
+      setInputKind("mouse");
+      expect(chooses(undefined, true), "by mouse last").toBe(true);
+    } finally {
+      setInputKind(was);
+      tips.clear();
+    }
   });
 
   it("has no marked word on any event's page that presses its choice, in every act it comes in, with gold and without", () => {

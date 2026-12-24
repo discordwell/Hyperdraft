@@ -107,6 +107,16 @@ describe("Barber-Surgeon", () => {
     expect([shows(after, "barber"), costs(after)]).toEqual(["trims", 0]);
   });
 
+  it("sews on each limb it takes and hits once more a turn for it, and with one hand when it uses the razor", () => {
+    const blows = (state: GameState): number => seen(state).enemies.find((e) => (e.enemy as string).startsWith("barber"))!.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0);
+    let state = moult(start(60)); const was: (readonly [string, number])[] = [];
+    for (let i = 0; i < 4; i++) { was.push([shows(state, "barber"), blows(state)]); state = next(state, 200); state.run.hp = 200; }
+    // She has a limb left when it has taken all but one, and grows none back unless she moults.
+    expect(was).toEqual([["trims", 1], ["trims", 2], ["trims", 3], ["razor", 1]]);
+    const grown = next(moult(state), 200);
+    expect([shows(grown, "barber"), blows(grown), signs(grown, "barber").includes("sewnOn")]).toEqual(["trims", 5, true]);
+  });
+
   it("is counted in what a moult is said to cost her", () => {
     const sewn = next(start(60)), { said, is } = cost(sewn, MOULTS);
     expect(said).toBe(is);
@@ -144,6 +154,67 @@ describe("Master Gunner", () => {
       const dead = step(game, state, legalActions(game, state).find(({ action }) => card(state, "cut", gunner(state))(action))!.action);
       expect(dead.ok && state.run.hp - dead.state.run.hp).toBe(lost);
     }
+  });
+});
+
+describe("Master Gunner and her old shell", () => {
+  const fires = (state: GameState): number => seen(state).enemies.find((e) => (e.enemy as string) === "master_gunner")!.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
+  const claw = (state: GameState): number => seen(state).enemies.find((e) => (e.enemy as string) === "master_gunner")!.traits!.find((t) => (t.id as string) === "loaded")!.n!;
+
+  it("fires at once with half of what she throws off, and with nothing of it once she has used it up", () => {
+    const state = facing("a3_battery", ["topple", "plate"], 30), full = claw(state), shed = moult(state);
+    expect([shows(shed, "master"), claw(shed) - full, fires(shed)]).toEqual(["lunge", 15, full + 15]);
+    const used = play(shed, "topple");
+    expect([claw(used), fires(used)]).toEqual([full, full]);
+  });
+
+  it("loads an old shell that still lies there as her turn ends", () => {
+    const state = facing("a3_battery", ["plate"], 0);
+    (enc(state).mech as unknown as Record<string, { cast: number }>)["moult"]!.cast = 21;
+    const full = claw(state), after = ended(state);
+    // Half of 21, and 20 of its own beside it.
+    expect([claw(after) - full, (enc(after).mech as unknown as Record<string, { cast: number }>)["moult"]!.cast]).toEqual([20, 0]);
+    // With nothing lying there it loads its own, and says how much.
+    const bare = facing("a3_battery", ["plate"], 0), { text, nothing } = seen(bare).enemies.find((e) => (e.enemy as string) === "master_gunner")!.intent!;
+    expect([full, text, nothing]).toEqual([claw(bare) + 10, `Loads: ${claw(bare)} in the claw`, null]);
+  });
+});
+
+/** The owner, 2026-12-24: the best play has to be fun. Nothing that is kept past a fight is worth more to whoever stays in one that is won. */
+describe("Staying in a fight that is won", () => {
+  const held = (state: GameState): Record<string, number> => (enc(state).mech as unknown as Record<string, Record<string, number>>)["moult"]!;
+  it("heals nothing by Eat the Old Shell but what the last blows took", () => {
+    const whole = facing("a2_men", ["eat"], 0);
+    whole.run.hp = 100;
+    held(whole)["cast"] = 60;
+    expect(play(whole, "eat").run.hp).toBe(100);
+    for (const [hurt, cast, back] of [[14, 60, 14], [14, 9, 9]] as const) {
+      const bitten = facing("a2_men", ["eat"], 0);
+      bitten.run.hp = 100;
+      Object.assign(held(bitten), { cast, hurt });
+      expect(play(bitten, "eat").run.hp).toBe(100 + back);
+    }
+  });
+
+  it("heals nothing by the Barber-Surgeon, however many limbs he takes", () => {
+    let state = facing("a3_stall", ["plate"], 200);
+    state.run.hp = 100;
+    for (let i = 0; i < 2; i++) { state = ended(state); Object.assign(enc(state).player, { block: 200 }); }
+    expect(state.run.hp).toBeLessThanOrEqual(100);
+  });
+
+  it("is paid by the Shell Buyer's Token for the first moult, and for no greater one after it", () => {
+    const paid = (after: number): number => {
+      const state = facing("a1_watchman", ["cut", "plate"], 20);
+      state.run.relics = ["token"] as never;
+      const out = moult(state), gold = out.run.gold;
+      if (after > 0) Object.assign(held(out), { shedMost: after });
+      enc(out).enemies.forEach((e) => { e.hp = 1; });
+      const foes = enc(out).enemies;
+      expect(foes).toHaveLength(1);
+      return does(out, card(out, "cut", foes[0]!.uid)).run.gold - gold;
+    };
+    expect(paid(60)).toBe(paid(0));
   });
 });
 
@@ -224,8 +295,7 @@ describe("Headsman", () => {
   it("cuts the foe beside it where that one has lost more than she has", () => {
     const state = start(198), hit = play(state, "cut", barber(state)), after = ended(hit);
     expect([shows(state, "headsman"), shows(hit, "headsman"), on(hit)]).toEqual(["sways", "spares", ["barber", 14]]);
-    // It heals her 3 for the limb.
-    expect([after.run.hp, foe(hit, "barber").hp - foe(after, "barber").hp]).toEqual([200, 14]);
+    expect([after.run.hp, foe(hit, "barber").hp - foe(after, "barber").hp]).toEqual([198, 14]);
   });
 
   it("cuts her where both have lost as much, and itself it does not count", () => {
