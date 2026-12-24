@@ -242,6 +242,28 @@ function Rides({ at, frames, ms, children }: { at: Point; frames: Keyframe[]; ms
   return <span ref={own} className="kin-rides" style={{ left: px(at.x - at.w / 2), top: px(at.y - at.h / 2), width: px(at.w), height: px(at.h) }}>{children}</span>;
 }
 
+/** A breath of wind, `wide` where it gets there; that is about 130 ms after `delay`. */
+function Gust({ from, to, wide, unit, delay }: { from: { x: number; y: number }; to: { x: number; y: number }; wide: number; unit: number; delay: number }) {
+  const [dx, dy] = [to.x - from.x, to.y - from.y], long = Math.hypot(dx, dy) || 1, side = dx < 0 ? -1 : 1;
+  const at = (way: number, off: number) => `${(from.x + dx * way - (side * dy * off) / long).toFixed(1)} ${(from.y + dy * way + (side * dx * off) / long).toFixed(1)}`;
+  return (
+    <svg className="kin-gust" style={{ animationDelay: `${delay}ms` }}>{[-0.6, 0, 0.55].map((o, i) => {
+      const off = o * wide, end = 1 + ((60 - i * 40) * unit) / long;
+      return <path key={i} pathLength={1} strokeWidth={(6 - i) * unit} style={{ animationDelay: `${delay + i * 35}ms` }} d={`M${at(0, off + 40 * unit)}C${at(0.35 * end, off - 26 * unit)} ${at(0.7 * end, off + 24 * unit)} ${at(end, off)}`} />;
+    })}</svg>
+  );
+}
+
+/** Nothing is left to draw: "Empty" stirs where the deck lay, and from there a draught goes over to that side's candles. */
+function outOfCards(s: Stage, who: Who, candle: Point | null) {
+  const deck = s.rect(`zone:${who}.deck`);
+  run(s.all(`.kin-piles[data-who=${who}] .kin-deck .t-pile-count`)[0], [{ scale: '1' }, { scale: '1.6', offset: 0.3 }, { scale: '1' }].map((f) => ({ ...f, transformOrigin: who === 'you' ? '0 50%' : '100% 50%' })), { duration: 420, easing: 'ease-out' });
+  if (!deck || !candle) return;
+  const to = { x: candle.x, y: candle.y - candle.h / 2 - 20 * s.unit };
+  s.add(<Gust from={deck} to={to} wide={46 * s.unit} unit={s.unit} delay={40} />, 700);
+  blows(s, who, Math.sign(to.x - deck.x) || 1, 0.6, 150);
+}
+
 const wickOf = (at: Point, unit: number) => ({ left: px(at.x), top: px(at.y - at.h / 2 + 4 * unit) });
 
 /** A candle goes out: its flame ducks and is torn off, the wick glows on, and smoke goes up. */
@@ -289,7 +311,7 @@ function lastFlames(s: Stage, who: Who, n: number) {
 
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean; ends?: boolean };
+  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean; ends?: boolean; empty?: boolean };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -375,12 +397,7 @@ function show(beat: Beat, s: Stage) {
       }
       if (!candle) return;
       blows(s, other, d, 0.8, lands - 90);
-      const x0 = facing.x - d * facing.w * 0.3;
-      s.add(<svg className="kin-gust" style={{ animationDelay: `${lands - 130}ms` }}>{[-0.6, 0, 0.55].map((o, i) => {
-        const y = to.y + o * to.h;
-        const x1 = to.x + d * (60 - i * 40) * unit;
-        return <path key={i} pathLength={1} strokeWidth={(6 - i) * unit} style={{ animationDelay: `${lands - 130 + i * 35}ms` }} d={`M${px(x0).slice(0, -2)} ${(y + 40 * unit).toFixed(1)}C${(x0 + (x1 - x0) * 0.35).toFixed(1)} ${(y - 26 * unit).toFixed(1)} ${(x0 + (x1 - x0) * 0.7).toFixed(1)} ${(y + 24 * unit).toFixed(1)} ${x1.toFixed(1)} ${y.toFixed(1)}`} />;
-      })}</svg>, lands + 500);
+      s.add(<Gust from={{ x: facing.x - d * facing.w * 0.3, y: to.y }} to={to} wide={to.h} unit={unit} delay={lands - 130} />, lands + 500);
       return;
     }
     case 'hurt': {
@@ -556,13 +573,14 @@ function show(beat: Beat, s: Stage) {
     case 'relight': {
       const who = b.who ?? 'you';
       const left = b.left ?? 0;
+      if (b.empty) outOfCards(s, who, s.rect(`kin:candle:${who}:${left}`));
       if (b.ends) return lastFlames(s, who, b.n ?? 1);
       for (let i = 0; i < (b.n ?? 1); i++) {
         const key = `kin:candle:${who}:${b.kind === 'candles' ? left + i : left - 1 - i}`;
         const at = s.rect(key);
         const candle = s.all(`.kin-candles[data-who=${who}] .kin-candle`).find((e) => e.dataset.n === key.split(':')[3]);
         if (!at || !candle) continue;
-        const delay = 40 + i * 120 * quick;
+        const delay = 40 + i * 120 * quick + (b.empty ? 170 : 0);
         const wick = wickOf(at, unit);
         if (b.kind === 'candles') {
           snuffs(s, candle, at, delay);
