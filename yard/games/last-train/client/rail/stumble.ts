@@ -65,9 +65,36 @@ export type StumbleCarry = {
 
 type Body = { readonly dy: number; readonly turn: number; readonly tall: number };
 
-/** Lift the body by the lower foot's rotation. The lower side changes when a manner pitches through upright. */
-function aboutGround(body: Body, h: number, span: number): Body {
-  return { ...body, dy: body.dy - Math.abs(Math.sin(body.turn)) * span * h };
+/** Bounds and foot span for one gait at height 200. dy up/down are magnitudes in screen pixels. */
+type GaitBounds = {
+  readonly turnUp: number;
+  readonly turnDown: number;
+  readonly dyUp: number;
+  readonly dyDown: number;
+  readonly span: number;
+};
+
+const GAIT_BOUNDS: Readonly<Record<Gait, GaitBounds>> = {
+  wheels: { turnUp: 1.2, turnDown: 1.6, dyUp: 0, dyDown: 0, span: 0 },
+  trolley: { turnUp: 10, turnDown: 10, dyUp: 14, dyDown: 14, span: 0.22 },
+  hooves: { turnUp: 10, turnDown: 10, dyUp: 14, dyDown: 14, span: 0.27 },
+  paws: { turnUp: 10, turnDown: 10, dyUp: 14, dyDown: 14, span: 0.34 },
+  legs: { turnUp: 10, turnDown: 10, dyUp: 14, dyDown: 14, span: 0.34 },
+  air: { turnUp: 12, turnDown: 12, dyUp: 18, dyDown: 36, span: 0 },
+};
+
+const BOAT_BOUNDS: GaitBounds = { turnUp: 2.5, turnDown: 2.5, dyUp: 5, dyDown: 5, span: 0 };
+
+/** A signed soft limit for body height, with the screen's positive direction down. */
+function softVertical(value: number, up: number, down: number): number {
+  if (value === 0) return 0;
+  const bound = value < 0 ? up : down;
+  return bound <= 0 ? value : (value < 0 ? -softBound(-value, bound) : softBound(value, bound));
+}
+
+/** Whether this hit has a real leap whose dy must stay with the hit instead of following the summed turn. */
+function leaps(gait: Gait, manner: 0 | 1 | 2, water: boolean): boolean {
+  return water || gait === "air" || ((gait === "hooves" || gait === "paws" || gait === "legs") && manner === 2);
 }
 
 /** A machine sinks on its springs, checks nose-down, then rises and settles. Its wheels are corrected in bearing.ts. */
@@ -95,17 +122,17 @@ function trolleyBody(u: number, h: number, back: number, depth: number, manner: 
   if (manner === 1) {
     // Small backward check, then a clear pitch over his toes as the car is pulled away.
     const turn = back * (4.2 * Math.exp(-u / 125) - 7.2 * springAt(u, 1, 175) + 1.4 * springAt(u, 1, 430)) * DEG * depth;
-    return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.22);
+    return { dy: 0, turn, tall: 1 };
   }
   if (manner === 2) {
     const tall = 1 - 0.07 * depth * Math.exp(-u / 115);
     // Knees give, then the pole swings once through upright instead of leaving him stiff.
     const turn = back * (6.1 * springAt(u, 1, 120) - 3.8 * delayedSpring(u, 150, 1, 180)) * DEG * depth;
-    return aboutGround({ dy: 0, turn, tall: Math.max(0.93, tall) }, h, 0.2);
+    return { dy: 0, turn, tall: Math.max(0.93, tall) };
   }
   // Heels take the weight, and the long return never swings him over the other way.
   const turn = back * (10.2 * springAt(u, 1, 105) - 0.8 * springAt(u, 1, 410)) * DEG * depth;
-  return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.22);
+  return { dy: 0, turn, tall: 1 };
 }
 
 /** A horse answers through its hooves: rearing, ducking, or a short shy hop. */
@@ -113,14 +140,14 @@ function horseBody(u: number, h: number, back: number, depth: number, manner: 0 
   if (manner === 1) {
     const d = clamp(depth, 0.95, 1);
     const turn = back * (-9.3 * springAt(u, 1, 110) + 1.6 * delayedSpring(u, 110, 1, 240)) * DEG * d;
-    return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.27);
+    return { dy: 0, turn, tall: 1 };
   }
   if (manner === 2) {
     const turn = back * (2.8 * springAt(u, 1, 75) - 0.5 * springAt(u, 1, 260)) * DEG * depth;
     return { dy: -8 * depth * springAt(u, 1, 75), turn, tall: 1 };
   }
   const turn = back * (8.3 * springAt(u, 1, 115) - 1.2 * springAt(u, 1, 360)) * DEG * depth;
-  return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.27);
+  return { dy: 0, turn, tall: 1 };
 }
 
 /** A dog or runner loses a forefoot, slips behind, or makes a short skip. */
@@ -128,7 +155,7 @@ function runnerBody(u: number, h: number, back: number, depth: number, manner: 0
   if (manner === 1) {
     const turn = back * (5.9 * Math.exp(-u / 125) - 2.4 * springAt(u, 1, 185)) * DEG * depth;
     const tall = 1 - 0.04 * depth * Math.exp(-u / 110);
-    return aboutGround({ dy: 0, turn, tall: Math.max(0.96, tall) }, h, 0.29);
+    return { dy: 0, turn, tall: Math.max(0.96, tall) };
   }
   if (manner === 2) {
     const turn = back * (2.1 * Math.exp(-u / 85) - 0.9 * springAt(u, 1, 180)) * DEG * depth;
@@ -136,7 +163,7 @@ function runnerBody(u: number, h: number, back: number, depth: number, manner: 0
   }
   // The forefeet take the row while the chest dips and the rump rises behind them.
   const turn = back * (-8.8 * Math.exp(-u / 145) + 1.5 * springAt(u, 1, 205)) * DEG * depth;
-  return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.34);
+  return { dy: 0, turn, tall: 1 };
 }
 
 /** A bird drops and rolls, is tossed up first, or rolls over the other wing. */
@@ -195,6 +222,7 @@ export function stumbleFor(events: readonly StumbleEvent[], t: number, baseStrid
   let raw = 0;
   let dy = 0;
   let turn = 0;
+  let hasGroundedBody = false;
   let tall = 1;
   let stride = baseStride;
   for (const event of events) {
@@ -204,15 +232,17 @@ export function stumbleFor(events: readonly StumbleEvent[], t: number, baseStrid
     const body = bodyOf(event.gait, water, u, height, back, event.depth, event.manner ?? 0);
     dy += body.dy;
     turn += body.turn;
+    if (!leaps(event.gait, event.manner ?? 0, water)) hasGroundedBody = true;
     tall += body.tall - 1;
     if (isRunner(event.gait)) stride += strideShift(u, event.freeze);
   }
   const turnRelative = turn * back;
-  let turnBounded: number;
-  if (water) turnBounded = softTurn(turnRelative, 2.5 * DEG, 2.5 * DEG) * back;
-  else if (events[0]?.gait === "wheels") turnBounded = softTurn(turnRelative, 1.2 * DEG, 1.6 * DEG) * back;
-  else if (events[0]?.gait === "air") turnBounded = softTurn(turnRelative, 12 * DEG, 12 * DEG) * back;
-  else turnBounded = softTurn(turnRelative, 10 * DEG, 10 * DEG) * back;
+  const bounds = water ? BOAT_BOUNDS : GAIT_BOUNDS[events[0]!.gait];
+  const turnBounded = softTurn(turnRelative, bounds.turnUp * DEG, bounds.turnDown * DEG) * back;
+  // Grounded bodies share one foot correction. It follows the turn that is actually drawn,
+  // so cancelling hits leave an upright foe on his row instead of adding old lifts together.
+  if (hasGroundedBody && bounds.span > 0) dy -= Math.abs(Math.sin(turnBounded)) * bounds.span * height;
+  dy = softVertical(dy, bounds.dyUp * (height / 200), bounds.dyDown * (height / 200));
   return { dx: softBound(raw, Math.min(MAX_BOUND, BOUND_SHARE * height)), dy, turn: turnBounded, tall: clamp(tall, 0.88, 1.04), stride };
 }
 

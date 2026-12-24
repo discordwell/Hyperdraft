@@ -66,6 +66,24 @@ describe("a scratch's visible stumble", () => {
     }
   });
 
+  it("keeps an upright body on the row when two turns cancel", () => {
+    const s = new Stumbles();
+    s.hit("man", "trolley", 200, 0.37, 0);
+    s.hit("man", "trolley", 200, 0.37, 220);
+    const seen = Array.from({ length: 41 }, (_, i) => ({ t: i * 30, c: s.at("man", i * 30, 0, "trolley", 200, 1) }))
+      .filter(({ c }) => Math.abs(c.turn) < 0.2 * Math.PI / 180);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(Math.min(...seen.map(({ c }) => Math.abs(c.dy)))).toBeLessThan(1);
+  });
+
+  it("soft-bounds a train of bird drops", () => {
+    const s = new Stumbles();
+    for (let i = 0; i < 6; i += 1) s.hit("bird", "air", 200, 0.37, i * 220);
+    const dy = Array.from({ length: 81 }, (_, i) => s.at("bird", i * 30, 0, "air", 200, 1).dy);
+    expect(Math.max(...dy)).toBeLessThan(36);
+    expect(Math.min(...dy)).toBeGreaterThan(-18);
+  });
+
   it("puts the tossed-up bird above its old row and makes the middle rider duck", () => {
     const bird = new Stumbles();
     bird.hit("bird", "air", 200, 0.601, 0);
@@ -177,7 +195,7 @@ describe("the delayed spring sounds and handcar timing", () => {
   it("uses the machine's softer delayed spring knock", () => {
     const knock = sounds("milk_train").find((b) => b.sound === "train.springs");
     expect(knock).toMatchObject({ after: STUMBLE_MS.machine });
-    expect(knock?.gain).toBe(-2);
+    expect(knock?.gain).toBe(-5);
   });
 
   it("varies three nearby handcar clanks deterministically", () => {

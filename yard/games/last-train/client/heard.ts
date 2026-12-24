@@ -271,7 +271,7 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
       const step = Math.floor(health / Math.max(1, b.amount));
       const varied = [0.92, 0.97, 1.03][((step % 3) + 3) % 3]!;
       if (gait === "trolley") out.push(ask("train.couple", { ...how, after: STUMBLE_MS.handcar, rate: varied, gain: gain - 8 }));
-      else if (gait === "wheels" && !afloat(enemy)) out.push(ask("train.springs", { ...how, after: STUMBLE_MS.machine, gain: gain - 2 }));
+      else if (gait === "wheels" && !afloat(enemy)) out.push(ask("train.springs", { ...how, after: STUMBLE_MS.machine, gain: gain - 5 }));
     }
   }
   return out;
