@@ -1007,6 +1007,17 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
+  /**
+   * What the page that has just come begins with is at its end, for a press kept for that page (ui/kept-press.ts), which goes on to what it is on
+   * as one made there does. Not in a fight, whose first cards and foes nobody had seen as he pressed. Whether it is.
+   */
+  endsOpening(): boolean {
+    if (this.pageNow() === "fight") return false;
+    this.skipToEnd();
+    this.goOn();
+    return !this.interceptsInput();
+  }
+
   /** The still moment after a replay is over at once: the tap that ended the replay presses what it landed on. */
   goOn(): void {
     this.inertUntil = 0;
