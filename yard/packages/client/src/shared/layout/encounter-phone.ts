@@ -141,15 +141,16 @@ export function phoneSlotRects(clip: Rect, slot: { readonly w: number; readonly 
   return Array.from({ length: n }, (_, i) => rect(from + i * (slot.w + TAB_GAP), clip.y, slot.w, slot.h));
 }
 
-/** How far the slips keep from the clip's edge and from each other. */
+/** How far the slips keep from the clip's edge and from each other, and how many lie under each other. */
 const SLIPS = { edge: 4, gap: 3, rows: 3 } as const;
 
 /**
- * Where what is spent lies in a clip of more places than `PHONE_ENC.slots`: `n` slips under each other, in two columns where
- * he can spend more than three, and never larger for being few: those that lie there stay where they are as the next comes.
+ * Where what is spent lies in a clip of more places than `PHONE_ENC.slots`: `n` slips under each other, column after column.
+ * Up to three places take one, up to six two, and never larger for being few, so that those that lie there stay where they
+ * are as the next one comes.
  */
 export function phoneSlipRects(clip: Rect, n: number, limit: number): Rect[] {
-  const columns = Math.max(n, limit) > SLIPS.rows ? 2 : 1;
+  const columns = Math.max(n, Math.min(limit, 2 * SLIPS.rows)) <= SLIPS.rows ? 1 : n <= 2 * SLIPS.rows ? 2 : 3;
   const rows = Math.max(SLIPS.rows, Math.ceil(n / columns));
   const w = (clip.w - 2 * SLIPS.edge - (columns - 1) * SLIPS.gap) / columns;
   const h = (clip.h - 2 * SLIPS.edge - (rows - 1) * SLIPS.gap) / rows;
@@ -191,7 +192,8 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const handY = rows === 1 ? rowY - shown : H_ - E.edge - 2 * PHONE.tap - TAB_GAP;
   const hand = rect(handX, handY, handW, H_ - E.edge - handY);
   const trial = (globalThis as { __dotWay?: string }).__dotWay ?? "d"; // TRIAL
-  const clip = slips && trial === "d" ? rect(clipX, handY, clipW, hand.h) : rect(clipX, rowY, clipW, E.row);
+  const clipY = Math.min(handY, rowY - E.stands - GAP);
+  const clip = slips && trial === "d" ? rect(clipX, clipY, clipW, H_ - E.edge - clipY) : rect(clipX, rowY, clipW, E.row);
   const clipSlots = slips ? Array.from({ length: c.spendSlots }, () => clip) : phoneSlotRects(clip, E.slot, c.spendSlots);
   const tableTop = handY - (rows === 1 ? E.stands : 0) - GAP;
   const handCards: Rect[] = [];
