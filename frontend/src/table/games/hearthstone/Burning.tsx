@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { Deck } from '../../types';
-import { say } from '../../audio';
+import { ahead, say } from '../../audio';
 import { still } from '../../kit/motion';
 import { bake, useBaked } from './bake';
 import { useFlicker } from './flicker';
@@ -248,6 +248,7 @@ export function DoorWindow({ you, foe, going = false }: { you: string; foe: stri
     const table = own.current?.closest('.t-table');
     if (table) makeAhead(parseFloat(getComputedStyle(table).getPropertyValue('--t-strip')) || 40, { you: heroes.get(you), foe: heroes.get(foe) });
   }, [you, foe]);
+  useEffect(() => { if (going) for (const voice of ['begin', 'set', 'setLight', 'deal']) ahead(voice); }, [going]); // on a slow page the first of them was not heard
   const got = useBaked({ what: 'room', w: WALL.w, h: WALL.h, k: WALL.k, openings: [], table: WALL.table, phone: false }), stone = got?.on;
   useEffect(() => {
     const x = stone && wall.current?.getContext('2d');

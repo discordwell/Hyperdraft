@@ -55,7 +55,7 @@ MANUAL = (
     ("lands", "Lands and mana", (
         "Each land gives one mana of its colour a turn. The signs in a card’s corner say what it costs: a colour must be paid with that colour, the "
         "number with any. The table taps your lands for you.",
-        "Lay one land a turn, no more. It costs nothing.",
+        "Lay one land a turn. It costs nothing.",
     ), (
         ("Does mana last until the next turn?", "No. A land you did not use is only ready again."),
         ("May I choose which lands pay?", "Yes. Tap them yourself first, then cast the card. You can take it back."),
@@ -63,7 +63,7 @@ MANUAL = (
         ("Why does my land come tapped?", "Its card says so. Some come ready if you pay {TWO} life, others look at the lands you have.",
          "my new land gives no mana"),
         ("Can a land be a creature?", "Some become one. It still gives mana, and it dies like any creature."),
-        *magic_asks.LANDS,
+        *magic_asks.lands("With Icetill Explorer on your side it is one more. "),
     ), "test_lands_as_the_wiki_tells_it"),
     ("turn", "A turn", (
         "Your tapped cards stand up again, and you draw a card. Then lay a land, cast what you can pay for, attack once, and cast more if you like.",
@@ -165,7 +165,7 @@ MANUAL = (
         ("Why do the numbers change while I hold a card?", "They show what they will be if you play it there."),
         ("What are the round signs above the big button?", "The steps of a turn, from its beginning to its end. The one that is lit is now. A flag at one says that the match stops there for you.",
          "row of dots with sun and moon bottom right", "what are the flags for", "the beads", "the string of beads", "the round signs above end turn"),
-        ("What are the flowers on the tree?", "Your lands. Open, they have mana for you. Closed, they have been used this turn.",
+        ("What are the flowers on the tree?", "Your lands, and the sign in each is the colour of its mana. Open, they have mana for you. Closed, they have been used, and open again when your next turn begins.",
          "flowers on the tree", "flowers in the branches", "the tree at the bottom", "the blossoms"),
     ), "test_the_signs_as_the_wiki_tells_it"),
 )

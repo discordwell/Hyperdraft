@@ -32,7 +32,7 @@
 .fi-last-ways > span:first-child { display: flex; gap: calc(6 * var(--u)); margin-right: -14px; }
 .fi-last-ways button { font: 700 calc(21 * var(--u)) / 1.1 var(--t-display); border-radius: 10px; }
 .fi-last-ways button:hover { background: rgb(255 244 220 / .14); }
-.fi-last-ways .t-record { justify-content: flex-end; font: 600 calc(17 * var(--u)) / 1 var(--t-display); opacity: .85; }
+.fi-last-ways .t-record { justify-content: flex-end; font: 600 calc(17 * var(--u)) / 1 var(--t-display); }
 
 /* What you held is put down behind the ledge, no bill comes any more, and who is out lets go of what was in the hand too. */
 .t-table:has(.fi-last) :is(.fi-hand, .fi-till, .fi-controls, .fi-flag-slips) { opacity: 0; transition: opacity .2s; }

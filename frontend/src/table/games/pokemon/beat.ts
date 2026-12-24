@@ -7,7 +7,7 @@ import type { Card, PkBeat, PokemonBoard, Strike } from './types';
 
 /** As a match begins: a hand without a Basic Pokémon lies open on the side of the one that had it, the other side's comes soon after, and the deal when
  * they have been seen. Both are dealt at once, and who goes first is only a line. */
-const BEGINS = { shown: 1.8, then: 0.9, deal: 0.12, first: 0.05 };
+const BEGINS = { shown: 5.5, then: 0.9, deal: 0.12, first: 0.05 };
 /** The next hand that is shown is the other side's. */
 const goesOn = (raw: unknown, b: PkBeat, beats: readonly unknown[] = []) => { const next = beats[beats.indexOf(raw) + 1] as PkBeat | undefined; return next?.kind === 'mulligan' && next.seat !== b.seat; };
 /** How long what is only theirs has, in beats: time to know a card by on its way (it is still on it when the next thing begins), and less for the rest. */

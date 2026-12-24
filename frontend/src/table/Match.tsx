@@ -100,16 +100,17 @@ function Gone({ why, id, door }: { why: TableError; id: string; door: string | u
 
 type Panel = 'log' | 'menu' | 'intro' | 'call' | null;
 
-function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void }) {
+function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void }) {
   const go = useTurning();
-  const page = table.page!;
+  const page = now.page!;
   const [panel, setPanel] = useState<Panel>(null);
   const [lesson, setLesson] = useState(() => {
     const at = lessonAt(game.id);
     return game.lesson && !page.watch && at && (at === page.id || at === page.run) ? game.lesson : null; // `run`: the draft that was the tutorial
   });
-  const [opens] = useState(() => !!lesson && table.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
+  const [opens] = useState(() => !!lesson && now.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
+  const table = useMemo<Table>(() => (ended === 'aside' ? { ...now, ended: null } : now), [now, ended]);
   const { busy, failed, open } = useOpening();
   const tell = useMemo(() => teller(game, page), [game, page]);
 

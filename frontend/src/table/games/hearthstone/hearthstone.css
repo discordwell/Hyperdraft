@@ -288,7 +288,8 @@
 .hs-grille[data-off] { opacity: 0; transition: opacity .5s .25s; }
 .hs-bed { position: absolute; background: radial-gradient(#ffd98a, #e58f2a); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 5% 50%, 50% 95%, 95% 50%, 50% 5%, 5% 50%, 0 50%); opacity: .75; }
 .hs-trough[data-can=spot] .hs-bed { clip-path: var(--kite); animation: hs-goes .7s infinite alternate-reverse; }
-.hs-kiln { border-radius: 0; cursor: pointer; touch-action: none; } /* the card that asks is drawn on from here: the browser would take the finger for scrolling */
+.hs-kiln { border-radius: 0; cursor: pointer; }
+:is(.hs-kiln, .hs-trough) { touch-action: none; } /* the card that asks is drawn on from here: the browser would take the finger for scrolling */
 .hs-kiln[data-place]::after { content: none; }
 .hs-kiln-brick { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hs-mouth { position: absolute; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #ffb44a, #b3380e 45%, #3a0f0a 85%); }

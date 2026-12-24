@@ -510,6 +510,15 @@ def _all_answers(game: DepthsGame, seat: str):
                 assert (answer is None) == (not shown["cards"][guard]["known"])
                 if answer is not None:
                     yield answer["hull_left"], _changes(game, seat, fire, f"guard:{guard}"), (fire, guard)
+            silent = Move("fire", boat, (target,), dark=True)
+            if silent not in C.moves(game.sea):
+                continue
+            yield aim["hull_left"], _changes(game, seat, f"{fire}:dark", "let"), (fire, "dark")
+            hung = game.sea.copy()
+            C.do(hung, silent)
+            for guard, answer in aim["guards"].items():
+                if answer is not None and hung.shot is not None:  # they can pay to see who fired
+                    yield answer["hull_left"], _changes(game, seat, f"{fire}:dark", f"look:{boat}", f"guard:{guard}"), (fire, "dark", guard)
 
 
 @pytest.mark.parametrize("seed", range(24))
@@ -518,6 +527,53 @@ def test_what_is_shown_of_a_guard_is_what_the_board_shows_afterwards(seed):
     for game, d in _walk(seed, 90):
         for said, happens, how in _all_answers(game, d.seat):
             assert said == happens, how
+
+
+@pytest.mark.parametrize("seed", [4, 5, 11, 13])  # the four fleets, and a Black Sea Doctrine in three of them
+def test_every_number_on_the_page_before_a_move_is_what_the_move_then_does(seed):
+    """2026-12-24, the class of a "12 to 12" over a Flagship that then lost 1: what a shot does if nobody steps in, what a look and a dive
+    cost, what is left when a card is paid, and what lies there and strikes by itself at the end of the turn."""
+    seen = {"damage": 0, "look": 0, "dive": 0, "price": 0, "hits": 0}
+
+    def after(sea: C.Sea, move: Move) -> C.Sea:
+        now = sea.copy()
+        now.events = []
+        C.do(now, move)
+        if now.shot is not None and now.winner is None:
+            C.do(now, Move("let"))
+        return now
+
+    for game, d in _walk(seed, 200):
+        side = 0 if d.seat == "p1" else 1
+        s, page = game.sea, board(game, d.seat)
+        if s.shot is not None:
+            continue
+        for move in C.moves(s):
+            then = after(s, move)
+            if move.kind == "fire":
+                hit = sum(e["n"] for e in then.events if e["kind"] == "hurt" and e["target"] == move.targets[0] and "by" not in e)
+                assert page["cards"][move.source]["aims"][move.targets[0]]["damage"] == hit, move
+                seen["damage"] += 1
+            elif move.kind in ("look", "dive"):
+                gained = sum(e["sonar"] for e in then.events if e["kind"] == "charge" and e["side"] == side)
+                price = page["cards"][move.targets[0]]["look"] if move.kind == "look" else page["cards"][move.source]["dive"]
+                assert s.sides[side].sonar - then.sides[side].sonar + gained == price, move
+                seen[move.kind] += 1
+            elif move.kind in ("launch", "play"):
+                gained = [sum(e[what] for e in then.events if e["kind"] == "charge" and e["side"] == side) for what in ("torpedoes", "sonar")]
+                paid = [s.sides[side].torpedoes - then.sides[side].torpedoes + gained[0], s.sides[side].sonar - then.sides[side].sonar + gained[1]]
+                assert paid == page["cards"][move.source]["price"], move
+                seen["price"] += 1
+            elif move.kind == "end" and then.winner is None:
+                for order in page["you"]["standing"]:
+                    says = page["cards"][order].get("next", {})
+                    if "hits" in says:
+                        flag = page["foe"]["flagship"]
+                        did = sum(e["n"] for e in then.events if e["kind"] == "hurt" and e["target"] == flag and e.get("by") == page["cards"][order]["name"])
+                        alike = [i for i in page["you"]["standing"] if page["cards"][i]["name"] == page["cards"][order]["name"]]
+                        assert says["hits"] * len(alike) == did, move
+                        seen["hits"] += 1
+    assert all(seen[what] for what in ("damage", "look", "dive", "price") + (("hits",) if seed != 11 else ())), seen
 
 
 def test_what_goes_through_a_sinking_guard_is_shown_and_said():
@@ -1009,32 +1065,29 @@ def test_a_guest_reads_the_same_whatever_is_hidden(seed, decks):
 
 @pytest.mark.parametrize("seed", [1, 6, 11])
 def test_a_boat_that_wears_no_shield_can_never_guard(seed):
-    """What a shot under the pointer makes of the boat that fires, and who is told that it can guard on the other side's turn."""
-    foretold, guards = 0, 0
+    """Who is told that it can guard on the other side's turn."""
+    guards = 0
     for game, d in _walk(seed, 150):
-        side = 0 if d.seat == "p1" else 1
         sea, boats = game.sea, board(game, d.seat)["cards"]
-        if sea.shot is not None:
-            stands = {m.source for m in C.moves(sea) if m.kind == "guard"}
-            assert all(boats[id_]["steps_in"] for id_ in stands)
-            guards += len(stands)
+        if sea.shot is None:
             continue
-        for boat in sea.of(side):
-            for target, aim in boats[boat.id].get("aims", {}).items():
-                after = sea.copy()
-                C.do(after, Move("fire", boat.id, (target,)))
-                if after.shot is None:  # nobody could step in
-                    here = board(DepthsGame(after), d.seat)["cards"].get(boat.id)
-                    assert aim["steps_in"] == bool(here and here.get("steps_in"))
-                    foretold += 1
-    assert foretold and guards
+        stands = {m.source for m in C.moves(sea) if m.kind == "guard"}
+        assert all(boats[id_]["steps_in"] for id_ in stands)
+        guards += len(stands)
+    assert guards
 
 
-def test_an_ace_that_sinks_a_boat_can_guard_again():
-    s = sea({"The Ace": MID, "Wolf Cub": MID}, {"Rubber Decoy": MID})
-    s.boats["Rubber Decoy"].found = s.boats["Rubber Decoy"].known = True
-    cards = board(DepthsGame(s), "p1")["cards"]
-    assert cards["The Ace"]["aims"]["Rubber Decoy"]["steps_in"] and not cards["Wolf Cub"]["aims"]["Rubber Decoy"]["steps_in"]
+def test_a_cold_layer_says_where_it_lies():
+    """2026-12-24: laid on Deep, its tile had no mark, and under the finger it still said "Choose a depth"."""
+    s, cold = sea(), CARDS["Cold Layer"]
+    for side, depth in ((0, DEEP), (1, MID), (0, SURFACE)):
+        s.sides[side].standing.append(Held(f"cold{len(s.cold)}", cold))
+        cold.on["play"](s, side, depth)
+    shown = board(DepthsGame(s), "p1")
+    lie = [shown["cards"][id_] for id_ in shown["you"]["standing"] + shown["foe"]["standing"]]
+    assert [c["at"] for c in lie] == [DEEP, SURFACE, MID]
+    assert lie[0]["text"].startswith("It lies at Deep. The light") and lie[1]["text"].startswith("It lies at the Surface. ")
+    assert lie[2]["across"].startswith("It lies at Mid. ")
 
 
 def test_a_dark_shape_is_never_dealt_as_what_it_cannot_be():

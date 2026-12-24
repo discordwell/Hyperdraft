@@ -10,6 +10,9 @@ import type { Board, Move, Page } from '../table/types';
 import { numbersOn, wornOn } from './Over';
 import WikiPage from './Page';
 
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
+const sheet = (path: string) => process.getBuiltinModule('fs').readFileSync(`src/wiki/${path}`, 'utf8');
+
 vi.mock('../table/module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
 
 const Table = () => (
@@ -90,6 +93,14 @@ describe('the page of its own', () => {
   });
 });
 
+describe('the small door that leads back', () => {
+  // On every phone the way back was an empty frame: a new copy of the kit had laid the rail over the door (2026-12-24).
+  it('stands over the rail', () => {
+    const over = (css: string, of: RegExp) => Number(of.exec(css)?.[1] ?? NaN);
+    expect(over(sheet('wiki.css'), /^\.t-wiki-door\S* \{[^}]*z-index: (\d+)/m)).toBeGreaterThan(over(sheet('kit/shell/src/wiki/frame/css.ts'), /^\[data-form="tall"\] \.wk-rail \{.*?z-index: (\d+)/m));
+  });
+});
+
 describe('over a match', () => {
   async function sit() {
     open('/draft/small', '/play/m1');
@@ -152,6 +163,7 @@ describe('over a match', () => {
   it.each([
     ['<b class="t-now">9</b><b class="t-now">8</b><p>Vulture</p>', 'Vulture 9 / 8'],
     ['<b>70</b>', '70'],
+    ['<p>Soldier</p><b class="t-now">2</b><i>/</i><b class="t-now">2</b><b class="t-now">1</b>', 'Soldier 2 / 2'], // with a counter on it
     ['<b>12</b><b>2</b>', ''], // a hull and its Sonar: "Flagship Fenris 122"
     ['<span data-pile="you.graveyard"><b>7</b></span>', ''],
   ])('says of a thing the numbers that say themselves what they are: %s', (html, worn) => { // 2026-12-24: "Vulture 98"

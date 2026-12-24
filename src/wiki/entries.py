@@ -43,14 +43,19 @@ _SIGN = re.compile(r"(\{[^{}]*\}|\[[^\[\]]*\])")  # `{coin}`, and in Clankers `[
 _SIGNS = re.compile(rf"((?:{_SIGN.pattern[1:-1]})(?:\s?(?:{_SIGN.pattern[1:-1]}))*)")
 _ENDS = re.compile(r"[.!?](?=\s+[\"“A-Z0-9\[])")
 _NO_END = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|St|No)$")
+_PLAIN_WORDS = frozenset(("nobody", "arrow"))
+"""Cards called by a word that sentences need for themselves: linked as "grows into Nobody", and not as "nobody attacks"."""
 Mark = Callable[..., str]
 FIRST = 8  # so many of a glossary's words are needed first: it begins with them
 
 
+def _unaccented(name: str) -> str:
+    return unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+
+
 def slug(name: str) -> str:
     """The id in an address: the letters without their accents, `pokemon-ex`. A name of signs alone (`Δ`) keeps its rest."""
-    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]+", "-", plain.lower().replace("'", "")).strip("-")
+    return re.sub(r"[^a-z0-9]+", "-", _unaccented(name).lower().replace("'", "")).strip("-")
 
 
 def first_sentence(line: str) -> tuple[str, str]:
@@ -77,7 +82,8 @@ def _marker(wiki: WikiPayload) -> Mark:
 
         def link(m: re.Match[str]) -> str:
             to = exact[m[1]] if m[1] else loose[m[2].lower()]
-            if not to or to in said:
+            plain_word = m[0].lower() in _PLAIN_WORDS and (m[0][0].islower() or not m.string[:m.start()].rstrip()[-1:].isalpha())
+            if not to or to in said or plain_word:
                 return m[0]
             said.add(to)
             return f"[[{to}|{m[0]}]]"
@@ -183,7 +189,7 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
         else:
             id = f"sign-{slug(key)}"  # `{heart 3 ×}` has no letter that `{heart 3}` has not
             id += f"--{n + 1}" if (n := sum(re.sub(r"--\d+$", "", a["id"]) == id for a in out)) else ""
-            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], *(meaning(look) for look in looks[1:] if look.count(" ") == 1), f"{looks[0]} icon symbol sign picture"]})
+            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], *(meaning(look) for look in looks[1:] if re.fullmatch("the [a-zA-Z]+", look)), f"{looks[0]} icon symbol sign picture"]})
     return out
 
 
@@ -192,7 +198,12 @@ def _against(wiki: WikiPayload, mark: Mark) -> list[dict]:
     helps = wiki.hints.helps if wiki.hints else {}
     return [{"id": f"against-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"What helps against {d.name}?", "a": mark(helps[d.id]),
              "also": [f"how do I beat {d.name}", f"how do I win against {d.name}", f"how do I kill {d.name}", f"how do I stop {d.name}", f"what do I do against {d.name}", f"what is good against {d.name}", f"I lose to {d.name}",
-                      *(f"how do I beat {x}" for x in _short(d.name, wiki))]} for d in wiki.decks if d.id in helps]
+                      *(f"how do I beat {x}" for x in [*_short(d.name, wiki), *_called(wiki, d.id)])]} for d in wiki.decks if d.id in helps]
+
+
+def _called(wiki: WikiPayload, deck: str) -> list[str]:
+    """What people call a deck who have only seen its cards: the oil deck."""
+    return LOOKS.get(wiki.game, {}).get("called", {}).get(f"d:{slug(deck)}", [])
 
 
 def _short(name: str, wiki: WikiPayload) -> list[str]:
@@ -205,7 +216,7 @@ def _with(wiki: WikiPayload, mark: Mark) -> list[dict]:
     """How each deck wins, out of its own line."""
     return [{"id": f"with-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"How do I win with {d.name}?", "a": mark(d.line),
              "also": [f"how do I play {d.name}", f"what does {d.name} do", f"is {d.name} good", f"what is {d.name}",
-                      *(f"how do I win with {x}" for x in _short(d.name, wiki))]} for d in wiki.decks if d.id and d.line]
+                      *(f"how do I win with {x}" for x in [*_short(d.name, wiki), *_called(wiki, d.id)])]} for d in wiki.decks if d.id and d.line]
 
 
 def _kinds(game: str, line: str) -> list[str]:
@@ -325,6 +336,23 @@ def _own_first(asks: list[dict]) -> list[dict]:
     return [{**a, "also": [w for w in a["also"] if _plain(w) == _plain(a["q"]) or _plain(w) not in own]} if "also" in a else a for a in asks]
 
 
+_ANY = re.compile(r"<([^<>]+)>")
+
+
+def _any(asks: list[dict], wiki: WikiPayload) -> list[dict]:
+    """`<trader>` in a way of asking is the name of any card whose type line has that word, `<small|grown>` either of two, `<card>` of all.
+
+    "My calf wont block" led to three rows about Bull Calf that do not speak of blocking, because a name is the rarest word of a line, and never to
+    "Why can't my Trader block?" (2026-12-24). A word that the general questions themselves use is left out: it says of no card that it is meant."""
+    general = {w for a in asks if a["on"].startswith("u:") for w in _plain(a["q"]).split()}
+
+    def names(kind: str) -> str:
+        cards = [c for c in wiki.cards if kind == "card" or re.search(kind, c.face.type_line, re.I)]
+        return " ".join(dict.fromkeys(w for c in cards for w in _plain(_unaccented(c.face.name)).split() if len(w) > 2 and w not in general))
+
+    return [{**a, "also": [_ANY.sub(lambda m: names(m[1]), w) for w in a["also"]]} if "also" in a else a for a in asks]
+
+
 def _with_line(asks: list[dict], decks: list[dict]) -> list[dict]:
     """How a deck wins stands once, on the page of the deck: in the words of whoever wrote it at length, and else in its own line."""
     long = {re.sub(r"\bthe ", "", _plain(a["q"])): a for a in asks}
@@ -351,7 +379,7 @@ def entries(wiki: WikiPayload) -> dict:
               **({"first": i + 1} if i < FIRST else {}), **({"sign": sign} if (sign := signs.get(slug(g.term))) else {}),
               **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     listed = _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words)
-    asks = _own_first([*_with_line(_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), _with(wiki, mark)), *_against(wiki, mark), *_looks(wiki.game, listed, words)])
+    asks = _any(_own_first([*_with_line(_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), _with(wiki, mark)), *_against(wiki, mark), *_looks(wiki.game, listed, words)]), wiki)
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},

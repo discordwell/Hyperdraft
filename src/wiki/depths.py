@@ -55,15 +55,15 @@ MANUAL = (
          "how do i see their boats", "how do i find their boats", "how do i use sonar", "how do i look", "spend sonar", "search for a boat",
          "how do i find his flagship", "find their flagship", "where is their flagship",
          "how do i see what is dark"),
-        ("What are the dark shapes?", "Boats of theirs that you have not found. You see how deep they lie and what was paid for them. To fire at one, find it first.",
-         "what is the dark shape", "black submarine shadows", "the shadows in the water", "the black boats"),
+        ("What are the dark shapes?", "Boats of theirs that you have not found. You see how deep they lie and what was paid for them. To fire at one, find it first: press the green circle on it and pay the Sonar it asks for.",
+         "what is the dark shape", "black submarine shadows", "the shadows in the water", "the black boats", "cant shoot the black submarines", "why cant i shoot at the dark ones", "how do i shoot a black boat"),
         ("Why can they see my boat?", "It fired or guarded, or it lies in the light, or they spent Sonar on it. Dive below the light, and it is dark again.",
          "why can they see me", "why can they see my sub now", "i never fired and they still see my boat", "the eye on my boat is open"),
         ("How long do I see a boat that I found?", "Until it dives below the light, or Whisper Below hides it. They can dive on their next turn, for {ONE} Sonar, so fire at it now if you can.",
          "found their flagship will i still see it next turn", "does a found boat stay found", "does it hide again", "how long does finding last"),
-        ("How do I hide my Flagship again?", "Dive with it after it has fired. That costs {ONE} Sonar, and it is dark again unless the light reaches that far. At the lowest depth it can reach it cannot dive any more, so keep it one depth "
-         "higher.",
-         "hide my flagship again after shooting", "they found my flagship what now", "my flagship is seen", "hide after firing", "get my flagship out of sight"),
+        ("How do I hide my Flagship again?", "Dive with it after it has fired. That costs {ONE} Sonar, and it is dark again unless the light reaches that far. At the lowest depth it can reach it cannot dive any more: rise one depth, which is free, "
+         "and dive again next turn.",
+         "hide my flagship again after shooting", "they found my flagship what now", "my flagship is seen", "hide after firing", "get my flagship out of sight", "my flagship is at the bottom and they found it", "my big ship cant go deeper how do i hide it", "hide my big ship again"),
         ("How do I hide a boat?", "Dive with it to a depth below the light. It stays dark until it fires or guards, the light reaches it, or they find it.",
          "how do i hide my boat", "make my boat dark", "hide from them",
          "they always sink me first", "my boats keep getting sunk", "how do i keep my boats alive", "when should i dive"),
@@ -140,7 +140,7 @@ MANUAL = (
          "boat wont go any deeper", "cant put my boat at the bottom", "why cant i dive", "my boat does not move",
          "my boat wont go down to where the other one is", "it does not go down to that depth",
          "it wont go down to where my other boat is",
-         "my boat wont go down to where their sub is", "wont go as deep as my other boat"),
+         "my boat wont go down to where their sub is", "wont go as deep as my other boat", "why cant <boat|flagship> go deeper", "my <boat> wont dive"),
     ), "test_rising_and_diving_as_the_wiki_tells_it"),
     ("firing", "Firing", (
         "A boat holds one torpedo. It can fire at any enemy boat you see, at any depth. The torpedo hits with the boat’s power, {ONE} less for each depth "
@@ -168,7 +168,7 @@ MANUAL = (
         ("Why did my boat sink?", "The damage on it reached the number of its hull, and what they did to it in earlier turns still counts. A boat that guards takes the whole hit, "
          "and one that fires is hit back by the guard.",
          "why did my boat die", "my boat is gone", "i lost my boat",
-         "why did my drone die"),
+         "why did my drone die", "why did my <boat> sink"),
     ), "test_firing_as_the_wiki_tells_it"),
     ("guarding", "Guarding", (
         "A torpedo that comes at one of your boats can be taken by another. The guard must lie at a depth the torpedo passes, from the boat that fired to the "
@@ -178,7 +178,7 @@ MANUAL = (
         ("Can the boat that is fired at guard itself?", "Yes, if it is loaded. It is hit, and fires back."),
         ("How hard is the guard hit?", "With the power that is left at its own depth. What it fires back loses {ONE} for each depth too."),
         ("Can two boats guard against one torpedo?", "No, one."),
-        ("Can a boat guard that fired on my turn?", "No. It has one torpedo for both, and loads again when your next turn begins. If you want a guard, leave a boat that has not fired.",
+        ("Can a boat guard that fired on my turn?", "No. It has one torpedo for both, and loads again when your next turn begins, or by a card such as Quick Reload. If you want a guard, leave a boat that has not fired.",
          "can i still block if i already shot this turn", "fire and guard with the same boat", "does firing use up my guard", "i fired with everything and could not guard"),
         ("Can a dark boat guard?", "Yes, and it is seen then."),
         ("What if I do not see who fired?", "A Silent boat can fire and stay dark. You must pay to look at it before anybody can guard."),
@@ -191,7 +191,7 @@ MANUAL = (
         ("How do I guard?", "When they fire, drag a boat with a green shield into the way of the torpedo. It takes the hit for the other boat, and fires back.",
          "how do i block", "how do i defend", "how do i protect my flagship", "stop a torpedo", "step in the way"),
         ("Why can’t my boat guard?", "It has fired and has no torpedo. Or it does not lie at a depth that the shot passes. Or it is an aircraft: those never guard.",
-         "why cant my boat guard", "why cant i block", "cant block with my planes", "drones cannot guard"),
+         "why cant my boat guard", "why cant i block", "cant block with my planes", "drones cannot guard", "my <boat|flagship> wont guard", "why cant <boat> block"),
         ("Why was my boat hit when I fired?", "A loaded boat of theirs guarded, perhaps the one you fired at. It took your torpedo, and fired back at the same moment.",
          "i shot and my own boat got hit", "my boat was hit in my own turn", "they fired back",
          "i fired first and my own sub got damaged",
@@ -205,22 +205,22 @@ MANUAL = (
         "What will come of it: {{to}}stands between what is and what will be, {{skull}}means that a boat sinks. {{dashed}}Dashed is what may come of it, if another boat steps in. "
         "{{depths}}is what a shot loses on its way. {{again}}Nothing has happened yet: one more tap there does it.",
         "At a shot: {{shield}}this boat can take it and fire back. {{asks}}Perhaps this one can: nobody knows what lies there. {{later}}This one can as soon as you have found who fired. "
-        "{{nobody}}Nobody can guard this turn. While you choose what to fire, {{shield}}stands on each of your own boats that can guard on their turn, and one that fires loses it.",
+        "{{nobody}}Nobody can guard this turn. While you point at “End turn”, {{shield}}stands on each of your own boats that can guard on their turn.",
         "The water: {{sun}}the light reaches down to here, and in so many rounds it goes one depth deeper. {{pennant:{PERISCOPE_AT}}}{PERISCOPE}, {{pennant:{MID_AT}}}{MID}, "
         "{{pennant:{DEEP_AT}}}{DEEP}, {{pennant:{CRUSH_AT}}}{BOTTOM}.",
         "Beside it: {{glass}}Sonar, {{brass}}Torpedoes, {{chart}}a deck, or a hand, {{wreck}}boats that have sunk and orders that are done. "
         "On a card {{reach}}says which depths the boat can go to, from the {SURFACE} on the left to {BOTTOM} on the right.",
     ), (
-        ("Why does my boat lose its shield while I aim with it?", "It will have no torpedo left, so it cannot guard before your next turn."),
+        ("Which of my boats can guard on their turn?", "Those with a green shield while you point at “End turn”. One that fires has no torpedo left, so it cannot guard before your next turn."),
         ("Why does a dashed number stand on my own boat while I aim?", "Somebody of theirs may step in and fire back. It is the hull that your boat may be left with."),
     ), "test_the_signs_as_the_wiki_tells_it"),
     ("winning", "Winning", (
-        "Sink the enemy Flagship. It has {HULL} hull, and is a boat like the others: it hides, moves, fires and guards.",
+        "Sink the enemy Flagship, and you have won, whatever else is still in the water. It has {HULL} hull, and is a boat like the others: it hides, moves, fires and guards.",
     ), (
         ("What if both Flagships would sink in one exchange of fire?", "The side that fired first wins. Its shot lands first, and nothing is fired back."),
         ("Do I see their Flagship at the start?", "You know that it lies at {STARTS}. To fire at it you must find it."),
         ("Why did my Flagship lose hull without a shot?", "A card did it. Black Sea Doctrine takes {ONE} for each of their dark boats when their turn ends, and Crush-Depth Doctrine {ONE} for each of their "
-         "dives.",
+         "dives. Black Demon hits it as it dives, a Magnetic Mine when their turn begins, and an order such as Implosion or Charge Pattern in the middle of it.",
          "my flagship lost life and nobody shot", "why did my boat take damage at the end of the turn", "why do i lose life each turn",
          "it says sunk by a doctrine but no boat hit me", "a doctrine hit me"),
         ("What is my life?", "The hull of your Flagship, the white number on your largest boat. It starts at {HULL}. When the Flagship sinks, you have lost.",

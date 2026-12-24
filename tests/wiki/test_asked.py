@@ -10,11 +10,13 @@ A question somebody asks and finds nothing good for goes in here first, and then
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -56,31 +58,36 @@ def searched(entries: str, asks: list[str]) -> list[list[str]]:
     return json.loads(run.stdout)
 
 
-@pytest.fixture(scope="module")
-def found() -> dict[str, dict[str, list[str]]]:
-    """By the game and the question what is found, the best first."""
+def _found(game: str) -> dict[str, list[str]]:
+    asks = [*rightly(game), *(q for ways in EVERYWHERE.values() for q in ways)]
+    return dict(zip(asks, searched(entries_text(game), asks)))
+
+
+@cache
+def _all_at_once() -> dict[str, Future]:
+    games = ThreadPoolExecutor(6)
+    return {game: games.submit(_found, game) for game in QUESTIONS["games"]}
+
+
+def found(game: str) -> dict[str, list[str]]:
+    """What is found for each question, the best first. A game takes some seconds: where the tests are dealt out to several workers each
+    searches its own games, and where there is one the games are searched side by side."""
     if not shutil.which("node") or not (FRONT / "node_modules/esbuild").exists():
         pytest.skip("the client is not installed here")
-    asks = {g: [*rightly(g), *(q for ways in EVERYWHERE.values() for q in ways)] for g in QUESTIONS["games"]}
-    with ThreadPoolExecutor(6) as games:  # a node for every game: they need a minute one after the other
-        return dict(zip(asks, games.map(lambda g: dict(zip(asks[g], searched(entries_text(g), asks[g]))), asks)))
-
-
-@pytest.mark.parametrize("game", ASKED)
-def test_nine_of_ten_questions_find_their_answer_on_top(game, found):
-    called, right = names(json.loads(entries_text(game))), rightly(game)
-    assert not set(ASKED[game]) - set(called.values()), "no answer has this question or name any more"
-    wrong = [f"{q}: {called[f[0]] if f else 'nothing'}, and not {' or '.join(sorted(right[q]))}"
-             for q in right if not (f := found[game][q]) or called[f[0]] not in right[q]]
-    assert len(wrong) <= len(right) // 10, "\n".join(wrong)
+    return _found(game) if "PYTEST_XDIST_WORKER" in os.environ else _all_at_once()[game].result()
 
 
 @pytest.mark.parametrize("game", QUESTIONS["games"])
-def test_the_same_six_questions_stand_on_top_in_every_game(game, found):
-    called, own = names(json.loads(entries_text(game))), QUESTIONS["games"][game]
+def test_nine_of_ten_questions_find_their_answer_on_top_and_the_same_six_in_every_game(game):
+    """One test, so that no two workers search the same game."""
+    top, called, right = found(game), names(json.loads(entries_text(game))), rightly(game)
     for id, ways in EVERYWHERE.items():
-        answer = own[id] if isinstance(own[id], str) else QUESTIONS["asks"][id]["q"]
-        assert {q: called.get((found[game][q] or [""])[0]) for q in ways} == dict.fromkeys(ways, answer)
+        own = QUESTIONS["games"][game][id]
+        answer = own if isinstance(own, str) else QUESTIONS["asks"][id]["q"]
+        assert {q: called.get((top[q] or [""])[0]) for q in ways} == dict.fromkeys(ways, answer)
+    assert not set(ASKED[game]) - set(called.values()), "no answer has this question or name any more"
+    wrong = [f"{q}: {called[f[0]] if f else 'nothing'}, and not {' or '.join(sorted(right[q]))}" for q in right if not (f := top[q]) or called[f[0]] not in right[q]]
+    assert len(wrong) <= len(right) // 10, "\n".join(wrong)
 
 
 @pytest.mark.parametrize("game", LOOKS)
@@ -94,7 +101,7 @@ def test_what_things_look_like_belongs_to_something_the_wiki_has(game):
     assert [address for address, names in looks["called"].items() if not {*names} <= told] == [], "no such entry"
 
 
-def test_a_games_own_other_words_reach_the_search(found):
+def test_a_games_own_other_words_reach_the_search():
     """The kit's reader once left them behind, and every game was searched with the roguelikes' words (2026-12-24)."""
     wiki = json.loads(entries_text("finance"))
     wiki["same"] = {**wiki.get("same", {}), "zorblax": "debt"}
@@ -111,6 +118,6 @@ def test_no_answer_is_asked_for_in_the_words_of_another_ones_question(game):
 
 @pytest.mark.parametrize("game", QUESTIONS["games"])
 def test_a_question_stands_once(game):
-    """Six games had "How do I win with the Mage?" and "How do I win with Mage?" one under the other, with two answers (2026-12-24)."""
+    """Four games had "How do I win with the Mage?" and "How do I win with Mage?" one under the other, with two answers (2026-12-24)."""
     often = Counter(re.sub(r"\bthe ", "", a["q"].lower()) for a in json.loads(entries_text(game))["asks"])
     assert [q for q, n in often.items() if n > 1] == []

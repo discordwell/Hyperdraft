@@ -13,7 +13,7 @@
 .hs-end-why { display: grid; gap: calc(7 * var(--u)); min-width: 0; }
 .hs-end-why > p:first-child { font-size: calc(32 * var(--u)); line-height: 1.02; }
 .hs-end-why > p { text-wrap: balance; }
-.hs-end-why .t-record { gap: calc(4 * var(--u)) calc(14 * var(--u)); font-size: calc(18 * var(--u)); opacity: .85; }
+.hs-end-why .t-record { gap: calc(4 * var(--u)) calc(14 * var(--u)); font-size: calc(18 * var(--u)); }
 .hs-end-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(6 * var(--u)) calc(14 * var(--u)); font-size: calc(20 * var(--u)); }
 .hs-end-bar { position: relative; display: block; width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); color: #fff3d6; }
 .hs-end-bar > .t-end-again { position: absolute; inset: 0; width: 100%; padding: 0 calc(48 * var(--u)); font-size: calc(28 * var(--u)); line-height: 1; border-radius: 4px; text-shadow: 0 1px 2px rgb(30 0 8 / .7); }

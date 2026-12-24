@@ -98,13 +98,18 @@
   },
   {
    "ask": "Which boat should take the hit?",
-   "answer": "One that lives through it, or that is worth less than what they aim at. Let a small shot through when a bigger one can still come.",
+   "answer": "One that lives through it, or that is worth less than what they aim at. The guard fires back, but then it is seen and has no torpedo until your next turn: let a small shot through when a bigger one can still come.",
    "also": [
     "which boat should take the hit",
     "let the shot hit or step in",
     "should i guard",
     "should i guard with my flagship",
-    "which boat should guard"
+    "which boat should guard",
+    "let it hit or pull a boat in front",
+    "should i guard or let it hit",
+    "they shoot at me what do i do",
+    "should i put a boat in the way",
+    "is it worth it to guard"
    ]
   },
   {
@@ -179,6 +184,16 @@
     "first turn what do i do",
     "how do i open the match",
     "best first move"
+   ]
+  },
+  {
+   "ask": "Which of two boats should I launch first?",
+   "answer": "The one that does something every turn from then on, such as [Light Carrier], or that makes your others stronger. One that only hits hard can wait until you see a target: it cannot fire in the turn it comes, unless it is Quick.",
+   "also": [
+    "which boat should i launch first",
+    "<boat> or <boat> first",
+    "launch <boat> first or <boat>",
+    "which one first"
    ]
   }
  ]
