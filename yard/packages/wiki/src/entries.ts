@@ -273,6 +273,8 @@ export type WordEntry = Entry & {
   readonly sign?: string;
   /** What it means without another of the game's words in it, in one or two sentences. */
   readonly plain?: string;
+  /** Everybody knows it once a fight or two is over: its own page says it, and the box beside a card or a stop leaves it out. */
+  readonly known?: true;
   readonly short: Marked;
   /** The rules of it to the letter, a line each. */
   readonly exact?: readonly Marked[];

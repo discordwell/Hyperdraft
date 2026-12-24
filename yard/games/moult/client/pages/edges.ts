@@ -60,7 +60,7 @@ ${LEAD.map((t) => `${open(t)} { width: calc(var(--f-w-${t}) + ${k(SEWN + IN)}); 
 [data-region="run-bar"] > .m-tab b { font-size: ${k(25)}; font-weight: 600; } [data-region="run-bar"] > .m-tab span { font-size: ${k(20)}; } .m-tab b { order: 0; } .m-tab span { order: 1; }
 /* The shell gives these two their sizes on themselves. */
 ${on("rules")}, ${on("settings")} { font-size: 0 !important; min-width: 0 !important; min-height: 0 !important; padding: 0 ${k(4)} 0 ${k(SEWN + 1)} !important; gap: ${k(5)}; }
-${on("rules", "::after")}, ${on("settings", "::after")} { font-size: ${k(15.5)}; } ${on("rules", "::after")} { content: "Rules"; } ${on("settings", "::after")} { content: "Settings"; }
+${on("rules", "::after")}, ${on("settings", "::after")} { font-size: ${k(15.5)}; } ${on("rules", "::after")} { content: "Wiki"; } ${on("settings", "::after")} { content: "Settings"; }
 /* The way back is the shell's button too: its sign is painted, and it is there only while there is something to take back. */
 ${on("undo")}, ${on("undo", ":hover:not(:disabled)")} { border-image: none !important; padding: 0 ${k(5)} 0 ${k(SEWN + 2)} !important; gap: ${k(5)} !important; font-size: ${k(19)} !important; text-transform: lowercase; }
 ${on("undo", "::before")} { content: none; } ${on("undo", " > svg")} { width: ${k(42)}; height: ${k(35)}; }
