@@ -110,6 +110,8 @@ const room: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="16
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? (key.startsWith("foe/") ? (figureOf(key.slice(4), "sits", "stands")?.url ?? null) : null),
   figure: () => null,
+  // In a hand a key shows the upper two thirds of this one: she sits at its top.
+  middle: (key) => (key === "card/tune" ? [0.5, 0.08] : null),
   standIn: (key) => (key in SHAPES ? shape(SHAPES[key]!) : key.startsWith("card/") ? card(key.slice(5)) : /^(?:bg|map|panel)\//.test(key) ? room : empty(key)),
 };
 
