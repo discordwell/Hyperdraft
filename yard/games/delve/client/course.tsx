@@ -60,7 +60,7 @@ import { WorkLamp, nothingToLay } from "./work-lamp.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
-import { SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, tagOf, wornBy, wornWidth } from "./signs.tsx";
+import { LAID_BAND, SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, sparedBy, tagOf, wornBy, wornWidth } from "./signs.tsx";
 import type { Bearer, Names, Sign, Worn } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
 import { enamel } from "./enamel.ts";
@@ -525,11 +525,36 @@ function Lying(props: { readonly face: CardFace; readonly stopped: StoppedAs | n
 }
 
 /** A card held over its blocks: the one that will lie there, as it will lie there. Regression (a test player, 2026-12-24): it was drawn as another face of its size, whose words had no room for a picture. */
-export function HeldOver(props: { readonly o: DelveObs; readonly face: CardFace; readonly w: number; readonly h: number }) {
+export function HeldOver(props: { readonly m: Model; readonly o: DelveObs; readonly face: CardFace; readonly w: number; readonly h: number }) {
   return (
-    <Lying face={props.face} stopped={stoppedOn(props.o, props.face.uid)} r={props}>
-      <Card {...laidFace(props.face, props)} />
-    </Lying>
+    <div style={{ position: "relative", width: props.w, height: props.h }}>
+      <Lying face={props.face} stopped={stoppedOn(props.o, props.face.uid)} r={props}>
+        <Card {...laidFace(props.face, props)} />
+      </Lying>
+      <HeldMark m={props.m} uid={props.face.uid} w={props.w} h={props.h} phone={false} />
+    </div>
+  );
+}
+
+/** A card or thing on the course as its marks know it (signs.tsx `Bearer`). */
+const bearer = (o: DelveObs, b: Bearer): Bearer => (stoppedOn(o, b.uid) === null ? b : { ...b, struck: true });
+
+/**
+ * What a foe will do to the card held in the air over its place, on that card, where it wears it laid. Regression (a test
+ * player, 2026-12-24): the mark stood under it, on the block by its empty place in the hand.
+ */
+export function HeldMark(props: { readonly m: Model; readonly uid: number; readonly w: number; readonly h: number; readonly phone: boolean }) {
+  const { w, h, phone } = props, o = pageObs(props.m), x = o?.row.find((y) => y.uid === props.uid);
+  if (o === null || x === undefined) return null;
+  const on = signsOn(signsOf(props.m)), b = bearer(o, { uid: x.uid, at: x.at, width: o.turn?.widths[x.uid] ?? 1, stands: false });
+  const worn = wornBy(on, b, true), spared = phone ? [] : sparedBy(on, b), k = phone ? 1 : Math.min(1, w / 152);
+  if (worn === null && spared.length === 0) return null;
+  const at = phone ? { right: -6, top: -10 } : { left: 0, right: 0, top: h * LAID_BAND };
+  return (
+    <span data-held-mark={props.uid} aria-hidden="true" style={{ position: "absolute", display: "flex", justifyContent: "center", gap: 3, pointerEvents: "none", ...at }}>
+      {worn !== null && <SignTag sign={worn.sign} n={worn.n} phone={phone} k={k} />}
+      {spared.map((s, i) => <SignTag key={i} sign={s} n={String(s.n)} struck phone={phone} k={k} />)}
+    </span>
   );
 }
 
@@ -579,9 +604,13 @@ export function stoppedOn(o: DelveObs, uid: number): "hit" | "all" | null {
   const { turn } = o;
   if (turn === null) return null;
   const by = (kind: FoeSign["kind"]) => turn.after.signs.filter((s) => s.kind === kind && "card" in s.on && s.on.card === uid).map((s) => turn.course.foes.find((f) => f.uid === s.foe)?.ask);
+  if (splitsHim(turn, uid)) return null;
   if (by("breaks").length > 0 || by("stops").some((ask) => ask !== "shell")) return "all";
   return (turn.dealt[uid] ?? []).length > 0 || turn.stopped[uid] === undefined ? null : "hit";
 }
+
+/** Whether a card is the one that splits a Risen Stone: it keeps the number it strikes with, whole, for what it does there is the best of the fight. */
+const splitsHim = (turn: CourseTurn, uid: number): boolean => turn.after.signs.some((s) => s.kind === "sticks" && "card" in s.on && s.on.card === uid && turn.after.signs.some((x) => x.kind === "splits" && x.foe === s.foe));
 
 /** The stroke through what a foe keeps from happening, in the foes' rose: on a card its first number is struck by the card itself (`CardFace.stopped`), and all its words where all it does is stopped; on a phone's tile, which holds no words, and on a thing that stands, it lies across. */
 const STOPPED_CSS = `[data-stopped="all"] [data-card-line], ${[1, 2, 3].map((n) => `[data-stopped-line="${n}"] :nth-child(${n} of [data-card-line])`).join(", ")} { text-decoration: line-through; text-decoration-thickness: 0.12em; text-decoration-color: var(--stopped); }
@@ -606,7 +635,7 @@ export function rowFace(o: DelveObs, uid: number): Faced | null {
   // What a foe stops keeps its numbers: of a hit what it would have dealt, and of a card that never fires its own.
   const stopped = stoppedOn(o, uid);
   const none = o.turn === null || stopped === "all", took = none ? 0 : (o.turn!.dug[uid] ?? []).reduce((a, n) => a + n, 0);
-  const faced = faceOf(c, uid, o.inner, o.turn?.widths[uid], tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[uid], o.turn?.scales[uid] ?? null, none ? undefined : ((stopped === null ? o.turn!.dealt : o.turn!.stopped)[uid] ?? []), true, o.turn?.after.honed?.[uid], none ? undefined : (o.turn!.guards[uid] ?? []), { took });
+  const faced = faceOf(c, uid, o.inner, o.turn?.widths[uid], tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[uid], o.turn?.scales[uid] ?? null, none ? undefined : ((stopped === null && (o.turn!.dealt[uid] !== undefined || !splitsHim(o.turn!, uid)) ? o.turn!.dealt : o.turn!.stopped)[uid] ?? []), true, o.turn?.after.honed?.[uid], none ? undefined : (o.turn!.guards[uid] ?? []), { took });
   const face: CardFace = stopped === null || hitLine(faced.face, stopped) !== undefined ? faced.face : { ...faced.face, stopped: true };
   // What another card or thing lifts in this Work is marked against what it does alone (lifts.tsx).
   if (o.turn?.lifts.some((x) => x.to === uid) !== true) return { ...faced, face };
@@ -925,7 +954,7 @@ function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "drawn"
   // next turn before he commits a card." Its head there, drawn faint behind the row, lay under the block's other marks.
   for (const s of turn.after.signs) {
     if (s.kind !== "nears" || !("block" in s.on)) continue;
-    const next: MarkNote = { glyph: "jaws", lead: "→", title: SIGN.nears.title, line: `${signText(s, names.foe(s.foe), names.thing, names.foe)} It bites there next turn.`, signed: true };
+    const next: MarkNote = { glyph: "bitten", lead: "→", title: SIGN.nears.title, line: `${signText(s, names.foe(s.foe), names.thing, names.foe)} It bites there next turn.`, signed: true };
     out.set(s.on.block, [...(out.get(s.on.block) ?? []), next]);
   }
   return out;
@@ -1259,7 +1288,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const has = built.get(b.stands.uid);
     built.set(b.stands.uid, { uid: b.stands.uid, at: has?.at ?? b.at, width: (has?.width ?? 0) + 1, stands: true, ...(b.at === course.len - 1 && course.seam.ore > 0 ? { ore: true } : {}) });
   }
-  const bearers: readonly Bearer[] = [...row.laid.map((x) => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false })), ...built.values()].map((b) => (stoppedOn(o, b.uid) === null ? b : { ...b, struck: true as const }));
+  const bearers: readonly Bearer[] = [...row.laid.map((x) => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false })), ...built.values()].map((b) => bearer(o, b));
   // The Gas Toad's gas over her blocks (gas.tsx), and what sets it off this turn.
   const gas = gasOn(m), gasLit = bearers.find((b) => b.uid === gas?.by) ?? null;
   // On a phone a standing thing's mark is over it, where its block may have marks of its own: it is the first of them then
@@ -1404,7 +1433,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {/* Where the card in the hand lands if it is let go now: the brightest thing on the row (as asked, 2026-12-23: "it is lit before one lets go"). */}
       {lands !== undefined && <span data-lands={lands.at} aria-hidden="true" style={{ ...place(cellAt(l.course, lands.at, widthOf(lands.uid))), borderRadius: 6, outline: "var(--stroke-heavy) solid var(--focus)", outlineOffset: 2, background: "color-mix(in srgb, var(--focus) 22%, transparent)", boxShadow: "0 0 18px 4px var(--focus)", pointerEvents: "none", zIndex: 3 }} />}
       <Ledges lifting={lifting} lifts={shownTurn?.lifts ?? []} nameOf={nameOf} quiet={held !== null} bearers={bearers.filter((b) => b.uid !== dragged)} course={l.course} phone={phone} />
-      <SignMarks on={signs} names={names} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
+      <SignMarks on={signs} names={names} course={l.course} bearers={bearers} air={dragged} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full
           block with a card picked lifted the card laid there and let go of the one held). Under a drag only a refusal is
