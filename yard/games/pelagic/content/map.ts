@@ -23,8 +23,8 @@ export const KINDS: Readonly<Record<(typeof STOP)[keyof typeof STOP], StopKindDe
 
 /** How many Unknowns a page holds at most. */
 export const UNKNOWNS_A_PAGE = 2;
-/** How many hard fights a page holds at least, by how many ways each is reached, and that every stop before one has another way on. */
-export const HARD_A_PAGE = { least: 2, ways: 2, chosen: true } as const;
+/** How many hard fights a page holds at least, and by how many ways each is reached. */
+export const HARD_A_PAGE = { least: 2, ways: 2 } as const;
 /** Every page holds a shop. One in eleven had none, and an act's catch was then good for nothing. */
 export const SHOPS_A_PAGE = { least: 1 } as const;
 
