@@ -100,7 +100,8 @@ export const SYMBOLS = {
   },
   bottle: {
     family: "attack",
-    svg: `<path d="M9.6 1.8h4.8v4.6c2.7 1.3 3.7 3.1 3.7 5.7v10H5.9v-10c0-2.6 1-4.4 3.7-5.7Z"/><path d="M8.2 13.2h7.6v4.4H8.2Z" ${CUT(1.4)}/>`,
+    // Swung by the neck and breaking on somebody: a whole one is a drink (rule-things.ts `bottle`).
+    svg: `<g transform="translate(1.2 1.2) rotate(-45 12 12)"><path d="M9.7 26h4.6v-8.2c2.4-1.2 3.7-3 3.7-5.4V6.4L15.6 3 13.8 6.6 11.4 2.4 9 6.4 6 3.6v8.8c0 2.4 1.3 4.2 3.7 5.4Z"/><path d="M9.4 22.8h5.2" ${CUT(1.3)}/><path d="M9 9.4h6v4H9Z" ${CUT(1.3)}/></g><path d="M1.4 7.2 4 5.4M7 1.2 6.6 4M1.6 1.6l1.6 1.2" ${S} stroke-width="1.7"/>`,
     name: "Bottle",
     title: "Bottle {n}",
     line: "",
@@ -331,10 +332,8 @@ export const SYMBOLS = {
   },
   justIn: {
     family: "board",
-    // Rule 54 (BRIEF 5.8: those who come in "should not attack right away"): a hat hung on a peg, someone in the room
-    // who is not in the fight yet. A stand-in for `ui/glyph.just_in` (notes/art-topup-2.md) until it is painted. The
-    // words are the gameplay side's (notes/gameplay-client-asks.md).
-    svg: `<path d="M3.4 3h17.2" ${S} stroke-width="2.4"/><path d="M12 3v5.8" ${S} stroke-width="2.6"/><path d="M6.8 17 8.4 10.2C9.4 8.6 11 9.6 12 8.8 13 9.6 14.6 8.6 15.6 10.2L17.2 17Z"/><path d="M1.6 17.4C5 15.2 19 15.2 22.4 17.4 19.6 20.8 4.4 20.8 1.6 17.4Z"/><path d="M7.6 14.6C10 13.8 14 13.8 16.4 14.6" ${CUT(1.6)}/>`,
+    // Rule 54 (BRIEF 5.8: those who come in "should not attack right away"): he stands in the open door, in the room and not in the fight yet.
+    svg: `<path fill-rule="evenodd" d="M9 1h13.6v22h-3.8v-6.6c0-2.9-1.5-4.4-4.4-4.4S10 13.5 10 16.4V23H9ZM14.4 4.8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/><path d="M7.2 3 1.2.8v22.4L7.2 21.4Z"/>`,
     name: "Just in",
     title: "Just in",
     line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. Next turn it does this.",
@@ -479,7 +478,8 @@ export const SYMBOLS = {
   },
   clue: {
     family: "reward",
-    svg: `<path d="M5 5h14v16H5Z"/><circle cx="12" cy="4.6" r="2.6"/><path d="M8 11h8M8 14.6h8M8 18h5" ${CUT(1.4)}/>`,
+    // One more for the casebook (`casebook`), with the plus of all that is more.
+    svg: `<path d="M1.6 9.8c0-.9.7-1.6 1.6-1.6h4.4l1.8 2.2h8c.9 0 1.6.7 1.6 1.6v8.8c0 .9-.7 1.6-1.6 1.6H3.2c-.9 0-1.6-.7-1.6-1.6Z"/>${ADD}`,
     name: "Clue",
     title: "Clue",
     // R7 (story v3 10.3, 2026-12-09): the flag's casebook meaning, as the step's own tooltip says it (band.ts partLine).
@@ -616,8 +616,8 @@ export const SYMBOLS = {
   },
   sour: {
     family: "run",
-    // A lemon: the lead goes sour.
-    svg: `<path d="M3 13.6C3 8.6 7 4.6 12.4 4.6c2.4 0 4 .6 5.4 1.6l2.6-1.2-.6 2.8c1 1.4 1.6 3 1.6 5 0 5-4 8.6-9.4 8.6-2.4 0-4-.6-5.4-1.6l-2.6 1.2.6-2.8C3.6 16.8 3 15.4 3 13.6Z"/><path d="M7.6 12.8c1.4-2.6 4-3.8 7-3.4" ${CUT(1.6)}/>`,
+    // A lemon, on its twig: the lead goes sour.
+    svg: `<g transform="rotate(-22 11 14)"><path d="M.6 14.2c1.2-.2 2-.9 2.6-2.2C4.8 8.6 7.8 6.6 11.4 6.6s6.6 2 8.2 5.4c.6 1.3 1.4 2 2.6 2.2-1.2.2-2 .9-2.6 2.2-1.6 3.4-4.6 5.4-8.2 5.4s-6.6-2-8.2-5.4c-.6-1.3-1.4-2-2.6-2.2Z"/><path d="M6.6 13.6c.8-2 2.4-3.2 4.6-3.4" ${CUT(1.6)}/></g><path d="M12.6 5.2C12.8 2 15.6.2 20 1c-.4 3.9-3.2 5.7-7.4 4.2Z"/>`,
     name: "Goes sour",
     title: "Goes sour",
     line: "After its last day it gets harder, and you choose from 3 cards, not 5. It stays {days} more days.",
