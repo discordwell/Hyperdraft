@@ -190,7 +190,7 @@ describe("the effects layer", () => {
     clock.advance(16);
     const card = fx.active().find((it) => it.kind === "card");
     if (card?.kind !== "card" || card.keys === null) throw new Error("the card did not take off");
-    const face = () => /data-fx-face="(\w+)"/.exec(renderToStaticMarkup(createElement(FxLayer, { fx })))?.[1];
+    const face = () => /data-fx-face="(\w+)"/.exec(renderToStaticMarkup(createElement(FxLayer, { fx, glyphs: {} } as never)))?.[1];
     expect(face()).toBe("down");
     clock.advance((card.until - card.goes) * 0.75);
     expect(face()).toBe("up");
