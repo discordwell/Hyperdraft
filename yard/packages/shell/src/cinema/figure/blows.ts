@@ -270,6 +270,13 @@ export const BLOWS = {
     ends: "nothing", face: "worry",
     waits: { pose: { hips: { ahead: 0.01, down: 0.03, faces: 48 }, trunk: { bent: 9, turned: -16 }, head: { faces: 104, down: 0 }, front: foot(0.17), back: foot(-0.14), hand: hand(-92, 0.92, 0.04), holds: -88, other: hand(-10, 1), bears: { ahead: 0.6, up: 0.06, tips: -92, out: 0.28, leans: -80 } }, open: 0, face: "worry" },
   },
+  /** What calls the next one to him, and strikes nobody: the lid held up before him by its handle, and the flat of what is in his other hand against the rim of it. */
+  gongs: {
+    drawn: { hips: { ahead: -0.03, down: 0.02, faces: 34 }, trunk: { bent: -8, turned: -30 }, head: { faces: 24, down: -6 }, front: foot(0.15), back: foot(-0.15), hand: hand(112, 0.9), holds: 128, other: hand(10, 1), bears: { ahead: 1, up: 0.36, tips: -62, out: 0.26, leans: 0 } },
+    lands: { hips: { ahead: 0.02, down: 0.04, faces: 28 }, trunk: { bent: 6, turned: -30 }, head: { faces: 24, down: -2 }, front: foot(0.16), back: foot(-0.15), hand: hand(44, 0.6, 0.1), holds: 6, other: hand(10, 1), bears: { ahead: 1, up: 0.3, tips: -72, out: 0.26, leans: 0 } },
+    hangs: { trunk: { bent: -4 }, holds: 34, bears: { tips: -12 } },
+    ends: "nothing", face: "roar",
+  },
   /** Something thrown: the arm far behind, and the whole of him over his front foot after it. */
   throw: {
     drawn: { hips: { ahead: -0.13, down: 0.05, faces: 58 }, trunk: { bent: -24, turned: -36 }, head: { faces: 22, down: -8 }, front: foot(0.2, 0, 0.06), back: foot(-0.14), hand: hand(152, 1.05), holds: 160, other: hand(24, 1) },

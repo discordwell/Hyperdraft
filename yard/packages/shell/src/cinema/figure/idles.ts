@@ -17,6 +17,8 @@ type Idle = {
 export const IDLES = {
   /** Down at what he has held out all day, his arm sinking under it, and up again, and the arm with it. */
   glances: { adds: { head: { faces: -10, down: 26 }, trunk: { bent: 4 }, other: { at: -17, out: -0.12 } }, long: 2.7, in: 0.7, every: [6, 11] },
+  /** Over his shoulder at who looks on, his brow up: is it still hanging there, and is it hot. */
+  minds: { adds: { head: { faces: 44, down: -5 }, trunk: { bent: 3, turned: 6 }, hips: { faces: 4 } }, face: "worry", long: 1.9, in: 0.3, every: [6, 11] },
   /** What he bears held up before him, and at her through it. */
   frames: { adds: { hips: { ahead: 0.02, faces: -6 }, trunk: { bent: 9, turned: -8 }, head: { faces: -8, down: 3 }, other: { out: 0.08 }, bears: { ahead: 0.13, up: 0.07, tips: 5 } }, long: 2.8, in: 0.6, every: [6, 11] },
 } as const satisfies Readonly<Record<string, Idle>>;

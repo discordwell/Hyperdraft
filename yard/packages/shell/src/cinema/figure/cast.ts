@@ -510,7 +510,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   /** The face he makes now. */
   function look(time: number, { told, hit, swing, blow, idle, free }: { readonly told: Told | null | undefined; readonly hit: number; readonly swing: Told["swing"] | null; readonly blow: Blow | null; readonly idle: Copying | null; readonly free: boolean }): Made {
     let made: Made = [];
-    for (const [name, much] of Object.entries(told?.mood ?? {})) made = worn(made, name, much);
+    for (const [name, much] of Object.entries(told?.mood ?? {})) if (figure.looks?.faces[name] !== undefined) made = worn(made, name, much);
     const felled = told?.felled ?? null, last = figure.looks?.ends ?? null;
     if (felled) {
       const by = Math.min(LYING_MS, felled.ms) / falls.knocks.at(-1)!.at;

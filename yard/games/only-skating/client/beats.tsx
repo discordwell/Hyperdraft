@@ -54,7 +54,7 @@ import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, placeTi
 import { FALL } from "./hung-at.ts";
 import { flightOf, hurts, joltOf, liftsOf, pullsHer, volley, withOf } from "./blows.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
-import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
+import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
 import { PACE } from "./pace.ts";
@@ -373,6 +373,12 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
 const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
 /** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
 const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
+/** The Cook calls the next pot in, on his lid, as long as it is on its way (`BOSS_MOVES`). */
+const CALLS = 620;
+function calledIn(at: At): readonly Beat[] {
+  const cook = keyAt(at) === "a2-boss" && at.level !== "off" ? at.view.encounter?.enemies.find((x) => x.hp > 0 && foeAt(at, FIG.foe(x.uid)) === "cook") : undefined;
+  return cook === undefined ? [] : [{ beat: "pose", who: FIG.foe(cook.uid), pose: GONG, as: "idle", ms: CALLS }, { beat: "sound", sound: "foe.gong", after: Math.round(CALLS * STRIKES_AT), dip: 4 }];
+}
 /** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
 function movedBeats(e: Mech, at: At): readonly Beat[] {
   const thing = (e.about?.own as SpotMoved | undefined)?.thing;
@@ -389,7 +395,7 @@ function movedBeats(e: Mech, at: At): readonly Beat[] {
   const own = BOSS_MOVES[keyAt(at) ?? ""]?.[thing ?? ""];
   if (own !== undefined) {
     const { sounds, ms } = typeof own === "function" ? own(e.n) : own;
-    return [...sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(ms, at.level)];
+    return [...(thing === undefined ? calledIn(at) : []), ...sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(ms, at.level)];
   }
   return [{ beat: "sound", ...PLACE }, hold(thing === undefined ? HOLD.place : HOLD.comes, at.level)];
 }
