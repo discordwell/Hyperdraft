@@ -44,7 +44,7 @@ it("says on a lost run's ending what beat Pip and what it did to his wins in a r
   expect(m).toContain("Your light went out.");
   expect(m).toContain("Your 3 in a row ends here.");
   expect(m).toContain(`aria-label="${run.by} beat you"`);
-  for (const c of ["again", "choose-run", "to-title"]) expect(m).toContain(`data-control="${c}"`);
+  for (const c of ["again", "new-regular", "to-title"]) expect(m).toContain(`data-control="${c}"`);
 });
 
 // Over a run that is won, Continue stood first and only played its ending again (yardkit, 2026-12-22).
