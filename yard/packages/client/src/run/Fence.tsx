@@ -13,7 +13,7 @@
 // named in the world, PAWN IT at Sorkin's and WIPE THE SLATE at Rosa's.
 
 import type { ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { ActNo, CardFaceView, CardView, FlagId, LogEntry, Observation, RelicId } from "@yard/core";
 import { noirStory } from "@yard/content-noir";
 import { sound } from "../audio/door.ts";
@@ -38,7 +38,8 @@ import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
-import { InHand, PickTile, PickedUp } from "./PickedUp.tsx";
+import { InHand, PickTile, PickedUp, useDayPrice } from "./PickedUp.tsx";
+import { useKeptScroll } from "./kept-scroll.ts";
 import { Fact, Price, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
 import { useHold } from "./hub/parts.tsx";
@@ -199,8 +200,8 @@ function Rosa(props: { readonly act: number; readonly leave: string | null; read
 export function Fence(props: { readonly frame: Frame; readonly look?: Observation }) {
   const store = useStore();
   const snap = useSnap();
-  const shelves = useRef<HTMLDivElement>(null);
   const obs = props.look ?? snap.shown;
+  const shelves = useKeptScroll("fence", obs, props.look !== undefined);
   if (obs === null || obs.screen.view !== "fence") return null;
   const f = obs.screen;
   const act = obs.run.act;
@@ -226,8 +227,6 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
   /** The boss relic he keeps back (content `FenceDef.counter`): the one thing in the shop nobody else sells. */
   const keptBack = (relic: RelicId): boolean => store.game.content.relics[relic]?.rarity === "boss";
   const heldRelic = held === null ? undefined : f.relics.find((r) => !r.sold && keyOf(obs, "buyRelic", (a) => a.relic === r.relic) === held);
-  // Bought from a look, the thing costs the day off as well.
-  const note = props.look === undefined ? undefined : "It takes your day off.";
   const buy = (price: number) => (
     <>
       BUY <Price price={price} short={0} />
@@ -245,7 +244,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
       <div className="fence-grid" data-glide="">
         <Rosa act={act} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
         <section className="col fence-shelves" style={{ minWidth: 0 }}>
-          <div ref={shelves} className="fence-list">
+          <div {...shelves} className="fence-list">
             <div data-region="fence-cards" data-card-list="" className="fence-cards" style={{ gridTemplateColumns: `repeat(${shelf.cols}, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
               {f.cards.map((c, i) => {
                 const key = c.sold || seen.has(c.card.card) ? null : keyOf(obs, "buyCard", (a) => a.card === c.card.card);
@@ -296,12 +295,12 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
               <RemoveTile act={act} label={hostOf(act).remove} price={f.removalPrice} used={f.removalUsed} can={canRemove} short={removeShort} onOpen={() => store.setRemoval({ pick: null })} />
             </div>
           </div>
-          {!phone && <ScrollMore list={shelves} name="fence" />}
+          {!phone && <ScrollMore list={shelves.ref} name="fence" />}
         </section>
       </div>
-      {heldCard !== undefined && <PickedUp actionKey={held!} label={`Buy ${cardName(heldCard.card)}`} press={buy(heldCard.price)} note={note} now={heldCard.card} act={act} frame={props.frame} />}
+      {heldCard !== undefined && <PickedUp actionKey={held!} label={`Buy ${cardName(heldCard.card)}`} press={buy(heldCard.price)} now={heldCard.card} act={act} frame={props.frame} />}
       {heldRelic !== undefined && (
-        <InHand actionKey={held!} label={`Buy ${heldRelic.name}`} press={buy(heldRelic.price)} note={note}>
+        <InHand actionKey={held!} label={`Buy ${heldRelic.name}`} press={buy(heldRelic.price)}>
           <span className="relic-in-hand">
             <RelicWare relic={heldRelic} act={act} />
           </span>
@@ -368,6 +367,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   const picked = deck.find((c) => c.uid === pick) ?? null;
   const phone = useFrameNow()?.form === "phone";
   const face = listFace(phone);
+  const day = useDayPrice();
   const can = (c: CardView) => keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
   const cards = once(deck, (c) => c, can).map((all) => ({ id: String(all[0].uid), now: all[0], n: all.length }));
   return (
@@ -397,8 +397,8 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
           <button type="button" onClick={() => store.setRemoval(null)}>
             BACK
           </button>
-          <ActionButton actionKey={pick === null ? null : keyOf(obs, "removeCard", (a) => a.card === pick)} className="btn-big">
-            REMOVE
+          <ActionButton actionKey={pick === null ? null : keyOf(obs, "removeCard", (a) => a.card === pick)} className="btn-big" tip={day.tip}>
+            REMOVE {day.sign}
           </ActionButton>
         </div>
       </div>
