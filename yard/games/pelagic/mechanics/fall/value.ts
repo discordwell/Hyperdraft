@@ -12,7 +12,7 @@ import { actionDef, enemyDef, enemyId } from "../../../../packages/core/src/inde
 import type { Colour, FallCase, FallState, FoeEv, Follower, OwnRule } from "../types.ts";
 import { COLOURS, FALL } from "../types.ts";
 import { cardByUid, cardOf, caseOf, comesOn, faceAt, foeOf, idOf, keepsakeWords, moreCome, wholeCost } from "./data.ts";
-import { allMine, foeRead, has, hunterOf, keepsakeStatic, kinOf, kinPower, powerOf, toughnessOf } from "./floor.ts";
+import { allMine, cardsOwn, foeRead, has, hunterOf, keepsakeStatic, kinOf, kinPower, powerOf, toughnessOf } from "./floor.ts";
 import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, NOTHING_DONE, deedsOf, keepsakeInks, keepsakeYield, plus, priceOf } from "./middling.ts";
@@ -98,7 +98,7 @@ type Body = {
 type Part = { readonly power: number; health: number; readonly own: boolean; readonly broods: boolean };
 type Kin = { power: number; health: number; readonly pattern: Pattern; taken: number; tapped: boolean; readonly shell: number };
 /** A card of her hand, as the rough fight casts it. */
-type Held = { readonly cost: number; readonly pips: Partial<Record<Colour, number>>; readonly body: Body | null; readonly deeds: Deeds; readonly worth: number };
+type Held = { readonly cost: number; readonly pips: Partial<Record<Colour, number>>; readonly body: Body | null; readonly deeds: Deeds; readonly worth: number; /** In the ink it counts as every card still missing. */ readonly fills: boolean };
 /** The middling card of what she will draw. */
 type Mean = { readonly sources: number; readonly left: number; readonly cost: number; readonly bodies: number; readonly power: number; readonly toughness: number; readonly played: Yield; readonly stands: Deeds };
 
@@ -181,7 +181,7 @@ function heldOf(es: EncSim, s: FallState, uid: number, kin: With): Held | null {
   const cost = wholeCost(asks);
   const body: Body | null = face.body === undefined || joins === null ? null
     : { ...joins, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - eachRise(es, s)) : null, card: face.body.toughness };
-  return { cost, pips: asks.pips, body, deeds, worth: worthOf(face.body === undefined ? null : body, deeds) + INKS * priceOf(deeds.inks.does) };
+  return { cost, pips: asks.pips, body, deeds, fills: cardsOwn(es, s, uid, "ink_rest") > 0, worth: worthOf(face.body === undefined ? null : body, deeds) + INKS * priceOf(deeds.inks.does) };
 }
 /** What a card does for her over a few rounds, in health. */
 const worthOf = (body: { readonly power: number; readonly toughness: number } | null, d: Deeds): number =>
@@ -612,7 +612,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     spare = 0;
     for (let i = 0; i < hand.length; i++) {
       const c = hand[i]!;
-      if (c.cost > left || c.worth <= 0) continue;
+      if (c.cost > left || c.worth <= 0 || (c.fills && inkNow().take > 1)) continue;
       if (k < 4 && COLOURS.some((x) => (c.pips[x] ?? 0) > a.colours[x] + (k > 1 ? 0.5 : 0))) continue;
       hand.splice(i, 1);
       i -= 1;
@@ -656,10 +656,15 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const spareSources = Math.max(0, Math.floor(heldSources - 1));
     const spareCards = spareSources + hand.filter((c) => c.cost > mana + 1 || c.worth <= 0).length + Math.floor(Math.max(0, cards - 1));
     const { take, times, does, rich } = inkNow();
+    const alone = take > 1 ? hand.findIndex((c) => c.fills) : -1;
     // Where each card is a strike in the turn after it is worth none of what she does here.
-    if (own?.word !== "lamps" && (rich ? heldSources + cards + hand.length >= take : spareCards >= take)) {
+    if (own?.word !== "lamps" && (alone >= 0 || (rich ? heldSources + cards + hand.length >= take : spareCards >= take))) {
       inks += 1;
       let still = take;
+      if (alone >= 0) {
+        hand.splice(alone, 1);
+        still = 0;
+      }
       const sourcesIn = Math.min(still, rich ? heldSources : spareSources);
       heldSources -= sourcesIn;
       still -= sourcesIn;

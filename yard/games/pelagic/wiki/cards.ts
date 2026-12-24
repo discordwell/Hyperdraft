@@ -133,6 +133,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "change-colour": "Followers that wait for a trick, such as Snapping Shrimp and Trickster Octopus, for it costs nothing. Light Up counts it as well.",
   grab: "Wreckfish or another big follower. It sinks most kin and takes no harm, or it hits the hunter past every guard. When Handsaw Fish does it to a kin, that kin comes to your hand.",
   coffinfish: "A turn with little to do before a turn with much. With three sources and what it holds you can cast Coelacanth.",
+  cuttlefish: "Vampire Squid, for then the third ink does six things and takes this one card. A practised Black Water counts it as three.",
   "carry-stones": "Sources that do something as you lay them. Reef Edge, Drop-off and Hot Seep do it again, and Trench Amphipod doubles for each.",
   "turncoat-octopus": "Tricks that cost little. After Change Colour, Nip and Scraps it strikes for 8.",
   "same-again": "Black Water, which then hits twice for every ink, and Leftovers, which drops 6 food.",

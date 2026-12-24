@@ -4,6 +4,7 @@
 
 import { expect } from "vitest";
 import { cardOf, faceAt, idOf, wholeCost } from "../../mechanics/fall/data.ts";
+import { fallView } from "../../mechanics/fall/observe.ts";
 import { FALL_TUNING } from "../../mechanics/fall/tuning.ts";
 import { game } from "../../content/index.ts";
 import { nextFight, packWith, read } from "../helpers/fight.ts";
@@ -412,6 +413,13 @@ export const PROOFS: Proofs = {
       // The hunter strikes for 4 with Through: past a 1/1, which stops 1 and loses it 1 for its own, 2 go on to Maren. The 1/1 leaves its own food as it sinks.
       [{ floor: ["wreckfish^3"], hand: ["chum"] }, (w) => w.cast("chum").end([["wreckfish", "g>h"]]), { hurt: 0, food: 0 }],
       [{ floor: ["fry"], hand: ["chum"] }, (w) => w.cast("chum").end([["fry", "g>h"]]), { hurt: 2, food: 2 + 1 }],
+    ],
+  },
+  "cuttle-alone": {
+    says: "yes",
+    plays: [
+      [{ hand: ["cuttlefish"], fight: { inks: 2 } }, (w) => { w.ink("cuttlefish:d"); expect(fallView(w.es, w.s).ink.takes).toBe(4); }, { floor: ["ghost 0/3", "ghost 0/3", "ghost 0/3"], hand: [] }],
+      [{ hand: ["grouper", "cuttlefish"], fight: { inks: 2 } }, (w) => w.ink("grouper", "cuttlefish:h"), { floor: ["ghost 0/3"], dealt: 2 }],
     ],
   },
   "tide-dry-turn": {

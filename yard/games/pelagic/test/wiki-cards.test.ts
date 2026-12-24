@@ -305,6 +305,10 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["handsaw-fish"], hand: ["grab"], kin: ["kin-squid-1"] }, (w) => w.cast("grab", { at: "kin-squid-1" }), { kin: [], hand: ["kin-squid-1"] }],
   ],
   coffinfish: [[{ floor: ["coffinfish"], hand: ["coelacanth"], sources: ["source-drift", "source-drift", "source-glow"] }, (w) => { w.s.mana = { glow: 0, drift: 1, heat: 0, any: 2 }; w.take({ t: "endTurn", payload: "" }); w.cast("coelacanth"); }, { floor: ["coffinfish 1/4", "coelacanth 7/6"] }]],
+  cuttlefish: [
+    [{ floor: ["vampire-squid"], hand: ["cuttlefish"], fight: { inks: 2 } }, (w) => w.ink("cuttlefish:h"), { dealt: 6, hand: [], spent: ["cuttlefish"] }],
+    [{ hand: ["cuttlefish", "black-water+"], fight: { inks: 2 } }, (w) => { w.ink("cuttlefish:g"); expect(w.s.ledger.fight.inkcards).toBe(3); w.cast("black-water+"); }, { dealt: 9 }],
+  ],
   "carry-stones": [
     [{ hand: ["carry-stones"], sources: ["reef-edge", "drop-off"] }, (w) => w.cast("carry-stones", { name: ["reef-edge", "drop-off"] }).cast("reef-edge").cast("drop-off"), { floor: ["fry 1/1"], food: 2 }],
     [{ floor: ["trench-amphipod"], hand: ["carry-stones"], sources: ["hot-seep", "source-glow"], food: 2 }, (w) => w.cast("carry-stones", { name: ["hot-seep", "source-glow"] }).cast("hot-seep").cast("source-glow"), { dealt: 6, floor: ["trench-amphipod 4/1"] }],

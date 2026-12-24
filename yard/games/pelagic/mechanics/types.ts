@@ -102,6 +102,7 @@ export type How = { readonly way: Way; readonly things: readonly Thing[]; readon
 export type FallAct =
   | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
   | { readonly act: "rise"; readonly follower: number }
+  // A card that counts as several (Cuttlefish) stands in `cards` as often, or once for all that are missing.
   | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[]; readonly places?: readonly number[]; readonly least?: true }
   | { readonly act: "stones"; readonly colours: readonly Colour[] };
 
