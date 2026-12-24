@@ -209,6 +209,9 @@ function useEyes(still: boolean): void {
   }, [still]);
 }
 
+/** What a card brings with it stands on its upper edge ("+2" and its pearl): the title keeps clear of it. */
+const OVER_CARDS = 22;
+
 /** The stock: the cards and keepsakes for sale, each with its price, the clean-out, and LEAVE. */
 function Stock(props: Page) {
   const m = props.model;
@@ -241,7 +244,7 @@ function Stock(props: Page) {
     </Foot>
   );
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : title}>
+    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : phone ? title : <div style={{ marginBottom: OVER_CARDS }}>{title}</div>}>
       <style>{SHORT + toldIn("[data-tile] > button")}</style>
       <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, gone: c.sold, back: back(`buyCard:${c.card.card}`), short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: c.sold ? <ComesBack n={c.price} /> : <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
       {f.relics.length > 0 && (
