@@ -20,7 +20,7 @@ import { type Aim, type Away, Strikes, stand as goesTo, turn as turned } from ".
 import { Hauls, type Taker, TOOLS } from "./takes.ts";
 import { Bends } from "./bends.ts";
 import { RULES } from "../../fight/engine.ts";
-import { ABREAST, farSize, GREAT, isBehind, lands, lateAs, lateFoes, lateSlot, rankSize, ranks } from "./late.ts";
+import { ABREAST, farSize, GREAT, GREAT_PHONE, isBehind, lands, lateAs, lateFoes, lateSlot, rankSize, ranks } from "./late.ts";
 import { FAR_PER_SPEED, forceOf, pxOf, Tips } from "./hits.ts";
 import { BOX, PLAIN, box, boxSeen, crushed, picture, plate, ship, torn, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
@@ -88,6 +88,8 @@ const WARN = "#ff9384";
 const MARKED = 1.26;
 /** What she loses, beside her blood: lighter than a warning, for it is small and lies on the sky. */
 const OURS = "#ffb3a5";
+/** Half as long as a ship of the row is, on a phone and on a page, before what makes one larger than another. */
+const BULK = { phone: 56, page: 90 };
 /** How many plates an act in the hand has at most. */
 const PLATES = 3;
 const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
@@ -426,7 +428,7 @@ export class Stage {
     const ranked = entry.ranked(this.now); if (ranked !== null) {
       // They are one great ship over her, all dark, the first four at its bow; those fall off it one after the other into the row, and with the first the others go back behind it.
       const way = { x: 1.02 * this.w * ranked.off, y: -0.25 * this.w * ranked.off }; this.massed = ranked.gone === 0; this.plate = this.massed ? 1 - ranked.open : 0; const put = (id: string, p: Spot): void => { const q = { x: p.x + way.x, y: p.y + way.y }; at.set(id, q); this.pos.set(id, { ...q, vx: 0, vy: 0, shake: 0, seen: this.now }); };
-      v.foes.toSorted((a, b) => a.slot - b.slot).forEach((f, i) => { if (i >= ranked.gone) { this.formed.add(f.id); put(f.id, this.inGreat(0, i, ranked.open)); } else if (this.formed.delete(f.id)) { this.landing.set(f.id, { t: this.now, as: f.id, size: GREAT, from: this.p(f.id) }); this.jolt(0.35); } });
+      v.foes.toSorted((a, b) => a.slot - b.slot).forEach((f, i) => { if (i >= ranked.gone) { this.formed.add(f.id); put(f.id, this.inGreat(0, i, ranked.open)); } else if (this.formed.delete(f.id)) { this.landing.set(f.id, { t: this.now, as: f.id, size: this.greatly(), from: this.p(f.id) }); this.jolt(0.35); } });
       if (this.massed) for (const { id, rank, file } of ranks(v)) put(id, this.inGreat(rank + 1, file, ranked.open));
     }
     const great = at.get(entry.id); if (great === undefined) return;
@@ -611,7 +613,7 @@ export class Stage {
   /** Where that has its hook in her: on her back, over its bay. */
   private bite(chain: Foe): Spot { const rib = bayOf(chain); return { x: this.frontOf(rib).x, y: this.rib(rib).y - 130 * this.z }; }
   /** Half as wide as a ship is drawn. There is air above her: they are as large as they can be side by side. A ship on a cable grows as it is brought in. */
-  private bulk(f: Foe): number { if (f.kind === HAS_WALL) return headSize(this.page.k); if (f.kind === HANGS) return this.slabs.lies(this.sky).high; return this.z * (this.phone ? (this.trial ? /* the row of what blocks is under them, and the bar over them */ 56 : 66) : this.o.her.rests === true ? 90 : 74) * (f.kind === "cable" ? 1.15 : f.kind === "chain" ? 0.58 : Math.min(1.6, this.o.rules.bulk(f.kind))) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
+  private bulk(f: Foe): number { if (f.kind === HAS_WALL) return headSize(this.page.k); if (f.kind === HANGS) return this.slabs.lies(this.sky).high; return this.z * (this.phone ? (this.trial ? /* the row of what blocks is under them, and the bar over them */ BULK.phone : 66) : this.o.her.rests === true ? BULK.page : 74) * (f.kind === "cable" ? 1.15 : f.kind === "chain" ? 0.58 : Math.min(1.6, this.o.rules.bulk(f.kind))) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
   /** The wall that Appeal is the head of, and where on it who has its place (`niches.ts`). */
   private wall: Niches | null = null;
   /** Sentence: the blocks that hang over her, and the room they have (`blocks.ts`). */
@@ -636,7 +638,7 @@ export class Stage {
   private overRow(): number | null { return this.trial ? rowIn({ w: this.w, h: this.h }).top - 46 * this.z : null; }
   radius(id: string): number {
     const v = this.view as Fight, f = foeOf(v, id), late = lateSlot(id) === null ? undefined : lateFoes(v).find((q) => q.id === id); if (late !== undefined) return this.bulk(late) * (this.backs_.get(id) ?? 0.4);
-    if (f !== undefined && this.formed.has(id)) return this.bulk(f) * GREAT;
+    if (f !== undefined && this.formed.has(id)) return this.bulk(f) * this.greatly();
     if (f !== undefined) return this.rowed(f) ? ROWED * Math.min(this.bulk(f), MOST * 90 * this.z) : this.bulk(f) * (moved(f) && !this.great(f) ? 0.8 : 1);
     return id === "city" ? 96 * this.z : isWound(id) ? 50 * this.z : handOf(v, id) !== undefined ? this.palm(id) : 44 * this.z;
   }
@@ -654,7 +656,7 @@ export class Stage {
   private nears(v: Fight, dt: number): void {
     for (const id of [...this.backs_.keys()]) if (!(v.comes ?? []).some((q) => lateAs(q.slot) === id)) this.backs_.delete(id);
     const rows = ranks(v); for (const x of v.comes ?? []) {
-      const { slot, in: turns } = x, id = lateAs(slot), had = this.backs_.get(id), to = x.sent === true ? this.inNiche(x.kind, slot) : isBehind(slot) ? (this.massed ? GREAT : rankSize(rows.find((q) => q.id === id)?.rank ?? 0)) : farSize(turns); this.backs_.set(id, had === undefined || this.massed || this.o.calm ? to : had + (to - had) * (1 - Math.exp(-3.5 * dt)));
+      const { slot, in: turns } = x, id = lateAs(slot), had = this.backs_.get(id), to = x.sent === true ? this.inNiche(x.kind, slot) : isBehind(slot) ? (this.massed ? this.greatly() : rankSize(rows.find((q) => q.id === id)?.rank ?? 0)) : farSize(turns); this.backs_.set(id, had === undefined || this.massed || this.o.calm ? to : had + (to - had) * (1 - Math.exp(-3.5 * dt)));
     }
   }
   /** How much is seen of Appeal, and of each ship in its niche, as it comes. */
@@ -679,9 +681,11 @@ export class Stage {
   private readonly formed = new Set<string>();
   /** All of them still are, and how closed its seams are, 1 to 0. */
   private massed = false; private plate = 0;
+  /** How many times as large as in the row they are there. */
+  private greatly(): number { return this.phone ? GREAT_PHONE : GREAT; }
   /** Where one of them is in the great ship over her, `rank` from its bow, `open` how far its seams are. */
   private inGreat(rank: number, file: number, open: number): Spot {
-    const { z } = this, turn = 0.24, apart = GREAT * (1 + 0.3 * open), /* the two in the middle lie ahead: it has a bow */ back = (146 * (rank - 1) - (file === 1 || file === 2 ? 34 : 0) + 17) * apart * z, side = (file - (ABREAST - 1) / 2) * 50 * apart * z;
+    const { z } = this, turn = 0.24, apart = this.greatly() * (this.phone ? BULK.phone / BULK.page : 1) * (1 + 0.3 * open), /* the two in the middle lie ahead: it has a bow */ back = (146 * (rank - 1) - (file === 1 || file === 2 ? 34 : 0) + 17) * apart * z, side = (file - (ABREAST - 1) / 2) * 50 * apart * z;
     return { x: this.w * 0.5 + back * Math.cos(turn) + side * Math.sin(turn), y: this.bar + (this.phone ? 116 : 206) * z - back * Math.sin(turn) + side * Math.cos(turn) + 4 * this.k * Math.sin(this.now * 0.9) };
   }
   /** How far it is from one to the next across a rank. */
@@ -750,8 +754,10 @@ export class Stage {
   private loadsAt(f: Foe): Spot | null {
     if (this.rowed(f)) return this.overIt(f, "loads");
     if (!this.inRow(f)) return null;
-    const m = this.mark(f), p = this.p(f.id); if (this.phone) return inRing(this.nudged(f), this.radius(f.id)).loads; return this.leftOf(f) === null ? { x: p.x - this.radius(f.id) - 24 * this.z, y: p.y - 6 * this.z } : { x: m.x, y: m.y + (this.great(f) ? 103 : 74) * this.z };
+    const m = this.mark(f), p = this.p(f.id); if (this.phone) return inRing(this.nudged(f), this.radius(f.id)).loads; return this.leftOf(f) === null ? { x: p.x - this.radius(f.id) - 24 * this.z, y: p.y - (/* in two lines it stood on the grip number of the one below it */ this.twoLines && f.slot % 2 === 0 ? 38 : 6) * this.z } : { x: m.x, y: m.y + (this.great(f) ? 103 : 74) * this.z };
   }
+  /** There are more than six, and they lie in two lines. */
+  private twoLines = false;
   /** Where the same stands beside a ship before a rib, from its middle, and how far something else reached into it when it was put there. */
   private readonly settled = new Map<string, Spot & { readonly over: number; readonly turn: number }>();
   /** The room that is taken by the numbers of a ship: its hull and what is left of it, what it burns, what it will fire. */
@@ -871,7 +877,7 @@ export class Stage {
     const at = new Map<string, Spot>(), { rules } = this.o, has = (f: Foe): Hand | undefined => (f.rib !== null ? undefined : v.arms.find((a) => a.stuck === f.id)), behind = ranks(v), late = lateFoes(v).filter((f) => !isBehind(f.slot)), off = [...v.foes.filter((f) => has(f) === undefined), ...late].sort((a, b) => a.slot - b.slot), held = (f: Foe): boolean => !late.includes(f) && rules.caught(v, f);
     // More than six lie in two lines, each between two of the other, so that they need not be small (asked for so, 2026-12-24).
     const two = this.trial && off.length > RULES.foes, step = (0.7 * this.w) / Math.max(1, off.length), deep = (this.phone ? 44 : /* so that what one of the upper line strikes for stands clear of the grip over the next below */ 102) * this.z;
-    this.crowd = 1;
+    this.twoLines = two; this.crowd = 1;
     this.crowd = Math.min(1, two ? ((Math.hypot(step, 0.76 * deep) - 14 * this.z) * off.length) / off.reduce((n, f) => n + 2 * this.bulk(f), 0) : (this.w * 0.62 - (off.length - 1) * 46 * this.z) / Math.max(1, off.reduce((n, f) => n + 2 * this.bulk(f), 0)));
     const y = this.bar + (this.trial ? 136 : 122) * this.k, wide = off.map((f) => this.bulk(f) * (this.trial && held(f) ? 1.5 : 1)), /* the room over her tail is theirs */ aside = behind.length > 0 ? 0.12 : 0, room = Math.min(this.w * ((this.trial ? 0.7 : 0.62) - aside), wide.reduce((n, x) => n + 2 * x, 0) + (this.trial ? /* so that the fires of one end before the numbers of the next (asked for so, 2026-12-23) */ (off.length - 1) * 250 : off.length * 150) * this.k), gap = off.length < 2 ? 0 : (room - wide.reduce((n, x) => n + 2 * x, 0)) / (off.length - 1);
     // A phone's ribs are close: of two ships before neighbouring ones, one stands lower, so that both can be read.
