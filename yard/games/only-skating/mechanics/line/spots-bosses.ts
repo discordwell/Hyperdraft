@@ -286,7 +286,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a2-boss": {
     says: (hard) => cooks(hard),
     rule: (hard) => `Land on the pot for its heat or more, and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. You can't land on Suet while a pot hangs. A Greedygut brings the next one as your turn ends, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes; after ${numberWord(potsOf(hard))} there are no more. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Every third turn Suet dips you in it, for ${POT.dip[+hard]!} for each 100 of heat. When it goes over you're out of anybody's hands.`,
-    more: (hard) => `It lands its heat on each of them, and 1 on you for each 100 of it, past your Block. Each turn it hangs it is ${POT.grows[+hard]!} hotter, and every third turn he dips you in it.`,
+    more: (hard) => `Tip the pot and its heat hits each of them, and you for 1 for each 100 of it, past your Block. Each turn it hangs it is ${POT.grows[+hard]!} hotter, and every third turn he dips you in it.`,
     now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : cooks(isHard(es)) }),
     name: "Over it goes",
     thing: "pot",

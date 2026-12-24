@@ -182,7 +182,8 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   }
   const all = landing.up.length === 0 && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || landing.trick?.goes?.includes(e.uid) === true);
   const cleared = all || landing.endsFight;
-  if (landing.endsFight && !all) words.push("Whoever is left goes home.");
+  // A place that ends the fight has said so in its own words.
+  if (landing.endsFight && !all && landing.trick?.ends !== true) words.push("Whoever is left goes home.");
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
   const costs = landCosts(es, s, landing);
   if (costs !== null) words.push(costs.says);
