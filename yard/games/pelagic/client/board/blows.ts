@@ -10,6 +10,7 @@ import { GOES, PUSHES, RUSHES, feltMs, force, holdMs, seen, throughMs } from "..
 import { FIG } from "../shape.tsx";
 import type { Pt, Step, Way } from "./measure.ts";
 import { SHUT, TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
+import type { Out } from "./limbs.ts";
 import type { Actor, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import type { Dot, Figure, Slice, Spot } from "./cast.ts";
@@ -26,8 +27,8 @@ export type Contact = Pt & { readonly who: FigureId; readonly at: number; readon
 export type Mark = { readonly on: Spot; readonly at: number; readonly secs: number; readonly look: readonly Dot[] };
 /** How a body strikes: it goes down its way itself, mouth first; it throws an arm or a thread down it; it goes down it and brings its tail over; one of a school goes, and the rest stay; or it has a way of its own, drawn elsewhere (a flock's bird, Holdfast's arms). */
 export type Strikes = "darts" | "throws" | "sweeps" | "sends" | "own";
-/** What one throws or sends, and how far down the way the end of it is; `sent`: it is one of them, and no arm; `back`: it is on its way home. */
-export type Limb = { readonly who: FigureId; readonly l: LaneNow; readonly sent: boolean; tip: number; back: boolean };
+/** What one throws or sends, and how far down the way the end of it is; `sent`: it is one of them, and no arm; `back`: it is on its way home; `sway` and `sag`: limbs.ts `Out`. */
+export type Limb = { readonly who: FigureId; readonly l: LaneNow; readonly sent: boolean; tip: number; back: boolean; sway: number; sag: number };
 
 export type BlowsNow = {
   contacts: Contact[];
@@ -60,7 +61,7 @@ const begins = (s: Scene, id: FigureId): (() => boolean) => {
 
 /** Whoever is not named here darts: most of them are a mouth with a tail behind it. */
 const STRIKES: Readonly<Record<string, Strikes>> = {
-  jelly: "throws", siphonophore: "throws", phantom_jelly: "throws", bigfin: "throws", pack_leader: "throws", biggest: "throws", kit_deserter: "throws", kit_deserter_late: "throws", carmine: "throws", brisinga: "throws",
+  jelly: "throws", siphonophore: "throws", phantom_jelly: "throws", bigfin: "throws", pack_leader: "throws", biggest: "throws", kit_deserter: "throws", kit_deserter_late: "throws", carmine: "throws", brisinga: "throws", flasher: "throws", war_sting: "throws",
   thresher: "sweeps",
   barracudinas: "sends",
   gannets: "own", holdfast: "own",
@@ -117,7 +118,9 @@ function runs(s: Scene, l: LaneNow, limb: Limb | null, from: number, to: number,
     const u = clamp((s.clock - t0) / Math.max(0.01, secs));
     l.came = Math.max(1, lerp(from, to, FASTER(u)));
     l.surge = l.came;
-    if (limb !== null) limb.tip = l.came;
+    // It whips on its way, and is taut as it lands.
+    if (limb !== null) Object.assign(limb, { tip: l.came, sway: Math.max(limb.sway * 0.8, 1 - u ** 3), sag: 0 });
+    if (limb !== null && u >= 1) limb.sway = 0;
     if (u < 1) s.after(0.012, tick);
   };
   tick();
@@ -154,7 +157,7 @@ export function windsUp(s: Scene, a: Actor, l: LaneNow | undefined, secs: number
     if (l === undefined || does === "own" || reaches(does)) {
       if (does !== "sends") s.glide(a, { x: a.goal.x - (does === "own" ? 44 : 84), y: a.goal.y + 16, rot: -0.06 }, go * 0.9, late);
       if (l === undefined) return;
-      if (reaches(does)) s.blows.limb = { who: a.id, l, sent: does === "sends", tip: 0, back: false };
+      if (reaches(does)) s.blows.limb = { who: a.id, l, sent: does === "sends", tip: 0, back: false, sway: 0, sag: 0 };
       return runs(s, l, s.blows.limb, 0, clamp(l.stop, 60, l.way.way.len), go, on);
     }
     goes(s, a, l, from, clamp(l.stop, 60, l.way.way.len), go, on);
@@ -379,11 +382,20 @@ function draws(s: Scene, limb: Limb): void {
     if (s.blows.limb !== limb) return;
     const u = clamp((s.clock - t0) / 0.2);
     limb.tip = from * (1 - u * u * (3 - 2 * u));
+    // Slack as it comes home.
+    limb.sag = Math.sin(Math.PI * clamp(u * 1.15));
+    limb.sway = 0.8 * limb.sag;
     if (u < 1) s.after(0.012, tick);
     else s.blows.limb = null;
   };
   tick();
 }
+
+/** The arm of `a` that is out on a strike, or null. */
+export const outOf = (s: Scene, a: Pick<Actor, "id">): Out | null => {
+  const { limb } = s.blows;
+  return limb === null || limb.sent || limb.who !== a.id || limb.tip <= 0 ? null : { way: limb.l.way.way, tip: limb.tip, sway: limb.sway, sag: limb.sag, wide: limb.l.way.wide, clock: s.clock };
+};
 
 /** Whether one of the school `a` is on its way to whom it strikes. */
 export const isAway = (s: Scene, a: Pick<Actor, "id">): boolean => {

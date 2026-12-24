@@ -14,7 +14,8 @@ import type { Laid } from "./end.ts";
 import { flashOf, laidAt } from "./end.ts";
 import { goesFor } from "./gloves.ts";
 import type { Pt, Way } from "./measure.ts";
-import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
+import type { Out } from "./limbs.ts";
+import { TAU, along, clamp, lerp, smooth, swimway, wayThrough } from "./measure.ts";
 import { goneBy } from "./onward.ts";
 import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
@@ -29,8 +30,8 @@ import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins }
 import { paintEndOver, paintEndUnder } from "./skin-end.ts";
 import { paintHeld } from "./skin-holdfast.ts";
 import { eightNow } from "./arms.ts";
-import { isAway, sentFigure } from "./blows.ts";
-import { paintBlows, paintLimb, soreness } from "./skin-blows.ts";
+import { isAway, outOf, sentFigure } from "./blows.ts";
+import { paintBlows, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { paintSix } from "./skin-places.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
@@ -55,6 +56,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
   const clock = s.calm ? Infinity : s.clock;
   const end = a.end === null ? null : laidAt(a.end, clock);
   const k = a.s * (1 + a.swell) * Math.sqrt(clamp(a.fade));
+  const limb = outOf(s, a) ?? gripOf(s, a);
   return {
     id: a.id,
     art: a.art,
@@ -70,6 +72,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     light: (end?.light ?? 1) - (a.side === "hers" ? 0.55 * s.gloom : 0) - 0.3 * limp(a) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
     // Whoever has been bitten hollow is that much paler, for as long as it lives.
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
+    ...(limb === null ? {} : { limb }),
     glass: clamp(a.glass),
     // Where Maren falls the light is hers alone.
     dark: clamp(Math.max(a.haunt, a.id === FIG.hero ? 0 : (a.side === "hers" ? 0.5 : 0.86) * s.down)),
@@ -269,7 +272,6 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
       if (l.past > 0.03 && !l.done && way.len - from > 24) current(g, way, from, way.len, width(lane.reaches, l.way.rows) * 0.6, width(lane.reaches, l.way.rows), L, clock, { alpha: open * clamp(l.past), quiet: 34, swells });
     }
   }
-  paintLimb(g, s);
   paintWorksUnder(g, s, act);
   paintStalks(g, s);
   paintBossUnder(g, s, act);
@@ -421,17 +423,36 @@ function turn(g: G, s: Scene, r: Rope, before: boolean): void {
 /** A kin she has Grabbed: her own arm round it. */
 // ---- over them ----------------------------------------------------------------------------------------------------------------
 
+/** Who of the kin holds its catch with an arm its own figure has (skin/reach.ts). The rest hold it by a line that is drawn. */
+const holdsItself = (art: string): boolean => /pack_squid$/.test(art);
+/** The line from a kin to its catch, from its mouth, and how thin that is drawn out. */
+function lineOf(s: Scene, k: Actor, r: Rope): { readonly pts: Pt[]; readonly thin: number } | null {
+  if (r.tip === null || r.t < 0) return null;
+  const A = s.mouth(k);
+  const d = Math.hypot(r.tip.x - A.x, r.tip.y - A.y);
+  const held = { x: r.tip.x, y: r.tip.y + 13 * r.taut };
+  return { thin: clamp(Math.sqrt(340 / Math.max(140, d)), 0.62, 1.15), pts: strand(A, held, { sag: lerp(20, clamp(d / 44, 5, 14), r.taut), wave: r.wave, phase: r.phase, loops: r.on ? 2 : 1.4, bend: r.bend, at: r.at }) };
+}
+/** The arm of a kin that is out to its catch. */
+function gripOf(s: Scene, a: Actor): Out | null {
+  if (!holdsItself(a.art)) return null;
+  for (const r of s.ropes.values()) if (FIG.foe(r.kin) === a.id) {
+    const line = lineOf(s, a, r);
+    if (line === null) return null;
+    const way = wayThrough(line.pts);
+    return { way, tip: way.len, sway: 0, sag: 0, wide: 24 * line.thin, clock: s.clock };
+  }
+  return null;
+}
+
 /** The arm a kin throws at its catch. */
 function cast(g: G, s: Scene, r: Rope): void {
   const k = s.actor(FIG.foe(r.kin));
-  if (k === undefined || r.tip === null || r.t < 0) return;
-  const A = s.mouth(k);
-  const d = Math.hypot(r.tip.x - A.x, r.tip.y - A.y);
-  const thin = clamp(Math.sqrt(340 / Math.max(140, d)), 0.62, 1.15);
-  const kind = armOf(k.art);
+  const line = k === undefined ? null : lineOf(s, k, r);
+  if (k === undefined || r.tip === null || line === null) return;
+  const { thin } = line, kind = armOf(k.art);
   r.w = 8.6 * thin;
-  const held = { x: r.tip.x, y: r.tip.y + 13 * r.taut };
-  tentacle(g, strand(A, held, { sag: lerp(20, clamp(d / 44, 5, 14), r.taut), wave: r.wave, phase: r.phase, loops: r.on ? 2 : 1.4, bend: r.bend, at: r.at }), 17 * thin, 7 * thin, kind, 1, r.snap, k.goal.dead > 0);
+  if (!holdsItself(k.art)) tentacle(g, line.pts, 17 * thin, 7 * thin, kind, 1, r.snap, k.goal.dead > 0);
   if (!r.on) noose(g, r.tip.x, r.tip.y, 5, 12, 0.3, r.w * 0.7, true, kind);
 }
 
@@ -470,7 +491,8 @@ export const paintOver = passing((g, s, act) => {
     if (a.fade < 0.1 || s.behind(a) > 0.4) continue;
     const kin = b.kin.find((k) => k.fig === a.id);
     if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.min(Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), Math.max(m.col * 0.5, a.x - m.left - m.col)), clock, clamp(a.fresh));
-    const stings = a.on === null && a.hangs === null && !a.gone && a.end === null ? stungOn(b, a.id) : 0;
+    // A hunter that goes takes its threads with it.
+    const stings = a.on === null && a.hangs === null && !a.gone && a.end === null && !(a.id === b.hunter?.fig && s.past.dead.has(a.id)) ? stungOn(b, a.id) : 0;
     if (stings > 0) stingers(g, a.x, a.y, a.w, a.h, a.rot, stings, clock + a.seed, clamp(a.fade) * (1 - 0.5 * clamp(a.dead)));
     if (kin?.dazzled === true && !a.gone) dazzle(g, a.x + a.f * a.w * 0.2, a.y - a.h * 0.42, 34, clock, 1);
     // A doomed creature's eye is crossed out; one's that waits is shut, a tired one's half.

@@ -523,6 +523,8 @@ export type FallRun = {
   readonly next?: Readonly<Record<string, number>>;
   /** The halves of a pair she held as this act began (mechanics/fall/pairs.ts); absent for none. */
   readonly halves?: { readonly act: number; readonly held: readonly string[] };
+  /** The hunter of the hunt won last went away alive, by its own rule; absent for one that sank. */
+  readonly away?: true;
 };
 
 // ---- what is told: `emitMech`'s `ev`, for the log, the beats and the forecast -----------------------------------------------
