@@ -9,7 +9,7 @@ export const ashCards: CardDef[] = [
   card("kindling", "Kindling", "common", 0, (up) => [up ? does("burnUpTo", 3) : does("burn"), draw(3)],
     ["Burn a card. Draw $1.",
     "Burn up to #0 cards. Draw $1."], { burns: true }),
-  card("moult", "Moult", "common", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), when(atLeast(own("burnt"), 1), block(scale(burned, 5, 1)))],
+  card("moult", "Shed Skin", "common", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), when(atLeast(own("burnt"), 1), block(scale(burned, 5, 1)))],
     ["Burn a card to gain $1.0.",
     "Burn up to #0 cards to gain $1.0."]),
   card("ember", "Live Ember", "common", 1, (up) => [...(up ? [does("burnUpTo")] : []), hit(scale(burned, 11, 4))],
@@ -21,19 +21,18 @@ export const ashCards: CardDef[] = [
   card("driftwood", "Driftwood", "common", 1, () => [hit(14)],
     ["Deal $0. When this burns, gain $b0 and deal $b1.",
     "Deal $0. When this burns, gain $b0 and deal $b1."], { whenBurns: (up) => [oil(1 + up), sweep(10 + 4 * up)] }),
-  card("rocksalt", "Rock Salt", "common", 1, () => [status("bleeding", 10)],
-    ["Apply $0. When this burns, apply $b0.",
-    "Apply $0. When this burns, apply $b0."], { whenBurns: (up) => [status("bleeding", up ? scale(burned, 9, 2) : 9, "allEnemies")] }),
+  card("rocksalt", "Rock Salt", "common", 1, () => [hit(10), status("bleeding", 8)],
+    "Deal $0. Apply $1. When this burns, apply $b0.", { whenBurns: (up) => [status("bleeding", up ? scale(burned, 9, 2) : 9, "allEnemies")] }),
   card("feed", "Feed the Wick", "common", 0, (up) => [up ? does("burnUpTo", 2) : does("burn"), each(own("burnt"), either(sparked, [grit(6)], [grit(4)]))],
     ["Burn a card. Gain $1.0!0, or #1.0.0 with 1 energy left.",
     "Burn up to #0 cards. For each, gain $1.0!0, or #1.0.0 with 1 energy left."]),
   card("sootfall", "Sootfall", "common", 1, (up) => [does("burnTop", 2), sweep(up ? scale(burned, 15, 3) : 15)],
     "Burn the top #0 cards of your draw pile. Deal $1."),
   habit("tinder", "Tinderbox", "uncommon", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), draw(just(own("burntCards")))], () => [on("burned", [draw(1)], exactly(own("firefly"), 0))],
-    // With Fireflies counted, Ash Moths and two Fireflies went round without end (a test player, 2026-12-22).
+    // With Fireflies counted, From the Ashes and two Fireflies went round without end (a test player, 2026-12-22).
     ["Whenever a card other than a Firefly burns, draw a card. Burn a card now.",
     "Whenever a card other than a Firefly burns, draw a card. Burn up to #0 cards now."]),
-  card("kiln", "Salt Kiln", "uncommon", 1, (up) => [block(6), does("burnUpTo", up ? 99 : 2), grit(just(burned))],
+  card("kiln", "Stoke the Fire", "uncommon", 1, (up) => [block(6), does("burnUpTo", up ? 99 : 2), grit(just(burned))],
     ["Gain $0. Burn up to #1 cards. Gain $2.",
     "Gain $0. Burn any number of cards. Gain $2."], { burns: true }),
   card("cinders", "Flying Cinders", "uncommon", 2, (up) => [does("burn"), (up ? sweep : hit)(9, scale(own("ashes"), 1))],
@@ -43,11 +42,12 @@ export const ashCards: CardDef[] = [
     ["When this burns, gain $b0 and draw $b1.",
     "When this burns, gain $b0 and $b1, and draw $b2."], { stays: true, burns: true, whenBurns: (up) => [grit(3), ...(up ? [oil(1)] : []), draw(1)] }),
   // Once a turn and no more: it comes back with the next one, and lies among the burned cards until then. Coming back was all
-  // it did, and it was offered 21 times and never taken (forty runs of the strongest player, 2026-12-24).
-  card("elmo", "St. Elmo's Fire", "uncommon", 1, () => [hit(14)],
+  // it did, and it was offered 21 times and never taken (forty runs of the strongest player, 2026-12-24). At 1 energy it was
+  // still a card less than none in any deck but this (measured the same day): it is free to play, and so to have back.
+  card("elmo", "Trick Candle", "uncommon", 0, () => [hit(8)],
     ["Deal $0. When this burns, deal $b0. Next turn, take it back.",
     "Deal $0. When this burns, draw $b2 and deal $b0. Next turn, take it back."], { whenBurns: (up) => [sweep(12), next(does("unburn")), ...(up ? [draw(1)] : [])] }),
-  card("ashmoths", "Ash Moths", "uncommon", 1, (up) => [does("burnUpTo", 2), does("firefly", just(own("burnt"), 2 + up))],
+  card("ashmoths", "From the Ashes", "uncommon", 1, (up) => [does("burnUpTo", 2), does("firefly", just(own("burnt"), 2 + up))],
     ["Burn up to #0 cards. For each, put 2 Fireflies in your hand.",
     "Burn up to #0 cards. For each, put 3 Fireflies in your hand."]),
   card("sunrise", "Daybreak", "rare", 2, () => [does("burnUpTo", 2), sweep(scale(burned, 12, 5))],

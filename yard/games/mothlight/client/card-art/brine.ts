@@ -48,31 +48,29 @@ export const brine: Readonly<Record<string, Picture>> = {
   },
   rust: (p) => {
     const { c } = p;
-    // Rust runs down a hull as it does: broad where it starts, drawn out to nothing, no two streaks alike.
-    const streak = (x: number, y: number, wide: number, long: number, o: number) => p.fill(`M${x - wide} ${y}L${x - wide * 0.5} ${y + long * 0.5}L${x - wide * 0.2} ${y + long}H${x + wide * 0.3}L${x + wide * 0.6} ${y + long * 0.4}L${x + wide} ${y}Z`, p.lin(0, y, 0, y + long, [0, c.warm, o], [0.6, c.warm, o * 0.85], [1, c.warm, 0]));
-    const rivets = [6, 22, 38, 54, 104, 120, 136, 152, 168, 184];
-    return p.sky(100, [0, c.sky], [1, c.low]) + p.fill("M0 0H200V18H0Z", c.body) + p.line("M130 24V104", c.ink, 2.6, 0.5) + p.line("M132 24V104", c.haze, 1, 0.5) +
-      streak(20, 18, 7, 52, 0.7) + streak(42, 18, 4, 34, 0.8) + streak(112, 18, 6, 66, 0.9) + streak(140, 18, 10, 74, 0.75) + streak(147, 18, 4, 88, 1) + streak(166, 18, 5, 40, 0.8) + streak(186, 18, 8, 60, 0.6) +
-      streak(80, 40, 22, 96, 0.55) + streak(68, 52, 6, 70, 1) + streak(83, 56, 8, 92, 1) + streak(96, 48, 4, 54, 1) + p.line("M82 60V94M67 58V80M147 22V72M112 22V52", c.haze, 1.8, 0.85) +
-      p.fill("M0 18H200V22H0Z", c.ink, 0.6) + p.line("M0 17.500H200", c.haze, 1.4, 0.8) + p.specks(rivets.map((x) => [x + 0.8, 10, 3.6] as const), c.ink, 0.6) + p.specks(rivets.map((x) => [x, 9, 2.8] as const), c.haze, 0.9) +
-      p.line("M80 25a17 17 0 1 0 0.1 0", c.ink, 9.500) + p.line("M79.500 24.500a17 17 0 1 0 0.1 0", c.body, 6) + p.line("M62 42a17 17 0 0 1 12-16", c.hot, 1.8) + p.solid("M68 6H92V32H68Z", c.ink, { rim: c.haze, from: [2, 1.6] }) + p.specks([[75, 13, 2.4], [87, 13, 2.4], [81, 25, 2.4]], c.top);
+    // From above. There is more of it under the water than over it.
+    const body = "M78 0C62-12 36-17 10-14C-18-12-40-6-58-2C-68-8-80-18-90-20C-86-8-84-2-84 2C-86 8-88 16-88 24C-78 18-68 8-58 5C-38 9-16 12 10 12C38 13 62 10 78 0ZM18-12C10-24-2-36-16-40C-12-30-10-20-8-11ZM18 10C12 20 0 30-12 34C-8 26-6 18-6 10Z";
+    return p.fill("M0 0H200V100H0Z", p.lin(0, 0, 0, 100, [0, c.sky], [1, c.deep])) + p.fill(billow("-10 74 -10 40 12 26 38 24 60 10 92 14 122 4 152 14 176 12 196 26 212 30 212 66 190 78 162 80 136 92 104 88 74 96 44 86 18 88", 0.54), c.own) + p.fill(billow("6 66 10 44 34 36 60 24 92 24 122 16 150 24 174 28 192 42 184 62 158 68 132 80 102 78 72 84 42 76", 0.54), c.warm) + p.fill(billow("30 60 40 46 70 38 104 34 140 32 166 44 156 58 126 64 96 70 62 70", 0.54), c.glow, 0.35) +
+      p.at(104, 58, p.fill(body, c.deep, 0.72), -9, 1.02) + p.solid("M132 60C122 52 112 34 104 8C90 20 82 42 80 64C96 68 116 66 132 60Z", c.ink, { rim: c.hot, from: [-3, 0.8] }) +
+      p.line("M142 58C134 66 104 74 78 68C60 66 40 72 22 82M84 62C64 58 42 58 18 64", c.hot, 3) + p.line("M140 68C120 78 96 80 76 77C62 78 50 82 40 88", c.haze, 2, 0.8);
   },
   buoy: (p) => {
     const { c } = p;
-    const buoy = p.solid("M-23 0L-9-46H9L23 0Z", p.lin(-23, 0, 23, 0, [0, c.warm], [1, c.own]), { rim: c.hot, from: [2.2, 0], on: p.fill("M-13-5L-6-36H6L13-5Z", c.ink) }) + p.solid("M-9-11C-9-17-7-27-3-28H3C7-27 9-17 9-11L11-8H-11Z", c.haze, { rim: c.hot }) + p.fill(oval(0, -6, 3), c.haze) + p.solid("M-13-51H13V-45H-13Z", c.ink, { rim: c.haze }) + p.glow(0, -57, 24, c.hot, 0.9) + p.fill("M-5-51V-60Q0-66 5-60V-51Z", c.hot) +
-      p.solid("M-38 2V16C-38 32 38 32 38 16V2Z", p.lin(-38, 0, 38, 0, [0, c.warm], [1, c.own]), { rim: c.hot, from: [2.2, 0], on: p.line("M-40 10C-30 26 30 26 40 10", c.hot, 4.500) }) + p.fill("M-38 2a38 9 0 1 0 76 0a38 9 0 1 0-76 0M-22 0H22L20-8H-20Z", c.warm) + p.line("M-38 2C-34-9 34-9 38 2", c.hot, 1.6, 0.9) + p.fill("M-23 1L-20-9H20L23 1C12 5-12 5-23 1Z", p.lin(-23, 0, 23, 0, [0, c.warm], [1, c.own]));
-    return p.sky(56, [0, c.sky], [0.6, c.top], [1, c.haze]) + p.fill("M0 26C30 20 60 28 84 22C70 30 30 34 0 32ZM200 14C170 12 150 20 132 18C150 26 180 24 200 22Z", c.haze, 0.5) + p.sea(56, [0, c.own], [0.4, c.sea], [1, c.deep]) + p.line("M0 56H200", c.haze, 1.2, 0.8) + p.line("M8 62H40M160 61H194M20 68H46M166 70H200", c.glow, 1.3, 0.6) +
-      p.at(110, 65, buoy, -20, 0.9) + p.fill("M-4 82C14 74 30 74 44 82C60 90 78 78 96 80C116 82 126 92 144 86C160 81 172 74 204 78V104H-4Z", p.lin(0, 74, 0, 100, [0, c.sea], [1, c.deep])) + p.line("M-4 82C14 74 30 74 44 82C60 90 78 78 96 80C116 82 126 92 144 86C160 81 172 74 204 78", c.haze, 1.8, 0.85) + p.line("M64 96C80 88 96 90 108 95M150 97C164 89 180 89 200 93", c.glow, 1.2, 0.5);
+    // Round, slow and pleased with itself, and somebody has been at it with a brush.
+    const fish = p.solid("M-42 2C-54-10-66-24-78-28C-72-12-72 14-78 32C-66 28-54 14-42 2Z", c.own, { rim: c.haze, from: [1.6, 1.8], on: p.line("M-50 0L-72-16M-50 4L-72 18M-50 2H-72", c.sky, 2.2) }) + p.solid("M-24-28C-14-46 10-50 26-44C22-38 22-34 24-28Z", c.own, { rim: c.haze, from: [1.6, 1.8] }) + p.solid("M-10 32C-14 40-10 46 0 48C8 44 12 38 14 30Z", c.own) +
+      p.solid("M-52 2C-46-26-18-38 12-37C42-36 60-18 62-2C62 6 58 8 58 12C52 28 34 38 8 38C-18 38-44 28-52 2Z", p.lin(0, -36, 0, 38, [0, c.haze], [0.6, c.glow], [1, c.top]), { rim: c.hot, from: [0, 2.6] }) + p.fill(oval(-7, 1, 28), c.hot) + p.fill(oval(-7, 1, 22.5), c.warm) + p.fill(oval(-7, 1, 16.5), c.hot) + p.fill(oval(-7, 1, 10.5), c.warm) + p.fill(oval(-7, 1, 4.5), c.hot) +
+      p.fill(oval(41, -13, 9.5), c.hot) + p.fill(oval(44, -12, 5.2), c.ink) + p.fill(oval(45.5, -14, 1.7), c.hot) + p.line("M60 10C54 14 48 14 43 10", c.sky, 2.8);
+    return p.sky(100, [0, c.top], [0.5, c.sky], [1, c.low]) + p.fill("M52-4H92L64 104H8ZM140-4H164L150 104H118Z", c.haze, 0.16) + p.glow(106, 48, 84, c.haze, 0.6) + p.at(104, 49, fish, -4, 1.04) + p.specks([[182, 42, 3.4], [188, 30, 2.4], [180, 20, 1.8], [24, 78, 1.8], [18, 18, 1.6]], c.hot, 0.8);
   },
   drift: (p) => {
     const { c } = p;
-    // The net hangs from its line in long bights; the fish are behind it.
-    const top = (x: number) => 9 + 13 * Math.sin((Math.PI * (x + 10)) / 220), at = (u: number, v: number) => { const x = -14 + u * 24; return `${(x + v * 1.5 + 3 * Math.sin(v * 0.9 + u)).toFixed(0)} ${(top(x) + v * 16 + 3 * Math.sin(u * 0.8)).toFixed(0)}`; };
-    let mesh = "";
-    for (let u = -5; u < 10; u++) for (const way of [1, -1]) for (let v = 0, from = way === 1 ? u : u + 5; v < 6; v++) mesh += `${v === 0 ? "M" : "L"}${at(from + way * v, v)}`;
-    const fish = p.solid("M30 0C18-15-8-15-24-2L-38-11C-35-4-35 4-38 11L-24 2C-8 15 18 15 30 0Z", p.lin(0, -12, 0, 12, [0, c.glow], [1, c.hot]), { rim: c.hot, from: [0, 1.5], on: p.line("M14-12C9-4 9 4 14 12", c.own, 1.4) + p.fill("M-2-3L-14-7L-12 2Z", c.own, 0.6) }) + p.fill(oval(21, -3, 2.6), c.ink);
-    return p.sky(100, [0, c.top], [0.5, c.sky], [1, c.low]) + p.fill("M60-4H96L70 104H20ZM150-4H170L160 104H130Z", c.haze, 0.13) + p.at(84, 46, fish, -9, 1.12) + p.at(132, 73, fish, -14, 0.85) +
-      p.line(mesh, c.hot, 1.6, 0.85) + p.line(`M${Array.from({ length: 10 }, (_, u) => at(u, 0)).join("L")}`, c.hot, 2.4) + Array.from({ length: 6 }, (_, i) => { const x = 6 + i * 38; return p.at(x, Math.round(top(x) - 1), p.solid(oval(0, 0, 11, 7), c.warm, { rim: c.hot, from: [1.4, 1.6] }), 14 - i * 6); }).join("");
+    // It came in and it goes out again: the net gives, and throws.
+    const spikes = Array.from({ length: 13 }, (_, i) => { const a = (i / 13) * 2 * Math.PI + (i % 3) * 0.1, l = 25 + ((i * 5) % 4) * 3, at = (r: number, off: number) => `${(r * Math.cos(a + off)).toFixed(1)} ${(r * Math.sin(a + off)).toFixed(1)}`; return `M${at(13, 0.26)}L${at(l, 0)}L${at(13, -0.26)}Z`; }).join("");
+    let mesh = ""; for (let i = -3; i <= 3; i++) mesh += `M${i * 11}-46Q${i * 9 + 6} 0 ${i * 11} 46M-40 ${i * 12}Q0 ${i * 10} 40 ${i * 12}`;
+    const hoop = oval(0, 0, 25, 38);
+    return p.sky(70, [0, c.sky], [0.6, c.top], [1, c.haze]) + p.glow(142, 36, 70, c.hot, 0.9) + p.sea(74, [0, c.own], [0.4, c.sea], [1, c.deep]) + p.line("M0 74H200", c.haze, 1.4, 0.8) + p.line("M120 82H160M150 90H192M96 94H130", c.glow, 1.8, 0.6) +
+      p.fill(ribbon("60 56 36 84 46 26 110 38 13 134 36 4"), c.hot, 0.75) + p.at(58, 50, p.line("M-6 38L-22 82", c.ink, 9) + p.line("M-7 38L-23 82", c.own, 4.5) + p.inside(hoop, p.line(mesh, c.hot, 2.2)) + p.line(hoop, c.ink, 8) + p.line(hoop, c.warm, 4.6), 14) +
+      p.at(142, 35, p.fill(spikes, c.ink) + p.solid(oval(0, 0, 16), c.warm, { rim: c.hot, from: [1.6, 2.2] }) + p.fill(oval(5, -3, 3.6) + oval(-6, -3, 3.6), c.hot) + p.fill(oval(6, -2.5, 1.9) + oval(-5, -2.5, 1.9), c.ink) + p.line("M-4 8Q0 4 5 8", c.ink, 2.2), 12, 0.98);
   },
   prism: (p) => {
     const { c } = p;

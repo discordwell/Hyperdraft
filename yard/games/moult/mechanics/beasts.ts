@@ -14,11 +14,11 @@ import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS, nextOf, runsFor } from "./beasts/loy.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Own, Resting, RuleOf, S, Table } from "./beasts/own.ts";
-import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, calledBy, comesNext, might, nameOf, pick, plates, quarterOf, say, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
+import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, calledBy, comesNext, might, nameOf, pick, plates, quarterOf, say, several, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
-import { LUNGE, arrives, cannotSmell, holdsNow, holdsRule, smellers } from "./moult.ts";
+import { LUNGE, arrives, attacks, cannotSmell, holdsNow, holdsRule, smellers } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
 export { ASIDE, BALL, BANG, FALL, GRUB, GRUB_BITES, GUARDS, OVER, PAST, STAYS_DRAWN, smellsSays };
@@ -150,10 +150,7 @@ function moreOnTheWay(es: EncSim): BeastsView["more"] {
   if (typeof due !== "number" || who.length === 0) return null;
   const turn = due - 1, when = turn <= es.enc.turn ? "this turn ends" : turn === es.enc.turn + 1 ? "your next turn ends" : `turn ${turn} ends`;
   const here = caseDef(es.game.content, es.enc.caseId).enemies.map((e) => e.enemy), kinds = [...new Set(who.map((w) => w.enemy))];
-  const said = kinds.map((id) => {
-    const n = who.filter((w) => w.enemy === id).length, name = nameOf(es, { enemy: id }), more = here.includes(id) ? " more" : "";
-    return n === 1 ? `${more === "" ? "a" : "one more"} ${name}` : `${["two", "three", "four"][n - 2] ?? n}${more} ${name}s`;
-  }).join(" and ");
+  const said = kinds.map((id) => several(who.filter((w) => w.enemy === id).length, nameOf(es, { enemy: id }), here.includes(id))).join(" and ");
   return { n: who.length, turn, says: `${said[0]!.toUpperCase()}${said.slice(1)} ${who.length === 1 ? "comes" : "come"} in when ${when}, even if everything else is dead.` };
 }
 
@@ -342,6 +339,9 @@ const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.
 function smellsNow(a: At): readonly FoeTrait[] {
   const def = enemyDef(a.es.game.content, a.e.enemy), smells = def.traits?.find((t) => t.id === SMELLS), lunge = def.pattern.actions.find((x) => (x.id as string) === "lunge");
   if (smells === undefined || lunge === undefined || cannotSmell(a.es, a.e) || holdsRule(a.es, "unsmelt")) return [];
+  const intent = a.e.intent, own = intent?.hesitate === true && attacks(def, intent.action) ? def.pattern.actions.find((x) => x.id === intent.action) : undefined;
+  // One that eats in the turn of a blow of its own is called off its meal to that blow, and to no other (hand players, 2026-12-24).
+  if (own !== undefined) return [{ id: SMELLS, name: smells.name, says: `If you moult this turn, it stops eating and makes its move after all: ${own.name}, ${a.hits(own.id).all} damage.` }];
   const { n, times } = a.hits("lunge");
   const now = smellers(a.es).includes(a.e.uid), says = smellsSays(lunge.name, `${n}`, times, opsIn(lunge.effect).some((o) => o.op === "attack" && o.flags?.includes(PAST) === true), now);
   return [{ id: SMELLS, name: smells.name, says, ...(now ? {} : { rests: true as const }) }];
@@ -484,7 +484,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       return (m.hitBonus?.(es, s, uid, source) ?? 0) + total(a, (rule, r) => rule.more?.(a, r));
     },
     // A throw takes what she wears: outside a fight that has no number yet. And while she has no cast there is none to go past.
-    hitWords: (game, flag, ...rest) => (flag === OVER && rest[0] !== undefined && !hasCast(rest[0].es) ? null : flag === FALL && rest[0] === undefined ? "as much as the Shell you wear" : flag === PAST || flag === FALL ? "past Shell" : flag === OVER ? "past a standing cast" : flag === BANG ? "as the bang" : flag === BALL ? "from the ball" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
+    hitWords: (game, flag, ...rest) => (flag === OVER && rest[0] !== undefined && !hasCast(rest[0].es) ? null : flag === FALL && rest[0] === undefined ? "as much as the Shell you wear" : flag === PAST || flag === FALL ? "past Shell" : flag === OVER ? "past a standing old shell" : flag === BANG ? "as the bang" : flag === BALL ? "from the ball" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
     beforeBlock: (es, s, hit: IncomingHit) => {
       const slips = s.slip, moults = s.moults, found = es.enc.player.block, had = es.enc.player.statuses.grit;
       // What stands before her is not there for a blow that goes over it.

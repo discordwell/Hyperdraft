@@ -49,6 +49,10 @@ export function waits(e: EnemyView): string {
   }
   // It sheds as she does: the back half, and then the front.
   if (e.enemy === "slater") return e.block === 0 ? "bare" : e.intent?.action === "front" ? "" : (e.intent?.action as string | undefined) === "lunge" ? SAME : "whole";
+  // Card for card: behind both claws while there is Shell on it.
+  if (e.enemy === "loy_you") return e.block > 0 ? "plate" : "";
+  // Holding what she has handed over up to a shoulder.
+  if (e.enemy === "loy_squire") return (live("handed") ?? 0) > 0 ? "takes" : "";
   // Most of its legs are off.
   if (e.enemy === "forty_legs") return (live("pairsLeft") ?? FEW + 1) <= FEW ? "few" : "";
   // Its legs are counted, and each that is off is off in its outline.

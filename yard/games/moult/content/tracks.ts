@@ -151,8 +151,12 @@ function faults(page: readonly (readonly Node[])[], hard: boolean): number {
   return n;
 }
 
-/** The two easy fights an act opens on, one a row; on Hard the second is one of `hard` or `also` as often, never with a beast of the first. No later stop has `two` or `hard`; `also` are rooms of the act like any other. */
-export type Openers = Partial<Record<ActNo, { readonly two: readonly [CaseId, CaseId]; readonly hard?: readonly CaseId[]; readonly also?: readonly CaseId[] }>>;
+/** What stands on an act's first stop and on its second, never two with a beast in common; on Hard others may. `only`: those of them no later stop has. */
+export type Openers = Partial<Record<ActNo, {
+  readonly first: readonly CaseId[]; readonly second: readonly CaseId[];
+  readonly hard?: { readonly first?: readonly CaseId[]; readonly second: readonly CaseId[] };
+  readonly only: readonly CaseId[];
+}>>;
 /** Those the third is one of. */
 export type Thirds = Partial<Record<ActNo, readonly CaseId[]>>;
 
@@ -209,11 +213,12 @@ export function tracks(game: Game, seed: Seed, act: ActNo, openers: Openers, thi
   }
   const page = best!.page;
   const opens = openers[act];
-  const firsts = opens === undefined ? [] : ((i) => {
-    const foes = (c: CaseId) => game.content.cases[c]!.enemies.map((e) => e.enemy), first = foes(opens.two[i]!);
-    const seconds = [opens.two[1 - i]!, ...(onHard ? [...(opens.hard ?? []), ...(opens.also ?? [])] : []).filter((c) => !foes(c).some((e) => first.includes(e)))];
-    return [opens.two[i]!, seconds[rollBelow(seed, rngKeys.map(act, TRIES), 1, seconds.length)]!];
-  })(rollBelow(seed, rngKeys.map(act, TRIES), 0, 2));
+  const firsts = opens === undefined ? [] : (() => {
+    const foes = (c: CaseId): readonly string[] => game.content.cases[c]!.enemies.map((e) => e.enemy);
+    const one = (of: readonly CaseId[], n: number): CaseId => of[rollBelow(seed, rngKeys.map(act, TRIES), n, of.length)]!;
+    const { first, second } = onHard ? { ...opens, ...opens.hard } : opens, opening = one(first, 0);
+    return [opening, one(second.filter((c) => !foes(c).some((e) => foes(opening).includes(e))), 1)];
+  })();
   const id = (row: number, place: number): MapStop["id"] => `${row + 1}${String.fromCharCode(97 + place)}`;
   const last = id(rules.rows, 0);
   const stops = page.flat().map((n): MapStop => ({
@@ -221,7 +226,7 @@ export function tracks(game: Game, seed: Seed, act: ActNo, openers: Openers, thi
     case: firsts[n.row] ?? null,
     to: n.row === rules.rows - 1 ? [last] : n.to.map((p) => id(n.row + 1, p)),
   }));
-  return { act, stops: [...dealFights(game, seed, act, stops, opens === undefined ? [] : [...opens.two, ...(opens.hard ?? [])], thirds[act] ?? []), { id: last, row: rules.rows, col: 0, kind: LAST_STOP, case: null, to: [] }], at: null, taken: [], passed: [] };
+  return { act, stops: [...dealFights(game, seed, act, stops, opens?.only ?? [], thirds[act] ?? []), { id: last, row: rules.rows, col: 0, kind: LAST_STOP, case: null, to: [] }], at: null, taken: [], passed: [] };
 }
 
 /** The game's rule, with the act's tracks laid as the act starts, and its boss named at the top of them from the first step. */

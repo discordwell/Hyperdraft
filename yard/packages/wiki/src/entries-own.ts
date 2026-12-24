@@ -53,8 +53,10 @@ export type OwnEntries = {
    * head over the ones that give it and over the ones that use it. Absent: every word that both have, as "These give Flame".
    */
   readonly pairsBy?: Readonly<Record<string, readonly [gives: string, uses: string]>>;
-  /** Cards, relics and foes that have no entry, each with the reason. */
+  /** Cards, relics, foes and the terms' own pages that have no entry, each with the reason: a page may be told as a stop. */
   readonly without?: Readonly<Record<Address, string>>;
+  /** Things that are called by a word of every day, "More": a text that opens a sentence with it does not mean them. */
+  readonly everyday?: readonly Address[];
   /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */
   readonly looks?: Readonly<Partial<Record<Address, string>>>;
   readonly asks?: Readonly<Partial<Record<Address, readonly string[]>>>;
@@ -73,6 +75,10 @@ export type OwnEntries = {
   readonly unsaid?: readonly string[];
   /** Where a fight stands, if not on the road, by its id. */
   readonly where?: Readonly<Record<string, string>>;
+  /** A fight that is told as an event, by its id, and that event's id: a room where nobody trades blows. It gets no turns. */
+  readonly toldIn?: Readonly<Record<string, string>>;
+  /** What brings a foe into a fight it does not open, where the pack's own waves say too little of it (`FightRow.when`). */
+  readonly when?: (fight: string, foe: string) => string | undefined;
   /** What else is true of a fight, by its id. Absent: what the wiki has for its page (`WikiOwn.caseParts`). */
   readonly fightLines?: (fight: string) => readonly string[];
 
