@@ -339,6 +339,11 @@ describe("a run an earlier build saved", () => {
     }
     expect(engine.legal(s).length).toBeGreaterThan(0);
   });
+  // Until 23 December 2026 a Frigate or a Destroyer that was lost was lost for good, and a Foundry built it again.
+  it("with a ship that was lost for good keeps it, and a Foundry still builds it", () => {
+    const o = openEnvelope<Shape>(left({ ...copy(old[0]!), wrecked: ["frigate"] } as Run), now);
+    expect(o.kind === "ok" && (o.envelope.state as unknown as { wrecked: string[] }).wrecked).toEqual(["frigate"]);
+  });
   it("is refused when it is over", () => {
     expect(engine.migrateSave!({ ...inFight, place: "end", end: "lost", fight: null }, "a", "b")).toBeNull();
   });

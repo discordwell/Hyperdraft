@@ -60,7 +60,7 @@ const HIS = [...new Set(ACTS.flatMap((_, act) => captainsOf(act).flatMap((id) =>
 
 /** Every sign that stands beside a number, from the table the game itself draws and explains them by, and the places a card is laid. */
 export const SIGNS: readonly { readonly id: string; readonly name: string; readonly says: string }[] = [
-  ...Object.entries(ICONS).map(([id, { name, says }]) => ({ id, name, says })),
+  ...Object.entries(ICONS).filter(([, q]) => !("old" in q)).map(([id, { name, says }]) => ({ id, name, says })),
   ...Object.entries(LIES).map(([id, [name, says]]) => ({ id, name, says: says("so many") })),
 ].filter((q, i, all) => drawn(q.id) !== "" && all.findIndex((p) => p.id === q.id) === i);
 

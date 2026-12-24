@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { questionLine } from "../../../packages/wiki/src/registry.ts";
+import { CARDS } from "../play/grid/shadow/cards.mjs";
 import { PAGES } from "../wiki/pages.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import type { Proof, Proofs } from "./helpers/proof.ts";
@@ -30,6 +31,12 @@ describe("the questions a page answers, each answer played", () => {
 
   it("each stands on a page that is there, and that page says it", () => {
     for (const { page, q, a } of asked) expect(PAGES.find((p) => p.id === page)?.text.split("\n"), page).toContain(questionLine({ q, a }));
+  });
+
+  // No card has been lost for good since 23 December 2026, and the wiki said a Foundry builds such a ship again (a player's question, 24 December 2026).
+  it("no page tells of a ship lost for good as long as no card is lost so", () => {
+    expect(Object.values(CARDS).some((c) => "great" in c)).toBe(false);
+    expect(PAGES.filter((p) => /lost for good|builds? .*again/i.test(p.text)).map((p) => p.id)).toEqual([]);
   });
 
   for (const { page, id, q, a } of asked) {

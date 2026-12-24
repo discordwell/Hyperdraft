@@ -59,9 +59,9 @@ export const ICONS = {
   mend: { name: 'Mends', says: 'Her hull gets so much back.' },
   refit: { name: 'Refit', says: 'One card is made better, for the rest of the run.' },
   strike: { name: 'Strike off', says: 'One card goes out of her deck, for the rest of the run.' },
-  build: { name: 'Build again', says: 'A ship that was lost for good is built again, and its card is back in her deck.' },
+  build: { name: 'Build again', says: 'A ship that was lost for good is built again, and its card is back in her deck.', old: 1 }, // old: only in a run that was begun when a card could be lost for good, and in no list of signs (until 23 December 2026)
   jammed: { name: 'Jammed', says: 'A card that does nothing and lies in her hand. An hour at Cover clears it.' },
-  lost: { name: 'Lost for good', says: 'A ship that is gone from her deck. A foundry can build it again.' },
+  lost: { name: 'Lost for good', says: 'A ship that is gone from her deck. A foundry can build it again.', old: 1 },
   tailed: { name: 'Followed', says: 'The next fight begins with one more of them, already behind her.' },
   unseen: { name: 'Not seen yet', says: 'What it is one sees when one is there.' },
   left: { name: 'Stays there', says: 'It is not taken, and she goes on without it.' },
