@@ -197,6 +197,9 @@ def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mar
            for s in wiki.manual for i, q in enumerate(s.questions)]
     said = {p["id"]: p["text"] for p in pages}
     for id, ask in QUESTIONS["asks"].items():
+        if "a" in ask:  # the table's own, and the same in every game
+            out.append({"id": id, "on": f"u:{QUESTIONS['games'][wiki.game]['turn'][0]}", **ask})
+            continue
         by = QUESTIONS["games"][wiki.game][id]
         if isinstance(by, str):  # its manual asks that already, in its own words
             next(a for a in out if a["q"] == by)["also"] = [ask["q"], *ask["also"]]

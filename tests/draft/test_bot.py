@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import random
+from itertools import count
 
-from src.ai.draft import sure
+from src.ai.draft import quick, registry, sure
 from src.ai.draft.bot import LEVELS
 from src.ai.draft.player import Player
 from src.engine import draft_core as D
@@ -96,3 +97,21 @@ def test_the_look_for_a_win_ends_in_the_middle_of_a_long_list_of_moves(monkeypat
     monkeypatch.setattr(D, "clone", counted)
     assert sure.winning(s.g, 0, 10_000, lambda: copies[0] >= 20) is None
     assert copies[0] == 20
+
+
+def test_with_no_time_left_hard_finishes_its_turn_and_does_not_give_it_away():
+    """On a busy machine its time was up at the first look, and that is "end the turn": 18 turns of 43 in played matches (2026-12-24)."""
+    seen = 0
+    for seed in range(1, 9):
+        dice = random.Random(seed)
+        g = D.new_game((registry.deck_list("WG"), registry.deck_list("WU")), seed)
+        g.log = None
+        while g.over is None and not (g.turn > 6 and g.ask.kind == "main"):
+            D.apply(g, quick.move(g, dice))
+        if g.over is not None:
+            continue
+        hurried = Player(g.ask.seat, "hard", random.Random(1), count(0, 10).__next__)      # ten seconds have gone at every look
+        if Player(g.ask.seat, "hard", random.Random(1), lambda: 0.0).move(D.clone(g)) != D.PASS:
+            seen += 1
+            assert hurried.move(D.clone(g)) != D.PASS, (seed, g.turn)
+    assert seen >= 3

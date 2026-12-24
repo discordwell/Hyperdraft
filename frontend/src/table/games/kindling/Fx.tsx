@@ -257,7 +257,7 @@ function Gust({ from, to, wide, unit, delay }: { from: { x: number; y: number };
 /** Nothing is left to draw: "Empty" stirs where the deck lay, and from there a draught goes over to that side's candles. */
 function outOfCards(s: Stage, who: Who, candle: Point | null) {
   const deck = s.rect(`zone:${who}.deck`);
-  run(s.all(`.kin-piles[data-who=${who}] .kin-deck .t-pile-count`)[0], [{ scale: '1' }, { scale: '1.6', offset: 0.3 }, { scale: '1' }], { duration: 420, easing: 'ease-out' });
+  run(s.all(`.kin-piles[data-who=${who}] .kin-deck .t-pile-count`)[0], [{ scale: '1' }, { scale: '1.6', offset: 0.3 }, { scale: '1' }].map((f) => ({ ...f, transformOrigin: who === 'you' ? '0 50%' : '100% 50%' })), { duration: 420, easing: 'ease-out' });
   if (!deck || !candle) return;
   const to = { x: candle.x, y: candle.y - candle.h / 2 - 20 * s.unit };
   s.add(<Gust from={deck} to={to} wide={46 * s.unit} unit={s.unit} delay={40} />, 700);

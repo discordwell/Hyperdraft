@@ -150,6 +150,7 @@ def test_who_dies_in_a_fight_falls_with_the_blow_and_does_not_come_home():
     assert [to for b in last.beats for to in b["falls"]] == [knight]
     assert t.game.g.over is not None and last.board["you"]["life"] == 0     # in a match that ends with these blows, too
     assert knight in last.board["you"]["graveyard"] and knight not in last.board["you"]["creatures"]
+    assert knight in t.board["you"]["graveyard"]        # and on the last page, where he stood whole again (2026-12-24)
 
 
 def test_once_it_is_enough_the_rest_of_an_attack_comes_as_one_blow():

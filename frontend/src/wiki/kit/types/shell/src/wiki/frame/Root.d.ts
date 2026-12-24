@@ -34,5 +34,6 @@ export type WikiRootProps = {
         readonly state: WhyBody;
     } | null;
     readonly answers: boolean;
+    readonly tutorial?: Frame["tutorial"] | undefined;
 };
 export declare function WikiRoot(props: WikiRootProps): import("react/jsx-runtime").JSX.Element;

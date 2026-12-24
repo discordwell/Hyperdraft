@@ -32,6 +32,9 @@ def picture(card: D.Card, kind: str = "art") -> str:
 
 
 def board(game: DraftGame, seat: str) -> dict[str, Any]:
+    fought = game
+    if game.g.over is not None:
+        game, _ = buried(game)      # who died of the last fight does not stand there on the last page
     g, me = game.g, SEAT_INDEX[seat]
     cards: dict[str, Any] = {}
     here = D.moves(g) if g.ask is not None and g.ask.seat == me and g.ask.kind in ("main", "respond") else []
@@ -45,7 +48,7 @@ def board(game: DraftGame, seat: str) -> dict[str, Any]:
         "turn": max(1, g.turn), "active": "you" if g.active == me else "foe", "step": STEP[g.step],
         "you": side(game, me, me, show), "foe": side(game, 1 - me, me, show),
         "stack": [item(g, it, me, show, cards) for it in reversed(g.stack)],
-        "combat": foreseen(game, me, show) or fight(game, me, show), "ask": ask(game, me, show),
+        "combat": foreseen(fought, me, show) or fight(fought, me, show), "ask": ask(game, me, show),
         "stops": None if me not in game.people else {"hold": bool(g.wary >> me & 1), "you": [], "foe": []},
     }
     out["cards"] = cards
