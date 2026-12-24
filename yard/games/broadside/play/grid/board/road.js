@@ -624,7 +624,10 @@ export function makeRoad(table, toy, words) {
   })
   addEventListener('resize', () => { sailing?.done(); if (flat) return draw(); if (sheet.hidden || !W || W.gone) return; W.fit(room()); draw() })
   sheet.addEventListener('scroll', more, true)
-  sheet.addEventListener('pointerover', (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; clearTimeout(settles); settles = 0; const down = toward(e); if (k === over || e.pointerType === 'touch' || (over && e.target.closest('.tip'))) return; const goes = () => { settles = 0; over = k; tip() }; if (over && down) settles = setTimeout(settle = goes, rests = k ? 220 : 600); else goes() })
+  /** Where the pointer was last. What comes to lie under a pointer that rests is not pointed at before it moves: a card was picked, the map came, and the page told of an old fight that lay under the hand, beside "Go" (2026-12-24). */
+  let mouseAt = null, slid = false; addEventListener('pointermove', (e) => { mouseAt = [e.clientX, e.clientY] }, true)
+  sheet.addEventListener('pointerover', (e) => { slid = !!mouseAt && e.clientX === mouseAt[0] && e.clientY === mouseAt[1]; if (!slid) points(e) })
+  const points = (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; clearTimeout(settles); settles = 0; const down = toward(e); if (k === over || e.pointerType === 'touch' || (over && e.target.closest('.tip'))) return; const goes = () => { settles = 0; over = k; tip() }; if (over && down) settles = setTimeout(settle = goes, rests = k ? 220 : 600); else goes() }
   /** On the way down to what is said of a stop the pointer comes past others and past nothing: that is said until it stands still there, for its signs are pointed at too. */
   let settles = 0, settle = null, rests = 0 /* so long the pointer lies still before it means what is under it */, prior = null; const drift = [0, 0]
   /** Whether the way it takes now ends on the page below. */
@@ -632,7 +635,7 @@ export function makeRoad(table, toy, words) {
     if (prior && (x !== prior[0] || y !== prior[1])) { drift[0] = drift[0] / 3 + x - prior[0]; drift[1] = drift[1] / 3 + y - prior[1] } prior = [x, y]
     const r = sheet.querySelector('.tip:not([hidden])')?.getBoundingClientRect(), at = x + drift[0] / drift[1] * ((r?.top ?? 0) - y); return !!r && drift[1] > 0 && at > r.left - 80 && at < r.right
   }
-  sheet.addEventListener('pointermove', (e) => { const down = toward(e); if (settles && down) { clearTimeout(settles); settles = setTimeout(settle, rests) } })
+  sheet.addEventListener('pointermove', (e) => { if (slid && (e.movementX || e.movementY)) { slid = false; points(e) } const down = toward(e); if (settles && down) { clearTimeout(settles); settles = setTimeout(settle, rests) } })
   sheet.addEventListener('pointerover', (e) => { if (phone || e.pointerType === 'touch') return; const q = e.target.closest('[data-shows]'); if ((q?.dataset.shows ?? null) !== looks || q) beside(q) })
   sheet.addEventListener('pointerover', (e) => { if (!phone && e.pointerType !== 'touch' && s.place === 'stop') hangs(e.target.closest(':is(.has,.berths,.hangs) [data-road]')) })
   sheet.addEventListener('pointerover', (e) => { if (!phone && e.pointerType !== 'touch') W?.moored?.points(+(e.target.closest('.hang')?.dataset.i ?? -1)) })
