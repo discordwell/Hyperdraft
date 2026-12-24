@@ -6,7 +6,7 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { hesitate } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
-import { card, fight } from "../../content/keys.ts";
+import { card, fight, foe } from "../../content/keys.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
 import { figure } from "../../mechanics/line/say.ts";
@@ -563,22 +563,23 @@ export const PROOFS: Proofs = {
     says: "yes",
     shows: "Kick Out and Hang On up as she is hit: four hand tricks land in their turn, the Catch is owed nothing and his Bailiff is gone; with three it is owed still",
     run: () => {
-      const s = hold(["kick_out", "hang_on", "nose_grab"], { owes: ["hands"], foes: 2 });
+      const s = hold(["kick_out", "hang_on", "nose_grab"], { owes: ["hands"], foes: 9 });
+      const bailiffs = (x: GameState): number => read(game, x).enc.enemies.filter((e) => e.enemy === foe("bailiff_hands")).length;
       const [four, three] = [plays(s, ["kick_out", "hang_on"]), plays(s, ["kick_out", "nose_grab"])];
       expect([barOf(four).hands, barOf(three).hands]).toEqual([4, 3]);
-      expect([debts(four), foes(four).length]).toEqual([["hands"], 2]);
-      expect([debts(rides(four)), foes(rides(four)).length]).toEqual([[], 1]);
-      expect([debts(rides(three)), foes(rides(three)).length]).toEqual([["hands"], 2]);
+      expect([debts(four), bailiffs(four)]).toEqual([["hands"], 1]);
+      expect([debts(rides(four)), bailiffs(rides(four))]).toEqual([[], 0]);
+      expect([debts(rides(three)), bailiffs(rides(three))]).toEqual([["hands"], 1]);
     },
   },
   "what-is-coming": {
     says: "fact",
-    shows: "over a line with two foes about to hit: the Block Duck! gives is the sum of the ride's hits, and the ride behind it takes nothing; Come At Me adds as much; from the turn in the answer both leave the closing-in hit out",
+    shows: "over a line with the closing-in hit and a foe's about to come: the Block Duck! gives is the sum of the ride's hits, and the ride behind it takes nothing; Come At Me adds as much; from the turn in the answer both leave the closing-in hit out",
     run: (a) => {
-      const s = plays(hold(["kickflip", "duck", "come_at_me"], { foes: 2 }), ["kickflip"]);
+      const s = plays(hold(["kickflip", "duck", "come_at_me"]), ["kickflip"]);
       const sum = (x: GameState): number => hitsOn(x).reduce((n, h) => n + h, 0);
       const gives = (x: GameState): number => block(plays(x, ["duck"])) - block(x);
-      expect(hitsOn(s)).toHaveLength(3);
+      expect(hitsOn(s)).toHaveLength(2);
       expect([gives(s), last(plays(s, ["come_at_me"])).points]).toEqual([sum(s), sum(s)]);
       expect(hp(s) - hp(rides(plays(s, ["duck"])))).toBe(0);
       const { enough } = lineTuning(game).closing;
