@@ -26,7 +26,7 @@ import type { NextFree } from "./mana.ts";
 import { CAST, blindNext, change, costFree, costNow, dryness, eachRise, foodFor, foodPays, laysEach, laysNow, manaNow, nextFree, payProblem, spentOn, uncast } from "./mana.ts";
 import { BLIND, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
-import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, fillsInk, inkTakes, riseProblem, wantsPlace, youngAsked } from "./play.ts";
+import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, fillsInk, inkTakes, riseProblem, trickTimes, wantsPlace, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
 import { bearerId } from "./queue.ts";
 import { countsRead } from "./scales.ts";
@@ -387,6 +387,8 @@ export type FallView = {
   readonly simmers: number;
   /** Strikes at Maren that will miss. */
   readonly misses: number;
+  /** How often the next trick she plays happens: 1, or more for a card or a keepsake that says so (Same Again). */
+  readonly tricks: number;
   readonly handLimit: number;
   /** The limit before this one, on the one turn it changes; null on any other. */
   readonly limitWas: number | null;
@@ -677,6 +679,23 @@ function arrivalsOf(es: EncSim, s: FallState): FallView["arrivals"] {
     .sort((a, b) => a.turn - b.turn);
 }
 
+/**
+ * The body a card would come to have, grown off the floor by `grown`. Where one more beside it makes it another, it is read
+ * off the floor its own joining leaves. Regression (played, 2026-12-24): with the practised Loneliest Whale out, a Krill
+ * said 5/5 in the hand and came as 3/3, for its fry took a place too.
+ */
+function bodyComing(es: EncSim, s: FallState, uid: CardUid, printed: Body, grown: number): Body {
+  const { card, tier } = es.run.deck[uid]!;
+  const [size, on] = [{ power: printed.power + grown, toughness: printed.toughness + grown }, (at: EncSim, st: FallState, beside = 0): Body => bodyToJoin(at, st, card, tier, size, beside)];
+  const [now, crowded] = [on(es, s), on(es, s, 1)];
+  if (now.power === crowded.power && now.toughness === crowded.toughness) return now;
+  const played = ahead(es.game, es.state, { t: "play", card: uid, target: null });
+  if (played === null || played.after.screen.screen !== "encounter") return now;
+  const then = encSim({ game: es.game, state: played.after, log: es.log });
+  const there = fallOf(then)!;
+  return there.followers.some((f) => f.card === Number(uid)) ? on(then, { ...there, followers: there.followers.filter((f) => f.card !== Number(uid)) }) : now;
+}
+
 function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   const { game } = es;
   const inst = es.run.deck[uid];
@@ -690,14 +709,13 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     fallPlays.problem(es, s, uid, { target: target as EnemyUid | null, how: howText({ way, things, ...(wantsPlace(es, s, uid, fc, way) ? { place: s.followers[0]!.id } : {}) }) }) === null;
   const guest = face.keywords.some((k) => k.kw === "guest");
   const printed = face.body ?? null;
-  const grown = grownBefore(es.run, s, uid);
   return {
     card: Number(uid),
     name,
     kind: fc.kind,
     cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost },
     takes: fc.kind === "source" || foodPays(es, s) === 0 ? 0 : foodFor(es, s, costNow(es, s, uid, need !== undefined && payProblem(es, s, costNow(es, s, uid)) !== null)),
-    body: printed === null ? null : { now: bodyToJoin(es, s, inst.card, inst.tier, { power: printed.power + grown, toughness: printed.toughness + grown }), printed },
+    body: printed === null ? null : { now: bodyComing(es, s, uid, printed, grownBefore(es.run, s, uid)), printed },
     rooms: roomsOf(es, inst.card, inst.tier),
     hushes: hushOf(es, s, face.rule),
     young: need === undefined || !("n" in need) || !youngAsked(es, s, uid, fc, face) ? null : { cost: fallTuning(game).young, food: foodToGrow(es, s, inst.card, inst.tier), joins: joinDeed(es, inst.card, inst.tier) },
@@ -894,6 +912,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     putDown: s.ledger.turn.mydropped,
     simmers: simmers(es, s),
     misses: s.flags["turn.miss"] ?? 0,
+    tricks: trickTimes(es, s),
     handLimit: handLimit(game, es.run),
     limitWas: limitWas(es),
     hunter: hunterView(es, s),
@@ -1146,6 +1165,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   ];
   if (ends.length > 0) lines.push(`If you end the turn as the first "End turn" below says: ${ends.map((e, i) => (i === 0 ? e : e[0]!.toUpperCase() + e.slice(1))).join(" ")}`);
   if (v.deeds.length > 0) lines.push(`${v.deeds[0]!.pays} catch more ${v.deeds.length === 1 ? "" : "each "}if, as you win, ${v.deeds.map((d) => `${d.says} (${d.now ? "true now" : "not now"})`).join("; ")}.`);
+  if (v.tricks > 1) lines.push(`The next trick you play happens ${v.tricks === 2 ? "twice" : `${v.tricks} times`}.`);
   if (v.misses > 0) lines.push(v.misses === 1 ? "The next strike at Maren misses." : `The next ${v.misses} strikes at Maren miss.`);
   if (v.stones.wait) lines.push(`First choose the colour of ${v.stones.n === 1 ? "your mana stone" : `your ${v.stones.n} mana stones`}: "stones: ${COLOURS.slice(0, v.stones.n).map((c) => COLOUR_WORD[c]).join(", ")}".`);
   const given = [...v.sources.map((x) => `${colourWords(x.colours)}${!x.rested ? "" : x.colours.length === 2 ? " (spent)" : " (gives none this turn)"}`), ...(v.stones.colours ?? []).map((c) => `${COLOUR_WORD[c]} stone`)];

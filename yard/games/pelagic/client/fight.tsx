@@ -43,15 +43,16 @@ import { unwritten } from "./board/onward.ts";
 import { seenAt } from "./board/pins.ts";
 import { turnCosts, winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { homes, kinSize, restOf, tallOf } from "./board/stand.ts";
+import { giveSeat, homes, kinSize, restOf, tallOf } from "./board/stand.ts";
 import { Bait, Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
 import { Dealt } from "./dealt.tsx";
+import { Done } from "./done.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, placesOf, ringOf, useCardHeld, useEnterFrom, wantsPlace } from "./hand.tsx";
+import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace, wayPlace } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
@@ -65,7 +66,7 @@ import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withOffer, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
-import { armsOut, colourAt, colourInk, giveInk, inkOf, placesAsked, waysOf } from "./play.ts";
+import { armsOut, colourAt, colourInk, eitherWay, giveInk, inkOf, placesAsked, seatAt, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
@@ -81,7 +82,7 @@ import { GuardGone, Whose } from "./whose.tsx";
 import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
-import { Ways } from "./ways.tsx";
+import { doneRect, Ways } from "./ways.tsx";
 import { lesson } from "./ends.ts";
 
 type Props = ViewProps<Shape>;
@@ -420,7 +421,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const viewOf = (uid: number): HandView | null => handViewOf(m, uid);
   const cardOfHand = (uid: number): HandCard | null => hands.hand.find((x) => x.uid === uid) ?? null;
   /** What the play she holds comes to at once. */
-  const after = t === null || card === null || card.key === null ? null : (ahead(t, { t: "key", key: card.key })?.now ?? null);
+  const after = t === null || card === null || card.key === null ? null : (ahead(t, { t: "key", key: card.key, ...(card.soFar === true ? { soFar: true } : {}) })?.now ?? null);
   /** The play she holds tells nothing, so it does nothing (test/ahead.test.ts holds the two to be one). */
   const idle = after !== null && after.told.length === 0 && after.unknown.draws === 0;
   const plays = card !== null && cardOfHand(card.now.uid)?.playable === true ? card : null;
@@ -436,11 +437,17 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   if (live.scene !== null) {
     live.scene.calls = asksWhose || (t !== null && wantsPlace(plays));
     const at = (drops: readonly string[] = []): readonly number[] => drops.flatMap((d) => (/^p\d$/.test(d) ? [Number(d[1]) - 1] : []));
-    live.scene.offers = { of: at(plays?.plays.any?.of), marked: at(plays?.now.marked), food: plays?.view.takes ?? 0 };
+    live.scene.offers = { of: at([...(plays?.plays.any?.of ?? []), ...(plays?.plays.at.keys() ?? []), ...(plays?.now.by === "drag" ? plays.waits : [])]), marked: plays !== null && eitherWay(plays.plays) ? [] : at(plays?.now.marked), food: plays?.view.takes ?? 0 };
   }
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
+    // Let go on an empty place with more to be told: it waits there, and is up.
+    const seat = seatAt(drop);
+    if (seat !== null) {
+      giveSeat(live.spots, { card: uid, place: seat });
+      return void send({ kind: "local", msg: { t: "hand", card: uid } });
+    }
     const colour = colourAt(drop);
     if (t === null || view === null || colour === undefined) return;
     inked(giveInk(fall, view, m.local.arms, colour));
@@ -539,17 +546,18 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       {swims !== null && <style>{SWIMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} deedsThen={board.deeds} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
-      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
+      <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
-        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} biggest={meansBiggest(card)} />
+        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} biggest={meansBiggest(card)} seat={card?.seat ?? null} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         <Loot loot={lootNow(m)} board={board} u={u} stage={l.stage} />
         {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}
       </div>
       <Inked m={m} board={board} u={u} stage={l.stage} pace={paceOf(m.shell.settings)} />
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
-      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
+      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} at={wayPlace(plays, u, l.stage)} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
+      {showsDone(plays) && <Done card={cardOfHand(plays.now.uid)!.card} n={plays.now.marked.length} rect={doneRect(u, l.stage, board.food.pays.each > 0)} over={plays.now.over === DROP.done || plays.now.over === DROP.stage} />}
       {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} onPick={inked} />}
       {t !== null && <GuardGone board={board} plan={t.outcome?.after.hp ?? null} u={u} stage={l.stage} still={levelOf(m.shell.settings.motion) === "off"} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
