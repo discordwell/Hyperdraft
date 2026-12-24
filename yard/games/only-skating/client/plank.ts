@@ -7,8 +7,8 @@ import type { EnemyView } from "../../../packages/core/src/index.ts";
 
 /** How high the light one's end is over the ground, as a share of how high he is, when the other's is on it. */
 export const RISE = 0.42;
-/** How high over the ground a man stands on an end that lies on it: the plank's own thickness. */
-export const THICK = 0.03;
+/** How high over the ground a man stands when his end is down: the plank's own end is further out than he is, and that is what lies on the road. */
+export const LOW = 0.1;
 
 /** How far up his end each of them is, from 0 on the ground to 1, as the plank lies (`tilts`). Whoever is left when one is down is on the ground, whichever end is his. */
 export const upOn = (lies: number, right: boolean): number => (lies <= 0 || lies >= 1 ? 0 : right ? 1 - lies : lies);
@@ -20,8 +20,14 @@ export function upOf(e: Man, foes: readonly Man[]): number | null {
   const [left, right] = foes.filter((x) => String(x.enemy) === "brother");
   return left === undefined || right === undefined ? 0 : upOn(tilts(left.hp, right.hp, left.maxHp), e.uid === right.uid);
 }
-/** How high his head is then, as a share of how high it is with his end all the way up. */
-export const headOn = (up: number): number => (1 + RISE * up) / (1 + RISE);
+/** How high his head is with his end all the way up, in his own heights; and how high it is now, as a share of that. */
+export const TOP = 1 + LOW + RISE;
+export const headOn = (up: number): number => (1 + LOW + RISE * up) / TOP;
+
+/** How far the plank goes on past his middle, in his own heights: past both his feet. */
+export const PAST = 0.33;
+/** How steep it lies with one end down, up for each across, as far apart as the stage has them. */
+export const STEEP = LOW / PAST;
 
 /** Something that goes where it is asked to by the stage's own clock, quick at first; there at once on a stage that stands still, and as it is first asked. */
 export function eased(rate = 5): (to: number, time: number) => number {

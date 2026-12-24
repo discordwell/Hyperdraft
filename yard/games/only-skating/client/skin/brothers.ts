@@ -1,9 +1,9 @@
 import * as T from 'three';
 import { DRAWN_SHARE } from '../shape.tsx';
 import { asked } from '../spot-play.ts';
-import { RISE, THICK, eased, upOn } from '../plank.ts';
+import { LOW, PAST, RISE, STEEP, eased, upOn } from '../plank.ts';
 import { batches } from './batches.ts';
-import { both, box, egg, group, loft, rod, v, weather, type Pt } from './materials.ts';
+import { both, box, cord, egg, group, loft, rod, v, weather, type Pt } from './materials.ts';
 import { bent, blend, mix, treads, type Move, type Steps } from './poses.ts';
 import { P } from './palette.ts';
 
@@ -17,7 +17,7 @@ import { P } from './palette.ts';
 const TALL = 134;
 /** How long the parts of an arm and of a leg are. */
 const ARM = 27, LEG = 22;
-const DYE = { skin: 0x8c6a55, pale: 0xb9ab92, red: 0x6e2723, blue: 0x2a4562, belt: 0x33251c, boot: 0x2c241f, sole: 0x191512, felt: 0x1c1a1d, beard: 0x3a2419, tape: 0x9b8d77 } as const;
+const DYE = { skin: 0x8c6a55, pale: 0xb9ab92, red: 0x6e2723, blue: 0x2a4562, belt: 0x33251c, boot: 0x2c241f, sole: 0x191512, felt: 0x1c1a1d, beard: 0x211815, tape: 0x9b8d77 } as const;
 
 /** One way he stands: his hips, how far his back and then his chest are bent over them and turned, his head on them, where his fists are, the near one first, and his feet. */
 type Stand = { readonly hips: Pt; readonly back: number; readonly chest: number; readonly turn: number; readonly head: number; readonly fists: readonly [Pt, Pt]; readonly feet: readonly [number, number] };
@@ -63,10 +63,12 @@ function torso(p: T.Group, stripe: number): T.Group {
     loft(on, one, [[a[0]-down, a[1], a[2], 0, a[3]], [mid-down+.2, half(1)+.5, half(2)+.5, 0, half(3)]], .96, .006);
     loft(on, two, [[mid-down, half(1)+.5, half(2)+.5, 0, half(3)], [b[0]-down+.2, b[1], b[2], 0, b[3]]], .96, .006);
   }
+  // Where he bends he is one belly, whichever way.
+  egg(p, stripe, 0, WAIST-1, 5.4, 37.4, 11, 34.4); egg(chest, stripe, 0, 1, 5.4, 37.2, 13, 34.2);
   // Two straps of it over his shoulders, and a lifter's belt under all that.
-  for (const s of both) rod(chest, stripe, [s*17, 26, 27], [s*21, 41, 4], 5.4, 5, 8);
-  loft(p, DYE.belt, [[-7, 30.4, 27.4, 0, 1], [-6, 31.6, 28.6, 0, 1], [3, 36.8, 33.6, 0, 3.4], [4, 35.6, 32.6, 0, 3.6]], .96, .008);
-  for (const s of both) box(p, P.nickel, s*8, -2, 33.4, 9, 9, 3, 1.4);
+  for (const s of both) cord(chest, stripe, [[s*15, 8, 34.6], [s*17, 18, 28], [s*18, 27, 21.4], [s*20, 35, 12], [s*21, 40, 0]], 3.4);
+  loft(p, DYE.belt, [[-8, 32, 29, 0, 1], [-7, 34, 31, 0, 1], [3, 39.6, 36.4, 0, 3.4], [4, 38, 35, 0, 3.6]], .96, .008);
+  for (const s of both) box(p, P.nickel, s*8, -2, 36.6, 9, 9, 3, 1.4);
   return chest;
 }
 
@@ -77,8 +79,8 @@ function face(h: T.Group, bald: boolean): void {
   for (const s of both) { egg(h, DYE.skin, s*10.6, 5, -.6, 2.1, 3.8, 3); egg(h, P.wax, s*3.9, 6.8, 10.6, 1.4, .85, .8); rod(h, DYE.beard, [s*1.6, 9.2, 11.6], [s*7, 10.2, 9.8], 1.1, .9, 6); }
   if (bald) {
     // A beard like a spade, down on his chest.
-    loft(h, DYE.beard, [[-19, 3, 2.4, 0, 9], [-13, 8.4, 5.4, 0, 8], [-6, 12.2, 9.4, 0, 4], [0, 12, 10.4, 0, 2.2], [4.4, 11, 8.6, 0, .6]], .9, .03);
-    for (const s of both) rod(h, DYE.beard, [0, 2.4, 12.4], [s*6.6, .4, 11], 1.9, 1.3, 7);
+    loft(h, DYE.beard, [[-25, 3, 2.4, 0, 21], [-20, 9, 5, 0, 19], [-12, 13.4, 8.4, 0, 12.6], [-5, 14, 11, 0, 6.6], [0, 13, 11.6, 0, 3.4], [4.8, 11.6, 9, 0, .8]], .9, .03);
+    for (const s of both) rod(h, DYE.beard, [0, 2.8, 14.6], [s*7.4, .2, 12], 2.3, 1.5, 7);
   } else {
     for (const s of both) egg(h, DYE.skin, s*7, -3.4, 5, 5.6, 5, 5.6); rod(h, DYE.beard, [-3.4, .4, 11.9], [3.4, .4, 11.9], .8, .8, 6);
     // A bowler a size too small.
@@ -130,7 +132,7 @@ export function brother(key: string, right = false) {
     const s = goes(off || lies === undefined || !('at' in lies) ? 0 : upOn(lies.at, right), t), on = steps_(+(!off && lies !== undefined), t);
     let one = down ? DOWN : between(GROUND, AIR, s);
     if (!down && a !== 0) one = between(one, a < 0 ? DRAWN : LANDED, move === 'recover' ? .3 : Math.min(1.1, Math.abs(a)));
-    base.position.y = -.5+DRAWN_SHARE*(RISE*s+THICK*on);
+    base.position.y = -.5+DRAWN_SHARE*(RISE*s+LOW*on);
     const breath = down ? 0 : Math.sin(t*1.7+(right ? 1.4 : 0)), k = bent(a), knocked = down ? 0 : h;
     // The higher he is the less he likes it.
     const sways = down || a !== 0 ? 0 : s*(Math.sin(t*2.6+(right ? 2 : 0))*.6+Math.sin(t*4.3)*.4);
@@ -153,14 +155,14 @@ export function brother(key: string, right = false) {
       hand.position.set(...v(wrist).addScaledVector(out.normalize(), 5).toArray());
       hand.rotation.set(0, -.3, Math.atan2(out.y, out.x)+Math.PI);
     });
-    const kick = steps === null ? null : { ...steps };
+    const kick = steps === null ? null : { ...steps }, slope = on*STEEP*(right ? 2*s-1 : 1-2*s);
     legs.forEach(({ thigh, shin, shoe }, i) => {
-      const side = both[i]!, foot: Pt = [one.feet[i]!, 7, side < 0 ? 13 : -11], hip = v([side*14, -7, 0]).applyMatrix4(body.matrix).toArray();
+      const side = both[i]!, foot: Pt = [one.feet[i]!, 7+one.feet[i]!*slope, side < 0 ? 13 : -11], hip = v([side*14, -7, 0]).applyMatrix4(body.matrix).toArray();
       const step = kick === null ? [0, 0, 0] as Pt : treads(kick, side, foot);
       const knee = down ? [(hip[0]+foot[0])/2, 26, foot[2]] as Pt : bend(hip, [foot[0]+3, foot[1]+4, foot[2]], LEG, [-1, .1, side < 0 ? .5 : .1]);
       knee[0] += step[0]; knee[1] += step[1];
       lay(thigh, hip, knee, LEG); lay(shin, knee, [foot[0]+3, foot[1]+4, foot[2]], LEG);
-      shoe.position.set(...foot); shoe.rotation.set(down ? -1.1 : 0, side < 0 ? -1.1 : -.6, 0, 'YXZ');
+      shoe.position.set(...foot); shoe.rotation.set(down ? -1.1 : 0, side < 0 ? -1.1 : -.6, Math.atan(slope), 'ZYX');
     });
     base.rotation.z = -.05*knocked; base.position.x = -.016*k;
   }
@@ -189,9 +191,9 @@ export function plankOver(drum: T.Group, board: T.Group): (at: number, tall: num
   for (const c of [-486, -250, 250, 486]) box(board, P.nickel, c, -10, 0, 16, 23, 90, 1);
   for (const s of both) { box(board, P.wax, s*404, .6, 21, 120, 1.6, 34); for (const c of [-300, -140, 120, 340]) egg(board, P.iron, c+s*7, -8, 43, 3.4, 3.4, 2); }
   return (at, tall, half) => {
-    const rise = RISE*tall, thick = THICK*tall;
-    drum.scale.setScalar(rise/200);
-    board.position.y = rise/2+thick; board.rotation.z = Math.atan2(rise*(1-2*at), 2*half);
-    board.scale.set((half+.17*tall)/500, thick/20, rise/200);
+    const rise = RISE*tall, thick = .03*tall, top = rise/2+LOW*tall;
+    drum.scale.setScalar((top-thick)/100);
+    board.position.y = top; board.rotation.z = Math.atan2(rise*(1-2*at), 2*half);
+    board.scale.set((half+PAST*tall)/500, thick/20, rise/200);
   };
 }
