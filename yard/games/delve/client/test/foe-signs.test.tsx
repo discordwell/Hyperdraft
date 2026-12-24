@@ -102,6 +102,14 @@ describe("the Lake Eel on the page", () => {
     }
   });
 
+  // Regression (2026-12-24, seen at 844x390 and 667x331): the line of its blow ran through the "+1" of a Temper's, which could not be read.
+  it("leaves what one card lifts the next by above its line and its number on a phone", () => {
+    const page = render(laid([EEL], ["temper", "pick", "pick", "pick"]), "phone"), px = (style: string, of: string): number => Number(new RegExp(`(?:^|;)${of}:(-?[\\d.]+)px`).exec(style)![1]);
+    const line = /data-sign-range="stretch"[^>]*style="([^"]*)"/.exec(page)![1]!, gives = /style="([^"]*)"><span[^>]*><span data-gives=/.exec(page)![1]!, down = Number(/data-sign-range="stretch".*?translate\(-50%, ?([\d.]+)%\)/s.exec(page)![1]) / 100;
+    // The number is 20 px high, the "+1" 16, about its middle.
+    expect(px(gives, "top") + 8).toBeLessThanOrEqual(px(line, "top") + px(line, "height") - (1 - down) * 20);
+  });
+
   it("with nothing laid shows its Shock at 0, never a move that fizzles", () => {
     const s = laid([EEL], [null]);
     expect(head(s)).toEqual([["hit", 0], ["stretch", null]]);
