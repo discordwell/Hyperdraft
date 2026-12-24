@@ -5,8 +5,10 @@
 import type { CSSProperties, ComponentProps } from "react";
 import type { DealDress, DealMark } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Named, namedIn } from "./named.tsx";
+import { useSignPx } from "./sign-px.ts";
 import { INK, tone } from "./skin.tsx";
 
 /** A drawing cut in stone, a character a block. */
@@ -32,10 +34,10 @@ const CUT = (ink: string): CSSProperties => ({ color: INK.coal, textShadow: `0 1
 function Chip(props: { readonly mark: DealMark; readonly size: number }) {
   // On a desk its letters are read at the least size the page's words are (table.tsx `READ`), the belt's small one too.
   const { mark } = props, desk = useForm() === "desk", size = desk ? Math.max(props.size, mark.won > 0 ? 38 : 30) : props.size;
-  const s = Math.max(2, Math.round(size / 11));
+  const s = Math.max(2, Math.round(size / 11)), px = useSignPx()(Math.max(size * (mark.won > 0 ? 0.34 : 0.42), desk ? 15.5 : 0));
   const ink = !mark.seen ? INK.basalt : mark.won > 0 ? INK.gold : mark.tried ? INK.stone : INK.peat;
   return (
-    <span aria-hidden="true" className="display" style={{ display: "grid", placeItems: "center", flex: "none", width: size, height: size, clipPath: blocky(s), background: ink, boxShadow: `inset 0 ${s}px 0 ${tone(ink, 3)}, inset 0 -${s}px 0 ${tone(ink, -4)}`, fontSize: Math.max(size * (mark.won > 0 ? 0.34 : 0.42), desk ? 15.5 : 0), lineHeight: 1, letterSpacing: 0, ...(mark.won > 0 || mark.tried ? CUT(ink) : { color: mark.seen ? INK.paper : INK.mist }) }}>
+    <span aria-hidden="true" className="display" style={{ display: "grid", placeItems: "center", flex: "none", width: size, height: size, clipPath: blocky(s), background: ink, boxShadow: `inset 0 ${s}px 0 ${tone(ink, 3)}, inset 0 -${s}px 0 ${tone(ink, -4)}`, fontSize: px, lineHeight: 1, letterSpacing: 0, ...(mark.won > 0 || mark.tried ? CUT(ink) : { color: mark.seen ? INK.paper : INK.mist }) }}>
       {!mark.seen ? "?" : mark.won > 0 ? (
         <span style={{ display: "grid", justifyItems: "center", gap: 1 }}>
           <span>{dealLetters(mark.deal.name)}</span>
@@ -73,7 +75,7 @@ function Wager({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
         ...CUT(INK.stone),
       }}
     >
-      <span className="display" style={{ display: "flex", gap: 6, fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.12 }}>
+      <span className="display" style={{ display: "flex", gap: 6, fontSize: phone ? asText(14) : "var(--fs-lg)", lineHeight: 1.12 }}>
         <span style={{ flex: 1, textWrap: "balance" }}>{deal.name}</span>
         {/* A phone's slab has no hand over it to strike for: his crown stands by the name, and the words have the height. */}
         {phone && won > 0 && <span>×{won}</span>}
@@ -83,7 +85,7 @@ function Wager({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
           </span>
         )}
       </span>
-      <span style={{ flex: 1, fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: phone ? 1.28 : 1.4 }}>
+      <span style={{ flex: 1, fontSize: phone ? asText(12.5) : "var(--fs-md)", lineHeight: phone ? 1.28 : 1.4 }}>
         <Named text={deal.face} story />
       </span>
       {!phone && (
@@ -111,10 +113,10 @@ function NoWager(props: { readonly held: boolean; readonly phone: boolean }) {
   const { title, line } = DEALS_DRESS.words.none;
   return (
     <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 9 : 16, clipPath: blocky(s), background: props.held ? INK.oak : INK.peat, boxShadow: `inset 0 ${s}px 0 ${tone(INK.peat, -5)}`, color: INK.paper }}>
-      <span className="display" style={{ fontSize: props.phone ? 14 : "var(--fs-lg)" }}>
+      <span className="display" style={{ fontSize: props.phone ? asText(14) : "var(--fs-lg)" }}>
         {title}
       </span>
-      <span style={{ fontSize: props.phone ? 12.5 : "var(--fs-md)", lineHeight: 1.3 }}>{line}</span>
+      <span style={{ fontSize: props.phone ? asText(12.5) : "var(--fs-md)", lineHeight: 1.3 }}>{line}</span>
     </span>
   );
 }

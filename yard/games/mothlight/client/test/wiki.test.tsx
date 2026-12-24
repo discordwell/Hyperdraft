@@ -68,8 +68,10 @@ describe("a thing's wiki page", () => {
     const of = Object.entries(game.content.cases);
     expect(of.length).toBeGreaterThan(20);
     for (const [id, room] of of) {
-      const beacon = room!.tier === "boss", who = roomSaid(game, id as CaseId, beacon);
-      expect(thingPage(beacon ? who : `Ambush: ${who}`), who).toMatch(/^e:/);
+      for (const difficulty of ["regular", "hard"] as const) {
+        const beacon = room!.tier === "boss", who = roomSaid(game, id as CaseId, difficulty, beacon);
+        expect(thingPage(beacon ? who : `Ambush: ${who}`), who).toMatch(/^e:/);
+      }
     }
   });
 

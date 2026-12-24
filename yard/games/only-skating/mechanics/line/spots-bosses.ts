@@ -320,7 +320,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     says: "Each trick is an hour. A later one lands bigger but costs more health.",
     ahead: "Each trick is an hour: a late one lands bigger but costs more health a turn, past Block. After twelve comes one.",
     rule: `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one; a card that is no trick, like an Ollie, leaves it where it is. The hour is added to your multiplier. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: on Hard you lose as much health as the hour, on Regular half of that, rounded up, and Block doesn't stop it. Then, if you landed, the hand drops back to ${numberWord(CLOCK.opens)}; if you rode on, it stays where it is. A landing that fells the clock comes before it strikes.`,
-    more: `From turn ${CLOCK.from} it strikes as your turn ends, even if you landed, past Block. If you did, the hand then drops to ${numberWord(CLOCK.opens)}: until then every landing counts the hour.`,
+    more: `From turn ${CLOCK.from} it strikes as your turn ends, land or ride, past Block. If you landed, the hand then drops to ${numberWord(CLOCK.opens)}: a second landing that turn still has the hour.`,
     name: "The Hour",
     thing: "hour",
     // The hour alone: what it costs stands over the clock and on both buttons.
@@ -421,7 +421,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     thing: "pot",
     sign: (h, at) => {
       const heat = at === null ? heatOf(0, h) : at.now.n;
-      return heat === 0 ? figure(null, [], { rests: true }) : figure(`${heat}+`, [wordsOnly(strikes(heat)), ...(splash(heat) === 0 ? [] : [costs(splash(heat))])]);
+      return heat === 0 ? figure(null, [], { rests: true }) : figure(`${heat}+`, [strikes(heat), ...(splash(heat) === 0 ? [] : [costs(splash(heat))]), { does: "grows", n: `${heat + POT.grows[+h]!}` }]);
     },
     pays: [],
     allFight: true,

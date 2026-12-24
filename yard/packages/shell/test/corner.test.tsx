@@ -14,6 +14,7 @@ import { routeKey } from "../src/app/keys.ts";
 import type { Store } from "../src/app/store.ts";
 import { SETTINGS_DRAWER } from "../src/app/store.ts";
 import type { DesignBox, GameShape, Views } from "../src/game.ts";
+import { keptDrawer } from "../src/kept/shelf.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
 import { skinCss } from "../src/theme/css.ts";
@@ -100,6 +101,9 @@ describe("the corner", () => {
     const own = inRun(withCorner(undefined, { settings: () => null }));
     own.openDrawer(SETTINGS_DRAWER);
     expect(tagsWith(render(own, layer(own)), { "data-region": "corner" })[0]).toContain("inert");
+    // So has the page of a run he kept, which an ending opens (2026-12-24: on a phone the four signs lay over its CLOSE and DELETE).
+    store.openDrawer(keptDrawer("r-1"));
+    expect(live()).toBe(false);
   });
 
   it("opens a drawer of the game's own name, and shuts it by the same press", async () => {

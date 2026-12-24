@@ -404,13 +404,13 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
       return has("apron") ? Math.max(0, x.n - KEEP.apron.less) : x.n;
     case "stay":
       return has("saltpouch") ? x.n + KEEP.saltpouch.cards : x.n;
+    // Its Rise comes after, so this may be below nothing (foes/household.ts); the hit itself never is (core `computeHit`).
     case "foeSize":
-      return Math.max(
-        0,
+      return (
         x.n -
-          (has("hardhat") ? (x.unlit === true ? KEEP.hardhat.less : KEEP.hardhat.every) : 0) -
-          (has("apron") && x.past === true ? KEEP.apron.less : 0) -
-          (has("pocketmirror") && x.es !== undefined && x.es.enc.turn <= KEEP.pocketmirror.turns ? KEEP.pocketmirror.less : 0),
+        (has("hardhat") ? (x.unlit === true ? KEEP.hardhat.less : KEEP.hardhat.every) : 0) -
+        (has("apron") && x.past === true ? KEEP.apron.less : 0) -
+        (has("pocketmirror") && x.es !== undefined && x.es.enc.turn <= KEEP.pocketmirror.turns ? KEEP.pocketmirror.less : 0)
       );
     case "hit":
       return x.n + (has("masongloves") ? KEEP.masongloves.hits + (x.c !== null && game !== undefined ? KEEP.masongloves.rise * cairnsStanding(game, x.c, held) : 0) : 0);

@@ -2,7 +2,7 @@
 // what they leave waiting in the fights ahead, and the way kept for the last page. The choices themselves are data
 // (content/road.ts); what an answer says and what it does are read from the same line here.
 
-import type { ActNo, CardDef, CardInstance, CardUid, CaseId, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
+import type { ActNo, CardDef, CardInstance, CardUid, CaseId, Difficulty, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
   raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
@@ -18,8 +18,7 @@ import { MONEY, buttons } from "../content/economy.ts";
 import { AMBUSH_FLAME, BED, SALE, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import { AMBUSH } from "./kinds.ts";
-import type { Room } from "./foes.ts";
-import { firstBlows, healthToCome } from "./foes.ts";
+import { firstBlows, healthToCome, roomOn } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
 import { flameOf, heldRule, litByRest } from "./wick.ts";
 
@@ -298,17 +297,17 @@ export const foesOf = (game: Game, id: CaseId): string[] => [...new Set(caseDef(
 /** Who waits at a fight the run knows of, and who comes after them: "Barnacle, then Wax Acolyte". The beacon's always, by the name of the fight where they are several, and the others by the lantern's light; null at any other stop. */
 export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapStop): string | null {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : run.map!.taken.includes(stop.id) || sees(game, run, r, stop) ? caseAt(run.map!, stop) : null;
-  return id === null ? null : roomSaid(game, id, stop.kind === LAST_STOP);
+  return id === null ? null : roomSaid(game, id, run.difficulty, stop.kind === LAST_STOP);
 }
 
 /** A fight by who stands in it, and who comes after them; the beacon's by its own name where they are several. */
-export function roomSaid(game: Game, id: CaseId, beacon: boolean): string {
+export function roomSaid(game: Game, id: CaseId, difficulty: Difficulty, beacon: boolean): string {
   if (beacon && caseDef(game.content, id).enemies.length > 1) return caseDef(game.content, id).name;
   const named = (foes: readonly EnemyId[]): string => list([...new Set(foes)].map((foe) => {
     const n = foes.filter((x) => x === foe).length, { name } = enemyDef(game.content, foe);
     return n === 1 ? name : `${n} ${pluralOf(name)}`;
   }));
-  const then = ((caseDef(game.content, id).mech?.["foes"] as unknown as Room | undefined)?.then ?? []).flatMap((rise) => ("held" in rise ? rise.held : rise));
+  const then = (roomOn(caseDef(game.content, id), difficulty)?.then ?? []).flatMap((rise) => ("held" in rise ? rise.held : rise));
   return [named(caseDef(game.content, id).enemies.map((slot) => slot.enemy)), ...(then.length === 0 ? [] : [`then ${named(then)}`])].join(", ");
 }
 
@@ -556,14 +555,14 @@ export const energyBy = (waiting: readonly Waiting[]): number => waiting.reduce(
 
 /**
  * The road as a fight closes, the lantern's new count known: what waited in it is spent, what was seen is kept, and a beacon's act is drawn into the way.
- * `theirs`: under Stolen Light, the Flame of the foe that fell last.
+ * `flame`: under Stolen Light, the Flame a win leaves for the next one.
  */
-export function closeFight(es: EncSim, r: Json | null, litNow: number, theirs = 0): Road {
+export function closeFight(es: EncSim, r: Json | null, litNow: number, flame = 0): Road {
   const run = es.run;
   const road = roadIn(r);
   const spent = new Set(waitingIn(es, r));
   const omens = road.omens.flatMap(omen => (!spent.has(omen) ? [omen] : typeof omen.fights === "number" && omen.fights > 1 ? [{ ...omen, fights: omen.fights - 1 }] : []));
-  if (theirs > 0) omens.push({ fights: 1, you: { flame: theirs }, from: "Stolen Light", act: run.act });
+  if (flame > 0) omens.push({ fights: 1, you: { flame }, from: "Stolen Light", act: run.act });
   const map = run.map;
   const way = map !== undefined && atBeacon(es) && es.enc.outcome === "victory" ? [...road.way.filter(w => w.act !== map.act), { act: map.act, stops: wayOf(map) }] : road.way;
   return { ...road, seen: shown(run, r), omens, way, best: Math.max(road.best, litNow) };

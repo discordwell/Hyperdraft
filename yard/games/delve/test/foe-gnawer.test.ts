@@ -98,21 +98,23 @@ describe("the Root Gnawer", () => {
     expect([enemies.map((e) => [e.enemy, e.hp]), now, outcome, state.run.hp]).toEqual([[["delve_gnawer", 16]], 2, null, 70]);
   });
 
-  // As asked, 2026-12-23: "the Root Gnawer comes on turn 3 and stands beside the stone."
-  it("comes up in An Old Tunnel on turn three while the rock still stands, and pulls down her wall that turn, once the rock has struck", () => {
+  // As asked, 2026-12-23: "the Root Gnawer comes on turn 3 and stands beside the stone." On Hard, as asked on 2026-12-24, it is there on turn
+  // two and does nothing in it.
+  it.each([["regular", 1], ["hard", 2]] as const)("comes up in An Old Tunnel while the rock still stands, on %s with %i in the room on turn two, and pulls down her wall on turn three, once the rock has struck", (difficulty, two) => {
     const deck = Array.from({ length: 9 }, () => ({ card: kindId("wall"), upgraded: true, tier: 1 }));
-    let s = encounterState(game, { caseId: fightId(2), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
+    let s = encounterState(game, { caseId: fightId(2), difficulty, soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
     const line = () => read(s, game).enc.enemies.map((e) => String(e.enemy));
     const go = (row: string) => void (s = work(s, row, game).state);
     expect([line(), read(s, game).enc.turn]).toEqual([["delve_stone"], 1]);
     go("");
-    expect([line(), read(s, game).enc.turn]).toEqual([["delve_stone"], 2]);
-    go("");
+    expect([line(), read(s, game).enc.turn]).toEqual([["delve_stone", "delve_gnawer"].slice(0, two), 2]);
+    const early = read(s, game).enc.piles.hand[0]!.uid;
+    go(`${early}@0`);
+    expect(courseIn(s, game).built.map((b) => b.uid), "it does nothing on turn two").toContain(early);
     expect([line(), read(s, game).enc.turn]).toEqual([["delve_stone", "delve_gnawer"], 3]);
     expect(read(s, game).enc.enemies[1]!.intent?.hesitate).toBe(false);
-    const wall = read(s, game).enc.piles.hand[0]!.uid;
-    go(`${wall}@0`);
-    expect(courseIn(s, game).built.map((b) => b.uid)).not.toContain(wall);
+    go("");
+    expect(courseIn(s, game).built.map((b) => b.uid)).not.toContain(early);
   });
 
   it("says so", () => {

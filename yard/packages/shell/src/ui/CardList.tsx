@@ -54,6 +54,23 @@ export function listLay(room: Size, z: ListSizes, beside: 1 | 2): ListLay {
   return { card: { w: listed, h: Math.round(listed * z.tall) }, perRow, large: { w, h: Math.round(w * z.tall) }, side };
 }
 
+/** How wide a card stands that takes `n` places of its row: those and the gaps between them, and the whole row at the most. */
+export function spanned(lay: Pick<ListLay, "card" | "perRow">, z: Pick<ListSizes, "apart">, n = 1): number {
+  const k = Math.max(1, Math.min(n, lay.perRow));
+  return k * lay.card.w + (k - 1) * z.apart.x;
+}
+
+/** How many rows the cards stand in one after another, by the places each takes, `perRow` to a row. */
+export function rowsOf(places: readonly number[], perRow: number): number {
+  let rows = places.length === 0 ? 0 : 1, at = 0;
+  for (const n of places) {
+    const k = Math.min(n, perRow);
+    if (at + k > perRow) (rows++, (at = 0));
+    at += k;
+  }
+  return rows;
+}
+
 type Attrs = Readonly<Record<string, string>>;
 
 /** The control of a listed card, and what an arrow goes among: a button, or in a list that is only read the card itself, which the Tab key comes to. */
@@ -155,6 +172,8 @@ export function CardList<T>(props: {
   readonly draw: (t: T) => ReactNode;
   readonly lay: ListLay;
   readonly sizes: ListSizes;
+  /** How many places of its row a card takes, where one is wider than another (`spanned`); one where it is not given. */
+  readonly spans?: (t: T) => number;
   readonly tall: number;
   /** The list's name, for its cue that more is below. */
   readonly name: string;
@@ -172,12 +191,12 @@ export function CardList<T>(props: {
 }) {
   const { items, lay, sizes: z } = props, { ends = ENDS } = z;
   const list = useRef<HTMLDivElement | null>(null), held = useRef(false), up = (props.taken?.up ?? null) !== null;
-  const perRow = Math.max(1, Math.min(lay.perRow, items.length));
-  const scrolls = Math.ceil(items.length / perRow) * (lay.card.h + z.apart.y) + ends > props.tall;
+  const places = items.map((t) => props.spans?.(t) ?? 1), perRow = Math.max(1, Math.min(lay.perRow, places.reduce((a, n) => a + n, 0)));
+  const scrolls = rowsOf(places, perRow) * (lay.card.h + z.apart.y) + ends > props.tall;
   return (
     <div className="col" style={{ alignItems: "center", minHeight: 0, maxHeight: props.tall, flex: "none" }}>
       <div ref={list} onKeyDown={listArrows} {...props.attrs} {...(props.rests === true ? { onPointerLeave: () => props.point(null) } : {})} {...(props.holds === true ? { onPointerEnter: () => void (held.current = false) } : {})} style={{ padding: `0 ${ends}px ${ends}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
-        <div className="row" {...props.rows} style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: `${z.apart.y}px ${z.apart.x}px`, width: perRow * (lay.card.w + z.apart.x) - z.apart.x, paddingTop: z.apart.y }}>
+        <div className="row" {...props.rows} style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: `${z.apart.y}px ${z.apart.x}px`, width: spanned(lay, z, perRow), paddingTop: z.apart.y }}>
           {items.map((t) => (
             <span key={props.keyOf(t)} data-list-card="" {...props.place?.(t)} onPointerEnter={() => held.current || up || props.point(t)} onFocus={() => up || props.point(t)} {...(props.taken !== undefined && props.takes?.(t) !== false ? props.taken.on(props.keyOf(t)) : {})} {...(props.holds === true ? { onClick: () => (held.current = true, props.point(t)) } : {})} style={PLACE}>
               {props.draw(t)}

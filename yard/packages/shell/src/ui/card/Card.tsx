@@ -395,9 +395,12 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   );
 }
 
+/** What the shell's rarity corner is sized by: a face's width, and on one wider than tall its height, or the mark of a card three places wide stood as large as a third of it. */
+const cornerBy = (w: number, h: number): number => Math.min(w, h);
+
 /** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
-export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
-  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
+export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined, h = w): number {
+  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, cornerBy(w, h));
 }
 
 /** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says; in its parts where the game's cards have them (`CardSlots.sides`). */
@@ -427,7 +430,9 @@ export function RulesText(props: RulesProps) {
 /** Whether two names of a part are the same words, their numbers aside. */
 const sameWords = (was: string | undefined, now: string): boolean => was?.replace(/\d+/g, "#") === now.replace(/\d+/g, "#");
 
-type RulesProps = { readonly text: string; readonly size: number; readonly tips: Tipped; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined; /** Each change is written where it is (`CardFace.was.inPlace`). */ readonly inPlace?: boolean; /** `was` is the same card as it prints itself (`CardFace.was`'s `now`). */ readonly now?: boolean | undefined };
+/** How strongly what would come to nothing now is drawn: a sentence of a card's words, and its mark on a narrow face. */
+export const IDLE = 0.42;
+type RulesProps = { readonly text: string; readonly size: number; readonly tips: Tipped; /** The sentences of it that come to nothing now (`CardFace.idle`). */ readonly idle?: readonly string[] | undefined; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined; /** Each change is written where it is (`CardFace.was.inPlace`). */ readonly inPlace?: boolean; /** `was` is the same card as it prints itself (`CardFace.was`'s `now`). */ readonly now?: boolean | undefined };
 
 function SaidRules(props: RulesProps) {
   const { was, inPlace, now, ...rest } = props;
@@ -436,7 +441,26 @@ function SaidRules(props: RulesProps) {
     return movedIn(was, rest.text).map((p, i) => (p.by === null ? <PlainRules key={i} {...rest} text={p.text} /> : <span key={i} className="card-now" data-by={p.by}>{p.text}</span>));
   // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn.
   if (was !== undefined && was !== rest.text) return <NewRules {...rest} was={was} />;
-  return <PlainRules {...rest} />;
+  return <>{idleCut(rest.text, rest.idle ?? []).map((p, i) => (p.idle ? <span key={i} data-idle="" style={{ opacity: IDLE }}><PlainRules {...rest} text={p.text} /></span> : <PlainRules key={i} {...rest} text={p.text} />))}</>;
+}
+
+/** Rules text cut where one of its sentences that come to nothing now begins and ends (`CardFace.idle`); what stands in brackets in the text alone, a number of this moment, does not part them. */
+export function idleCut(text: string, idle: readonly string[]): readonly { readonly text: string; readonly idle: boolean }[] {
+  const escape = (w: string): string => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const at = idle.flatMap((says): readonly (readonly [number, number])[] => {
+    const m = new RegExp(says.split(" ").map((w) => w.split(/(?=[.,:]$)/).map(escape).join("(?: \\([^)]*\\))?")).join("(?: \\([^)]*\\))? ")).exec(text);
+    return m === null ? [] : [[m.index, m.index + m[0].length]];
+  }).sort((a, b) => a[0] - b[0]);
+  const out: { text: string; idle: boolean }[] = [];
+  let from = 0;
+  for (const [a, b] of at) {
+    if (a < from) continue;
+    if (a > from) out.push({ text: text.slice(from, a), idle: false });
+    out.push({ text: text.slice(a, b), idle: true });
+    from = b;
+  }
+  if (from < text.length || out.length === 0) out.push({ text: text.slice(from), idle: false });
+  return out;
 }
 
 /** The words with each change in its place: what it was, and what it is now after an arrow; words added stand alone in the new ink, words gone are struck through. */
@@ -1231,7 +1255,7 @@ function ShellCard(props: CardProps) {
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
   // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).
-  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
+  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={cornerBy(w, h)} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
   // The claim rides on the mark that shows it, the skin's own mark or the shell's; a card with no cost carries it by itself.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const costNow =
@@ -1290,7 +1314,7 @@ function ShellCard(props: CardProps) {
         <>
           {rarityMark}
           <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band === 0 ? pad - lastFoot : band + pad + OVER_FOOT, ...(lastFoot === 0 ? {} : { paddingBottom: lastFoot }), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots, h) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
               <span className="display" style={{ flex: ownRow ? "1 1 100%" : 1, minWidth: 0, ...(ownRow && f.upgraded ? { paddingLeft: 3 } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
                 <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
@@ -1319,7 +1343,7 @@ function ShellCard(props: CardProps) {
             <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(lastFoot === 0 ? {} : { marginBottom: -lastFoot, paddingBottom: lastFoot }), ...(props.wordsClear === undefined ? {} : { marginLeft: props.wordsClear[0], marginRight: props.wordsClear[1] }), ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
                 {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} now={f.was?.now === true} stopped={f.stopped === true} size={said.px} tips={props.tips ?? false} />}
-                {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} now={f.was?.now === true} size={said.px} tips={props.tips ?? false} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips ?? false} names={now.names} was={f.was?.text} now={f.was?.now === true} inPlace={f.was?.inPlace === true} />}
+                {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} now={f.was?.now === true} size={said.px} tips={props.tips ?? false} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips ?? false} names={now.names} was={f.was?.text} now={f.was?.now === true} inPlace={f.was?.inPlace === true} idle={f.idle} />}
               </div>
             </div>
           </div>
