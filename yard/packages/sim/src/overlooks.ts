@@ -5,7 +5,8 @@
 // As a turn begins it draws N of the things in front of it (0.5: one, every second turn on average), each as likely as any:
 //
 //   a card     of its hand, junk aside: the turn is planned as if that card were in the discard pile
-//   a button   of the game's own (a lever, a potion, a call): the turn is planned as if it could not be pressed
+//   a button   of the game's own (Last Train's sight, Pelagic's ink), whatever it is used on: the turn is planned as if it
+//              could not be pressed
 //   a foe's    move, as far as it does more than damage: a mark on its hits, a status, Block, somebody it calls. The damage
 //              is not overlooked, for every game's page adds up what the foes' turn will take. Two foes of a kind that show
 //              the same move are one thing
@@ -14,9 +15,9 @@
 //
 // What it overlooked it sees again
 //   as the next turn begins, which has a draw of its own
-//   when it would end its turn and nothing is left to do but what it overlooked: then a card that can be paid for lies there
-//       alone, and nobody ends a turn on that without a look. While anything else is left it does not look again: it has
-//       thought of that and let it be, and takes the rest for more of the same
+//   when it would end its turn and every card left that could still be played is one it overlooked: a card that can be paid
+//       for lies there alone, and nobody ends a turn on that without a look. While another is left it does not look again:
+//       it has thought of that one and let it be. A button is not looked for so
 //   when a choice on the screen names the card
 //   when the game refuses what it planned
 //
@@ -47,10 +48,13 @@ export function overlooksOf(said: string): number | null {
   return n > 0 ? n : null;
 }
 
+/** A button by its module and its own name alone, not by what it is used on: "act:fall ink". */
+const buttonOf = (key: string): string => /^act:\S+(?: \w+)?/.exec(key)?.[0] ?? key;
+
 /** The things in front of a player on a screen of a fight, each once. */
 export function inFront({ screen, legal }: Observation): readonly Thing[] {
   if (screen.view !== "encounter") return [];
-  const buttons = new Set(legal.flatMap(({ action }) => (action.t === "mech" ? [buttonKey(action)] : [])));
+  const buttons = new Set(legal.flatMap(({ action }) => (action.t === "mech" ? [buttonOf(buttonKey(action))] : [])));
   const moves = new Map<string, Thing>();
   for (const { enemy, intent, justIn } of screen.enemies) {
     if (justIn || intent === null || intent.hesitate || intent.parts.every((p) => p.part === "hit" && p.flags === undefined)) continue;
@@ -127,7 +131,7 @@ function lacking(game: Game, turn: number, things: readonly Thing[]): Game {
   const enemies = { ...game.content.enemies };
   for (const t of things) if (t.thing === "foe") enemies[t.foe] = damageAlone(enemies[t.foe]!, t);
   const told = { ...game, content: { ...game.content, enemies } };
-  return buttons.size === 0 ? told : withoutButtons(told, (es, button) => es.enc.turn === turn && buttons.has(button));
+  return buttons.size === 0 ? told : withoutButtons(told, (es, button) => es.enc.turn === turn && buttons.has(buttonOf(button)));
 }
 
 /** Players made on games that lack something, kept while there are few. */
@@ -174,8 +178,8 @@ export class Overlooks implements Bot {
       return this.inner.decide(obs, model);
     }
     if (made.action.t !== "endTurn") return own;
-    const left = this.leftToDo(legal, model, made.action.payload);
-    const isLeft = (t: Thing): boolean => (t.thing === "card" && left.has(t.card)) || (t.thing === "button" && left.has(t.button));
+    const left = this.cardsLeft(legal, model, made.action.payload);
+    const isLeft = (t: Thing): boolean => t.thing === "card" && left.has(t.card);
     if (left.size === 0 || things.filter(isLeft).length < left.size) return own;
     overlooked.sees(isLeft);
     return this.decide(obs, model);
@@ -186,7 +190,7 @@ export class Overlooks implements Bot {
     const cards = new Set(things.flatMap((t) => (t.thing === "card" ? [t.card] : [])));
     const others = things.filter((t) => t.thing !== "card");
     const buttons = new Set(others.flatMap((t) => (t.thing === "button" ? [t.button] : [])));
-    const legal = obs.legal.filter(({ action: a }) => !((a.t === "play" || a.t === "answer") && a.card !== null && cards.has(a.card)) && !(a.t === "mech" && buttons.has(buttonKey(a))));
+    const legal = obs.legal.filter(({ action: a }) => !((a.t === "play" || a.t === "answer") && a.card !== null && cards.has(a.card)) && !(a.t === "mech" && buttons.has(buttonOf(buttonKey(a)))));
     const bot = others.length === 0 ? this.inner : this.playerWithout(turn, others);
     return bot.decide({ ...obs, legal }, { ...model, sample: (k) => discarded(model.sample(k), cards) });
   }
@@ -201,20 +205,16 @@ export class Overlooks implements Bot {
     return bot;
   }
 
-  /** What could still be done in a turn that is about to end so: the cards that could be played, or be laid as it ends, and the buttons. */
-  private leftToDo(legal: readonly LegalAction[], model: PublicModel, payload: string): ReadonlySet<CardUid | string> {
-    const left = new Set<CardUid | string>();
-    for (const { action: a } of legal) {
-      if (a.t === "play") left.add(a.card);
-      if (a.t === "mech") left.add(buttonKey(a));
-    }
+  /** The cards that could still be played in a turn that is about to end so, or be laid as it ends. */
+  private cardsLeft(legal: readonly LegalAction[], model: PublicModel, payload: string): ReadonlySet<CardUid> {
+    const left = new Set(legal.flatMap(({ action }) => (action.t === "play" ? [action.card] : [])));
     const ends = (core as { readonly payloadsOf?: typeof core.payloadsOf }).payloadsOf?.(this.game);
     if (ends === undefined) return left;
     const laid = new Set(ends.cards(payload));
     const es = simIn(this.game, model.sample(0));
     for (const more of [...ends.menu(es), ...(ends.search.grow?.(es, payload) ?? [])]) {
       const cards = ends.cards(more);
-      if (cards.length > laid.size && [...laid].every((c) => cards.includes(c))) for (const c of cards) if (!laid.has(c)) left.add(c);
+      if (cards.length > laid.size && [...laid].every((c) => cards.includes(c))) for (const c of cards) left.add(c);
     }
     for (const c of laid) left.delete(c);
     return left;
