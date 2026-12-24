@@ -53,9 +53,10 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
  * What each hit of the Doorman's second form grows by on Hard, in the ways he comes that have a number of their own; his
  * first form has the room's in all three (`HARD_BLOW`). 2026-12-24: at the chains a strong deck blocked his first hit, his
  * door swung back, and he was shut in before his second. The others took two to five hits, and in nearly every fight the bars
- * held to the end. So it is his hits that grow, and not his nerve or SCP-2317's push: 8 each, where the room's is 3.
+ * held to the end. So it is his hits that grow, and not his nerve or SCP-2317's push: 6 each, where the room's is 3. At 8
+ * he ended four more of the same twenty decks.
  */
-const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 8 };
+const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 6 };
 /** The same for the front gate's own data. */
 export const risenBlowOf = (way: GateWay): Pick<GateData, "blow"> => (RISEN_BLOW[way] === undefined ? {} : { blow: RISEN_BLOW[way]! });
 
