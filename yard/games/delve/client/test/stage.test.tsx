@@ -21,6 +21,7 @@ import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DA
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
+import { GILT, giltAt } from "../skin/gilded.ts";
 import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
 import { REST } from "../skin/wren.ts";
 import { takeBeds } from "../skin/quiet.ts";
@@ -629,14 +630,14 @@ describe("the King in gold in the replay", () => {
 
   it("has gold knocked off him by each hit too small, goes to her and strikes, and hangs more on", () => {
     const all = beats(he("Two Blows", ["pick", "pick"], 24));
-    expect(own(all, "gold-")).toEqual([[GOLD_CHIPS, 19], [GOLD_CHIPS, 14], [GOLD_GILDS, 14 + GOLD.each[0]]]);
+    expect(own(all, "gold-")).toEqual([[GOLD_CHIPS, giltAt(19, 24)], [GOLD_CHIPS, giltAt(14, 24)], [GOLD_GILDS, giltAt(14 + GOLD.each[0], 24 + GOLD.each[0])]]);
     expect(all.filter((b) => b.beat === "own" && b.move === STOPPED)).toHaveLength(2);
     expect(all.flatMap((b) => (b.beat === "attack" && b.who !== HERO ? [b.swing] : []))).not.toContain("sweep");
   });
 
   it("has his gold back on him in her Work where it takes him to a notch, and crashes down for his Great Blow", () => {
     const all = beats(he("The Great Blow", ["pick"], 1, { hp: GOLD.hp[0] - GOLD.hp[0] / GOLD.parts + 1 }, 40));
-    expect(own(all, "gold-")).toEqual([[GOLD_PATCHED, 40], [GOLD_GILDS, 40 + GOLD.each[0]]]);
+    expect(own(all, "gold-")).toEqual([[GOLD_PATCHED, GILT.length], [GOLD_GILDS, GILT.length]]);
     expect(own(all, "king-")).toEqual([[KING_CRASHES, null]]);
   });
 });
