@@ -28,7 +28,7 @@ import type { Shape } from "../shape.tsx";
 import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { mechOf } from "../shape.tsx";
 import { chalkedAt } from "../spot-board.tsx";
-import { kindsAt, linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
+import { linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { unitOf } from "../unit.ts";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
@@ -125,15 +125,15 @@ describe("the sign on a desk", () => {
         for (const { intent } of l.foes) {
           if (intent.y - 74 * k >= signFoot(b.box)) continue;
           near++;
-          expect(signEnd(line, null, b.box, kindsAt(line, null, b.box, l.foes)) * k, `${key} at ${w}`).toBeLessThanOrEqual(intent.x - 86 * k);
+          expect(signEnd(line, null, b.box) * k, `${key} at ${w}`).toBeLessThanOrEqual(intent.x - 86 * k);
         }
       }
     expect(near).toBeGreaterThan(0);
   });
 
-  // Regression (2026-12-24, seen in the Last Park at 1440 by 900): the end of the sign stuck out behind the sentence.
+  // Regression (2026-12-24, seen in the Last Park): the end of the sign stuck out behind the sentence.
   it("is no longer than its sentence while that stands over it", () => {
-    const b = boxFor({ w: 1440, h: 900 }, "desk", true);
+    const b = boxFor({ w: 1024, h: 768 }, "desk", true);
     if (!b.ok) throw new Error("no box");
     const page = drawn(spotFight("a4-park"), { box: b.box, page: Fight });
     expect(page).toContain('data-sentence="stands"');

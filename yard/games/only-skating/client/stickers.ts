@@ -62,6 +62,14 @@ export function cutLine(kinds: readonly Kind[], w: number, h: number): string {
   return `M${top.join(" L")} L${num(w)} ${num(h - r)} Q${num(w)} ${num(h)} ${num(w - r)} ${num(h)} L${num(r)} ${num(h)} Q0 ${num(h)} 0 ${num(h - r)} Z`;
 }
 
+/** How far down a cut's edge lies `x` along it (0 to 1), in shares of the sticker's width. */
+export function cutAt(kinds: readonly Kind[], x: number): number {
+  const top = topOf(kinds), i = top.findIndex((p) => p[0] >= x);
+  if (i <= 0) return Math.max(0, top.at(i)![1]);
+  const [a, b] = [top[i - 1]!, top[i]!];
+  return Math.max(0, a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0] || 1));
+}
+
 /** How far down a cut's right corner lies, in shares of the sticker's width: what stands in that corner stands under it. */
 export const cutCorner = (kinds: readonly Kind[]): number => Math.max(0, topOf(kinds).at(-1)![1]);
 

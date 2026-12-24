@@ -449,9 +449,9 @@ export const PROOFS: Proofs = {
   },
   "plate-by-felling": {
     says: "no",
-    shows: "each man blocked whole takes the answer's number off the Wagon; a man felled takes nothing off it but what is left of the landing; a man half blocked takes nothing",
+    shows: "each man blocked whole takes the answer's number off the Wagon's health, whatever Block it has; a man felled takes nothing off it but what is left of the landing; a man half blocked takes nothing",
     run: (a) => {
-      const [regular, hard] = /: (\d+) off the Wagon each time, (\d+) on Hard/.exec(a)!.slice(1).map(Number) as [number, number];
+      const [regular, hard] = /loses (\d+) health, (\d+) on Hard/.exec(a)!.slice(1).map(Number) as [number, number];
       for (const [is, n] of [[false, regular], [true, hard]] as const) {
         const s = room("a1-boss", { hard: is });
         const lost = (x: GameState): number => his(s, "pay_wagon").maxHp - his(x, "pay_wagon").hp;
@@ -459,6 +459,8 @@ export const PROOFS: Proofs = {
         expect(lost(rides(blockIs(s, 9999)))).toBe(2 * n);
         expect(lost(rides(blockIs(s, closing + blow)))).toBe(n);
         expect(lost(rides(blockIs(s, closing + blow - 1)))).toBe(0);
+        const shut = edit(game, blockIs(s, 9999), (es) => void (es.enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!.block = 500));
+        expect([lost(rides(shut)), his(rides(shut), "pay_wagon").block >= 500]).toEqual([2 * n, true]);
         const [one, two] = foeHp(s) as [number, number];
         expect(lost(lands(lined(blockIs(s, 9999), one)))).toBe(n);
         expect(lost(lands(lined(blockIs(s, 9999), one + two)))).toBe(0);
@@ -474,6 +476,19 @@ export const PROOFS: Proofs = {
       const moves = (k: CardKey): number => trickOf(plays(edit(game, s, (es) => void (es.enc.player.energy = 9)), [k])).n - trickOf(s).n;
       expect((["ollie", "brace", "hair_trigger"] as const).map(moves)).toEqual([0, 0, 0]);
       expect((["kickflip", "fifty_fifty", "three_sixty"] as const).map(moves)).toEqual([1, 1, 1]);
+    },
+  },
+  "clock-land-or-ride": {
+    says: "fact",
+    shows: "at eight o'clock a landing and a ride cost her the same health, the hour on Hard and half of it on Regular; the landing's multiplier has 8 more for it, the hand is at one after it, and still at eight after the ride",
+    run: () => {
+      for (const [hard, costs] of [[true, 8], [false, 4]] as const) {
+        const up = plays(edit(game, room("a1-clock", { hard, block: 50 }), (es) => void (es.enc.turn = 2)), ["kickflip"]), { spot } = lineIn(game, up);
+        const s = marked(up, { spot: { ...spot, trick: { ...spot.trick!, n: 8 } } });
+        const [landed, rode] = [lands(s), rides(s)];
+        expect([landed, rode].map((x) => [hp(s) - hp(x), trickOf(x).n])).toEqual([[costs, 1], [costs, 8]]);
+        expect(viewOf(s).lands[0]!.landing.parts.find((p) => p.what === "hour")?.adds).toBe(8);
+      }
     },
   },
   "pot-too-small": {

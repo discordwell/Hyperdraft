@@ -33,7 +33,7 @@ import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, 
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotMark, SpotPay, SpotShape } from "../mechanics/types.ts";
+import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Bill } from "./bill.ts";
@@ -145,6 +145,8 @@ export type End = {
   readonly over?: readonly { readonly uid: number; readonly n: number }[];
   /** Those who lose their turn by it, by uid; absent where nobody does. */
   readonly stops?: readonly number[];
+  /** What some of them do in their turn after it that her Block has them do (`EndPrice.signs`, `LandPrice.signs`). */
+  readonly signs?: readonly SpotSign[];
   /**
    * Their turn after this end, as the step went: the health she is down (their hits, the closing-in hit, a wipe-out), what
    * her Block took (`blocked`), the
@@ -363,9 +365,6 @@ export function offerOf(o: Observation | null): readonly HubView[] {
   const s = o?.screen as { readonly hub?: readonly HubView[] } | undefined;
   return (s?.hub ?? []).filter((h) => readHub(h.key as string) !== null);
 }
-
-/** The kinds a bar holds four or more of: each an Ultimate as it lands (LN509), in `KINDS` order. */
-export const ultimatesOn = (bar: BarRead, at = 4): Kind[] => KINDS.filter((k) => bar[k] >= at);
 
 // ---- the stage's figures, the page's zones, drops, controls and numbers -----------------------------------------------
 
@@ -634,7 +633,7 @@ export const GLYPHS = [
   // a hit that takes coin too, and one for every trick she played
   "hit_coin", "penance",
   // what a place's rule does, on its sign (spot-sign.tsx): he doesn't hit her, it hits them, the fight is over, nobody else comes, no trick goes here
-  "spares", "strikes", "over", "nobody", "no-trick",
+  "spares", "strikes", "over", "nobody", "no-trick", "heavier",
   // the line that cannot land yet
   "no-land", "no-ride",
   // the map: each kind of stop, and each spot's shape
