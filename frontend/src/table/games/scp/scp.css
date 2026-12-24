@@ -691,10 +691,21 @@
 .scp-ashes { position: absolute; right: 5%; bottom: 17%; display: flex; }
 .scp-ashes > span, .scp-spread > span { width: calc(150 * var(--u)); margin-left: calc(-34 * var(--u)); rotate: calc((var(--i) - 1) * 4deg); animation: scp-rise calc(.24s * var(--k, 1)) calc(var(--words, 0s) + var(--i) * .06s) both; }
 .scp-ashes .scp-card { animation: scp-ash calc(1.3s * var(--k, 1)) calc(var(--ashes, 0s) + var(--i) * .08s) ease-in both; }
+.scp-reveal-came { display: flex; flex-wrap: wrap; gap: calc(12 * var(--u)); }
 .scp-ashes > span, .scp-spread > span { position: relative; }
 .scp-fire { position: absolute; inset: 0; pointer-events: none; animation: scp-fire-down calc(1.3s * var(--k, 1)) calc(var(--ashes, 0s) + var(--i) * .08s) ease-in both, scp-fire-lit calc(1.3s * var(--k, 1)) calc(var(--ashes, 0s) + var(--i) * .08s) both; }
 .scp-fire::before { content: ''; position: absolute; left: -9%; right: -9%; top: calc(-27 * var(--u)); height: calc(54 * var(--u)); background: radial-gradient(closest-side, #fff6d2, #ffb347 34%, rgb(255 84 24 / .75) 58%, rgb(255 40 10 / 0)); }
 .scp-fire > i { position: absolute; left: calc(var(--x) * 1%); top: 0; width: calc(6 * var(--u)); aspect-ratio: 1; border-radius: 50%; background: #ffc46a; animation: scp-ember .5s calc(var(--at) * 1s) linear infinite backwards; }
+/* the thieves' purse: it hangs there, its seam gives, and what is taken lies on the floor */
+.scp-pouch { --w: calc(var(--wide) * var(--u)); position: absolute; right: 13%; top: 0; width: var(--w); aspect-ratio: 200 / 330; animation: scp-hangs calc(420ms * var(--k)) var(--words) cubic-bezier(.2, .9, .3, 1.25) backwards; }
+.scp-pouch > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 calc(8 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / .6)); }
+.scp-pouch svg path { fill: #17120f; stroke: #efe9d8; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+.scp-pouch svg :is(.scp-pouch-cord, .scp-pouch-tie) { fill: none; }
+.scp-pouch-bag { transform-box: fill-box; transform-origin: 50% 0; scale: var(--slack) calc(1.14 - .14 * var(--slack)); animation: scp-empties calc(var(--falls) * 1.3) var(--spills) cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.scp-pouch svg .scp-pouch-seam { fill: #ff8a4a; stroke: #17120f; stroke-width: 3; animation: scp-gives .06s var(--spills) step-end backwards; }
+.scp-pouch > b { position: absolute; left: 0; right: 0; top: 57%; text-align: center; color: #fff8e6; font-size: calc(var(--w) * .34); line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.scp-spilt { --s: calc(var(--w) * .27); --lies: calc(var(--drop) * 1px - var(--up) * var(--s) * .5); position: absolute; left: calc(50% - var(--s) / 2); top: 88%; width: var(--s); height: var(--s); translate: calc(var(--x) * var(--w)) 0; transform: translateY(var(--lies)) scaleY(.5) rotate(calc(var(--turns) * 1turn)); animation: scp-strays calc(var(--falls) * .7) var(--at) linear backwards, scp-spills var(--falls) var(--at) backwards; }
+.scp-spilt .scp-sign { display: block; width: 100%; height: 100%; color: #4a2f06; background: #f2b632; border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--s) * .07) #ffe08a; }
 .scp-spread { position: absolute; z-index: 21; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .scp-spread > span { animation-delay: calc(var(--i) * .05s); }
 /* out of the hand, and the fire goes down it: all of it in the beat's own time */
@@ -724,6 +735,15 @@
 @keyframes scp-looms {
   0% { transform: scale(1.24); animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 12% { transform: scale(1.03); animation-timing-function: linear; }
   44% { transform: scale(1.07); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 49% { transform: scale(1.25) translate(0, 1.6%) rotate(.5deg); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+@keyframes scp-hangs { from { translate: 0 -105%; } }
+@keyframes scp-empties { from { scale: 1; } 18% { scale: 1.08 1.06; } }
+@keyframes scp-gives { from { visibility: hidden; } }
+@keyframes scp-strays { from { translate: 0 0; } }
+@keyframes scp-spills {
+  0% { visibility: hidden; transform: none; } 1% { visibility: visible; transform: none; animation-timing-function: cubic-bezier(.5, .05, .95, .6); }
+  60% { transform: translateY(var(--lies)) scaleY(.8) rotate(calc(var(--turns) * .75turn)); animation-timing-function: cubic-bezier(.1, .5, .5, 1); }
+  78% { transform: translateY(calc(var(--lies) - var(--s) * (.4 + var(--up)))) scaleY(.7) rotate(calc(var(--turns) * .9turn)); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+}
   60% { transform: scale(1.15) translate(0, .6%); animation-timing-function: linear; } 100% { transform: scale(1.19) translate(0, .6%); }
 }
 @keyframes scp-lunges { /* against the shutters, as they fall */
@@ -905,7 +925,9 @@
 .scp[data-phone] .scp-asks { padding-right: calc(10 * var(--u)); max-width: calc(380 * var(--u)); width: max-content; top: calc(6 * var(--u)); }
 .scp[data-phone] .scp-asks > span { width: calc(40 * var(--u)); }
 .scp[data-phone] .scp-asks > .scp-card-n, .scp[data-phone] .scp-asks > .scp-mark { width: auto; font-size: calc(22 * var(--u)); }
-@media (prefers-reduced-motion: reduce) { .scp-tear { display: none; } .scp-reveal { animation: none; } .scp-fire { display: none; } :is(.scp-ashes, .scp-spread[data-burning]) .scp-card { animation: none; filter: sepia(.6) brightness(.8); } }
+@media (prefers-reduced-motion: reduce) { .scp-tear { display: none; } .scp-reveal { animation: none; } .scp-fire { display: none; } :is(.scp-ashes, .scp-spread[data-burning]) .scp-card { animation: none; filter: sepia(.6) brightness(.8); } :is(.scp-pouch, .scp-pouch-bag, .scp-pouch-seam, .scp-spilt) { animation: none !important; } }
+.scp[data-phone] .scp-reveal-came { gap: calc(6 * var(--u)); }
+.scp[data-phone] .scp-pouch { right: 9%; }
 
 /* what one of your lies would burn, and the cards of theirs you have seen */
 .scp-bait { display: inline-flex; align-items: center; gap: .16em; pointer-events: auto; font-size: calc(40 * var(--u)); opacity: .85; }
