@@ -88,8 +88,9 @@ function useWay(store: Store, page: { readonly current: HTMLElement | null }): r
   useEffect(
     () =>
       wayIn(store).heard(() => {
-        if (wayIn(store).get() === "comes" && door.current) sound("door");
-        door.current = false;
+        const now = wayIn(store).get();
+        if (now === "comes" && door.current) sound("door");
+        if (now !== "outside") door.current = false;
       }),
     [store],
   );
