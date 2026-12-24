@@ -211,7 +211,7 @@ export const PROOFS: Proofs = {
   },
   "ran-in-alone": {
     says: "fact",
-    shows: "A moth, and no card aimed at it: Go Viral's Loud 4 twice runs it in, Echo's 3 on every loose thing three times does, and Cold Spot's Chills do on the turns after. Short of its nerve it stays loose. Of three moths, two that nobody has frightened go in behind the one that runs.",
+    shows: "A moth, and no card aimed at it: Go Viral's Loud 4 twice runs it in, Echo's 3 on every loose thing three times does, and Cold Spot's Chills do on the turns after. Under Found Footage and The Stick of Chalk a Duck as the first card does. Short of its nerve it stays loose. Of three moths, two that nobody has frightened go in behind the one that runs.",
     plays: [
       { setup: TENANT([...many(2, "Viral", "go_viral"), ...many(3, "Duck", "duck")]), script: [play("Viral1"), now(...thing(0, { fright: 4, inCage: false })), play("Viral2"), now(...thing(0, { fright: 8, inCage: true }))] },
       { setup: TENANT([...many(3, "Horn", "air_horn"), ...many(2, "Duck", "duck")]), script: [play("Horn1"), play("Horn2"), now(...thing(0, { fright: 6, inCage: false })), play("Horn3"), now(...thing(0, { fright: 9, inCage: true }))] },
@@ -220,6 +220,8 @@ export const PROOFS: Proofs = {
         script: [play("Duck1"), play("Duck2"), play("Cold1"), play("Cold2"), now(...thing(0, { inCage: false })), end(), play("Duck4"), now(...thing(0, { inCage: false })), end(), now(...thing(0, { inCage: false })), play("Duck9"), now(...thing(0, { inCage: true }))],
       },
       { setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, [...many(2, "Surprise", "surprise"), ...many(3, "Duck", "duck")]), script: [play("Surprise1", "M1"), play("Surprise2", "M1"), now(...[1, 2].flatMap((n) => thing(n, { fright: 2, inCage: true })))] },
+      // Its five Chills are Found Footage's, and the 3 after them is The Stick of Chalk's.
+      { setup: { ...TENANT(DUCKS(5)), relics: [trophyId("found_footage"), trophyId("chalk")] }, script: [play("Duck1"), now(...thing(0, { fright: 8, inCage: true }))] },
     ],
   },
   "caged-hurt": {

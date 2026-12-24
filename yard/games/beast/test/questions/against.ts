@@ -93,6 +93,12 @@ async function pageOf(): Promise<(s: GameState) => Pressed> {
   const { Session } = (await loadClientPart<{ readonly Session: ShellSession }>(m, shell)).part;
   return (s) => Session.fixture({ id: "beast", ns: "beast", engine }, s, NEW_PROFILE);
 }
+/** The same run on this difficulty, which is how far UNDO goes. */
+const on = (s: GameState, difficulty: Difficulty): GameState => {
+  const as = cloneState(s);
+  Object.assign(as.run, { difficulty });
+  return as;
+};
 /** The key that plays the hand's card of a kind, on a thing by its place. */
 function keyOf(s: GameState, kind: KindKey, at?: number): string {
   const uid = inFight(s).piles.hand.map((h) => h.uid).find((u) => s.run.deck[u]!.card === kindId(kind));
@@ -241,60 +247,67 @@ export const PROOFS: Proofs = {
   },
   "undo-grey": {
     says: "fact",
-    shows: "On the page's own session: a Surprise! and a Duck after it can both be taken back. After an Encore, which draws a card, nothing can, the Surprise! before it neither. The same with a Slam the Door that lets the next one of the room in, where one that lets nobody in can be taken back.",
+    shows: "On the page's own session, after a Duck: an Encore, which draws a card; a Slam the Door that lets the next one of the room in; a Surprise! on a clerk that hides; a Slam the Door that ends the fight; and a second card against the Grey Man, for which one of three left goes. On Hard not one can be taken back, nor the Duck before it. On Regular each can, and the Duck. A Slam that lets nobody in and ends nothing can be taken back on both.",
     run: async () => {
       const page = await pageOf();
-      const s = room("moths", ["surprise", "surprise", "encore", "duck"]);
-      const plain = page(s);
-      expect(plain.act(keyOf(s, "surprise", 0)).ok).toBe(true);
-      expect(plain.act(keyOf(s, "duck")).ok).toBe(true);
-      expect([plain.undoDepth(), plain.undo(), plain.undo(), plain.undoDepth()]).toEqual([2, true, true, 0]);
-      const drew = page(s);
-      drew.act(keyOf(s, "surprise", 0));
-      expect(drew.undoDepth()).toBe(1);
-      expect(drew.act(keyOf(s, "encore")).ok).toBe(true);
-      expect([drew.undoDepth(), drew.undo()]).toEqual([0, false]);
-      // The next one of the room comes in through the door a card shut.
-      const more = edit(room("catcher", ["duck", "slam"]), (es, cage) => {
-        putIn(es, cage, es.enc.enemies[0]!.uid);
-        cage.bars = 9;
-      }, game);
-      const came = page(more);
-      came.act(keyOf(more, "duck"));
-      expect(came.undoDepth()).toBe(1);
-      expect(came.act(keyOf(more, "slam")).ok).toBe(true);
-      expect(came.undoDepth()).toBe(0);
-      const alone = edit(room("moths", ["duck", "slam"]), (es, cage) => {
-        putIn(es, cage, es.enc.enemies[0]!.uid);
-        cage.bars = 9;
-      }, game);
-      const shut = page(alone);
-      expect(shut.act(keyOf(alone, "slam")).ok).toBe(true);
-      expect([shut.undoDepth(), shut.undo()]).toEqual([1, true]);
+      const caged = (key: string): GameState =>
+        edit(room(key, ["duck", "slam"]), (es, cage) => {
+          putIn(es, cage, es.enc.enemies[0]!.uid);
+          cage.bars = 9;
+        }, game);
+      const news: readonly (readonly [GameState, KindKey, number?])[] = [
+        [room("moths", ["duck", "encore"]), "encore"],
+        [caged("catcher"), "slam"],
+        [room("a2_filing", ["duck", "surprise"]), "surprise", 0],
+        [caged("tenant"), "slam"],
+        [room("boss", ["duck", "take_cover"]), "take_cover"],
+      ];
+      const depths = (s: GameState, kind: KindKey, at: number | undefined, difficulty: Difficulty) => {
+        const p = page(on(s, difficulty));
+        expect(p.act(keyOf(s, "duck")).ok).toBe(true);
+        expect(p.undoDepth()).toBe(1);
+        expect(p.act(keyOf(s, kind, at)).ok).toBe(true);
+        return [p.undoDepth(), p.undo()];
+      };
+      for (const [s, kind, at] of news) {
+        expect(depths(s, kind, at, "hard"), kind).toEqual([0, false]);
+        expect(depths(s, kind, at, "regular"), kind).toEqual([2, true]);
+      }
+      for (const difficulty of ["regular", "hard"] as const) expect(depths(caged("moths"), "slam", undefined, difficulty)).toEqual([2, true]);
     },
   },
-  "undo-only-cards": {
-    says: "no",
-    shows: "A Duck can be taken back; the turn ended after it can't, nor can the Duck then. A card taken after a fight, a tray bought in the Shop and a card taken out there can't either.",
+  "undo-end-turn": {
+    says: "fact",
+    shows: "On Regular a turn ended, the fight won, the card taken after it and the way to the next stop are taken back one by one, and the page is what it was at the start; the boss of Act 1 beaten ends it. On Hard the turn ended stands, and so does a stop once he sets out. A card taken after a fight, a tray bought and a card taken out in the Shop can be taken back there; the trophy of a Hard fight, with the cards after it still unseen, can't.",
     run: async () => {
       const page = await pageOf();
-      const s = room("moths", ["duck"]);
-      const p = page(s);
-      p.act(keyOf(s, "duck"));
-      expect(p.undoDepth()).toBe(1);
-      expect(p.act("endTurn:press").ok).toBe(true);
-      expect([p.undoDepth(), p.undo()]).toEqual([0, false]);
-      const after = (from: GameState, is: (a: Action) => boolean): number => {
-        const at = page(from);
-        expect(at.act(legalActions(game, from).find((l) => is(l.action))!.key).ok).toBe(true);
-        return at.undoDepth();
+      const walk = (from: GameState, ...is: readonly ((a: Action) => boolean)[]) => {
+        const p = page(from) as Pressed & { readonly obs: () => unknown };
+        const before = JSON.stringify(p.obs());
+        let s = from;
+        for (const which of is) {
+          expect(p.act(legalActions(game, s).find((l) => which(l.action))!.key).ok).toBe(true);
+          s = take(s, which);
+        }
+        const depth = p.undoDepth();
+        while (p.undo());
+        return { depth, back: JSON.stringify(p.obs()) === before };
       };
-      expect(after(won(onto("fight")), (a) => a.t === "takeCard")).toBe(0);
-      const shop = onto("shop", (run) => void (run.gold = 200));
-      expect(after(shop, (a) => a.t === "removeCard")).toBe(0);
+      const ends = (a: Action): boolean => a.t === "endTurn" && a.payload === "press";
+      const [takes, goes] = (["takeCard", "travel"] as const).map((t) => (a: Action): boolean => a.t === t) as [(a: Action) => boolean, (a: Action) => boolean];
+      const caught = allIn(onto("fight"));
+      expect(walk(caught, ends, takes, goes)).toEqual({ depth: 3, back: true });
+      expect(walk(onto("fight"), ends, ends)).toEqual({ depth: 2, back: true });
+      expect(walk(allIn(atBoss(1, HP)), ends)).toEqual({ depth: 0, back: false });
+      expect(walk(on(onto("fight"), "hard"), ends)).toEqual({ depth: 0, back: false });
+      const paid = on(won(onto("fight")), "hard");
+      expect(walk(paid, takes)).toEqual({ depth: 1, back: true });
+      expect(walk(paid, takes, goes).depth).toBe(0);
+      expect(walk(on(won(onto("hard")), "hard"), (a) => a.t === "takeRelic").depth).toBe(0);
+      const shop = on(onto("shop", (run) => void (run.gold = 200)), "hard");
       const buys = legalActions(game, shop).filter((l) => l.action.t.startsWith("buy"));
       expect(buys.length).toBeGreaterThan(0);
-      for (const b of buys) expect(after(shop, (a) => JSON.stringify(a) === JSON.stringify(b.action)), b.key).toBe(0);
+      for (const is of [(a: Action) => a.t === "removeCard", ...buys.map((b) => (a: Action) => JSON.stringify(a) === JSON.stringify(b.action))]) expect(walk(shop, is)).toEqual({ depth: 1, back: true });
     },
   },
   "undo-card": {
@@ -303,7 +316,7 @@ export const PROOFS: Proofs = {
     run: async () => {
       const page = await pageOf();
       for (const difficulty of ["regular", "hard"] as const) {
-        const s = edit(room("moths", ["duck", "take_cover", "put_up_bars", "surprise", "wait_for_it"]), (es) => void Object.assign(es.run, { difficulty }), game);
+        const s = on(room("moths", ["duck", "take_cover", "put_up_bars", "surprise", "wait_for_it"]), difficulty);
         const p = page(s) as Pressed & { readonly obs: () => unknown };
         const before = JSON.stringify(p.obs());
         for (let round = 0; round < 3; round++) {

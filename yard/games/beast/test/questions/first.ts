@@ -276,7 +276,7 @@ export const PROOFS: Proofs = {
       first.settleNow();
       expect([fight(first).view, fight(first).turn]).toEqual(["encounter", 1]);
       const again = open();
-      expect(shown(again)).toMatch(/data-control="continue"(?:(?!<\/button>)[\s\S])*?>CONTINUE</);
+      expect(shown(again)).toMatch(/data-control="continue"(?:(?!<\/button>)[\s\S])*?>Continue</);
       expect(again.continueRun()).toBe(true);
       expect(again.getSnapshot().obs).toEqual(first.getSnapshot().obs);
     },
@@ -389,7 +389,7 @@ export const PROOFS: Proofs = {
   // ---- the words ----------------------------------------------------------------------------------------------------------
   "hype-spent": {
     says: "fact",
-    shows: "With 4 Hype, Worth the Hype and Crowd Barrier leave the 4, and The Big Reveal, Cool Down and Premiere Night each leave none. No other card says it spends Hype, and each of them, played at 4 Hype, leaves 4 or more.",
+    shows: "With 4 Hype, Worth the Hype and Crowd Barrier leave the 4, and The Big Reveal, Cool Down and Premiere Night each leave none. With Confetti Cannon each of the three leaves 2. No other card says it spends Hype, and each of them, played at 4 Hype, leaves 4 or more.",
     plays: (
       [
         ["unboxing", "Big", 4],
@@ -397,8 +397,11 @@ export const PROOFS: Proofs = {
         ["big_reveal", null, 0],
         ["cool_down", null, 0],
         ["premiere", "Big", 0],
-      ] as const
-    ).map(([card, on, left]) => ({ setup: fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), c("Card", card), DUCK, ...S(2)]), script: [play("Shot"), now(hype(4)), play("Card", on), now(hype(left))] })),
+        ["big_reveal", null, 2, ["confetti"]],
+        ["cool_down", null, 2, ["confetti"]],
+        ["premiere", "Big", 2, ["confetti"]],
+      ] as readonly (readonly [KindKey, string | null, number, (readonly TrophyKey[])?])[]
+    ).map(([card, on, left, relics = []]) => ({ setup: fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), c("Card", card), DUCK, ...S(2)], { relics }), script: [play("Shot"), now(hype(4)), play("Card", on), now(hype(left))] })),
     run: () => {
       const spend = Object.values(game.content.cards).filter((x) => /spend/i.test(cardTextAt({ game, combat: null }, x, 0)));
       expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS)].sort());

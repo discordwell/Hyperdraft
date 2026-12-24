@@ -27,6 +27,7 @@ import { THINGS } from "../content/things.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { DREAD_TROPHY } from "../mechanics/cage/ops/dread.ts";
+import { GIVEAWAY_TROPHIES } from "../mechanics/cage/ops/giveaway.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
 import { CAGE_POOL } from "../mechanics/cage/tuning.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
@@ -85,7 +86,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "ran-in-alone",
       q: "Why did a thing run into the cage when I didn't aim at it?",
-      a: "A thing you didn't aim at runs into the cage when other Fright breaks it: a card's Loud, a card that frightens every loose thing, or its Chills. A few things run in with another, and each says so on it.",
+      a: "A thing you didn't aim at runs into the cage when other Fright breaks it: a card's Loud, a card that frightens every loose thing, a trophy, or its Chills. A few things run in with another, and each says so on it.",
       also: ["Why did it run in on its own?", "Why did the other one go in the cage?"],
     },
     {
@@ -337,7 +338,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-spent",
       q: "Do I lose my Hype when a card uses it?",
-      a: `Only when the card says it spends it: ${listedAnd(saying(...SPENDS))} spend all of it. ${cardName("unboxing")}, ${cardName("crowd_barrier")} and the others count it and leave it.`,
+      a: `Only when the card says it spends it: ${listedAnd(saying(...SPENDS))} spend all of it. ${cardName("unboxing")}, ${cardName("crowd_barrier")} and the others count it and leave it. With the trophy ${trophy("confetti")}, the cards that spend it spend half.`,
       also: [`Does ${cardName("crowd_barrier")} spend my Hype?`, `Does ${cardName("unboxing")} use up the Hype?`, "Why is my Hype gone?"],
     },
     {
@@ -523,20 +524,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-card",
       q: "Can I undo a card I played?",
-      a: "Yes. UNDO takes back the last card you played in a fight, and then the one before it. It costs nothing, there is no limit to it, and it works the same on Hard.",
+      a: "Yes. UNDO takes back the last thing you did, and then the one before it. It costs nothing and there is no limit to it. On Hard it stops at a card that showed you something new.",
       also: ["Can I undo?", "Is there an undo?", "Can I undo on Hard too?", "Is UNDO free?", "How do I undo?"],
     },
     {
       id: "undo-grey",
       q: "Why can't I undo my last card?",
-      a: "UNDO can't take back a card that drew you another one or let a new thing in. The cards you played before it stay played too.",
+      a: "On Hard, a card that showed you something new stays played, and so does all you did before it. It drew a card, let a new thing in, found a hiding thing, won the fight, or cost you a card taken at random. On Regular you can take back any card.",
       also: ["UNDO is greyed out", "Undo doesn't work after I drew a card", "Why can't I take that back?"],
     },
     {
-      id: "undo-only-cards",
+      id: "undo-end-turn",
       q: "Can I take back END TURN?",
-      a: "No. UNDO takes back only cards you play in a fight. A turn you ended, a tray you bought and a card you picked stay as they are.",
-      also: ["I ended my turn by mistake", "Can I undo something I bought?", "Can I undo the card I picked after a fight?"],
+      a: "On Regular UNDO goes back over ended turns, whole fights and stops, as far as the last act boss you beat. On Hard an ended turn stands. What you bought or picked there can be taken back until you set out for the next stop, unless it showed you something new. Hold UNDO to see the whole way back.",
+      also: ["I ended my turn by mistake", "Can I undo something I bought?", "Can I undo the card I picked after a fight?", "How far back does UNDO go?", "Can I undo a whole fight?"],
     },
     {
       id: "hand-left",
@@ -701,7 +702,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "used-self",
       q: "Does a card count itself when it is used up?",
-      a: `No. It counts the cards used up before it, and the one you give up as you play it. If ${cardName("gift_card")}+ is the first card you use up, it gives its ${betterBlock("gift_card")} Block and no more.`,
+      a: `No. It counts the cards used up before it, and the one you give up as you play it. If ${cardName("gift_card")}+ is the first card you use up, it gives its ${betterBlock("gift_card")} Block and no more. With the trophy ${trophy("must_go")}, each card it counts is ${GIVEAWAY_TROPHIES.must_go.times}.`,
       also: [`Does ${cardName("gift_card")}+ count itself?`, `Does ${cardName("bury_tape")} give Hype for itself?`, "Is the card I am playing one of the cards used up?"],
     },
   ],
