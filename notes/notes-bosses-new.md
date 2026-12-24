@@ -10,3 +10,4 @@ Order: boss-1c Bull Sea Lion, boss-1d Man o' War, boss-2c The Flasher, boss-2d T
 - The Fire Body: branch pelagic/bosses-fire. health 120, breaks at 60, back half 14. File counted (b8): 30.0 +-4.4 (16 real doors, 2 lost, 6.8 turns). The new half strikes from the turn after the break (own.ts `half.justIn`), so the page shows all that strikes in the turn of the break.
 - Tools: `tools/up.sh TREE...` brings the screen in, tree after tree; `tools/land.sh TREE` types, pushes, reads origin back. `door2.ts --spec boss-2c/plain=1` counts a boss without its own rule: what the rule itself costs, deck by deck.
 - hold.ts: a fish on a strike's shield guards that strike even where another crosses.
+- 06:24: the Fire Body landed (f757255bb0; mended in c2502f01ba and 8603a4ea83). A part's health must come by healEnemy, never by `e.hp =`: the page folds events. Act 3's hard hunts counted on the old doors, `bn/p2-act3-hard.jsonl`: nothing changed there.
