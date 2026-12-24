@@ -293,7 +293,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* What it is about to do stays in sight while anything is explained. */}
             <span data-tip-clear="" style={at({ x: sign.x - SIGN.w / 2, y: sign.y - SIGN.h, ...SIGN })} />
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ ...signOf(m.acted, plate.figure, plate.hp), position: "absolute", left: sign.x, top: sign.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
-            <Plate plate={plate} name={e.name} rect={f.plate} />
+            <Plate plate={plate} name={e.name} rect={f.plate} clear />
             {taken !== undefined && <Loss at={f} arrow={aimedAt === f.id ? box.size.w : null} over={namesOf(enemies).includes(e) ? NAME_H.desk : 0} carried={dragged} {...taken} />}
           </div>
         );
@@ -328,7 +328,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} will={dragged || shown === m.aim ? energyAfter(m, shown, dragged ? waysOf(m.legal, shown ?? -1).map((w) => w.key) : goes) : null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
       <Played played={m.played} stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
-      <HandFull hand={cards.length} x={handFullAt(l)} y={l.hand.y - 8} />
+      <HandFull hand={cards.length} crowded={m.crowded} x={handFullAt(l)} y={l.hand.y - 8} pace={paceOf(m)} />
       {/* Before the hand: it says when each card goes under, and the hand, as it measures itself, sets them going. */}
       <Swell pace={paceOf(m)} />
       <Hand
