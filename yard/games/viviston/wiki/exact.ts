@@ -81,9 +81,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The number a container has in her bays, or a wreck as its ship broke. If it has grown, it keeps the larger one.",
   },
   mother: {
-    as: "It doubles what that hand has after its own words. Two Feeder Arteries on one hand double it one after the other. The hand it holds does not tire. The Feeder Artery does.",
-    own: "Whoever holds it. The Long Artery need not hold anything itself. A hand that two hands hold is doubled once, and the Long Artery does not double itself.",
-    metal: "Twice what it is when the Feeder Artery lets go, until that hand lets go too. A hand that has kept it once does not keep it again in this fight, from any Feeder Artery.",
+    as: "The chain: this hand, every other that holds that hand, and every hand that holds one of these. Their grip as it stands on them, and it falls as they tire. The hand it holds does not tire. The Feeder Artery does. Two of them on one hand each add it.",
+    own: "Whoever holds it, and for the hands that hang on it. The Long Artery need not hold anything itself, and gives itself nothing.",
+    metal: "All that the chain gave it when the Feeder Artery lets go, until that hand lets go too. If it slips, what it gave in its last squeeze. What hangs on the Feeder Artery is lost with it. A hand that has kept it once does not keep it again in this fight, from any Feeder Artery.",
   },
   handMeDown: {
     as: "Whatever the other hand held. The other hand has let go and is limp.",

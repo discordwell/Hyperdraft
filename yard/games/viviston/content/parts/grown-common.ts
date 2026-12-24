@@ -374,13 +374,15 @@ export const pouch = part({
   metal: { name: "Packed Whole", grip: 4, text: "What it stows has its full number again.", on: { stowed: (c, _a, _n, x) => c.grow(x, Math.max(0, c.own(x) - x.n)) } },
 });
 
-/** Whether `b` hangs from `a`: in it, or in a hand that hangs from it. */
+/** The grip of every hand that hangs on this one: that holds it, or holds one that does. As it stands on them, without what others lend them. */
+const hung = (c: C, b: Hand): number => c.holders(b.id).reduce((n, h) => n + h.grip + hung(c, h), 0);
 export const mother = part({
-  id: "mother", name: "Feeder Artery", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { x: 2 },
-  text: "Put it on a hand that holds something: that hand has {x:times} its grip, and does not tire.", gives: "hand",
-  job: "multiplies one hand",
-  on: { lend: (c, a, n, g, b) => (c.held(a).includes(b.id) ? g * n.x : g) },
-  own: { name: "Long Artery", grip: 4, text: "So it is with every other hand that a hand holds.", gives: "anywhere", on: { lend: (c, _a, n, g, b) => (c.holders(b.id).length > 0 ? g * n.x : g) } },
+  id: "mother", name: "Feeder Artery", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { last: 1 },
+  // The whole chain feeds it, where it was twice one hand's grip: it wants hands on hands (asked for so, 2026-12-24).
+  text: "Put it on a hand that holds something: that hand has the grip of every hand in the chain as well, and does not tire.", gives: "hand",
+  job: "a chain of hands grips as one",
+  on: { lend: (c, a, _n, g, b) => (c.held(a).includes(b.id) ? g + hung(c, b) : g) },
+  own: { name: "Long Artery", grip: 4, text: "So it is with every other hand that a hand holds.", gives: "anywhere", on: { lend: (c, a, _n, g, b) => (b.id !== a.id ? g + hung(c, b) : g) } },
   metal: {
     name: "Lasting Strength", grip: 4, text: "When it lets go, that hand keeps the grip it had, once a fight.",
     on: {
@@ -388,7 +390,8 @@ export const mother = part({
         const b = c.hand(l.id);
         if (!b || b.on === null || b.ever["weaned"]) return;
         c.ever(b, "weaned", 1);
-        c.grip(b, b.grip * (n.x - 1));
+        // One that slips has just squeezed with its last.
+        c.grip(b, hung(c, b) + (l.why === "slip" ? n.last : l.grip));
       },
     },
   },
