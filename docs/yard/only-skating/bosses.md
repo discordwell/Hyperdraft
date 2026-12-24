@@ -203,7 +203,10 @@ When the plates are what brings it down, both say **Down it goes**.
 - **Never a limit.** Twelve is the worst hour and one trick from the best one. Nothing says "up to twelve", and nothing ends
   her turn: the clock in Slay the Spire that does is what this is not.
 - **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
-  the iron man's hammer goes up. LAND and RIDE ON both have the strike in them, because it comes with both.
+  the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
+  because it comes with both.
+- **The strike:** the hammer falls, the bell rings, and the number comes off the dial over the square in a ring. Her health
+  goes, with a blow's number and its sound, as it reaches her.
 - **Its end:** it goes over like a tree, its hand running, and lies there with its face dark.
 - **There:** 600 health on Hard, the hour through Block. On Regular 281 and half the hour, rounded up.
 - **To make it harder or easier:** its health, which is how many strikes there are; on Hard only up to 600, since the landing
