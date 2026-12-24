@@ -16,7 +16,7 @@ import { playerOf } from "../src/kit-play.ts";
 import { signedFlags } from "../src/signed-table.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
-import { MENDS, mendBuild, withClock, withClockAtRoot, withLasting, withRestKeys, withLossAtRoot, withLossUnder, withWonWorth } from "../src/kit-mend.ts";
+import { MENDS, mendBuild, withClock, withClockAtRoot, withLasting, withRestKeys, withLossAtRoot, withActs, withLossUnder, withWonWorth } from "../src/kit-mend.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { ownLock } from "./own-lock.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
@@ -181,6 +181,14 @@ describe("the mend of a build's search", () => {
     expect(withLossAtRoot(cheapDeath.bots.replace("takeChoice(es, this.params", "takeOne(es, this.params"))).toEqual({ why: "its turn player is not written as the mend expects" });
   });
 
+  it("has the acts of a game that lists no ways of playing a card searched beside its plays, once", () => {
+    const moves = readFileSync(join(SRC, "moves.ts"), "utf8");
+    const alone = moves.replace('return [...plays, ...mechActs(es, "rest")].map(', "return plays.map(");
+    expect(alone).not.toBe(moves);
+    for (const text of [alone, moves]) expect(withActs(text)).toBe(moves);
+    expect(withActs("a build's from before\n")).toBe("a build's from before\n");
+  });
+
   it("brings files that import only what comes with them or what every build has", () => {
     // Else the build it is laid in cannot be played at all (2026-12-22: rest-key.ts took a word from moves.ts, new that day).
     const everyBuild = ["bot.ts", "bots.ts", "eval.ts", "harness.ts", "lookahead.ts", "model.ts", "policy.ts", "run-policy.ts", "turn-search.ts"];
@@ -197,6 +205,7 @@ describe("the mend of a build's search", () => {
     writeFileSync(join(src, "model.ts"), before);
     writeFileSync(join(src, "turn-search.ts"), untimed.search);
     writeFileSync(join(src, "bots.ts"), "another player\n");
+    writeFileSync(join(src, "moves.ts"), "another list of moves\n");
     writeFileSync(join(src, "eval.ts"), "another build's\n");
     writeFileSync(join(src, "rest-key.ts"), "an older checkout's\n");
     writeFileSync(join(src, "own-table.ts"), "the build's own\n");
@@ -215,7 +224,7 @@ describe("the mend of a build's search", () => {
     writeFileSync(join(src, "bots.ts"), cheapDeath.bots);
     expect(mendBuild(yard)).toEqual({ clock: true });
     expect(mendBuild(yard)).toEqual({ clock: true });
-    expect(readdirSync(src).sort()).toEqual(["bots.ts", "clock.ts", "deck-change.ts", "eval.ts", "fingerprint.ts", "honest-sample.ts", "lasting.ts", "loss.ts", "model.ts", "own-table.ts", "rest-key.ts", "trials.ts", "turn-search.ts"]);
+    expect(readdirSync(src).sort()).toEqual(["bots.ts", "clock.ts", "deck-change.ts", "eval.ts", "fingerprint.ts", "honest-sample.ts", "lasting.ts", "loss.ts", "model.ts", "moves.ts", "own-table.ts", "rest-key.ts", "trials.ts", "turn-search.ts"]);
     for (const f of ["rest-key.ts", "deck-change.ts", "fingerprint.ts", "lasting.ts", "clock.ts", "loss.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
     expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
