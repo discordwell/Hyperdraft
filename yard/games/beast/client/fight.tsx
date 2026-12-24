@@ -1998,7 +1998,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           return "none";
         }
         if ("why" in r) {
-          saysWhyAt(r.why, at);
+          saysWhyAt(r.why, at.at ?? at);
           return "none";
         }
         act(r.key);

@@ -94,7 +94,7 @@ import { BonusSign, CagePay, CountPay, bonusWon, payRows } from "../pay.tsx";
 import { Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
 import type { RoomNow } from "../one-hand.tsx";
 import type { Room } from "../aim.ts";
-import { landsAt, plateUnder, roomOf, thingAt } from "../aim.ts";
+import { landsOver, plateUnder, roomOf, thingAt } from "../aim.ts";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { RoomLight } from "../room-light.tsx";
@@ -287,7 +287,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       event: e.nativeEvent,
       card: { x: t.x + t.w / 2 - TAB_GHOST.w / 2, y: t.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h },
       blocked: () => latest.current.shell.replayKind === "other",
-      ...(takesThing(playsOf(m.legal, h.uid)) ? { over: (x: number, y: number) => landsAt(inRoom.current, { x, y }) } : {}),
+      ...(takesThing(playsOf(m.legal, h.uid)) ? { over: (x: number, y: number, low: number | null) => landsOver(inRoom.current, { x, y }, low) } : {}),
       onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
@@ -297,7 +297,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           return "none";
         }
         if ("why" in r) {
-          saysWhyAt(r.why, at);
+          saysWhyAt(r.why, at.at ?? at);
           return "none";
         }
         act(r.key);

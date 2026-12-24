@@ -77,3 +77,9 @@ export function landsAt(room: Room, p: Point): string | null {
   if (t?.loose === true) return DROP.thing(t.uid);
   return p.y < room.foot && off(room.stage, p) === 0 ? DROP.stage : null;
 }
+
+/** The same for one that hangs clear of the finger that has it: the thing its own middle at `p` is on, else the one the finger is at, at `low`. */
+export function landsOver(room: Room, p: Point, low: number | null): string | null {
+  const [on, under] = [landsAt(room, p), low === null ? null : landsAt(room, { x: p.x, y: low })];
+  return on === null || on === DROP.stage ? (under ?? on) : on;
+}
