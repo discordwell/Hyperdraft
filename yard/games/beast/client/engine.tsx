@@ -9,8 +9,8 @@
 // Round 1's engine (the pen, tag beast-v0.5) kept a door of its own beside the pack's state, under schema SCHEMA * 100 +
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
-import type { Action, EnemyUid, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import type { Action, CardUid, EnemyUid, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, faceOf, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -19,6 +19,7 @@ import { TROPHIES } from "../content/relics.ts";
 import { runRow } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { famsFilled } from "../mechanics/cage/ops/index.ts";
+import { firstPick } from "../mechanics/cage/ops/picks.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
@@ -241,15 +242,17 @@ export function pointedAt(o: BeastObs, on: number | null): BeastObs {
 }
 
 /**
- * The shops behind the ways on from the plan, each stepped to only when it is called: the pictures of what one sells are
- * drawn before he walks in (cards-next.ts). Nothing is saved or recorded.
+ * The pages one press away that hold cards he does not have: the shops behind the ways on from the plan, and in a fight
+ * the page of Free Samples in his hand. Each is stepped to only when it is called: the pictures of what stands there are
+ * drawn before he comes (cards-next.ts). Nothing is saved or recorded.
  */
-export function shopsNext(o: BeastObs): readonly (() => BeastObs | null)[] {
+export function pagesNext(o: BeastObs): readonly (() => BeastObs | null)[] {
   const state = seen.get(o);
-  if (state === undefined || o.screen.view !== "board") return [];
+  if (state === undefined) return [];
   const g = played(state), kinds = g.content.map?.kinds, stops = state.run.map?.stops ?? [];
-  const shops = o.legal.filter(({ action: a }) => a.t === "travel" && kinds?.[stops.find((x) => x.id === a.stop)?.kind ?? ""]?.does.does === "fence");
-  return shops.map((l) => () => {
+  const lays = (uid: CardUid): boolean => firstPick(faceOf(g, state.run, uid))?.ev.startsWith("pickNew") === true;
+  const ways = o.legal.filter(({ action: a }) => (a.t === "travel" ? kinds?.[stops.find((x) => x.id === a.stop)?.kind ?? ""]?.does.does === "fence" : a.t === "play" && lays(a.card)));
+  return ways.map((l) => () => {
     const r = step(g, state, l.action);
     return r.ok ? engine.observe(r.state) : null;
   });

@@ -2612,7 +2612,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         dealt && shownTurn !== null && m.told?.gate !== "leaves" && <Ends ends={endsNow(shownTurn, m.legal)} then={daresLost(heldPlays)} waits={endPaid(m) ? "nobody" : awaited(m, enc.case.id as string, things)} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other", endsNow(shownTurn, m.legal))} box={l.ends} send={send} disabled={false} />
       )}
       {/* At END TURN's right hand (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
-      <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, minWidth: 0 }} />
+      {listAsked(m.obs) === null && <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, minWidth: 0 }} />}
       <DragLayer
         // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23).
         draw={(f, w, h) => <Card face={f} w={w} h={h} />}
