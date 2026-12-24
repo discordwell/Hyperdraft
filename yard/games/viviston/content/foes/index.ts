@@ -9,3 +9,4 @@ export * from "./hard.ts";
 export * from "./orchard.ts";
 export * from "./appeal.ts";
 export * from "./muster.ts";
+export * from "./sentence.ts";
