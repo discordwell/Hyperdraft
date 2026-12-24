@@ -842,6 +842,16 @@
    "card": "The master of the yard: one huge rooster, bone white from beak to tail, side-on, facing left, chest out, neck stretched up and beak wide open, crowing with all his might, his long curved tail feathers falling behind him like a fountain; his comb and his feet are pale plum. He stands on one leg on a wooden fence post, and in the claw of the other he holds up a railwayman's big pale steel pocket watch, its lid open, its round face quite plain: he is exactly on time, and wants it known. The white bird against the dusk is one proud bold shape, four fifths of the picture's height. Nobody else is up. Behind it the violet dusk of the reference, blurred to soft shapes, with a pale halo of light close round it and a few small slanting lemon-white sparks.",
    "car": "A rooster car: a flatcar carrying one giant iron weathercock: a rooster built of a few smooth curved plates, side-on, facing screen-left, his chest out, his head up, his beak shut, his comb deep plum, with five long tail feathers curving up and falling behind him toward screen-right. He stands on one thick pale steel rod that rises out of a low square slate box with a small crank on its side. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle half of the deck's length. The rooster is bone white, the colour of the cars that guard the train from his beak to his tail; only his comb is plum.",
    "work": "the rooster crows: his neck is stretched forward and up toward screen-left, his beak is wide open with three short rays of lemon-white light bursting out of it, both his iron wings are flung out, and his five long tail feathers stand up behind him, spread apart like a hand of cards"
+  },
+  "horsepower": {
+   "name": "Horsepower",
+   "paint": "lemon",
+   "card": "Where we see it from: from the floor of the engine's cab, low down and close, looking up aslant at the open door of the firebox. Left of the middle, large and sharp, a small round-shouldered bottle of clear pale green glass is tipped over by one brown-and-white hoof that comes in from the left edge, and the last of a pale lemon-white medicine runs out of its neck through the round iron door. And out of the door, to the right, over our heads, gallops what it has made of the fire: the head, neck and two lifted forelegs of one great horse, all of flame, lemon-white with pale blue in the mane, its mouth open, as wide as half the picture and drawn as one bold shape. Nobody's face is in the picture. Made as small as a stamp it still reads as a little bottle and a big white horse of fire leaping out of a black round door. The iron round the door is deep slate, with one pale gloss along its rim; the horse is the only light, and it lies white on the hoof and the glass and dies in green dusk at the right edge. From an arm's length to three paces."
+  },
+  "eye_opener": {
+   "name": "Eye-Opener",
+   "paint": "azure",
+   "card": "Where we see it from: a hand's breadth from Daisy's face, straight at one eye. The eye fills the middle of the picture from the top edge nearly to the foot: huge, round and wide open, quite awake, the lid stretched right up, every lash on end, bone white all the way round a great dark plum pupil. In the pupil, small, clear and bent as in a round mirror, one sees the whole night in front of her: three carriages in a row on a curve of shining rail, and a round pale moon. Round the eye is her short brown coat, and to the right the edge of a white patch. In the lower left corner, near and a little soft, tilts the neck of a small empty bottle of clear pale green glass, one lemon-white drop at its lip; the cork spins in the air above it. Made as small as a stamp it still reads as one enormous eye wide open and the neck of a bottle. The light is cool and even, a clear pale blue from the front, with one white window of gloss at the top of the eye. The far right runs out into brown coat and shade. One distance, a hand's breadth, and the rest of the world only in the eye."
   }
  },
  "foes": {
@@ -1390,6 +1400,18 @@
     "idle": "level on its keel, steaming toward screen-left, the rake held out level and empty; the Queen upright at her rail, her weight on one elbow, looking down over her cards toward screen-left as at somebody who is about to lose",
     "attack": "she takes the pot: the boom has swung hard over toward screen-left and its rake is tipped right down on its edge, as if it had just swept a table clean, still empty; the bow is dug in and the stern lifted, the paddle wheel throwing a few big drops of pale water behind it; white steam blasts up out of both crowned funnels and streams back; the Queen leans far out over her rail, one gloved arm flung out toward screen-left, her five cards laid open in the other hand, laughing with her mouth wide open, her plume streaming back",
     "hit": "she has lost: struck from above and from screen-left, the whole boat rocked back on its stern with the bow up, the boom and its empty rake thrown up steeply over the foredeck; the top deck is stove in at its front corner with three broken white planks flying from it, both crowned funnels lean apart, and one crown has jumped off its funnel into the air; the Queen is thrown back with both arms up, her hat knocked off two small horns and a head of white curl papers, her five cards flying"
+   }
+  },
+  "medicine_show": {
+   "name": "Doctor Sulfur",
+   "like": "machine",
+   "who": "Doctor Sulfur, a travelling quack's wagon that drives itself along the road beside the railway and gives its medicine away",
+   "look": "One tall, short wagon, hardly longer than it is high, on four big spoked wooden wheels, with nothing pulling it. Three things make its outline, and each stands clear of the others against the empty air. On the roof, in the middle, stands one giant round-shouldered medicine bottle with a long neck and a fat cork, half as tall again as the wagon's body, full of pale lemon-white light: the only light on the wagon. At the back end, screen-right, a row of five steam-organ pipes climbs like a staircase, the tallest outermost and not as high as the bottle's shoulder. At the front end, screen-left, a small stage juts out under a short scalloped awning, and on it stands Doctor Sulfur: a small, very fat imp, round as a barrel on two thin legs, in a long-tailed showman's coat and a top hat nearly as tall as himself, with two small horns through its brim. His whole face is bare: grey-green, a huge delighted grin of small teeth, cheeks like apples, round pale eyes, two long curled moustaches as wide as his shoulders. Along the side of the wagon hangs one shelf with a row of six small round-shouldered bottles, dark and corked. No labels and no writing on anything. The planks are bone white, frame and wheel rims slate iron, the pipes pale steel, the glass clear pale green, the coat deep slate blue; the wheels, the awning's stripes and the hatband are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "side-on and level on its wheels; the Doctor stands at the front edge of his stage and leans out toward screen-left, his top hat lifted high in one hand and one small corked bottle held out in the other, as if to somebody just beyond the edge",
+    "attack": "the contact frame of a blow: the wagon level and in the same place; the Doctor, both feet off the boards, has swung a fairground mallet twice his own size over his head and down toward screen-left, its great round wooden head low in front of the stage with a hard lemon-white flash where it strikes; his coat tails fly up behind him, his hat stands a hand's breadth above his head, and he grins as widely as ever. White steam shoots from all five pipes",
+    "hit": "struck from screen-left: the whole wagon tipped back on its two hind wheels, the front ones just off the road, the giant bottle leaning back with its light slopping up one side of the glass; the Doctor sits on the boards of his stage with both thin legs in the air, his top hat knocked down over his eyes to the moustaches, and three small bottles have jumped off the shelf and hang in the air, still corked",
+    "drink": "he drinks: the wagon level and in the same place; the Doctor stands with his feet apart and his head thrown right back, a small bottle upended in his mouth in one hand and two empty ones in the fingers of the other, his cheeks round and full; he has swollen: his chest and both arms are twice as thick as before and the seams of the coat are splitting over them, and his eyes shine lemon-white. The corks fly up from him in a little arc"
    }
   }
  },
@@ -2283,7 +2305,13 @@
    "char.bet_chip.idle": "4029956848d3",
    "char.riverboat_queen.attack": "7ef4e3ab5faf",
    "char.riverboat_queen.hit": "c77eb6e7d379",
-   "char.riverboat_queen.idle": "ddb4890310a8"
+   "char.riverboat_queen.idle": "ddb4890310a8",
+   "card.eye_opener": "ba780ca5405a",
+   "card.horsepower": "7690651ee705",
+   "char.medicine_show.attack": "0ae607d0cd61",
+   "char.medicine_show.drink": "7eb4cf9d5466",
+   "char.medicine_show.hit": "cb4ff69db268",
+   "char.medicine_show.idle": "3f561bbc92bb"
   }
  },
  "refused": {}
