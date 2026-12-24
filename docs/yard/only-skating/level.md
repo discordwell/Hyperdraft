@@ -19,18 +19,20 @@ On Regular a newcomer reaches Act 2 on a first or second try.
 ## What stands
 
 **The rules come before the numbers.** Power doubles from act to act in a deck that works, so more health for everybody is
-nothing to a strong deck and the end of a middling one. These ask something of every deck, and in Act 3 more of a slow one:
+nothing to a strong deck and the end of a middling one. These ask something of every deck, and from Act 2 on more of a slow one:
 
 1. *Rooms, not health.* A landing reaches only those who stand there, so a fight is as long as its rooms. Every ordinary
    fight of Act 2 has two; of Act 3's fifteen, eleven have three and four have two (`WAVES2`, `WAVES3`). The Oathless are
    four, one behind the other.
 2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
    a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
-   In Act 3 it is only a tap (3 on Hard), since what asks something there is the next rule.
+   On Hard it is only a tap in Acts 2 and 3 (3 or 4), since what asks something there is the next rule.
    It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
    Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
-3. *In Act 3 whom she leaves standing hits hard.* In the ordinary fights a man's first move is light, and every one after it
+3. *Whom she leaves standing hits hard.* In the ordinary fights of Act 3 a man's first move is light, and every one after it
    3.3 times harder. Whoever comes later opens on a hard one: it is over his head as he steps in, and she has a turn to fell him (below).
+   In Act 2 the same on Hard, 2.4 times, and whoever comes later begins lightly too. Not in the Field Kitchen and the Crater,
+   whose own rules hold her there.
 4. *In Act 3 whoever steps in does his own trick too* (below).
 5. *Cards offered later come fixed*, half of them in Act 2 and all from Act 3 on, a rare never (`upgradedOfferByAct`,
    `content/index.ts`). So a card taken late is worth more than an Ollie she has had fixed.
@@ -44,7 +46,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 | | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| ordinary | 1.4, 1.1 | 4, 1.7 | 6.2, 1.5, 5 from his second move on, and 0.45 as he steps in |
+| ordinary | 1.4, 1.1 | 4, 1.7, 4 from his second move on, and 0.68 as he steps in | 6.2, 1.5, 5 from his second move on, and 0.45 as he steps in |
 | hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
@@ -164,6 +166,25 @@ for the first ten are First Night (70 and a fall), One for the Wall (51), Two Bi
 
 Two Bidders used to pay a card already Fixed. Every card offered in Act 3 is that now, so he bids a second card.
 
+### Act 2 in the same shape, on Hard
+
+Twelve rooms, two meetings a deck, from boards that runs brought to the end of Act 1. Health a fight, then turns:
+
+| | before | now | the worst single turn of the 24, before and now |
+|---|---|---|---|
+| the first ten cards | 15.7, 5.0 | 29.4, 4.8 (two fell) | 27, 46 |
+| cards at random | 10.6, 3.7 | 12.3, 3.8 | 23, 33 |
+| cards chosen | 12.0, 3.3 | 11.4, 3.1 | 19, 27 |
+
+A Greedygut's Bite is 40, the Bought's Lash Out 28, a Trooper's Bayonet 21, a Privateer's Fee 20. All of them at once
+would end a middling deck that saw them come (69 at the Flyover), and in whole runs 16 of 37 fights were over in two or three turns, before a
+third move is made. So the hardest move of a room comes on her second turn, from as many of them as make 50 together with nobody
+felled (`HARD_ORDERS2`). In Gravy and The Long Trench that is the Greedygut's Bite, and the other waits. The act's first fight used to have its second Greedygut step
+in with his teeth in her, and that alone cost a chosen deck 20 more, so he takes hold of her first.
+
+Regular's Act 2 stays as it was, since a newcomer's small deck is just whom this meets. There whoever steps in still hits
+with the whole of his first hit, 5 for a Greedygut where it is 4 on Hard.
+
 ## In Act 3 whoever steps in does his own trick
 
 (The tables here and in the next part were counted before the hits moved, on 24 December.)
@@ -224,6 +245,12 @@ Three fights went past nine turns. One is a deck in the Ditch whom nobody can hu
 before. Two are strong decks in Private View, twelve and eleven turns where it was three and four, and that is the player who
 counts: it hands a turn that costs health to a search that would rather let a line grow. One of them had 2,700 on the line on
 turn 2, enough for the room, and rode on for six turns.
+
+The same decks again once every later move in Act 3 was at 5 and whoever came later opened on a hard one (above): the Ditch 4.6,
+3.2 and 3.5, 3.2; More Attendants 0.3, 3.1 and 9.9, 3.9; Next in Line 7.4, 2.6 and 6.8, 3.1, the strong ones first. Nobody fell and
+no fight went past seven turns. The three that More Attendants costs a middling deck more are one fight of twelve, 59 health in
+five turns. At Next in Line the front man's hard move counts twice like his others, 45 twice, for the turn she has to fell him:
+these decks did.
 
 ## Tried and not kept
 

@@ -57,7 +57,7 @@ export function wheelLock(pistol:T.Group) {
   box(pistol,P.ion,-14,7,2.65,4,.72,.42);
 }
 
-export function handBell(parent: T.Group, x: number, y: number, z: number, scale=1) {
+function handBell(parent: T.Group, x: number, y: number, z: number, scale=1) {
   const bell=group(parent,x,y,z);
   bell.scale.setScalar(scale);
   rod(bell,P.bark,[0,0,0],[0,-6,0],1.28,.86);

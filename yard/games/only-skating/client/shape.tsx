@@ -485,6 +485,8 @@ export const ART = {
   /** The stash under the rail, Act 1's home. */
   home: PLATE.home,
 } as const;
+/** A gift's own picture, held out in long hands from the dark (skin/giftshots.ts). */
+export const giftArt = (id: BlessingId): string => ART.part(`gift_${id}`);
 
 /**
  * A card's art slug (its picture's key without `card/`): the pose a `pose` beat names for it (LN331). A landing's pose is
@@ -597,6 +599,8 @@ export const GLYPHS = [
   "grows",
   // statuses on a foe, and her marks
   "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
+  // whom no landing reaches as he stands, and a card of hers that somebody has until he falls
+  "unreached", "kept",
   // the same trick again in one line
   "stale",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten

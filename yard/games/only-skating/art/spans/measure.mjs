@@ -9,7 +9,7 @@
 // canvas changed since. One browser
 // (`slots.browsers`), closed at the end. It fails, writing nothing, on a drawing cut by its own box. The drawings' dump goes to a folder of the caller's (a seat's scratch). From yard/:
 //
-//   node games/only-skating/art/spans/measure.mjs --work <folder>
+//   node games/only-skating/art/spans/measure.mjs --work <folder> [--only oathless,player]      (the other rows stay as they are)
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -29,7 +29,8 @@ mkdirSync(work, { recursive: true });
 const dump = join(work, "drawings.json");
 const r = spawnSync(join(yard, "node_modules/.bin/vitest"), ["run", "--config", join(here, "vitest.config.ts"), "drawings"], { cwd: yard, env: { ...process.env, SPANS_OUT: dump }, stdio: "inherit" });
 if (r.status !== 0) throw new Error("the drawings' dump failed");
-const drawn = JSON.parse(readFileSync(dump, "utf8"));
+const onlyAt = process.argv.indexOf("--only"), only = onlyAt < 0 ? null : process.argv[onlyAt + 1].split(",");
+const drawn = Object.fromEntries(Object.entries(JSON.parse(readFileSync(dump, "utf8"))).filter(([id]) => only === null || only.includes(id)));
 
 // A final's address as vite serves it, read from its file instead; its file's own path, for its header.
 const fileOf = (url) => url.replace(/^\/@fs/, "").replace(/\?.*$/, "");
@@ -140,13 +141,15 @@ const canvasOf = (id) => {
   const url = drawn[id].idle;
   return url.startsWith("data:") ? undefined : webpSize(fileOf(url));
 };
+const kept = only === null ? [] : readFileSync(join(client, "spans.ts"), "utf8").split("\n").filter((row) => /^  \w+: \{ left/.test(row) && !only.includes(/\w+/.exec(row)[0]));
 const rows = Object.keys(idle)
-  .sort()
   .map((id) => {
     const canvas = canvasOf(id);
     const lifts = Object.entries(liftsOf(id)).sort(([a], [b]) => (a < b ? -1 : 1));
     return `  ${id}: { left: ${idle[id].left}, right: ${idle[id].right}${canvas === undefined ? "" : `, canvas: [${canvas.join(", ")}]`}${lifts.length === 0 ? "" : `, lifts: { ${lifts.map(([p, v]) => `${p}: ${v}`).join(", ")} }`} },`;
-  });
+  })
+  .concat(kept)
+  .sort((a, b) => (a.split(":")[0] < b.split(":")[0] ? -1 : 1));
 writeFileSync(
   join(client, "spans.ts"),
   `// Written by games/only-skating/art/spans/measure.mjs: do not edit. Each figure's reach left and right of its feet, as

@@ -51,17 +51,30 @@ export function CardPicture(props: { readonly of: SmallCard; readonly w: number;
   );
 }
 
+/** As much of a Style's name as tells it from the others: about three letters of the phone's text. */
+const TELLS = 21;
+/** Whether the row leaves out its signs: some name shows less than tells it, of the `whole` it is, in px. */
+export const signsGo = (names: readonly { readonly shown: number; readonly whole: number }[]): boolean => names.some((n) => n.shown < Math.min(TELLS, n.whole));
 /**
- * The + of the Styles in play whose names a phone's row cuts short. The shell's plaque (ui/InPlay.tsx) writes the + at the
- * end of the name, inside the part that is cut; here it comes again behind what is left. `on`: what the row shows and how
- * wide it is, for it is measured anew when that changes.
+ * What a phone's one row of Styles in play keeps when it is full. The shell's plaque (ui/InPlay.tsx) cuts a name at its
+ * end and gives the room to the sign before it, which every Style shares, and to the count behind it. So where a name
+ * would keep less than TELLS, the whole row leaves its signs out; and the + that is cut off with the end of a name comes
+ * again behind what is left of it, before the count. `on`: what the row shows and how wide it is, for it is measured
+ * anew when that changes.
  */
 export function CutPlus(props: { readonly on: string }) {
   useLayoutEffect(() => {
-    for (const plaque of document.querySelectorAll<HTMLElement>("[data-in-play]")) {
-      const name = plaque.querySelector<HTMLElement>(".display > span"), words = name?.firstChild, at = words?.textContent?.indexOf("+") ?? -1;
+    const row = document.querySelector<HTMLElement>('[data-region="in-play"]');
+    if (row === null) return;
+    const plaques = [...row.querySelectorAll<HTMLElement>("[data-in-play]")].map((plaque) => ({ plaque, name: plaque.querySelector<HTMLElement>(".display > span") }));
+    row.removeAttribute("data-no-signs");
+    for (const { plaque, name } of plaques) {
       plaque.removeAttribute("data-cut-plus");
       name?.style.removeProperty("max-width");
+    }
+    if (signsGo(plaques.flatMap(({ name }) => (name === null ? [] : [{ shown: name.clientWidth, whole: name.scrollWidth }])))) row.setAttribute("data-no-signs", "");
+    for (const { plaque, name } of plaques) {
+      const words = name?.firstChild, at = words?.textContent?.indexOf("+") ?? -1;
       if (name == null || words == null || at < 0) continue;
       const plus = document.createRange();
       plus.setStart(words, at);
@@ -73,5 +86,11 @@ export function CutPlus(props: { readonly on: string }) {
       name.style.maxWidth = `${its.left - whole.left}px`;
     }
   }, [props.on]);
-  return <style>{'[data-cut-plus] > .display { gap: 2px !important; } [data-cut-plus] > .display::after { content: "+"; flex: none; }'}</style>;
+  return <style>{ROW}</style>;
 }
+/** The + stands before the count, which is the plaque's second span, and after the name. */
+const ROW = `[data-no-signs] .display > svg { display: none; }
+[data-no-signs] .display { padding: 0 4px !important; }
+[data-cut-plus] > .display { gap: 2px !important; }
+[data-cut-plus] > .display::after { content: "+"; flex: none; order: 1; }
+[data-cut-plus] > .display > span:nth-of-type(n+2) { order: 2; }`;

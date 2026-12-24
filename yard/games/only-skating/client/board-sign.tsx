@@ -65,13 +65,13 @@ export function BoardSign(props: { readonly line: LineView; readonly style: CSSP
 export type NoLand = { readonly signs: readonly { readonly glyph: GlyphName; readonly n?: number }[]; readonly title: string; readonly line: string };
 
 /**
- * What stands under his health in place of a landing (`LineView.unreached`, `LineView.notYet`): the rope for whoever no
- * landing reaches this turn, the sign that stands over him for it, with the kind of trick that would reach him or how
+ * What stands under his health in place of a landing (`LineView.unreached`, `LineView.notYet`): the man behind a wall for
+ * whoever no landing reaches this turn, the sign that stands over him for it, with the kind of trick that would reach him or how
  * many more tricks would; the ride the board wants first; and an empty landing where the line has yet to get a card.
  */
 export function noLanding(line: Pick<LineView, "unreached" | "notYet">, foe: number): NoLand | null {
   const why = line.unreached.find((x) => x.foe === foe);
-  if (why !== undefined) return { signs: [{ glyph: "roped" }, ...(why.kind === undefined ? [] : [{ glyph: kindGlyph(why.kind) }]), ...(why.n === undefined ? [] : [{ glyph: "trick" as const, n: why.n }])], title: why.name, line: why.says };
+  if (why !== undefined) return { signs: [{ glyph: "unreached" }, ...(why.kind === undefined ? [] : [{ glyph: kindGlyph(why.kind) }]), ...(why.n === undefined ? [] : [{ glyph: "trick" as const, n: why.n }])], title: why.name, line: why.says };
   if (line.notYet === null) return null;
   return line.notYet === RIDE_FIRST ? { signs: [{ glyph: "no-land" }, { glyph: "ride", n: 1 }], title: RIDE_FIRST, line: "This board takes no landing before that." } : { signs: [{ glyph: "land" }], title: line.notYet, line: line.notYet === PLAY_FIRST ? "What stayed in your line doesn't land by itself." : "" };
 }
