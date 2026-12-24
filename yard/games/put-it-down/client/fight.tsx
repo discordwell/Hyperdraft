@@ -30,6 +30,7 @@ import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { whole } from "./art.tsx";
+import { Stairs } from "../fight/lift.tsx";
 import { FIGHT, endsAt, pitched, placed } from "./engine.ts";
 import { Key } from "./key.tsx";
 import { BAR_READS, PHONE_BAR, freeOfBar, onPage, phoneFight } from "./phone.ts";
@@ -76,10 +77,10 @@ const share = (at: number, of: number): number => (of === 0 ? 0.5 : Math.min(1, 
 const END_W = 176, END_H = { plain: 72, lift: 100 } as const;
 
 /** In the lift's fight END TURN says how full it is, before what the turn costs: that is what wins there. */
-const Fills = ({ f, goes, size }: { readonly f: Fight; /** It goes down as the turn ends, or has gone already. */ readonly goes: boolean; readonly size: number }) => <span data-fills={`${lit(f)}/${signOf(f)}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "0 5px", borderRadius: 5, background: goes ? INK.lamp : undefined }}><svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h16v16H2zM10 2v16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" /></svg>{goes ? <Glyph name="down" size={size - 3} /> : `${lit(f)}/${signOf(f)}`}</span>;
+const Fills = ({ f, goes, size }: { readonly f: Fight; /** It goes down as the turn ends, or has gone already. */ readonly goes: boolean; readonly size: number }) => <span data-fills={`${lit(f)}/${signOf(f)}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "0 5px", borderRadius: 5, background: goes ? INK.lamp : undefined, color: !goes && lit(f) > signOf(f) ? "var(--hot)" : undefined }}><svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h16v16H2zM10 2v16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" /></svg>{goes ? <Glyph name="down" size={size - 3} /> : `${lit(f)}/${signOf(f)}`}</span>;
 
 /** And by the cage how many squares will be lit when the turn has ended. */
-const Steps = ({ f, end, size }: { readonly f: Fight; readonly end: Fight; readonly size: number }) => <span data-fills={`${end.cage!.lit}/${CAGE.squares}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "0 5px", borderRadius: 5, color: INK.lacquer, background: end.cage!.lit > f.cage!.lit ? INK.lamp : undefined }}><svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h6v5h6v5h5" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" /></svg>{`${end.cage!.lit}/${CAGE.squares}`}</span>;
+const Steps = ({ f, end, size }: { readonly f: Fight; readonly end: Fight; readonly size: number }) => <span data-fills={`${end.cage!.lit}/${CAGE.squares}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "0 5px", borderRadius: 5, color: INK.lacquer, background: end.cage!.lit > f.cage!.lit ? INK.lamp : undefined }}><Stairs size={size} />{`${end.cage!.lit}/${CAGE.squares}`}</span>;
 
 function Counter(props: { readonly glyph: string; readonly n: string; readonly title: string; readonly line: string; readonly open?: () => void; readonly control?: string; readonly zone?: string; readonly at?: Rect | undefined }) {
   const tip = useTip({ title: props.title, line: props.line });

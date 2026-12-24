@@ -31,7 +31,7 @@ const SIGN = 118;
 const ROOF = 34;
 
 /** What the lift says of itself, wherever one points at it: at its sign, and into its cabin (a stranger found nothing there for twenty seconds, 12-24). `shows`: with the held act done. */
-const useLiftTip = (f: Fight, shows: Fight) => ((more) => useTip({ title: "The lift", line: `Whoever falls off her end stands in it, and each weight lights a square. With all ${signOf(shows)} lit it goes down with them. ${more === 1 ? "1 more trip" : `${more} trips`}, and it is won: nothing else wins here. ${everySo(risesOf(f))} one more gets out of it.` }, { page: "e:lift" }))(TRIPS.length - (shows.lift?.gone ?? 0));
+const useLiftTip = (f: Fight, shows: Fight) => ((more) => useTip({ title: "The lift", line: `Whoever falls off her end stands in it, and each weight lights a square. With just ${signOf(shows)} in it, it goes down with them, and with one more it does not. ${more === 1 ? "1 more trip" : `${more} trips`}, and it is won: nothing else wins here. ${everySo(risesOf(f))} one more gets out of it.` }, { page: "e:lift" }))(TRIPS.length - (shows.lift?.gone ?? 0));
 /** The same of the cage. */
 const useCageTip = (f: Fight) => ((left, now) => useTip({ title: KINDS["cage"]!.name, line: `Pull her end down as far as it hangs, ${now} ${now === 1 ? "rung" : "rungs"} at most. The lift takes it up again, which costs her nothing, and each rung lights a square. But each time the piano weighs ${heavierBy(f)} more at each end, for the rest of the fight. ${left} more squares, and it goes in: nothing else wins here. ${everySo(risesOf(f))} one more gets out.` }, { page: "e:cage" }))(CAGE.squares - (f.cage?.lit ?? 0), f.cage === undefined ? 0 : stopAt(f));
 /** The cabin's whole front as a place to point at, behind whoever stands in it: the sign has the same to say. */
@@ -112,7 +112,7 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
   // As it goes down the sign is still the one that was full.
   const goes = ev?.t === "lift" && ev.does === "goes" && was?.lift != null;
   const shows = goes ? was : now.lift!.gone > lift.gone ? f : now, full = goes || now.lift!.gone > lift.gone;
-  const n = signOf(shows), on = full ? n : lit(shows), then = !full && lift.here && end.lift!.gone > lift.gone;
+  const n = signOf(shows), on = full ? n : lit(shows), over = on > n, then = !full && lift.here && end.lift!.gone > lift.gone;
   /** As the fight begins its squares light up one after the other, three times over: a stranger went by the numbers over the heads for a whole turn before he saw what wins here (12-24). */
   const opens = f.turn === 1 && lift.gone === 0;
   const ends = isStuck(f) && setsDown(ev) !== null;
@@ -128,9 +128,9 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
         <div data-cabin="" style={place(l, f)}>
           <Gates w={w} shut={cabinOf(l, f).shut} />
           <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
-          <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${trips(shows.lift!)}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>
-            <span className="display" style={{ display: "flex", alignItems: "center", gap: 8, height: 26, padding: "0 10px", borderRadius: 5, background: full || then ? INK.lamp : "transparent" }}>{full || then ? <><Glyph name="down" size={24} /><Trips lift={{ ...shows.lift!, gone: shows.lift!.gone + (then ? 1 : 0) }} /></> : <Trips lift={shows.lift!} />}</span>
-            <span style={{ display: "flex", gap: 4 }}>{Array.from({ length: n }, (_, i) => <span key={i} data-square={i < on ? "lit" : ""} className={opens ? "pid-square" : undefined} style={{ ...(opens ? { animationDelay: `${500 + i * 90}ms` } : {}), width: squares, height: squares, boxSizing: "border-box", borderRadius: 4, background: i < on ? INK.lamp : INK.seam, border: `2px solid ${i < on ? INK.ivory : INK.dust}`, boxShadow: i < on ? `0 0 9px ${INK.lamp}` : undefined }} />)}</span>
+          <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${over ? "too full, and it does not go, " : ""}${trips(shows.lift!)}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>
+            <span className="display" style={{ display: "flex", alignItems: "center", gap: 8, height: 26, padding: "0 10px", borderRadius: 5, background: full || then ? INK.lamp : over ? "var(--hot)" : "transparent" }}>{over ? <><Glyph name="still" size={22} />{on}/{n}</> : full || then ? <><Glyph name="down" size={24} /><Trips lift={{ ...shows.lift!, gone: shows.lift!.gone + (then ? 1 : 0) }} /></> : <Trips lift={shows.lift!} />}</span>
+            <span style={{ display: "flex", gap: 4 }}>{Array.from({ length: n }, (_, i) => <span key={i} data-square={i < on ? "lit" : ""} className={opens ? "pid-square" : undefined} style={{ ...(opens ? { animationDelay: `${500 + i * 90}ms` } : {}), width: squares, height: squares, boxSizing: "border-box", borderRadius: 4, background: over ? "var(--hot)" : i < on ? INK.lamp : INK.seam, border: `2px solid ${i < on ? INK.ivory : INK.dust}`, boxShadow: i < on && !over ? `0 0 9px ${INK.lamp}` : undefined }} />)}</span>
             {/* On a phone it is lower than a finger: room over and under it. */}
             {fit.k < 1 && <span aria-hidden="true" style={{ position: "absolute", inset: `${-Math.max(0, (TAP / fit.k - CABIN.sign) / 2)}px 0` }} />}
           </div>
@@ -195,11 +195,13 @@ export const Head = ({ id, size }: { readonly id: string; readonly size: number 
   <span style={{ position: "relative", display: "inline-block", width: size * 1.05, height: size, overflow: "hidden" }}><img src={p.url} alt="" draggable={false} style={{ position: "absolute", left: "50%", top: thing ? size * 0.2 : 1, height: size * (thing ? 0.6 : 2.3), width: (p.w / p.h) * size * (thing ? 0.6 : 2.3), maxWidth: "none", transform: "translateX(-50%)" }} /></span>
 ))(figureOf(id, KINDS[id]?.thing === true ? "sits" : "stands"), KINDS[id]?.thing === true);
 
-/** What the sign says of who gets out next, in so many turns. */
+/** The stair one takes it up: a ride of the cage, wherever it is counted. */
+export const Stairs = ({ size }: { readonly size: number }) => <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h6v5h6v5h5" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" /></svg>;
+/** What the sign says of who gets out next, in so many turns; the next one, where it says nothing. */
 const Next = ({ id, turns, size }: { readonly id: string; readonly turns: number; readonly size: number }) => (
   <span data-gets-out={`${id}-${turns}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
     <Head id={id} size={size} />
-    <Glyph name="next" size={18} /><span>{turns}</span>
+    <Glyph name="next" size={18} />{turns > 1 && <span>{turns}</span>}
   </span>
 );
 
