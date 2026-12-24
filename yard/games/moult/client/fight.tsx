@@ -661,9 +661,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         </div>
       </div>
       <AimLine names={canGo} over={heldWays.some((w) => w.at === TABLE) ? ALL : over} />
-      {/* A tooltip stands off her and off the hand wherever it can: a foe's lay over all of her (a stranger, 2026-12-23). */}
-      <span data-tip-spare="her" aria-hidden="true" style={{ ...at(bodyRect(hero)), pointerEvents: "none" }} />
+      {/* A tooltip stands off the hand and off her wherever it can: a foe's lay over all of her (a stranger, 2026-12-23). Where it cannot, it lies over
+          her and not over the cards one weighs against it (a player, 2026-12-24): the shell gives up the last of these first. */}
       <span data-tip-spare="" aria-hidden="true" style={{ ...at({ ...l.hand, h: l.hand.h }), pointerEvents: "none" }} />
+      <span data-tip-spare="her" aria-hidden="true" style={{ ...at(bodyRect(hero)), pointerEvents: "none" }} />
       {/* While cards are asked for, the question stands where the jars do, and none of them can be used (player 10, 2026-12-23). */}
       {choice === null && <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />}
       {/* Every card is told to the hand as a narrow one, so that pointing at it brings it up whole and large (`look`). */}
