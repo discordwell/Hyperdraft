@@ -13,8 +13,12 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { Answer } from "../../../../packages/shell/src/lookback/asking.ts";
+import { askingOf } from "../../../../packages/shell/src/lookback/asking.ts";
+import { skinCss } from "../../../../packages/shell/src/theme/css.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
+import { blockCss } from "../blocks.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { clearOf, digFrame, digRoom, dugOf, hollowWords, pictured } from "../lastdig.tsx";
@@ -23,11 +27,13 @@ import { overBelt } from "../frame/room.ts";
 import { paintAhead } from "../painted.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, VALUE } from "../shape.tsx";
-import { INK, tone } from "../skin.tsx";
+import { INK, tone, voxel } from "../skin.tsx";
 import { remainsOf } from "../skin/remains.ts";
 import type { Dug, Frame, Hollow, Stop } from "../skin/lastdig.ts";
 import { ACTS, ROWS, lastDig, seatOf } from "../skin/lastdig.ts";
 import type { Raster } from "../skin/voxels.ts";
+import { AGAIN_WORDS } from "../views.tsx";
+import { wordsOn } from "./legible.ts";
 import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
@@ -109,11 +115,12 @@ describe("the page of a run's dig", () => {
   };
   const BOXES = [box(1728, 934, "desk"), box(1280, 720, "desk"), box(1024, 768, "desk"), box(844, 390, "phone"), box(712, 300, "phone"), box(932, 430, "phone")];
 
-  function pageOf(s: DelveState, b = BOXES[0]!): string {
+  function pageOf(s: DelveState, b = BOXES[0]!, on: (store: Store<Shape>) => void = () => {}): string {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture(s);
     store.settleNow();
+    on(store);
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(Page, { box: b }))));
   }
 
@@ -188,6 +195,25 @@ describe("the page of a run's dig", () => {
           expect(tag, control).toHaveLength(1);
           expect(tag[0]).not.toContain("disabled");
         }
+      }
+  });
+
+  // Regression (a film of a lost run's answer, 2026-12-24): SHOW ME stood in it as a second yellow block.
+  it("has one yellow button after a loss, the next run's, whatever \"Why did I lose?\" has come to", () => {
+    const css = skinCss(voxel) + blockCss(), show = { state: lost, ways: [] }, NOT: Answer = { thinking: null, told: null, failed: false };
+    const answers: readonly (readonly [Answer, string])[] = [
+      [NOT, "why-lost"],
+      [{ ...NOT, failed: true }, "why-lost"],
+      [{ ...NOT, told: { lines: ["Turn 1."], end: "found", show } }, "why-lost-show"],
+    ];
+    for (const b of BOXES)
+      for (const [answer, control] of answers) {
+        const page = pageOf(lost, b, (store) => {
+          vi.spyOn(store, "lostFight").mockReturnValue({ id: null, name: null, hp: null, whole: true, base: lost, keys: [], before: null, lost: true });
+          vi.spyOn(askingOf(store as unknown as Store<GameShape>)!, "of").mockReturnValue(answer);
+        });
+        expect(page).toContain(`data-control="${control}"`);
+        expect(wordsOn(page, css).filter((r) => !r.off && r.under === INK.work).map((r) => r.text), `${Math.round(b.size.w)} wide, ${control}`).toEqual([expect.stringContaining(AGAIN_WORDS)]);
       }
   });
 

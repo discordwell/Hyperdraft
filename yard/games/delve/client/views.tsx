@@ -35,7 +35,7 @@ import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.t
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import { useLostFight } from "../../../packages/shell/src/lookback/asking.ts";
-import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealInBar, DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -84,7 +84,7 @@ import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } f
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import type { Reads } from "./skin.tsx";
-import { BOARD, stoneOn } from "./blocks.ts";
+import { BOARD, QUIET_STONE, stoneOn } from "./blocks.ts";
 import { ACTS } from "./skin/lastdig.ts";
 import { stopOf } from "./skin/wayside.ts";
 import type { DelveObs, Fell, ForgePlace, GlyphName, Model, Next, Shape } from "./shape.tsx";
@@ -1094,8 +1094,7 @@ function Ending(props: Props) {
   const why = useLostFight()?.answer, asked = why !== undefined && (why.thinking !== null || why.told !== null || why.failed);
   const { lit, send } = useLights(props.send);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
-  // Closed rock under each of the quieter ways, so its words stand clear of the picture.
-  const quiet: CSSProperties = { ...QUIET, background: RUN.shut[2], color: "var(--paper)", ...(phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {}) };
+  const quiet: CSSProperties = { ...QUIET_STONE, ...(phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {}) };
   // The way on after a loss says its wager's whole name, in smaller letters where a phone's row would be too narrow for it.
   const again: CSSProperties = !phone ? {} : { fontSize: offer || store.deal() !== null ? 12 : 14, padding: "0 12px", letterSpacing: 0 };
   const ways = (credits: boolean) => (
