@@ -344,7 +344,7 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
   });
 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
-const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", sewn: "sews", deep: "begs", next: "courses", handed: "offers" };
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", toNext: "carries", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", sewn: "sews", deep: "begs", next: "courses", handed: "offers" };
 
 /** The sign a beast's rule has at its feet, by the rule's name or by its count's: over what rises or falls by it stands the same one (beats.tsx `titled`, stage/deeds.ts). */
 export const signOfRule = (id: string): string => ((of) => (of in glyphs ? of : "act"))(COUNTS_OF[id] ?? id);

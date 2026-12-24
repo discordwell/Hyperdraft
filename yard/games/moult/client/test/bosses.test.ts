@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, createLog, dealtAct, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, createLog, dealtAct, newRun, relicId, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { beastsIn } from "../../mechanics/beasts.ts";
+import { BACK, beastsIn } from "../../mechanics/beasts.ts";
 import type { Tried } from "../engine.tsx";
 import { engine } from "../engine.tsx";
 import { STARTS } from "../starts.ts";
@@ -176,6 +176,61 @@ describe("the Upholsterer and the Shell she names", () => {
       expect(page(state).ends!(null)!.misfit ?? 0).toBe(then);
       expect(then).toBe(Math.abs(enc(state).player.block - wants(state)!));
     }
+  });
+});
+
+describe("the Porter and her relics", () => {
+  const ALL = ["wedge", "horn", "blanket", "shirt", "fare"].map(relicId), HIS = ALL.filter((r) => r !== "fare");
+  const met = (card = "cut", relics = ALL): GameState => facing("a2_porter", card, { relics: [...relics], hp: 400 });
+  const off = (state: GameState): readonly string[] => page(state).run.relics.filter((r) => r.off === true).map((r) => r.relic);
+  const backs = (state: GameState) => engine.legal(page(state)).filter((l) => l.action.t === "mech" && l.action.payload.startsWith(BACK));
+  const takes = (state: GameState, relic: string): GameState => does(state, backs(state).find((l) => l.action.t === "mech" && l.action.payload === `${BACK}${relic}`)!.key);
+  const holds = (state: GameState): number => (enc(state).mech!["moult"] as unknown as { readonly holds: number }).holds;
+  const lost = (state: GameState): number => enc(state).enemies[0]!.maxHp - hp(state);
+
+  it("he has all of them on from the start but the one her cards are made by, and they are still hers", () => {
+    const state = met();
+    expect(off(state)).toEqual(HIS);
+    expect(beastsIn(seen(state))!.carried).toMatchObject({ relics: HIS, owes: 0 });
+    expect(state.run.relics).toEqual(ALL);
+    // Horn is off her: her shell holds what it holds without it.
+    expect(holds(state)).toBe(holds(met("cut", [])));
+    expect(backs(state)).toEqual([]);
+  });
+
+  it("a card says how much is left to the next one, and it is so; the damage that does it gets her one", () => {
+    let state = strong(met(), 8), each = seen(state).enemies[0]!.traits!.find((t) => (t.id as string) === "toNext")!.n!, got = 0;
+    for (let n = 0; n < 5; n++) {
+      const key = keyOf(state, "play"), said = page(state).heeds![key as string]!;
+      state = does(state, key);
+      const now = Math.floor(lost(state) / each);
+      expect(said).toMatchObject(now > got ? { sign: "loosens", n: now - got } : { sign: "carries", n: each * (now + 1) - lost(state) });
+      got = now;
+      expect(beastsIn(seen(state))!.carried!.owes).toBe(got);
+      expect(backs(state)).toHaveLength(got > 0 ? HIS.length : 0);
+    }
+    expect(got).toBeGreaterThan(0);
+  });
+
+  it("the one she takes is the one that works again, and no other can be taken until he owes her one more", () => {
+    let state = strong(met(), 30);
+    const without = holds(state);
+    state = takes(plays(state), "horn");
+    expect(off(state)).toEqual(HIS.filter((r) => r !== "horn"));
+    expect(holds(state)).toBe(holds(facing("a2_upholsterer", "cut", { relics: [relicId("horn")] })));
+    expect(holds(state)).not.toBe(without);
+    expect(backs(state)).toEqual([]);
+  });
+
+  it("one great blow gets her as many as it is deep, and never more than he has", () => {
+    const state = plays(strong(met(), 300));
+    expect(beastsIn(seen(state))!.carried!.owes).toBe(HIS.length);
+    expect(seen(state).enemies[0]!.traits!.some((t) => (t.id as string) === "toNext")).toBe(false);
+  });
+
+  it("when he falls they are all hers again, and what a won fight pays by them is paid", () => {
+    const won = (relics: readonly string[]): number => { const state = met("cut", relics.map(relicId)); enc(state).enemies[0]!.hp = 1; const then = plays(state); expect(then.screen.screen).not.toBe("encounter"); expect(then.run.relics).toEqual(relics); return then.run.hp; };
+    expect(won(["wedge", "shirt"])).toBeGreaterThan(won(["wedge"]));
   });
 });
 

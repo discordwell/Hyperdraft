@@ -444,9 +444,31 @@ const upholsterer: Draw = (p) => {
   p.over(() => p.limb(24, 40, 10, 6, 26, 7.6, 16, 10, 6, 6, 3, 4)); p.limb(6, 2.4, 3.6, -3, 2.4, 2.6);
 };
 
+/** A crab that hangs things on itself, high on its legs, the hooks standing up all round its back. What it has on them is laid over it (stage/Worn.tsx). */
+const porter: Draw = (p) => {
+  // The far legs, over the edge of the back and down.
+  for (const [x, y, k, h, f] of [[40, 66, 74, 84, 96], [28, 60, 58, 70, 76], [-10, 62, -34, 72, -52]] as const) { p.limb(x, y, 6, k, h, 5, (k + f) / 2 + 2, h * 0.42, 4, f, 1.4, 2); }
+  // Its back: wide, high in the middle, drawn out to a beak in front.
+  p.over(() => p.mass(-40, 78, -40, 78, -26, 84, -14, 98, 14, 108, 42, 100, 62, 80, 62, 60, 44, 46, 14, 42, -12, 50, -26, 68));
+  // Hooks, each a hair bent at its end.
+  for (const [x, y, u, v] of [[-16, 96, -22, 106], [-2, 103, -6, 114], [14, 107, 14, 119], [30, 104, 35, 115], [45, 97, 54, 106], [57, 84, 68, 90], [62, 70, 73, 72]] as const) p.whip(x, y, 2.8, u, v, 2.2, u + 4, v + 3.4, 1.7, u + 6.4, v - 0.6, 1.2);
+  // The edge of its back, and a seam down the middle.
+  p.gap(() => p.whip(-28, 72, 1, -8, 56, 1.3, 16, 49, 1.3, 42, 53, 1.3, 57, 66, 1));
+  // Its eyes on their stalks, and the two short feelers between them.
+  p.over(() => { p.limb(-26, 82, 4, -34, 92, 3.4); p.round(-36, 95, 4.6); }); p.gap(() => p.round(-37, 96, 1.6));
+  p.whip(-38, 80, 2, -50, 88, 1.6, -58, 84, 1.1); p.whip(-38, 78, 2, -52, 80, 1.6, -60, 74, 1.1);
+  // The near legs, each up to its knee and down to a point.
+  for (const [x, y, k, h, f] of [[48, 56, 82, 62, 106], [34, 50, 60, 48, 80], [4, 46, -4, 36, 12], [-10, 52, -28, 46, -30]] as const) p.over(() => { p.limb(x, y, 8, k, h, 6.6, (k * 2 + f) / 3 + 1, h * 0.5, 5); p.limb((k * 2 + f) / 3 + 1, h * 0.5, 5, f, 1.4, 2); });
+  // Two small claws it does its hanging with, held before it.
+  for (const [x, y, k, h, u, v] of [[-14, 58, -38, 48, -56, 62], [-20, 64, -44, 62, -64, 78]] as const) p.over(() => {
+    p.limb(x, y, 7, k, h, 5.6, u, v, 5);
+    p.put(u, v, 1, () => { p.mass(5, -5, 5, -5, -5, -7, -13, -2, -22, 4, -22, 4, -12, 4, -8, 3, -14, 9, -14, 9, -4, 8, 5, 5, 5, 5); }, -34);
+  });
+};
+
 export const HASP: Readonly<Record<string, Draw>> = {
   "victuallers-man": victuallersMan, "sabre-wasp": sabreWasp, chinch, "chinch/full": chinchFull, dubber, spitter, "long-legs": longLegs,
   blackbeetle, "blackbeetle/headless": blackbeetleHeadless, "chucker-out": chuckerOut, earwig, "earwig-young": earwigYoung,
   "thumb-splitter": thumbSplitter, "queue-1": queue1, "queue-2": queue2, "queue-3": queue3, "queue-4": queue4, "death-watch": deathWatch,
-  "number-nine": numberNine, "number-nine/shut": numberNineShut, robber, victualler: (p) => p.put(0, 0, 0.92, () => victualler(p)), upholsterer,
+  "number-nine": numberNine, "number-nine/shut": numberNineShut, robber, victualler: (p) => p.put(0, 0, 0.92, () => victualler(p)), upholsterer, porter,
 };
