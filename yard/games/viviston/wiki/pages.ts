@@ -57,7 +57,7 @@ const whence = (how: string): string[] => {
   const found = Object.keys(book.salvage).filter((id) => brings(book.salvage[id]?.does ?? [])).map(nameOf);
   return [...(cost > 0 ? [BEGINS.price(cost)] : []), ...(give > 0 ? [BEGINS.gain(give)] : []), ...(found.length > 0 ? [BEGINS.found(found)] : [])];
 };
-export const BEGIN_RULES = Object.entries(BEGIN_WORDS).map(([how, line]) => ({ id: `begin-${how}`, name: (BEGINS.names satisfies Readonly<Record<keyof typeof BEGIN_WORDS, string>>)[how as keyof typeof BEGIN_WORDS], short: `${line}.`, more: [...whence(how), ...BEGIN_MORE[how as keyof typeof BEGIN_WORDS]] }));
+export const BEGIN_RULES = Object.entries(BEGIN_WORDS).map(([how, line]) => ({ id: `begin-${how}`, name: (BEGINS.names satisfies Readonly<Record<keyof typeof BEGIN_WORDS, string>>)[how as keyof typeof BEGIN_WORDS], short: `${line}.`, more: [...whence(how), ...BEGIN_MORE[how as keyof typeof BEGIN_WORDS], ...(how === "weak" ? [] : [BEGINS.twice])] }));
 
 export type Stop = Exclude<StopKind, "gate">;
 export const STOPS: readonly Stop[] = ["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"];

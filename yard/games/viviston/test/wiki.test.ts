@@ -1037,15 +1037,17 @@ describe("a signal's page", () => {
     for (const id of Object.keys(book.signals).filter((x) => rootOf(x) !== x)) expect(toldAt(id)).toContain(`It follows from a choice at ${signalName(book.signals[id]?.after ?? book.signals[id]?.inside ?? "")}`);
   });
 
-  it("says when it follows as the run does it: before any other, the first chosen first, and an act late if need be", () => {
-    const [one, two] = ["usherAgain", "maudBack"].map((id) => ({ id, act: 1 })) as [{ id: string; act: number }, { id: string; act: number }];
-    for (const act of [2, 3]) {
-      const s = { ...opens(act), promises: [one, two] }, [first, second] = signalsOn(s) as [string, string];
-      const there = sailsTo(s, first);
-      expect(there.place, `act ${act}`).toEqual({ at: "signal", id: one.id });
-      if (second !== undefined) expect(sailsTo(play(there, "leave"), second).place).toEqual({ at: "signal", id: two.id });
+  it("says when and where whoever comes back stands as the run does it: at a stop of the next act, of the kind it names, and never at a signal", () => {
+    const kinds = { port: "At a dock", quiet: "In the drift", fight: "At a fight", lifeboat: "At an escape pod" } as Readonly<Record<string, string>>;
+    let seen = 0;
+    for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) for (const f of o.follows.filter((x) => x.at === undefined)) {
+      const when = FOLLOWS_SAY.when(f), s = play({ ...opens(1), place: { at: "seam" }, promises: [{ id: f.signal, act: 1 }] }, "on"), stop = s.chart.stops.find((x) => x.id === s.returns[0]?.stop)!;
+      if (s.chart.stops.some((x) => kinds[x.kind] === when.slice(0, kinds[x.kind]?.length))) expect(when, f.signal).toMatch(new RegExp(`^${kinds[stop.kind]} in the next act`));
+      expect(sailsTo(s, stop.id).place).toEqual({ at: "signal", id: f.signal });
+      expect(sailsTo(s, signalsOn(s)[0] as string).place).not.toEqual({ at: "signal", id: f.signal });
+      seen++;
     }
-    expect(sailsTo({ ...opens(1), promises: [one] }, signalsOn(opens(1))[0] as string).place).not.toEqual({ at: "signal", id: one.id });
+    expect(seen).toBeGreaterThan(8);
   });
 
   it("says what cannot be chosen, and that a fight pays", () => {

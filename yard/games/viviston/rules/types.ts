@@ -156,6 +156,10 @@ export type Begin = "seen" | "tired" | "wounded" | "unseen" | "rested" | "weak";
  */
 export type Known = "lifeboat" | "ports" | "graveyard" | "weak";
 
+/** Where somebody who comes back can stand: never at a signal, which is always a new one (asked for so, 2026-12-24). */
+export type Meets = Exclude<StopKind, "gate" | "signal" | "boss">;
+/** When somebody comes back: in the next act, or so many days later in this one. `at`: the kind of stop they are met at, the best first. */
+export type Back = { readonly when: "act" | number; readonly at: readonly [Meets, ...Meets[]] };
 /** What an event may ask for before it comes. */
 export type Needs = "taken" | "person";
 
@@ -167,12 +171,14 @@ export type Signal<U extends Use = Use> = {
   readonly inside?: string;
   /** It comes only to a ship that has one: a part off a wreck, somebody aboard. */
   readonly needs?: Needs;
-  /** It comes for a promise made at another signal and never by itself. */
-  readonly after?: string;
   /** Or because somebody went home, the first time anybody does. */
   readonly orHome?: true;
   readonly choices: readonly Choice<U>[];
-};
+} & ({ readonly after?: undefined; readonly back?: undefined } | {
+  /** It comes for a promise made at another signal and never by itself. */
+  readonly after: string;
+  readonly back: Back;
+});
 
 /** Something in a graveyard that is not a part. Parts lie there too, and want hands by their rarity. */
 export type Salvage<U extends Use = Use> = { readonly acts?: readonly number[]; readonly hands: number; readonly does: readonly U[] };
@@ -203,6 +209,10 @@ export type Stop = {
 };
 
 export type Chart = { readonly stops: readonly Stop[] };
+/** Somebody who has come back, by the signal they are met with, and the stop they stand at. */
+export type Returned = { readonly id: string; readonly stop: string };
+/** What a choice says of whoever it brings back: the act, the days until then where it is in this one, and the kind of stop. */
+export type Coming = { readonly id: string; readonly act: number; readonly days: number | null; readonly at: Meets };
 /** A stop that was made, as it is remembered at the end. */
 export type Passed = { readonly act: number; readonly kind: StopKind; readonly group: string | null };
 
@@ -383,14 +393,16 @@ export type RunState = {
   people: Held[];
   /** Kinds, one for each hand: the `plain` ones she set out with first. */
   arms: string[];
-  /** What the next fight begins with; `weak` waits for the boss. */
+  /** What the next fight begins with, each once: a second of the same waits for the fight after it. `weak` waits for the boss. */
   begins: Begin[];
   /** What she was told of stops she has not made, by the stop: their deals, their things, their people. A stop told of holds what was told. */
   told: { ports: Record<string, Deal[]>; graveyards: Record<string, Thing[]>; lifeboats: Record<string, string[]> };
   /** What she was told of the next act's, because this act has none left. */
   awaits: Exclude<Known, "weak">[];
-  /** Signals still to come from the next act on, and the act they were promised in. One that a choice promised comes before any other; one that `waits` takes its turn among those that anybody can meet. */
-  promises: { readonly id: string; readonly act: number; readonly waits?: true }[];
+  /** Who is to come back in a later act, by the signal they are met with, and the act that was chosen in. */
+  promises: { readonly id: string; readonly act: number }[];
+  /** Who has come back, and the stop of this chart they stand at. She meets them there before the stop's own business, which waits as long as they stand where she is. */
+  returns: Returned[];
   /** What the last fight left for the next one, which only the fight reads. */
   carry: Readonly<Record<string, Json>>;
   /** What each kind of ship has cost her in this run, in blood. A run saved before 2026-12-24 has what `broughtUp` makes of the fights it won. */
@@ -480,7 +492,7 @@ export type Came = {
   readonly over: number;
   /** Somebody asks to come aboard. */
   readonly people: number;
-  /** The next fight begins otherwise than it would have. The same thing twice counts once. */
+  /** Which fight from now on begins otherwise: 1 is the next, 2 the one after it, because the next has the same already. 0: none does. */
   readonly begins: number;
   /** The part or the person it is about, by id, where only this press says who. */
   readonly who?: string;
