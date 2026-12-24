@@ -43,7 +43,7 @@ import { ROW_LETTERS, useRowFits } from "../../../packages/shell/src/ui/row-fits
 import { DealInBar, DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { Card, OFFERS, pixelsOf } from "./card.tsx";
+import { Card, OFFERS } from "./card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
@@ -75,16 +75,16 @@ import { RunCorner } from "./frame/corner.tsx";
 import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
-import { HillPicture, deskPlaces, isRockWhole, useHillCell } from "./hillmap.tsx";
+import { HillPicture, deskPlaces, useHillCell } from "./hillmap.tsx";
 import { Plank } from "./plank.tsx";
-import { DrawnAhead, DrawnFirst, rockOf, useFirstPictures } from "./offered.tsx";
+import { DrawnAhead, DrawnFirst, useFirstPictures } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { EventPlace, keysOn } from "./places.tsx";
 import { BossPacks } from "./boss-page.tsx";
 import { KingSign } from "./king-sign.tsx";
 import { bossAsked, leaveBoss, startOf } from "./boss-start.ts";
-import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } from "./climb.tsx";
+import { Climbs, LitHouse, useClimb, useEndingAhead, useLights } from "./climb.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import type { Reads } from "./skin.tsx";
@@ -1605,11 +1605,7 @@ export const views: Views<Shape> = {
   settings: SettingsBench,
   route,
   over: () => null,
-  whole: (m, box) => {
-    if (!isGoneFromGate()) return false;
-    const { view } = route(m), rock = view === "run" ? rockOf(m, box) : null;
-    return view === "ending" ? isClimbWhole() : rock === null || isRockWhole(rock, pixelsOf(box));
-  },
+  whole: () => isGoneFromGate(),
   stage: stageOf,
   keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
 };
